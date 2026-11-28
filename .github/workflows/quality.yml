@@ -425,6 +425,14 @@ jobs:
         # this only re-checks on a new push, and only until #71/branch protection lands).
         if: '!cancelled()'
         run: node scripts/checks/adr-check.mjs
+      - name: docs-site-check — docs/ links and fragments, the site navigation, ADR status badges (ADR-0116)
+        # Its own step, independent of the two above for the same reason adr-check is (!cancelled()).
+        # The self-test runs first so a broken checker is not mistaken for a clean site. A nav
+        # finding is fixed with `pnpm docs:nav` (the navigation lives once, in scripts/docs/nav.mjs).
+        if: '!cancelled()'
+        run: |
+          node --test scripts/checks/docs-site-check.test.mjs
+          node scripts/checks/docs-site-check.mjs
       - name: workflow-timeouts-check — every job sets timeout-minutes (#207) and none uses a job-level always()
         if: '!cancelled()'
         run: |

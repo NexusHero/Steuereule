@@ -258,3 +258,30 @@ ADR number. They do not and cannot tell you the test is a *good* test.
 `pnpm check:better-auth` fails when `apps/api` and `apps/mobile-web` resolve different versions of
 `better-auth` or of a `@better-auth/*` package both use (read from `pnpm-lock.yaml`). Tests:
 `node --test scripts/checks/better-auth-version-check.test.mjs`.
+
+## docs-site-check.mjs (ADR-0116)
+
+The documentation is hand-written HTML, so three things that a generator used to guarantee are
+checked instead, over every `docs/**/*.html` (no exclusions — `docs/archive/` and `docs/mocks/`
+are clean):
+
+```
+pnpm docs:check   # node scripts/checks/docs-site-check.mjs          — report only
+pnpm docs:nav     # node scripts/checks/docs-site-check.mjs --write  — rewrite the nav blocks
+```
+
+1. **links** — every relative `href`/`src`/`srcset` target exists, and every `#fragment` on an
+   `.html` page under `docs/` (or on the same page) is an `id` there. `http(s):`, `mailto:`,
+   `data:` and other `scheme:` URLs are skipped.
+2. **nav** — the `<nav class="nav" aria-label="Site">` block of each page that has the rail is
+   byte-for-byte what `scripts/docs/nav.mjs` renders for it: the right `../` prefix for its depth,
+   `is-active` + `aria-current="page"` on its own entry, or on "Decisions" for an ADR page and on
+   "Documents" for any other page outside the navigation. A navigation change is an edit to
+   `nav.mjs` plus `pnpm docs:nav`; nobody edits the 170-odd copies.
+3. **adr-status** — the badge in each `docs/adr/NNNN-*.html` h1 matches the index row:
+   `Accepted…` → `status-ok` "Accepted", `Draft` → `status-open` "Draft",
+   `Superseded by NNNN` → `status-past` "Superseded".
+
+Checks 1 and 3 only report. Runs as its own step of the `docs-consistency` job, after its unit
+tests: `node --test scripts/checks/docs-site-check.test.mjs` (each check is shown failing on a
+broken fixture, ADR-0021).

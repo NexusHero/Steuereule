@@ -22,7 +22,7 @@
         <p class="eyebrow">arc42</p>
         <ul><li><a class="nav-item" href="index.html"><span>Overview</span></a></li><li><a class="nav-item" href="01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item is-active" href="11-risks-and-technical-debt.html" aria-current="page"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
         <p class="eyebrow">Companion</p>
-        <ul><li><a class="nav-item" href="subsystems.html"><span>Backend modules from the inside</span></a></li></ul>
+        <ul><li><a class="nav-item" href="subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="data-model.html"><span>Data model</span></a></li></ul>
         <p class="eyebrow">Library</p>
         <ul><li><a class="nav-item" href="adr/index.html"><span>Decisions</span></a></li><li><a class="nav-item" href="documents.html"><span>Documents</span></a></li></ul>
       </nav>
@@ -113,9 +113,9 @@
 </tr>
 <tr>
 <td align="center">12</td>
-<td align="left"><strong>Two arc42 documents.</strong> This document and <code>arc42/README.html</code> overlap; the latter describes an early state in its §5 and §5.1.</td>
-<td align="left">Readers cannot tell which one applies.</td>
-<td align="left">This document is authoritative. Cut <code>arc42/README.html</code> down to the toolchain and the boot order.</td>
+<td align="left"><strong>Two arc42 documents.</strong> Closed on 2026-11-28: <a href="arc42/README.html"><code>arc42/README.html</code></a> lost its §5 and §5.1, which described the system at REQ-014, and keeps only the toolchain and the boot order. The tables are in <a href="data-model.html">the data model</a>.</td>
+<td align="left">None while the README stays limited to those two topics.</td>
+<td align="left">Put new structure into this document, not into the README.</td>
 </tr>
 <tr>
 <td align="center">13</td>
@@ -137,9 +137,9 @@
 </tr>
 <tr>
 <td align="center">16</td>
-<td align="left"><strong>No load figures.</strong> Expected users, the peak before the filing deadline and the cost of an answer of the owl are not written down.</td>
-<td align="left">Instance counts, pool sizes and the daily cap on model calls are defaults, not the result of a model.</td>
-<td align="left">Write down the assumptions and compare them with the nightly load test.</td>
+<td align="left"><strong>Load figures are assumptions, not measurements.</strong> Expected users, the peak before the filing deadline and the cost of an answer of the owl are now written down in <a href="sre/capacity-model.html">load assumptions and capacity</a>, with the arithmetic. None of them has been checked against real traffic, and the nightly load test reads six endpoints without a single owl answer, write or PDF render.</td>
+<td align="left">Instances and pools sit far above the assumed peak; the daily cap of 10,000 model calls fits the first season but not the design target of 20,000 accounts. Whether the owl pays for itself depends on the share of accounts that pay, which is unknown.</td>
+<td align="left">Replace the assumptions with the first season's sessions and the token usage the API already logs per answer; add owl turns with the scripted fake model to the load test and keep its results.</td>
 </tr>
 <tr>
 <td align="center">17</td>

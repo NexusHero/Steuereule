@@ -1,0 +1,104 @@
+@startuml data-model
+!include ../diagram-style.puml
+' docs/data-model.html: the models of apps/api/prisma/schema.prisma in groups, with their foreign keys.
+' Laid out by Graphviz (`dot`).
+
+rectangle "Identity and access" as G_identity {
+  rectangle "User" as User
+  rectangle "Session" as Session
+  rectangle "Account" as Account
+  rectangle "Verification" as Verification
+  rectangle "TwoFactor" as TwoFactor
+  rectangle "Passkey" as Passkey
+  rectangle "DeviceCode" as DeviceCode
+  rectangle "Jwks" as Jwks
+  rectangle "OauthClient" as OauthClient
+  rectangle "OauthResource" as OauthResource
+  rectangle "OauthClientResource" as OauthClientResource
+  rectangle "OauthRefreshToken" as OauthRefreshToken
+  rectangle "OauthAccessToken" as OauthAccessToken
+  rectangle "OauthConsent" as OauthConsent
+  rectangle "OauthClientAssertion" as OauthClientAssertion
+}
+rectangle "Person and household" as G_household {
+  rectangle "Profile" as Profile
+  rectangle "MasterData" as MasterData
+  rectangle "Child" as Child
+  rectangle "HouseholdPerson" as HouseholdPerson
+  rectangle "TaxYearMembership" as TaxYearMembership
+  rectangle "PartnerLink" as PartnerLink
+  rectangle "HouseholdMergeCandidate" as HouseholdMergeCandidate
+  rectangle "TaxYearLink" as TaxYearLink
+}
+rectangle "The return of a tax year" as G_return {
+  rectangle "TaxYear" as TaxYear
+  rectangle "InterviewAnswer" as InterviewAnswer
+  rectangle "Lstb" as Lstb
+  rectangle "ChSalaryCertificate" as ChSalaryCertificate
+  rectangle "Commute" as Commute
+  rectangle "Pension" as Pension
+  rectangle "Capital" as Capital
+  rectangle "RentalProperty" as RentalProperty
+  rectangle "Assessment" as Assessment
+  rectangle "FilingVersion" as FilingVersion
+  rectangle "Marking" as Marking
+  rectangle "YearTakeover" as YearTakeover
+}
+rectangle "Receipts" as G_receipts {
+  rectangle "Receipt" as Receipt
+  rectangle "ReceiptFile" as ReceiptFile
+}
+rectangle "The owl and assistants" as G_owl {
+  rectangle "AdvisorConversation" as AdvisorConversation
+  rectangle "AdvisorChatMessage" as AdvisorChatMessage
+  rectangle "AdvisorNote" as AdvisorNote
+  rectangle "AdvisorInterview" as AdvisorInterview
+  rectangle "AdvisorSituation" as AdvisorSituation
+  rectangle "AssistantTask" as AssistantTask
+  rectangle "OwlSetting" as OwlSetting
+  rectangle "OwlPersonalDataConsent" as OwlPersonalDataConsent
+  rectangle "OwlCardDismissal" as OwlCardDismissal
+}
+rectangle "Self-employment" as G_business {
+  rectangle "BusinessProfile" as BusinessProfile
+  rectangle "Ledger" as Ledger
+  rectangle "JournalEntry" as JournalEntry
+  rectangle "JournalLine" as JournalLine
+  rectangle "LedgerLogRecord" as LedgerLogRecord
+  rectangle "FixedAsset" as FixedAsset
+  rectangle "BankTransaction" as BankTransaction
+  rectangle "BookingRule" as BookingRule
+  rectangle "PayrollRun" as PayrollRun
+}
+rectangle "Payment" as G_payment {
+  rectangle "Unlock" as Unlock
+}
+rectangle "Audit and retention" as G_audit {
+  rectangle "TaxDataAccessLog" as TaxDataAccessLog
+  rectangle "LegalHold" as LegalHold
+  rectangle "GuestActivity" as GuestActivity
+}
+Account -- User
+OauthAccessToken -- User
+OauthClient -- User
+OauthConsent -- User
+OauthRefreshToken -- User
+Passkey -- User
+Session -- User
+TwoFactor -- User
+OauthAccessToken -- Session
+OauthRefreshToken -- Session
+Receipt -- ReceiptFile
+HouseholdPerson -- TaxYearMembership
+OauthAccessToken -- OauthClient
+OauthClient -- OauthClientResource
+OauthClient -- OauthConsent
+OauthClient -- OauthRefreshToken
+OauthClientResource -- OauthResource
+OauthAccessToken -- OauthRefreshToken
+AdvisorChatMessage -- AdvisorConversation
+BankTransaction -- Ledger
+JournalEntry -- Ledger
+Ledger -- LedgerLogRecord
+JournalEntry -- JournalLine
+@enduml
