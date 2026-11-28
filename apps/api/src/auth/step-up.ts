@@ -15,6 +15,12 @@ import { assertStepUp, isFreshSession, needsStepUp, StepUpRefusedError, STEP_UP_
 export { isFreshSession, STEP_UP_WINDOW_MS }
 
 export const VERIFY_PASSWORD_PATH = '/verify-password'
+export const SECOND_FACTOR_STEP_UP_PATHS: ReadonlySet<string> = new Set([
+  '/two-factor/verify-totp',
+  '/two-factor/verify-otp',
+  '/two-factor/verify-backup-code',
+  '/passkey/verify-authentication',
+])
 export const STEP_UP_REQUIRED_CODE = 'FRESH_AUTH_REQUIRED'
 
 export function stepUpIdentifier(sessionId: string): string {
@@ -53,11 +59,15 @@ export const stepUpPlugin: BetterAuthPlugin = {
     ],
     after: [
       {
-        matcher: (context) => context.path === VERIFY_PASSWORD_PATH,
+        matcher: (context) => context.path === VERIFY_PASSWORD_PATH || (context.path !== undefined && SECOND_FACTOR_STEP_UP_PATHS.has(context.path)),
         handler: createAuthMiddleware(async (ctx) => {
           if (ctx.context.returned instanceof APIError) return
-          const session = ctx.context.session ?? (await getSessionFromCtx(ctx))
+          const session = ctx.context.newSession ?? ctx.context.session ?? (await getSessionFromCtx(ctx))
           if (!session) return
+          // When 2FA is enabled on the account, password verification alone does not mint a step-up grant;
+          // the user must verify a second factor (TOTP, OTP, backup code, or passkey).
+          const twoFactorEnabled = (session.user as { twoFactorEnabled?: boolean }).twoFactorEnabled === true
+          if (ctx.path === VERIFY_PASSWORD_PATH && twoFactorEnabled) return
           const identifier = stepUpIdentifier(session.session.id)
           await ctx.context.internalAdapter.deleteVerificationByIdentifier(identifier)
           await ctx.context.internalAdapter.createVerificationValue({

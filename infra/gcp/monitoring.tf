@@ -250,3 +250,58 @@ resource "google_monitoring_alert_policy" "sql_cpu" {
     content   = "A Cloud SQL instance has run above 80 percent CPU for 15 minutes. First steps: docs/sre/incident-runbook.md, section Cloud SQL."
   }
 }
+
+# ── Security (finding 17, threat model §5) ──────────────────────────────────────────────────
+resource "google_monitoring_alert_policy" "api_rate_limit_wave" {
+  count        = local.alerts_enabled ? 1 : 0
+  display_name = "API: wave of 429 rate-limit refusals (${var.environment})"
+  combiner     = "OR"
+
+  conditions {
+    display_name = "More than 50 rate-limit refusals (429) in 5 minutes"
+    condition_threshold {
+      filter          = "metric.type=\"run.googleapis.com/request_count\" AND ${local.run_filter} AND metric.labels.response_code=\"429\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = 50
+      duration        = "0s"
+      aggregations {
+        alignment_period     = "300s"
+        per_series_aligner   = "ALIGN_SUM"
+        cross_series_reducer = "REDUCE_SUM"
+      }
+    }
+  }
+
+  notification_channels = local.alert_channels
+  documentation {
+    mime_type = "text/markdown"
+    content   = "More than 50 API requests were refused with 429 in 5 minutes. First steps: docs/sre/incident-runbook.html, section Security: rate-limit wave."
+  }
+}
+
+resource "google_monitoring_alert_policy" "api_auth_refusal_wave" {
+  count        = local.alerts_enabled ? 1 : 0
+  display_name = "API: wave of 401/403 auth or CSRF refusals (${var.environment})"
+  combiner     = "OR"
+
+  conditions {
+    display_name = "More than 100 auth or CSRF refusals (401/403) in 5 minutes"
+    condition_threshold {
+      filter          = "metric.type=\"run.googleapis.com/request_count\" AND ${local.run_filter} AND (metric.labels.response_code=\"401\" OR metric.labels.response_code=\"403\")"
+      comparison      = "COMPARISON_GT"
+      threshold_value = 100
+      duration        = "0s"
+      aggregations {
+        alignment_period     = "300s"
+        per_series_aligner   = "ALIGN_SUM"
+        cross_series_reducer = "REDUCE_SUM"
+      }
+    }
+  }
+
+  notification_channels = local.alert_channels
+  documentation {
+    mime_type = "text/markdown"
+    content   = "More than 100 API requests were refused with 401 or 403 in 5 minutes. First steps: docs/sre/incident-runbook.html, section Security: auth or CSRF refusal wave."
+  }
+}

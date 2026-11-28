@@ -33,10 +33,10 @@
       <header class="page-head">
         <p class="eyebrow">Reliability</p>
         <h1>Incident runbook</h1>
-        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#api-down-uptime-check-on-v1healthlive">API down (uptime check on <code>/v1/health/live</code>)</a></li><li><a class="chip" href="#5xx-ratio-more-than-5-percent-of-requests-for-5-minutes">5xx ratio (more than 5 percent of requests for 5 minutes)</a></li><li><a class="chip" href="#container-crash-instance-killed-or-exited">Container crash (instance killed or exited)</a></li><li><a class="chip" href="#unhandled-errors-3-or-more-in-5-minutes">Unhandled errors (3 or more in 5 minutes)</a></li><li><a class="chip" href="#new-error-groups-cloud-error-reporting">New error groups (Cloud Error Reporting)</a></li><li><a class="chip" href="#cloud-sql-disk-above-80-percent--cpu-above-80-percent-for-15-minutes">Cloud SQL disk above 80 percent / CPU above 80 percent for 15 minutes</a></li><li><a class="chip" href="#after-the-incident">After the incident</a></li></ul>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#api-down-uptime-check-on-v1healthlive">API down (uptime check on <code>/v1/health/live</code>)</a></li><li><a class="chip" href="#5xx-ratio-more-than-5-percent-of-requests-for-5-minutes">5xx ratio (more than 5 percent of requests for 5 minutes)</a></li><li><a class="chip" href="#container-crash-instance-killed-or-exited">Container crash (instance killed or exited)</a></li><li><a class="chip" href="#unhandled-errors-3-or-more-in-5-minutes">Unhandled errors (3 or more in 5 minutes)</a></li><li><a class="chip" href="#new-error-groups-cloud-error-reporting">New error groups (Cloud Error Reporting)</a></li><li><a class="chip" href="#cloud-sql-disk-above-80-percent--cpu-above-80-percent-for-15-minutes">Cloud SQL disk above 80 percent / CPU above 80 percent for 15 minutes</a></li><li><a class="chip" href="#security-wave-of-429-rate-limit-refusals">Security: wave of 429 rate-limit refusals</a></li><li><a class="chip" href="#security-wave-of-401403-auth-or-csrf-refusals">Security: wave of 401/403 auth or CSRF refusals</a></li><li><a class="chip" href="#after-the-incident">After the incident</a></li></ul>
       </header>
       <article class="prose">
-<p>What each alert means and the first three things to check. The alerts are defined in
+<p>What each of the eight alerts means and the first three things to check. The alerts are defined in
 <a href="../../infra/gcp/monitoring.tf"><code>infra/gcp/monitoring.tf</code></a> (Google Cloud Monitoring, email only, one
 project per environment: staging and production). They exist only when the OpenTofu variable
 <code>alert_email</code> is set; the uptime check also needs <code>api_hostname</code>.</p>
@@ -106,6 +106,34 @@ CPU: look at Query Insights and <code>pg_stat_activity</code> for a long-running
 the Cloud Run revision still has the VPC network and subnet attached (<code>gcloud run services describe steuereule-api --region europe-west4</code>, field network interfaces) before looking at the database.</li>
 <li>A migration running at the time? The deploy runs one before the API revision; wait for it to finish
 before acting.</li>
+</ol>
+<h2 id="security-wave-of-429-rate-limit-refusals"><a class="anchor" href="#security-wave-of-429-rate-limit-refusals" aria-hidden="true" tabindex="-1">#</a>Security: wave of 429 rate-limit refusals</h2>
+<p>Fires when Cloud Run records more than 50 <code>429</code> responses in 5 minutes across all routes (sign-in,
+registration, uploads, exports, printouts, or the daily model-call cap).</p>
+<ol>
+<li>Which route is returning <code>429</code>? Group the Cloud Run request logs by <code>httpRequest.requestUrl</code> and
+<code>httpRequest.remoteIp</code> over the last 15 minutes to see whether one caller is flooding auth or upload
+endpoints, or whether normal traffic hit the daily LLM budget.</li>
+<li>If the refusals are on <code>/api/auth/*</code> from one or a few addresses, credential stuffing or account
+enumeration is under way; the shared Redis throttler is holding the line, so verify that <code>5xx</code> and
+database CPU remain flat.</li>
+<li>If the refusals are on owl turns across many signed-in users, check whether the daily model-call cap was
+reached prematurely or whether a loop in a client revision is retrying without honouring <code>Retry-After</code>.</li>
+</ol>
+<h2 id="security-wave-of-401403-auth-or-csrf-refusals"><a class="anchor" href="#security-wave-of-401403-auth-or-csrf-refusals" aria-hidden="true" tabindex="-1">#</a>Security: wave of 401/403 auth or CSRF refusals</h2>
+<p>Fires when Cloud Run records more than 100 <code>401</code> or <code>403</code> responses in 5 minutes (failed sign-ins,
+expired or missing session cookies, foreign-origin requests blocked by <code>OriginCsrfGuard</code>, or MCP scope
+refusals).</p>
+<ol>
+<li>Split the Cloud Run request logs by <code>httpRequest.status</code> (<code>401</code> vs <code>403</code>) and <code>httpRequest.requestUrl</code>:
+a surge on <code>/api/auth/sign-in/*</code> points to password guessing; a surge of <code>403</code> on state-changing <code>/v1/*</code>
+routes points to an origin mismatch or a CSRF attempt.</li>
+<li>Did it start right after a web or API deploy? A misconfigured allowed-origin list or cookie domain causes
+legitimate browser requests to fail with <code>401</code> or <code>403</code>; check the deploy timestamp and roll back if
+signed-in users are locked out.</li>
+<li>If the traffic comes from external addresses probing routes without a deploy, confirm that no surge in
+<code>2xx</code> sign-ins follows the <code>401</code> wave and keep the offending addresses and user agents for post-incident
+review.</li>
 </ol>
 <h2 id="after-the-incident"><a class="anchor" href="#after-the-incident" aria-hidden="true" tabindex="-1">#</a>After the incident</h2>
 <p>Write what happened, what you did and one change that would have caught it earlier. A change to the

@@ -109,23 +109,23 @@
 </tr>
 <tr>
 <td align="left"><strong>A stolen or forged session</strong></td>
-<td align="left">The cookie is <code>httpOnly</code>. A session ends 30 days after it was created and after 7 days without use; a password change revokes every other session (<a href="../adr/0103-session-security-hardening.html">ADR-0103</a>).</td>
-<td align="left">The cookie is <code>SameSite=None</code>, because web app and API live on different sites; a stolen cookie works until it expires or is revoked.</td>
+<td align="left">The cookie is <code>httpOnly</code>, and <code>SameSite=Lax</code> when web app and API share an origin or <code>COOKIE_SAME_SITE=lax</code> is set. A session ends 30 days after it was created and after 7 days without use; a password change revokes every other session (<a href="../adr/0103-session-security-hardening.html">ADR-0103</a>).</td>
+<td align="left">When web app and API live on different sites the cookie is <code>SameSite=None</code>; a stolen cookie works until it expires or is revoked.</td>
 </tr>
 <tr>
 <td align="left"><strong>Requests from a foreign web page (CSRF)</strong></td>
-<td align="left">Every state-changing request to <code>/v1</code> must come from an allowed origin (<code>auth/origin-csrf.guard.ts</code>, <a href="../adr/0103-session-security-hardening.html">ADR-0103</a>). The same list drives CORS.</td>
-<td align="left">A request without an <code>Origin</code> header passes, by design, for clients that are not browsers.</td>
+<td align="left">Every state-changing request to <code>/v1</code> must come from an allowed origin, and a request without an <code>Origin</code> header that carries <code>Sec-Fetch-Site: cross-site</code> is refused as well (<code>auth/origin-csrf.guard.ts</code>, <a href="../adr/0103-session-security-hardening.html">ADR-0103</a>). The same list drives CORS.</td>
+<td align="left">A request with neither <code>Origin</code> nor <code>Sec-Fetch-Site: cross-site</code> passes, by design, for clients that are not browsers.</td>
 </tr>
 <tr>
 <td align="left"><strong>Guessing passwords</strong></td>
-<td align="left">New passwords are checked against known breaches. Sign-in and registration are rate-limited across instances (<a href="../adr/0109-security-report-hardening.html">ADR-0109</a>). Passkeys and TOTP exist.</td>
-<td align="left">A second factor is offered, not required.</td>
+<td align="left">New passwords are checked against known breaches. Sign-in and registration are rate-limited across instances (<a href="../adr/0109-security-report-hardening.html">ADR-0109</a>). Passkeys and TOTP exist; when an account enables 2FA, step-up requires a second factor or passkey rather than the password alone.</td>
+<td align="left">Enabling a second factor is optional; once enabled, step-up enforces it.</td>
 </tr>
 <tr>
 <td align="left"><strong>A copy of the database or a backup</strong></td>
-<td align="left">195 columns are stored as AES-256-GCM ciphertext (architecture §8.2, <a href="../data-model.html">data model</a>). Receipt files are encrypted with a key per user that lives in a separate database; deleting the key makes the file unreadable in old backups too (<a href="../adr/0059-document-keystore-crypto-shredding.html">ADR-0059</a>).</td>
-<td align="left">Not every column is encrypted: the status of a tax year, commuting distances and payment amounts are plaintext. All encrypted columns share one application key until the per-user keys of <a href="../adr/0110-per-user-field-keys.html">ADR-0110</a> are in place.</td>
+<td align="left">195 columns are stored as AES-256-GCM ciphertext under a per-user subkey derived from the row owner&#39;s keystore key (<a href="../adr/0110-per-user-field-keys.html">ADR-0110</a>, architecture §8.2, <a href="../data-model.html">data model</a>), with dual-read fallback for legacy <code>v1</code> rows and rotation via <code>rotateFieldEncryption</code>. Receipt files are encrypted with the same per-user keystore key; deleting the key makes both the files and the <code>v2</code> field columns unreadable in old backups too (<a href="../adr/0059-document-keystore-crypto-shredding.html">ADR-0059</a>).</td>
+<td align="left">Not every column is encrypted: the status of a tax year, commuting distances and payment amounts are plaintext. Legacy <code>v1</code> rows remain under the global key until rewritten or rotated.</td>
 </tr>
 <tr>
 <td align="left"><strong>Keys in the wrong hands</strong></td>
@@ -149,8 +149,8 @@
 </tr>
 <tr>
 <td align="left"><strong>Flooding the API or running up cost</strong></td>
-<td align="left">Uploads are admitted, not queued; model calls have a daily cap across all users; exports, print jobs and receipt parsing have their own limits; request bodies to the auth server are capped (<a href="../adr/0109-security-report-hardening.html">ADR-0109</a>).</td>
-<td align="left">The cap on one upload per address counts per instance. A caller with many addresses is bounded only by the total for all guests.</td>
+<td align="left">Uploads are admitted, not queued, with both per-instance and shared Redis slot holds (<code>UploadAdmission.acquireShared</code>); new guest creation is bounded per IP and globally across all guests in Redis (<code>GUEST_CREATION_TOTAL_LIMIT</code>); model calls have a daily cap across all users; exports, print jobs and receipt parsing have their own limits; request bodies to the auth server are capped (<a href="../adr/0109-security-report-hardening.html">ADR-0109</a>).</td>
+<td align="left">When Redis is unreachable, rate limits degrade with a warning to per-instance memory.</td>
 </tr>
 <tr>
 <td align="left"><strong>A forged payment notice</strong></td>
@@ -175,11 +175,9 @@
 </tbody></table></div>
 <h2 id="open"><a class="anchor" href="#open" aria-hidden="true" tabindex="-1">#</a>5. What is open</h2>
 <ul>
-<li><strong>No alert on security events.</strong> The alerts that exist watch availability and errors (<a href="../sre/reliability-spec.html">reliability</a>); a wave of failed sign-ins or refused requests sends nothing.</li>
-<li><strong>One key for all encrypted columns</strong> until <a href="../adr/0110-per-user-field-keys.html">ADR-0110</a> is migrated.</li>
 <li><strong>Recovery has never been exercised</strong>, which includes recovering the keystore.</li>
 <li><strong>The decision log names no schedule for external tests.</strong> It records fixes after tests and reports of November 2026 (ADR-0104, ADR-0107, ADR-0109).</li>
-<li><strong>No second factor is required</strong> for an account that holds a tax return.</li>
+<li><strong>Enabling a second factor is optional</strong> for an account, though once enabled it is enforced on sign-in and step-up.</li>
 </ul>
       </article>
       <p class="back"><a href="../documents.html">All documents</a></p>

@@ -16,6 +16,7 @@ export const GUEST_UPLOAD_BYTES_PER_DAY = 100 * 1024 * 1024
 export const GUEST_UPLOAD_BYTES_PER_DAY_TOTAL = 5 * 1024 * 1024 * 1024
 const DAY_SECONDS = 24 * 60 * 60
 const RETRY_AFTER_SECONDS = 3
+const UPLOAD_HOLD_TTL_SECONDS = 60
 
 /**
  * Uploads are buffered whole (up to 10 MB, then copied by encryption and the database driver), and a Cloud Run
@@ -54,6 +55,34 @@ export class UploadAdmission {
       released = true
       this.inFlight -= 1
       this.active.delete(key)
+    }
+  }
+
+  /**
+   * Acquires both the local instance slot and a shared Redis-backed hold for `key`, so a single account or
+   * guest address cannot run concurrent uploads across multiple Cloud Run instances.
+   */
+  async acquireShared(key: string, holderId = `${process.pid}:${Date.now()}:${Math.random()}`): Promise<() => Promise<void>> {
+    const releaseLocal = this.acquire(key)
+    let held = false
+    try {
+      held = await this.bundle.rateLimitStorage.hold(`upload-slot:${key}`, holderId, UPLOAD_HOLD_TTL_SECONDS, 1)
+    } catch (error) {
+      releaseLocal()
+      throw error
+    }
+    if (!held) {
+      releaseLocal()
+      throw new TooManyRequestsError('UPLOAD_BUSY', 'Gerade werden andere Dateien hochgeladen. Versuch es in ein paar Sekunden noch mal.', {
+        retryAfterSeconds: RETRY_AFTER_SECONDS,
+      })
+    }
+    let released = false
+    return async () => {
+      if (released) return
+      released = true
+      releaseLocal()
+      await this.bundle.rateLimitStorage.release(`upload-slot:${key}`, holderId)
     }
   }
 

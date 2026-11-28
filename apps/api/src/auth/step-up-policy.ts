@@ -156,6 +156,10 @@ export interface StepUpCheck {
   readonly expectedUserId?: string
   /** Whether a step-up grant is recorded for this session and still valid. */
   readonly hasGrant: (sessionId: string) => Promise<boolean>
+  /** Whether the account requires a second factor (e.g. 2FA enabled) for step-up grants on a stale session. */
+  readonly requiresSecondFactor?: boolean
+  /** Whether the step-up grant for this session was verified with a second factor (or passkey). */
+  readonly secondFactorVerified?: boolean
   readonly now?: number
 }
 
@@ -169,6 +173,7 @@ export async function assertStepUp(check: StepUpCheck): Promise<StepUpSession> {
   if (session === null || session === undefined || session.id.length === 0) throw new StepUpRefusedError('no-session')
   if (check.expectedUserId !== undefined && check.expectedUserId !== session.userId) throw new StepUpRefusedError('other-user')
   if (isFreshSession(session.createdAt, check.now)) return session
+  if (check.requiresSecondFactor === true && check.secondFactorVerified === false) throw new StepUpRefusedError('stale')
   if (await check.hasGrant(session.id)) return session
   throw new StepUpRefusedError('stale')
 }
