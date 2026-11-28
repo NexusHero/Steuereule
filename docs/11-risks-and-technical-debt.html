@@ -113,9 +113,9 @@
 </tr>
 <tr>
 <td align="center">12</td>
-<td align="left"><strong>Two arc42 documents.</strong> This document and <code>arc42/README.html</code> overlap; the latter describes an early state in its §5 and §5.1.</td>
-<td align="left">Readers cannot tell which one applies.</td>
-<td align="left">This document is authoritative. Cut <code>arc42/README.html</code> down to the toolchain and the boot order.</td>
+<td align="left"><strong>Two arc42 documents.</strong> Closed on 2026-11-28: <a href="arc42/README.html"><code>arc42/README.html</code></a> lost its §5 and §5.1, which described the system at REQ-014, and keeps only the toolchain and the boot order. The tables are in <a href="data-model.html">the data model</a>.</td>
+<td align="left">None while the README stays limited to those two topics.</td>
+<td align="left">Put new structure into this document, not into the README.</td>
 </tr>
 <tr>
 <td align="center">13</td>
@@ -137,9 +137,9 @@
 </tr>
 <tr>
 <td align="center">16</td>
-<td align="left"><strong>No load figures.</strong> Expected users, the peak before the filing deadline and the cost of an answer of the owl are not written down.</td>
-<td align="left">Instance counts, pool sizes and the daily cap on model calls are defaults, not the result of a model.</td>
-<td align="left">Write down the assumptions and compare them with the nightly load test.</td>
+<td align="left"><strong>Load figures are assumptions, not measurements.</strong> Expected users, the peak before the filing deadline and the cost of an answer of the owl are now written down in <a href="sre/capacity-model.html">load assumptions and capacity</a>, with the arithmetic. None of them has been checked against real traffic, and the nightly load test reads six endpoints without a single owl answer, write or PDF render.</td>
+<td align="left">Instances and pools sit far above the assumed peak; the daily cap of 10,000 model calls fits the first season but not the design target of 20,000 accounts. Whether the owl pays for itself depends on the share of accounts that pay, which is unknown.</td>
+<td align="left">Replace the assumptions with the first season's sessions and the token usage the API already logs per answer; add owl turns with the scripted fake model to the load test and keep its results.</td>
 </tr>
 <tr>
 <td align="center">17</td>

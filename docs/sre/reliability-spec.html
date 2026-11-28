@@ -121,8 +121,8 @@
 </tr>
 <tr>
 <td align="left">Database pool</td>
-<td align="left">each instance opens at most <code>(vCPUs × 2) + 1</code> connections, at least 3, unless <code>DATABASE_URL</code> sets its own limit. On the 1 vCPU of the API that is 3 per instance, 30 on ten instances</td>
-<td align="left"><code>config/runtime-capacity.ts</code></td>
+<td align="left">each instance opens at most <code>(vCPUs × 2) + 1</code> connections, at least 3, unless <code>DATABASE_URL</code> sets its own limit. The deployed <code>DATABASE_URL</code> sets <code>connection_limit=5</code>, so it is 5 per instance, 50 on ten instances (<a href="capacity-model.html#capacity">capacity</a>)</td>
+<td align="left"><code>config/runtime-capacity.ts</code>, <code>scripts/infra/gcp-setup.sh</code></td>
 </tr>
 <tr>
 <td align="left">Limits on costly work</td>
@@ -183,8 +183,8 @@
 <td align="left">a restart loses a running job</td>
 </tr>
 <tr>
-<td align="left"><strong>No load figures.</strong> Expected users, the peak before the filing deadline and the cost of an answer of the owl are not written down</td>
-<td align="left">capacity is set by defaults, not by a model</td>
+<td align="left"><strong>Load figures are not measured.</strong> Expected users, the peak before the filing deadline and the cost of an answer of the owl are assumptions; they and their arithmetic are in <a href="capacity-model.html">load assumptions and capacity</a></td>
+<td align="left">capacity rests on assumptions that no real traffic has confirmed</td>
 </tr>
 </tbody></table></div>
       </article>

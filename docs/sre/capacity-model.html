@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Load assumptions and capacity — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item" href="../adr/index.html"><span>Decisions</span></a></li><li><a class="nav-item is-active" href="../documents.html" aria-current="page"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+    <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Reliability</p>
+        <h1>Load assumptions and capacity</h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#assumptions">1. Assumptions</a></li><li><a class="chip" href="#peak">2. Peak load</a></li><li><a class="chip" href="#capacity">3. What the setup carries</a></li><li><a class="chip" href="#owl-cost">4. Cost of an owl answer</a></li><li><a class="chip" href="#load-test">5. Load test</a></li><li><a class="chip" href="#changes">6. What changes the numbers</a></li></ul>
+      </header>
+      <article class="prose">
+<p>How much load the service is sized for, what one answer of the owl costs, and whether the configured limits fit. Section 1 holds <strong>assumptions</strong>: there is no real traffic yet, and no figure on this page has been measured in production. Sections 3 and 4 name the file of every configured value. The gaps that remain are in <a href="../11-risks-and-technical-debt.html">§11 of the architecture</a>, finding 16.</p>
+<p>As of 2026-11-28. Checked against <code>scripts/deploy/deploy-api.sh</code>, <code>.github/workflows/deploy.yml</code>, <code>.github/workflows/load.yml</code>, <code>infra/gcp/</code>, <code>scripts/infra/gcp-setup.sh</code> and <code>apps/api/src</code>.</p>
+<h2 id="assumptions"><a class="anchor" href="#assumptions" aria-hidden="true" tabindex="-1">#</a>1. Assumptions</h2>
+<p>None of these comes from data. They are round orders of magnitude, chosen so that the arithmetic can be checked and replaced once real figures exist.</p>
+<div class="table"><table>
+<thead>
+<tr><th align="left">#</th><th align="left">Assumption</th><th align="left">Value</th><th align="left">Reasoning</th></tr>
+</thead>
+<tbody>
+<tr><td align="left">A1</td><td align="left">Accounts that file in a season</td><td align="left">5,000 in the first season (tax year 2025); 20,000 as the design target</td><td align="left">a beta without marketing figures; the design target is four times that, to see which limit breaks first</td></tr>
+<tr><td align="left">A2</td><td align="left">Length of the season</td><td align="left">150 days, 1 March to 31 July</td><td align="left">the DIY filer's deadline is 31 July of the following year; the later deadline for returns made by an advisor does not apply</td></tr>
+<tr><td align="left">A3</td><td align="left">Sessions per account per season</td><td align="left">4</td><td align="left">collecting receipts, entering, checking, printing</td></tr>
+<tr><td align="left">A4</td><td align="left">Peak factor</td><td align="left">4 × the average day, in the two weeks before 31 July</td><td align="left">deadline behaviour; no own data</td></tr>
+<tr><td align="left">A5</td><td align="left">Share of a day's sessions in the busiest hour</td><td align="left">12 %</td><td align="left">evening use</td></tr>
+<tr><td align="left">A6</td><td align="left">Session length and API requests per session</td><td align="left">25 minutes, 200 requests</td><td align="left">a screen loads several endpoints; about one request every 7.5 s</td></tr>
+<tr><td align="left">A7</td><td align="left">Owl answers per account per season</td><td align="left">30 (about 7.5 per session)</td><td align="left">well below the per-account cap of 50 a day</td></tr>
+<tr><td align="left">A8</td><td align="left">Receipt reads by a model per account per season</td><td align="left">15</td><td align="left">they draw on the same daily cap as the owl</td></tr>
+<tr><td align="left">A9</td><td align="left">Duration of one owl answer</td><td align="left">20 s</td><td align="left">first word after 6 to 9 s at the default thinking level (comment in <code>llm/ai-runtime-config.service.ts:315</code>); the turn timeout is 60 s</td></tr>
+</tbody></table></div>
+<h2 id="peak"><a class="anchor" href="#peak" aria-hidden="true" tabindex="-1">#</a>2. Peak load</h2>
+<p>For the design target of 20,000 accounts; the first season is a quarter of each figure.</p>
+<div class="table"><table>
+<thead>
+<tr><th align="left">Figure</th><th align="left">Arithmetic</th><th align="left">20,000 accounts</th><th align="left">5,000 accounts</th></tr>
+</thead>
+<tbody>
+<tr><td align="left">Sessions on an average day</td><td align="left">20,000 × 4 / 150</td><td align="left">533</td><td align="left">133</td></tr>
+<tr><td align="left">Sessions on a peak day</td><td align="left">533 × 4</td><td align="left">2,133</td><td align="left">533</td></tr>
+<tr><td align="left">Sessions in the peak hour</td><td align="left">2,133 × 12 %</td><td align="left">256</td><td align="left">64</td></tr>
+<tr><td align="left">Concurrent sessions</td><td align="left">256 × 25 / 60</td><td align="left">107</td><td align="left">27</td></tr>
+<tr><td align="left">API requests per second, peak hour</td><td align="left">256 × 200 / 3,600</td><td align="left">14</td><td align="left">3.6</td></tr>
+<tr><td align="left">The same in the busiest minute</td><td align="left">× 3, an assumed burst</td><td align="left">43</td><td align="left">11</td></tr>
+<tr><td align="left">Owl answers running at once</td><td align="left">256 × 7.5 / 3,600 × 20 s</td><td align="left">11</td><td align="left">3</td></tr>
+<tr><td align="left">Model calls counted against the daily cap, peak day</td><td align="left">2,133 × 7.5 answers + 20,000 × 15 / 150 × 4 receipt reads</td><td align="left">16,000 + 8,000 = 24,000</td><td align="left">6,000</td></tr>
+</tbody></table></div>
+<h2 id="capacity"><a class="anchor" href="#capacity" aria-hidden="true" tabindex="-1">#</a>3. What the configured setup carries</h2>
+<div class="table"><table>
+<thead>
+<tr><th align="left">Resource</th><th align="left">Configured</th><th align="left">Against the peak</th><th align="left">Where</th></tr>
+</thead>
+<tbody>
+<tr><td align="left">API on Cloud Run</td><td align="left">1 vCPU, 2 GiB, 0 to 10 instances, 80 requests per instance, timeout 120 s, CPU always allocated, session affinity: up to 800 requests in flight</td><td align="left">43 requests a second at an assumed 200 ms are about 9 in flight, plus 11 owl streams: one instance carries the design target. Ten is ample, not too low</td><td align="left"><code>scripts/deploy/deploy-api.sh:27-29</code></td></tr>
+<tr><td align="left">Web app and website</td><td align="left">web: 1 vCPU, 512 MiB, 0 to 10 instances, 160 requests each; website: 256 MiB, 0 to 3</td><td align="left">static files; not a limit at this load</td><td align="left"><code>.github/workflows/deploy.yml:259-269</code></td></tr>
+<tr><td align="left">PDF renders</td><td align="left">per instance <code>min(floor((2 GiB − 450 MiB) / 150 MiB), max(2, 4 × vCPUs))</code> = 4 at once</td><td align="left">one printout per session at 3.5 s is well under one render at a time in the peak hour</td><td align="left"><code>apps/api/src/config/runtime-capacity.ts</code></td></tr>
+<tr><td align="left">Database pool</td><td align="left"><code>connection_limit=5</code> per instance for the tax data, 2 for the keystore: 50 and 20 on ten instances</td><td align="left">at an assumed 10 ms of database time per request, 43 requests a second keep less than one connection busy. Fine. The adaptive default of 3 (<code>runtime-capacity.ts:99</code>) does not apply, because the URL sets the limit</td><td align="left"><code>scripts/infra/gcp-setup.sh:375,392,401</code></td></tr>
+<tr><td align="left">Cloud SQL</td><td align="left">production <code>db-custom-1-3840</code> (1 dedicated vCPU), <code>max_connections</code> 100; beta and staging <code>db-f1-micro</code>, 60</td><td align="left">50 + 5 for the migrate job + reserved slots stay inside both; the arithmetic is in the comment of the Terraform file. Not measured under load</td><td align="left"><code>infra/gcp/main.tf:12,20-32</code></td></tr>
+<tr><td align="left">Redis</td><td align="left">Memorystore BASIC, 1 GB</td><td align="left">holds rate-limit counters and answer runs; small at this load</td><td align="left"><code>infra/gcp/main.tf:543-549</code></td></tr>
+<tr><td align="left">Model calls a day, all users</td><td align="left">10,000; 30 % of it kept for paid years, so free accounts get 7,000. One call is taken per owl answer, per conversation summary and per receipt read; tool rounds and the topic guard are not counted</td><td align="left"><strong>Too low for the design target:</strong> 24,000 on a peak day. Fits the first season (6,000 on a peak day, against 7,000 for free accounts), with little room</td><td align="left"><code>llm/ai-runtime-config.service.ts:56,62,161-178</code>; <code>ki/langgraph-advisor.engine.ts:282,550</code>; <code>receipt/parse/document-parse-steps.ts:39</code></td></tr>
+<tr><td align="left">Owl messages per account a day</td><td align="left">50</td><td align="left">fine against 7.5 per session</td><td align="left"><code>llm/ai-runtime-config.service.ts:52</code></td></tr>
+</tbody></table></div>
+<p>In short: instances and pools are sized far above the assumed load, which costs nothing while the services scale to zero. The first limit that the assumptions reach is the daily cap on model calls. When the cap is spent, the owl answers from rules and says why; nothing fails. The three limits are set by environment variables (<code>AI_DAILY_CALL_LIMIT</code>, <code>AI_DAILY_MESSAGE_LIMIT</code>, <code>AI_PAID_RESERVE_PERCENT</code>); a value an operator sets survives a deploy (header of <code>scripts/deploy/deploy-api.sh</code>).</p>
+<h2 id="owl-cost"><a class="anchor" href="#owl-cost" aria-hidden="true" tabindex="-1">#</a>4. Cost of an owl answer</h2>
+<p>Tokens of one typical answer at the default depth (Gründlich), with the line of thought on. Measured values are marked; the rest are assumptions.</p>
+<div class="table"><table>
+<thead>
+<tr><th align="left">Part</th><th align="left">Tokens</th><th align="left">Source</th></tr>
+</thead>
+<tbody>
+<tr><td align="left">Stable system prompt</td><td align="left">10,200 (10,800 with consent to personal data)</td><td align="left">measured: <code>buildStableSystemPrompt()</code> in <code>ki/advisor-prompt.ts</code> is 40,600 characters, at 4 characters per token as <code>estimateAdvisorTokens</code> counts</td></tr>
+<tr><td align="left">Case block, tool schemas, question</td><td align="left">2,200</td><td align="left">tool schemas measured: 2,200 characters, about 550 tokens (<code>buildToolSchemas()</code> in <code>ki/advisor-tools.ts</code>); case block 1,500 and question 100 assumed</td></tr>
+<tr><td align="left">History</td><td align="left">4,000</td><td align="left">assumed; capped at 12,000 including the summary (<code>DEFAULT_ADVISOR_HISTORY_TOKENS</code>, <code>packages/core/src/interview/advisor-history.ts:30</code>)</td></tr>
+<tr><td align="left">Model rounds per answer</td><td align="left">2</td><td align="left">assumed: one tool round and the answer; at most 5 (<code>maxToolRounds</code>)</td></tr>
+<tr><td align="left"><strong>Input per answer</strong></td><td align="left"><strong>about 35,000</strong></td><td align="left">2 × 16,400, plus 1,000 for tool results, plus about 1,000 for the topic guard</td></tr>
+<tr><td align="left"><strong>Output per answer</strong></td><td align="left"><strong>about 1,600</strong></td><td align="left">assumed: 1,000 of thought (the reasoning budget is 2,048, <code>llm/ai-runtime-config.service.ts:36</code>), 500 of answer, 100 for tool calls</td></tr>
+</tbody></table></div>
+<p>List prices per million tokens, as of November 2026; prices change, check them before relying on this table. The repository keeps the same prices for its cost factors in <code>packages/core/src/interview/advisor-models.ts:80-95</code>. The exchange rate is assumed at 1 USD = 0.90 EUR.</p>
+<div class="table"><table>
+<thead>
+<tr><th align="left">Model</th><th align="left">Role</th><th align="left">Input / output, USD</th><th align="left">Per answer</th><th align="left">Per account and season (30 answers)</th></tr>
+</thead>
+<tbody>
+<tr><td align="left"><code>gemini-3.8-flash</code></td><td align="left">standard when a Gemini key is set, also the topic guard</td><td align="left">1.50 / 7.50 (Google charges half until 2026-12-31)</td><td align="left">35,000 × 1.50 + 1,600 × 7.50 = 0.065 USD ≈ <strong>€0.06</strong></td><td align="left">€1.75</td></tr>
+<tr><td align="left"><code>claude-sonnet-5-5</code></td><td align="left">standard for an Anthropic key; guard <code>claude-haiku-5-5</code> at 0.10 / 0.50</td><td align="left">2 / 10; the system prompt is cached and read at a tenth</td><td align="left">21,000 cached × 0.20 + 14,000 × 2 + 1,600 × 10 = 0.048 USD ≈ <strong>€0.04</strong></td><td align="left">€1.30</td></tr>
+<tr><td align="left"><code>gpt-4o-mini</code></td><td align="left">standard for an OpenAI key; no line of thought</td><td align="left">0.15 / 0.60 (OpenAI price list)</td><td align="left">about 0.006 USD ≈ <strong>€0.006</strong></td><td align="left">€0.17</td></tr>
+</tbody></table></div>
+<p>Defaults are in <code>llm/ai-runtime-config.service.ts:99-114</code>; without <code>AI_ADVISOR_PROVIDER</code> the provider is the first with a key, Gemini before Anthropic before OpenAI (<code>:227-232</code>). Depth Max raises the output limit to 20,000 tokens (<code>ki/langgraph-advisor.engine.ts:59</code>) and costs several times as much; it is not in these figures. Receipt reads by a model are not costed here.</p>
+<p><strong>Against the price of the unlock.</strong> The production price lives in Stripe (<code>STRIPE_PRICE_ID</code>, <code>apps/api/src/config/production-config.ts:270</code>); it is not in the repository. The test price is 34.99 € gross (<code>unlock/fake-payment-provider.ts:17</code>), 29.40 € without 19 % VAT. If production charges the same, the owl of a paying account costs about 6 % of the net price on Gemini. Free accounts use the owl too: if one account in five pays, the owl of five accounts, about €9, falls on one unlock, about 30 % of the net price. The conversion rate is the figure this depends on most, and it is unknown.</p>
+<p><strong>Against the daily cap.</strong> 10,000 calls at €0.06 are at most about €580 a day, €17,500 a month, if every call were an answer on Gemini. The cap guards against a runaway bill, not against a slow rise. One account at its 50 messages costs at most €3 a day. The billing budget in <code>infra/gcp/main.tf:498</code> defaults to 60 € a month and only alerts; it covers the model bill only if the model key is billed to the same project.</p>
+<h2 id="load-test"><a class="anchor" href="#load-test" aria-hidden="true" tabindex="-1">#</a>5. Comparison with the nightly load test</h2>
+<p><strong>What it measures today.</strong> <code>.github/workflows/load.yml</code> runs <code>scripts/loadtest/multi-user.mjs</code> every night at 03:23 UTC with 500 seeded users for 60 seconds, 1 to 3 seconds of think time between requests, against one API process and a Postgres 16 container on a GitHub runner. The users read six endpoints: cockpit, receipts, the owl's session, history, the printout check and readiness (<code>multi-user.mjs</code>, list <code>MIX</code>). It fails when any endpoint's p95 is above 1,000 ms or more than 0.5 % of requests fail. Pull requests run 50 users for 20 seconds.</p>
+<p><strong>What it should confirm.</strong> 500 users at 2 seconds of think time offer about 250 requests a second to one process. If that passes, one API process carries more than five times the busiest minute of the design target (43 requests a second, section 2), which is the claim of section 3 that one instance is enough.</p>
+<p><strong>What is missing.</strong></p>
+<ul>
+<li>No owl answer is part of the run: no model call, no streamed answer held open for 20 s, no topic guard. The scripted fake model (<code>AI_FAKE_KI=1</code>) would allow it without cost.</li>
+<li>No writes, uploads or PDF renders; the mix is read-only.</li>
+<li>Not Cloud Run: one process without the pool limit of 5, cold starts, the Cloud SQL tier or Redis.</li>
+<li>The result is a CI log; throughput, p95 and server CPU are printed but not kept, so a trend cannot be seen.</li>
+<li>The gate of 1,000 ms is eight times the cockpit target of 120 ms in <a href="reliability-spec.html#targets">the reliability targets</a>.</li>
+</ul>
+<h2 id="changes"><a class="anchor" href="#changes" aria-hidden="true" tabindex="-1">#</a>6. What would change these numbers</h2>
+<ul>
+<li>Real accounts and sessions per day in the first season: they replace A1 to A6.</li>
+<li>The usage the API already logs per answer (input, output and cached tokens, model, depth; <code>advisor/advisor-turn.ts:326-329</code>): it replaces the token assumptions of section 4.</li>
+<li>The production price in Stripe and the share of accounts that pay.</li>
+<li>A change of the standard model, of the depth or of <code>AI_ADVISOR_REASONING</code>; a longer system prompt.</li>
+<li>The end of Google's introductory price on 2026-12-31, which is already in the table above.</li>
+<li>Raising <code>--max-instances</code> or the pool size: the <code>max_connections</code> arithmetic in <code>infra/gcp/main.tf</code> must follow.</li>
+</ul>
+      </article>
+      <p class="back"><a href="../documents.html">All documents</a></p>
+      
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>
