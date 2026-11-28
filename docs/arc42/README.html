@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>SteuerEule — Architecture (arc42) — SteuerEule</title>
+  <title>Toolchain and boot order — SteuerEule</title>
   <link rel="icon" href="../../images/steuereule-logo.svg">
   <link rel="stylesheet" href="../assets/site.css">
 </head>
@@ -32,18 +32,17 @@
     <main id="content" class="content">
       <header class="page-head">
         <p class="eyebrow">arc42</p>
-        <h1>SteuerEule — Architecture (arc42)</h1>
-        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#diagrams--how-theyre-maintained">Diagrams — how they&#39;re maintained</a></li><li><a class="chip" href="#5-building-block-view">5. Building block view</a></li><li><a class="chip" href="#51-data-model-data-view">5.1 Data model (data view)</a></li><li><a class="chip" href="#8-crosscutting-concepts--the-build--quality-toolchain">8. Crosscutting concepts — the build &amp; quality toolchain</a></li><li><a class="chip" href="#81-boot-ordering--a-structural-invariant-in-appsapisrcmaints">8.1 Boot ordering — a structural invariant in <code>apps/api/src/main.ts</code></a></li></ul>
+        <h1>Toolchain and boot order</h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#diagrams--how-theyre-maintained">Diagrams — how they&#39;re maintained</a></li><li><a class="chip" href="#8-crosscutting-concepts--the-build--quality-toolchain">8. Crosscutting concepts — the build &amp; quality toolchain</a></li><li><a class="chip" href="#81-boot-ordering--a-structural-invariant-in-appsapisrcmaints">8.1 Boot ordering — a structural invariant in <code>apps/api/src/main.ts</code></a></li></ul>
       </header>
       <article class="prose">
 <blockquote>
-<p><strong>Which document is authoritative.</strong> The system overview is <a href="../index.html"><code>docs/index.html</code></a>:
-context, building blocks, runtime, deployment, concepts, risks. This document keeps what that one
-does not go into: the build and quality toolchain (§8) and the boot-ordering invariant (§8.1).
-<strong>§5 and §5.1 below describe the system as it stood at REQ-014</strong> (nine tables, a handful of
-modules). They are kept as a record of that slice and are not maintained against today&#39;s code;
-for the current structure read <code>index.html</code> §5 and
-<a href="../subsystems.html"><code>subsystems.html</code></a>.</p>
+<p><strong>Which document is authoritative.</strong> The architecture is <a href="../index.html"><code>docs/index.html</code></a> and its
+twelve chapters: context, building blocks, runtime, deployment, concepts, risks. This page keeps only what those
+chapters do not go into: the build and quality toolchain (§8) and the boot-ordering invariant (§8.1). Its former
+§5 and §5.1 described the system at REQ-014 (nine tables, a handful of modules) and were removed on 2026-11-28
+(architecture §11, finding 12); the structure today is in <a href="../05-building-block-view.html">chapter 5</a> and
+<a href="../subsystems.html"><code>subsystems.html</code></a>, the tables in <a href="../data-model.html">the data model</a>.</p>
 </blockquote>
 <p>The living architecture document for the SteuerEule engineering build, kept as
 docs-as-code alongside the <a href="../adr/index.html">engineering ADR log</a>. It is <strong>as important as
@@ -56,7 +55,7 @@ added when a change first touches them; the <a href="arc42-template.html">full a
 remains the reference for the sections not yet populated.</p>
 <p>Decisions live in the ADRs (this document <strong>shows the structure</strong>; the ADRs <strong>justify
 it</strong> and are the source of record). Product/design decisions are cross-referenced into the
-<a href="../../finanzo-funke-design-system/project/research/adr">product ADR log</a> rather than
+<a href="https://github.com/NexusHero/Steuereule/tree/main/finanzo-funke-design-system/project/research/adr">product ADR log</a> rather than
 duplicated.</p>
 <h2 id="diagrams--how-theyre-maintained"><a class="anchor" href="#diagrams--how-theyre-maintained" aria-hidden="true" tabindex="-1">#</a>Diagrams — how they&#39;re maintained</h2>
 <p>Every diagram is authored as <strong>PlantUML</strong> and the <code>.puml</code> <strong>text source is committed</strong>
@@ -85,16 +84,6 @@ need no server. <code>adr-check</code> and <code>register-check</code> read the 
 </tr>
 </thead>
 <tbody><tr>
-<td>§5 Building block view</td>
-<td><a href="building-block-view.puml"><code>building-block-view.puml</code></a></td>
-<td><a href="building-block-view.svg"><code>building-block-view.svg</code></a></td>
-</tr>
-<tr>
-<td>§5 Data model (data view)</td>
-<td><a href="data-model.puml"><code>data-model.puml</code></a></td>
-<td><a href="data-model.svg"><code>data-model.svg</code></a></td>
-</tr>
-<tr>
 <td>§8.1 Boot ordering</td>
 <td><a href="../adr/0028-boot-env-snapshot-ordering.puml"><code>../adr/0028-boot-env-snapshot-ordering.puml</code></a></td>
 <td><a href="../adr/0028-boot-env-snapshot-ordering.svg"><code>../adr/0028-boot-env-snapshot-ordering.svg</code></a></td>
@@ -106,190 +95,6 @@ it. That sentence used to cover all of §8; <strong>§8.1 is the exception it no
 ordering <em>is</em> a structure — an invariant about which module is evaluated before which — and it is
 exactly the kind of thing prose describes badly. The diagram lives with ADR-0028 rather than being
 duplicated here, and is referenced from both.</p>
-<hr>
-<h2 id="5-building-block-view"><a class="anchor" href="#5-building-block-view" aria-hidden="true" tabindex="-1">#</a>5. Building block view</h2>
-<p>Level-1 whitebox of the running system: the two apps, the shared monorepo packages, the
-API&#39;s internal modules, and the EU Postgres database. Green blocks were added <strong>since this
-view&#39;s previous revision</strong> (Slice 2&#39;s auth stack and REQ-011&#39;s DSGVO export/deletion):
-REQ-014&#39;s QR device authorization (ADR-0024) and the app&#39;s <strong>first real router</strong> (ADR-0023).</p>
-<p><strong>Dashed blocks are in review on <code>steuereule#239</code> and are not yet on <code>main</code>.</strong> The same marker
-carried <code>DatenschutzScreen</code> through <code>steuereule#153</code> and came off when that slice merged — the
-map may show what is coming, but only for as long as it says so. When #239 merges, the dashes
-come off these five blocks.</p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="building-block-view.dark.svg">
-  <img src="building-block-view.svg" alt="Building block view">
-</picture><p><strong>Frontend — <code>apps/mobile-web</code></strong> (Expo / React-Native-Web). Screen-by-screen takeover
-(ADR-0005, walking skeleton), now: Splash → Login/Registrierung → Onboarding → the tabbed
-shell (Cockpit, Profil), with Datenschutz as a drill-down reached from Profil.</p>
-<ul>
-<li><strong><code>App.tsx</code> — the composition root, and now the app&#39;s first real router</strong> (ADR-0023):
-<code>@react-navigation/native</code> + native-stack with a <code>linking</code> config, replacing what was a
-<code>useState&lt;Stage&gt;</code> union. <strong>It is the one file permitted to import <code>@react-navigation/*</code>.</strong>
-Screens stay prop-driven — a screen never imports the router, never calls a navigation hook,
-never imports a navigation type. That constraint is not stylistic: it is what holds the test
-blast radius at 1 file instead of 15, and it is enforced at review.</li>
-<li><strong><code>GeraetefreigabeScreen</code> — the QR approval surface</strong> (REQ-014). It does not ask &quot;Approve?&quot;;
-it asks whether the code shown is the one on your screen, next to the requesting browser, OS,
-region and time, and carries a standing statement that a code received by message is never
-approved here. That statement is a <strong>control</strong>, not reassurance: approving a code someone else
-claimed installs <em>their</em> session on <em>your</em> desktop — session fixation, not account takeover.</li>
-<li><code>LoginScreen</code> additionally carries the <strong>open QR column</strong> (<code>QrMark</code>, the brand mark static
-inside the QR pattern&#39;s own centre, per the Funke DS&#39;s dedicated reference — #283 dropped the
-earlier animated <code>OwlMark</code> entrance once that reference existed); the code is minted on page
-load, which is a deliberate trade recorded in ADR-0024. Its own mint/poll failures classify as
-<code>unreachable</code>/<code>server</code>/<code>rate-limited</code> and drive a bounded, backing-off auto-retry — never on
-the rate-limited case, which is ADR-0024&#39;s own brake, not a bug to route around.</li>
-<li><code>ProfilScreen</code> additionally carries the <strong>device list</strong> with per-entry revocation, and is the
-second consumer of the resolved region.</li>
-<li><code>CockpitScreen</code> — hero refund-estimate card plus honest loading/empty/error states; reads
-the generated hook and formats the range with <code>@steuereule/core</code>.</li>
-<li><code>ProfilScreen</code> — the stored profile, viewed and edited against the live <code>GET</code>/<code>PUT /v1/profile</code> (REQ-013). <strong>Nothing sensitive is written to client storage</strong> (ADR-0008).</li>
-<li><code>DatenschutzScreen</code> — the user-facing half of REQ-011: DSGVO export (JSON + PDF) and
-account deletion with the pre-delete export offer, the Löschschutz warning, and fresh-auth
-re-verification (400/401/429/403 each a distinct, honest state) as real UI paths. On a
-successful deletion it clears both caches that could outlive the account — TanStack Query&#39;s,
-and better-auth&#39;s own session atom — so &quot;signed out&quot; is a state the code produces, not one
-that happens to follow.</li>
-<li><code>exportDownload.ts</code> — the <strong>one</strong> sanctioned egress outside the generated client, drawn on
-the map rather than left inside the screen. See the api-client bullet below for why it
-exists; it is on the diagram because an undrawn second egress is how &quot;one call site&quot; quietly
-stops being true.</li>
-<li><code>AuthClientProvider</code> — the <strong>one</strong> better-auth client construction site (mirrors the
-api-client&#39;s &quot;one fetch call site&quot; rule): session reads, sign-in/up/out, guest upgrade.
-A screen asking &quot;is this a guest or an account?&quot; asks <em>this</em>, so the answer is the same
-one the server would give.</li>
-</ul>
-<p><strong>Shared packages.</strong></p>
-<ul>
-<li><code>@steuereule/core</code> — the <strong>deterministic domain</strong>: the single home of the shape
-validators (<code>isValidSteuerId</code> / <code>isValidSteuernummer</code>) and the Cockpit range rule
-(<code>cockpitRange</code>). Imported by <strong>both</strong> frontend and API; there is no second copy of these
-rules (the determinism boundary, ADR-014/048).</li>
-<li><code>@steuereule/api-client</code> — the orval-generated typed client + TanStack Query hooks,
-generated from <code>apps/api/openapi.json</code> (ADR-0001). Four generated targets: profile, cockpit,
-auth (capabilities) and account (export/deletion). The <strong>one</strong> fetch call site is its
-<code>httpClient</code> mutator, with exactly <strong>one</strong> documented exception: the export download
-(<code>exportDownload.ts</code>). The export body is a <code>Content-Disposition: attachment</code> — JSON <em>or</em> PDF
-bytes — and the mutator unconditionally <code>JSON.parse</code>s, which throws on a PDF; a query hook&#39;s
-cache semantics are also the wrong shape for a one-off download. The exception reuses the same
-configured origin and the same <code>credentials: &#39;include&#39;</code> discipline, so what it bypasses is the
-JSON envelope, not the transport policy.</li>
-<li><code>@steuereule/ui</code> / <code>@steuereule/tokens</code> — the Funke design system and its design tokens.</li>
-</ul>
-<p><strong>Backend — <code>apps/api</code></strong> (NestJS on Fastify).</p>
-<ul>
-<li><strong>better-auth</strong> (ADR-0009, supersedes ADR-0007&#39;s Keycloak) — mounted as a Fastify
-catch-all on <code>/api/auth/*</code>, <strong>outside</strong> Nest but <strong>behind</strong> the same trust seam: it is the
-auth <em>server</em>, not a second identity authority.</li>
-<li><code>UserContextGuard</code> — still the <strong>one</strong> place a request&#39;s <code>userId</code> is established (ADR-0007,
-refined by ADR-0012): a verified better-auth session <strong>or</strong> an HMAC-signed guest cookie,
-never a client-supplied identity. Every <code>/v1</code> module scopes through it.</li>
-<li><code>AuthModule</code> — capabilities endpoint (is Google actually configured?), the atomic
-guest→account upgrade (ADR-0012 §4), the <code>FreshAuthChecker</code> used by destructive actions,
-the breached-password check (REQ-010), and the <code>EmailSender</code> seam.</li>
-<li><strong><code>DeviceModule</code> (new)</strong> — <code>/v1/device/{code,pending,approve,token}</code> (ADR-0024). better-auth&#39;s
-<code>device-authorization</code> plugin implements RFC 8628, but its <strong>HTTP routes are switched off</strong>
-(<code>disabledPaths</code>) and only server-side <code>auth.api.*</code> calls reach it. Two of its behaviours force
-that seam: <code>/device/token</code> returns a Bearer token in JSON and never sets a cookie (ADR-0008/0012
-forbid holding one in JS-reachable storage), and <code>GET /device</code> claims a code for the caller&#39;s
-account while the origin check skips <strong>all</strong> <code>GET</code>s — reachable cross-site under our
-<code>SameSite=None</code> cookie. <strong>Same shape as the <code>UserContextGuard</code> seam: better-auth is the
-mechanism, our API owns the surface.</strong> Because <code>/device/token</code> sets no cookie, a better-auth
-plugin (<code>device-session-cookie.ts</code>) adds an <code>after</code>-hook that calls better-auth&#39;s own
-<code>setSessionCookie</code> — no re-implemented signed-cookie format — and the acceptance test
-round-trips the result through a real better-auth instance.</li>
-<li><strong><code>RegionResolver</code> (new)</strong> — country-level geo-IP (ADR-0024), self-hosted in our EU deployment,
-fetched at build time and pinned by checksum; <strong>no user IP ever leaves our infrastructure</strong>.
-It <strong>never guesses</strong>: a private/unroutable address, an unlisted block, or a database past its
-refresh interval all resolve to <code>unknown</code>, rendered as &quot;Region unbekannt&quot;. One resolver, <strong>two
-consumers</strong> — the approval screen and the device list — so the fallback cannot come to mean two
-different things on two screens. Country granularity is deliberate data minimisation
-(Art. 5(1)(c)).</li>
-<li><code>ProfileModule</code> — <code>GET</code>/<code>PUT /v1/profile</code>.</li>
-<li><code>CockpitModule</code> — <code>GET /v1/steuerjahre/{jahr}/cockpit</code>. Controller (guarded, <code>jahr</code>
-bounds-validated) → <code>CockpitService</code> → <code>TaxYearRepository</code> seam. The service reads the raw
-<code>TaxYear</code> inputs and computes the estimate range via <code>@steuereule/core</code>&#39;s <code>cockpitRange()</code>
-— <strong>the range is never recomputed locally or persisted</strong>.</li>
-<li><strong><code>AccountModule</code> (new)</strong> — the DSGVO surface (ADR-0013): <code>GET /v1/account/export</code>
-assembles the export <strong>once</strong> and renders it two ways (Art. 20 JSON, human-readable
-PDF-Bericht through the <code>PdfRenderer</code> seam), reusing <code>ProfileRepository</code> so there is one
-decrypt path; <code>DELETE /v1/account</code> runs the teardown as a <strong>single Prisma
-<code>$transaction</code></strong> — hard-delete <code>Profile</code>, anonymise the audit rows to an irreversible
-tombstone, delete the better-auth <code>User</code> (Session/Account cascade), exempting anything
-under an active <code>LegalHold</code>. All-or-nothing: no partial teardown is ever observable.</li>
-<li><code>AuditModule</code> — the append-only <code>TaxDataAccessLog</code> (DSGVO Art. 30; the audited surface is
-identifier-class access, not read-of-own-estimate — see §Data model).</li>
-<li><code>PrismaModule</code> — the shared, field-encryption-extended Prisma client (ADR-0008).</li>
-<li><strong>Cross-cutting</strong> — the fail-closed CORS origin allowlist (ADR-0011; never <code>*</code>, credentialed
-cross-origin with <code>SameSite=None; Secure</code>), <code>helmet</code>/CSP, and rate limiting (<code>@nestjs/throttler</code>
-for the device/verify-password routes, better-auth&#39;s built-in limiter for its own). Both key on the
-client address Fastify resolves from the socket peer and <code>TRUSTED_PROXIES</code>, which the server writes
-into an internal header before any route runs; a client-supplied <code>X-Forwarded-For</code> no longer buys a
-fresh bucket (ADR-0106 D3, closing <a href="https://github.com/NexusHero/Steuereule/issues/241">#241</a>&#39;s
-single-value bypass in code). Sign-in is also limited per account, and guest writes per address
-(ADR-0106 D8/D9). The limiter storage is in-memory per pod, or Redis with <code>REDIS_URL</code> (ADR-0035).</li>
-</ul>
-<p><strong>Persistence — Postgres (EU)</strong>, expand-only versioned migrations (ADR-047). Nine tables:
-four <code>userId</code>-scoped domain tables, the four better-auth identity tables, and
-<code>DeviceCode</code> (see the data model).</p>
-<h3 id="which-decisions-these-blocks-trace-to"><a class="anchor" href="#which-decisions-these-blocks-trace-to" aria-hidden="true" tabindex="-1">#</a>Which decisions these blocks trace to</h3>
-<p>REQ-001 (Cockpit) introduced <strong>no new ADR-level decision</strong> — it was a straight application of
-already-adopted patterns, and that remains true. The blocks added since then are not: they
-implement decisions that were escalated and recorded first — <strong>ADR-0009</strong> (better-auth as the
-auth server), <strong>ADR-0012</strong> (guard/guest coexistence and the atomic upgrade), <strong>ADR-0011</strong>
-(credentialed cross-origin), <strong>ADR-0010</strong> (CI as the real gate), and <strong>ADR-0013</strong> (DSGVO
-export/deletion, including the two stakeholder rulings: anonymise-and-retain over hard-deleting
-the audit log, and JSON <em>and</em> PDF rather than either alone). This view <strong>shows</strong> the structure;
-those ADRs <strong>justify</strong> it and stay the source of record.</p>
-<hr>
-<h2 id="51-data-model-data-view"><a class="anchor" href="#51-data-model-data-view" aria-hidden="true" tabindex="-1">#</a>5.1 Data model (data view)</h2>
-<p>The persisted schema (<code>apps/api/prisma/schema.prisma</code>). Green = added since the REQ-001
-revision: the better-auth identity tables (Slice 2) and <code>LegalHold</code>
-(REQ-011&#39;s Löschschutz seam).</p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="data-model.dark.svg">
-  <img src="data-model.svg" alt="Data model">
-</picture><ul>
-<li><strong><code>userId</code> is a logical scoping key on the domain tables, not a DB foreign key</strong>
-(ADR-0007). <code>Profile</code> / <code>TaxDataAccessLog</code> / <code>TaxYear</code> / <code>LegalHold</code> carry <strong>no FK</strong> to
-<code>User</code>: the same column holds either a verified better-auth user id or an HMAC-signed guest
-id, and only the <code>UserContextGuard</code> decides which. Every row is read scoped to a single
-<code>userId</code>; there are no cross-user joins.
-<strong>Correction (this revision):</strong> the previous text said &quot;there is no <code>User</code> table&quot;. That
-stopped being true when better-auth landed (ADR-0009/0012) — there <em>is</em> one, with real FKs
-among the identity tables. What survived the change is the <em>absence of a foreign key from
-the domain tables to it</em>, which is the property the guest/account seam actually depends on.</li>
-<li><strong><code>Profile</code></strong> — plain onboarding facts; <code>steuerId</code> / <code>steuernummer</code> are <strong>field-encrypted
-at rest</strong> (ADR-0008, AES-256-GCM, per-write nonce, <code>mode=strict</code>). <strong>Hard-deleted</strong> on
-account deletion (ADR-0013 §2): the app-wide encryption key makes per-user crypto-shredding
-impossible, so hard-delete is what makes erasure genuine.</li>
-<li><strong><code>TaxDataAccessLog</code></strong> — append-only who/what/when trail, no value column (ADR-0008 /
-REQ-004). On account deletion the rows are <strong>anonymised, not deleted</strong> (ADR-0013 §1): the
-<code>userId</code> is re-keyed to an irreversible tombstone, keeping the Art. 30 processing record
-while severing the person-link (Recital 26). That UPDATE is the <strong>second</strong> sanctioned
-structural exception to app-layer append-only, after ADR-0012 §4&#39;s guest re-key — any future
-DB-level append-only enforcement must whitelist both.</li>
-<li><strong><code>LegalHold</code></strong> — the minimal Löschschutz seam (ADR-0013 §5): while <code>holdUntil</code> is in the
-future, the deletion transaction <strong>exempts</strong> that <code>(userId, resource)</code> and retains it under
-legal obligation. The exempt set is vacuous in real use today (no filing model persists yet),
-but the mechanism is real and acceptance-tested on both branches — which is what makes the
-UI&#39;s retention wording an honest statement rather than a hypothetical.</li>
-<li><strong><code>User</code> / <code>Session</code> / <code>Account</code> / <code>Verification</code></strong> — better-auth&#39;s own schema (ADR-0009),
-the only place with real foreign keys (<code>Session</code>/<code>Account</code> cascade off <code>User</code>). <code>Account</code>
-holds the scrypt password hash and any social-provider tokens and is <strong>never exported</strong>: the
-DSGVO export carries account <em>identity</em> only — email, name, <code>emailVerified</code>, providers — and
-no secret of any kind (ADR-0013 §4).</li>
-<li><strong><code>RateLimit</code></strong> — DB-backed on purpose (REQ-010 / ADR-0012 §5): an in-memory counter resets
-per pod and is trivially bypassed once the API scales horizontally. Reused, not re-invented,
-by the deletion path&#39;s password re-verification limit.</li>
-<li><strong><code>TaxYear</code></strong> — <strong>raw inputs only</strong> (<code>baseEstimate</code> / <code>openItems</code> / <code>openConflicts</code>),
-unique per <code>(userId, steuerjahr)</code>. The refund-estimate range is <strong>never persisted</strong> —
-recomputed per read via <code>cockpitRange()</code>, so there is no second place to drift.
-<strong>No <code>@encrypted</code> field</strong>: ruled out of ADR-0008 scope in review — it holds no tax
-identifier, only a rounded estimate and two counts. Revisit if assessed amounts or income
-figures ever land on this entity.</li>
-</ul>
 <hr>
 <h2 id="8-crosscutting-concepts--the-build--quality-toolchain"><a class="anchor" href="#8-crosscutting-concepts--the-build--quality-toolchain" aria-hidden="true" tabindex="-1">#</a>8. Crosscutting concepts — the build &amp; quality toolchain</h2>
 <p>Added because ADR-0019 is the first change to touch this layer. It records what the tools <em>are</em>
