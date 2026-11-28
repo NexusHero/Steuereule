@@ -11,8 +11,8 @@
 
 <p align="center">
   <a href="https://demo.steuereule.de"><img src="https://img.shields.io/badge/Live_Demo-Google_Cloud_Run-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white" alt="Live Demo on Google Cloud Run" /></a>
-  <a href="docs/arc42/README.html"><img src="https://img.shields.io/badge/Architecture-arc42_Specification-191B12?style=for-the-badge&labelColor=C9F229&color=191B12" alt="arc42 Architecture" /></a>
-  <a href="docs/adr/"><img src="https://img.shields.io/badge/Decisions-100%2B_ADRs-191B12?style=for-the-badge&labelColor=C9F229&color=191B12" alt="More than 100 ADRs" /></a>
+  <a href="https://nexushero.github.io/Steuereule/"><img src="https://img.shields.io/badge/Architecture-arc42_Specification-191B12?style=for-the-badge&labelColor=C9F229&color=191B12" alt="arc42 Architecture" /></a>
+  <a href="https://nexushero.github.io/Steuereule/docs/adr/index.html"><img src="https://img.shields.io/badge/Decisions-115_ADRs-191B12?style=for-the-badge&labelColor=C9F229&color=191B12" alt="115 ADRs" /></a>
   <img src="https://img.shields.io/badge/Tests-680%2B_test_files-1F9D55?style=for-the-badge" alt="More than 680 test files" />
   <img src="https://img.shields.io/badge/Tariff-~15M_calls%2Fsec-blue?style=for-the-badge" alt="About 15 million tariff calls per second" />
   <img src="https://img.shields.io/badge/Security-AES--256--GCM_Field_Encryption-1F9D55?style=for-the-badge" alt="Security: AES-256-GCM" />
@@ -158,7 +158,7 @@ The tariff functions have a Vitest benchmark (`pnpm --filter @steuereule/core be
 
 **Ports & Adapters (hexagonal architecture), checked by tools rather than by review.**
 
-The documentation is HTML pages in the app's design under [`docs/`](docs/index.html): the architecture with one page per arc42 chapter, every ADR and every other document ([ADR-0116](docs/adr/0116-documentation-is-html-pages.html)). GitHub shows a page as source; open `docs/index.html` in a browser from a checkout.
+The documentation is HTML pages in the app's design under [`docs/`](docs/index.html), published on GitHub Pages at **[https://nexushero.github.io/Steuereule/](https://nexushero.github.io/Steuereule/)**: the architecture with one page per arc42 chapter, the [data model](https://nexushero.github.io/Steuereule/docs/data-model.html), [backend modules from the inside](https://nexushero.github.io/Steuereule/docs/subsystems.html), the [feature walk-through](https://nexushero.github.io/Steuereule/docs/process/building-a-feature.html), the [capacity and cost model](https://nexushero.github.io/Steuereule/docs/sre/capacity-model.html), every ADR and every other document ([ADR-0116](https://nexushero.github.io/Steuereule/docs/adr/0116-documentation-is-html-pages.html)). Because GitHub renders `.html` files in the repository tree as raw source, browse the published site or open `docs/index.html` locally in a browser.
 
 - **Domain core.** [`@steuereule/core`](packages/core/) holds every tax rule as pure TypeScript with no I/O. It has no runtime dependencies, so a framework import does not even resolve. [`architecture.test.ts`](packages/core/src/architecture.test.ts) pins the allowed import directions between its folders and forbids import cycles between files.
 - **Application ring.** The services in `apps/api` depend on the core and on *ports*: an interface plus a DI token, such as `ReceiptRepository` / `RECEIPT_REPOSITORY`, `SingleShotModel`, `PaymentProvider` or `EmailSender`.
@@ -186,9 +186,11 @@ Steuereule is structured as a modular TypeScript monorepo powered by `pnpm` and 
 │   └── api-client       # Generated type-safe client SDK (OpenAPI via Orval)
 ├── e2e/                 # Playwright (Chromium) scenarios against the containerized stack
 ├── infra/               # OpenTofu infrastructure definitions (Google Cloud Run, Cloud SQL)
-└── docs/
-    ├── arc42/           # arc42 architecture specification and PlantUML diagrams
-    └── adr/             # 100+ Architecture Decision Records (ADRs)
+└── docs/                # Published architecture site (arc42 chapters, data model, subsystems, SRE, 115 ADRs)
+    ├── index.html       # Overview & 12 arc42 chapters (01..12-*.html)
+    ├── data-model.html  # All 59 Prisma models & 195 encrypted columns (verified by data-model-doc.test.ts)
+    ├── subsystems.html  # C4 level-3 backend module internals (verified by subsystems-doc.test.ts)
+    └── adr/             # 115 Architecture Decision Records (ADRs)
 ```
 
 ---

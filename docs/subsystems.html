@@ -45,7 +45,7 @@
 </thead>
 <tbody><tr>
 <td align="left"><strong>As of</strong></td>
-<td align="left">2026-11-22</td>
+<td align="left">2026-11-28</td>
 </tr>
 <tr>
 <td align="left"><strong>Level</strong></td>
@@ -57,7 +57,7 @@
 </tr>
 </tbody></table></div>
 <p>For the most important modules this document shows who calls in, which service does the work, which ports it needs and which core functions it calls. It is not a route list: the complete and authoritative list of routes is <code>apps/api/openapi.json</code>, served at <code>/docs</code> at runtime.</p>
-<p>Every name here has been checked against the code. Core functions are exports of <code>packages/core/src</code>; tables are models in <code>apps/api/prisma/schema.prisma</code>. Routes are German because the product is; the glossary in <a href="12-glossary.html#12-glossary"><code>index.html</code> §12</a> explains the terms.</p>
+<p>Every name here is checked against the code by <code>apps/api/test/subsystems-doc.test.ts</code>: classes, services, repository tokens and core functions must exist in the codebase, models in <code>apps/api/prisma/schema.prisma</code>, and routes in <code>apps/api/openapi.json</code> (or in the controller when excluded from OpenAPI). Core functions are exports of <code>packages/core/src</code>; tables are models in <code>apps/api/prisma/schema.prisma</code>. Routes are German because the product is; the glossary in <a href="12-glossary.html#12-glossary"><code>index.html</code> §12</a> explains the terms.</p>
 <h2 id="the-common-pattern"><a class="anchor" href="#the-common-pattern" aria-hidden="true" tabindex="-1">#</a>The common pattern</h2>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="diagrams/common-pattern.dark.svg">
@@ -103,7 +103,7 @@
 <td align="left">the repositories of the feature modules whose data enters the estimate</td>
 </tr>
 </tbody></table></div>
-<p>The two services do not call each other. Both read the same feature data and each computes in the core. <code>CockpitService</code> additionally uses <code>SubmissionService</code> and <code>BusinessService</code>; the cockpit is one of the most depended-on modules (25 incoming module edges).</p>
+<p>The two services do not call each other. Both read the same feature data and each computes in the core. <code>CockpitService</code> additionally uses <code>SubmissionService</code> and <code>BusinessService</code> (14 outgoing module edges).</p>
 <h2 id="2-interview"><a class="anchor" href="#2-interview" aria-hidden="true" tabindex="-1">#</a>2. Interview</h2>
 <div class="table"><table>
 <thead>
@@ -315,7 +315,7 @@
 </thead>
 <tbody><tr>
 <td align="left">Entry</td>
-<td align="left"><code>AdvisorController</code> with 27 routes, among them <code>POST chat</code>, <code>POST stream</code>, <code>GET runs/:runId/events</code>, <code>GET models</code></td>
+<td align="left"><code>AdvisorController</code> with 28 routes, among them <code>POST chat</code>, <code>POST stream</code>, <code>GET runs/:runId/events</code>, <code>GET models</code></td>
 </tr>
 <tr>
 <td align="left">Services</td>
@@ -342,7 +342,7 @@
 <td align="left"><code>AdvisorConversation</code>, <code>AdvisorChatMessage</code> and others prefixed <code>Advisor</code></td>
 </tr>
 </tbody></table></div>
-<p><code>advisor</code> is the module with the most outgoing edges (24): the owl reads and drafts in almost every feature module. The owl&#39;s tools are in <code>ki/tools/</code> (23 files as of 2026-11-22).</p>
+<p><code>advisor</code> is the module with the most outgoing edges (28): the owl reads and drafts in almost every feature module. The owl&#39;s tools are in <code>ki/tools/</code> (23 files as of 2026-11-28).</p>
 <h2 id="9-mcp-server"><a class="anchor" href="#9-mcp-server" aria-hidden="true" tabindex="-1">#</a>9. MCP server</h2>
 <p>It is not the owl that works through MCP but an external assistant of the user (<a href="adr/0052-agent-access-mcp.html">ADR-0052</a>).</p>
 <div class="table"><table>
@@ -362,7 +362,7 @@
 </tr>
 <tr>
 <td align="left">Services</td>
-<td align="left"><code>McpService</code> registers the tools from <code>mcp/tools/</code> (45 registrations as of 2026-11-22). <code>McpReportService</code> provides reports and simulations.</td>
+<td align="left"><code>McpService</code> registers the tools from <code>mcp/tools/</code> (49 registrations as of 2026-11-28). <code>McpReportService</code> provides reports and simulations.</td>
 </tr>
 <tr>
 <td align="left">Ports</td>

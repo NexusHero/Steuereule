@@ -54,7 +54,7 @@
 </tr>
 </thead>
 <tbody><tr>
-<td align="left">Fields marked <code>/// @encrypted</code> in the Prisma schema (199 markers as of 2026-11-28)</td>
+<td align="left">Fields marked <code>/// @encrypted</code> in the Prisma schema (195 columns as of 2026-11-28, <a href="data-model.html">data model</a>)</td>
 <td align="left">AES-256-GCM through <code>prisma-field-encryption</code>, installed in <code>prisma/encrypted-prisma.provider.ts</code></td>
 <td align="left">one application key, <code>PRISMA_FIELD_ENCRYPTION_KEY</code>; earlier keys in <code>PRISMA_FIELD_DECRYPTION_KEYS</code> stay readable. A key per row owner is decided and migrates in stages (<a href="adr/0110-per-user-field-keys.html">ADR-0110</a>); on 2026-11-28 the library with the one key is still in use</td>
 </tr>

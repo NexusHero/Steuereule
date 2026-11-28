@@ -124,7 +124,7 @@
 </tr>
 <tr>
 <td align="left"><strong>A copy of the database or a backup</strong></td>
-<td align="left">199 columns are stored as AES-256-GCM ciphertext (architecture §8.2). Receipt files are encrypted with a key per user that lives in a separate database; deleting the key makes the file unreadable in old backups too (<a href="../adr/0059-document-keystore-crypto-shredding.html">ADR-0059</a>).</td>
+<td align="left">195 columns are stored as AES-256-GCM ciphertext (architecture §8.2, <a href="../data-model.html">data model</a>). Receipt files are encrypted with a key per user that lives in a separate database; deleting the key makes the file unreadable in old backups too (<a href="../adr/0059-document-keystore-crypto-shredding.html">ADR-0059</a>).</td>
 <td align="left">Not every column is encrypted: the status of a tax year, commuting distances and payment amounts are plaintext. All encrypted columns share one application key until the per-user keys of <a href="../adr/0110-per-user-field-keys.html">ADR-0110</a> are in place.</td>
 </tr>
 <tr>
