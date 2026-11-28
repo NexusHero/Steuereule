@@ -502,6 +502,12 @@ h1 {
   color: var(--tinte-2);
 }
 
+.status-open {
+  border-color: var(--warn);
+  background: var(--warn-weich);
+  color: var(--warn);
+}
+
 .mono {
   font-family: var(--schrift-mono);
 }

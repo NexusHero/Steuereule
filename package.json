@@ -15,6 +15,8 @@
     "gate": "pnpm -r typecheck && pnpm -r test",
     "register-check": "node scripts/checks/register-check.mjs",
     "adr-check": "node scripts/checks/adr-check.mjs",
+    "docs:check": "node scripts/checks/docs-site-check.mjs",
+    "docs:nav": "node scripts/checks/docs-site-check.mjs --write",
     "docs:diagrams": "./scripts/docs/render-diagrams.sh",
     "check:better-auth": "node scripts/checks/better-auth-version-check.mjs"
   },

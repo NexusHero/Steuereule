@@ -24,7 +24,7 @@
         <p class="eyebrow">Companion</p>
         <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
         <p class="eyebrow">Library</p>
-        <ul><li><a class="nav-item" href="../adr/index.html"><span>Decisions</span></a></li><li><a class="nav-item" href="../documents.html"><span>Documents</span></a></li></ul>
+        <ul><li><a class="nav-item" href="../adr/index.html"><span>Decisions</span></a></li><li><a class="nav-item is-active" href="../documents.html" aria-current="page"><span>Documents</span></a></li></ul>
       </nav>
       </details>
       <p class="rail-foot">Architecture as of 2026-11-28</p>
@@ -157,7 +157,9 @@ pnpm lint
 pnpm -r test
 pnpm register-check
 pnpm adr-check
+pnpm docs:check
 </code></pre>
+<p><code>pnpm docs:check</code> finds dead links and anchors under <code>docs/</code>, a page whose navigation differs from <code>scripts/docs/nav.mjs</code> (<code>pnpm docs:nav</code> rewrites it) and an ADR badge that disagrees with the index.</p>
 <p>The integration tier and the browser gates run in CI. What each gate proves is in <a href="../ci-pipeline.html">the CI document</a>.</p>
       </article>
       <p class="back"><a href="../documents.html">All documents</a></p>
