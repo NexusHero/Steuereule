@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Data model — SteuerEule</title>
+  <link rel="icon" href="../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="index.html">
+        <img src="../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="index.html"><span>Overview</span></a></li><li><a class="nav-item" href="01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item is-active" href="data-model.html" aria-current="page"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item" href="adr/index.html"><span>Decisions</span></a></li><li><a class="nav-item" href="documents.html"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+    <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Companion document</p>
+        <h1>Data model</h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#rules">How the tables hang together</a></li><li><a class="chip" href="#identity">Identity and access</a></li><li><a class="chip" href="#household">Person and household</a></li><li><a class="chip" href="#return">The return of a tax year</a></li><li><a class="chip" href="#receipts">Receipts</a></li><li><a class="chip" href="#owl">The owl and assistants</a></li><li><a class="chip" href="#business">Self-employment</a></li><li><a class="chip" href="#payment">Payment</a></li><li><a class="chip" href="#audit">Audit and retention</a></li><li><a class="chip" href="#keystore">The keystore database</a></li></ul>
+      </header>
+      <article class="prose">
+<p>The tables of the application database, read from <code>apps/api/prisma/schema.prisma</code> on 2026-11-28: 59 models, 195 encrypted columns. <code>apps/api/test/data-model-doc.test.ts</code> fails when a model or its count of encrypted columns here no longer matches the schema.</p>
+<p>What a row means is taken from the comment above each model in the schema; that comment is the place to look for detail.</p>
+<h2 id="rules"><a class="anchor" href="#rules" aria-hidden="true" tabindex="-1">#</a>How the tables hang together</h2>
+<ul>
+<li><strong>The user id is the key of almost everything.</strong> 48 of 59 tables carry a <code>userId</code>. It is the id of an account or of a guest, and it is not a foreign key to <code>User</code>: a guest has rows before an account exists (ADR-0007, ADR-0012).</li>
+<li><strong>The database enforces ownership.</strong> 55 tables have row-level security with an owner policy (migration <code>p11_row_level_security</code>); the column &quot;Row-level security&quot; below says which.</li>
+<li><strong>Most tax data is one row per user and tax year</strong> (<code>steuerjahr</code>): the wage tax certificate, the commute, pensions, capital income, the assessment. Rental properties, children and the business tables have several rows.</li>
+<li><strong>Encrypted columns</strong> are marked <code>/// @encrypted</code> in the schema and stored as AES-256-GCM ciphertext (architecture §8.2). The count per table is below; a table with none holds no free text and no amounts that identify a person, or holds them elsewhere.</li>
+<li><strong>Few foreign keys.</strong> They exist inside the auth server&#39;s tables, between a receipt and its file, between a conversation and its messages, inside the household, and inside the book of a business. The diagram shows exactly these.</li>
+<li><strong>Table names are German where the model has a <code>@@map</code></strong> (<code>Receipt</code> is the table <code>Beleg</code>); the code uses the model name.</li>
+</ul>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/data-model.dark.svg">
+  <img src="diagrams/data-model.svg" alt="The 59 models of the application database in eight groups, with the foreign keys between them">
+</picture>
+<p><em>(source: <a href="diagrams/data-model.puml"><code>data-model.puml</code></a>)</em></p>
+<h2 id="identity"><a class="anchor" href="#identity" aria-hidden="true" tabindex="-1">#</a>Identity and access</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th align="left">Model</th>
+<th align="left">A row is</th>
+<th align="left"><code>userId</code></th>
+<th align="left">Encrypted columns</th>
+<th align="left">Row-level security</th>
+<th align="left">Foreign keys to</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>User</code></td>
+<td align="left">A real account (better-auth).</td>
+<td align="left">no</td>
+<td align="left">2 of 11</td>
+<td align="left">yes</td>
+<td align="left"><code>Account</code>, <code>OauthAccessToken</code>, <code>OauthClient</code>, <code>OauthConsent</code>, <code>OauthRefreshToken</code>, <code>Passkey</code>, <code>Session</code>, <code>TwoFactor</code></td>
+</tr>
+<tr>
+<td align="left"><code>Session</code></td>
+<td align="left">DB-backed, server-revocable session (ADR-0012 §3).</td>
+<td align="left">yes</td>
+<td align="left">2 of 8</td>
+<td align="left">yes</td>
+<td align="left"><code>OauthAccessToken</code>, <code>OauthRefreshToken</code>, <code>User</code></td>
+</tr>
+<tr>
+<td align="left"><code>Account</code></td>
+<td align="left">One row per credential/identity linked to a User — email+password today (REQ-005), social providers later (REQ-008).</td>
+<td align="left">yes</td>
+<td align="left">0 of 13</td>
+<td align="left">yes</td>
+<td align="left"><code>User</code></td>
+</tr>
+<tr>
+<td align="left"><code>Verification</code></td>
+<td align="left">Short-lived tokens</td>
+<td align="left">no</td>
+<td align="left">0 of 6</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>TwoFactor</code></td>
+<td align="left">One row per user with opt-in TOTP 2FA (REQ-007).</td>
+<td align="left">yes</td>
+<td align="left">0 of 9</td>
+<td align="left">yes</td>
+<td align="left"><code>User</code></td>
+</tr>
+<tr>
+<td align="left"><code>Passkey</code></td>
+<td align="left">One row per registered WebAuthn passkey (REQ-007 passkey half, ticket 14).</td>
+<td align="left">yes</td>
+<td align="left">0 of 12</td>
+<td align="left">yes</td>
+<td align="left"><code>User</code></td>
+</tr>
+<tr>
+<td align="left"><code>DeviceCode</code></td>
+<td align="left">QR-code device-authorization (#238, RFC 8628, ADR-0024).</td>
+<td align="left">yes</td>
+<td align="left">2 of 15</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>Jwks</code></td>
+<td align="left">JWKS keys for JWT signing (better-auth jwt plugin, required by oauthProvider)</td>
+<td align="left">no</td>
+<td align="left">0 of 7</td>
+<td align="left">no</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>OauthClient</code></td>
+<td align="left">A registered OAuth client: the user&#39;s assistant (better-auth OAuth provider, ADR-0052 §4).</td>
+<td align="left">yes</td>
+<td align="left">0 of 36</td>
+<td align="left">yes</td>
+<td align="left"><code>OauthAccessToken</code>, <code>OauthClientResource</code>, <code>OauthConsent</code>, <code>OauthRefreshToken</code>, <code>User</code></td>
+</tr>
+<tr>
+<td align="left"><code>OauthResource</code></td>
+<td align="left">A resource server an OAuth client may ask tokens for (better-auth OAuth provider, ADR-0052 §4).</td>
+<td align="left">no</td>
+<td align="left">0 of 15</td>
+<td align="left">no</td>
+<td align="left"><code>OauthClientResource</code></td>
+</tr>
+<tr>
+<td align="left"><code>OauthClientResource</code></td>
+<td align="left">Which OAuth client may use which resource (better-auth OAuth provider, ADR-0052 §4).</td>
+<td align="left">no</td>
+<td align="left">0 of 5</td>
+<td align="left">no</td>
+<td align="left"><code>OauthClient</code>, <code>OauthResource</code></td>
+</tr>
+<tr>
+<td align="left"><code>OauthRefreshToken</code></td>
+<td align="left">A refresh token of an assistant (better-auth OAuth provider, ADR-0052 §4).</td>
+<td align="left">yes</td>
+<td align="left">0 of 18</td>
+<td align="left">yes</td>
+<td align="left"><code>OauthAccessToken</code>, <code>OauthClient</code>, <code>Session</code>, <code>User</code></td>
+</tr>
+<tr>
+<td align="left"><code>OauthAccessToken</code></td>
+<td align="left">An access token of an assistant (better-auth OAuth provider, ADR-0052 §4).</td>
+<td align="left">yes</td>
+<td align="left">0 of 15</td>
+<td align="left">yes</td>
+<td align="left"><code>OauthClient</code>, <code>OauthRefreshToken</code>, <code>Session</code>, <code>User</code></td>
+</tr>
+<tr>
+<td align="left"><code>OauthConsent</code></td>
+<td align="left">The scopes a user granted to an OAuth client (better-auth OAuth provider, ADR-0052 §4).</td>
+<td align="left">yes</td>
+<td align="left">0 of 9</td>
+<td align="left">yes</td>
+<td align="left"><code>OauthClient</code>, <code>User</code></td>
+</tr>
+<tr>
+<td align="left"><code>OauthClientAssertion</code></td>
+<td align="left">A client assertion that was used once (better-auth OAuth provider, ADR-0052 §4).</td>
+<td align="left">no</td>
+<td align="left">0 of 2</td>
+<td align="left">no</td>
+<td align="left">—</td>
+</tr>
+</tbody></table></div>
+<h2 id="household"><a class="anchor" href="#household" aria-hidden="true" tabindex="-1">#</a>Person and household</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th align="left">Model</th>
+<th align="left">A row is</th>
+<th align="left"><code>userId</code></th>
+<th align="left">Encrypted columns</th>
+<th align="left">Row-level security</th>
+<th align="left">Foreign keys to</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>Profile</code></td>
+<td align="left">One row per userId (guest session or real account, ADR-0007).</td>
+<td align="left">yes</td>
+<td align="left">5 of 8</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>MasterData</code><br>table <code>Stammdaten</code></td>
+<td align="left">Erklärungs-Stammdaten for the Hauptvordruck ESt 1 A beyond Profile's name/Steuer-ID (ADR-0050</td>
+<td align="left">yes</td>
+<td align="left">14 of 20</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>Child</code><br>table <code>Kind</code></td>
+<td align="left">One row per child for a given tax year (product ADR-031, Anlage Kind, ADR-0050).</td>
+<td align="left">yes</td>
+<td align="left">17 of 32</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>HouseholdPerson</code><br>table <code>HaushaltPerson</code></td>
+<td align="left">A spouse or child kept once per household (ADR-0062, #452).</td>
+<td align="left">no</td>
+<td align="left">0 of 9</td>
+<td align="left">yes</td>
+<td align="left"><code>TaxYearMembership</code></td>
+</tr>
+<tr>
+<td align="left"><code>TaxYearMembership</code><br>table <code>HaushaltJahr</code></td>
+<td align="left">Person × tax year (ADR-0062).</td>
+<td align="left">no</td>
+<td align="left">0 of 6</td>
+<td align="left">yes</td>
+<td align="left"><code>HouseholdPerson</code></td>
+</tr>
+<tr>
+<td align="left"><code>PartnerLink</code><br>table <code>PartnerVerknuepfung</code></td>
+<td align="left">The spouse link without a year (ADR-0062 §3)</td>
+<td align="left">no</td>
+<td align="left">0 of 8</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>HouseholdMergeCandidate</code><br>table <code>HaushaltDublette</code></td>
+<td align="left">Two household people that look alike but are not the same (ADR-0062 §5)</td>
+<td align="left">no</td>
+<td align="left">0 of 7</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>TaxYearLink</code><br>table <code>SteuerjahrKopplung</code></td>
+<td align="left">Coupling of two tax years for joint filing (ADR-006, Zusammenveranlagung).</td>
+<td align="left">no</td>
+<td align="left">0 of 10</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+</tbody></table></div>
+<h2 id="return"><a class="anchor" href="#return" aria-hidden="true" tabindex="-1">#</a>The return of a tax year</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th align="left">Model</th>
+<th align="left">A row is</th>
+<th align="left"><code>userId</code></th>
+<th align="left">Encrypted columns</th>
+<th align="left">Row-level security</th>
+<th align="left">Foreign keys to</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>TaxYear</code></td>
+<td align="left">One row per (userId, steuerjahr) — the raw inputs behind the Cockpit's refund estimate range (REQ-001, steuereule#91/#92).</td>
+<td align="left">yes</td>
+<td align="left">0 of 11</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>InterviewAnswer</code></td>
+<td align="left">One row per (userId, steuerjahr, questionId) — the on-demand catalogue's stored answers (#318 REQ-015's Minimal-Gate; #321's Segment 2 entry — #321 has no REQ id of its own yet, that is Suhay's to create once its ticket is refi…</td>
+<td align="left">yes</td>
+<td align="left">1 of 7</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>Lstb</code></td>
+<td align="left">One row per (userId, steuerjahr) — the LStB (Lohnsteuerbescheinigung) guided-mask data for the Angestellte-Vertikale (ticket 08, ADR-036 Scan-Fallback).</td>
+<td align="left">yes</td>
+<td align="left">14 of 19</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>ChSalaryCertificate</code><br>table <code>ChLohnausweis</code></td>
+<td align="left">One row per (userId, steuerjahr) — the CH-Lohnausweis guided-mask data (ADR-036 Scan-Fallback, Grenzgänger-CH vertical, ticket 16).</td>
+<td align="left">yes</td>
+<td align="left">33 of 45</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>Commute</code><br>table <code>Arbeitsweg</code></td>
+<td align="left">One row per (userId, steuerjahr) — the commute facts for the Entfernungspauschale (Anlage N Zeilen 27–31)</td>
+<td align="left">yes</td>
+<td align="left">9 of 32</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>Pension</code><br>table <code>Rente</code></td>
+<td align="left">One row per (userId, steuerjahr) — the Rentner guided-mask data (product ADR-034, Anlage R, ticket 10.4).</td>
+<td align="left">yes</td>
+<td align="left">3 of 9</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>Capital</code><br>table <code>Kapital</code></td>
+<td align="left">One row per (userId, steuerjahr) — the Kapital guided-mask data (ticket 10.5, product ADR-032, Anlage KAP).</td>
+<td align="left">yes</td>
+<td align="left">5 of 11</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>RentalProperty</code><br>table <code>Vermietungsobjekt</code></td>
+<td align="left">One row per (userId, steuerjahr, id) — ONE Vermietungsobjekt of the guided mask (ticket 10.6, product ADR-033, Anlage V einfach).</td>
+<td align="left">yes</td>
+<td align="left">15 of 22</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>Assessment</code><br>table <code>Bescheid</code></td>
+<td align="left">One row per (userId, steuerjahr) — the Steuerbescheid (Bescheidprüfung 1.0, ticket 10.3, ADR-009).</td>
+<td align="left">yes</td>
+<td align="left">25 of 35</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>FilingVersion</code><br>table <code>Fassung</code></td>
+<td align="left">The version of a return frozen at submission (ADR-0098 §8, core <code>FiledReturn</code>)</td>
+<td align="left">yes</td>
+<td align="left">1 of 8</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>Marking</code><br>table <code>Kennzeichnung</code></td>
+<td align="left">Die Kennzeichnungs-Schicht (ADR-0049, verallgemeinert durch ADR-0052 §6/§7)</td>
+<td align="left">yes</td>
+<td align="left">1 of 19</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>YearTakeover</code><br>table <code>Jahresuebernahme</code></td>
+<td align="left">Tracks completed Jahresübernahmen per (userId, steuerjahr) to prevent duplicate takeovers even if all copied fields are later edited or confirmed by the user (ADR-0049 / ADR-0052).</td>
+<td align="left">yes</td>
+<td align="left">0 of 5</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+</tbody></table></div>
+<h2 id="receipts"><a class="anchor" href="#receipts" aria-hidden="true" tabindex="-1">#</a>Receipts</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th align="left">Model</th>
+<th align="left">A row is</th>
+<th align="left"><code>userId</code></th>
+<th align="left">Encrypted columns</th>
+<th align="left">Row-level security</th>
+<th align="left">Foreign keys to</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>Receipt</code><br>table <code>Beleg</code></td>
+<td align="left">One row per uploaded receipt (ADR-007/008).</td>
+<td align="left">yes</td>
+<td align="left">2 of 18</td>
+<td align="left">yes</td>
+<td align="left"><code>ReceiptFile</code></td>
+</tr>
+<tr>
+<td align="left"><code>ReceiptFile</code><br>table <code>BelegDatei</code></td>
+<td align="left">The encrypted bytes of one receipt, with nonce, tag and key version; deleted with its receipt.</td>
+<td align="left">yes</td>
+<td align="left">0 of 11</td>
+<td align="left">yes</td>
+<td align="left"><code>Receipt</code></td>
+</tr>
+</tbody></table></div>
+<h2 id="owl"><a class="anchor" href="#owl" aria-hidden="true" tabindex="-1">#</a>The owl and assistants</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th align="left">Model</th>
+<th align="left">A row is</th>
+<th align="left"><code>userId</code></th>
+<th align="left">Encrypted columns</th>
+<th align="left">Row-level security</th>
+<th align="left">Foreign keys to</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>AdvisorConversation</code><br>table <code>BeraterGespraech</code></td>
+<td align="left">One conversation with the owl (#481).</td>
+<td align="left">yes</td>
+<td align="left">2 of 11</td>
+<td align="left">yes</td>
+<td align="left"><code>AdvisorChatMessage</code></td>
+</tr>
+<tr>
+<td align="left"><code>AdvisorChatMessage</code><br>table <code>BeraterNachricht</code></td>
+<td align="left">Encrypted chat history and pending/applied action proposals for the In-App Steuerberater Agent ("Deine Eule", product ADR-037 / ADR-048 / ADR-0052).</td>
+<td align="left">yes</td>
+<td align="left">3 of 14</td>
+<td align="left">yes</td>
+<td align="left"><code>AdvisorConversation</code></td>
+</tr>
+<tr>
+<td align="left"><code>AdvisorNote</code><br>table <code>BeraterNotiz</code></td>
+<td align="left">A project note of one tax year (#481)</td>
+<td align="left">yes</td>
+<td align="left">1 of 7</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>AdvisorInterview</code><br>table <code>BeraterInterview</code></td>
+<td align="left">The progress of the owl&#39;s interview, one row per user and tax year.</td>
+<td align="left">yes</td>
+<td align="left">1 of 5</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>AdvisorSituation</code><br>table <code>BeraterSituation</code></td>
+<td align="left">The user&#39;s own description of their situation for the owl, one row per user.</td>
+<td align="left">yes</td>
+<td align="left">1 of 4</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>AssistantTask</code><br>table <code>AssistentAufgabe</code></td>
+<td align="left">A task an assistant left for the user in a tax year, with the client that left it and its state (ADR-0052).</td>
+<td align="left">yes</td>
+<td align="left">1 of 10</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>OwlSetting</code><br>table <code>EulenEinstellung</code></td>
+<td align="left">Opt-in setting and consent for Eulen-Modus (product ADR-037, ADR-048).</td>
+<td align="left">yes</td>
+<td align="left">0 of 6</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>OwlPersonalDataConsent</code><br>table <code>EulenPersonendatenEinwilligung</code></td>
+<td align="left">The user's consent that personal data (names, Steuer-ID, birth dates, addresses, IBAN, religion as a special category under Art.</td>
+<td align="left">yes</td>
+<td align="left">0 of 7</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>OwlCardDismissal</code><br>table <code>EulenKartenVerwurf</code></td>
+<td align="left">Dismissed cards in Eulen-Modus (product ADR-041</td>
+<td align="left">yes</td>
+<td align="left">0 of 5</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+</tbody></table></div>
+<h2 id="business"><a class="anchor" href="#business" aria-hidden="true" tabindex="-1">#</a>Self-employment</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th align="left">Model</th>
+<th align="left">A row is</th>
+<th align="left"><code>userId</code></th>
+<th align="left">Encrypted columns</th>
+<th align="left">Row-level security</th>
+<th align="left">Foreign keys to</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>BusinessProfile</code><br>table <code>Betrieb</code></td>
+<td align="left">The business of one person in one tax year</td>
+<td align="left">yes</td>
+<td align="left">14 of 26</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>Ledger</code><br>table <code>Buch</code></td>
+<td align="left">The book (ADR-0101 §11)</td>
+<td align="left">yes</td>
+<td align="left">0 of 9</td>
+<td align="left">yes</td>
+<td align="left"><code>BankTransaction</code>, <code>JournalEntry</code>, <code>LedgerLogRecord</code></td>
+</tr>
+<tr>
+<td align="left"><code>JournalEntry</code><br>table <code>Buchung</code></td>
+<td align="left">One journal entry, never changed (append-only trigger); a correction is a Storno entry.</td>
+<td align="left">yes</td>
+<td align="left">6 of 16</td>
+<td align="left">yes</td>
+<td align="left"><code>JournalLine</code>, <code>Ledger</code></td>
+</tr>
+<tr>
+<td align="left"><code>JournalLine</code><br>table <code>Buchungszeile</code></td>
+<td align="left">One line of an entry as the ledger expanded it (VAT lines included), never changed.</td>
+<td align="left">yes</td>
+<td align="left">1 of 10</td>
+<td align="left">yes</td>
+<td align="left"><code>JournalEntry</code></td>
+</tr>
+<tr>
+<td align="left"><code>LedgerLogRecord</code><br>table <code>Buchungsprotokoll</code></td>
+<td align="left">The hash-chained log of the book (GoBD Rz.</td>
+<td align="left">yes</td>
+<td align="left">1 of 10</td>
+<td align="left">yes</td>
+<td align="left"><code>Ledger</code></td>
+</tr>
+<tr>
+<td align="left"><code>FixedAsset</code><br>table <code>Anlagegut</code></td>
+<td align="left">A fixed asset of the business; the depreciation is computed by the core from these facts.</td>
+<td align="left">yes</td>
+<td align="left">7 of 18</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>BankTransaction</code><br>table <code>Kontoumsatz</code></td>
+<td align="left">A transaction from an imported statement; the fingerprint keeps a re-import from doubling it.</td>
+<td align="left">yes</td>
+<td align="left">2 of 11</td>
+<td align="left">yes</td>
+<td align="left"><code>Ledger</code></td>
+</tr>
+<tr>
+<td align="left"><code>BookingRule</code><br>table <code>Buchungsregel</code></td>
+<td align="left">A rule the bank import suggests bookings with (core BookingRule); per person, across years.</td>
+<td align="left">yes</td>
+<td align="left">2 of 8</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>PayrollRun</code><br>table <code>Lohnlauf</code></td>
+<td align="left">One payroll run of an employee of the business (ADR-0101 §22)</td>
+<td align="left">yes</td>
+<td align="left">2 of 11</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+</tbody></table></div>
+<h2 id="payment"><a class="anchor" href="#payment" aria-hidden="true" tabindex="-1">#</a>Payment</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th align="left">Model</th>
+<th align="left">A row is</th>
+<th align="left"><code>userId</code></th>
+<th align="left">Encrypted columns</th>
+<th align="left">Row-level security</th>
+<th align="left">Foreign keys to</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>Unlock</code><br>table <code>Freischaltung</code></td>
+<td align="left">Paid unlock of one tax year's Formular-Ausdruck (ADR-0050</td>
+<td align="left">yes</td>
+<td align="left">0 of 12</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+</tbody></table></div>
+<h2 id="audit"><a class="anchor" href="#audit" aria-hidden="true" tabindex="-1">#</a>Audit and retention</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th align="left">Model</th>
+<th align="left">A row is</th>
+<th align="left"><code>userId</code></th>
+<th align="left">Encrypted columns</th>
+<th align="left">Row-level security</th>
+<th align="left">Foreign keys to</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>TaxDataAccessLog</code></td>
+<td align="left">Append-only audit trail of who touched a user's sensitive tax/profile fields, and when (ADR-0008, REQ-004, DSGVO Art.</td>
+<td align="left">yes</td>
+<td align="left">0 of 6</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>LegalHold</code></td>
+<td align="left">Minimal Löschschutz seam (ADR-0013 §5, product ADR-011).</td>
+<td align="left">yes</td>
+<td align="left">0 of 7</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>GuestActivity</code></td>
+<td align="left">When a guest (an id without a User row, ADR-0007) last wrote anything.</td>
+<td align="left">yes</td>
+<td align="left">0 of 2</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+</tbody></table></div>
+<h2 id="keystore"><a class="anchor" href="#keystore" aria-hidden="true" tabindex="-1">#</a>The keystore database</h2>
+<p>A second database with one table, <code>UserDataKey</code> (<code>apps/api/prisma/keystore/schema.prisma</code>): the wrapped data key of a user. Receipt files are encrypted with it. It lives apart from the application database so that deleting a key makes the files unreadable in the application database&#39;s backups too (ADR-0059).</p>
+      </article>
+    </main>
+  </div>
+  <script src="assets/site.js"></script>
+</body>
+</html>

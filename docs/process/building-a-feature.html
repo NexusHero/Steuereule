@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Building a feature — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item" href="../adr/index.html"><span>Decisions</span></a></li><li><a class="nav-item" href="../documents.html"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+    <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Process</p>
+        <h1>Building a feature, from the rule to the screen</h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#before">1. Before the code</a></li><li><a class="chip" href="#core">2. The rule</a></li><li><a class="chip" href="#schema">3. The table</a></li><li><a class="chip" href="#api">4. The API module</a></li><li><a class="chip" href="#contract">5. The contract</a></li><li><a class="chip" href="#app">6. The screen</a></li><li><a class="chip" href="#owl">7. The owl</a></li><li><a class="chip" href="#tests">8. The tests</a></li><li><a class="chip" href="#push">9. Before the push</a></li></ul>
+      </header>
+      <article class="prose">
+<p>The path of a new tax topic from the rule to the screen, with the file each step touches and the check that stops a step done halfway. The example throughout is pensions, the smallest complete vertical in the repository. As of 2026-11-28; the file names were read from the repository.</p>
+<p>How work is cut, reviewed and tested is in <a href="delivery-pipeline.html">the delivery pipeline</a>. Connecting an external service is its own recipe, <a href="../04-solution-strategy.html#415-recipe-connecting-an-external-dependency">§4.1.5 of the architecture</a>.</p>
+<h2 id="before"><a class="anchor" href="#before" aria-hidden="true" tabindex="-1">#</a>1. Before the code</h2>
+<ul>
+<li><strong>A requirement</strong> gets a row in <a href="../requirements/register.html">the requirements register</a> with the test that will prove it. <code>register-check</code> fails when the cited test does not exist or does not run in CI.</li>
+<li><strong>A decision</strong> (a new table design, a new dependency, a rule that binds later work) gets an ADR: a copy of the newest page under <code>docs/adr/</code>, a row in <a href="../adr/index.html">the index</a>. <code>adr-check</code> fails on a number used twice or a missing row.</li>
+</ul>
+<h2 id="core"><a class="anchor" href="#core" aria-hidden="true" tabindex="-1">#</a>2. The rule, in the core</h2>
+<ul>
+<li>The tax rule is a pure function in <code>packages/core/src/domains/</code>, with its test beside it: <code>domains/pension.ts</code>, <code>domains/pension.test.ts</code>.</li>
+<li>An amount or a threshold that depends on the tax year goes into <code>math/tax-parameters.ts</code>. The core&#39;s architecture test refuses a year compared with a literal anywhere else.</li>
+<li>The folders are layers (<code>math → common → domains → engine → interview</code>); an import upward fails the same test.</li>
+<li>The core has no npm dependency and no input or output. What needs a database or a model belongs in the API.</li>
+</ul>
+<h2 id="schema"><a class="anchor" href="#schema" aria-hidden="true" tabindex="-1">#</a>3. The table</h2>
+<ul>
+<li>A model in <code>apps/api/prisma/schema.prisma</code> with a <code>userId</code> and, for data of a year, the tax year. A comment above the model says what a row is; <a href="../data-model.html">the data model page</a> quotes it.</li>
+<li>Columns with amounts or free text are marked <code>/// @encrypted</code>. <code>prisma-encrypted-fields.test.ts</code> holds the expected set of encrypted columns and fails when it changes without the list.</li>
+<li>The migration enables row-level security with an owner policy for the new table. <code>row-level-security.lock.test.ts</code> fails for a table without one.</li>
+<li>The table is entered in the personal-data registry, so that export and deletion cover it. <code>personal-data-registry.lock.test.ts</code> fails for a model that is not registered.</li>
+<li>A change to an existing table follows expand and contract (<a href="../adr/0055-zero-downtime-database-migrations-expand-contract.html">ADR-0055</a>). No test enforces that.</li>
+<li>A row for the model on the data model page. <code>data-model-doc.test.ts</code> fails when the page and the schema differ.</li>
+</ul>
+<h2 id="api"><a class="anchor" href="#api" aria-hidden="true" tabindex="-1">#</a>4. The API module</h2>
+<p>One folder per topic under <code>apps/api/src/</code>, here <code>pension/</code>:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th align="left">File</th>
+<th align="left">Role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>pension.controller.ts</code></td>
+<td align="left">the routes under <code>/v1</code>; <code>@RequiresAccount()</code> where a guest must not reach them</td>
+</tr>
+<tr>
+<td align="left"><code>pension.service.ts</code></td>
+<td align="left">the use case: reads through the port, calls the core, writes through the port</td>
+</tr>
+<tr>
+<td align="left"><code>pension.repository.ts</code></td>
+<td align="left">the port: an interface and its DI token. No database import</td>
+</tr>
+<tr>
+<td align="left"><code>pension.repository.prisma.ts</code></td>
+<td align="left">the adapter. The suffix is mandatory: only <code>*.prisma.ts</code> files may import the database client</td>
+</tr>
+<tr>
+<td align="left"><code>pension.module.ts</code></td>
+<td align="left">binds the port to the adapter; imported by <code>app.module.ts</code></td>
+</tr>
+<tr>
+<td align="left"><code>dto/</code></td>
+<td align="left">request and response classes; they define the OpenAPI contract</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li>An import from another topic&#39;s folder is a new module edge. <code>architecture.test.ts</code> fails until the baseline is rewritten with <code>UPDATE_ARCHITECTURE_BASELINE=1</code>; the diff of <code>architecture-module-edges.json</code> is what the review looks at.</li>
+<li>A fake of the port goes under <code>apps/api/test/fakes/</code>, so the service is tested without a database.</li>
+</ul>
+<h2 id="contract"><a class="anchor" href="#contract" aria-hidden="true" tabindex="-1">#</a>5. The contract</h2>
+<ul>
+<li><code>pnpm --filter @steuereule/api openapi:spec</code> rewrites <code>apps/api/openapi.json</code>. The workflow <em>Quality</em> fails when the checked-in file is stale.</li>
+<li><code>pnpm --filter @steuereule/api-client generate</code> rebuilds the typed client and its query hooks from that file. The web app calls the API only through this client.</li>
+</ul>
+<h2 id="app"><a class="anchor" href="#app" aria-hidden="true" tabindex="-1">#</a>6. The screen</h2>
+<ul>
+<li>A folder under <code>apps/mobile-web/src/screens/</code>, here <code>pension/PensionerScreen.tsx</code> with its tests beside it. A larger screen is split into a hook for queries and state, components for the sections and pure helpers (architecture §11, finding 14).</li>
+<li>The route is added in <code>navigation/CockpitDetailRoutes.tsx</code>.</li>
+<li>Every text the user reads comes from <code>i18n/resources.ts</code>, German first. Identifiers and comments are English.</li>
+<li>Loading, empty and error are states of their own, drawn with the shared components under <code>screens/shared/</code>; a screen does not show a zero where it has no value.</li>
+</ul>
+<h2 id="owl"><a class="anchor" href="#owl" aria-hidden="true" tabindex="-1">#</a>7. The owl, when she may fill the fields</h2>
+<ul>
+<li>The screen is listed in <code>SCREENS</code> (<code>packages/core/src/interview/marking.ts</code>) and its fields in the field catalogue (<code>interview/field-catalog.ts</code>), which checks a value the same way for the user and for a draft (<a href="../adr/0066-owl-field-catalog-and-one-write-path.html">ADR-0066</a>).</li>
+<li><code>apps/api/src/confirmation/ai-write-policy.ts</code> says which fields a model may draft and which never.</li>
+<li>The owl writes nothing herself: what she prepares is a draft that the user confirms.</li>
+</ul>
+<h2 id="tests"><a class="anchor" href="#tests" aria-hidden="true" tabindex="-1">#</a>8. The tests, by tier</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th align="left">Tier</th>
+<th align="left">Where</th>
+<th align="left">Proves</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">Core</td>
+<td align="left"><code>packages/core/src/**/*.test.ts</code></td>
+<td align="left">the rule against the law&#39;s figures</td>
+</tr>
+<tr>
+<td align="left">API without a database</td>
+<td align="left"><code>apps/api/test/*.test.ts</code> with fakes</td>
+<td align="left">service, guards, validation</td>
+</tr>
+<tr>
+<td align="left">API with a database</td>
+<td align="left"><code>apps/api/test/acceptance/</code>, <code>*.integration.test.ts</code></td>
+<td align="left">encryption, row-level security, the requirement&#39;s acceptance test</td>
+</tr>
+<tr>
+<td align="left">Web app</td>
+<td align="left">beside the screen</td>
+<td align="left">what the screen shows in each state</td>
+</tr>
+<tr>
+<td align="left">End to end</td>
+<td align="left"><code>e2e/</code>, listed in <code>e2e/gates.json</code></td>
+<td align="left">the flow in a browser against the built stack</td>
+</tr>
+</tbody></table></div>
+<p>A gate counts when it runs in CI against the real thing, and when it has been made to fail once on purpose (<a href="../adr/0021-controls-are-proven-by-breaking-them.html">ADR-0021</a>). New test ids on a screen that no end-to-end test touches grow the list of <code>e2e-coverage-ratchet</code>, which fails when it grows.</p>
+<h2 id="push"><a class="anchor" href="#push" aria-hidden="true" tabindex="-1">#</a>9. Before the push</h2>
+<pre><code class="language-sh">pnpm -r typecheck
+pnpm lint
+pnpm -r test
+pnpm register-check
+pnpm adr-check
+</code></pre>
+<p>The integration tier and the browser gates run in CI. What each gate proves is in <a href="../ci-pipeline.html">the CI document</a>.</p>
+      </article>
+      <p class="back"><a href="../documents.html">All documents</a></p>
+      
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>
