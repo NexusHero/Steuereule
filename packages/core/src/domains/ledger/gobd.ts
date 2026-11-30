@@ -73,15 +73,25 @@ export type LogVerification =
 
 /** Walks the chain from the start and names the first record whose number, link or content is off. */
 export function verifyLog(log: readonly LogRecord[]): LogVerification {
-  let prevHash = GENESIS_HASH
-  for (let i = 0; i < log.length; i++) {
+  return verifyLogFrom(log, 0)
+}
+
+/**
+ * The same walk from the record at index `start`: the records before it are taken as verified (the caller
+ * vouches for them, e.g. by comparing them with the copies it verified before), and the walk links on to
+ * the last of them.
+ */
+export function verifyLogFrom(log: readonly LogRecord[], start: number): LogVerification {
+  const from = Math.min(Math.max(0, start), log.length)
+  let prevHash = from === 0 ? GENESIS_HASH : log[from - 1]!.hash
+  for (let i = from; i < log.length; i++) {
     const r = log[i]!
     if (r.seq !== i + 1) return { ok: false, firstBadSeq: i + 1, reason: 'sequence' }
     if (r.prevHash !== prevHash) return { ok: false, firstBadSeq: r.seq, reason: 'chain' }
     if (hashRecord(r.prevHash, r.seq, r.at, r.kind, r.payload) !== r.hash) return { ok: false, firstBadSeq: r.seq, reason: 'content' }
     prevHash = r.hash
   }
-  return { ok: true, count: log.length, headHash: prevHash }
+  return { ok: true, count: log.length, headHash: log.length === 0 ? GENESIS_HASH : log.at(-1)!.hash }
 }
 
 /**

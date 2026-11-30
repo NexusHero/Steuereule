@@ -27,6 +27,18 @@ interface StoredBook {
   bank: BankTransactionRecord[]
 }
 
+/** A copy of its own that nothing can change afterwards, as a row in the database is beyond the caller's reach. */
+function stored<T>(value: T): T {
+  const freeze = (v: unknown): void => {
+    if (v === null || typeof v !== 'object') return
+    Object.freeze(v)
+    for (const child of Object.values(v)) freeze(child)
+  }
+  const copy = structuredClone(value)
+  freeze(copy)
+  return copy
+}
+
 const key = (userId: string, year: number, ref: BusinessRef) => `${userId}|${year}|${ref.person}|${ref.business}`
 
 export class FakeBusinessRepository implements BusinessRepository {
@@ -66,8 +78,9 @@ export class FakeBusinessRepository implements BusinessRepository {
   private loaded(book: StoredBook): LoadedBook {
     return {
       book: { id: book.id, chart: book.chart, mode: book.mode, lockedThrough: book.lockedThrough },
-      ledger: { chart: book.chart, mode: book.mode, entries: book.entries.map((e) => structuredClone(e.entry)), lockedThrough: book.lockedThrough },
-      log: book.log.map((r) => structuredClone(r)),
+      // The stored records are frozen copies, so a caller gets them as they are and cannot change the store.
+      ledger: { chart: book.chart, mode: book.mode, entries: book.entries.map((e) => e.entry), lockedThrough: book.lockedThrough },
+      log: [...book.log],
       sources: new Map(book.entries.map((e) => [e.entry.number, e.source])),
       drafts: new Map(book.entries.filter((e) => e.draft !== undefined).map((e) => [e.entry.number, e.draft!])),
     }
@@ -100,8 +113,8 @@ export class FakeBusinessRepository implements BusinessRepository {
     // One transaction: a failing asset insert leaves the book untouched, as the database rolls back.
     if ((append.assets ?? []).length > 0 && this.failAssetInsert) throw new Error('asset insert failed')
     for (const asset of append.assets ?? []) this.assets.push({ ...asset, id: `a${++this.seq}`, userId })
-    for (const e of append.entries ?? []) book.entries.push({ entry: structuredClone(e.entry), source: e.source, ...(e.draft !== undefined ? { draft: e.draft } : {}) })
-    for (const r of append.log ?? []) book.log.push(structuredClone(r))
+    for (const e of append.entries ?? []) book.entries.push({ entry: stored(e.entry), source: e.source, ...(e.draft !== undefined ? { draft: e.draft } : {}) })
+    for (const r of append.log ?? []) book.log.push(stored(r))
     if (append.lockedThrough !== undefined) {
       if (book.lockedThrough !== null && append.lockedThrough < book.lockedThrough) throw new Error('append-only: the Festschreibung only moves forward')
       book.lockedThrough = append.lockedThrough
@@ -112,8 +125,8 @@ export class FakeBusinessRepository implements BusinessRepository {
   /** Test seam: changes a stored entry behind the log's back, as a raw UPDATE would. */
   tamper(userId: string, taxYear: number, ref: BusinessRef, number: number, change: (entry: JournalEntry) => JournalEntry): void {
     const book = this.books.get(key(userId, taxYear, ref))!
-    const stored = book.entries.find((e) => e.entry.number === number)!
-    stored.entry = change(stored.entry)
+    const row = book.entries.find((e) => e.entry.number === number)!
+    row.entry = change(row.entry)
   }
 
   async listAssets(userId: string, ref: BusinessRef, throughYear: number) {

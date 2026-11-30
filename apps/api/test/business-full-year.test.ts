@@ -99,10 +99,7 @@ describe('a full business year with volume', () => {
     }
     statementReadsWhileBooking = statementReads
     await business.bookDepreciation(USER, YEAR, A1)
-    // Booking the year takes about 18 s here: every posting verifies the whole hash chain against the journal
-    // first (about 18 ms at 1.300 entries), and the in-memory repository copies the book for each change. The
-    // default hook budget of 10 s is too small for 1.282 postings.
-  }, 180_000)
+  })
 
   afterAll(() => {
     if (previous === undefined) delete process.env.SELBSTSTAENDIGE_ENABLED
@@ -293,5 +290,7 @@ describe('a full business year with volume', () => {
     repository.tamper(USER, YEAR, A1, 641, (entry) => ({ ...entry, text: 'nachträglich geändert' }))
     const book = await business.getBook(USER, YEAR, A1)
     expect(book.integrity).toMatchObject({ ok: false, entries: [641] })
+    // And no posting builds on it: the 1.282 postings before were checked against their verified copies, this one fails that comparison.
+    await expect(business.post(USER, YEAR, A1, invoiceDraft({ ...INVOICES[1]!, number: 'RE-NACH-MANIPULATION' }))).rejects.toMatchObject({ code: 'BOOK_INTEGRITY_BROKEN' })
   })
 })
