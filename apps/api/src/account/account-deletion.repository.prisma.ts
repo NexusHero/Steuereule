@@ -1,8 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { systemDatabaseClient } from '../common/database-identity.js'
+import { personIds } from '../common/person-ids.js'
 import { USER_KEY_STORE, type UserKeyStore } from '../keystore/user-key-store.js'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
 import type { AccountDeletionRepository, DeleteAccountResult } from './account-deletion.repository.js'
+import { KEY_KEEPING_HOLD_RESOURCES, keepsKey } from './key-keeping-holds.prisma.js'
 import { AccountVerifiedMeanwhileError, deleteAccountTransaction, householdPersonsOfDeletion } from './delete-account-transaction.prisma.js'
 
 @Injectable()
@@ -23,11 +25,13 @@ export class PrismaAccountDeletionRepository implements AccountDeletionRepositor
     // transaction below fail, both the receipt files and every per-user field-encrypted column
     // (`v2.aesgcm256…`, ADR-0110) are already unreadable in the database and in backups, and a retry
     // finishes the row deletion — never the reverse (rows gone, key alive, backups decryptable). A
-    // legal hold on tax data or on the profile keeps the key, because the held data must stay readable. Field values still
+    // legal hold whose rows only this key opens keeps it (`KEY_KEEPING_HOLD_RESOURCES`): the held data must
+    // stay readable, and the sweep that ends the hold runs this deletion again. Field values still
     // under the global key (`v1`, before the ADR-0110 backfill) are only removed with their rows, so a backup
     // taken before the deletion opens them until it expires.
+    // Holds on the rows kept under the person's shadow ids count too: those rows are encrypted under the same key.
     const dataHeld =
-      (await this.prisma.legalHold.count({ where: { userId, resource: { in: ['taxData', 'profile'] }, holdUntil: { gt: now } } })) > 0
+      (await this.prisma.legalHold.count({ where: { userId: { in: personIds(userId, now) }, resource: { in: [...KEY_KEEPING_HOLD_RESOURCES] }, holdUntil: { gt: now } } })) > 0
     let knownEmail: string | null | undefined
     if (!dataHeld) {
       // Read while the key exists: the transaction deletes the user's verification tokens by address, and a
@@ -55,7 +59,7 @@ export class PrismaAccountDeletionRepository implements AccountDeletionRepositor
       if (error instanceof AccountVerifiedMeanwhileError) return null
       throw error
     }
-    if (!result.legalHolds.some((hold) => hold.resource === 'taxData' || hold.resource === 'profile')) {
+    if (!result.legalHolds.some(keepsKey)) {
       await this.keys.destroy(userId)
       for (const person of persons) await this.keys.destroy(`household-person:${person.id}`)
     }

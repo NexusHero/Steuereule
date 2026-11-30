@@ -3,6 +3,7 @@ import { APP_NS } from '../i18n/resources'
 import { apiFailureMessage, classifyApiFailure, refusalError } from '../net/apiFailure'
 import { useAuthClient } from './AuthClientProvider'
 import type { AuthErrorLike } from './authErrors'
+import { STEP_UP_REQUIRED_CODE, type StepUpRequired } from './useStepUp'
 
 export interface TotpSetup {
   readonly totpURI: string
@@ -13,7 +14,11 @@ export interface UseTwoFactorResult {
   readonly enable: (password: string) => Promise<TotpSetup | string>
   readonly verifyTotp: (code: string) => Promise<string | null>
   readonly verifyBackupCode: (code: string) => Promise<string | null>
-  readonly disable: (password: string) => Promise<string | null>
+  /**
+   * `null` once the factor is off. {@link StepUpRequired} when the server wants the step-up first: an account
+   * with 2FA on an older session, for which the password alone is no proof. Else the message to show.
+   */
+  readonly disable: (password: string) => Promise<string | StepUpRequired | null>
 }
 
 /** The two-factor client surface, typed structurally. */
@@ -81,9 +86,10 @@ export function useTwoFactor(): UseTwoFactorResult {
     }
   }
 
-  async function disable(password: string): Promise<string | null> {
+  async function disable(password: string): Promise<string | StepUpRequired | null> {
     try {
       const { error } = await authClient.twoFactor.disable({ password })
+      if (error?.code === STEP_UP_REQUIRED_CODE) return { stepUp: true }
       if (error) return translate(error)
       return null
     } catch {

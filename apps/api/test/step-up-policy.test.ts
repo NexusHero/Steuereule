@@ -113,8 +113,10 @@ describe('the callers answer alike', () => {
 
   it('the better-auth plugin calls the same decision and maps a missing session to a refusal', () => {
     const source = readFileSync(path.join(srcRoot, 'auth', 'step-up.ts'), 'utf8')
-    expect(stepUpPlugin.hooks?.before).toHaveLength(2)
-    expect(source).toMatch(/await assertStepUp\(\{/)
+    // The rule's endpoints, the factor-managing endpoints of an account with 2FA, and /verify-password's refusal.
+    expect(stepUpPlugin.hooks?.before).toHaveLength(3)
+    // Both gating hooks go through the one call.
+    expect(source.match(/await assertStepUp\(\{/g)).toHaveLength(1)
     expect(source).toMatch(/error\.reason !== 'stale'\) throw new APIError\('UNAUTHORIZED'/)
     expect(source).not.toMatch(/if \(!session\) return\s+if \(isFreshSession/)
   })

@@ -309,6 +309,65 @@ describe('REQ-007 — TOTP 2FA round trip, against the real server', () => {
       expect(await grants()).toBe(0)
     })
 
+    // The endpoints that manage the factor take the password in the body. For an account with 2FA that is the
+    // password alone again: turning the factor off (or reading its secret, or replacing it) and then asking
+    // /verify-password would be a step-up without a second factor.
+    const managesFactor = (cookie: string, path: string) =>
+      fetch(`${baseUrl}/api/auth/two-factor/${path}`, {
+        method: 'POST',
+        headers: { cookie, 'content-type': 'application/json', ...TRUSTED_ORIGIN_HEADERS },
+        body: JSON.stringify({ password: PASSWORD }),
+      })
+
+    it.each(['disable', 'enable', 'get-totp-uri', 'generate-backup-codes'])(
+      'refuses /two-factor/%s with the password alone on an older session; the factor stays as it was',
+      async (path) => {
+        const email = `req007-manage-${path}@example.com`
+        const { cookie, secret } = await withTotp(email)
+        await ageSession(cookie)
+        const before = await prisma.twoFactor.findFirstOrThrow({ where: { user: { email } } })
+
+        const refused = await managesFactor(cookie, path)
+        expect(refused.status).toBe(403)
+        expect(((await refused.json()) as { code?: string }).code).toBe('FRESH_AUTH_REQUIRED')
+
+        const user = await prisma.user.findFirstOrThrow({ where: { email }, select: { twoFactorEnabled: true } })
+        expect(user.twoFactorEnabled).toBe(true)
+        const after = await prisma.twoFactor.findFirstOrThrow({ where: { user: { email } } })
+        expect({ secret: after.secret, backupCodes: after.backupCodes }).toEqual({ secret: before.secret, backupCodes: before.backupCodes })
+        // The password alone opens nothing afterwards either.
+        expect((await verifyPassword(cookie)).status).toBe(403)
+        expect(await grants()).toBe(0)
+        expect(secret.length).toBeGreaterThan(0)
+      },
+    )
+
+    it('turns the factor off after signing in again with the second factor', async () => {
+      const email = 'req007-manage-resignin@example.com'
+      const { cookie, secret } = await withTotp(email)
+      await ageSession(cookie)
+      const signIn = await fetch(`${baseUrl}/api/auth/sign-in/email`, {
+        method: 'POST',
+        headers: { cookie, 'content-type': 'application/json', ...TRUSTED_ORIGIN_HEADERS },
+        body: JSON.stringify({ email, password: PASSWORD }),
+      })
+      const complete = await fetch(`${baseUrl}/api/auth/two-factor/verify-totp`, {
+        method: 'POST',
+        headers: { cookie: cookieNamed(signIn.headers.get('set-cookie'), 'two_factor'), 'content-type': 'application/json', ...TRUSTED_ORIGIN_HEADERS },
+        body: JSON.stringify({ code: generateTotp(secret) }),
+      })
+      const freshCookie = cookieNamed(complete.headers.get('set-cookie'), 'session_token')
+
+      expect((await managesFactor(freshCookie, 'disable')).status).toBe(200)
+      expect((await prisma.user.findFirstOrThrow({ where: { email }, select: { twoFactorEnabled: true } })).twoFactorEnabled).toBe(false)
+    })
+
+    it('lets an account without 2FA set the factor up with its password on an older session', async () => {
+      const cookie = await signUp('req007-manage-no2fa@example.com')
+      await ageSession(cookie)
+      expect((await managesFactor(cookie, 'enable')).status).toBe(200)
+    })
+
     it('still records the grant on /verify-password for an account without 2FA', async () => {
       const cookie = await signUp('req007-stepup-no2fa@example.com')
       await ageSession(cookie)
