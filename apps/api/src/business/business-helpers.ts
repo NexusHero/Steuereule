@@ -6,6 +6,7 @@ import {
   EBilanzError,
   LedgerError,
   chartAccounts,
+  ENTERTAINMENT_DEDUCTIBLE_SHARE,
   euerProfit,
   euerTotals,
   incomeStatement,
@@ -131,8 +132,39 @@ export function extraordinaryOf(gains: readonly { gainEur: number; method: 'fuen
   return { gainEur: reduced.gainEur, method: 'ermaessigt', ...(rest > 0 ? { fifthGainEur: rest } : {}) }
 }
 
-/** The profit of the year in euros from the book, the restricted expenses applied (EÜR) or the GuV (Bilanz). */
+/**
+ * The profit the taxes start from, in euros (§ 4 Abs. 1, 3 EStG): for the EÜR the tax rules count the
+ * restricted expenses; for a Bilanz the GuV holds them in full, so they are added back outside the Bilanz.
+ */
 export function profitOf(ledger: Ledger, year: number): number {
   if (ledger.mode === 'euer') return euerProfit(year, deductibleByKeyInEuros(euerTotals(ledger, year))).profitEur
+  return eur(incomeStatement(ledger, year).profit + nonDeductibleExpensesOf(ledger, year))
+}
+
+/** The Jahresüberschuss of a Bilanz book as its GuV shows it, in euros: the profit § 34a EStG starts from. */
+export function balanceSheetProfitOf(ledger: Ledger, year: number): number {
   return eur(incomeStatement(ledger, year).profit)
+}
+
+/**
+ * The expenses of the year in a Bilanz book that the tax does not accept, in cents, by the rules the EÜR
+ * applies (`euerProfit`, `deductibleByKeyInEuros`): what is booked on an account marked not deductible in
+ * full (Gewerbesteuer § 4 Abs. 5b EStG, fines, interest of § 4 Abs. 4a, gifts above the limit, the commute
+ * and home office beyond their allowance), and 30 % of all Bewirtung (§ 4 Abs. 5 Satz 1 Nr. 2 EStG).
+ */
+function nonDeductibleExpensesOf(ledger: Ledger, year: number): number {
+  const accounts = new Map(chartAccounts(ledger.chart).map((a) => [a.number, a]))
+  let inFull = 0
+  let entertainment = 0
+  for (const entry of ledger.entries) {
+    if (Number(entry.date.slice(0, 4)) !== year) continue
+    for (const line of entry.lines) {
+      const account = accounts.get(line.account)
+      if (account === undefined || account.kind !== 'expense') continue
+      const amount = line.side === 'debit' ? line.amount : -line.amount
+      if (account.euer === 'beschraenkt_bewirtung') entertainment += amount
+      else if (account.nonDeductible) inFull += amount
+    }
+  }
+  return inFull + Math.round(entertainment * (1 - ENTERTAINMENT_DEDUCTIBLE_SHARE))
 }

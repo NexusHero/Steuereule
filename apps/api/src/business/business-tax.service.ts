@@ -26,7 +26,7 @@ import { HebesatzDirectory, type HebesatzLookup } from './hebesatz.js'
 import { BusinessContext } from './business-context.js'
 import { LedgerService } from './ledger.service.js'
 import { HEBESATZ_DIRECTORY } from './business.tokens.js'
-import { ledgerCall, parseJson, privateBalanceEur, profitOf } from './business-helpers.js'
+import { balanceSheetProfitOf, ledgerCall, parseJson, privateBalanceEur, profitOf } from './business-helpers.js'
 import type { AppliedMultiplier, DisposalFacts, LossFacts, RetainedFacts, TradeTaxInputs } from './views.js'
 
 /**
@@ -146,7 +146,8 @@ export class BusinessTaxService {
         const balance = privateBalanceEur(ledger, year)
         retained = retainedProfitTax({
           year,
-          profitEur: profitOf(ledger, year),
+          // § 34a Abs. 2: the profit of the Bilanz, before what is added back outside it.
+          profitEur: balanceSheetProfitOf(ledger, year),
           withdrawalsEur: Math.max(0, balance),
           depositsEur: Math.max(0, -balance),
           tradeTaxEur,
