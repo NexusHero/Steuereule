@@ -2,7 +2,9 @@
 # static server as the web app, so it sends the same security headers and CSP. Links into the app point at
 # WEBSITE_APP_ORIGIN (https://www.<domain>); the site itself runs on the bare domain (infra/README.md).
 FROM node:26-bookworm-slim AS build
-RUN corepack enable
+# Node 25 and later no longer ship corepack; it comes from npm, pinned, and still reads the pnpm version
+# from `packageManager` in package.json, so that stays the one place the version is set.
+RUN npm install -g corepack@0.36.0 && corepack enable
 WORKDIR /repo
 COPY . .
 RUN pnpm install --frozen-lockfile --filter @steuereule/website...

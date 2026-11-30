@@ -10,7 +10,9 @@
 # `cd /repo/apps/api && node scripts/migrate-deploy.mjs` (prisma CLI + schema + migrations are in the image).
 
 FROM node:26-bookworm-slim AS base
-RUN corepack enable
+# Node 25 and later no longer ship corepack; it comes from npm, pinned, and still reads the pnpm version
+# from `packageManager` in package.json, so that stays the one place the version is set.
+RUN npm install -g corepack@0.36.0 && corepack enable
 # openssl must be installed BEFORE `prisma generate`: Prisma picks the query-engine binary target from the
 # openssl it finds, and a generate without it picks debian-openssl-1.1.x while the runtime finds 3.0.x.
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*

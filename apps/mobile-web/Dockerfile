@@ -8,7 +8,9 @@
 # @steuereule/{core,tokens,ui,api-client} (all workspace:*), so `pnpm install
 # --frozen-lockfile` needs the whole monorepo present, same reasoning as apps/api/Dockerfile.
 FROM node:26-bookworm-slim AS build
-RUN corepack enable
+# Node 25 and later no longer ship corepack; it comes from npm, pinned, and still reads the pnpm version
+# from `packageManager` in package.json, so that stays the one place the version is set.
+RUN npm install -g corepack@0.36.0 && corepack enable
 WORKDIR /repo
 COPY . .
 RUN pnpm install --frozen-lockfile
