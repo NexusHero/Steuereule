@@ -609,11 +609,11 @@
     "intro": "This is how your tax return appears on the official forms. Tap a field to see where its value comes from.",
     "zurueck": "Back",
     "expertenmodusAus": "Off: tapping a field opens the matching input mask.",
-    "expertenmodusAn": "On: fields marked ✎ can be changed right here. 🔒 fields are computed.",
+    "expertenmodusAn": "On: fields marked ✎ can be changed right here. ∑ fields are computed.",
     "oeffnen": "View official form ({{form}})",
     "legende": {
       "editierbar": "✎ editable here",
-      "berechnet": "🔒 computed",
+      "berechnet": "∑ computed",
       "maske": "other fields: in the input mask"
     }
   },
@@ -3010,6 +3010,7 @@
     "sender": "The Owl",
     "wegeTitle": "Recommended approach (StBerG boundary):",
     "dismiss": "Not applicable",
+    "clarify": "Clarify with the Owl",
     "next": "Next question →",
     "fertig": "Back to Cockpit",
     "beruf": {
@@ -3040,6 +3041,10 @@
         "conversationsAria": "Show the conversations of this tax year",
         "conversationsClose": "Close",
         "settingsAria": "Open the owl’s settings",
+        "summary": "Summary",
+        "summaryShort": "Status",
+        "summaryAria": "Show the summary of this session",
+        "summaryTitle": "Summary · Tax year {{year}}",
         "settingsTitle": "Owl settings",
         "settingsClose": "Close",
         "legalStatus": "Answers name their legal basis · Legal status {{date}}",
@@ -4910,6 +4915,11 @@
       "google": "Sign in with Google again",
       "apple": "Sign in with Apple again"
     },
-    "passkeyFailed": "The passkey did not confirm. Try again."
+    "passkeyFailed": "The passkey did not confirm. Try again.",
+    "secondFactor": {
+      "body": "Your account is protected with a second factor, so the password alone is not enough here. Sign in again briefly: with your password and the code from your authenticator app. You stay on this page.",
+      "start": "Sign in again",
+      "codeBody": "Enter the code from your authenticator app. Then you continue where you were."
+    }
   }
 }

@@ -6,6 +6,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import { ACCEPTS_ASSISTANT_TOKEN } from './accepts-assistant-token.js'
 import { PUBLIC_ROUTE } from './public-route.js'
 import { BETTER_AUTH_BUNDLE, type BetterAuthBundle } from './auth.tokens.js'
+import { resolveCookieSameSite } from './better-auth.js'
 import { newGuestUserId, resolveGuestSessionSecret, signGuestSession, verifyGuestSession } from './guest-session.js'
 import { BEARER_TOKEN_REPOSITORY, type BearerTokenRepository } from './bearer-token.repository.js'
 import { verifyJwsAccessToken } from 'better-auth/oauth2'
@@ -60,6 +61,11 @@ export const GUEST_WRITE_LIMIT = { window: 60 * 60, max: 300 } as const
  * GUEST_SWEEP_MAX_PER_RUN (500): one instance keeps up with 25 such addresses at full rate.
  */
 export const GUEST_CREATION_LIMIT = { window: 60 * 60, max: 20 } as const
+/**
+ * Shared ceiling across all addresses on new guests with data per hour, backed by Redis so a distributed
+ * botnet rotating thousands of IPs cannot flood the database with guest rows between retention sweeps.
+ */
+export const GUEST_CREATION_TOTAL_LIMIT = { window: 60 * 60, max: 2_000 } as const
 const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
 export type UserIdKind = 'session' | 'guest' | 'bearer'
@@ -280,7 +286,7 @@ export class UserContextGuard implements CanActivate {
     if (!verifiedUserId) {
       reply.setCookie(GUEST_SESSION_COOKIE, signGuestSession(userId, secret), {
         httpOnly: true,
-        sameSite: 'none',
+        sameSite: resolveCookieSameSite(),
         secure: true,
         path: '/',
         maxAge: COOKIE_MAX_AGE_SECONDS,
@@ -295,6 +301,10 @@ export class UserContextGuard implements CanActivate {
       if (!verifiedUserId) {
         const created = await this.betterAuth.rateLimitStorage.consume(`guest-new:${request.ip ?? 'no-ip'}`, GUEST_CREATION_LIMIT)
         if (!created.allowed) {
+          throw new TooManyRequestsError('GUEST_WRITE_LIMIT', 'Zu viele Änderungen ohne Konto. Lege ein Konto an oder versuch es später noch mal.')
+        }
+        const totalCreated = await this.betterAuth.rateLimitStorage.consume('guest-new:all', GUEST_CREATION_TOTAL_LIMIT)
+        if (!totalCreated.allowed) {
           throw new TooManyRequestsError('GUEST_WRITE_LIMIT', 'Zu viele Änderungen ohne Konto. Lege ein Konto an oder versuch es später noch mal.')
         }
       }

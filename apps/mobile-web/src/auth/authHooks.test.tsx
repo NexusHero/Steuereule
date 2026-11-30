@@ -68,6 +68,9 @@ describe('useTwoFactor', () => {
     expect(await hook().disable('pw')).toBeNull()
     twoFactor.disable.mockResolvedValue({ error: { code: 'INVALID_PASSWORD' } })
     expect(await hook().disable('pw')).toBe(i18n.t('sicherheit.errWrongPassword', { ns: 'app' }))
+    // An account with 2FA on an older session: the caller signs in again with the second factor (PR #617).
+    twoFactor.disable.mockResolvedValue({ error: { code: 'FRESH_AUTH_REQUIRED' } })
+    expect(await hook().disable('pw')).toEqual({ stepUp: true })
     twoFactor.disable.mockRejectedValue(new Error('x'))
     expect(await hook().disable('pw')).toBe(GENERIC)
   })

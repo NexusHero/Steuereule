@@ -139,15 +139,11 @@ describe('beleg_hochladen takes the upload admission of the REST route (ADR-0109
     const first = call('beleg_hochladen', upload)
     await inFlight(1)
     const second = await call('beleg_hochladen', upload)
-    // The refusal of the route: the same code and reason `UploadAdmission.acquire` gives a second request.
-    const busy = (() => {
-      try {
-        admission.acquire(USER)
-        return null
-      } catch (error) {
-        return error as { code: string; message: string }
-      }
-    })()
+    // The refusal of the route: the same code and reason `UploadAdmission.acquireShared` gives a second request.
+    const busy = await admission.acquireShared(USER).then(
+      () => null,
+      (error: unknown) => error as { code: string; message: string },
+    )
     expect(busy?.code).toBe('UPLOAD_BUSY')
     expect(second.isError).toBe(true)
     expect(second.body).toMatchObject({ ok: false, code: 'UPLOAD_BUSY', error: `UPLOAD_BUSY: ${busy!.message}`, naechsterSchritt: expect.stringContaining('nacheinander') })

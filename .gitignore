@@ -62,3 +62,5 @@ apps/api/data/
 apps/api/src/ki/skills.generated.ts
 # Written by `prisma generate` (prisma/generators/schema-model.mjs), like the client itself.
 apps/api/src/prisma/schema-model.generated.ts
+# Local session outputs (review notes, screenshots, runs on real tax data) — never committed.
+Claude outputs/

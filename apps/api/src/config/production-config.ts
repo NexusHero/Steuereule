@@ -259,6 +259,14 @@ export const API_PRODUCTION_SETTINGS: readonly ProductionSetting[] = [
     },
   },
   { name: 'PORT', source: 'cloud-run', need: 'optional', format: 'TCP port', check: (value) => (/^\d{1,5}$/.test(value) && Number(value) > 0 && Number(value) < 65536 ? undefined : 'not a TCP port') },
+  { name: 'COOKIE_SAME_SITE', source: 'operator', need: 'optional', format: '"lax" or "none" (default derived from whether API and web app share an origin)', check: (value) => (value === 'lax' || value === 'none' ? undefined : 'must be "lax" or "none"') },
+  {
+    name: 'FIELD_ENCRYPTION_PER_USER',
+    source: 'operator',
+    need: 'optional',
+    format: 'stage of ADR-0110: "off", "read" (default: reads both schemes, writes the global key) or "write" (writes under the row owner\'s key)',
+    check: (value) => (value === 'off' || value === 'read' || value === 'write' ? undefined : 'must be off, read or write'),
+  },
 
   // ── E-mail ─────────────────────────────────────────────────────────────────────────────────
   { name: 'BREVO_API_KEY', source: 'secret-manager', need: 'deployment', format: 'Brevo API key', secret: true },

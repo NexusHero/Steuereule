@@ -14,7 +14,15 @@ import { ModulesContainer } from '@nestjs/core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createBetterAuth } from '../src/auth/better-auth.js'
 import { STEP_UP_ACTION_METADATA, StepUpGuard } from '../src/auth/requires-step-up.js'
-import { BETTER_AUTH_NO_STEP_UP, BETTER_AUTH_SERVER_ONLY_PREFIXES, BETTER_AUTH_STEP_UP, needsStepUp, type SensitiveAction } from '../src/auth/step-up-policy.js'
+import {
+  BETTER_AUTH_NO_STEP_UP,
+  BETTER_AUTH_SERVER_ONLY_PREFIXES,
+  BETTER_AUTH_STEP_UP,
+  BETTER_AUTH_STEP_UP_WITH_SECOND_FACTOR,
+  needsStepUp,
+  needsStepUpWithSecondFactor,
+  type SensitiveAction,
+} from '../src/auth/step-up-policy.js'
 import { buildTestApp } from './support/build-test-app.js'
 
 process.env.GUEST_SESSION_SECRET = 'step-up-route-classification-secret'
@@ -186,9 +194,19 @@ describe('better-auth: every endpoint the configured instance serves is decided'
     expect(httpPaths).toContain('/link-social')
   })
 
-  it('every endpoint is either stepped up or named with the reason it needs none', () => {
-    expect(httpPaths.filter((path) => BETTER_AUTH_STEP_UP[path] === undefined && BETTER_AUTH_NO_STEP_UP[path] === undefined)).toEqual([])
-    expect(httpPaths.filter((path) => BETTER_AUTH_STEP_UP[path] !== undefined && BETTER_AUTH_NO_STEP_UP[path] !== undefined)).toEqual([])
+  it('every endpoint is stepped up, stepped up for an account with 2FA, or named with the reason it needs none: exactly one of the three', () => {
+    const lists = [BETTER_AUTH_STEP_UP, BETTER_AUTH_STEP_UP_WITH_SECOND_FACTOR, BETTER_AUTH_NO_STEP_UP]
+    const listed = (path: string) => lists.filter((list) => list[path] !== undefined).length
+    expect(httpPaths.filter((path) => listed(path) === 0)).toEqual([])
+    expect(httpPaths.filter((path) => listed(path) > 1)).toEqual([])
+  })
+
+  it('every endpoint that takes the password to manage the second factor is stepped up once the account has 2FA', () => {
+    const managing = ['/two-factor/enable', '/two-factor/disable', '/two-factor/get-totp-uri', '/two-factor/generate-backup-codes']
+    expect(Object.keys(BETTER_AUTH_STEP_UP_WITH_SECOND_FACTOR).sort()).toEqual([...managing].sort())
+    expect(httpPaths.filter((path) => needsStepUpWithSecondFactor(path)).sort()).toEqual([...managing].sort())
+    // A second factor of a sign-in is not one of them: it IS the proof.
+    expect(needsStepUpWithSecondFactor('/two-factor/verify-totp')).toBe(false)
   })
 
   it('the step-up plugin gates exactly the sensitive endpoints, including the ones H2-19 found open', () => {
@@ -200,6 +218,7 @@ describe('better-auth: every endpoint the configured instance serves is decided'
 
   it('names no endpoint that no longer exists', () => {
     const served = new Set(endpoints.map((e) => e.path))
-    expect([...Object.keys(BETTER_AUTH_STEP_UP), ...Object.keys(BETTER_AUTH_NO_STEP_UP)].filter((path) => !served.has(path))).toEqual([])
+    const named = [BETTER_AUTH_STEP_UP, BETTER_AUTH_STEP_UP_WITH_SECOND_FACTOR, BETTER_AUTH_NO_STEP_UP].flatMap((list) => Object.keys(list))
+    expect(named.filter((path) => !served.has(path))).toEqual([])
   })
 })

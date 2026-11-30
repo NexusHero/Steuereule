@@ -288,6 +288,7 @@
   "printout -> unlock",
   "prisma -> common",
   "prisma -> config",
+  "prisma -> keystore",
   "profile -> audit",
   "profile -> auth",
   "profile -> common",

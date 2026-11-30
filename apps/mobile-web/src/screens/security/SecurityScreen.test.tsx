@@ -120,6 +120,68 @@ describe('SicherheitScreen (REQ-007)', () => {
     expect(disableCalled).toBe(true)
   })
 
+  // Review of PR #617: on a session older than five minutes the server refuses turning the factor off with the
+  // password alone (403 FRESH_AUTH_REQUIRED). The screen signs in again in place with the second factor, and
+  // then sends the same request once more; it does not show the refusal as a wrong password.
+  it('turning the factor off on an older session asks for the second factor, then turns it off', async () => {
+    const disableCalls: unknown[] = []
+    const codes: unknown[] = []
+    let fresh = false
+    server.use(
+      http.get('*/api/auth/get-session', () => HttpResponse.json(signedInSession(true))),
+      http.get('*/api/auth/list-accounts', () => HttpResponse.json([{ providerId: 'credential' }])),
+      http.post('*/api/auth/two-factor/disable', async ({ request }) => {
+        disableCalls.push(await request.json())
+        if (!fresh) return HttpResponse.json({ code: 'FRESH_AUTH_REQUIRED', message: 'Bitte bestätige, dass du es bist, bevor du das änderst.' }, { status: 403 })
+        return HttpResponse.json({ status: true })
+      }),
+      http.post('*/api/auth/sign-in/email', () => HttpResponse.json({ twoFactorRedirect: true, twoFactorMethods: ['totp'] })),
+      http.post('*/api/auth/two-factor/verify-totp', async ({ request }) => {
+        codes.push(await request.json())
+        fresh = true
+        return HttpResponse.json({ token: 'fresh', user: { id: 'user-1' } })
+      }),
+    )
+    renderSecurity()
+
+    fireEvent.click(await screen.findByText('Zwei-Faktor deaktivieren'))
+    fireEvent.change(await screen.findByTestId('zweifaktor-passwort'), { target: { value: 'correct-password' } })
+    fireEvent.click(screen.getByText('Deaktivieren'))
+
+    fireEvent.click(await screen.findByTestId('zweifaktor-abschalten-stepup-zweiter-faktor-anmelden'))
+    expect(screen.queryByTestId('zweifaktor-passwort')).toBeNull()
+    fireEvent.change(await screen.findByTestId('zweifaktor-abschalten-stepup-zweiter-faktor-eingabe'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByTestId('zweifaktor-abschalten-stepup-zweiter-faktor-bestaetigen'))
+
+    await screen.findByText('Zwei-Faktor-Authentifizierung ist aus.')
+    expect(codes).toEqual([expect.objectContaining({ code: '123456' })])
+    expect(disableCalls).toEqual([{ password: 'correct-password' }, { password: 'correct-password' }])
+  })
+
+  it('the second-factor prompt can be left: nothing is turned off and the password is forgotten', async () => {
+    let disableCalls = 0
+    server.use(
+      http.get('*/api/auth/get-session', () => HttpResponse.json(signedInSession(true))),
+      http.get('*/api/auth/list-accounts', () => HttpResponse.json([{ providerId: 'credential' }])),
+      http.post('*/api/auth/two-factor/disable', () => {
+        disableCalls += 1
+        return HttpResponse.json({ code: 'FRESH_AUTH_REQUIRED', message: 'Bitte bestätige, dass du es bist, bevor du das änderst.' }, { status: 403 })
+      }),
+    )
+    renderSecurity()
+
+    fireEvent.click(await screen.findByText('Zwei-Faktor deaktivieren'))
+    fireEvent.change(await screen.findByTestId('zweifaktor-passwort'), { target: { value: 'correct-password' } })
+    fireEvent.click(screen.getByText('Deaktivieren'))
+    fireEvent.click(await screen.findByTestId('zweifaktor-abschalten-abbrechen'))
+
+    expect(screen.queryByTestId('zweifaktor-abschalten-stepup-zweiter-faktor')).toBeNull()
+    expect(screen.getByText('Aktiv')).toBeTruthy()
+    fireEvent.click(screen.getByText('Zwei-Faktor deaktivieren'))
+    expect(((await screen.findByTestId('zweifaktor-passwort')) as HTMLInputElement).value).toBe('')
+    expect(disableCalls).toBe(1)
+  })
+
   it('lists a registered passkey and removes it (web-only section)', async () => {
     let deleteCalled = false
     server.use(

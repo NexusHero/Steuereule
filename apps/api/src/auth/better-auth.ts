@@ -69,6 +69,31 @@ export const SESSION_COOKIE_ATTRIBUTES = {
 }
 
 /**
+ * Resolves the `SameSite` attribute for session and guest cookies.
+ *
+ * Returns `'lax'` when the API (`baseUrl`) and web app (`webAppUrl`) share the exact same origin
+ * (`new URL(baseUrl).origin === new URL(webAppUrl).origin`) or when `env.COOKIE_SAME_SITE === 'lax'`.
+ * Otherwise returns `'none'` so cross-origin / distinct-port deployments (e.g. `localhost:3000` +
+ * `localhost:8081` or distinct subdomains per ADR-0011) continue to send credentialed cookies.
+ */
+export function resolveCookieSameSite(
+  baseUrl?: string,
+  webAppUrl?: string,
+  env: NodeJS.ProcessEnv = process.env,
+): 'lax' | 'none' {
+  if (env.COOKIE_SAME_SITE?.toLowerCase() === 'lax') return 'lax'
+  if (env.COOKIE_SAME_SITE?.toLowerCase() === 'none') return 'none'
+  if (baseUrl && webAppUrl) {
+    try {
+      if (new URL(baseUrl).origin === new URL(webAppUrl).origin) return 'lax'
+    } catch {
+      // Invalid URL falls back to 'none'
+    }
+  }
+  return 'none'
+}
+
+/**
  * Self-registration of an MCP client (ADR-0052 amendment 7). A hosted assistant such as Claude.ai registers
  * from its own servers, so all its users share a few addresses: the limit is per address, not per person,
  * and must let a crowd of them in. A registration grants nothing, and one nobody approved is swept after a
@@ -283,7 +308,10 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
       },
     },
     advanced: {
-      defaultCookieAttributes: SESSION_COOKIE_ATTRIBUTES,
+      defaultCookieAttributes: {
+        ...SESSION_COOKIE_ATTRIBUTES,
+        sameSite: resolveCookieSameSite(baseUrl, webAppUrl),
+      },
       useSecureCookies: new URL(baseUrl).protocol === 'https:',
       disableOriginCheck: false,
       // The address Fastify resolved from the socket and TRUSTED_PROXIES, written by the server alone

@@ -1,14 +1,23 @@
 // ADR-0059: the receipt key lives in the keystore database, outside the tax-data transaction.
 // It must be destroyed BEFORE that transaction (a failure then leaves files unreadable, never
-// readable-but-orphaned), and kept while tax data is under a legal hold.
+// readable-but-orphaned), and kept while a legal hold keeps rows that only this key opens (ADR-0110).
 import { describe, expect, it } from 'vitest'
 import { PrismaAccountDeletionRepository } from '../src/account/account-deletion.repository.prisma.js'
+import { KEY_KEEPING_HOLD_RESOURCES } from '../src/account/key-keeping-holds.prisma.js'
 import type { PrismaService } from '../src/prisma/prisma.service.js'
 import { InMemoryUserKeyStore } from './fakes/in-memory-user-key-store.js'
 
-function prismaStub(taxDataHolds: number, order: string[]): PrismaService {
+interface HoldRow {
+  readonly resource: string
+  readonly resourceId: string | null
+}
+
+/** Answers `legalHold.count` the way the database would: only holds whose resource the query names. */
+function prismaStub(holds: readonly HoldRow[], order: string[]): PrismaService {
   return {
-    legalHold: { count: async () => taxDataHolds },
+    legalHold: {
+      count: async (args: { where: { resource: { in: string[] } } }) => holds.filter((hold) => args.where.resource.in.includes(hold.resource)).length,
+    },
     householdPerson: { findMany: async () => [] },
     $transaction: async () => {
       order.push('transaction')
@@ -28,7 +37,7 @@ describe('PrismaAccountDeletionRepository — crypto-shredding order', () => {
       return originalDestroy(userId)
     }
 
-    await expect(new PrismaAccountDeletionRepository(prismaStub(0, order), keys).deleteAccount('user-del')).rejects.toThrow(
+    await expect(new PrismaAccountDeletionRepository(prismaStub([], order), keys).deleteAccount('user-del')).rejects.toThrow(
       /simulated/,
     )
 
@@ -40,9 +49,36 @@ describe('PrismaAccountDeletionRepository — crypto-shredding order', () => {
     const keys = new InMemoryUserKeyStore()
     await keys.createIfAbsent('user-held', { wrappedDek: 'v1.x', keyVersion: 1 })
 
-    await expect(new PrismaAccountDeletionRepository(prismaStub(1, []), keys).deleteAccount('user-held')).rejects.toThrow()
+    await expect(new PrismaAccountDeletionRepository(prismaStub([{ resource: 'taxData', resourceId: null }], []), keys).deleteAccount('user-held')).rejects.toThrow()
 
     expect(keys.destroyed).toEqual([])
     expect(await keys.find('user-held')).not.toBeNull()
+  })
+
+  it('keeps the key while a submitted version is held: its positions are encrypted under that key', async () => {
+    const keys = new InMemoryUserKeyStore()
+    await keys.createIfAbsent('user-filed', { wrappedDek: 'v1.x', keyVersion: 1 })
+    const holds = [{ resource: 'filingVersion', resourceId: 'version-1' }]
+
+    await expect(new PrismaAccountDeletionRepository(prismaStub(holds, []), keys).deleteAccount('user-filed')).rejects.toThrow()
+
+    expect(keys.destroyed).toEqual([])
+    expect(await keys.find('user-filed')).not.toBeNull()
+  })
+
+  it('destroys the key when only a payment record is held: that row has no encrypted column', async () => {
+    const keys = new InMemoryUserKeyStore()
+    await keys.createIfAbsent('user-paid', { wrappedDek: 'v1.x', keyVersion: 1 })
+    const holds = [{ resource: 'unlock', resourceId: 'unlock-1' }]
+
+    await expect(new PrismaAccountDeletionRepository(prismaStub(holds, []), keys).deleteAccount('user-paid')).rejects.toThrow(/simulated/)
+
+    expect(await keys.find('user-paid')).toBeNull()
+  })
+})
+
+describe('holds that keep the key', () => {
+  it('names every row hold whose table has an encrypted column, and no other row hold', () => {
+    expect([...KEY_KEEPING_HOLD_RESOURCES].sort()).toEqual(['filingVersion', 'profile', 'taxData'])
   })
 })

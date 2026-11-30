@@ -22,6 +22,7 @@ import { ConflictError, InvalidInputError, NotFoundError } from '../common/domai
 import { BUSINESS_REPOSITORY, type BookAppend, type BusinessRef, type BusinessProfileRecord, type BusinessRepository, type NewFixedAsset, type LoadedBook } from './business.repository.js'
 import { accountForEuerKey, bankAccountOf, bookIntegrity, registerAssetOf } from './business-ledger.js'
 import { BusinessContext } from './business-context.js'
+import { VerifiedBooks } from './verified-books.js'
 import { LABEL_ONLY_TAX_KEYS, ledgerCall, taxKeyOfAccount } from './business-helpers.js'
 import type { BookView } from './views.js'
 
@@ -76,9 +77,15 @@ export class LedgerService {
     return this.view(book, chart, mode)
   }
 
-  /** A change of the book refuses to build on a broken chain: the user has to see it first. */
+  /** What each book looked like when it last passed the check, so a posting hashes only what is new. */
+  private readonly verified = new VerifiedBooks()
+
+  /**
+   * A change of the book refuses to build on a broken chain: the user has to see it first. Every stored record
+   * is compared with its verified copy or verified anew (`VerifiedBooks`); reading the book checks it in full.
+   */
   assertIntact(book: LoadedBook): void {
-    const integrity = bookIntegrity(book.ledger, book.log)
+    const integrity = this.verified.check(book.book.id, book.ledger, book.log)
     if (!integrity.ok) throw new ConflictError('BOOK_INTEGRITY_BROKEN', integrity.reason)
   }
 

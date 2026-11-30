@@ -172,16 +172,45 @@ export interface TradeTaxCredit {
  * `reducedTariffTaxEur` is the tariff tax less foreign taxes credited (Rn. 4); § 35a comes after.
  */
 export function tradeTaxCredit(persons: readonly TradeTaxCreditPerson[], reducedTariffTaxEur: number): TradeTaxCredit {
-  const positiveTrade = persons.reduce((sum, p) => sum + Math.max(0, p.income.tradeEur), 0)
-  const positiveAll = persons.reduce((sum, p) => sum + Math.max(0, p.income.tradeTypeTotalEur ?? p.income.tradeEur) + p.income.otherTypesEur.reduce((s, x) => s + Math.max(0, x), 0), 0)
-  const creditVolumeEur = cents(
+  const basis = tradeTaxCreditBasis(persons)
+  const ceilingEur = creditCeiling(basis, reducedTariffTaxEur)
+  return { creditVolumeEur: basis.volumeEur, ceilingEur, creditEur: Math.min(basis.volumeEur, ceilingEur) }
+}
+
+/** What the § 35 credit of a household depends on beside the tariff tax: the volume and the two sums of the ceiling. */
+export interface TradeTaxCreditBasis {
+  /** 4,0 × Messbetrag of the businesses with positive trade income, each capped at its trade tax. */
+  readonly volumeEur: number
+  /** Summe der positiven gewerblichen Einkünfte. */
+  readonly tradeIncomeEur: number
+  /** Summe aller positiven Einkünfte. */
+  readonly totalIncomeEur: number
+}
+
+export function tradeTaxCreditBasis(persons: readonly TradeTaxCreditPerson[]): TradeTaxCreditBasis {
+  const tradeIncomeEur = persons.reduce((sum, p) => sum + Math.max(0, p.income.tradeEur), 0)
+  const totalIncomeEur = persons.reduce((sum, p) => sum + Math.max(0, p.income.tradeTypeTotalEur ?? p.income.tradeEur) + p.income.otherTypesEur.reduce((s, x) => s + Math.max(0, x), 0), 0)
+  const volumeEur = cents(
     persons
       .filter((p) => p.income.tradeEur > 0)
       .flatMap((p) => p.businesses)
       .reduce((sum, b) => sum + Math.min(TRADE_TAX_CREDIT_FACTOR * b.baseAmountEur, Math.max(0, b.tradeTaxEur)), 0),
   )
-  const ceilingEur = positiveAll > 0 ? floorCents((positiveTrade / positiveAll) * Math.max(0, reducedTariffTaxEur)) : 0
-  return { creditVolumeEur, ceilingEur, creditEur: Math.min(creditVolumeEur, ceilingEur) }
+  return { volumeEur, tradeIncomeEur, totalIncomeEur }
+}
+
+/**
+ * The tariff tax after the § 35 credit, from the basis alone. `furtherIncomeEur` is positive income of another
+ * Einkunftsart that joins the tariff (capital income under § 32d Abs. 6): it widens the denominator of the ceiling.
+ */
+export function taxAfterTradeTaxCredit(basis: TradeTaxCreditBasis, reducedTariffTaxEur: number, furtherIncomeEur = 0): number {
+  if (!(basis.tradeIncomeEur > 0) || !(basis.volumeEur > 0)) return reducedTariffTaxEur
+  const ceilingEur = creditCeiling({ ...basis, totalIncomeEur: basis.totalIncomeEur + Math.max(0, furtherIncomeEur) }, reducedTariffTaxEur)
+  return cents(reducedTariffTaxEur - Math.min(basis.volumeEur, ceilingEur))
+}
+
+function creditCeiling(basis: TradeTaxCreditBasis, reducedTariffTaxEur: number): number {
+  return basis.totalIncomeEur > 0 ? floorCents((basis.tradeIncomeEur / basis.totalIncomeEur) * Math.max(0, reducedTariffTaxEur)) : 0
 }
 
 const cents = (value: number) => Math.round(value * 100) / 100

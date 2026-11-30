@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Button, useTheme } from '@steuereule/ui'
+import { Button, Feld, Input, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../i18n/resources'
-import { useOptionalAuthClient } from './AuthClientProvider'
-import type { AuthErrorLike } from './authErrors'
+import { useAuthClient, useOptionalAuthClient } from './AuthClientProvider'
+import { authErrorKey, type AuthErrorLike } from './authErrors'
 import { useSocialSignIn, type SocialProvider } from './useSocialSignIn'
+import { useTwoFactor } from './useTwoFactor'
 
 /** How this account can prove it is its owner again (WEB-50): a password, a passkey, a provider sign-in. */
 export interface StepUpMethods {
@@ -149,19 +150,140 @@ export function PasswordlessStepUpOptions({ methods, onConfirmed, testID = 'step
   )
 }
 
+interface ReSignInClientSurface {
+  $fetch: <T>(path: string, opts: { method: 'GET' }) => Promise<{ data?: T | null; error: AuthErrorLike | null }>
+  signIn: { email: (input: { email: string; password: string }) => Promise<{ data?: unknown; error: AuthErrorLike | null }> }
+}
+
+function isTwoFactorChallenge(data: unknown): boolean {
+  return typeof data === 'object' && data !== null && (data as { twoFactorRedirect?: unknown }).twoFactorRedirect === true
+}
+
+export interface SecondFactorReSignInProps {
+  /** The password the user just entered, which `/verify-password` refused for want of the second factor. */
+  readonly password: string
+  /** Called once the new sign-in completed: the session is fresh now, the caller retries its action. */
+  readonly onConfirmed: () => void
+  readonly testID?: string
+}
+
+/**
+ * The step-up for an account with 2FA (review of PR #617): `/verify-password` refuses it with
+ * `SECOND_FACTOR_REQUIRED`, because a password alone is not its proof. It signs in again in place, like an account
+ * without a password (WEB-50): the password, then the code from the authenticator app (or a backup code). The new
+ * session is fresh, which the step-up rule accepts. On a device the account trusts, better-auth skips the code
+ * and the sign-in alone yields the fresh session.
+ */
+export function SecondFactorReSignIn({ password, onConfirmed, testID = 'stepup-zweiter-faktor' }: SecondFactorReSignInProps) {
+  const t = useTheme()
+  const { t: tr } = useTranslation(APP_NS)
+  const client = useAuthClient() as unknown as ReSignInClientSurface
+  const twoFactor = useTwoFactor()
+  const [challenged, setChallenged] = useState(false)
+  const [code, setCode] = useState('')
+  const [useBackupCode, setUseBackupCode] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function signInAgain() {
+    setError('')
+    setBusy(true)
+    try {
+      // Read before signing in: the sign-in replaces this session's cookie with the 2FA challenge.
+      const session = await client.$fetch<{ user?: { email?: string } }>('/get-session', { method: 'GET' })
+      const email = session.data?.user?.email
+      if (email === undefined) return setError(tr('auth.errGeneric'))
+      const { data, error: failed } = await client.signIn.email({ email, password })
+      if (failed || !data) return setError(tr(`auth.${authErrorKey(failed)}`))
+      if (isTwoFactorChallenge(data)) return setChallenged(true)
+      onConfirmed()
+    } catch {
+      setError(tr('auth.errGeneric'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function submitCode() {
+    if (code === '') return
+    setError('')
+    setBusy(true)
+    const failed = useBackupCode ? await twoFactor.verifyBackupCode(code.trim()) : await twoFactor.verifyTotp(code)
+    setBusy(false)
+    if (failed !== null) return setError(failed)
+    onConfirmed()
+  }
+
+  if (!challenged) {
+    return (
+      <View style={{ gap: t.space.s2 }} testID={testID}>
+        <Text style={{ ...t.type.small, color: t.color.tinte2 }}>{tr('stepUp.secondFactor.body')}</Text>
+        <Button onPress={() => void signInAgain()} disabled={busy} testID={`${testID}-anmelden`}>
+          {tr('stepUp.secondFactor.start')}
+        </Button>
+        {error !== '' ? (
+          <Text style={{ ...t.type.small, color: t.color.fehler }} accessibilityRole="alert">
+            {error}
+          </Text>
+        ) : null}
+      </View>
+    )
+  }
+
+  return (
+    <View style={{ gap: t.space.s2 }} testID={`${testID}-code`}>
+      <Text style={{ ...t.type.small, color: t.color.tinte2 }}>{useBackupCode ? tr('login.twoFactor.backupBody') : tr('stepUp.secondFactor.codeBody')}</Text>
+      <Feld label={useBackupCode ? tr('login.twoFactor.backupLabel') : tr('login.twoFactor.codeLabel')} error={error}>
+        <Input
+          type={useBackupCode ? 'text' : 'numeric'}
+          value={code}
+          onChange={setCode}
+          autoComplete="one-time-code"
+          onSubmit={() => void submitCode()}
+          accessibilityLabel={useBackupCode ? tr('login.twoFactor.backupLabel') : tr('login.twoFactor.codeLabel')}
+          testID={`${testID}-eingabe`}
+        />
+      </Feld>
+      <Button onPress={() => void submitCode()} disabled={busy || code === ''} testID={`${testID}-bestaetigen`}>
+        {tr('login.twoFactor.submit')}
+      </Button>
+      <Button
+        variant="ghost"
+        onPress={() => {
+          setUseBackupCode((v) => !v)
+          setCode('')
+          setError('')
+        }}
+        testID={`${testID}-modus`}
+      >
+        {useBackupCode ? tr('login.twoFactor.useApp') : tr('login.twoFactor.useBackup')}
+      </Button>
+    </View>
+  )
+}
+
 export interface StepUpChoicesProps {
   /** The password field and its button; shown unless the account has no password. */
   readonly children: ReactNode
   readonly onConfirmed: () => void
   readonly testID?: string
+  /**
+   * Set once `/verify-password` answered `SECOND_FACTOR_REQUIRED` for this password: the password field gives way
+   * to signing in again with the second factor (passkey and provider stay offered).
+   */
+  readonly secondFactorPassword?: string | undefined
 }
 
 /** The whole step-up: the password where the account has one, and the passkey or provider otherwise or besides. */
-export function StepUpChoices({ children, onConfirmed, testID }: StepUpChoicesProps) {
+export function StepUpChoices({ children, onConfirmed, testID, secondFactorPassword }: StepUpChoicesProps) {
   const methods = useStepUpMethods()
   return (
     <>
-      {methods === null || methods.password ? children : null}
+      {secondFactorPassword !== undefined ? (
+        <SecondFactorReSignIn password={secondFactorPassword} onConfirmed={onConfirmed} testID={`${testID ?? 'stepup'}-zweiter-faktor`} />
+      ) : methods === null || methods.password ? (
+        children
+      ) : null}
       {methods !== null && (methods.passkey || methods.providers.length > 0) ? (
         <PasswordlessStepUpOptions methods={methods} onConfirmed={onConfirmed} {...(testID !== undefined ? { testID } : {})} />
       ) : null}

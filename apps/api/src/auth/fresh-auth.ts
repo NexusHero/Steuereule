@@ -5,6 +5,7 @@ import type { IncomingHttpHeaders } from 'node:http'
 import type { BetterAuthBundle } from './auth.tokens.js'
 import { STEP_UP_GRANT_REPOSITORY, type StepUpGrantRepository } from './step-up-grant.repository.js'
 import { assertStepUp, StepUpRefusedError, STEP_UP_WINDOW_MS } from './step-up-policy.js'
+import { SECOND_FACTOR_REQUIRED_CODE } from './step-up.js'
 
 export const ACCOUNT_DELETE_FRESH_WINDOW_MS = STEP_UP_WINDOW_MS
 
@@ -30,6 +31,18 @@ export class FreshAuthRequiredError extends BadRequestException {
 export class FreshAuthFailedError extends UnauthorizedException {
   constructor() {
     super('Password re-verification failed.')
+  }
+}
+
+/** An account with 2FA proves itself with its second factor, not with a password alone (`step-up.ts`). */
+export class SecondFactorRequiredError extends ForbiddenException {
+  constructor() {
+    super({
+      statusCode: 403,
+      error: 'Forbidden',
+      code: SECOND_FACTOR_REQUIRED_CODE,
+      message: 'Bestätige mit deinem zweiten Faktor: melde dich dafür kurz neu an.',
+    })
   }
 }
 
@@ -70,6 +83,7 @@ export class FreshAuthChecker {
     try {
       await betterAuth.auth.api.verifyPassword({ headers: fetchHeaders, body: { password } })
     } catch (error) {
+      if (error instanceof APIError && (error.body as { code?: unknown } | undefined)?.code === SECOND_FACTOR_REQUIRED_CODE) throw new SecondFactorRequiredError()
       if (error instanceof APIError) throw new FreshAuthFailedError()
       throw error
     }

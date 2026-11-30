@@ -244,6 +244,8 @@ export class CapitalService {
       taxableIncome: estimate.taxableIncome,
       progressionIncomeEur: estimate.breakdown?.progressionIncomeEur ?? 0,
       churchTaxFactor,
+      // § 35 EStG: with a trade the credit comes off the tariff tax on both sides of the comparison.
+      tradeTaxCredit: estimate.business?.tradeTaxCreditBasis,
     })
     // The couple's estimate taxes the capital income at the flat rate; a single person's leaves the
     // withheld flat tax as final. Neither applies the cheaper tariff (§ 32d Abs. 6 is on application).

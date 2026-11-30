@@ -15,6 +15,7 @@ import {
   verfahrensdokumentation,
   verifyLog,
   type LogRecord,
+  verifyLogFrom,
 } from './gobd'
 import { createLedger, LedgerError, postEntry, reverseEntry, type JournalEntry, type Ledger } from './journal'
 import { childrenNamed, parseXml, textAt } from './xml'
@@ -189,5 +190,31 @@ describe('helpers', () => {
     expect(unknownAccounts(ledger)).toEqual([])
     const imported: Ledger = { ...ledger, entries: [{ ...ledger.entries[0]!, lines: [{ ...ledger.entries[0]!.lines[0]!, account: '7777' }] }] }
     expect(unknownAccounts(imported)).toEqual(['7777'])
+  })
+})
+
+describe('verifyLogFrom: the chain from a record on, the ones before it taken as verified', () => {
+  const chain = (count: number): readonly LogRecord[] => {
+    let log: readonly LogRecord[] = []
+    for (let i = 0; i < count; i++) log = appendLogRecord(log, 'entry', { number: i + 1 }, '2026-01-15T08:00:00.000Z')
+    return log
+  }
+
+  it('agrees with the full walk on an intact chain, from any start', () => {
+    const log = chain(5)
+    for (const start of [0, 2, 5]) expect(verifyLogFrom(log, start)).toEqual(verifyLog(log))
+    expect(verifyLogFrom([], 0)).toEqual(verifyLog([]))
+  })
+
+  it('names a record after the start whose content, link or number is off', () => {
+    const log = chain(5)
+    expect(verifyLogFrom(log.map((r) => (r.seq === 4 ? { ...r, payload: { number: 99 } } : r)), 2)).toEqual({ ok: false, firstBadSeq: 4, reason: 'content' })
+    expect(verifyLogFrom(log.map((r) => (r.seq === 3 ? { ...r, prevHash: 'f'.repeat(64) } : r)), 2)).toEqual({ ok: false, firstBadSeq: 3, reason: 'chain' })
+    expect(verifyLogFrom(log.map((r) => (r.seq === 5 ? { ...r, seq: 9 } : r)), 2)).toEqual({ ok: false, firstBadSeq: 5, reason: 'sequence' })
+  })
+
+  it('does not look at the records before the start: they are the caller’s to vouch for', () => {
+    const log = chain(5)
+    expect(verifyLogFrom(log.map((r) => (r.seq === 1 ? { ...r, payload: { number: 99 } } : r)), 2).ok).toBe(true)
   })
 })

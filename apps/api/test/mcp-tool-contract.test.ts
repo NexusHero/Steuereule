@@ -43,7 +43,7 @@ function everyDep(stand: (name: keyof McpDeps) => never, audit: AuditService): R
     audit,
     locks: inProcessKeyedLock(),
     transactions: passThroughTransactionRunner,
-    admission: { acquire: () => () => undefined },
+    admission: { acquireShared: async () => async () => undefined },
     report: stand('report'),
     link: stand('link'),
     children: stand('children'),

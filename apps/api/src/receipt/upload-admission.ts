@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { Inject, Injectable } from '@nestjs/common'
 import { BETTER_AUTH_BUNDLE, type BetterAuthBundle } from '../auth/auth.tokens.js'
 import { TooManyRequestsError } from '../common/domain-error.js'
@@ -16,6 +17,12 @@ export const GUEST_UPLOAD_BYTES_PER_DAY = 100 * 1024 * 1024
 export const GUEST_UPLOAD_BYTES_PER_DAY_TOTAL = 5 * 1024 * 1024 * 1024
 const DAY_SECONDS = 24 * 60 * 60
 const RETRY_AFTER_SECONDS = 3
+const UPLOAD_HOLD_TTL_SECONDS = 60
+const UPLOAD_BUSY_MESSAGE = 'Gerade werden andere Dateien hochgeladen. Versuch es in ein paar Sekunden noch mal.'
+
+function uploadBusy(): TooManyRequestsError {
+  return new TooManyRequestsError('UPLOAD_BUSY', UPLOAD_BUSY_MESSAGE, { retryAfterSeconds: RETRY_AFTER_SECONDS })
+}
 
 /**
  * Uploads are buffered whole (up to 10 MB, then copied by encryption and the database driver), and a Cloud Run
@@ -39,13 +46,9 @@ export class UploadAdmission {
     this.guestBytesPerDayTotal = positiveIntFromEnv('GUEST_UPLOAD_BYTES_PER_DAY_TOTAL', GUEST_UPLOAD_BYTES_PER_DAY_TOTAL, env)
   }
 
-  /** Takes a slot for `key` (account id or guest address); the returned function gives it back. */
-  acquire(key: string): () => void {
-    if (this.inFlight >= this.maxInFlight || this.active.has(key)) {
-      throw new TooManyRequestsError('UPLOAD_BUSY', 'Gerade werden andere Dateien hochgeladen. Versuch es in ein paar Sekunden noch mal.', {
-        retryAfterSeconds: RETRY_AFTER_SECONDS,
-      })
-    }
+  /** Takes this instance's slot for `key` (account id or guest address); the returned function gives it back. */
+  private acquireLocal(key: string): () => void {
+    if (this.inFlight >= this.maxInFlight || this.active.has(key)) throw uploadBusy()
     this.inFlight += 1
     this.active.add(key)
     let released = false
@@ -54,6 +57,34 @@ export class UploadAdmission {
       released = true
       this.inFlight -= 1
       this.active.delete(key)
+    }
+  }
+
+  /**
+   * Takes the local instance slot and a hold for `key` in the shared rate-limit storage (Redis in production),
+   * so one account or guest address cannot run uploads at once across Cloud Run instances either. Refused with
+   * UPLOAD_BUSY and Retry-After; on a refusal or a storage error nothing stays taken. The returned function gives
+   * both back, the local slot first so a failing storage cannot keep it; the hold ends by itself after its TTL.
+   */
+  async acquireShared(key: string, holderId: string = randomUUID()): Promise<() => Promise<void>> {
+    const releaseLocal = this.acquireLocal(key)
+    let held = false
+    try {
+      held = await this.bundle.rateLimitStorage.hold(`upload-slot:${key}`, holderId, UPLOAD_HOLD_TTL_SECONDS, 1)
+    } catch (error) {
+      releaseLocal()
+      throw error
+    }
+    if (!held) {
+      releaseLocal()
+      throw uploadBusy()
+    }
+    let released = false
+    return async () => {
+      if (released) return
+      released = true
+      releaseLocal()
+      await this.bundle.rateLimitStorage.release(`upload-slot:${key}`, holderId)
     }
   }
 

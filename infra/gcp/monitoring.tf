@@ -250,3 +250,77 @@ resource "google_monitoring_alert_policy" "sql_cpu" {
     content   = "A Cloud SQL instance has run above 80 percent CPU for 15 minutes. First steps: docs/sre/incident-runbook.md, section Cloud SQL."
   }
 }
+
+# ── Security (finding 17, threat model §5) ──────────────────────────────────────────────────
+resource "google_monitoring_alert_policy" "api_rate_limit_wave" {
+  count        = local.alerts_enabled ? 1 : 0
+  display_name = "API: wave of 429 rate-limit refusals (${var.environment})"
+  combiner     = "OR"
+
+  conditions {
+    display_name = "More than 50 rate-limit refusals (429) in 5 minutes"
+    condition_threshold {
+      filter          = "metric.type=\"run.googleapis.com/request_count\" AND ${local.run_filter} AND metric.labels.response_code=\"429\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = 50
+      duration        = "0s"
+      aggregations {
+        alignment_period     = "300s"
+        per_series_aligner   = "ALIGN_SUM"
+        cross_series_reducer = "REDUCE_SUM"
+      }
+    }
+  }
+
+  notification_channels = local.alert_channels
+  documentation {
+    mime_type = "text/markdown"
+    content   = "More than 50 API requests were refused with 429 in 5 minutes. First steps: docs/sre/incident-runbook.html, section Security: rate-limit wave."
+  }
+}
+
+# Refused sign-ins (401 on /api/auth/sign-in*) and forbidden requests (403: OriginCsrfGuard, MCP scope). Not every
+# 401: an expired or missing session (401 SESSION_EXPIRED on /v1/*) is ordinary traffic and would cause false alarms,
+# which is why this counts request logs instead of Cloud Run's request_count by response code.
+resource "google_logging_metric" "api_auth_refusals" {
+  count  = local.alerts_enabled ? 1 : 0
+  name   = "api_auth_refusals"
+  filter = "${local.run_filter} AND ((httpRequest.status=401 AND httpRequest.requestUrl:\"/api/auth/sign-in\") OR httpRequest.status=403)"
+
+  metric_descriptor {
+    metric_kind = "DELTA"
+    value_type  = "INT64"
+  }
+
+  depends_on = [google_project_service.enabled]
+}
+
+resource "google_monitoring_alert_policy" "api_auth_refusal_wave" {
+  count        = local.alerts_enabled ? 1 : 0
+  display_name = "API: wave of refused sign-ins or CSRF/forbidden requests (${var.environment})"
+  combiner     = "OR"
+
+  conditions {
+    display_name = "More than 30 refused sign-ins (401) or forbidden requests (403) in 5 minutes"
+    condition_threshold {
+      filter          = "metric.type=\"logging.googleapis.com/user/${google_logging_metric.api_auth_refusals[0].name}\" AND resource.type=\"cloud_run_revision\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = 30
+      duration        = "0s"
+      aggregations {
+        alignment_period     = "300s"
+        per_series_aligner   = "ALIGN_SUM"
+        cross_series_reducer = "REDUCE_SUM"
+      }
+    }
+  }
+
+  notification_channels = local.alert_channels
+  alert_strategy {
+    auto_close = "3600s"
+  }
+  documentation {
+    mime_type = "text/markdown"
+    content   = "More than 30 sign-ins were refused (401) or API requests forbidden (403) in 5 minutes; expired sessions are not counted. First steps: docs/sre/incident-runbook.html, section Security: wave of refused sign-ins or CSRF/forbidden requests."
+  }
+}

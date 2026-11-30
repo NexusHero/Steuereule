@@ -1,3 +1,4 @@
+import { isShadowId } from '../common/person-ids.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { withSpan } from '../telemetry/tracer.js'
 import {
@@ -353,7 +354,7 @@ export class TaxEstimateService {
     if (link.personBWithheld) return { kind: 'offen', missing: [PERSON_B_CONSENT_MISSING] }
     const [a, b] = await Promise.all([
       this.income(link.personAUserId, year, boostersEnabled),
-      link.personBUserId ? this.income(link.personBUserId, year, boostersEnabled) : Promise.resolve(null),
+      link.personBUserId ? this.income(link.personBUserId, year, boostersEnabled, () => this.businessOfPersonB(link, year)) : Promise.resolve(null),
     ])
     if (a.kind === 'exempt' || b?.kind === 'exempt') return { kind: 'nicht-moeglich', reason: 'kein-grenzgaenger' }
     const missing = [...(a?.kind === 'offen' ? a.missing : []), ...(b?.kind === 'offen' ? b.missing.map((f) => `personB.${f}`) : [])]
@@ -378,7 +379,7 @@ export class TaxEstimateService {
     // ADR-0101: each spouse's business; Person B recorded in A's account keeps B's book in A's account.
     const [businessA, businessB] = await Promise.all([
       this.businessOf(link.personAUserId, year),
-      link.personBUserId ? this.businessOf(link.personBUserId, year) : this.businessOf(link.personAUserId, year, 'B'),
+      this.businessOfPersonB(link, year),
     ])
     const businessInputs =
       businessA === null && businessB === null
@@ -396,10 +397,16 @@ export class TaxEstimateService {
       ...businessInputs,
       // § 32 Abs. 6 Satz 5 EStG: a twelfth of the allowances for every month the child counts.
       childAllowanceEur: kinder.reduce((sum, k) => sum + Math.round((childTaxAllowance(year) * claimMonths(k.geburtsdatum, year)) / 12), 0),
+      // § 31 Satz 4 EStG: allowance against Kindergeld for each child on its own, the oldest first.
+      childAllowances: [...kinder]
+        .sort((x, y) => x.geburtsdatum.localeCompare(y.geburtsdatum))
+        .map((k) => ({ allowanceEur: Math.round((childTaxAllowance(year) * claimMonths(k.geburtsdatum, year)) / 12), childBenefitEur: monthlyChildBenefitClaim(year) * claimMonths(k.geburtsdatum, year) })),
       // Anlage Kind Zeilen 27–29: what the parents pay for the children's basic insurance.
       childrenProvision: { healthBasicEur: kinder.reduce((sum, k) => sum + amountOf(k.healthBasicEur), 0), careEur: kinder.reduce((sum, k) => sum + amountOf(k.careEur), 0), otherEur: 0 },
       capitalIncomeEur: capital.incomeEur,
       capitalTaxWithheldEur: capital.withheldEur,
+      capitalIncomeOfBEur: capital.incomeOfBEur,
+      capitalChurchTaxWithheldEur: capital.churchTaxWithheldEur,
       a: a.spouse,
       b: b?.kind === 'ok' ? b.spouse : null,
       children: kinder.length,
@@ -434,11 +441,20 @@ export class TaxEstimateService {
     }
   }
 
-  /** One spouse's wage income for the couple estimate; kind 'none' when they have none. */
+  /**
+   * Person B's business (ADR-0101 §22): with an account of their own it is B's own book; a Person B whom A
+   * records (a shadow id, or none) has the book in A's account as person B, where the business screens keep it.
+   */
+  private businessOfPersonB(link: { readonly personAUserId: string; readonly personBUserId: string | null }, year: number) {
+    return link.personBUserId && !isShadowId(link.personBUserId) ? this.businessOf(link.personBUserId, year) : this.businessOf(link.personAUserId, year, 'B')
+  }
+
+  /** One spouse's wage income for the couple estimate; kind 'none' when they have none. `ownBusiness` finds the spouse's business. */
   private async income(
     userId: string,
     year: number,
     boostersEnabled: boolean,
+    ownBusiness: () => Promise<unknown> = () => this.businessOf(userId, year),
   ): Promise<
     | {
         kind: 'ok'
@@ -534,7 +550,7 @@ export class TaxEstimateService {
         return { kind: 'ok', donations: numbers.donations, laterCount, answers, spouse: { kind: 'pension', taxablePensionEur: item.amount } }
       }
       // A spouse who lives on the business (ADR-0101): the provision paid outside a wage.
-      if ((await this.businessOf(userId, year)) !== null) {
+      if ((await ownBusiness()) !== null) {
         return {
           kind: 'ok',
           donations: numbers.donations,
@@ -658,15 +674,19 @@ function hasAnyLstbValue(record: WageTaxCertificateRecord): boolean {
  * all capital income of the year less the Sparer-Pauschbetrag (§ 20 Abs. 9 EStG) — the allowance counts
  * once, wherever a bank already used it. What the banks withheld is credited (§ 36 Abs. 2 Nr. 2 EStG).
  */
-function flatRateCapital(
-  record: { kapitalertraege: string | null; kapitalertragsteuer: string | null; solidaritaetszuschlag: string | null } | null,
+export function flatRateCapital(
+  record: { kapitalertraege: string | null; kapitalertragsteuer: string | null; solidaritaetszuschlag: string | null; kirchensteuer?: string | null; inhaber?: 'A' | 'B' | 'gemeinsam' | null } | null,
   saverAllowance: number,
-): { incomeEur: number; withheldEur: number } {
-  const amount = (value: string | null) => (value && /^\d+$/.test(value) ? Number(value) : 0)
-  if (record === null) return { incomeEur: 0, withheldEur: 0 }
+): { incomeEur: number; withheldEur: number; incomeOfBEur: number; churchTaxWithheldEur: number } {
+  const amount = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : 0)
+  if (record === null) return { incomeEur: 0, withheldEur: 0, incomeOfBEur: 0, churchTaxWithheldEur: 0 }
+  const incomeEur = Math.max(0, amount(record.kapitalertraege) - saverAllowance)
   return {
-    incomeEur: Math.max(0, amount(record.kapitalertraege) - saverAllowance),
+    incomeEur,
     withheldEur: amount(record.kapitalertragsteuer) + amount(record.solidaritaetszuschlag),
+    // Whose depot (ADR-0054): B's alone, half of a joint one, otherwise A's. It decides whose church tax the income bears.
+    incomeOfBEur: record.inhaber === 'B' ? incomeEur : record.inhaber === 'gemeinsam' ? incomeEur / 2 : 0,
+    churchTaxWithheldEur: amount(record.kirchensteuer),
   }
 }
 
