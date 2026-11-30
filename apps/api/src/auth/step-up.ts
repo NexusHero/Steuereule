@@ -11,11 +11,21 @@ import { assertStepUp, isFreshSession, needsStepUp, StepUpRefusedError, STEP_UP_
  * fresh-session check never fires. These paths need either a session younger than {@link STEP_UP_WINDOW_MS}
  * (a fresh sign-in) or a password re-entered on `/verify-password` within that window, recorded for this one
  * session.
+ *
+ * An account with 2FA enabled gets no grant for a password alone: `/verify-password` refuses it with
+ * {@link SECOND_FACTOR_REQUIRED_CODE} (403) before the password is even checked, and the web app signs in again in
+ * place instead (WEB-50). That re-sign-in needs no grant either, because better-auth (1.7) ends it in a NEW session,
+ * which is fresh: `/two-factor/verify-totp|verify-otp|verify-backup-code` create a session only when they complete a
+ * sign-in challenge (no session on the request), and `/passkey/verify-authentication` always creates one. Called
+ * with an existing session, the second-factor endpoints create nothing and do not count failed attempts, so a grant
+ * recorded there would turn them into an unthrottled code oracle; they record none.
  */
 export { isFreshSession, STEP_UP_WINDOW_MS }
 
 export const VERIFY_PASSWORD_PATH = '/verify-password'
 export const STEP_UP_REQUIRED_CODE = 'FRESH_AUTH_REQUIRED'
+/** `/verify-password` answers this for an account with 2FA: a password alone is not its step-up. */
+export const SECOND_FACTOR_REQUIRED_CODE = 'SECOND_FACTOR_REQUIRED'
 
 export function stepUpIdentifier(sessionId: string): string {
   return `step-up:${sessionId}`
@@ -50,13 +60,24 @@ export const stepUpPlugin: BetterAuthPlugin = {
           }
         }),
       },
+      {
+        matcher: (context) => context.path === VERIFY_PASSWORD_PATH,
+        handler: createAuthMiddleware(async (ctx) => {
+          const found = await getSessionFromCtx(ctx)
+          if ((found?.user as { twoFactorEnabled?: unknown } | undefined)?.twoFactorEnabled !== true) return
+          throw new APIError('FORBIDDEN', {
+            code: SECOND_FACTOR_REQUIRED_CODE,
+            message: 'Bestätige mit deinem zweiten Faktor: melde dich dafür kurz neu an.',
+          })
+        }),
+      },
     ],
     after: [
       {
         matcher: (context) => context.path === VERIFY_PASSWORD_PATH,
         handler: createAuthMiddleware(async (ctx) => {
           if (ctx.context.returned instanceof APIError) return
-          const session = ctx.context.session ?? (await getSessionFromCtx(ctx))
+          const session = ctx.context.newSession ?? ctx.context.session ?? (await getSessionFromCtx(ctx))
           if (!session) return
           const identifier = stepUpIdentifier(session.session.id)
           await ctx.context.internalAdapter.deleteVerificationByIdentifier(identifier)

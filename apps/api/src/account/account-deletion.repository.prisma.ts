@@ -18,30 +18,32 @@ export class PrismaAccountDeletionRepository implements AccountDeletionRepositor
   }
 
   async deleteAccount(userId: string, now: Date = new Date()): Promise<DeleteAccountResult> {
-    // Crypto-shredding (ADR-0059, Art. 17 DSGVO): the receipt key lives in the keystore
+    // Crypto-shredding (ADR-0059, ADR-0110, Art. 17 DSGVO): the user's DEK lives in the keystore
     // database, so it cannot join the tax-data transaction. It is destroyed FIRST: should the
-    // transaction below fail, the files are already unreadable and a retry finishes the job —
-    // never the reverse (rows gone, key alive, backups decryptable forever). A legal hold on
-    // tax data keeps the key, because the held files must stay readable.
-    //
-    // Scope (pentest 2026-11-23, ADR-0107 H4): crypto-shredding here makes only the keystore-wrapped
-    // data irrecoverable from backups — receipt file bytes and HouseholdPerson.sealed, each under a
-    // per-user/per-person DEK destroyed above. The `@encrypted` Prisma COLUMNS (steuerId, name, Lstb
-    // income, advisor chat, …) are removed by the row deletion in deleteAccountTransaction, NOT
-    // crypto-shredded: they share one global PRISMA_FIELD_ENCRYPTION_KEY (ADR-0008) that is not
-    // rotated on deletion, so a pre-deletion backup still decrypts them until that backup's retention
-    // window expires. Backup retention is the compensating control for those columns; true per-user
-    // field keys are the architectural follow-up if Art. 17 must reach backups for them too.
-    const taxDataHeld =
-      (await this.prisma.legalHold.count({ where: { userId, resource: 'taxData', holdUntil: { gt: now } } })) > 0
-    if (!taxDataHeld) {
+    // transaction below fail, both the receipt files and every per-user field-encrypted column
+    // (`v2.aesgcm256…`, ADR-0110) are already unreadable in the database and in backups, and a retry
+    // finishes the row deletion — never the reverse (rows gone, key alive, backups decryptable). A
+    // legal hold on tax data or on the profile keeps the key, because the held data must stay readable. Field values still
+    // under the global key (`v1`, before the ADR-0110 backfill) are only removed with their rows, so a backup
+    // taken before the deletion opens them until it expires.
+    const dataHeld =
+      (await this.prisma.legalHold.count({ where: { userId, resource: { in: ['taxData', 'profile'] }, holdUntil: { gt: now } } })) > 0
+    let knownEmail: string | null | undefined
+    if (!dataHeld) {
+      // Read while the key exists: the transaction deletes the user's verification tokens by address, and a
+      // per-user (`v2`) address cannot be decrypted once the key is gone. A retry after a failed run finds
+      // the key already destroyed; its tokens then expire on their own.
+      knownEmail = await this.prisma.user
+        ?.findUnique({ where: { id: userId }, select: { email: true } })
+        .then((row) => row?.email ?? null)
+        .catch(() => null)
       await this.keys.destroy(userId)
       // ADR-0062: every household person has an own key; destroying it shreds their facts — the person's
       // household, and the copies of the person's own facts in a partner's household (API-23).
       const persons = await this.prisma.householdPerson.findMany({ where: householdPersonsOfDeletion(userId), select: { id: true } })
       for (const person of persons) await this.keys.destroy(`household-person:${person.id}`)
     }
-    return deleteAccountTransaction(this.prisma, userId, {}, now)
+    return deleteAccountTransaction(this.prisma, userId, {}, now, knownEmail)
   }
 
   async deleteUnverifiedAccount(userId: string): Promise<DeleteAccountResult | null> {
@@ -53,7 +55,7 @@ export class PrismaAccountDeletionRepository implements AccountDeletionRepositor
       if (error instanceof AccountVerifiedMeanwhileError) return null
       throw error
     }
-    if (!result.legalHolds.some((hold) => hold.resource === 'taxData')) {
+    if (!result.legalHolds.some((hold) => hold.resource === 'taxData' || hold.resource === 'profile')) {
       await this.keys.destroy(userId)
       for (const person of persons) await this.keys.destroy(`household-person:${person.id}`)
     }

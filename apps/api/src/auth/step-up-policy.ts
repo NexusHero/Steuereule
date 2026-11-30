@@ -6,9 +6,10 @@
  *
  * "Fresh" means a session younger than {@link STEP_UP_WINDOW_MS} that came from a real sign-in (a session
  * minted by the device flow is never fresh, see `device-session-anchor.ts`), or a step-up grant recorded for
- * this session within that window. A password account records the grant on `/verify-password`. An account
- * without a password signs in again with its passkey or its provider in place (no sign-out), which yields a
- * fresh session (WEB-50).
+ * this session within that window. A password account without 2FA records the grant on `/verify-password`. An
+ * account without a password signs in again with its passkey or its provider in place (no sign-out), an account
+ * with 2FA signs in again with its passkey, its provider, or its password and second factor; each yields a fresh
+ * session (WEB-50).
  *
  * Every better-auth endpoint is classified here, and every Nest route in `step-up-route-classification.test.ts`.
  * A new endpoint fails that test until it is decided.
@@ -69,7 +70,7 @@ export const BETTER_AUTH_NO_STEP_UP: Readonly<Record<string, string>> = {
   '/reset-password': 'Needs the one-time token from that mail.',
   '/reset-password/:token': 'Redirect carrying the token to the web app.',
   '/change-password': 'Needs the current password; rotates the session and ends assistant grants (ADR-0103, ADR-0106 D5).',
-  '/verify-password': 'Is the step-up itself; limited per session and account.',
+  '/verify-password': 'Is the step-up itself; limited per session and account. Refuses an account with 2FA (SECOND_FACTOR_REQUIRED): it signs in again instead.',
   '/list-sessions': 'Lists the own sessions without their tokens (WEB-22).',
   '/revoke-session': 'Ends a session; takes access away.',
   '/revoke-sessions': 'Ends sessions; takes access away.',

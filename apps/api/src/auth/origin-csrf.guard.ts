@@ -53,7 +53,16 @@ export class OriginCsrfGuard implements CanActivate {
     if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) return true
 
     const origin = request.headers?.origin
-    if (typeof origin !== 'string' || origin.length === 0) return true
+    if (typeof origin !== 'string' || origin.length === 0) {
+      // A browser attaches Sec-Fetch-Site to every request; when Origin was stripped (e.g. privacy extension or
+      // referrer policy on a cross-site form POST), `sec-fetch-site: cross-site` still proves a cross-site browser
+      // request rather than a native/CLI client.
+      const secFetchSite = request.headers?.['sec-fetch-site']
+      if (secFetchSite === 'cross-site') {
+        throw new CrossSiteRequestForbiddenError()
+      }
+      return true
+    }
 
     if (this.trustedOrigins.has(origin)) return true
 

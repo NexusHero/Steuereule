@@ -8,7 +8,8 @@ export type DeleteFlow =
   | { readonly kind: 'closed' }
   | { readonly kind: 'offer'; readonly exported: boolean }
   | { readonly kind: 'confirm'; readonly error?: 'generic' }
-  | { readonly kind: 'password'; readonly error?: 'wrong' | 'rateLimited' | 'generic' }
+  /** `secondFactor`: the account has 2FA, a password alone is refused; it signs in again with the second factor. */
+  | { readonly kind: 'password'; readonly error?: 'wrong' | 'rateLimited' | 'generic' | 'secondFactor' }
   | { readonly kind: 'deleting' }
   | { readonly kind: 'guestBlocked' }
 
@@ -111,7 +112,7 @@ export function DeleteSection({
           <Text style={styles.offerHeading}>{tr('datenschutz.delete.password.heading')}</Text>
           <Text style={styles.warningBody}>{tr('datenschutz.delete.password.explain')}</Text>
           {/* WEB-50: an account without a password confirms with its passkey or provider; the session is then fresh. */}
-          <StepUpChoices testID="konto-loeschen-ohne-passwort" onConfirmed={onSteppedUp ?? (() => undefined)}>
+          <StepUpChoices testID="konto-loeschen-ohne-passwort" onConfirmed={onSteppedUp ?? (() => undefined)} secondFactorPassword={flow.error === 'secondFactor' ? password : undefined}>
             <Feld label={tr('datenschutz.delete.password.label')}>
               <Input type="password" value={password} onChange={onPasswordChange} accessibilityLabel={tr('datenschutz.delete.password.label')} autoComplete="current-password" testID="konto-loeschen-passwort" />
             </Feld>
@@ -131,11 +132,13 @@ export function DeleteSection({
               {tr('datenschutz.delete.password.genericError')}
             </Text>
           ) : null}
-          <View style={styles.buttonSpacer}>
-            <Button variant="ghost" onPress={onSubmitPassword} disabled={password.trim() === ''} testID="konto-loeschen-endgueltig">
-              <Text style={styles.dangerLabel}>{tr('datenschutz.delete.password.submitButton')}</Text>
-            </Button>
-          </View>
+          {flow.error === 'secondFactor' ? null : (
+            <View style={styles.buttonSpacer}>
+              <Button variant="ghost" onPress={onSubmitPassword} disabled={password.trim() === ''} testID="konto-loeschen-endgueltig">
+                <Text style={styles.dangerLabel}>{tr('datenschutz.delete.password.submitButton')}</Text>
+              </Button>
+            </View>
+          )}
           <View style={styles.buttonSpacer}>
             <Button variant="ghost" onPress={onCancel} testID="konto-loeschen-abbrechen-passwort">
               {tr('datenschutz.delete.password.cancelButton')}

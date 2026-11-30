@@ -6,7 +6,7 @@ import { Button, Card, Feld, Input, useTheme, type UiTheme } from '@steuereule/u
 import { ApiError, useAssistantsControllerGetClientInfo, getApiClientBaseUrl } from '@steuereule/api-client'
 import { apiFailureMessage } from '../../net/apiFailure'
 import { APP_NS } from '../../i18n/resources'
-import { STEP_UP_REQUIRED_CODE } from '../../auth/useStepUp'
+import { SECOND_FACTOR_REQUIRED_CODE, STEP_UP_REQUIRED_CODE } from '../../auth/useStepUp'
 import { StepUpChoices } from '../../auth/StepUpOptions'
 import { consentDestinations } from './consentDestination'
 
@@ -57,8 +57,9 @@ export function OauthConsentScreen({
 
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  // Approving an assistant on an older session needs the password again (ADR-0106 D2).
-  const [stepUp, setStepUp] = useState<{ readonly error: string } | null>(null)
+  // Approving an assistant on an older session needs the password again (ADR-0106 D2); an account with 2FA signs
+  // in again with its second factor instead (`secondFactor`).
+  const [stepUp, setStepUp] = useState<{ readonly error: string; readonly secondFactor?: true } | null>(null)
   const [password, setPassword] = useState('')
 
   // Only a looked-up client is named; the client_id of the URL is no name to show in bold (MCP-17).
@@ -164,7 +165,8 @@ export function OauthConsentScreen({
         body: JSON.stringify({ password }),
       })
       if (!response.ok) {
-        setStepUp({ error: tr('oauthConsent.stepUpWrong') })
+        const code = ((await response.json().catch(() => null)) as { code?: unknown } | null)?.code
+        setStepUp(code === SECOND_FACTOR_REQUIRED_CODE ? { error: '', secondFactor: true } : { error: tr('oauthConsent.stepUpWrong') })
         setSubmitting(false)
         return
       }
@@ -271,8 +273,10 @@ export function OauthConsentScreen({
             {/* MCP-11: an account without a password confirms with its passkey or provider, without signing out. */}
             <StepUpChoices
               testID="oauth-stepup-ohne-passwort"
+              secondFactorPassword={stepUp.secondFactor === true ? password : undefined}
               onConfirmed={() => {
                 setStepUp(null)
+                setPassword('')
                 void handleDecision(true)
               }}
             >

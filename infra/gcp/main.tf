@@ -271,10 +271,12 @@ resource "google_sql_database" "app" {
   instance = google_sql_database_instance.postgres.name
 }
 
-# Receipt-file keystore (ADR-0059). A separate instance ON PURPOSE: Cloud SQL backups are
-# per instance, and crypto-shredding only reaches the tax-data backups if the keys expire
-# from their own backups sooner. Retention here (2 backups, 1 day PITR) is therefore
-# deliberately shorter than the tax-data instance above (7 / 7).
+# Receipt-file and per-user field-encryption keystore (ADR-0059, ADR-0110 Decision 2). A separate
+# instance ON PURPOSE: Cloud SQL backups are per instance, and crypto-shredding only reaches the
+# tax-data backups if the keys expire from their own backups sooner. Retention here (2 backups,
+# 1 day PITR) is therefore deliberately shorter than the tax-data instance above (7 / 7), while
+# `availability_type = local.db_availability` matches the tax-data instance (`REGIONAL` in
+# production, ADR-0110 Decision 2) so losing a zone does not lose the keystore keys.
 resource "google_sql_database_instance" "keystore" {
   name                = "steuereule-${var.environment}-keystore"
   database_version    = "POSTGRES_16"

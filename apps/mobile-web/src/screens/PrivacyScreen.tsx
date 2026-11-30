@@ -3,10 +3,10 @@ import { ScrollView, View, Text, Pressable, ActivityIndicator } from 'react-nati
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Card, Feld, Input, Pill, useTheme, useBreakpoint } from '@steuereule/ui'
-import { apiErrorStatus, useAccountDeletionControllerDeleteAccount } from '@steuereule/api-client'
+import { apiErrorStatus, isApiError, useAccountDeletionControllerDeleteAccount } from '@steuereule/api-client'
 import { APP_NS } from '../i18n/resources'
 import { useAccountSession } from '../auth/useAccountSession'
-import { useStepUp } from '../auth/useStepUp'
+import { isSecondFactorRequired, SECOND_FACTOR_REQUIRED_CODE, useStepUp } from '../auth/useStepUp'
 import { StepUpChoices } from '../auth/StepUpOptions'
 import { downloadAccountExport, type ExportFormat } from './privacy/exportDownload'
 import { ExportSection, type ExportButtonState } from './privacy/ExportSection'
@@ -34,7 +34,8 @@ export function PrivacyScreen({ onBack, onAccountDeleted }: PrivacyScreenProps) 
   const [password, setPassword] = useState('')
   // The export needs fresh auth (ADR-0107 L1): a non-null value means we are prompting for the
   // password before retrying the export of that format, instead of showing a dead-end error.
-  const [exportStepUp, setExportStepUp] = useState<{ format: ExportFormat; error: string; busy: boolean } | null>(null)
+  // `secondFactor`: the account has 2FA, so it signs in again with the second factor instead of the password alone.
+  const [exportStepUp, setExportStepUp] = useState<{ format: ExportFormat; error: string; busy: boolean; secondFactor?: boolean } | null>(null)
 
   async function runExport(format: ExportFormat) {
     setExportState((s) => ({ ...s, [format]: 'loading' }))
@@ -59,6 +60,10 @@ export function PrivacyScreen({ onBack, onAccountDeleted }: PrivacyScreenProps) 
     const format = exportStepUp.format
     setExportStepUp((s) => (s ? { ...s, busy: true, error: '' } : s))
     const error = await stepUp.verifyPassword(password)
+    if (isSecondFactorRequired(error)) {
+      setExportStepUp((s) => (s ? { ...s, busy: false, secondFactor: true } : s))
+      return
+    }
     if (error) {
       setExportStepUp((s) => (s ? { ...s, busy: false, error } : s))
       return
@@ -76,7 +81,12 @@ export function PrivacyScreen({ onBack, onAccountDeleted }: PrivacyScreenProps) 
       })
     } catch (error) {
       // Every refusal rejects with an ApiError (WEB-28). Deletion answers 400 FRESH_AUTH_REQUIRED for a stale
-      // session (ADR-0106 D2), 401 for a wrong password, 429 when throttled, 403 for a guest.
+      // session (ADR-0106 D2), 401 for a wrong password, 429 when throttled, 403 for a guest, and 403
+      // SECOND_FACTOR_REQUIRED for a password alone on an account with 2FA (it signs in again instead).
+      if (isApiError(error) && error.code === SECOND_FACTOR_REQUIRED_CODE) {
+        setDeleteFlow({ kind: 'password', error: 'secondFactor' })
+        return
+      }
       switch (apiErrorStatus(error)) {
         case 400:
           setDeleteFlow({ kind: 'password' })
@@ -126,9 +136,11 @@ export function PrivacyScreen({ onBack, onAccountDeleted }: PrivacyScreenProps) 
               {/* WEB-50: without a password, the passkey or the provider confirms; then the export runs. */}
               <StepUpChoices
                 testID="export-stepup-ohne-passwort"
+                secondFactorPassword={exportStepUp.secondFactor === true ? password : undefined}
                 onConfirmed={() => {
                   const format = exportStepUp.format
                   setExportStepUp(null)
+                  setPassword('')
                   void runExport(format)
                 }}
               >

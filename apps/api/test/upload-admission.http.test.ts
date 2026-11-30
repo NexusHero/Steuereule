@@ -3,6 +3,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { buildTestApp } from './support/build-test-app.js'
 import { UploadAdmission } from '../src/receipt/upload-admission.js'
 import { createResettableRateLimitStorage } from '../src/auth/rate-limit-storage.js'
+import { BETTER_AUTH_BUNDLE, type BetterAuthBundle } from '../src/auth/auth.tokens.js'
 
 // ADR-0109: an upload is buffered whole, so the instance caps uploads in flight and a guest has a daily byte budget.
 
@@ -20,27 +21,98 @@ const pdf = (marker: string, pad = 0) => Buffer.concat([Buffer.from(`%PDF-1.4\n%
 describe('UploadAdmission slots', () => {
   const bundle = { rateLimitStorage: createResettableRateLimitStorage({ redisUrl: '' }) } as never
 
-  it('refuses an upload past the instance cap with Retry-After, and frees the slot on release', () => {
+  it('refuses an upload past the instance cap with Retry-After, and frees the slot on release', async () => {
     process.env.UPLOAD_MAX_IN_FLIGHT = '2'
     try {
       const admission = new UploadAdmission(bundle)
-      const a = admission.acquire('u1')
-      admission.acquire('u2')
-      expect(() => admission.acquire('u3')).toThrowError(expect.objectContaining({ code: 'UPLOAD_BUSY', details: { retryAfterSeconds: 3 } }))
-      a()
-      expect(() => admission.acquire('u3')).not.toThrow()
+      const a = await admission.acquireShared('cap-u1')
+      await admission.acquireShared('cap-u2')
+      await expect(admission.acquireShared('cap-u3')).rejects.toMatchObject({ code: 'UPLOAD_BUSY', details: { retryAfterSeconds: 3 } })
+      await a()
+      await expect(admission.acquireShared('cap-u3')).resolves.toBeTypeOf('function')
     } finally {
       delete process.env.UPLOAD_MAX_IN_FLIGHT
     }
   })
 
-  it('allows one upload at a time per account or address', () => {
+  it('allows one upload at a time per account or address, and a second release does nothing', async () => {
     const admission = new UploadAdmission(bundle)
-    const release = admission.acquire('u1')
-    expect(() => admission.acquire('u1')).toThrowError(expect.objectContaining({ code: 'UPLOAD_BUSY' }))
-    release()
-    release()
-    expect(() => admission.acquire('u1')).not.toThrow()
+    const release = await admission.acquireShared('one-u1')
+    await expect(admission.acquireShared('one-u1')).rejects.toMatchObject({ code: 'UPLOAD_BUSY' })
+    await release()
+    await release()
+    await expect(admission.acquireShared('one-u1')).resolves.toBeTypeOf('function')
+  })
+
+  it('gives the local slot back when another instance holds the key, so the next try after its release passes', async () => {
+    process.env.UPLOAD_MAX_IN_FLIGHT = '1'
+    try {
+      const storage = createResettableRateLimitStorage({ redisUrl: '' })
+      const here = new UploadAdmission({ rateLimitStorage: storage } as never)
+      const there = new UploadAdmission({ rateLimitStorage: storage } as never)
+      const releaseThere = await there.acquireShared('shared-u1')
+      await expect(here.acquireShared('shared-u1')).rejects.toMatchObject({ code: 'UPLOAD_BUSY', details: { retryAfterSeconds: 3 } })
+      // The refused try left no slot taken on this instance: with a cap of one, another key still gets in.
+      const other = await here.acquireShared('shared-u2')
+      await other()
+      await releaseThere()
+      await expect(here.acquireShared('shared-u1')).resolves.toBeTypeOf('function')
+    } finally {
+      delete process.env.UPLOAD_MAX_IN_FLIGHT
+    }
+  })
+
+  it('gives the local slot back when the shared storage fails', async () => {
+    process.env.UPLOAD_MAX_IN_FLIGHT = '1'
+    try {
+      const storage = createResettableRateLimitStorage({ redisUrl: '' })
+      const failing = { ...storage, hold: async () => Promise.reject(new Error('redis down')) }
+      const admission = new UploadAdmission({ rateLimitStorage: failing } as never)
+      await expect(admission.acquireShared('down-u1')).rejects.toThrow('redis down')
+      // Had the slot leaked, a cap of one would answer UPLOAD_BUSY here instead of the storage error.
+      await expect(admission.acquireShared('down-u2')).rejects.toThrow('redis down')
+    } finally {
+      delete process.env.UPLOAD_MAX_IN_FLIGHT
+    }
+  })
+})
+
+describe('the upload route holds its slot across instances (ADR-0109)', () => {
+  let app: NestFastifyApplication
+
+  beforeEach(async () => {
+    app = (await buildTestApp({ sessionsByToken: { 'tok-acc': 'user-acc' } })).app
+  })
+  afterEach(async () => {
+    await app.close()
+  })
+
+  it('refuses an upload of an account while another instance sharing the storage uploads for it, and takes it after', async () => {
+    // A second instance: its own UploadAdmission over the same shared rate-limit storage as the app.
+    const otherInstance = new UploadAdmission(app.get<BetterAuthBundle>(BETTER_AUTH_BUNDLE))
+    const releaseOther = await otherInstance.acquireShared('user-acc')
+    const upload = () => {
+      const m = multipart(pdf('shared', 100), { cookie: 'better-auth.session_token=tok-acc' })
+      return app.inject({ method: 'POST', url: '/v1/belege/upload', headers: m.headers, payload: m.body })
+    }
+    const refused = await upload()
+    expect(refused.statusCode).toBe(429)
+    expect(refused.json()).toMatchObject({ code: 'UPLOAD_BUSY' })
+    expect(refused.headers['retry-after']).toBe('3')
+    await releaseOther()
+    expect((await upload()).statusCode).toBe(201)
+    // The route gave its own hold back: the other instance gets the key again.
+    await (await otherInstance.acquireShared('user-acc'))()
+  })
+
+  it('refuses a guest upload while another instance uploads for the same address', async () => {
+    const otherInstance = new UploadAdmission(app.get<BetterAuthBundle>(BETTER_AUTH_BUNDLE))
+    const releaseOther = await otherInstance.acquireShared('ip:203.0.113.77')
+    const m = multipart(pdf('guest-shared', 100))
+    const refused = await app.inject({ method: 'POST', url: '/v1/belege/upload', headers: m.headers, payload: m.body, remoteAddress: '203.0.113.77' })
+    expect(refused.statusCode).toBe(429)
+    expect(refused.json()).toMatchObject({ code: 'UPLOAD_BUSY' })
+    await releaseOther()
   })
 })
 

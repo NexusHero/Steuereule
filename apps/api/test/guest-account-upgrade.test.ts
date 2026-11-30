@@ -19,7 +19,17 @@ function fakeDatabase(initial: State) {
   const failRowUpdateOf = new Set<string>()
   const empty = { count: async () => 0, updateMany: async () => ({ count: 0 }), findMany: async () => [], create: async () => ({}) }
   const receipt = {
-    findMany: async ({ where }: { where: { userId: string } }) => Object.keys(state.receipts).filter((id) => state.receipts[id] === where.userId).sort().map((id) => ({ id })),
+    findMany: async ({ where }: { where: { userId: string; id?: string } }) =>
+      Object.keys(state.receipts)
+        .filter((id) => state.receipts[id] === where.userId && (where.id === undefined || where.id === id))
+        .sort()
+        .map((id) => ({ id })),
+    // The re-keying move (ADR-0110) writes each receipt back with its new owner.
+    update: async ({ where, data }: { where: { id: string }; data: { userId: string } }) => {
+      if (failRowUpdateOf.has(where.id)) throw new Error('database unavailable')
+      state.receipts[where.id] = data.userId
+      return { id: where.id }
+    },
     updateMany: async ({ where, data }: { where: { id: string; userId: string }; data: { userId: string } }) => {
       if (failRowUpdateOf.has(where.id)) throw new Error('database unavailable')
       if (state.receipts[where.id] !== where.userId) return { count: 0 }
