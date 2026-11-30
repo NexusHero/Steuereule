@@ -1,5 +1,5 @@
 import { applyLosses, type LossYearResult } from '../domains/business/losses'
-import { tradeTaxCredit, type TradeTaxCreditPerson } from '../domains/business/trade-tax'
+import { tradeTaxCredit, tradeTaxCreditBasis, type TradeTaxCreditBasis, type TradeTaxCreditPerson } from '../domains/business/trade-tax'
 import type { SpecialTariffFacts } from '../domains/business/special-tariffs'
 
 /**
@@ -46,6 +46,8 @@ export interface BusinessEstimate {
   readonly losses: LossYearResult
   /** The § 35 credit at both ends of the range (before § 35a, Soli measured after it). */
   readonly tradeTaxCredit: { readonly from: number; readonly to: number }
+  /** With a trade: what the credit depends on, so the Günstigerprüfung can work it out for another tariff tax. */
+  readonly tradeTaxCreditBasis?: TradeTaxCreditBasis | undefined
 }
 
 export const businessTotal = (b: BusinessIncome | undefined) => (b?.selfEmployedEur ?? 0) + (b?.tradeEur ?? 0)
@@ -73,9 +75,16 @@ export function creditPerson(business: BusinessIncome | undefined, otherTypesEur
   }
 }
 
+const hasCredit = (persons: readonly TradeTaxCreditPerson[]) => persons.some((p) => p.businesses.length > 0 && p.income.tradeEur > 0)
+
+/** The basis of the § 35 credit as the estimate reports it; absent without a trade that could be credited. */
+export function creditBasis(persons: readonly TradeTaxCreditPerson[]): { readonly tradeTaxCreditBasis?: TradeTaxCreditBasis } {
+  return hasCredit(persons) ? { tradeTaxCreditBasis: tradeTaxCreditBasis(persons) } : {}
+}
+
 /** The tariff tax after the § 35 credit; nothing to credit without a trade. */
 export function afterTradeTaxCredit(persons: readonly TradeTaxCreditPerson[], tariffTaxEur: number): { readonly taxEur: number; readonly creditEur: number } {
-  if (!persons.some((p) => p.businesses.length > 0 && p.income.tradeEur > 0)) return { taxEur: tariffTaxEur, creditEur: 0 }
+  if (!hasCredit(persons)) return { taxEur: tariffTaxEur, creditEur: 0 }
   const { creditEur } = tradeTaxCredit(persons, tariffTaxEur)
   return { taxEur: Math.round((tariffTaxEur - creditEur) * 100) / 100, creditEur }
 }

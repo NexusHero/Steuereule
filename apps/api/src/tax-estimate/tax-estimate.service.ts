@@ -396,10 +396,16 @@ export class TaxEstimateService {
       ...businessInputs,
       // § 32 Abs. 6 Satz 5 EStG: a twelfth of the allowances for every month the child counts.
       childAllowanceEur: kinder.reduce((sum, k) => sum + Math.round((childTaxAllowance(year) * claimMonths(k.geburtsdatum, year)) / 12), 0),
+      // § 31 Satz 4 EStG: allowance against Kindergeld for each child on its own, the oldest first.
+      childAllowances: [...kinder]
+        .sort((x, y) => x.geburtsdatum.localeCompare(y.geburtsdatum))
+        .map((k) => ({ allowanceEur: Math.round((childTaxAllowance(year) * claimMonths(k.geburtsdatum, year)) / 12), childBenefitEur: monthlyChildBenefitClaim(year) * claimMonths(k.geburtsdatum, year) })),
       // Anlage Kind Zeilen 27–29: what the parents pay for the children's basic insurance.
       childrenProvision: { healthBasicEur: kinder.reduce((sum, k) => sum + amountOf(k.healthBasicEur), 0), careEur: kinder.reduce((sum, k) => sum + amountOf(k.careEur), 0), otherEur: 0 },
       capitalIncomeEur: capital.incomeEur,
       capitalTaxWithheldEur: capital.withheldEur,
+      capitalIncomeOfBEur: capital.incomeOfBEur,
+      capitalChurchTaxWithheldEur: capital.churchTaxWithheldEur,
       a: a.spouse,
       b: b?.kind === 'ok' ? b.spouse : null,
       children: kinder.length,
@@ -658,15 +664,19 @@ function hasAnyLstbValue(record: WageTaxCertificateRecord): boolean {
  * all capital income of the year less the Sparer-Pauschbetrag (§ 20 Abs. 9 EStG) — the allowance counts
  * once, wherever a bank already used it. What the banks withheld is credited (§ 36 Abs. 2 Nr. 2 EStG).
  */
-function flatRateCapital(
-  record: { kapitalertraege: string | null; kapitalertragsteuer: string | null; solidaritaetszuschlag: string | null } | null,
+export function flatRateCapital(
+  record: { kapitalertraege: string | null; kapitalertragsteuer: string | null; solidaritaetszuschlag: string | null; kirchensteuer?: string | null; inhaber?: 'A' | 'B' | 'gemeinsam' | null } | null,
   saverAllowance: number,
-): { incomeEur: number; withheldEur: number } {
-  const amount = (value: string | null) => (value && /^\d+$/.test(value) ? Number(value) : 0)
-  if (record === null) return { incomeEur: 0, withheldEur: 0 }
+): { incomeEur: number; withheldEur: number; incomeOfBEur: number; churchTaxWithheldEur: number } {
+  const amount = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : 0)
+  if (record === null) return { incomeEur: 0, withheldEur: 0, incomeOfBEur: 0, churchTaxWithheldEur: 0 }
+  const incomeEur = Math.max(0, amount(record.kapitalertraege) - saverAllowance)
   return {
-    incomeEur: Math.max(0, amount(record.kapitalertraege) - saverAllowance),
+    incomeEur,
     withheldEur: amount(record.kapitalertragsteuer) + amount(record.solidaritaetszuschlag),
+    // Whose depot (ADR-0054): B's alone, half of a joint one, otherwise A's. It decides whose church tax the income bears.
+    incomeOfBEur: record.inhaber === 'B' ? incomeEur : record.inhaber === 'gemeinsam' ? incomeEur / 2 : 0,
+    churchTaxWithheldEur: amount(record.kirchensteuer),
   }
 }
 

@@ -1,0 +1,23 @@
+// What the couple's estimate takes from the capital record (ADR-0054): the income above the Sparer-Pauschbetrag,
+// whose depot it is, and the taxes the bank withheld, the church tax apart from the rest.
+import { describe, expect, it } from 'vitest'
+import { flatRateCapital } from '../src/tax-estimate/tax-estimate.service.js'
+
+const record = { kapitalertraege: '9600', kapitalertragsteuer: '1862', solidaritaetszuschlag: '102', kirchensteuer: '148' }
+
+describe('capital record for the couple estimate', () => {
+  it('counts the depot as A’s unless the record says otherwise', () => {
+    // 9.600 € less the joint Sparer-Pauschbetrag of 2.000 €.
+    expect(flatRateCapital(record, 2_000)).toEqual({ incomeEur: 7_600, withheldEur: 1_964, incomeOfBEur: 0, churchTaxWithheldEur: 148 })
+    expect(flatRateCapital({ ...record, inhaber: 'A' }, 2_000).incomeOfBEur).toBe(0)
+  })
+
+  it('gives B all of an own depot and half of a joint one', () => {
+    expect(flatRateCapital({ ...record, inhaber: 'B' }, 2_000).incomeOfBEur).toBe(7_600)
+    expect(flatRateCapital({ ...record, inhaber: 'gemeinsam' }, 2_000).incomeOfBEur).toBe(3_800)
+  })
+
+  it('is empty without a record', () => {
+    expect(flatRateCapital(null, 2_000)).toEqual({ incomeEur: 0, withheldEur: 0, incomeOfBEur: 0, churchTaxWithheldEur: 0 })
+  })
+})

@@ -101,11 +101,14 @@ describe('2025: the trade above the Gewerbesteuer allowance, the child allowance
     childAllowanceEur: 9_600 + 9_600 + 6_400,
     // § 66 EStG 2025: 255 € a month: 2 × 3.060 € + 8 × 255 € = 8.160 €.
     childBenefit: 3_060 + 3_060 + 2_040,
+    childAllowances: [{ allowanceEur: 9_600, childBenefitEur: 3_060 }, { allowanceEur: 9_600, childBenefitEur: 3_060 }, { allowanceEur: 6_400, childBenefitEur: 2_040 }],
     childrenProvision: { healthBasicEur: 1_440, careEur: 180, otherEur: 0 },
     rentalSurplus: rentalEur,
     donations: 1_200,
     // B's foreign depot: 9.600 € less the joint Sparer-Pauschbetrag of 2.000 € (§ 20 Abs. 9 EStG).
     capitalIncomeEur: 9_600 - 2_000,
+    // The depot is B's alone: no church tax on it, the rate stays at 25 % (§ 32d Abs. 1 Satz 1 EStG).
+    capitalIncomeOfBEur: 9_600 - 2_000,
     capitalTaxWithheldEur: 0,
     churchTax: church,
     prepayments: { incomeTaxEur: 40_000, soliEur: 1_200 },
@@ -140,7 +143,8 @@ describe('2025: the trade above the Gewerbesteuer allowance, the child allowance
     // Einkommen 222.737,11 − 29.096 − 1.200 = 192.441,11 €. § 31 EStG: splitting tariff 2025 on 192.441 € is
     // 2 × (0,42 × 96.220 − 10.911,92 = 29.500) = 59.000 €; with the allowances of 25.600 € on 166.841 € it is
     // 2 × (0,42 × 83.420 − 10.911,92 = 24.124) = 48.248 €. The saving of 10.752 € is above the Kindergeld of 8.160 €
-    // (for each child alone too: 0,42 × 9.600 = 4.032 € > 3.060 €, 0,42 × 6.400 = 2.688 € > 2.040 €), so the allowances are deducted.
+    // and so it is for each child on its own, oldest first (0,42 × 9.600 = 4.032 € > 3.060 € twice, 0,42 × 6.400 = 2.688 € > 2.040 €):
+    // all three allowances are deducted.
     expect(estimate.childAllowanceUsed).toBe(true)
     expect(estimate.breakdown?.childAllowance).toEqual({ allowanceEur: 25_600, childBenefitEur: 8_160, used: true })
     // zvE (§ 2 Abs. 5 EStG): 192.441,11 − 25.600 = 166.841,11 €.
@@ -175,11 +179,15 @@ describe('2025: the trade above the Gewerbesteuer allowance, the child allowance
 
   it('keeps the flat rate on the capital income in the Günstigerprüfung (§ 32d Abs. 6 EStG)', () => {
     const estimate = exact(estimateMarriedCouple(input))
-    const check = mostFavourableCheckOnEstimate({ kapitalertraege: 9_600, year: 2025, assessmentType: 'zusammen', taxableIncome: estimate.taxableIncome, progressionIncomeEur: 0 })
-    // Flat rate: 1.900 € + 104,50 € Soli = 2.004,50 €. At the tariff the 7.600 € sit in the 42 % zone: 3.192 € of
-    // income tax alone, so the flat rate stays.
-    expect(check).toMatchObject({ statement: 'eindeutig', recommendation: 'abgeltung', flatRateTax: 2_004.5 })
-    expect(check.personal).toBeGreaterThanOrEqual(3_192)
+    // The § 35 facts of the estimate: volume 17.864 €, trade income 152.149,11 € of 227.037,11 € positive income.
+    expect(estimate.business?.tradeTaxCreditBasis?.volumeEur).toBe(17_864)
+    expect(estimate.business?.tradeTaxCreditBasis?.tradeIncomeEur).toBeCloseTo(152_149.11, 2)
+    expect(estimate.business?.tradeTaxCreditBasis?.totalIncomeEur).toBeCloseTo(227_037.11, 2)
+    const check = mostFavourableCheckOnEstimate({ kapitalertraege: 9_600, year: 2025, assessmentType: 'zusammen', taxableIncome: estimate.taxableIncome, progressionIncomeEur: 0, tradeTaxCredit: estimate.business?.tradeTaxCreditBasis })
+    // Flat rate: 1.900 € + 104,50 € Soli = 2.004,50 €. At the tariff the 7.600 € sit in the 42 % zone: 3.192 € more
+    // tariff tax (51.440 − 48.248); the § 35 credit stays 17.864 € and the tax after it (33.576 €) below the Soli
+    // Freigrenze, so 3.192 € is all. The flat rate stays, by 1.187,50 €.
+    expect(check).toMatchObject({ statement: 'eindeutig', recommendation: 'abgeltung', flatRateTax: 2_004.5, personal: 3_192, delta: 1_187.5 })
   })
 })
 
@@ -201,6 +209,7 @@ describe('2024: a weak year of the trade, the Kindergeld stays', () => {
     // § 32 Abs. 6 EStG 2024: 6.612 + 2.928 = 9.540 € a child; § 66 EStG: 250 € a month.
     childAllowanceEur: 2 * 9_540,
     childBenefit: 2 * 3_000,
+    childAllowances: [{ allowanceEur: 9_540, childBenefitEur: 3_000 }, { allowanceEur: 9_540, childBenefitEur: 3_000 }],
     childrenProvision: { healthBasicEur: 960, careEur: 120, otherEur: 0 },
     rentalSurplus: rentalEur,
     donations: 1_200,
@@ -222,8 +231,8 @@ describe('2024: a weak year of the trade, the Kindergeld stays', () => {
 
     // Einkommen 105.756 − 28.556 − 1.200 = 76.000 €. Splitting tariff 2024: half 38.000 €, z = 2,0995:
     // (181,19 × 2,0995 + 2.397) × 2,0995 + 991,21 = 6.822,38 → 2 × 6.822 = 13.644 €. With the allowances of 19.080 €:
-    // half 28.460 €, z = 1,1455 → 3.974,73 → 2 × 3.974 = 7.948 €. The saving of 5.696 € stays below the Kindergeld of
-    // 6.000 € (for each child alone too: 2.930 € and 2.766 € against 3.000 €): no allowance, zvE 76.000 €.
+    // half 28.460 €, z = 1,1455 → 3.974,73 → 2 × 3.974 = 7.948 €. Child by child (§ 31 Satz 4 EStG): the first allowance
+    // would save 13.644 − 10.714 = 2.930 €, less than its Kindergeld of 3.000 €, and so would the second: no allowance, zvE 76.000 €.
     expect(estimate.childAllowanceUsed).toBe(false)
     expect(estimate.taxableIncome).toEqual({ from: 76_000, to: 76_000 })
     expect(estimate.breakdown?.tariffTax).toEqual({ from: 13_644, to: 13_644 })
