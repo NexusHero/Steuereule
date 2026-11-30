@@ -213,6 +213,26 @@ and the API refuses to start with a value it would otherwise ignore.
   `ELSTER_TRANSMISSION_ENABLED`, `ELSTER_ERIC_CLI`, `ELSTER_CERT_PATH`, `ELSTER_HERSTELLER_ID` (the PIN is the
   secret `ELSTER_CERT_PIN`).
 - Device list: `GEOIP_DATABASE_PATH` (OPS-15, above).
+- Cookies and field keys: `COOKIE_SAME_SITE` (`lax` or `none`; unset: `lax` when API and web app share an
+  origin, else `none`), `FIELD_ENCRYPTION_PER_USER` (ADR-0110 stage: `off`, `read` (default) or `write`; see
+  "Per-user field keys" below).
+
+### Per-user field keys (ADR-0110)
+
+The stages, each reversible to the one before without losing a row:
+
+1. `FIELD_ENCRYPTION_PER_USER=read` (the default): every instance reads the global-key scheme (`v1`) and the
+   per-user scheme (`v2`); writes stay `v1`. Deploy this everywhere first.
+2. `FIELD_ENCRYPTION_PER_USER=write`: a value whose row owner is in the query is written under that owner's
+   keystore key (`v2`). Requires the regional keystore instance (`infra/gcp/main.tf`, ADR-0110 decision 2).
+3. Backfill: `pnpm --filter @steuereule/api rotate:field-key --per-user --check`, then without `--check`
+   (optionally `--owner=<id>,…` user by user). It moves every `v1` value, and every `v2` value of a row that
+   changed owner, to the row owner's key, read from the row's own `userId`. Run it as the migration login.
+4. Not done yet: removing the global key and the library (ADR-0110 step 4) needs a backfill that reports zero
+   values left, and the book's append-only tables re-keyed under the rotation flag.
+
+Going back from `write` to `read` is safe: reads stay dual. Going to `off` is only safe while no `v2` value
+exists (`rotate:field-key --per-user --check` before step 2).
 
 ### Network and database size (ADR-0109)
 

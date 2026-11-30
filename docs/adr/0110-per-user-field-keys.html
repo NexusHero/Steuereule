@@ -125,6 +125,16 @@ for a few minutes, a short outage of the key service stops new sessions but not 
 price is one more service and a network call on the first access per user and instance. It is not part of
 the first build (decision 4). The unwrap step sits behind one interface, so the secret can be swapped for a
 key service without touching the rows.</p>
+<h2 id="amendment-2026-11-28-what-is-built"><a class="anchor" href="#amendment-2026-11-28-what-is-built" aria-hidden="true" tabindex="-1">#</a>Amendment — 2026-11-28: what is built</h2>
+<ul>
+<li><strong>Steps 1 to 3 are code, behind one switch.</strong> <code>FIELD_ENCRYPTION_PER_USER</code> is <code>read</code> by default (step 1: both schemes are read, the global key is written), <code>write</code> for step 2, <code>off</code> for the library alone. The procedure is in <code>infra/README.md</code> (&quot;Per-user field keys&quot;). Step 4 is not done.</li>
+<li><strong>Ciphertext names its key&#39;s owner.</strong> A per-user value is <code>v2.aesgcm256.&lt;owner&gt;.&lt;iv&gt;.&lt;ciphertext&gt;</code>; the subkey is derived from the owner&#39;s keystore key with HKDF (label <code>field-encryption</code>), the owner is bound as associated data, and a Person B shadow id is keyed under its account (<code>ownerOf</code>). The extension is <code>apps/api/src/prisma/field-encryption.ts</code>, the keyring <code>apps/api/src/keystore/per-user-field-encryption.ts</code>.</li>
+<li><strong>The owner comes from the query, never from the caller</strong> (decision 5): the written record&#39;s <code>userId</code>, else the <code>userId</code> the <code>where</code> clause pins. A write without either uses the global key; the backfill moves it later from the row&#39;s own column.</li>
+<li><strong>Rows that change owner are re-keyed</strong> (<code>apps/api/src/prisma/owned-row-move.ts</code>): the guest takeover and Person B&#39;s move from the shadow id read each row through the encrypting client and write it back with the new owner, so destroying the old key (guest sweep, the old owner&#39;s deletion) loses nothing. The book&#39;s append-only tables are moved as before; guests cannot keep a book.</li>
+<li><strong>Integrity.</strong> A value that claims the per-user scheme but cannot be read, or whose key is gone, fails a strict column and is logged on the others. Plain text passes through as the library does, for rows written before a column was encrypted.</li>
+<li><strong>The backfill</strong> is <code>rotate:field-key --per-user</code> (step 3), on the same store as the key rotation, so it is resumable, compare-and-set and reports what is left.</li>
+<li><strong>Not yet:</strong> step 4; the lookup hash still uses its salt, not a key derived from the master key (decision 11); a run against a deployed instance, which decision 3 asks for before <code>write</code> is switched on.</li>
+</ul>
 <h2 id="open-questions"><a class="anchor" href="#open-questions" aria-hidden="true" tabindex="-1">#</a>Open questions</h2>
 <ul>
 <li>Columns in tables better-auth writes through its own client (<code>Passkey</code> has one encrypted column).</li>

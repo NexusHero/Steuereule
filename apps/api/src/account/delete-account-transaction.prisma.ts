@@ -98,7 +98,7 @@ interface DeletionRun {
   readonly tx: TransactionClient
   readonly userId: string
   readonly ids: string[]
-  readonly user: { readonly email: string } | null
+  readonly user: { readonly email: string | null } | null
   readonly categoryHolds: ReadonlySet<string>
   readonly hooks: DeleteAccountTestHooks
   retain(resource: string, count: number): void
@@ -150,7 +150,7 @@ export const DELETION_STEPS: { readonly [S in TransactionDeletionStep]: Deletion
     models: ['Verification', 'User'],
     run: async ({ tx, userId, user, hooks }) => {
       if (!user) return
-      await tx.verification.deleteMany({ where: { identifier: user.email } })
+      if (user.email !== null) await tx.verification.deleteMany({ where: { identifier: user.email } })
       if (hooks.onlyIfUnverified) {
         const { count } = await tx.user.deleteMany({ where: { id: userId, emailVerified: false } })
         if (count === 0) throw new AccountVerifiedMeanwhileError()
@@ -171,13 +171,22 @@ export async function deleteAccountTransaction(
   userId: string,
   hooks: DeleteAccountTestHooks = {},
   now: Date = new Date(),
+  /**
+   * The address, read before the keys were destroyed (ADR-0110): once the user's key is gone a `v2` e-mail
+   * cannot be decrypted inside the transaction. `null`: not readable any more (a retry after the keys went), so
+   * the user's verification tokens are left to expire. Absent: read here, as the keys still exist.
+   */
+  knownEmail?: string | null,
 ): Promise<DeleteAccountResult> {
   return prisma.$transaction(async (tx) => {
     const ids = personIds(userId, now)
-    const [user, activeHolds] = await Promise.all([
-      tx.user.findUnique({ where: { id: userId } }),
+    const [row, activeHolds] = await Promise.all([
+      knownEmail === undefined
+        ? tx.user.findUnique({ where: { id: userId }, select: { email: true, emailVerified: true } })
+        : tx.user.findUnique({ where: { id: userId }, select: { emailVerified: true } }).then((found) => (found ? { ...found, email: knownEmail } : null)),
       tx.legalHold.findMany({ where: { userId: { in: ids }, holdUntil: { gt: now } } }),
     ])
+    const user = row
     if (hooks.onlyIfUnverified && (!user || user.emailVerified)) throw new AccountVerifiedMeanwhileError()
     const categoryHolds = new Set(activeHolds.filter((hold) => hold.resourceId === null).map((hold) => hold.resource))
     const heldRowIds = (resource: string | undefined) =>

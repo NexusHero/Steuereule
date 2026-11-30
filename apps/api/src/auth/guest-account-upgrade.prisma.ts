@@ -3,6 +3,7 @@ import type { GenericEndpointContext } from 'better-auth'
 import { Logger } from '@nestjs/common'
 import { withSystemDatabaseAccess } from '../common/database-identity.js'
 import { joinTransaction } from '../prisma/transaction.js'
+import { moveOwnedRows, type OwnedRowDelegate } from '../prisma/owned-row-move.js'
 import { delegateName, entriesWhere, type PersonalDataEntry } from '../personal-data/personal-data-registry.js'
 import { shadowIdOf } from '../common/person-ids.js'
 import { resolveGuestSessionSecret, verifyGuestSession } from './guest-session.js'
@@ -10,9 +11,8 @@ import { GUEST_SESSION_COOKIE } from './user-context.guard.js'
 
 type TransactionClient = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0]
 
-interface MovableTable {
+interface MovableTable extends OwnedRowDelegate {
   count(args: { where: Record<string, unknown> }): Promise<number>
-  updateMany(args: { where: Record<string, unknown>; data: { userId: string } }): Promise<{ count: number }>
 }
 
 /** Re-encrypts one guest receipt file for the account (the bytes are bound to the owner's key and id, ADR-0059). */
@@ -80,12 +80,15 @@ async function moveGuestTables(prisma: PrismaClient, guestUserId: string, accoun
     for (const entry of entriesWhere((e) => e.takeover.kind !== 'accountOnly' && e.takeover.kind !== 'none')) {
       const treatment = entry.takeover
       let count = 0
+      // Every move re-keys the encrypted columns for the account (ADR-0110): the guest's key is destroyed by
+      // the guest sweep, and values left under it would be lost with it.
+      const move = (where: Record<string, unknown>, toUserId: string) => moveOwnedRows(table(tx, entry), entry.model, where, toUserId)
       if (treatment.kind === 'moveAll') {
-        count = (await table(tx, entry).updateMany({ where: from, data: to })).count
+        count = await move(from, to.userId)
       } else if (treatment.kind === 'moveYears') {
-        if (movable.length > 0) count = (await table(tx, entry).updateMany({ where: { ...from, taxYear: { in: movable } }, data: to })).count
+        if (movable.length > 0) count = await move({ ...from, taxYear: { in: movable } }, to.userId)
       } else if (treatment.kind === 'moveIfAbsent') {
-        if ((await table(tx, entry).count({ where: to })) === 0) count = (await table(tx, entry).updateMany({ where: from, data: to })).count
+        if ((await table(tx, entry).count({ where: to })) === 0) count = await move(from, to.userId)
       } else if (treatment.kind === 'step' && treatment.step === 'coupling') {
         // The interview may have set up a joint return for the guest (UX review H3): it moves with its year,
         // its placeholder spouse renamed to the account's shadow id.
@@ -109,7 +112,7 @@ async function moveGuestTables(prisma: PrismaClient, guestUserId: string, accoun
       const toShadow = { userId: shadowIdOf(accountUserId, taxYear) }
       for (const entry of entriesWhere((e) => e.tie === 'userId' && (e.takeover.kind === 'moveAll' || e.takeover.kind === 'moveYears' || e.takeover.kind === 'moveIfAbsent'))) {
         if (entry.takeover.kind === 'moveIfAbsent' && (await table(tx, entry).count({ where: toShadow })) > 0) continue
-        await table(tx, entry).updateMany({ where: fromShadow, data: toShadow })
+        await moveOwnedRows(table(tx, entry), entry.model, fromShadow, toShadow.userId)
       }
     }
     // What moved is a write to the account's data (REQ-004).
@@ -134,7 +137,7 @@ async function moveGuestReceipts(prisma: PrismaClient, guestUserId: string, acco
         (tx) =>
           joinTransaction(tx, async () => {
             if (files) await files.move(guestUserId, accountUserId, receiptId)
-            await tx.receipt.updateMany({ where: { id: receiptId, userId: guestUserId }, data: { userId: accountUserId } })
+            await moveOwnedRows(tx.receipt as unknown as OwnedRowDelegate, 'Receipt', { id: receiptId, userId: guestUserId }, accountUserId)
           }),
         { timeout: RECEIPT_MOVE_TIMEOUT_MS },
       )

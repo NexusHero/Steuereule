@@ -33,7 +33,7 @@
       <header class="page-head">
         <p class="eyebrow">Reliability</p>
         <h1>Incident runbook</h1>
-        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#api-down-uptime-check-on-v1healthlive">API down (uptime check on <code>/v1/health/live</code>)</a></li><li><a class="chip" href="#5xx-ratio-more-than-5-percent-of-requests-for-5-minutes">5xx ratio (more than 5 percent of requests for 5 minutes)</a></li><li><a class="chip" href="#container-crash-instance-killed-or-exited">Container crash (instance killed or exited)</a></li><li><a class="chip" href="#unhandled-errors-3-or-more-in-5-minutes">Unhandled errors (3 or more in 5 minutes)</a></li><li><a class="chip" href="#new-error-groups-cloud-error-reporting">New error groups (Cloud Error Reporting)</a></li><li><a class="chip" href="#cloud-sql-disk-above-80-percent--cpu-above-80-percent-for-15-minutes">Cloud SQL disk above 80 percent / CPU above 80 percent for 15 minutes</a></li><li><a class="chip" href="#security-wave-of-429-rate-limit-refusals">Security: wave of 429 rate-limit refusals</a></li><li><a class="chip" href="#security-wave-of-401403-auth-or-csrf-refusals">Security: wave of 401/403 auth or CSRF refusals</a></li><li><a class="chip" href="#after-the-incident">After the incident</a></li></ul>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#api-down-uptime-check-on-v1healthlive">API down (uptime check on <code>/v1/health/live</code>)</a></li><li><a class="chip" href="#5xx-ratio-more-than-5-percent-of-requests-for-5-minutes">5xx ratio (more than 5 percent of requests for 5 minutes)</a></li><li><a class="chip" href="#container-crash-instance-killed-or-exited">Container crash (instance killed or exited)</a></li><li><a class="chip" href="#unhandled-errors-3-or-more-in-5-minutes">Unhandled errors (3 or more in 5 minutes)</a></li><li><a class="chip" href="#new-error-groups-cloud-error-reporting">New error groups (Cloud Error Reporting)</a></li><li><a class="chip" href="#cloud-sql-disk-above-80-percent--cpu-above-80-percent-for-15-minutes">Cloud SQL disk above 80 percent / CPU above 80 percent for 15 minutes</a></li><li><a class="chip" href="#security-wave-of-429-rate-limit-refusals">Security: wave of 429 rate-limit refusals</a></li><li><a class="chip" href="#security-wave-of-refused-sign-ins-or-csrfforbidden-requests">Security: wave of refused sign-ins or CSRF/forbidden requests</a></li><li><a class="chip" href="#after-the-incident">After the incident</a></li></ul>
       </header>
       <article class="prose">
 <p>What each of the eight alerts means and the first three things to check. The alerts are defined in
@@ -120,13 +120,15 @@ database CPU remain flat.</li>
 <li>If the refusals are on owl turns across many signed-in users, check whether the daily model-call cap was
 reached prematurely or whether a loop in a client revision is retrying without honouring <code>Retry-After</code>.</li>
 </ol>
-<h2 id="security-wave-of-401403-auth-or-csrf-refusals"><a class="anchor" href="#security-wave-of-401403-auth-or-csrf-refusals" aria-hidden="true" tabindex="-1">#</a>Security: wave of 401/403 auth or CSRF refusals</h2>
-<p>Fires when Cloud Run records more than 100 <code>401</code> or <code>403</code> responses in 5 minutes (failed sign-ins,
-expired or missing session cookies, foreign-origin requests blocked by <code>OriginCsrfGuard</code>, or MCP scope
-refusals).</p>
+<h2 id="security-wave-of-refused-sign-ins-or-csrfforbidden-requests"><a class="anchor" href="#security-wave-of-refused-sign-ins-or-csrfforbidden-requests" aria-hidden="true" tabindex="-1">#</a>Security: wave of refused sign-ins or CSRF/forbidden requests</h2>
+<p>Fires when the log-based metric <code>api_auth_refusals</code> counts more than 30 requests in 5 minutes. It counts
+<code>401</code> responses on <code>/api/auth/sign-in*</code> (refused sign-ins) and every <code>403</code> (foreign-origin requests blocked
+by <code>OriginCsrfGuard</code>, MCP scope refusals). It deliberately leaves out all other <code>401</code> responses: an expired
+or missing session (<code>401 SESSION_EXPIRED</code> on <code>/v1/*</code>) is ordinary traffic, and counting it gave false alarms
+whenever many sessions ran out at once.</p>
 <ol>
 <li>Split the Cloud Run request logs by <code>httpRequest.status</code> (<code>401</code> vs <code>403</code>) and <code>httpRequest.requestUrl</code>:
-a surge on <code>/api/auth/sign-in/*</code> points to password guessing; a surge of <code>403</code> on state-changing <code>/v1/*</code>
+a surge of <code>401</code> on <code>/api/auth/sign-in/*</code> points to password guessing; a surge of <code>403</code> on state-changing <code>/v1/*</code>
 routes points to an origin mismatch or a CSRF attempt.</li>
 <li>Did it start right after a web or API deploy? A misconfigured allowed-origin list or cookie domain causes
 legitimate browser requests to fail with <code>401</code> or <code>403</code>; check the deploy timestamp and roll back if

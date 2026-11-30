@@ -143,7 +143,7 @@
 </tr>
 <tr>
 <td align="center">17</td>
-<td align="left"><strong>No alert on security events</strong> (<a href="security/threat-model.html">threat model, section 5</a>). Closed on 2026-11-28: <code>infra/gcp/monitoring.tf</code> defines alert policies for a wave of <code>429</code> rate-limit refusals and a wave of <code>401</code>/<code>403</code> auth or CSRF refusals, with first steps in <a href="sre/incident-runbook.html">the incident runbook</a>.</td>
+<td align="left"><strong>No alert on security events</strong> (<a href="security/threat-model.html">threat model, section 5</a>). Closed on 2026-11-28: <code>infra/gcp/monitoring.tf</code> defines alert policies for a wave of <code>429</code> rate-limit refusals and a wave of refused sign-ins (<code>401</code> on sign-in) or CSRF/forbidden requests (<code>403</code>), expired sessions not counted, with first steps in <a href="sre/incident-runbook.html">the incident runbook</a>.</td>
 <td align="left">None while <code>alert_email</code> is set on the environment.</td>
 <td align="left">Tune the thresholds once production baseline traffic is known.</td>
 </tr>

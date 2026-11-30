@@ -104,8 +104,8 @@
 <td align="left">more than 50 requests end in <code>429</code> within 5 minutes</td>
 </tr>
 <tr>
-<td align="left">Auth or CSRF refusal wave (<code>401</code>/<code>403</code>)</td>
-<td align="left">more than 100 requests end in <code>401</code> or <code>403</code> within 5 minutes</td>
+<td align="left">Wave of refused sign-ins or CSRF/forbidden requests (log-based metric <code>api_auth_refusals</code>)</td>
+<td align="left">more than 30 requests within 5 minutes end in <code>401</code> on <code>/api/auth/sign-in*</code> or in <code>403</code>; other <code>401</code> responses, such as an expired session (<code>SESSION_EXPIRED</code>), are deliberately not counted</td>
 </tr>
 </tbody></table></div>
 <h2 id="protection"><a class="anchor" href="#protection" aria-hidden="true" tabindex="-1">#</a>3. What protects the service</h2>

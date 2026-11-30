@@ -4,6 +4,7 @@ import { Prisma, type PrismaClient } from '@prisma/client'
 import { configureKeys, type KeysConfiguration } from 'prisma-field-encryption/dist/encryption.js'
 import { analyseDMMF } from 'prisma-field-encryption/dist/dmmf.js'
 import { withSystemDatabaseAccess } from '../common/database-identity.js'
+import { ownerOf } from '../common/person-ids.js'
 import { isPerUserCiphertext, parsePerUserCiphertext, type PerUserFieldKeyRing } from '../keystore/per-user-field-encryption.js'
 import type { FieldEncryptionKeys } from './field-encryption-key.js'
 import { transactionAwareClient } from './transaction.js'
@@ -139,7 +140,8 @@ export async function rotateFieldEncryption(store: RotationStore, keys: KeysConf
           if (options.userKeyRing && value !== null && value !== '') {
             const perUser = parsePerUserCiphertext(value)
             if (perUser) {
-              if (ownerId && perUser.ownerId === ownerId) continue
+              // Shadow rows of Person B (`spouse_<A>_<year>`) are keyed under A (`ownerOf`), so compare canonically.
+              if (ownerId && perUser.ownerId === ownerOf(ownerId)) continue
               // Re-key a v2 value whose row moved to a new owner.
               const oldSubkey = await options.userKeyRing.getExistingSubkey(perUser.ownerId)
               if (!oldSubkey || !ownerId) {

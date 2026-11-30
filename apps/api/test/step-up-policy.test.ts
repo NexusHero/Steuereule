@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import { FreshAuthChecker, FreshAuthRequiredError, GuestSessionCannotDeleteAccountError } from '../src/auth/fresh-auth.js'
 import type { BetterAuthBundle } from '../src/auth/auth.tokens.js'
-import { stepUpPlugin, SECOND_FACTOR_STEP_UP_PATHS, VERIFY_PASSWORD_PATH } from '../src/auth/step-up.js'
+import { SECOND_FACTOR_REQUIRED_CODE, stepUpIdentifier, stepUpPlugin, VERIFY_PASSWORD_PATH } from '../src/auth/step-up.js'
 import { assertStepUp, STEP_UP_WINDOW_MS, StepUpRefusedError } from '../src/auth/step-up-policy.js'
 
 const now = Date.parse('2026-11-25T12:00:00Z')
@@ -45,48 +45,43 @@ describe('assertStepUp', () => {
     await expect(assertStepUp({ session: stale, hasGrant: () => Promise.reject(new Error('db down')), now })).rejects.toThrow('db down')
     await expect(assertStepUp({ session: stale, hasGrant: noGrant, now })).rejects.toBeInstanceOf(StepUpRefusedError)
   })
+})
 
-  it('refuses a stale session when a second factor is required but not verified, even if hasGrant would return true', async () => {
-    const hasGrant = vi.fn(granted)
-    await expect(
-      assertStepUp({ session: stale, hasGrant, requiresSecondFactor: true, secondFactorVerified: false, now }),
-    ).rejects.toMatchObject({ reason: 'stale' })
-    expect(hasGrant).not.toHaveBeenCalled()
-
-    await expect(
-      assertStepUp({ session: stale, hasGrant, requiresSecondFactor: true, secondFactorVerified: true, now }),
-    ).resolves.toBe(stale)
+describe('stepUpPlugin on /verify-password', () => {
+  type Hook = { matcher: (context: never) => boolean; handler: (ctx: unknown) => Promise<unknown> }
+  const before = stepUpPlugin.hooks?.before as unknown as Hook[]
+  const after = stepUpPlugin.hooks?.after as unknown as Hook[]
+  const refuseSecondFactor = before.find((hook) => hook.matcher({ path: VERIFY_PASSWORD_PATH } as never))!
+  const recordGrant = after.find((hook) => hook.matcher({ path: VERIFY_PASSWORD_PATH } as never))!
+  const adapter = () => ({ deleteVerificationByIdentifier: vi.fn(), createVerificationValue: vi.fn() })
+  const ctx = (twoFactorEnabled: boolean, internalAdapter: ReturnType<typeof adapter>) => ({
+    path: VERIFY_PASSWORD_PATH,
+    context: {
+      returned: { status: true },
+      session: { session: { id: 's1' }, user: { id: 'u1', twoFactorEnabled } },
+      internalAdapter,
+    },
   })
 
-  it('stepUpPlugin after hook skips recording a grant on /verify-password when twoFactorEnabled is true, but records it on 2FA verification endpoints', async () => {
-    const afterHook = stepUpPlugin.hooks?.after?.[0]
-    expect(afterHook).toBeDefined()
-    expect(afterHook!.matcher({ path: VERIFY_PASSWORD_PATH } as never)).toBe(true)
-    for (const stepUpPath of SECOND_FACTOR_STEP_UP_PATHS) {
-      expect(afterHook!.matcher({ path: stepUpPath } as never)).toBe(true)
+  it('refuses an account with 2FA with 403 SECOND_FACTOR_REQUIRED, so no grant is recorded', async () => {
+    const internalAdapter = adapter()
+    await expect(refuseSecondFactor.handler(ctx(true, internalAdapter))).rejects.toMatchObject({ statusCode: 403, body: { code: SECOND_FACTOR_REQUIRED_CODE } })
+    expect(SECOND_FACTOR_REQUIRED_CODE).toBe('SECOND_FACTOR_REQUIRED')
+    expect(internalAdapter.createVerificationValue).not.toHaveBeenCalled()
+  })
+
+  it('lets an account without 2FA through and records the grant for exactly this session', async () => {
+    const internalAdapter = adapter()
+    await expect(refuseSecondFactor.handler(ctx(false, internalAdapter))).resolves.toBeUndefined()
+    await recordGrant.handler(ctx(false, internalAdapter))
+    expect(internalAdapter.createVerificationValue).toHaveBeenCalledTimes(1)
+    expect(internalAdapter.createVerificationValue).toHaveBeenCalledWith(expect.objectContaining({ identifier: stepUpIdentifier('s1'), value: 'u1' }))
+  })
+
+  it('records no grant on the second-factor or passkey endpoints: they end in a new, fresh session', () => {
+    for (const hookPath of ['/two-factor/verify-totp', '/two-factor/verify-otp', '/two-factor/verify-backup-code', '/passkey/verify-authentication']) {
+      expect(after.some((hook) => hook.matcher({ path: hookPath } as never)), hookPath).toBe(false)
     }
-
-    const createVerificationValue = vi.fn()
-    const deleteVerificationByIdentifier = vi.fn()
-    const runAfter = async (endpointPath: string, twoFactorEnabled: boolean) => {
-      await (afterHook!.handler as unknown as (ctx: unknown) => Promise<void>)({
-        path: endpointPath,
-        context: {
-          returned: { status: true },
-          session: { session: { id: 's1' }, user: { id: 'u1', twoFactorEnabled } },
-          internalAdapter: { deleteVerificationByIdentifier, createVerificationValue },
-        },
-      })
-    }
-
-    await runAfter(VERIFY_PASSWORD_PATH, true)
-    expect(createVerificationValue).not.toHaveBeenCalled()
-
-    await runAfter('/two-factor/verify-totp', true)
-    expect(createVerificationValue).toHaveBeenCalledTimes(1)
-
-    await runAfter(VERIFY_PASSWORD_PATH, false)
-    expect(createVerificationValue).toHaveBeenCalledTimes(2)
   })
 })
 
@@ -118,7 +113,7 @@ describe('the callers answer alike', () => {
 
   it('the better-auth plugin calls the same decision and maps a missing session to a refusal', () => {
     const source = readFileSync(path.join(srcRoot, 'auth', 'step-up.ts'), 'utf8')
-    expect(stepUpPlugin.hooks?.before).toHaveLength(1)
+    expect(stepUpPlugin.hooks?.before).toHaveLength(2)
     expect(source).toMatch(/await assertStepUp\(\{/)
     expect(source).toMatch(/error\.reason !== 'stale'\) throw new APIError\('UNAUTHORIZED'/)
     expect(source).not.toMatch(/if \(!session\) return\s+if \(isFreshSession/)

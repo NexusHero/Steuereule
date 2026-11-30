@@ -6,7 +6,7 @@ import { APP_NS } from '../../i18n/resources'
 import { useAccountSession } from '../../auth/useAccountSession'
 import { useTwoFactor, type TotpSetup } from '../../auth/useTwoFactor'
 import { usePasskey, type PasskeyInfo } from '../../auth/usePasskey'
-import { isStepUpRequired, useStepUp } from '../../auth/useStepUp'
+import { isSecondFactorRequired, isStepUpRequired, useStepUp } from '../../auth/useStepUp'
 import { StepUpChoices } from '../../auth/StepUpOptions'
 import { ChangePasswordSection } from './ChangePasswordSection'
 import { QrMark } from '../../marks/QrMark'
@@ -22,7 +22,7 @@ type Stage =
   | { readonly kind: 'enable-setup'; readonly setup: TotpSetup; readonly error: string; readonly busy: boolean }
   | { readonly kind: 'disable-password'; readonly error: string; readonly busy: boolean }
   /** Adding a passkey needs the password again on an older session (ADR-0106 D2). */
-  | { readonly kind: 'passkey-password'; readonly error: string; readonly busy: boolean; readonly removeId?: string }
+  | { readonly kind: 'passkey-password'; readonly error: string; readonly busy: boolean; readonly removeId?: string; readonly secondFactor?: true }
 
 export function SecurityScreen({ onBack }: SecurityScreenProps) {
   const t = useTheme()
@@ -98,6 +98,10 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
     setStage((s) => (s.kind === 'passkey-password' ? { ...s, busy: true } : s))
     const removeId = stage.kind === 'passkey-password' ? stage.removeId : undefined
     const error = await stepUp.verifyPassword(password)
+    if (isSecondFactorRequired(error)) {
+      setStage({ kind: 'passkey-password', error: '', busy: false, secondFactor: true, ...(removeId !== undefined ? { removeId } : {}) })
+      return
+    }
     if (error) {
       setStage({ kind: 'passkey-password', error, busy: false, ...(removeId !== undefined ? { removeId } : {}) })
       return
@@ -313,7 +317,14 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
               <View>
                 <Text style={styles.sectionTitle}>{tr('sicherheit.stepUp.title')}</Text>
                 <Text style={styles.sectionBody}>{tr('sicherheit.stepUp.body')}</Text>
-                <StepUpChoices testID="passkey-stepup-ohne-passwort" onConfirmed={() => void continueAfterStepUp(stage.removeId)}>
+                <StepUpChoices
+                  testID="passkey-stepup-ohne-passwort"
+                  secondFactorPassword={stage.secondFactor === true ? password : undefined}
+                  onConfirmed={() => {
+                    setPassword('')
+                    void continueAfterStepUp(stage.removeId)
+                  }}
+                >
                   <Feld label={tr('sicherheit.password')} error={stage.error}>
                     <Input type="password" value={password} onChange={setPassword} placeholder="••••••••" autoComplete="current-password" testID="passkey-passwort" onSubmit={() => void submitPasskeyPassword()} />
                   </Feld>

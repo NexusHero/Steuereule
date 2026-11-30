@@ -145,7 +145,8 @@ export class ReceiptController {
     // A guest is told apart by address: a guest id is minted afresh for every request without the cookie.
     const guest = (req as RequestWithUserId)[USER_ID_KIND_REQUEST_KEY] === 'guest'
     const address = req.ip ?? 'no-ip'
-    const release = this.admission.acquire(guest ? `ip:${address}` : userId)
+    // Instance slot plus a hold in the shared storage, so the one-at-a-time rule spans instances (ADR-0109).
+    const release = await this.admission.acquireShared(guest ? `ip:${address}` : userId)
     try {
       const { part, buffer } = await this.readFile(req)
       if (guest) await this.admission.chargeGuest(address, buffer.length)
@@ -158,7 +159,7 @@ export class ReceiptController {
         direction: readMultipartField(part.fields, 'direction'),
       })
     } finally {
-      release()
+      await release()
     }
   }
 
