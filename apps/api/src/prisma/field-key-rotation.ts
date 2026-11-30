@@ -4,6 +4,8 @@ import { Prisma, type PrismaClient } from '@prisma/client'
 import { configureKeys, type KeysConfiguration } from 'prisma-field-encryption/dist/encryption.js'
 import { analyseDMMF } from 'prisma-field-encryption/dist/dmmf.js'
 import { withSystemDatabaseAccess } from '../common/database-identity.js'
+import { ownerOf } from '../common/person-ids.js'
+import { isPerUserCiphertext, parsePerUserCiphertext, type PerUserFieldKeyRing } from '../keystore/per-user-field-encryption.js'
 import type { FieldEncryptionKeys } from './field-encryption-key.js'
 import { transactionAwareClient } from './transaction.js'
 
@@ -65,6 +67,7 @@ export type ValueState = 'empty' | 'clear-text' | 'current' | 'retired' | 'unkno
 /** Where a stored value stands: under the current key, a retired one in the keychain, or a key nobody has. */
 export function valueState(value: string | null, keys: KeysConfiguration): ValueState {
   if (value === null || value === '') return 'empty'
+  if (isPerUserCiphertext(value)) return 'current'
   if (!parseCloakedString(value)) return 'clear-text'
   const fingerprint = getMessageKeyFingerprint(value)
   if (fingerprint === keys.encryptionKey.fingerprint) return 'current'
@@ -105,6 +108,12 @@ export interface RotationOptions {
   readonly batchSize?: number
   /** Only these owners' rows (user by user, as ADR-0110 step 3 needs); all rows when absent. */
   readonly ownerIds?: readonly string[]
+  /**
+   * ADR-0110 Step 3 backfill: when provided, migrates every global-key (`v1.aesgcm256…`) value (and any
+   * `v2.aesgcm256…` value encrypted under a previous owner after a row transfer) to the row owner's per-user
+   * key (`v2.aesgcm256…`).
+   */
+  readonly userKeyRing?: PerUserFieldKeyRing | undefined
 }
 
 export function rotationKeys(keys: FieldEncryptionKeys): KeysConfiguration {
@@ -123,10 +132,49 @@ export async function rotateFieldEncryption(store: RotationStore, keys: KeysConf
       for (const row of rows) {
         count.rows += 1
         const id = row[target.idColumn]!
+        const ownerId = row[target.ownerColumn] ?? null
         const changed: Record<string, { from: string; to: string }> = {}
         let unreadable = false
         for (const column of target.columns) {
           const value = row[column] ?? null
+          if (options.userKeyRing && value !== null && value !== '') {
+            const perUser = parsePerUserCiphertext(value)
+            if (perUser) {
+              // Shadow rows of Person B (`spouse_<A>_<year>`) are keyed under A (`ownerOf`), so compare canonically.
+              if (ownerId && perUser.ownerId === ownerOf(ownerId)) continue
+              // Re-key a v2 value whose row moved to a new owner.
+              const oldSubkey = await options.userKeyRing.getExistingSubkey(perUser.ownerId)
+              if (!oldSubkey || !ownerId) {
+                count.unknownKey += 1
+                unreadable = true
+                continue
+              }
+              if (options.check) count.retired += 1
+              else {
+                const plain = options.userKeyRing.decryptField(perUser, oldSubkey)
+                const next = await options.userKeyRing.getOrCreateSubkey(ownerId)
+                changed[column] = { from: value, to: options.userKeyRing.encryptField(plain, next.ownerId, next.subkey) }
+              }
+              continue
+            }
+            if (!parseCloakedString(value)) {
+              count.clearText += 1
+              continue
+            }
+            const fingerprint = getMessageKeyFingerprint(value)
+            if (!keys.keychain[fingerprint] || !ownerId) {
+              count.unknownKey += 1
+              unreadable = true
+              continue
+            }
+            if (options.check) count.retired += 1
+            else {
+              const plain = decryptStringSync(value, findKeyForMessage(value, keys.keychain))
+              const next = await options.userKeyRing.getOrCreateSubkey(ownerId)
+              changed[column] = { from: value, to: options.userKeyRing.encryptField(plain, next.ownerId, next.subkey) }
+            }
+            continue
+          }
           const state = valueState(value, keys)
           if (state === 'clear-text') count.clearText += 1
           if (state === 'unknown-key') {
@@ -170,7 +218,8 @@ export function prismaRotationStore(prisma: PrismaClient): RotationStore {
         const where: Prisma.Sql[] = []
         if (afterId !== null) where.push(Prisma.sql`${id} > ${afterId}`)
         if (ownerIds !== undefined) where.push(Prisma.sql`${identifier(target, target.ownerColumn)} = ANY(${[...ownerIds]}::text[])`)
-        const columns = Prisma.join([target.idColumn, ...target.columns].map((column) => identifier(target, column)))
+        const selectedCols = [...new Set([target.idColumn, target.ownerColumn, ...target.columns])]
+        const columns = Prisma.join(selectedCols.map((column) => identifier(target, column)))
         const filter = where.length > 0 ? Prisma.sql`WHERE ${Prisma.join(where, ' AND ')}` : Prisma.empty
         return tx.$queryRaw<Record<string, string | null>[]>(
           Prisma.sql`SELECT ${columns} FROM ${identifier(target, target.table)} ${filter} ORDER BY ${id} LIMIT ${limit}`,

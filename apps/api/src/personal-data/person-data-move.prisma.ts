@@ -1,13 +1,13 @@
 import { SCHEMA_MODEL } from '../prisma/schema-model.js'
 import type { PrismaClient } from '@prisma/client'
+import { moveOwnedRows, type OwnedRowDelegate } from '../prisma/owned-row-move.js'
 import { allowErasure } from './erasure.prisma.js'
 import { delegateName, genericDeletionEntries } from './personal-data-registry.js'
 
 type TransactionClient = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0]
 
-interface Table {
+interface Table extends OwnedRowDelegate {
   count(args: { where: Record<string, unknown> }): Promise<number>
-  updateMany(args: { where: Record<string, unknown>; data: { userId: string } }): Promise<{ count: number }>
   deleteMany(args: { where: Record<string, unknown> }): Promise<{ count: number }>
 }
 
@@ -26,7 +26,8 @@ export async function moveShadowDataToAccount(tx: TransactionClient, shadowId: s
     const table = (tx as unknown as Record<string, Table>)[delegateName(entry.model)]!
     if ((await table.count({ where: from })) === 0) continue
     const taken = await table.count({ where: HAS_TAX_YEAR.has(entry.model) ? { userId: accountId, taxYear } : { userId: accountId } })
-    if (taken === 0) await table.updateMany({ where: from, data: { userId: accountId } })
+    // Re-keyed for B (ADR-0110): the shadow's values are under A's key, which A's account deletion destroys.
+    if (taken === 0) await moveOwnedRows(table, entry.model, from, accountId)
     else await table.deleteMany({ where: from })
   }
   await tx.taxDataAccessLog.updateMany({ where: from, data: { userId: accountId } })

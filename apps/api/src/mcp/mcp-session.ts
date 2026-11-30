@@ -54,7 +54,7 @@ export interface McpDeps {
   /** Check and delete of an own record in one transaction (H2-28). */
   readonly transactions: TransactionRunner
   /** The upload admission of the REST route: a few uploads at once per instance, one per account (ADR-0109). */
-  readonly admission: Pick<UploadAdmission, 'acquire'>
+  readonly admission: Pick<UploadAdmission, 'acquireShared'>
   readonly report?: McpReportService | undefined
   /** The joint return (ADR-0054): whose data a value for Person B goes to. */
   readonly link?: Pick<LinkService, 'spouseForAdvisor' | 'dataUser'> | undefined

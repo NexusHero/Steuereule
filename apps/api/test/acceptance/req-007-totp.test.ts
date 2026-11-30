@@ -233,4 +233,88 @@ describe('REQ-007 — TOTP 2FA round trip, against the real server', () => {
     expect(((await after.json()) as { user: { twoFactorEnabled: boolean } }).user.twoFactorEnabled).toBe(false)
     expect(await prisma.twoFactor.count({ where: { user: { email: 'req007-remove-ok@example.com' } } })).toBe(0)
   })
+
+  // Review of PR #617: a password alone is no step-up for an account with 2FA. /verify-password refuses it
+  // explicitly (it used to answer 200 without a grant, so the web app asked again forever), and signing in again
+  // with the second factor yields a new, fresh session, which the step-up accepts without any grant.
+  describe('step-up of an account with 2FA', () => {
+    const ageSession = (cookie: string) => {
+      const token = decodeURIComponent(cookie.split('=')[1]!).split('.')[0]!
+      return prisma.session.update({ where: { token }, data: { createdAt: new Date(Date.now() - 10 * 60 * 1000) } })
+    }
+    const grants = () => prisma.verification.count({ where: { identifier: { startsWith: 'step-up:' } } })
+    const verifyPassword = (cookie: string) =>
+      fetch(`${baseUrl}/api/auth/verify-password`, {
+        method: 'POST',
+        headers: { cookie, 'content-type': 'application/json', ...TRUSTED_ORIGIN_HEADERS },
+        body: JSON.stringify({ password: PASSWORD }),
+      })
+    const stepUpProtected = (cookie: string) => fetch(`${baseUrl}/api/auth/passkey/generate-register-options`, { headers: { cookie } })
+
+    async function withTotp(email: string): Promise<{ cookie: string; secret: string }> {
+      const cookie = await signUp(email)
+      const { totpURI } = await enableTotp(cookie)
+      const secret = secretFromTotpUri(totpURI)
+      const verify = await fetch(`${baseUrl}/api/auth/two-factor/verify-totp`, {
+        method: 'POST',
+        headers: { cookie, 'content-type': 'application/json', ...TRUSTED_ORIGIN_HEADERS },
+        body: JSON.stringify({ code: generateTotp(secret) }),
+      })
+      expect(verify.status).toBe(200)
+      return { cookie: cookieNamed(verify.headers.get('set-cookie'), 'session_token'), secret }
+    }
+
+    it('refuses /verify-password with 403 SECOND_FACTOR_REQUIRED and records no grant', async () => {
+      const { cookie } = await withTotp('req007-stepup-2fa@example.com')
+      await ageSession(cookie)
+      const refused = await verifyPassword(cookie)
+      expect(refused.status).toBe(403)
+      expect(((await refused.json()) as { code?: string }).code).toBe('SECOND_FACTOR_REQUIRED')
+      expect(await grants()).toBe(0)
+      expect((await stepUpProtected(cookie)).status).toBe(403)
+    })
+
+    it('refuses the account deletion with a password alone the same way', async () => {
+      const { cookie } = await withTotp('req007-delete-2fa@example.com')
+      await ageSession(cookie)
+      const refused = await fetch(`${baseUrl}/v1/account`, {
+        method: 'DELETE',
+        headers: { cookie, 'content-type': 'application/json', ...TRUSTED_ORIGIN_HEADERS },
+        body: JSON.stringify({ confirm: true, password: PASSWORD }),
+      })
+      expect(refused.status).toBe(403)
+      expect(((await refused.json()) as { code?: string }).code).toBe('SECOND_FACTOR_REQUIRED')
+      expect(await prisma.user.count({ where: { email: 'req007-delete-2fa@example.com' } })).toBe(1)
+    })
+
+    it('passes the step-up after signing in again with the second factor (a new, fresh session)', async () => {
+      const { cookie, secret } = await withTotp('req007-resignin-2fa@example.com')
+      await ageSession(cookie)
+      // In place: the browser still sends the old session cookie; the sign-in expires it and sets the challenge.
+      const signIn = await fetch(`${baseUrl}/api/auth/sign-in/email`, {
+        method: 'POST',
+        headers: { cookie, 'content-type': 'application/json', ...TRUSTED_ORIGIN_HEADERS },
+        body: JSON.stringify({ email: 'req007-resignin-2fa@example.com', password: PASSWORD }),
+      })
+      expect(((await signIn.json()) as { twoFactorRedirect?: boolean }).twoFactorRedirect).toBe(true)
+      const complete = await fetch(`${baseUrl}/api/auth/two-factor/verify-totp`, {
+        method: 'POST',
+        headers: { cookie: cookieNamed(signIn.headers.get('set-cookie'), 'two_factor'), 'content-type': 'application/json', ...TRUSTED_ORIGIN_HEADERS },
+        body: JSON.stringify({ code: generateTotp(secret) }),
+      })
+      expect(complete.status).toBe(200)
+      const freshCookie = cookieNamed(complete.headers.get('set-cookie'), 'session_token')
+      expect(freshCookie).not.toBe(cookie)
+      expect((await stepUpProtected(freshCookie)).status).toBe(200)
+      expect(await grants()).toBe(0)
+    })
+
+    it('still records the grant on /verify-password for an account without 2FA', async () => {
+      const cookie = await signUp('req007-stepup-no2fa@example.com')
+      await ageSession(cookie)
+      expect((await verifyPassword(cookie)).status).toBe(200)
+      expect(await grants()).toBe(1)
+      expect((await stepUpProtected(cookie)).status).toBe(200)
+    })
+  })
 })

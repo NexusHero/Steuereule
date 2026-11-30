@@ -4910,6 +4910,11 @@
       "google": "Mit Google erneut anmelden",
       "apple": "Mit Apple erneut anmelden"
     },
-    "passkeyFailed": "Der Passkey hat nicht bestätigt. Versuch es noch mal."
+    "passkeyFailed": "Der Passkey hat nicht bestätigt. Versuch es noch mal.",
+    "secondFactor": {
+      "body": "Dein Konto ist mit einem zweiten Faktor geschützt, darum reicht das Passwort allein hier nicht. Melde dich kurz neu an: mit deinem Passwort und dem Code aus deiner Authenticator-App. Du bleibst auf dieser Seite.",
+      "start": "Neu anmelden",
+      "codeBody": "Gib den Code aus deiner Authenticator-App ein. Danach geht es weiter, wo du warst."
+    }
   }
 }

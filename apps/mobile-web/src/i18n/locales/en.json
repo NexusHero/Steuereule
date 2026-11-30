@@ -4910,6 +4910,11 @@
       "google": "Sign in with Google again",
       "apple": "Sign in with Apple again"
     },
-    "passkeyFailed": "The passkey did not confirm. Try again."
+    "passkeyFailed": "The passkey did not confirm. Try again.",
+    "secondFactor": {
+      "body": "Your account is protected with a second factor, so the password alone is not enough here. Sign in again briefly: with your password and the code from your authenticator app. You stay on this page.",
+      "start": "Sign in again",
+      "codeBody": "Enter the code from your authenticator app. Then you continue where you were."
+    }
   }
 }
