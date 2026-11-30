@@ -9,7 +9,7 @@ import type { GermanState } from '../common/postal-codes'
 import type { Range } from '../common/range'
 import { deductibleProvision, type PersonProvision, type ProvisionDeduction } from '../domains/provision'
 import { withSpecialTariffs } from '../domains/business/special-tariffs'
-import { afterTradeTaxCredit, businessTotal, creditPerson, lossesOfYear, type BusinessEstimate, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
+import { afterTradeTaxCredit, businessTotal, creditBasis, creditPerson, lossesOfYear, type BusinessEstimate, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
 
 /** What the estimate needs to know about the church tax of one person. */
 export interface ChurchTaxInput {
@@ -494,6 +494,7 @@ function estimate(input: {
             gdeEur: gdeBeforeLosses,
             losses,
             tradeTaxCredit: { from: credited.from.creditEur, to: credited.to.creditEur },
+            ...creditBasis(persons),
           },
         }
       : {}),

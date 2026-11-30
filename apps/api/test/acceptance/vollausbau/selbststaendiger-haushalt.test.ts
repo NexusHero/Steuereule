@@ -1,0 +1,108 @@
+// Acceptance on an invented household (see selbststaendiger-haushalt.case.ts): the records are written the
+// way the app writes them — HTTP for the couple, the children, the flats, the depot and both books, the
+// owl's confirmed-write path for the interview and the master data, the app's own reader for B's wage tax
+// certificate — and the Cockpit estimate must give the figures derived by hand in the core. Real Postgres,
+// real HTTP against `buildApp()`.
+import { provenanceKey } from '@steuereule/core'
+import { describe, expect, it } from 'vitest'
+import { app, baseUrl, signUp, useAcceptanceServer } from '../../support/acceptance-server.js'
+import { runAsDatabaseUser } from '../../../src/common/database-identity.js'
+import { SELBSTSTAENDIGER_HAUSHALT as CASE, type Booking, type Person } from './selbststaendiger-haushalt.case.js'
+
+const ALLOWED_ORIGIN = 'https://allowed.example.com'
+
+describe('Vollausbau: selbstständiger Haushalt mit Gewerbe, freiem Beruf, Kindern, Vermietung und Kapital (ADR-0101)', () => {
+  useAcceptanceServer({
+    env: {
+      GUEST_SESSION_SECRET: 'vollausbau-haushalt-secret',
+      BETTER_AUTH_SECRET: 'vollausbau-haushalt-better-auth-secret-0123',
+      BETTER_AUTH_URL: 'http://127.0.0.1:39972',
+      CORS_ALLOWED_ORIGINS: ALLOWED_ORIGIN,
+      SELBSTSTAENDIGE_ENABLED: 'true',
+    },
+    // The case signs up its own account; the suite leaves its rows to the database of the run.
+    cleanup: async () => {},
+  })
+
+  async function call(cookie: string, method: string, path: string, body?: unknown): Promise<Record<string, unknown>> {
+    const res = await fetch(`${baseUrl}${path}`, {
+      method,
+      headers: { cookie, origin: ALLOWED_ORIGIN, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    })
+    const text = await res.text()
+    expect(res.status, `${method} ${path}: ${text.slice(0, 400)}`).toBeLessThan(300)
+    return text === '' ? {} : (JSON.parse(text) as Record<string, unknown>)
+  }
+
+  it('2025: the estimate from the records is the assessment derived by hand', async () => {
+    const y = CASE.year
+    const { cookie, userId } = await signUp(`vollausbau-${Date.now()}@example.com`)
+    await call(cookie, 'PUT', '/v1/profile', CASE.personA).catch(() => undefined)
+    await call(cookie, 'PUT', `/v1/steuerjahre/${y}/kopplung`, { filingType: 'zusammen' })
+    await call(cookie, 'PUT', `/v1/steuerjahre/${y}/kopplung/person-b`, CASE.personB)
+
+    const { ConfirmationService } = await import('../../../src/confirmation/confirmation.service.js')
+    const { LinkService } = await import('../../../src/link/link.service.js')
+    const confirmation = app.get(ConfirmationService)
+    const asA = <T>(work: () => Promise<T>) => runAsDatabaseUser(userId, work)
+    const spouse = await asA(() => app.get(LinkService).spouseForAdvisor(userId, y))
+    expect(spouse, 'Person B is linked').not.toBeNull()
+    const dataUser = (person?: Person) => (person === 'B' ? spouse!.spouseUserId : userId)
+    const write = (person: Person | undefined, key: string, value: string) =>
+      asA(() => confirmation.writeConfirmedByAdvisor(dataUser(person), y, key, value, undefined, { kind: 'nutzer' }, { personalDataConsent: true }))
+
+    // The interview of the household first: it opens the masks.
+    for (const a of CASE.answers.filter((x) => x.screen === 'interview' && !x.person)) await write(undefined, provenanceKey('interview', a.field), a.value)
+    for (const a of CASE.answers.filter((x) => !(x.screen === 'interview' && !x.person))) await write(a.person, provenanceKey(a.screen, a.field), a.value)
+
+    // B's wage tax certificate through the app's reader, its drafts taken over.
+    const parsed = await call(cookie, 'POST', '/v1/belege/parse', { taxYear: y, fileName: CASE.lstbB.fileName, rawText: CASE.lstbB.text, kind: 'lstb', person: 'B', area: 'B', textSource: 'pdf_text' })
+    const drafts = ((parsed.lstb ?? {}) as { stagedActionIds?: string[] }).stagedActionIds ?? []
+    expect(drafts.length, 'drafts of the wage tax certificate').toBeGreaterThan(0)
+    await call(cookie, 'POST', `/v1/steuerjahre/${y}/advisor/actions/apply-batch`, { drafts: drafts.map((actionId) => ({ actionId })) })
+
+    for (const child of CASE.children) {
+      const { healthBasicEur, careEur, ...person } = child
+      const listed = (await call(cookie, 'POST', `/v1/steuerjahre/${y}/kinder`, person)) as { kinder: Array<{ id: string; firstName: string }> }
+      const id = listed.kinder.find((k) => k.firstName === child.firstName)!.id
+      await write(undefined, provenanceKey('kind', 'healthBasicEur', id), healthBasicEur)
+      await write(undefined, provenanceKey('kind', 'careEur', id), careEur)
+    }
+
+    for (const flat of CASE.rentals) {
+      const before = ((await call(cookie, 'GET', `/v1/steuerjahre/${y}/vermietung`)).properties as Array<{ id: string }>).map((o) => o.id)
+      const after = (await call(cookie, 'POST', `/v1/steuerjahre/${y}/vermietung/objekte`)).properties as Array<{ id: string }>
+      const id = after.map((o) => o.id).find((x) => !before.includes(x))!
+      for (const field of ['mieteinnahmen', 'werbungskosten', 'anschaffungskosten', 'baujahr'] as const) {
+        await call(cookie, 'PUT', `/v1/steuerjahre/${y}/vermietung/objekte/${id}/${field}`, { kind: 'erfasst', value: flat[field] })
+      }
+      await write(undefined, provenanceKey('vermietung', 'umlagen', id), flat.umlagen)
+      await write(undefined, provenanceKey('vermietung', 'schuldzinsen', id), flat.schuldzinsen)
+    }
+
+    await call(cookie, 'PUT', `/v1/steuerjahre/${y}/kapital/kapitalertraege`, { kind: 'erfasst', value: CASE.capital.kapitalertraege })
+    await call(cookie, 'PUT', `/v1/steuerjahre/${y}/kapital/inhaber`, { inhaber: CASE.capital.inhaber })
+
+    const book = async (person: Person, business: { profile: object; bookings: readonly Booking[] }) => {
+      await call(cookie, 'PUT', `/v1/steuerjahre/${y}/selbststaendig?person=${person}`, business.profile)
+      for (const booking of business.bookings) await call(cookie, 'POST', `/v1/steuerjahre/${y}/selbststaendig/buchungen?person=${person}`, booking)
+    }
+    await book('A', CASE.businessA)
+    await book('B', CASE.businessB)
+
+    const estimate = (await call(cookie, 'GET', `/v1/steuerjahre/${y}/steuerschaetzung`)) as { kind: string; business: { tradeTaxCredit: unknown }; [key: string]: unknown }
+    // Printed on purpose: a miss is read line by line against the derivation in the core test.
+    console.log('[vollausbau 2025]', JSON.stringify(estimate))
+    expect(estimate.kind).toBe('spanne')
+    const e = CASE.expected
+    expect(estimate.taxableIncome).toEqual({ from: e.taxableIncomeEur, to: e.taxableIncomeEur })
+    expect(estimate.business).toMatchObject({ selfEmployedEur: e.freelanceProfitEur, tradeEur: e.tradeProfitEur })
+    expect(estimate.provision).toEqual({ from: e.provisionEur, to: e.provisionEur })
+    expect(estimate.business.tradeTaxCredit).toEqual({ from: e.tradeTaxCreditEur, to: e.tradeTaxCreditEur })
+    expect(estimate.incomeTax).toEqual({ from: e.incomeTaxEur, to: e.incomeTaxEur })
+    expect(estimate.solidaritaetszuschlag).toEqual({ from: e.soliEur, to: e.soliEur })
+    expect(estimate.churchTax).toMatchObject({ kind: 'spanne', due: { from: e.churchTaxEur, to: e.churchTaxEur } })
+    expect(estimate.result).toEqual({ from: e.resultEur, to: e.resultEur })
+  }, 120_000)
+})

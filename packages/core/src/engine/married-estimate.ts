@@ -1,7 +1,7 @@
 import { roundToCents } from '../common/cents'
 import type { TaxEstimate } from './tax-estimate'
 import type { Range } from '../common/range'
-import { churchTaxMixedMarriage, churchTaxOnIncome, type ChurchMembership, type ChurchTaxAmount, type EstimateChurchTax } from '../domains/church-tax'
+import { churchTaxMixedMarriage, churchTaxOnIncome, churchTaxRate, flatRateTaxWithChurchTax, type ChurchMembership, type ChurchTaxAmount, type EstimateChurchTax } from '../domains/church-tax'
 import type { GermanState } from '../common/postal-codes'
 import { incomeTax as basicTariff } from '../math/tarif'
 import { childTaxAllowance } from '../domains/children'
@@ -11,7 +11,7 @@ import { withSpecialTariffs, type SpecialTariffFacts } from '../domains/business
 import { capitalFlatTax, isSupportedIncomeTaxYear, progressionClauseTax, soliExemptionLimits, soliOnFlatTax, solidaritaetszuschlag, solidaritaetszuschlagInCents, splittingTariff } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { deductibleProvision, type ChildrenProvision, type PersonProvision } from '../domains/provision'
-import { afterTradeTaxCredit, businessTotal, creditPerson, lossesOfYear, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
+import { afterTradeTaxCredit, businessTotal, creditBasis, creditPerson, lossesOfYear, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
 
 /** One spouse's wage income, as either the German Lohnsteuerbescheinigung or the Swiss Anlage N-Gre gives it. */
 export type SpouseIncome =
@@ -77,6 +77,14 @@ export type SpouseIncome =
       readonly provision: PersonProvision
     }
 
+/** One child's side of the comparison of § 31 Satz 4 EStG. */
+export interface ChildAllowanceClaim {
+  /** The allowances of § 32 Abs. 6 EStG for the months the child counts. */
+  readonly allowanceEur: number
+  /** The Kindergeld claim for the same months. */
+  readonly childBenefitEur: number
+}
+
 /** § 9a S. 1 Nr. 3 EStG: Werbungskosten-Pauschbetrag for pensions. */
 const PENSION_LUMP_SUM_EUR = 102
 
@@ -102,6 +110,11 @@ export interface MarriedEstimateInput {
   readonly wageReplacementEur?: number | undefined
   /** The child allowances of the year when they differ from the full amount per child (a child born in the year). */
   readonly childAllowanceEur?: number | undefined
+  /**
+   * The children one by one, the oldest first: the comparison of § 31 Satz 4 EStG is made for each child on
+   * its own. Without them it is made once over `childAllowanceEur` and `childBenefit`.
+   */
+  readonly childAllowances?: readonly ChildAllowanceClaim[] | undefined
   /** Insurance paid for the children (Anlage Kind); counts only in the exact deduction. */
   readonly childrenProvision?: ChildrenProvision | undefined
   /**
@@ -111,6 +124,10 @@ export interface MarriedEstimateInput {
   readonly capitalIncomeEur?: number | undefined
   /** Kapitalertragsteuer and Soli the banks withheld on that income: credited like the wage tax. */
   readonly capitalTaxWithheldEur?: number | undefined
+  /** The part of `capitalIncomeEur` that is B's (half of a joint depot); the rest is A's. It bears the church tax of its owner. */
+  readonly capitalIncomeOfBEur?: number | undefined
+  /** Church tax the banks withheld on the capital income: credited against the church tax. */
+  readonly capitalChurchTaxWithheldEur?: number | undefined
   /** Gewinneinkünfte of each spouse (Anlage S and G), beside or instead of the wage (ADR-0101). */
   readonly business?: { readonly a?: BusinessIncome | undefined; readonly b?: BusinessIncome | undefined } | undefined
   /** § 10d EStG of the couple: the joint Verlustvortrag and Rücktrag (doubled limits). */
@@ -252,7 +269,8 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   const taxableIncome = (deduction: number) => Math.max(0, losses.gdeAfterLossesEur - deduction - specialExpenses - deductibleBurdenEur)
   const zve = { from: taxableIncome(provision.to), to: taxableIncome(provision.from) }
 
-  const allowance = input.childAllowanceEur ?? input.children * childTaxAllowance(input.year)
+  const claims = input.childAllowances
+  const allowance = claims ? claims.reduce((sum, c) => sum + c.allowanceEur, 0) : (input.childAllowanceEur ?? input.children * childTaxAllowance(input.year))
   // § 32b EStG: wage replacement benefits raise the rate on the splitting tariff as for a single person.
   const progression = Math.max(0, Math.floor(input.wageReplacementEur ?? 0))
   // § 34 / § 34a parts of either spouse come out of the splitting tariff (ADR-0101 §22).
@@ -261,20 +279,29 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
     mergedSpecial(businessA?.special, businessB?.special),
   )
   const withAllowance = (z: number) => tariff(Math.max(0, z - allowance))
-  const withBenefit = (z: number) => tariff(z)
-  // Günstigerprüfung: the allowance only wins when it saves more tax than the Kindergeld paid out.
-  const childAllowanceUsed = allowance > 0 && withBenefit(zve.to) - withAllowance(zve.to) > input.childBenefit
+  // Günstigerprüfung (§ 31 Satz 4 EStG): an allowance is deducted only when it saves more tax than the Kindergeld of
+  // that child, child by child from the oldest, each on the income the allowances before it left.
+  let usedAllowance = 0
+  let usedBenefit = 0
+  for (const claim of claims ?? [{ allowanceEur: allowance, childBenefitEur: input.childBenefit }]) {
+    const saving = tariff(Math.max(0, zve.to - usedAllowance)) - tariff(Math.max(0, zve.to - usedAllowance - claim.allowanceEur))
+    if (claim.allowanceEur > 0 && saving > claim.childBenefitEur) {
+      usedAllowance += claim.allowanceEur
+      usedBenefit += claim.childBenefitEur
+    }
+  }
+  const childAllowanceUsed = usedAllowance > 0
+  const withUsedAllowance = (z: number) => tariff(Math.max(0, z - usedAllowance))
   const reductionEur = input.householdReductionEur ?? 0
   // § 35 EStG per spouse (BMF 3.11.2016 Rn. 10, 16); the rental surplus is not split, so it counts as A's.
   const persons = [creditPerson(businessA, [spouses[0]?.income ?? 0, input.rentalSurplus]), creditPerson(businessB, [spouses[1]?.income ?? 0])]
   const afterCredit = (tax: number) => afterTradeTaxCredit(persons, tax)
   const reducedTariffTaxFor = (z: number) =>
-    applyHouseholdTaxReduction(afterCredit(childAllowanceUsed ? withAllowance(z) : withBenefit(z)).taxEur, reductionEur)
+    applyHouseholdTaxReduction(afterCredit(withUsedAllowance(z)).taxEur, reductionEur)
   // § 32d Abs. 1 EStG: capital income not taxed at source bears the flat rate on top of the tariff.
-  const flatTax = capitalFlatTax(input.capitalIncomeEur ?? 0, input.year)
-  const incomeTaxFor = (z: number) =>
-    (childAllowanceUsed ? reducedTariffTaxFor(z) + input.childBenefit : reducedTariffTaxFor(z)) + flatTax
-  const incomeTax = { from: incomeTaxFor(zve.from), to: incomeTaxFor(zve.to) }
+  const capital = capitalFlatTaxOfCouple(input)
+  const incomeTaxFor = (z: number) => reducedTariffTaxFor(z) + usedBenefit
+  const incomeTax = { from: incomeTaxFor(zve.from) + capital.incomeTax.from, to: incomeTaxFor(zve.to) + capital.incomeTax.to }
 
   // Soli and Kirchensteuer are always measured on the tax after the child allowances (§ 3 Abs. 2 SolZG, § 51a EStG).
   const exemptionLimit = soliExemptionLimits(input.year as never).joint
@@ -283,14 +310,21 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   // Church tax ignores the § 35 credit (§ 51a Abs. 2 Satz 3 EStG); the Soli takes the tax after it (§ 3 Abs. 2 SolZG).
   const churchBasis = (z: number) => applyHouseholdTaxReduction(withAllowance(z), reductionEur)
   const soliBasis = (z: number) => applyHouseholdTaxReduction(afterCredit(withAllowance(z)).taxEur, reductionEur)
-  const soliFor = (z: number) => (solidaritaetszuschlagInCents(soliBasis(z), exemptionLimit) + soliOnFlatTax(flatTax)) / 100
-  const soli = { from: soliFor(zve.from), to: soliFor(zve.to) }
-  const churchTax = coupleChurchTax(input, spouses, {
+  const soliFor = (z: number, flatTax: number) => (solidaritaetszuschlagInCents(soliBasis(z), exemptionLimit) + soliOnFlatTax(flatTax)) / 100
+  const soli = { from: soliFor(zve.from, capital.incomeTax.from), to: soliFor(zve.to, capital.incomeTax.to) }
+  // Each spouse's own Summe der Einkünfte: wage or pension plus the business; the rental surplus counts as A's, as for § 35.
+  const ownIncomes = [(spouses[0]?.income ?? 0) + businessTotal(businessA) + input.rentalSurplus, (spouses[1]?.income ?? 0) + businessTotal(businessB)]
+  const onIncome = coupleChurchTax(input, ownIncomes, {
     basis: { from: churchBasis(zve.from), to: churchBasis(zve.to) },
     zvE: zve,
     kirchgeldBase: { from: Math.max(0, zve.from - allowance), to: Math.max(0, zve.to - allowance) },
     withheld,
   })
+  // The church tax on the flat-taxed capital income comes on top, outside Kappung and Kirchgeld; what a bank withheld of it is credited.
+  const churchTax: EstimateChurchTax =
+    onIncome.kind === 'spanne'
+      ? { ...onIncome, due: { from: onIncome.due.from + capital.churchTax.from, to: onIncome.due.to + capital.churchTax.to }, withheld: onIncome.withheld + (input.capitalChurchTaxWithheldEur ?? 0) }
+      : onIncome
   const churchBalance =
     churchTax.kind === 'spanne'
       ? { from: churchTax.withheld - churchTax.due.to, to: churchTax.withheld - churchTax.due.from }
@@ -299,7 +333,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   const prepaidSoli = input.prepayments?.soliEur ?? 0
   const credit = spouses.reduce((sum, s) => sum + s.credit, 0) + (input.capitalTaxWithheldEur ?? 0) + (input.prepayments?.incomeTaxEur ?? 0)
   const withBusiness = input.business !== undefined || input.losses !== undefined || input.prepayments !== undefined
-  const tariffAt = (z: number) => (childAllowanceUsed ? withAllowance(z) : withBenefit(z))
+  const tariffAt = withUsedAllowance
   return {
     kind: 'spanne',
     // What was deducted for both spouses together; it was a fixed 0 before (real-case test).
@@ -307,7 +341,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
     provision,
     specialExpenses,
     // As on the notice: the zvE is after the child allowances when they win over the Kindergeld (§ 2 Abs. 5 EStG).
-    taxableIncome: childAllowanceUsed ? { from: Math.max(0, zve.from - allowance), to: Math.max(0, zve.to - allowance) } : zve,
+    taxableIncome: { from: Math.max(0, zve.from - usedAllowance), to: Math.max(0, zve.to - usedAllowance) },
     incomeTax,
     solidaritaetszuschlag: soli,
     anrechnung: credit,
@@ -323,10 +357,13 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
       totalIncomeEur: income,
       ...(provisionLines ? { provision: provisionLines } : {}),
       extraordinaryBurdenEur: deductibleBurdenEur,
-      childAllowance: { allowanceEur: allowance, childBenefitEur: input.childBenefit, used: childAllowanceUsed },
+      // What was deducted and added back; without a deduction the claims as a whole.
+      childAllowance: childAllowanceUsed
+        ? { allowanceEur: usedAllowance, childBenefitEur: usedBenefit, used: true }
+        : { allowanceEur: allowance, childBenefitEur: claims ? claims.reduce((sum, c) => sum + c.childBenefitEur, 0) : input.childBenefit, used: false },
       tariffTax: { from: tariffAt(zve.from), to: tariffAt(zve.to) },
       householdReductionEur: afterCredit(tariffAt(zve.to)).taxEur - reducedTariffTaxFor(zve.to),
-      ...(flatTax > 0 ? { capitalFlatTaxEur: flatTax } : {}),
+      ...(capital.incomeTax.to > 0 ? { capitalFlatTaxEur: capital.incomeTax.to } : {}),
       ...(progression > 0 ? { progressionIncomeEur: progression } : {}),
     },
     ...(withBusiness
@@ -337,10 +374,42 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
             gdeEur: income,
             losses,
             tradeTaxCredit: { from: afterCredit(tariffAt(zve.from)).creditEur, to: afterCredit(tariffAt(zve.to)).creditEur },
+            ...creditBasis(persons),
           },
         }
       : {}),
   }
+}
+
+/**
+ * § 32d Abs. 1 EStG on the couple's capital income: 25 % for a spouse without a church; for a member the rate
+ * falls by the church tax it carries (Satz 3–5: e / (4 + k)) and that church tax is due on it. Each spouse's
+ * part follows its owner (`capitalIncomeOfBEur`); while a membership is unknown the plain 25 % stand.
+ */
+function capitalFlatTaxOfCouple(input: MarriedEstimateInput): { readonly incomeTax: Range; readonly churchTax: Range } {
+  const total = Math.max(0, input.capitalIncomeEur ?? 0)
+  const ofB = Math.min(total, Math.max(0, input.capitalIncomeOfBEur ?? 0))
+  const church = input.churchTax
+  const settled = church !== undefined && church.a.membership.kind !== 'unknown' && church.b.membership.kind !== 'unknown'
+  let plain = 0
+  const incomeTax = { from: 0, to: 0 }
+  const churchTax = { from: 0, to: 0 }
+  for (const [amount, membership] of [[total - ofB, church?.a.membership], [ofB, church?.b.membership]] as const) {
+    if (!settled || membership?.kind !== 'member') {
+      plain += amount
+      continue
+    }
+    // The higher church rate gives the lower income tax and the higher church tax.
+    const rate = churchTaxRate(church.state, membership.church, church.postalCode)
+    const low = flatRateTaxWithChurchTax(Math.floor(amount), rate.from)
+    const high = flatRateTaxWithChurchTax(Math.floor(amount), rate.to)
+    incomeTax.from += high.incomeTax
+    incomeTax.to += low.incomeTax
+    churchTax.from += low.churchTax
+    churchTax.to += high.churchTax
+  }
+  const plainTax = capitalFlatTax(plain, input.year)
+  return { incomeTax: { from: incomeTax.from + plainTax, to: incomeTax.to + plainTax }, churchTax }
 }
 
 /** Church tax withheld from both spouses' wages (LStB Zeilen 6 + 7); null when a member employee has not entered it. */
@@ -371,11 +440,12 @@ function toEstimate(amount: ChurchTaxAmount, withheld: number | null): EstimateC
 /**
  * Both members: church tax on the joint tax (konfessionsverschieden: the same total, split halbteilig
  * between the churches). One member: church tax on the member's share, compared with the besonderes
- * Kirchgeld (glaubensverschieden). Shares follow the tax each spouse would pay on their own income.
+ * Kirchgeld (glaubensverschieden). Shares follow the tax each spouse would pay under the Grundtarif on
+ * their own Einkünfte of every kind (`ownIncomes`), not on the wage alone.
  */
 function coupleChurchTax(
   input: MarriedEstimateInput,
-  spouses: readonly SpouseFigures[],
+  ownIncomes: readonly number[],
   amounts: { readonly basis: Range; readonly zvE: Range; readonly kirchgeldBase: Range; readonly withheld: number | null },
 ): EstimateChurchTax {
   const church = input.churchTax
@@ -400,7 +470,7 @@ function coupleChurchTax(
   }
   const memberIsA = a.membership.kind === 'member'
   const membership = memberIsA ? a.membership : b.membership
-  const ownTax = (index: number) => basicTariff(Math.max(0, spouses[index]?.income ?? 0), input.year as never)
+  const ownTax = (index: number) => basicTariff(Math.max(0, ownIncomes[index] ?? 0), input.year as never)
   const taxA = ownTax(0)
   const taxB = ownTax(1)
   const share = taxA + taxB === 0 ? 0.5 : (memberIsA ? taxA : taxB) / (taxA + taxB)

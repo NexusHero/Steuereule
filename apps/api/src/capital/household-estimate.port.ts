@@ -1,12 +1,13 @@
-import type { Range } from '@steuereule/core'
+import type { Range, TradeTaxCreditBasis } from '@steuereule/core'
 
-/** What the Günstigerprüfung reads of the household's estimate: the taxable income, the § 32b income, and whether it is joint. */
+/** What the Günstigerprüfung reads of the household's estimate: the taxable income, the § 32b income, the § 35 facts, and whether it is joint. */
 export type HouseholdEstimateState =
   | {
       readonly kind: 'spanne'
       readonly taxableIncome: Range
       readonly jointAssessment?: boolean
       readonly breakdown?: { readonly progressionIncomeEur?: number }
+      readonly business?: { readonly tradeTaxCreditBasis?: TradeTaxCreditBasis | undefined }
     }
   | { readonly kind: 'offen'; readonly missing: readonly string[] }
   | { readonly kind: 'nicht-moeglich'; readonly reason: string }

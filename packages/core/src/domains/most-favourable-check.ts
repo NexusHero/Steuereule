@@ -15,6 +15,7 @@ import {
 } from '../math/tarif'
 import type { Range } from '../common/range'
 import { getTaxYearParameters } from '../math/tax-parameters'
+import { taxAfterTradeTaxCredit, type TradeTaxCreditBasis } from './business/trade-tax'
 import {
   progressionClauseLimit,
   type ProgressionClauseInput,
@@ -170,6 +171,8 @@ export interface EstimateCapitalCheckInput {
   /** What the estimate put under the progression clause (§ 32b EStG); 0 = the plain tariff. */
   readonly progressionIncomeEur: number
   readonly churchTaxFactor?: ChurchTaxFactor
+  /** The estimate's § 35 EStG credit (`business.tradeTaxCreditBasis`): it comes off the tariff tax on both sides. */
+  readonly tradeTaxCredit?: TradeTaxCreditBasis | undefined
 }
 
 /** Keeps a sum of euro amounts with cents free of float noise. */
@@ -181,7 +184,8 @@ const cents = (value: number) => Math.round(value * 100) / 100
  * against the flat tax as the estimate charges it — 25 % plus 5,5 % Soli from the first euro (§ 3
  * Abs. 3 SolZG leaves the tax under § 32d out of the exemption limit). The Soli on the tariff side is
  * rounded as the estimate rounds it: to the cent for a couple, to the euro for a single person. Where
- * the estimate is a range, the figures are those of its upper end and the spread is the margin.
+ * the estimate is a range, the figures are those of its upper end and the spread is the margin. With a trade
+ * the § 35 credit comes off both tariff taxes, its ceiling widened by the capital income on the one side.
  */
 export function mostFavourableCheckOnEstimate(input: EstimateCapitalCheckInput): MostFavourableCheck {
   const { kapitalertraege, assessmentType, taxableIncome } = input
@@ -204,10 +208,14 @@ export function mostFavourableCheckOnEstimate(input: EstimateCapitalCheckInput):
   const soliInCents = (tax: number) => (joint ? solidaritaetszuschlagInCents(tax, limits.joint) : solidaritaetszuschlag(tax, limits.single) * 100)
   const personalAt = (z: number) => {
     const zvE = Math.max(0, z)
-    const withCapital = tariff(zvE + base)
-    const without = tariff(zvE)
-    const difference = withCapital - without
-    return cents(difference + (soliInCents(withCapital) - soliInCents(without)) / 100 + kirchensteuer(difference, factor))
+    const tariffWithCapital = tariff(zvE + base)
+    const tariffWithout = tariff(zvE)
+    // § 35: the capital income joins the positive income of the ceiling; the Soli follows the tax after the credit
+    // (§ 3 Abs. 2 SolZG), the church tax the tax before it (§ 51a Abs. 2 Satz 3 EStG).
+    const credit = input.tradeTaxCredit
+    const withCapital = credit ? taxAfterTradeTaxCredit(credit, tariffWithCapital, base) : tariffWithCapital
+    const without = credit ? taxAfterTradeTaxCredit(credit, tariffWithout) : tariffWithout
+    return cents(withCapital - without + (soliInCents(withCapital) - soliInCents(without)) / 100 + kirchensteuer(tariffWithCapital - tariffWithout, factor))
   }
   const personal = personalAt(taxableIncome.to)
   const delta = cents(personal - flatRateTax)
