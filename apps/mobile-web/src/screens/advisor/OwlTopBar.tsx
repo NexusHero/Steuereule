@@ -95,13 +95,13 @@ export function OwlTopBar({
         {onOpenSessionSummary ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={tr('eule.workspace.topbar.summaryAria', 'Session-Zusammenfassung anzeigen')}
+            accessibilityLabel={tr('eule.workspace.topbar.summaryAria')}
             onPress={onOpenSessionSummary}
             style={(state) => [styles.summaryBtn, (state as { hovered?: boolean }).hovered ? styles.iconHover : null]}
             testID="eule-session-summary-btn"
           >
             <Text style={styles.summaryBtnText}>
-              {compact ? tr('eule.workspace.topbar.summaryShort', 'Stand') : tr('eule.workspace.topbar.summary', 'Zusammenfassung')}
+              {compact ? tr('eule.workspace.topbar.summaryShort') : tr('eule.workspace.topbar.summary')}
             </Text>
           </Pressable>
         ) : null}

@@ -293,7 +293,6 @@ export function AcroFormLiveViewer({
               setZoom((z) => (z >= 1.75 ? 1.0 : Number((z + 0.25).toFixed(2))))
             }}
             style={styles.controlBtn}
-            testID="acro-zoom-btn"
           >
             <Text style={styles.controlBtnText}>{`Zoom ${Math.round(zoom * 100)} %`}</Text>
           </Pressable>
@@ -488,7 +487,7 @@ export function AcroFormLiveViewer({
                   height: Math.max(12, height),
                   justifyContent: 'center',
                   paddingHorizontal: 2,
-                  // Room for the ✎ / 🔒 marker inside the box, so it is never clipped at the page edge.
+                  // Room for the ✎ / ∑ marker inside the box, so it is never clipped at the page edge.
                   paddingLeft: editableHere || computed ? 16 : 2,
                   borderWidth: isFocused || editableHere ? 2 : 1,
                   borderStyle: computed ? 'dashed' : 'solid',

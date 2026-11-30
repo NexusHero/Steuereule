@@ -609,11 +609,11 @@
     "intro": "This is how your tax return appears on the official forms. Tap a field to see where its value comes from.",
     "zurueck": "Back",
     "expertenmodusAus": "Off: tapping a field opens the matching input mask.",
-    "expertenmodusAn": "On: fields marked ✎ can be changed right here. 🔒 fields are computed.",
+    "expertenmodusAn": "On: fields marked ✎ can be changed right here. ∑ fields are computed.",
     "oeffnen": "View official form ({{form}})",
     "legende": {
       "editierbar": "✎ editable here",
-      "berechnet": "🔒 computed",
+      "berechnet": "∑ computed",
       "maske": "other fields: in the input mask"
     }
   },
@@ -3010,6 +3010,7 @@
     "sender": "The Owl",
     "wegeTitle": "Recommended approach (StBerG boundary):",
     "dismiss": "Not applicable",
+    "clarify": "Clarify with the Owl",
     "next": "Next question →",
     "fertig": "Back to Cockpit",
     "beruf": {
@@ -3040,6 +3041,10 @@
         "conversationsAria": "Show the conversations of this tax year",
         "conversationsClose": "Close",
         "settingsAria": "Open the owl’s settings",
+        "summary": "Summary",
+        "summaryShort": "Status",
+        "summaryAria": "Show the summary of this session",
+        "summaryTitle": "Summary · Tax year {{year}}",
         "settingsTitle": "Owl settings",
         "settingsClose": "Close",
         "legalStatus": "Answers name their legal basis · Legal status {{date}}",

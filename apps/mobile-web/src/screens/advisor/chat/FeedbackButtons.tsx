@@ -109,7 +109,6 @@ function makeStyles(t: UiTheme) {
       borderColor: 'transparent',
     } as ViewStyle,
     thumbActive: { backgroundColor: t.color.kiWeich, borderColor: t.color.kiLinie } as ViewStyle,
-    thumbText: { fontSize: t.size.s } as TextStyle,
     reasons: { gap: t.space.s1 } as ViewStyle,
     reason: {
       paddingVertical: t.space.s1,
