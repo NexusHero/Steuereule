@@ -294,7 +294,7 @@ export function AcroFormLiveViewer({
             }}
             style={styles.controlBtn}
           >
-            <Text style={styles.controlBtnText}>{`🔍 ${Math.round(zoom * 100)} %`}</Text>
+            <Text style={styles.controlBtnText}>{`Zoom ${Math.round(zoom * 100)} %`}</Text>
           </Pressable>
         </View>
       </View>
@@ -487,7 +487,7 @@ export function AcroFormLiveViewer({
                   height: Math.max(12, height),
                   justifyContent: 'center',
                   paddingHorizontal: 2,
-                  // Room for the ✎ / 🔒 marker inside the box, so it is never clipped at the page edge.
+                  // Room for the ✎ / ∑ marker inside the box, so it is never clipped at the page edge.
                   paddingLeft: editableHere || computed ? 16 : 2,
                   borderWidth: isFocused || editableHere ? 2 : 1,
                   borderStyle: computed ? 'dashed' : 'solid',
@@ -509,7 +509,7 @@ export function AcroFormLiveViewer({
               >
                 {editableHere || computed ? (
                   <Text aria-hidden={true} style={styles.fieldBadge}>
-                    {editableHere ? '✎' : '🔒'}
+                    {editableHere ? '✎' : '∑'}
                   </Text>
                 ) : null}
                 {isFocused && canEdit(annot.fieldName) ? (

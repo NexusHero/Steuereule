@@ -609,11 +609,11 @@
     "intro": "So steht deine Steuererklärung auf den amtlichen Vordrucken. Tipp auf ein Feld, um zu sehen, woher der Wert kommt.",
     "zurueck": "Zurück",
     "expertenmodusAus": "Aus: Ein Tipp auf ein Feld öffnet die passende Eingabemaske.",
-    "expertenmodusAn": "An: Mit ✎ markierte Felder änderst du direkt hier. 🔒 Felder werden berechnet.",
+    "expertenmodusAn": "An: Mit ✎ markierte Felder änderst du direkt hier. ∑ Felder werden berechnet.",
     "oeffnen": "Amtliches Formular ansehen ({{form}})",
     "legende": {
       "editierbar": "✎ direkt änderbar",
-      "berechnet": "🔒 berechnet",
+      "berechnet": "∑ berechnet",
       "maske": "übrige Felder: in der Eingabemaske"
     }
   },
@@ -3010,6 +3010,7 @@
     "sender": "Die Eule",
     "wegeTitle": "Empfohlene Vorgehensweise (StBerG-Grenze):",
     "dismiss": "Stimmt nicht",
+    "clarify": "Mit Eule klären",
     "next": "Nächste Frage →",
     "fertig": "Zurück zum Cockpit",
     "beruf": {
@@ -3040,6 +3041,10 @@
         "conversationsAria": "Gespräche dieses Steuerjahres anzeigen",
         "conversationsClose": "Schließen",
         "settingsAria": "Einstellungen der Eule öffnen",
+        "summary": "Zusammenfassung",
+        "summaryShort": "Stand",
+        "summaryAria": "Zusammenfassung dieser Sitzung anzeigen",
+        "summaryTitle": "Zusammenfassung · Steuerjahr {{year}}",
         "settingsTitle": "Einstellungen der Eule",
         "settingsClose": "Schließen",
         "legalStatus": "Antworten nennen die Rechtsgrundlage · Rechtsstand {{date}}",
