@@ -293,8 +293,9 @@ export function AcroFormLiveViewer({
               setZoom((z) => (z >= 1.75 ? 1.0 : Number((z + 0.25).toFixed(2))))
             }}
             style={styles.controlBtn}
+            testID="acro-zoom-btn"
           >
-            <Text style={styles.controlBtnText}>{`🔍 ${Math.round(zoom * 100)} %`}</Text>
+            <Text style={styles.controlBtnText}>{`Zoom ${Math.round(zoom * 100)} %`}</Text>
           </Pressable>
         </View>
       </View>
@@ -509,7 +510,7 @@ export function AcroFormLiveViewer({
               >
                 {editableHere || computed ? (
                   <Text aria-hidden={true} style={styles.fieldBadge}>
-                    {editableHere ? '✎' : '🔒'}
+                    {editableHere ? '✎' : '∑'}
                   </Text>
                 ) : null}
                 {isFocused && canEdit(annot.fieldName) ? (

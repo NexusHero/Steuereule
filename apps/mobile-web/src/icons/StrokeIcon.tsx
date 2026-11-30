@@ -25,6 +25,8 @@ export const STROKE_ICON_PATHS = {
   draft: ['M12 20h8', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'],
   check: ['M5 12l5 5 9-10'],
   status: ['M12 7v5l3 2', 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z'],
+  thumbUp: ['M7 22V11', 'M2 13v7a2 2 0 0 0 2 2h13.4a2 2 0 0 0 2-1.6l1.4-8A2 2 0 0 0 18.8 10H14V6a3 3 0 0 0-3-3l-4 8v11'],
+  thumbDown: ['M17 2v11', 'M22 11V4a2 2 0 0 0-2-2H6.6a2 2 0 0 0-2 1.6l-1.4 8A2 2 0 0 0 5.2 14H10v4a3 3 0 0 0 3 3l4-8V2'],
 } as const
 
 export type StrokeIconName = keyof typeof STROKE_ICON_PATHS

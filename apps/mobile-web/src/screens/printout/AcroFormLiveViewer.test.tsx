@@ -84,11 +84,11 @@ describe('AcroFormLiveViewer — reading', () => {
 
   it('cycles the zoom and wraps around after the largest', async () => {
     renderViewer()
-    const zoom = await screen.findByText(/🔍 \d+ %/)
-    const read = () => Number(/(\d+) %/.exec(screen.getByText(/🔍/).textContent ?? '')?.[1])
+    const zoom = await screen.findByText(/Zoom \d+ %/)
+    const read = () => Number(/(\d+) %/.exec(screen.getByText(/Zoom \d+ %/).textContent ?? '')?.[1])
     fireEvent.click(zoom)
     const first = read()
-    for (let i = 0; i < 8 && read() !== 100; i += 1) fireEvent.click(screen.getByText(/🔍/))
+    for (let i = 0; i < 8 && read() !== 100; i += 1) fireEvent.click(screen.getByText(/Zoom \d+ %/))
     expect(first).toBeGreaterThanOrEqual(100)
     expect(read()).toBe(100)
   })
