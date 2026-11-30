@@ -55,7 +55,7 @@ export function Button({ variant = 'primaer', disabled = false, onPress, style, 
     borderWidth: t.space.kontur,
     borderColor: border[variant],
     borderRadius: t.radius.m,
-    ...(primary ? t.shadow.hart : null),
+    ...(primary && !disabled ? t.shadow.hart : null),
   }
   const label: TextStyle = {
     color: fg,

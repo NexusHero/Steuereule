@@ -9,6 +9,7 @@ import {
   type AdvisorMessageFeedback,
 } from '@steuereule/core'
 import { APP_NS } from '../../../i18n/resources'
+import { StrokeIcon } from '../../../icons/StrokeIcon'
 
 export interface FeedbackButtonsProps {
   readonly feedback: AdvisorMessageFeedback | null | undefined
@@ -49,7 +50,7 @@ export function FeedbackButtons({ feedback, onRate }: FeedbackButtonsProps) {
           style={[styles.thumb, rating === 'up' && styles.thumbActive]}
           testID="advisor-feedback-up"
         >
-          <Text style={styles.thumbText}>👍</Text>
+          <StrokeIcon name="thumbUp" size={16} color={rating === 'up' ? t.color.kiTinte : t.color.tinte2} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -59,7 +60,7 @@ export function FeedbackButtons({ feedback, onRate }: FeedbackButtonsProps) {
           style={[styles.thumb, rating === 'down' && styles.thumbActive]}
           testID="advisor-feedback-down"
         >
-          <Text style={styles.thumbText}>👎</Text>
+          <StrokeIcon name="thumbDown" size={16} color={rating === 'down' ? t.color.kiTinte : t.color.tinte2} />
         </Pressable>
       </View>
       {rating === 'down' ? (
@@ -108,7 +109,6 @@ function makeStyles(t: UiTheme) {
       borderColor: 'transparent',
     } as ViewStyle,
     thumbActive: { backgroundColor: t.color.kiWeich, borderColor: t.color.kiLinie } as ViewStyle,
-    thumbText: { fontSize: t.size.s } as TextStyle,
     reasons: { gap: t.space.s1 } as ViewStyle,
     reason: {
       paddingVertical: t.space.s1,

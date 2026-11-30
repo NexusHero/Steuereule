@@ -81,12 +81,12 @@ export function OwlModeHintCard({ owl, onAcceptPath, styles }: OwlModeHintCardPr
 
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Mit Eule klären"
+                accessibilityLabel={tr('eule.clarify')}
                 onPress={() => void handleClarifyCardWithEule(activeCard)}
                 style={styles.clarifyButton}
                 testID="card-clarify-with-eule"
               >
-                <Text style={styles.clarifyButtonText}>Mit Eule klären</Text>
+                <Text style={styles.clarifyButtonText}>{tr('eule.clarify')}</Text>
               </Pressable>
 
               {activeIndex < cards.length - 1 && (
