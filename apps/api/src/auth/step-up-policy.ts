@@ -56,6 +56,23 @@ export const BETTER_AUTH_STEP_UP: Readonly<Record<string, SensitiveAction>> = {
   '/delete-user/callback': 'ends-account',
 }
 
+/**
+ * better-auth endpoints that manage the second factor. Their own proof is the password in the body. For an
+ * account without 2FA that is the same proof `/verify-password` takes, so nothing more is asked. For an account
+ * WITH 2FA a password alone is no proof (see `/verify-password`): were these open to it, the holder of a stale
+ * session and the password could turn the factor off, read its secret or replace it, and then step up without
+ * ever showing a second factor. There they need the step-up, which for such an account is a fresh sign-in with
+ * the second factor or a passkey.
+ */
+export const BETTER_AUTH_STEP_UP_WITH_SECOND_FACTOR: Readonly<Record<string, SensitiveAction>> = {
+  // Replaces the secret and the backup codes of a factor that is already on.
+  '/two-factor/enable': 'creates-credential',
+  '/two-factor/disable': 'removes-credential',
+  // Hands out the secret: whoever reads it can produce every future code.
+  '/two-factor/get-totp-uri': 'creates-credential',
+  '/two-factor/generate-backup-codes': 'creates-credential',
+}
+
 /** better-auth endpoints that need no step-up, each with the reason. */
 export const BETTER_AUTH_NO_STEP_UP: Readonly<Record<string, string>> = {
   '/sign-up/email': 'Creates an account that is usable only after the verification link (ADR-0109 §11).',
@@ -81,10 +98,6 @@ export const BETTER_AUTH_NO_STEP_UP: Readonly<Record<string, string>> = {
   '/account-info': 'Provider profile of the own linked account.',
   '/get-access-token': 'Provider tokens are not stored (API-18), so there is nothing to hand out.',
   '/refresh-token': 'Provider tokens are not stored (API-18), so there is nothing to refresh.',
-  '/two-factor/enable': 'better-auth requires the password in the body.',
-  '/two-factor/disable': 'better-auth requires the password in the body.',
-  '/two-factor/get-totp-uri': 'better-auth requires the password in the body.',
-  '/two-factor/generate-backup-codes': 'better-auth requires the password in the body.',
   '/two-factor/verify-totp': 'Second factor of a sign-in.',
   '/two-factor/verify-otp': 'Second factor of a sign-in.',
   '/two-factor/send-otp': 'Second factor of a sign-in.',
@@ -126,6 +139,11 @@ export const BETTER_AUTH_SERVER_ONLY_PREFIXES = ['/admin/oauth2/'] as const
 
 export function needsStepUp(path: string | undefined): boolean {
   return path !== undefined && Object.prototype.hasOwnProperty.call(BETTER_AUTH_STEP_UP, path)
+}
+
+/** Whether the path needs the step-up once the account has 2FA ({@link BETTER_AUTH_STEP_UP_WITH_SECOND_FACTOR}). */
+export function needsStepUpWithSecondFactor(path: string | undefined): boolean {
+  return path !== undefined && Object.prototype.hasOwnProperty.call(BETTER_AUTH_STEP_UP_WITH_SECOND_FACTOR, path)
 }
 
 export function isFreshSession(createdAt: Date | string | number, now = Date.now()): boolean {

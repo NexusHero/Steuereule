@@ -47,6 +47,8 @@
     "stepup-zweiter-faktor*": "PR #617 2FA step-up enforcement: the in-place 2FA re-sign-in prompt shows only on a session older than five minutes when /verify-password returns 403 SECOND_FACTOR_REQUIRED, see passkey-passwort. Covered by StepUpInline.test.tsx and the API acceptance test req-007-totp.test.ts",
     "${testID ?? 'stepup'}-zweiter-faktor": "PR #617 2FA step-up enforcement, see stepup-zweiter-faktor*",
     "${testID}-eingabe": "PR #617 2FA step-up enforcement, see stepup-zweiter-faktor*",
-    "${testID}-modus": "PR #617 2FA step-up enforcement, see stepup-zweiter-faktor*"
+    "${testID}-modus": "PR #617 2FA step-up enforcement, see stepup-zweiter-faktor*",
+    "zweifaktor-abschalten-stepup": "PR #617: turning 2FA off asks for the second factor only on a session older than five minutes, see passkey-passwort. Covered by SecurityScreen.test.tsx (the prompt, the code, the repeated request, the cancel) and the API acceptance test req-007-totp.test.ts (the server refusing the password alone)",
+    "zweifaktor-abschalten-abbrechen": "PR #617, see zweifaktor-abschalten-stepup"
   }
 }

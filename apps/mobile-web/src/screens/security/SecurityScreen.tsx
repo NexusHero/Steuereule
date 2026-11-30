@@ -20,7 +20,8 @@ type Stage =
   | { readonly kind: 'idle' }
   | { readonly kind: 'enable-password'; readonly error: string; readonly busy: boolean }
   | { readonly kind: 'enable-setup'; readonly setup: TotpSetup; readonly error: string; readonly busy: boolean }
-  | { readonly kind: 'disable-password'; readonly error: string; readonly busy: boolean }
+  /** `secondFactor`: the server wants the step-up first (an older session); the user signs in again in place. */
+  | { readonly kind: 'disable-password'; readonly error: string; readonly busy: boolean; readonly secondFactor?: true }
   /** Adding a passkey needs the password again on an older session (ADR-0106 D2). */
   | { readonly kind: 'passkey-password'; readonly error: string; readonly busy: boolean; readonly removeId?: string; readonly secondFactor?: true }
 
@@ -164,6 +165,11 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
     if (!password) return
     setStage((s) => (s.kind === 'disable-password' ? { ...s, busy: true } : s))
     const error = await twoFactor.disable(password)
+    if (isStepUpRequired(error)) {
+      // The password stays in state: once the user has signed in again, the same request goes out once more.
+      setStage({ kind: 'disable-password', error: '', busy: false, secondFactor: true })
+      return
+    }
     if (error) {
       setStage({ kind: 'disable-password', error, busy: false })
       return
@@ -263,12 +269,33 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
           {stage.kind === 'disable-password' ? (
             <Card style={styles.card}>
               <Text style={styles.sectionTitle}>{tr('sicherheit.disable.passwordTitle')}</Text>
-              <Feld label={tr('sicherheit.password')} error={stage.error}>
-                <Input type="password" value={password} onChange={setPassword} placeholder="••••••••" autoComplete="current-password" testID="zweifaktor-passwort" onSubmit={() => void submitDisablePassword()} />
-              </Feld>
-              <Button onPress={() => void submitDisablePassword()} disabled={stage.busy || !password} testID="zweifaktor-abschalten-bestaetigen">
-                {stage.busy ? tr('sicherheit.busy') : tr('sicherheit.disable.confirm')}
-              </Button>
+              {stage.secondFactor === true ? (
+                <>
+                  <StepUpChoices testID="zweifaktor-abschalten-stepup" secondFactorPassword={password} onConfirmed={() => void submitDisablePassword()}>
+                    {null}
+                  </StepUpChoices>
+                  <Button
+                    variant="ghost"
+                    onPress={() => {
+                      setPassword('')
+                      setStage({ kind: 'idle' })
+                    }}
+                    disabled={stage.busy}
+                    testID="zweifaktor-abschalten-abbrechen"
+                  >
+                    {tr('sicherheit.cancel')}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Feld label={tr('sicherheit.password')} error={stage.error}>
+                    <Input type="password" value={password} onChange={setPassword} placeholder="••••••••" autoComplete="current-password" testID="zweifaktor-passwort" onSubmit={() => void submitDisablePassword()} />
+                  </Feld>
+                  <Button onPress={() => void submitDisablePassword()} disabled={stage.busy || !password} testID="zweifaktor-abschalten-bestaetigen">
+                    {stage.busy ? tr('sicherheit.busy') : tr('sicherheit.disable.confirm')}
+                  </Button>
+                </>
+              )}
             </Card>
           ) : null}
 

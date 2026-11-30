@@ -1,7 +1,7 @@
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
 import type { BetterAuthPlugin } from 'better-auth'
 
-import { assertStepUp, isFreshSession, needsStepUp, StepUpRefusedError, STEP_UP_WINDOW_MS } from './step-up-policy.js'
+import { assertStepUp, isFreshSession, needsStepUp, needsStepUpWithSecondFactor, StepUpRefusedError, STEP_UP_WINDOW_MS } from './step-up-policy.js'
 
 /**
  * Step-up authentication for the better-auth endpoints the step-up rule names (`step-up-policy.ts`, ADR-0106
@@ -19,6 +19,9 @@ import { assertStepUp, isFreshSession, needsStepUp, StepUpRefusedError, STEP_UP_
  * sign-in challenge (no session on the request), and `/passkey/verify-authentication` always creates one. Called
  * with an existing session, the second-factor endpoints create nothing and do not count failed attempts, so a grant
  * recorded there would turn them into an unthrottled code oracle; they record none.
+ *
+ * The endpoints that manage the factor itself (`BETTER_AUTH_STEP_UP_WITH_SECOND_FACTOR`) fall under the rule
+ * once the account has 2FA: the password in their body is, for such an account, the password alone again.
  */
 export { isFreshSession, STEP_UP_WINDOW_MS }
 
@@ -31,6 +34,30 @@ export function stepUpIdentifier(sessionId: string): string {
   return `step-up:${sessionId}`
 }
 
+type HookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0]
+type FoundSession = Awaited<ReturnType<typeof getSessionFromCtx>>
+
+/** Refuses the request unless its session is fresh or carries a step-up grant (`assertStepUp`). */
+async function requireStepUp(ctx: HookContext, found: FoundSession): Promise<void> {
+  try {
+    await assertStepUp({
+      session: found ? { id: found.session.id, userId: found.user.id, createdAt: found.session.createdAt } : null,
+      hasGrant: async (sessionId) => {
+        const record = await ctx.context.internalAdapter.findVerificationValue(stepUpIdentifier(sessionId))
+        return record !== null && record !== undefined && new Date(record.expiresAt).getTime() > Date.now()
+      },
+    })
+  } catch (error) {
+    if (!(error instanceof StepUpRefusedError)) throw error
+    // Every endpoint under the rule needs a session; refusing here does not rely on each of them saying so.
+    if (error.reason !== 'stale') throw new APIError('UNAUTHORIZED', { message: 'Dafür musst du angemeldet sein.' })
+    throw new APIError('FORBIDDEN', {
+      code: STEP_UP_REQUIRED_CODE,
+      message: 'Bitte bestätige, dass du es bist, bevor du das änderst.',
+    })
+  }
+}
+
 export const stepUpPlugin: BetterAuthPlugin = {
   id: 'step-up',
   hooks: {
@@ -40,24 +67,17 @@ export const stepUpPlugin: BetterAuthPlugin = {
         handler: createAuthMiddleware(async (ctx) => {
           // Declining an assistant takes nothing away from the account: only approving it needs the step-up.
           if (ctx.path === '/oauth2/consent' && (ctx.body as { accept?: unknown } | undefined)?.accept !== true) return
+          await requireStepUp(ctx, await getSessionFromCtx(ctx))
+        }),
+      },
+      {
+        // The endpoints that manage the second factor: stepped up once the account has one.
+        matcher: (context) => needsStepUpWithSecondFactor(context.path),
+        handler: createAuthMiddleware(async (ctx) => {
           const found = await getSessionFromCtx(ctx)
-          try {
-            await assertStepUp({
-              session: found ? { id: found.session.id, userId: found.user.id, createdAt: found.session.createdAt } : null,
-              hasGrant: async (sessionId) => {
-                const record = await ctx.context.internalAdapter.findVerificationValue(stepUpIdentifier(sessionId))
-                return record !== null && record !== undefined && new Date(record.expiresAt).getTime() > Date.now()
-              },
-            })
-          } catch (error) {
-            if (!(error instanceof StepUpRefusedError)) throw error
-            // Every endpoint under the rule needs a session; refusing here does not rely on each of them saying so.
-            if (error.reason !== 'stale') throw new APIError('UNAUTHORIZED', { message: 'Dafür musst du angemeldet sein.' })
-            throw new APIError('FORBIDDEN', {
-              code: STEP_UP_REQUIRED_CODE,
-              message: 'Bitte bestätige, dass du es bist, bevor du das änderst.',
-            })
-          }
+          // Without a session the endpoint refuses on its own; without 2FA the password in the body is the proof.
+          if ((found?.user as { twoFactorEnabled?: unknown } | undefined)?.twoFactorEnabled !== true) return
+          await requireStepUp(ctx, found)
         }),
       },
       {
