@@ -285,7 +285,9 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   const soliBasis = (z: number) => applyHouseholdTaxReduction(afterCredit(withAllowance(z)).taxEur, reductionEur)
   const soliFor = (z: number) => (solidaritaetszuschlagInCents(soliBasis(z), exemptionLimit) + soliOnFlatTax(flatTax)) / 100
   const soli = { from: soliFor(zve.from), to: soliFor(zve.to) }
-  const churchTax = coupleChurchTax(input, spouses, {
+  // Each spouse's own Summe der Einkünfte: wage or pension plus the business; the rental surplus counts as A's, as for § 35.
+  const ownIncomes = [(spouses[0]?.income ?? 0) + businessTotal(businessA) + input.rentalSurplus, (spouses[1]?.income ?? 0) + businessTotal(businessB)]
+  const churchTax = coupleChurchTax(input, ownIncomes, {
     basis: { from: churchBasis(zve.from), to: churchBasis(zve.to) },
     zvE: zve,
     kirchgeldBase: { from: Math.max(0, zve.from - allowance), to: Math.max(0, zve.to - allowance) },
@@ -371,11 +373,12 @@ function toEstimate(amount: ChurchTaxAmount, withheld: number | null): EstimateC
 /**
  * Both members: church tax on the joint tax (konfessionsverschieden: the same total, split halbteilig
  * between the churches). One member: church tax on the member's share, compared with the besonderes
- * Kirchgeld (glaubensverschieden). Shares follow the tax each spouse would pay on their own income.
+ * Kirchgeld (glaubensverschieden). Shares follow the tax each spouse would pay under the Grundtarif on
+ * their own Einkünfte of every kind (`ownIncomes`), not on the wage alone.
  */
 function coupleChurchTax(
   input: MarriedEstimateInput,
-  spouses: readonly SpouseFigures[],
+  ownIncomes: readonly number[],
   amounts: { readonly basis: Range; readonly zvE: Range; readonly kirchgeldBase: Range; readonly withheld: number | null },
 ): EstimateChurchTax {
   const church = input.churchTax
@@ -400,7 +403,7 @@ function coupleChurchTax(
   }
   const memberIsA = a.membership.kind === 'member'
   const membership = memberIsA ? a.membership : b.membership
-  const ownTax = (index: number) => basicTariff(Math.max(0, spouses[index]?.income ?? 0), input.year as never)
+  const ownTax = (index: number) => basicTariff(Math.max(0, ownIncomes[index] ?? 0), input.year as never)
   const taxA = ownTax(0)
   const taxB = ownTax(1)
   const share = taxA + taxB === 0 ? 0.5 : (memberIsA ? taxA : taxB) / (taxA + taxB)
