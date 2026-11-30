@@ -15,7 +15,7 @@ import {
 } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { ConflictError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
-import { BUSINESS_REPOSITORY, type BusinessPerson, type BusinessRef, type BusinessRepository } from './business.repository.js'
+import { BUSINESS_REPOSITORY, type BankTransactionRecord, type BusinessPerson, type BusinessRef, type BusinessRepository } from './business.repository.js'
 import { bankAccountOf } from './business-ledger.js'
 import { BusinessContext } from './business-context.js'
 import { LedgerService } from './ledger.service.js'
@@ -72,10 +72,7 @@ export class BankImportService {
     await this.context.assertOpen(userId, year)
     const [records, rules] = await Promise.all([this.repository.listBankTransactions(userId, year, ref), this.rules(userId, ref.person)])
     await this.audit.append({ userId, action: 'READ', resource: 'selbststaendig' })
-    return records.map((r) => {
-      const tx: BankTransaction = { ...parseJson<Omit<BankTransaction, 'amount'>>(r.details, emptyTransaction()), amount: r.amount }
-      return { id: r.id, status: r.status, entryNumber: r.entryNumber, transaction: tx, suggestion: r.status === 'offen' ? suggestBooking(tx, rules) : null }
-    })
+    return records.map((r) => bankItem(r, rules))
   }
 
   /** Takes a suggestion (or the user's own account) as a booking: bank against the account. */
@@ -86,9 +83,12 @@ export class BankImportService {
     id: string,
     input: { account?: string | undefined; taxKey?: BookingTaxKey | undefined; text?: string | undefined; documentNumber?: string | undefined; remember?: boolean | undefined },
   ): Promise<JournalEntry> {
-    const list = await this.listBank(userId, year, ref)
-    const item = list.find((t) => t.id === id)
-    if (!item) throw new NotFoundError('BANK_TRANSACTION_NOT_FOUND', 'Diesen Kontoumsatz gibt es nicht.')
+    await this.context.assertOpen(userId, year)
+    // Only this line and the rules: a statement of a year has hundreds of lines, and each is taken on its own.
+    const [record, rules] = await Promise.all([this.repository.findBankTransaction(userId, year, ref, id), this.rules(userId, ref.person)])
+    await this.audit.append({ userId, action: 'READ', resource: 'selbststaendig' })
+    if (!record) throw new NotFoundError('BANK_TRANSACTION_NOT_FOUND', 'Diesen Kontoumsatz gibt es nicht.')
+    const item = bankItem(record, rules)
     if (item.status !== 'offen') throw new ConflictError('BANK_TRANSACTION_DONE', 'Dieser Kontoumsatz ist schon erledigt.')
     const account = input.account ?? item.suggestion?.account
     if (account === undefined) throw new InvalidInputError('BANK_ACCOUNT_MISSING', 'Für diesen Umsatz gibt es keinen Vorschlag; bitte ein Konto wählen.')
@@ -107,9 +107,14 @@ export class BankImportService {
 
   async ignoreBank(userId: string, year: number, ref: BusinessRef, id: string): Promise<void> {
     await this.context.assertOpen(userId, year)
-    const records = await this.repository.listBankTransactions(userId, year, ref)
-    if (!records.some((r) => r.id === id)) throw new NotFoundError('BANK_TRANSACTION_NOT_FOUND', 'Diesen Kontoumsatz gibt es nicht.')
+    if ((await this.repository.findBankTransaction(userId, year, ref, id)) === null) throw new NotFoundError('BANK_TRANSACTION_NOT_FOUND', 'Diesen Kontoumsatz gibt es nicht.')
     await this.repository.setBankTransactionStatus(userId, id, 'ignoriert', null)
     await this.audit.append({ userId, action: 'WRITE', resource: 'selbststaendig' })
   }
+}
+
+/** A stored statement line as the app shows it: the transaction and, while it is open, the booking a rule suggests. */
+function bankItem(r: BankTransactionRecord, rules: readonly BookingRule[]) {
+  const tx: BankTransaction = { ...parseJson<Omit<BankTransaction, 'amount'>>(r.details, emptyTransaction()), amount: r.amount }
+  return { id: r.id, status: r.status, entryNumber: r.entryNumber, transaction: tx, suggestion: r.status === 'offen' ? suggestBooking(tx, rules) : null }
 }

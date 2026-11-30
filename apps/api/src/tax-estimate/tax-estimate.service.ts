@@ -1,3 +1,4 @@
+import { isShadowId } from '../common/person-ids.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { withSpan } from '../telemetry/tracer.js'
 import {
@@ -353,7 +354,7 @@ export class TaxEstimateService {
     if (link.personBWithheld) return { kind: 'offen', missing: [PERSON_B_CONSENT_MISSING] }
     const [a, b] = await Promise.all([
       this.income(link.personAUserId, year, boostersEnabled),
-      link.personBUserId ? this.income(link.personBUserId, year, boostersEnabled) : Promise.resolve(null),
+      link.personBUserId ? this.income(link.personBUserId, year, boostersEnabled, () => this.businessOfPersonB(link, year)) : Promise.resolve(null),
     ])
     if (a.kind === 'exempt' || b?.kind === 'exempt') return { kind: 'nicht-moeglich', reason: 'kein-grenzgaenger' }
     const missing = [...(a?.kind === 'offen' ? a.missing : []), ...(b?.kind === 'offen' ? b.missing.map((f) => `personB.${f}`) : [])]
@@ -378,7 +379,7 @@ export class TaxEstimateService {
     // ADR-0101: each spouse's business; Person B recorded in A's account keeps B's book in A's account.
     const [businessA, businessB] = await Promise.all([
       this.businessOf(link.personAUserId, year),
-      link.personBUserId ? this.businessOf(link.personBUserId, year) : this.businessOf(link.personAUserId, year, 'B'),
+      this.businessOfPersonB(link, year),
     ])
     const businessInputs =
       businessA === null && businessB === null
@@ -440,11 +441,20 @@ export class TaxEstimateService {
     }
   }
 
-  /** One spouse's wage income for the couple estimate; kind 'none' when they have none. */
+  /**
+   * Person B's business (ADR-0101 §22): with an account of their own it is B's own book; a Person B whom A
+   * records (a shadow id, or none) has the book in A's account as person B, where the business screens keep it.
+   */
+  private businessOfPersonB(link: { readonly personAUserId: string; readonly personBUserId: string | null }, year: number) {
+    return link.personBUserId && !isShadowId(link.personBUserId) ? this.businessOf(link.personBUserId, year) : this.businessOf(link.personAUserId, year, 'B')
+  }
+
+  /** One spouse's wage income for the couple estimate; kind 'none' when they have none. `ownBusiness` finds the spouse's business. */
   private async income(
     userId: string,
     year: number,
     boostersEnabled: boolean,
+    ownBusiness: () => Promise<unknown> = () => this.businessOf(userId, year),
   ): Promise<
     | {
         kind: 'ok'
@@ -540,7 +550,7 @@ export class TaxEstimateService {
         return { kind: 'ok', donations: numbers.donations, laterCount, answers, spouse: { kind: 'pension', taxablePensionEur: item.amount } }
       }
       // A spouse who lives on the business (ADR-0101): the provision paid outside a wage.
-      if ((await this.businessOf(userId, year)) !== null) {
+      if ((await ownBusiness()) !== null) {
         return {
           kind: 'ok',
           donations: numbers.donations,

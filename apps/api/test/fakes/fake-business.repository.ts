@@ -144,6 +144,10 @@ export class FakeBusinessRepository implements BusinessRepository {
     return [...(this.books.get(key(userId, taxYear, ref))?.bank ?? [])]
   }
 
+  async findBankTransaction(userId: string, taxYear: number, ref: BusinessRef, id: string) {
+    return this.books.get(key(userId, taxYear, ref))?.bank.find((b) => b.id === id) ?? null
+  }
+
   async addBankTransactions(userId: string, taxYear: number, ref: BusinessRef, frame: { chart: ChartOfAccounts; mode: BookkeepingMode }, transactions: readonly { fingerprint: string; amount: number; details: string }[]) {
     const book = this.ensure(userId, taxYear, ref, frame)
     let added = 0

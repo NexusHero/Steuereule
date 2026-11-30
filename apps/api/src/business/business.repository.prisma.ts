@@ -331,14 +331,14 @@ export class PrismaBusinessRepository implements BusinessRepository {
     const book = await this.prisma.ledger.findUnique({ where: { userId_taxYear_person_business: { userId, taxYear, ...ref } } })
     if (!book) return []
     const rows = await this.prisma.bankTransaction.findMany({ where: { ledgerId: book.id, userId }, orderBy: { createdAt: 'asc' }, take: MAX_BANK_TRANSACTIONS_PER_BOOK })
-    return rows.map((r) => ({
-      id: r.id,
-      fingerprint: r.fingerprint,
-      amount: Number(r.amount),
-      details: r.details,
-      status: r.status === 'gebucht' || r.status === 'ignoriert' ? r.status : 'offen',
-      entryNumber: r.entryNumber,
-    }))
+    return rows.map(toBankTransaction)
+  }
+
+  async findBankTransaction(userId: string, taxYear: number, ref: BusinessRef, id: string): Promise<BankTransactionRecord | null> {
+    const book = await this.prisma.ledger.findUnique({ where: { userId_taxYear_person_business: { userId, taxYear, ...ref } } })
+    if (!book) return null
+    const row = await this.prisma.bankTransaction.findFirst({ where: { id, ledgerId: book.id, userId } })
+    return row ? toBankTransaction(row) : null
   }
 
   async addBankTransactions(
@@ -395,5 +395,16 @@ export class PrismaBusinessRepository implements BusinessRepository {
   async createRule(userId: string, rule: Omit<BookingRuleRecord, 'id'>): Promise<BookingRuleRecord> {
     const row = await this.prisma.bookingRule.create({ data: { userId, ...rule } })
     return { id: row.id, person: row.person === 'B' ? 'B' : 'A', criteria: row.criteria, account: row.account, taxKey: row.taxKey, text: row.text }
+  }
+}
+
+function toBankTransaction(r: { id: string; fingerprint: string; amount: string | bigint | number; details: string; status: string; entryNumber: number | null }): BankTransactionRecord {
+  return {
+    id: r.id,
+    fingerprint: r.fingerprint,
+    amount: Number(r.amount),
+    details: r.details,
+    status: r.status === 'gebucht' || r.status === 'ignoriert' ? r.status : 'offen',
+    entryNumber: r.entryNumber,
   }
 }

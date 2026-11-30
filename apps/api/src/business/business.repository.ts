@@ -165,6 +165,8 @@ export interface BusinessRepository {
   setAssetFacts(userId: string, assetId: string, facts: { readonly specialDepreciation?: string | null; readonly vatCorrection?: string | null }): Promise<FixedAssetRecord | null>
 
   listBankTransactions(userId: string, taxYear: number, ref: BusinessRef): Promise<BankTransactionRecord[]>
+  /** One line of the book's statement; null when the book has no such line. */
+  findBankTransaction(userId: string, taxYear: number, ref: BusinessRef, id: string): Promise<BankTransactionRecord | null>
   /** Inserts the transactions whose fingerprint is new for the book; returns how many were new. */
   addBankTransactions(
     userId: string,

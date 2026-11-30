@@ -28,6 +28,9 @@ describe('a full business year with volume', () => {
   let firstImport: { added: number; duplicates: number; outsideYear: number }
   let secondImport: { added: number; duplicates: number; outsideYear: number }
   let repeatedImport: { added: number; duplicates: number; outsideYear: number }
+  /** How often the whole statement was read while its lines were booked. */
+  let statementReads = 0
+  let statementReadsWhileBooking = -1
 
   /** Net credit balance of an account over the year's entries, in cents. */
   async function creditBalance(account: string, year = YEAR): Promise<number> {
@@ -70,6 +73,11 @@ describe('a full business year with volume', () => {
     repeatedImport = await business.importBank(USER, YEAR, A1, { format: 'csv', preset: 'sparkasse', content: sparkasseCsv(secondHalf) })
 
     const idByReference = new Map((await business.listBank(USER, YEAR, A1)).map((item) => [item.transaction.reference, item.id]))
+    const listStatement = repository.listBankTransactions.bind(repository)
+    repository.listBankTransactions = async (...args) => {
+      statementReads++
+      return listStatement(...args)
+    }
     const known = new Set<string>()
     for (const [index, line] of BANK_LINES.entries()) {
       const id = idByReference.get(line.reference)
@@ -89,9 +97,11 @@ describe('a full business year with volume', () => {
         known.add(counterparty)
       }
     }
+    statementReadsWhileBooking = statementReads
     await business.bookDepreciation(USER, YEAR, A1)
-    // Booking the year takes about 20 s here, 17 s of it for the 792 bank lines: each one taken re-reads the
-    // whole statement and re-verifies the whole chain. The default hook budget of 10 s is too small for it.
+    // Booking the year takes about 18 s here: every posting verifies the whole hash chain against the journal
+    // first (about 18 ms at 1.300 entries), and the in-memory repository copies the book for each change. The
+    // default hook budget of 10 s is too small for 1.282 postings.
   }, 180_000)
 
   afterAll(() => {
@@ -132,6 +142,10 @@ describe('a full business year with volume', () => {
     expect(lines.filter((l) => l.status === 'gebucht')).toHaveLength(792)
     expect(lines.filter((l) => l.status === 'ignoriert')).toHaveLength(5)
     expect(lines.filter((l) => l.status === 'offen')).toHaveLength(0)
+  })
+
+  it('takes a bank line without reading the rest of the statement', () => {
+    expect(statementReadsWhileBooking).toBe(0)
   })
 
   it('keeps one gapless journal with an intact hash chain', async () => {
