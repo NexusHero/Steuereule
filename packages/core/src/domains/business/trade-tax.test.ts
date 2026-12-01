@@ -45,7 +45,7 @@ describe('Gewerbesteuer of a sole trader (§§ 10a, 11, 16 GewStG)', () => {
   })
 
   it('matches the overview for a plain profit', () => {
-    const overview = estimateTradeTax({ profitEur: 80_050, multiplierPercent: 400, personalCompany: true })
+    const overview = estimateTradeTax({ profitEur: 80_050, multiplierPercent: 400, personalCompany: true, year: 2025 })
     const full = tradeTaxReturn({ year: 2026, profitEur: 80_050, multiplierPercent: 400 })
     expect(full.baseAmountEur).toBe(overview.baseAmountEur)
     expect(full.tradeTaxEur).toBe(overview.tradeTaxEur)

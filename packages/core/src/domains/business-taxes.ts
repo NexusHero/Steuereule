@@ -83,8 +83,8 @@ export interface TradeTaxInput {
   readonly deductionsEur?: number | undefined
   /** The municipality's multiplier in percent (at least 200 %, 280 % from 2027). */
   readonly multiplierPercent: number
-  /** The Erhebungszeitraum; without it the minimum of 2022–2026 applies. */
-  readonly year?: number | undefined
+  /** The Erhebungszeitraum: it decides the minimum Hebesatz (§ 16 Abs. 4 GewStG). */
+  readonly year: number
   /** Sole traders and partnerships get the 24.500 € allowance, corporations not. */
   readonly personalCompany: boolean
 }
@@ -103,9 +103,8 @@ export interface TradeTaxResult {
  * Gewerbeverlust; for a corporation without the allowance. One computation: this only adds the § 35 credit.
  */
 export function estimateTradeTax(input: TradeTaxInput): TradeTaxResult {
-  const year = input.year ?? 2026
   const full = tradeTaxReturn({
-    year,
+    year: input.year,
     profitEur: input.profitEur,
     otherAdditionsEur: input.additionsEur,
     otherDeductionsEur: input.deductionsEur,

@@ -101,7 +101,7 @@ describe('tariff sums from the tax core (#499)', () => {
   it('matches the skill’s own calculator (verified against the BMF calculator) on the income tax', () => {
     expect(computeIncomeTax({ year: 2025, taxableIncome: 48000, splitting: false, churchTaxRate: 0, extraDeduction: 0 })).toMatchObject({ incomeTaxEur: 9988, soliEur: 0, totalEur: 9988, marginalRatePercent: 35 })
     expect(computeIncomeTax({ year: 2025, taxableIncome: 90000, splitting: true, churchTaxRate: 0.09, extraDeduction: 0 })).toMatchObject({ incomeTaxEur: 17922, soliEur: 0, churchTaxEur: 1612, assessment: 'joint' })
-    expect(computeIncomeTax({ year: 2023, taxableIncome: 120000, splitting: false, churchTaxRate: 0.08, extraDeduction: 0 })).toMatchObject({ incomeTaxEur: 40427, soliEur: 2223, churchTaxEur: 3234 })
+    expect(computeIncomeTax({ year: 2023, taxableIncome: 120000, splitting: false, churchTaxRate: 0.08, extraDeduction: 0 })).toMatchObject({ incomeTaxEur: 40427, soliEur: 2223.48, churchTaxEur: 3234 })
   })
 
   it('says what an extra deduction saves', () => {
@@ -148,8 +148,13 @@ describe('tariff sums from the tax core (#499)', () => {
   it('computes gift and inheritance tax, and checks the small business rule and trade tax', async () => {
     expect(await callTool('compute_gift_tax', { relation: 'child', onDeath: false, valueEur: 500000 })).toMatchObject({ ok: true, taxClass: 'I', taxEur: 11000 })
     expect(await callTool('check_small_business', { year: 2025, priorYearTurnoverEur: 26000, currentYearTurnoverEur: 10000 })).toMatchObject({ ok: true, eligible: false, crossed: 'prior_year' })
-    expect(await callTool('estimate_trade_tax', { profitEur: 80050, multiplierPercent: 490 })).toMatchObject({ ok: true, tradeTaxEur: 9515, netBurdenEur: 1747 })
-    expect((await callTool('estimate_trade_tax', { profitEur: 80050, multiplierPercent: 150 })).ok).toBe(false)
+    // § 16 Abs. 1 GewStG: Messbetrag 1.942 € × 490 % = 9.515,80 €, to the cent.
+    expect(await callTool('estimate_trade_tax', { year: 2025, profitEur: 80050, multiplierPercent: 490 })).toMatchObject({ ok: true, tradeTaxEur: 9515.8, netBurdenEur: 1747.8 })
+    expect((await callTool('estimate_trade_tax', { year: 2025, profitEur: 80050, multiplierPercent: 150 })).ok).toBe(false)
+    // The year decides the minimum Hebesatz: 250 % is allowed for 2026, not from 2027 (§ 16 Abs. 4, § 36 Abs. 5b GewStG).
+    expect((await callTool('estimate_trade_tax', { year: 2026, profitEur: 80050, multiplierPercent: 250 })).ok).toBe(true)
+    expect((await callTool('estimate_trade_tax', { year: 2027, profitEur: 80050, multiplierPercent: 250 })).ok).toBe(false)
+    expect((await callTool('estimate_trade_tax', { profitEur: 80050, multiplierPercent: 490 })).ok).toBe(false)
   })
 
   it('refuses a church tax rate that does not exist', async () => {
