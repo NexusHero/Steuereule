@@ -21,8 +21,6 @@ export const OAUTH_CLIENT_INFO_THROTTLE = { ttl: 60_000, limit: 30 } as const
 /** The DSGVO export reads the whole account and may start Chromium (ADR-0109). */
 export const ACCOUNT_EXPORT_THROTTLE = { ttl: 60 * 60_000, limit: 5 } as const
 
-/** Starting a printout renders PDFs in Chromium (ADR-0109). */
-export const PRINTOUT_JOB_THROTTLE = { ttl: 10 * 60_000, limit: 10 } as const
 /** Checkout starts per account (API-4): an open session is reused, so a few are plenty. */
 export const CHECKOUT_THROTTLE = { ttl: 10 * 60_000, limit: 10 } as const
 

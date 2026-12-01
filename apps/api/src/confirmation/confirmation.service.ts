@@ -402,10 +402,11 @@ export class ConfirmationService {
   /** Values a non-user wrote outside this service (a child the assistant created): unconfirmed, with their source. */
   async markUnconfirmed(userId: string, taxYear: number, keys: readonly string[], provenance: Provenance): Promise<void> {
     if (provenance.kind === 'nutzer') throw new Error('markUnconfirmed is for non-user writes.')
-    for (const key of keys) {
-      const a = this.address(key, taxYear)
-      await this.repository.save(userId, a.taxYear, { key, provenance, confirmed: false, proposal: null })
-    }
+    // Every key is checked before the first save, and the saves commit together: all keys are marked or none.
+    const addresses = keys.map((key) => this.address(key, taxYear))
+    await this.inTransaction(async () => {
+      for (const a of addresses) await this.repository.save(userId, a.taxYear, { key: a.key, provenance, confirmed: false, proposal: null })
+    })
   }
 
   /**

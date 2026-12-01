@@ -14,6 +14,7 @@ import { AssessmentComparisonService } from '../src/filing-type-comparison/filin
 import { CapitalService } from '../src/capital/capital.service.js'
 import { PrintoutService } from '../src/printout/printout.service.js'
 import { TakeoverService } from '../src/takeover/takeover.service.js'
+import { passThroughTransactionRunner } from '../src/common/transaction-runner.js'
 import { KnownEmployersService } from '../src/ch-salary-certificate/known-employers.service.js'
 import { BusinessProfileService } from '../src/business/business-profile.service.js'
 import { BusinessExportService } from '../src/business/business-export.service.js'
@@ -191,7 +192,7 @@ describe('READ audit coverage (API-15)', () => {
     const markings = new FakeMarkingRepository()
     await markings.save(A, YEAR, { key: 'lstb.bruttoarbeitslohn', provenance: { kind: 'uebernahme', lastYear: YEAR - 1 }, confirmed: false, proposal: null })
     const none = {} as never
-    await new TakeoverService(markings, none, none, none, none, none, none, audit).getState(A, YEAR)
+    await new TakeoverService(markings, none, none, none, none, none, none, passThroughTransactionRunner, audit).getState(A, YEAR)
     expect(reads()).toEqual([{ userId: A, action: 'READ', resource: 'uebernahme' }])
   })
 

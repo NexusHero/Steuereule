@@ -25,7 +25,6 @@ const COSTLY: Readonly<Record<string, { readonly effect: Effect; readonly limite
   'ReceiptParseController.reassign': { effect: 'model' },
   'PrintoutController.printout': { effect: 'pdf' },
   'PrintoutController.summary': { effect: 'pdf' },
-  'PrintoutController.exportAsync': { effect: 'pdf' },
   'PrintoutController.checkout': { effect: 'payment' },
   'AccountExportController.exportAccount': { effect: 'pdf' },
   'BusinessController.importBank': { effect: 'parse' },
@@ -105,8 +104,8 @@ const CHEAP_ROUTES: Readonly<Record<string, { readonly why: string; readonly han
     ],
   },
   PrintoutController: {
-    why: '`check` measures overflows without rendering (API-6); the values, the job status and the cached template are reads.',
-    handlers: ['check', 'liveValues', 'getJob', 'template'],
+    why: '`check` measures overflows without rendering (API-6); the values and the cached template are reads.',
+    handlers: ['check', 'liveValues', 'template'],
   },
   ReceiptController: { why: 'Reads and assignments; the file download streams a stored blob.', handlers: ['list', 'downloadFile', 'setAssignment', 'delete'] },
   AssistantsController: { why: 'Lists and revokes assistant grants.', handlers: ['listConnected', 'revoke'] },

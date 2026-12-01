@@ -285,11 +285,11 @@
 </thead>
 <tbody><tr>
 <td align="left">Entry</td>
-<td align="left"><code>PrintoutController</code>: <code>GET …/ausdruck/pruefung</code>, <code>GET …/ausdruck/werte</code>, <code>POST …/ausdruck/checkout</code>, <code>GET …/ausdruck</code>, <code>GET …/ausdruck/vorlage/:formular</code>, plus <code>POST …/ausdruck/async</code> and <code>GET …/ausdruck/jobs/:jobId</code></td>
+<td align="left"><code>PrintoutController</code>: <code>GET …/ausdruck/pruefung</code>, <code>GET …/ausdruck/werte</code>, <code>POST …/ausdruck/checkout</code>, <code>GET …/ausdruck</code>, <code>GET …/ausdruck/vorlage/:formular</code></td>
 </tr>
 <tr>
 <td align="left">Services</td>
-<td align="left"><code>PrintoutService</code> assembles the values and starts the checkout through <code>UnlockService</code>. <code>PrintoutJobService</code> runs asynchronous jobs.</td>
+<td align="left"><code>PrintoutService</code> assembles the values and starts the checkout through <code>UnlockService</code>.</td>
 </tr>
 <tr>
 <td align="left">Rendering</td>
@@ -300,7 +300,7 @@
 <td align="left">field positions <code>FIELD_SETS</code> in the same file (2024 and 2025), the forms under <code>apps/api/assets/vordrucke/&lt;year&gt;/</code>, checksums in <code>printout/vordrucke-&lt;year&gt;.json</code></td>
 </tr>
 </tbody></table></div>
-<p><code>PrintoutJobService</code> keeps jobs in a <code>Map</code> in process memory and starts them with <code>setImmediate</code>. There is no worker and no durable store. This is listed as debt in <a href="11-risks-and-technical-debt.html#11-risks-and-technical-debt"><code>index.html</code> §11</a>.</p>
+<p>The printout is rendered synchronously in the request. The asynchronous job routes were removed on 2026-12-01 (<a href="adr/0056-asynchronous-pdf-generation-job-queue.html">ADR-0056</a>, withdrawn).</p>
 <h2 id="8-the-owl"><a class="anchor" href="#8-the-owl" aria-hidden="true" tabindex="-1">#</a>8. The owl</h2>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="diagrams/owl.dark.svg">
@@ -465,7 +465,7 @@
 <tr>
 <td align="left">Tracing</td>
 <td align="left"><code>telemetry/tracer.ts</code> (<code>withSpan</code>)</td>
-<td align="left">two spans: tax estimate and print job. Without an exporter they are not collected.</td>
+<td align="left">one span: the tax estimate. Without an exporter it is not collected.</td>
 </tr>
 </tbody></table></div>
 

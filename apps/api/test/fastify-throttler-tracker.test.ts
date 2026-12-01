@@ -2,7 +2,7 @@
 // A guest id is minted afresh for every request without a guest cookie, so keying guests by id gave every
 // request a fresh bucket.
 import { describe, expect, it } from 'vitest'
-import { FastifyThrottlerGuard } from '../src/advisor/advisor.controller.js'
+import { FastifyThrottlerGuard } from '../src/rate-limit/fastify-throttler.guard.js'
 import { USER_ID_KIND_REQUEST_KEY, USER_ID_REQUEST_KEY } from '../src/auth/user-context.guard.js'
 
 class ExposedGuard extends FastifyThrottlerGuard {

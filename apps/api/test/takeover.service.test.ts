@@ -17,6 +17,8 @@ import { FakeLstbRepository } from './fakes/fake-lstb.repository.js'
 import { FakePensionRepository } from './fakes/fake-pension.repository.js'
 import { FakeRentalRepository } from './fakes/fake-rental.repository.js'
 import { FakeYearTakeoverRepository } from './fakes/fake-year-takeover.repository.js'
+import { RollingBackTransactionRunner } from './fakes/rolling-back-transaction-runner.js'
+import { passThroughTransactionRunner } from '../src/common/transaction-runner.js'
 
 const USER_ID = 'user-1'
 const TARGET_YEAR = 2026
@@ -34,6 +36,7 @@ describe('UebernahmeService', () => {
   let capital: FakeCapitalRepository
   let rental: FakeRentalRepository
   let yearTakeover: FakeYearTakeoverRepository
+  let confirmation: ConfirmationService
   let service: TakeoverService
 
   beforeEach(() => {
@@ -43,8 +46,9 @@ describe('UebernahmeService', () => {
     capital = new FakeCapitalRepository()
     rental = new FakeRentalRepository()
     yearTakeover = new FakeYearTakeoverRepository()
-    const confirmation = new ConfirmationService(repository, fieldAccessFrom({ lstb, pension, capital, rental }), new AuditService(new FakeAuditRepository()))
-    service = new TakeoverService(repository, confirmation, lstb, pension, capital, rental, yearTakeover)
+    confirmation = new ConfirmationService(repository, fieldAccessFrom({ lstb, pension, capital, rental }), new AuditService(new FakeAuditRepository()))
+    const transactions = new RollingBackTransactionRunner([repository, lstb, pension, capital, rental, yearTakeover])
+    service = new TakeoverService(repository, confirmation, lstb, pension, capital, rental, yearTakeover, transactions)
   })
 
   it('kopiert die LStB-Zeile des Vorjahrs unverändert und markiert sie UNBESTÄTIGT (ADR-021)', async () => {
@@ -178,5 +182,55 @@ describe('UebernahmeService', () => {
 
     await expect(service.takeOver(USER_ID, TARGET_YEAR, 2025)).rejects.toThrow('Nothing to take over')
     expect(await service.getState(USER_ID, TARGET_YEAR)).toEqual({ markings: [] })
+  })
+
+  describe('the takeover is one unit of work', () => {
+    function seedEveryFact(): void {
+      lstb.seed({ userId: USER_ID, taxYear: 2025, bruttoarbeitslohn: '50000', lohnsteuer: '8000', sozialversicherung: '9000' })
+      pension.seed({ userId: USER_ID, taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: '12000', rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
+      rental.seed({ id: 'alt-1', userId: USER_ID, taxYear: 2025, mieteinnahmen: '9600', anschaffungskosten: '100000', baujahr: '1995', werbungskosten: '1200' })
+    }
+
+    it('a failure halfway leaves nothing written, and the retry takes the year over', async () => {
+      seedEveryFact()
+      const create = rental.create.bind(rental)
+      let failNext = true
+      rental.create = async (...args) => {
+        if (failNext) {
+          failNext = false
+          throw new Error('connection lost')
+        }
+        return create(...args)
+      }
+
+      await expect(service.takeOver(USER_ID, TARGET_YEAR, 2025)).rejects.toThrow('connection lost')
+
+      expect(repository.all()).toEqual([])
+      expect(await lstb.findForUserAndYear(USER_ID, TARGET_YEAR)).toBeNull()
+      expect(await pension.findForUserAndYear(USER_ID, TARGET_YEAR)).toBeNull()
+      expect(await rental.listForUserAndYear(USER_ID, TARGET_YEAR)).toEqual([])
+      expect(await yearTakeover.findForUserAndYear(USER_ID, TARGET_YEAR)).toBeNull()
+
+      const retry = await service.takeOver(USER_ID, TARGET_YEAR, 2025)
+
+      expect(retry.markings.length).toBeGreaterThan(0)
+      expect(await rental.listForUserAndYear(USER_ID, TARGET_YEAR)).toHaveLength(1)
+      expect(await yearTakeover.findForUserAndYear(USER_ID, TARGET_YEAR)).toMatchObject({ lastYear: 2025 })
+    })
+
+    it('two concurrent takeovers: exactly one copies, the other is ALREADY_TAKEN_OVER', async () => {
+      seedEveryFact()
+      // No serialising runner: both requests pass the read check, as two transactions on their snapshots do.
+      // The record of the year (unique per user and year in the database) decides which one copies.
+      const concurrent = new TakeoverService(repository, confirmation, lstb, pension, capital, rental, yearTakeover, passThroughTransactionRunner)
+
+      const results = await Promise.allSettled([concurrent.takeOver(USER_ID, TARGET_YEAR, 2025), concurrent.takeOver(USER_ID, TARGET_YEAR, 2025)])
+
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+      const rejected = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected')
+      expect(rejected).toHaveLength(1)
+      expect(rejected[0]!.reason).toMatchObject({ code: 'ALREADY_TAKEN_OVER' })
+      expect(await rental.listForUserAndYear(USER_ID, TARGET_YEAR)).toHaveLength(1)
+    })
   })
 })
