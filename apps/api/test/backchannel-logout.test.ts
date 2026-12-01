@@ -1,5 +1,6 @@
 // ADR-0052 amendment 12. The register, create-client and update-client paths are proven against the real server in
 // test/acceptance/oauth-backchannel-logout.test.ts; the admin paths need an admin, so they are pinned here.
+import type { BetterAuthPlugin } from 'better-auth'
 import { describe, expect, it } from 'vitest'
 import { refuseBackchannelLogout, withBackchannelLogoutOff, withoutBackchannelLogout } from '../src/auth/backchannel-logout.js'
 
@@ -25,7 +26,7 @@ describe('refuseBackchannelLogout', () => {
 
 describe('withBackchannelLogoutOff', () => {
   const metadata = { issuer: 'https://api.example.com/api/auth', backchannel_logout_supported: true, backchannel_logout_session_supported: true }
-  const plugin = (response: Response | undefined) => ({ id: 'oauth-provider', onRequest: async () => (response ? { response } : undefined) })
+  const plugin = (response: Response | undefined): BetterAuthPlugin => ({ id: 'oauth-provider', onRequest: async () => (response ? { response } : undefined) })
 
   it('rewrites the discovery document the plugin answers with', async () => {
     const wrapped = withBackchannelLogoutOff(plugin(Response.json(metadata)))
