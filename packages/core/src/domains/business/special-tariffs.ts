@@ -151,12 +151,22 @@ export function withSpecialTariffs(tariff: (z: number) => number, facts: Special
       return Math.floor(tariff(ordinary) + 5 * (tariff(ordinary + gain / 5) - tariff(ordinary)) + special)
     }
     const capped = Math.min(gain, REDUCED_CAP_EUR)
-    const average = rest > 0 ? tariff(rest) / rest : 0
-    const rate = Math.max(REDUCED_FLOOR, REDUCED_SHARE * average)
-    // The rest of the income, with any further gain by the Fünftelregelung.
+    // The rest of the income; a further gain in it (at most the rest) goes by the Fünftelregelung.
     const others = rest - capped
     const fifth = Math.min(Math.max(0, facts.extraordinary.fifthGainEur ?? 0), Math.max(0, others))
-    const ordinaryTax = fifth <= 0 ? tariff(others) : others - fifth < 0 ? 5 * tariff(others / 5) : tariff(others - fifth) + 5 * (tariff(others - fifth + fifth / 5) - tariff(others - fifth))
-    return Math.floor(ordinaryTax + capped * rate + special)
+    if (fifth > 0) {
+      // § 34 Abs. 1 and Abs. 3 together, as H 34.2 Beispiel 5 EStH computes it: the Fünftelregelung is the
+      // difference of the tax with the reduced-rate gain inside it (Nr. 1), and the average rate for Abs. 3 is
+      // the tax on the whole zvE with the Fünftelregelung applied (Nr. 2). Each tax is rounded down (§ 32a Abs. 1 Satz 6).
+      const reducedAt = (zvE: number) => Math.floor(capped * Math.max(REDUCED_FLOOR, REDUCED_SHARE * (zvE > 0 ? tariff(zvE) / zvE : 0)))
+      const withAbs3 = (zvE: number) => tariff(zvE - capped) + reducedAt(zvE)
+      const withoutFifth = rest - fifth
+      const fifthTax = 5 * (withAbs3(withoutFifth + fifth / 5) - withAbs3(withoutFifth))
+      const averageRate = (tariff(withoutFifth) + fifthTax) / rest
+      return Math.floor(tariff(others - fifth) + fifthTax + Math.floor(capped * Math.max(REDUCED_FLOOR, REDUCED_SHARE * averageRate)) + special)
+    }
+    const average = rest > 0 ? tariff(rest) / rest : 0
+    const rate = Math.max(REDUCED_FLOOR, REDUCED_SHARE * average)
+    return Math.floor(tariff(others) + capped * rate + special)
   }
 }

@@ -7,6 +7,12 @@
 //
 //   node scripts/tax-reference/fetch-bmf-ekst.mjs 2022 2023 2024 2025 2026
 //
+// With --points, it asks for the zvE values in POINTS instead and writes bmf-points.<year>.json in the
+// same format: the tariff values that sourced test expectations (special tariffs, Günstigerprüfung,
+// church tax, splitting) are built from by hand, so no expected value is computed with the core.
+//
+//   node scripts/tax-reference/fetch-bmf-ekst.mjs --points 2025
+//
 // Polite by design: one request at a time, a pause between them.
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -27,6 +33,15 @@ const BOUNDARIES = {
 }
 const TYPICAL = [20000, 30000, 40000, 50000, 60000, 80000, 100000, 300000]
 const SOLI_ZONE = [70000, 75000, 90000, 110000]
+
+// --points: the zvE values the sourced tests in packages/core cite (single = Grundtarif, joint = Splittingtarif).
+// Add a value here and rerun when a test needs a new one; never compute it with the core.
+const POINTS = {
+  2025: {
+    single: [20000, 25000, 30000, 40000, 43030, 50000, 58000, 69000, 77000, 80000, 99000, 150000, 250000, 300000],
+    joint: [9498, 19270, 28698, 37000, 38470, 40000, 50000, 100000, 101000, 132868, 150440, 152068],
+  },
+}
 
 function cookieJar() {
   const jar = new Map()
@@ -84,10 +99,30 @@ async function query(year, zvE, splitting) {
   return { zvE, splitting, incomeTax: euro(tax), soli: euro(soli) }
 }
 
-const years = process.argv.slice(2).map(Number)
+const args = process.argv.slice(2)
+const pointsMode = args[0] === '--points'
+const years = (pointsMode ? args.slice(1) : args).map(Number)
 if (years.length === 0) {
-  console.error('usage: node scripts/tax-reference/fetch-bmf-ekst.mjs <year> [...]')
+  console.error('usage: node scripts/tax-reference/fetch-bmf-ekst.mjs [--points] <year> [...]')
   process.exit(1)
+}
+const source = 'BMF, Berechnung der Einkommensteuer (tarifliche ESt nach § 32a EStG)'
+if (pointsMode) {
+  for (const year of years) {
+    const points = POINTS[year]
+    if (!points) throw new Error(`no POINTS for ${year}`)
+    const cases = []
+    for (const [values, splitting] of [[points.single, false], [points.joint, true]]) {
+      for (const zvE of values) {
+        cases.push(await query(year, zvE, splitting))
+        await sleep(1200)
+      }
+    }
+    const fixture = { source, url: FORM, retrieved: new Date().toISOString().slice(0, 10), year, cases }
+    writeFileSync(path.join(OUT_DIR, `bmf-points.${year}.json`), `${JSON.stringify(fixture, null, 2)}\n`)
+    console.log(`[tax-reference] points ${year}: ${cases.length} values`)
+  }
+  process.exit(0)
 }
 for (const year of years) {
   const zves = [...new Set([...BOUNDARIES[year].flatMap((b) => [b - 1, b, b + 1]), ...TYPICAL, ...SOLI_ZONE])].sort((a, b) => a - b)
@@ -101,7 +136,7 @@ for (const year of years) {
     await sleep(1200)
   }
   const fixture = {
-    source: 'BMF, Berechnung der Einkommensteuer (tarifliche ESt nach § 32a EStG)',
+    source,
     url: FORM,
     retrieved: new Date().toISOString().slice(0, 10),
     year,
