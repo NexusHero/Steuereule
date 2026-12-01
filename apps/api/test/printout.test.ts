@@ -1232,6 +1232,11 @@ describe('rendereVordrucke (real templates)', () => {
     await expect(renderForms(FIELD_SETS[2025]!, values, { templatesDirectory: TEMPLATES })).rejects.toBeInstanceOf(UnprintableError)
   })
 
+  it('names unprintable fields in the order the forms list them, each once, whatever order the values come in', async () => {
+    const values = { ...printoutValues(FACTS).values, 'anlN.wegOrt': 'Łódź', 'est1a.finanzamt': 'Łódź 🦉' }
+    expect(await findUnprintable(FIELD_SETS[2025]!, values, { 'anlage-n': [values, values] })).toEqual(['est1a.finanzamt', 'anlN.wegOrt'])
+  })
+
   it('refuses an unknown field id (a typo must not vanish silently)', async () => {
     await expect(
       renderForms(FIELD_SETS[2025]!, { 'est1a.gibtsnicht': 'x' }, { templatesDirectory: TEMPLATES }),

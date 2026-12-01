@@ -241,7 +241,8 @@ export async function findUnprintable(fieldSet: FieldSet, values: FieldValues, i
       if (typeof value === 'string' && !printable(font, value)) found.add(id)
     }
   }
-  return [...found].sort()
+  // In the order the forms list their fields, the order the user reads them in.
+  return fieldSet.felder.map((field) => field.id).filter((id) => found.has(id))
 }
 
 /**
