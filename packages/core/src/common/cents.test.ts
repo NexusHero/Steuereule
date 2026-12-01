@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
-import { centsFromEuro, euroFromCents, floorToUnit, roundHalfUp, roundToCents, type Cents } from './cents'
+import { centsFromEuro, euroFromCents, floorShare, floorToUnit, roundHalfUp, roundToCents, type Cents } from './cents'
 
 describe('roundToCents', () => {
   it('drops the float noise of a sum', () => {
@@ -64,6 +64,25 @@ describe('floorToUnit', () => {
     expect(() => floorToUnit(c(1), 0)).toThrow(RangeError)
     expect(() => floorToUnit(c(1), -100)).toThrow(RangeError)
     expect(() => floorToUnit(c(1), 0.5)).toThrow(RangeError)
+  })
+})
+
+describe('floorShare', () => {
+  const c = (v: number) => v as Cents
+
+  it('takes a share in integer arithmetic and rounds it down to the unit', () => {
+    // 3,5 % of 55.500 € = 1.942,50 € → 1.942 €; 0.035 × 55.500 as floats is 1.942,5000000000002.
+    expect(floorShare(c(5_550_000), 35, 1_000, 100)).toBe(194_200)
+    expect(floorShare(c(5_550_000), 35, 1_000, 1)).toBe(194_250)
+    // A quarter of 16.399,99 € is 4.099,9975 € → 4.000 €, not 4.100 € as rounding to cents first would give.
+    expect(floorShare(c(1_639_999), 1, 4, 10_000)).toBe(400_000)
+  })
+
+  it('rejects a share that is not a ratio of whole numbers', () => {
+    expect(() => floorShare(c(100), 0.035, 1, 1)).toThrow(RangeError)
+    expect(() => floorShare(c(100), 1, 0, 1)).toThrow(RangeError)
+    expect(() => floorShare(c(100), -1, 4, 1)).toThrow(RangeError)
+    expect(() => floorShare(c(100), 1, 4, 0)).toThrow(RangeError)
   })
 })
 

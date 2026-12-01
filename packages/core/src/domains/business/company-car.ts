@@ -1,4 +1,4 @@
-import { roundToCents } from '../../common/cents'
+import { centsFromEuro, euroFromCents, floorShare, HUNDRED_EUROS, roundToCents } from '../../common/cents'
 import { commuteAllowance } from './profit'
 
 /**
@@ -116,7 +116,8 @@ export function companyCarUse(input: CompanyCarInput): CompanyCarResult {
   const months = Math.min(12, Math.max(0, Math.floor(input.monthsInBusiness)))
   const factor = listPriceFactor(input)
   const battery = batteryDeductionEur(input)
-  const assessedListPriceEur = Math.floor(((input.listPriceGrossEur - battery) * factor) / 100) * 100
+  // In cents and with the fraction as quarters: 16.387,92 € − 287,92 € is 16.099,999999999998 as euro floats.
+  const assessedListPriceEur = euroFromCents(floorShare(centsFromEuro(input.listPriceGrossEur - battery), Math.round(factor * 4), 4, HUNDRED_EUROS))
   // The share of the AfA (and by logbook the leasing) the income tax takes: the fraction, or the list price less the battery.
   const costShare = input.listPriceGrossEur > 0 ? (factor * (input.listPriceGrossEur - battery)) / input.listPriceGrossEur : factor
   const vatDeductible = input.vatDeductible !== false

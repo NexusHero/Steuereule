@@ -19,6 +19,10 @@ export function centsFromEuro(eur: number): Cents {
 
 export const euroFromCents = (cents: Cents): number => cents / 100
 
+/** Rounding units for `floorToUnit`, `floorShare` and `roundHalfUp`, in cents. */
+export const WHOLE_EURO = 100
+export const HUNDRED_EUROS = 10_000
+
 function checkUnit(unitCents: number): void {
   if (!Number.isSafeInteger(unitCents) || unitCents <= 0) throw new RangeError(`the unit must be a positive whole number of cents: ${unitCents}`)
 }
@@ -27,6 +31,18 @@ function checkUnit(unitCents: number): void {
 export function floorToUnit(cents: Cents, unitCents: number): Cents {
   checkUnit(unitCents)
   return (Math.floor(cents / unitCents) * unitCents + 0) as Cents
+}
+
+/**
+ * `numerator / denominator` of the amount, rounded down to a multiple of the unit, in integer arithmetic:
+ * 3,5 % of 55.500 € is 1.942,50 € and not a float just above or below it.
+ */
+export function floorShare(cents: Cents, numerator: number, denominator: number, unitCents: number): Cents {
+  checkUnit(unitCents)
+  if (!Number.isSafeInteger(numerator) || numerator < 0 || !Number.isSafeInteger(denominator) || denominator <= 0) {
+    throw new RangeError(`the share must be a ratio of whole numbers: ${numerator}/${denominator}`)
+  }
+  return (Math.floor((cents * numerator) / (denominator * unitCents)) * unitCents + 0) as Cents
 }
 
 /** Rounds to the nearest multiple of the unit, halves away from zero (kaufmännische Rundung). */

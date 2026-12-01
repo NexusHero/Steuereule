@@ -1,4 +1,4 @@
-import { roundToCents } from '../../common/cents'
+import { centsFromEuro, euroFromCents, floorShare, floorToUnit, HUNDRED_EUROS, roundToCents, WHOLE_EURO } from '../../common/cents'
 import { minimumMultiplierPercent, TRADE_TAX_ALLOWANCE_EUR, TRADE_TAX_BASE_RATE, TRADE_TAX_CREDIT_FACTOR } from '../business-taxes'
 import { appliesFrom } from '../../math/tax-parameters'
 
@@ -117,10 +117,12 @@ export function tradeTaxReturn(input: TradeTaxReturnInput): TradeTaxReturn {
   const usable = Math.min(positive, TRADE_LOSS_BASE_EUR) + Math.max(0, positive - TRADE_LOSS_BASE_EUR) * TRADE_LOSS_RATE
   const lossUsedEur = roundToCents(Math.min(carried, usable))
   const lossRemainingEur = roundToCents(carried - lossUsedEur + Math.max(0, -tradeIncomeBeforeLossEur))
-  const roundedTradeIncomeEur = Math.max(0, Math.floor((positive - lossUsedEur) / 100) * 100)
+  // In cents: 223,01 € − 123,01 € is 99,99999999999999 as euro floats and would round down to 0 € instead of 100 €.
+  const roundedTradeIncome = floorToUnit(centsFromEuro(Math.max(0, positive - lossUsedEur)), HUNDRED_EUROS)
+  const roundedTradeIncomeEur = euroFromCents(roundedTradeIncome)
   const allowanceEur = Math.min(TRADE_TAX_ALLOWANCE_EUR, roundedTradeIncomeEur)
-  // In tenths of a percent the product stays an integer, so 3,5 % of 55.500 € is 1.942,5 € and not a float above it.
-  const baseAmountEur = Math.floor(((roundedTradeIncomeEur - allowanceEur) * Math.round(TRADE_TAX_BASE_RATE * 1000)) / 1000)
+  // In tenths of a percent the share stays integer arithmetic, so 3,5 % of 55.500 € is 1.942,5 € and not a float above it.
+  const baseAmountEur = euroFromCents(floorShare(centsFromEuro(roundedTradeIncomeEur - allowanceEur), Math.round(TRADE_TAX_BASE_RATE * 1000), 1000, WHOLE_EURO))
   return {
     additionsEur,
     deductionsEur,
