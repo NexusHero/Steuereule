@@ -38,6 +38,8 @@ export interface EstimateBreakdown {
     readonly grossWageEur?: number
     /** The wage tax and creditable Swiss withholding tax credited, without Soli and without any prepayment. */
     readonly wageTaxEur?: number
+    /** The Soli credited as withheld with a German wage, and where the amount comes from; absent without one. */
+    readonly soliWithheld?: SoliWithheldCredit
   }[]
   readonly rentalSurplusEur?: number
   /** Summe der Einkünfte, before losses, provision and Sonderausgaben. */
@@ -56,6 +58,26 @@ export interface EstimateBreakdown {
   readonly capitalFlatTaxEur?: number
   /** § 32b EStG: the tax-free income that raised the rate of the tariff above; absent when none. */
   readonly progressionIncomeEur?: number
+}
+
+/**
+ * The Solidaritätszuschlag withheld with the wage tax (§ 36 Abs. 2 Nr. 2 EStG credits what the LStB
+ * Zeile 5 certifies): the recorded amount, or `'derive-from-wage-tax'` when the line is not recorded. The
+ * derived amount is the Soli on the year's wage tax under the single exemption limit (§ 3 Abs. 3, § 4
+ * SolZG); it can differ from what was withheld (pay periods, § 3 Abs. 2a SolZG for children), so the
+ * caller says which one it gives.
+ */
+export type SoliWithheld = number | 'derive-from-wage-tax'
+
+/** The Soli an estimate credited as withheld: from the certificate, or derived because the line is missing. */
+export interface SoliWithheldCredit {
+  readonly eur: number
+  readonly source: 'certificate' | 'derived-from-wage-tax'
+}
+
+/** Resolves the caller's choice to the amount credited and names its source. */
+export function soliWithheldCredit(soli: SoliWithheld, wageTaxEur: number, year: IncomeTaxYear): SoliWithheldCredit {
+  return soli === 'derive-from-wage-tax' ? { eur: soliOn(wageTaxEur, year), source: 'derived-from-wage-tax' } : { eur: soli, source: 'certificate' }
 }
 
 export type TaxEstimate =
@@ -83,6 +105,12 @@ export interface EmployeeEstimateInput {
   readonly year: number
   readonly bruttoarbeitslohn: number
   readonly lohnsteuer: number
+  /**
+   * LStB Zeile 5, or the explicit choice to derive it from the wage tax. Optional only because the
+   * assistant's what-if guess in interview/advisor.ts (owned elsewhere) does not pass it yet; absent, the Soli
+   * is derived, and `breakdown.persons[0].soliWithheld.source` says so. Every other caller passes it.
+   */
+  readonly soliWithheldEur?: SoliWithheld | undefined
   readonly sozialversicherung: number
   readonly commuterAllowance: number
   readonly otherIncomeRelatedExpenses: number
@@ -117,7 +145,15 @@ export interface CrossBorderEstimateInput {
    * Wages of the same year from a German employer (Lohnsteuerbescheinigung), when the person changed to
    * a Swiss employer during the year (ADR-0079): added to the income, the provision and the credit.
    */
-  readonly germanWage?: { readonly gross: number; readonly wageTax: number; readonly socialSecurity: number } | undefined
+  readonly germanWage?:
+    | {
+        readonly gross: number
+        readonly wageTax: number
+        readonly socialSecurity: number
+        /** Zeile 5 of that certificate, or the explicit choice to derive it from the wage tax. */
+        readonly soliWithheldEur: SoliWithheld
+      }
+    | undefined
   /** Z. 23: Arbeitslohn after Familienzulagen. */
   readonly wageEur: number
   /** Z. 25: creditable Swiss withholding tax, at most 4.5 %. */
@@ -207,14 +243,16 @@ export function taxEstimateEmployee(e: EmployeeEstimateInput): TaxEstimate {
     to: Math.round(e.sozialversicherung * share.to) + e.selfPaidKvPv,
   }
   const werbungskosten = Math.max(params.lumpSums.employee, e.commuterAllowance + e.otherIncomeRelatedExpenses)
+  const soliWithheld = soliWithheldCredit(e.soliWithheldEur ?? 'derive-from-wage-tax', e.lohnsteuer, params.year)
   return estimate({
     year: e.year,
     einnahmen: e.bruttoarbeitslohn,
     werbungskosten,
     provision,
     donations: e.donations,
-    alreadyPaid: (taxAmount) => e.lohnsteuer - taxAmount + soli(e.lohnsteuer, params.year),
+    alreadyPaid: (taxAmount) => e.lohnsteuer - taxAmount + soliWithheld.eur,
     anrechnung: e.lohnsteuer,
+    soliWithheld,
     wageIncome: true,
     specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
     householdReductionEur: e.householdReductionEur,
@@ -245,14 +283,16 @@ export function taxEstimateCrossBorder(e: CrossBorderEstimateInput): TaxEstimate
     to: e.retirementProvisionEur + otherDeductible + (german ? Math.round(german.socialSecurity * share.to) : 0),
   }
   const credited = e.withholdingTaxEur + (german?.wageTax ?? 0)
+  const soliWithheld = german ? soliWithheldCredit(german.soliWithheldEur, german.wageTax, params.year) : undefined
   return estimate({
     year: e.year,
     einnahmen: e.wageEur + (german?.gross ?? 0),
     werbungskosten: Math.max(params.lumpSums.employee, e.commuterAllowance),
     provision,
     donations: e.donations,
-    alreadyPaid: (taxAmount) => credited - taxAmount + (german ? soli(german.wageTax, params.year) : 0),
+    alreadyPaid: (taxAmount) => credited - taxAmount + (soliWithheld?.eur ?? 0),
     anrechnung: credited,
+    soliWithheld,
     wageIncome: true,
     specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
     householdReductionEur: e.householdReductionEur,
@@ -327,6 +367,8 @@ export interface SelfEmployedEstimateInput {
     | {
         readonly gross: number
         readonly wageTax: number
+        /** Zeile 5 of its certificate, or the explicit choice to derive it from the wage tax. */
+        readonly soliWithheldEur: SoliWithheld
         readonly socialSecurity: number
         /** Werbungskosten actually paid; below the Arbeitnehmer-Pauschbetrag that one counts. */
         readonly workExpensesEur: number
@@ -358,14 +400,16 @@ export function taxEstimateSelfEmployed(e: SelfEmployedEstimateInput): TaxEstima
   }
   // § 9a Satz 2 EStG: the lump sum comes off only up to the wage, so it never makes a loss.
   const werbungskosten = wage ? (wage.workExpensesEur > params.lumpSums.employee ? wage.workExpensesEur : Math.min(params.lumpSums.employee, wage.gross)) : 0
+  const soliWithheld = wage ? soliWithheldCredit(wage.soliWithheldEur, wage.wageTax, params.year) : undefined
   return estimate({
     year: e.year,
     einnahmen: wage?.gross ?? 0,
     werbungskosten,
     provision,
     donations: e.donations,
-    alreadyPaid: (taxAmount) => (wage ? wage.wageTax + soli(wage.wageTax, params.year) : 0) - taxAmount,
+    alreadyPaid: (taxAmount) => (wage ? wage.wageTax + (soliWithheld?.eur ?? 0) : 0) - taxAmount,
     anrechnung: wage?.wageTax ?? 0,
+    soliWithheld,
     wageIncome: wage !== undefined,
     specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
     householdReductionEur: e.householdReductionEur,
@@ -388,6 +432,8 @@ function estimate(input: {
   readonly donations: number
   readonly alreadyPaid: (incomeTaxAmount: number) => number
   readonly anrechnung: number
+  /** The Soli credited as withheld with a German wage; absent without one. */
+  readonly soliWithheld?: SoliWithheldCredit | undefined
   readonly specialExpensesLumpSum: number
   readonly householdReductionEur?: number | undefined
   readonly healthExpensesEur?: number | undefined
@@ -444,7 +490,7 @@ function estimate(input: {
     from: applyHouseholdTaxReduction(credited.from.taxEur, reductionEur),
     to: applyHouseholdTaxReduction(credited.to.taxEur, reductionEur),
   }
-  const soliRange = { from: soli(incomeTaxOwed.from, input.year), to: soli(incomeTaxOwed.to, input.year) }
+  const soliRange = { from: soliOn(incomeTaxOwed.from, input.year), to: soliOn(incomeTaxOwed.to, input.year) }
   const churchTax = church ? estimateChurchTax(input.year, church, taxableIncome, reductionEur) : undefined
   const churchBalance =
     churchTax?.kind === 'spanne'
@@ -469,7 +515,7 @@ function estimate(input: {
     },
     ...(churchTax ? { churchTax } : {}),
     breakdown: {
-      persons: [{ incomeEur: otherIncome, workExpensesEur: input.werbungskosten, creditedTaxEur: input.anrechnung, ...(input.wageIncome ? { grossWageEur: input.einnahmen, wageTaxEur: input.anrechnung } : {}) }],
+      persons: [{ incomeEur: otherIncome, workExpensesEur: input.werbungskosten, creditedTaxEur: input.anrechnung, ...(input.wageIncome ? { grossWageEur: input.einnahmen, wageTaxEur: input.anrechnung } : {}), ...(input.soliWithheld ? { soliWithheld: input.soliWithheld } : {}) }],
       totalIncomeEur: sumOfIncome,
       extraordinaryBurdenEur: deductibleBurdenEur,
       tariffTax: { from: credited.from.taxEur, to: credited.to.taxEur },
@@ -526,6 +572,6 @@ export function homeOfficeAllowance(year: number, homeOfficeDays: number): numbe
 }
 
 /** § 3 Abs. 3, § 4 SolZG: the Soli on an income tax amount under the single exemption limit of the year. */
-function soli(incomeTaxAmount: number, year: IncomeTaxYear): number {
+function soliOn(incomeTaxAmount: number, year: IncomeTaxYear): number {
   return solidaritaetszuschlag(incomeTaxAmount, soliExemptionLimits(year).single)
 }

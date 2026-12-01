@@ -191,7 +191,7 @@ export class TaxEstimateService {
     // Self-employed without a job (ADR-0101): the profit is the income, the provision paid outside a wage.
     if (ownBusiness !== null && answers.job === 'Selbstständig') {
       // A Midijob or a job beside the business (ADR-0101 §22): its wage tax certificate is the wage.
-      let wage: { gross: number; wageTax: number; socialSecurity: number; workExpensesEur: number } | undefined
+      let wage: { gross: number; wageTax: number; soliWithheldEur: SoliWithheld; socialSecurity: number; workExpensesEur: number } | undefined
       if (answers.nebenjob === 'Midijob' || answers.nebenjob === 'Nebenjob') {
         const side = wageTaxCertificateStatus(wageTaxCertificateDataFrom(lstbRecord))
         if (side.kind === 'unvollstaendig') return { kind: 'offen', missing: [...side.open, ...side.unclear] }
@@ -199,6 +199,7 @@ export class TaxEstimateService {
         wage = {
           gross: side.bruttoarbeitslohn,
           wageTax: side.lohnsteuer,
+          ...soliWithheld(lstbRecord),
           socialSecurity: deductibleSocialSecurity(side.sozialversicherung, lstbRecord),
           workExpensesEur: allowance + numbers.relocationCosts + numbers.trainingCosts,
         }
@@ -248,7 +249,7 @@ export class TaxEstimateService {
         taxEstimateCrossBorder({
           year,
           ...businessInputs,
-          ...(germanWage ? { germanWage: { gross: germanWage.bruttoarbeitslohn, wageTax: germanWage.lohnsteuer, socialSecurity: deductibleSocialSecurity(germanWage.sozialversicherung, lstbRecord) } } : {}),
+          ...(germanWage ? { germanWage: { gross: germanWage.bruttoarbeitslohn, wageTax: germanWage.lohnsteuer, ...soliWithheld(lstbRecord), socialSecurity: deductibleSocialSecurity(germanWage.sozialversicherung, lstbRecord) } } : {}),
           wageEur: rows.z23,
           withholdingTaxEur: rows.z25,
           retirementProvisionEur: rows.z85,
@@ -279,6 +280,7 @@ export class TaxEstimateService {
           ...businessInputs,
           bruttoarbeitslohn: state.bruttoarbeitslohn,
           lohnsteuer: state.lohnsteuer,
+          ...soliWithheld(lstbRecord),
           sozialversicherung: deductibleSocialSecurity(state.sozialversicherung, lstbRecord),
           commuterAllowance: allowance,
           otherIncomeRelatedExpenses: numbers.relocationCosts + numbers.trainingCosts,

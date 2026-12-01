@@ -79,6 +79,7 @@ describe('Anlage G through the whole estimate', () => {
       year: 2026,
       bruttoarbeitslohn: 60_000,
       lohnsteuer: 9_000,
+      soliWithheldEur: 'derive-from-wage-tax' as const,
       sozialversicherung: 12_000,
       commuterAllowance: 0,
       otherIncomeRelatedExpenses: 0,
@@ -93,6 +94,7 @@ describe('Anlage G through the whole estimate', () => {
       year: 2026,
       bruttoarbeitslohn: 60_000,
       lohnsteuer: 9_000,
+      soliWithheldEur: 'derive-from-wage-tax' as const,
       sozialversicherung: 12_000,
       commuterAllowance: 0,
       otherIncomeRelatedExpenses: 0,
@@ -128,7 +130,7 @@ describe('a loss year with Rücktrag and Vortrag', () => {
   })
 
   it('offsets a business loss against the wage of the same year', () => {
-    const base = { year: 2024, bruttoarbeitslohn: 50_000, lohnsteuer: 8_000, sozialversicherung: 10_000, commuterAllowance: 0, otherIncomeRelatedExpenses: 0, donations: 0, selfPaidKvPv: 0 }
+    const base = { year: 2024, bruttoarbeitslohn: 50_000, lohnsteuer: 8_000, soliWithheldEur: 'derive-from-wage-tax' as const, sozialversicherung: 10_000, commuterAllowance: 0, otherIncomeRelatedExpenses: 0, donations: 0, selfPaidKvPv: 0 }
     const plain = taxEstimateEmployee(base)
     const withLoss = taxEstimateEmployee({ ...base, business: { selfEmployedEur: -5_000 } })
     if (plain.kind !== 'spanne' || withLoss.kind !== 'spanne') throw new Error('expected a range')

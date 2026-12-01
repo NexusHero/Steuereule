@@ -154,6 +154,8 @@ function notesOf(estimate: PrintoutEstimateState | null): string[] {
   if (estimate?.kind !== 'spanne') return notes
   if (estimate.result !== undefined && estimate.result.from !== estimate.result.to) notes.push('Eine Spanne steht dort, wo ein Betrag noch nicht auf den Euro feststeht.')
   if (estimate.churchTaxOpen) notes.push('Die Kirchensteuer ist im Ergebnis noch nicht enthalten.')
+  // § 36 Abs. 2 Nr. 2 EStG credits the Soli the certificate shows; without its Zeile 5 the estimate derives it.
+  if (estimate.breakdown?.persons?.some((p) => p.soliWithheld?.source === 'derived-from-wage-tax')) notes.push('Der einbehaltene Solidaritätszuschlag (Lohnsteuerbescheinigung Zeile 5) fehlt. Die Schätzung rechnet ihn aus der Lohnsteuer.')
   const later = estimate.laterAmounts ?? 0
   if (later > 0) notes.push(`${later} ${later === 1 ? 'Betrag ist' : 'Beträge sind'} noch offen und nicht eingerechnet.`)
   return notes

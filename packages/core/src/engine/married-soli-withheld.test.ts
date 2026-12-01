@@ -19,6 +19,14 @@ describe('the withheld Soli of a spouse is an explicit input', () => {
     expect(r.kind === 'spanne' && r.anrechnung).toBe(31_195.95)
   })
 
+  it('the breakdown names where the credited Soli comes from', () => {
+    const recorded = estimateMarriedCouple({ ...base, a: { ...employee, soliWithheldEur: 250.5 } })
+    const derived = estimateMarriedCouple({ ...base, a: { ...employee, soliWithheldEur: 'derive-from-wage-tax' } })
+    expect(recorded.kind === 'spanne' && recorded.breakdown?.persons?.[0]?.soliWithheld).toEqual({ eur: 250.5, source: 'certificate' })
+    // the same 1.195,95 € as above
+    expect(derived.kind === 'spanne' && derived.breakdown?.persons?.[0]?.soliWithheld).toEqual({ eur: 1195.95, source: 'derived-from-wage-tax' })
+  })
+
   it('a year without a tariff gives no estimate instead of a Soli of 0', () => {
     expect(estimateMarriedCouple({ ...base, year: 2021, a: { ...employee, soliWithheldEur: 'derive-from-wage-tax' } })).toEqual({ kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' })
   })

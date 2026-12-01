@@ -115,6 +115,18 @@ describe('the printout summary: the result, step by step', () => {
     expect(summary.notes).toContain('Die Kirchensteuer ist im Ergebnis noch nicht enthalten.')
     expect(summary.notes).toContain('2 Beträge sind noch offen und nicht eingerechnet.')
   })
+
+  it('says so when the withheld Soli was derived because the certificate’s Zeile 5 is missing', () => {
+    const SOLI_NOTE = 'Der einbehaltene Solidaritätszuschlag (Lohnsteuerbescheinigung Zeile 5) fehlt. Die Schätzung rechnet ihn aus der Lohnsteuer.'
+    const breakdown = JOINT.estimate!.breakdown!
+    const withSoli = (source: 'certificate' | 'derived-from-wage-tax') => ({
+      ...JOINT,
+      estimate: { ...JOINT.estimate!, breakdown: { ...breakdown, persons: [breakdown.persons![0]!, { ...breakdown.persons![1]!, soliWithheld: { eur: 0, source } }] } },
+    })
+    expect(buildPrintoutSummary(withSoli('derived-from-wage-tax')).notes).toContain(SOLI_NOTE)
+    expect(buildPrintoutSummary(withSoli('certificate')).notes).not.toContain(SOLI_NOTE)
+    expect(buildPrintoutSummary(JOINT).notes).not.toContain(SOLI_NOTE)
+  })
 })
 
 describe('the printout summary: what was entered, form by form', () => {

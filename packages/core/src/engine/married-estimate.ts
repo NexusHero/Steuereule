@@ -1,5 +1,5 @@
 import { roundToCents } from '../common/cents'
-import type { TaxEstimate } from './tax-estimate'
+import { soliWithheldCredit, type SoliWithheld, type SoliWithheldCredit, type TaxEstimate } from './tax-estimate'
 import type { Range } from '../common/range'
 import { churchTaxMixedMarriage, churchTaxOnIncome, churchTaxRate, flatRateTaxWithChurchTax, type ChurchMembership, type ChurchTaxAmount, type EstimateChurchTax } from '../domains/church-tax'
 import type { GermanState } from '../common/postal-codes'
@@ -8,7 +8,7 @@ import { childTaxAllowance } from '../domains/children'
 import { applyHouseholdTaxReduction } from '../domains/household-services'
 import { calculateExtraordinaryBurden, type BurdenChildrenBracket } from '../domains/extraordinary-burdens'
 import { withSpecialTariffs, type SpecialTariffFacts } from '../domains/business/special-tariffs'
-import { capitalFlatTax, isSupportedIncomeTaxYear, type IncomeTaxYear, progressionClauseTax, soliExemptionLimits, soliOnFlatTax, solidaritaetszuschlag, solidaritaetszuschlagInCents, splittingTariff } from '../math/tarif'
+import { capitalFlatTax, isSupportedIncomeTaxYear, type IncomeTaxYear, progressionClauseTax, soliExemptionLimits, soliOnFlatTax, solidaritaetszuschlagInCents, splittingTariff } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { deductibleProvision, type ChildrenProvision, type PersonProvision } from '../domains/provision'
 import { afterTradeTaxCredit, businessTotal, creditBasis, creditPerson, lossesOfYear, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
@@ -76,15 +76,6 @@ export type SpouseIncome =
       readonly kind: 'selfEmployed'
       readonly provision: PersonProvision
     }
-
-/**
- * The Solidaritätszuschlag withheld with the wage tax (§ 36 Abs. 2 Nr. 2 EStG credits what the LStB
- * Zeile 5 certifies): the recorded amount, or `'derive-from-wage-tax'` when the line is not recorded. The
- * derived amount is the Soli on the year's wage tax under the single exemption limit (§ 3 Abs. 3, § 4
- * SolZG); it can differ from what was withheld (pay periods, § 3 Abs. 2a SolZG for children), so the
- * caller says which one it gives.
- */
-export type SoliWithheld = number | 'derive-from-wage-tax'
 
 /** One child's side of the comparison of § 31 Satz 4 EStG. */
 export interface ChildAllowanceClaim {
@@ -173,6 +164,8 @@ interface SpouseFigures {
   readonly wage?: { readonly grossEur: number; readonly wageTaxEur: number }
   /** The provision lines when the caller gave them; null for a pension, which has none. */
   readonly detail: PersonProvision | null | undefined
+  /** The Soli credited as withheld with a German wage; absent without one. */
+  readonly soliWithheld?: SoliWithheldCredit
 }
 
 function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
@@ -186,6 +179,7 @@ function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
     return { werbungskosten, income: s.taxablePensionEur - werbungskosten, provision: { from: 0, to: 0 }, credit: 0, detail: null }
   }
   if (s.kind === 'employee') {
+    const soliWithheld = soliWithheldCredit(s.soliWithheldEur, s.wageTax, year)
     const werbungskosten = Math.max(params.lumpSums.employee, s.commuteAllowance)
     return {
       werbungskosten,
@@ -194,9 +188,10 @@ function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
         from: Math.round(s.socialSecurity * params.provision.socialSecurityDeductibleShare.from) + s.selfPaidHealthCare,
         to: Math.round(s.socialSecurity * params.provision.socialSecurityDeductibleShare.to) + s.selfPaidHealthCare,
       },
-      credit: s.wageTax + withheldSoli(s.soliWithheldEur, s.wageTax, year),
+      credit: s.wageTax + soliWithheld.eur,
       wage: { grossEur: s.grossWage, wageTaxEur: s.wageTax },
       detail: s.provision,
+      soliWithheld,
     }
   }
   const other = Math.max(
@@ -205,6 +200,7 @@ function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
   )
   const werbungskosten = Math.max(params.lumpSums.employee, s.commuteAllowance)
   if (s.kind === 'mixed') {
+    const soliWithheld = soliWithheldCredit(s.soliWithheldEur, s.wageTax, year)
     return {
       werbungskosten,
       income: s.grossWage + s.wageEur - werbungskosten,
@@ -212,9 +208,10 @@ function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
         from: Math.round(s.socialSecurity * params.provision.socialSecurityDeductibleShare.from) + s.pensionContributionsEur + s.selfPaidHealthCare,
         to: Math.round(s.socialSecurity * params.provision.socialSecurityDeductibleShare.to) + s.pensionContributionsEur + other,
       },
-      credit: s.wageTax + withheldSoli(s.soliWithheldEur, s.wageTax, year) + s.swissWithholdingEur,
+      credit: s.wageTax + soliWithheld.eur + s.swissWithholdingEur,
       wage: { grossEur: s.grossWage + s.wageEur, wageTaxEur: s.wageTax + s.swissWithholdingEur },
       detail: s.provision,
+      soliWithheld,
     }
   }
   return {
@@ -225,10 +222,6 @@ function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
     wage: { grossEur: s.wageEur, wageTaxEur: s.swissWithholdingEur },
     detail: s.provision,
   }
-}
-
-function withheldSoli(soli: SoliWithheld, wageTax: number, year: IncomeTaxYear): number {
-  return soli === 'derive-from-wage-tax' ? solidaritaetszuschlag(wageTax, soliExemptionLimits(year).single) : soli
 }
 
 /**
@@ -360,7 +353,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
     childAllowanceUsed,
     churchTax,
     breakdown: {
-      persons: spouses.map((s) => ({ incomeEur: s.income, workExpensesEur: s.werbungskosten, creditedTaxEur: s.credit, ...(s.wage ? { grossWageEur: s.wage.grossEur, wageTaxEur: s.wage.wageTaxEur } : {}) })),
+      persons: spouses.map((s) => ({ incomeEur: s.income, workExpensesEur: s.werbungskosten, creditedTaxEur: s.credit, ...(s.wage ? { grossWageEur: s.wage.grossEur, wageTaxEur: s.wage.wageTaxEur } : {}), ...(s.soliWithheld ? { soliWithheld: s.soliWithheld } : {}) })),
       ...(input.rentalSurplus !== 0 ? { rentalSurplusEur: input.rentalSurplus } : {}),
       totalIncomeEur: income,
       ...(provisionLines ? { provision: provisionLines } : {}),
