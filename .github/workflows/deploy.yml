@@ -96,6 +96,15 @@ jobs:
   images:
     name: 'Deploy: images (build or promote, sign, attest, verify, SBOM)'
     needs: variable-scope
+    # The same condition as variable-scope, stated here too: this job checks out the workflow_run commit, which is safe
+    # only for a push to main of this repository.
+    if: >-
+      inputs.environment != '' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       vars.DEPLOY_STAGING_AUTO == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Environment-level variables apply from here on (job env and steps), never at workflow level.

@@ -343,7 +343,8 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
 
   it('OPS-3: an unconfigured automatic run skips its jobs instead of succeeding, and a configured one never skips silently', () => {
     const jobConditions = [...deployYml.matchAll(/\n {4}if: >-\n((?: {6}.*\n)+)/g)].map((match) => match[1] ?? '')
-    expect(jobConditions).toHaveLength(2)
+    // variable-scope and both stages of the deploy: each job that runs states the condition itself.
+    expect(jobConditions).toHaveLength(3)
     for (const condition of jobConditions) expect(condition).toMatch(/vars\.DEPLOY_STAGING_AUTO == 'true'/)
     expect(deployYml).not.toMatch(/ready=false|steps\.gate\.outputs\.ready/)
     expect(wizard).toMatch(/gh variable set DEPLOY_STAGING_AUTO --body true/)
