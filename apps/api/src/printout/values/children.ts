@@ -69,7 +69,9 @@ function identityFields(k: ChildFacts, parentLastName: string | null, taxYear: n
     const swissEur = Number(k.swissFamilyAllowanceEur)
     const diff = calculateDifferentialChildBenefit(k.geburtsdatum ?? `${taxYear}-01-01`, taxYear, swissEur)
     const claimEur = k.childBenefitClaimEur ? Number(k.childBenefitClaimEur) : 0
-    kValues['anlKind.kindergeld'] = String(Math.max(claimEur, diff.totalClaim))
+    // A year outside the tax parameters has no German claim (§ 66 EStG): only an entered claim is printed.
+    if (!('kind' in diff)) kValues['anlKind.kindergeld'] = String(Math.max(claimEur, diff.totalClaim))
+    else if (claimEur > 0) kValues['anlKind.kindergeld'] = String(claimEur)
   } else if (k.childBenefitClaimEur) {
     kValues['anlKind.kindergeld'] = k.childBenefitClaimEur
   }

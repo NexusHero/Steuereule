@@ -22,7 +22,7 @@ export function ChildrenSummaryCard({ styles, foldStatus }: ChildrenSummaryCardP
       </View>
       <View style={styles.summaryRow}>
         <Text style={styles.summaryLabel}>{tr('kinder.kindergeldLabel', 'Kindergeld Anspruch:')}</Text>
-        <Text style={styles.summaryValue}>{formatEuro(foldStatus.childBenefitSum)}</Text>
+        <Text style={styles.summaryValue}>{foldStatus.childBenefitSum === null ? tr('kinder.kindergeldOffen') : formatEuro(foldStatus.childBenefitSum)}</Text>
       </View>
       {foldStatus.swissFamilyAllowanceSum > 0 ? (
         <>
@@ -32,7 +32,7 @@ export function ChildrenSummaryCard({ styles, foldStatus }: ChildrenSummaryCardP
           </View>
           <View style={styles.summaryRow}>
             <Text style={styles.summarySubLabel}>{tr('kinder.diffLabel', 'davon Differenz-Kindergeld (DE):')}</Text>
-            <Text style={styles.summarySubValue}>{formatEuro(foldStatus.differentialChildBenefitSum)}</Text>
+            <Text style={styles.summarySubValue}>{foldStatus.differentialChildBenefitSum === null ? tr('kinder.kindergeldOffen') : formatEuro(foldStatus.differentialChildBenefitSum)}</Text>
           </View>
         </>
       ) : null}

@@ -59,6 +59,13 @@ describe('KinderScreen', () => {
     expect(screen.queryByText(/9\.756/)).toBeNull()
   })
 
+  it('shows the statutory Kindergeld as open for a year outside the tax parameters, not the 250 € of the old fallback', () => {
+    renderKinder({ taxYear: 2027, initialKinder: [{ ...KINDER_FIXTURE[0]!, childBenefitClaimEur: undefined }] as never })
+    expect(screen.getByText('Kindergeld: für dieses Jahr noch offen')).toBeDefined()
+    expect(screen.getAllByText('für dieses Jahr noch offen')).toHaveLength(2)
+    expect(screen.queryByText(/3\.000/)).toBeNull()
+  })
+
   it('names only the tax id when everything else is stored (Echtdatentest 18.11.2026)', () => {
     renderKinder({ initialKinder: [{ ...KINDER_FIXTURE[0]!, taxId: null, kinship: '1', familyBenefitsOffice: 'Familienkasse Baden-Württemberg West', domesticResidenceAllYear: true }] as never })
     expect(screen.getByTestId('kind-luecke-kind-1').textContent).toBe('Für den Ausdruck fehlen noch Angaben (Steuer-ID).')

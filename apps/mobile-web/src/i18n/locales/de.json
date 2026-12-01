@@ -2943,7 +2943,8 @@
     "diffLabel": "davon Differenz-Kindergeld (DE):",
     "verhaeltnisZuPartnerName": "Kindschaftsverhältnis zu {{name}}",
     "verhaeltnisZuPartner": "Kindschaftsverhältnis zu deinem Partner",
-    "freibetragOffen": "für dieses Jahr noch offen"
+    "freibetragOffen": "für dieses Jahr noch offen",
+    "kindergeldOffen": "für dieses Jahr noch offen"
   },
   "veranlagungsartenvergleich": {
     "back": "Zurück",

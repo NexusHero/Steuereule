@@ -457,12 +457,6 @@ export const STUDY_DEDUCTION_STEPS: YearSteps<{ readonly lumpSumEur: number | nu
   { from: RULE_CHANGE_YEARS.homeOfficeReform, value: { lumpSumEur: 1260, noOtherWorkplaceCapEur: null } },
 ]
 
-/** § 66 EStG: monthly Kindergeld, for years outside `TAX_YEAR_REGISTRY`. */
-export const CHILD_BENEFIT_FALLBACK_STEPS: YearSteps<number> = [
-  { from: ALWAYS, value: 219 },
-  { from: 2023, value: 250 },
-]
-
 /** § 23 Abs. 3 Satz 5 EStG: Freigrenze for private sales. */
 export const PRIVATE_SALES_EXEMPTION_STEPS: YearSteps<number> = [
   { from: ALWAYS, value: 600 },

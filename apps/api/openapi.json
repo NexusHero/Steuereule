@@ -12742,7 +12742,9 @@
           },
           "childBenefitSum": {
             "type": "number",
-            "example": 3000
+            "nullable": true,
+            "example": 3000,
+            "description": "Kindergeld claims of the year (§ 66 EStG); null when a child needs the statutory claim of a year outside the tax parameters."
           },
           "totalAllowance": {
             "type": "number",
@@ -12757,8 +12759,9 @@
           },
           "differentialChildBenefitSum": {
             "type": "number",
+            "nullable": true,
             "example": 624,
-            "description": "Summe des Differenz-Kindergeldes in EUR."
+            "description": "Summe des Differenz-Kindergeldes in EUR; null for a year outside the tax parameters."
           }
         },
         "required": [

@@ -148,6 +148,19 @@ describe('KinderService', () => {
     expect(res.totalAllowance).toBe(19200)
   })
 
+  it('leaves the Kindergeld figures open for a year outside the tax parameters, not the 250 € of the old fallback (§ 66 EStG)', async () => {
+    const repo = new FakeChildRepository()
+    const chRepo = new FakeChSalaryCertificateRepository()
+    await chRepo.setNGre('user-mb', 2027, { arbeitgeberName: 'Rheinpharma AG', familienzulagenChf: '2580' } as any)
+    await chRepo.setExchangeRate('user-mb', 2027, { month: '2027-12', rate: 1.065, mode: 'amtlich' })
+    const service = new ChildrenService(repo, new FakeAuditService() as any, chRepo)
+
+    const res = await service.create('user-mb', 2027, { firstName: 'Mia', lastName: 'Brenner', geburtsdatum: '2016-03-14' })
+
+    expect(res.kinder[0]).toMatchObject({ swissFamilyAllowanceEur: '2748', differentialChildBenefitEur: null, totalClaimEur: null })
+    expect(res).toMatchObject({ childBenefitSum: null, differentialChildBenefitSum: null, totalAllowance: null, swissFamilyAllowanceSum: 2748 })
+  })
+
   it('leaves Swiss family allowance open when exchange rate is missing (ADR-032, no 1.0 fallback)', async () => {
     const repo = new FakeChildRepository()
     const audit = new FakeAuditService()

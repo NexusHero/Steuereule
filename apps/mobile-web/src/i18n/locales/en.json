@@ -2943,7 +2943,8 @@
     "diffLabel": "of which differential child benefit (DE):",
     "verhaeltnisZuPartnerName": "Relationship to {{name}}",
     "verhaeltnisZuPartner": "Relationship to your partner",
-    "freibetragOffen": "not available for this year yet"
+    "freibetragOffen": "not available for this year yet",
+    "kindergeldOffen": "not available for this year yet"
   },
   "veranlagungsartenvergleich": {
     "back": "Back",

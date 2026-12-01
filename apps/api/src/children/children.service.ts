@@ -55,8 +55,9 @@ function toDto(r: ChildRecord, effectiveSwissEur: number | null, year: number): 
     swissFamilyAllowanceEur: effectiveSwissEur != null ? String(effectiveSwissEur) : null,
     // A share of a parent's allowances, not entered for the child: the mask offers it, it does not store it (ADR-0088).
     swissFamilyAllowanceDerived: !r.swissFamilyAllowanceEur && effectiveSwissEur != null,
-    differentialChildBenefitEur: diff != null ? String(diff.differentialChildBenefit) : null,
-    totalClaimEur: diff != null ? String(diff.totalClaim) : null,
+    // A year outside the tax parameters has no German claim, so neither figure (the mask shows them as open).
+    differentialChildBenefitEur: diff != null && !('kind' in diff) ? String(diff.differentialChildBenefit) : null,
+    totalClaimEur: diff != null && !('kind' in diff) ? String(diff.totalClaim) : null,
   }
 }
 
