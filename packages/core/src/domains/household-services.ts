@@ -92,13 +92,30 @@ export function applyHouseholdTaxReduction(incomeTaxEur: number, reductionEur: n
 }
 
 export function householdServicesFromAnswers(answers: Answers, year: number): HouseholdServicesReduction {
-  if (answers['haushalt-gate'] !== 'Ja') {
-    return calculateHouseholdServicesReduction({ year })
-  }
-  return calculateHouseholdServicesReduction({
-    year,
+  return calculateHouseholdServicesReduction({ year, ...householdAmountsFromAnswers(answers) })
+}
+
+/** The § 35a amounts behind the „Ja“ of the gate; „später“, „Nein“ or nothing count as 0. */
+function householdAmountsFromAnswers(answers: Answers): { servicesEur: number; craftsmenEur: number; minijobEur: number } {
+  if (answers['haushalt-gate'] !== 'Ja') return { servicesEur: 0, craftsmenEur: 0, minijobEur: 0 }
+  return {
     servicesEur: amountFromAnswer(answers['haushalt-dienstleistung-betrag']) ?? 0,
     craftsmenEur: amountFromAnswer(answers['haushalt-handwerker-betrag']) ?? 0,
     minijobEur: amountFromAnswer(answers['haushalt-minijob-betrag']) ?? 0,
+  }
+}
+
+/**
+ * § 35a EStG for spouses filing jointly: they are assessed as one taxpayer (§ 26b EStG), so the caps of
+ * § 35a Abs. 1 to 3 apply once and both spouses' amounts are added before the 20 % and the caps.
+ */
+export function jointHouseholdServicesFromAnswers(a: Answers, b: Answers, year: number): HouseholdServicesReduction {
+  const ofA = householdAmountsFromAnswers(a)
+  const ofB = householdAmountsFromAnswers(b)
+  return calculateHouseholdServicesReduction({
+    year,
+    servicesEur: ofA.servicesEur + ofB.servicesEur,
+    craftsmenEur: ofA.craftsmenEur + ofB.craftsmenEur,
+    minijobEur: ofA.minijobEur + ofB.minijobEur,
   })
 }

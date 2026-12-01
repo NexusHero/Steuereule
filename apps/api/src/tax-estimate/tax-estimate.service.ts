@@ -41,7 +41,7 @@ import {
   laterAmountSteps,
   widenForLaterAmounts,
   householdServicesFromAnswers,
-  calculateHouseholdServicesReduction,
+  jointHouseholdServicesFromAnswers,
   extraordinaryBurdenFromAnswers,
   burdenChildrenBracket,
   amountFromAnswer,
@@ -692,15 +692,7 @@ function countLaterAmounts(answers: Answers, boostersEnabled: boolean): number {
 }
 
 function jointHouseholdReduction(a: Answers, b: Answers, year: number): number {
-  const services = (ans: Answers) => (ans['haushalt-gate'] === 'Ja' ? amountFromAnswer(ans['haushalt-dienstleistung-betrag']) ?? 0 : 0)
-  const craftsmen = (ans: Answers) => (ans['haushalt-gate'] === 'Ja' ? amountFromAnswer(ans['haushalt-handwerker-betrag']) ?? 0 : 0)
-  const minijob = (ans: Answers) => (ans['haushalt-gate'] === 'Ja' ? amountFromAnswer(ans['haushalt-minijob-betrag']) ?? 0 : 0)
-  return calculateHouseholdServicesReduction({
-    year,
-    servicesEur: services(a) + services(b),
-    craftsmenEur: craftsmen(a) + craftsmen(b),
-    minijobEur: minijob(a) + minijob(b),
-  }).totalReductionEur
+  return jointHouseholdServicesFromAnswers(a, b, year).totalReductionEur
 }
 
 /** The Anlage V mask of one object as the core's rental surplus takes it (§ 21 EStG with § 7 Abs. 4 EStG). */
