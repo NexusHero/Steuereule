@@ -33,6 +33,8 @@ const HOLDER: Readonly<Record<string, { readonly tile: TileId; readonly partner:
   rente: { tile: 'rente', partner: 'rente' },
   'lohnersatz-betrag': { tile: 'lebenslagen', partner: null },
   selbststaendig: { tile: 'selbststaendig', partner: null },
+  // A stored commute the core cannot price, e.g. days that contradict each other: fixed on the commute screen.
+  entfernungspauschale: { tile: 'arbeitsweg', partner: 'arbeitsweg' },
 }
 
 /** Ids with a wording of their own but no single mask to send the user to. */
