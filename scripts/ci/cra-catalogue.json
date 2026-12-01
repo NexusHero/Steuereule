@@ -133,7 +133,7 @@
         },
         {
           "check": "correctness: unit tests (no DB)",
-          "what": "The app recommends a passkey or an authenticator app while an account has neither",
+          "what": "The app recommends the authenticator app (TOTP) until it is on; a passkey alone does not end the recommendation, because only TOTP protects the password sign-in",
           "tests": [
             "apps/mobile-web/src/screens/security/SecurityScreen.recommendation.test.tsx"
           ]

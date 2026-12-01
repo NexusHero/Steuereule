@@ -1,6 +1,7 @@
-// The security screen recommends a second factor while the account has neither a TOTP factor nor a passkey:
-// tax data (religion included) behind a password alone is one leaked password away. The card disappears once
-// either exists, and says nothing while the passkey list could not be read (no claim the app cannot back).
+// The security screen recommends the authenticator app (TOTP) until it is on. Only TOTP protects the sign-in with
+// e-mail and password: a passkey is an additional, phishing-resistant way to sign in, and the password keeps working
+// beside it (better-auth: the twoFactor and passkey plugins are independent). So a passkey does not end the
+// recommendation, and the text says what each one does.
 import { describe, it, expect } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
@@ -32,12 +33,15 @@ function renderSecurity(language: 'de' | 'en' = 'de') {
 const PASSKEY = { id: 'pk-1', name: 'Laptop', createdAt: new Date().toISOString() }
 
 describe('SecurityScreen — second-factor recommendation', () => {
-  it('recommends a passkey or an authenticator app while the account has neither', async () => {
+  it('recommends the authenticator app while it is off, and says what a passkey does and does not do', async () => {
     server.use(http.get('*/api/auth/get-session', () => HttpResponse.json(session(false))))
     renderSecurity()
     const card = await screen.findByTestId('sicherheit-empfehlung-zweiter-faktor')
-    expect(card.textContent).toContain('Wir empfehlen einen zweiten Faktor')
-    expect(card.textContent).toContain('Steuerdaten')
+    expect(card.textContent).toContain('Wir empfehlen die Zwei-Faktor-Anmeldung')
+    expect(card.textContent).toContain('ein gestohlenes Passwort allein reicht dann nicht')
+    expect(card.textContent).toContain('Die Anmeldung mit Passwort bleibt daneben möglich')
+    // No statement about data the account may not hold (religion is an optional answer).
+    expect(card.textContent).not.toMatch(/Religion/)
     expect(screen.getByTestId('empfehlung-passkey')).toBeTruthy()
     expect(screen.getByTestId('empfehlung-authenticator')).toBeTruthy()
   })
@@ -46,7 +50,7 @@ describe('SecurityScreen — second-factor recommendation', () => {
     server.use(http.get('*/api/auth/get-session', () => HttpResponse.json(session(false))))
     renderSecurity('en')
     const card = await screen.findByTestId('sicherheit-empfehlung-zweiter-faktor')
-    expect(card.textContent).toContain('We recommend a second factor')
+    expect(card.textContent).toContain('We recommend two-factor sign-in')
   })
 
   it('is gone once the authenticator app is set up', async () => {
@@ -58,24 +62,28 @@ describe('SecurityScreen — second-factor recommendation', () => {
     expect(screen.queryByTestId('sicherheit-empfehlung-zweiter-faktor')).toBeNull()
   })
 
-  it('is gone once a passkey exists', async () => {
+  // A passkey does not protect the password sign-in, so the recommendation stays; it no longer offers a passkey.
+  it('stays while only a passkey exists, and then offers the authenticator app alone', async () => {
     server.use(
       http.get('*/api/auth/get-session', () => HttpResponse.json(session(false))),
       http.get('*/api/auth/passkey/list-user-passkeys', () => HttpResponse.json([PASSKEY])),
     )
     renderSecurity()
     await screen.findByText('Laptop')
-    expect(screen.queryByTestId('sicherheit-empfehlung-zweiter-faktor')).toBeNull()
+    expect(screen.getByTestId('sicherheit-empfehlung-zweiter-faktor')).toBeTruthy()
+    expect(screen.getByTestId('empfehlung-authenticator')).toBeTruthy()
+    expect(screen.queryByTestId('empfehlung-passkey')).toBeNull()
   })
 
-  it('stays silent while the passkey list could not be read', async () => {
+  it('depends on the TOTP state only, also while the passkey list could not be read', async () => {
     server.use(
       http.get('*/api/auth/get-session', () => HttpResponse.json(session(false))),
       http.get('*/api/auth/passkey/list-user-passkeys', () => HttpResponse.json({ message: 'down' }, { status: 503 })),
     )
     renderSecurity()
     await screen.findByTestId('passkey-liste-erneut')
-    expect(screen.queryByTestId('sicherheit-empfehlung-zweiter-faktor')).toBeNull()
+    expect(screen.getByTestId('sicherheit-empfehlung-zweiter-faktor')).toBeTruthy()
+    expect(screen.queryByTestId('empfehlung-passkey')).toBeNull()
   })
 
   it('"Authenticator-App einrichten" starts the TOTP setup with the password step', async () => {

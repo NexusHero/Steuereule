@@ -46,8 +46,11 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
   const [passkeyListFailed, setPasskeyListFailed] = useState(false)
 
   const twoFactorEnabled = sessionState.status === 'signed-in' ? readTwoFactorEnabled(sessionState.session) : false
-  // Recommend a second factor only when the account is known to have none: no TOTP and a passkey list that loaded empty.
-  const recommendSecondFactor = !twoFactorEnabled && passkeys !== null && passkeys.length === 0
+  // Only TOTP protects the sign-in with e-mail and password; a passkey is an additional way in (better-auth: the
+  // twoFactor and passkey plugins are independent). So the recommendation stays until TOTP is on, and offers a passkey
+  // as well only when the account is known to have none.
+  const recommendSecondFactor = !twoFactorEnabled
+  const offerPasskey = passkeys !== null && passkeys.length === 0
   const styles = makeSecurityStyles(t)
 
   useEffect(() => {
@@ -214,12 +217,15 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
                 {tr('sicherheit.recommendation.title')}
               </Text>
               <Text style={styles.sectionBody}>{tr('sicherheit.recommendation.body')}</Text>
-              <Button onPress={() => void submitAddPasskey()} disabled={passkeyBusy} testID="empfehlung-passkey">
-                {tr('sicherheit.recommendation.passkey')}
-              </Button>
-              <Button variant="ghost" onPress={() => setStage({ kind: 'enable-password', error: '', busy: false })} testID="empfehlung-authenticator">
+              <Text style={styles.sectionBody}>{tr('sicherheit.recommendation.passkeyNote')}</Text>
+              <Button onPress={() => setStage({ kind: 'enable-password', error: '', busy: false })} testID="empfehlung-authenticator">
                 {tr('sicherheit.recommendation.authenticator')}
               </Button>
+              {offerPasskey ? (
+                <Button variant="ghost" onPress={() => void submitAddPasskey()} disabled={passkeyBusy} testID="empfehlung-passkey">
+                  {tr('sicherheit.recommendation.passkey')}
+                </Button>
+              ) : null}
             </Card>
           ) : null}
 

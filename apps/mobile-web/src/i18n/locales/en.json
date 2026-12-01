@@ -157,7 +157,7 @@
     "success": {
       "heading": "Check your inbox.",
       "cta": "Continue to onboarding →",
-      "secondFactor": "Our advice for afterwards: once you have signed in for the first time, set up a passkey or an authenticator app under Account → Security. Then a stolen password alone is not enough to get at your tax data."
+      "secondFactor": "Our advice for afterwards: once you have signed in for the first time, set up an authenticator app under Profile → Security. Then signing in with your password also asks for a code, and a stolen password alone is not enough to get at your tax data."
     },
     "legal": {
       "beforeTerms": "By creating an account you accept the ",
@@ -476,8 +476,9 @@
     "sessionUnknown": "We could not check right now whether you are signed in. Please try again in a moment.",
     "errLocked": "Too many failed attempts. Your account is temporarily locked.",
     "recommendation": {
-      "title": "We recommend a second factor",
-      "body": "Your account holds tax data, including your religious affiliation. With a passkey or an authenticator app, a stolen password alone is no longer enough to get at that data.",
+      "title": "We recommend two-factor sign-in",
+      "body": "Your account holds tax data. With an authenticator app, signing in with your password also asks for a code: a stolen password alone is then not enough.",
+      "passkeyNote": "A passkey is another way to sign in that protects against fake sign-in pages. Signing in with your password stays possible beside it.",
       "passkey": "Set up a passkey",
       "authenticator": "Set up an authenticator app"
     }

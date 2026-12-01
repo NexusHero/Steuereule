@@ -114,14 +114,14 @@ describe('RegistrierungScreen', () => {
   })
 
   // After sign-up there is no session yet (ADR-0109), so the screen can only advise; the security screen acts.
-  it('recommends a passkey or an authenticator app for after the first sign-in', async () => {
+  it('recommends the authenticator app for after the first sign-in, at the path the app really has', async () => {
     server.use(unverifiedSignUp())
     renderRegistration()
     fillCredentials()
     fireEvent.click(screen.getByText('Konto anlegen'))
     const advice = await screen.findByTestId('registrierung-empfehlung-zweiter-faktor')
-    expect(advice.textContent).toContain('Passkey oder eine Authenticator-App')
-    expect(advice.textContent).toContain('Konto → Sicherheit')
+    expect(advice.textContent).toContain('Authenticator-App')
+    expect(advice.textContent).toContain('Profil → Sicherheit')
   })
 
   it('gives the same advice in English', async () => {
@@ -131,7 +131,8 @@ describe('RegistrierungScreen', () => {
     fireEvent.change(screen.getByTestId('registrierung-passwort'), { target: { value: 'geheim-123-lang' } })
     fireEvent.click(screen.getByTestId('registrierung-submit'))
     const advice = await screen.findByTestId('registrierung-empfehlung-zweiter-faktor')
-    expect(advice.textContent).toContain('passkey or an authenticator app')
+    expect(advice.textContent).toContain('authenticator app')
+    expect(advice.textContent).toContain('Profile → Security')
   })
 
   it('shows the honest generic error on a genuine network failure (not just a server-returned error)', async () => {

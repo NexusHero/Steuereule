@@ -157,7 +157,7 @@
     "success": {
       "heading": "Schau in dein Postfach.",
       "cta": "Weiter zum Onboarding →",
-      "secondFactor": "Unser Rat für danach: Richte nach der ersten Anmeldung unter Konto → Sicherheit einen Passkey oder eine Authenticator-App ein. Dann reicht ein gestohlenes Passwort allein nicht, um an deine Steuerdaten zu kommen."
+      "secondFactor": "Unser Rat für danach: Richte nach der ersten Anmeldung unter Profil → Sicherheit eine Authenticator-App ein. Dann fragt die Anmeldung mit Passwort zusätzlich nach einem Code, und ein gestohlenes Passwort allein reicht nicht, um an deine Steuerdaten zu kommen."
     },
     "legal": {
       "beforeTerms": "Mit dem Anlegen akzeptierst du die ",
@@ -476,8 +476,9 @@
     "sessionUnknown": "Wir konnten gerade nicht prüfen, ob du angemeldet bist. Versuch es gleich noch mal.",
     "errLocked": "Zu viele Fehlversuche. Dein Konto ist vorübergehend gesperrt.",
     "recommendation": {
-      "title": "Wir empfehlen einen zweiten Faktor",
-      "body": "In deinem Konto stehen Steuerdaten, auch deine Religionszugehörigkeit. Mit einem Passkey oder einer Authenticator-App reicht ein gestohlenes Passwort allein nicht mehr, um an diese Daten zu kommen.",
+      "title": "Wir empfehlen die Zwei-Faktor-Anmeldung",
+      "body": "In deinem Konto liegen Steuerdaten. Mit einer Authenticator-App fragt die Anmeldung mit Passwort zusätzlich nach einem Code: ein gestohlenes Passwort allein reicht dann nicht.",
+      "passkeyNote": "Ein Passkey ist ein weiterer Anmeldeweg, der vor gefälschten Anmeldeseiten schützt. Die Anmeldung mit Passwort bleibt daneben möglich.",
       "passkey": "Passkey einrichten",
       "authenticator": "Authenticator-App einrichten"
     }
