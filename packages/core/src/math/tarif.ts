@@ -16,6 +16,14 @@ export interface TariffCoefficients {
   readonly zone5Sub: number
 }
 
+/**
+ * § 32a Abs. 1 EStG per Veranlagungszeitraum. Sources of each year:
+ * - 2026: checked against the current text of § 32a Abs. 1 EStG on gesetze-im-internet.de (Grundfreibetrag
+ *   12.348 €, applicable from VZ 2026 by § 52 Abs. 1 EStG). The amending law and its BGBl reference: source to verify.
+ * - 2022, 2024, 2025: amending law and BGBl reference: source to verify (expected: Steuerentlastungsgesetz 2022;
+ *   for 2024 and 2025 the Steuerfortentwicklungsgesetz — not confirmed on an official page).
+ * - 2023: Inflationsausgleichsgesetz (see below); its BGBl reference: source to verify.
+ */
 export const TAX_YEARS: Readonly<Record<IncomeTaxYear, TariffCoefficients>> = {
   2022: {
     basicAllowance: 10347,
@@ -102,6 +110,10 @@ export interface SoliExemptionLimits {
   readonly joint: number
 }
 
+/**
+ * § 3 Abs. 3 SolZG per year. 2026: 20.350 € checked against the current § 3 Abs. 3 Satz 1 Nr. 2 SolZG on
+ * gesetze-im-internet.de; the amending laws of every year and their BGBl references: source to verify.
+ */
 const SOLI_EXEMPTION_LIMITS: Readonly<Record<IncomeTaxYear, SoliExemptionLimits>> = {
   2022: { single: 16956, joint: 33912 },
   2023: { single: 17543, joint: 35086 },

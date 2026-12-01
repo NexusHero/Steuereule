@@ -237,6 +237,12 @@ export const REASONABLE_BURDEN_STEPS: YearSteps<ReasonableBurdenParameters> = [
   },
 ]
 
+/**
+ * § 66 Abs. 1 EStG (Kindergeld), § 32 Abs. 6 Satz 1 EStG (Kinderfreibetrag of both parents) and § 24b Abs. 2
+ * Satz 1 EStG (Entlastungsbetrag) per year. 2026 checked against the current texts on gesetze-im-internet.de:
+ * 259 € a month, 2 × 3.414 € = 6.828 €, 4.260 € (plus 240 € for each further child, § 24b Abs. 2 Satz 2).
+ * The amending laws of each year and their BGBl references: source to verify.
+ */
 const CHILDREN_BY_YEAR: Readonly<Record<IncomeTaxYear, { monthly: number; childAllowanceOnly: number; singleParentRelief: number }>> = {
   2022: { monthly: 219, childAllowanceOnly: 5620, singleParentRelief: 4008 },
   2023: { monthly: 250, childAllowanceOnly: 6024, singleParentRelief: 4260 },
@@ -284,6 +290,10 @@ function buildParametersForYear(year: IncomeTaxYear): TaxYearParameters {
       ? { firstKmThreshold: 0, rateFirstEur: 0.38, rateAdditionalEur: 0.38, maxWithoutCarEur: 4500 }
       : { firstKmThreshold: 20, rateFirstEur: 0.3, rateAdditionalEur: 0.38, maxWithoutCarEur: 4500 }
 
+  // Current texts on gesetze-im-internet.de (checked for the values from 2023): § 9a Satz 1 Nr. 1 Buchst. a
+  // EStG 1.230 €, § 20 Abs. 9 Satz 1/2 EStG 1.000 € / 2.000 €, § 10 Abs. 3 Satz 6 EStG 100 % from 2023,
+  // § 4 Abs. 5 Satz 1 Nr. 6c EStG 6 € a day up to 1.260 € (Art. 1 G v. 16.12.2022, BGBl. I S. 2294; § 52
+  // Abs. 6 Satz 13 EStG). The 2022 values and the amending laws of the others: source to verify.
   return {
     year,
     basicAllowance: tariff.basicAllowance,
