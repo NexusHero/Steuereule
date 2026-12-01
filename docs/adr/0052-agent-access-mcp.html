@@ -33,7 +33,7 @@
       <header class="page-head">
         <p class="eyebrow">Decision · ADR-0052</p>
         <h1>Agent access: the user&#39;s own AI assistant fills in the tax return (MCP) <span class="status status-ok">Accepted</span></h1>
-        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#implementation-ticket-breakdown">Implementation (ticket breakdown)</a></li><li><a class="chip" href="#rejected-alternatives">Rejected alternatives</a></li><li><a class="chip" href="#amendment-1-2026-11-03--implementation-171-origin-and-confirmation-384-req-032">Amendment 1 (2026-11-03) — Implementation 17.1: origin and confirmation (#384, REQ-032)</a></li><li><a class="chip" href="#amendment-2-2026-11-20--advice-and-feedback-for-the-assistant">Amendment 2 (2026-11-20) — Advice and feedback for the assistant</a></li><li><a class="chip" href="#amendment-3-2026-11-20--read-view-the-assistant-reads-derived-data-not-details">Amendment 3 (2026-11-20) — Read view: the assistant reads derived data, not details</a></li><li><a class="chip" href="#amendment-4-2026-11-21--the-assistants-access-ends-at-the-mcp-endpoint">Amendment 4 (2026-11-21) — The assistant&#39;s access ends at the MCP endpoint</a></li><li><a class="chip" href="#amendment-5-2026-11-21--the-assistant-registers-itself-again">Amendment 5 (2026-11-21) — The assistant registers itself again</a></li><li><a class="chip" href="#amendment-6-2026-11-21--booking-drafts-comparisons-limit-and-streamable-http">Amendment 6 (2026-11-21) — Booking drafts, comparisons, limit and Streamable HTTP</a></li><li><a class="chip" href="#amendment-7-2026-11-22--registration-limit-for-hosted-assistants">Amendment 7 (2026-11-22) — Registration limit for hosted assistants</a></li><li><a class="chip" href="#amendment-8-2026-11-23--the-consent-screen-says-where-the-access-goes">Amendment 8 (2026-11-23) — The consent screen says where the access goes</a></li><li><a class="chip" href="#amendment-9-2026-11-23--limits-an-assistant-could-walk-around">Amendment 9 (2026-11-23) — Limits an assistant could walk around</a></li><li><a class="chip" href="#amendment-10-2026-11-25--one-gate-for-every-tool-file-upload-write-scope-for-payment-links">Amendment 10 (2026-11-25) — One gate for every tool, file upload, write scope for payment links</a></li><li><a class="chip" href="#amendment-11-2026-11-26--bescheidabgleichen-compares-against-the-submitted-return-546">Amendment 11 (2026-11-26) — <code>bescheid_abgleichen</code> compares against the submitted return (#546)</a></li></ul>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#implementation-ticket-breakdown">Implementation (ticket breakdown)</a></li><li><a class="chip" href="#rejected-alternatives">Rejected alternatives</a></li><li><a class="chip" href="#amendment-1-2026-11-03--implementation-171-origin-and-confirmation-384-req-032">Amendment 1 (2026-11-03) — Implementation 17.1: origin and confirmation (#384, REQ-032)</a></li><li><a class="chip" href="#amendment-2-2026-11-20--advice-and-feedback-for-the-assistant">Amendment 2 (2026-11-20) — Advice and feedback for the assistant</a></li><li><a class="chip" href="#amendment-3-2026-11-20--read-view-the-assistant-reads-derived-data-not-details">Amendment 3 (2026-11-20) — Read view: the assistant reads derived data, not details</a></li><li><a class="chip" href="#amendment-4-2026-11-21--the-assistants-access-ends-at-the-mcp-endpoint">Amendment 4 (2026-11-21) — The assistant&#39;s access ends at the MCP endpoint</a></li><li><a class="chip" href="#amendment-5-2026-11-21--the-assistant-registers-itself-again">Amendment 5 (2026-11-21) — The assistant registers itself again</a></li><li><a class="chip" href="#amendment-6-2026-11-21--booking-drafts-comparisons-limit-and-streamable-http">Amendment 6 (2026-11-21) — Booking drafts, comparisons, limit and Streamable HTTP</a></li><li><a class="chip" href="#amendment-7-2026-11-22--registration-limit-for-hosted-assistants">Amendment 7 (2026-11-22) — Registration limit for hosted assistants</a></li><li><a class="chip" href="#amendment-8-2026-11-23--the-consent-screen-says-where-the-access-goes">Amendment 8 (2026-11-23) — The consent screen says where the access goes</a></li><li><a class="chip" href="#amendment-9-2026-11-23--limits-an-assistant-could-walk-around">Amendment 9 (2026-11-23) — Limits an assistant could walk around</a></li><li><a class="chip" href="#amendment-10-2026-11-25--one-gate-for-every-tool-file-upload-write-scope-for-payment-links">Amendment 10 (2026-11-25) — One gate for every tool, file upload, write scope for payment links</a></li><li><a class="chip" href="#amendment-11-2026-11-26--bescheidabgleichen-compares-against-the-submitted-return-546">Amendment 11 (2026-11-26) — <code>bescheid_abgleichen</code> compares against the submitted return (#546)</a></li><li><a class="chip" href="#amendment-12-2026-12-01--no-back-channel-logout">Amendment 12 (2026-12-01) — No back-channel logout</a></li></ul>
       </header>
       <article class="prose">
 <ul>
@@ -461,6 +461,38 @@ results, not mask fields an entry could set.</li>
 same for a year with no Bescheid entered. The appeal deadline stays.</li>
 <li>The Finanzamt&#39;s free text (explanations) does not flow back to the assistant (amendment 3, 5).</li>
 </ul>
+
+<h2 id="amendment-12-2026-12-01--no-back-channel-logout"><a class="anchor" href="#amendment-12-2026-12-01--no-back-channel-logout" aria-hidden="true" tabindex="-1">#</a>Amendment 12 (2026-12-01) — No back-channel logout</h2>
+<p>OpenID Connect Back-Channel Logout lets a client register a <code>backchannel_logout_uri</code>; when a session of a
+user who granted that client access ends, the OAuth provider signs a logout token and POSTs it to that address.
+A client registers without an account (amendment 5). The plugin (<code>@better-auth/oauth-provider</code> 1.7.27)
+requires https and refuses a host that is written as a loopback, private, link-local or other reserved address,
+but it never resolves the name, and the delivery goes through the global <code>fetch</code> (5 s timeout, redirects
+not followed) from the API, whose Direct VPC egress sends private ranges into the network that holds Cloud SQL
+and Redis. A name the client points at a private address, at registration or any time later (DNS rebinding),
+therefore turns a sign-out into a request from inside that network to an address the client chose.</p>
+<p><strong>Decision.</strong> Back-channel logout is off for every client.</p>
+<ul>
+<li>Every endpoint that writes client metadata (<code>/oauth2/register</code>, <code>/oauth2/create-client</code>,
+<code>/oauth2/update-client</code> and their <code>/admin/</code> variants) refuses <code>backchannel_logout_uri</code> and
+<code>backchannel_logout_session_required</code> with <code>invalid_client_metadata</code>
+(<code>auth/backchannel-logout.ts</code>, called from the <code>before</code> hook). Client ID Metadata Documents cannot
+carry the field; the plugin refuses it there.</li>
+<li>A migration (<code>20261211090000_clear_backchannel_logout_targets</code>) clears any target stored before, so the
+plugin finds no address to deliver to.</li>
+<li>The authorization-server and OpenID metadata, at the root and under <code>/api/auth</code>, say
+<code>backchannel_logout_supported: false</code>.</li>
+</ul>
+<p><strong>Why not check the resolved address.</strong> The plugin offers no hook between choosing the target and calling
+<code>fetch</code>, and no option to pass a fetch or a dispatcher of its own. A check at registration alone does not
+hold, because the name can be pointed elsewhere afterwards. Checking right before delivery would mean replacing
+the global <code>fetch</code> or its dispatcher for the whole process, which every other outbound call (language
+models, Stripe, the breach check, address search) would then go through. No assistant that connects over MCP
+uses back-channel logout: it holds a bearer token that ends with the grant (§10) and an access token that lasts
+15 minutes. Refusing the field removes the request instead of guarding it.</p>
+<p><strong>Consequences.</strong> A client that asks for back-channel logout cannot register until it drops the field.
+If a client ever needs it, the delivery must go through a fetch that resolves the name once, refuses any
+non-public address and connects to the checked address; that needs a seam in the plugin and a new amendment.</p>
 
       </article>
       <p class="back"><a href="index.html">All decisions</a></p>
