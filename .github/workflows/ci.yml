@@ -412,6 +412,9 @@ jobs:
       # ADR-0101 §20: the self-employment switch is on by default; these scenarios pin the Gewerbe-Gate path
       # (scenario 09 and the dialog matrices). Scenario 09b needs a switch-on stack of its own.
       SELBSTSTAENDIGE_ENABLED: 'false'
+      # Where the e2e-coverage ratchet writes its gap report for "Upload the gate reports"; without it the
+      # script picks a fresh private temp directory (CodeQL #134).
+      E2E_COVERAGE_ARTIFACT_DIR: /tmp/e2e-coverage
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-workspace

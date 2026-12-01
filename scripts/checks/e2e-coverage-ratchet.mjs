@@ -19,7 +19,7 @@
 //     or a template `…option-${x}-<value>` in a file that also names `<step>` as a quoted string;
 //   * API / picks tables: a `['<step>', '<value>']` tuple, a `'<step>': '<value>'` entry or
 //     `questionId: '<step>', value: '<value>'` in an E2E file.
-import { readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative, resolve, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -28,7 +28,15 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const BASELINE = join(ROOT, 'scripts/checks/e2e-coverage-baseline.json')
 // Gaps that are no test gap, each with its reason (AC 8): `{ "interviewPairs": { "step=*": "why" }, "testIds": { "id": "why" } }`.
 const EXCEPTIONS = join(ROOT, 'scripts/checks/e2e-coverage-exceptions.json')
-const ARTIFACT_DIR = process.env.E2E_COVERAGE_ARTIFACT_DIR ?? join(tmpdir(), 'e2e-coverage')
+
+/**
+ * Where the gap report goes: the directory CI names (E2E_COVERAGE_ARTIFACT_DIR, uploaded as an artifact), else
+ * a fresh directory only this user can open. Never a fixed name in the shared temp directory, which another
+ * local user could have created first, as a link to a file of yours (CodeQL #134).
+ */
+export function artifactDir(configured) {
+  return configured ?? mkdtempSync(join(tmpdir(), 'e2e-coverage-'))
+}
 
 function walk(dir, accept, out = []) {
   for (const name of readdirSync(dir)) {
@@ -189,12 +197,14 @@ async function main() {
     testIds: withoutExceptions(uncoveredTestIds(appIds, e2e), exceptions.testIds ?? {}),
     interviewPairs: withoutExceptions(uncoveredPairs(pairs, e2e), exceptions.interviewPairs ?? {}),
   }
-  mkdirSync(ARTIFACT_DIR, { recursive: true })
+  const reportDir = artifactDir(process.env.E2E_COVERAGE_ARTIFACT_DIR)
+  mkdirSync(reportDir, { recursive: true })
   const summary = {
     testIds: { total: appIds.length, uncovered: current.testIds.length },
     interviewPairs: { total: pairs.length, uncovered: current.interviewPairs.length },
   }
-  writeFileSync(join(ARTIFACT_DIR, 'e2e-coverage-gaps.json'), JSON.stringify({ summary, gaps: current }, null, 2) + '\n')
+  writeFileSync(join(reportDir, 'e2e-coverage-gaps.json'), JSON.stringify({ summary, gaps: current }, null, 2) + '\n')
+  console.log(`[e2e-coverage] gap report: ${join(reportDir, 'e2e-coverage-gaps.json')}`)
   console.log(`[e2e-coverage] documented exceptions: ${Object.keys(exceptions.testIds ?? {}).length} testID entries, ${Object.keys(exceptions.interviewPairs ?? {}).length} interview entries`)
   console.log(`[e2e-coverage] testIDs without an E2E hit: ${summary.testIds.uncovered} of ${summary.testIds.total}`)
   console.log(`[e2e-coverage] interview pairs (step × value) without an E2E hit: ${summary.interviewPairs.uncovered} of ${summary.interviewPairs.total}`)
