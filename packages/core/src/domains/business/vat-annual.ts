@@ -1,3 +1,4 @@
+import { roundToCents } from '../../common/cents'
 import { CASH_ACCOUNTING_LIMIT_STEPS, isVatAnnualReturnYear, valueForYear } from '../../math/tax-parameters'
 /**
  * Umsatzsteuer-Jahreserklärung (§ 18 Abs. 3 UStG) for a business under the general rules, and the
@@ -82,12 +83,11 @@ export interface VatAnnualResult {
   readonly balanceEur: number
 }
 
-const cents = (value: number) => Math.round(value * 100) / 100
 
 function taxByRate(net: NetByRate | undefined): Record<VatRateKind, number> {
   return {
-    standard: cents((net?.standard ?? 0) * VAT_RATES.standard),
-    reduced: cents((net?.reduced ?? 0) * VAT_RATES.reduced),
+    standard: roundToCents((net?.standard ?? 0) * VAT_RATES.standard),
+    reduced: roundToCents((net?.reduced ?? 0) * VAT_RATES.reduced),
     zero: 0,
   }
 }
@@ -104,11 +104,11 @@ export function vatAnnualReturn(input: VatAnnualInput): VatAnnualResult {
   const small = input.regime === 'klein'
   const outputVat = small ? { standard: 0, reduced: 0, zero: 0 } : taxByRate(input.taxableNetEur)
   const reverse = taxByRate(input.reverseChargeNetEur)
-  const reverseChargeVatEur = cents(reverse.standard + reverse.reduced)
-  const inputVatDeductibleEur = small ? 0 : cents(input.inputVatEur + reverseChargeVatEur)
+  const reverseChargeVatEur = roundToCents(reverse.standard + reverse.reduced)
+  const inputVatDeductibleEur = small ? 0 : roundToCents(input.inputVatEur + reverseChargeVatEur)
   // § 15a also binds a Kleinunternehmer: a move to or from § 19 is a change of the deductible share.
-  const inputVatCorrectionEur = cents(input.inputVatCorrectionEur ?? 0)
-  const vatOfYearEur = cents(outputVat.standard + outputVat.reduced + reverseChargeVatEur - inputVatDeductibleEur - inputVatCorrectionEur)
+  const inputVatCorrectionEur = roundToCents(input.inputVatCorrectionEur ?? 0)
+  const vatOfYearEur = roundToCents(outputVat.standard + outputVat.reduced + reverseChargeVatEur - inputVatDeductibleEur - inputVatCorrectionEur)
   return {
     outputVat,
     reverseChargeVatEur,
@@ -116,6 +116,6 @@ export function vatAnnualReturn(input: VatAnnualInput): VatAnnualResult {
     inputVatCorrectionEur,
     vatOfYearEur,
     prepaymentsEur: input.prepaymentsEur,
-    balanceEur: cents(vatOfYearEur - input.prepaymentsEur),
+    balanceEur: roundToCents(vatOfYearEur - input.prepaymentsEur),
   }
 }

@@ -1,3 +1,4 @@
+import { roundToCents } from '../../common/cents'
 import type { EuerKey } from './euer-keys'
 
 /**
@@ -99,8 +100,8 @@ export interface PoolYear {
  * four following ones; a disposal does not reduce it.
  */
 export function poolSchedule(poolYear: number, totalEur: number): PoolYear[] {
-  const fifth = roundCents(totalEur / 5)
-  return [0, 1, 2, 3, 4].map((offset) => ({ year: poolYear + offset, amountEur: offset === 4 ? roundCents(totalEur - 4 * fifth) : fifth }))
+  const fifth = roundToCents(totalEur / 5)
+  return [0, 1, 2, 3, 4].map((offset) => ({ year: poolYear + offset, amountEur: offset === 4 ? roundToCents(totalEur - 4 * fifth) : fifth }))
 }
 
 export interface DegressiveRate {
@@ -216,7 +217,6 @@ export function specialDepreciationRate(acquired: string): number {
   return acquired > '2023-12-31' ? 0.4 : 0.2
 }
 
-const roundCents = (value: number) => Math.round(value * 100) / 100
 
 function yearOf(date: string): number {
   return Number(date.slice(0, 4))
@@ -237,7 +237,7 @@ export function assetSchedule(asset: DepreciableAsset, lastYear: number): AssetY
   const startYear = yearOf(asset.acquired)
   const startMonth = monthOf(asset.acquired)
   const reduction = asset.iabCostReductionEur ?? 0
-  const base = roundCents(asset.netCostEur - reduction)
+  const base = roundToCents(asset.netCostEur - reduction)
   const totalMonths = Math.round((asset.usefulLifeYears ?? 0) * 12)
   const degressive = asset.method === 'degressive' ? degressiveRate(asset.acquired, asset.usefulLifeYears ?? 0) : null
   const special = new Map((asset.specialDepreciation ?? []).map((s) => [s.year, s.amountEur]))
@@ -250,7 +250,7 @@ export function assetSchedule(asset: DepreciableAsset, lastYear: number): AssetY
   for (let year = startYear; year <= endYear; year++) {
     const opening = book
     const costReduction = year === startYear ? reduction : 0
-    book = roundCents(book - costReduction)
+    book = roundToCents(book - costReduction)
     const fromMonth = year === startYear ? startMonth : 1
     const toMonth = year === disposalYear ? monthOf(asset.disposal?.date ?? '') : 12
     const months = Math.max(0, toMonth - fromMonth + 1)
@@ -292,8 +292,8 @@ export function assetSchedule(asset: DepreciableAsset, lastYear: number): AssetY
         regular = ((book - specialEur) * 0.05 * months) / 12
         break
     }
-    regular = Math.min(roundCents(regular), roundCents(book - specialEur))
-    book = roundCents(book - specialEur - regular)
+    regular = Math.min(roundToCents(regular), roundToCents(book - specialEur))
+    book = roundToCents(book - specialEur - regular)
     const disposal =
       year === disposalYear && asset.disposal ? { date: asset.disposal.date, residualBookValueEur: book, proceedsEur: asset.disposal.proceedsEur } : null
     rows.push({
@@ -302,7 +302,7 @@ export function assetSchedule(asset: DepreciableAsset, lastYear: number): AssetY
       method: asset.method,
       openingBookValueEur: opening,
       depreciationEur: regular,
-      specialDepreciationEur: roundCents(specialEur),
+      specialDepreciationEur: roundToCents(specialEur),
       costReductionEur: costReduction,
       closingBookValueEur: disposal ? 0 : book,
       disposal,
@@ -338,7 +338,7 @@ function validate(asset: DepreciableAsset): void {
     const start = yearOf(asset.acquired)
     if (special.some((s) => s.year < start || s.year > start + 4)) throw new RangeError('the § 7g Sonder-AfA runs in the acquisition year and the four after it')
     const total = special.reduce((sum, s) => sum + s.amountEur, 0)
-    if (total > roundCents((asset.netCostEur - reduction) * specialDepreciationRate(asset.acquired)) + 0.005) {
+    if (total > roundToCents((asset.netCostEur - reduction) * specialDepreciationRate(asset.acquired)) + 0.005) {
       throw new RangeError(`the § 7g Sonder-AfA is at most ${specialDepreciationRate(asset.acquired) * 100} % of the costs`)
     }
   }
@@ -355,7 +355,7 @@ export function depreciationForYear(year: number, assets: readonly DepreciableAs
   const rows = assets.flatMap((asset) => assetSchedule(asset, year).filter((row) => row.year === year))
   const byKey: Partial<Record<EuerKey, number>> = {}
   const add = (key: EuerKey, amount: number) => {
-    if (amount !== 0) byKey[key] = roundCents((byKey[key] ?? 0) + amount)
+    if (amount !== 0) byKey[key] = roundToCents((byKey[key] ?? 0) + amount)
   }
   for (const row of rows) {
     const key: EuerKey =
@@ -402,7 +402,7 @@ export interface InvestmentDeductionLimit {
 export function maxInvestmentDeduction(input: InvestmentDeductionInput): InvestmentDeductionLimit {
   if (input.profitBeforeIabEur > IAB_PROFIT_LIMIT_EUR) return { maxEur: 0, blockedBy: 'gewinngrenze' }
   const room = Math.max(0, IAB_MAX_PER_BUSINESS_EUR - input.openDeductionsEur)
-  const wanted = roundCents(Math.max(0, input.plannedCostEur) * IAB_RATE)
+  const wanted = roundToCents(Math.max(0, input.plannedCostEur) * IAB_RATE)
   return wanted > room ? { maxEur: room, blockedBy: 'hoechstbetrag' } : { maxEur: wanted, blockedBy: null }
 }
 
@@ -442,14 +442,14 @@ export function settleInvestmentDeduction(
   const additions: { year: number; amountEur: number }[] = []
   for (const investment of [...investments].sort((x, y) => x.year - y.year)) {
     if (investment.year <= deduction.year || investment.year > deadlineYear || investment.year > asOfYear || open <= 0) continue
-    const amount = roundCents(Math.min(open, investment.costEur * IAB_RATE))
+    const amount = roundToCents(Math.min(open, investment.costEur * IAB_RATE))
     additions.push({ year: investment.year, amountEur: amount })
-    open = roundCents(open - amount)
+    open = roundToCents(open - amount)
   }
   const reversal = asOfYear > deadlineYear && open > 0 ? { year: deduction.year, amountEur: open } : null
   return {
     additions,
-    maxCostReductionEur: roundCents(additions.reduce((sum, a) => sum + a.amountEur, 0)),
+    maxCostReductionEur: roundToCents(additions.reduce((sum, a) => sum + a.amountEur, 0)),
     reversal,
     openEur: reversal ? 0 : open,
     deadlineYear,

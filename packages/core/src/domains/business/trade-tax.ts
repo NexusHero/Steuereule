@@ -1,3 +1,4 @@
+import { roundToCents } from '../../common/cents'
 import { minimumMultiplierPercent, TRADE_TAX_ALLOWANCE_EUR, TRADE_TAX_BASE_RATE, TRADE_TAX_CREDIT_FACTOR } from '../business-taxes'
 import { appliesFrom } from '../../math/tax-parameters'
 
@@ -40,7 +41,7 @@ export interface FinancingAddition {
  */
 export function financingAddition(c: FinancingComponents): FinancingAddition {
   const v = (x: number | undefined) => Math.max(0, x ?? 0)
-  const componentsEur = cents(
+  const componentsEur = roundToCents(
     v(c.debtChargesEur) +
       v(c.annuitiesEur) +
       v(c.silentPartnerSharesEur) +
@@ -49,7 +50,7 @@ export function financingAddition(c: FinancingComponents): FinancingAddition {
       v(c.rentImmovableEur) / 2 +
       v(c.licencesEur) / 4,
   )
-  return { componentsEur, additionEur: cents(Math.max(0, componentsEur - FINANCING_ALLOWANCE_EUR) / 4) }
+  return { componentsEur, additionEur: roundToCents(Math.max(0, componentsEur - FINANCING_ALLOWANCE_EUR) / 4) }
 }
 
 /**
@@ -58,8 +59,8 @@ export function financingAddition(c: FinancingComponents): FinancingAddition {
  * the Jahressteuergesetz 2024 of 2.12.2024, § 36 Abs. 4b Satz 1 GewStG).
  */
 export function landDeduction(year: number, basis: { readonly einheitswertEur?: number | undefined; readonly landTaxEur?: number | undefined }): number {
-  if (appliesFrom('tradeTaxLandDeductionByLandTax', year)) return cents(Math.max(0, basis.landTaxEur ?? 0))
-  return cents(Math.max(0, basis.einheitswertEur ?? 0) * 1.4 * 0.012)
+  if (appliesFrom('tradeTaxLandDeductionByLandTax', year)) return roundToCents(Math.max(0, basis.landTaxEur ?? 0))
+  return roundToCents(Math.max(0, basis.einheitswertEur ?? 0) * 1.4 * 0.012)
 }
 
 export interface TradeTaxReturnInput {
@@ -108,14 +109,14 @@ export const TRADE_LOSS_RATE = 0.6
 export function tradeTaxReturn(input: TradeTaxReturnInput): TradeTaxReturn {
   const minimum = minimumMultiplierPercent(input.year)
   if (!(input.multiplierPercent >= minimum)) throw new RangeError(`the multiplier is at least ${minimum} % (§ 16 Abs. 4 GewStG)`)
-  const additionsEur = cents(financingAddition(input.financing ?? {}).additionEur + Math.max(0, input.otherAdditionsEur ?? 0))
-  const deductionsEur = cents(Math.max(0, input.landDeductionEur ?? 0) + Math.max(0, input.otherDeductionsEur ?? 0))
-  const tradeIncomeBeforeLossEur = cents(input.profitEur + additionsEur - deductionsEur)
+  const additionsEur = roundToCents(financingAddition(input.financing ?? {}).additionEur + Math.max(0, input.otherAdditionsEur ?? 0))
+  const deductionsEur = roundToCents(Math.max(0, input.landDeductionEur ?? 0) + Math.max(0, input.otherDeductionsEur ?? 0))
+  const tradeIncomeBeforeLossEur = roundToCents(input.profitEur + additionsEur - deductionsEur)
   const carried = Math.max(0, input.lossCarriedForwardEur ?? 0)
   const positive = Math.max(0, tradeIncomeBeforeLossEur)
   const usable = Math.min(positive, TRADE_LOSS_BASE_EUR) + Math.max(0, positive - TRADE_LOSS_BASE_EUR) * TRADE_LOSS_RATE
-  const lossUsedEur = cents(Math.min(carried, usable))
-  const lossRemainingEur = cents(carried - lossUsedEur + Math.max(0, -tradeIncomeBeforeLossEur))
+  const lossUsedEur = roundToCents(Math.min(carried, usable))
+  const lossRemainingEur = roundToCents(carried - lossUsedEur + Math.max(0, -tradeIncomeBeforeLossEur))
   const roundedTradeIncomeEur = Math.max(0, Math.floor((positive - lossUsedEur) / 100) * 100)
   const allowanceEur = Math.min(TRADE_TAX_ALLOWANCE_EUR, roundedTradeIncomeEur)
   // In tenths of a percent the product stays an integer, so 3,5 % of 55.500 € is 1.942,5 € and not a float above it.
@@ -130,7 +131,7 @@ export function tradeTaxReturn(input: TradeTaxReturnInput): TradeTaxReturn {
     allowanceEur,
     baseAmountEur,
     multiplierPercent: input.multiplierPercent,
-    tradeTaxEur: cents((baseAmountEur * input.multiplierPercent) / 100),
+    tradeTaxEur: roundToCents((baseAmountEur * input.multiplierPercent) / 100),
   }
 }
 
@@ -190,7 +191,7 @@ export interface TradeTaxCreditBasis {
 export function tradeTaxCreditBasis(persons: readonly TradeTaxCreditPerson[]): TradeTaxCreditBasis {
   const tradeIncomeEur = persons.reduce((sum, p) => sum + Math.max(0, p.income.tradeEur), 0)
   const totalIncomeEur = persons.reduce((sum, p) => sum + Math.max(0, p.income.tradeTypeTotalEur ?? p.income.tradeEur) + p.income.otherTypesEur.reduce((s, x) => s + Math.max(0, x), 0), 0)
-  const volumeEur = cents(
+  const volumeEur = roundToCents(
     persons
       .filter((p) => p.income.tradeEur > 0)
       .flatMap((p) => p.businesses)
@@ -206,12 +207,11 @@ export function tradeTaxCreditBasis(persons: readonly TradeTaxCreditPerson[]): T
 export function taxAfterTradeTaxCredit(basis: TradeTaxCreditBasis, reducedTariffTaxEur: number, furtherIncomeEur = 0): number {
   if (!(basis.tradeIncomeEur > 0) || !(basis.volumeEur > 0)) return reducedTariffTaxEur
   const ceilingEur = creditCeiling({ ...basis, totalIncomeEur: basis.totalIncomeEur + Math.max(0, furtherIncomeEur) }, reducedTariffTaxEur)
-  return cents(reducedTariffTaxEur - Math.min(basis.volumeEur, ceilingEur))
+  return roundToCents(reducedTariffTaxEur - Math.min(basis.volumeEur, ceilingEur))
 }
 
 function creditCeiling(basis: TradeTaxCreditBasis, reducedTariffTaxEur: number): number {
   return basis.totalIncomeEur > 0 ? floorCents((basis.tradeIncomeEur / basis.totalIncomeEur) * Math.max(0, reducedTariffTaxEur)) : 0
 }
 
-const cents = (value: number) => Math.round(value * 100) / 100
 const floorCents = (value: number) => Math.floor(Math.round(value * 1000) / 10) / 100

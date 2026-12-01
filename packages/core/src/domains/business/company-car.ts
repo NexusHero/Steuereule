@@ -1,3 +1,4 @@
+import { roundToCents } from '../../common/cents'
 import { commuteAllowance } from './profit'
 
 /**
@@ -107,7 +108,6 @@ export type CompanyCarResult =
   | { readonly kind: 'nicht_zulaessig'; readonly reason: 'betriebliche_nutzung_bis_50' }
   | { readonly kind: 'offen'; readonly missing: readonly ('gesamtkosten' | 'privatanteil')[] }
 
-const cents = (value: number) => Math.round(value * 100) / 100
 const VAT_RATE = 0.19
 /** Abschn. 15.23 Abs. 5 UStAE: 20 % of the 1 % value for the costs without input VAT. */
 const NO_INPUT_VAT_SHARE = 0.2
@@ -123,7 +123,7 @@ export function companyCarUse(input: CompanyCarInput): CompanyCarResult {
 
   if (input.method === 'pauschal') {
     if (!input.businessShareOver50) return { kind: 'nicht_zulaessig', reason: 'betriebliche_nutzung_bis_50' }
-    let privateUseEur = cents(assessedListPriceEur * 0.01 * months)
+    let privateUseEur = roundToCents(assessedListPriceEur * 0.01 * months)
     let commute = input.commute ? commuteOf(input.year, assessedListPriceEur * 0.0003 * input.commute.distanceKm * months, input.commute) : null
     let capped = false
     // BMF 05.11.2021 Rn. 13: for the comparison the AfA inside the total costs counts at the same fraction as the list price.
@@ -132,8 +132,8 @@ export function companyCarUse(input: CompanyCarInput): CompanyCarResult {
       capped = true
       const total = Math.max(0, capCostsEur)
       const commuteNon = Math.min(commute?.nonDeductibleEur ?? 0, total)
-      if (commute) commute = { ...commute, nonDeductibleEur: cents(commuteNon) }
-      privateUseEur = cents(total - commuteNon)
+      if (commute) commute = { ...commute, nonDeductibleEur: roundToCents(commuteNon) }
+      privateUseEur = roundToCents(total - commuteNon)
     }
     // The VAT takes the full list price, the fractions are income tax only (Abschn. 15.23 Abs. 5 UStAE).
     const fullValue = Math.floor(input.listPriceGrossEur / 100) * 100 * 0.01 * months
@@ -149,21 +149,21 @@ export function companyCarUse(input: CompanyCarInput): CompanyCarResult {
   const leasing = battery > 0 ? 0 : (input.leasingEur ?? 0)
   const costs = Math.max(0, input.totalCostsEur! - ((input.depreciationEur ?? 0) + leasing) * (1 - costShare))
   const share = Math.min(1, Math.max(0, input.privateShare!))
-  const privateUseEur = cents(costs * share)
+  const privateUseEur = roundToCents(costs * share)
   // By logbook the trips cost what they cost: per km of the year, both ways (§ 4 Abs. 5 Satz 1 Nr. 6 Satz 3 EStG).
   const perKm = input.totalKm !== undefined && input.totalKm > 0 ? costs / input.totalKm : 0
   const commute = input.commute ? commuteOf(input.year, perKm * input.commute.distanceKm * 2 * input.commute.days, input.commute) : null
-  const vat = vatDeductible ? { baseEur: cents((input.costsWithInputVatEur ?? 0) * share), vatEur: cents((input.costsWithInputVatEur ?? 0) * share * VAT_RATE), freeOfVatEur: 0 } : null
+  const vat = vatDeductible ? { baseEur: roundToCents((input.costsWithInputVatEur ?? 0) * share), vatEur: roundToCents((input.costsWithInputVatEur ?? 0) * share * VAT_RATE), freeOfVatEur: 0 } : null
   return { kind: 'berechnet', method: 'fahrtenbuch', factor, assessedListPriceEur, privateUseEur, commute, capped: false, vat }
 }
 
 /** The commute value against the Entfernungspauschale: only the excess is not deductible. */
 function commuteOf(year: number, valueEur: number, trips: { readonly distanceKm: number; readonly days: number }) {
   const allowanceEur = commuteAllowance(year, trips.distanceKm, trips.days)
-  return { valueEur: cents(valueEur), allowanceEur, nonDeductibleEur: cents(Math.max(0, valueEur - allowanceEur)) }
+  return { valueEur: roundToCents(valueEur), allowanceEur, nonDeductibleEur: roundToCents(Math.max(0, valueEur - allowanceEur)) }
 }
 
 function wertabgabe(valueEur: number) {
-  const baseEur = cents(valueEur * (1 - NO_INPUT_VAT_SHARE))
-  return { baseEur, vatEur: cents(baseEur * VAT_RATE), freeOfVatEur: cents(valueEur - baseEur) }
+  const baseEur = roundToCents(valueEur * (1 - NO_INPUT_VAT_SHARE))
+  return { baseEur, vatEur: roundToCents(baseEur * VAT_RATE), freeOfVatEur: roundToCents(valueEur - baseEur) }
 }

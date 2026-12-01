@@ -1,3 +1,4 @@
+import { roundToCents } from '../../common/cents'
 import { RETAINED_PROFIT_RATE_STEPS, appliesFrom, valueForYear } from '../../math/tax-parameters'
 /**
  * Special tariffs of Gewinneinkünfte (ADR-0101 §22): the gain on selling or giving up the business
@@ -74,7 +75,6 @@ export function retainedProfitRate(year: number): number {
 
 const RECAPTURE_RATE = 0.25
 const SOLI_RATE = 0.055
-const c2 = (v: number) => Math.round(v * 100) / 100
 
 export function retainedProfitTax(input: RetainedProfitInput): RetainedProfit {
   const rate = retainedProfitRate(input.year)
@@ -101,16 +101,16 @@ export function retainedProfitTax(input: RetainedProfitInput): RetainedProfit {
     }
   }
   const { balance, nonWithdrawn, favoured } = favouredFor(excluded)
-  const nonWithdrawnEur = c2(nonWithdrawn)
-  const favouredEur = c2(favoured)
-  const taxEur = c2(favouredEur * rate)
+  const nonWithdrawnEur = roundToCents(nonWithdrawn)
+  const favouredEur = roundToCents(favoured)
+  const taxEur = roundToCents(favouredEur * rate)
   // Abs. 4: a withdrawal surplus above the profit recaptures the carried amount, 25 %; a sale or Aufgabe of the
   // business recaptures all of it (Abs. 6 Nr. 1).
   const surplus = Math.max(0, balance - Math.max(0, input.profitEur))
   const carried = Math.max(0, input.carriedForwardEur)
-  const recaptureBaseEur = c2(input.disposal ? carried : Math.min(surplus, carried))
-  const recaptureEur = c2(recaptureBaseEur * RECAPTURE_RATE)
-  const nextCarriedForwardEur = c2(favouredEur - taxEur - taxEur * SOLI_RATE + Math.max(0, input.carriedForwardEur) - recaptureBaseEur)
+  const recaptureBaseEur = roundToCents(input.disposal ? carried : Math.min(surplus, carried))
+  const recaptureEur = roundToCents(recaptureBaseEur * RECAPTURE_RATE)
+  const nextCarriedForwardEur = roundToCents(favouredEur - taxEur - taxEur * SOLI_RATE + Math.max(0, input.carriedForwardEur) - recaptureBaseEur)
   return { nonWithdrawnEur, favouredEur, rate, taxEur, recaptureBaseEur, recaptureEur, nextCarriedForwardEur }
 }
 

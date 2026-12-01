@@ -1,3 +1,4 @@
+import { roundToCents } from '../../common/cents'
 import { getTaxYearParameters, GIFT_LIMIT_STEPS, appliesFrom, valueForYear } from '../../math/tax-parameters'
 import { isSupportedIncomeTaxYear } from '../../math/tarif'
 import { EUER_KEYS, type EuerKey } from './euer-keys'
@@ -74,7 +75,6 @@ export interface ProfitResult {
 
 const INCOME_PREFIX = 'einnahmen_'
 const NOT_DEDUCTIBLE: ReadonlySet<EuerKey> = new Set(['ausgaben_gewerbesteuer', 'nicht_abziehbar_schuldzinsen_4_4a', 'nicht_abziehbar_sonstige'])
-const cents = (value: number) => Math.round(value * 100) / 100
 
 /**
  * Betriebseinnahmen − Betriebsausgaben, with the restricted expenses at their deductible part
@@ -94,21 +94,21 @@ export function euerProfit(year: number, totals: EuerKeyAmounts, details: Profit
     if ((amount === undefined || amount === 0) && !hasDetail) continue
     const amountEur = amount ?? 0
     if (!Number.isFinite(amountEur)) throw new RangeError(`${key}: amounts are euros`)
-    const countedEur = cents(counted(year, key, amountEur, details, openPoints))
+    const countedEur = roundToCents(counted(year, key, amountEur, details, openPoints))
     const sign = key.startsWith(INCOME_PREFIX) || key === 'gewinn_iab_hinzurechnung' ? 1 : -1
     lines.push({ key, amountEur, countedEur, effectEur: countedEur === 0 ? 0 : sign * countedEur })
   }
-  const sumOf = (filter: (key: EuerKey) => boolean) => cents(lines.filter((l) => filter(l.key)).reduce((sum, l) => sum + l.effectEur, 0))
+  const sumOf = (filter: (key: EuerKey) => boolean) => roundToCents(lines.filter((l) => filter(l.key)).reduce((sum, l) => sum + l.effectEur, 0))
   const incomeEur = sumOf((k) => k.startsWith(INCOME_PREFIX))
   const expensesEur = -sumOf((k) => k.startsWith('ausgaben_') || k.startsWith('beschraenkt_') || NOT_DEDUCTIBLE.has(k))
-  const nonDeductibleEur = cents(lines.filter((l) => l.key.startsWith('beschraenkt_') || NOT_DEDUCTIBLE.has(l.key)).reduce((sum, l) => sum + Math.max(0, l.amountEur - l.countedEur), 0))
-  const profitBeforeIabEur = cents(incomeEur - expensesEur)
+  const nonDeductibleEur = roundToCents(lines.filter((l) => l.key.startsWith('beschraenkt_') || NOT_DEDUCTIBLE.has(l.key)).reduce((sum, l) => sum + Math.max(0, l.amountEur - l.countedEur), 0))
+  const profitBeforeIabEur = roundToCents(incomeEur - expensesEur)
   return {
     incomeEur,
     expensesEur,
     nonDeductibleEur,
     profitBeforeIabEur,
-    profitEur: cents(profitBeforeIabEur + sumOf((k) => k.startsWith('gewinn_'))),
+    profitEur: roundToCents(profitBeforeIabEur + sumOf((k) => k.startsWith('gewinn_'))),
     lines,
     openPoints,
   }
@@ -202,5 +202,5 @@ export function commuteAllowance(year: number, distanceKm: number, days: number)
   const c = getTaxYearParameters(year).commute
   const km = Math.max(0, Math.floor(distanceKm))
   const perDay = Math.min(km, c.firstKmThreshold) * c.rateFirstEur + Math.max(0, km - c.firstKmThreshold) * c.rateAdditionalEur
-  return cents(Math.max(0, Math.floor(days)) * perDay)
+  return roundToCents(Math.max(0, Math.floor(days)) * perDay)
 }
