@@ -1,0 +1,72 @@
+import { Inject, Injectable } from '@nestjs/common'
+import { provenanceKey, type AdvisorActionProposal, type AdvisorCountedItem } from '@steuereule/core'
+import { ConfirmationService } from '../../confirmation/confirmation.service.js'
+import type { CountTarget, ReceiptDraftRecord } from '../../receipt/document-staging.port.js'
+import { ADVISOR_REPOSITORY, type AdvisorRepository } from '../advisor.repository.js'
+import type { ExistingAmount } from './document-amounts.js'
+
+/**
+ * The read side of document drafts: which drafts came from a Beleg, what receipts already counted into a
+ * field, and what a document's amount meets there. Writes nothing.
+ */
+@Injectable()
+export class DocumentDraftLookup {
+  constructor(
+    @Inject(ADVISOR_REPOSITORY) private readonly advisorRepo: AdvisorRepository,
+    @Inject(ConfirmationService) private readonly confirmationService: ConfirmationService,
+  ) {}
+
+  /** The drafts of every tax year that came from a Beleg, metadata only (ADR-0097): for its processing state. */
+  async receiptDrafts(userId: string): Promise<ReceiptDraftRecord[]> {
+    return this.advisorRepo.listReceiptDrafts(userId)
+  }
+
+  /**
+   * What receipts already counted into a field that adds up (donations, a health insurer's premiums):
+   * in applied drafts and in the draft still waiting (ADR-0080).
+   */
+  async countedReceiptItems(userId: string, taxYear: number, target: CountTarget): Promise<AdvisorCountedItem[]> {
+    const items: AdvisorCountedItem[] = []
+    for (const action of await this.draftsFor(userId, taxYear, target)) if (action.status === 'applied') items.push(...(action.countedItems ?? []))
+    return [...items, ...((await this.pendingDraftFor(userId, taxYear, target))?.countedItems ?? [])]
+  }
+
+  /**
+   * What a document's amount meets in its field (ADR-0092 §6): the draft still waiting for it, or else
+   * the value recorded, and whether that came from this very document, another one, or by hand / the chat.
+   */
+  async existingAmount(userId: string, taxYear: number, dataUserId: string, target: CountTarget, receiptId: string | null): Promise<ExistingAmount> {
+    const drafts = await this.draftsFor(userId, taxYear, target)
+    // The receipts already in this field (applied or waiting): another one of them again is a copy or a correction.
+    const marks = drafts.filter((a) => a.status === 'applied' || a.status === 'pending').flatMap((a) => (a.receiptMark ? [a.receiptMark] : []))
+    const pending = drafts.filter((a) => a.status === 'pending' && a.combination !== 'replace').at(-1)
+    if (pending !== undefined) {
+      const own = receiptId !== null && pending.receiptId === receiptId
+      return { value: pending.newValue, source: own ? 'thisDocument' : 'other', fromDocument: pending.receiptId !== undefined, counted: pending.countedItems ?? [], marks, companions: pending.companionFields ?? {} }
+    }
+    const key = provenanceKey(target.screen, target.field, target.instance ?? undefined)
+    const stored = await this.confirmationService.valueWithSource(dataUserId, taxYear, key).catch(() => ({ value: null, receiptId: null }))
+    if (stored.value === null) return { value: null, source: 'none', fromDocument: false, counted: [], marks }
+    const own = receiptId !== null && stored.receiptId === receiptId
+    // What the applied draft counted (a statement, its period): a later document is compared with it.
+    const counted = drafts.filter((a) => a.status === 'applied').at(-1)?.countedItems ?? []
+    return { value: stored.value, source: own ? 'thisDocument' : 'other', fromDocument: stored.receiptId !== null || counted.length > 0, counted, marks }
+  }
+
+  private async draftsFor(userId: string, taxYear: number, target: CountTarget): Promise<AdvisorActionProposal[]> {
+    return (await this.advisorRepo.listForUserAndYear(userId, taxYear))
+      .flatMap((m) => [...(m.meta?.action ? [m.meta.action] : []), ...(m.meta?.actions ?? [])])
+      .filter(
+        (a) =>
+          a.screen === target.screen &&
+          a.field === target.field &&
+          (a.person ?? 'A') === (target.person ?? 'A') &&
+          (a.instance ?? null) === (target.instance ?? null),
+      )
+  }
+
+  private async pendingDraftFor(userId: string, taxYear: number, target: CountTarget): Promise<AdvisorActionProposal | undefined> {
+    // Of the two ways „zusätzlich“ / „ersetzen“ still open, the one adding up carries everything counted.
+    return (await this.draftsFor(userId, taxYear, target)).filter((a) => a.status === 'pending' && a.combination !== 'replace').at(-1)
+  }
+}

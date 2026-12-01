@@ -43,6 +43,13 @@ import { InMemoryAdvisorRunLog, type AdvisorRunLog } from '../../src/advisor/run
 import { AdvisorRunService } from '../../src/advisor/run/advisor-run.service.js'
 import type { Provider, Type } from '@nestjs/common'
 import { AdvisorDocumentStaging } from '../../src/advisor/advisor-document-staging.js'
+import { BookingDraftStaging } from '../../src/advisor/staging/booking-staging.js'
+import { DocumentDraftDecisions } from '../../src/advisor/staging/document-draft-decisions.js'
+import { DocumentDraftLookup } from '../../src/advisor/staging/document-draft-lookup.js'
+import { HouseholdNameLookup } from '../../src/advisor/staging/household-names.js'
+import { LstbDraftStaging } from '../../src/advisor/staging/lstb-staging.js'
+import { ReceiptDraftStaging } from '../../src/advisor/staging/receipt-staging.js'
+import { StagedMessageWriter } from '../../src/advisor/staging/staged-message-writer.js'
 import { AdvisorConversations } from '../../src/advisor/advisor-conversations.js'
 import { AdvisorOpening } from '../../src/advisor/advisor-opening.js'
 import { AdvisorProjectNotes } from '../../src/advisor/advisor-project-notes.js'
@@ -264,7 +271,16 @@ export function buildAdvisorTestKit(engine?: AdvisorEnginePort, modelConnection?
     const conversations = new AdvisorConversations(advisorEngine, advisorRepo, auditService, caseDigest)
     const notes = new AdvisorProjectNotes(advisorRepo, caseDigest, auditService)
     const opening = new AdvisorOpening(advisorRepo, caseDigest, notes, taxEstimate)
-    const staging = new AdvisorDocumentStaging(advisorRepo, owlModeService, confirmationService, auditService, transactions, caseDigest, drafts, profileRepo, linkService, childRepo)
+    const writer = new StagedMessageWriter(advisorRepo, owlModeService, drafts, caseDigest)
+    const lookup = new DocumentDraftLookup(advisorRepo, confirmationService)
+    const staging = new AdvisorDocumentStaging(
+      new ReceiptDraftStaging(writer, caseDigest, lookup, confirmationService),
+      new BookingDraftStaging(writer),
+      new LstbDraftStaging(writer, caseDigest, lookup, advisorRepo),
+      lookup,
+      new HouseholdNameLookup(caseDigest, profileRepo, linkService, childRepo),
+      new DocumentDraftDecisions(advisorRepo, confirmationService, auditService, transactions, drafts),
+    )
     const connection = wiring.modelConnection ?? new ModelConnectionService(runtimeConfig)
     const turn = new AdvisorTurn(advisorRepo, owlModeService, caseDigest, conversations, notes, opening, drafts, transactions, consent, advisorEngine, runtimeConfig, connection, assessmentService, linkService, profileRepo, childRepo)
     const session = new AdvisorService(advisorRepo, owlModeService, auditService, caseDigest, conversations, notes, opening, advisorEngine, connection)
