@@ -5,6 +5,8 @@ import { server, EMPTY_CH_SALARY_CERTIFICATE_RESPONSE } from '../../../test/test
 import { CockpitScreen, type CockpitScreenProps } from './CockpitScreen'
 import { missingItems } from './estimateMissing'
 import { renderWithQuery } from '../../../test/test-render'
+import de from '../../i18n/locales/de.json'
+import en from '../../i18n/locales/en.json'
 
 const TAX_YEAR = 2025
 
@@ -54,6 +56,13 @@ describe('what the estimate still lacks', () => {
       { id: 'rente', raw: 'personB.rente', person: 'B', known: true, target: { kind: 'partner', area: 'rente' } },
       { id: 'lohnersatz-betrag', raw: 'lohnersatz-betrag', person: 'A', known: true, target: { kind: 'tile', tile: 'lebenslagen' } },
     ])
+  })
+
+  // The estimate stays open while a rented building has no year of completion: its AfA depends on it (§ 7 Abs. 4 EStG).
+  it('names a missing year of completion and leads to the rental mask', () => {
+    expect(missingItems(['baujahr'])).toEqual([{ id: 'baujahr', raw: 'baujahr', person: 'A', known: true, target: { kind: 'tile', tile: 'vermietung' } }])
+    expect(de.cockpit.erstattung.fehlt.baujahr).toMatch(/Baujahr/)
+    expect(en.cockpit.erstattung.fehlt.baujahr).toMatch(/year/i)
   })
 
   it('keeps an id it does not know as an item without a way, and folds duplicates', () => {
