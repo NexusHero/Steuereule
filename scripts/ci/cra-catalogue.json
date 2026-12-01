@@ -234,10 +234,8 @@
         }
       ],
       "open": [
-        "A client registered without an account chooses a host the server calls (back-channel logout).",
         "No list of allowed outbound hosts.",
-        "The daily model cap counts turns, not provider requests.",
-        "No timeout set for the breach check, Stripe and SMTP; the library defaults apply."
+        "The daily model cap counts turns, not provider requests."
       ]
     },
     {

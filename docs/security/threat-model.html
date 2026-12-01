@@ -223,19 +223,19 @@
 <tr>
 <td align="left"><strong>Mail</strong>: Brevo (<code>auth/brevo-email-sender.ts</code>) or SMTP (<code>auth/smtp-email-sender.ts</code>)</td>
 <td align="left">Sign-up (a verification mail, or a notice to the owner of a taken address), sign-in of an unverified account, a password reset, and the warnings of the sweep for unverified accounts. A caller without an account can make the API send a mail to any address it enters.</td>
-<td align="left">Sign-up: 5 per 10 s per client address (<code>CREDENTIAL_PATH_RATE_LIMIT</code>, <code>auth/better-auth.ts</code>). Password reset: 5 per 10 minutes per client address and 3 an hour per target address (<code>auth/password-reset.ts</code>). Brevo: 10 s timeout, no retry. SMTP: TLS required; timeouts are nodemailer&#39;s defaults.</td>
+<td align="left">Sign-up: 5 per 10 s per client address (<code>CREDENTIAL_PATH_RATE_LIMIT</code>, <code>auth/better-auth.ts</code>). Password reset: 5 per 10 minutes per client address and 3 an hour per target address (<code>auth/password-reset.ts</code>). Brevo: 10 s timeout, no retry. SMTP: TLS required; 5 s DNS, 10 s to connect, 10 s for the greeting, 20 s of silence on the socket (<code>SMTP_TIMEOUTS</code>).</td>
 <td align="left">Fixed (<code>api.brevo.com</code>) or <code>SMTP_URL</code>, set by the operator.</td>
 </tr>
 <tr>
 <td align="left"><strong>Password breach check</strong> (better-auth&#39;s <code>haveIBeenPwned</code> plugin, <code>auth/better-auth.ts</code>)</td>
 <td align="left">Setting a password: sign-up, change, reset. Only the first five hex characters of the hash are sent.</td>
-<td align="left">The credential-path limits per client address. The plugin (better-auth 1.7.27) sets no timeout; a failed check lets the password through (<code>auth/breach-check.ts</code>).</td>
+<td align="left">The credential-path limits per client address. 3 s for the lookup (<code>BREACH_CHECK_TIMEOUT_MS</code>); the plugin (better-auth 1.7.27) sets none of its own. A failed or late check lets the password through, as decided in <a href="../adr/0012-session-guard-coexistence-and-guest-upgrade.html">ADR-0012</a> §5: an outage of the provider must not block every sign-up; a confirmed breach is always refused (<code>auth/breach-check.ts</code>).</td>
 <td align="left">Fixed: <code>api.pwnedpasswords.com</code>.</td>
 </tr>
 <tr>
 <td align="left"><strong>Stripe</strong> (<code>unlock/stripe-payment-provider.ts</code>)</td>
 <td align="left">A signed-in user starts a checkout; the unlock status reads the price.</td>
-<td align="left">Checkout: 10 per 10 minutes per account (<code>CHECKOUT_THROTTLE</code>), 5 an hour for an assistant (<code>MCP_CHECKOUT_LINK_LIMIT</code>), one idempotency key per attempt. Price: cached 10 minutes per instance. Timeout and retries are the Stripe SDK&#39;s defaults.</td>
+<td align="left">Checkout: 10 per 10 minutes per account (<code>CHECKOUT_THROTTLE</code>), 5 an hour for an assistant (<code>MCP_CHECKOUT_LINK_LIMIT</code>), one idempotency key per attempt. Price: cached 10 minutes per instance. 8 s per attempt and one retry (<code>STRIPE_CONNECTION</code>), about 17 s at most per call.</td>
 <td align="left">The SDK.</td>
 </tr>
 <tr>
@@ -245,10 +245,10 @@
 <td align="left">The library.</td>
 </tr>
 <tr>
-<td align="left"><strong>OAuth back-channel logout</strong> (<code>@better-auth/oauth-provider</code> 1.7.27)</td>
-<td align="left">A session ends that holds tokens of an assistant client registered with a <code>backchannel_logout_uri</code>. Client registration needs no account (<code>allowUnauthenticatedClientRegistration</code>).</td>
-<td align="left">Registration: 100 per 10 minutes per client address (<code>OAUTH_REGISTRATION_RATE_LIMIT</code>); unapproved clients are swept after a week. One POST per client and ended session, 5 s timeout, redirects not followed.</td>
-<td align="left">Whoever registers the client. The library requires https, no credentials in the URL and no literal private or reserved address; it does not resolve the name.</td>
+<td align="left"><strong>OAuth back-channel logout</strong> (<code>@better-auth/oauth-provider</code> 1.7.27): off</td>
+<td align="left">None. Every client write path refuses <code>backchannel_logout_uri</code> and <code>backchannel_logout_session_required</code>, targets stored before were cleared by a migration, and the metadata says <code>backchannel_logout_supported: false</code> (<code>auth/backchannel-logout.ts</code>, <a href="../adr/0052-agent-access-mcp.html">ADR-0052</a> amendment 12).</td>
+<td align="left">Not reached. The library would POST once per client and ended session with a 5 s timeout; it offers no seam to check the resolved address before that, so the field is refused instead.</td>
+<td align="left">No one. Before, whoever registered the client: the library checks the written address only and does not resolve the name.</td>
 </tr>
 <tr>
 <td align="left"><strong>ELSTER</strong> through the ERiC sidecar (<code>business/elster-transmission.ts</code>)</td>
@@ -258,7 +258,7 @@
 </tr>
 </tbody></table></div>
 <p>Not outbound, checked in the code: the PDF export runs Chromium with JavaScript off and aborts every request that is not <code>data:</code> or <code>blob:</code>, with 8 waiting renders, 30 s of waiting and 60 s per render (<code>account/export/pdf-renderer.playwright.ts</code>). The region of a device comes from a local GeoIP file (<code>GEOIP_DATABASE_PATH</code>, <code>device/region/</code>), the address search from a local street index (<code>address/</code>). The MCP endpoint only answers; it opens no connection. The only webhook is Stripe&#39;s, inbound; the code sends none. OpenTelemetry has no exporter (<code>telemetry/tracer.ts</code>). Postgres, the keystore and Redis are reached inside the VPC (<code>infra/gcp/main.tf</code>).</p>
-<p><strong>Can a user make the server call a host of their choice?</strong> One path exists: the back-channel logout URL above. Elsewhere the host is fixed in the code or set by the operator. The model base URL is read from the environment only and refused on a deployment; the code has no admin registry for model endpoints (model settings come from the environment, <code>EnvAiRuntimeConfigService</code>). A client&#39;s <code>jwks_uri</code> must belong to a trusted origin, and no client metadata documents are fetched (no client discovery is configured). Law URLs are built from a list. The return pages of a password reset and of a checkout are the web app&#39;s own (<code>auth/password-reset.ts</code>, <code>unlock/unlock.service.ts</code>); they are redirects, not requests of the server. On the network there is no list of allowed hosts: the API service uses Direct VPC egress with <code>private-ranges-only</code>, so traffic to private addresses enters the VPC that holds Cloud SQL and Redis, and everything else leaves through the default egress (<code>infra/gcp/main.tf</code>).</p>
+<p><strong>Can a user make the server call a host of their choice?</strong> No. The one path that existed, the back-channel logout URL above, is refused at every client write path (<a href="../adr/0052-agent-access-mcp.html">ADR-0052</a> amendment 12). The host is fixed in the code or set by the operator. The model base URL is read from the environment only and refused on a deployment; the code has no admin registry for model endpoints (model settings come from the environment, <code>EnvAiRuntimeConfigService</code>). A client&#39;s <code>jwks_uri</code> must belong to a trusted origin, and no client metadata documents are fetched (no client discovery is configured). Law URLs are built from a list. The return pages of a password reset and of a checkout are the web app&#39;s own (<code>auth/password-reset.ts</code>, <code>unlock/unlock.service.ts</code>); they are redirects, not requests of the server. On the network there is no list of allowed hosts: the API service uses Direct VPC egress with <code>private-ranges-only</code>, so traffic to private addresses enters the VPC that holds Cloud SQL and Redis, and everything else leaves through the default egress (<code>infra/gcp/main.tf</code>).</p>
 <h3 id="reset"><a class="anchor" href="#reset" aria-hidden="true" tabindex="-1">#</a>4.2 Resetting to the original state</h3>
 <p>CRA Annex I Part I (2)(b) names the possibility to reset the product to its original state. SteuerEule is a hosted service: there is no device to reset, so the question is what a user can undo or remove in their own account. What the code offers:</p>
 <ul>
@@ -282,11 +282,9 @@
 <li><strong>The decision log names no schedule for external tests.</strong> It records fixes after tests and reports of November 2026 (ADR-0104, ADR-0107, ADR-0109).</li>
 <li><strong>One key for all encrypted columns</strong> until the stages of <a href="../adr/0110-per-user-field-keys.html">ADR-0110</a> have run in production (<code>write</code>, then the backfill).</li>
 <li><strong>No second factor is required</strong> for an account that holds a tax return.</li>
-<li><strong>A client without an account picks a host the server will call.</strong> The <code>backchannel_logout_uri</code> of a self-registered assistant client may name any public https host. The check is on the written address only; a name that resolves to a private address is not caught, and private-range traffic of the API enters the VPC (<a href="#outbound">§4.1</a>).</li>
 <li><strong>No list of allowed hosts on the network.</strong> Outbound traffic to public addresses is not restricted below the code.</li>
 <li><strong>The daily model cap counts turns, not provider requests.</strong> One turn can make several requests: one per tool round, the topic guard, a fallback model, a retry of an empty answer, and up to two SDK retries each. When the counter itself fails, the call is allowed; when Redis is down, the cap is counted per instance.</li>
 <li><strong>Mail to an address the caller enters is limited per client address only on sign-up.</strong> A password reset is also limited per target address; sign-up and the verification mail are not.</li>
-<li><strong>No timeout set in the code</strong> for the breach check (better-auth plugin), Stripe and SMTP; the library defaults apply.</li>
 <li><strong>No limit across users on requests to gesetze-im-internet.de</strong>; the cache is per instance.</li>
 </ul>
       </article>
