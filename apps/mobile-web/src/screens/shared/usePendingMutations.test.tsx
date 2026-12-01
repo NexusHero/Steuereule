@@ -58,3 +58,32 @@ describe('usePendingMutations', () => {
     await expect(watchSaveResult(Promise.reject(new ApiError(409, {})))).rejects.toBeInstanceOf(ApiError)
   })
 })
+
+describe('usePendingMutations with saves held back', () => {
+  it('starts the held-back saves before it waits, and leaves once they are done', async () => {
+    let resolveHeld: () => void = () => {}
+    const flushHeld = vi.fn()
+    const { result } = renderHook(() =>
+      usePendingMutations({
+        flushHeld: () => {
+          flushHeld()
+          result.current.track(new Promise<void>((resolve) => (resolveHeld = resolve)))
+        },
+      }),
+    )
+    const leave = vi.fn()
+    act(() => result.current.flushThen(leave))
+    expect(flushHeld).toHaveBeenCalledOnce()
+    expect(leave).not.toHaveBeenCalled()
+    await act(async () => resolveHeld())
+    await waitFor(() => expect(leave).toHaveBeenCalledOnce())
+  })
+
+  it('stays once when a held-back save fails', async () => {
+    const { result } = renderHook(() => usePendingMutations({ flushHeld: () => result.current.track(Promise.reject(new Error('HTTP 500'))) }))
+    const leave = vi.fn()
+    act(() => result.current.flushThen(leave))
+    await waitFor(() => expect(result.current.saveFailed).toBe(true))
+    expect(leave).not.toHaveBeenCalled()
+  })
+})

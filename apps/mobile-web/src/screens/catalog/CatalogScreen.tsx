@@ -26,7 +26,7 @@ import {
 import { APP_NS } from '../../i18n/resources'
 import { integerFrom } from '../shared/integer'
 import { wholeEurosOrUnreadable } from '../shared/amountField'
-import { useLeaveGuard } from '../shared/leaveGuard'
+import { usePendingMutations } from '../shared/usePendingMutations'
 import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
 import { MaskLessonHint } from '../history/MaskLessonHint'
 import { runningTaxYear } from '../../config/taxYear'
@@ -144,29 +144,15 @@ function CatalogFlow({
   const [history, setHistory] = useState<readonly EntryStepId[]>([])
   const [seeded, setSeeded] = useState(false)
   const [conflict, setConflict] = useState(false)
-  const [pendingCount, setPendingCount] = useState(0)
-  const mutationQueue = useRef<Promise<void>>(Promise.resolve())
+  /** The last answer in line: the next one is sent once it settled, so the server sees them in order. */
+  const mutationQueue = useRef<Promise<unknown>>(Promise.resolve())
   // WEB-41: a refused or lost answer is said, not taken back silently.
   const [saveError, setSaveError] = useState<string | null>(null)
   const failureMessage = useApiFailureMessage()
   // The stored answers the page was opened with: a revisited amount question shows its stored amount (NM-16).
   const [storedAnswers, setStoredAnswers] = useState<Answers>({})
-  const inFlight = useRef(0)
-  const lastFailed = useRef(false)
-  const leaveWarned = useRef(false)
   // WEB-40: closing the sheet while an answer is on its way waits for it, and stays once when it failed.
-  useLeaveGuard((leave) => {
-    const leaveOrStay = () => {
-      if (lastFailed.current && !leaveWarned.current) {
-        leaveWarned.current = true
-        return
-      }
-      leaveWarned.current = false
-      leave()
-    }
-    if (inFlight.current === 0) leaveOrStay()
-    else void mutationQueue.current.then(leaveOrStay)
-  })
+  const { track, clearSaveError, isSaving } = usePendingMutations()
 
   useEffect(() => {
     if (!seeded && interviewQuery.isFetchedAfterMount && interviewQuery.isSuccess) {
@@ -203,9 +189,9 @@ function CatalogFlow({
   const current = seeded ? nextStepFor(ENTRIES[entry], answers) : null
 
   useEffect(() => {
-    if (current?.kind === 'done' && pendingCount === 0 && !postAnswer.isPending) onDone()
+    if (current?.kind === 'done' && !isSaving && !postAnswer.isPending) onDone()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current?.kind, pendingCount, postAnswer.isPending])
+  }, [current?.kind, isSaving, postAnswer.isPending])
 
   if (interviewQuery.isPending) {
     return <LoadingState bp={bp} label={tr('katalog.loading')} />
@@ -222,43 +208,38 @@ function CatalogFlow({
     const previousHistory = history
     setHistory((h) => [...h, stepId])
     setAnswers((a) => ({ ...a, [stepId]: value }))
-    setPendingCount((c) => c + 1)
-    inFlight.current += 1
-
-    mutationQueue.current = mutationQueue.current
-      .then(async () => {
-        try {
-          await postAnswer.mutateAsync({ jahr: taxYear, data: { questionId: stepId, value }, ...(person === 'B' ? { params: { person: 'B' as const } } : {}) })
-          lastFailed.current = false
-          void queryClient.invalidateQueries({ queryKey: getCockpitControllerGetCockpitSummaryQueryKey(taxYear) })
-          void queryClient.invalidateQueries({ queryKey: getTaxEstimateControllerGetQueryKey(taxYear) })
-          void queryClient.invalidateQueries({ queryKey: getInterviewControllerGetInterviewQueryKey(taxYear), exact: true })
-          void queryClient.invalidateQueries({
-            queryKey: getInterviewControllerGetInterviewQueryKey(taxYear, params),
-            refetchType: 'none',
-          })
-        } catch (error) {
-          triggerSaveErrorHaptic()
-          lastFailed.current = true
-          const failure = classifyApiFailure(error)
-          if (failure.kind === 'conflict' || failure.kind === 'validation') {
-            // The server and this page disagree about the answers: start again from the stored state.
-            setConflict(true)
-            setHistory([])
-            setSeeded(false)
-            void interviewQuery.refetch()
-            return
-          }
+    const attempt = mutationQueue.current.then(async () => {
+      try {
+        await postAnswer.mutateAsync({ jahr: taxYear, data: { questionId: stepId, value }, ...(person === 'B' ? { params: { person: 'B' as const } } : {}) })
+      } catch (error) {
+        triggerSaveErrorHaptic()
+        const failure = classifyApiFailure(error)
+        if (failure.kind === 'conflict' || failure.kind === 'validation') {
+          // The server and this page disagree about the answers: start again from the stored state.
+          setConflict(true)
+          setHistory([])
+          setSeeded(false)
+          void interviewQuery.refetch()
+        } else {
           // NM-07: a 401, 429, 500 or a lost connection says what it is, and that the question is back.
           setAnswers(previousAnswers)
           setHistory(previousHistory)
           setSaveError(`${failureMessage(error)} ${tr('katalog.antwortZurueck')}`)
-        } finally {
-          inFlight.current -= 1
-          setPendingCount((c) => c - 1)
         }
+        throw error
+      }
+      // The latest answer decides whether leaving waits once more: a later success outweighs an earlier failure.
+      clearSaveError()
+      void queryClient.invalidateQueries({ queryKey: getCockpitControllerGetCockpitSummaryQueryKey(taxYear) })
+      void queryClient.invalidateQueries({ queryKey: getTaxEstimateControllerGetQueryKey(taxYear) })
+      void queryClient.invalidateQueries({ queryKey: getInterviewControllerGetInterviewQueryKey(taxYear), exact: true })
+      void queryClient.invalidateQueries({
+        queryKey: getInterviewControllerGetInterviewQueryKey(taxYear, params),
+        refetchType: 'none',
       })
-      .catch(() => {})
+    })
+    mutationQueue.current = attempt.catch(() => undefined)
+    track(attempt)
   }
 
   function back() {
