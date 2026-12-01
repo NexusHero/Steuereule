@@ -247,6 +247,12 @@ shows no skipped deploy jobs.</p>
 <td>integration / acceptance</td>
 <td><code>quality.yml</code></td>
 </tr>
+<tr>
+<td><code>correctness: backup and restore (postgres)</code></td>
+<td>A migrated, seeded database is backed up with <code>pg_dump</code>, restored into an empty one and compared: schema (tables, row-level security, append-only triggers, grants), data and migration history (<code>scripts/ci/restore-test.sh</code>). Proves the procedure, not that the production backups exist</td>
+<td>integration</td>
+<td><code>quality.yml</code></td>
+</tr>
 </tbody></table></div>
 <h3 id="security--supply-chain-static-analysis-and-dynamic-pentest"><a class="anchor" href="#security--supply-chain-static-analysis-and-dynamic-pentest" aria-hidden="true" tabindex="-1">#</a><code>security</code> — supply chain, static analysis and dynamic pentest</h3>
 <div class="table"><table>
