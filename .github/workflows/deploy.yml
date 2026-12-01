@@ -355,7 +355,8 @@ jobs:
       EMAIL_FROM: ${{ vars.EMAIL_FROM }}
       # Cloud Run direct ingress (*.run.app and domain mappings): the container's peer is Google's front end in
       # 169.254.0.0/16, which appends the client address to X-Forwarded-For. Behind an external load balancer the
-      # LB ranges must be added, or every user shares one rate-limit bucket (OPS-8, infra/README.md).
+      # load balancer's address must be added (OpenTofu output trusted_proxies), or every user shares one rate-limit
+      # bucket (OPS-8, infra/README.md, Edge).
       TRUSTED_PROXIES: ${{ vars.TRUSTED_PROXIES }}
       SQL_INSTANCE: ${{ vars.GCP_SQL_INSTANCE }}
       KEYSTORE_SQL_INSTANCE: ${{ vars.GCP_KEYSTORE_SQL_INSTANCE }}

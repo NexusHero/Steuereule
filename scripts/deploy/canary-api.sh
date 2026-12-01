@@ -24,21 +24,37 @@ if [[ -z "${PREV_API_REVISION:-}" ]]; then
   exit 0
 fi
 
-read -r revision url < <(gcloud run services describe "$service" --region "$REGION" --format=json |
-  jq -r --arg tag "$tag" '.status.traffic[] | select(.tag == $tag) | "\(.revisionName) \(.url)"')
-if [[ -z "${revision:-}" || -z "${url:-}" ]]; then
+# Not `read` from a process substitution: under set -e a failed read would end the script before the error below.
+tagged="$(gcloud run services describe "$service" --region "$REGION" --format=json |
+  jq -r --arg tag "$tag" '.status.traffic[] | select(.tag == $tag) | "\(.revisionName) \(.url)"')"
+revision="${tagged%% *}"
+url="${tagged#* }"
+if [[ -z "$tagged" || -z "$revision" || -z "$url" || "$url" == "$tagged" ]]; then
   echo "::error::No revision tagged $tag on $service: deploy-api.sh must deploy it with --no-traffic --tag $tag."
   exit 1
 fi
 
+# Each deploy adds a tag; without removing it the service collects one tag (and one tag URL) per release.
+untag() {
+  gcloud run services update-traffic "$service" --region "$REGION" --remove-tags "$tag" --quiet || true
+}
+
 rollback() {
   echo "::error::Canary $revision rolled back: $1"
   gcloud run services update-traffic "$service" --region "$REGION" --to-revisions "$PREV_API_REVISION=100" --quiet
+  untag
   exit 1
 }
 
-curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$url/v1/health/ready" >/dev/null || rollback "its tag URL does not answer /v1/health/ready"
-curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$url/v1/auth/capabilities" >/dev/null || rollback "its tag URL does not answer /v1/auth/capabilities"
+# The tag URL is a run.app address: reachable only with direct ingress. Behind the load balancer
+# (GCP_RUN_INGRESS=internal-and-cloud-load-balancing) it is closed to this runner, and the canary is judged by its
+# request counts alone; the full smoke test runs through the public origins after the rollout.
+if [[ "$RUN_INGRESS" == all ]]; then
+  curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$url/v1/health/ready" >/dev/null || rollback "its tag URL does not answer /v1/health/ready"
+  curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$url/v1/auth/capabilities" >/dev/null || rollback "its tag URL does not answer /v1/auth/capabilities"
+else
+  echo "::notice::Ingress is restricted to the load balancer: the tag URL of $revision is closed, so its smoke test is skipped and the request counts decide."
+fi
 
 gcloud run services update-traffic "$service" --region "$REGION" --to-tags "$tag=$CANARY_PERCENT" --quiet
 echo "::notice::$revision serves $CANARY_PERCENT % of the traffic for $CANARY_MINUTES minutes"
@@ -71,4 +87,5 @@ for minute in $(seq 1 "$CANARY_MINUTES"); do
 done
 
 gcloud run services update-traffic "$service" --region "$REGION" --to-revisions "$revision=100" --quiet
+untag
 echo "::notice::Canary $revision promoted to all traffic: ${decision#canary: promote — }"

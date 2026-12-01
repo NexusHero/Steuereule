@@ -511,7 +511,8 @@ fi
 set_var APP_DOMAIN "$APP_DOMAIN"
 set_var EMAIL_FROM "$EMAIL_FROM"
 # Cloud Run direct ingress (domain mapping, *.run.app): Google's front end is the peer, in 169.254.0.0/16 (OPS-8).
-# Behind an external HTTPS load balancer add its ranges (35.191.0.0/16,130.211.0.0/22), see infra/README.md.
+# Behind the external load balancer of infra/gcp/edge.tf use the output trusted_proxies (adds the LB's address), see
+# infra/README.md, Edge.
 set_var TRUSTED_PROXIES "169.254.0.0/16"
 set_var EXPO_PUBLIC_BETREIBER_NAME "$EXPO_PUBLIC_BETREIBER_NAME"
 set_var EXPO_PUBLIC_BETREIBER_ANSCHRIFT "$EXPO_PUBLIC_BETREIBER_ANSCHRIFT"

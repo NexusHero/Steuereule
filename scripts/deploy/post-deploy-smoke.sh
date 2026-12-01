@@ -3,8 +3,18 @@
 
 set -e
 
-api_url="$(gcloud run services describe steuereule-api --region "$REGION" --format='value(status.url)')"
-web_url="$(gcloud run services describe steuereule-web --region "$REGION" --format='value(status.url)')"
+# With direct ingress the run.app addresses answer, also before the domain is set up (first deploy). Once ingress is
+# restricted to the load balancer (GCP_RUN_INGRESS=internal-and-cloud-load-balancing), run.app is closed to this
+# runner and the test goes through the public origins, the way users reach the services.
+if [[ "$RUN_INGRESS" == all ]]; then
+  api_url="$(gcloud run services describe steuereule-api --region "$REGION" --format='value(status.url)')"
+  web_url="$(gcloud run services describe steuereule-web --region "$REGION" --format='value(status.url)')"
+  site_url="$(gcloud run services describe steuereule-website --region "$REGION" --format='value(status.url)')"
+else
+  api_url="$API_ORIGIN"
+  web_url="$WEB_ORIGIN"
+  site_url="https://$APP_DOMAIN"
+fi
 curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$api_url/v1/health/ready"
 curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$api_url/v1/auth/capabilities"
 cors_headers="$(curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -D - -o /dev/null -H "Origin: $WEB_ORIGIN" "$api_url/v1/auth/capabilities" | tr -d '\r')"
@@ -17,7 +27,6 @@ echo "$web_headers" | grep -qi "^content-security-policy: .*frame-src 'self' blo
   echo "::error::The web app answers without its Content-Security-Policy"
   exit 1
 }
-site_url="$(gcloud run services describe steuereule-website --region "$REGION" --format='value(status.url)')"
 site_headers="$(curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -D - -o /dev/null "$site_url/" | tr -d '\r')"
 echo "$site_headers" | grep -qi "^content-security-policy: " || {
   echo "::error::The marketing site answers without its Content-Security-Policy"

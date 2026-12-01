@@ -138,7 +138,8 @@ Stripe account (test mode for staging and the beta); the operator details for th
     - the uptime check is green in Cloud Monitoring.
 17. `TRUSTED_PROXIES`: read the peer address of a request in the Cloud Run logs. With direct ingress it is in
     `169.254.0.0/16`, which the wizard sets. Change it only if traffic goes through an external load balancer
-    (then add its ranges `35.191.0.0/16,130.211.0.0/22`), and deploy again.
+    (then use the OpenTofu output `trusted_proxies`, which adds the load balancer's own address; see Edge below), and
+    deploy again.
 18. After the release, run the encryption phase of the identity backfill in the image:
     `node --import tsx scripts/backfill-identity.ts` (ADR-0109 §12).
 19. Ask a repository admin to add the four missing required checks (`docs/ci-pipeline.html`, Required checks).
@@ -296,23 +297,37 @@ not cover: [docs/sre/incident-runbook.html#backup-drill](../docs/sre/incident-ru
 
 Off by default (`enable_edge = false`); none of it has been applied to a real project. Applying it needs the
 operator's GCP credentials (the same `tofu apply` as above). With `enable_edge = true` and `app_domain` set, the stack
-creates a global external Application Load Balancer (one IP, a Google-managed certificate for `api.`, `www.` and the
-bare domain, TLS 1.2+ with the `RESTRICTED` profile, port 80 redirecting to 443), serverless network endpoint groups for
-the three Cloud Run services, and the Cloud Armor policy `steuereule-edge`:
+creates a global external Application Load Balancer (one IP, TLS 1.2+ with the `RESTRICTED` profile, port 80
+redirecting to 443) with a Certificate Manager certificate for `api.`, `www.` and the bare domain, serverless network
+endpoint groups for the three Cloud Run services, and the Cloud Armor policy `steuereule-edge`:
 
-- the OWASP Core Rule Set as preconfigured WAF rules (SQLi, XSS, LFI, RFI, RCE, method enforcement, scanner
-  detection, protocol attack, session fixation) at sensitivity 1, in **preview** while `waf_preview = true`
-  (logged, not blocked). Read the Cloud Armor logs for false positives first, then set `waf_preview = false`;
-- a rate-based ban per client address: `auth_rate_limit_per_minute` (default 60) on `/api/auth/`,
-  `site_rate_limit_per_minute` (default 1200) everywhere, each banning for 10 minutes; the API's own Redis limits stay;
+- the OWASP Core Rule Set as preconfigured WAF rules (SQLi, XSS, LFI, RFI, RCE, scanner detection, protocol attack,
+  session fixation) at sensitivity 1, in **preview** while `waf_preview = true` (logged, not blocked). Method
+  enforcement is left out: it allows only GET, HEAD, POST and OPTIONS, and the API uses PUT, PATCH and DELETE. Read
+  the Cloud Armor logs for false positives first, then set `waf_preview = false`;
+- a rate-based ban per client address: `auth_rate_limit_per_minute` (default 60) on the credential endpoints of
+  `/api/auth/` (sign-in, sign-up, password reset, second-factor checks; not get-session, JWKS or OAuth token traffic)
+  and `site_rate_limit_per_minute` (default 1200) everywhere, each banning for 10 minutes, in **preview** while
+  `rate_limit_preview = true`. Check the logs for offices or mobile carriers that share one address before enforcing;
+  the API's own Redis limits stay;
 - Adaptive Protection (layer-7 DDoS detection). Layer-3/4 volumetric protection comes with the load balancer.
 
-Switching over, in order: (1) apply with `enable_edge = true`; (2) point the A records of the three hostnames at the
-output `edge_ip_address` and remove the domain mappings; (3) wait until the certificate is `ACTIVE`
-(`gcloud compute ssl-certificates describe steuereule-edge`); (4) add the load balancer ranges to `TRUSTED_PROXIES`
-(`169.254.0.0/16,35.191.0.0/16,130.211.0.0/22`), or every user shares one rate-limit bucket; (5) set the GitHub
-variable `GCP_RUN_INGRESS` to `internal-and-cloud-load-balancing` (output `run_ingress`) and deploy, so `*.run.app`
-no longer bypasses the policy. The uptime check (`api_hostname`) keeps working through the load balancer.
+Switching over, in this order, so there is no window without a certificate and no window with the wrong client address:
+
+1. Apply with `enable_edge = true`.
+2. Create the CNAME records of the output `edge_dns_authorization_records`. Certificate Manager validates the domains
+   through them, not through traffic, so the certificate can become `ACTIVE` before any A record moves.
+3. Wait until `gcloud certificate-manager certificates describe steuereule-edge` shows `ACTIVE` for all three domains.
+4. Set the GitHub variable `TRUSTED_PROXIES` to the output `trusted_proxies` (`169.254.0.0/16` plus the load
+   balancer's address: the load balancer appends `CLIENT_IP,LOAD_BALANCER_IP` to `X-Forwarded-For`) and deploy. Check
+   on staging with one request that the API logs the client's address, not the load balancer's; otherwise every user
+   shares one rate-limit bucket.
+5. Point the A records of the three hostnames at the output `edge_ip_address` and remove the domain mappings.
+6. Set the GitHub variable `GCP_RUN_INGRESS` to `internal-and-cloud-load-balancing` (output `run_ingress`) and deploy,
+   so `*.run.app` no longer bypasses the policy. From then on the post-deploy smoke test goes through the public
+   origins, and the canary's own smoke test on its tag URL (a `run.app` address) is skipped; its request counts decide.
+
+The uptime check (`api_hostname`) keeps working through the load balancer.
 
 ### Egress allowlist (`egress.tf`)
 

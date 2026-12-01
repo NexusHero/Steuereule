@@ -113,13 +113,19 @@ variable "app_domain" {
 }
 
 variable "waf_preview" {
-  description = "Run the preconfigured WAF rules in preview: matches are logged, not blocked. Set false after reading the Cloud Armor logs for false positives. The rate-based bans are enforced either way."
+  description = "Run the preconfigured WAF rules in preview: matches are logged, not blocked. Set false after reading the Cloud Armor logs for false positives. The rate-based bans have their own switch, rate_limit_preview."
+  type        = bool
+  default     = true
+}
+
+variable "rate_limit_preview" {
+  description = "Run the rate-based bans in preview: an address over the limit is logged, not banned. Set false after reading the Cloud Armor logs for offices or carriers that share one address."
   type        = bool
   default     = true
 }
 
 variable "auth_rate_limit_per_minute" {
-  description = "Requests a minute one client address may send to /api/auth/ before Cloud Armor bans it for 10 minutes."
+  description = "Requests a minute one client address may send to the credential endpoints of /api/auth/ (sign-in, sign-up, password reset, second-factor checks) before Cloud Armor bans it for 10 minutes."
   type        = number
   default     = 60
 }
