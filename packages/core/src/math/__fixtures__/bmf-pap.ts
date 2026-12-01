@@ -11,7 +11,8 @@
  * What it can find: rounding and float errors, off-by-one at zone boundaries, a transcription that differs between
  * this file and tarif.ts. What it cannot find: a coefficient that is wrong in both places, since one person copied
  * both from the same documents. That is what the literal values of the BMF Steuerrechner in
- * bmf-reference.<year>.json (reference.test.ts) are for. The PAP's Lohnsteuer part is not transcribed: the core
+ * bmf-reference.<year>.json (reference.test.ts) are for, and, for the years the BMF publishes it, the BMF's own pseudocode
+ * in bmf-pap-xml/ (pap-xml.test.ts reads the coefficients from it). The PAP's Lohnsteuer part is not transcribed: the core
  * computes no Lohnsteuer.
  *
  * Test-only: nothing outside `*.test.ts` may import this file.

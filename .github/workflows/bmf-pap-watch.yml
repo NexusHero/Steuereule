@@ -1,0 +1,53 @@
+# Has the BMF published a new or changed Programmablaufplan (PAP) pseudocode? Weekly, and by hand. The BMF Steuerrechner
+# lists the pseudocode of the current years (bmf-steuerrechner.de/interface/pseudocodes.xhtml); the repository keeps
+# copies in packages/core/src/math/__fixtures__/bmf-pap-xml/, against which pap-xml.test.ts checks the tariff of the
+# core. A new year or a changed file opens an issue (or comments on the open one) with what to do. The job only reports:
+# changing the core and the fixtures stays a reviewed change. Same pattern as law-watch.yml.
+name: BMF PAP watch (weekly)
+
+on:
+  schedule:
+    - cron: '40 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: bmf-pap-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: BMF Programmablaufplan pseudocode against the repository copies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      BMF_PAP_WATCH_REPORT: /tmp/bmf-pap-watch.md
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Compare the BMF's pseudocode with the copies in the repository
+        id: check
+        # Exit 1: new or changed (issue below). Exit 2: the BMF site could not be read (reported, not failed).
+        run: |
+          set +e
+          node --test scripts/ci/bmf-pap-watch.test.mjs || exit 1
+          node scripts/ci/bmf-pap-watch.mjs
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          cat "$BMF_PAP_WATCH_REPORT" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" = "0" ] || [ "$code" = "1" ] || [ "$code" = "2" ]; then exit 0; fi
+          exit "$code"
+      - name: Open or update the issue
+        if: steps.check.outputs.code == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="BMF-Programmablaufplan neu oder geändert: Tarif im Rechenkern prüfen"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file "$BMF_PAP_WATCH_REPORT"
+          else
+            gh issue create --title "$title" --body-file "$BMF_PAP_WATCH_REPORT"
+          fi
