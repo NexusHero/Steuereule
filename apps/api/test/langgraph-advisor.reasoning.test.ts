@@ -96,7 +96,7 @@ function runtime(provider: AiProviderKind, extra: Partial<ResolvedAiSlotConfig> 
   }
 }
 
-async function run(engine: LangGraphAdvisorEngine, extra: Partial<Pick<AdvisorTurnRequest, 'planRequired' | 'records' | 'previewEffect' | 'notes'>> = {}) {
+async function run(engine: LangGraphAdvisorEngine, extra: Partial<Pick<AdvisorTurnRequest, 'planRequired' | 'records' | 'previewEffect' | 'notes' | 'digest'>> = {}) {
   const events: AdvisorStreamEvent[] = []
   for await (const ev of engine.streamTurn({ message: 'Lohnt sich mein Arbeitsweg?', digest, ...extra })) events.push(ev)
   const done = events.find((e) => e.event === 'done')
@@ -746,6 +746,25 @@ describe('the effect of a draft comes from the app\'s estimate (ADR-0066)', () =
     const model = new ChunkedChatModel([[stage(SPENDEN)], [answer('Vorbereitet.')]])
     const { result } = await run(engineWith(model))
     expect(result.meta.action?.effect).toBeUndefined()
+  })
+
+  it('names the missing wage instead of an approximated figure where no estimate is offered', async () => {
+    const withoutWage: CaseDigest = { ...digest, lstbPersonA: { grossWageEur: null, wageTaxEur: null, socialSecurityEur: null } }
+    const model = new ChunkedChatModel([
+      [stage(SPENDEN)],
+      [chunkOf({ content: '', tool_call_chunks: [{ name: 'simulate_tax_delta', args: JSON.stringify({ screen: 'interview', field: 'spenden-betrag', newValue: '300' }), index: 0, id: 'c1' }] })],
+      [answer('Vorbereitet.')],
+    ])
+    const { result } = await run(engineWith(model), { digest: withoutWage })
+    expect(result.meta.action).toMatchObject({
+      effect: 'not-computable',
+      deltaEur: 0,
+      effectHint: 'Die Wirkung lässt sich noch nicht berechnen, dafür fehlt: Bruttoarbeitslohn, einbehaltene Lohnsteuer, Sozialversicherungsbeiträge.',
+    })
+    // The what-if tool tells the model the same instead of a euro figure.
+    const toolResult = JSON.stringify(model.seenMessages[2]!.map((m) => m.content))
+    expect(toolResult).toContain('\\"effect\\":\\"not-computable\\"')
+    expect(toolResult).toContain('Bruttoarbeitslohn')
   })
 
   it('answers a what-if question from the estimate as well', async () => {

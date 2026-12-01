@@ -1,4 +1,4 @@
-import { ADVISOR_LEGAL_SOURCES, simulateAdvisorFieldDelta, checkDraftPerson, checkDraftRules } from '@steuereule/core'
+import { ADVISOR_LEGAL_SOURCES, simulateAdvisorFieldDelta, simulatedDraftEffect, checkDraftPerson, checkDraftRules } from '@steuereule/core'
 import { checkStageValue, normalizeSourceId, validateStageTarget } from '../advisor-safety.js'
 import { checkPiiFree } from '../ki.adapter.js'
 import { TOOL_ARG_SCHEMAS } from '../advisor-tools.js'
@@ -68,11 +68,16 @@ export const proposeTwoPathsTool = toolHandler(['propose_two_paths'], async (_ca
     return
   }
 
-  const unknownForB = { previousValue: null, beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0 }
-  const safeSim = safeForB ? unknownForB : simulateAdvisorFieldDelta(request.digest, safeCheck.screen, safeField, safeNewValue)
-  const maxSim = maxForB ? unknownForB : simulateAdvisorFieldDelta(request.digest, maxCheck.screen, maxField, maxNewValue)
-  const safeEffect = await ctx.effectOf({ screen: safeCheck.screen, instance: safeRecord.id, ...(safeForB ? { person: 'B' as const } : {}), values: [[safeField, safeNewValue]] }, safeSim)
-  const maxEffect = await ctx.effectOf({ screen: maxCheck.screen, instance: maxRecord.id, ...(maxForB ? { person: 'B' as const } : {}), values: [[maxField, maxNewValue]] }, maxSim)
+  // The digest is the user's: for Person B it has neither a previous value nor an approximation.
+  const unknownForB = { previousValue: null, effect: { beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0 } }
+  const simulated = (screen: typeof safeCheck.screen, field: string, value: string) => {
+    const sim = simulateAdvisorFieldDelta(request.digest, screen, field, value)
+    return { previousValue: sim.previousValue, effect: simulatedDraftEffect(sim) }
+  }
+  const safeSim = safeForB ? unknownForB : simulated(safeCheck.screen, safeField, safeNewValue)
+  const maxSim = maxForB ? unknownForB : simulated(maxCheck.screen, maxField, maxNewValue)
+  const safeEffect = await ctx.effectOf({ screen: safeCheck.screen, instance: safeRecord.id, ...(safeForB ? { person: 'B' as const } : {}), values: [[safeField, safeNewValue]] }, safeSim.effect)
+  const maxEffect = await ctx.effectOf({ screen: maxCheck.screen, instance: maxRecord.id, ...(maxForB ? { person: 'B' as const } : {}), values: [[maxField, maxNewValue]] }, maxSim.effect)
   const baseActionId = ctx.makeActionId()
   turn.sources.push(sourceId)
 

@@ -4,10 +4,23 @@ import {
   evaluateAdvisorTurn,
   extractAmountNear,
   simulateAdvisorFieldDelta,
+  simulatedDraftEffect,
   statedHomeOfficeDays,
   workAllowancesOf,
+  type AdvisorFieldSimulation,
   type CaseDigest,
 } from './advisor'
+
+/** The simulation's figures; fails the test when it reports the effect as not computable. */
+function computed(sim: AdvisorFieldSimulation): Extract<AdvisorFieldSimulation, { kind: 'computed' }> {
+  if (sim.kind !== 'computed') throw new Error(`expected a computed simulation, missing: ${sim.missing.join(', ')}`)
+  return sim
+}
+
+function notComputable(sim: AdvisorFieldSimulation): Extract<AdvisorFieldSimulation, { kind: 'not-computable' }> {
+  if (sim.kind !== 'not-computable') throw new Error(`expected no figure, got a delta of ${sim.deltaEur} €`)
+  return sim
+}
 
 const base: CaseDigest = {
   taxYear: 2025,
@@ -62,9 +75,8 @@ describe('commuterAllowanceFrom', () => {
     expect(commuterAllowanceFrom(100, 30, 2026)).toBe(1140)
   })
 
-  it('falls back to the 2025 rates without a year or for an unsupported year', () => {
-    expect(commuterAllowanceFrom(100, 30)).toBe(980)
-    expect(commuterAllowanceFrom(100, 30, 2001)).toBe(980)
+  it("has no amount for a year without parameters instead of applying another year's rates", () => {
+    expect(commuterAllowanceFrom(100, 30, 2001)).toBeNull()
   })
 })
 
@@ -83,11 +95,19 @@ describe('workAllowancesOf', () => {
   })
 
   it('derives the days from the answer "Fast immer", capped at the 210-day maximum', () => {
-    const work = workAllowancesOf(withWork({ workdays: null, homeOfficeDays: null, homeOfficeAnswer: 'Fast immer' }))
+    const work = workAllowancesOf(withWork({ workdays: 220, homeOfficeDays: null, homeOfficeAnswer: 'Fast immer' }))
     expect(work.homeOfficeDays).toBe(210)
     expect(work.homeOfficeEur).toBe(1260)
-    // default of 220 workdays, 210 of them at home
+    // 220 stated workdays, 210 of them at home
     expect(work.commuteDays).toBe(10)
+  })
+
+  it('assumes no workday count: without one the days of an answer and the commute days stay open', () => {
+    const work = workAllowancesOf(withWork({ workdays: null, homeOfficeDays: null, homeOfficeAnswer: 'Fast immer' }))
+    expect(work.homeOfficeDays).toBeNull()
+    expect(work.homeOfficeEur).toBeNull()
+    expect(work.commuteDays).toBeNull()
+    expect(work.commuteEur).toBeNull()
   })
 
   it('derives about 30 % of the workdays from "1–2 Tage pro Woche"', () => {
@@ -107,13 +127,12 @@ describe('workAllowancesOf', () => {
     expect(work.homeOfficeEur).toBe(600)
   })
 
-  it('uses the current limits of 6 € and 210 days for a year without parameters', () => {
+  it("names no amount for a year without parameters instead of borrowing another year's limits", () => {
     const fast = workAllowancesOf(withWork({ workdays: 220, homeOfficeDays: null, homeOfficeAnswer: 'Fast immer' }, 2001))
-    expect(fast.homeOfficeDays).toBe(210)
-    expect(fast.homeOfficeEur).toBe(1260)
+    expect(fast.homeOfficeEur).toBeNull()
+    expect(fast.commuteEur).toBeNull()
     const stated = workAllowancesOf(withWork({ homeOfficeDays: 300 }, 2001))
-    expect(stated.homeOfficeDays).toBe(210)
-    expect(stated.homeOfficeEur).toBe(1260)
+    expect(stated.homeOfficeEur).toBeNull()
   })
 })
 
@@ -211,7 +230,7 @@ describe('simulateAdvisorFieldDelta: what the mask holds now', () => {
 
 describe('simulateAdvisorFieldDelta: what a new value does to the refund', () => {
   const delta = (screen: Parameters<typeof simulateAdvisorFieldDelta>[1], field: string, value: string, d: CaseDigest = base) =>
-    simulateAdvisorFieldDelta(d, screen, field, value).deltaEur
+    computed(simulateAdvisorFieldDelta(d, screen, field, value)).deltaEur
 
   it('a higher gross wage with the same withheld tax lowers the refund; more Lohnsteuer or Sozialversicherung raises it', () => {
     expect(delta('lstb', 'bruttoarbeitslohn', '80000')).toBeLessThan(0)
@@ -252,8 +271,8 @@ describe('simulateAdvisorFieldDelta: what a new value does to the refund', () =>
   it('reads "Fast immer" as home-office days that replace commute days', () => {
     // At 30 km a commute day is worth 9,80 €, a home-office day 6 €: swapping 210 days lowers the refund.
     const far = withWork({ distanceKm: 30 })
-    const fast = simulateAdvisorFieldDelta(far, 'interview', 'homeoffice', 'Fast immer')
-    const never = simulateAdvisorFieldDelta(far, 'interview', 'homeoffice', 'Nie')
+    const fast = computed(simulateAdvisorFieldDelta(far, 'interview', 'homeoffice', 'Fast immer'))
+    const never = computed(simulateAdvisorFieldDelta(far, 'interview', 'homeoffice', 'Nie'))
     expect(fast.afterRefundEur).toBeLessThan(never.afterRefundEur)
     expect(never.deltaEur).toBe(0)
   })
@@ -263,13 +282,80 @@ describe('simulateAdvisorFieldDelta: what a new value does to the refund', () =>
     expect(delta('chLohnausweis', 'saeule3aChf', '100')).toBe(0)
   })
 
+  it('keeps its exact figures when every input is stated', () => {
+    expect(simulateAdvisorFieldDelta(base, 'interview', 'spenden-betrag', '500')).toEqual({
+      kind: 'computed',
+      previousValue: null,
+      beforeRefundEur: 874,
+      afterRefundEur: 1042,
+      deltaEur: 168,
+    })
+    expect(simulateAdvisorFieldDelta(base, 'commute', 'oneWayKm', '35')).toEqual({
+      kind: 'computed',
+      previousValue: '20',
+      beforeRefundEur: 874,
+      afterRefundEur: 1327,
+      deltaEur: 453,
+    })
+    expect(delta('lstb', 'lohnsteuer', '15000')).toBe(2500)
+    expect(delta('commute', 'oneWayKm', '35', withWork({}, 2026))).toBe(447)
+  })
+})
+
+describe('simulateAdvisorFieldDelta: no figure from invented inputs', () => {
+  it('names the missing Lohnsteuerbescheinigung figures instead of assuming a wage', () => {
+    const open: CaseDigest = { ...base, lstbPersonA: { grossWageEur: null, wageTaxEur: null, socialSecurityEur: null } }
+    const sim = notComputable(simulateAdvisorFieldDelta(open, 'interview', 'spenden-betrag', '500'))
+    expect(sim.missing).toEqual(['gross-wage', 'wage-tax', 'social-security'])
+    expect(sim.previousValue).toBeNull()
+  })
+
+  it('names only the wage figure that is missing', () => {
+    const open: CaseDigest = { ...base, lstbPersonA: { ...base.lstbPersonA, wageTaxEur: null } }
+    expect(notComputable(simulateAdvisorFieldDelta(open, 'interview', 'spenden-betrag', '500')).missing).toEqual(['wage-tax'])
+  })
+
+  it('stays open when the draft enters the missing wage itself: the figure before it is unknown', () => {
+    const open: CaseDigest = { ...base, lstbPersonA: { ...base.lstbPersonA, grossWageEur: null } }
+    expect(notComputable(simulateAdvisorFieldDelta(open, 'lstb', 'bruttoarbeitslohn', '65000')).missing).toEqual(['gross-wage'])
+  })
+
+  it('needs the distance when the change moves days between the commute and home office', () => {
+    const noDistance = withWork({ distanceKm: null })
+    expect(notComputable(simulateAdvisorFieldDelta(noDistance, 'commute', 'homeOfficeDays', '100')).missing).toEqual(['distance'])
+    expect(notComputable(simulateAdvisorFieldDelta(noDistance, 'interview', 'homeoffice', 'Fast immer')).missing).toEqual(['distance'])
+    expect(notComputable(simulateAdvisorFieldDelta(noDistance, 'interview', 'tage', '200')).missing).toEqual(['distance'])
+  })
+
+  it('counts an unknown distance as no commute where the change does not depend on it, as the estimate does', () => {
+    const noDistance = withWork({ distanceKm: null })
+    expect(computed(simulateAdvisorFieldDelta(noDistance, 'interview', 'spenden-betrag', '500')).deltaEur).toBeGreaterThan(0)
+    // Entering the distance itself starts from no commute.
+    expect(computed(simulateAdvisorFieldDelta(noDistance, 'commute', 'oneWayKm', '35')).deltaEur).toBeGreaterThan(0)
+  })
+
+  it('needs the workdays for a commute instead of assuming 220', () => {
+    const noDays = withWork({ workdays: null })
+    expect(notComputable(simulateAdvisorFieldDelta(noDays, 'interview', 'spenden-betrag', '500')).missing).toEqual(['workdays'])
+  })
+
+  it('needs the workdays to turn a home-office answer into days', () => {
+    const noDays = withWork({ workdays: null, distanceKm: 0, homeOfficeDays: null, homeOfficeAnswer: null })
+    expect(notComputable(simulateAdvisorFieldDelta(noDays, 'interview', 'homeoffice', 'Fast immer')).missing).toEqual(['workdays'])
+  })
+
+  it('has no figure for a year without tax parameters', () => {
+    const sim = notComputable(simulateAdvisorFieldDelta(withWork({}, 2001), 'interview', 'spenden-betrag', '500'))
+    expect(sim.missing).toEqual(['tax-year'])
+  })
+
   describe('cross-border commuters', () => {
     const grenz: CaseDigest = {
       ...base,
       crossBorder: {
         isCrossBorderCh: true,
         grossWageChf: 100000,
-        withholdingTaxChf: null,
+        withholdingTaxChf: 4000,
         pillar3aChf: null,
         healthInsuranceChf: null,
         dailySicknessBenefitChf: null,
@@ -277,27 +363,39 @@ describe('simulateAdvisorFieldDelta: what a new value does to the refund', () =>
       },
     }
 
-    it('raises the refund with the Swiss health insurance and the daily sickness benefit', () => {
-      expect(delta('chLohnausweis', 'krankenkasseChf', '4200', grenz)).toBeGreaterThan(0)
-      expect(delta('chLohnausweis', 'krankentaggeldChf', '600', grenz)).toBeGreaterThanOrEqual(0)
+    it('assumes no Swiss wage, no withholding tax, no exchange rate and no pension contributions', () => {
+      const open: CaseDigest = { ...grenz, taxYear: 2026, crossBorder: { ...grenz.crossBorder, grossWageChf: null, withholdingTaxChf: null } }
+      const sim = notComputable(simulateAdvisorFieldDelta(open, 'chLohnausweis', 'krankenkasseChf', '4200'))
+      expect(sim.missing).toEqual(['gross-wage-chf', 'withholding-tax-chf', 'chf-exchange-rate', 'retirement-provision'])
     })
 
-    it('counts home-office days with their daily rate next to the commute', () => {
-      const noCommute = { ...grenz, commuteAndWorkdays: { ...grenz.commuteAndWorkdays, distanceKm: 0 } }
-      // 210 days × 6 € = 1.260 €, just above the Arbeitnehmer-Pauschbetrag
-      expect(delta('commute', 'homeOfficeDays', '210', noCommute)).toBeGreaterThan(0)
-    })
-
-    it('uses the stated withholding tax and donations', () => {
-      const stated: CaseDigest = {
-        ...grenz,
-        crossBorder: { ...grenz.crossBorder, withholdingTaxChf: 4000 },
-        commuteAndWorkdays: { workdays: null, homeOfficeAnswer: '1–2 Tage pro Woche', homeOfficeDays: null, distanceKm: null },
-      }
-      expect(delta('interview', 'spenden-betrag', '500', stated)).toBeGreaterThan(0)
+    it("takes the year's exchange rate from the exchange-rate table", () => {
+      // 2025 has a published annual average rate; the pension contributions are not in the digest.
+      expect(notComputable(simulateAdvisorFieldDelta(grenz, 'chLohnausweis', 'krankenkasseChf', '4200')).missing).toEqual(['retirement-provision'])
     })
   })
 })
+
+describe('simulatedDraftEffect', () => {
+  it('passes the figures of a computed simulation on', () => {
+    expect(simulatedDraftEffect({ kind: 'computed', previousValue: null, beforeRefundEur: 100, afterRefundEur: 150, deltaEur: 50 })).toEqual({
+      beforeRefundEur: 100,
+      afterRefundEur: 150,
+      deltaEur: 50,
+    })
+  })
+
+  it('marks a draft open and names what is missing, in words', () => {
+    expect(simulatedDraftEffect({ kind: 'not-computable', previousValue: null, missing: ['gross-wage', 'distance'] })).toEqual({
+      beforeRefundEur: 0,
+      afterRefundEur: 0,
+      deltaEur: 0,
+      effect: 'not-computable',
+      effectHint: 'Die Wirkung lässt sich noch nicht berechnen, dafür fehlt: Bruttoarbeitslohn, einfache Entfernung zur Arbeit.',
+    })
+  })
+})
+
 
 describe('extractAmountNear', () => {
   it('returns null when the topic is not named at all', () => {
@@ -334,10 +432,30 @@ describe('the home-office fallback turn', () => {
     expect(turn.replyText).toContain('höchstens 120 Tage = 600 € im Jahr')
   })
 
-  it('falls back to the current limits for a year without parameters', () => {
+  it('names no prior-year donation and drafts none when the case holds no prior-year amount', () => {
+    const asked = evaluateAdvisorTurn({ message: 'Spenden aus dem Vorjahr prüfen', digest: base })
+    expect(asked.replyText).not.toContain('Im Vorjahr hattest du')
+    expect(asked.meta.choices?.some((choice) => choice.startsWith('Wie im Vorjahr'))).toBe(false)
+    const takeover = evaluateAdvisorTurn({ message: 'Übernimm die Spenden aus dem Vorjahr', digest: base })
+    expect(takeover.meta.action).toBeUndefined()
+  })
+
+  it('tells which input is missing on a draft instead of a euro figure', () => {
+    const open: CaseDigest = { ...base, lstbPersonA: { grossWageEur: null, wageTaxEur: null, socialSecurityEur: null } }
+    const turn = evaluateAdvisorTurn({ message: 'Ich habe 400 € gespendet.', digest: open })
+    expect(turn.meta.action).toMatchObject({
+      field: 'spenden-betrag',
+      deltaEur: 0,
+      effect: 'not-computable',
+      effectHint: 'Die Wirkung lässt sich noch nicht berechnen, dafür fehlt: Bruttoarbeitslohn, einbehaltene Lohnsteuer, Sozialversicherungsbeiträge.',
+    })
+  })
+
+  it('names no rate and drafts nothing for a year without parameters', () => {
     const turn = evaluateAdvisorTurn({ message: 'Ich war an 80 Tagen im Homeoffice', digest: withWork({}, 2001) })
-    expect(turn.replyText).toContain('80 Tage × 6 € = 480 €')
-    expect(turn.replyText).toContain('höchstens 210 Tage = 1.260 € im Jahr')
+    expect(turn.replyText).toContain('Für das Steuerjahr 2001')
+    expect(turn.replyText).not.toMatch(/\d+ €/)
+    expect(turn.meta.action).toBeUndefined()
   })
 
   it('says the days stay below the Arbeitnehmer-Pauschbetrag when the whole sum does', () => {

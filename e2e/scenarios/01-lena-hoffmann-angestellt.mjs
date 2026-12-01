@@ -18,6 +18,7 @@ import {
   confirmAnnexesIfPresent,
   downloadAndVerifyPdf,
   runStandaloneScenario,
+  saveMasterData,
 } from './helpers/scenario-harness.mjs'
 
 export async function runScenario01(browser, webOrigin, sql) {
@@ -104,8 +105,7 @@ export async function runScenario01(browser, webOrigin, sql) {
   await page.locator('[data-testid="stammdaten-finanzamt"]').fill(s1.masterData.taxOffice)
   await page.locator('[data-testid="stammdaten-iban"]').fill(s1.masterData.iban)
 
-  await page.locator('[data-testid="stammdaten-speichern"]').click()
-  await page.waitForTimeout(500)
+  await saveMasterData(page, 'Scenario 01')
   await page.locator('[data-testid="stammdaten-zurueck"]').click()
 
   await assertEstimate(page, 'Scenario 01', { direction: 'Erstattung', contains: s1.expectedEstimate.targetRefund })

@@ -15,6 +15,7 @@ import {
   saveExchangeRate,
   runStandaloneScenario,
   confirmStepUpIfAsked,
+  saveMasterData,
 } from './helpers/scenario-harness.mjs'
 
 export async function runScenario02(browser, webOrigin, _sql, { keepOpen = false } = {}) {
@@ -150,8 +151,7 @@ export async function runScenario02(browser, webOrigin, _sql, { keepOpen = false
   await pageMarkus.locator('[data-testid="kopplung-zusammen"]').click()
   // The invitation code grants a third party access: an older session confirms the password first (step-up rule).
   await confirmStepUpIfAsked(pageMarkus, { stepUpTestId: 'kopplung-einladung-stepup', doneTestId: 'kopplung-code-anzeige', password: s.markus.password })
-  await pageMarkus.locator('[data-testid="stammdaten-speichern"]').click()
-  await pageMarkus.waitForTimeout(500)
+  await saveMasterData(pageMarkus, 'Scenario 02')
 
   await pageMarkus.locator('[data-testid="kopplung-code-anzeige"]').waitFor({ state: 'visible', timeout: 10_000 })
   const codeNotice = await pageMarkus.locator('[data-testid="kopplung-code-anzeige"]').innerText()
