@@ -1,11 +1,11 @@
-# CI Overview (ADR-0105): once the four PR pipelines finish, post ONE PR comment that groups every check by
+# CI Overview (ADR-0105): once the PR pipelines finish, post ONE PR comment that groups every check by
 # category (the `category: name` prefix) and says what it proves. Advisory only — it never blocks a merge and
 # is written to never fail a check (any rendering error exits 0), so it stays a quiet panel, not a gate.
 name: CI Overview
 
 on:
   workflow_run:
-    workflows: ['Build & E2E', 'Quality', 'Security', 'Load']
+    workflows: ['Build & E2E', 'Quality', 'Security', 'Load', 'CodeQL']
     types: [completed]
 
 permissions:

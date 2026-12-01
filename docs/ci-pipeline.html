@@ -40,7 +40,7 @@
 single overview of &quot;what the pipeline actually does&quot;. The taxonomy and the per-PR CI-Overview comment that
 mirrors this map are decided in <a href="adr/0105-ci-gate-taxonomy-and-transparency.html">ADR-0105</a>.</p>
 <p>Checks are named <code>category: gate</code> so the GitHub PR checklist clusters by category on its own. The five PR
-pipelines (<code>Quality</code>, <code>Build &amp; E2E</code>, <code>Security</code>, <code>Load</code>, and the advisory <code>CI Overview</code>) run in parallel on
+pipelines (<code>Quality</code>, <code>Build &amp; E2E</code>, <code>Security</code>, <code>Load</code>, and the advisory <code>CI Overview</code>) and <code>CodeQL</code> run in parallel on
 every pull request; the nightly ones (<code>AI eval</code>, <code>Law watch</code>) do not gate PRs.</p>
 <h2 id="required-checks-ruleset-main"><a class="anchor" href="#required-checks-ruleset-main" aria-hidden="true" tabindex="-1">#</a>Required checks (ruleset <code>main</code>)</h2>
 <p>A repository <strong>ruleset</strong> (<code>main</code>, active, no bypass actors) requires status checks by name. A classic branch
@@ -272,6 +272,11 @@ shows no skipped deploy jobs.</p>
 <td><code>security: sast (semgrep)</code></td>
 <td>Custom NestJS/DSGVO SAST rules (<code>.semgrep.yml</code>)</td>
 <td><code>security.yml</code></td>
+</tr>
+<tr>
+<td><code>security: codeql (javascript-typescript)</code></td>
+<td>CodeQL data-flow analysis (query suite <code>security-extended</code>) of the TypeScript and JavaScript sources; results under Security → Code scanning. Runs on pull requests, on <code>main</code> and weekly</td>
+<td><code>codeql.yml</code></td>
 </tr>
 <tr>
 <td><code>security: iac scan (trivy)</code></td>
