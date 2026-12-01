@@ -1,0 +1,11 @@
+{
+  "$comment": "Migrations applied before scripts/checks/migration-safety-check.mjs existed that break ADR-0055. They cannot be edited (Prisma checksums), so they are listed here, one reason each. Shrink-only: no entry may be newer than the cutoff, and an entry whose migration is gone or has no finding left fails the check. A new contract migration carries a '-- contract: <reason>' line instead.",
+  "cutoff": "20261207090000_unlock_disputes_by_id",
+  "migrations": {
+    "apps/api/prisma/migrations/20261023192253_drop_rate_limit_table": "Drops the RateLimit table in one step, before the check existed; applied everywhere, the table is gone.",
+    "apps/api/prisma/migrations/20261106090000_kennzeichnung_herkunft": "Renames UebernahmeKennzeichnung to Kennzeichnung and sets anlage/herkunftArt NOT NULL after a backfill, in the same release as the code that reads the new names; a revision still running the old code during the rollout could not read the table. Applied before the check existed.",
+    "apps/api/prisma/migrations/20261119100000_year_history_insights": "Sets objektKennung NOT NULL in the release that added it; during the rollout the previous revision inserted Vermietungsobjekt rows without it. Applied before the check existed.",
+    "apps/api/prisma/migrations/20261124100000_assistant_client_id": "Adds AssistentAufgabe.clientId NOT NULL without a default; the migration states the table was new in that release and held no rows. Applied before the check existed.",
+    "apps/api/prisma/migrations/20261207090000_unlock_disputes_by_id": "Adds anfechtungen and drops anfechtung in one migration; during the rollout the previous revision still read the dropped column. Applied before the check existed; the case that led to it."
+  }
+}

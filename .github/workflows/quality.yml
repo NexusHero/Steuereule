@@ -418,6 +418,14 @@ jobs:
         run: pnpm --filter @steuereule/api migrate:deploy
       - name: Prisma Schema-vs-Migrations Drift Gate (zero drift between schema.prisma and migrations/)
         run: pnpm --filter @steuereule/api exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+      # ADR-0055: the previous revision keeps running against the migrated database during a rolling deploy, so a
+      # migration must not drop, rename or narrow what it still reads. No database needed; it reports on its own
+      # (!cancelled()) so a red drift gate above does not hide its findings. The self-test runs first.
+      - name: Migration safety (ADR-0055) — no DROP/RENAME/TYPE/SET NOT NULL outside a marked contract step
+        if: '!cancelled()'
+        run: |
+          node --test scripts/checks/migration-safety-check.test.mjs
+          node scripts/checks/migration-safety-check.mjs
       # REQ-011/ADR-0013 §7: the export acceptance/integration suites render a real PDF-Bericht through
       # PlaywrightPdfRenderer — a genuine Chromium launch, not a stub — so this job needs the browser the e2e jobs
       # install, through the same action (cache, apt limited to Ubuntu's archive), from the API's `playwright-core`.
