@@ -6,6 +6,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  acceptedFindings,
+  alertSummary,
   auditSummary,
   buildReport,
   checkStatus,
@@ -69,7 +71,34 @@ test('Trivy results count findings by severity, apart from those without a fix',
   assert.deepEqual(trivySummary(report), {
     total: 3,
     bySeverity: { CRITICAL: { fixable: 1, unfixed: 0 }, HIGH: { fixable: 0, unfixed: 1 }, MEDIUM: { fixable: 0, unfixed: 0 }, LOW: { fixable: 0, unfixed: 1 }, UNKNOWN: { fixable: 0, unfixed: 0 } },
+    serious: [
+      { id: 'CVE-1', severity: 'CRITICAL', fixable: true },
+      { id: 'CVE-2', severity: 'HIGH', fixable: false },
+    ],
   })
+})
+
+test('.trivyignore names the accepted findings; every group of ids has its reason above it', () => {
+  assert.deepEqual([...acceptedFindings('# why\nCVE-1\nCVE-2\n\n# other reason\nAVD-KSV-0014\n')].sort(), ['AVD-KSV-0014', 'CVE-1', 'CVE-2'])
+  const lines = readFileSync(path.join(root, '.trivyignore'), 'utf8').split('\n')
+  const unexplained = lines.filter((line, i) => /^\S/.test(line) && !line.startsWith('#') && !/^(#|\S)/.test(lines[i - 1] ?? ''))
+  assert.deepEqual(unexplained, [])
+})
+
+test('I.2a is covered only when every HIGH or CRITICAL image finding is fixed or accepted with a reason', () => {
+  const checks = catalogue.requirements.flatMap((req) => req.evidence.filter((item) => item.check).map((item) => item.check))
+  const runs = [...new Set(checks)].map((name) => run(name, 'success'))
+  const image = (serious) => ({ trivy: { 'trivy-api.json': { total: serious.length, bySeverity: {}, serious } } })
+  const i2a = (scans, accepted = new Set()) => buildReport({ catalogue, runs, exists, scans, accepted, sha: 'abc', repo: 'o/r' }).requirements.find((req) => req.id === 'I.2a')
+
+  assert.equal(i2a(image([])).status, 'covered')
+  assert.equal(i2a(image([{ id: 'CVE-9', severity: 'HIGH', fixable: false }]), new Set(['CVE-9'])).status, 'covered')
+  const open = i2a(image([{ id: 'CVE-9', severity: 'HIGH', fixable: false }]))
+  assert.equal(open.status, 'partly covered')
+  assert.match(open.open.join(' '), /CVE-9/)
+  // Without delivered results nothing is known about the images, so I.2a cannot be covered.
+  assert.equal(i2a({}).status, 'partly covered')
+  assert.match(i2a({}).open.join(' '), /not delivered/)
 })
 
 test('ZAP results count alerts by risk; the SBOM counts its components; the audit lists what it accepted', () => {
@@ -123,6 +152,44 @@ test('text from the scan artifacts cannot inject Markdown, links or mentions int
   assert.ok(md.includes('`<img src=x>`'))
   // Every occurrence of the injected text is the one inside the code span.
   assert.equal(md.split('@someone').length - 1, 1)
+})
+
+test('Dependabot alerts give the days from advisory to fix, and every open HIGH or CRITICAL one with its age', () => {
+  const now = new Date('2026-12-01T00:00:00Z')
+  const alert = (state, severity, created, fixed, ghsa = 'GHSA-x', pkg = 'p') => ({
+    state,
+    created_at: created,
+    fixed_at: fixed,
+    security_advisory: { severity, ghsa_id: ghsa },
+    dependency: { package: { name: pkg } },
+  })
+  const summary = alertSummary(
+    [
+      alert('fixed', 'critical', '2026-11-20T00:00:00Z', '2026-11-21T00:00:00Z'),
+      alert('fixed', 'high', '2026-11-01T00:00:00Z', '2026-11-11T00:00:00Z'),
+      alert('fixed', 'medium', '2026-11-01T00:00:00Z', '2026-11-03T00:00:00Z'),
+      // Fixed before the 90-day window: not counted.
+      alert('fixed', 'high', '2026-01-01T00:00:00Z', '2026-02-01T00:00:00Z'),
+      alert('open', 'critical', '2026-11-28T00:00:00Z', null, 'GHSA-open', 'cross-spawn'),
+      alert('open', 'low', '2026-11-01T00:00:00Z', null),
+      alert('dismissed', 'high', '2026-11-01T00:00:00Z', null),
+    ],
+    now,
+  )
+  assert.deepEqual(summary, {
+    windowDays: 90,
+    fixed: { serious: { count: 2, medianDays: 5.5, maxDays: 10 }, other: { count: 1, medianDays: 2, maxDays: 2 } },
+    openSerious: [{ ghsa: 'GHSA-open', severity: 'critical', package: 'cross-spawn', ageDays: 3 }],
+    openOther: 1,
+    dismissed: 1,
+  })
+
+  const checks = catalogue.requirements.flatMap((req) => req.evidence.filter((item) => item.check).map((item) => item.check))
+  const runs = [...new Set(checks)].map((name) => run(name, 'success'))
+  const ii2 = (scans) => buildReport({ catalogue, runs, exists, scans, sha: 'abc', repo: 'o/r' }).requirements.find((req) => req.id === 'II.2')
+  assert.match(ii2({ alerts: summary }).open.join(' '), /GHSA-open.*cross-spawn.*3 days/)
+  assert.equal(ii2({ alerts: { ...summary, openSerious: [] } }).status, 'covered')
+  assert.match(ii2({}).open.join(' '), /not delivered/)
 })
 
 test('a failed check turns its requirements red, and the headline counts them', () => {

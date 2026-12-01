@@ -56,6 +56,7 @@ export function evaluateRequirement(requirement, runs, exists) {
 /** Trivy JSON: findings by severity, split into those with a fixed version and those without. */
 export function trivySummary(report) {
   const bySeverity = Object.fromEntries(SEVERITIES.map((severity) => [severity, { fixable: 0, unfixed: 0 }]))
+  const serious = new Map()
   let total = 0
   for (const result of report.Results ?? []) {
     for (const finding of result.Vulnerabilities ?? []) {
@@ -63,9 +64,31 @@ export function trivySummary(report) {
       if (finding.FixedVersion) bucket.fixable += 1
       else bucket.unfixed += 1
       total += 1
+      if ((finding.Severity === 'CRITICAL' || finding.Severity === 'HIGH') && !serious.has(finding.VulnerabilityID)) {
+        serious.set(finding.VulnerabilityID, { id: finding.VulnerabilityID, severity: finding.Severity, fixable: Boolean(finding.FixedVersion) })
+      }
     }
   }
-  return { total, bySeverity }
+  return { total, bySeverity, serious: [...serious.values()] }
+}
+
+/** The ids `.trivyignore` accepts. Each group carries its reason as the comment above it (see the test). */
+export function acceptedFindings(text) {
+  return new Set(text.split('\n').map((line) => line.trim()).filter((line) => line !== '' && !line.startsWith('#')))
+}
+
+/**
+ * The gaps of I.2a, from what the images carry: a HIGH or CRITICAL finding that is neither fixed nor accepted with a
+ * reason in `.trivyignore` is a known vulnerability nobody has judged yet. Without delivered results nothing is known.
+ */
+export function imageFindingGaps(scans, accepted) {
+  const images = Object.values(scans.trivy ?? {})
+  if (images.length === 0) return ['The image scan results were not delivered, so whether the images carry known vulnerabilities is not shown.']
+  const open = [...new Map(images.flatMap((image) => image.serious ?? []).filter((finding) => !accepted.has(finding.id)).map((finding) => [finding.id, finding])).values()]
+  if (open.length === 0) return []
+  // The ids come out of a scan of the pull request's images: only the characters an advisory id has.
+  const list = open.map((finding) => `${String(finding.id).replace(/[^A-Za-z0-9._:-]/g, '')} (${finding.severity === 'CRITICAL' ? 'CRITICAL' : 'HIGH'}, ${finding.fixable ? 'fix available' : 'no fix yet'})`).join(', ')
+  return [`${open.length} HIGH or CRITICAL findings in the images are neither fixed nor accepted with a reason in .trivyignore: ${list}.`]
 }
 
 /** ZAP JSON report: alerts by risk (3 high, 2 medium, 1 low, 0 informational), and the names of the high ones. */
@@ -81,6 +104,52 @@ export function zapSummary(report) {
   }
 }
 
+const DAY_MS = 86_400_000
+const ALERT_WINDOW_DAYS = 90
+const median = (values) => {
+  if (values.length === 0) return undefined
+  const sorted = [...values].sort((a, b) => a - b)
+  const mid = Math.floor(sorted.length / 2)
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+}
+const days = (from, to) => Math.round(((Date.parse(to) - Date.parse(from)) / DAY_MS) * 10) / 10
+
+/**
+ * Dependabot alerts: how many days an advisory stayed open until it was fixed (alerts fixed within the last 90 days,
+ * HIGH and CRITICAL apart from the rest), and every HIGH or CRITICAL alert still open, with its age.
+ */
+export function alertSummary(alerts, now = new Date()) {
+  const serious = (alert) => ['critical', 'high'].includes(alert.security_advisory?.severity)
+  const since = now.getTime() - ALERT_WINDOW_DAYS * DAY_MS
+  const fixed = alerts.filter((alert) => alert.state === 'fixed' && alert.fixed_at && Date.parse(alert.fixed_at) >= since)
+  const stats = (group) => {
+    const values = group.map((alert) => days(alert.created_at, alert.fixed_at))
+    return { count: values.length, medianDays: median(values), maxDays: values.length ? Math.max(...values) : undefined }
+  }
+  const open = alerts.filter((alert) => alert.state === 'open')
+  return {
+    windowDays: ALERT_WINDOW_DAYS,
+    fixed: { serious: stats(fixed.filter(serious)), other: stats(fixed.filter((alert) => !serious(alert))) },
+    openSerious: open.filter(serious).map((alert) => ({
+      ghsa: alert.security_advisory.ghsa_id,
+      severity: alert.security_advisory.severity,
+      package: alert.dependency?.package?.name,
+      ageDays: Math.floor(days(alert.created_at, now.toISOString())),
+    })),
+    openOther: open.filter((alert) => !serious(alert)).length,
+    dismissed: alerts.filter((alert) => alert.state === 'dismissed' || alert.state === 'auto_dismissed').length,
+  }
+}
+
+/** The gaps of II.2: an advisory of HIGH or CRITICAL severity that is still open. Without the alerts nothing is known. */
+export function advisoryAgeGaps(scans) {
+  if (!scans.alerts) return ['The Dependabot alerts were not delivered, so how long advisories stay open is not shown.']
+  if (scans.alerts.openSerious.length === 0) return []
+  const safe = (text) => String(text ?? '').replace(/[^A-Za-z0-9@/._:-]/g, '')
+  const list = scans.alerts.openSerious.map((alert) => `${safe(alert.ghsa)} in ${safe(alert.package)} (${alert.severity === 'critical' ? 'CRITICAL' : 'HIGH'}, open ${Number(alert.ageDays)} days)`).join(', ')
+  return [`${scans.alerts.openSerious.length} HIGH or CRITICAL advisories are open: ${list}.`]
+}
+
 /** CycloneDX SBOM: format and number of components. */
 export function sbomSummary(bom) {
   return { format: `${bom.bomFormat} ${bom.specVersion}`, components: (bom.components ?? []).length }
@@ -93,8 +162,11 @@ export function auditSummary(result) {
 
 const STATUSES = ['covered', 'partly covered', 'failing', 'not verified', 'documented only', 'partly documented', 'open']
 
-export function buildReport({ catalogue, runs, exists, scans, sha, repo, generatedAt = new Date().toISOString() }) {
-  const requirements = catalogue.requirements.map((requirement) => evaluateRequirement(requirement, runs, exists))
+export function buildReport({ catalogue, runs, exists, scans, accepted = new Set(), sha, repo, generatedAt = new Date().toISOString() }) {
+  const fromScans = { 'image-findings': imageFindingGaps(scans, accepted), 'advisory-age': advisoryAgeGaps(scans) }
+  const requirements = catalogue.requirements.map((requirement) =>
+    evaluateRequirement(requirement.openFromScans ? { ...requirement, open: [...requirement.open, ...fromScans[requirement.openFromScans]] } : requirement, runs, exists),
+  )
   const counts = Object.fromEntries(STATUSES.map((status) => [status, requirements.filter((req) => req.status === status).length]))
   return { source: catalogue.source, sha, repo, generatedAt, requirements, outsidePipeline: catalogue.outsidePipeline, scans, counts: { ...counts, total: requirements.length } }
 }
@@ -139,6 +211,12 @@ function scanLines(scans) {
       const high = summary.highAlerts.length ? ` (high: ${summary.highAlerts.map(code).join(', ')})` : ''
       lines.push(`- OWASP ZAP ${code(scan)}: high ${summary.high}, medium ${summary.medium}, low ${summary.low}, informational ${summary.informational}${high}`)
     }
+  if (!scans.alerts) lines.push('- Dependabot alerts: no results delivered')
+  else {
+    const { fixed, openSerious, openOther, dismissed, windowDays } = scans.alerts
+    const span = (group) => (group.count ? `${group.count} fixed, median ${group.medianDays} days, longest ${group.maxDays} days` : 'none fixed')
+    lines.push(`- Dependabot alerts, last ${windowDays} days: HIGH/CRITICAL ${span(fixed.serious)}; others ${span(fixed.other)}. Open: ${openSerious.length} HIGH/CRITICAL, ${openOther} others; ${dismissed} dismissed.`)
+  }
   if (!scans.sbom || Object.keys(scans.sbom).length === 0) lines.push('- SBOM: no results delivered')
   else for (const [file, summary] of Object.entries(scans.sbom)) lines.push(`- SBOM ${code(file)}: ${code(summary.format)}, ${Number(summary.components)} components`)
   return lines
@@ -222,7 +300,9 @@ function filesMatching(dir, pattern) {
 export function readScans(dir) {
   const collect = (pattern, summarise) => Object.fromEntries(filesMatching(dir, pattern).map(({ name, json }) => [name, summarise(json)]))
   const audit = filesMatching(dir, /^dependency-audit\.json$/)[0]
+  const alerts = filesMatching(dir, /^dependabot-alerts\.json$/)[0]
   return {
+    ...(alerts && Array.isArray(alerts.json) ? { alerts: alertSummary(alerts.json) } : {}),
     trivy: collect(/^trivy-.*\.json$/, trivySummary),
     zap: collect(/^zap-.*\.json$/, zapSummary),
     sbom: collect(/^sbom-.*\.cdx\.json$/, sbomSummary),
@@ -245,6 +325,7 @@ function main() {
     runs,
     exists: (file) => existsSync(path.join(root, file)),
     scans: readScans(argument('scans')),
+    accepted: acceptedFindings(readFileSync(path.join(root, '.trivyignore'), 'utf8')),
     sha: argument('sha') ?? 'unknown',
     repo: argument('repo') ?? '',
   })
