@@ -15,7 +15,7 @@ import {
 import { Choice } from './Choice'
 import { APP_NS } from '../../i18n/resources'
 import { BusinessFrame, BusinessQueryState, Note, ProblemNote, Section } from './BusinessFrame'
-import { domainReasonOf, eurosToCents, germanDay, personParams, plainCents, todayIso, type ApiProblem } from './businessKit'
+import { domainReasonOf, eurosToCents, germanDay, personParams, plainCents, reversalDate, type ApiProblem } from './businessKit'
 import { attempt, queryProblem, useRefreshBusiness, useSingleFlight } from './useBusiness'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
 import { BusinessReceiptUpload } from './BusinessReceiptUpload'
@@ -93,8 +93,7 @@ export function BookPage({ taxYear, person, business = 1, onBack }: BusinessPage
 
   async function storno(entry: JournalEntryDto) {
     setProblem(null)
-    const today = todayIso()
-    const date = Number(today.slice(0, 4)) === taxYear ? today : `${taxYear}-12-31`
+    const date = reversalDate(taxYear)
     const result = await attempt(() => reverse.mutateAsync({ jahr: taxYear, nummer: entry.number, data: { date, documentNumber: `Storno-${entry.number}` }, ...(params ? { params } : {}) }))
     if (result.ok) refresh()
     else setProblem(result.problem)

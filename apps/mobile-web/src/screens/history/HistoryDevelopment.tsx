@@ -30,6 +30,7 @@ import { historyStyles } from './historyStyles'
 import { owlSentence } from './owlSentences'
 import { groupTabs, type HistoryGroupTab } from './historyInsights'
 import { HistoryGroupPanel } from './HistoryGroups'
+import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 
 export interface HistoryDevelopmentProps {
   readonly data: YearHistoryResponseDto
@@ -366,7 +367,7 @@ function YearDetail({
       for (const rate of net.exchangeRates) {
         rows.push(
           <Text key={`kurs${rate.period}`} style={s.muted}>
-            {tr('verlauf.detail.kurs', { kurs: rate.rate.toLocaleString('de-DE', { maximumFractionDigits: 4 }), zeitraum: rate.period })}
+            {tr('verlauf.detail.kurs', { kurs: formatNumberIn(GERMAN, rate.rate, { maximumFractionDigits: 4 }), zeitraum: rate.period })}
           </Text>,
         )
       }

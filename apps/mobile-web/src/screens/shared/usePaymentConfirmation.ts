@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { PaymentReturn } from '@steuereule/core'
 import { classifyApiFailure } from '../../net/apiFailure'
+import { formatMoneyIn } from '../../i18n/localeFormat'
 
 /**
  * Where the user stands after the payment return trip (WEB-1, WEB-35), the same on the printout and on
@@ -99,11 +100,11 @@ export function checkoutRefusalOf(error: unknown): CheckoutRefusal {
   return 'other'
 }
 
-/** A price from the unlock status as German money text, e.g. „34,99 €“; null when there is none. */
-export function priceText(price: { readonly amountCents: number; readonly currency: string } | null | undefined): string | null {
+/** A price from the unlock status as money text in the app language, „34,99 €“ or „€34.99“; null when there is none. */
+export function priceText(price: { readonly amountCents: number; readonly currency: string } | null | undefined, language: string): string | null {
   if (!price) return null
   try {
-    return new Intl.NumberFormat('de-DE', { style: 'currency', currency: price.currency.toUpperCase() }).format(price.amountCents / 100)
+    return formatMoneyIn(language, price.amountCents / 100, price.currency)
   } catch {
     return null
   }

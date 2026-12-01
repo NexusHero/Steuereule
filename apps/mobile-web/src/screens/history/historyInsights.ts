@@ -11,6 +11,7 @@ import type {
 } from '@steuereule/api-client'
 import { formatEuro } from '@steuereule/core'
 import { germanDate, joinList, missingPhrases } from './historyFormat'
+import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 
 /**
  * The hints of ADR-0099 in words, pure so the copy is tested without a screen: gap years and „Schon
@@ -57,7 +58,7 @@ export function eventsByYear(events: readonly LifeEventDto[], tr: TFunction): Ma
 
 function detailText(detail: RecurringDetailDto | null, amount: number | null, tr: TFunction): string | null {
   const parts: string[] = []
-  if (detail?.km != null) parts.push(tr('verlauf.wiederkehrend.km', { km: detail.km.toLocaleString('de-DE') }))
+  if (detail?.km != null) parts.push(tr('verlauf.wiederkehrend.km', { km: formatNumberIn(GERMAN, detail.km) }))
   if (detail?.days != null) parts.push(tr('verlauf.wiederkehrend.tage', { count: detail.days }))
   if (parts.length > 0) return parts.join(', ')
   return amount === null ? null : formatEuro(amount)

@@ -41,7 +41,7 @@ export function PrintoutScreen({ year, payment, onBack, onCompleteDetails, onCom
   const bp = useBreakpoint()
   const theme = useTheme()
   const styles = makePrivacyStyles(theme)
-  const { t } = useTranslation(APP_NS)
+  const { t, i18n } = useTranslation(APP_NS)
   const status = useUnlockControllerStatus(year)
   const check = usePrintoutControllerCheck(year)
   const checkout = usePrintoutControllerCheckout()
@@ -91,7 +91,7 @@ export function PrintoutScreen({ year, payment, onBack, onCompleteDetails, onCom
   }
 
   const unlock = status.data.data.status
-  const price = priceText(status.data.data.price)
+  const price = priceText(status.data.data.price, i18n.language)
   const missing = check.data.data.missing
   const married = missing.includes('ehegatte')
   const riester = missing.includes('riester')

@@ -3,6 +3,7 @@ import { amountFromAnswer, formatEuro, type Answers } from '@steuereule/core'
 import type { ChSalaryCertificateResponseDto, CommuteResponseDto, LstbResponseDto } from '@steuereule/api-client'
 import { anlageNWorkRows, copyOf, nGreRows as nGreRowsOf } from './liveFormRows'
 import { liveRowContextOf, type GlassFormRow, type GlassFormSection, type GlassLiveValues, type GlassRowContext } from './glassFormTypes'
+import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 
 /** Every way behind the year's allowance: after a change of job the first one alone would mislead („0 km“). */
 export const waysKm = (inputs: { oneWayKm?: number | null; secondOneWayKm?: number | null }): string =>
@@ -203,7 +204,7 @@ export function nGreSection(
       id: 'ngre-brutto-a',
       line: 'Zeile 6',
       label: `Schweizer Bruttolohn (Lohnausweis Ziff. 8${ch?.exchangeRate ? ` · Kurs ${ch.exchangeRate.rate}` : ''})`,
-      value: `${chGrossA.value.toLocaleString('de-DE')} CHF`,
+      value: `${formatNumberIn(GERMAN, chGrossA.value)} CHF`,
       person: 'A',
       provenanceLabel: prov('chLohnausweis', 'grossWageChf'),
       screen: 'chLohnausweis',
@@ -215,7 +216,7 @@ export function nGreSection(
       id: 'ngre-qst-a',
       line: 'Zeile 24 (Kz 169)',
       label: 'Schweizer Quellensteuer (Anrechnung bis 4,5 %)',
-      value: `${chQstA.value.toLocaleString('de-DE')} CHF`,
+      value: `${formatNumberIn(GERMAN, chQstA.value)} CHF`,
       person: 'A',
       provenanceLabel: prov('chLohnausweis', 'withholdingTaxChf'),
       screen: 'chLohnausweis',
@@ -227,7 +228,7 @@ export function nGreSection(
       id: 'ngre-ahv-a',
       line: 'Zeilen 81–93',
       label: 'AHV / IV / EO / ALV Beiträge (Lohnausweis Ziff. 9)',
-      value: `${chAhvA.value.toLocaleString('de-DE')} CHF`,
+      value: `${formatNumberIn(GERMAN, chAhvA.value)} CHF`,
       person: 'A',
       provenanceLabel: prov('chLohnausweis', 'ahvContributionsChf'),
       screen: 'chLohnausweis',
@@ -242,7 +243,7 @@ export function nGreSection(
         id: 'ngre-brutto-b',
         line: 'Zeile 6 (Person B)',
         label: `Schweizer Bruttolohn (${partnerName})`,
-        value: `${chGrossB.value.toLocaleString('de-DE')} CHF`,
+        value: `${formatNumberIn(GERMAN, chGrossB.value)} CHF`,
         person: 'B',
         provenanceLabel: prov('chLohnausweis', 'grossWageChf'),
         screen: 'chLohnausweis',
@@ -254,7 +255,7 @@ export function nGreSection(
         id: 'ngre-qst-b',
         line: 'Zeile 24 (Person B)',
         label: `Schweizer Quellensteuer (${partnerName})`,
-        value: `${chQstB.value.toLocaleString('de-DE')} CHF`,
+        value: `${formatNumberIn(GERMAN, chQstB.value)} CHF`,
         person: 'B',
         provenanceLabel: prov('chLohnausweis', 'withholdingTaxChf'),
         screen: 'chLohnausweis',

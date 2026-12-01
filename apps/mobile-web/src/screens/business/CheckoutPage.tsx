@@ -15,11 +15,11 @@ import { BetaNotice } from '../shared/BetaNotice'
 /** Unlocking the year at the self-employment tier (ADR-0101 §21): fill-in help and exports are part of it. */
 export function CheckoutPage({ taxYear, onBack, onOpenPage, openCheckout = (url) => window.location.assign(url) }: BusinessPageProps & { readonly openCheckout?: (url: string) => void }) {
   const t = useTheme()
-  const { t: tr } = useTranslation(APP_NS)
+  const { t: tr, i18n } = useTranslation(APP_NS)
   const checkout = useBusinessControllerCheckout()
   const status = useUnlockControllerStatus(taxYear)
   // WEB-16: the price the checkout charges, from the same Stripe price, before the redirect.
-  const price = priceText(status.data?.data.price ?? null)
+  const price = priceText(status.data?.data.price ?? null, i18n.language)
   const [problem, setProblem] = useState<ApiProblem | null>(null)
   // API-4: one checkout per tap, not one per double tap.
   const flight = useSingleFlight()

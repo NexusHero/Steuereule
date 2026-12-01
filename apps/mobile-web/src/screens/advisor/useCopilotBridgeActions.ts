@@ -9,12 +9,11 @@ import {
   getAdvisorControllerGetSessionQueryKey,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { apiErrorStatus, isApiError } from '@steuereule/api-client'
+import { apiErrorStatus, invalidateTaxYear, isApiError } from '@steuereule/api-client'
 import { apiErrorText } from './chat/apiErrorText'
 import { advisorFailureText } from './chat/advisorFailureText'
 import type { CockpitBannerState, CopilotMode, OwlViewMode, StaleConflictState, TileProvenanceKind } from './CopilotBridge.types'
 import { acknowledgedValuesFor, bestProvenance, extractStaleConflicts, provenanceAfterApply } from './CopilotBridgeHelpers'
-import { invalidateAllTaxQueries } from './CopilotBridgeQueries'
 
 export interface UseCopilotBridgeActionsInput {
   readonly taxYear: number
@@ -70,7 +69,7 @@ export function useCopilotBridgeActions({ taxYear, isAuthenticated, onModeChange
           lastDeltaEur,
           timestamp: Date.now(),
         })
-        await invalidateAllTaxQueries(queryClient, taxYear)
+        await invalidateTaxYear(queryClient, taxYear)
         setOwlViewMode({ kind: 'stage' })
         // From the owl's workbench the user stays in the conversation; the cockpit shows the result when they go there.
         if (!options?.stay) onModeChange('cockpit')
@@ -106,7 +105,7 @@ export function useCopilotBridgeActions({ taxYear, isAuthenticated, onModeChange
         const res = await advisorControllerApplyAction(taxYear, actionId)
         const action = res.data.action as unknown as AdvisorActionProposal
         recordAppliedActions([action])
-        await invalidateAllTaxQueries(queryClient, taxYear)
+        await invalidateTaxYear(queryClient, taxYear)
         return true
       } catch (error) {
         if (apiErrorStatus(error) === 409 && isApiError(error)) {
@@ -132,7 +131,7 @@ export function useCopilotBridgeActions({ taxYear, isAuthenticated, onModeChange
       if (!isAuthenticated) return false
       try {
         await advisorControllerUndoAction(taxYear, actionId)
-        await invalidateAllTaxQueries(queryClient, taxYear)
+        await invalidateTaxYear(queryClient, taxYear)
         return true
       } catch (error) {
         // A manual edit after the apply wins over the undo (409); tell the user instead of failing silently.

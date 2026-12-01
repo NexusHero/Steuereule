@@ -9,6 +9,7 @@ import {
   useReceiptControllerDelete,
   getReceiptControllerListQueryKey,
   type ReceiptResponseDto,
+  invalidateTaxYear,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { ReceiptPickerButton } from '../shared/ReceiptPickerButton'
@@ -131,7 +132,9 @@ export function ReceiptsScreen() {
         setPreviewReceipt(null)
       }
       setDeleteResult(deleteResultText(receipt, takeBackValues, response.data))
-      await queryClient.invalidateQueries()
+      // Values taken back leave the years they were filled in; the inbox itself belongs to every year.
+      const years = new Set([openYear, ...filledFieldsByYear(receipt.filledFields).map((group) => group.taxYear)])
+      await Promise.all([...years].map((year) => invalidateTaxYear(queryClient, year)))
     } catch {
       triggerSaveErrorHaptic()
       setDeleteErrorId(id)

@@ -21,6 +21,10 @@ describe('exchangeRateToSave', () => {
     expect(exchangeRateToSave('2026-03', '1,07', 2026)).toEqual({ month: '2026-03', rate: 1.07, mode: 'amtlich' })
   })
 
+  it('reads a rate with four decimals, as the BMF table prints it', () => {
+    expect(exchangeRateToSave('2026-03', '0,9312', 2026)).toEqual({ month: '2026-03', rate: 0.9312, mode: 'amtlich' })
+  })
+
   it('saves the tax year itself as the annual average', () => {
     expect(exchangeRateToSave('2026', ' 1.05 ', 2026)).toEqual({ month: '2026', rate: 1.05, mode: 'jahresdurchschnitt' })
   })
@@ -31,6 +35,9 @@ describe('exchangeRateToSave', () => {
     ['2026-03', ''],
     ['2026-03', '0'],
     ['2026-03', 'abc'],
+    ['2026-03', '0x1'],
+    ['2026-03', '1e0'],
+    ['2026-03', '1.234,5'],
   ])('rejects month %j with rate %j', (month, rate) => {
     expect(exchangeRateToSave(month, rate, 2026)).toBeNull()
   })

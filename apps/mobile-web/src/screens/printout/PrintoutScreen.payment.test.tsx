@@ -137,6 +137,15 @@ describe('printout: the price before the redirect (WEB-16)', () => {
     expect((await screen.findByTestId('ausdruck-preis')).textContent?.replace(/\u00a0/g, ' ')).toBe('Preis: 34,99 € einmalig für 2025.')
   })
 
+  it('writes the price in the app language: English money for the English app', async () => {
+    statusSequence({ status: 'offen', price: { amountCents: 3499, currency: 'eur' } })
+    renderWithQuery(
+      <PrintoutScreen year={2025} onBack={() => {}} onCompleteDetails={() => {}} onCompleteRiester={() => {}} onCompleteChildren={() => {}} onCompleteRental={() => {}} onCompleteCapital={() => {}} onCompleteCrossBorder={() => {}} onConfirm={() => {}} />,
+      { language: 'en' },
+    )
+    expect((await screen.findByTestId('ausdruck-preis')).textContent).toBe('Price: €34.99 once for 2025.')
+  })
+
   it('without a price says where it will be shown, and promises no number', async () => {
     statusSequence({ status: 'offen', price: null })
     renderScreen()

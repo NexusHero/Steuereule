@@ -4,10 +4,11 @@ import { useTheme } from '@steuereule/ui'
 import { useAccountVerificationControllerVerification } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { useAccountSession } from '../../auth/useAccountSession'
+import { formatDateIn } from '../../i18n/localeFormat'
 
 /** The deletion floor as a German calendar date (the sweep counts in UTC instants; the user reads Berlin days). */
 export function deletionDateText(iso: string, language: string): string {
-  return new Date(iso).toLocaleDateString(language === 'en' ? 'en-GB' : 'de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' })
+  return formatDateIn(language, new Date(iso), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' })
 }
 
 /**

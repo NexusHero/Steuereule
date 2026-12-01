@@ -3,6 +3,7 @@ import { Platform, Pressable, Text, View, type TextStyle, type ViewStyle } from 
 import type { InputAutoComplete } from '../lib/autoComplete'
 import { inkOnFunke, useTheme, controlLine } from '../theme/useTheme'
 import { Input } from './Input'
+import { isGermanDate, isIsoDate, toGermanDate, toIsoDate } from '@steuereule/core/common'
 
 export interface DateInputProps {
   /** The date as the user reads it: `TT.MM.JJJJ`, possibly still incomplete. */
@@ -45,19 +46,14 @@ export function maskGermanDate(next: string, previous: string): string {
   return `${digits.slice(0, 2)}.${digits.slice(2, 4)}.${digits.slice(4)}`
 }
 
-/** A complete, real German date as `YYYY-MM-DD`; null for anything else. */
+/** A complete, real German date (`D.M.YYYY` or `DD.MM.YYYY`) as `YYYY-MM-DD`; null for anything else. */
 export function germanDateToIso(value: string): string | null {
-  const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(value.trim())
-  if (!match) return null
-  const [day, month, year] = [Number(match[1]), Number(match[2]), Number(match[3])]
-  const date = new Date(Date.UTC(year, month - 1, day))
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null
-  return `${match[3]}-${match[2]!.padStart(2, '0')}-${match[1]!.padStart(2, '0')}`
+  return isGermanDate(value) ? toIsoDate(value) : null
 }
 
+/** A real `YYYY-MM-DD` as `TT.MM.JJJJ`; empty for anything else. */
 export function isoDateToGerman(iso: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
-  return match ? `${match[3]}.${match[2]}.${match[1]}` : ''
+  return isIsoDate(iso) ? (toGermanDate(iso) ?? '') : ''
 }
 
 /** Kept in the layout so the browser anchors its calendar at the button, but never seen or tabbed to. */
@@ -90,13 +86,14 @@ const MONTH_NAMES = [
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
 function initialCalendarMonth(isoValue: string | null, max?: string): { readonly year: number; readonly month: number } {
-  const source = isoValue ?? max ?? new Date().toISOString().slice(0, 10)
-  const match = /^(\d{4})-(\d{2})/.exec(source)
+  const match = /^(\d{4})-(\d{2})/.exec(isoValue ?? max ?? '')
   if (match) {
     return { year: Number(match[1]), month: Number(match[2]) - 1 }
   }
+  // The month on the device's own clock, like the day the app offers as the latest (shared/today); UTC
+  // would show the previous month for the first hours of a month east of Greenwich.
   const now = new Date()
-  return { year: now.getUTCFullYear(), month: now.getUTCMonth() }
+  return { year: now.getFullYear(), month: now.getMonth() }
 }
 
 function buildMonthDays(year: number, month: number): ReadonlyArray<number | null> {

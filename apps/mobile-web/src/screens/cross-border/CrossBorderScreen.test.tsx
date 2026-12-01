@@ -694,6 +694,15 @@ describe('GrenzgaengerScreen — Smart summation, required indicators, upload & 
     expect(screen.getByTestId('ch-lohnausweis-upload-btn')).toBeTruthy()
   })
 
+  it('names the automatic total in the app language, its figure in the form the boxes are typed in', async () => {
+    server.use(http.get(INTERVIEW_URL, () => HttpResponse.json(DONE_CH_INTERVIEW, { status: 200 })))
+    renderWithQuery(<CrossBorderScreen onDone={() => {}} taxYear={TAX_YEAR} />, { language: 'en' })
+    const lohn = (await screen.findByTestId('ch-feld-lohn')) as HTMLInputElement
+    fireEvent.change(lohn, { target: { value: '90000' } })
+    fireEvent.blur(lohn)
+    expect(screen.getByTestId('ch-bruttolohn-summe-banner').textContent).toContain('∑ Automatic total (boxes 1–7): 90.000 CHF')
+  })
+
   it('automatically sums Ziffer 1 (Grundlohn) and Ziffer 2 (Gehaltsnebenleistungen) into Ziffer 8 (Bruttolohn total)', async () => {
     const saved: Array<{ feld: string; body: unknown }> = []
     server.use(http.get(INTERVIEW_URL, () => HttpResponse.json(DONE_CH_INTERVIEW, { status: 200 })))
