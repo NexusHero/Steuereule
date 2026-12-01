@@ -157,6 +157,32 @@ user with an unusually large tax year) or a growing table.</li>
 <li>If the alert fires repeatedly without a cause users would notice, the bound or the threshold is wrong: change it in
 <code>monitoring.tf</code> with the reason, not in the console.</li>
 </ol>
+<h2 id="backup-drill"><a class="anchor" href="#backup-drill" aria-hidden="true" tabindex="-1">#</a>Backup drill (restore rehearsal, not an alert)</h2>
+<p>Proves that the real Cloud SQL backups of the tax-data database can be restored, and measures how long the restore
+takes. Run it quarterly for each environment, after a change to the backup settings in <code>infra/gcp/main.tf</code>, and
+before a recovery time is promised to anyone. It never touches the real instances: it creates a throwaway instance
+<code>steuereule-drill-&lt;run id&gt;</code>, and the service account it runs as (<code>steuereule-backup-drill</code>,
+<code>infra/gcp/backup-drill.tf</code>) may change or delete only instances with that prefix.</p>
+<ol>
+<li>Actions → <em>Backup drill</em> → Run workflow. Choose the environment; leave the backup id empty for the latest
+successful backup. For <code>staging</code> run it from <code>main</code>; for <code>production</code> choose the release tag that is
+deployed as the ref (the workload identity accepts only <code>v*</code> tags there), and a required reviewer of the
+environment approves the run.</li>
+<li>The job (<code>.github/workflows/backup-drill.yml</code>) creates the instance with the version, tier and disk size of
+the source, restores the backup into it (<code>scripts/ci/backup-drill-restore.sh</code>), sets a fresh password on the
+owner login of the copy, and connects through the Cloud SQL Auth Proxy.</li>
+<li><code>scripts/ci/backup-drill-compare.sh</code> replays the migrations the backup records as applied into an empty
+Postgres 16 and compares the catalogs: tables and columns, row-level security, policies, triggers, functions,
+indexes. It fails when the backup has a migration this checkout lacks (run from the deployed commit) or when anything
+differs, and prints the estimated rows per table.</li>
+<li>The last step deletes the throwaway instance, also after a failure. If a run was cancelled before it, delete it by
+hand: <code>gcloud sql instances delete steuereule-drill-&lt;run id&gt;</code>.</li>
+<li>Write the result down (date, environment, backup time, restore duration from the job summary, pass or fail) in
+the incident log, and update the recovery figures in <a href="reliability-spec.html">the reliability spec</a>.</li>
+</ol>
+<p>Not covered: the keystore instance (kept for 2 days on purpose, ADR-0059), reading encrypted fields with the
+field keys, a point-in-time recovery to a timestamp, and bringing up the services in a fresh project. Each is a
+separate rehearsal.</p>
 <h2 id="after-the-incident"><a class="anchor" href="#after-the-incident" aria-hidden="true" tabindex="-1">#</a>After the incident</h2>
 <p>Write what happened, what you did and one change that would have caught it earlier. A change to the
 alerts belongs in <code>monitoring.tf</code>, not in the console.</p>

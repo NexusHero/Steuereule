@@ -490,6 +490,7 @@ set_var GCP_KEYSTORE_SQL_INSTANCE "$KEYSTORE_SQL_CONNECTION"
 set_var GCP_VPC_NETWORK "$(tofu_output vpc_network)"
 set_var GCP_VPC_SUBNET "$(tofu_output vpc_subnet)"
 set_var GCP_VPC_EGRESS "$(tofu_output vpc_egress)"
+set_var GCP_BACKUP_DRILL_SA "$(tofu_output backup_drill_service_account)"
 # Direct ingress until the DNS points at the Cloud Armor load balancer (enable_edge); then set it to the output
 # run_ingress by hand (infra/README.md, Edge), or *.run.app stays reachable around the policy.
 set_var GCP_RUN_INGRESS "all"

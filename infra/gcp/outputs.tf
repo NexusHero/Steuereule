@@ -72,3 +72,8 @@ output "vpc_egress" {
   description = "GitHub variable GCP_VPC_EGRESS: all-traffic while the egress allowlist is on, so every connection meets the firewall policy; private-ranges-only otherwise."
   value       = var.enable_egress_allowlist ? "all-traffic" : "private-ranges-only"
 }
+
+output "backup_drill_service_account" {
+  description = "GitHub environment variable GCP_BACKUP_DRILL_SA: the account the Backup drill workflow impersonates."
+  value       = google_service_account.backup_drill.email
+}

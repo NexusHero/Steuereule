@@ -274,6 +274,16 @@ Rollback of step 5: `tofu apply -var db_keep_public_ipv4=true`. The sequence can
 project; whether the Cloud Run socket prefers the private address while both exist is not verified here, which is
 why step 5 is the real proof. A new stack needs none of this: one `apply`, one deploy.
 
+### Backup drill (`backup-drill.tf`)
+
+The workflow `Backup drill` (`.github/workflows/backup-drill.yml`, started by hand) restores the latest successful
+backup of the tax-data instance into a throwaway instance `steuereule-drill-<run id>`, compares it with the
+migrations and deletes it. It impersonates `steuereule-backup-drill`, whose custom roles allow reading backups and
+instances and creating an instance, and, under an IAM condition on the name prefix `steuereule-drill-`, restoring
+into, connecting to, setting a password on and deleting such an instance. Set the GitHub environment variable
+`GCP_BACKUP_DRILL_SA` from the output `backup_drill_service_account` (the wizard does). Procedure and what it does
+not cover: [docs/sre/incident-runbook.html#backup-drill](../docs/sre/incident-runbook.html#backup-drill).
+
 ### Edge: Cloud Armor in front of Cloud Run (`edge.tf`)
 
 Off by default (`enable_edge = false`); none of it has been applied to a real project. Applying it needs the

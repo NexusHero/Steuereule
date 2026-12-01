@@ -41,7 +41,7 @@ single overview of &quot;what the pipeline actually does&quot;. The taxonomy and
 mirrors this map are decided in <a href="adr/0105-ci-gate-taxonomy-and-transparency.html">ADR-0105</a>.</p>
 <p>Checks are named <code>category: gate</code> so the GitHub PR checklist clusters by category on its own. The five PR
 pipelines (<code>Quality</code>, <code>Build &amp; E2E</code>, <code>Security</code>, <code>Load</code>, and the advisory <code>CI Overview</code>) and <code>CodeQL</code> run in parallel on
-every pull request; the nightly ones (<code>AI eval</code>, <code>Law watch</code>) do not gate PRs.</p>
+every pull request; the nightly ones (<code>AI eval</code>, <code>Law watch</code>) do not gate PRs. <code>Backup drill</code> runs only when started by hand (<a href="sre/incident-runbook.html#backup-drill">runbook</a>).</p>
 <h2 id="required-checks-ruleset-main"><a class="anchor" href="#required-checks-ruleset-main" aria-hidden="true" tabindex="-1">#</a>Required checks (ruleset <code>main</code>)</h2>
 <p>A repository <strong>ruleset</strong> (<code>main</code>, active, no bypass actors) requires status checks by name. A classic branch
 protection for <code>main</code> exists beside it (no force push, no deletion, conversation resolution, applies to admins); it

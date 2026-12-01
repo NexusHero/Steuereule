@@ -168,7 +168,7 @@
 <td align="left">nobody knows yet whether a target is met, or how noisy the alerts are</td>
 </tr>
 <tr>
-<td align="left"><strong>No recovery exercise has been run.</strong> Restoring the database from a backup and bringing the services up in a fresh project has never been done</td>
+<td align="left"><strong>No recovery exercise has been run.</strong> Since 2026-12-01 the manually started workflow <code>Backup drill</code> restores the latest Cloud SQL backup into a throwaway instance and compares it with the migrations (<a href="incident-runbook.html#backup-drill">runbook</a>); it has not been run against a real project yet. Bringing the services up in a fresh project has never been done</td>
 <td align="left">the time to recover is unknown; a recovery time must not be promised</td>
 </tr>
 <tr>
