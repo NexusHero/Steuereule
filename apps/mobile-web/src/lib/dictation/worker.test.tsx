@@ -24,7 +24,9 @@ beforeEach(async () => {
     },
     postMessage: (message: unknown) => posted.push(message),
   })
-  await import('../../../public/dictation/dictation-worker.mjs')
+  // A computed path: the served copy is generated (and git-ignored), so it has no type declaration.
+  const servedWorker = '../../../public/dictation/dictation-worker.mjs'
+  await import(/* @vite-ignore */ servedWorker)
 })
 
 afterEach(() => {
