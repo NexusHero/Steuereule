@@ -1,3 +1,4 @@
+import { alreadyTakenOver } from '../../src/takeover/year-takeover.repository.js'
 import type { TaxYearRolloverRecord, TaxYearRolloverRepository } from '../../src/takeover/year-takeover.repository.js'
 
 export class FakeYearTakeoverRepository implements TaxYearRolloverRepository {
@@ -9,10 +10,8 @@ export class FakeYearTakeoverRepository implements TaxYearRolloverRepository {
   }
 
   async record(userId: string, taxYear: number, lastYear: number): Promise<TaxYearRolloverRecord> {
-    const existing = await this.findForUserAndYear(userId, taxYear)
-    if (existing) {
-      throw new Error(`Unique constraint failed for userId=${userId}, steuerjahr=${taxYear}`)
-    }
+    // Checked and inserted in one step, as the database's unique index (userId, steuerjahr) does.
+    if (this.records.some((r) => r.userId === userId && r.taxYear === taxYear)) throw alreadyTakenOver()
     const created: TaxYearRolloverRecord = {
       id: `ju-${this.records.length + 1}`,
       userId,
