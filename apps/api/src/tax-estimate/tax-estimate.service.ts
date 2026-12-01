@@ -28,6 +28,9 @@ import {
   selfPaidProvisionFromAnswers,
   type LossCarry,
   rentalSurplusEur,
+  provisionFromWageTaxCertificate,
+  sumProvision,
+  deductibleSocialSecurityEur,
   coupleFlatRateCapital,
   type CoupleCapital,
   type IncomeTaxYear,
@@ -627,37 +630,14 @@ function swissProvisionLines(nGre: NGreAmounts, healthBasicEur: number, suppleme
   }
 }
 
-/** The provision lines of a German certificate (Zeilen 22–27); null until the lines are recorded. */
+/** The provision lines of a German certificate (Zeilen 22–27); null until every line the core needs is recorded. */
 function germanProvisionLines(record: WageTaxCertificateRecord | null): PersonProvision | null {
-  const lines = lstbLineValuesFrom(record)
-  const { rvArbeitnehmer, kvArbeitnehmer, pvArbeitnehmer, avArbeitnehmer } = lines
-  if (rvArbeitnehmer == null || kvArbeitnehmer == null || pvArbeitnehmer == null || avArbeitnehmer == null) return null
-  return {
-    pensionOwnEur: rvArbeitnehmer,
-    // Employer and employee pay the same share of the statutory pension where Zeile 22 is not recorded.
-    pensionEmployerEur: lines.rvArbeitgeber ?? rvArbeitnehmer,
-    healthBasicEur: kvArbeitnehmer,
-    healthWithSickPayEur: kvArbeitnehmer,
-    careEur: pvArbeitnehmer,
-    employerSubsidyEur: lines.zuschuesseKvPv ?? 0,
-    employerCareSubsidyEur: lines.zuschussPv ?? undefined,
-    otherEur: avArbeitnehmer,
-    reducedOtherCap: true,
-  }
+  const lines = provisionFromWageTaxCertificate(lstbLineValuesFrom(record))
+  return lines.kind === 'known' ? lines.provision : null
 }
 
 function addProvision(a: PersonProvision, b: PersonProvision): PersonProvision {
-  return {
-    pensionOwnEur: a.pensionOwnEur + b.pensionOwnEur,
-    pensionEmployerEur: a.pensionEmployerEur + b.pensionEmployerEur,
-    healthBasicEur: a.healthBasicEur + b.healthBasicEur,
-    healthWithSickPayEur: a.healthWithSickPayEur + b.healthWithSickPayEur,
-    careEur: a.careEur + b.careEur,
-    employerSubsidyEur: a.employerSubsidyEur + b.employerSubsidyEur,
-    employerCareSubsidyEur: a.employerCareSubsidyEur === undefined && b.employerCareSubsidyEur === undefined ? undefined : (a.employerCareSubsidyEur ?? 0) + (b.employerCareSubsidyEur ?? 0),
-    otherEur: a.otherEur + b.otherEur,
-    reducedOtherCap: a.reducedOtherCap || b.reducedOtherCap,
-  }
+  return sumProvision(a, b)
 }
 
 /** An employee's provision lines plus what they pay themselves (already in its deductible amount). */
@@ -698,8 +678,7 @@ export function flatRateCapital(
  * care insurance (Zeile 24): § 10 Abs. 2 Satz 1 Nr. 1 EStG deducts only what the employee bore (ADR-0090).
  */
 function deductibleSocialSecurity(sozialversicherung: number, record: { zuschuesseKvPv?: string | null } | null): number {
-  const subsidies = subsidiesDtoFrom(record).zuschuesseKvPv ?? 0
-  return Math.max(0, sozialversicherung - subsidies)
+  return deductibleSocialSecurityEur(sozialversicherung, subsidiesDtoFrom(record).zuschuesseKvPv)
 }
 
 function completeGermanWage(record: Parameters<typeof wageTaxCertificateDataFrom>[0] | null) {

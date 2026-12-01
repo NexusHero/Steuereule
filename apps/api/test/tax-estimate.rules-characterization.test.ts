@@ -120,6 +120,16 @@ describe('provision lines of the German certificates (ADR-0094)', () => {
     // KV 6.500 − 4 % Krankengeld (160 + 100) + PV 1.500 = 7.740 above the 3.800 cap of Abs. 4: 7.740.
     expect(status.provision).toEqual({ from: 18740, to: 18740 })
   })
+
+  it('keeps the range when a spouse’s employer share (Zeile 22) is not recorded (was taken as the employee share before the move)', async () => {
+    const env = setup()
+    await couple(env)
+    env.lstb.seed({ userId: 'a', taxYear: 2025, bruttoarbeitslohn: '82000', lohnsteuer: '9890', sozialversicherung: '12900', ...linesA })
+    env.lstb.seed({ userId: B, taxYear: 2025, bruttoarbeitslohn: '48000', lohnsteuer: '10420', sozialversicherung: '7700', rvArbeitnehmer: '4000', kvArbeitnehmer: '2500', pvArbeitnehmer: '600', avArbeitnehmer: '600', zuschuesseKvPv: '0' })
+    const status = range(await env.service.getState('a', 2025))
+    // 91 % / 93 % of each spouse's contributions: 11.739 + 7.007 = 18.746 and 11.997 + 7.161 = 19.158.
+    expect(status.provision).toEqual({ from: 18746, to: 19158 })
+  })
 })
 
 describe('joint § 35a reduction of a couple', () => {
