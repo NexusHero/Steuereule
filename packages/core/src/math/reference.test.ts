@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { GERMAN_STATES, publicHolidays } from '../common/public-holidays'
-import { TAX_YEARS, incomeTax, soliExemptionLimits, solidaritaetszuschlag, splittingTariff, zoneBoundaries, type IncomeTaxYear } from './tarif'
+import { TAX_YEARS, incomeTax, progressionClauseTax, soliExemptionLimits, solidaritaetszuschlag, splittingTariff, zoneBoundaries, type IncomeTaxYear } from './tarif'
 import { getTaxYearParameters } from './tax-parameters'
 import { churchTaxOnIncome } from '../domains/church-tax'
 
@@ -82,6 +82,65 @@ describe('6F — Kirchensteuer auf die BMF-Einkommensteuer', () => {
       }
     })
   }
+})
+
+// The extra points the sourced tests elsewhere in the core cite (bmf-points.<year>.json, same method and format,
+// `fetch-bmf-ekst.mjs --points`). Each one is checked against the core here, so a test that cites one compares with BMF.
+describe('6A — BMF points cited by the sourced tests', () => {
+  const pointYears = readdirSync(path.join(here, '__fixtures__'))
+    .map((f) => /^bmf-points\.(\d{4})\.json$/.exec(f)?.[1])
+    .filter((y): y is string => y !== undefined)
+    .map(Number) as IncomeTaxYear[]
+
+  it('there is at least the 2025 points file', () => {
+    expect(pointYears).toContain(2025)
+  })
+
+  for (const year of pointYears) {
+    const ref = JSON.parse(readFileSync(path.join(here, '__fixtures__', `bmf-points.${year}.json`), 'utf8')) as ReferenceFixture
+    it(`${year}: the points name their source, and every tariff value and Soli matches`, () => {
+      expect(ref.source).toMatch(/BMF/)
+      expect(ref.url).toMatch(/^https:\/\/www\.bmf-steuerrechner\.de\//)
+      expect(ref.retrieved).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      const limits = soliExemptionLimits(year)
+      const wrong = ref.cases
+        .map((c) => ({
+          zvE: c.zvE,
+          splitting: c.splitting,
+          bmf: { tax: c.incomeTax, soliCents: Math.round(c.soli * 100) },
+          core: {
+            tax: c.splitting ? splittingTariff(c.zvE / 2, c.zvE / 2, year) : incomeTax(c.zvE, year),
+            soliCents: Math.round(solidaritaetszuschlag(c.incomeTax, c.splitting ? limits.joint : limits.single) * 100),
+          },
+        }))
+        .filter((c) => c.bmf.tax !== c.core.tax || c.bmf.soliCents !== c.core.soliCents)
+      expect(wrong).toEqual([])
+    })
+  }
+})
+
+// § 32b EStG by the method of H 32b EStH 2024 "Allgemeines" (Fälle A and B,
+// https://esth.bundesfinanzministerium.de/esth/2024/A-Einkommensteuergesetz/IV-Tarif-31-34b/Paragraf-32b/inhalt.html,
+// retrieved 2026-12-01): the tariff tax on zvE plus or minus the benefits gives the average rate, which is applied to
+// the zvE. The example does not state its tariff year, so its steps are repeated with BMF 2025 values
+// (bmf-points.2025.json); the rates are shown to four decimals as in the example.
+describe('6C — Progressionsvorbehalt (§ 32b EStG), H 32b method on BMF values 2025', () => {
+  it('Fall A: zvE 40.000 €, Arbeitslosengeld 10.000 €, joint', () => {
+    // BMF splitting tax on 50.000 € = 5.854 €; rate 11,7080 %; 40.000 × 11,7080 % = 4.683,20 → 4.683 €.
+    expect(progressionClauseTax(40_000, 10_000, 2025, true)).toBe(4_683)
+  })
+
+  it('a single person: zvE 69.000 €, benefits 8.000 €', () => {
+    // BMF Grundtarif tax on 77.000 € = 21.428 €; 69.000 × 21.428 / 77.000 = 19.201,71 → 19.201 €.
+    expect(progressionClauseTax(69_000, 8_000, 2025)).toBe(19_201)
+  })
+
+  // Finding: the negative Progressionsvorbehalt (benefits repaid, H 32b Fall B) is not supported:
+  // progressionClauseTax refuses a negative amount with a RangeError.
+  it.fails('Fall B: zvE 40.000 €, Arbeitslosengeld 3.000 € repaid, joint (not yet in the core)', () => {
+    // BMF splitting tax on 37.000 € = 2.540 €; rate 6,8649 %; 40.000 × 2.540 / 37.000 = 2.745,95 → 2.745 €.
+    expect(progressionClauseTax(40_000, -3_000, 2025, true)).toBe(2_745)
+  })
 })
 
 /** Continuous formula value without the final rounding, to see jumps that rounding would hide. */

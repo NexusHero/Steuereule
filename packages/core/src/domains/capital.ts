@@ -8,6 +8,7 @@ export type CapitalDepotClassification =
   | { readonly kind: 'krypto' }
   | { readonly kind: 'unbekannt' }
 
+/** @pure-helper — maps the interview answer to the kind of depot. */
 export function classifyCapitalDepot(kapDepot: string | undefined): CapitalDepotClassification {
   switch (kapDepot) {
     case 'Deutscher Broker':
@@ -39,6 +40,7 @@ export const CAPITAL_FIELDS: readonly CapitalFieldId[] = [
   'kirchensteuer',
 ]
 
+/** @pure-helper — the fields the capital mask asks for per kind of depot; no tax rule. */
 export function mandatoryCapitalFields(depot: CapitalDepotClassification['kind']): readonly CapitalFieldId[] {
   if (depot === 'deutscher-broker') return CAPITAL_FIELDS
   if (depot === 'auslaendischer-broker') return ['kapitalertraege', 'sparerPauschbetrag']
@@ -58,10 +60,12 @@ export const EMPTY_CAPITAL: CapitalData = {
   kirchensteuer: { kind: 'offen' },
 }
 
+/** @pure-helper — input check: a whole non-negative euro amount. */
 export function isValidCapitalAmount(value: number): boolean {
   return Number.isFinite(value) && Number.isInteger(value) && value >= 0
 }
 
+/** @pure-helper — sets one field of the capital mask. */
 export function setCapitalField(data: CapitalData, field: CapitalFieldId, state: CapitalFieldState): CapitalData {
   if (state.kind === 'erfasst' && !isValidCapitalAmount(state.value)) {
     throw new RangeError(`kapital: "${field}" erfasst value must be a non-negative integer`)
@@ -71,6 +75,7 @@ export function setCapitalField(data: CapitalData, field: CapitalFieldId, state:
 
 export const CAPITAL_UNCLEAR = 'unklar'
 
+/** @pure-helper — stores a field state as text. */
 export function serializeCapitalField(state: CapitalFieldState): string | null {
   switch (state.kind) {
     case 'offen':
@@ -82,6 +87,7 @@ export function serializeCapitalField(state: CapitalFieldState): string | null {
   }
 }
 
+/** @pure-helper — reads a stored field state back. */
 export function deserializeCapitalField(value: string | null): CapitalFieldState {
   if (value === null) return { kind: 'offen' }
   if (value === CAPITAL_UNCLEAR) return { kind: 'unklar' }
@@ -92,6 +98,7 @@ export function deserializeCapitalField(value: string | null): CapitalFieldState
   return { kind: 'erfasst', value: rawValue }
 }
 
+/** @pure-helper — maps the entered capital income to a line item of the completeness calculation. */
 export function capitalAsCoreLineItem(capital: CapitalData): Item | null {
   if (capital.kapitalertraege.kind !== 'erfasst') return null
   return {
@@ -102,6 +109,7 @@ export function capitalAsCoreLineItem(capital: CapitalData): Item | null {
   }
 }
 
+/** @pure-helper — completeness status of the capital mask. */
 export function capitalStatus(capital: CapitalData, gated: readonly (IncomeType | IncomeType)[]): CalculationStatus {
   const coreItems = capitalAsCoreLineItem(capital)
   const items: Item[] = coreItems === null ? [] : [coreItems]

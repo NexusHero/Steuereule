@@ -7,6 +7,7 @@ export type RentalClassification =
   | { readonly kind: 'verkauf-oder-moebliert' }
   | { readonly kind: 'unbekannt' }
 
+/** @pure-helper — maps the interview answer to the kind of rental case. */
 export function classifyRental(rentalKind: string | undefined): RentalClassification {
   switch (rentalKind) {
     case 'Einfach':
@@ -20,10 +21,12 @@ export function classifyRental(rentalKind: string | undefined): RentalClassifica
   }
 }
 
+/** @pure-helper — whether the guided mask covers the rental case. */
 export function isRentalCalculable(classification: RentalClassification): boolean {
   return classification.kind === 'einfach' || classification.kind === 'mehrere'
 }
 
+/** Linear AfA rate of a residential building by its year of completion: 2,5 % before 1925, 2 % from 1925, 3 % from 2023 (§ 7 Abs. 4 Satz 1 Nr. 2 EStG). */
 export function depreciationRatePercent(baujahr: number): number | null {
   if (!Number.isInteger(baujahr) || baujahr < 0) return null
   return valueForYear(RESIDENTIAL_DEPRECIATION_STEPS, baujahr)
@@ -90,6 +93,7 @@ export interface RentalObjectData {
   readonly werbungskosten: RentalFieldState
 }
 
+/** @pure-helper — a new rental object with every field open. */
 export function emptyRentalObject(id: string): RentalObjectData {
   return {
     id,
@@ -100,10 +104,12 @@ export function emptyRentalObject(id: string): RentalObjectData {
   }
 }
 
+/** @pure-helper — input check: a whole non-negative euro amount. */
 export function isValidRentalAmount(value: number): boolean {
   return Number.isFinite(value) && Number.isInteger(value) && value >= 0
 }
 
+/** @pure-helper — sets one field of a rental object. */
 export function setRentalField(property: RentalObjectData, field: RentalFieldId, state: RentalFieldState): RentalObjectData {
   if (state.kind === 'erfasst' && !isValidRentalAmount(state.value)) {
     throw new RangeError(`vermietung: "${field}" erfasst value must be a non-negative integer`)
@@ -113,6 +119,7 @@ export function setRentalField(property: RentalObjectData, field: RentalFieldId,
 
 export const RENTAL_UNCLEAR = 'unklar'
 
+/** @pure-helper — stores a field state as text. */
 export function serializeRentalField(state: RentalFieldState): string | null {
   switch (state.kind) {
     case 'offen':
@@ -124,6 +131,7 @@ export function serializeRentalField(state: RentalFieldState): string | null {
   }
 }
 
+/** @pure-helper — reads a stored field state back. */
 export function deserializeRentalField(value: string | null): RentalFieldState {
   if (value === null) return { kind: 'offen' }
   if (value === RENTAL_UNCLEAR) return { kind: 'unklar' }
@@ -134,6 +142,7 @@ export function deserializeRentalField(value: string | null): RentalFieldState {
   return { kind: 'erfasst', value: rawValue }
 }
 
+/** @pure-helper — formats the provenance text of the AfA rate. */
 export function depreciationSource(baujahr: number, percent: number): string {
   return `§ 7 Abs. 4 Satz 1 EStG — lineare AfA ${percent} % bei Baujahr ${baujahr}`
 }

@@ -38,8 +38,10 @@ describe('kinder', () => {
   it('a child born in the year counts from its birth month (§ 32 Abs. 6 Satz 5, § 66 Abs. 2 EStG)', () => {
     const newborn: ChildData = { id: 'k', firstName: 'Ida', lastName: 'M', birthDate: '2025-10-20', taxId: null, childBenefit: null }
     const status = calculateChildrenStatus([newborn], 2025)
-    expect(status.childBenefitSum).toBe(3 * 255)
-    expect(status.totalAllowance).toBe(Math.round((9600 * 3) / 12))
+    // 3 months × 255 € (§ 66 Abs. 1 EStG 2025) = 765 €.
+    expect(status.childBenefitSum).toBe(765)
+    // October to December: 3 of 12 months of the 9.600 € for 2025 (6.672 + 2.928, § 32 Abs. 6 Satz 1 and 5): 2.400 €.
+    expect(status.totalAllowance).toBe(2_400)
   })
 
   it('folds child facts into deterministic count and figures', () => {
