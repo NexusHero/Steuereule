@@ -235,7 +235,7 @@ resource "google_sql_database_instance" "postgres" {
       # and the migrate job connect through the Cloud SQL socket, which already speaks mTLS. Requiring client
       # certificates (TRUSTED_CLIENT_CERTIFICATE_REQUIRED) is a staging-tested infra change of its own.
       # nosemgrep: terraform.gcp.security.gcp-sql-database-ssl-insecure-value-postgres-mysql.gcp-sql-database-ssl-insecure-value-postgres-mysql
-      ssl_mode        = "ENCRYPTED_ONLY"
+      ssl_mode = "ENCRYPTED_ONLY"
     }
 
     # Checkpoints and waits on locks in the instance log: what a slow or stuck database was doing (Sonar S6258).
@@ -322,7 +322,7 @@ resource "google_sql_database_instance" "keystore" {
       # and the migrate job connect through the Cloud SQL socket, which already speaks mTLS. Requiring client
       # certificates (TRUSTED_CLIENT_CERTIFICATE_REQUIRED) is a staging-tested infra change of its own.
       # nosemgrep: terraform.gcp.security.gcp-sql-database-ssl-insecure-value-postgres-mysql.gcp-sql-database-ssl-insecure-value-postgres-mysql
-      ssl_mode        = "ENCRYPTED_ONLY"
+      ssl_mode = "ENCRYPTED_ONLY"
     }
 
     # Checkpoints and waits on locks in the instance log: what a slow or stuck database was doing (Sonar S6258).
