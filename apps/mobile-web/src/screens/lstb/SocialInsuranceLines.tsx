@@ -17,6 +17,7 @@ import { InlineLoadFailure } from '../shared/InlineLoadFailure'
 import { eurosWithCentsOrUnreadable } from '../shared/amountField'
 import { parseGermanAmount } from '../shared/germanNumber'
 import { LineInput, makeStyles } from './ChurchTaxLines'
+import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 
 type WholeLine = 'rvArbeitgeber' | 'rvArbeitnehmer' | 'kvArbeitnehmer' | 'pvArbeitnehmer' | 'avArbeitnehmer' | 'zuschussPv'
 const WHOLE_LINES: readonly WholeLine[] = ['rvArbeitgeber', 'rvArbeitnehmer', 'kvArbeitnehmer', 'pvArbeitnehmer', 'avArbeitnehmer', 'zuschussPv']
@@ -78,7 +79,7 @@ export function SocialInsuranceLines({ taxYear, params, track }: SocialInsurance
       />
       {stored.sozialversicherung !== null ? (
         <Text style={s.help} testID="lstb-zeilen-summe">
-          {tr('lstb.zeilen.summe', { betrag: stored.sozialversicherung.toLocaleString('de-DE') })} ({tr('lstb.zeilen.summeHinweis')})
+          {tr('lstb.zeilen.summe', { betrag: formatNumberIn(GERMAN, stored.sozialversicherung) })} ({tr('lstb.zeilen.summeHinweis')})
         </Text>
       ) : null}
     </View>

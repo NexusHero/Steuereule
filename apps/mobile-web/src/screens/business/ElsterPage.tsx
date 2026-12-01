@@ -13,6 +13,7 @@ import { personParams, problemOf } from './businessKit'
 import { queryProblem } from './useBusiness'
 import type { BusinessPageProps } from './BusinessScreen'
 import { usePaymentConfirmation, type PaymentPhase } from '../shared/usePaymentConfirmation'
+import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 
 
 /** A chip's stable id: the form, and the copy's number where the form has several (two Anlagen Kind). */
@@ -45,7 +46,7 @@ export function entryLabel(entry: ElsterFormEntryDto, all: readonly ElsterFormEn
 /** What to type: a number as German decimals (the copy is the same text), text as it is, nothing as „nicht ermittelt“. */
 export function valueText(value: ElsterLineDto['value']): string | null {
   if (value === null) return null
-  if (typeof value === 'number') return Number.isInteger(value) ? formatNumber(value) : value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  if (typeof value === 'number') return Number.isInteger(value) ? formatNumber(value) : formatNumberIn(GERMAN, value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   return value
 }
 

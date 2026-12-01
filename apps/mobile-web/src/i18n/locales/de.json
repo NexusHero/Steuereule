@@ -2851,6 +2851,10 @@
         "bemerkungen": "Bemerkungen"
       },
       "ziffer": "Ziffer {{n}}",
+      "summe": {
+        "automatisch": "∑ Automatische Summe (Ziff. 1–7): {{summe}} CHF",
+        "uebernehmen": "Summe übernehmen"
+      },
       "wechselkurs": {
         "title": "Wechselkurs",
         "help": "Nimm den Jahresdurchschnittskurs, der auf der Anlage N-Gre steht (so rechnen die meisten Steuerberater), oder den amtlichen Monatskurs aus der BMF-Tabelle „Umsatzsteuer-Umrechnungskurse“ (bundesfinanzministerium.de). Ein abweichender, tatsächlicher Kurs braucht einen Beleg.",

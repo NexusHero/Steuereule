@@ -2851,6 +2851,10 @@
         "bemerkungen": "Remarks"
       },
       "ziffer": "Box {{n}}",
+      "summe": {
+        "automatisch": "∑ Automatic total (boxes 1–7): {{summe}} CHF",
+        "uebernehmen": "Use the total"
+      },
       "wechselkurs": {
         "title": "Exchange rate",
         "help": "Use the annual average printed on Anlage N-Gre (what most tax advisers do), or the official monthly rate from the BMF table “Umsatzsteuer-Umrechnungskurse” (bundesfinanzministerium.de). A different, actual rate needs a receipt.",

@@ -12,6 +12,7 @@ import { modelProviderList } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { makePrivacyStyles } from './styles'
 import { useApiFailureMessage } from '../../net/apiFailure'
+import { formatDateIn } from '../../i18n/localeFormat'
 
 /** Datenschutz section: the owl's consent to process personal data (ADR-0091), revocable at any time. */
 export function OwlPersonalDataSection() {
@@ -53,7 +54,7 @@ export function OwlPersonalDataSection() {
   }
 
   const since = granted && loaded?.grantedAt
-    ? new Date(loaded.grantedAt).toLocaleDateString(i18n.language === 'en' ? 'en-GB' : 'de-DE', { timeZone: 'UTC' })
+    ? formatDateIn(i18n.language, new Date(loaded.grantedAt), { timeZone: 'UTC' })
     : ''
   const stateText = loaded === null
     ? tr('owlPersonalData.section.stateLoading')

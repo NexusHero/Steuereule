@@ -1,5 +1,6 @@
 import type { NetFiguresDto, WorkExpenseFiguresDto, YearHistoryEntryDto } from '@steuereule/api-client'
 import { bounds, exactValue, isHouseholdOnly, percent, signedEuro, thousands, type HistoryMetric, type HistoryPerson } from './historyFormat'
+import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 
 /** One coloured part of a stacked bar. */
 export type SegmentKind = 'netto' | 'steuern' | 'sozialversicherung' | 'fahrtweg' | 'homeoffice' | 'arbeitsmittel' | 'sonstiges' | 'summeLautBescheid'
@@ -143,7 +144,7 @@ function quoteColumn(entry: YearHistoryEntryDto): ChartColumn {
   const effective = bounds(entry.steuerquote.effective)
   if (effective === null) return { year: entry.year, kind: 'gap', reason: entry.eckjahr ? 'nichtAblesbar' : 'offen' }
   const marginal = exactValue(entry.steuerquote.marginal) ?? bounds(entry.steuerquote.marginal)?.to ?? null
-  const label = effective.from === effective.to ? percent(effective.from) : `${effective.from.toLocaleString('de-DE', { maximumFractionDigits: 1 })}–${percent(effective.to)}`
+  const label = effective.from === effective.to ? percent(effective.from) : `${formatNumberIn(GERMAN, effective.from, { maximumFractionDigits: 1 })}–${percent(effective.to)}`
   return { year: entry.year, kind: 'quote', from: effective.from, to: effective.to, marginal, label }
 }
 
