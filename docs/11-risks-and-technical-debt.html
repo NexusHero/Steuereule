@@ -53,9 +53,9 @@
 </tr>
 <tr>
 <td align="center">2</td>
-<td align="left"><strong>Tracing without an exporter.</strong></td>
-<td align="left">There are no distributed traces even though the code creates spans.</td>
-<td align="left">Install the OpenTelemetry SDK with an exporter.</td>
+<td align="left"><strong>Tracing without an exporter.</strong> Only <code>@opentelemetry/api</code> is installed, without an SDK or exporter. <code>telemetry/tracer.ts</code> (<code>withSpan</code>) creates one span, <code>tax_estimate.calculate</code>, with the attribute <code>tax.year</code>. <code>withSpan</code> refuses <code>user.*</code> and <code>enduser.*</code> attributes, so no span carries a user id.</td>
+<td align="left">There are no traces. The span is created by the no-op tracer of the API package and is discarded.</td>
+<td align="left">Install the OpenTelemetry SDK with an exporter when traces are needed; until then nothing is exported.</td>
 </tr>
 <tr>
 <td align="center">3</td>

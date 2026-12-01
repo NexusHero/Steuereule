@@ -83,7 +83,7 @@
 <h2 id="85-observability"><a class="anchor" href="#85-observability" aria-hidden="true" tabindex="-1">#</a>8.5 Observability</h2>
 <ul>
 <li><strong>Request id.</strong> Fastify adopts a W3C <code>traceparent</code> or an <code>x-request-id</code> header, or creates a UUID (<code>common/request-id.ts</code>). The error filter writes it into every error body. The web app does not yet send an id of its own.</li>
-<li><strong>Tracing.</strong> <code>telemetry/tracer.ts</code> wraps the OpenTelemetry API. Two places create spans. Neither an SDK nor an exporter is installed, so the spans are currently collected nowhere (§11).</li>
+<li><strong>Tracing.</strong> <code>telemetry/tracer.ts</code> wraps the OpenTelemetry API. One place creates a span (<code>tax_estimate.calculate</code>, attribute <code>tax.year</code>); <code>withSpan</code> refuses attributes that identify a person. Neither an SDK nor an exporter is installed, so the span is collected nowhere (§11).</li>
 <li><strong>Health.</strong> <code>GET /v1/health/live</code> and <code>GET /v1/health/ready</code>; the latter checks the database.</li>
 <li><strong>Targets.</strong> SLOs, error budget and recovery objectives are in <a href="sre/reliability-spec.html"><code>sre/reliability-spec.html</code></a>. They are targets; no alerting for them exists as code.</li>
 </ul>

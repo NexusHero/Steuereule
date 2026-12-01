@@ -285,7 +285,7 @@ export class TaxEstimateService {
         }),
         laterCount,
       ))
-    }, { 'tax.year': year, 'user.id': userId })
+    }, { 'tax.year': year })
   }
 
   /**
