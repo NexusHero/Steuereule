@@ -18,6 +18,7 @@ export interface ChildData {
   readonly swissFamilyAllowanceEur?: number | null
 }
 
+/** @pure-helper — validates a date input: a real calendar date not after the tax year. */
 export function isValidChildBirthDate(date: string, taxYear: number): boolean {
   if (!isValidDate(date)) return false
   const year = Number(date.split('-')[0])
@@ -25,7 +26,8 @@ export function isValidChildBirthDate(date: string, taxYear: number): boolean {
 }
 
 /**
- * § 32 Abs. 6 Satz 1 EStG: Kinderfreibetrag and BEA of both parents for a year of the tax parameters. A
+ * § 32 Abs. 6 Satz 1 and 2 EStG: Kinderfreibetrag plus Freibetrag für Betreuungs-, Erziehungs- oder
+ * Ausbildungsbedarf (BEA) of both parents together for one child and a full year, for a year of the tax parameters. A
  * year outside them has no figure here (the caller narrows with `isSupportedIncomeTaxYear` and shows the
  * year as open): until 2026-12-01 a fallback gave the 2023 amount for every year before 2022.
  */
@@ -33,6 +35,7 @@ export function childTaxAllowance(year: IncomeTaxYear): number {
   return getTaxYearParameters(year).children.childAllowanceTotalEur
 }
 
+/** Kindergeld per child and month in the year (§ 66 Abs. 1 EStG). */
 export function monthlyChildBenefitClaim(year: number): number {
   if (isSupportedIncomeTaxYear(year)) {
     return getTaxYearParameters(year).children.monthlyBenefitEur
@@ -40,6 +43,7 @@ export function monthlyChildBenefitClaim(year: number): number {
   return valueForYear(CHILD_BENEFIT_FALLBACK_STEPS, year)
 }
 
+/** Months of the year with a claim: from the month of birth on (§ 66 Abs. 2 EStG; the Freibeträge likewise per month, § 32 Abs. 6 Satz 5 EStG). */
 export function claimMonths(birthDate: string, year: number): number {
   const [birthYear, month] = birthDate.split('-').map(Number)
   if (birthYear! < year) return 12
@@ -65,6 +69,7 @@ export interface DifferentialChildBenefitResult {
   readonly totalClaim: number
 }
 
+/** Differenzkindergeld beside a Swiss Kinderzulage: the German claim (§ 66 EStG) less the foreign benefit (§ 65 Abs. 1 Satz 1 Nr. 2 EStG, with the priority rules of Art. 68 VO (EG) Nr. 883/2004 that the FZA applies to Switzerland), never below 0. */
 export function calculateDifferentialChildBenefit(
   birthDate: string,
   taxYear: number,
@@ -94,6 +99,7 @@ export interface ChildrenStatus {
   readonly differentialChildBenefitSum: number
 }
 
+/** Sums of the children of a year: Kindergeld claim (§ 66 EStG), Swiss allowance and Differenzkindergeld, and the Freibeträge by months (§ 32 Abs. 6 Satz 1, 2 and 5 EStG). */
 export function calculateChildrenStatus(children: readonly ChildData[], year: number): ChildrenStatus {
   let childBenefitSum = 0
   let allowanceSum = 0

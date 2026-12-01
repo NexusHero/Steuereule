@@ -14,33 +14,88 @@ describe('Betriebsveräußerung und -aufgabe (§ 16 EStG)', () => {
   })
 })
 
-describe('§ 34 EStG on the gain', () => {
-  it('Fünftelregelung: five times the tax on a fifth (Abs. 1)', () => {
+// Expected values: literal BMF Steuerrechner values ("Berechnung der Einkommensteuer" 2025,
+// https://www.bmf-steuerrechner.de/ekst/eingabeformekst.xhtml, retrieved 2026-12-01, recorded in
+// math/__fixtures__/bmf-points.2025.json and bmf-reference.2025.json), put together by hand as the norm
+// prescribes. No expected value is computed with code from this repository.
+describe('§ 34 EStG on the gain (BMF values 2025, hand calculation)', () => {
+  it('Fünftelregelung: five times the tax on a fifth (Abs. 1 Satz 2)', () => {
     const tax = withSpecialTariffs(T, { extraordinary: { gainEur: 50_000, method: 'fuenftel' } })
-    expect(tax(80_000)).toBe(T(30_000) + 5 * (T(40_000) - T(30_000)))
-    expect(tax(80_000)).toBeLessThan(T(80_000))
+    // verbleibendes zvE 80.000 − 50.000 = 30.000 → BMF 4.303 €; plus a fifth (10.000) = 40.000 → BMF 7.320 €.
+    // 4.303 + 5 × (7.320 − 4.303) = 4.303 + 15.085 = 19.388 €; the full tariff on 80.000 € would be BMF 22.688 €.
+    expect(tax(80_000)).toBe(19_388)
   })
 
-  it('Fünftelregelung with a negative rest of the income: five times the tax on a fifth of the whole', () => {
-    const tax = withSpecialTariffs(T, { extraordinary: { gainEur: 60_000, method: 'fuenftel' } })
-    expect(tax(50_000)).toBe(5 * T(10_000))
+  it('Fünftelregelung when the gain is the whole zvE: five times the tax on a fifth (Abs. 1 Satz 2 and 3)', () => {
+    // 100.000 / 5 = 20.000 → BMF 1.639 €; × 5 = 8.195 €.
+    expect(withSpecialTariffs(T, { extraordinary: { gainEur: 120_000, method: 'fuenftel' } })(100_000)).toBe(8_195)
+    // 50.000 / 5 = 10.000 €, below the Grundfreibetrag 2025 of 12.096 € (§ 32a Abs. 1 Satz 2 Nr. 1 EStG): 0 €.
+    expect(withSpecialTariffs(T, { extraordinary: { gainEur: 60_000, method: 'fuenftel' } })(50_000)).toBe(0)
   })
 
-  it('ermäßigter Steuersatz: 56 % of the average rate on the gain, at least 14 % (Abs. 3)', () => {
+  it('ermäßigter Steuersatz: 56 % of the average rate on the gain, at least 14 % (Abs. 3 Satz 2)', () => {
     const tax = withSpecialTariffs(T, { extraordinary: { gainEur: 100_000, method: 'ermaessigt' } })
-    const rate = Math.max(0.14, (0.56 * T(150_000)) / 150_000)
-    expect(tax(150_000)).toBe(Math.floor(T(50_000) + 100_000 * rate))
+    // Average rate on the whole zvE: BMF 52.088 € / 150.000 € = 34,7253 %; 56 % of it = 19,4462 % > 14 %.
+    // 100.000 × 19,4462 % = 19.446 € (rounded down, § 32a Abs. 1 Satz 6); rest 50.000 € → BMF 10.691 €.
+    // 10.691 + 19.446 = 30.137 €.
+    expect(tax(150_000)).toBe(30_137)
     const small = withSpecialTariffs(T, { extraordinary: { gainEur: 20_000, method: 'ermaessigt' } })
-    // A low income: the 14 % floor holds.
-    expect(small(25_000)).toBe(Math.floor(T(5_000) + 20_000 * 0.14))
+    // BMF 2.927 € / 25.000 € = 11,708 %; 56 % = 6,556 % < 14 %, so 14 % holds: 20.000 × 14 % = 2.800 €.
+    // The rest of 5.000 € is below the Grundfreibetrag: 0 €. Total 2.800 €.
+    expect(small(25_000)).toBe(2_800)
   })
 })
 
-describe('two § 16 gains: the reduced rate for one, the Fünftelregelung for the other (§ 34 Abs. 3 Satz 4)', () => {
-  it('taxes the second gain by fifths beside the reduced one', () => {
-    const both = withSpecialTariffs(T, { extraordinary: { gainEur: 100_000, method: 'ermaessigt', fifthGainEur: 40_000 } })
-    const rate = Math.max(0.14, (0.56 * T(190_000)) / 190_000)
-    expect(both(190_000)).toBe(Math.floor(T(50_000) + 5 * (T(58_000) - T(50_000)) + 100_000 * rate))
+// The worked examples of the official Einkommensteuer-Handbuch 2024, H 34.2 "Berechnungsbeispiele"
+// (https://esth.bundesfinanzministerium.de/esth/2024/A-Einkommensteuergesetz/IV-Tarif-31-34b/Paragraf-34/inhalt.html,
+// retrieved 2026-12-01). The examples name the tariff amounts they use but not their tariff year, so the
+// tariff here is exactly the table of the example: a value the example does not print is an error, never a guess.
+function exampleTariff(name: string, values: Readonly<Record<number, number>>): (z: number) => number {
+  return (z: number) => {
+    const v = values[z]
+    if (v === undefined) throw new Error(`${name}: the example prints no tax for ${z} €`)
+    return v
+  }
+}
+
+/** § 32b EStG on an example tariff, the way the estimates compose it: tax on z at the rate of z + benefits (H 32b). */
+const withProgression = (tariff: (z: number) => number, benefitsEur: number) => (z: number) => (z <= 0 ? 0 : Math.floor((z * tariff(z + benefitsEur)) / (z + benefitsEur)))
+
+describe('§ 34 EStG against the EStH 2024 worked examples (H 34.2)', () => {
+  it('Beispiel 1: Fünftelregelung, tarifliche Einkommensteuer 11.988 €', () => {
+    const T1 = exampleTariff('H 34.2 Beispiel 1', { 47_150: 5_288, 52_150: 6_628 })
+    // zvE 72.150 €, Entschädigung (§ 34 Abs. 2 Nr. 2) 25.000 €.
+    expect(withSpecialTariffs(T1, { extraordinary: { gainEur: 25_000, method: 'fuenftel' } })(72_150)).toBe(11_988)
+  })
+
+  it('Beispiel 2: negative verbleibendes zvE, the whole zvE is favoured, 12.830 €', () => {
+    // § 32a Abs. 1 Satz 2 Nr. 1: no tax on 0 €.
+    const T2 = exampleTariff('H 34.2 Beispiel 2', { 0: 0, 36_430: 2_566 })
+    // zvE 182.150 €, Veräußerungsgewinn (§ 16) 225.000 €: the fifth of 182.150 € is 36.430 € → 2.566 €, × 5.
+    expect(withSpecialTariffs(T2, { extraordinary: { gainEur: 225_000, method: 'fuenftel' } })(182_150)).toBe(12_830)
+  })
+
+  it('Beispiel 3: Fünftelregelung with the Progressionsvorbehalt (Arbeitslosengeld 20.000 €), 31.679 €', () => {
+    const G3 = exampleTariff('H 34.2 Beispiel 3 (Grundtarif)', { 86_800: 25_819, 92_800: 28_339 })
+    // zvE 96.800 €, Entschädigung 30.000 €: 66.800 € at 29,7453 % = 19.869 €; 72.800 € at 30,5377 % = 22.231 €.
+    expect(withSpecialTariffs(withProgression(G3, 20_000), { extraordinary: { gainEur: 30_000, method: 'fuenftel' } })(96_800)).toBe(31_679)
+  })
+
+  // Finding: with a negative verbleibendes zvE the example takes the benefits under § 32b less that negative amount
+  // (40.000 − 15.000 = 25.000 €) and the rate of 3.000 + 25.000 = 28.000 € (13,7321 %): 411 € × 5 = 2.055 €. The
+  // core's tariff interface carries the full 40.000 € into the rate (it asks for the tax on 43.000 €), so it cannot
+  // reach the example's figure. The fix needs the § 32b amount in withSpecialTariffs and its callers in engine/.
+  it.fails('Beispiel 4: negative verbleibendes zvE with the Progressionsvorbehalt, 2.055 € (not yet in the core)', () => {
+    const G4 = exampleTariff('H 34.2 Beispiel 4 (Grundtarif)', { 28_000: 3_845 })
+    expect(withSpecialTariffs(withProgression(G4, 40_000), { extraordinary: { gainEur: 30_000, method: 'fuenftel' } })(15_000)).toBe(2_055)
+  })
+
+  it('Beispiel 5: § 34 Abs. 1 and Abs. 3 together, tarifliche Einkommensteuer 51.780 € (Splittingtarif)', () => {
+    const S5 = exampleTariff('H 34.2 Beispiel 5 (Splittingtarif)', { 50_300: 6_126, 70_300: 11_874, 125_300: 31_414, 145_300: 39_752 })
+    // zvE 225.300 €: Veräußerungsgewinn after the § 16 Abs. 4 allowance 75.000 € at the reduced rate,
+    // Vergütung für mehrjährige Tätigkeit 100.000 € by fifths. Nr. 1: 5 × (23.364 − 16.655) = 33.545 €;
+    // Nr. 2: 56 % of (31.414 + 33.545) / 225.300 on 75.000 € = 12.109 €; Nr. 3: 6.126 + 33.545 + 12.109.
+    expect(withSpecialTariffs(S5, { extraordinary: { gainEur: 75_000, method: 'ermaessigt', fifthGainEur: 100_000 } })(225_300)).toBe(51_780)
   })
 })
 
@@ -52,7 +107,8 @@ describe('Thesaurierung (§ 34a EStG)', () => {
     // Next year's nachversteuerungspflichtiger Betrag: 150.000 − 42.375 − Soli 2.330,62.
     expect(r.nextCarriedForwardEur).toBe(105_294.38)
     const tax = withSpecialTariffs(T, { retained: r })
-    expect(tax(400_000)).toBe(Math.floor(T(250_000) + 42_375))
+    // The rest of 400.000 − 150.000 = 250.000 € by the tariff: BMF 2025 94.088 €, plus 42.375 € = 136.463 €.
+    expect(tax(400_000)).toBe(136_463)
   })
 
   it('withdrawals above the profit recapture 25 % of the excess, up to the amount carried (Abs. 4)', () => {

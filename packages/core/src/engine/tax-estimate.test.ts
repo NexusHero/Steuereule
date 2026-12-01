@@ -223,10 +223,31 @@ describe('Kirchensteuer in the single estimate (#450 Teil 6F)', () => {
     expect(open.churchTax).toEqual({ kind: 'offen', reason: 'einbehalt-fehlt' })
   })
 
-  it('Bayern: 8 %', () => {
-    const estimate = taxEstimateEmployee({ ...EMPLOYED, churchTax: { ...berlinEv, state: 'BY', postalCode: '80331', membership: { kind: 'member', church: 'RK' } } })
+  // Literal values: BMF Steuerrechner "Berechnung der Einkommensteuer" 2025, Grundtarif
+  // (https://www.bmf-steuerrechner.de/ekst/eingabeformekst.xhtml, retrieved 2026-12-01, math/__fixtures__/bmf-points.2025.json).
+  // A civil servant without social security, so the zvE is statutory amounts only and the range collapses to a point:
+  // 45.000 − 1.230 (§ 9a Satz 1 Nr. 1 Buchst. a) − 200 donations (§ 10b) − 540 church tax paid (§ 10 Abs. 1 Nr. 4)
+  // = 43.030 € → BMF 8.304 €, Soli 0 (Freigrenze 19.950 €, § 3 Abs. 3 SolZG).
+  const CIVIL_SERVANT = { ...EMPLOYED, sozialversicherung: 0 }
+
+  it('Berlin: 9 % of the BMF tax, credited against the 540 € withheld (BMF values)', () => {
+    const estimate = taxEstimateEmployee({ ...CIVIL_SERVANT, churchTax: berlinEv })
     if (estimate.kind !== 'spanne' || estimate.churchTax?.kind !== 'spanne') throw new Error('expected a range')
-    expect(estimate.churchTax.due.to).toBe(Math.floor(estimate.incomeTax.to * 0.08))
+    expect(estimate.taxableIncome).toEqual({ from: 43_030, to: 43_030 })
+    expect(estimate.incomeTax).toEqual({ from: 8_304, to: 8_304 })
+    // 8.304 × 9 % = 747,36 → 747 € (SenFin Berlin 16.01.2025, BStBl 2025 I S. 300; 3 % Kappung of 43.030 € = 1.290,90 € does not bite).
+    expect(estimate.churchTax.due).toEqual({ from: 747, to: 747 })
+    // 6.100 − 8.304 + (540 − 747) = −2.411 €.
+    expect(estimate.result).toEqual({ from: -2_411, to: -2_411 })
+  })
+
+  it('Bayern: 8 %, no Kappung (BMF values)', () => {
+    const estimate = taxEstimateEmployee({ ...CIVIL_SERVANT, churchTax: { ...berlinEv, state: 'BY', postalCode: '80331', membership: { kind: 'member', church: 'RK' } } })
+    if (estimate.kind !== 'spanne' || estimate.churchTax?.kind !== 'spanne') throw new Error('expected a range')
+    // 8.304 × 8 % = 664,32 → 664 € (Bayern 8 %, no Kappung: DKirchStO, Pastoralblatt Eichstätt 006/2024);
+    // 6.100 − 8.304 + (540 − 664) = −2.328 €.
+    expect(estimate.churchTax.due).toEqual({ from: 664, to: 664 })
+    expect(estimate.result).toEqual({ from: -2_328, to: -2_328 })
   })
 
   it('§ 51a Abs. 2: with children the church tax is measured on the tax after the child allowances', () => {

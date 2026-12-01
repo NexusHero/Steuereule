@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { mostFavourableCheck, mostFavourableCheckOnEstimate } from './most-favourable-check'
-import { roundToCents } from '../common/cents'
-import { incomeTax, progressionClauseTax, soliExemptionLimits, solidaritaetszuschlag, solidaritaetszuschlagInCents, splittingTariff } from '../math/tarif'
 
 // Ticket 10.5 — die Günstigerprüfung (§ 32d Abs. 6 EStG), bounded comparison nach dem
 // ADR-0034-Muster. The expected amounts below are hand-computed from the cited statutory
 // rules (§ 32d Abs. 1/6, § 20 Abs. 9, § 32a, § 4 SolZG, § 51a EStG) with the 2026
-// coefficients of tarif.ts — the tests pin the contract, not a magic number.
+// coefficients of tarif.ts — the tests pin the contract, not a magic number. The block on the estimate's figures
+// uses literal BMF Steuerrechner values 2025 (math/__fixtures__/bmf-points.2025.json, retrieved 2026-12-01).
 
 describe('guenstigerpruefung — the two amounts (Ebene 2, exakt gegeben die Eingaben)', () => {
   it('computes the Abgeltungsteuer: 25 % on Kapitalerträge minus Sparerpauschbetrag, plus Soli', () => {
@@ -161,42 +160,41 @@ describe('mostFavourableCheckOnEstimate — the comparison on the estimate’s o
     const result = mostFavourableCheckOnEstimate(single)
     // 19.000 € × 25 % = 4.750 €, Soli 5,5 % = 261,25 €.
     expect(result.flatRateTax).toBe(5011.25)
-    const withCapital = incomeTax(69000, 2025)
-    const without = incomeTax(50000, 2025)
-    const soliLimit = soliExemptionLimits(2025).single
-    expect(result.personal).toBe(withCapital - without + solidaritaetszuschlag(withCapital, soliLimit) - solidaritaetszuschlag(without, soliLimit))
+    // BMF 2025: zvE 69.000 € (50.000 + 19.000) → 18.068 €, Soli 0; zvE 50.000 € → 10.691 €, Soli 0.
+    // 18.068 − 10.691 = 7.377 €.
+    expect(result.personal).toBe(7377)
     expect(result.statement).toBe('eindeutig')
     if (result.statement === 'eindeutig') expect(result.recommendation).toBe('abgeltung')
-    expect(result.delta).toBe(Math.round((result.personal - result.flatRateTax) * 100) / 100)
+    // 7.377 − 5.011,25 = 2.365,75 €.
+    expect(result.delta).toBe(2365.75)
     expect(result.provenance).toEqual({ kapitalertraege: 20000, remainingZvE: 50000, remainingZvEFrom: 50000, saversAllowance: 1000, assessmentType: 'einzel', components: ['einkommensteuer', 'solidaritaetszuschlag'] })
   })
 
   it('single: the Soli on the tariff side in cents as on the notice, like the joint side (§ 4 SolZG)', () => {
     const result = mostFavourableCheckOnEstimate({ ...single, taxableIncome: { from: 80000, to: 80000 } })
-    const limit = soliExemptionLimits(2025).single
-    const withCapital = incomeTax(99000, 2025)
-    const without = incomeTax(80000, 2025)
-    // The single side took the Soli in whole euros and lost its cents.
-    expect(result.personal).toBe(roundToCents(withCapital - without + (solidaritaetszuschlagInCents(withCapital, limit) - solidaritaetszuschlagInCents(without, limit)) / 100))
-    expect(Number.isInteger(result.personal)).toBe(false)
+    // BMF 2025: zvE 99.000 € → 30.668 €, Soli 1.275,44 €; zvE 80.000 € → 22.688 €, Soli 325,82 €.
+    // (30.668 − 22.688) + (1.275,44 − 325,82) = 7.980 + 949,62 = 8.929,62 €. The single side once took the Soli
+    // in whole euros and lost its cents.
+    expect(result.personal).toBe(8929.62)
   })
 
   it('joint: splitting tariff and the 2.000 € allowance, Soli in cents as on the notice', () => {
     const result = mostFavourableCheckOnEstimate({ ...single, kapitalertraege: 3000, assessmentType: 'zusammen', taxableIncome: { from: 100000, to: 100000 } })
     // 1.000 € × 25 % = 250 €, Soli 13,75 €.
     expect(result.flatRateTax).toBe(263.75)
-    const limit = soliExemptionLimits(2025).joint
-    const withCapital = splittingTariff(101000, 0, 2025)
-    const without = splittingTariff(100000, 0, 2025)
-    expect(result.personal).toBe(withCapital - without + (solidaritaetszuschlagInCents(withCapital, limit) - solidaritaetszuschlagInCents(without, limit)) / 100)
+    // BMF 2025 Splittingtarif: zvE 101.000 € → 21.738 €, zvE 100.000 € → 21.382 €, Soli 0 on both
+    // (joint Freigrenze 39.900 €, § 3 Abs. 3 SolZG). 21.738 − 21.382 = 356 €.
+    expect(result.personal).toBe(356)
     expect(result.provenance.saversAllowance).toBe(2000)
   })
 
   it('takes the estimate’s § 32b income into the tariff on both sides', () => {
     const result = mostFavourableCheckOnEstimate({ ...single, progressionIncomeEur: 8000 })
-    const tax = (z: number) => progressionClauseTax(z, 8000, 2025)
-    const soliLimit = soliExemptionLimits(2025).single
-    expect(result.personal).toBe(tax(69000) - tax(50000) + solidaritaetszuschlag(tax(69000), soliLimit) - solidaritaetszuschlag(tax(50000), soliLimit))
+    // § 32b Abs. 2 EStG, method of H 32b EStH: the rate of zvE + 8.000 € applied to the zvE.
+    // With capital: BMF 2025 tax on 77.000 € = 21.428 €; 69.000 × 21.428 / 77.000 = 19.201,71 → 19.201 €.
+    // Without: BMF tax on 58.000 € = 13.642 €; 50.000 × 13.642 / 58.000 = 11.760,34 → 11.760 €.
+    // Both under the Soli Freigrenze 2025 of 19.950 € (§ 3 Abs. 3 SolZG): no Soli. 19.201 − 11.760 = 7.441 €.
+    expect(result.personal).toBe(7441)
     expect(result.uncertainty).toEqual({ kind: 'bestimmt', upperLimit: 0 })
   })
 

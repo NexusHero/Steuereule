@@ -27,6 +27,7 @@ export type ChurchMembership =
  * ELStAM religion key → membership. `VD` = no church levying Kirchensteuer. Without a key, the plain
  * yes/no „kirchensteuerpflichtig“ decides (ADR-0052 amendment 3): it says that church tax is due, not
  * to which church, so the rate stays open. An entered key always wins.
+ * @pure-helper — maps the ELStAM religion key (or the yes/no answer) to a membership; the rate comes from churchTaxRate.
  */
 export function churchMembership(religion: string | null | undefined, liable?: boolean | null): ChurchMembership {
   if (religion === undefined || religion === null || religion.trim() === '') {
@@ -51,7 +52,10 @@ export type ChurchTaxAmount =
 /** The lowest Kappung rate of any Land (2,75 %): below it no cap can change the amount. */
 const LOWEST_CAP_SHARE = 0.0275
 
-/** 8 % in Bayern and Baden-Württemberg, 9 % elsewhere; the range 8–9 % while the Land is unknown. */
+/**
+ * 8 % in Bayern and Baden-Württemberg, 9 % elsewhere; the range 8–9 % while the Land is unknown.
+ * The rate is set by the Kirchensteuergesetze of the Länder (§ 51a Abs. 6 EStG).
+ */
 export function churchTaxRate(state: GermanState | null, church: ChurchKind | 'other', postalCode: string | null): ChurchTaxRange {
   if (state === null) return { from: 0.08, to: 0.09 }
   if (state === 'BW' && church === 'RK' && postalCode !== null && NINE_PERCENT_POSTAL_CODES_RK.has(postalCode)) {
@@ -77,7 +81,10 @@ export interface ChurchTaxOnIncomeInput {
   readonly zvE: ChurchTaxRange
 }
 
-/** Kirchensteuer on the income tax: rate, then the Kappung where the Land has one. */
+/**
+ * Kirchensteuer on the income tax: rate, then the Kappung where the Land has one.
+ * Basis: the income tax as § 51a Abs. 2 EStG sets it (after the child allowances); Kappung and its source per Land in church-tax.data.ts.
+ */
 export function churchTaxOnIncome(input: ChurchTaxOnIncomeInput): ChurchTaxAmount {
   if (input.membership.kind === 'none') return { kind: 'none' }
   if (input.membership.kind === 'unknown') return { kind: 'offen', reason: 'konfession-fehlt' }
@@ -108,7 +115,10 @@ export function churchTaxOnIncome(input: ChurchTaxOnIncomeInput): ChurchTaxAmoun
   }
 }
 
-/** Besonderes Kirchgeld from the official step table of the year (0 below the first step). */
+/**
+ * Besonderes Kirchgeld from the official step table of the year (0 below the first step).
+ * Levied under the Kirchensteuergesetze of the Länder (§ 51a Abs. 6 EStG); the table sources are in church-tax.data.ts.
+ */
 export function kirchgeldFor(year: number, jointZvE: number): number {
   const table = appliesFrom('kirchgeldTable2025', year) ? KIRCHGELD_TABLE_FROM_2025 : KIRCHGELD_TABLE_UNTIL_2024
   let amount = 0
@@ -135,6 +145,7 @@ export interface MixedMarriageInput extends ChurchTaxOnIncomeInput {
 /**
  * Glaubensverschiedene Ehe: church tax on the member's share of the joint tax (capped on the
  * member's share of the zvE), compared with the besonderes Kirchgeld — the higher amount is due.
+ * Basis as § 51a Abs. 2 EStG; the besonderes Kirchgeld by the Kirchensteuergesetze of the Länder (§ 51a Abs. 6 EStG).
  */
 export function churchTaxMixedMarriage(input: MixedMarriageInput): ChurchTaxAmount {
   const onShare = churchTaxOnIncome({

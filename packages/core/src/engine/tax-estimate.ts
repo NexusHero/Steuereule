@@ -75,7 +75,7 @@ export interface SoliWithheldCredit {
   readonly source: 'certificate' | 'derived-from-wage-tax'
 }
 
-/** Resolves the caller's choice to the amount credited and names its source. */
+/** § 36 Abs. 2 Nr. 2 EStG: resolves the caller's choice to the Soli credited as withheld and names its source. */
 export function soliWithheldCredit(soli: SoliWithheld, wageTaxEur: number, year: IncomeTaxYear): SoliWithheldCredit {
   return soli === 'derive-from-wage-tax' ? { eur: soliOn(wageTaxEur, year), source: 'derived-from-wage-tax' } : { eur: soli, source: 'certificate' }
 }

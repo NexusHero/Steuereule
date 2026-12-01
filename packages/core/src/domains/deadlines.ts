@@ -7,10 +7,12 @@ export const LATE_FILING_FEE_PERCENT_PER_MONTH = 0.25
 
 export type DeadlineYear = 2022 | 2023 | 2024 | 2025 | 2026
 
+/** @pure-helper — type guard for the years with deadline parameters. */
 export function isSupportedDeadlineYear(year: number): year is DeadlineYear {
   return isSupportedIncomeTaxYear(year)
 }
 
+/** Abgabefrist of the year without an adviser (§ 149 Abs. 2 AO; for 2022 and 2023 extended by Art. 97 § 36 Abs. 3 EGAO; a weekend or holiday moves it, § 108 Abs. 3 AO). */
 export function filingDeadlineFor(taxYear: number): string {
   if (!isSupportedIncomeTaxYear(taxYear)) {
     throw new RangeError(`Unsupported tax year for the Abgabefrist / filing deadline (§ 149 Abs. 2 AO): ${taxYear}`)

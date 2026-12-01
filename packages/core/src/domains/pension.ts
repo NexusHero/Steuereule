@@ -16,10 +16,12 @@ export const PENSION_TYPES: readonly PensionType[] = [
   'AuslaendischeRente',
 ]
 
+/** @pure-helper — type guard for a stored pension type. */
 export function isPensionType(value: string): value is PensionType {
   return (PENSION_TYPES as readonly string[]).includes(value)
 }
 
+/** Besteuerungsanteil in percent by the year the pension began (§ 22 Nr. 1 Satz 3 Buchst. a Doppelbuchst. aa EStG); null after the table ends. */
 export function taxableSharePercent(rentenbeginnJahr: number): number | null {
   if (!Number.isInteger(rentenbeginnJahr) || rentenbeginnJahr < 0) return null
   return valueForYear(PENSION_TAXABLE_SHARE_STEPS, rentenbeginnJahr)
@@ -40,6 +42,7 @@ const INCOME_SHARE_TABLE: readonly (readonly [number, number, number])[] = [
   [88, 91, 4], [92, 93, 3], [94, 96, 2],
 ]
 
+/** Ertragsanteil in percent by the completed age at the start of the pension (table of § 22 Nr. 1 Satz 3 Buchst. a Doppelbuchst. bb EStG). */
 export function incomePortionPercent(completedAge: number): number | null {
   if (!Number.isInteger(completedAge) || completedAge < 0) return null
   if (completedAge >= 97) return 1
@@ -75,10 +78,12 @@ export const EMPTY_PENSION: PensionData = {
   alterBeiRentenbeginn: { kind: 'offen' },
 }
 
+/** @pure-helper — input check: a whole non-negative euro amount. */
 export function isValidPensionAmount(value: number): boolean {
   return Number.isFinite(value) && Number.isInteger(value) && value >= 0
 }
 
+/** @pure-helper — sets one field of the guided pension mask. */
 export function setPensionField(data: PensionData, field: PensionFieldId, state: PensionFieldState): PensionData {
   if (state.kind === 'erfasst' && !isValidPensionAmount(state.value)) {
     throw new RangeError(`rente: "${field}" erfasst value must be a non-negative integer`)
@@ -86,6 +91,7 @@ export function setPensionField(data: PensionData, field: PensionFieldId, state:
   return { ...data, [field]: state }
 }
 
+/** @pure-helper — sets the pension type of the guided mask. */
 export function setPensionType(data: PensionData, kind: PensionType | null): PensionData {
   if (kind !== null && !isPensionType(kind)) {
     throw new RangeError(`rente: "${kind}" is not a declared Rentenart`)
@@ -95,6 +101,7 @@ export function setPensionType(data: PensionData, kind: PensionType | null): Pen
 
 export const PENSION_UNCLEAR = 'unklar'
 
+/** @pure-helper — stores a field state as text. */
 export function serializePensionField(state: PensionFieldState): string | null {
   switch (state.kind) {
     case 'offen':
@@ -106,6 +113,7 @@ export function serializePensionField(state: PensionFieldState): string | null {
   }
 }
 
+/** @pure-helper — reads a stored field state back. */
 export function deserializePensionField(value: string | null): PensionFieldState {
   if (value === null) return { kind: 'offen' }
   if (value === PENSION_UNCLEAR) return { kind: 'unklar' }
@@ -124,6 +132,7 @@ function incomeShareSource(alter: number, percent: number): string {
   return `§ 22 Nr. 1 Satz 3 Buchst. a Doppelbuchst. bb EStG — Ertragsanteil bei Rentenbeginn mit ${alter} Jahren: ${percent} %`
 }
 
+/** @pure-helper — maps the entered annual amount to a line item of the completeness calculation. */
 export function pensionAsCoreLineItem(pension: PensionData): Item | null {
   if (pension.kind === null || pension.jahresbetrag.kind !== 'erfasst') return null
   const jahresbetrag = pension.jahresbetrag.value
@@ -151,6 +160,7 @@ export function pensionAsCoreLineItem(pension: PensionData): Item | null {
   }
 }
 
+/** @pure-helper — completeness status of the pension mask (what is entered, what is open). */
 export function pensionStatus(pension: PensionData, gated: readonly IncomeType[]): CalculationStatus {
   const coreItems = pensionAsCoreLineItem(pension)
   const items: Item[] = coreItems === null ? [] : [coreItems]

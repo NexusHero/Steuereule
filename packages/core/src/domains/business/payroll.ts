@@ -56,6 +56,7 @@ export interface MinijobCharges {
   readonly netPayEur: number
 }
 
+/** Employer charges of a Minijob: flat KV (§ 249b SGB V), RV 15 % (§ 172 Abs. 3 SGB VI), Pauschsteuer 2 % (§ 40a Abs. 2 EStG), U1/U2 and Insolvenzgeldumlage; the employee's RV share on a base of at least 175 € (§ 163 Abs. 8 SGB VI). */
 export function minijobCharges(input: MinijobInput): MinijobCharges {
   const rates = MINIJOB_RATES[Math.min(2026, Math.max(2022, input.year))]!
   const gross = Math.max(0, input.grossEur)

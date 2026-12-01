@@ -53,6 +53,7 @@ export interface TrialBalance {
   readonly totalCredit: number
 }
 
+/** @pure-helper — Summen- und Saldenliste of a period. */
 export function trialBalance(ledger: Ledger, from: string, to: string): TrialBalance {
   const totals = accountTotals(ledger.entries, (e) => e.date >= from && e.date <= to)
   const rows = [...totals.entries()]
@@ -64,6 +65,7 @@ export function trialBalance(ledger: Ledger, from: string, to: string): TrialBal
 // ---------------------------------------------------------------------------------------------------
 // EÜR (§ 4 Abs. 3 EStG)
 
+/** @pure-helper — whether an EÜR key is on the income side. */
 export function isIncomeKey(key: EuerKey): boolean {
   return key.startsWith('einnahmen_') || key === 'gewinn_iab_hinzurechnung'
 }
@@ -80,6 +82,7 @@ export interface EuerTotals {
   readonly ueberschuss: number
 }
 
+/** Einnahmenüberschussrechnung (§ 4 Abs. 3 EStG) by the keys of the Anlage EÜR. */
 export function euerTotals(ledger: Ledger, year: number): EuerTotals {
   if (ledger.mode !== 'euer') throw new ClosingError('Die EÜR wird aus einem Buch nach Zufluss und Abfluss abgeleitet, nicht aus einer Bilanz-Buchführung.')
   const byKey: Partial<Record<EuerKey, number>> = {}
@@ -132,6 +135,7 @@ export interface IncomeStatement {
   readonly profit: number
 }
 
+/** Gewinn- und Verlustrechnung of the year (§ 242 Abs. 2 HGB). */
 export function incomeStatement(ledger: Ledger, year: number): IncomeStatement {
   const positions: Partial<Record<IncomeStatementPosition, number>> = {}
   let profit = 0
@@ -234,7 +238,10 @@ export function kontennachweise(ledger: Ledger, year: number): readonly Position
   return [...positionedBalances(ledger, year)].sort((a, b) => POSITION_ORDER.indexOf(a.position) - POSITION_ORDER.indexOf(b.position) || a.account.localeCompare(b.account))
 }
 
-/** The Bilanz at 31.12. of the year from that year's entries, the opening entry included. */
+/**
+ * The Bilanz at 31.12. of the year from that year's entries, the opening entry included.
+ * Bilanz at the end of the year (§ 242 Abs. 1 HGB, § 5 Abs. 1 EStG).
+ */
 export function balanceSheet(ledger: Ledger, year: number): BalanceSheet {
   if (ledger.mode !== 'bilanz') throw new ClosingError('Eine Bilanz setzt die Buchführung nach dem Bilanzprinzip voraus.')
   const positions = Object.fromEntries([...AKTIVA, ...PASSIVA].map((p) => [p, 0])) as Record<BalanceSheetPosition, number>
@@ -279,6 +286,7 @@ export interface ClosingBalance {
 /**
  * The balances that open the next year: every balance-sheet account with a balance, the private
  * accounts and the profit closed into the variable capital account.
+ * Bilanzidentität: the closing balances open the next year (§ 252 Abs. 1 Nr. 1 HGB).
  */
 export function closingBalances(ledger: Ledger, year: number): readonly ClosingBalance[] {
   if (ledger.mode !== 'bilanz') throw new ClosingError('Saldenvorträge gibt es nur in der Bilanz-Buchführung.')
@@ -299,7 +307,10 @@ export function closingBalances(ledger: Ledger, year: number): readonly ClosingB
     .map(([number, b]) => ({ account: number, side: b > 0 ? 'debit' : 'credit', amount: Math.abs(b) }))
 }
 
-/** The Eröffnungsbilanz entry of `year`: each balance against the Saldenvortrag account, dated 1.1. */
+/**
+ * The Eröffnungsbilanz entry of `year`: each balance against the Saldenvortrag account, dated 1.1.
+ * Bilanzidentität (§ 252 Abs. 1 Nr. 1 HGB).
+ */
 export function openingEntryDraft(chart: ChartOfAccounts, balances: readonly ClosingBalance[], year: number): EntryDraft {
   const opening = accountFor(chart, 'opening_balances').number
   const lines: EntryDraftLine[] = []
@@ -310,7 +321,10 @@ export function openingEntryDraft(chart: ChartOfAccounts, balances: readonly Clo
   return { date: `${year}-01-01`, documentNumber: `EB-${year}`, text: `Eröffnungsbilanz ${year}`, lines }
 }
 
-/** The accounts of a chart that a Bilanz or GuV can show, for a UI listing positions with their accounts. */
+/**
+ * The accounts of a chart that a Bilanz or GuV can show, for a UI listing positions with their accounts.
+ * @pure-helper — lists the accounts of a position for the UI.
+ */
 export function accountsOfPosition(chart: ChartOfAccounts, position: BalanceSheetPosition | IncomeStatementPosition): readonly LedgerAccount[] {
   return chartAccounts(chart).filter((a) => a.hgb === position)
 }

@@ -83,7 +83,10 @@ export type LowValueChoice = 'gwg' | 'sammelposten'
 
 export type LowValueTreatment = 'sofort' | 'gwg' | 'sammelposten' | 'aktivieren'
 
-/** Where an asset goes under the year's choice; 'aktivieren' means regular AfA. */
+/**
+ * Where an asset goes under the year's choice; 'aktivieren' means regular AfA.
+ * § 6 Abs. 2 EStG (GWG up to 800 €) or § 6 Abs. 2a EStG (Sammelposten above 250 € up to 1.000 €), one choice per Wirtschaftsjahr.
+ */
 export function lowValueTreatment(netCostEur: number, choice: LowValueChoice): LowValueTreatment {
   if (netCostEur <= IMMEDIATE_EXPENSE_LIMIT_EUR) return 'sofort'
   if (choice === 'gwg') return netCostEur <= GWG_LIMIT_EUR ? 'gwg' : 'aktivieren'
@@ -158,6 +161,7 @@ export function buildingDegressiveAllowed(facts: { readonly use?: BuildingUse | 
 /** § 7 Abs. 2a EStG: an electric vehicle bought 1.7.2025–31.12.2027, by year from the acquisition. */
 export const ELECTRIC_VEHICLE_RATES = [0.75, 0.1, 0.05, 0.05, 0.03, 0.02] as const
 
+/** § 7 Abs. 2a EStG: the special AfA for an electric vehicle acquired 1.7.2025 to 31.12.2027. */
 export function electricVehicleAllowed(acquired: string): boolean {
   return acquired >= '2025-07-01' && acquired <= '2027-12-31'
 }
