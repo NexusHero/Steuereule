@@ -5,6 +5,7 @@ import { ownerOf } from '../common/person-ids.js'
 
 const DEK_LENGTH_BYTES = 32
 const GCM_IV_LENGTH_BYTES = 12
+/** The full AES-GCM tag; every decipher is told its length, so a shortened tag is refused (DEP0182). */
 const GCM_TAG_LENGTH_BYTES = 16
 const KEK_SALT = Buffer.from('steuereule-beleg-kek-v1', 'utf8')
 const FIELD_KEY_INFO = Buffer.from('field-encryption', 'utf8')
@@ -146,7 +147,7 @@ export class PerUserFieldKeyRing implements UserKeyStore {
     for (const master of [current, ...previous]) {
       const kek = this.deriveKek(master, userId)
       try {
-        const decipher = createDecipheriv('aes-256-gcm', kek, iv)
+        const decipher = createDecipheriv('aes-256-gcm', kek, iv, { authTagLength: GCM_TAG_LENGTH_BYTES })
         decipher.setAAD(Buffer.from(`dek:${userId}:${keyVersion}`, 'utf8'))
         decipher.setAuthTag(tag)
         return Buffer.concat([decipher.update(ciphertext), decipher.final()])
@@ -216,7 +217,7 @@ export class PerUserFieldKeyRing implements UserKeyStore {
     const tagStart = parsed.ciphertextWithTag.length - GCM_TAG_LENGTH_BYTES
     const ciphertext = parsed.ciphertextWithTag.subarray(0, tagStart)
     const tag = parsed.ciphertextWithTag.subarray(tagStart)
-    const decipher = createDecipheriv('aes-256-gcm', subkey, parsed.iv)
+    const decipher = createDecipheriv('aes-256-gcm', subkey, parsed.iv, { authTagLength: GCM_TAG_LENGTH_BYTES })
     decipher.setAAD(Buffer.from(`field:${parsed.ownerId}`, 'utf8'))
     decipher.setAuthTag(tag)
     return decipher.update(ciphertext, undefined, 'utf8') + decipher.final('utf8')
