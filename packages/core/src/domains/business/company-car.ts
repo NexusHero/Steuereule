@@ -1,4 +1,4 @@
-import { centsFromEuro, euroFromCents, floorShare, HUNDRED_EUROS, roundToCents } from '../../common/cents'
+import { centsFromEuro, euroFromCents, floorShare, floorToUnit, HUNDRED_EUROS, roundToCents } from '../../common/cents'
 import { commuteAllowance } from './profit'
 
 /**
@@ -137,7 +137,7 @@ export function companyCarUse(input: CompanyCarInput): CompanyCarResult {
       privateUseEur = roundToCents(total - commuteNon)
     }
     // The VAT takes the full list price, the fractions are income tax only (Abschn. 15.23 Abs. 5 UStAE).
-    const fullValue = Math.floor(input.listPriceGrossEur / 100) * 100 * 0.01 * months
+    const fullValue = euroFromCents(floorToUnit(centsFromEuro(input.listPriceGrossEur), HUNDRED_EUROS)) * 0.01 * months
     // The Wertabgabe cannot exceed the car's total costs either; the VAT compares them unreduced.
     const vat = vatDeductible ? wertabgabe(Math.min(fullValue, Math.max(0, input.totalCostsEur ?? fullValue))) : null
     return { kind: 'berechnet', method: 'pauschal', factor, assessedListPriceEur, privateUseEur, commute, capped, vat }

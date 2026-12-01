@@ -11,7 +11,12 @@ import { fileURLToPath } from 'node:url'
  *   1. the allowed directions between folders (`ALLOWED`), with no exceptions,
  *   2. no cycle of value imports between files,
  *   3. no tax year as a bare literal in a comparison outside `math/tax-parameters.ts`: a rule that
- *      changes with the year names that year there (`RULE_CHANGE_YEARS`, the `*_STEPS` tables).
+ *      changes with the year names that year there (`RULE_CHANGE_YEARS`, the `*_STEPS` tables),
+ *   4. no `Math.floor` / `Math.trunc` / `Math.ceil` on an expression with a euro amount (a name with
+ *      `Eur`) outside `common/cents.ts`: the float noise of a difference such as 223,01 − 123,01 =
+ *      99,99999999999999 puts the result on the wrong side of the boundary. Round in cents
+ *      (`centsFromEuro`, `floorToUnit`, `floorShare`). The few existing calls on a raw input or on
+ *      whole euros are listed in `ROUNDING_BASELINE`, which may only shrink.
  * Each rule is also shown to fail on a constructed violation (ADR-0021).
  */
 
@@ -147,6 +152,55 @@ function yearComparisons(file: string, source: string): string[] {
     .flatMap((line, index) => (YEAR_COMPARISON.test(line) ? [`${file}:${index + 1}: ${line.trim()}`] : []))
 }
 
+/** The one file where euro amounts are rounded with `Math.floor` and its kin. */
+const CENTS_FILE = 'common/cents.ts'
+
+/**
+ * Calls rule 4 still finds, per file: each rounds a raw input or whole euros, so float noise cannot move it. This
+ * list only shrinks: a file that loses its calls is taken out, a new call is written in cents instead.
+ */
+const ROUNDING_BASELINE: Readonly<Record<string, number>> = {
+  // Math.ceil of whole euros (Math.round'ed above) times the deductible share of the year.
+  'domains/provision.ts': 1,
+  // Math.floor of the § 32b input, no arithmetic before it.
+  'engine/married-estimate.ts': 1,
+  // § 32d: Math.floor of the capital income and of the flat tax as given, then integer arithmetic; math/ cannot import common/.
+  'math/tarif.ts': 4,
+}
+
+const ROUNDING_CALL = /Math\.(?:floor|trunc|ceil)\(/g
+/** A euro amount by its name: `profitEur`, `lossUsedEur`, `TRADE_TAX_ALLOWANCE_EUR`; not `Europe`. */
+const EURO_NAME = /Eur(?![a-z])|EUR\b/
+
+/** Every `Math.floor(…)`, `Math.trunc(…)`, `Math.ceil(…)` whose argument, nested parentheses and line breaks included, names a euro amount. */
+function euroRoundings(file: string, source: string): string[] {
+  if (file === CENTS_FILE) return []
+  const code = codeOf(source)
+  const found: string[] = []
+  for (const match of code.matchAll(ROUNDING_CALL)) {
+    const start = match.index + match[0].length
+    let depth = 1
+    let end = start
+    while (end < code.length && depth > 0) {
+      if (code[end] === '(') depth++
+      else if (code[end] === ')') depth--
+      end++
+    }
+    const argument = code.slice(start, end - 1)
+    if (EURO_NAME.test(argument)) found.push(`${file}:${code.slice(0, match.index).split('\n').length}: ${match[0]}${argument.replace(/\s+/g, ' ').trim()})`)
+  }
+  return found
+}
+
+function countByFile(findings: readonly string[]): Record<string, number> {
+  const counts: Record<string, number> = {}
+  for (const finding of findings) {
+    const file = finding.slice(0, finding.indexOf(':'))
+    counts[file] = (counts[file] ?? 0) + 1
+  }
+  return counts
+}
+
 describe('@steuereule/core dependency rules', () => {
   const imports = scanImports()
 
@@ -220,5 +274,43 @@ describe('@steuereule/core dependency rules', () => {
 
   it(`${YEAR_PARAMETERS_FILE} itself may compare years`, () => {
     expect(yearComparisons(YEAR_PARAMETERS_FILE, 'return year >= 2025')).toEqual([])
+  })
+
+  it(`no euro amount is rounded with Math.floor, Math.trunc or Math.ceil outside ${CENTS_FILE}, beyond the baseline`, () => {
+    const found = LAYERS.flatMap((layer) =>
+      sourceFiles(path.join(SRC, layer)).flatMap((file) => euroRoundings(rel(file), fs.readFileSync(file, 'utf8'))),
+    )
+    // Equal, not at most: a file below its baseline has to lower the baseline in the same change.
+    expect(countByFile(found), found.join('\n')).toEqual(ROUNDING_BASELINE)
+  })
+
+  it.each([
+    'const rounded = Math.max(0, Math.floor((positive - lossUsedEur) / 100) * 100)',
+    'const whole = Math.trunc(amountEur * 0.19)',
+    'const upper = Math.ceil(input.totalEur)',
+    'const base = Math.floor(Math.max(0, (profitEur - 1)) / 2)',
+    'const allowance = Math.floor(TRADE_TAX_ALLOWANCE_EUR * share)',
+    'const tax = Math.floor(\n  (input.profitEur - deductions) / 100,\n)',
+  ])('a constructed euro rounding is reported: %s', (line) => {
+    expect(euroRoundings('domains/example.ts', line)).toHaveLength(1)
+  })
+
+  it.each([
+    'const days = Math.floor(input.days)',
+    'const tenths = Math.floor(europe * 10)',
+    'const rounded = floorToUnit(centsFromEuro(profitEur - lossEur), HUNDRED_EUROS)',
+    'const months = Math.ceil(monthsActive) + profitEur',
+    '// Math.floor(profitEur / 100)',
+    "throw new RangeError('Math.floor(profitEur) is not allowed')",
+  ])('a line without a euro rounding is not reported: %s', (line) => {
+    expect(euroRoundings('domains/example.ts', line)).toEqual([])
+  })
+
+  it(`${CENTS_FILE} itself may round euro amounts`, () => {
+    expect(euroRoundings(CENTS_FILE, 'return Math.floor(amountEur * 100)')).toEqual([])
+  })
+
+  it('the baseline only lists files the rule still finds something in', () => {
+    expect(Object.values(ROUNDING_BASELINE).every((count) => count > 0)).toBe(true)
   })
 })
