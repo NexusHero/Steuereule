@@ -30,6 +30,7 @@ export interface FilingPeriodInput {
 /**
  * The period of the Voranmeldung. Satz 4 (founders monthly in their first two years) is suspended for
  * 2021–2026 (Satz 6): a founder takes the expected VAT of the year, a part year before is annualised.
+ * § 18 Abs. 2 and 2a UStG.
  */
 export function vatFilingPeriod(input: FilingPeriodInput): { readonly period: VatFilingPeriod; readonly reason: 'vorjahressteuer' | 'gruendung_schaetzung' | 'wahl_ueberschuss' } {
   const limits = vatPeriodLimits(input.year)

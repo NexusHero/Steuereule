@@ -21,6 +21,7 @@ export interface DisposalInput {
   readonly allowance: boolean
 }
 
+/** Veräußerungs- or Aufgabegewinn (§ 16 Abs. 2 and 3 EStG) and the Freibetrag of § 16 Abs. 4 EStG. */
 export function disposalGain(input: DisposalInput): { readonly gainEur: number; readonly allowanceEur: number; readonly taxableGainEur: number } {
   const gainEur = Math.round((input.priceEur - input.costsEur - input.capitalAccountEur) * 100) / 100
   const reduced = Math.max(0, DISPOSAL_ALLOWANCE_EUR - Math.max(0, gainEur - DISPOSAL_ALLOWANCE_THRESHOLD_EUR))
@@ -76,6 +77,7 @@ export function retainedProfitRate(year: number): number {
 
 const RECAPTURE_RATE = 0.25
 
+/** Thesaurierungsbegünstigung and Nachversteuerung (§ 34a Abs. 1 to 4 and 6 EStG). */
 export function retainedProfitTax(input: RetainedProfitInput): RetainedProfit {
   const rate = retainedProfitRate(input.year)
   const withdrawals = Math.max(0, input.withdrawalsEur)
@@ -134,6 +136,7 @@ export interface SpecialTariffFacts {
 /**
  * The tariff with the special parts taken out of it: `tariff(z)` is the ordinary tax (plain, splitting
  * or with the progression clause); the result is the tax on the whole zvE `z`.
+ * § 34 Abs. 1 and 3 EStG (with H 34.2 EStH, Berechnungsbeispiele) and § 34a Abs. 1 EStG.
  */
 export function withSpecialTariffs(tariff: (z: number) => number, facts: SpecialTariffFacts | undefined): (z: number) => number {
   if (!facts?.extraordinary && !facts?.retained) return tariff
