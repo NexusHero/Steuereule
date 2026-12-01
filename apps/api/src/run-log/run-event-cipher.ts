@@ -3,6 +3,7 @@ import type { FieldEncryptionKeySet } from '../common/field-encryption-keys.js'
 
 const VERSION = 'v1.'
 const IV_BYTES = 12
+/** The full AES-GCM tag; the decipher is told its length, so a shortened tag is refused (DEP0182). */
 const TAG_BYTES = 16
 
 /**
@@ -44,7 +45,7 @@ export class RunEventCipher {
     const body = raw.subarray(IV_BYTES + TAG_BYTES)
     for (const key of this.keys) {
       try {
-        const decipher = createDecipheriv('aes-256-gcm', key, iv)
+        const decipher = createDecipheriv('aes-256-gcm', key, iv, { authTagLength: TAG_BYTES })
         decipher.setAAD(Buffer.from(associatedData, 'utf8'))
         decipher.setAuthTag(tag)
         return Buffer.concat([decipher.update(body), decipher.final()]).toString('utf8')

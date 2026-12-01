@@ -112,5 +112,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Semgrep SAST Scan (.semgrep.yml custom NestJS/DSGVO rules)
-        run: docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.110.0 semgrep scan --config .semgrep.yml --error
+      # The job name stays: the repository ruleset requires it by name. The own rules (.semgrep.yml) and the registry
+      # packs for the languages and files of this repository: JavaScript/TypeScript, Node.js, React, JWT, and OWASP
+      # Top 10 (which also covers workflows, Terraform, Kubernetes, Dependabot and pnpm settings). The packs are read
+      # from the registry on every run, like an advisory database: a new rule can fail an unrelated pull request.
+      # A finding is fixed, or excepted where it stands with `nosemgrep: <rule id>` and the reason. The design
+      # handoff bundle is a mock-up export, not shipped code.
+      - name: Semgrep SAST (own rules and registry packs)
+        run: >-
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.110.0 semgrep scan --metrics=off --error
+          --config .semgrep.yml --config p/javascript --config p/typescript --config p/nodejs --config p/react
+          --config p/jwt --config p/owasp-top-ten --exclude finanzo-funke-design-system

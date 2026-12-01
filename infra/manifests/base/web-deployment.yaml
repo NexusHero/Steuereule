@@ -27,6 +27,12 @@ spec:
       containers:
         - name: web
           image: ghcr.io/steuereule/web:CHANGE_ME # per-env image (see header comment)
+          # No setuid escalation; the image runs as `node` (Dockerfile USER).
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            # The kubelet can only check a numeric user: `node` is uid 1000 in the node images.
+            runAsUser: 1000
           ports:
             - containerPort: 8080
           readinessProbe:
