@@ -1,4 +1,4 @@
-# Security report (Cyber Resilience Act, Annex I): once the four pipelines of a commit have finished, hold their
+# Security report (Cyber Resilience Act, Annex I): once the pipelines of a commit have finished, hold their
 # checks and scan results against scripts/ci/cra-catalogue.json and say, per requirement, what passing checks back,
 # what is only documented and what is open. The report goes to the job summary and to the artifact
 # `security-report` (Markdown and JSON, kept 90 days); on a pull request also to one comment, updated in place.
@@ -10,7 +10,7 @@ name: Security report
 
 on:
   workflow_run:
-    workflows: ['Build & E2E', 'Quality', 'Security', 'Load']
+    workflows: ['Build & E2E', 'Quality', 'Security', 'Load', 'CodeQL']
     types: [completed]
 
 # Each job gets only what it needs: the job that reads the pull request's artifacts cannot write to the pull

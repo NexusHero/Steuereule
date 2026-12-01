@@ -15,9 +15,15 @@
         {
           "document": "docs/security/threat-model.html",
           "what": "Assets, attackers, data flows, threats with their controls, open points (risk assessment, Art. 13(2))"
+        },
+        {
+          "document": "docs/legal/dpia-app.html",
+          "what": "Draft data protection impact assessment (Art. 35 GDPR) of the app: processing, risks R1–R12 and their measures"
         }
       ],
-      "open": []
+      "open": [
+        "The data protection impact assessment is a draft; legal review and the operator decisions it lists are pending."
+      ]
     },
     {
       "id": "I.2a",
@@ -37,12 +43,16 @@
           "what": "Static analysis with the repository's own rules"
         },
         {
+          "check": "security: codeql (javascript-typescript)",
+          "what": "CodeQL data-flow analysis (security-extended) of the TypeScript and JavaScript sources"
+        },
+        {
           "check": "quality: sonarqube cloud",
           "what": "Static analysis and quality gate on new code"
         },
         {
           "check": "e2e: OWASP ZAP DAST (real Docker build)",
-          "what": "Baseline and OpenAPI scan against the production containers"
+          "what": "Baseline and OpenAPI scan against the production containers, unauthenticated and signed in as a synthetic account"
         }
       ],
       "open": [],
@@ -116,9 +126,18 @@
         {
           "document": "infra/gcp/monitoring.tf",
           "what": "Alerts on waves of 401/403 refusals and of rate-limit responses"
+        },
+        {
+          "check": "correctness: unit tests (no DB)",
+          "what": "The app recommends a passkey or an authenticator app while an account has neither",
+          "tests": [
+            "apps/mobile-web/src/screens/security/SecurityScreen.recommendation.test.tsx"
+          ]
         }
       ],
-      "open": []
+      "open": [
+        "A second factor is recommended, not required; whether it becomes mandatory is the operator’s decision."
+      ]
     },
     {
       "id": "I.2e",
@@ -172,6 +191,14 @@
         {
           "check": "security: workflow lint (actionlint)",
           "what": "Workflow files checked for errors"
+        },
+        {
+          "check": "security: dockerfile lint (hadolint)",
+          "what": "Every base image is pinned by digest (scripts/checks/base-image-digest-check.mjs)"
+        },
+        {
+          "document": "scripts/deploy/verify-images.sh",
+          "what": "Before the migrate job or a service runs an image, its cosign signature and SLSA build provenance are verified against the identity of deploy.yml"
         }
       ],
       "open": []
@@ -187,6 +214,10 @@
           "tests": [
             "apps/api/test/personal-data-registry.lock.test.ts"
           ]
+        },
+        {
+          "document": "docs/legal/record-of-processing.html",
+          "what": "Draft record of processing activities (Art. 30 GDPR): purposes, data categories and erasure periods per activity"
         }
       ],
       "open": [
@@ -217,10 +248,23 @@
         {
           "document": "docs/sre/incident-runbook.html",
           "what": "What to do on each alert"
+        },
+        {
+          "document": ".github/workflows/backup-drill.yml",
+          "what": "Backup drill: restores the latest Cloud SQL backup into a throwaway instance and compares it with the migrations (runbook section Backup drill)"
+        },
+        {
+          "document": "infra/gcp/monitoring.tf",
+          "what": "SLOs of the reliability spec with multiwindow burn-rate alerts"
+        },
+        {
+          "document": "infra/gcp/edge.tf",
+          "what": "Cloud Armor rate-based bans and Adaptive Protection (layer-7 DDoS) in front of Cloud Run"
         }
       ],
       "open": [
-        "Restoring the production backups (Cloud SQL) is not tested; the check proves the procedure only."
+        "The backup drill has not been run against a real project; the restore time of the production backups is not measured.",
+        "The SLO alerts and the Cloud Armor policy are defined but not applied to a real project."
       ]
     },
     {
@@ -231,10 +275,14 @@
         {
           "document": "docs/security/threat-model.html",
           "what": "§4.1 Load this service puts on other services: every outbound connection, what triggers it and what bounds it"
+        },
+        {
+          "document": "infra/gcp/egress.tf",
+          "what": "Egress allowlist: Cloud NAT and a firewall policy that allows only the private ranges and the listed hosts"
         }
       ],
       "open": [
-        "No list of allowed outbound hosts.",
+        "The egress allowlist (infra/gcp/egress.tf) is switched off and not applied to a real project.",
         "The daily model cap counts turns, not provider requests."
       ]
     },
@@ -257,9 +305,15 @@
         {
           "document": "docs/security/threat-model.html",
           "what": "Entry points and data flows"
+        },
+        {
+          "document": "infra/gcp/edge.tf",
+          "what": "Cloud Armor in front of the Cloud Run services: OWASP CRS WAF rules, rate-based bans; *.run.app closed once GCP_RUN_INGRESS is switched"
         }
       ],
-      "open": []
+      "open": [
+        "The Cloud Armor policy is switched off and not applied; its WAF rules start in preview mode."
+      ]
     },
     {
       "id": "I.2k",
@@ -336,7 +390,11 @@
       "evidence": [
         {
           "check": "supply-chain: build, SBOM, container scan & bundle gate",
-          "what": "CycloneDX SBOMs of the repository and both images, kept 90 days; release SBOMs on deployment"
+          "what": "CycloneDX SBOMs of the repository and both images on every build"
+        },
+        {
+          "document": ".github/workflows/release.yml",
+          "what": "The SBOM of each released image is attested to its digest (deploy.yml) and attached to the GitHub Release"
         }
       ],
       "open": []
@@ -368,8 +426,19 @@
           "what": "On every pull request"
         },
         {
+          "check": "security: codeql (javascript-typescript)",
+          "what": "On every pull request, on main and weekly"
+        },
+        {
           "check": "e2e: OWASP ZAP DAST (real Docker build)",
           "what": "On every pull request"
+        },
+        {
+          "check": "correctness: unit tests (no DB)",
+          "what": "Fuzz tests of every reader of foreign input (OCR text, E-Rechnung XML, CAMT.053, bank CSV)",
+          "tests": [
+            "packages/core/src/text-readers.fuzz.test.ts"
+          ]
         },
         {
           "check": "security: secret scan (gitleaks)",
@@ -427,6 +496,14 @@
         {
           "document": ".github/workflows/deploy.yml",
           "what": "Images built from a green commit and deployed by the pipeline"
+        },
+        {
+          "document": "scripts/deploy/verify-images.sh",
+          "what": "Images are signed (cosign keyless) and carry SLSA build provenance; both are verified before an image runs"
+        },
+        {
+          "document": "scripts/deploy/canary-api.sh",
+          "what": "A production API release serves 10 % of the traffic first and is rolled back on a raised 5xx ratio"
         }
       ],
       "open": []
