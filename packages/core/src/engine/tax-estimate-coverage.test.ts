@@ -34,10 +34,12 @@ describe('wage replacement benefits in the estimate (§ 32b EStG, UX review K3)'
     expect(estimate.incomeTax.to).toBe(progressionClauseTax(estimate.taxableIncome.to, 3000, 2025))
   })
 
-  it('takes the whole lump sum off the benefit once actual Werbungskosten beat it (BFH III R 61/12)', () => {
+  // BFH 25.9.2014, III R 61/12 (Leitsatz): the benefits are not reduced by the lump sum when Werbungskosten above it
+  // were deducted from the wage. This test pinned the opposite reading until 2026-12-01.
+  it('takes nothing of the lump sum off the benefit once actual Werbungskosten beat it (BFH III R 61/12)', () => {
     const estimate = taxEstimateEmployee({ ...EMPLOYED, commuterAllowance: 2000, wageReplacementEur: 3000 })
     if (estimate.kind !== 'spanne') throw new Error('expected a range')
-    expect(estimate.incomeTax.from).toBe(progressionClauseTax(estimate.taxableIncome.from, 3000 - 1230, 2025))
+    expect(estimate.incomeTax.from).toBe(progressionClauseTax(estimate.taxableIncome.from, 3000, 2025))
   })
 
   it('does not change the refund when home-office days stay below the lump sum (browser retest)', () => {

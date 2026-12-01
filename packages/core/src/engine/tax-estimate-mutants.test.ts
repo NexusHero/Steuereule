@@ -51,11 +51,19 @@ describe('employee estimate — values no test pinned before', () => {
     expect(e.result.from).toBe(30_000 - e.incomeTax.to + soli(30_000) - e.solidaritaetszuschlag.to)
   })
 
-  it('progression clause: actual Werbungskosten above the lump sum leave the whole lump sum to the benefits', () => {
-    // Commuting 800 € + other 700 € = 1.500 € > 1.230 €: the wage deducts the actual costs, so the benefits
-    // (10.000 €) lose the whole Arbeitnehmer-Pauschbetrag: 10.000 − 1.230 = 8.770 € (BFH III R 61/12).
+  it('progression clause: actual Werbungskosten above the lump sum leave nothing of it for the benefits', () => {
+    // Commuting 800 € + other 700 € = 1.500 € > 1.230 €: the wage deducts the actual costs, and the benefits count
+    // in full: 10.000 €. BFH, Urteil vom 25.9.2014, III R 61/12 (BStBl II 2015, 182), Leitsatz: „Zur Berechnung des Progressionsvorbehalts sind steuerfreie Leistungen nach § 32b Abs. 1 Satz 1 Nr. 1 Buchst. j EStG –hier: Elterngeld– nicht um den Arbeitnehmer-Pauschbetrag zu vermindern, wenn bei der Ermittlung der Einkünfte aus nichtselbständiger Arbeit den Pauschbetrag übersteigende Werbungskosten abgezogen wurden.“
+    // (Read 2026-12-01 at https://www.steuerschroeder.de/steuer/iii-r-61-12-progressionsvorbehalt-und-arbeitnehmer-pauschbetrag/,
+    // which reproduces the decision.)
     const e = spanne(taxEstimateEmployee({ ...employee, commuterAllowance: 800, otherIncomeRelatedExpenses: 700, wageReplacementEur: 10_000 }))
-    expect(e.breakdown?.progressionIncomeEur).toBe(8_770)
+    expect(e.breakdown?.progressionIncomeEur).toBe(10_000)
+  })
+
+  it('progression clause: a lump sum the wage does not use up is left for the benefits', () => {
+    // A wage of 800 € uses 800 € of the 1.230 € lump sum (§ 9a Satz 2 EStG); the other 430 € reduce the benefits.
+    const e = spanne(taxEstimateEmployee({ ...employee, bruttoarbeitslohn: 800, lohnsteuer: 0, sozialversicherung: 0, wageReplacementEur: 10_000 }))
+    expect(e.breakdown?.progressionIncomeEur).toBe(9_570)
   })
 
   it('progression clause: actual Werbungskosten equal to the lump sum leave nothing of it to the benefits', () => {
