@@ -440,6 +440,9 @@ importers:
 
   packages/ui:
     dependencies:
+      '@steuereule/core':
+        specifier: workspace:*
+        version: link:../core
       '@steuereule/tokens':
         specifier: workspace:*
         version: link:../tokens

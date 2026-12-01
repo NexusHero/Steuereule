@@ -41,6 +41,30 @@ describe('date conversion', () => {
     expect(isoDateToGerman('2018-05-12')).toBe('12.05.2018')
     expect(isoDateToGerman('kaputt')).toBe('')
   })
+
+  it('agrees with the core date module on the edge cases: leap days, leading zeros, whitespace and the other form', () => {
+    expect(germanDateToIso('29.02.2024')).toBe('2024-02-29')
+    expect(germanDateToIso('29.02.2023')).toBeNull()
+    expect(germanDateToIso('29.02.1900')).toBeNull()
+    expect(germanDateToIso('29.02.2000')).toBe('2000-02-29')
+    expect(germanDateToIso('01.01.0099')).toBe('0099-01-01')
+    expect(germanDateToIso(' 05.06.2020 ')).toBe('2020-06-05')
+    expect(germanDateToIso('005.06.2020')).toBeNull()
+    expect(germanDateToIso('00.06.2020')).toBeNull()
+    expect(germanDateToIso('05.13.2020')).toBeNull()
+    expect(germanDateToIso('2020-06-05')).toBeNull()
+    expect(germanDateToIso('')).toBeNull()
+    expect(isoDateToGerman('2024-02-29')).toBe('29.02.2024')
+    expect(isoDateToGerman('0099-01-01')).toBe('01.01.0099')
+    expect(isoDateToGerman('2020-6-5')).toBe('')
+    expect(isoDateToGerman('05.06.2020')).toBe('')
+    expect(isoDateToGerman('')).toBe('')
+  })
+
+  it('shows no German date for an ISO date that does not exist', () => {
+    expect(isoDateToGerman('2023-02-29')).toBe('')
+    expect(isoDateToGerman('2020-13-01')).toBe('')
+  })
 })
 
 describe('DateInput', () => {

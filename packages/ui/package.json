@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@steuereule/core": "workspace:*",
     "@steuereule/tokens": "workspace:*",
     "expo-haptics": "~14.1.4"
   },

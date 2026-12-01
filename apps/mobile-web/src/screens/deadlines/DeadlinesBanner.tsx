@@ -7,6 +7,7 @@ import {
   formatEuro,
   isLateFilingSurchargeMandatory,
   mandatoryLateFilingSurchargeFrom,
+  toGermanDate,
   voluntaryFilingDeadlineFor,
   type Answers,
 } from '@steuereule/core'
@@ -16,9 +17,9 @@ import { runningTaxYear } from '../../config/taxYear'
 import { InlineLoadFailure } from '../shared/InlineLoadFailure'
 import { CalendarEntryButton } from '../shared/CalendarEntryButton'
 
+/** `YYYY-MM-DD` as `TT.MM.JJJJ`; text that is no real date stays as it came. */
 function formatDate(iso: string): string {
-  const [year, month, tag] = iso.split('-')
-  return `${tag}.${month}.${year}`
+  return toGermanDate(iso) ?? iso
 }
 
 export interface DeadlinesBannerProps {
