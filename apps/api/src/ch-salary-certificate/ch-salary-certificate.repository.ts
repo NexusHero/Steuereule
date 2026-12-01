@@ -55,6 +55,11 @@ export const EMPTY_N_GRE: NGreDetails = {
   familienzulagenImBruttolohn: null,
 }
 
+/** The N-Gre facts held as text (names, amounts, percentages): every field but the yes/no facts. */
+export const N_GRE_TEXT_FIELDS = (Object.keys(EMPTY_N_GRE) as (keyof NGreDetails)[]).filter(
+  (field): field is Exclude<keyof NGreDetails, (typeof N_GRE_BOOLEAN_FIELDS)[number]> => !(N_GRE_BOOLEAN_FIELDS as readonly string[]).includes(field),
+)
+
 export interface CrossBorderSalaryStatementRecord {
   userId: string
   taxYear: number

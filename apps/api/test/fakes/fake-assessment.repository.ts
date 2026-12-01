@@ -37,9 +37,12 @@ export class FakeAssessmentRepository implements AssessmentRepository {
   setField(userId: string, taxYear: number, field: AssessmentStoredField, value: string | null): Promise<AssessmentRecord> {
     const k = key(userId, taxYear)
     const existing = this.store.get(k) ?? this.leer(userId, taxYear)
-    const updated = field in existing.fields
-      ? { ...existing, fields: { ...existing.fields, [field]: value } }
-      : { ...existing, positions: { ...existing.positions, [field]: value } }
+    // The field arrives from a route parameter (the pipe has checked it); the fake still builds the record from
+    // entries instead of assigning a property by that name.
+    const withField = <T extends object>(values: T | undefined): T => Object.fromEntries([...Object.entries(values ?? {}), [field, value]]) as T
+    const updated = Object.hasOwn(existing.fields, field)
+      ? { ...existing, fields: withField(existing.fields) }
+      : { ...existing, positions: withField(existing.positions) }
     this.store.set(k, updated)
     return Promise.resolve(updated)
   }

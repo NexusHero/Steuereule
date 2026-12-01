@@ -31,7 +31,7 @@ import {
   type CrossBorderSalaryStatementRecord,
   type CrossBorderSalaryStatementRepository,
   type NGreDetails,
-  N_GRE_BOOLEAN_FIELDS,
+  N_GRE_TEXT_FIELDS,
 } from './ch-salary-certificate.repository.js'
 import type { SalaryCertificateFieldDto, PutSalaryCertificateFieldDto } from './dto/salary-certificate-field.dto.js'
 import type { PutExchangeRateDto, ExchangeRateDto } from './dto/exchange-rate.dto.js'
@@ -223,9 +223,12 @@ export class ChSalaryCertificateService {
   async setNGre(userId: string, taxYear: number, dto: PutNGreDto): Promise<ChSalaryCertificateResponseDto> {
     const { specialCases, kvZuschussAnspruch, familienzulagenImBruttolohn, ...rest } = dto
     const details: Partial<NGreDetails> = {}
-    for (const [field, value] of Object.entries(rest)) {
+    // The field names come from the fixed list, never from the body: a key that is no N-Gre field is left out.
+    const given = rest as Partial<Record<(typeof N_GRE_TEXT_FIELDS)[number], string | number | null>>
+    for (const field of N_GRE_TEXT_FIELDS) {
+      const value = Object.hasOwn(given, field) ? given[field] : undefined
       if (value === undefined) continue
-      details[field as Exclude<keyof NGreDetails, (typeof N_GRE_BOOLEAN_FIELDS)[number]>] = value === null ? null : String(value)
+      details[field] = value === null ? null : String(value)
     }
     if (specialCases !== undefined) details.nGreSonderfaelle = specialCases
     if (kvZuschussAnspruch !== undefined) details.kvZuschussAnspruch = kvZuschussAnspruch
