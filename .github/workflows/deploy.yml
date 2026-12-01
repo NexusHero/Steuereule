@@ -106,6 +106,9 @@ jobs:
       REGION: ${{ vars.GCP_REGION }}
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
       APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+      # Checked here too (scripts/deploy/network-settings.sh), so a wrong value stops the deploy before any image is built.
+      VPC_EGRESS: ${{ vars.GCP_VPC_EGRESS }}
+      RUN_INGRESS: ${{ vars.GCP_RUN_INGRESS }}
       # Production only: the staging registry the API image is promoted from (scripts/deploy/provide-api-image.sh).
       PROMOTE_FROM_REGISTRY: ${{ vars.GCP_PROMOTE_FROM_REGISTRY }}
       # Operator details for the Impressum, baked into the web bundle at build time (WEB-2).
@@ -121,7 +124,7 @@ jobs:
           ENVIRONMENT_VARS: ${{ toJSON(vars) }}
           REQUIRED_VARIABLES: >-
             GCP_ENVIRONMENT GCP_PROJECT_ID GCP_REGION GCP_WIF_PROVIDER GCP_DEPLOYER_SA GCP_RUNTIME_SA GCP_MIGRATE_SA GCP_WEB_SA
-            GCP_SQL_INSTANCE GCP_KEYSTORE_SQL_INSTANCE GCP_VPC_NETWORK GCP_VPC_SUBNET GCP_VPC_EGRESS GCP_RUN_INGRESS
+            GCP_SQL_INSTANCE GCP_KEYSTORE_SQL_INSTANCE GCP_VPC_NETWORK GCP_VPC_SUBNET
             APP_DOMAIN EMAIL_FROM TRUSTED_PROXIES EXPO_PUBLIC_BETREIBER_NAME EXPO_PUBLIC_BETREIBER_ANSCHRIFT EXPO_PUBLIC_BETREIBER_EMAIL
         run: |
           if [ -n "$REPOSITORY_LEVEL" ]; then
@@ -153,12 +156,6 @@ jobs:
             echo "::error::GCP_PROMOTE_FROM_REGISTRY is missing in the GitHub environment 'production': it names the staging registry the API image is promoted from (infra/README.md)."
             exit 1
           fi
-          case "$VPC_EGRESS" in private-ranges-only|all-traffic) ;; *)
-            echo "::error::GCP_VPC_EGRESS is '$VPC_EGRESS'; it must be private-ranges-only or all-traffic."; exit 1 ;;
-          esac
-          case "$RUN_INGRESS" in all|internal-and-cloud-load-balancing) ;; *)
-            echo "::error::GCP_RUN_INGRESS is '$RUN_INGRESS'; it must be all or internal-and-cloud-load-balancing."; exit 1 ;;
-          esac
           marker="$(jq -r '.GCP_ENVIRONMENT' <<<"$ENVIRONMENT_VARS")"
           if [ "$marker" != "$TARGET_ENV" ]; then
             echo "::error::GCP_ENVIRONMENT is '$marker' in the GitHub environment '$TARGET_ENV' — refusing to deploy values meant for another environment."
@@ -171,6 +168,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Network settings (GCP_VPC_EGRESS, GCP_RUN_INGRESS; defaults when unset)
+        run: scripts/deploy/network-settings.sh
 
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
@@ -363,10 +363,10 @@ jobs:
       # network with Direct VPC egress. Only private ranges go through it.
       VPC_NETWORK: ${{ vars.GCP_VPC_NETWORK }}
       VPC_SUBNET: ${{ vars.GCP_VPC_SUBNET }}
-      # private-ranges-only or all-traffic: with the egress allowlist of infra/gcp/egress.tf on, every
+      # Optional: private-ranges-only (unset) or all-traffic: with the egress allowlist of infra/gcp/egress.tf on, every
       # connection goes through the VPC and meets its firewall policy (OpenTofu output vpc_egress).
       VPC_EGRESS: ${{ vars.GCP_VPC_EGRESS }}
-      # all, or internal-and-cloud-load-balancing once the DNS points at the Cloud Armor load balancer of
+      # Optional: all (unset), or internal-and-cloud-load-balancing once the DNS points at the Cloud Armor load balancer of
       # infra/gcp/edge.tf, so *.run.app cannot bypass it (OpenTofu output run_ingress).
       RUN_INGRESS: ${{ vars.GCP_RUN_INGRESS }}
       API_SA: ${{ vars.GCP_RUNTIME_SA }}
@@ -395,6 +395,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Network settings (GCP_VPC_EGRESS, GCP_RUN_INGRESS; defaults when unset)
+        run: scripts/deploy/network-settings.sh
 
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:

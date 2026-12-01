@@ -554,3 +554,67 @@ describe('scripts run by workflow steps (ADR-0112)', () => {
     for (const step of scriptSteps) expect(step.checkedOut, `${step.workflow} ${step.job}: ${step.script} runs before any checkout`).toBe(true)
   })
 })
+
+/**
+ * Every `$NAME` a step of deploy.yml reads, in its own run block or in the scripts/deploy script it runs, is defined
+ * where the step runs: in the job's env, the step's env, the runner's own variables, or assigned by an earlier step
+ * of the same job (GITHUB_ENV) or by the step itself. An env value that only another job defines is empty here,
+ * and a check on it fails every deploy (the configuration gate in the images stage read the rollout's variables).
+ */
+describe('every variable a deploy step reads is defined in its job', () => {
+  const RUNNER = /^(GITHUB_\w+|RUNNER_\w+|CI|HOME|PATH|PWD)$/
+  const raw = read('.github/workflows/deploy.yml')
+
+  /** The keys of an `env:` block at the given indent, in the text that follows `env:`. */
+  const envKeys = (block: string, indent: number): string[] => {
+    const keys: string[] = []
+    for (const line of block.split('\n')) {
+      if (line.trim() === '' || line.trimStart().startsWith('#')) continue
+      const lead = line.length - line.trimStart().length
+      if (lead < indent) break
+      const key = new RegExp(`^ {${indent}}([A-Z][A-Z0-9_]*):`).exec(line)?.[1]
+      if (key) keys.push(key)
+    }
+    return keys
+  }
+
+  /** What a step runs: its run block, or the script it calls with the variable names it passes. */
+  const runOf = (step: string): { text: string; args: string[] } => {
+    const script = /\n {8}run: (scripts\/deploy\/[\w-]+\.sh)((?: [A-Z_]+)*)\s*(?:\n|$)/.exec(step)
+    if (script) return { text: read(script[1] ?? ''), args: (script[2] ?? '').trim().split(/\s+/).filter(Boolean) }
+    const block = /\n {8}run: [|>]-?\n((?: {10}.*\n?|\s*\n)+)/.exec(step)?.[1] ?? /\n {8}run: (.*)/.exec(step)?.[1] ?? ''
+    return { text: block, args: [] }
+  }
+
+  const assigned = (text: string, args: string[]): string[] => [
+    ...[...text.matchAll(/\b([A-Z][A-Z0-9_]*)=/g)].map((m) => m[1] ?? ''),
+    ...[...text.matchAll(/\bread -r ((?:[A-Za-z_]+ ?)+)/g)].flatMap((m) => (m[1] ?? '').split(' ')),
+    // pin-image-digests.sh writes <VAR>, <VAR>_NAME and <VAR>_DIGEST for each variable it is given.
+    ...args.flatMap((name) => [name, `${name}_NAME`, `${name}_DIGEST`]),
+  ]
+
+  const jobs = raw.slice(raw.indexOf('\njobs:')).split(/\n(?=  [\w-]+:\n)/).slice(1)
+  it('finds the stages of the deploy', () => {
+    expect(jobs.map((job) => /^ {2}([\w-]+):/.exec(job)?.[1])).toEqual(['variable-scope', 'images', 'deploy'])
+  })
+
+  for (const job of jobs) {
+    const name = /^ {2}([\w-]+):/.exec(job)?.[1] ?? '?'
+    it(`job ${name}`, () => {
+      const jobEnvAt = job.indexOf('\n    env:\n')
+      const defined = new Set(jobEnvAt === -1 ? [] : envKeys(job.slice(jobEnvAt + '\n    env:\n'.length), 6))
+      const missing: string[] = []
+      for (const step of job.split('\n      - ').slice(1)) {
+        const stepEnvAt = step.indexOf('\n        env:\n')
+        const stepEnv = stepEnvAt === -1 ? [] : envKeys(step.slice(stepEnvAt + '\n        env:\n'.length), 10)
+        const { text, args } = runOf(step)
+        const own = new Set([...stepEnv, ...assigned(text, args)])
+        for (const used of new Set([...text.matchAll(/\$\{?([A-Z][A-Z0-9_]*)/g)].map((m) => m[1] ?? ''))) {
+          if (!RUNNER.test(used) && !defined.has(used) && !own.has(used)) missing.push(`${step.split('\n')[0]}: $${used}`)
+        }
+        for (const key of assigned(text, args)) defined.add(key)
+      }
+      expect(missing).toEqual([])
+    })
+  }
+})

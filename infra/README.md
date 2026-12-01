@@ -119,7 +119,9 @@ Stripe account (test mode for staging and the beta); the operator details for th
     Required reviewers.
 13. GitHub environment variables: `GCP_ENVIRONMENT`, `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`,
     `GCP_DEPLOYER_SA`, `GCP_RUNTIME_SA`, `GCP_MIGRATE_SA`, `GCP_WEB_SA`, `GCP_SQL_INSTANCE`, `GCP_KEYSTORE_SQL_INSTANCE`,
-    `GCP_VPC_NETWORK`, `GCP_VPC_SUBNET`, `GCP_VPC_EGRESS`, `GCP_RUN_INGRESS`, `APP_DOMAIN`, `EMAIL_FROM`, `TRUSTED_PROXIES` and the operator details.
+    `GCP_VPC_NETWORK`, `GCP_VPC_SUBNET`, `APP_DOMAIN`, `EMAIL_FROM`, `TRUSTED_PROXIES` and the operator details, and the
+    optional `GCP_VPC_EGRESS` (unset: `private-ranges-only`) and `GCP_RUN_INGRESS` (unset: `all`; the wizard sets it only
+    when it has no value yet, so a later run does not undo the cut-over to the load balancer).
 14. First deploy of staging (`gh workflow run deploy.yml --ref main`, which the wizard offers): builds the three
     images, backs up the database, runs the migrate job (hash phase), deploys API and web, smoke-tests them.
     For staging the wizard then offers to set `DEPLOY_STAGING_AUTO=true`. Production has no first-deploy command:

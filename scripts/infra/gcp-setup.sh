@@ -492,8 +492,13 @@ set_var GCP_VPC_SUBNET "$(tofu_output vpc_subnet)"
 set_var GCP_VPC_EGRESS "$(tofu_output vpc_egress)"
 set_var GCP_BACKUP_DRILL_SA "$(tofu_output backup_drill_service_account)"
 # Direct ingress until the DNS points at the Cloud Armor load balancer (enable_edge); then set it to the output
-# run_ingress by hand (infra/README.md, Edge), or *.run.app stays reachable around the policy.
-set_var GCP_RUN_INGRESS "all"
+# run_ingress by hand (infra/README.md, Edge), or *.run.app stays reachable around the policy. A value already set is
+# kept: a second run of the wizard after the cut-over must not reopen *.run.app.
+if gh variable get GCP_RUN_INGRESS ${GH_ENVIRONMENT:+--env "$GH_ENVIRONMENT"} >/dev/null 2>&1; then
+  note "GCP_RUN_INGRESS ist bereits gesetzt und bleibt, wie es ist."
+else
+  set_var GCP_RUN_INGRESS "all"
+fi
 if [[ "$GH_ENVIRONMENT" == production ]]; then
   # Production deploys the API image staging ran, it builds none (ADR-0113): where is staging's registry?
   say "Production baut kein API-Image, es übernimmt das von staging. Das Staging-Projekt hält die Registry."
