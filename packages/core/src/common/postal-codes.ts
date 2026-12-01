@@ -51,8 +51,18 @@ export function lookupPostalCode(raw: string): PostalCodeLookup {
  */
 export function germanStateOfAddress(address: string | null | undefined): GermanState | null {
   const postalCode = /(?<!\d)\d{5}(?!\d)/.exec(address ?? '')?.[0]
-  const lookup = postalCode === undefined ? null : lookupPostalCode(postalCode)
-  if (lookup?.kind !== 'found') return null
+  return postalCode === undefined ? null : germanStateOfPostalCode(postalCode)
+}
+
+/**
+ * The Bundesland of a postal code, which decides the church tax rate of the residence (§ 51a EStG with
+ * the Kirchensteuergesetze of the Länder). Null when the code is no code, the table does not know it, or
+ * it lies in two states: the rate then stays a range rather than a guess.
+ */
+export function germanStateOfPostalCode(postalCode: string | null | undefined): GermanState | null {
+  if (!postalCode) return null
+  const lookup = lookupPostalCode(postalCode)
+  if (lookup.kind !== 'found') return null
   const states = new Set(lookup.places.map((place) => place.state))
   return states.size === 1 ? lookup.places[0]!.state : null
 }

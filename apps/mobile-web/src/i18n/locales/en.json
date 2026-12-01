@@ -2350,6 +2350,7 @@
         "oeffnen": "Opens the form where the detail is missing",
         "kachel": "Missing for the estimate: {{liste}}",
         "sonstiges": "One more detail",
+        "baujahr": "Year the rented building was completed",
         "bruttoarbeitslohn": "Gross wage (line 3)",
         "lohnsteuer": "Wage tax withheld (line 4)",
         "sozialversicherung": "Social security contributions",

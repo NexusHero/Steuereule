@@ -1,6 +1,5 @@
 import { amountFromAnswer, type Answers } from './answers'
-import { isSupportedIncomeTaxYear } from '../math/tarif'
-import { getTaxYearParameters, type ReasonableBurdenParameters } from '../math/tax-parameters'
+import { REASONABLE_BURDEN_STEPS, valueForYear, type ReasonableBurdenParameters } from '../math/tax-parameters'
 
 export type BurdenFiling = 'einzel' | 'zusammen'
 export type BurdenChildrenBracket = '0' | '1-2' | '3+'
@@ -23,17 +22,6 @@ export interface ExtraordinaryBurdenResult {
   readonly reasonableBurdenEur: number
   readonly deductibleCents: number
   readonly deductibleEur: number
-}
-
-const DEFAULT_BURDEN_PARAMS: ReasonableBurdenParameters = {
-  tier1MaxGdeEur: 15340,
-  tier2MaxGdeEur: 51130,
-  rates: {
-    singleNoChildren: [0.05, 0.06, 0.07],
-    jointNoChildren: [0.04, 0.05, 0.06],
-    oneOrTwoChildren: [0.02, 0.03, 0.04],
-    threeOrMoreChildren: [0.01, 0.01, 0.02],
-  },
 }
 
 /**
@@ -78,9 +66,7 @@ export function calculateExtraordinaryBurden(input: ExtraordinaryBurdenInput): E
     throw new RangeError('expensesEur must be a non-negative finite number')
   }
 
-  const params = isSupportedIncomeTaxYear(input.year)
-    ? getTaxYearParameters(input.year).reasonableBurden
-    : DEFAULT_BURDEN_PARAMS
+  const params = valueForYear(REASONABLE_BURDEN_STEPS, input.year)
   const [rate1, rate2, rate3] = ratesFor(params, input.filing, resolveBracket(input))
 
   const gdeCents = Math.round(input.gdeEur * 100)

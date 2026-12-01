@@ -1,5 +1,7 @@
 import { calculate, type CalculationStatus, type Item } from './calculation'
 import type { IncomeType } from './income-types'
+import type { IncomeTaxYear } from '../math/tarif'
+import { getTaxYearParameters } from '../math/tax-parameters'
 export type CapitalDepotClassification =
   | { readonly kind: 'deutscher-broker' }
   | { readonly kind: 'auslaendischer-broker' }
@@ -105,4 +107,44 @@ export function capitalStatus(capital: CapitalData, gated: readonly (IncomeType 
   const items: Item[] = coreItems === null ? [] : [coreItems]
   const openItems = coreItems === null ? 1 : 0
   return calculate({ items, openItems, conflicts: [], gated: gated as readonly IncomeType[] })
+}
+
+/** Whose depot the capital record is (ADR-0054). */
+export type DepotOwner = 'A' | 'B' | 'gemeinsam'
+
+/** The capital record of a couple as the Anlage KAP carries it, in whole euros. */
+export interface CoupleCapitalInput {
+  /** All capital income of the year, before the Sparer-Pauschbetrag. */
+  readonly incomeEur: number
+  readonly capitalGainsTaxWithheldEur: number
+  readonly soliWithheldEur: number
+  readonly churchTaxWithheldEur: number
+  /** null = not recorded: counted as A's, as the depot is held in A's account. */
+  readonly owner: DepotOwner | null
+}
+
+export interface CoupleCapital {
+  /** Income the return taxes at the flat rate (§ 32d Abs. 1 EStG), after the joint Sparer-Pauschbetrag. */
+  readonly incomeEur: number
+  /** Kapitalertragsteuer and Soli withheld, credited against the tax (§ 36 Abs. 2 Nr. 2 EStG). */
+  readonly withheldEur: number
+  /** The part of `incomeEur` that is B's: all of B's own depot, half of a joint one. It bears B's church tax. */
+  readonly incomeOfBEur: number
+  readonly churchTaxWithheldEur: number
+}
+
+/**
+ * Capital income of a couple filing jointly: all capital income of the year less the joint
+ * Sparer-Pauschbetrag (§ 20 Abs. 9 Satz 2 EStG), which counts once, wherever a bank already used it.
+ * Half of a joint depot is B's. What the banks withheld is credited (§ 36 Abs. 2 Nr. 2 EStG).
+ */
+export function coupleFlatRateCapital(year: IncomeTaxYear, input: CoupleCapitalInput | null): CoupleCapital {
+  if (input === null) return { incomeEur: 0, withheldEur: 0, incomeOfBEur: 0, churchTaxWithheldEur: 0 }
+  const incomeEur = Math.max(0, input.incomeEur - getTaxYearParameters(year).lumpSums.saverJoint)
+  return {
+    incomeEur,
+    withheldEur: input.capitalGainsTaxWithheldEur + input.soliWithheldEur,
+    incomeOfBEur: input.owner === 'B' ? incomeEur : input.owner === 'gemeinsam' ? incomeEur / 2 : 0,
+    churchTaxWithheldEur: input.churchTaxWithheldEur,
+  }
 }

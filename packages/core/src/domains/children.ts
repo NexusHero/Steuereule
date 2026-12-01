@@ -1,6 +1,6 @@
 import { isValidDate } from '../common/master-data'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
-import { getTaxYearParameters, CHILD_ALLOWANCE_FALLBACK_STEPS, CHILD_BENEFIT_FALLBACK_STEPS, valueForYear } from '../math/tax-parameters'
+import { getTaxYearParameters, CHILD_ALLOWANCE_FALLBACK_STEPS, CHILD_BEA_ALLOWANCE_STEPS, CHILD_BENEFIT_FALLBACK_STEPS, valueForYear } from '../math/tax-parameters'
 
 export const CHILD_RELATIONSHIPS = ['1', '2', '3'] as const
 export type ChildRelationship = (typeof CHILD_RELATIONSHIPS)[number]
@@ -28,8 +28,7 @@ export function childTaxAllowance(year: number): number {
   if (isSupportedIncomeTaxYear(year)) {
     return getTaxYearParameters(year).children.childAllowanceTotalEur
   }
-  const bea = 2928
-  return valueForYear(CHILD_ALLOWANCE_FALLBACK_STEPS, year) + bea
+  return valueForYear(CHILD_ALLOWANCE_FALLBACK_STEPS, year) + valueForYear(CHILD_BEA_ALLOWANCE_STEPS, year)
 }
 
 export function monthlyChildBenefitClaim(year: number): number {

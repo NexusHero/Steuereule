@@ -3,8 +3,8 @@ import { estimateMarriedCouple, type MarriedEstimateInput } from './married-esti
 import { splittingTariff } from '../math/tarif'
 import { kirchgeldFor } from '../domains/church-tax'
 
-const EMPLOYEE_A = { kind: 'employee', grossWage: 82000, wageTax: 9890, socialSecurity: 15473, commuteAllowance: 1017, selfPaidHealthCare: 0 } as const
-const EMPLOYEE_B = { kind: 'employee', grossWage: 48000, wageTax: 10420, socialSecurity: 10008, commuteAllowance: 550, selfPaidHealthCare: 0 } as const
+const EMPLOYEE_A = { kind: 'employee', grossWage: 82000, wageTax: 9890, socialSecurity: 15473, commuteAllowance: 1017, selfPaidHealthCare: 0, soliWithheldEur: 'derive-from-wage-tax' } as const
+const EMPLOYEE_B = { kind: 'employee', grossWage: 48000, wageTax: 10420, socialSecurity: 10008, commuteAllowance: 550, selfPaidHealthCare: 0, soliWithheldEur: 'derive-from-wage-tax' } as const
 
 const WEBER: MarriedEstimateInput = {
   year: 2025,
@@ -175,6 +175,7 @@ describe('a change of job from a German to a Swiss employer (ADR-0079)', () => {
     otherProvisionEur: cross.otherProvisionEur,
     commuteAllowance: 3000,
     selfPaidHealthCare: 0,
+    soliWithheldEur: 'derive-from-wage-tax',
   } as const
 
   it('taxes both wages and credits both the German wage tax and the Swiss withholding tax', () => {
@@ -192,7 +193,7 @@ describe('a change of job from a German to a Swiss employer (ADR-0079)', () => {
 
 describe('a spouse with a pension (ADR-0088)', () => {
   it('taxes the pension’s taxable share less the 102 € lump sum, with nothing withheld', () => {
-    const employeeA = { kind: 'employee' as const, grossWage: 60_000, wageTax: 9_000, socialSecurity: 12_000, commuteAllowance: 0, selfPaidHealthCare: 0 }
+    const employeeA = { kind: 'employee' as const, grossWage: 60_000, wageTax: 9_000, socialSecurity: 12_000, commuteAllowance: 0, selfPaidHealthCare: 0, soliWithheldEur: 'derive-from-wage-tax' as const }
     const base = { year: 2025, a: employeeA, children: 0, childBenefit: 0, rentalSurplus: 0, donations: 0 }
     const alone = estimateMarriedCouple({ ...base, b: null })
     const withPension = estimateMarriedCouple({ ...base, b: { kind: 'pension', taxablePensionEur: 14_000 } })

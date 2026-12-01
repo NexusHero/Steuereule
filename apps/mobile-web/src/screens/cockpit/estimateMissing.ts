@@ -33,6 +33,8 @@ const HOLDER: Readonly<Record<string, { readonly tile: TileId; readonly partner:
   rente: { tile: 'rente', partner: 'rente' },
   'lohnersatz-betrag': { tile: 'lebenslagen', partner: null },
   selbststaendig: { tile: 'selbststaendig', partner: null },
+  // The AfA of a rented building depends on its year of completion (§ 7 Abs. 4 EStG).
+  baujahr: { tile: 'vermietung', partner: null },
 }
 
 /** Ids with a wording of their own but no single mask to send the user to. */

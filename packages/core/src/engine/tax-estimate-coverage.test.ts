@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { homeOfficeAllowance, taxEstimateEmployee, taxEstimateCrossBorder, taxEstimatePensioner, STATUTORY_PENSIONER_HEALTH_SHARE } from './tax-estimate'
+import { homeOfficeAllowance, taxEstimateEmployee, taxEstimateCrossBorder, taxEstimatePensioner } from './tax-estimate'
 import { estimateMarriedCouple } from './married-estimate'
 import { incomeTax, progressionClauseTax } from '../math/tarif'
 
@@ -75,7 +75,7 @@ describe('wage replacement benefits in the estimate (§ 32b EStG, UX review K3)'
   it('applies to a married couple on the splitting tariff', () => {
     const input = {
       year: 2025,
-      a: { kind: 'employee' as const, grossWage: 48000, wageTax: 7100, socialSecurity: 9850, commuteAllowance: 0, selfPaidHealthCare: 0 },
+      a: { kind: 'employee' as const, grossWage: 48000, wageTax: 7100, socialSecurity: 9850, commuteAllowance: 0, selfPaidHealthCare: 0, soliWithheldEur: 'derive-from-wage-tax' as const },
       b: null,
       children: 0,
       childBenefit: 0,
@@ -111,10 +111,8 @@ describe('taxEstimatePensioner (Anlage R, UX review K3)', () => {
   it('deducts the statutory health and care insurance of pensioners (KVdR) as a range of the gross pension', () => {
     const estimate = taxEstimatePensioner(PENSIONER)
     if (estimate.kind !== 'spanne') throw new Error('expected a range')
-    expect(estimate.provision).toEqual({
-      from: Math.round(18000 * STATUTORY_PENSIONER_HEALTH_SHARE.from),
-      to: Math.round(18000 * STATUTORY_PENSIONER_HEALTH_SHARE.to),
-    })
+    // 11 % and 13 % of 18.000 € (the KVdR band of the tax parameters).
+    expect(estimate.provision).toEqual({ from: 1980, to: 2340 })
   })
 
   it('uses the self-paid contributions instead when the pensioner is insured privately', () => {
@@ -136,7 +134,8 @@ describe('taxEstimatePensioner (Anlage R, UX review K3)', () => {
   it('shows a back payment for a high pension', () => {
     const estimate = taxEstimatePensioner({ ...PENSIONER, grossPensionEur: 40000, taxablePensionEur: 33000 })
     if (estimate.kind !== 'spanne') throw new Error('expected a range')
-    const zveHigh = 33000 - 102 - Math.round(40000 * STATUTORY_PENSIONER_HEALTH_SHARE.from) - 36
+    // 33.000 − 102 lump sum − 11 % of 40.000 (4.400) − 36 Sonderausgaben-Pauschbetrag
+    const zveHigh = 28462
     expect(estimate.result.from).toBe(-incomeTax(zveHigh, 2025))
     expect(estimate.result.to).toBeLessThan(0)
   })
@@ -197,7 +196,7 @@ describe('the progression income in the breakdown (for the Günstigerprüfung of
   it('names what the couple estimate put under § 32b', () => {
     const couple = estimateMarriedCouple({
       year: 2025,
-      a: { kind: 'employee', grossWage: 48000, wageTax: 7100, socialSecurity: 9850, commuteAllowance: 0, selfPaidHealthCare: 0 },
+      a: { kind: 'employee', grossWage: 48000, wageTax: 7100, socialSecurity: 9850, commuteAllowance: 0, selfPaidHealthCare: 0, soliWithheldEur: 'derive-from-wage-tax' },
       b: null,
       children: 0,
       childBenefit: 0,

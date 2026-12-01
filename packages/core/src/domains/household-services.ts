@@ -1,6 +1,5 @@
 import { amountFromAnswer, type Answers } from './answers'
-import { isSupportedIncomeTaxYear } from '../math/tarif'
-import { getTaxYearParameters, type HouseholdServicesParameters } from '../math/tax-parameters'
+import { HOUSEHOLD_SERVICES_STEPS, valueForYear } from '../math/tax-parameters'
 
 /**
  * § 35a EStG — Steuerermäßigung für haushaltsnahe Beschäftigungsverhältnisse,
@@ -27,15 +26,6 @@ export interface HouseholdServicesReduction {
   readonly totalReductionEur: number
 }
 
-const DEFAULT_PARAMS: HouseholdServicesParameters = {
-  minijobRate: 0.2,
-  minijobMaxEur: 510,
-  servicesRate: 0.2,
-  servicesMaxEur: 4000,
-  craftsmenRate: 0.2,
-  craftsmenMaxEur: 1200,
-}
-
 function validateNonNegative(name: string, value: number): void {
   if (!Number.isFinite(value) || value < 0) {
     throw new RangeError(`householdServices: "${name}" must be a non-negative finite number`)
@@ -58,9 +48,7 @@ export function calculateHouseholdServicesReduction(input: HouseholdServicesInpu
   validateNonNegative('servicesEur', servicesEur)
   validateNonNegative('craftsmenEur', craftsmenEur)
 
-  const params = isSupportedIncomeTaxYear(input.year)
-    ? getTaxYearParameters(input.year).householdServices
-    : DEFAULT_PARAMS
+  const params = valueForYear(HOUSEHOLD_SERVICES_STEPS, input.year)
 
   const minijobReductionCents = capCents(minijobEur, params.minijobRate, params.minijobMaxEur)
   const servicesReductionCents = capCents(servicesEur, params.servicesRate, params.servicesMaxEur)
@@ -92,13 +80,30 @@ export function applyHouseholdTaxReduction(incomeTaxEur: number, reductionEur: n
 }
 
 export function householdServicesFromAnswers(answers: Answers, year: number): HouseholdServicesReduction {
-  if (answers['haushalt-gate'] !== 'Ja') {
-    return calculateHouseholdServicesReduction({ year })
-  }
-  return calculateHouseholdServicesReduction({
-    year,
+  return calculateHouseholdServicesReduction({ year, ...householdAmountsFromAnswers(answers) })
+}
+
+/** The § 35a amounts behind the „Ja“ of the gate; „später“, „Nein“ or nothing count as 0. */
+function householdAmountsFromAnswers(answers: Answers): { servicesEur: number; craftsmenEur: number; minijobEur: number } {
+  if (answers['haushalt-gate'] !== 'Ja') return { servicesEur: 0, craftsmenEur: 0, minijobEur: 0 }
+  return {
     servicesEur: amountFromAnswer(answers['haushalt-dienstleistung-betrag']) ?? 0,
     craftsmenEur: amountFromAnswer(answers['haushalt-handwerker-betrag']) ?? 0,
     minijobEur: amountFromAnswer(answers['haushalt-minijob-betrag']) ?? 0,
+  }
+}
+
+/**
+ * § 35a EStG for spouses filing jointly: they are assessed as one taxpayer (§ 26b EStG), so the caps of
+ * § 35a Abs. 1 to 3 apply once and both spouses' amounts are added before the 20 % and the caps.
+ */
+export function jointHouseholdServicesFromAnswers(a: Answers, b: Answers, year: number): HouseholdServicesReduction {
+  const ofA = householdAmountsFromAnswers(a)
+  const ofB = householdAmountsFromAnswers(b)
+  return calculateHouseholdServicesReduction({
+    year,
+    servicesEur: ofA.servicesEur + ofB.servicesEur,
+    craftsmenEur: ofA.craftsmenEur + ofB.craftsmenEur,
+    minijobEur: ofA.minijobEur + ofB.minijobEur,
   })
 }

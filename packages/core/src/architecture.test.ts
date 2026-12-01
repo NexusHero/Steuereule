@@ -17,6 +17,10 @@ import { fileURLToPath } from 'node:url'
  *      99,99999999999999 puts the result on the wrong side of the boundary. Round in cents
  *      (`centsFromEuro`, `floorToUnit`, `floorShare`). The few existing calls on a raw input or on
  *      whole euros are listed in `ROUNDING_BASELINE`, which may only shrink.
+ *   5. no numeric literal of 100 or more in `domains/` and `engine/` (generated tables aside): a euro
+ *      amount, limit or cap of a rule lives in `math/tax-parameters.ts` with its norm, per year. The
+ *      literals still there (rounding units, Kennzahlen, amounts not moved yet) are counted per file in
+ *      `AMOUNT_LITERAL_BASELINE`, which may only shrink.
  * Each rule is also shown to fail on a constructed violation (ADR-0021).
  */
 
@@ -192,6 +196,78 @@ function euroRoundings(file: string, source: string): string[] {
   return found
 }
 
+/** The folders whose rules must take their amounts from `math/tax-parameters.ts`, not type them in. */
+const AMOUNT_LAYERS = ['domains', 'engine'] as const
+/** Generated tables (ELSTER line catalogue) and bundled data files hold numbers by nature. */
+const GENERATED_FILE = /\.(generated|data)\.ts$/
+
+/**
+ * Numeric literals of 100 and more per file in `domains/` and `engine/` that rule 5 still finds: rounding
+ * units (100 cents, 10.000 for a share in basis points), Kennzahlen, line numbers, day counts, and the
+ * amounts not yet moved into `math/tax-parameters.ts`. This list only shrinks: a file that loses literals
+ * lowers its count in the same change, a new amount goes into the tax parameters with its norm.
+ */
+const AMOUNT_LITERAL_BASELINE: Readonly<Record<string, number>> = {
+  'domains/assessment.ts': 7,
+  'domains/business-taxes.ts': 6,
+  'domains/business/company-car.ts': 7,
+  'domains/business/depreciation.ts': 9,
+  'domains/business/elster-lines/catalogue.ts': 42,
+  'domains/business/elster-lines/types.ts': 5,
+  'domains/business/input-vat-correction.ts': 3,
+  'domains/business/losses.ts': 3,
+  'domains/business/payroll.ts': 11,
+  'domains/business/special-tariffs.ts': 6,
+  'domains/business/trade-tax.ts': 8,
+  'domains/business/vat-prepayment.ts': 4,
+  'domains/ch-insurance-letters.ts': 1,
+  'domains/ch-salary-certificate-parser.ts': 1,
+  'domains/childcare-notice.ts': 7,
+  'domains/church-tax.ts': 3,
+  'domains/craftsman-invoice.ts': 4,
+  'domains/cross-border.ts': 2,
+  'domains/deadlines.ts': 10,
+  'domains/document-kind.ts': 1,
+  'domains/donation-receipt.ts': 1,
+  'domains/exchange-rate.ts': 11,
+  'domains/extraordinary-burdens.ts': 6,
+  'domains/filing-type-comparison.ts': 2,
+  'domains/gift-tax.ts': 21,
+  'domains/history-documents.ts': 1,
+  'domains/history-groups.ts': 6,
+  'domains/history-years.ts': 1,
+  'domains/household-services.ts': 6,
+  'domains/ledger/bank-import.ts': 2,
+  'domains/ledger/e-bilanz.ts': 2,
+  'domains/ledger/gobd.ts': 4,
+  'domains/ledger/journal.ts': 2,
+  'domains/ledger/xml.ts': 2,
+  'domains/lstb-parser.ts': 13,
+  'domains/medical-invoice.ts': 1,
+  'domains/most-favourable-check.ts': 4,
+  'domains/n-gre.ts': 9,
+  'domains/pension.ts': 5,
+  'domains/provision.ts': 4,
+  'domains/receipt-processing.ts': 2,
+  'domains/rental-repairs.ts': 2,
+  'domains/rental.ts': 1,
+  'domains/year-history.ts': 3,
+  'engine/business-income.ts': 2,
+  'engine/married-estimate.ts': 1,
+}
+
+/** A decimal literal whose value is at least 100: `1260`, `1_000`, `2000.5`; not `99`, `0.91`, `0x100`, `1e3`, `ROW_100`. */
+const NUMERIC_LITERAL = /(?<![\w$.])(\d[\d_]*)(?:\.\d+)?(?![\w$])/g
+
+function amountLiterals(file: string, source: string): string[] {
+  if (GENERATED_FILE.test(file)) return []
+  return codeOf(source)
+    .split('\n')
+    .flatMap((line, index) =>
+      [...line.matchAll(NUMERIC_LITERAL)].filter((m) => Number(m[1]!.replace(/_/g, '')) >= 100).map((m) => `${file}:${index + 1}: ${m[0]} in ${line.trim()}`),
+    )
+}
+
 function countByFile(findings: readonly string[]): Record<string, number> {
   const counts: Record<string, number> = {}
   for (const finding of findings) {
@@ -312,5 +388,45 @@ describe('@steuereule/core dependency rules', () => {
 
   it('the baseline only lists files the rule still finds something in', () => {
     expect(Object.values(ROUNDING_BASELINE).every((count) => count > 0)).toBe(true)
+  })
+
+  it('no numeric literal of 100 or more in domains/ and engine/ beyond the baseline: amounts come from math/tax-parameters.ts', () => {
+    const found = AMOUNT_LAYERS.flatMap((layer) =>
+      sourceFiles(path.join(SRC, layer)).flatMap((file) => amountLiterals(rel(file), fs.readFileSync(file, 'utf8'))),
+    )
+    // Equal, not at most: a file below its baseline has to lower the baseline in the same change.
+    expect(countByFile(found), found.join('\n')).toEqual(AMOUNT_LITERAL_BASELINE)
+  })
+
+  it.each([
+    'const ROOM_LUMP_SUM_EUR = 1260',
+    'const bea = 2928',
+    'return Math.min(costsEur, 1_250)',
+    'if (gdeEur > 15340.5) return',
+    'const cap = input.capEur ?? 4000',
+    'const text = `${amount ?? 1200} €`',
+  ])('a constructed amount literal is reported: %s', (line) => {
+    expect(amountLiterals('domains/example.ts', line)).toHaveLength(1)
+  })
+
+  it.each([
+    'const share = 0.91',
+    'const days = 99',
+    'const mask = 0x100',
+    'const big = 1e3',
+    'const key = ROW_100',
+    '// the 1.260 € Jahrespauschale (1260)',
+    "throw new RangeError('at most 1200 €')",
+    'const pension = params.lumpSums.pension',
+  ])('a line without an amount literal is not reported: %s', (line) => {
+    expect(amountLiterals('domains/example.ts', line)).toEqual([])
+  })
+
+  it('generated tables are not counted', () => {
+    expect(amountLiterals('domains/business/elster-lines/lines.generated.ts', 'export const L = 1260')).toEqual([])
+  })
+
+  it('the amount baseline only lists files the rule still finds something in', () => {
+    expect(Object.values(AMOUNT_LITERAL_BASELINE).every((count) => count > 0)).toBe(true)
   })
 })

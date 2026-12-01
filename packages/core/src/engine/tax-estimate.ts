@@ -1,5 +1,5 @@
 import { roundToCents } from '../common/cents'
-import { incomeTax, isSupportedIncomeTaxYear, progressionClauseTax, soliExemptionLimits, solidaritaetszuschlag } from '../math/tarif'
+import { incomeTax, isSupportedIncomeTaxYear, progressionClauseTax, soliExemptionLimits, solidaritaetszuschlag, type IncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { applyHouseholdTaxReduction } from '../domains/household-services'
 import { calculateExtraordinaryBurden, type BurdenChildrenBracket } from '../domains/extraordinary-burdens'
@@ -183,17 +183,6 @@ export interface PensionerEstimateInput {
 }
 
 /**
- * Share of the gross pension a statutory insured pensioner pays for health and care insurance (KVdR):
- * half of 14.6 % plus half the average Zusatzbeitrag, and the full care rate (3.6 % with, 4.2 % without
- * children, plus later reductions for more children) — roughly 11 to 13 %, all of it deductible
- * because a pension carries no Krankengeld claim (§ 10 Abs. 1 Nr. 3 EStG).
- */
-export const STATUTORY_PENSIONER_HEALTH_SHARE: Range = { from: 0.11, to: 0.13 }
-
-/** § 9a Satz 1 Nr. 3 EStG: Werbungskosten-Pauschbetrag for pensions. */
-const PENSION_LUMP_SUM_EUR = 102
-
-/**
  * The part of the wage replacement benefits the progression clause counts (§ 32b Abs. 2 Satz 1 Nr. 1 EStG): the
  * benefits less the Arbeitnehmer-Pauschbetrag as far as it is not deductible from the wage. When actual Werbungskosten
  * above the lump sum are deducted from the wage, nothing of the lump sum comes off the benefits (BFH 25.9.2014,
@@ -208,19 +197,14 @@ function progressionIncome(benefits: number | undefined, wages: number, actualWo
   return Math.max(0, Math.floor(benefits) - unusedLumpSum)
 }
 
-/**
- * Deductible share of the employee's social security contributions (RV fully, KV less 4 % for Krankengeld, PV
- * fully, AV absorbed by the Höchstbetrag): 91–93 % depending on Zusatzbeitrag and Kinderlosenzuschlag.
- */
-const SV_DEDUCTIBLE: Range = { from: 0.91, to: 0.93 }
-
 /** A ranged estimate of the Einkommensteuer for one single Angestellte — never a point value (product ADR-015). */
 export function taxEstimateEmployee(e: EmployeeEstimateInput): TaxEstimate {
   if (!isSupportedIncomeTaxYear(e.year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
   const params = getTaxYearParameters(e.year)
+  const share = params.provision.socialSecurityDeductibleShare
   const provision = {
-    from: Math.round(e.sozialversicherung * SV_DEDUCTIBLE.from) + e.selfPaidKvPv,
-    to: Math.round(e.sozialversicherung * SV_DEDUCTIBLE.to) + e.selfPaidKvPv,
+    from: Math.round(e.sozialversicherung * share.from) + e.selfPaidKvPv,
+    to: Math.round(e.sozialversicherung * share.to) + e.selfPaidKvPv,
   }
   const werbungskosten = Math.max(params.lumpSums.employee, e.commuterAllowance + e.otherIncomeRelatedExpenses)
   return estimate({
@@ -229,7 +213,7 @@ export function taxEstimateEmployee(e: EmployeeEstimateInput): TaxEstimate {
     werbungskosten,
     provision,
     donations: e.donations,
-    alreadyPaid: (taxAmount) => e.lohnsteuer - taxAmount + soli(e.lohnsteuer, e.year),
+    alreadyPaid: (taxAmount) => e.lohnsteuer - taxAmount + soli(e.lohnsteuer, params.year),
     anrechnung: e.lohnsteuer,
     wageIncome: true,
     specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
@@ -255,9 +239,10 @@ export function taxEstimateCrossBorder(e: CrossBorderEstimateInput): TaxEstimate
     Math.min(params.maxOtherProvisionEur, e.healthInsuranceEur + e.otherProvisionEur),
   )
   const german = e.germanWage
+  const share = params.provision.socialSecurityDeductibleShare
   const provision = {
-    from: e.retirementProvisionEur + e.healthInsuranceEur + (german ? Math.round(german.socialSecurity * SV_DEDUCTIBLE.from) : 0),
-    to: e.retirementProvisionEur + otherDeductible + (german ? Math.round(german.socialSecurity * SV_DEDUCTIBLE.to) : 0),
+    from: e.retirementProvisionEur + e.healthInsuranceEur + (german ? Math.round(german.socialSecurity * share.from) : 0),
+    to: e.retirementProvisionEur + otherDeductible + (german ? Math.round(german.socialSecurity * share.to) : 0),
   }
   const credited = e.withholdingTaxEur + (german?.wageTax ?? 0)
   return estimate({
@@ -266,7 +251,7 @@ export function taxEstimateCrossBorder(e: CrossBorderEstimateInput): TaxEstimate
     werbungskosten: Math.max(params.lumpSums.employee, e.commuterAllowance),
     provision,
     donations: e.donations,
-    alreadyPaid: (taxAmount) => credited - taxAmount + (german ? soli(german.wageTax, e.year) : 0),
+    alreadyPaid: (taxAmount) => credited - taxAmount + (german ? soli(german.wageTax, params.year) : 0),
     anrechnung: credited,
     wageIncome: true,
     specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
@@ -284,23 +269,24 @@ export function taxEstimateCrossBorder(e: CrossBorderEstimateInput): TaxEstimate
 }
 
 /**
- * A ranged estimate for a single pensioner (Anlage R): the taxable share less the 102 € lump sum, the
+ * A ranged estimate for a single pensioner (Anlage R): the taxable share less the pension lump sum, the
  * health and care insurance as Vorsorge, and no tax withheld — so the result is 0 or a back payment.
  */
 export function taxEstimatePensioner(e: PensionerEstimateInput): TaxEstimate {
   if (!isSupportedIncomeTaxYear(e.year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
   const params = getTaxYearParameters(e.year)
+  const healthShare = params.provision.statutoryPensionerHealthShare
   const basic = e.privatelyInsured
     ? { from: e.selfPaidKvPv, to: e.selfPaidKvPv }
     : {
-        from: Math.round(e.grossPensionEur * STATUTORY_PENSIONER_HEALTH_SHARE.from) + e.selfPaidKvPv,
-        to: Math.round(e.grossPensionEur * STATUTORY_PENSIONER_HEALTH_SHARE.to) + e.selfPaidKvPv,
+        from: Math.round(e.grossPensionEur * healthShare.from) + e.selfPaidKvPv,
+        to: Math.round(e.grossPensionEur * healthShare.to) + e.selfPaidKvPv,
       }
   const provision = e.ownProvision ? { from: withOwnProvision(e.year, basic.from, e.ownProvision), to: withOwnProvision(e.year, basic.to, e.ownProvision) } : basic
   return estimate({
     year: e.year,
     einnahmen: e.taxablePensionEur,
-    werbungskosten: Math.min(PENSION_LUMP_SUM_EUR, e.taxablePensionEur),
+    werbungskosten: Math.min(params.lumpSums.pension, e.taxablePensionEur),
     provision,
     donations: e.donations,
     alreadyPaid: (taxAmount) => -taxAmount,
@@ -365,9 +351,10 @@ export function taxEstimateSelfEmployed(e: SelfEmployedEstimateInput): TaxEstima
   const params = getTaxYearParameters(e.year)
   const own = deductibleProvision(e.year, [e.provision]).totalEur
   const wage = e.wage
+  const share = params.provision.socialSecurityDeductibleShare
   const provision = {
-    from: own + (wage ? Math.round(wage.socialSecurity * SV_DEDUCTIBLE.from) : 0),
-    to: own + (wage ? Math.round(wage.socialSecurity * SV_DEDUCTIBLE.to) : 0),
+    from: own + (wage ? Math.round(wage.socialSecurity * share.from) : 0),
+    to: own + (wage ? Math.round(wage.socialSecurity * share.to) : 0),
   }
   // § 9a Satz 2 EStG: the lump sum comes off only up to the wage, so it never makes a loss.
   const werbungskosten = wage ? (wage.workExpensesEur > params.lumpSums.employee ? wage.workExpensesEur : Math.min(params.lumpSums.employee, wage.gross)) : 0
@@ -377,7 +364,7 @@ export function taxEstimateSelfEmployed(e: SelfEmployedEstimateInput): TaxEstima
     werbungskosten,
     provision,
     donations: e.donations,
-    alreadyPaid: (taxAmount) => (wage ? wage.wageTax + soli(wage.wageTax, e.year) : 0) - taxAmount,
+    alreadyPaid: (taxAmount) => (wage ? wage.wageTax + soli(wage.wageTax, params.year) : 0) - taxAmount,
     anrechnung: wage?.wageTax ?? 0,
     wageIncome: wage !== undefined,
     specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
@@ -394,7 +381,7 @@ export function taxEstimateSelfEmployed(e: SelfEmployedEstimateInput): TaxEstima
 }
 
 function estimate(input: {
-  readonly year: number
+  readonly year: IncomeTaxYear
   readonly einnahmen: number
   readonly werbungskosten: number
   readonly provision: Range
@@ -538,9 +525,7 @@ export function homeOfficeAllowance(year: number, homeOfficeDays: number): numbe
   return Math.min(Math.min(Math.floor(homeOfficeDays), maxDays) * dailyRateEur, maxAnnualEur)
 }
 
-/** Keeps a sum of euro amounts with cents free of float noise. */
-
-function soli(incomeTaxAmount: number, year: number): number {
-  if (!isSupportedIncomeTaxYear(year)) return 0
+/** § 3 Abs. 3, § 4 SolZG: the Soli on an income tax amount under the single exemption limit of the year. */
+function soli(incomeTaxAmount: number, year: IncomeTaxYear): number {
   return solidaritaetszuschlag(incomeTaxAmount, soliExemptionLimits(year).single)
 }

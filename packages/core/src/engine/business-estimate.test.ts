@@ -141,7 +141,7 @@ describe('married couple with a trade', () => {
   it('credits § 35 on the joint tax and lowers the Soli, not the church tax', () => {
     const input = {
       year: 2023,
-      a: { kind: 'employee' as const, grossWage: 50_000, wageTax: 6_500, socialSecurity: 10_000, commuteAllowance: 0, selfPaidHealthCare: 0 },
+      a: { kind: 'employee' as const, grossWage: 50_000, wageTax: 6_500, socialSecurity: 10_000, commuteAllowance: 0, selfPaidHealthCare: 0, soliWithheldEur: 'derive-from-wage-tax' as const },
       b: { kind: 'selfEmployed' as const, provision },
       children: 0,
       childBenefit: 0,
