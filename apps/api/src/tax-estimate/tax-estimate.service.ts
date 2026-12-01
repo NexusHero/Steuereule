@@ -28,6 +28,9 @@ import {
   selfPaidProvisionFromAnswers,
   type LossCarry,
   rentalSurplusEur,
+  coupleFlatRateCapital,
+  type CoupleCapital,
+  type IncomeTaxYear,
   type RentalSurplus,
   claimMonths,
   estimateMarriedCouple,
@@ -394,7 +397,7 @@ export class TaxEstimateService {
     const surpluses = properties.map(rentalSurplus)
     if (surpluses.some((s) => s.kind === 'unknown')) return { kind: 'offen', missing: ['baujahr'] }
     const { capital: capitalRecord } = await this.cases.read(link.personAUserId, year, ['capital'])
-    const capital = flatRateCapital(capitalRecord, getTaxYearParameters(year).lumpSums.saverJoint)
+    const capital = flatRateCapital(capitalRecord, getTaxYearParameters(year).year)
     const amountOf = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : 0)
     const estimate = estimateMarriedCouple({
       year,
@@ -673,25 +676,20 @@ function hasAnyLstbValue(record: WageTaxCertificateRecord): boolean {
   return record.bruttoarbeitslohn !== null || record.lohnsteuer !== null || record.sozialversicherung !== null
 }
 
-/**
- * Capital income the return taxes at the flat rate (§ 32d Abs. 1 EStG), as the Anlage KAP carries it:
- * all capital income of the year less the Sparer-Pauschbetrag (§ 20 Abs. 9 EStG) — the allowance counts
- * once, wherever a bank already used it. What the banks withheld is credited (§ 36 Abs. 2 Nr. 2 EStG).
- */
+/** The capital record as the core's couple capital takes it (§ 32d Abs. 1, § 20 Abs. 9 EStG). */
 export function flatRateCapital(
   record: { kapitalertraege: string | null; kapitalertragsteuer: string | null; solidaritaetszuschlag: string | null; kirchensteuer?: string | null; inhaber?: 'A' | 'B' | 'gemeinsam' | null } | null,
-  saverAllowance: number,
-): { incomeEur: number; withheldEur: number; incomeOfBEur: number; churchTaxWithheldEur: number } {
+  year: IncomeTaxYear,
+): CoupleCapital {
   const amount = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : 0)
-  if (record === null) return { incomeEur: 0, withheldEur: 0, incomeOfBEur: 0, churchTaxWithheldEur: 0 }
-  const incomeEur = Math.max(0, amount(record.kapitalertraege) - saverAllowance)
-  return {
-    incomeEur,
-    withheldEur: amount(record.kapitalertragsteuer) + amount(record.solidaritaetszuschlag),
-    // Whose depot (ADR-0054): B's alone, half of a joint one, otherwise A's. It decides whose church tax the income bears.
-    incomeOfBEur: record.inhaber === 'B' ? incomeEur : record.inhaber === 'gemeinsam' ? incomeEur / 2 : 0,
+  if (record === null) return coupleFlatRateCapital(year, null)
+  return coupleFlatRateCapital(year, {
+    incomeEur: amount(record.kapitalertraege),
+    capitalGainsTaxWithheldEur: amount(record.kapitalertragsteuer),
+    soliWithheldEur: amount(record.solidaritaetszuschlag),
     churchTaxWithheldEur: amount(record.kirchensteuer),
-  }
+    owner: record.inhaber ?? null,
+  })
 }
 
 /** The German certificate of the year when it is complete and consistent; otherwise it stays out. */
