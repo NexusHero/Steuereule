@@ -66,6 +66,20 @@ describe('employee estimate — values no test pinned before', () => {
     expect(e.breakdown?.progressionIncomeEur).toBe(9_570)
   })
 
+  it('progression clause: Werbungskosten above the lump sum leave nothing of it for the benefits, also with a small wage', () => {
+    // Wage 1.000 €, actual costs 1.500 € > 1.230 €: the wage deducts the actual costs (a loss of 500 €), and the
+    // benefits count in full. Under the rule for a small wage alone, 230 € of the lump sum would be left over.
+    const e = spanne(taxEstimateEmployee({ ...employee, bruttoarbeitslohn: 1_000, lohnsteuer: 0, sozialversicherung: 0, commuterAllowance: 1_500, wageReplacementEur: 10_000 }))
+    expect(e.breakdown?.progressionIncomeEur).toBe(10_000)
+  })
+
+  it('progression clause: Werbungskosten equal to the lump sum are not above it, so a small wage leaves the rest', () => {
+    // Costs of exactly 1.230 € do not exceed the lump sum (BFH III R 61/12 speaks of "übersteigende" costs): the wage
+    // of 800 € uses 800 € of it, and 430 € come off the benefits: 10.000 − 430 = 9.570 €.
+    const e = spanne(taxEstimateEmployee({ ...employee, bruttoarbeitslohn: 800, lohnsteuer: 0, sozialversicherung: 0, commuterAllowance: 1_230, wageReplacementEur: 10_000 }))
+    expect(e.breakdown?.progressionIncomeEur).toBe(9_570)
+  })
+
   it('progression clause: actual Werbungskosten equal to the lump sum leave nothing of it to the benefits', () => {
     // 1.230 € is not above the lump sum, so the wage uses the lump sum up to its own amount (all of it here).
     const e = spanne(taxEstimateEmployee({ ...employee, commuterAllowance: 1_230, wageReplacementEur: 10_000 }))
