@@ -1,0 +1,343 @@
+// The security report of a commit, held against Annex I of the Cyber Resilience Act (scripts/ci/cra-catalogue.json):
+//   node scripts/ci/security-report.mjs --runs runs.json [--scans dir] --sha <sha> --repo <owner/name> --out dir
+// `runs.json` is the list of check runs of the commit ({ name, status, conclusion, completed_at }). `--scans` is a
+// folder with the machine-readable scan results the pipeline uploads (any of them may be missing; the report then
+// says so). Writes security-report.md and security-report.json. The functions are pure; only main() reads and writes.
+//
+// What the report can and cannot say: it shows, per requirement, whether every automated check mapped to it passed
+// on this commit, what is only documented, and what is listed as open. It is evidence for a review, not a conformity
+// assessment, and it does not decide whether the CRA applies.
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN']
+
+/** The status of one check on the commit. The attempt that finished last decides, so a rerun counts. */
+export function checkStatus(runs, name) {
+  const attempts = runs.filter((candidate) => candidate.name === name)
+  if (attempts.length === 0) return 'not run'
+  if (attempts.some((attempt) => attempt.status !== 'completed')) return 'pending'
+  const last = [...attempts].sort((a, b) => Date.parse(a.completed_at ?? 0) - Date.parse(b.completed_at ?? 0)).at(-1)
+  if (last.conclusion === 'success') return 'passed'
+  if (last.conclusion === 'cancelled') return 'cancelled'
+  if (last.conclusion === 'skipped' || last.conclusion === 'neutral') return 'skipped'
+  return 'failed'
+}
+
+/**
+ * One requirement: the status of each piece of evidence, and of the requirement as a whole.
+ *   covered          every mapped check passed, and nothing is listed open
+ *   partly covered   at least one mapped check passed, but another did not run or a gap is listed
+ *   failing          a mapped check failed
+ *   not verified     checks are mapped, but none of them passed or failed on this commit
+ *   documented only  no check is mapped; the documents exist and no gap is listed
+ *   partly documented  no check is mapped; the documents exist, but a gap is listed
+ *   open             no check and no document is mapped, or a cited document is missing
+ */
+export function evaluateRequirement(requirement, runs, exists) {
+  const evidence = requirement.evidence.map((item) =>
+    item.check ? { ...item, status: checkStatus(runs, item.check) } : { ...item, status: exists(item.document) ? 'present' : 'missing' },
+  )
+  const checks = evidence.filter((item) => item.check)
+  const documents = evidence.filter((item) => item.document)
+  let status
+  if (checks.some((item) => item.status === 'failed')) status = 'failing'
+  else if (checks.length > 0) {
+    const passed = checks.filter((item) => item.status === 'passed').length
+    if (passed === 0) status = 'not verified'
+    else if (passed === checks.length && requirement.open.length === 0 && documents.every((item) => item.status === 'present')) status = 'covered'
+    else status = 'partly covered'
+  } else if (documents.length > 0 && documents.every((item) => item.status === 'present')) status = requirement.open.length === 0 ? 'documented only' : 'partly documented'
+  else status = 'open'
+  return { ...requirement, evidence, status }
+}
+
+/** Trivy JSON: findings by severity, split into those with a fixed version and those without. */
+export function trivySummary(report) {
+  const bySeverity = Object.fromEntries(SEVERITIES.map((severity) => [severity, { fixable: 0, unfixed: 0 }]))
+  const serious = new Map()
+  let total = 0
+  for (const result of report.Results ?? []) {
+    for (const finding of result.Vulnerabilities ?? []) {
+      const bucket = bySeverity[finding.Severity] ?? bySeverity.UNKNOWN
+      if (finding.FixedVersion) bucket.fixable += 1
+      else bucket.unfixed += 1
+      total += 1
+      if ((finding.Severity === 'CRITICAL' || finding.Severity === 'HIGH') && !serious.has(finding.VulnerabilityID)) {
+        serious.set(finding.VulnerabilityID, { id: finding.VulnerabilityID, severity: finding.Severity, fixable: Boolean(finding.FixedVersion) })
+      }
+    }
+  }
+  return { total, bySeverity, serious: [...serious.values()] }
+}
+
+/** The ids `.trivyignore` accepts. Each group carries its reason as the comment above it (see the test). */
+export function acceptedFindings(text) {
+  return new Set(text.split('\n').map((line) => line.trim()).filter((line) => line !== '' && !line.startsWith('#')))
+}
+
+/**
+ * The gaps of I.2a, from what the images carry: a HIGH or CRITICAL finding that is neither fixed nor accepted with a
+ * reason in `.trivyignore` is a known vulnerability nobody has judged yet. Without delivered results nothing is known.
+ */
+export function imageFindingGaps(scans, accepted) {
+  const images = Object.values(scans.trivy ?? {})
+  if (images.length === 0) return ['The image scan results were not delivered, so whether the images carry known vulnerabilities is not shown.']
+  const open = [...new Map(images.flatMap((image) => image.serious ?? []).filter((finding) => !accepted.has(finding.id)).map((finding) => [finding.id, finding])).values()]
+  if (open.length === 0) return []
+  // The ids come out of a scan of the pull request's images: only the characters an advisory id has.
+  const list = open.map((finding) => `${String(finding.id).replace(/[^A-Za-z0-9._:-]/g, '')} (${finding.severity === 'CRITICAL' ? 'CRITICAL' : 'HIGH'}, ${finding.fixable ? 'fix available' : 'no fix yet'})`).join(', ')
+  return [`${open.length} HIGH or CRITICAL findings in the images are neither fixed nor accepted with a reason in .trivyignore: ${list}.`]
+}
+
+/** ZAP JSON report: alerts by risk (3 high, 2 medium, 1 low, 0 informational), and the names of the high ones. */
+export function zapSummary(report) {
+  const alerts = (report.site ?? []).flatMap((site) => site.alerts ?? [])
+  const count = (code) => alerts.filter((alert) => String(alert.riskcode) === code).length
+  return {
+    high: count('3'),
+    medium: count('2'),
+    low: count('1'),
+    informational: count('0'),
+    highAlerts: alerts.filter((alert) => String(alert.riskcode) === '3').map((alert) => alert.name),
+  }
+}
+
+const DAY_MS = 86_400_000
+const ALERT_WINDOW_DAYS = 90
+const median = (values) => {
+  if (values.length === 0) return undefined
+  const sorted = [...values].sort((a, b) => a - b)
+  const mid = Math.floor(sorted.length / 2)
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+}
+const days = (from, to) => Math.round(((Date.parse(to) - Date.parse(from)) / DAY_MS) * 10) / 10
+
+/**
+ * Dependabot alerts: how many days an advisory stayed open until it was fixed (alerts fixed within the last 90 days,
+ * HIGH and CRITICAL apart from the rest), and the age of every HIGH or CRITICAL alert still open. Which advisory and
+ * which package are left out on purpose: in a public repository the report (comment, job summary, artifact) is
+ * public, while the alerts are visible to maintainers only, and an open one names a weakness that is not fixed yet.
+ */
+export function alertSummary(alerts, now = new Date()) {
+  const serious = (alert) => ['critical', 'high'].includes(alert.security_advisory?.severity)
+  const since = now.getTime() - ALERT_WINDOW_DAYS * DAY_MS
+  const fixed = alerts.filter((alert) => alert.state === 'fixed' && alert.fixed_at && Date.parse(alert.fixed_at) >= since)
+  const stats = (group) => {
+    const values = group.map((alert) => days(alert.created_at, alert.fixed_at))
+    return { count: values.length, medianDays: median(values), maxDays: values.length ? Math.max(...values) : undefined }
+  }
+  const open = alerts.filter((alert) => alert.state === 'open')
+  return {
+    windowDays: ALERT_WINDOW_DAYS,
+    fixed: { serious: stats(fixed.filter(serious)), other: stats(fixed.filter((alert) => !serious(alert))) },
+    openSerious: open.filter(serious).map((alert) => ({
+      severity: alert.security_advisory.severity,
+      ageDays: Math.floor(days(alert.created_at, now.toISOString())),
+    })),
+    openOther: open.filter((alert) => !serious(alert)).length,
+    dismissed: alerts.filter((alert) => alert.state === 'dismissed' || alert.state === 'auto_dismissed').length,
+  }
+}
+
+/**
+ * The gaps of II.2: an advisory of HIGH or CRITICAL severity that is still open, as a count and the oldest age only
+ * (see alertSummary). Without the alerts nothing is known.
+ */
+export function advisoryAgeGaps(scans) {
+  if (!scans.alerts) return ['The Dependabot alerts were not delivered, so how long advisories stay open is not shown.']
+  const open = scans.alerts.openSerious
+  if (open.length === 0) return []
+  const oldest = Math.max(...open.map((alert) => Number(alert.ageDays)))
+  const what = open.length === 1 ? '1 HIGH or CRITICAL advisory is open' : `${open.length} HIGH or CRITICAL advisories are open`
+  return [`${what}, the oldest for ${oldest} days; which ones is visible to maintainers under Security → Dependabot.`]
+}
+
+/** CycloneDX SBOM: format and number of components. */
+export function sbomSummary(bom) {
+  return { format: `${bom.bomFormat} ${bom.specVersion}`, components: (bom.components ?? []).length }
+}
+
+/** The result file of scripts/checks/dependency-audit.mjs. */
+export function auditSummary(result) {
+  return { blocking: result.blocking.length, accepted: result.accepted, expired: result.expired.length, counts: result.counts }
+}
+
+const STATUSES = ['covered', 'partly covered', 'failing', 'not verified', 'documented only', 'partly documented', 'open']
+
+export function buildReport({ catalogue, runs, exists, scans, accepted = new Set(), sha, repo, generatedAt = new Date().toISOString() }) {
+  const fromScans = { 'image-findings': imageFindingGaps(scans, accepted), 'advisory-age': advisoryAgeGaps(scans) }
+  const requirements = catalogue.requirements.map((requirement) =>
+    evaluateRequirement(requirement.openFromScans ? { ...requirement, open: [...requirement.open, ...fromScans[requirement.openFromScans]] } : requirement, runs, exists),
+  )
+  const counts = Object.fromEntries(STATUSES.map((status) => [status, requirements.filter((req) => req.status === status).length]))
+  return { source: catalogue.source, sha, repo, generatedAt, requirements, outsidePipeline: catalogue.outsidePipeline, scans, counts: { ...counts, total: requirements.length } }
+}
+
+const ICON = { covered: '✅', 'partly covered': '🟡', failing: '❌', 'not verified': '⏸️', 'documented only': '📄', 'partly documented': '📝', open: '⬜' }
+const EVIDENCE_ICON = { passed: '✅', failed: '❌', cancelled: '⏹️', skipped: '⏭️', pending: '⏳', 'not run': '⏸️', present: '📄', missing: '❗' }
+const cell = (text) => String(text).replaceAll('|', '\\|').replaceAll('\n', ' ')
+/** Text from a scan artifact (built from the pull request's code) as inline code: no Markdown, links or mentions. */
+const code = (text) => `\`${String(text ?? '').replaceAll('`', "'").replaceAll('\n', ' ')}\``
+
+function evidenceLine(item) {
+  const what = item.check ? `${item.check} — ${item.what}` : `${item.document} — ${item.what}`
+  const tests = item.tests?.length ? ` (tests: ${item.tests.map((test) => `\`${test}\``).join(', ')})` : ''
+  return `- ${EVIDENCE_ICON[item.status]} ${item.status}: ${what}${tests}`
+}
+
+function scanLines(scans) {
+  const lines = []
+  for (const [label, key] of [['Trivy image scan', 'trivy']]) {
+    const images = scans[key]
+    if (!images || Object.keys(images).length === 0) {
+      lines.push(`- ${label}: no results delivered`)
+      continue
+    }
+    for (const [image, summary] of Object.entries(images)) {
+      const parts = SEVERITIES.filter((severity) => summary.bySeverity[severity].fixable + summary.bySeverity[severity].unfixed > 0).map(
+        (severity) => `${severity} ${summary.bySeverity[severity].fixable} with fix / ${summary.bySeverity[severity].unfixed} without`,
+      )
+      lines.push(`- ${label} ${code(image)}: ${summary.total} findings${parts.length ? ` — ${parts.join(', ')}` : ''}`)
+    }
+  }
+  if (!scans.audit) lines.push('- Dependency audit: no results delivered')
+  else {
+    const { counts, blocking, accepted, expired } = scans.audit
+    const severity = counts ? Object.entries(counts).map(([name, n]) => `${name} ${n}`).join(', ') : 'counts not delivered'
+    lines.push(`- Dependency audit: ${blocking} blocking, ${accepted.length} accepted, ${expired} expired rules (all advisories: ${severity})`)
+    for (const rule of accepted) lines.push(`  - accepted until ${code(rule.expires)}: ${code(rule.name)} (${Number(rule.paths)} paths) — ${code(rule.reason)}`)
+  }
+  if (!scans.zap || Object.keys(scans.zap).length === 0) lines.push('- OWASP ZAP: no results delivered')
+  else
+    for (const [scan, summary] of Object.entries(scans.zap)) {
+      const high = summary.highAlerts.length ? ` (high: ${summary.highAlerts.map(code).join(', ')})` : ''
+      lines.push(`- OWASP ZAP ${code(scan)}: high ${summary.high}, medium ${summary.medium}, low ${summary.low}, informational ${summary.informational}${high}`)
+    }
+  if (!scans.alerts) lines.push('- Dependabot alerts: no results delivered')
+  else {
+    const { fixed, openSerious, openOther, dismissed, windowDays } = scans.alerts
+    const span = (group) => (group.count ? `${group.count} fixed, median ${group.medianDays} days, longest ${group.maxDays} days` : 'none fixed')
+    lines.push(`- Dependabot alerts, last ${windowDays} days: HIGH/CRITICAL ${span(fixed.serious)}; others ${span(fixed.other)}. Open: ${openSerious.length} HIGH/CRITICAL, ${openOther} others; ${dismissed} dismissed.`)
+  }
+  if (!scans.sbom || Object.keys(scans.sbom).length === 0) lines.push('- SBOM: no results delivered')
+  else for (const [file, summary] of Object.entries(scans.sbom)) lines.push(`- SBOM ${code(file)}: ${code(summary.format)}, ${Number(summary.components)} components`)
+  return lines
+}
+
+export function renderMarkdown(report) {
+  const { source, counts } = report
+  const out = []
+  out.push('<!-- security-report -->')
+  out.push('## Security report — Cyber Resilience Act, Annex I')
+  out.push('')
+  out.push(`Commit \`${report.sha.slice(0, 9)}\` · ${report.generatedAt} · [${source.act}](${source.url})`)
+  out.push('')
+  out.push(
+    `> **This is not a conformity assessment.** It shows which Annex I requirements the automated checks of this commit back, which are only documented, and which are open. ${source.scope} The Regulation applies from ${source.applies}; the reporting obligations of Art. 14 apply from ${source.reportingApplies}.`,
+  )
+  out.push('')
+  out.push('| Status | Requirements |')
+  out.push('| --- | --- |')
+  for (const status of STATUSES) out.push(`| ${ICON[status]} ${status} | ${counts[status]} |`)
+  out.push('')
+  out.push('_covered_: every check mapped to it passed on this commit and no gap is listed. _partly covered_: checks passed, but a gap is listed or a check did not run. _failing_: a mapped check failed. _not verified_: checks are mapped but did not run. _documented only_: no automated check, the cited documents exist. _partly documented_: as before, with a gap listed. _open_: no evidence at all.')
+  out.push('')
+  out.push('| | Requirement | Status | Automated checks | Open |')
+  out.push('| --- | --- | --- | --- | --- |')
+  for (const req of report.requirements) {
+    const checks = req.evidence.filter((item) => item.check)
+    const passed = checks.filter((item) => item.status === 'passed').length
+    out.push(`| ${req.id} | ${cell(req.text)} | ${ICON[req.status]} ${req.status} | ${checks.length ? `${passed}/${checks.length} passed` : '—'} | ${req.open.length ? cell(req.open.join(' ')) : '—'} |`)
+  }
+  out.push('')
+  out.push('### Outside the pipeline')
+  out.push('')
+  out.push('Obligations no check can prove; their state is recorded by hand in `scripts/ci/cra-catalogue.json`.')
+  out.push('')
+  out.push('| | Obligation | State | Note |')
+  out.push('| --- | --- | --- | --- |')
+  for (const item of report.outsidePipeline) out.push(`| ${item.id} | ${cell(item.text)} | ${item.status} | ${cell(item.note)} |`)
+  out.push('')
+  out.push('### Scan results')
+  out.push('')
+  out.push(...scanLines(report.scans))
+  out.push('')
+  out.push('### Evidence per requirement')
+  out.push('')
+  for (const req of report.requirements) {
+    out.push(`<details><summary>${req.id} — ${ICON[req.status]} ${req.status}</summary>`)
+    out.push('')
+    out.push(`${req.part}: ${req.text}`)
+    out.push('')
+    if (req.evidence.length === 0) out.push('- no evidence mapped')
+    for (const item of req.evidence) out.push(evidenceLine(item))
+    for (const gap of req.open) out.push(`- ⬜ open: ${gap}`)
+    out.push('')
+    out.push('</details>')
+  }
+  out.push('')
+  return out.join('\n')
+}
+
+// --- Reading the delivered scan results --------------------------------------------------------------------
+
+function readJson(file) {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'))
+  } catch {
+    return undefined
+  }
+}
+
+/** Every JSON file below `dir` whose name matches, keyed by its name. */
+function filesMatching(dir, pattern) {
+  if (!dir || !existsSync(dir)) return []
+  return readdirSync(dir, { recursive: true })
+    .map(String)
+    .filter((file) => pattern.test(path.basename(file)))
+    .map((file) => ({ name: path.basename(file), json: readJson(path.join(dir, file)) }))
+    .filter((entry) => entry.json !== undefined)
+}
+
+export function readScans(dir) {
+  const collect = (pattern, summarise) => Object.fromEntries(filesMatching(dir, pattern).map(({ name, json }) => [name, summarise(json)]))
+  const audit = filesMatching(dir, /^dependency-audit\.json$/)[0]
+  const alerts = filesMatching(dir, /^dependabot-alerts\.json$/)[0]
+  return {
+    ...(alerts && Array.isArray(alerts.json) ? { alerts: alertSummary(alerts.json) } : {}),
+    trivy: collect(/^trivy-.*\.json$/, trivySummary),
+    zap: collect(/^zap-.*\.json$/, zapSummary),
+    sbom: collect(/^sbom-.*\.cdx\.json$/, sbomSummary),
+    ...(audit ? { audit: auditSummary(audit.json) } : {}),
+  }
+}
+
+function argument(name) {
+  const index = process.argv.indexOf(`--${name}`)
+  return index > 0 ? process.argv[index + 1] : undefined
+}
+
+function main() {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+  const catalogue = JSON.parse(readFileSync(path.join(root, 'scripts/ci/cra-catalogue.json'), 'utf8'))
+  const runs = JSON.parse(readFileSync(argument('runs'), 'utf8'))
+  const out = argument('out') ?? '.'
+  const report = buildReport({
+    catalogue,
+    runs,
+    exists: (file) => existsSync(path.join(root, file)),
+    scans: readScans(argument('scans')),
+    accepted: acceptedFindings(readFileSync(path.join(root, '.trivyignore'), 'utf8')),
+    sha: argument('sha') ?? 'unknown',
+    repo: argument('repo') ?? '',
+  })
+  mkdirSync(out, { recursive: true })
+  writeFileSync(path.join(out, 'security-report.json'), `${JSON.stringify(report, null, 2)}\n`)
+  writeFileSync(path.join(out, 'security-report.md'), renderMarkdown(report))
+  const { counts } = report
+  console.log(`security report: ${STATUSES.map((status) => `${counts[status]} ${status}`).join(', ')} (of ${counts.total}).`)
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main()

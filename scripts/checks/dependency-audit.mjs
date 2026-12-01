@@ -7,6 +7,7 @@
 // exception cannot outlive the review that granted it. Fix first (parent upgrade or
 // `pnpm.overrides` in the root package.json), allowlist only what cannot be fixed.
 import { spawnSync } from 'node:child_process'
+import { writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 export const ALLOWLIST = []
@@ -38,6 +39,25 @@ export function evaluate(report, today = new Date().toISOString().slice(0, 10), 
   return { blocking, accepted, expired }
 }
 
+/**
+ * What the security report reads (scripts/ci/security-report.mjs): what blocked, what was accepted until when and
+ * why, the expired rules, and the count of every advisory by severity as pnpm reports it (null when it reports none).
+ */
+export function resultRecord({ blocking, accepted, expired }, report, allowlist = ALLOWLIST) {
+  const vulnerabilities = report.metadata?.vulnerabilities
+  return {
+    blocking,
+    accepted: [...accepted].map(([name, paths]) => {
+      const rule = allowlist.find((candidate) => candidate.name === name)
+      return { name, paths, expires: rule?.expires, reason: rule?.reason }
+    }),
+    expired: expired.map((rule) => ({ name: rule.name, expires: rule.expires })),
+    counts: vulnerabilities
+      ? { critical: vulnerabilities.critical ?? 0, high: vulnerabilities.high ?? 0, moderate: vulnerabilities.moderate ?? 0, low: vulnerabilities.low ?? 0, info: vulnerabilities.info ?? 0 }
+      : null,
+  }
+}
+
 function main() {
   // pnpm is the repository's own package manager, found on PATH like every other command of the pipeline; the
   // arguments are fixed and no shell is involved.
@@ -51,7 +71,10 @@ function main() {
     process.exit(2)
   }
 
-  const { blocking, accepted, expired } = evaluate(report)
+  const evaluation = evaluate(report)
+  const { blocking, accepted, expired } = evaluation
+  // Written before the verdict, so the security report has the numbers of a red run too.
+  if (process.env.DEPENDENCY_AUDIT_RESULT) writeFileSync(process.env.DEPENDENCY_AUDIT_RESULT, `${JSON.stringify(resultRecord(evaluation, report), null, 2)}\n`)
   for (const [name, count] of accepted) console.log(`accepted (${count} paths): ${name}`)
   for (const rule of expired) console.error(`allowlist rule expired ${rule.expires}: ${rule.name} — fix or renew with a new reason`)
   for (const item of blocking) {

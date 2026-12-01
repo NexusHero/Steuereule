@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resolveBrevoConfig } from '../src/auth/brevo-email-sender.js'
 import { createEmailSender } from '../src/auth/email-sender.factory.js'
-import { createTlsTransport, resolveSmtpConfig, SmtpEmailSender, smtpTransportOptions } from '../src/auth/smtp-email-sender.js'
+import { createTlsTransport, resolveSmtpConfig, SMTP_TIMEOUTS, SmtpEmailSender, smtpTransportOptions } from '../src/auth/smtp-email-sender.js'
 
 // Every nodemailer transport the API builds passes through this double, so a test sees its options.
 const createTransport = vi.hoisted(() => vi.fn((_options: unknown) => ({ sendMail: async () => ({}) })))
@@ -150,10 +150,12 @@ describe('no code path builds a transport without TLS', () => {
       }
     }
     expect(new SmtpEmailSender(config)).toBeInstanceOf(SmtpEmailSender)
-    createTlsTransport({ host: 'mailpit', port: 1025, secure: false, requireTLS: true, tls: { rejectUnauthorized: true, minVersion: 'TLSv1.2' } })
+    createTlsTransport({ host: 'mailpit', port: 1025, secure: false, requireTLS: true, tls: { rejectUnauthorized: true, minVersion: 'TLSv1.2' }, timeouts: SMTP_TIMEOUTS })
 
     expect(createTransport).toHaveBeenCalledTimes(runs.length * urls.length * 2 + 2)
     for (const [options] of createTransport.mock.calls) assertTlsOnly(options)
+    // Every transport is bounded too: a hung relay ends the send instead of holding the request (SMTP_TIMEOUTS).
+    for (const [options] of createTransport.mock.calls) expect(options).toMatchObject(SMTP_TIMEOUTS)
     expect(createTransport.mock.calls.filter(([options]) => (options as { tls: { ca?: string } }).tls.ca === CA_PEM)).toHaveLength(runs.length * urls.length)
   })
 

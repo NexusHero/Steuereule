@@ -20,3 +20,7 @@ are reachable through this application.
 Every pull request runs secret scanning (gitleaks), static analysis (Semgrep with rules for NestJS and data
 protection, SonarQube Cloud), a dependency audit, container and infrastructure scans (Trivy), and a dynamic scan
 of the production containers (OWASP ZAP). `docs/ci-pipeline.html` lists the checks and what each one proves.
+
+After the pipelines of a commit have finished, `security-report.yml` holds their results against Annex I of the
+Cyber Resilience Act and says which requirements passing checks back, which are only documented and which are
+open (`scripts/ci/cra-catalogue.json`). The report is evidence, not a conformity assessment.

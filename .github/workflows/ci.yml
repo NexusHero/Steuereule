@@ -69,6 +69,30 @@ jobs:
           image-ref: steuereule-web:ci
           format: cyclonedx
           output: sbom-web.cdx.json
+      # Every finding of both images, with and without a fix, for the security report (security-report.yml). They run
+      # before the blocking scans below, so a red scan still delivers its numbers; they never fail the job themselves.
+      - name: Trivy findings of steuereule-api:ci for the security report (all severities, not blocking)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: steuereule-api:ci
+          format: json
+          output: trivy-api.json
+          exit-code: '0'
+      - name: Trivy findings of steuereule-web:ci for the security report (all severities, not blocking)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: steuereule-web:ci
+          format: json
+          output: trivy-web.json
+          exit-code: '0'
+      - name: Upload the image findings for the security report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-scan-results-images
+          path: |
+            trivy-api.json
+            trivy-web.json
+          retention-days: 90
       - name: Trivy Container Scan — steuereule-api:ci (HIGH/CRITICAL blocking)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -88,6 +112,8 @@ jobs:
           exit-code: '1'
           trivyignores: .trivyignore
       - name: Upload CycloneDX SBOM artifacts (CRA /BSI TR-03183 compliance)
+        # Also after a red container scan: the SBOM documents the components either way.
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cyclonedx-sbom
@@ -295,7 +321,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24
+          node-version: 26
           # This job needs Node only (the gate list is read with built-ins): without this, setup-node enables the
           # pnpm cache because package.json names pnpm, and fails because pnpm is not installed here.
           package-manager-cache: false
@@ -754,6 +780,14 @@ jobs:
       - uses: ./.github/actions/boot-prod-stack
       - name: OWASP ZAP Baseline & OpenAPI DAST Pentest against production containers
         run: scripts/ci/zap-dast.sh
+      - name: Upload the ZAP reports for the security report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-scan-results-zap
+          path: ${{ runner.temp }}/zap-wrk/zap-*.json
+          if-no-files-found: ignore
+          retention-days: 90
       - name: Container logs (on failure)
         if: failure()
         run: docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --no-color

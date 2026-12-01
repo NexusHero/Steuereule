@@ -5,6 +5,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import { BETTER_AUTH_BUNDLE } from './auth.tokens.js'
 import type { BetterAuthBundle } from './better-auth.js'
 import { ADVERTISED_OAUTH_SCOPES } from './better-auth.js'
+import { withoutBackchannelLogout } from './backchannel-logout.js'
 import { authIssuer, mcpResourceUrl, mcpStreamableResourceUrl } from './mcp-oauth.js'
 
 /**
@@ -47,6 +48,9 @@ export class OAuthDiscoveryController {
     const url = new URL(request.url, this.baseUrl)
     // The bundle is typed with better-auth's base API; the provider plugin adds getOAuthServerConfig at runtime.
     const response = await oauthProviderAuthServerMetadata(this.bundle.auth as unknown as Parameters<typeof oauthProviderAuthServerMetadata>[0])(new Request(url, { headers: { accept: 'application/json' } }))
-    reply.status(response.status).header('content-type', response.headers.get('content-type') ?? 'application/json').send(await response.text())
+    const body = await response.text()
+    // Back-channel logout is off for every client (ADR-0052 amendment 12); the plugin's metadata would say otherwise.
+    const corrected = response.ok ? JSON.stringify(withoutBackchannelLogout(JSON.parse(body) as object)) : body
+    reply.status(response.status).header('content-type', response.headers.get('content-type') ?? 'application/json').send(corrected)
   }
 }
