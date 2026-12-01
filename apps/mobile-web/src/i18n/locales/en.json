@@ -156,7 +156,8 @@
     "errPass": "At least 12 characters for the password.",
     "success": {
       "heading": "Check your inbox.",
-      "cta": "Continue to onboarding →"
+      "cta": "Continue to onboarding →",
+      "secondFactor": "Our advice for afterwards: once you have signed in for the first time, set up a passkey or an authenticator app under Account → Security. Then a stolen password alone is not enough to get at your tax data."
     },
     "legal": {
       "beforeTerms": "By creating an account you accept the ",
@@ -473,7 +474,13 @@
     "errChallengeExpired": "The second-factor check has expired. Please sign in again with your email and password.",
     "cancel": "Cancel",
     "sessionUnknown": "We could not check right now whether you are signed in. Please try again in a moment.",
-    "errLocked": "Too many failed attempts. Your account is temporarily locked."
+    "errLocked": "Too many failed attempts. Your account is temporarily locked.",
+    "recommendation": {
+      "title": "We recommend a second factor",
+      "body": "Your account holds tax data, including your religious affiliation. With a passkey or an authenticator app, a stolen password alone is no longer enough to get at that data.",
+      "passkey": "Set up a passkey",
+      "authenticator": "Set up an authenticator app"
+    }
   },
   "bestaetigung": {
     "veraendert": "Something changed since you saw these values. Please check them again.",
