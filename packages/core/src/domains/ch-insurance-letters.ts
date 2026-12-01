@@ -10,6 +10,8 @@
  * they cannot read; a model may fill gaps only from the amount lines (`selectChInsuranceLetterAmountLines`).
  */
 
+import { wordThenWord } from './text-scan'
+
 export type ChInsuranceLetterKind = 'chPensionskasse' | 'chPraemien'
 
 export interface PensionSide {
@@ -143,7 +145,8 @@ export function parseChPensionStatement(text: string): ChPensionStatement {
     const sides = readCertificate(lines)
     return { taxYear: letterYear(text ?? ''), source: 'certificate', employee: sides.AN, employer: sides.AG, checks: { split: 'unknown' } }
   }
-  const rowsLayout = lines.some((l) => /nehmer\S*\s+arbeitgeber/i.test(l))
+  // `/nehmer\S*\s+arbeitgeber/i`, linear in the length of a line that repeats "nehmer" (CodeQL #105).
+  const rowsLayout = lines.some((l) => wordThenWord(l, /nehmer/i, /^arbeitgeber/i))
   const sides = rowsLayout ? readRows(lines) : readTable(lines)
   if (!rowsLayout) {
     for (const s of [sides.AN, sides.AG]) {

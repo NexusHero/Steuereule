@@ -371,7 +371,8 @@ export interface ChEmployerPremiums {
 const BY_EMPLOYER = /(?:arbeitgeber|\bag\b)[^.]*?(?:übernommen|uebernommen|bezahlt|getragen)|(?:übernommen|uebernommen|bezahlt|getragen)[^.]*?(?:arbeitgeber|\bag\b)|vom arbeitgeber/i
 const NBU = /\bnbuv?\b|nichtberufsunfall/i
 const SICKNESS_PREMIUM = /kranken(?:tagg?eld)?|\bktg\b|tagg?eld/i
-const CHF_AMOUNT = /(\d{1,3}(?:['’.\s]\d{3})+|\d+)(?:[.,](\d{2}))?(?!\s*%)/
+/** An amount in CHF: Swiss or plain digits, never a percentage. Starts only where a run of digits starts (CodeQL #106): a failed try is not repeated at every digit of the run. */
+export const CHF_AMOUNT = /(?<!\d)(\d{1,3}(?:['’.\s]\d{3})+|\d+)(?:[.,](\d{2}))?(?!\s*%)/
 
 function chfIn(line: string): number | null {
   const m = CHF_AMOUNT.exec(line)
@@ -414,12 +415,17 @@ const NOT_PAID_OUT = /versicherung|pr(?:ä|ae)mie|beitr(?:a|ä|ae)g|(?:arbeitgeb
  * the gross wage (Ziffer 8), so this only tells the app to ask, with the amount where one is printed
  * (ADR-0093). The first such remark counts; a premium or an insurance for daily benefits is none.
  */
+/**
+ * The amount of a daily-benefit remark. Swiss grouping („12'345.00“) and German grouping („3.853,10“): a dot
+ * before exactly three digits groups. Like `CHF_AMOUNT` it starts only where a run of digits starts (CodeQL #107).
+ */
+export const DAILY_BENEFIT_AMOUNT = /(?<!\d)(\d{1,3}(?:(?:['’\s]|\.(?=\d{3}(?!\d)))\d{3})+|\d+)(?:[.,](\d{2}))?(?!\s*%)/
+
 export function dailyBenefitIn(lines: readonly string[]): ChDailyBenefitRemark | null {
   for (const line of lines) {
     const word = DAILY_BENEFIT.exec(line)
     if (!word || NOT_PAID_OUT.test(line)) continue
-    // Swiss grouping („12'345.00“) and German grouping („3.853,10“): a dot before exactly three digits groups.
-    const amount = /(\d{1,3}(?:(?:['’\s]|\.(?=\d{3}(?!\d)))\d{3})+|\d+)(?:[.,](\d{2}))?(?!\s*%)/.exec(line.slice(word.index + word[0].length))
+    const amount = DAILY_BENEFIT_AMOUNT.exec(line.slice(word.index + word[0].length))
     const chf = amount ? Math.round(Number(`${amount[1]!.replace(/['’\s.]/g, '')}.${amount[2] ?? '0'}`)) : null
     return { kind: ACCIDENT.test(line) ? 'accident' : 'sickness', amountChf: chf !== null && Number.isFinite(chf) && chf > 0 ? chf : null }
   }
