@@ -2552,6 +2552,7 @@
         "kachel": "Fehlt für die Schätzung: {{liste}}",
         "sonstiges": "Eine weitere Angabe",
         "baujahr": "Baujahr des vermieteten Gebäudes",
+        "anschaffungsdatum": "Anschaffungsdatum des vermieteten Gebäudes",
         "bruttoarbeitslohn": "Bruttoarbeitslohn (Zeile 3)",
         "lohnsteuer": "Einbehaltene Lohnsteuer (Zeile 4)",
         "sozialversicherung": "Sozialversicherungsbeiträge",
@@ -3231,7 +3232,8 @@
       "todestagLabel": "Todestag (TT.MM.JJJJ)",
       "todestag": "Todestag des anderen Elternteils"
     },
-    "weiteresKind": "+ Weiteres Kind hinzufügen"
+    "weiteresKind": "+ Weiteres Kind hinzufügen",
+    "freibetragOffen": "für dieses Jahr noch offen"
   },
   "veranlagungsartenvergleich": {
     "back": "Zurück",

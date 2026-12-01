@@ -53,6 +53,12 @@ describe('KinderScreen', () => {
     expect(screen.getByTestId('kind-luecke-kind-1').textContent).toBe('Für den Ausdruck fehlen noch Angaben (Kindschaftsverhältnis, Familienkasse, Wohnsitz).')
   })
 
+  it('shows the Kinderfreibetrag as open for a year outside the tax parameters, not as a figure', () => {
+    renderKinder({ taxYear: 2027 })
+    expect(screen.getByText('für dieses Jahr noch offen')).toBeDefined()
+    expect(screen.queryByText(/9\.756/)).toBeNull()
+  })
+
   it('names only the tax id when everything else is stored (Echtdatentest 18.11.2026)', () => {
     renderKinder({ initialKinder: [{ ...KINDER_FIXTURE[0]!, taxId: null, kinship: '1', familyBenefitsOffice: 'Familienkasse Baden-Württemberg West', domesticResidenceAllYear: true }] as never })
     expect(screen.getByTestId('kind-luecke-kind-1').textContent).toBe('Für den Ausdruck fehlen noch Angaben (Steuer-ID).')

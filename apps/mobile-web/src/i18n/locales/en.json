@@ -2552,6 +2552,7 @@
         "kachel": "Missing for the estimate: {{liste}}",
         "sonstiges": "One more detail",
         "baujahr": "Year the rented building was completed",
+        "anschaffungsdatum": "Date the rented building was acquired",
         "bruttoarbeitslohn": "Gross wage (line 3)",
         "lohnsteuer": "Wage tax withheld (line 4)",
         "sozialversicherung": "Social security contributions",
@@ -3231,7 +3232,8 @@
       "todestagLabel": "Date of death (DD.MM.YYYY)",
       "todestag": "Other parent's date of death"
     },
-    "weiteresKind": "+ Add another child"
+    "weiteresKind": "+ Add another child",
+    "freibetragOffen": "not available for this year yet"
   },
   "veranlagungsartenvergleich": {
     "back": "Back",

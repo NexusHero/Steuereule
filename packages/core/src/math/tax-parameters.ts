@@ -205,9 +205,18 @@ export interface TaxYearParameters {
 export const CHILD_BEA_ALLOWANCE_STEPS: YearSteps<number> = [{ from: Number.NEGATIVE_INFINITY, value: 2928 }]
 
 /**
+ * A year outside the tax parameters: the amounts of that year are not in the registry, so a rule that
+ * needs them has no figure. Callers show it as open.
+ */
+export interface UnsupportedTaxYear {
+  readonly kind: 'unsupported-year'
+  readonly year: number
+}
+
+/**
  * § 35a Abs. 1–3 EStG: 20 % of the costs, at most 510 € (Minijob), 4.000 € (services and care) and
- * 1.200 € (craftsmen), as in the current text. One step: the registry years 2022–2026 share it; the law
- * that set it last is to verify, so years before are not told apart.
+ * 1.200 € (craftsmen), as in the current text. One step for the registry years 2022–2026; the law that
+ * set it last is to verify, so the rule gives no figure for a year outside the registry.
  */
 export const HOUSEHOLD_SERVICES_STEPS: YearSteps<HouseholdServicesParameters> = [
   {
@@ -218,8 +227,8 @@ export const HOUSEHOLD_SERVICES_STEPS: YearSteps<HouseholdServicesParameters> = 
 
 /**
  * § 33 Abs. 3 EStG: zumutbare Belastung by Gesamtbetrag der Einkünfte (up to 15.340 €, up to 51.130 €,
- * above), computed tier by tier (BFH 19.1.2017, VI R 75/14). One step: unchanged in the registry years;
- * the law that set it last is to verify.
+ * above), computed tier by tier (BFH 19.1.2017, VI R 75/14). One step for the registry years; the law
+ * that set it last is to verify, so the rule gives no figure for a year outside the registry.
  */
 export const REASONABLE_BURDEN_STEPS: YearSteps<ReasonableBurdenParameters> = [
   {
@@ -446,12 +455,6 @@ export const CHILDCARE_DEDUCTION_STEPS: YearSteps<{ readonly share: number; read
 export const STUDY_DEDUCTION_STEPS: YearSteps<{ readonly lumpSumEur: number | null; readonly noOtherWorkplaceCapEur: number | null }> = [
   { from: ALWAYS, value: { lumpSumEur: null, noOtherWorkplaceCapEur: 1250 } },
   { from: RULE_CHANGE_YEARS.homeOfficeReform, value: { lumpSumEur: 1260, noOtherWorkplaceCapEur: null } },
-]
-
-/** § 32 Abs. 6 EStG: Kinderfreibetrag without the BEA part, for years outside `TAX_YEAR_REGISTRY`. */
-export const CHILD_ALLOWANCE_FALLBACK_STEPS: YearSteps<number> = [
-  { from: ALWAYS, value: 6024 },
-  { from: 2024, value: 6828 },
 ]
 
 /** § 66 EStG: monthly Kindergeld, for years outside `TAX_YEAR_REGISTRY`. */

@@ -1,5 +1,6 @@
 import { amountFromAnswer, type Answers } from './answers'
-import { REASONABLE_BURDEN_STEPS, valueForYear, type ReasonableBurdenParameters } from '../math/tax-parameters'
+import { getTaxYearParameters, type ReasonableBurdenParameters, type UnsupportedTaxYear } from '../math/tax-parameters'
+import { isSupportedIncomeTaxYear, type IncomeTaxYear } from '../math/tarif'
 
 export type BurdenFiling = 'einzel' | 'zusammen'
 export type BurdenChildrenBracket = '0' | '1-2' | '3+'
@@ -18,6 +19,7 @@ export interface ExtraordinaryBurdenInput {
 }
 
 export interface ExtraordinaryBurdenResult {
+  readonly kind: 'known'
   readonly reasonableBurdenCents: number
   readonly reasonableBurdenEur: number
   readonly deductibleCents: number
@@ -57,8 +59,13 @@ function ratesFor(
   return filing === 'zusammen' ? params.rates.jointNoChildren : params.rates.singleNoChildren
 }
 
-/** § 33 Abs. 3 EStG (stufenweise nach BFH VI R 75/14): Berechnet zumutbare Belastung & abziehbaren Betrag. */
-export function calculateExtraordinaryBurden(input: ExtraordinaryBurdenInput): ExtraordinaryBurdenResult {
+/**
+ * § 33 Abs. 3 EStG (stufenweise nach BFH VI R 75/14): zumutbare Belastung and the deductible amount, with
+ * the tiers of the year from the tax parameters. A year outside them has no figure (`unsupported-year`).
+ */
+export function calculateExtraordinaryBurden(input: ExtraordinaryBurdenInput & { readonly year: IncomeTaxYear }): ExtraordinaryBurdenResult
+export function calculateExtraordinaryBurden(input: ExtraordinaryBurdenInput): ExtraordinaryBurdenResult | UnsupportedTaxYear
+export function calculateExtraordinaryBurden(input: ExtraordinaryBurdenInput): ExtraordinaryBurdenResult | UnsupportedTaxYear {
   if (!Number.isFinite(input.gdeEur) || input.gdeEur < 0) {
     throw new RangeError('gdeEur must be a non-negative finite number')
   }
@@ -66,7 +73,8 @@ export function calculateExtraordinaryBurden(input: ExtraordinaryBurdenInput): E
     throw new RangeError('expensesEur must be a non-negative finite number')
   }
 
-  const params = valueForYear(REASONABLE_BURDEN_STEPS, input.year)
+  if (!isSupportedIncomeTaxYear(input.year)) return { kind: 'unsupported-year', year: input.year }
+  const params = getTaxYearParameters(input.year).reasonableBurden
   const [rate1, rate2, rate3] = ratesFor(params, input.filing, resolveBracket(input))
 
   const gdeCents = Math.round(input.gdeEur * 100)
@@ -83,6 +91,7 @@ export function calculateExtraordinaryBurden(input: ExtraordinaryBurdenInput): E
   const deductibleCents = Math.max(0, expensesCents - burdenCents)
 
   return {
+    kind: 'known',
     reasonableBurdenCents: burdenCents,
     reasonableBurdenEur: burdenCents / 100,
     deductibleCents,

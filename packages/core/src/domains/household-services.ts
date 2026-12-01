@@ -1,5 +1,6 @@
 import { amountFromAnswer, type Answers } from './answers'
-import { HOUSEHOLD_SERVICES_STEPS, valueForYear } from '../math/tax-parameters'
+import { getTaxYearParameters, type UnsupportedTaxYear } from '../math/tax-parameters'
+import { isSupportedIncomeTaxYear, type IncomeTaxYear } from '../math/tarif'
 
 /**
  * § 35a EStG — Steuerermäßigung für haushaltsnahe Beschäftigungsverhältnisse,
@@ -16,6 +17,7 @@ export interface HouseholdServicesInput {
 }
 
 export interface HouseholdServicesReduction {
+  readonly kind: 'known'
   readonly minijobReductionCents: number
   readonly servicesReductionCents: number
   readonly craftsmenReductionCents: number
@@ -39,8 +41,14 @@ function capCents(amountEur: number, rate: number, maxEur: number): number {
   return Math.min(maxCents, rawReductionCents)
 }
 
-/** § 35a EStG: 20 % je Absatz bis zum gesetzlichen Höchstbetrag (in Cent gerechnet). */
-export function calculateHouseholdServicesReduction(input: HouseholdServicesInput): HouseholdServicesReduction {
+/**
+ * § 35a EStG: 20 % je Absatz bis zum gesetzlichen Höchstbetrag (in Cent gerechnet), with the caps of the
+ * year from the tax parameters. A year outside them has no figure (`unsupported-year`), not the caps of
+ * another year.
+ */
+export function calculateHouseholdServicesReduction(input: HouseholdServicesInput & { readonly year: IncomeTaxYear }): HouseholdServicesReduction
+export function calculateHouseholdServicesReduction(input: HouseholdServicesInput): HouseholdServicesReduction | UnsupportedTaxYear
+export function calculateHouseholdServicesReduction(input: HouseholdServicesInput): HouseholdServicesReduction | UnsupportedTaxYear {
   const minijobEur = input.minijobEur ?? 0
   const servicesEur = input.servicesEur ?? 0
   const craftsmenEur = input.craftsmenEur ?? 0
@@ -48,7 +56,8 @@ export function calculateHouseholdServicesReduction(input: HouseholdServicesInpu
   validateNonNegative('servicesEur', servicesEur)
   validateNonNegative('craftsmenEur', craftsmenEur)
 
-  const params = valueForYear(HOUSEHOLD_SERVICES_STEPS, input.year)
+  if (!isSupportedIncomeTaxYear(input.year)) return { kind: 'unsupported-year', year: input.year }
+  const params = getTaxYearParameters(input.year).householdServices
 
   const minijobReductionCents = capCents(minijobEur, params.minijobRate, params.minijobMaxEur)
   const servicesReductionCents = capCents(servicesEur, params.servicesRate, params.servicesMaxEur)
@@ -56,6 +65,7 @@ export function calculateHouseholdServicesReduction(input: HouseholdServicesInpu
   const totalReductionCents = minijobReductionCents + servicesReductionCents + craftsmenReductionCents
 
   return {
+    kind: 'known',
     minijobReductionCents,
     servicesReductionCents,
     craftsmenReductionCents,
@@ -79,7 +89,9 @@ export function applyHouseholdTaxReduction(incomeTaxEur: number, reductionEur: n
   return Math.max(0, incomeTaxEur - effectiveEur)
 }
 
-export function householdServicesFromAnswers(answers: Answers, year: number): HouseholdServicesReduction {
+export function householdServicesFromAnswers(answers: Answers, year: IncomeTaxYear): HouseholdServicesReduction
+export function householdServicesFromAnswers(answers: Answers, year: number): HouseholdServicesReduction | UnsupportedTaxYear
+export function householdServicesFromAnswers(answers: Answers, year: number): HouseholdServicesReduction | UnsupportedTaxYear {
   return calculateHouseholdServicesReduction({ year, ...householdAmountsFromAnswers(answers) })
 }
 
@@ -97,7 +109,9 @@ function householdAmountsFromAnswers(answers: Answers): { servicesEur: number; c
  * § 35a EStG for spouses filing jointly: they are assessed as one taxpayer (§ 26b EStG), so the caps of
  * § 35a Abs. 1 to 3 apply once and both spouses' amounts are added before the 20 % and the caps.
  */
-export function jointHouseholdServicesFromAnswers(a: Answers, b: Answers, year: number): HouseholdServicesReduction {
+export function jointHouseholdServicesFromAnswers(a: Answers, b: Answers, year: IncomeTaxYear): HouseholdServicesReduction
+export function jointHouseholdServicesFromAnswers(a: Answers, b: Answers, year: number): HouseholdServicesReduction | UnsupportedTaxYear
+export function jointHouseholdServicesFromAnswers(a: Answers, b: Answers, year: number): HouseholdServicesReduction | UnsupportedTaxYear {
   const ofA = householdAmountsFromAnswers(a)
   const ofB = householdAmountsFromAnswers(b)
   return calculateHouseholdServicesReduction({

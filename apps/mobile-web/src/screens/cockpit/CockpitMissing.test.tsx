@@ -65,6 +65,13 @@ describe('what the estimate still lacks', () => {
     expect(en.cockpit.erstattung.fehlt.baujahr).toMatch(/year/i)
   })
 
+  // A building completed in the tax year needs the month of acquisition for its AfA (§ 7 Abs. 1 Satz 4 EStG).
+  it('names a missing date of acquisition and leads to the rental mask', () => {
+    expect(missingItems(['anschaffungsdatum'])).toEqual([{ id: 'anschaffungsdatum', raw: 'anschaffungsdatum', person: 'A', known: true, target: { kind: 'tile', tile: 'vermietung' } }])
+    expect(de.cockpit.erstattung.fehlt.anschaffungsdatum).toMatch(/Anschaffungsdatum/)
+    expect(en.cockpit.erstattung.fehlt.anschaffungsdatum).toMatch(/acquired/i)
+  })
+
   it('keeps an id it does not know as an item without a way, and folds duplicates', () => {
     expect(missingItems(['etwas-neues', 'etwas-neues'])).toEqual([{ id: 'etwas-neues', raw: 'etwas-neues', person: 'A', known: false, target: null }])
   })

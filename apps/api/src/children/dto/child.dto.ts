@@ -283,8 +283,8 @@ export class ChildrenResponseDto {
   @ApiProperty({ type: Number, example: 3000 })
   childBenefitSum!: number
 
-  @ApiProperty({ type: Number, example: 9600 })
-  totalAllowance!: number
+  @ApiProperty({ type: Number, nullable: true, example: 9600, description: 'Kinderfreibetrag and BEA of the year (§ 32 Abs. 6 EStG); null for a year outside the tax parameters.' })
+  totalAllowance!: number | null
 
   @ApiProperty({ type: Number, example: 5496, description: 'Summe der Schweizer Kinderzulagen in EUR.' })
   swissFamilyAllowanceSum!: number

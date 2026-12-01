@@ -54,6 +54,7 @@ import {
   type NGreAmounts,
   childTaxAllowance,
   getTaxYearParameters,
+  isSupportedIncomeTaxYear,
   effectivePublicHolidays,
 } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
@@ -179,14 +180,17 @@ export class TaxEstimateService {
     const singleParentChildren = singleParent ? await this.childrenForRelief(userId, year, answers) : 0
     const recordedChildren = (await this.cases.read(userId, year, ['children'])).children.length
     const childrenBracket = burdenChildrenBracket(answers.kinder, recordedChildren)
-    const householdReductionEur = householdServicesFromAnswers(answers, year).totalReductionEur
+    // § 35a has caps only for the years of the tax parameters; for another year there is no estimate.
+    const household = householdServicesFromAnswers(answers, year)
+    if (household.kind === 'unsupported-year') return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
+    const householdReductionEur = household.totalReductionEur
     const healthExpensesEur = extraordinaryBurdenFromAnswers(answers)
     const churchTax = churchTaxInput(masterData, lstbRecord, 'own', await this.childrenForChurchTax(userId, year, answers))
 
     // Self-employed without a job (ADR-0101): the profit is the income, the provision paid outside a wage.
     if (ownBusiness !== null && answers.job === 'Selbstständig') {
       // A Midijob or a job beside the business (ADR-0101 §22): its wage tax certificate is the wage.
-      let wage: { gross: number; wageTax: number; socialSecurity: number; workExpensesEur: number } | undefined
+      let wage: { gross: number; wageTax: number; soliWithheldEur: SoliWithheld; socialSecurity: number; workExpensesEur: number } | undefined
       if (answers.nebenjob === 'Midijob' || answers.nebenjob === 'Nebenjob') {
         const side = wageTaxCertificateStatus(wageTaxCertificateDataFrom(lstbRecord))
         if (side.kind === 'unvollstaendig') return { kind: 'offen', missing: [...side.open, ...side.unclear] }
@@ -194,6 +198,7 @@ export class TaxEstimateService {
         wage = {
           gross: side.bruttoarbeitslohn,
           wageTax: side.lohnsteuer,
+          ...soliWithheld(lstbRecord),
           socialSecurity: deductibleSocialSecurity(side.sozialversicherung, lstbRecord),
           workExpensesEur: allowance + numbers.relocationCosts + numbers.trainingCosts,
         }
@@ -243,7 +248,7 @@ export class TaxEstimateService {
         taxEstimateCrossBorder({
           year,
           ...businessInputs,
-          ...(germanWage ? { germanWage: { gross: germanWage.bruttoarbeitslohn, wageTax: germanWage.lohnsteuer, socialSecurity: deductibleSocialSecurity(germanWage.sozialversicherung, lstbRecord) } } : {}),
+          ...(germanWage ? { germanWage: { gross: germanWage.bruttoarbeitslohn, wageTax: germanWage.lohnsteuer, ...soliWithheld(lstbRecord), socialSecurity: deductibleSocialSecurity(germanWage.sozialversicherung, lstbRecord) } } : {}),
           wageEur: rows.z23,
           withholdingTaxEur: rows.z25,
           retirementProvisionEur: rows.z85,
@@ -274,6 +279,7 @@ export class TaxEstimateService {
           ...businessInputs,
           bruttoarbeitslohn: state.bruttoarbeitslohn,
           lohnsteuer: state.lohnsteuer,
+          ...soliWithheld(lstbRecord),
           sozialversicherung: deductibleSocialSecurity(state.sozialversicherung, lstbRecord),
           commuterAllowance: allowance,
           otherIncomeRelatedExpenses: numbers.relocationCosts + numbers.trainingCosts,
@@ -311,6 +317,8 @@ export class TaxEstimateService {
     const childcare = await this.childcareDeduction(userId, year)
     const recordedChildren = (await this.cases.read(userId, year, ['children'])).children.length
     const church = churchTaxInput(masterData, null, 'own', await this.childrenForChurchTax(userId, year, answers))
+    const household = householdServicesFromAnswers(answers, year)
+    if (household.kind === 'unsupported-year') return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
     return withEstimateExtras(
       taxEstimatePensioner({
         year,
@@ -320,7 +328,7 @@ export class TaxEstimateService {
         selfPaidKvPv: numbers.healthCareContributions,
         privatelyInsured: answers['kv-pv'] === 'Ja' && answers['kv-pv-art'] === 'Privat',
         ...(ownBusiness === null ? {} : pensionerBusinessInputs(ownBusiness, answers)),
-        householdReductionEur: householdServicesFromAnswers(answers, year).totalReductionEur,
+        householdReductionEur: household.totalReductionEur,
         healthExpensesEur: extraordinaryBurdenFromAnswers(answers),
         childrenBracket: burdenChildrenBracket(answers.kinder, recordedChildren),
         churchTax: { membership: church.membership, state: church.state, postalCode: church.postalCode, children: church.children },
@@ -372,6 +380,9 @@ export class TaxEstimateService {
       this.cases.read(link.personAUserId, year, ['wageTaxCertificate']).then((c) => c.wageTaxCertificate),
       link.personBUserId ? this.cases.read(link.personBUserId, year, ['wageTaxCertificate']).then((c) => c.wageTaxCertificate) : Promise.resolve(null),
     ])
+    // § 35a, the child allowances and the capital rules exist only for the years of the tax parameters; the
+    // core gives no estimate for the others either.
+    if (!isSupportedIncomeTaxYear(year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
     const churchA = churchTaxInput(sdA, lstbA, 'with-spouse-line', 0)
     const churchB = churchTaxInput(sdB ?? sdA, lstbB, 'with-spouse-line', 0)
     const bAnswers = b?.kind === 'ok' || b?.kind === 'none' ? b.answers : {}
@@ -390,9 +401,11 @@ export class TaxEstimateService {
             // One Feststellung for the couple's joint assessment: what both bring forward.
             losses: { carriedForwardEur: (businessA?.losses.carriedForwardEur ?? 0) + (businessB?.losses.carriedForwardEur ?? 0) },
           }
-    // Building costs without a year of completion leave the AfA rate open: no figure rather than an AfA of 0 €.
-    const surpluses = properties.map(rentalSurplus)
-    if (surpluses.some((s) => s.kind === 'unknown')) return { kind: 'offen', missing: ['baujahr'] }
+    // Building costs without a year of completion leave the AfA rate open, and an acquisition in the year
+    // without its month leaves its twelfths open (§ 7 Abs. 1 Satz 4 EStG): no figure rather than a guessed AfA.
+    const surpluses = properties.map((o) => rentalSurplus(o, year))
+    const openRental = [...new Set(surpluses.flatMap((s) => (s.kind === 'unknown' ? [s.missing] : [])))]
+    if (openRental.length > 0) return { kind: 'offen', missing: openRental }
     const { capital: capitalRecord } = await this.cases.read(link.personAUserId, year, ['capital'])
     const capital = flatRateCapital(capitalRecord, getTaxYearParameters(year).year)
     const amountOf = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : 0)
@@ -684,7 +697,7 @@ function countLaterAmounts(answers: Answers): number {
   return laterAmountSteps(answers).length
 }
 
-function jointHouseholdReduction(a: Answers, b: Answers, year: number): number {
+function jointHouseholdReduction(a: Answers, b: Answers, year: IncomeTaxYear): number {
   return jointHouseholdServicesFromAnswers(a, b, year).totalReductionEur
 }
 
@@ -696,15 +709,18 @@ function rentalSurplus(o: {
   baujahr: string | null
   umlagen?: string | null
   schuldzinsen?: string | null
-}): RentalSurplus {
+  anschaffungsdatum?: string | null
+}, taxYear: number): RentalSurplus {
   const number = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : 0)
   return rentalSurplusEur({
+    taxYear,
     rentEur: number(o.mieteinnahmen),
     apportionedCostsEur: number(o.umlagen),
     workExpensesEur: number(o.werbungskosten),
     debtInterestEur: number(o.schuldzinsen),
     buildingCostEur: number(o.anschaffungskosten),
     completionYear: o.baujahr && /^\d+$/.test(o.baujahr) ? Number(o.baujahr) : null,
+    acquisitionDate: o.anschaffungsdatum ?? null,
   })
 }
 

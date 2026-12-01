@@ -7,6 +7,7 @@ const EMPLOYED = {
   year: 2025,
   bruttoarbeitslohn: 48000,
   lohnsteuer: 7100,
+  soliWithheldEur: 'derive-from-wage-tax' as const,
   sozialversicherung: 9850,
   commuterAllowance: 0,
   otherIncomeRelatedExpenses: 0,
@@ -215,7 +216,7 @@ describe('the wage and the credited wage tax per person in the breakdown', () =>
   const CROSS = { year: 2025, wageEur: 90_000, withholdingTaxEur: 4_000, retirementProvisionEur: 9_000, otherProvisionEur: 1_500, healthInsuranceEur: 3_000, commuterAllowance: 0, donations: 0 }
 
   it('counts the German and the Swiss wage of one year together, and credits both taxes', () => {
-    const estimate = taxEstimateCrossBorder({ ...CROSS, germanWage: { gross: 20_000, wageTax: 2_500, socialSecurity: 4_000 } })
+    const estimate = taxEstimateCrossBorder({ ...CROSS, germanWage: { gross: 20_000, wageTax: 2_500, soliWithheldEur: 'derive-from-wage-tax' as const, socialSecurity: 4_000 } })
     if (estimate.kind !== 'spanne') throw new Error('expected a range')
     expect(estimate.breakdown?.persons?.[0]).toMatchObject({ grossWageEur: 110_000, wageTaxEur: 6_500 })
   })

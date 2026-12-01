@@ -12,6 +12,7 @@ const input: fc.Arbitrary<EmployeeEstimateInput> = fc.record({
   year: fc.constantFrom(...Object.keys(TAX_YEARS).map(Number)),
   bruttoarbeitslohn: euros(1_000_000),
   lohnsteuer: euros(400_000),
+  soliWithheldEur: fc.oneof(fc.constant('derive-from-wage-tax' as const), euros(25_000)),
   sozialversicherung: euros(60_000),
   commuterAllowance: euros(20_000),
   otherIncomeRelatedExpenses: euros(20_000),

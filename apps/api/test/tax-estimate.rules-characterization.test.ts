@@ -83,6 +83,18 @@ describe('rental surplus of the couple estimate (§ 21 EStG, AfA § 7 Abs. 4 Sat
     expect(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: null })).toEqual({ kind: 'offen', missing: ['baujahr'] })
   })
 
+  it('in the year of acquisition the AfA counts the months from the month of acquisition (§ 7 Abs. 1 Satz 4 EStG)', async () => {
+    // bought 15.3.2025: January and February before March, 10/12 of 2 % of 280.000 (5.600) = 4.667 (4.666,67)
+    // 14.400 − 3.200 − 4.667 = 6.533
+    expect(range(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: '1995', anschaffungsdatum: '2025-03-15' })).breakdown?.rentalSurplusEur).toBe(6533)
+    // bought in 2024: the whole 5.600, 14.400 − 3.200 − 5.600 = 5.600
+    expect(range(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: '1995', anschaffungsdatum: '2024-03-15' })).breakdown?.rentalSurplusEur).toBe(5600)
+  })
+
+  it('a building completed in the tax year without a date of acquisition: the AfA is open', async () => {
+    expect(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: '2025', anschaffungsdatum: null })).toEqual({ kind: 'offen', missing: ['anschaffungsdatum'] })
+  })
+
   it('no AfA without acquisition costs', async () => {
     // 14.400 − 3.200 = 11.200
     expect(range(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: null, baujahr: null })).breakdown?.rentalSurplusEur).toBe(11200)
@@ -140,7 +152,7 @@ describe('joint § 35a reduction of a couple', () => {
     env.interview.seed(B, 2025, { 'haushalt-gate': 'Ja', 'haushalt-dienstleistung-betrag': '15000', 'haushalt-handwerker-betrag': '4000' })
     env.lstb.seed({ userId: 'a', taxYear: 2025, bruttoarbeitslohn: '82000', lohnsteuer: '9890', sozialversicherung: '15473' })
     env.lstb.seed({ userId: B, taxYear: 2025, bruttoarbeitslohn: '48000', lohnsteuer: '10420', sozialversicherung: '10008' })
-    const status = range(await env.service.getState('a', 2025, true))
+    const status = range(await env.service.getState('a', 2025))
     // 20 % of 25.000 = 5.000, capped at 4.000; 20 % of 7.000 = 1.400, capped at 1.200.
     expect(status.breakdown?.householdReductionEur).toBe(5200)
   })
@@ -179,5 +191,19 @@ describe('Bundesland of the church tax from the postal code', () => {
   it('a postal code in two Länder gives no Land, so the rate stays 8–9 % (97896 Freudenberg BW / Collenberg BY)', async () => {
     const { due, tax } = await churchTaxOf('97896')
     expect(due).toEqual({ from: Math.floor(tax.from * 0.08), to: Math.floor(tax.to * 0.09) })
+  })
+})
+
+describe('a couple in a year outside the tax parameters', () => {
+  it('gives no estimate instead of failing on the missing child allowance and capital rules', async () => {
+    const env = setup()
+    env.interview.seed('a', 2027, EMPLOYED)
+    env.interview.seed(B, 2027, {})
+    await env.masterData.save('a', { familienstand: 'verheiratet', religion: 'VD' } as MasterDataRecord)
+    await env.masterData.save(B, { familienstand: 'verheiratet', religion: 'VD' } as MasterDataRecord)
+    await env.link.upsert('a', 2027, { personBUserId: B, filingType: 'zusammen' })
+    env.lstb.seed({ userId: 'a', taxYear: 2027, bruttoarbeitslohn: '82000', lohnsteuer: '9890', sozialversicherung: '15473' })
+    env.lstb.seed({ userId: B, taxYear: 2027, bruttoarbeitslohn: '48000', lohnsteuer: '10420', sozialversicherung: '10008' })
+    expect(await env.service.getState('a', 2027)).toEqual({ kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' })
   })
 })

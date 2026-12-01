@@ -19,6 +19,7 @@ const employee = {
   year: YEAR,
   bruttoarbeitslohn: 90_000,
   lohnsteuer: 30_000,
+  soliWithheldEur: 'derive-from-wage-tax' as const,
   sozialversicherung: 10_000,
   commuterAllowance: 0,
   otherIncomeRelatedExpenses: 0,
@@ -121,12 +122,12 @@ describe('cross-border (Grenzgänger CH) estimate', () => {
 
   it('a German wage of the same year adds 91–93 % of its social security to the provision', () => {
     // 4.000 + 2.000 + 91 % of 5.000 = 10.550; 4.000 + 2.000 (other capped at the health insurance) + 93 % = 10.650.
-    const e = spanne(taxEstimateCrossBorder({ ...crossBorder, germanWage: { gross: 40_000, wageTax: 12_000, socialSecurity: 5_000 } }))
+    const e = spanne(taxEstimateCrossBorder({ ...crossBorder, germanWage: { gross: 40_000, wageTax: 12_000, soliWithheldEur: 'derive-from-wage-tax' as const, socialSecurity: 5_000 } }))
     expect(e.provision).toEqual({ from: 10_550, to: 10_650 })
   })
 
   it('the Soli withheld from the German wage counts as already paid', () => {
-    const german = { gross: 40_000, wageTax: 30_000, socialSecurity: 5_000 }
+    const german = { gross: 40_000, wageTax: 30_000, soliWithheldEur: 'derive-from-wage-tax' as const, socialSecurity: 5_000 }
     const e = spanne(taxEstimateCrossBorder({ ...crossBorder, germanWage: german }))
     const credited = 3_600 + 30_000
     expect(e.result.to).toBe(credited - e.incomeTax.from + soli(30_000) - e.solidaritaetszuschlag.from)
@@ -136,7 +137,7 @@ describe('cross-border (Grenzgänger CH) estimate', () => {
     // Commuting 500 € is below the lump sum, so the wages use the lump sum up to their amount (120.000 €): none is
     // left for the benefits, which count in full.
     const e = spanne(
-      taxEstimateCrossBorder({ ...crossBorder, wageEur: 30_000, commuterAllowance: 500, wageReplacementEur: 10_000, germanWage: { gross: 40_000, wageTax: 8_000, socialSecurity: 5_000 } }),
+      taxEstimateCrossBorder({ ...crossBorder, wageEur: 30_000, commuterAllowance: 500, wageReplacementEur: 10_000, germanWage: { gross: 40_000, wageTax: 8_000, soliWithheldEur: 'derive-from-wage-tax' as const, socialSecurity: 5_000 } }),
     )
     expect(e.breakdown?.progressionIncomeEur).toBe(10_000)
   })
@@ -154,7 +155,7 @@ describe('self-employed estimate with a job beside the business', () => {
   const base = { year: YEAR, business: { selfEmployedEur: 30_000 }, provision: noProvision, donations: 0 }
 
   it('the wage adds its income, 91–93 % of its social security, its wage tax and that Soli', () => {
-    const wage = { gross: 60_000, wageTax: 30_000, socialSecurity: 10_000, workExpensesEur: 0 }
+    const wage = { gross: 60_000, wageTax: 30_000, soliWithheldEur: 'derive-from-wage-tax' as const, socialSecurity: 10_000, workExpensesEur: 0 }
     const e = spanne(taxEstimateSelfEmployed({ ...base, wage }))
     expect(e.provision).toEqual({ from: 9_100, to: 9_300 })
     expect(e.werbungskosten).toBe(1_230)
@@ -164,12 +165,12 @@ describe('self-employed estimate with a job beside the business', () => {
   })
 
   it('actual Werbungskosten above the lump sum are deducted in full', () => {
-    const e = spanne(taxEstimateSelfEmployed({ ...base, wage: { gross: 60_000, wageTax: 10_000, socialSecurity: 10_000, workExpensesEur: 2_000 } }))
+    const e = spanne(taxEstimateSelfEmployed({ ...base, wage: { gross: 60_000, wageTax: 10_000, soliWithheldEur: 'derive-from-wage-tax' as const, socialSecurity: 10_000, workExpensesEur: 2_000 } }))
     expect(e.werbungskosten).toBe(2_000)
   })
 
   it('the lump sum comes off only up to a small wage (§ 9a Satz 2 EStG)', () => {
-    const e = spanne(taxEstimateSelfEmployed({ ...base, wage: { gross: 800, wageTax: 0, socialSecurity: 0, workExpensesEur: 0 } }))
+    const e = spanne(taxEstimateSelfEmployed({ ...base, wage: { gross: 800, wageTax: 0, soliWithheldEur: 'derive-from-wage-tax' as const, socialSecurity: 0, workExpensesEur: 0 } }))
     expect(e.werbungskosten).toBe(800)
   })
 
