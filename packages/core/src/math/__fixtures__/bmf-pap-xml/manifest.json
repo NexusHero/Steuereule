@@ -1,0 +1,25 @@
+{
+  "source": "BMF Steuerrechner, Pseudocodes des Programmablaufplans für den Lohnsteuerabzug (ITZBund), as published",
+  "index": "https://www.bmf-steuerrechner.de/interface/pseudocodes.xhtml",
+  "note": "Copied unchanged. The BMF publishes the pseudocode of the current years only; 2022 to 2024 are covered by the PDF transcription in bmf-pap.ts and the BMF Steuerrechner values in bmf-reference.<year>.json. scripts/ci/bmf-pap-watch.mjs reports a new or changed pseudocode.",
+  "pseudocodes": [
+    {
+      "name": "Lohnsteuer2025",
+      "year": 2025,
+      "file": "Lohnsteuer2025.xml",
+      "url": "https://www.bmf-steuerrechner.de/javax.faces.resource/daten/xmls/Lohnsteuer2025.xml.xhtml",
+      "stand": "2025-09-17 13:05",
+      "sha256": "878ea4a0a1e0bb7122e44b02fe7f2e1d70b605768a2b42ec84f895365f4fb7e1",
+      "retrieved": "2026-12-01"
+    },
+    {
+      "name": "Lohnsteuer2026",
+      "year": 2026,
+      "file": "Lohnsteuer2026.xml",
+      "url": "https://www.bmf-steuerrechner.de/javax.faces.resource/daten/xmls/Lohnsteuer2026.xml.xhtml",
+      "stand": "2025-10-23 12:40",
+      "sha256": "63d8981646d139eba2f4dd990c13b43c4fb3883b402a5a40cddf253aa7aa96b4",
+      "retrieved": "2026-12-01"
+    }
+  ]
+}
