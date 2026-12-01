@@ -198,6 +198,15 @@ describe('mostFavourableCheckOnEstimate — the comparison on the estimate’s o
     expect(result.uncertainty).toEqual({ kind: 'bestimmt', upperLimit: 0 })
   })
 
+  it('takes repaid benefits (a negative § 32b amount) into the tariff on both sides', () => {
+    const result = mostFavourableCheckOnEstimate({ ...single, taxableIncome: { from: 55000, to: 55000 }, progressionIncomeEur: -5000 })
+    // § 32b Abs. 2 Satz 1 EStG („vermindert“), R 32b Abs. 3 Satz 2 EStR: the rate of zvE − 5.000 € applied to the zvE.
+    // With capital: BMF 2025 tax on 69.000 € = 18.068 €; 74.000 × 18.068 / 69.000 = 19.377,28 → 19.377 €.
+    // Without: BMF tax on 50.000 € = 10.691 €; 55.000 × 10.691 / 50.000 = 11.760,10 → 11.760 €.
+    // Both under the Soli Freigrenze 2025 of 19.950 € (§ 3 Abs. 3 SolZG): no Soli. 19.377 − 11.760 = 7.617 €.
+    expect(result.personal).toBe(7617)
+  })
+
   it('a low income: the tariff wins and the difference is the whole flat tax', () => {
     const result = mostFavourableCheckOnEstimate({ ...single, kapitalertraege: 5000, taxableIncome: { from: 6000, to: 7000 } })
     // 4.000 € on 7.000 € stays under the Grundfreibetrag (12.096 € in 2025): no tariff tax at all.

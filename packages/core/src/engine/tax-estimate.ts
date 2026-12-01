@@ -56,7 +56,7 @@ export interface EstimateBreakdown {
   readonly householdReductionEur: number
   /** § 32d Abs. 1 EStG: flat tax on capital income not taxed at source, part of the income tax. */
   readonly capitalFlatTaxEur?: number
-  /** § 32b EStG: the tax-free income that raised the rate of the tariff above; absent when none. */
+  /** § 32b EStG: the tax-free income that raised the rate of the tariff above (negative: repaid benefits that lowered it); absent when none. */
   readonly progressionIncomeEur?: number
 }
 
@@ -128,7 +128,7 @@ export interface EmployeeEstimateInput {
   readonly childrenBracket?: BurdenChildrenBracket | undefined
   /** Kirchensteuer facts; without them the estimate leaves church tax out (as before #450 6F). */
   readonly churchTax?: ChurchTaxInput | undefined
-  /** Wage replacement benefits (Kurzarbeit-, Eltern-, Krankengeld …): tax-free, but under the progression clause (§ 32b EStG). */
+  /** Wage replacement benefits (Kurzarbeit-, Eltern-, Krankengeld …): tax-free, but under the progression clause (§ 32b EStG). A negative amount is the balance of benefits repaid above those received in the year (R 32b Abs. 3 EStR). */
   readonly wageReplacementEur?: number | undefined
   /** Gewinneinkünfte beside the main income (ADR-0101). */
   readonly business?: BusinessIncome | undefined
@@ -178,7 +178,7 @@ export interface CrossBorderEstimateInput {
   readonly childrenBracket?: BurdenChildrenBracket | undefined
   /** Kirchensteuer facts; a Grenzgänger CH has no German church tax withheld (`withheld` is ignored). */
   readonly churchTax?: Omit<ChurchTaxInput, 'withheld'> | undefined
-  /** Wage replacement benefits under the progression clause (§ 32b EStG). */
+  /** Wage replacement benefits under the progression clause (§ 32b EStG). A negative amount is the balance of benefits repaid above those received in the year (R 32b Abs. 3 EStR). */
   readonly wageReplacementEur?: number | undefined
   /** Gewinneinkünfte beside the main income (ADR-0101). */
   readonly business?: BusinessIncome | undefined
@@ -226,9 +226,14 @@ export interface PensionerEstimateInput {
  * wage uses the lump sum up to its own amount (§ 9a Satz 2 EStG) and the rest reduces the benefits. Until 2026-12-01
  * this function read the ruling the other way and took the whole lump sum off the benefits, which put the rate and the
  * estimated tax too low.
+ *
+ * A negative amount is the year's balance of benefits repaid above those received (R 32b Abs. 3 EStR, negativer
+ * Progressionsvorbehalt) and is counted as it is: the lump sum reduces Leistungen, it does not deepen a repayment.
+ * That reading of Abs. 2 Satz 1 Nr. 1 for a negative balance is not verified against an official example.
  */
 function progressionIncome(benefits: number | undefined, wages: number, actualWorkExpenses: number, employeeLumpSum: number): number {
-  if (benefits === undefined || !Number.isFinite(benefits) || benefits <= 0) return 0
+  if (benefits === undefined || !Number.isFinite(benefits) || benefits === 0) return 0
+  if (benefits < 0) return Math.ceil(benefits)
   const unusedLumpSum = actualWorkExpenses > employeeLumpSum ? 0 : Math.max(0, employeeLumpSum - Math.max(0, wages))
   return Math.max(0, Math.floor(benefits) - unusedLumpSum)
 }
@@ -520,7 +525,7 @@ function estimate(input: {
       extraordinaryBurdenEur: deductibleBurdenEur,
       tariffTax: { from: credited.from.taxEur, to: credited.to.taxEur },
       householdReductionEur: credited.to.taxEur - incomeTaxOwed.to,
-      ...(progression > 0 ? { progressionIncomeEur: progression } : {}),
+      ...(progression !== 0 ? { progressionIncomeEur: progression } : {}),
     },
     ...(withBusiness
       ? {

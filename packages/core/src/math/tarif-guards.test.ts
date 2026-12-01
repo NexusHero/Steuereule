@@ -87,8 +87,9 @@ describe('capitalFlatTax', () => {
 })
 
 describe('progressionClauseTax', () => {
-  it('refuses exempt income that is not a non-negative finite number', () => {
-    expect(() => progressionClauseTax(50_000, -1, 2025)).toThrow('exemptIncome must be a non-negative finite number')
-    expect(() => progressionClauseTax(50_000, Number.NaN, 2025)).toThrow('exemptIncome must be a non-negative finite number')
+  it('refuses an amount that is not a finite number; a negative amount is a repayment (negativer Progressionsvorbehalt)', () => {
+    expect(() => progressionClauseTax(50_000, Number.NaN, 2025)).toThrow('exemptIncome must be a finite number')
+    expect(() => progressionClauseTax(50_000, Number.POSITIVE_INFINITY, 2025)).toThrow('exemptIncome must be a finite number')
+    expect(() => progressionClauseTax(50_000, -1, 2025)).not.toThrow()
   })
 })

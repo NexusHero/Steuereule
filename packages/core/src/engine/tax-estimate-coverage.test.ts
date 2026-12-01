@@ -56,6 +56,24 @@ describe('wage replacement benefits in the estimate (§ 32b EStG, UX review K3)'
     expect(estimate.incomeTax.from).toBe(progressionClauseTax(estimate.taxableIncome.from, 3000 - 230, 2025))
   })
 
+  // R 32b Abs. 3 EStR: benefits repaid in the year come off the benefits received; a negative balance lowers the rate
+  // (negativer Progressionsvorbehalt, H 32b Fall B). The caller passes the balance as a negative amount.
+  it('lowers the tax when the year’s balance of benefits is a repayment, and reports the negative amount', () => {
+    const without = taxEstimateEmployee(EMPLOYED)
+    const repaid = taxEstimateEmployee({ ...EMPLOYED, wageReplacementEur: -3000 })
+    if (without.kind !== 'spanne' || repaid.kind !== 'spanne') throw new Error('expected ranges')
+    expect(repaid.incomeTax.from).toBeLessThan(without.incomeTax.from)
+    expect(repaid.incomeTax.to).toBeLessThan(without.incomeTax.to)
+    expect(repaid.taxableIncome).toEqual(without.taxableIncome)
+    expect(repaid.breakdown?.progressionIncomeEur).toBe(-3000)
+  })
+
+  it('takes no unused lump sum off a repayment: the lump sum reduces benefits, it does not deepen a repayment', () => {
+    const repaid = taxEstimateEmployee({ ...EMPLOYED, bruttoarbeitslohn: 1000, lohnsteuer: 0, sozialversicherung: 200, wageReplacementEur: -3000 })
+    if (repaid.kind !== 'spanne') throw new Error('expected a range')
+    expect(repaid.breakdown?.progressionIncomeEur).toBe(-3000)
+  })
+
   it('applies to a Grenzgänger as well', () => {
     const base = {
       year: 2025,
@@ -87,6 +105,25 @@ describe('wage replacement benefits in the estimate (§ 32b EStG, UX review K3)'
     const withBenefit = estimateMarriedCouple({ ...input, wageReplacementEur: 12000 })
     if (without.kind !== 'spanne' || withBenefit.kind !== 'spanne') throw new Error('expected ranges')
     expect(withBenefit.incomeTax.from).toBeGreaterThan(without.incomeTax.from)
+  })
+})
+
+describe('negativer Progressionsvorbehalt for a married couple (§ 32b Abs. 2 EStG, R 32b Abs. 3 EStR)', () => {
+  it('lowers the splitting tax and reports the negative amount', () => {
+    const input = {
+      year: 2025,
+      a: { kind: 'employee' as const, grossWage: 48000, wageTax: 7100, socialSecurity: 9850, commuteAllowance: 0, selfPaidHealthCare: 0, soliWithheldEur: 'derive-from-wage-tax' as const },
+      b: null,
+      children: 0,
+      childBenefit: 0,
+      rentalSurplus: 0,
+      donations: 0,
+    }
+    const without = estimateMarriedCouple(input)
+    const repaid = estimateMarriedCouple({ ...input, wageReplacementEur: -4000 })
+    if (without.kind !== 'spanne' || repaid.kind !== 'spanne') throw new Error('expected ranges')
+    expect(repaid.incomeTax.from).toBeLessThan(without.incomeTax.from)
+    expect(repaid.breakdown?.progressionIncomeEur).toBe(-4000)
   })
 })
 

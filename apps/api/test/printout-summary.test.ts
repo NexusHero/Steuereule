@@ -70,6 +70,13 @@ describe('the printout summary: the result, step by step', () => {
     expect(summary.steps.find((s) => s.label === 'Einkünfte Anna Beispiel')!.detail).toBe(`nach Werbungskosten von 1.230${NBSP}€`)
   })
 
+  it('says whether the progression clause raised or, for repaid benefits, lowered the rate (§ 32b EStG)', () => {
+    const detail = (progressionIncomeEur: number) =>
+      buildPrintoutSummary({ ...JOINT, estimate: { ...JOINT.estimate!, breakdown: { ...JOINT.estimate!.breakdown!, progressionIncomeEur } } as SummaryInput['estimate'] }).steps.find((s) => s.label === 'Tarifliche Einkommensteuer')!.detail
+    expect(detail(4000)).toBe(`Steuersatz erhöht durch 4.000${NBSP}€ steuerfreie Einkünfte (Progressionsvorbehalt)`)
+    expect(detail(-3000)).toBe(`Steuersatz gesenkt durch 3.000${NBSP}€ zurückgezahlte Lohnersatzleistungen (negativer Progressionsvorbehalt)`)
+  })
+
   it('marks what is deducted, what is a subtotal and what is the result', () => {
     const kinds = Object.fromEntries(buildPrintoutSummary(JOINT).steps.map((s) => [s.label, s.kind]))
     expect(kinds['Vorsorgeaufwendungen']).toBe('minus')

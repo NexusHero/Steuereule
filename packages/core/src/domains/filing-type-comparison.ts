@@ -70,10 +70,11 @@ export function progressionClauseLimit(pv: ProgressionClauseInput): Uncertainty 
     case 'keine':
       return { kind: 'bestimmt', upperLimit: 0 }
     case 'lohnersatzleistungen': {
-      if (!Number.isFinite(pv.amount) || pv.amount < 0) {
-        throw new RangeError('lohnersatzleistungen betrag must be a non-negative finite number')
+      if (!Number.isFinite(pv.amount)) {
+        throw new RangeError('lohnersatzleistungen betrag must be a finite number')
       }
-      return { kind: 'bestimmt', upperLimit: Math.ceil(MAX_MARGINAL_TAX_RATE * pv.amount) }
+      // A negative amount is repaid benefits (R 32b Abs. 3 Satz 2 EStR): it moves the rate down, bounded by its size.
+      return { kind: 'bestimmt', upperLimit: Math.ceil(MAX_MARGINAL_TAX_RATE * Math.abs(pv.amount)) }
     }
     case 'nicht-angegeben':
       return { kind: 'unbestimmt', reason: 'progressionsvorbehalt-nicht-eingegeben' }

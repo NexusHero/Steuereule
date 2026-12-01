@@ -157,7 +157,9 @@ export function withSpecialTariffs(tariff: (z: number) => number, facts: Special
       // verbleibendes zvE (H 34.2 Beispiel 4).
       const remaining = rest - Math.max(0, facts.extraordinary.gainEur)
       if (remaining < 0) {
-        const countedBenefits = Math.max(0, progressionEur + remaining)
+        // A repayment (negative amount) is not offset against the negative verbleibendes zvE: BFH IX R 23/11 limits
+        // only benefits received, so a negative amount keeps lowering the rate in full.
+        const countedBenefits = progressionEur > 0 ? Math.max(0, progressionEur + remaining) : progressionEur
         return Math.floor(5 * progressionClause(tariff, rest / 5, countedBenefits) + special)
       }
       return Math.floor(ordinaryTax(ordinary) + 5 * (ordinaryTax(ordinary + gain / 5) - ordinaryTax(ordinary)) + special)

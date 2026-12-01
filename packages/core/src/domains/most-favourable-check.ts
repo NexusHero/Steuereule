@@ -168,7 +168,7 @@ export interface EstimateCapitalCheckInput {
   readonly assessmentType: 'einzel' | 'zusammen'
   /** The estimate's taxable income without the capital income (after the child allowance where it wins). */
   readonly taxableIncome: Range
-  /** What the estimate put under the progression clause (§ 32b EStG); 0 = the plain tariff. */
+  /** What the estimate put under the progression clause (§ 32b EStG); 0 = the plain tariff, negative = benefits repaid. */
   readonly progressionIncomeEur: number
   readonly churchTaxFactor?: ChurchTaxFactor
   /** The estimate's § 35 EStG credit (`business.tradeTaxCreditBasis`): it comes off the tariff tax on both sides. */
@@ -198,9 +198,9 @@ export function mostFavourableCheckOnEstimate(input: EstimateCapitalCheckInput):
   const flat = factor === 0 ? { incomeTax: capitalFlatTax(base, year), churchTax: 0 } : flatRateTaxWithChurchTax(base, factor)
   const flatRateTax = roundToCents(flat.incomeTax + flat.churchTax + soliOnFlatTax(flat.incomeTax) / 100)
 
-  const progression = Math.max(0, input.progressionIncomeEur)
+  const progression = input.progressionIncomeEur
   const tariff = (z: number) =>
-    progression > 0 ? progressionClauseTax(z, progression, year, joint) : joint ? splittingTariff(z, 0, year) : incomeTax(z, year)
+    progression !== 0 ? progressionClauseTax(z, progression, year, joint) : joint ? splittingTariff(z, 0, year) : incomeTax(z, year)
   const limits = soliExemptionLimits(year)
   const soliInCents = (tax: number) => solidaritaetszuschlagInCents(tax, joint ? limits.joint : limits.single)
   const personalAt = (z: number) => {
