@@ -68,11 +68,14 @@ docker run --rm --network host \
   -e ZAP_AUTH_HEADER_VALUE="$cookie" \
   ghcr.io/zaproxy/zaproxy:stable \
   zap-api-scan.py -t /zap/wrk/openapi.json -f openapi -O "$API" -I \
-  -r zap-authenticated-report.html \
+  -r zap-authenticated-report.html -J zap-api-authenticated.json \
   -z "-config replacer.full_list(0).description=origin -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Origin -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$WEB"
 
 if ! signed_in; then
   echo "::error::The session cookie no longer works after the authenticated scan: some request of the scan ended the session, so the scan did not cover the signed-in surface throughout. Leave that operation out of the scanned description (see the header of this script)."
   exit 1
 fi
+# The security report (scripts/ci/security-report.mjs) reads every zap-*.json the job uploads from zap-wrk.
+mkdir -p "$RUNNER_TEMP/zap-wrk"
+cp "$ZAP_WRK/zap-api-authenticated.json" "$RUNNER_TEMP/zap-wrk/"
 echo "Authenticated ZAP scan finished with the session intact; report: $ZAP_WRK/zap-authenticated-report.html"

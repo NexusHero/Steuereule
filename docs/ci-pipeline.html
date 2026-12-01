@@ -259,6 +259,12 @@ shows no skipped deploy jobs.</p>
 <td>integration / acceptance</td>
 <td><code>quality.yml</code></td>
 </tr>
+<tr>
+<td><code>correctness: backup and restore (postgres)</code></td>
+<td>A migrated, seeded database is backed up with <code>pg_dump</code>, restored into an empty one and compared: schema (tables, row-level security, append-only triggers, grants), data and migration history (<code>scripts/ci/restore-test.sh</code>). Proves the procedure, not that the production backups exist</td>
+<td>integration</td>
+<td><code>quality.yml</code></td>
+</tr>
 </tbody></table></div>
 <h3 id="security--supply-chain-static-analysis-and-dynamic-pentest"><a class="anchor" href="#security--supply-chain-static-analysis-and-dynamic-pentest" aria-hidden="true" tabindex="-1">#</a><code>security</code> — supply chain, static analysis and dynamic pentest</h3>
 <div class="table"><table>
@@ -403,6 +409,11 @@ shows no skipped deploy jobs.</p>
 <td><code>Pipeline health (weekly)</code></td>
 <td>Reports, from the recorded runs of 28 days: wall time of green pull-request runs per workflow, time to green per commit, failed pushes to main, jobs that failed and then passed on a rerun. A report in the job summary, not a gate</td>
 <td><code>pipeline-health.yml</code></td>
+</tr>
+<tr>
+<td><code>Security report (after the PR pipelines)</code></td>
+<td>Holds the checks and scan results of a commit against Annex I of the Cyber Resilience Act (<code>scripts/ci/cra-catalogue.json</code>): per requirement whether every mapped check passed, what is only documented and what is open, plus the image findings with and without a fix, the dependency audit, the ZAP alerts and the SBOMs. In the job summary, the artifact <code>security-report</code> and one comment on the pull request. A report, not a gate, and no conformity assessment</td>
+<td><code>security-report.yml</code></td>
 </tr>
 <tr>
 <td><code>Docs site (on main)</code></td>

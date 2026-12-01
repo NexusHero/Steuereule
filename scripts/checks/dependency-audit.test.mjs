@@ -42,3 +42,23 @@ test('an expired rule blocks again and is reported', () => {
 test('development dependencies are audited too', () => {
   assert.ok(!AUDIT_ARGS.includes('--prod') && !AUDIT_ARGS.includes('-P'))
 })
+
+test('the result record names what blocked, what was accepted until when and why, and counts every advisory', async () => {
+  const { resultRecord } = await import('./dependency-audit.mjs')
+  const allowlist = rule('2027-01-01')
+  const report = {
+    advisories: { 1: advisory('critical', 'apps__mobile-web>expo>@expo/cli>x', 'apps__mobile-web>expo>@expo/cli>y') },
+    metadata: { vulnerabilities: { info: 0, low: 2, moderate: 1, high: 0, critical: 1 } },
+  }
+  const record = resultRecord(evaluate(report, '2026-11-24', allowlist), report, allowlist)
+  assert.deepEqual(record, {
+    blocking: [],
+    accepted: [{ name: 'tooling', paths: 2, expires: '2027-01-01', reason: 'x' }],
+    expired: [],
+    counts: { critical: 1, high: 0, moderate: 1, low: 2, info: 0 },
+  })
+  // An expired rule is reported with its date, not as an accepted one.
+  const later = resultRecord(evaluate({ advisories: {} }, '2027-02-01', allowlist), { advisories: {} }, allowlist)
+  assert.deepEqual(later.expired, [{ name: 'tooling', expires: '2027-01-01' }])
+  assert.equal(later.counts, null)
+})
