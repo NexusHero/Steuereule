@@ -388,6 +388,10 @@ jobs:
       MIGRATE_ONLY_SECRETS: >-
         MIGRATE_DATABASE_URL
     steps:
+      # The same commit the images stage checked out: this job's `if` requires a workflow_run of a push to main of this
+      # repository, and it runs only after the images stage, whose configuration gate refuses any ref but main (staging)
+      # or a v* tag (production). No pull-request code runs here.
+      # nosemgrep: yaml.github-actions.security.workflow-run-target-code-checkout.workflow-run-target-code-checkout
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
