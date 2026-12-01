@@ -29,7 +29,11 @@ unchanged) and serves as staging.
   environment `production`, whose required reviewers must approve. The API image is not rebuilt: the one staging
   ran for that commit is copied into the production registry (same digest, checked) and deployed by digest. The
   web and website images are built per environment, because the operator details and the origins are baked in.
-  `APP_VERSION` stays the 12-character commit id of the staging build. To deploy a release again, run the `Release`
+  `APP_VERSION` stays the 12-character commit id of the staging build. The API goes out as a canary
+  (`scripts/deploy/canary-api.sh`): the new revision is smoke-tested on its tag URL, serves 10 % of the traffic for
+  10 minutes, and is promoted only if its 5xx ratio stays within 1 % (`scripts/release/canary-decision.mjs`); otherwise
+  all traffic goes back to the previous revision and the deploy fails. The deployer reads the request counts with
+  `roles/monitoring.viewer`. To deploy a release again, run the `Release`
   workflow from its tag (Actions, Release, Run workflow, choose the tag). A commit must have passed a staging
   deploy, and its image stays promotable for 30 days.
 - **What the two stacks need for that (ADR-0113, none of it applied yet).** In the production stack nothing extra:

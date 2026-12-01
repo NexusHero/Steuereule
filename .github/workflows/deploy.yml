@@ -267,6 +267,12 @@ jobs:
       - name: Deploy API
         run: scripts/deploy/deploy-api.sh
 
+      # Production: the new revision serves 10 % of the traffic for 10 minutes and is promoted only if its 5xx ratio
+      # stays within 1 % (scripts/release/canary-decision.mjs); otherwise all traffic goes back to the previous one.
+      - name: Canary — a share of the traffic to the new API revision, then promote or roll back
+        if: env.TARGET_ENV == 'production'
+        run: scripts/deploy/canary-api.sh
+
       - name: Build and push web image
         run: scripts/deploy/build-web-image.sh
 

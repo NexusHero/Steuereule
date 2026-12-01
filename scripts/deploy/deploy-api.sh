@@ -18,6 +18,12 @@ set -e
 for value in "$API_ORIGIN" "$WEB_ORIGIN" "$TRUSTED_PROXIES" "$EMAIL_FROM"; do
   case "$value" in *'|'*) echo "::error::A deploy value contains '|', the separator of --update-env-vars: $value"; exit 1 ;; esac
 done
+# Production with an existing service: the new revision gets no traffic yet; canary-api.sh tests it on its tag URL,
+# gives it a share of the traffic and promotes or rolls it back. Staging and the first deploy take all traffic at once.
+traffic=()
+if [[ "$TARGET_ENV" == production && -n "${PREV_API_REVISION:-}" ]]; then
+  traffic=(--no-traffic --tag "canary-$APP_VERSION")
+fi
 gcloud run deploy steuereule-api \
   --image "$API_IMAGE" --region "$REGION" \
   --service-account "$API_SA" \
@@ -29,4 +35,5 @@ gcloud run deploy steuereule-api \
   --min-instances 0 --max-instances 10 --concurrency 80 --timeout 120 \
   --network "$VPC_NETWORK" --subnet "$VPC_SUBNET" --vpc-egress "$VPC_EGRESS" \
   --ingress "$RUN_INGRESS" \
+  "${traffic[@]}" \
   --allow-unauthenticated

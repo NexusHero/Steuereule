@@ -426,6 +426,8 @@ resource "google_project_iam_member" "deployer" {
     "roles/run.admin",
     "roles/artifactregistry.writer",
     "roles/secretmanager.viewer",
+    # Read-only: the canary of a production deploy reads the request counts of the new revision (canary-api.sh).
+    "roles/monitoring.viewer",
   ])
   project = var.project_id
   role    = each.value

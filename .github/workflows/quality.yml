@@ -474,9 +474,11 @@ jobs:
       - name: register-check self-test — the checker's own rules, incl. cited line ranges (#254)
         if: '!cancelled()'
         run: node --test scripts/checks/register-check.test.mjs
-      - name: release guard — the decision a production deploy waits for (ADR-0113)
+      - name: release guard and canary decision — what a production deploy waits for (ADR-0113)
         if: '!cancelled()'
-        run: node --test scripts/release/guard.test.mjs
+        run: |
+          node --test scripts/release/guard.test.mjs
+          node --test scripts/release/canary-decision.test.mjs
       - name: better-auth-version-check — api and mobile-web resolve the same better-auth (#273)
         # Reads pnpm-lock.yaml only, so it needs no install; a client/server split of better-auth
         # is a protocol mismatch the type checker cannot see.
