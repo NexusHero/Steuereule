@@ -94,3 +94,64 @@ variable "vpc_subnet" {
   type        = string
   default     = "default"
 }
+
+# ── Edge (edge.tf) ─────────────────────────────────────────────────────────────────────────────
+variable "enable_edge" {
+  description = "Put an external Application Load Balancer with the Cloud Armor policy (OWASP CRS WAF rules, rate-based bans, Adaptive Protection) in front of the three Cloud Run services. Needs app_domain. Switching DNS over is a manual step (infra/README.md, Edge)."
+  type        = bool
+  default     = false
+}
+
+variable "app_domain" {
+  description = "The domain of the deployment (GitHub variable APP_DOMAIN): www.<domain> is the app, api.<domain> the API, the bare domain the website. Read only while enable_edge is true."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.app_domain == "" || can(regex("^([a-z0-9-]+\\.)+[a-z]{2,}$", var.app_domain))
+    error_message = "app_domain must be a bare domain such as example.org (no scheme, no www.)."
+  }
+}
+
+variable "waf_preview" {
+  description = "Run the preconfigured WAF rules in preview: matches are logged, not blocked. Set false after reading the Cloud Armor logs for false positives. The rate-based bans are enforced either way."
+  type        = bool
+  default     = true
+}
+
+variable "auth_rate_limit_per_minute" {
+  description = "Requests a minute one client address may send to /api/auth/ before Cloud Armor bans it for 10 minutes."
+  type        = number
+  default     = 60
+}
+
+variable "site_rate_limit_per_minute" {
+  description = "Requests a minute one client address may send to any path before Cloud Armor bans it for 10 minutes."
+  type        = number
+  default     = 1200
+}
+
+# ── Egress allowlist (egress.tf) ───────────────────────────────────────────────────────────────
+variable "enable_egress_allowlist" {
+  description = "Create Cloud NAT and a network firewall policy that lets the Cloud Run egress reach only the private ranges and egress_allowed_fqdns. Takes effect once the GitHub variable GCP_VPC_EGRESS is all-traffic (output vpc_egress)."
+  type        = bool
+  default     = false
+}
+
+variable "egress_allowed_fqdns" {
+  description = "Hosts the API may reach on port 443 while the egress allowlist is on. Default: what apps/api/src calls (mail, payment, breached-password check, sign-in providers, AI providers, the Cloud SQL Admin API of the built-in connector). Remove the AI providers that are not configured."
+  type        = list(string)
+  default = [
+    "api.brevo.com",
+    "api.stripe.com",
+    "api.pwnedpasswords.com",
+    "oauth2.googleapis.com",
+    "www.googleapis.com",
+    "openidconnect.googleapis.com",
+    "appleid.apple.com",
+    "generativelanguage.googleapis.com",
+    "api.anthropic.com",
+    "api.openai.com",
+    "api.mistral.ai",
+    "sqladmin.googleapis.com",
+  ]
+}

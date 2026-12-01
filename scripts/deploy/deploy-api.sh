@@ -27,5 +27,6 @@ gcloud run deploy steuereule-api \
   --cpu 1 --memory 2Gi --cpu-boost \
   --no-cpu-throttling --session-affinity \
   --min-instances 0 --max-instances 10 --concurrency 80 --timeout 120 \
-  --network "$VPC_NETWORK" --subnet "$VPC_SUBNET" --vpc-egress private-ranges-only \
+  --network "$VPC_NETWORK" --subnet "$VPC_SUBNET" --vpc-egress "$VPC_EGRESS" \
+  --ingress "$RUN_INGRESS" \
   --allow-unauthenticated

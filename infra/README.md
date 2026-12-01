@@ -113,7 +113,7 @@ Stripe account (test mode for staging and the beta); the operator details for th
     Required reviewers.
 13. GitHub environment variables: `GCP_ENVIRONMENT`, `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`,
     `GCP_DEPLOYER_SA`, `GCP_RUNTIME_SA`, `GCP_MIGRATE_SA`, `GCP_WEB_SA`, `GCP_SQL_INSTANCE`, `GCP_KEYSTORE_SQL_INSTANCE`,
-    `GCP_VPC_NETWORK`, `GCP_VPC_SUBNET`, `APP_DOMAIN`, `EMAIL_FROM`, `TRUSTED_PROXIES` and the operator details.
+    `GCP_VPC_NETWORK`, `GCP_VPC_SUBNET`, `GCP_VPC_EGRESS`, `GCP_RUN_INGRESS`, `APP_DOMAIN`, `EMAIL_FROM`, `TRUSTED_PROXIES` and the operator details.
 14. First deploy of staging (`gh workflow run deploy.yml --ref main`, which the wizard offers): builds the three
     images, backs up the database, runs the migrate job (hash phase), deploys API and web, smoke-tests them.
     For staging the wizard then offers to set `DEPLOY_STAGING_AUTO=true`. Production has no first-deploy command:
@@ -273,6 +273,40 @@ client that used it; the API and the migrate job are the only ones, and they nee
 Rollback of step 5: `tofu apply -var db_keep_public_ipv4=true`. The sequence cannot be rehearsed without a real
 project; whether the Cloud Run socket prefers the private address while both exist is not verified here, which is
 why step 5 is the real proof. A new stack needs none of this: one `apply`, one deploy.
+
+### Edge: Cloud Armor in front of Cloud Run (`edge.tf`)
+
+Off by default (`enable_edge = false`); none of it has been applied to a real project. Applying it needs the
+operator's GCP credentials (the same `tofu apply` as above). With `enable_edge = true` and `app_domain` set, the stack
+creates a global external Application Load Balancer (one IP, a Google-managed certificate for `api.`, `www.` and the
+bare domain, TLS 1.2+ with the `MODERN` profile, port 80 redirecting to 443), serverless network endpoint groups for
+the three Cloud Run services, and the Cloud Armor policy `steuereule-edge`:
+
+- the OWASP Core Rule Set as preconfigured WAF rules (SQLi, XSS, LFI, RFI, RCE, method enforcement, scanner
+  detection, protocol attack, session fixation) at sensitivity 1, in **preview** while `waf_preview = true`
+  (logged, not blocked). Read the Cloud Armor logs for false positives first, then set `waf_preview = false`;
+- a rate-based ban per client address: `auth_rate_limit_per_minute` (default 60) on `/api/auth/`,
+  `site_rate_limit_per_minute` (default 1200) everywhere, each banning for 10 minutes; the API's own Redis limits stay;
+- Adaptive Protection (layer-7 DDoS detection). Layer-3/4 volumetric protection comes with the load balancer.
+
+Switching over, in order: (1) apply with `enable_edge = true`; (2) point the A records of the three hostnames at the
+output `edge_ip_address` and remove the domain mappings; (3) wait until the certificate is `ACTIVE`
+(`gcloud compute ssl-certificates describe steuereule-edge`); (4) add the load balancer ranges to `TRUSTED_PROXIES`
+(`169.254.0.0/16,35.191.0.0/16,130.211.0.0/22`), or every user shares one rate-limit bucket; (5) set the GitHub
+variable `GCP_RUN_INGRESS` to `internal-and-cloud-load-balancing` (output `run_ingress`) and deploy, so `*.run.app`
+no longer bypasses the policy. The uptime check (`api_hostname`) keeps working through the load balancer.
+
+### Egress allowlist (`egress.tf`)
+
+Off by default (`enable_egress_allowlist = false`); not applied to a real project. Direct VPC egress is
+`private-ranges-only` today, so connections to the internet leave through Cloud Run's default path and no rule sees
+them. With the allowlist on, the stack creates Cloud NAT for the subnet and a network firewall policy on the VPC:
+private ranges allowed (Cloud SQL, Redis), HTTPS to the hosts in `egress_allowed_fqdns` allowed (default: Brevo,
+Stripe, the breached-password API, the Google and Apple sign-in endpoints, the AI providers, the Cloud SQL Admin API),
+everything else denied and logged. FQDN rules are a Cloud NGFW Standard feature and are billed per GB inspected.
+Then set the GitHub variable `GCP_VPC_EGRESS` to `all-traffic` (output `vpc_egress`; the wizard sets it from the
+output) and deploy. Check the API log and the firewall logs for denied connections the list misses (a provider the
+operator added, an SMTP relay on port 465 or 587 when `EMAIL_DELIVERY=smtp`) before relying on it.
 
 Alarme (`monitoring.tf`) entstehen mit `alert_email`; was sie bedeuten: [docs/sre/incident-runbook.html](../docs/sre/incident-runbook.html).
 

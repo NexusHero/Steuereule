@@ -489,6 +489,10 @@ set_var GCP_KEYSTORE_SQL_INSTANCE "$KEYSTORE_SQL_CONNECTION"
 # Cloud SQL and Redis have private addresses only; the deploy joins this network (Direct VPC egress).
 set_var GCP_VPC_NETWORK "$(tofu_output vpc_network)"
 set_var GCP_VPC_SUBNET "$(tofu_output vpc_subnet)"
+set_var GCP_VPC_EGRESS "$(tofu_output vpc_egress)"
+# Direct ingress until the DNS points at the Cloud Armor load balancer (enable_edge); then set it to the output
+# run_ingress by hand (infra/README.md, Edge), or *.run.app stays reachable around the policy.
+set_var GCP_RUN_INGRESS "all"
 if [[ "$GH_ENVIRONMENT" == production ]]; then
   # Production deploys the API image staging ran, it builds none (ADR-0113): where is staging's registry?
   say "Production baut kein API-Image, es übernimmt das von staging. Das Staging-Projekt hält die Registry."

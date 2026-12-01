@@ -57,3 +57,18 @@ output "vpc_subnet" {
   description = "GitHub variable GCP_VPC_SUBNET: the subnet for Direct VPC egress."
   value       = var.vpc_subnet
 }
+
+output "edge_ip_address" {
+  description = "Address of the load balancer: the A record of api.<domain>, www.<domain> and the bare domain once the edge is on. Empty while enable_edge is false."
+  value       = var.enable_edge ? google_compute_global_address.edge[0].address : ""
+}
+
+output "run_ingress" {
+  description = "GitHub variable GCP_RUN_INGRESS once the DNS points at the load balancer: internal-and-cloud-load-balancing, so *.run.app cannot bypass Cloud Armor. all while enable_edge is false."
+  value       = var.enable_edge ? "internal-and-cloud-load-balancing" : "all"
+}
+
+output "vpc_egress" {
+  description = "GitHub variable GCP_VPC_EGRESS: all-traffic while the egress allowlist is on, so every connection meets the firewall policy; private-ranges-only otherwise."
+  value       = var.enable_egress_allowlist ? "all-traffic" : "private-ranges-only"
+}
