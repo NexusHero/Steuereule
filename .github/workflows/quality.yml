@@ -239,6 +239,11 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Stryker (fails below the baseline mutation score)
         run: pnpm --filter @steuereule/core mutation
+      # A renamed file makes Stryker mutate nothing and exit 0; the report must hold mutants for every mutated file.
+      - name: Every mutated file has mutants in the report
+        run: |
+          node --test scripts/ci/mutation-report-check.test.mjs
+          node scripts/ci/mutation-report-check.mjs packages/core/stryker.config.json < packages/core/reports/mutation/mutation.json
       - name: Upload the mutation report
         if: '!cancelled()'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
