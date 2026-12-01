@@ -151,6 +151,13 @@ export class OverflowError extends Error {
   }
 }
 
+/** Values with characters the forms' Helvetica (WinAnsi encoding) cannot print, e.g. „Ł“ or an emoji. */
+export class UnprintableError extends Error {
+  constructor(readonly fields: string[]) {
+    super(`Wert enthält Zeichen, die der Vordruck nicht drucken kann: ${fields.join(', ')}`)
+  }
+}
+
 export interface RendererOptions {
   templatesDirectory: URL
   instances?: Record<string, readonly FieldValues[]> | undefined
@@ -209,6 +216,35 @@ function helveticaMetrics(): Promise<PDFFont> {
   return measuringFont
 }
 
+/** Whether Helvetica (WinAnsi) can print every character of the text; pdf-lib throws for one it cannot encode. */
+function printable(font: PDFFont, text: string): boolean {
+  try {
+    font.widthOfTextAtSize(text, FONT_SIZE)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The fields whose value holds a character the forms cannot print (outside WinAnsi). Named before payment, like a
+ * value that is too long, so the user can change it; before this the check threw and answered 500 (found by the
+ * signed-in ZAP scan). The layout does not matter for this, so no template is read.
+ */
+export async function findUnprintable(fieldSet: FieldSet, values: FieldValues, instances?: Record<string, readonly FieldValues[]>): Promise<string[]> {
+  assertKnownFields(fieldSet, values, instances)
+  const font = await helveticaMetrics()
+  const found = new Set<string>()
+  const copies = [values, ...Object.values(instances ?? {}).flat()]
+  for (const copy of copies) {
+    for (const [id, value] of Object.entries(copy)) {
+      if (typeof value === 'string' && !printable(font, value)) found.add(id)
+    }
+  }
+  // In the order the forms list their fields, the order the user reads them in.
+  return fieldSet.felder.map((field) => field.id).filter((id) => found.has(id))
+}
+
 /**
  * The fields whose value does not fit its box at the printout's font size: the same `place` the renderer
  * applies, without copying a page or writing a PDF (API-6). The check before payment asks this on every
@@ -224,8 +260,11 @@ export async function findOverflows(fieldSet: FieldSet, values: FieldValues, opt
       if (fields.length === 0) continue
       const layout = await templateLayout(new URL(`${formular}.pdf`, options.templatesDirectory))
       for (const field of fields) {
-        // The renderer places a field only on a page the template has.
+        // The renderer places a field only on a page the template has. A value it cannot print at all is named by
+        // findUnprintable; its width cannot be measured.
         if (field.seite < 1 || field.seite > layout.pageCount) continue
+        const value = copy[field.id]!
+        if (value !== true && !printable(font, value)) continue
         if (place(font, resolveField(field, layout.widgets.get(field.id)), copy[field.id]!) === null) overflows.push(field.id)
       }
     }
@@ -235,6 +274,9 @@ export async function findOverflows(fieldSet: FieldSet, values: FieldValues, opt
 
 export async function renderForms(fieldSet: FieldSet, values: FieldValues, options: RendererOptions): Promise<Uint8Array> {
   assertKnownFields(fieldSet, values, options.instances)
+
+  const unprintable = await findUnprintable(fieldSet, values, options.instances)
+  if (unprintable.length > 0) throw new UnprintableError(unprintable)
 
   const output = await PDFDocument.create()
   const font = await output.embedFont(StandardFonts.Helvetica)

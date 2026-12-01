@@ -194,14 +194,17 @@ export const STATUTORY_PENSIONER_HEALTH_SHARE: Range = { from: 0.11, to: 0.13 }
 const PENSION_LUMP_SUM_EUR = 102
 
 /**
- * The part of the wage replacement benefits the progression clause counts (§ 32b Abs. 2 Satz 1 Nr. 1
- * Buchst. a EStG): the benefits less the Arbeitnehmer-Pauschbetrag as far as the wage did not use it.
- * When the actual Werbungskosten beat the lump sum, the wage deducts those and the whole lump sum is
- * left for the benefits (BFH III R 61/12); otherwise the wage uses the lump sum up to its own amount.
+ * The part of the wage replacement benefits the progression clause counts (§ 32b Abs. 2 Satz 1 Nr. 1 EStG): the
+ * benefits less the Arbeitnehmer-Pauschbetrag as far as it is not deductible from the wage. When actual Werbungskosten
+ * above the lump sum are deducted from the wage, nothing of the lump sum comes off the benefits (BFH 25.9.2014,
+ * III R 61/12, Leitsatz: the benefits are then „nicht um den Arbeitnehmer-Pauschbetrag zu vermindern“). Otherwise the
+ * wage uses the lump sum up to its own amount (§ 9a Satz 2 EStG) and the rest reduces the benefits. Until 2026-12-01
+ * this function read the ruling the other way and took the whole lump sum off the benefits, which put the rate and the
+ * estimated tax too low.
  */
 function progressionIncome(benefits: number | undefined, wages: number, actualWorkExpenses: number, employeeLumpSum: number): number {
   if (benefits === undefined || !Number.isFinite(benefits) || benefits <= 0) return 0
-  const unusedLumpSum = actualWorkExpenses > employeeLumpSum ? employeeLumpSum : Math.max(0, employeeLumpSum - Math.max(0, wages))
+  const unusedLumpSum = actualWorkExpenses > employeeLumpSum ? 0 : Math.max(0, employeeLumpSum - Math.max(0, wages))
   return Math.max(0, Math.floor(benefits) - unusedLumpSum)
 }
 

@@ -13,7 +13,7 @@ import felder2024 from '../src/printout/felder-2024.json' with { type: 'json' }
 import felder2023 from '../src/printout/felder-2023.json' with { type: 'json' }
 import felder2022 from '../src/printout/felder-2022.json' with { type: 'json' }
 import manifest2024 from '../src/printout/vordrucke-2024.json' with { type: 'json' }
-import { FIELD_SETS, extractAcroFormWidgets, findOverflows, forYear, loadAcroFormTemplateBytes, renderForms, OverflowError, type FieldSet } from '../src/printout/form-renderer.js'
+import { FIELD_SETS, extractAcroFormWidgets, findOverflows, findUnprintable, forYear, loadAcroFormTemplateBytes, renderForms, OverflowError, UnprintableError, type FieldSet } from '../src/printout/form-renderer.js'
 
 const TEMPLATES = new URL('../assets/vordrucke/2025/', import.meta.url)
 const ACROFORM_TEMPLATES = new URL('../assets/vordrucke-acroform/2025/', import.meta.url)
@@ -1222,6 +1222,19 @@ describe('rendereVordrucke (real templates)', () => {
     expect(await findOverflows(FIELD_SETS[2025]!, values, { templatesDirectory: TEMPLATES })).toEqual(rendered)
     expect(await findOverflows(FIELD_SETS[2025]!, printoutValues(FACTS).values, { templatesDirectory: TEMPLATES })).toEqual([])
     await expect(findOverflows(FIELD_SETS[2025]!, { 'est1a.gibtsnicht': 'x' }, { templatesDirectory: TEMPLATES })).rejects.toThrow(/Unbekannte Feld-IDs/)
+  })
+
+  it('names the fields whose value the forms cannot print (outside WinAnsi), and the renderer refuses them by name', async () => {
+    const values = { ...printoutValues(FACTS).values, 'anlN.wegOrt': 'Łódź' }
+    expect(await findUnprintable(FIELD_SETS[2025]!, values)).toEqual(['anlN.wegOrt'])
+    expect(await findUnprintable(FIELD_SETS[2025]!, printoutValues(FACTS).values)).toEqual([])
+    expect(await findOverflows(FIELD_SETS[2025]!, values, { templatesDirectory: TEMPLATES })).toEqual([])
+    await expect(renderForms(FIELD_SETS[2025]!, values, { templatesDirectory: TEMPLATES })).rejects.toBeInstanceOf(UnprintableError)
+  })
+
+  it('names unprintable fields in the order the forms list them, each once, whatever order the values come in', async () => {
+    const values = { ...printoutValues(FACTS).values, 'anlN.wegOrt': 'Łódź', 'est1a.finanzamt': 'Łódź 🦉' }
+    expect(await findUnprintable(FIELD_SETS[2025]!, values, { 'anlage-n': [values, values] })).toEqual(['est1a.finanzamt', 'anlN.wegOrt'])
   })
 
   it('refuses an unknown field id (a typo must not vanish silently)', async () => {

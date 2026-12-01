@@ -218,6 +218,84 @@ jobs:
   # the auth action trades the job's GitHub OIDC token for a short-lived, project-scoped
   # SonarQube token and exports it as SONAR_TOKEN. Fork PRs get no OIDC token, so the job is
   # skipped for them instead of failing.
+  # Mutation testing (Stryker) of the tariff and the estimate: each surviving mutant is a change to the calculation
+  # no test notices. The job fails when the score drops below thresholds.break in packages/core/stryker.config.json,
+  # the measured baseline; that number may only be raised. The HTML report names every surviving mutant.
+  mutation:
+    name: 'correctness: mutation testing (core tariff + estimate)'
+    needs: validate-compose
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Stryker (fails below the baseline mutation score)
+        run: pnpm --filter @steuereule/core mutation
+      # A renamed file makes Stryker mutate nothing and exit 0; the report must hold mutants for every mutated file.
+      - name: Every mutated file has mutants in the report
+        run: |
+          node --test scripts/ci/mutation-report-check.test.mjs
+          node scripts/ci/mutation-report-check.mjs < packages/core/reports/mutation/mutation.json
+      - name: Upload the mutation report
+        if: '!cancelled()'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-report-core
+          path: packages/core/reports/mutation/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # The Google way of showing mutation results (code review, not a score): Stryker mutates only the lines this pull
+  # request added to packages/core/src, and each mutant no test kills appears as a warning on its line in the diff.
+  # Advisory; the score gate is the job above. Nothing to do when the pull request does not touch the core.
+  mutation-diff:
+    name: 'correctness: mutation testing (changed core lines)'
+    if: github.event_name == 'pull_request'
+    needs: validate-compose
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The base commit is needed for the diff.
+          fetch-depth: 0
+      - name: Changed lines of packages/core/src
+        id: ranges
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          ranges="$(git diff -U0 --no-color "$BASE_SHA...HEAD" -- packages/core/src | node scripts/ci/mutation-diff.mjs ranges)"
+          echo "ranges=$ranges" >> "$GITHUB_OUTPUT"
+          if [ -z "$ranges" ]; then echo "::notice::This pull request adds no lines to packages/core/src."; fi
+      - name: Set up pnpm
+        if: steps.ranges.outputs.ranges != ''
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Set up Node
+        if: steps.ranges.outputs.ranges != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: Install dependencies
+        if: steps.ranges.outputs.ranges != ''
+        run: pnpm install --frozen-lockfile
+      - name: Stryker on the changed lines, surviving mutants as warnings on the diff
+        if: steps.ranges.outputs.ranges != ''
+        env:
+          STRYKER_MUTATE: ${{ steps.ranges.outputs.ranges }}
+        run: |
+          node --test scripts/ci/mutation-diff.test.mjs
+          pnpm --filter @steuereule/core exec stryker run stryker.diff.config.mjs
+          node scripts/ci/mutation-diff.mjs annotate < packages/core/reports/mutation-diff/mutation.json
+
   sonar:
     name: 'quality: sonarqube cloud'
     needs: [test, integration]
@@ -484,9 +562,6 @@ jobs:
       - name: register-check self-test — the checker's own rules, incl. cited line ranges (#254)
         if: '!cancelled()'
         run: node --test scripts/checks/register-check.test.mjs
-      - name: release guard — the decision a production deploy waits for (ADR-0113)
-        if: '!cancelled()'
-        run: node --test scripts/release/guard.test.mjs
       - name: better-auth-version-check — api and mobile-web resolve the same better-auth (#273)
         # Reads pnpm-lock.yaml only, so it needs no install; a client/server split of better-auth
         # is a protocol mismatch the type checker cannot see.
@@ -494,6 +569,20 @@ jobs:
         run: |
           node --test scripts/checks/better-auth-version-check.test.mjs
           node scripts/checks/better-auth-version-check.mjs
+
+  # The decisions a production deploy waits for (ADR-0113): whether a tag may be released, and whether a canary is
+  # promoted or rolled back. Plain node tests, no install.
+  release-scripts:
+    name: 'correctness: release scripts (guard, canary decision)'
+    needs: validate-compose
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Release guard — tag on main, CI green on that commit
+        run: node --test scripts/release/guard.test.mjs
+      - name: Canary decision — promote or roll back from the request counts
+        run: node --test scripts/release/canary-decision.test.mjs
 
   vordrucke:
     name: 'static: vordrucke (form-field geometry)'

@@ -156,7 +156,8 @@
     "errPass": "Mindestens 12 Zeichen fürs Passwort.",
     "success": {
       "heading": "Schau in dein Postfach.",
-      "cta": "Weiter zum Onboarding →"
+      "cta": "Weiter zum Onboarding →",
+      "secondFactor": "Unser Rat für danach: Richte nach der ersten Anmeldung unter Profil → Sicherheit eine Authenticator-App ein. Dann fragt die Anmeldung mit Passwort zusätzlich nach einem Code, und ein gestohlenes Passwort allein reicht nicht, um an deine Steuerdaten zu kommen."
     },
     "legal": {
       "beforeTerms": "Mit dem Anlegen akzeptierst du die ",
@@ -473,7 +474,14 @@
     "errChallengeExpired": "Die Abfrage des zweiten Faktors ist abgelaufen. Melde dich bitte noch einmal mit E-Mail und Passwort an.",
     "cancel": "Abbrechen",
     "sessionUnknown": "Wir konnten gerade nicht prüfen, ob du angemeldet bist. Versuch es gleich noch mal.",
-    "errLocked": "Zu viele Fehlversuche. Dein Konto ist vorübergehend gesperrt."
+    "errLocked": "Zu viele Fehlversuche. Dein Konto ist vorübergehend gesperrt.",
+    "recommendation": {
+      "title": "Wir empfehlen die Zwei-Faktor-Anmeldung",
+      "body": "In deinem Konto liegen Steuerdaten. Mit einer Authenticator-App fragt die Anmeldung mit Passwort zusätzlich nach einem Code: ein gestohlenes Passwort allein reicht dann nicht.",
+      "passkeyNote": "Ein Passkey ist ein weiterer Anmeldeweg, der vor gefälschten Anmeldeseiten schützt. Die Anmeldung mit Passwort bleibt daneben möglich.",
+      "passkey": "Passkey einrichten",
+      "authenticator": "Authenticator-App einrichten"
+    }
   },
   "bestaetigung": {
     "veraendert": "Seit du die Werte gesehen hast, hat sich etwas geändert. Prüf sie bitte noch einmal.",
@@ -683,6 +691,7 @@
     "fehlendGrenzgaenger": "Für die Anlage N-Gre fehlen noch Angaben: Lohnausweis, Wechselkurs, Arbeitgeber, Familienzulagen, Krankentaggeld, Pensionskasse oder die Frage nach Sonderfällen.",
     "grenzgaengerErgaenzen": "Grenzgänger-Angaben ergänzen",
     "fehlendZuLang": "Diese Angaben sind zu lang für ihr Feld im Vordruck (dort gilt mindestens 10 pt Schrift). Bitte kürzen: {{felder}}.",
+    "fehlendNichtDruckbar": "Diese Angaben enthalten Zeichen, die der amtliche Vordruck nicht drucken kann (zum Beispiel „Ł“ oder Emojis). Bitte ersetze sie, etwa „Ł“ durch „L“: {{felder}}.",
     "feldNamen": {
       "anlKind_z67Text": "Kinderbetreuung: Art und Anbieter (Anlage Kind)",
       "anlN_wegOrt": "Arbeitsort (Anlage N)",

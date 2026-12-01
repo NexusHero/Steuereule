@@ -8,7 +8,7 @@ gcloud run jobs deploy steuereule-migrate \
   --image "$API_IMAGE" --region "$REGION" \
   --service-account "$MIGRATE_SA" \
   --set-cloudsql-instances "$SQL_INSTANCE,$KEYSTORE_SQL_INSTANCE" \
-  --network "$VPC_NETWORK" --subnet "$VPC_SUBNET" --vpc-egress private-ranges-only \
+  --network "$VPC_NETWORK" --subnet "$VPC_SUBNET" --vpc-egress "$VPC_EGRESS" \
   --set-secrets "$MIGRATE_SECRETS" \
   --command sh --args="-c,cd /repo/apps/api && node scripts/migrate-deploy.mjs" \
   --max-retries 0 --task-timeout 600s \

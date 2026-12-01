@@ -13,9 +13,9 @@ cp apps/api/openapi.json "$ZAP_WRK/openapi.json"
 chmod -R a+rwX "$ZAP_WRK"
 docker run --rm --network host \
   -v "$ZAP_WRK:/zap/wrk:rw" \
-  ghcr.io/zaproxy/zaproxy:stable \
+  ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
   zap-baseline.py -t http://localhost:8080 -I -m 1 -J zap-baseline.json
 docker run --rm --network host \
   -v "$ZAP_WRK:/zap/wrk:rw" \
-  ghcr.io/zaproxy/zaproxy:stable \
+  ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
   zap-api-scan.py -t /zap/wrk/openapi.json -f openapi -O http://localhost:3000 -I -J zap-api.json

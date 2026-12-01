@@ -131,7 +131,7 @@
 <tr>
 <td align="left">9</td>
 <td align="left">If the manufacturer makes the SBOM available to the user, where it can be accessed.</td>
-<td align="left">CycloneDX SBOMs are produced as workflow artifacts: <code>cyclonedx-sbom</code> in <code>.github/workflows/ci.yml</code> (repository and both images, kept 90 days) and <code>release-cyclonedx-sbom</code> in <code>deploy.yml</code> (API image of a deployment, kept 90 days).</td>
+<td align="left">CycloneDX SBOMs are produced as workflow artifacts: <code>cyclonedx-sbom</code> in <code>.github/workflows/ci.yml</code> (repository and both images, kept 90 days) and <code>release-cyclonedx-sbom</code> in <code>deploy.yml</code> (the API, web and website images of a deployment). Each release SBOM is also attested to its image digest (<code>actions/attest-sbom</code>) and attached to the GitHub Release (<code>release.yml</code>), so it does not expire with the artifact.</td>
 <td align="left">Whether the SBOM is offered to users is not decided; if it is, no place is named. Missing (optional point).</td>
 </tr>
 </tbody></table></div>
@@ -180,7 +180,7 @@
 <td align="left">2(b)</td>
 <td align="left">Vulnerability handling: the SBOM, the coordinated vulnerability disclosure policy, evidence of a contact address for reports, and the technical solution for secure distribution of updates.</td>
 <td align="left">SBOM: <code>ci.yml</code> and <code>deploy.yml</code> (see Annex II point 9), <a href="../08-cross-cutting-concepts.html#86-supply-chain">§8.6 Supply chain</a>. Policy and contact: <a href="../../SECURITY.md"><code>SECURITY.md</code></a>. Updates: <code>deploy.yml</code>, <code>release.yml</code>, <a href="../adr/0113-production-deploy-by-release.html">ADR-0113</a>. Dependency updates: <code>.github/dependabot.yml</code>. Reporting to CSIRT and ENISA: <a href="../sre/incident-runbook.html#reporting-obligations-cra-article-14">incident runbook, Article 14</a>.</td>
-<td align="left">SBOMs are kept 90 days and are not signed. The policy has no response times; there is no rule for publishing advisories (catalogue II.4). Partly.</td>
+<td align="left">Build SBOMs are artifacts kept 90 days; release SBOMs stay with the release and are attested. The policy has no response times; there is no rule for publishing advisories (catalogue II.4). Partly.</td>
 </tr>
 <tr>
 <td align="left">2(c)</td>

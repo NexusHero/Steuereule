@@ -46,6 +46,11 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
   const [passkeyListFailed, setPasskeyListFailed] = useState(false)
 
   const twoFactorEnabled = sessionState.status === 'signed-in' ? readTwoFactorEnabled(sessionState.session) : false
+  // Only TOTP protects the sign-in with e-mail and password; a passkey is an additional way in (better-auth: the
+  // twoFactor and passkey plugins are independent). So the recommendation stays until TOTP is on, and offers a passkey
+  // as well only when the account is known to have none.
+  const recommendSecondFactor = !twoFactorEnabled
+  const offerPasskey = passkeys !== null && passkeys.length === 0
   const styles = makeSecurityStyles(t)
 
   useEffect(() => {
@@ -206,7 +211,25 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
         </Card>
       ) : (
         <>
-          <Card>
+          {recommendSecondFactor && stage.kind === 'idle' ? (
+            <Card testID="sicherheit-empfehlung-zweiter-faktor">
+              <Text style={styles.nachtTitle} role="heading" aria-level={2}>
+                {tr('sicherheit.recommendation.title')}
+              </Text>
+              <Text style={styles.sectionBody}>{tr('sicherheit.recommendation.body')}</Text>
+              <Text style={styles.sectionBody}>{tr('sicherheit.recommendation.passkeyNote')}</Text>
+              <Button onPress={() => setStage({ kind: 'enable-password', error: '', busy: false })} testID="empfehlung-authenticator">
+                {tr('sicherheit.recommendation.authenticator')}
+              </Button>
+              {offerPasskey ? (
+                <Button variant="ghost" onPress={() => void submitAddPasskey()} disabled={passkeyBusy} testID="empfehlung-passkey">
+                  {tr('sicherheit.recommendation.passkey')}
+                </Button>
+              ) : null}
+            </Card>
+          ) : null}
+
+          <Card style={recommendSecondFactor && stage.kind === 'idle' ? styles.card : undefined}>
             <View style={styles.statusRow}>
               <Text style={styles.nachtTitle}>{tr('sicherheit.twoFactor.title')}</Text>
               <Pill>{twoFactorEnabled ? tr('sicherheit.twoFactor.on') : tr('sicherheit.twoFactor.off')}</Pill>

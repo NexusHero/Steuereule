@@ -1,0 +1,121 @@
+# Backup drill (docs/sre/incident-runbook.html, "Backup drill"): restore the latest successful Cloud SQL backup of the
+# tax-data instance of one environment into a throwaway instance, compare it with the repository's migrations
+# (scripts/ci/backup-drill-compare.sh), record how long the restore took, and delete the instance again.
+#
+# Started by hand only (Actions -> Backup drill -> Run workflow), never on a pull request or a push. The job is bound
+# to the GitHub environment it drills, so that environment's protection rules apply (production: its required
+# reviewers approve the run). The Google side accepts the token only for the refs it accepts for a deploy: staging
+# from main, production from a release tag v* (infra/gcp/main.tf) — for production, choose the tag as the ref.
+# It runs as the service account steuereule-backup-drill (infra/gcp/backup-drill.tf), which may change or delete
+# instances named steuereule-drill-* only.
+name: Backup drill
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: The environment whose latest backup is restored.
+        type: choice
+        options: [staging, production]
+        required: true
+      backup_id:
+        description: A backup id from `gcloud sql backups list`; empty takes the latest successful one.
+        type: string
+        required: false
+        default: ''
+      min_accounts:
+        description: Fewer accounts than this in the restored database fail the drill (an empty or wrong backup).
+        type: number
+        required: false
+        default: 1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-drill-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  drill:
+    name: 'correctness: backup drill (restore the latest Cloud SQL backup, compare)'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    services:
+      # The reference database: the migrations the backup records, replayed into an empty Postgres of the same major.
+      # It holds no data and lives only on this runner, so it has no password to keep (trust authentication) rather
+      # than a password written into the workflow.
+      reference:
+        image: postgres:16
+        env:
+          POSTGRES_USER: reference
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U reference" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      REQUESTED_BACKUP: ${{ inputs.backup_id }}
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION }}
+      SQL_INSTANCE: ${{ vars.GCP_SQL_INSTANCE }}
+      DRILL_INSTANCE: steuereule-drill-${{ github.run_id }}
+    steps:
+      - name: The environment names its project and instance
+        env:
+          DRILL_SA: ${{ vars.GCP_BACKUP_DRILL_SA }}
+          WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          MARKER: ${{ vars.GCP_ENVIRONMENT }}
+        run: |
+          for name in PROJECT_ID REGION SQL_INSTANCE DRILL_SA WIF_PROVIDER; do
+            [ -n "${!name}" ] || { echo "::error::$name is empty in the GitHub environment '$ENVIRONMENT' (OpenTofu outputs, infra/README.md)."; exit 1; }
+          done
+          if [ "$MARKER" != "$ENVIRONMENT" ]; then
+            echo "::error::GCP_ENVIRONMENT is '$MARKER' in the GitHub environment '$ENVIRONMENT'."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_BACKUP_DRILL_SA }}
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        with:
+          install_components: cloud-sql-proxy
+
+      - name: Sweep throwaway instances an earlier, cancelled drill left behind
+        run: scripts/ci/backup-drill-instances.sh sweep
+
+      - name: Restore the backup into a throwaway instance
+        run: scripts/ci/backup-drill-restore.sh
+
+      - name: Compare the restored database with its migrations
+        # pipefail, so a failed comparison is not hidden by tee.
+        shell: bash
+        env:
+          REFERENCE_ADMIN_URL: postgresql://reference@127.0.0.1:5432/postgres
+          MIN_ACCOUNTS: ${{ inputs.min_accounts }}
+        run: |
+          RESTORED_URL="postgresql://steuereule:${DRILL_PASSWORD}@127.0.0.1:5433/steuereule" \
+            scripts/ci/backup-drill-compare.sh | tee drill-compare.txt
+          {
+            echo "### Comparison"
+            echo '```'
+            tail -n 1 drill-compare.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete the throwaway instance
+        if: always()
+        run: |
+          if [ -f /tmp/cloud-sql-proxy.pid ]; then kill "$(cat /tmp/cloud-sql-proxy.pid)" 2>/dev/null || true; fi
+          scripts/ci/backup-drill-instances.sh delete "$DRILL_INSTANCE"

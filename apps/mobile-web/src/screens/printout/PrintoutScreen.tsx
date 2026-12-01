@@ -106,10 +106,12 @@ export function PrintoutScreen({ year, payment, onBack, onCompleteDetails, onCom
   const personBUnconfirmed = missing.includes('unbestaetigt.personB')
   // Values too long for their box at the 10 pt the forms require (ADR-0085): named, to be shortened.
   const tooLong = missing.filter((key) => key.startsWith('zuLang.')).map((key) => key.slice('zuLang.'.length))
+  // Characters the official form cannot print (outside its font's character set, e.g. „Ł“ or an emoji): named, to be replaced.
+  const unprintable = missing.filter((key) => key.startsWith('nichtDruckbar.')).map((key) => key.slice('nichtDruckbar.'.length))
   // Decision 3: Person B (own account) has not agreed to this joint year; nothing of B may be read or printed.
   const partnerConsentMissing = missing.includes('personB.zustimmung')
   const ownWay = new Set(['ehegatte', 'riester', 'kinder', 'vermietung', 'kapital', 'grenzgaenger', 'personADruckt', 'personB.zustimmung'])
-  const masterDataMissing = missing.some((key) => !ownWay.has(key) && !key.startsWith('anlage') && !key.startsWith('unbestaetigt.') && !key.startsWith('zuLang.'))
+  const masterDataMissing = missing.some((key) => !ownWay.has(key) && !key.startsWith('anlage') && !key.startsWith('unbestaetigt.') && !key.startsWith('zuLang.') && !key.startsWith('nichtDruckbar.'))
   const locked = missing.length > 0
   // ADR-0054: Person B of a joint return never prints or pays; Person A does (WEB-15).
   const personAPrints = missing.includes('personADruckt')
@@ -229,6 +231,11 @@ export function PrintoutScreen({ year, payment, onBack, onCompleteDetails, onCom
           {tooLong.length > 0 ? (
             <Text style={styles.sectionBody} testID="ausdruck-zu-lang">
               {t('ausdruck.fehlendZuLang', { felder: tooLong.map((id) => t(`ausdruck.feldNamen.${id.replace('.', '_')}`, { defaultValue: id })).join(', ') })}
+            </Text>
+          ) : null}
+          {unprintable.length > 0 ? (
+            <Text style={styles.sectionBody} testID="ausdruck-nicht-druckbar">
+              {t('ausdruck.fehlendNichtDruckbar', { felder: unprintable.map((id) => t(`ausdruck.feldNamen.${id.replace('.', '_')}`, { defaultValue: id })).join(', ') })}
             </Text>
           ) : null}
           {masterDataMissing || married ? (

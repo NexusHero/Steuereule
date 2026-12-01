@@ -169,6 +169,21 @@ describe('PrintoutService check before payment (ADR-0085)', () => {
     }
   })
 
+  // Found by the signed-in ZAP scan of the production stack: a character the forms' Helvetica (WinAnsi) cannot print
+  // made the check throw "WinAnsi cannot encode" and answer 500. It is named before payment instead, like a value
+  // that is too long, so the user can change it.
+  it('names a value with characters the printed forms cannot show, instead of failing', async () => {
+    const service = await serviceWith('Łódź 🦉', 2025)
+    const { missing } = await service.check('u2', 2025)
+    expect(missing).toContain('nichtDruckbar.anlN.wegOrt')
+    expect(missing.filter((m) => m.startsWith('zuLang.'))).toEqual([])
+  })
+
+  it('accepts the German letters and the € sign the forms can print', async () => {
+    const service = await serviceWith('Groß-Gerau, Müller-Straße 3 €', 2025)
+    expect((await service.check('u2', 2025)).missing.filter((m) => m.startsWith('nichtDruckbar.'))).toEqual([])
+  })
+
   it('checks a 2024 return on the 2024 forms', async () => {
     const service = await serviceWith('01067 Dresden', 2024)
     expect((await service.check('u2', 2024)).missing.filter((m) => m.startsWith('zuLang.'))).toEqual([])

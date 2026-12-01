@@ -29,9 +29,17 @@ unchanged) and serves as staging.
   environment `production`, whose required reviewers must approve. The API image is not rebuilt: the one staging
   ran for that commit is copied into the production registry (same digest, checked) and deployed by digest. The
   web and website images are built per environment, because the operator details and the origins are baked in.
-  `APP_VERSION` stays the 12-character commit id of the staging build. To deploy a release again, run the `Release`
+  `APP_VERSION` stays the 12-character commit id of the staging build. A deploy runs in two stages of the same
+  GitHub environment, `images` (build or promote, sign, attest, verify) and `deploy` (the rollout under the
+  per-environment lock); in production the required reviewers approve each. The API goes out as a canary
+  (`scripts/deploy/canary-api.sh`): the new revision is smoke-tested on its tag URL, serves 10 % of the traffic for
+  10 minutes, and is promoted only if its 5xx ratio stays within 1 % (`scripts/release/canary-decision.mjs`); otherwise
+  all traffic goes back to the previous revision and the deploy fails. The deployer reads the request counts with
+  `roles/monitoring.viewer`. To deploy a release again, run the `Release`
   workflow from its tag (Actions, Release, Run workflow, choose the tag). A commit must have passed a staging
-  deploy, and its image stays promotable for 30 days.
+  deploy, and its image stays promotable for 30 days. The rollout refuses a commit older than the one the service
+  runs (its label `commit`), because the images stage holds no lock and a slow build could overtake a newer deploy;
+  for a deliberate rollback tick `allow_older`.
 - **What the two stacks need for that (ADR-0113, none of it applied yet).** In the production stack nothing extra:
   its workload identity accepts only refs `refs/tags/v*` (derived from `environment = production`). In the
   staging stack set `image_readers = ["serviceAccount:steuereule-deployer@<production project>.iam.gserviceaccount.com"]`
@@ -113,7 +121,9 @@ Stripe account (test mode for staging and the beta); the operator details for th
     Required reviewers.
 13. GitHub environment variables: `GCP_ENVIRONMENT`, `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`,
     `GCP_DEPLOYER_SA`, `GCP_RUNTIME_SA`, `GCP_MIGRATE_SA`, `GCP_WEB_SA`, `GCP_SQL_INSTANCE`, `GCP_KEYSTORE_SQL_INSTANCE`,
-    `GCP_VPC_NETWORK`, `GCP_VPC_SUBNET`, `APP_DOMAIN`, `EMAIL_FROM`, `TRUSTED_PROXIES` and the operator details.
+    `GCP_VPC_NETWORK`, `GCP_VPC_SUBNET`, `APP_DOMAIN`, `EMAIL_FROM`, `TRUSTED_PROXIES` and the operator details, and the
+    optional `GCP_VPC_EGRESS` (unset: `private-ranges-only`) and `GCP_RUN_INGRESS` (unset: `all`; the wizard sets it only
+    when it has no value yet, so a later run does not undo the cut-over to the load balancer).
 14. First deploy of staging (`gh workflow run deploy.yml --ref main`, which the wizard offers): builds the three
     images, backs up the database, runs the migrate job (hash phase), deploys API and web, smoke-tests them.
     For staging the wizard then offers to set `DEPLOY_STAGING_AUTO=true`. Production has no first-deploy command:
@@ -130,7 +140,8 @@ Stripe account (test mode for staging and the beta); the operator details for th
     - the uptime check is green in Cloud Monitoring.
 17. `TRUSTED_PROXIES`: read the peer address of a request in the Cloud Run logs. With direct ingress it is in
     `169.254.0.0/16`, which the wizard sets. Change it only if traffic goes through an external load balancer
-    (then add its ranges `35.191.0.0/16,130.211.0.0/22`), and deploy again.
+    (then use the OpenTofu output `trusted_proxies`, which adds the load balancer's own address; see Edge below), and
+    deploy again.
 18. After the release, run the encryption phase of the identity backfill in the image:
     `node --import tsx scripts/backfill-identity.ts` (ADR-0109 §12).
 19. Ask a repository admin to add the four missing required checks (`docs/ci-pipeline.html`, Required checks).
@@ -273,6 +284,77 @@ client that used it; the API and the migrate job are the only ones, and they nee
 Rollback of step 5: `tofu apply -var db_keep_public_ipv4=true`. The sequence cannot be rehearsed without a real
 project; whether the Cloud Run socket prefers the private address while both exist is not verified here, which is
 why step 5 is the real proof. A new stack needs none of this: one `apply`, one deploy.
+
+### Backup drill (`backup-drill.tf`)
+
+Off by default (`enable_backup_drill = false`): the service account can restore any backup of the project into a new
+instance, so it exists only where the drill is wanted, and only the workflow file `backup-drill.yml` can impersonate it
+(token claim `job_workflow_ref`, mapped to `attribute.workflow` in `main.tf`; the mapping is not tried against a real
+pool yet). The workflow `Backup drill` (`.github/workflows/backup-drill.yml`, started by hand) restores the latest successful
+backup of the tax-data instance into a throwaway instance `steuereule-drill-<run id>`, compares it with the
+migrations and deletes it. It impersonates `steuereule-backup-drill`, whose custom roles allow reading backups and
+instances and creating an instance, and, under an IAM condition on the name prefix `steuereule-drill-`, restoring
+into, connecting to, setting a password on and deleting such an instance. Set the GitHub environment variable
+`GCP_BACKUP_DRILL_SA` from the output `backup_drill_service_account` (the wizard does when it has a value). Procedure and what it does
+not cover: [docs/sre/incident-runbook.html#backup-drill](../docs/sre/incident-runbook.html#backup-drill).
+
+### Signed images and attestations
+
+The deploy signs each image with cosign (keyless) and stores SLSA build provenance and SBOM attestations with the
+repository (`actions/attest-build-provenance`, `actions/attest-sbom`); `scripts/deploy/verify-images.sh` refuses an
+image without both. Artifact attestations are available for public repositories on every GitHub plan, and for private
+or internal repositories only on GitHub Enterprise Cloud
+([GitHub docs](https://docs.github.com/en/actions/concepts/security/artifact-attestations)). Making the repository
+private on another plan would make the attest steps, and with them every deploy, fail: decide that before changing the
+visibility.
+
+### Edge: Cloud Armor in front of Cloud Run (`edge.tf`)
+
+Off by default (`enable_edge = false`); none of it has been applied to a real project. Applying it needs the
+operator's GCP credentials (the same `tofu apply` as above). With `enable_edge = true` and `app_domain` set, the stack
+creates a global external Application Load Balancer (one IP, TLS 1.2+ with the `RESTRICTED` profile, port 80
+redirecting to 443) with a Certificate Manager certificate for `api.`, `www.` and the bare domain, serverless network
+endpoint groups for the three Cloud Run services, and the Cloud Armor policy `steuereule-edge`:
+
+- the OWASP Core Rule Set as preconfigured WAF rules (SQLi, XSS, LFI, RFI, RCE, scanner detection, protocol attack,
+  session fixation) at sensitivity 1, in **preview** while `waf_preview = true` (logged, not blocked). Method
+  enforcement is left out: it allows only GET, HEAD, POST and OPTIONS, and the API uses PUT, PATCH and DELETE. Read
+  the Cloud Armor logs for false positives first, then set `waf_preview = false`;
+- a rate-based ban per client address: `auth_rate_limit_per_minute` (default 60) on the credential endpoints of
+  `/api/auth/` (sign-in, sign-up, password reset, second-factor checks; not get-session, JWKS or OAuth token traffic)
+  and `site_rate_limit_per_minute` (default 1200) everywhere, each banning for 10 minutes, in **preview** while
+  `rate_limit_preview = true`. Check the logs for offices or mobile carriers that share one address before enforcing;
+  the API's own Redis limits stay;
+- Adaptive Protection (layer-7 DDoS detection). Layer-3/4 volumetric protection comes with the load balancer.
+
+Switching over, in this order, so there is no window without a certificate and no window with the wrong client address:
+
+1. Apply with `enable_edge = true`.
+2. Create the CNAME records of the output `edge_dns_authorization_records`. Certificate Manager validates the domains
+   through them, not through traffic, so the certificate can become `ACTIVE` before any A record moves.
+3. Wait until `gcloud certificate-manager certificates describe steuereule-edge` shows `ACTIVE` for all three domains.
+4. Set the GitHub variable `TRUSTED_PROXIES` to the output `trusted_proxies` (`169.254.0.0/16` plus the load
+   balancer's address: the load balancer appends `CLIENT_IP,LOAD_BALANCER_IP` to `X-Forwarded-For`) and deploy. Check
+   on staging with one request that the API logs the client's address, not the load balancer's; otherwise every user
+   shares one rate-limit bucket.
+5. Point the A records of the three hostnames at the output `edge_ip_address` and remove the domain mappings.
+6. Set the GitHub variable `GCP_RUN_INGRESS` to `internal-and-cloud-load-balancing` (output `run_ingress`) and deploy,
+   so `*.run.app` no longer bypasses the policy. From then on the post-deploy smoke test goes through the public
+   origins, and the canary's own smoke test on its tag URL (a `run.app` address) is skipped; its request counts decide.
+
+The uptime check (`api_hostname`) keeps working through the load balancer.
+
+### Egress allowlist (`egress.tf`)
+
+Off by default (`enable_egress_allowlist = false`); not applied to a real project. Direct VPC egress is
+`private-ranges-only` today, so connections to the internet leave through Cloud Run's default path and no rule sees
+them. With the allowlist on, the stack creates Cloud NAT for the subnet and a network firewall policy on the VPC:
+private ranges allowed (Cloud SQL, Redis), HTTPS to the hosts in `egress_allowed_fqdns` allowed (default: Brevo,
+Stripe, the breached-password API, the Google and Apple sign-in endpoints, the AI providers, the Cloud SQL Admin API),
+everything else denied and logged. FQDN rules are a Cloud NGFW Standard feature and are billed per GB inspected.
+Then set the GitHub variable `GCP_VPC_EGRESS` to `all-traffic` (output `vpc_egress`; the wizard sets it from the
+output) and deploy. Check the API log and the firewall logs for denied connections the list misses (a provider the
+operator added, an SMTP relay on port 465 or 587 when `EMAIL_DELIVERY=smtp`) before relying on it.
 
 Alarme (`monitoring.tf`) entstehen mit `alert_email`; was sie bedeuten: [docs/sre/incident-runbook.html](../docs/sre/incident-runbook.html).
 

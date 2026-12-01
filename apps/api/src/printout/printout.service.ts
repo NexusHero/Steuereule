@@ -38,10 +38,12 @@ import {
   FIELD_SETS,
   FORM_ORDER,
   findOverflows,
+  findUnprintable,
   forYear,
   loadAcroFormTemplateBytes,
   renderForms,
   OverflowError,
+  UnprintableError,
   type FieldValues,
 } from './form-renderer.js'
 
@@ -95,6 +97,10 @@ export class PrintoutService {
     // A value too long for its box (at the 10 pt the forms require) would fail only after payment: once
     // nothing else is missing, it is named here, as „zuLang.<field>“, so the user shortens it first (ADR-0085).
     if (missing.length > 0) return { missing, missingChildFields, hints }
+    // A character the forms cannot print (outside WinAnsi) is named as „nichtDruckbar.<field>“, before the length
+    // check, which cannot measure such a value.
+    const unprintable = await findUnprintable(FIELD_SETS[year]!, forYear(year, values), this.instancesForYear(year, instances))
+    if (unprintable.length > 0) return { missing: unprintable.map((id) => `nichtDruckbar.${id}`), missingChildFields, hints }
     return { missing: (await this.tooLong(year, values, instances)).map((id) => `zuLang.${id}`), missingChildFields, hints }
   }
 
@@ -239,6 +245,9 @@ export class PrintoutService {
     } catch (error) {
       if (error instanceof OverflowError) {
         throw new UnprocessableEntityException({ message: 'Eine Angabe ist zu lang für ihr Feld.', tooLong: error.fields })
+      }
+      if (error instanceof UnprintableError) {
+        throw new UnprocessableEntityException({ message: 'Eine Angabe enthält Zeichen, die der Vordruck nicht drucken kann.', unprintable: error.fields })
       }
       throw error
     }

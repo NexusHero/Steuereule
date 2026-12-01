@@ -82,6 +82,18 @@ jobs:
           dockerfile: apps/mobile-web/Dockerfile
           failure-threshold: error
 
+  # Every FROM is image:tag@sha256:…, so a rebuild pulls the same bytes; Dependabot moves tag and digest together.
+  base-image-digests:
+    name: 'supply-chain: base images pinned by digest'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Self-test of the check
+        run: node --test scripts/checks/base-image-digest-check.test.mjs
+      - name: Every base image of every Dockerfile pinned by digest
+        run: node scripts/checks/base-image-digest-check.mjs
+
   actions-lint:
     name: 'security: workflow lint (actionlint)'
     runs-on: ubuntu-24.04

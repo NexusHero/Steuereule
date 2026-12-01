@@ -48,6 +48,8 @@ export function parseAmountToCents(raw: string, decimal: ',' | '.'): number {
   const [whole = '', fraction = '', ...rest] = s.split(decimal)
   if (rest.length > 0 || !/^\d+$/.test(whole) || !/^\d{0,2}$/.test(fraction)) throw new BankImportError(`Betrag nicht lesbar: ${raw}`)
   const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
+  // Beyond 2^53 a double rounds: a damaged or forged file must not turn into a different amount.
+  if (!Number.isSafeInteger(cents)) throw new BankImportError(`Betrag zu groß: ${raw}`)
   return negative ? -cents : cents
 }
 
@@ -56,7 +58,8 @@ export type CsvDateFormat = 'DD.MM.YYYY' | 'DD.MM.YY' | 'YYYY-MM-DD'
 export function parseBankDate(raw: string, format: CsvDateFormat): IsoDate {
   const s = raw.trim()
   let m: RegExpExecArray | null
-  if (format === 'YYYY-MM-DD') m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s)
+  // A time may follow (CAMT DtTm), nothing else; one character class after the T keeps the match linear.
+  if (format === 'YYYY-MM-DD') m = /^(\d{4})-(\d{2})-(\d{2})(?:T[\d:.+Z-]*)?$/.exec(s)
   else if (format === 'DD.MM.YYYY') m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(s)
   else m = /^(\d{2})\.(\d{2})\.(\d{2})$/.exec(s)
   if (m === null) throw new BankImportError(`Datum nicht lesbar: ${raw}`)
@@ -70,9 +73,10 @@ export function parseBankDate(raw: string, format: CsvDateFormat): IsoDate {
 // ---------------------------------------------------------------------------------------------------
 // CAMT.053
 
+/** A CAMT date or date-time as an ISO date, checked like a CSV date: an impossible date refuses the file. */
 function camtDate(element: XmlElement | null): IsoDate | null {
   const raw = textAt(element, 'Dt') ?? textAt(element, 'DtTm')
-  return raw === null ? null : raw.slice(0, 10)
+  return raw === null ? null : parseBankDate(raw, 'YYYY-MM-DD')
 }
 
 function partyName(party: XmlElement | null): string | null {

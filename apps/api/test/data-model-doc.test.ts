@@ -18,7 +18,7 @@ function encryptedColumnsBySchemaModel(schema: string): Map<string, number> {
       models.set(current, 0)
     } else if (line === '}') {
       current = null
-    } else if (current !== null && line.includes('@encrypted')) {
+    } else if (current !== null && !line.trimStart().startsWith('///') && line.includes('@encrypted')) {
       models.set(current, (models.get(current) ?? 0) + 1)
     }
   }
@@ -64,5 +64,11 @@ describe('docs/data-model.html against apps/api/prisma/schema.prisma', () => {
     expect([...fromSchema.keys()].filter((model) => !fromPage.has(model))).toEqual(['Added'])
     expect(fromSchema.get('Known')).toBe(1)
     expect(fromPage.get('Known')).toBe(0)
+  })
+
+  // A doc comment inside a model that mentions the marker is not a column (Profile counted one too many).
+  it('counts fields marked @encrypted, not comment lines that mention it', () => {
+    const schema = 'model Known {\n  /// `@encrypted` columns may still hold plain text\n  id String @id\n  secret String /// @encrypted\n}\n'
+    expect(encryptedColumnsBySchemaModel(schema).get('Known')).toBe(1)
   })
 })

@@ -106,6 +106,12 @@ function gcloudEnvPairs(flagValue: string): Record<string, string> {
 
 /** The value of the API deploy's --update-env-vars flag, as written in the workflow. */
 const apiEnvFlag = /gcloud run deploy steuereule-api[\s\S]*?--update-env-vars "([^"]+)"/.exec(deployYml)?.[1] ?? ''
+/** From `start` to the next step of the workflow: one step's text, whatever comes after it in the file. */
+const stepFrom = (start: string) => {
+  const at = deployYml.indexOf(start)
+  const next = deployYml.indexOf('\n      - ', at + start.length)
+  return at === -1 ? '' : deployYml.slice(at, next === -1 ? undefined : next)
+}
 
 const secretSettings = API_PRODUCTION_SETTINGS.filter((setting) => setting.source === 'secret-manager')
 /** Needed on every deployment: always/deployment, plus the self-employment price (the switch is on by default). */
@@ -181,7 +187,7 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
   })
 
   it('OPS-12: the API service is updated, never replaced, so hand-set values survive a deploy', () => {
-    const apiDeploy = deployYml.slice(deployYml.indexOf('gcloud run deploy steuereule-api'), deployYml.indexOf('- name: Build and push web image'))
+    const apiDeploy = stepFrom('gcloud run deploy steuereule-api')
     expect(apiDeploy).toMatch(/--update-secrets "\$API_SECRETS"/)
     expect(apiDeploy).toMatch(/--update-env-vars/)
     expect(apiDeploy).not.toMatch(/--set-env-vars|--set-secrets/)
@@ -219,7 +225,7 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
     const migrateOnly = hclList(mainTf, 'migrate_only_secrets')
     const migrateSecrets = /migrate="([^"]+)"/.exec(deployYml)?.[1] ?? ''
     const migrateDeploy = deployYml.slice(deployYml.indexOf('gcloud run jobs deploy steuereule-migrate'), deployYml.indexOf('--execute-now'))
-    const apiDeploy = deployYml.slice(deployYml.indexOf('gcloud run deploy steuereule-api'), deployYml.indexOf('- name: Build and push web image'))
+    const apiDeploy = stepFrom('gcloud run deploy steuereule-api')
 
     it('the owner URL is a secret of its own that the deploy requires and never mounts into the API', () => {
       expect(migrateOnly).toEqual(['MIGRATE_DATABASE_URL'])
@@ -325,15 +331,20 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
     expect(deployYml).not.toMatch(/vars\.[A-Z_]+\s*\|\|/)
     const workflowLevel = deployYml.slice(0, deployYml.indexOf('\njobs:'))
     expect(workflowLevel).not.toMatch(/vars\./)
-    const deployJob = deployYml.slice(deployYml.indexOf('\n  deploy:'))
+    // The deploy runs in stages (images, rollout); each is bound to the GitHub environment, so a variable may be read
+    // in any of them, but never in a job without the environment.
+    const jobBlocks = deployYml.slice(deployYml.indexOf('\njobs:')).split(/\n(?=  [\w-]+:\n)/)
+    const environmentJobs = jobBlocks.filter((block) => /\n {4}environment: /.test(block)).join('\n')
+    expect(environmentJobs.length).toBeGreaterThan(0)
     for (const variable of DEPLOY_VARIABLES.filter((candidate) => candidate.name !== 'GCP_ENVIRONMENT')) {
-      expect(deployJob, variable.name).toMatch(new RegExp(`\\$\\{\\{ vars\\.${variable.name} \\}\\}`))
+      expect(environmentJobs, variable.name).toMatch(new RegExp(`\\$\\{\\{ vars\\.${variable.name} \\}\\}`))
     }
   })
 
   it('OPS-3: an unconfigured automatic run skips its jobs instead of succeeding, and a configured one never skips silently', () => {
     const jobConditions = [...deployYml.matchAll(/\n {4}if: >-\n((?: {6}.*\n)+)/g)].map((match) => match[1] ?? '')
-    expect(jobConditions).toHaveLength(2)
+    // variable-scope and both stages of the deploy: each job that runs states the condition itself.
+    expect(jobConditions).toHaveLength(3)
     for (const condition of jobConditions) expect(condition).toMatch(/vars\.DEPLOY_STAGING_AUTO == 'true'/)
     expect(deployYml).not.toMatch(/ready=false|steps\.gate\.outputs\.ready/)
     expect(wizard).toMatch(/gh variable set DEPLOY_STAGING_AUTO --body true/)
@@ -495,7 +506,8 @@ describe('scripts run by workflow steps (ADR-0112)', () => {
   const scriptSteps = workflows.flatMap(({ name, text }) => {
     const lines = text.split('\n')
     return lines.flatMap((line, index) => {
-      const script = /^ *run: ((?:scripts|e2e)\/[\w./-]+\.sh)$/.exec(line)?.[1]
+      // A script may take the names of the variables it works on (`verify-images.sh API_IMAGE`).
+      const script = /^ *run: ((?:scripts|e2e)\/[\w./-]+\.sh)(?: [A-Z_]+)*$/.exec(line)?.[1]
       if (!script) return []
       let start = index
       while (start > 0 && !/^ {2}[\w-]+:$/.test(lines[start] ?? '')) start -= 1
@@ -508,7 +520,30 @@ describe('scripts run by workflow steps (ADR-0112)', () => {
   it('every script under scripts/deploy is run by a step of deploy.yml, and every referenced script exists', () => {
     const referenced = scriptSteps.filter((s) => s.workflow === 'deploy.yml').map((s) => s.script)
     const onDisk = readdirSync(repoFile('scripts/deploy')).map((name) => `scripts/deploy/${name}`)
-    expect([...referenced].sort()).toEqual([...onDisk].sort())
+    expect([...new Set(referenced)].sort()).toEqual([...onDisk].sort())
+  })
+
+  // Supply chain: no image runs before its signature and build provenance verified (scripts/deploy/verify-images.sh).
+  it('every image is verified before the migrate job or a Cloud Run service runs it', () => {
+    // The workflow as written: deployYml has the scripts inlined, which would hide the order of the steps.
+    const raw = read('.github/workflows/deploy.yml')
+    const verified = new Set<string>()
+    const at = (pattern: RegExp) => raw.search(pattern)
+    for (const [image, runs] of [
+      ['API_IMAGE', [/run: scripts\/deploy\/run-migrations\.sh/, /run: scripts\/deploy\/deploy-api\.sh/]],
+      ['WEB_IMAGE', [/gcloud run deploy steuereule-web\b/]],
+      ['WEBSITE_IMAGE', [/gcloud run deploy steuereule-website\b/]],
+    ] as const) {
+      const verify = at(new RegExp(`run: scripts/deploy/verify-images\\.sh[A-Z_ ]* ${image}\\b`))
+      expect(verify, `${image} is verified`).toBeGreaterThan(0)
+      for (const run of runs) {
+        const position = at(run)
+        expect(position, String(run)).toBeGreaterThan(0)
+        expect(verify, `${image} verified before ${String(run)}`).toBeLessThan(position)
+      }
+      verified.add(image)
+    }
+    expect(verified.size).toBe(3)
   })
 
   it('a script run by a step stops at the first failing command, as the default shell of the step did', () => {
@@ -519,4 +554,68 @@ describe('scripts run by workflow steps (ADR-0112)', () => {
   it('a step that runs a script comes after the job checked the repository out (the script is in the repository)', () => {
     for (const step of scriptSteps) expect(step.checkedOut, `${step.workflow} ${step.job}: ${step.script} runs before any checkout`).toBe(true)
   })
+})
+
+/**
+ * Every `$NAME` a step of deploy.yml reads, in its own run block or in the scripts/deploy script it runs, is defined
+ * where the step runs: in the job's env, the step's env, the runner's own variables, or assigned by an earlier step
+ * of the same job (GITHUB_ENV) or by the step itself. An env value that only another job defines is empty here,
+ * and a check on it fails every deploy (the configuration gate in the images stage read the rollout's variables).
+ */
+describe('every variable a deploy step reads is defined in its job', () => {
+  const RUNNER = /^(GITHUB_\w+|RUNNER_\w+|CI|HOME|PATH|PWD)$/
+  const raw = read('.github/workflows/deploy.yml')
+
+  /** The keys of an `env:` block at the given indent, in the text that follows `env:`. */
+  const envKeys = (block: string, indent: number): string[] => {
+    const keys: string[] = []
+    for (const line of block.split('\n')) {
+      if (line.trim() === '' || line.trimStart().startsWith('#')) continue
+      const lead = line.length - line.trimStart().length
+      if (lead < indent) break
+      const key = new RegExp(`^ {${indent}}([A-Z][A-Z0-9_]*):`).exec(line)?.[1]
+      if (key) keys.push(key)
+    }
+    return keys
+  }
+
+  /** What a step runs: its run block, or the script it calls with the variable names it passes. */
+  const runOf = (step: string): { text: string; args: string[] } => {
+    const script = /\n {8}run: (scripts\/deploy\/[\w-]+\.sh)((?: [A-Z_]+)*)\s*(?:\n|$)/.exec(step)
+    if (script) return { text: read(script[1] ?? ''), args: (script[2] ?? '').trim().split(/\s+/).filter(Boolean) }
+    const block = /\n {8}run: [|>]-?\n((?: {10}.*\n?|\s*\n)+)/.exec(step)?.[1] ?? /\n {8}run: (.*)/.exec(step)?.[1] ?? ''
+    return { text: block, args: [] }
+  }
+
+  const assigned = (text: string, args: string[]): string[] => [
+    ...[...text.matchAll(/\b([A-Z][A-Z0-9_]*)=/g)].map((m) => m[1] ?? ''),
+    ...[...text.matchAll(/\bread -r ((?:[A-Za-z_]+ ?)+)/g)].flatMap((m) => (m[1] ?? '').split(' ')),
+    // pin-image-digests.sh writes <VAR>, <VAR>_NAME and <VAR>_DIGEST for each variable it is given.
+    ...args.flatMap((name) => [name, `${name}_NAME`, `${name}_DIGEST`]),
+  ]
+
+  const jobs = raw.slice(raw.indexOf('\njobs:')).split(/\n(?=  [\w-]+:\n)/).slice(1)
+  it('finds the stages of the deploy', () => {
+    expect(jobs.map((job) => /^ {2}([\w-]+):/.exec(job)?.[1])).toEqual(['variable-scope', 'images', 'deploy'])
+  })
+
+  for (const job of jobs) {
+    const name = /^ {2}([\w-]+):/.exec(job)?.[1] ?? '?'
+    it(`job ${name}`, () => {
+      const jobEnvAt = job.indexOf('\n    env:\n')
+      const defined = new Set(jobEnvAt === -1 ? [] : envKeys(job.slice(jobEnvAt + '\n    env:\n'.length), 6))
+      const missing: string[] = []
+      for (const step of job.split('\n      - ').slice(1)) {
+        const stepEnvAt = step.indexOf('\n        env:\n')
+        const stepEnv = stepEnvAt === -1 ? [] : envKeys(step.slice(stepEnvAt + '\n        env:\n'.length), 10)
+        const { text, args } = runOf(step)
+        const own = new Set([...stepEnv, ...assigned(text, args)])
+        for (const used of new Set([...text.matchAll(/\$\{?([A-Z][A-Z0-9_]*)/g)].map((m) => m[1] ?? ''))) {
+          if (!RUNNER.test(used) && !defined.has(used) && !own.has(used)) missing.push(`${step.split('\n')[0]}: $${used}`)
+        }
+        for (const key of assigned(text, args)) defined.add(key)
+      }
+      expect(missing).toEqual([])
+    })
+  }
 })

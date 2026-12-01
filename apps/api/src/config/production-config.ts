@@ -448,6 +448,8 @@ export const DEPLOY_VARIABLES: readonly DeployVariable[] = [
   { name: 'GCP_KEYSTORE_SQL_INSTANCE', need: 'required', purpose: 'OpenTofu output keystore_sql_connection_name' },
   { name: 'GCP_VPC_NETWORK', need: 'required', purpose: 'OpenTofu output vpc_network' },
   { name: 'GCP_VPC_SUBNET', need: 'required', purpose: 'OpenTofu output vpc_subnet' },
+  { name: 'GCP_VPC_EGRESS', need: 'optional', purpose: 'unset = private-ranges-only; all-traffic (OpenTofu output vpc_egress) while the egress allowlist (infra/gcp/egress.tf) is on' },
+  { name: 'GCP_RUN_INGRESS', need: 'optional', purpose: 'unset = all; internal-and-cloud-load-balancing (OpenTofu output run_ingress) once the DNS points at the Cloud Armor load balancer (infra/gcp/edge.tf)' },
   { name: 'GCP_PROMOTE_FROM_REGISTRY', need: 'optional', purpose: 'production only (required there): the staging registry the API image is promoted from, <region>-docker.pkg.dev/<staging project>/steuereule' },
   { name: 'APP_DOMAIN', need: 'required', purpose: 'domain without www; web on www., API on api.' },
   { name: 'EMAIL_FROM', need: 'required', purpose: 'sender address (EMAIL_FROM of the API)' },

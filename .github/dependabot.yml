@@ -34,6 +34,9 @@ updates:
       actions:
         patterns: ['*']
 
+  # The base images are pinned as image:tag@sha256:<digest> (scripts/checks/base-image-digest-check.mjs). Dependabot
+  # reads that form and opens a pull request when the digest behind the tag moves (a rebuilt node image) as well as
+  # when the tag itself has a newer version; it rewrites tag and digest together.
   - package-ecosystem: docker
     directories:
       - /apps/api

@@ -75,6 +75,9 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
           {tr('registrierung.success.heading')}
         </Text>
         <EmailVerificationBanner email={stage.email} verified={verifiedForThisAccount} />
+        <Text style={styles.successSubtitle} testID="registrierung-empfehlung-zweiter-faktor">
+          {tr('registrierung.success.secondFactor')}
+        </Text>
 
         <Button onPress={onDone} style={styles.cta} testID="registrierung-success-weiter">
           {tr('registrierung.success.cta')}

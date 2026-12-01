@@ -434,6 +434,8 @@ resource "google_project_iam_member" "deployer" {
     "roles/run.admin",
     "roles/artifactregistry.writer",
     "roles/secretmanager.viewer",
+    # Read-only: the canary of a production deploy reads the request counts of the new revision (canary-api.sh).
+    "roles/monitoring.viewer",
   ])
   project = var.project_id
   role    = each.value
@@ -488,6 +490,9 @@ resource "google_iam_workload_identity_pool_provider" "github" {
     "attribute.repository"  = "assertion.repository"
     "attribute.ref"         = "assertion.ref"
     "attribute.environment" = "assertion.environment"
+    # The workflow file of the job (job_workflow_ref is "<owner>/<repo>/.github/workflows/<file>@<ref>"): lets one
+    # service account be impersonated by one workflow only (the backup drill, backup-drill.tf).
+    "attribute.workflow" = "assertion.job_workflow_ref.extract('/.github/workflows/{workflow}@')"
   }
 
   attribute_condition = "assertion.repository == \"${var.github_repository}\" && ${local.github_ref_condition} && (${local.github_environment_condition})"

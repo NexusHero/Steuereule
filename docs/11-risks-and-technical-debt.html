@@ -59,9 +59,9 @@
 </tr>
 <tr>
 <td align="center">3</td>
-<td align="left"><strong>SLOs without alerts.</strong> The targets in <code>sre/reliability-spec.html</code> do not exist as monitoring resources.</td>
-<td align="left">Nobody is told automatically when one is violated.</td>
-<td align="left">Define alert rules in <code>infra/gcp</code>.</td>
+<td align="left"><strong>SLOs not yet applied.</strong> Since 2026-12-01 the targets in <code>sre/reliability-spec.html</code> are SLOs with multiwindow burn-rate alerts in <code>infra/gcp/monitoring.tf</code>, but the stack has not been applied to a real project.</td>
+<td align="left">Until it is, nobody is told automatically when a target is violated, and the thresholds are unchecked against real traffic.</td>
+<td align="left">Apply the stack with <code>alert_email</code> set (operator), then review the alerts after the first weeks of traffic.</td>
 </tr>
 <tr>
 <td align="center">4</td>

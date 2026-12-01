@@ -29,6 +29,21 @@ async function main() {
     const page = await ctx.newPage()
     guardAgainst429(page, fail, '/api/auth/')
     await browserLogin(page, webOrigin, user.email, TAG)
+
+    // A character the forms' font cannot print (outside WinAnsi, here „Ł“) is named before payment, through the real
+    // check, instead of failing with a 500 (found by the signed-in ZAP scan). Put back afterwards, the persona prints.
+    const commute = { workdays: [1, 2, 3, 4, 5], vacationDays: 30, sickDays: 5, homeOfficeDays: 0, oneWayKm: 12, transport: 'pkw' }
+    await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/arbeitsweg`, { ...commute, workplace: 'Łódź' })
+    const unprintable = await call(api, 'GET', `/v1/steuerjahre/${YEAR}/ausdruck/pruefung`)
+    if (!unprintable.missing.includes('nichtDruckbar.anlN.wegOrt')) fail(`a workplace with „Ł“ should be named as not printable, got ${unprintable.missing.join(', ')}`)
+    await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/ausdruck`, { waitUntil: 'networkidle' })
+    const hint = page.locator('[data-testid="ausdruck-nicht-druckbar"]')
+    await hint.waitFor({ state: 'visible', timeout: 15_000 }).catch(() => fail('the printout screen should name the field it cannot print'))
+    if (!(await hint.innerText()).includes('Arbeitsort')) fail(`the hint should name the field by its label, got "${await hint.innerText()}"`)
+    await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/arbeitsweg`, { ...commute, workplace: null })
+    if ((await call(api, 'GET', `/v1/steuerjahre/${YEAR}/ausdruck/pruefung`)).missing.length > 0) fail('without the „Ł“ the persona must be printable again')
+    console.log(`[${TAG}] ✅ ausdruck-nicht-druckbar — an unprintable character is named before payment, by its field`)
+
     await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/ausdruck`, { waitUntil: 'networkidle' })
 
     // Back from a cancelled checkout: the page says nothing was paid (WEB-1: the app reads the API's parameter).

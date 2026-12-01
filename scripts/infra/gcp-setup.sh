@@ -489,6 +489,17 @@ set_var GCP_KEYSTORE_SQL_INSTANCE "$KEYSTORE_SQL_CONNECTION"
 # Cloud SQL and Redis have private addresses only; the deploy joins this network (Direct VPC egress).
 set_var GCP_VPC_NETWORK "$(tofu_output vpc_network)"
 set_var GCP_VPC_SUBNET "$(tofu_output vpc_subnet)"
+set_var GCP_VPC_EGRESS "$(tofu_output vpc_egress)"
+drill_sa="$(tofu_output backup_drill_service_account)"
+[[ -z "$drill_sa" ]] || set_var GCP_BACKUP_DRILL_SA "$drill_sa"
+# Direct ingress until the DNS points at the Cloud Armor load balancer (enable_edge); then set it to the output
+# run_ingress by hand (infra/README.md, Edge), or *.run.app stays reachable around the policy. A value already set is
+# kept: a second run of the wizard after the cut-over must not reopen *.run.app.
+if gh variable get GCP_RUN_INGRESS ${GH_ENVIRONMENT:+--env "$GH_ENVIRONMENT"} >/dev/null 2>&1; then
+  note "GCP_RUN_INGRESS ist bereits gesetzt und bleibt, wie es ist."
+else
+  set_var GCP_RUN_INGRESS "all"
+fi
 if [[ "$GH_ENVIRONMENT" == production ]]; then
   # Production deploys the API image staging ran, it builds none (ADR-0113): where is staging's registry?
   say "Production baut kein API-Image, es übernimmt das von staging. Das Staging-Projekt hält die Registry."
@@ -501,7 +512,8 @@ fi
 set_var APP_DOMAIN "$APP_DOMAIN"
 set_var EMAIL_FROM "$EMAIL_FROM"
 # Cloud Run direct ingress (domain mapping, *.run.app): Google's front end is the peer, in 169.254.0.0/16 (OPS-8).
-# Behind an external HTTPS load balancer add its ranges (35.191.0.0/16,130.211.0.0/22), see infra/README.md.
+# Behind the external load balancer of infra/gcp/edge.tf use the output trusted_proxies (adds the LB's address), see
+# infra/README.md, Edge.
 set_var TRUSTED_PROXIES "169.254.0.0/16"
 set_var EXPO_PUBLIC_BETREIBER_NAME "$EXPO_PUBLIC_BETREIBER_NAME"
 set_var EXPO_PUBLIC_BETREIBER_ANSCHRIFT "$EXPO_PUBLIC_BETREIBER_ANSCHRIFT"

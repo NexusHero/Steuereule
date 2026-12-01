@@ -117,6 +117,11 @@ async function main() {
 
       // Row B — Zwei-Faktor einrichten.
       await page.goto(`${webOrigin}/app/profil/sicherheit`, { waitUntil: 'networkidle' })
+      // No TOTP and no passkey yet: the screen recommends one, with both ways to set it up.
+      const recommendation = page.locator('[data-testid="sicherheit-empfehlung-zweiter-faktor"]')
+      await recommendation.waitFor({ state: 'visible', timeout: 10_000 })
+      await page.locator('[data-testid="empfehlung-passkey"]').waitFor({ state: 'visible', timeout: 5_000 })
+      await page.locator('[data-testid="empfehlung-authenticator"]').waitFor({ state: 'visible', timeout: 5_000 })
       await page.locator('[data-testid="zweifaktor-einrichten"]').click()
       await page.locator('[data-testid="zweifaktor-passwort"]').fill(PASSWORD)
       await page.locator('[data-testid="zweifaktor-passwort-weiter"]').click()
@@ -125,6 +130,7 @@ async function main() {
       await page.locator('[data-testid="zweifaktor-code"]').fill(totp(uri))
       await page.locator('[data-testid="zweifaktor-code-bestaetigen"]').click()
       await page.locator('[data-testid="zweifaktor-abschalten"]').waitFor({ state: 'visible', timeout: 10_000 })
+      if ((await recommendation.count()) > 0) fail('Row B: the second-factor recommendation must disappear once TOTP is on')
       await ctx.close()
 
       const second = await browserSignIn(browser, webOrigin, alice)

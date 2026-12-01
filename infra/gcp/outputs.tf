@@ -57,3 +57,37 @@ output "vpc_subnet" {
   description = "GitHub variable GCP_VPC_SUBNET: the subnet for Direct VPC egress."
   value       = var.vpc_subnet
 }
+
+output "edge_ip_address" {
+  description = "Address of the load balancer: the A record of api.<domain>, www.<domain> and the bare domain once the edge is on. Empty while enable_edge is false."
+  value       = var.enable_edge ? google_compute_global_address.edge[0].address : ""
+}
+
+output "run_ingress" {
+  description = "GitHub variable GCP_RUN_INGRESS once the DNS points at the load balancer: internal-and-cloud-load-balancing, so *.run.app cannot bypass Cloud Armor. all while enable_edge is false."
+  value       = var.enable_edge ? "internal-and-cloud-load-balancing" : "all"
+}
+
+output "vpc_egress" {
+  description = "GitHub variable GCP_VPC_EGRESS: all-traffic while the egress allowlist is on, so every connection meets the firewall policy; private-ranges-only otherwise."
+  value       = var.enable_egress_allowlist ? "all-traffic" : "private-ranges-only"
+}
+
+output "backup_drill_service_account" {
+  description = "GitHub environment variable GCP_BACKUP_DRILL_SA: the account the Backup drill workflow impersonates. Empty while enable_backup_drill is false."
+  value       = var.enable_backup_drill ? google_service_account.backup_drill[0].email : ""
+}
+
+output "edge_dns_authorization_records" {
+  description = "CNAME records that let Certificate Manager validate the three domains before any traffic moves (create them first). Empty while enable_edge is false."
+  value       = { for k, a in google_certificate_manager_dns_authorization.edge : a.domain => a.dns_resource_record[0] }
+}
+
+# The external Application Load Balancer appends "CLIENT_IP,LOAD_BALANCER_IP" to X-Forwarded-For, LOAD_BALANCER_IP being
+# the forwarding rule's address (https://cloud.google.com/load-balancing/docs/https, section X-Forwarded-For header);
+# Cloud Run's front end is the peer in 169.254.0.0/16. Both must be trusted, or every user shares one rate-limit
+# bucket. Check on staging with one request (the API logs the address it resolved) before relying on it.
+output "trusted_proxies" {
+  description = "Value for the GitHub variable TRUSTED_PROXIES: 169.254.0.0/16 while the edge is off; with the edge, also the load balancer's address. Set it before the A records move."
+  value       = var.enable_edge ? "169.254.0.0/16,${google_compute_global_address.edge[0].address}/32" : "169.254.0.0/16"
+}
