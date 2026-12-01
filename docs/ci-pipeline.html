@@ -248,6 +248,12 @@ shows no skipped deploy jobs.</p>
 <td><code>quality.yml</code></td>
 </tr>
 <tr>
+<td><code>correctness: mutation testing (changed core lines)</code></td>
+<td>Pull requests only, advisory: Stryker mutates only the lines the pull request adds to <code>packages/core/src</code> (<code>scripts/ci/mutation-diff.mjs</code>, <code>packages/core/stryker.diff.config.mjs</code>); every mutant no test kills appears as a warning on its line in the diff</td>
+<td>unit (test strength)</td>
+<td><code>quality.yml</code></td>
+</tr>
+<tr>
 <td><code>correctness: integration (postgres)</code></td>
 <td>Real-Postgres cascade + the DB-backed acceptance suites (REQ-005/006/009/010), incl. the BOLA/IDOR pentest matrix, session revoke, origin-CSRF, token rotation, absolute session cap</td>
 <td>integration / acceptance</td>

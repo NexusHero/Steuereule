@@ -248,6 +248,49 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # The Google way of showing mutation results (code review, not a score): Stryker mutates only the lines this pull
+  # request added to packages/core/src, and each mutant no test kills appears as a warning on its line in the diff.
+  # Advisory; the score gate is the job above. Nothing to do when the pull request does not touch the core.
+  mutation-diff:
+    name: 'correctness: mutation testing (changed core lines)'
+    if: github.event_name == 'pull_request'
+    needs: validate-compose
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The base commit is needed for the diff.
+          fetch-depth: 0
+      - name: Changed lines of packages/core/src
+        id: ranges
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          ranges="$(node scripts/ci/mutation-diff.mjs ranges "$BASE_SHA")"
+          echo "ranges=$ranges" >> "$GITHUB_OUTPUT"
+          if [ -z "$ranges" ]; then echo "::notice::This pull request adds no lines to packages/core/src."; fi
+      - name: Set up pnpm
+        if: steps.ranges.outputs.ranges != ''
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Set up Node
+        if: steps.ranges.outputs.ranges != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: Install dependencies
+        if: steps.ranges.outputs.ranges != ''
+        run: pnpm install --frozen-lockfile
+      - name: Stryker on the changed lines, surviving mutants as warnings on the diff
+        if: steps.ranges.outputs.ranges != ''
+        env:
+          STRYKER_MUTATE: ${{ steps.ranges.outputs.ranges }}
+        run: |
+          node --test scripts/ci/mutation-diff.test.mjs
+          pnpm --filter @steuereule/core exec stryker run stryker.diff.config.mjs
+          node scripts/ci/mutation-diff.mjs annotate packages/core/reports/mutation-diff/mutation.json
+
   sonar:
     name: 'quality: sonarqube cloud'
     needs: [test, integration]

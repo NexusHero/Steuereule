@@ -1,0 +1,63 @@
+// node --test scripts/ci/mutation-diff.test.mjs
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { annotations, mutateRanges } from './mutation-diff.mjs'
+
+const diff = `diff --git a/packages/core/src/math/tarif.ts b/packages/core/src/math/tarif.ts
+--- a/packages/core/src/math/tarif.ts
++++ b/packages/core/src/math/tarif.ts
+@@ -10,2 +10,3 @@ x
++a
+@@ -40 +41 @@ y
++b
+@@ -60,3 +62,0 @@ removed only
+diff --git a/packages/core/src/math/tarif.test.ts b/packages/core/src/math/tarif.test.ts
++++ b/packages/core/src/math/tarif.test.ts
+@@ -1 +1,4 @@
+diff --git a/packages/core/src/math/__fixtures__/bmf-pap.ts b/packages/core/src/math/__fixtures__/bmf-pap.ts
++++ b/packages/core/src/math/__fixtures__/bmf-pap.ts
+@@ -1 +1,4 @@
+diff --git a/packages/core/src/engine/new.ts b/packages/core/src/engine/new.ts
+new file mode 100644
++++ b/packages/core/src/engine/new.ts
+@@ -0,0 +1,5 @@
+diff --git a/apps/api/src/x.ts b/apps/api/src/x.ts
++++ b/apps/api/src/x.ts
+@@ -1 +1,2 @@
+diff --git a/packages/core/src/old.ts b/packages/core/src/old.ts
+deleted file mode 100644
++++ /dev/null
+@@ -1,3 +0,0 @@
+`
+
+test('mutateRanges: added lines of core source files, relative to packages/core, tests and fixtures left out', () => {
+  assert.deepEqual(mutateRanges(diff), ['src/math/tarif.ts:10-12', 'src/math/tarif.ts:41-41', 'src/engine/new.ts:1-5'])
+})
+
+test('mutateRanges: nothing changed in the core is an empty list', () => {
+  assert.deepEqual(mutateRanges(''), [])
+})
+
+const report = {
+  files: {
+    'src/math/tarif.ts': {
+      mutants: [
+        { status: 'Killed', mutatorName: 'X', replacement: 'a', location: { start: { line: 3, column: 1 } } },
+        { status: 'Survived', mutatorName: 'EqualityOperator', replacement: 'a < b', location: { start: { line: 11, column: 5 } } },
+        { status: 'NoCoverage', mutatorName: 'BlockStatement', replacement: '{}', location: { start: { line: 41, column: 2 } } },
+      ],
+    },
+  },
+}
+
+test('annotations: one warning per surviving or uncovered mutant, at its repository path and line', () => {
+  assert.deepEqual(annotations(report), [
+    '::warning file=packages/core/src/math/tarif.ts,line=11,col=5,title=Surviving mutant (EqualityOperator)::No test fails when this is changed to: a < b',
+    '::warning file=packages/core/src/math/tarif.ts,line=41,col=2,title=Mutant without coverage (BlockStatement)::No test runs this line; changed to: {}',
+  ])
+})
+
+test('annotations: line breaks and percent signs in a replacement are escaped for the workflow command', () => {
+  const r = { files: { 'src/a.ts': { mutants: [{ status: 'Survived', mutatorName: 'M', replacement: 'x\n% y', location: { start: { line: 1, column: 1 } } }] } } }
+  assert.match(annotations(r)[0], /x%0A%25 y$/)
+})
