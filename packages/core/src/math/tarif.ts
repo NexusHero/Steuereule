@@ -144,10 +144,18 @@ function basicTariff(zvE: number, c: TariffCoefficients): number {
     const z = (zvE - c.zone2Upper) / 10000
     return (c.zone3C1 * z + c.zone3C2) * z + c.zone3Const
   }
+  // Zones 4 and 5 in whole cents: the float product 0,42 × 78.069 − 9.972,98 lands at 22.815,9999…
+  // instead of 22.816 and floors a euro too low (2023, every 50 € from 78.069 €; found by the PAP
+  // comparison in pap-reference.test.ts). Rate × zvE − subtrahend in cents is exact.
   if (zvE <= c.zone4Upper) {
-    return c.zone4Rate * zvE - c.zone4Sub
+    return (zvE * inCents(c.zone4Rate) - inCents(c.zone4Sub)) / 100
   }
-  return c.zone5Rate * zvE - c.zone5Sub
+  return (zvE * inCents(c.zone5Rate) - inCents(c.zone5Sub)) / 100
+}
+
+/** A coefficient with two decimals as whole cents (0,42 → 42; 9.972,98 → 997.298). */
+function inCents(value: number): number {
+  return Math.round(value * 100)
 }
 
 export function incomeTax(taxableIncome: number, year: number): number {
