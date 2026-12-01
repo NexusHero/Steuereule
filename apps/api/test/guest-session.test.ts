@@ -39,6 +39,13 @@ describe('signGuestSession / verifyGuestSession', () => {
     expect(verifyGuestSession('', 'secret-a')).toBeUndefined()
   })
 
+  it('rejects a missing token and one that is not text', () => {
+    const token = signGuestSession('user-1', 'secret-a')
+    for (const value of [undefined, null, 42, [token], { toString: () => token }]) {
+      expect(verifyGuestSession(value, 'secret-a')).toBeUndefined()
+    }
+  })
+
   it('newGuestUserId returns distinct ids across calls', () => {
     expect(newGuestUserId()).not.toBe(newGuestUserId())
   })

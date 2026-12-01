@@ -152,6 +152,35 @@ describe('UserContextGuard', () => {
     expect(setCookie).toHaveBeenCalledOnce()
   })
 
+  // CodeQL #146: the guest cookie is client-controlled; whether it is present must never decide
+  // whose identity the request gets. Only a cookie signed by the server names an existing guest.
+  it('never adopts a guest id the client chose, whatever shape the guest cookie has', async () => {
+    const victim = 'victim-guest-id'
+    const unsigned: unknown[] = [
+      undefined,
+      '',
+      victim,
+      `${victim}.`,
+      `.${signGuestSession(victim, SECRET).split('.')[1]}`,
+      signGuestSession(victim, 'another-secret'),
+      [signGuestSession(victim, 'another-secret')],
+      { toString: () => victim },
+    ]
+    for (const cookie of unsigned) {
+      const guard = new UserContextGuard(makeBetterAuthBundle(vi.fn()), fakeTokens())
+      const { context, request, setCookie } = makeContext({ [GUEST_SESSION_COOKIE]: cookie as string | undefined })
+
+      await expect(guard.canActivate(context)).resolves.toBe(true)
+      const userId = request[USER_ID_REQUEST_KEY]
+      expect(userId).not.toBe(victim)
+      expect(userId).toMatch(/^[0-9a-f-]{36}$/)
+      expect(request[USER_ID_KIND_REQUEST_KEY]).toBe('guest')
+      // The fresh id comes with a cookie the server signed for exactly that id.
+      expect(setCookie).toHaveBeenCalledOnce()
+      expect(setCookie.mock.calls[0]![1]).toBe(signGuestSession(userId as string, SECRET))
+    }
+  })
+
   it('two requests with no cookie get two different userIds (no cross-request leakage)', async () => {
     const guard = new UserContextGuard(makeBetterAuthBundle(vi.fn()), fakeTokens())
     const first = makeContext({})
