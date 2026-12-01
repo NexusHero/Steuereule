@@ -147,6 +147,12 @@
 <td align="left">None while <code>alert_email</code> is set on the environment.</td>
 <td align="left">Tune the thresholds once production baseline traffic is known.</td>
 </tr>
+<tr>
+<td align="center">18</td>
+<td align="left"><strong>Cloud Armor, the egress allowlist and the backup drill have never run on a GCP project.</strong> <code>infra/gcp/edge.tf</code>, <code>infra/gcp/egress.tf</code> and <code>infra/gcp/backup-drill.tf</code> are switched off by default (<code>enable_edge</code>, <code>enable_egress_allowlist</code>, <code>enable_backup_drill</code>) and are checked only by <code>tofu validate</code>, including the binding of the drill's service account to <code>backup-drill.yml</code> (<code>infra/README.md</code>).</td>
+<td align="left">A wrong rule, a missing role or a binding that does not match the token claim would show only on the first apply, and the restore time of the backups stays unknown.</td>
+<td align="left">Set up a staging project with <code>scripts/infra/gcp-setup.sh</code> (<code>TF_ENVIRONMENT=staging</code>), apply the three pieces there, run the backup drill once and check that another workflow cannot impersonate its service account.</td>
+</tr>
 </tbody></table></div>
 <hr>
 
