@@ -16,7 +16,6 @@ const ON_THE_PLAIN_CLIENT: Readonly<Record<string, string>> = {
   'guest/guest-activity.repository.prisma.ts': 'the guest sweep the guard starts; it must not wait for or roll back with a request',
   'owl-mode/owl-mode.repository.prisma.ts': 'owl settings and dismissed cards; no field write reaches it',
   'owl-mode/personal-data-consent.repository.prisma.ts': 'read before a write to know the consent; written only by its own route',
-  'takeover/year-takeover.repository.prisma.ts': 'written only by the year carry-over route, never inside a simulation',
   'unlock/unlock.repository.prisma.ts': 'the paid unlock; Stripe webhook and checkout, never inside a simulation',
 }
 
