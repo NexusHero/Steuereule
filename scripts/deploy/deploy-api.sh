@@ -2,8 +2,11 @@
 # Deploy the API to Cloud Run.
 # ADR-0064: an owl answer keeps running after its HTTP response has ended (stop, resume, a
 # reader that left). `--no-cpu-throttling` keeps the CPU allocated for that; with throttling
-# the run would freeze the moment the request ends. `--session-affinity` keeps a client on
-# the instance that holds its run while there is no shared Redis.
+# the run would freeze the moment the request ends. The run log and its stop signal live in the
+# shared Memorystore Redis (REDIS_URL, infra/gcp/main.tf), so any instance can serve a client that
+# re-attaches to or stops a run. `--session-affinity` is a best-effort preference on top: it keeps a
+# client on the instance that executes its run, which saves the Redis round trip; correctness does
+# not depend on it.
 #
 # OPS-12: --update-env-vars / --update-secrets MERGE into the service. The values below are owned by this
 # workflow and rewritten on every deploy; anything an operator set by hand (AI_KILL_SWITCH, model choice,
