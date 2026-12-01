@@ -36,4 +36,5 @@ gcloud run deploy steuereule-api \
   --network "$VPC_NETWORK" --subnet "$VPC_SUBNET" --vpc-egress "$VPC_EGRESS" \
   --ingress "$RUN_INGRESS" \
   "${traffic[@]}" \
+  --update-labels "commit=$APP_VERSION" \
   --allow-unauthenticated

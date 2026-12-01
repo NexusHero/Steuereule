@@ -29,12 +29,21 @@ on:
     branches: [main]
   # By hand, staging only (from main). A production deploy is a re-run of the Release workflow from its tag.
   workflow_dispatch:
+    inputs:
+      allow_older:
+        description: Deploy even if the commit is older than the one the service runs (a deliberate rollback).
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       environment:
         description: The GitHub environment to deploy to. release.yml passes "production".
         type: string
         required: true
+      allow_older:
+        description: Deploy even if the commit is older than the one the service runs (a deliberate rollback).
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -396,6 +405,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # The whole history: refuse-older-commit.sh asks whether the deployed commit is an ancestor of this one.
+          fetch-depth: 0
 
       - name: Network settings (GCP_VPC_EGRESS, GCP_RUN_INGRESS; defaults when unset)
         run: scripts/deploy/network-settings.sh
@@ -439,6 +450,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/deploy/verify-images.sh API_IMAGE WEB_IMAGE WEBSITE_IMAGE
+
+      # The images stage holds no lock: a slower build of an older commit must not overwrite a newer deploy.
+      - name: Refuse a commit older than the one the service runs
+        env:
+          ALLOW_OLDER: ${{ inputs.allow_older || false }}
+        run: scripts/deploy/refuse-older-commit.sh
 
       - name: Collect secrets that have a value
         run: scripts/deploy/collect-secrets.sh

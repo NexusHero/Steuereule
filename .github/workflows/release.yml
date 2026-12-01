@@ -5,7 +5,8 @@
 #           images are signed (cosign keyless) and carry build provenance and SBOM attestations
 #   sbom    attaches the CycloneDX SBOMs of the released images to the GitHub Release
 # To deploy a release again (a failed run, a rollback to an older release): Actions -> Release -> Run workflow,
-# choosing the tag as the ref. A run on a branch is refused by the guard.
+# choosing the tag as the ref; for a rollback tick allow_older, or the rollout refuses a commit older than the one
+# running (scripts/deploy/refuse-older-commit.sh). A run on a branch is refused by the guard.
 #
 # A run triggered by a tag reads this file from the tagged commit, so the guard alone does not stop someone who may
 # push a tag on a commit with a changed workflow. What holds regardless is configured on GitHub and Google, not here:
@@ -17,6 +18,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      allow_older:
+        description: Roll back to this older release (the deploy otherwise refuses a commit older than the one running).
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -50,6 +56,7 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       environment: production
+      allow_older: ${{ inputs.allow_older || false }}
 
   # The SBOMs of the released images stay with the release (CRA Annex I Part II (1), BSI TR-03183-2), not only as a
   # workflow artifact that expires after 90 days. Its own job so write access to the repository contents is never

@@ -37,7 +37,9 @@ unchanged) and serves as staging.
   all traffic goes back to the previous revision and the deploy fails. The deployer reads the request counts with
   `roles/monitoring.viewer`. To deploy a release again, run the `Release`
   workflow from its tag (Actions, Release, Run workflow, choose the tag). A commit must have passed a staging
-  deploy, and its image stays promotable for 30 days.
+  deploy, and its image stays promotable for 30 days. The rollout refuses a commit older than the one the service
+  runs (its label `commit`), because the images stage holds no lock and a slow build could overtake a newer deploy;
+  for a deliberate rollback tick `allow_older`.
 - **What the two stacks need for that (ADR-0113, none of it applied yet).** In the production stack nothing extra:
   its workload identity accepts only refs `refs/tags/v*` (derived from `environment = production`). In the
   staging stack set `image_readers = ["serviceAccount:steuereule-deployer@<production project>.iam.gserviceaccount.com"]`
