@@ -50,17 +50,21 @@ if ! signed_in; then
   exit 1
 fi
 
-# Two routes an earlier run of this scan answered with 500 for an account like this one (the printout check and its
-# checkout). Called once here with the same session, so a 5xx comes with the API's own log line, not only ZAP's count.
-for probe in "GET /v1/steuerjahre/2025/ausdruck/pruefung" "POST /v1/steuerjahre/2025/ausdruck/checkout"; do
-  status="$(curl --silent -o "$RUNNER_TEMP/zap-probe.txt" -w '%{http_code}' -X "${probe%% *}" -H "Cookie: $cookie" -H "Origin: $WEB" "$API${probe#* }")"
-  echo "probe: $probe -> $status"
-  if [[ "$status" == 5* ]]; then
-    echo "::warning::$probe answered $status for a signed-in account with only a profile; the API's log follows."
-    head -c 400 "$RUNNER_TEMP/zap-probe.txt"; echo
-    docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --no-color --tail 80 api || true
-  fi
-done
+# Two routes an earlier run of this scan answered with 500 (the printout check and its checkout). Called with the same
+# session before the scan (an account with only a profile) and after it (with whatever the scan wrote through the PUT
+# and POST routes), so a 5xx comes with the API's own log, not only with ZAP's count.
+probe_printout() {
+  for probe in "GET /v1/steuerjahre/2025/ausdruck/pruefung" "POST /v1/steuerjahre/2025/ausdruck/checkout"; do
+    status="$(curl --silent -o "$RUNNER_TEMP/zap-probe.txt" -w '%{http_code}' -X "${probe%% *}" -H "Cookie: $cookie" -H "Origin: $WEB" "$API${probe#* }")"
+    echo "probe ($1): $probe -> $status"
+    if [[ "$status" == 5* ]]; then
+      echo "::warning::$probe answered $status ($1); the API's log follows."
+      head -c 400 "$RUNNER_TEMP/zap-probe.txt"; echo
+      docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --no-color --tail 120 api || true
+    fi
+  done
+}
+probe_printout "before the scan"
 
 mkdir -p "$ZAP_WRK"
 node -e '
@@ -87,6 +91,7 @@ if ! signed_in; then
   echo "::error::The session cookie no longer works after the authenticated scan: some request of the scan ended the session, so the scan did not cover the signed-in surface throughout. Leave that operation out of the scanned description (see the header of this script)."
   exit 1
 fi
+probe_printout "after the scan"
 # zap-api-scan.py runs with -I (its exit code ignores warnings). The verdict comes from ZAP's report instead: a High
 # alert, a 5xx that is not one of the documented "not configured" answers, or signs of a lost session fail the job
 # (scripts/ci/zap-report-check.mjs). The job uploads the report as security-scan-results-zap-authenticated.
