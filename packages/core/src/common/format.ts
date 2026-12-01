@@ -31,7 +31,8 @@ export function formatEuroRange(from: number, to: number): string {
   if (from === to) {
     return formatEuro(from)
   }
-  return `${from.toLocaleString(LOCALE)}–${to.toLocaleString(LOCALE)}${NBSP}€`
+  // A range is an estimate: shown in whole euros, rounded outward so it still contains every value computed.
+  return `${Math.floor(from).toLocaleString(LOCALE)}–${Math.ceil(to).toLocaleString(LOCALE)}${NBSP}€`
 }
 
 function formatMoney(n: number, unit: string): string {

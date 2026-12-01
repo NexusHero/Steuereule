@@ -90,7 +90,8 @@ export function RefundHeadline({ year, estimate }: { readonly year: number; read
       ? formatEuro(Math.abs(result.from))
       : result.from >= 0 || result.to <= 0
         ? formatEuroRange(Math.min(Math.abs(result.from), Math.abs(result.to)), Math.max(Math.abs(result.from), Math.abs(result.to)))
-        : tr('cockpit.hero.ergebnisSpanne', { nachzahlung: formatEuro(Math.abs(result.from)), erstattung: formatEuro(result.to) })
+        : // Both bounds of a range in whole euros, rounded outward, like formatEuroRange.
+          tr('cockpit.hero.ergebnisSpanne', { nachzahlung: formatEuro(Math.ceil(Math.abs(result.from))), erstattung: formatEuro(Math.ceil(result.to)) })
   // A range on one side of zero has a middle worth one glance: the big figure, marked as approximate,
   // with the range itself right under it. A range from back payment to refund has no such middle.
   const oneSided = result.from !== result.to && (result.from >= 0 || result.to <= 0)
