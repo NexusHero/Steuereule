@@ -297,7 +297,7 @@ describe('apps/api dependency rules', () => {
     ['a module importing PrismaModule', { from: 'rental/rental.module.ts', pkg: null, file: 'prisma/prisma.module.ts' }],
     ['a service importing the transaction port', { from: 'advisor/advisor.service.ts', pkg: null, file: 'common/transaction-runner.ts' }],
     ['a file that only sounds like a package', { from: 'unlock/unlock.service.ts', pkg: 'stripe-like-helper', file: null }],
-    ['a guard reading metadata through Reflector', { from: 'auth/require-scope.guard.ts', pkg: '@nestjs/core', file: null, names: ['Reflector'] }],
+    ['an interceptor reading metadata through Reflector', { from: 'confirmation/user-write.interceptor.ts', pkg: '@nestjs/core', file: null, names: ['Reflector'] }],
     ['the bootstrap creating the app', { from: 'main.ts', pkg: '@nestjs/core', file: null, names: ['NestFactory'] }],
   ] satisfies [string, SourceImport][])('accepts %s', (_case, allowed) => {
     expect(boundaryViolations([allowed])).toEqual([])

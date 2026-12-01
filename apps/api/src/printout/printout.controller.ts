@@ -1,6 +1,5 @@
 import { Controller, Get, HttpCode, Inject, Param, Post, Query, Res, UseGuards } from '@nestjs/common'
 import {
-  ApiAcceptedResponse,
   ApiConflictResponse,
   ApiExcludeEndpoint,
   ApiNotFoundResponse,
@@ -17,24 +16,20 @@ import {
 } from '@nestjs/swagger'
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler'
 import type { FastifyReply } from 'fastify'
-import { AccountThrottle, CHECKOUT_THROTTLE, PRINTOUT_JOB_THROTTLE, SYNC_PRINTOUT_THROTTLE, accountKeyedTracker } from '../rate-limit/rate-limit.js'
+import { AccountThrottle, CHECKOUT_THROTTLE, SYNC_PRINTOUT_THROTTLE, accountKeyedTracker } from '../rate-limit/rate-limit.js'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { CheckoutResponseDto } from '../unlock/dto/unlock.dto.js'
-import { LiveFormValuesDto, PrintoutCheckDto, PrintoutJobDto } from './dto/printout.dto.js'
+import { LiveFormValuesDto, PrintoutCheckDto } from './dto/printout.dto.js'
 import { PrintoutService } from './printout.service.js'
-import { PrintoutJobService } from './printout-job.service.js'
 
 @ApiTags('ausdruck')
 @Controller('v1/steuerjahre')
 @UseGuards(UserContextGuard)
 export class PrintoutController {
-  constructor(
-    @Inject(PrintoutService) private readonly service: PrintoutService,
-    @Inject(PrintoutJobService) private readonly jobService: PrintoutJobService,
-  ) {}
+  constructor(@Inject(PrintoutService) private readonly service: PrintoutService) {}
 
   @Get(':jahr/ausdruck/pruefung')
   @RequiresAccount()
@@ -75,41 +70,6 @@ export class PrintoutController {
     return this.service.startCheckout(userId, year)
   }
 
-  @Post(':jahr/ausdruck/async')
-  @HttpCode(202)
-  @RequiresAccount()
-  @Throttle({ default: { ...PRINTOUT_JOB_THROTTLE, getTracker: accountKeyedTracker } })
-  @UseGuards(ThrottlerGuard)
-  @ApiParam({ name: 'jahr', type: Number, example: 2025 })
-  @ApiQuery({
-    name: 'bearbeitbar',
-    required: false,
-    enum: ['true'],
-    description: 'true → editable PDF',
-  })
-  @ApiAcceptedResponse({ type: PrintoutJobDto, description: 'Asynchronous PDF rendering job enqueued (ADR-0056).' })
-  exportAsync(
-    @CurrentUser() userId: string,
-    @Param('jahr', ParseTaxYearPipe) year: number,
-    @Query('bearbeitbar') editableParam?: string,
-  ): Promise<PrintoutJobDto> {
-    const editable = editableParam === 'true'
-    return this.jobService.queueExport(userId, year, { editable })
-  }
-
-  @Get(':jahr/ausdruck/jobs/:jobId')
-  @RequiresAccount()
-  @ApiParam({ name: 'jahr', type: Number, example: 2025 })
-  @ApiParam({ name: 'jobId', type: String, example: 'job_4bf92f3577b34da6a3ce929d0e0e4736' })
-  @ApiOkResponse({ type: PrintoutJobDto, description: 'Status of the asynchronous PDF export job.' })
-  getJob(
-    @CurrentUser() userId: string,
-    @Param('jahr', ParseTaxYearPipe) year: number,
-    @Param('jobId') jobId: string,
-  ): Promise<PrintoutJobDto> {
-    return this.jobService.getJobStatus(userId, year, jobId)
-  }
-
   @Get(':jahr/ausdruck/vorlage/:formular')
   @ApiExcludeEndpoint()
   async template(
@@ -144,7 +104,7 @@ export class PrintoutController {
   @Get(':jahr/ausdruck')
   @RequiresAccount()
   @AccountThrottle(SYNC_PRINTOUT_THROTTLE)
-  @ApiTooManyRequestsResponse({ description: 'Too many printouts for this account; the asynchronous export has its own queue.' })
+  @ApiTooManyRequestsResponse({ description: 'Too many printouts for this account.' })
   @ApiParam({ name: 'jahr', type: Number, example: 2025 })
   @ApiProduces('application/pdf')
   @ApiQuery({

@@ -16,7 +16,7 @@ import {
 } from '@nestjs/swagger'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { Throttle } from '@nestjs/throttler'
-import { FastifyThrottlerGuard } from '../advisor/advisor.controller.js'
+import { FastifyThrottlerGuard } from '../rate-limit/fastify-throttler.guard.js'
 import { InvalidInputError, PayloadTooLargeError } from '../common/domain-error.js'
 import { ReceiptService } from './receipt.service.js'
 import { UploadAdmission } from './upload-admission.js'

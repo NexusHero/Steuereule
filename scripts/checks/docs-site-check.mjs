@@ -16,7 +16,8 @@
 //   3. adr-status — the badge <span class="status status-…">…</span> in each docs/adr/NNNN-*.html
 //      h1 agrees with that ADR's Status cell in docs/adr/index.html:
 //        "Accepted…" → status-ok "Accepted", "Draft" → status-open "Draft",
-//        "Superseded by NNNN" → status-past "Superseded". Any other index status is a finding
+//        "Superseded by NNNN" → status-past "Superseded", "Withdrawn" → status-past "Withdrawn"
+//      (a decision taken back without a successor). Any other index status is a finding
 //      until this mapping learns it. A file with no index row is adr-check's finding, not this one.
 //
 // `--write` (pnpm docs:nav) rewrites the nav blocks of check 2 in place, so a navigation change
@@ -242,6 +243,7 @@ export function expectedBadge(status) {
   if (/^Accepted\b/.test(status)) return { cls: 'status-ok', text: 'Accepted' }
   if (/^Draft$/.test(status)) return { cls: 'status-open', text: 'Draft' }
   if (/^Superseded by \d{4}$/.test(status)) return { cls: 'status-past', text: 'Superseded' }
+  if (/^Withdrawn$/.test(status)) return { cls: 'status-past', text: 'Withdrawn' }
   return null
 }
 
@@ -257,7 +259,7 @@ export function adrStatusFindings(pages) {
     if (status === undefined) continue // adr-check reports the missing row
     const want = expectedBadge(status)
     if (!want) {
-      out.push({ check: '3-adr-status', message: `docs/adr/index.html lists ${file} as "${status}" — not a status this check maps to a badge (Accepted…, Draft, Superseded by NNNN).` })
+      out.push({ check: '3-adr-status', message: `docs/adr/index.html lists ${file} as "${status}" — not a status this check maps to a badge (Accepted…, Draft, Superseded by NNNN, Withdrawn).` })
       continue
     }
     const h1 = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)

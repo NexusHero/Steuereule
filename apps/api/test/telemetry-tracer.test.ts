@@ -23,4 +23,11 @@ describe('OpenTelemetry Tracer Integration', () => {
       }),
     ).rejects.toThrow('Simulation failed')
   })
+
+  it('refuses an attribute that names a person, so no exporter can ever ship one', async () => {
+    const fn = async () => 1
+    await expect(withSpan('op', fn, { 'user.id': 'u1' })).rejects.toThrow('user.id')
+    await expect(withSpan('op', fn, { 'enduser.id': 'u1' })).rejects.toThrow('enduser.id')
+    await expect(withSpan('op', fn, { 'tax.year': 2025 })).resolves.toBe(1)
+  })
 })

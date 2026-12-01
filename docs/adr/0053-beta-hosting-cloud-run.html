@@ -33,7 +33,7 @@
       <header class="page-head">
         <p class="eyebrow">Decision · ADR-0053</p>
         <h1>Beta hosting on Google Cloud Run and Cloud SQL <span class="status status-ok">Accepted</span></h1>
-        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#alternatives">Alternatives</a></li></ul>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#alternatives">Alternatives</a></li><li><a class="chip" href="#amendment--2026-12-01-sizes-as-deployed">Amendment — 2026-12-01: sizes as deployed</a></li></ul>
       </header>
       <article class="prose">
 <ul>
@@ -134,6 +134,53 @@ because backups, PITR, updates and monitoring would then have to be operated our
 an additional ~€18 a month. Remains the way out if the domain mappings are not available.</li>
 </ul>
 
+<h2 id="amendment--2026-12-01-sizes-as-deployed"><a class="anchor" href="#amendment--2026-12-01-sizes-as-deployed" aria-hidden="true" tabindex="-1">#</a>Amendment — 2026-12-01: sizes as deployed</h2>
+<p>The sizes in the decision above (at most two instances, <code>db-f1-micro</code>) are no longer what is deployed. The values in the code on 2026-12-01:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th align="left">Piece</th>
+<th align="left">Value</th>
+<th align="left">Set in</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>steuereule-api</code></td>
+<td align="left">1 vCPU, 2 GiB, 0 to 10 instances, concurrency 80, timeout 120 s, CPU always allocated, session affinity</td>
+<td align="left"><code>scripts/deploy/deploy-api.sh</code>, called by the step &quot;Deploy API&quot; of <code>.github/workflows/deploy.yml</code></td>
+</tr>
+<tr>
+<td align="left"><code>steuereule-web</code></td>
+<td align="left">1 vCPU, 512 MiB, 0 to 10 instances, concurrency 160</td>
+<td align="left"><code>.github/workflows/deploy.yml</code>, step &quot;Deploy web&quot;</td>
+</tr>
+<tr>
+<td align="left"><code>steuereule-website</code> (a third service)</td>
+<td align="left">1 vCPU, 256 MiB, 0 to 3 instances, concurrency 160</td>
+<td align="left"><code>.github/workflows/deploy.yml</code>, step &quot;Deploy website&quot;</td>
+</tr>
+<tr>
+<td align="left">Cloud SQL tier</td>
+<td align="left"><code>db-custom-1-3840</code> (1 dedicated vCPU, 3.75 GB) for production, <code>db-f1-micro</code> for beta and staging, unless <code>db_tier</code> is set</td>
+<td align="left"><code>infra/gcp/main.tf</code> (<code>local.db_tier</code>)</td>
+</tr>
+<tr>
+<td align="left">Cloud SQL availability</td>
+<td align="left">regional for production, zonal otherwise, unless <code>db_high_availability</code> is set</td>
+<td align="left"><code>infra/gcp/main.tf</code> (<code>local.db_regional</code>)</td>
+</tr>
+<tr>
+<td align="left"><code>max_connections</code></td>
+<td align="left">100 on a dedicated-core tier, 60 on a shared-core one; sized for 10 API instances</td>
+<td align="left"><code>infra/gcp/main.tf</code> (<code>local.db_max_connections</code>)</td>
+</tr>
+<tr>
+<td align="left">Redis</td>
+<td align="left">Memorystore, tier <code>BASIC</code>, 1 GB, on by default (<code>enable_redis</code>); the decision above had dropped it</td>
+<td align="left"><code>infra/gcp/main.tf</code>, <code>infra/gcp/variables.tf</code></td>
+</tr>
+</tbody></table></div>
+<p>The API values exist in one place, <code>deploy-api.sh</code>; the concurrency of 160 in <code>deploy.yml</code> belongs to the web app and the website, not to the API. The cost figures above predate these sizes; <code>infra/README.md</code> gives current Cloud SQL estimates. Raising the API&#39;s <code>--max-instances</code> needs the <code>max_connections</code> arithmetic in <code>infra/gcp/main.tf</code> to follow (<a href="../sre/capacity-model.html">capacity model</a>).</p>
       </article>
       <p class="back"><a href="index.html">All decisions</a></p>
       <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0052-agent-access-mcp.html"><span class="eyebrow">Previous</span><span>ADR-0052</span></a><a class="step step-next" href="0054-joint-assessment-one-return.html"><span class="eyebrow">Next</span><span>ADR-0054</span></a></nav>
