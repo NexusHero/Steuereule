@@ -50,6 +50,18 @@ if ! signed_in; then
   exit 1
 fi
 
+# Two routes an earlier run of this scan answered with 500 for an account like this one (the printout check and its
+# checkout). Called once here with the same session, so a 5xx comes with the API's own log line, not only ZAP's count.
+for probe in "GET /v1/steuerjahre/2025/ausdruck/pruefung" "POST /v1/steuerjahre/2025/ausdruck/checkout"; do
+  status="$(curl --silent -o "$RUNNER_TEMP/zap-probe.txt" -w '%{http_code}' -X "${probe%% *}" -H "Cookie: $cookie" -H "Origin: $WEB" "$API${probe#* }")"
+  echo "probe: $probe -> $status"
+  if [[ "$status" == 5* ]]; then
+    echo "::warning::$probe answered $status for a signed-in account with only a profile; the API's log follows."
+    head -c 400 "$RUNNER_TEMP/zap-probe.txt"; echo
+    docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --no-color --tail 80 api || true
+  fi
+done
+
 mkdir -p "$ZAP_WRK"
 node -e '
   const fs = require("node:fs")
@@ -66,7 +78,7 @@ docker run --rm --network host \
   -v "$ZAP_WRK:/zap/wrk:rw" \
   -e ZAP_AUTH_HEADER=Cookie \
   -e ZAP_AUTH_HEADER_VALUE="$cookie" \
-  ghcr.io/zaproxy/zaproxy:stable \
+  ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
   zap-api-scan.py -t /zap/wrk/openapi.json -f openapi -O "$API" -I \
   -r zap-authenticated-report.html -J zap-api-authenticated.json \
   -z "-config replacer.full_list(0).description=origin -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Origin -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$WEB"
@@ -75,5 +87,9 @@ if ! signed_in; then
   echo "::error::The session cookie no longer works after the authenticated scan: some request of the scan ended the session, so the scan did not cover the signed-in surface throughout. Leave that operation out of the scanned description (see the header of this script)."
   exit 1
 fi
-# The job uploads zap-api-authenticated.json as security-scan-results-zap-authenticated for the security report.
+# zap-api-scan.py runs with -I (its exit code ignores warnings). The verdict comes from ZAP's report instead: a High
+# alert, a 5xx that is not one of the documented "not configured" answers, or signs of a lost session fail the job
+# (scripts/ci/zap-report-check.mjs). The job uploads the report as security-scan-results-zap-authenticated.
+node --test scripts/ci/zap-report-check.test.mjs
+node scripts/ci/zap-report-check.mjs < "$ZAP_WRK/zap-api-authenticated.json"
 echo "Authenticated ZAP scan finished with the session intact; report: $ZAP_WRK/zap-authenticated-report.html"
