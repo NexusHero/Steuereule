@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@steuereule/ui'
-import { declaresSelfEmployment, useSelfEmploymentCapability } from './useSelfEmployment'
+import { declaresSelfEmployment, useSelfEmploymentCapability } from '../../config/useSelfEmployment'
 import {
   advisorControllerApplyAction,
   advisorControllerUndoAction,

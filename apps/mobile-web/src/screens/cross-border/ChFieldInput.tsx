@@ -39,7 +39,7 @@ export function ChFieldInput({
     <View style={required ? styles.requiredFieldWrapper : undefined}>
       {required ? (
         <View style={styles.requiredBadgeRow} testID={`ch-pflicht-${fieldId}`}>
-          <Text style={styles.requiredBadgeText}>Pflichtfeld</Text>
+          <Text style={styles.requiredBadgeText}>{tr('grenzgaenger.pflichtfeld')}</Text>
         </View>
       ) : null}
       <Feld label={label}>

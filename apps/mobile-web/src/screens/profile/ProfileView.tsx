@@ -63,9 +63,9 @@ export function ProfileView({ profile, onEdit, justSaved, bp, onOpenPrivacy, onO
 
       <Card style={styles.datenCard} testID="profil-wissensnetz-card">
         <View style={{ padding: t.space.s3, gap: t.space.s2 }}>
-          <Text style={{ ...t.type.emphasis, color: t.color.tinte }}>Arbeitgeber</Text>
+          <Text style={{ ...t.type.emphasis, color: t.color.tinte }}>{tr('profil.arbeitgeber.titel')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2 }}>
-            {employers.length === 0 ? <Text style={{ ...t.type.caption, color: t.color.tinte2 }}>Noch keiner hinterlegt</Text> : null}
+            {employers.length === 0 ? <Text style={{ ...t.type.caption, color: t.color.tinte2 }}>{tr('profil.arbeitgeber.leer')}</Text> : null}
             {employers.map((emp) => (
               <View
                 key={emp.id}

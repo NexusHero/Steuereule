@@ -20,7 +20,7 @@ export function GuestOwlGate({ onDone = () => {}, onBack, onRegister, onLogin }:
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="eulen-modus-screen">
       {onBack ? (
         <View style={styles.headerRow}>
-          <BackButton accessibilityLabel={tr('eule.back', 'Zurück')} onPress={onBack} />
+          <BackButton accessibilityLabel={tr('eule.back')} onPress={onBack} />
         </View>
       ) : null}
 
@@ -28,10 +28,10 @@ export function GuestOwlGate({ onDone = () => {}, onBack, onRegister, onLogin }:
         <OwlMark variant="tinte" size={72} {...owl} />
         <View style={styles.heroCopy}>
           <Text style={styles.heroTitle} role="heading" aria-level={1}>
-            {tr('eule.heroTitle', 'Deine Eule')}
+            {tr('eule.heroTitle')}
           </Text>
           <Text style={styles.help}>
-            {tr('eule.heroBody', 'Zeigt mit Rechtsgrundlage, wo du Abzüge nicht nutzt.')}
+            {tr('eule.heroBody')}
           </Text>
           <View style={styles.privacyBadge} testID="eule-privacy-badge">
             <Text style={styles.privacyBadgeText}>{tr('eule.guest.privacyBadge')}</Text>
@@ -40,26 +40,23 @@ export function GuestOwlGate({ onDone = () => {}, onBack, onRegister, onLogin }:
       </View>
 
       <Card variant="ai" style={styles.guestCard} testID="eule-guest-konto-wand">
-        <Text style={styles.guestTitle}>{tr('eule.guest.title', 'Die Eule braucht ein Konto')}</Text>
+        <Text style={styles.guestTitle}>{tr('eule.guest.title')}</Text>
         <Text style={styles.guestBody}>
-          {tr(
-            'eule.guest.body',
-            'Für Hinweise und Belegprüfung speichern wir deine Entwürfe verschlüsselt in deinem Konto.',
-          )}
+          {tr('eule.guest.body')}
         </Text>
         <View style={styles.guestActions}>
           {onRegister ? (
             <Button onPress={onRegister} testID="eule-guest-register-btn">
-              {tr('eule.guest.register', 'Konto anlegen')}
+              {tr('eule.guest.register')}
             </Button>
           ) : null}
           {onLogin ? (
             <Button variant="ghost" onPress={onLogin} testID="eule-guest-login-btn">
-              {tr('eule.guest.login', 'Einloggen')}
+              {tr('eule.guest.login')}
             </Button>
           ) : null}
           <Button variant="ghost" onPress={onDone} testID="eule-guest-back-btn">
-            {tr('eule.fertig', 'Zurück zum Cockpit')}
+            {tr('eule.fertig')}
           </Button>
         </View>
       </Card>

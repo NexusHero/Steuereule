@@ -70,11 +70,11 @@ export function EuleBannerNotice() {
   const provenance = bridge.bestTileProvenance(banner.screens)
   const provenanceLabel =
     provenance === 'beleg+eule'
-      ? tr('cockpit.euleBanner.provenanceReceiptOwl', 'Beleg + Eule')
+      ? tr('cockpit.euleBanner.provenanceReceiptOwl')
       : provenance === 'eule'
-        ? tr('cockpit.euleBanner.provenanceOwl', 'Von Eule')
+        ? tr('cockpit.euleBanner.provenanceOwl')
         : provenance === 'nutzer'
-          ? tr('cockpit.euleBanner.provenanceUser', '✓ Selbst eingetragen')
+          ? tr('cockpit.euleBanner.provenanceUser')
           : null
 
   return (
@@ -101,7 +101,7 @@ export function EuleBannerNotice() {
           style={styles.euleBannerDismissBtn}
           testID="cockpit-eule-banner-dismiss"
         >
-          <Text style={styles.euleBannerDismissText}>{tr('cockpit.euleBanner.dismiss', '✕ Schließen')}</Text>
+          <Text style={styles.euleBannerDismissText}>{tr('cockpit.euleBanner.dismiss')}</Text>
         </Pressable>
       </View>
     </Card>

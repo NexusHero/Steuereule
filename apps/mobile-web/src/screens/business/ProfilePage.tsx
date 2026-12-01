@@ -175,7 +175,7 @@ export function ProfilePage({ taxYear, person, business = 1, onBack, onOpenPage 
       {profile.confirmedKind !== 'freiberuf' ? (
         <Section title={tr('business.profil.gemeinde')} testID="profil-gemeinde">
           <Feld label={tr('business.profil.gemeindeName')}>
-            <Input value={gemeinde} onChange={setGemeinde} placeholder="Neustadt" accessibilityLabel={tr('business.profil.gemeindeName')} onSubmit={() => void findMunicipality()} testID="profil-gemeinde-name" />
+            <Input value={gemeinde} onChange={setGemeinde} placeholder={tr('business.profil.gemeindePlaceholder')} accessibilityLabel={tr('business.profil.gemeindeName')} onSubmit={() => void findMunicipality()} testID="profil-gemeinde-name" />
           </Feld>
           <Button variant="ghost" disabled={gemeinde.trim().length < 2} onPress={() => void findMunicipality()} testID="profil-hebesatz-suchen">
             {tr('business.profil.hebesatzSuchen')}

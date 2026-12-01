@@ -74,14 +74,14 @@ function OwlModeWorkbenchBody({ owl, taxYear, onDone, onAcceptPath, styles }: Ow
           onPress={() => setWorkbenchTab('drafts')}
           testID="eule-workbench-tab-drafts"
         >
-          {tr('eule.workspace.tabDrafts', 'Entwürfe & Hinweise')}
+          {tr('eule.workspace.tabDrafts')}
         </Chip>
         <Chip
           active={workbenchTab === 'forms'}
           onPress={() => setWorkbenchTab('forms')}
           testID="eule-workbench-tab-forms"
         >
-          {tr('eule.workspace.tabForms', 'Glas-Erklärung')}
+          {tr('eule.workspace.tabForms')}
         </Chip>
       </View>
 
@@ -99,13 +99,12 @@ function OwlModeWorkbenchBody({ owl, taxYear, onDone, onAcceptPath, styles }: Ow
                 {tr('eule.workspace.receiptResultTitle', {
                   // A field id („krankenkasseChf“) is no file name the user knows: its label, as on the mask.
                   fileName: withoutInternalNames(bridge.lastParsedReceipt.parsed.suggestedField ?? bridge.lastParsedReceipt.parsed.vendorCategory),
-                  defaultValue: `Beleg geprüft: ${withoutInternalNames(bridge.lastParsedReceipt.parsed.vendorCategory)}`,
                 })}
               </Text>
               <Text style={styles.help}>{bridge.lastParsedReceipt.parsed.summary}</Text>
               {bridge.lastParsedReceipt.securityBlocked ? (
                 <Text style={styles.conflictText}>
-                  {tr('eule.workspace.receiptBlocked', 'Sensibler Inhalt geschwärzt (Mandantengeheimnis)')}
+                  {tr('eule.workspace.receiptBlocked')}
                 </Text>
               ) : null}
             </Card>
@@ -113,7 +112,7 @@ function OwlModeWorkbenchBody({ owl, taxYear, onDone, onAcceptPath, styles }: Ow
 
           {bridge?.staleConflict ? (
             <Card variant="default" style={styles.conflictCard} testID="eule-stale-conflict-banner">
-              <Text style={styles.conflictTitle}>{tr('eule.workspace.conflictTitle', 'Konflikt beim Übernehmen')}</Text>
+              <Text style={styles.conflictTitle}>{tr('eule.workspace.conflictTitle')}</Text>
               <Text style={styles.conflictText}>{bridge.staleConflict.message}</Text>
               <View style={styles.conflictActions}>
                 <Button
@@ -123,7 +122,7 @@ function OwlModeWorkbenchBody({ owl, taxYear, onDone, onAcceptPath, styles }: Ow
                   style={{ flex: 1 }}
                   testID="eule-force-apply-btn"
                 >
-                  {tr('eule.workspace.forceApply', 'Mit neuem Stand trotzdem übernehmen')}
+                  {tr('eule.workspace.forceApply')}
                 </Button>
                 <Button
                   variant="ghost"
@@ -131,7 +130,7 @@ function OwlModeWorkbenchBody({ owl, taxYear, onDone, onAcceptPath, styles }: Ow
                   style={{ flex: 1 }}
                   testID="eule-conflict-dismiss-btn"
                 >
-                  {tr('eule.workspace.dismissConflict', 'Schließen')}
+                  {tr('eule.workspace.dismissConflict')}
                 </Button>
               </View>
             </Card>
@@ -142,7 +141,7 @@ function OwlModeWorkbenchBody({ owl, taxYear, onDone, onAcceptPath, styles }: Ow
           <OwlModeHintCard owl={owl} onAcceptPath={onAcceptPath} styles={styles} />
 
           <Button variant="ghost" onPress={onDone} style={styles.cta}>
-            {tr('eule.fertig', 'Zurück zum Cockpit')}
+            {tr('eule.fertig')}
           </Button>
         </>
       )}

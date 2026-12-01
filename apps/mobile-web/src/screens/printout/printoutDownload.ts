@@ -1,6 +1,6 @@
 import { apiFetch } from '../../net/apiFetch'
 import { ApiError, getApiClientBaseUrl } from '@steuereule/api-client'
-import { triggerBrowserDownload } from '../privacy/exportDownload'
+import { triggerBrowserDownload } from '../../lib/browserDownload'
 
 export interface PrintoutResult {
   readonly ok: boolean

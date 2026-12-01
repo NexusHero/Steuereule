@@ -29,24 +29,21 @@ export function GlassFormPreviewHeader({
       <View style={styles.titleColumn}>
         {hideHeading ? null : (
           <Text style={styles.heading}>
-            {tr('ausdruck.glasErklaerung.titel', 'Glas-Erklärung: Amtliche Formular-Vorschau')}
+            {tr('ausdruck.glasErklaerung.titel')}
           </Text>
         )}
         <Text style={styles.subheading}>
           {totalRows > 0
-            ? `${sectionCount} Vordrucke · ${totalRows} befüllte Formularzeilen · Tipp auf eine Zeile öffnet die Eingabemaske`
-            : tr(
-                'ausdruck.glasErklaerung.leer',
-                'Noch keine Formularzeilen befüllt. Sobald du Angaben im Strom, in den Masken oder über die Eule machst, erscheinen sie hier.',
-              )}
+            ? tr('ausdruck.glasErklaerung.zusammenfassung', { vordrucke: sectionCount, zeilen: totalRows })
+            : tr('ausdruck.glasErklaerung.leer')}
         </Text>
       </View>
       <View style={styles.filterRow}>
         <Chip active={viewMode === 'zeilen'} onPress={() => onChangeViewMode('zeilen')}>
-          Strukturierte Zeilen
+          {tr('ausdruck.glasErklaerung.ansichtZeilen')}
         </Chip>
         <Chip active={viewMode === 'acroform'} onPress={() => onChangeViewMode('acroform')}>
-          Original-Vordruck
+          {tr('ausdruck.glasErklaerung.ansichtVordruck')}
         </Chip>
         {onCollapse ? (
           <Pressable
@@ -56,7 +53,7 @@ export function GlassFormPreviewHeader({
             testID="glass-form-preview-collapse"
           >
             <Text style={styles.toggleButtonText}>
-              {tr('ausdruck.glasErklaerung.schliessen', 'Einklappen ▲')}
+              {tr('ausdruck.glasErklaerung.schliessen')}
             </Text>
           </Pressable>
         ) : null}

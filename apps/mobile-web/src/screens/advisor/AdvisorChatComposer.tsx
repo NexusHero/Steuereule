@@ -105,7 +105,7 @@ export function AdvisorChatComposer({
         placeholder={
           compact || composerNarrow
             ? tr('advisor.chat.inputPlaceholderShort')
-            : tr('advisor.chat.inputPlaceholder', 'Frag deine Eule (z. B. Fortbildung, Laptop, Spenden, Endprüfung) …')
+            : tr('advisor.chat.inputPlaceholder')
         }
         inputTestID="advisor-chat-input"
         sendTestID="advisor-chat-send"
@@ -113,7 +113,7 @@ export function AdvisorChatComposer({
           onAttachReceipt || onAttachReceiptFile ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={tr('advisor.chat.attachReceiptAria', 'Beleg anhängen')}
+              accessibilityLabel={tr('advisor.chat.attachReceiptAria')}
               onPress={() => setReceiptOpen((prev) => !prev)}
               style={styles.attachButton}
               testID="advisor-receipt-attach-btn"

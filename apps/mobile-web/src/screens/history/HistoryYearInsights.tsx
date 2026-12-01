@@ -8,7 +8,7 @@ import { APP_NS } from '../../i18n/resources'
 import { historyStyles } from './historyStyles'
 import { joinList } from './historyFormat'
 import { coupleCopy, cutsOfYear, recurringLine, repeatedCutSentence, repeatedCutTitle } from './historyInsights'
-import { usePositionLabel } from './positionLabels'
+import { usePositionLabel } from '../shared/positionLabels'
 
 /**
  * „Kommt jedes Jahr wieder“ on the open year's page (ADR-0099 §2, mock idea 2): the items of the last two

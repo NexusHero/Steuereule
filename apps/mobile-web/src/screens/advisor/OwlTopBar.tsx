@@ -80,7 +80,7 @@ export function OwlTopBar({
   return (
     <View style={styles.bar} testID="eule-topbar">
       <View style={styles.brand}>
-        {onBack ? <BackButton accessibilityLabel={tr('eule.back', 'Zurück')} onPress={onBack} /> : null}
+        {onBack ? <BackButton accessibilityLabel={tr('eule.back')} onPress={onBack} /> : null}
         {onOpenConversations
           ? iconButton('sidebar', tr('eule.workspace.topbar.conversationsAria'), onOpenConversations, 'eule-conversations-btn', { expanded: conversationsExpanded })
           : null}

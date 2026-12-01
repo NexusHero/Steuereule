@@ -176,7 +176,7 @@ export function ConnectedOwlModeScreen({ onDone = () => {}, onBack, taxYear = ru
     }
 
   if (settingQuery.isPending || cardsQuery.isPending) {
-    return <LoadingState bp={bp} label={tr('eule.loading', 'Eulen-Modus wird geladen …')} />
+    return <LoadingState bp={bp} label={tr('eule.loading')} />
   }
   const loadError = settingQuery.error ?? cardsQuery.error ?? sessionQuery.error
   // WEB-48 / NR-03: a conversation that did not load is a failure with a retry — never an empty chat whose

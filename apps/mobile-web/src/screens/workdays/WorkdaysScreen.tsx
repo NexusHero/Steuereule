@@ -1,43 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
 import { ScrollView, View, Text, Pressable, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { useQueryClient } from '@tanstack/react-query'
 import { Button, Chip, Feld, Input, inkOnFunke, useTheme, useBreakpoint, type UiTheme, controlLine } from '@steuereule/ui'
-import {
-  GERMAN_DATE_PATTERN,
-  GERMAN_STATES,
-  SWISS_CANTONS,
-  ISO_WEEKDAYS,
-  calculateWorkdays,
-  formatEuro,
-  holidaysOnWorkdays,
-  weekdaysInPeriod,
-  commuterAllowanceByWay,
-  type GermanState,
-  type HolidayRegion,
-  type IsoWeekday,
-} from '@steuereule/core'
-import {
-  getCockpitControllerGetCockpitSummaryQueryKey,
-  getCommuteControllerGetQueryKey,
-  getTaxEstimateControllerGetQueryKey,
-  useCommuteControllerGet,
-  useCommuteControllerPut,
-  useMasterDataControllerRead,
-  type CommuteInputsDto,
-} from '@steuereule/api-client'
+import { GERMAN_STATES, SWISS_CANTONS, ISO_WEEKDAYS, calculateWorkdays, formatEuro, type GermanState } from '@steuereule/core'
+import { useCommuteControllerGet, useMasterDataControllerRead, type CommuteInputsDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { MaskLessonHint } from '../history/MaskLessonHint'
+import { MaskLessonHint } from '../shared/MaskLessonHint'
 import { runningTaxYear } from '../../config/taxYear'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { LoadFailedState, LoadingState } from '../shared/ScreenState'
-import { integerFrom } from '../shared/integer'
 import { OfficialFormLink } from '../printout/OfficialFormLink'
-import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
 import { SaveFailedNotice } from '../shared/SaveFailedNotice'
-import { useLeaveGuard } from '../shared/leaveGuard'
-import { wholeEurosFrom } from '../shared/wholeEuros'
 import { stateForAddress } from '../shared/postalCodePrefill'
+import { TRANSPORT, useWorkdaysForm } from './useWorkdaysForm'
 
 export interface WorkdaysScreenProps {
   readonly onDone?: () => void
@@ -100,276 +74,20 @@ function WorkdaysForm({
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
-  const queryClient = useQueryClient()
-  const save = useCommuteControllerPut()
   const lessonPerson = partnerName === undefined ? 'A' : 'B'
-
-  const [workdays, setWorkdays] = useState<readonly IsoWeekday[]>((saved?.workdays as IsoWeekday[] | undefined) ?? [1, 2, 3, 4, 5])
-  const [vacation, setVacation] = useState(textFrom(saved?.vacationDays))
-  const [sick, setSick] = useState(textFrom(saved?.sickDays))
-  const [homeOffice, setHomeOffice] = useState(textFrom(saved?.homeOfficeDays))
-  const [km, setKmText] = useState(textFrom(saved?.oneWayKm))
-  // ADR-0093: days actually travelled replace the derived commute days; the shortest-route confirmation
-  // belongs to one km value and is withdrawn whenever that value changes.
-  const [travelDays, setTravelDays] = useState(daysText(saved?.travelDays))
-  const [shortest, setShortest] = useState(saved?.shortestRouteConfirmed === true)
-  const [secondTravelDays, setSecondTravelDays] = useState(daysText(saved?.secondTravelDays))
-  const [secondShortest, setSecondShortest] = useState(saved?.secondShortestRouteConfirmed === true)
-  function setKm(value: string) {
-    setKmText(value)
-    setShortest(false)
-  }
-  const [transport, setTransport] = useState<Transport | null>(saved?.transport ?? null)
-  const [workplace, setWorkplace] = useState(saved?.workplace ?? '')
-  // A change of job during the year (ADR-0079): the first way ends, a second one starts.
-  const [changed, setChanged] = useState(saved?.secondOneWayKm != null || Boolean(saved?.periodTo))
-  const [firstUntil, setFirstUntil] = useState(saved?.periodTo ?? '')
-  const [secondKm, setSecondKmText] = useState(textFrom(saved?.secondOneWayKm))
-  function setSecondKm(value: string) {
-    setSecondKmText(value)
-    setSecondShortest(false)
-  }
-  const [secondTransport, setSecondTransport] = useState<Transport | null>(saved?.secondTransport ?? null)
-  const [secondWorkplace, setSecondWorkplace] = useState(saved?.secondWorkplace ?? '')
-  const [secondFrom, setSecondFrom] = useState(saved?.secondFrom ?? '')
-  // Further Werbungskosten of this person (ADR-0076): amount and, where the form asks, what it was.
-  const [bodies, setBodies] = useState(textFrom(saved?.professionalBodiesEur))
-  const [bodiesNote, setBodiesNote] = useState(saved?.professionalBodiesNote ?? '')
-  const [tools, setTools] = useState(textFrom(saved?.workEquipmentEur))
-  const [toolsNote, setToolsNote] = useState(saved?.workEquipmentNote ?? '')
-  const [accountFees, setAccountFees] = useState(textFrom(saved?.accountFeesEur))
-  const [other, setOther] = useState(textFrom(saved?.otherWorkExpensesEur))
-  const [otherNote, setOtherNote] = useState(saved?.otherWorkExpensesNote ?? '')
-  const savedRegion = (saved?.publicHolidayRegion as HolidayRegion | null | undefined) ?? null
-  const [region, setRegion] = useState<HolidayRegion | null>(savedRegion ?? addressState)
-  const [regionFromAddress, setRegionFromAddress] = useState(savedRegion === null && addressState !== null)
-  const [publicHolidays, setPublicHolidays] = useState(() =>
-    saved?.publicHolidays == null && savedRegion === null && addressState !== null
-      ? String(holidaysOnWorkdays(taxYear, addressState, (saved?.workdays as IsoWeekday[] | undefined) ?? [1, 2, 3, 4, 5]))
-      : textFrom(saved?.publicHolidays),
-  )
-
-  // F4: suggest the holidays that fall on the chosen working days; the user confirms or corrects them.
-  function selectRegion(fresh: HolidayRegion) {
-    setRegion(fresh)
-    setRegionFromAddress(false)
-    setPublicHolidays(String(holidaysOnWorkdays(taxYear, fresh, workdays)))
-  }
-  const [error, setError] = useState<unknown>(null)
-
-  function toggle(tag: IsoWeekday) {
-    setWorkdays((prev) => (prev.includes(tag) ? prev.filter((x) => x !== tag) : [...prev, tag].sort((a, b) => a - b)))
-  }
-
-  const input = {
-    year: taxYear,
-    workdays,
-    vacationDays: int(vacation),
-    sickDays: int(sick),
-    homeOfficeDays: int(homeOffice),
-    publicHolidays: int(publicHolidays),
-  }
-  const result = workdays.length > 0 ? calculateWorkdays(input) : null
-  // WEB-12: a number the app cannot read is named at the field and blocks the save, never stored as 0 or dropped.
-  const unreadable = {
-    vacation: !wholeDaysReadable(vacation),
-    sick: !wholeDaysReadable(sick),
-    homeOffice: !wholeDaysReadable(homeOffice),
-    publicHolidays: !wholeDaysReadable(publicHolidays),
-    km: !wholeDaysReadable(km),
-    secondKm: changed && !wholeDaysReadable(secondKm),
-    bodies: !amountReadable(bodies),
-    tools: !amountReadable(tools),
-    accountFees: !amountReadable(accountFees),
-    other: !amountReadable(other),
-  }
-  const anyUnreadable = Object.values(unreadable).some(Boolean)
-  const oneWayKm = integerFrom(km)
-  const secondOneWayKm = changed ? integerFrom(secondKm) : null
-  const datesValid = !changed || (validDate(firstUntil) && validDate(secondFrom))
-  const firstTravel = travelDaysOf(travelDays)
-  const secondTravel = changed ? travelDaysOf(secondTravelDays) : null
-  const firstTo = changed ? dateOrNull(firstUntil) : null
-  const secondFromDate = dateOrNull(secondFrom)
-  // Stated days must fit the working weekdays of the way's period (server: FAHRTAGE_WIDERSPRUCH).
-  const travelInvalid =
-    (travelDays.trim() !== '' && (firstTravel === null || firstTravel > Math.min(366, weekdaysInPeriod(taxYear, workdays, null, firstTo)))) ||
-    (changed && secondTravelDays.trim() !== '' && (secondTravel === null || secondTravel > Math.min(366, weekdaysInPeriod(taxYear, workdays, secondFromDate, null))))
-  const ways = [
-    ...(oneWayKm !== null && transport !== null ? [{ oneWayKm, withCar: transport === 'pkw', from: null, to: firstTo, days: firstTravel }] : []),
-    ...(secondOneWayKm !== null && secondTransport !== null ? [{ oneWayKm: secondOneWayKm, withCar: secondTransport === 'pkw', from: secondFromDate, to: null, days: secondTravel }] : []),
-  ]
-  const allowance = result?.kind === 'bestimmt' && ways.length > 0 && datesValid ? allowanceOrNull(taxYear, workdays, result.commuteDays, ways) : null
-
-  const [takenOver, setTakenOver] = useState(false)
-
-  /** „Wie 2025 übernehmen“ (#452 decision 8): fills the form, marked; it counts once „Weiter“ saves it. */
-  function takeOverPriorYear() {
-    if (!prior) return
-    const days = ((prior.workdays as IsoWeekday[] | undefined) ?? [1, 2, 3, 4, 5]).slice()
-    setWorkdays(days)
-    setVacation(textFrom(prior.vacationDays))
-    setSick(textFrom(prior.sickDays))
-    setHomeOffice(textFrom(prior.homeOfficeDays))
-    setKm(textFrom(prior.oneWayKm))
-    setTransport(prior.transport ?? null)
-    setWorkplace(prior.workplace ?? '')
-    const priorRegion = (prior.publicHolidayRegion as HolidayRegion | null | undefined) ?? null
-    if (priorRegion !== null) {
-      setRegion(priorRegion)
-      setRegionFromAddress(false)
-      // The holidays fall on other days this year: recount them for the new year.
-      setPublicHolidays(String(holidaysOnWorkdays(taxYear, priorRegion, days)))
-    }
-    setTakenOver(true)
-  }
-
-  const formData = () => ({
-    workdays: [...workdays],
-    vacationDays: input.vacationDays,
-    sickDays: input.sickDays,
-    homeOfficeDays: input.homeOfficeDays,
-    oneWayKm,
-    transport,
-    workplace: workplace.trim() === '' ? null : workplace.trim(),
-    publicHolidays: publicHolidays.trim() === '' ? null : int(publicHolidays),
-    publicHolidayRegion: region,
-    professionalBodiesEur: euros(bodies),
-    professionalBodiesNote: note(bodiesNote),
-    workEquipmentEur: euros(tools),
-    workEquipmentNote: note(toolsNote),
-    accountFeesEur: euros(accountFees),
-    otherWorkExpensesEur: euros(other),
-    otherWorkExpensesNote: note(otherNote),
-    periodTo: changed ? dateOrNull(firstUntil) : null,
-    secondOneWayKm,
-    secondTransport: changed ? secondTransport : null,
-    secondWorkplace: changed ? note(secondWorkplace) : null,
-    secondFrom: changed ? dateOrNull(secondFrom) : null,
-    travelDays: firstTravel,
-    secondTravelDays: secondTravel,
-    shortestRouteConfirmed: shortest && oneWayKm !== null ? true : null,
-    secondShortestRouteConfirmed: changed && secondShortest && secondOneWayKm !== null ? true : null,
-  })
-  // What was last loaded or saved — leaving a field saves only real changes (#443 AC 7).
-  const lastSaved = useRef<string | null>(null)
-  if (lastSaved.current === null) lastSaved.current = JSON.stringify(formData())
-  const latestFormData = useRef(formData)
-  latestFormData.current = formData
-  const canPersist = useRef(false)
-  canPersist.current = result?.kind !== 'widerspruch' && datesValid && !travelInvalid && !anyUnreadable
-  const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const inFlight = useRef<Promise<unknown>>(Promise.resolve())
-  const inFlightCount = useRef(0)
-
-  function clearBlurTimer() {
-    if (blurTimer.current !== null) {
-      clearTimeout(blurTimer.current)
-      blurTimer.current = null
-    }
-  }
-
-  function persist(onSaved?: () => void, onFailed?: () => void) {
-    if (!canPersist.current) return
-    const run = async () => {
-      const data = latestFormData.current()
-      try {
-        await save.mutateAsync({
-          jahr: taxYear,
-          data,
-          ...(partnerName === undefined ? {} : { params: { person: 'B' as const } }),
-        })
-        lastSaved.current = JSON.stringify(data)
-        lastFailed.current = false
-        if (mounted.current) setError(null)
-        const params = partnerName === undefined ? undefined : ({ person: 'B' } as const)
-        void queryClient.invalidateQueries({ queryKey: getCommuteControllerGetQueryKey(taxYear, params) })
-        void queryClient.invalidateQueries({ queryKey: getCockpitControllerGetCockpitSummaryQueryKey(taxYear) })
-        void queryClient.invalidateQueries({ queryKey: getTaxEstimateControllerGetQueryKey(taxYear) })
-        onSaved?.()
-      } catch (failure) {
-        triggerSaveErrorHaptic()
-        lastFailed.current = true
-        if (mounted.current) setError(failure)
-        onFailed?.()
-      }
-    }
-    inFlightCount.current += 1
-    const counted = async () => {
-      try {
-        await run()
-      } finally {
-        inFlightCount.current -= 1
-      }
-    }
-    inFlight.current = inFlight.current.then(counted, counted)
-  }
-
-  // WEB-40: closing the sheet (X, backdrop, Escape, browser back) saves what changed and waits for it; a save
-  // that failed keeps the user here once, with the reason shown.
-  const lastFailed = useRef(false)
-  const leaveWarned = useRef(false)
-  const mounted = useRef(true)
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
-  function flushThen(leave: () => void) {
-    clearBlurTimer()
-    if (canPersist.current && lastSaved.current !== JSON.stringify(latestFormData.current())) persist()
-    const leaveOrStay = () => {
-      if (lastFailed.current && !leaveWarned.current) {
-        leaveWarned.current = true
-        return
-      }
-      leaveWarned.current = false
-      leave()
-    }
-    if (inFlightCount.current === 0) leaveOrStay()
-    else void inFlight.current.then(leaveOrStay)
-  }
-  useLeaveGuard(flushThen)
-
-  // „Weiter“ waits only for its own save: a save started by leaving a field (the mouse-down on
-  // „Weiter“ blurs the input first) must not swallow the click.
-  const [moving, setMoving] = useState(false)
-  function next() {
-    clearBlurTimer()
-    if (result?.kind === 'widerspruch' || !datesValid || travelInvalid || anyUnreadable) return
-    setMoving(true)
-    persist(onDone, () => setMoving(false))
-  }
-
-  /** Leaving a field (also when the sheet is closed) saves a changed, consistent form. */
-  function saveOnLeave() {
-    clearBlurTimer()
-    blurTimer.current = setTimeout(() => {
-      blurTimer.current = null
-      if (!canPersist.current) return
-      const current = latestFormData.current()
-      if (lastSaved.current === null || JSON.stringify(current) === lastSaved.current) return
-      persist()
-    }, 40)
-  }
-
-  useEffect(
-    () => () => {
-      if (blurTimer.current !== null) {
-        clearTimeout(blurTimer.current)
-        blurTimer.current = null
-        if (canPersist.current) {
-          const current = latestFormData.current()
-          if (lastSaved.current !== null && JSON.stringify(current) !== lastSaved.current) {
-            persist()
-          }
-        }
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  )
+  const form = useWorkdaysForm({ saved, prior, addressState, taxYear, partnerName, onDone })
+  const { takenOver, moving, toggleWorkday: toggle, selectRegion, takeOverPriorYear, next, saveOnLeave, flushThen } = form
+  const error = form.saveError
+  const {
+    workdays, vacation, setVacation, sick, setSick, homeOffice, setHomeOffice, km, setKm,
+    travelDays, setTravelDays, shortest, setShortest, secondTravelDays, setSecondTravelDays, secondShortest, setSecondShortest,
+    transport, setTransport, workplace, setWorkplace, changed, setChanged, firstUntil, setFirstUntil,
+    secondKm, setSecondKm, secondTransport, setSecondTransport, secondWorkplace, setSecondWorkplace, secondFrom, setSecondFrom,
+    bodies, setBodies, bodiesNote, setBodiesNote, tools, setTools, toolsNote, setToolsNote,
+    accountFees, setAccountFees, other, setOther, otherNote, setOtherNote,
+    region, regionFromAddress, publicHolidays, setPublicHolidays,
+  } = form.fields
+  const { result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance } = form.derived
 
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
@@ -553,23 +271,6 @@ function WorkdaysForm({
   )
 }
 
-const TRANSPORT: readonly Transport[] = ['pkw', 'oepnv', 'andere']
-type Transport = 'pkw' | 'oepnv' | 'andere'
-
-function textFrom(value: number | null | undefined): string {
-  return value === null || value === undefined || value === 0 ? '' : String(value)
-}
-
-function daysText(value: number | null | undefined): string {
-  return value === null || value === undefined ? '' : String(value)
-}
-
-/** Stated travel days: a whole number 0–366, or null for an empty or unreadable field. */
-function travelDaysOf(text: string): number | null {
-  const n = integerFrom(text)
-  return n !== null && n <= 366 ? n : null
-}
-
 function ShortestRoute({ active, onToggle, testID }: { readonly active: boolean; readonly onToggle: () => void; readonly testID: string }) {
   const { t: tr } = useTranslation(APP_NS)
   const t = useTheme()
@@ -580,23 +281,6 @@ function ShortestRoute({ active, onToggle, testID }: { readonly active: boolean;
       </Chip>
     </View>
   )
-}
-
-function allowanceOrNull(year: number, workdays: readonly IsoWeekday[], days: number, ways: Parameters<typeof commuterAllowanceByWay>[3]): number | null {
-  try {
-    return commuterAllowanceByWay(year, workdays, days, ways).reduce((sum, w) => sum + w.allowance, 0)
-  } catch {
-    return null
-  }
-}
-
-/** Empty, or a date as TT.MM.JJJJ. */
-function validDate(s: string): boolean {
-  return s.trim() === '' || GERMAN_DATE_PATTERN.test(s.trim())
-}
-
-function dateOrNull(s: string): string | null {
-  return GERMAN_DATE_PATTERN.test(s.trim()) ? s.trim() : null
 }
 
 function Result({ result }: { readonly result: ReturnType<typeof calculateWorkdays> }) {
@@ -634,31 +318,8 @@ function Row({ label, value }: { readonly label: string; readonly value: string 
   )
 }
 
-/** Whole euros (typed the German way, WEB-46) or null for an empty field; an unreadable one blocks the save. */
-function euros(s: string): number | null {
-  return wholeEurosFrom(s)
-}
-
 function unreadableError(unreadable: boolean, message: string): { readonly error?: string } {
   return unreadable ? { error: message } : {}
-}
-
-function amountReadable(s: string): boolean {
-  return s.trim() === '' || wholeEurosFrom(s) !== null
-}
-
-function wholeDaysReadable(s: string): boolean {
-  return s.trim() === '' || integerFrom(s) !== null
-}
-
-function note(s: string): string | null {
-  const t = s.trim()
-  return t === '' ? null : t.slice(0, 100)
-}
-
-function int(s: string): number {
-  const n = Number(s)
-  return Number.isInteger(n) && n >= 0 ? n : 0
 }
 
 function makeStyles(t: UiTheme) {

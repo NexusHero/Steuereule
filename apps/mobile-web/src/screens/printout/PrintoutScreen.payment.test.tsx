@@ -35,12 +35,7 @@ function renderScreen(props: Partial<PrintoutScreenProps> = {}, clock = manualPa
       <PrintoutScreen
         year={2025}
         onBack={() => {}}
-        onCompleteDetails={() => {}}
-        onCompleteRiester={() => {}}
-        onCompleteChildren={() => {}}
-        onCompleteRental={() => {}}
-        onCompleteCapital={() => {}}
-        onCompleteCrossBorder={() => {}}
+        onOpenMask={() => {}}
         onConfirm={onConfirm}
         {...props}
       />
@@ -140,7 +135,7 @@ describe('printout: the price before the redirect (WEB-16)', () => {
   it('writes the price in the app language: English money for the English app', async () => {
     statusSequence({ status: 'offen', price: { amountCents: 3499, currency: 'eur' } })
     renderWithQuery(
-      <PrintoutScreen year={2025} onBack={() => {}} onCompleteDetails={() => {}} onCompleteRiester={() => {}} onCompleteChildren={() => {}} onCompleteRental={() => {}} onCompleteCapital={() => {}} onCompleteCrossBorder={() => {}} onConfirm={() => {}} />,
+      <PrintoutScreen year={2025} onBack={() => {}} onOpenMask={() => {}} onConfirm={() => {}} />,
       { language: 'en' },
     )
     expect((await screen.findByTestId('ausdruck-preis')).textContent).toBe('Price: €34.99 once for 2025.')

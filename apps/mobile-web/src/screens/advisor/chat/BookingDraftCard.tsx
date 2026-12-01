@@ -94,16 +94,16 @@ export function BookingDraftCard({
 
       <View style={styles.actionFooter}>
         {action.status === 'dismissed' ? (
-          <Text style={styles.mutedStatusBadge}>{tr('advisor.chat.dismissedBadge', 'Verworfen')}</Text>
+          <Text style={styles.mutedStatusBadge}>{tr('advisor.chat.dismissedBadge')}</Text>
         ) : action.status === 'superseded' ? (
-          <Text style={styles.mutedStatusBadge}>{tr('advisor.chat.supersededBadge', 'Ersetzt durch neueren Entwurf')}</Text>
+          <Text style={styles.mutedStatusBadge}>{tr('advisor.chat.supersededBadge')}</Text>
         ) : action.status === 'applied' ? (
           <View style={styles.appliedRow}>
             <Text style={styles.appliedBadge} testID={`${testIDPrefix}-gebucht`}>
               {tr('business.entwurf.gebucht')}
             </Text>
             {onUndo ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={tr('advisor.chat.undoAria', 'Rückgängig machen')} disabled={busy} onPress={() => void run(onUndo)} style={styles.undoButton} testID={`${testIDPrefix}-rueckgaengig`}>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr('advisor.chat.undoAria')} disabled={busy} onPress={() => void run(onUndo)} style={styles.undoButton} testID={`${testIDPrefix}-rueckgaengig`}>
                 <Text style={styles.undoButtonText}>{tr('business.entwurf.stornieren')}</Text>
               </Pressable>
             ) : null}
@@ -114,8 +114,8 @@ export function BookingDraftCard({
           </Button>
         )}
         {onDismiss && action.status === 'pending' ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={tr('advisor.chat.dismissAria', 'Entwurf verwerfen')} disabled={busy} onPress={() => void run(onDismiss)} style={styles.inspectMaskBtn} testID={`${testIDPrefix}-verwerfen`}>
-            <Text style={styles.inspectMaskText}>{tr('advisor.chat.dismissButton', 'Verwerfen')}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('advisor.chat.dismissAria')} disabled={busy} onPress={() => void run(onDismiss)} style={styles.inspectMaskBtn} testID={`${testIDPrefix}-verwerfen`}>
+            <Text style={styles.inspectMaskText}>{tr('advisor.chat.dismissButton')}</Text>
           </Pressable>
         ) : null}
       </View>

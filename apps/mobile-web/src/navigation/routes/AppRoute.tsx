@@ -1,0 +1,58 @@
+import * as RN from 'react-native'
+import { useQueryClient } from '@tanstack/react-query'
+import { useLinkTo } from '@react-navigation/native'
+import type { NativeStackScreenProps } from '@react-navigation/native-stack'
+import { useAccountSession } from '../../auth/useAccountSession'
+import { rememberReturnTo } from '../../screens/funnel/sessionMemory'
+import { CopilotBridgeProvider } from '../../screens/advisor/CopilotBridgeProvider'
+import { UnverifiedAccountBanner } from '../../screens/shared/UnverifiedAccountBanner'
+import { AppTabs } from '../AppTabs'
+import { ShellStateProvider, useShellState } from '../ShellState'
+import { useSubmissionGate } from '../SubmissionGateContext'
+import type { RootStackParamList } from '../routes'
+import { useShellRedirects } from './useShellRedirects'
+
+export function AppRoute({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'App'>) {
+  const { resetSubmissionGate } = useSubmissionGate()
+  const queryClient = useQueryClient()
+  return (
+    <ShellStateProvider
+      startInInterview={route.params?.start === 'interview'}
+      onRegister={() => navigation.replace('Registration')}
+      onLogin={() => navigation.replace('Login')}
+      onOpenPrintout={(year) => navigation.navigate('Printout', { year: String(year) })}
+      onOpenConfirmation={(year) => navigation.navigate('Confirmation', { year: String(year) })}
+      onSignedOut={() => {
+        resetSubmissionGate()
+        queryClient.clear()
+        navigation.replace('Login')
+        rememberReturnTo(null)
+      }}
+    >
+      <TabbedShell />
+    </ShellStateProvider>
+  )
+}
+
+function TabbedShell() {
+  useShellRedirects()
+  const { state: sessionState } = useAccountSession()
+  const linkTo = useLinkTo()
+  const { taxYear, setTaxYear, focusedTab, switchToTab } = useShellState()
+
+  return (
+    <CopilotBridgeProvider
+      mode={focusedTab === 'Owl' ? 'eulen-modus' : 'cockpit'}
+      onModeChange={(next) => switchToTab(next === 'eulen-modus' ? 'Owl' : 'Cockpit')}
+      taxYear={taxYear}
+      onSwitchYear={setTaxYear}
+      isAuthenticated={sessionState.status === 'signed-in'}
+    >
+      <RN.View style={{ flex: 1 }}>
+        {/* API-16 (ADR-0030): a never-verified account is told on every screen when it will be deleted. */}
+        <UnverifiedAccountBanner onOpenExport={() => linkTo('/app/profil/datenschutz')} />
+        <AppTabs />
+      </RN.View>
+    </CopilotBridgeProvider>
+  )
+}

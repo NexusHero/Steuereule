@@ -1,0 +1,109 @@
+// The root routes around the app itself: the way in (splash, sign-in, registration, onboarding, password reset),
+// the legal pages, and the pages another device or client opens (device approval, OAuth consent).
+import { useEffect, useState } from 'react'
+import type { NativeStackScreenProps } from '@react-navigation/native-stack'
+import { SplashScreen } from '../../screens/SplashScreen'
+import { ACCOUNT_REMOVED_ERROR, LoginScreen } from '../../screens/LoginScreen'
+import { RegistrationScreen } from '../../screens/RegistrationScreen'
+import { OnboardingScreen } from '../../screens/OnboardingScreen'
+import { DeviceScreen } from '../../screens/device/DeviceScreen'
+import { LegalScreen } from '../../screens/legal/LegalScreen'
+import { operatorFromEnv, LEGAL_PAGES } from '../../screens/legal/texts'
+import { PasswordResetScreen } from '../../screens/PasswordResetScreen'
+import { OauthConsentScreen } from '../../screens/oauth/OauthConsentScreen'
+import { carryAssistantSignIn } from '../../auth/assistant-sign-in'
+import { useAccountSession } from '../../auth/useAccountSession'
+import { clearPendingVerification } from '../../auth/pendingVerification'
+import { resetSessionExpiry } from '../../net/sessionExpiry'
+import type { RootStackParamList } from '../routes'
+
+export function SplashRoute({ navigation }: NativeStackScreenProps<RootStackParamList, 'Splash'>) {
+  // Someone already signed in who opens `/` goes to the app, not to the sign-in form (WEB-6).
+  const { state } = useAccountSession()
+  const signedIn = state.status === 'signed-in'
+  useEffect(() => {
+    if (signedIn) navigation.replace('App')
+  }, [signedIn, navigation])
+  return <SplashScreen onAdvance={() => navigation.replace(signedIn ? 'App' : 'Login')} />
+}
+
+export function LoginRoute({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'Login'>) {
+  return (
+    <LoginScreen
+      startWithForgot={Boolean(route.params?.forgot)}
+      sessionExpired={Boolean(route.params?.expired)}
+      emailVerified={route.params?.bestaetigt === '1'}
+      accountRemoved={route.params?.error === ACCOUNT_REMOVED_ERROR}
+      verificationFailed={Boolean(route.params?.error) && route.params?.error !== ACCOUNT_REMOVED_ERROR && route.params?.sozial !== '1'}
+      socialSignInFailed={Boolean(route.params?.error) && route.params?.sozial === '1'}
+      onDone={() => {
+        clearPendingVerification()
+        resetSessionExpiry()
+        navigation.replace('App')
+      }}
+      onGuest={() => navigation.replace('App', { start: 'interview' })}
+      onRegister={() => carryAssistantSignIn('/registrierung') || navigation.replace('Registration')}
+      onLegal={(page) => navigation.navigate('Legal', { page })}
+    />
+  )
+}
+
+export function RegistrationRoute({ navigation }: NativeStackScreenProps<RootStackParamList, 'Registration'>) {
+  return (
+    <RegistrationScreen
+      onDone={() => navigation.replace('Onboarding')}
+      onLogin={() => carryAssistantSignIn('/login') || navigation.replace('Login')}
+      onLegal={(page) => navigation.navigate('Legal', { page })}
+    />
+  )
+}
+
+export function OnboardingRoute({ navigation }: NativeStackScreenProps<RootStackParamList, 'Onboarding'>) {
+  return <OnboardingScreen onDone={() => navigation.replace('App')} />
+}
+
+const OPERATOR = operatorFromEnv({
+  EXPO_PUBLIC_BETREIBER_NAME: process.env.EXPO_PUBLIC_BETREIBER_NAME,
+  EXPO_PUBLIC_BETREIBER_ANSCHRIFT: process.env.EXPO_PUBLIC_BETREIBER_ANSCHRIFT,
+  EXPO_PUBLIC_BETREIBER_EMAIL: process.env.EXPO_PUBLIC_BETREIBER_EMAIL,
+  EXPO_PUBLIC_BETREIBER_VERTRETEN: process.env.EXPO_PUBLIC_BETREIBER_VERTRETEN,
+  EXPO_PUBLIC_BETREIBER_USTID: process.env.EXPO_PUBLIC_BETREIBER_USTID,
+})
+
+export function LegalRoute({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'Legal'>) {
+  const page = LEGAL_PAGES.includes(route.params?.page) ? route.params.page : 'impressum'
+  return (
+    <LegalScreen
+      page={page}
+      operator={OPERATOR}
+      onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('Login'))}
+      onPage={(next) => navigation.setParams({ page: next })}
+    />
+  )
+}
+
+export function DeviceRoute({ route }: NativeStackScreenProps<RootStackParamList, 'Device'>) {
+  return <DeviceScreen userCode={route.params?.user_code} />
+}
+
+export function PasswordResetRoute({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'PasswordReset'>) {
+  // The token is read once into state and taken out of the address, so it neither stays in the
+  // browser history nor gets copied along with the URL.
+  const [token] = useState(() => route.params?.token)
+  useEffect(() => {
+    if (route.params?.token !== undefined || route.params?.error !== undefined) {
+      navigation.setParams({ token: undefined, error: undefined })
+    }
+  }, [navigation, route.params?.token, route.params?.error])
+  return (
+    <PasswordResetScreen
+      token={token}
+      onDone={() => navigation.replace('Login')}
+      onRequestNew={() => navigation.replace('Login', { forgot: true })}
+    />
+  )
+}
+
+export function OauthConsentRoute({ route }: NativeStackScreenProps<RootStackParamList, 'OauthConsent'>) {
+  return <OauthConsentScreen clientId={route.params?.client_id} scope={route.params?.scope} />
+}

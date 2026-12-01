@@ -14,7 +14,7 @@ import { germanDate } from './historyFormat'
 import { asksFiledElsewhere } from './historyInsights'
 import { FiledElsewhereQuestion } from './FiledElsewhereQuestion'
 import { CoupleNote, PrepaymentNote, RecurringChecklist, RepeatedCutNotes } from './HistoryYearInsights'
-import { usePositionLabel } from './positionLabels'
+import { usePositionLabel } from '../shared/positionLabels'
 
 export interface HistoryYearScreenProps {
   readonly year: number

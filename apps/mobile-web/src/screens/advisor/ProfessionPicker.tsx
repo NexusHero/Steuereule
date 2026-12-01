@@ -40,10 +40,10 @@ export function ProfessionPicker({ profession, onChoose, saving = false }: Profe
     return (
       <View style={styles.summaryRow} testID="beruf-summary">
         <Text style={styles.summaryText}>
-          {tr('eule.beruf.summary', { beruf: tr(PROFESSION_LABEL_KEYS[profession]), defaultValue: `Tipps für: ${profession}` })}
+          {tr('eule.beruf.summary', { beruf: tr(PROFESSION_LABEL_KEYS[profession]) })}
         </Text>
         <Pressable accessibilityRole="button" onPress={() => setEditing(true)} hitSlop={12} testID="beruf-aendern">
-          <Text style={styles.change}>{tr('eule.beruf.change', 'Ändern')}</Text>
+          <Text style={styles.change}>{tr('eule.beruf.change')}</Text>
         </Pressable>
       </View>
     )
@@ -83,7 +83,7 @@ export function ProfessionPicker({ profession, onChoose, saving = false }: Profe
       </View>
       {failed ? (
         <Text style={styles.error} role="alert" testID="beruf-error">
-          {tr('eule.beruf.error', 'Dein Beruf ist noch nicht gespeichert. Versuch es noch einmal.')}
+          {tr('eule.beruf.error')}
         </Text>
       ) : null}
     </Card>

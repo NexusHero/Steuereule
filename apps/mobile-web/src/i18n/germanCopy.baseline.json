@@ -1,0 +1,43 @@
+{
+  "screens/advisor/OwlModeScreen.connected.tsx": [
+    "string: Eröffnung"
+  ],
+  "screens/advisor/ProfessionPicker.tsx": [
+    "string: Büro & Verwaltung",
+    "string: Vertrieb & Außendienst"
+  ],
+  "screens/assessment/AssessmentScreen.tsx": [
+    "string: geprüft",
+    "string: geprüft",
+    "string: geprüft"
+  ],
+  "screens/business/businessTestKit.tsx": [
+    "string: künstlerisch",
+    "string: Ärztin/Arzt"
+  ],
+  "screens/cockpit/personas.ts": [
+    "string: Kapitalerträge"
+  ],
+  "screens/interview/QuestionScreen.tsx": [
+    "string: 2 oder mehr",
+    "string: Nicht berufstätig",
+    "string: Nur in der Schweiz",
+    "string: Nur in der Schweiz",
+    "string: Selbstständig"
+  ],
+  "screens/interview/optionIcons.tsx": [
+    "string: Selbstständig"
+  ],
+  "screens/master-data/employersStore.ts": [
+    "string: emp-${name.toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-|-$/g, '')}"
+  ],
+  "screens/plausibility/usePlausibility.ts": [
+    "string: Selbstständig"
+  ],
+  "screens/printout/liveFormRows.ts": [
+    "string: Kontoführungsgebühren"
+  ],
+  "screens/profile/AssistantConnectForm.tsx": [
+    "string: https://…"
+  ]
+}

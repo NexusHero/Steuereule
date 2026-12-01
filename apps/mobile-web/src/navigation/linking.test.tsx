@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { getPathFromState, getStateFromPath } from '@react-navigation/native'
 import { PAYMENT_RETURN, paymentReturnUrl } from '@steuereule/core'
 import { formatDocumentTitle, linking } from './linking'
+import { createAppI18n } from '../i18n/app-i18n'
+import { APP_NS } from '../i18n/resources'
 import { paymentReturnOf } from './routes'
 
 /** The innermost route of a parsed state: the screen the URL opens. */
@@ -10,6 +12,9 @@ function leaf(state: ReturnType<typeof getStateFromPath>): { name: string; param
   while (route?.state) route = route.state.routes[route.state.routes.length - 1] as typeof route
   return route
 }
+
+/** Tab titles as a German user reads them. */
+const germanTr = createAppI18n('de').getFixedT('de', APP_NS) as (key: string) => string
 
 describe('navigation linking config (#443 slice 1)', () => {
   const cases: readonly { readonly path: string; readonly expectedPath?: string }[] = [
@@ -115,11 +120,12 @@ describe('navigation linking config (#443 slice 1)', () => {
   })
 
   it('formats human-readable browser tab titles instead of raw route keys like CockpitHome', () => {
-    expect(formatDocumentTitle('CockpitHome')).toBe('SteuerEule — Cockpit')
-    expect(formatDocumentTitle('CrossBorder')).toBe('SteuerEule — Grenzgänger Schweiz')
-    expect(formatDocumentTitle('Owl')).toBe('SteuerEule — Eulen-Modus')
-    expect(formatDocumentTitle('Receipts')).toBe('SteuerEule — Belege')
-    expect(formatDocumentTitle(undefined)).toBe('SteuerEule')
+    expect(formatDocumentTitle('CockpitHome', germanTr)).toBe('SteuerEule — Cockpit')
+    expect(formatDocumentTitle('CrossBorder', germanTr)).toBe('SteuerEule — Grenzgänger Schweiz')
+    expect(formatDocumentTitle('Owl', germanTr)).toBe('SteuerEule — Eulen-Modus')
+    expect(formatDocumentTitle('Receipts', germanTr)).toBe('SteuerEule — Belege')
+    expect(formatDocumentTitle(undefined, germanTr)).toBe('SteuerEule')
+    expect(formatDocumentTitle('Receipts', createAppI18n('en').getFixedT('en', APP_NS) as (key: string) => string)).toBe('SteuerEule — Receipts')
   })
 
   it('opens a year of the Verlauf with the year as a number above the timeline, and the development by its own name', () => {
@@ -129,9 +135,9 @@ describe('navigation linking config (#443 slice 1)', () => {
     expect(year?.state?.routes.map((r) => r.name)).toEqual(['HistoryHome', 'HistoryYear'])
     expect(year?.state?.routes[1]?.params).toEqual({ year: 2024 })
     expect(tabOf('/app/verlauf/entwicklung')?.state?.routes.map((r) => r.name)).toEqual(['HistoryHome', 'HistoryDevelopment'])
-    expect(formatDocumentTitle('HistoryYear')).toBe('SteuerEule — Verlauf eines Jahres')
+    expect(formatDocumentTitle('HistoryYear', germanTr)).toBe('SteuerEule — Verlauf eines Jahres')
     // ADR-0099 §9: the Unterlagen by their own name, not read as a year.
     expect(tabOf('/app/verlauf/unterlagen')?.state?.routes.map((r) => r.name)).toEqual(['HistoryHome', 'HistoryDocuments'])
-    expect(formatDocumentTitle('HistoryDocuments')).toBe('SteuerEule — Unterlagen')
+    expect(formatDocumentTitle('HistoryDocuments', germanTr)).toBe('SteuerEule — Unterlagen')
   })
 })

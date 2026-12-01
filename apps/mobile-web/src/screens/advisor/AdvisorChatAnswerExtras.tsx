@@ -59,7 +59,7 @@ export function AdvisorChatAnswerExtras({ msg, isLast, chat, drafts, model, stre
       {/* Mandanten-Anamnese Follow-up Choice Pills */}
       {msg.meta?.choices && msg.meta.choices.length > 0 ? (
         <View style={styles.choicesContainer} testID="advisor-followup-choices">
-          <Text style={styles.choicesCaption}>{tr('advisor.chat.choicesCaption', 'Schnellantwort wählen:')}</Text>
+          <Text style={styles.choicesCaption}>{tr('advisor.chat.choicesCaption')}</Text>
           <View style={styles.choicesRow}>
             {msg.meta.choices.map((choice) => (
               <Pressable
@@ -104,7 +104,7 @@ export function AdvisorChatAnswerExtras({ msg, isLast, chat, drafts, model, stre
       {/* What the owl tried to prepare and could not: said by the app, not left to the model */}
       {msg.meta?.notStaged && msg.meta.notStaged.length > 0 ? (
         <View style={styles.notStagedBox} testID="advisor-not-staged" accessibilityRole="alert">
-          <Text style={styles.notStagedTitle}>{tr('advisor.chat.notStaged.title', 'Nicht vorbereitet')}</Text>
+          <Text style={styles.notStagedTitle}>{tr('advisor.chat.notStaged.title')}</Text>
           {msg.meta.notStaged.map((item, i) => (
             <View key={`${item.label}-${i}`} style={styles.notStagedItem}>
               <Text style={styles.notStagedLine}>
@@ -117,7 +117,7 @@ export function AdvisorChatAnswerExtras({ msg, isLast, chat, drafts, model, stre
                   style={styles.inspectMaskBtn}
                   testID="advisor-not-staged-open-mask"
                 >
-                  <Text style={styles.inspectMaskText}>{tr('advisor.chat.notStaged.openMask', 'Maske öffnen')}</Text>
+                  <Text style={styles.inspectMaskText}>{tr('advisor.chat.notStaged.openMask')}</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -140,7 +140,7 @@ export function AdvisorChatAnswerExtras({ msg, isLast, chat, drafts, model, stre
       {/* What the check of the finished answer found: said by the app, the text stays as written */}
       {msg.meta?.notices && msg.meta.notices.length > 0 ? (
         <View style={styles.notStagedBox} testID="advisor-answer-notices" accessibilityRole="alert">
-          <Text style={styles.notStagedTitle}>{tr('advisor.chat.notices.title', 'Hinweis der App zu dieser Antwort')}</Text>
+          <Text style={styles.notStagedTitle}>{tr('advisor.chat.notices.title')}</Text>
           {msg.meta.notices.map((notice) => (
             <Text key={notice.kind} style={styles.notStagedLine} testID={`advisor-answer-notice-${notice.kind}`}>
               {notice.text}

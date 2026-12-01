@@ -1,7 +1,6 @@
-import { apiFetch } from '../../net/apiFetch'
 import { useEffect, useRef, useState } from 'react'
-import { Platform, Pressable, Text, TextInput, View, type TextStyle, type ViewInstance, type ViewStyle } from 'react-native'
-import { ApiError, getApiClientBaseUrl, type LiveFormDto, type LiveFormInstanceDto } from '@steuereule/api-client'
+import { Pressable, Text, TextInput, View, type TextStyle, type ViewInstance, type ViewStyle } from 'react-native'
+import type { LiveFormDto, LiveFormInstanceDto } from '@steuereule/api-client'
 import type { Screen } from '@steuereule/core'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -11,6 +10,9 @@ import { useApiFailureMessage } from '../../net/apiFailure'
 import { maskTargetForAcroField } from '../shared/formLineMapping'
 import { acroEditSpec, type AcroEditSpec, type AcroInstanceContext, type AcroSaveOutcome, type EditableAcroField } from './acroFieldEditing'
 import type { SaveAcroField } from './useAcroFieldSaver'
+import { DEFAULT_ACRO_FORM_LOADER, useAcroFormTemplate, type AcroFormPdfLoader } from './useAcroFormTemplate'
+import { usePdfPage } from './usePdfPage'
+import { OFFICIAL_VORDRUCKE } from './officialFormNames'
 
 export interface AcroFormViewerProps {
   readonly year: number
@@ -23,73 +25,13 @@ export interface AcroFormViewerProps {
   readonly onSaveAcroField?: SaveAcroField | undefined
 }
 
-export interface AcroAnnotationBox {
-  readonly fieldName: string
-  readonly rect: readonly [number, number, number, number]
-  readonly textAlignment?: number | undefined
-}
+export type { AcroAnnotationBox, AcroFormPdfLoader } from './useAcroFormTemplate'
 
-interface PdfPageViewport {
-  readonly width: number
-  readonly height: number
-  convertToViewportRectangle(rect: readonly [number, number, number, number]): readonly [number, number, number, number]
-}
-
-interface PdfPageProxy {
-  getViewport(params: { readonly scale: number }): PdfPageViewport
-  render(params: { readonly canvasContext: CanvasRenderingContext2D; readonly viewport: PdfPageViewport }): {
-    readonly promise: Promise<void>
-  }
-  getAnnotations(): Promise<readonly AcroAnnotationBox[]>
-}
-
-interface PdfDocumentProxy {
-  readonly numPages: number
-  getPage(pageNumber: number): Promise<PdfPageProxy>
-}
-
-export interface AcroFormPdfLoader {
-  loadTemplate(year: number, formular: string): Promise<PdfDocumentProxy>
-}
-
-export const OFFICIAL_VORDRUCKE: ReadonlyArray<{ readonly id: string; readonly title: string; readonly short: string }> = [
-  { id: 'est-1-a', title: 'Hauptvordruck ESt 1 A', short: 'ESt 1 A' },
-  { id: 'anlage-n', title: 'Anlage N (Arbeitnehmer & Werbungskosten)', short: 'Anlage N' },
-  { id: 'anlage-n-gre', title: 'Anlage N-Gre (Grenzgänger Schweiz)', short: 'Anlage N-Gre' },
-  { id: 'anlage-vorsorgeaufwand', title: 'Anlage Vorsorgeaufwand', short: 'Vorsorge' },
-  { id: 'anlage-kind', title: 'Anlage Kind', short: 'Anlage Kind' },
-  { id: 'anlage-v', title: 'Anlage V (Vermietung)', short: 'Anlage V' },
-  { id: 'anlage-kap', title: 'Anlage KAP (Kapitalerträge)', short: 'Anlage KAP' },
-  { id: 'anlage-r', title: 'Anlage R (Renten)', short: 'Anlage R' },
-  { id: 'anlage-sonderausgaben', title: 'Anlage Sonderausgaben', short: 'Sonderausg.' },
-  { id: 'anlage-haushaltsnahe-aufwendungen', title: 'Anlage Haushaltsnahe Aufwendungen', short: 'Haushalt' },
-  { id: 'anlage-aussergewoehnliche-belastungen', title: 'Anlage Außergewöhnliche Belastungen', short: 'Außerg. Bel.' },
-  { id: 'anlage-av', title: 'Anlage AV (Riester)', short: 'Anlage AV' },
-]
-
-async function defaultLoadPdfTemplate(year: number, formular: string): Promise<PdfDocumentProxy> {
-  const url = `${getApiClientBaseUrl()}/v1/steuerjahre/${year}/ausdruck/vorlage/${formular}`
-  const res = await apiFetch(url, { credentials: 'include' })
-  if (!res.ok) {
-    // NC-12: a refusal is an ApiError, said in the shared wording, never „HTTP 404“.
-    throw new ApiError(res.status, await res.json().catch(() => null), res.headers)
-  }
-  const bytes = new Uint8Array(await res.arrayBuffer())
-  const workerMod = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs')
-  ;(globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = workerMod
-  const pdfMod = await import('pdfjs-dist/legacy/build/pdf.min.mjs')
-  const loadingTask = pdfMod.getDocument({
-    data: bytes,
-    disableAutoFetch: true,
-    isEvalSupported: false,
-  })
-  return (await loadingTask.promise) as PdfDocumentProxy
-}
-
-const DEFAULT_LOADER: AcroFormPdfLoader = {
-  loadTemplate: defaultLoadPdfTemplate,
-}
-
+/**
+ * The official Vordruck with the values the printout prints. The template comes from the query cache
+ * (`useAcroFormTemplate`, once per year and form), the page is opened and drawn by `usePdfPage`; this
+ * component holds the view state: form, copy, page, zoom, the focused field and the expert-mode drafts.
+ */
 export function AcroFormLiveViewer({
   year,
   initialForm = 'est-1-a',
@@ -97,18 +39,15 @@ export function AcroFormLiveViewer({
   highlightedFieldId,
   onInspectField,
   onSaveAcroField,
-  loader = DEFAULT_LOADER,
+  loader = DEFAULT_ACRO_FORM_LOADER,
 }: AcroFormViewerProps & { readonly loader?: AcroFormPdfLoader | undefined }) {
   const t = useTheme()
   const styles = makeStyles(t)
   const [selectedForm, setSelectedForm] = useState<string>(initialForm)
-  const [pageNumber, setPageNumber] = useState<number>(1)
-  const [numPages, setNumPages] = useState<number>(1)
+  const [requestedPage, setPageNumber] = useState<number>(1)
   const [zoom, setZoom] = useState<number>(1.25)
   // Until the user picks a zoom, the page is fitted to the width it gets (a narrow mask, a wide screen).
   const [fitToWidth, setFitToWidth] = useState(true)
-  const [annotations, setAnnotations] = useState<readonly AcroAnnotationBox[]>([])
-  const [pageSize, setPageSize] = useState<{ readonly width: number; readonly height: number }>({ width: 595, height: 842 })
   const [focusedField, setFocusedField] = useState<string | null>(highlightedFieldId ?? null)
   const [draftValues, setDraftValues] = useState<Record<string, string>>({})
   const [savingField, setSavingField] = useState<string | null>(null)
@@ -116,78 +55,29 @@ export function AcroFormLiveViewer({
   const savingRef = useRef(false)
   const [copyIndex, setCopyIndex] = useState(0)
   const { t: tr } = useTranslation(APP_NS)
-  const [loading, setLoading] = useState<boolean>(false)
-  const [error, setError] = useState<unknown>(null)
-  const [reload, setReload] = useState(0)
   const failureMessage = useApiFailureMessage()
   const canvasHostRef = useRef<ViewInstance | null>(null)
+  const template = useAcroFormTemplate(year, selectedForm, loader)
+  const { pageNumber, numPages, pageSize, annotations, rendering, error: pageError, retry: retryPage } = usePdfPage(
+    template.data,
+    requestedPage,
+    zoom,
+    canvasHostRef,
+  )
+  // A failed template is shown until a retry is on its way, as the page's own failure is.
+  const templateError = template.isError && !template.isFetching ? template.error : null
+  const error = templateError ?? pageError
+  const loading = template.isFetching || rendering
+  const retry = () => {
+    if (template.isError) void template.refetch()
+    else retryPage()
+  }
 
   useEffect(() => {
     if (highlightedFieldId) {
       setFocusedField(highlightedFieldId)
     }
   }, [highlightedFieldId])
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    setError(null)
-
-    loader
-      .loadTemplate(year, selectedForm)
-      .then(async (doc) => {
-        if (cancelled) return
-        const safePage = Math.min(Math.max(1, pageNumber), doc.numPages)
-        setNumPages(doc.numPages)
-        if (safePage !== pageNumber) setPageNumber(safePage)
-
-        const page = await doc.getPage(safePage)
-        if (cancelled) return
-        const baseViewport = page.getViewport({ scale: 1 })
-        setPageSize({ width: baseViewport.width, height: baseViewport.height })
-
-        const rawAnnots = await page.getAnnotations()
-        if (cancelled) return
-        const txAnnots = rawAnnots.filter((a) => typeof a.fieldName === 'string' && a.fieldName.length > 0 && Array.isArray(a.rect))
-        setAnnotations(txAnnots)
-
-        if (Platform.OS === 'web' && typeof document !== 'undefined' && canvasHostRef.current) {
-          const domNode = canvasHostRef.current as unknown as HTMLElement
-          if (typeof domNode.querySelector === 'function') {
-            let canvas = domNode.querySelector('canvas')
-            if (!canvas) {
-              canvas = document.createElement('canvas')
-              domNode.innerHTML = ''
-              domNode.appendChild(canvas)
-            }
-            const dpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 2 : 2, 3)
-            const renderViewport = page.getViewport({ scale: zoom * dpr })
-            canvas.width = Math.floor(renderViewport.width)
-            canvas.height = Math.floor(renderViewport.height)
-            canvas.style.width = `${Math.floor(baseViewport.width * zoom)}px`
-            canvas.style.height = `${Math.floor(baseViewport.height * zoom)}px`
-            canvas.style.display = 'block'
-            const isJsdom = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent ?? '')
-            if (!isJsdom) {
-              const ctx = canvas.getContext('2d')
-              if (ctx) {
-                await page.render({ canvasContext: ctx, viewport: renderViewport }).promise
-              }
-            }
-          }
-        }
-        if (!cancelled) setLoading(false)
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return
-        setError(err ?? new Error('template'))
-        setLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [year, selectedForm, pageNumber, zoom, loader, reload])
 
   const activeFormMeta = OFFICIAL_VORDRUCKE.find((f) => f.id === selectedForm) ?? OFFICIAL_VORDRUCKE[0]!
   const copies = liveForms.find((form) => form.formular === selectedForm)?.instances ?? []
@@ -261,30 +151,34 @@ export function AcroFormLiveViewer({
     <Card style={styles.card}>
       <View style={styles.toolbar}>
         <View style={styles.titleColumn}>
-          <Text style={styles.title}>{`Original BMF-Vordruck (AcroForm HD) · ${activeFormMeta.title}`}</Text>
+          <Text style={styles.title}>{tr('ausdruck.acroViewer.titel', { vordruck: activeFormMeta.title })}</Text>
           <Text style={styles.subtitle}>
-            {`Seite ${pageNumber} von ${numPages} · ${annotations.length} AcroForm-Felder auf dieser Seite (${filledCountOnForm} befüllt) · ${
-              onSaveAcroField ? 'Mit ✎ markierte Felder änderst du hier, die übrigen in ihrer Eingabemaske' : 'Klick ins Feld springt direkt in die Eingabemaske'
-            }`}
+            {tr('ausdruck.acroViewer.seitenInfo', {
+              seite: pageNumber,
+              seiten: numPages,
+              felder: annotations.length,
+              befuellt: filledCountOnForm,
+              hinweis: onSaveAcroField ? tr('ausdruck.acroViewer.hinweisDirekteingabe') : tr('ausdruck.acroViewer.hinweisMaske'),
+            })}
           </Text>
         </View>
         <View style={styles.controlsRow}>
           <Pressable
             accessibilityRole="button"
             disabled={pageNumber <= 1}
-            onPress={() => setPageNumber((p) => Math.max(1, p - 1))}
+            onPress={() => setPageNumber(Math.max(1, pageNumber - 1))}
             style={[styles.controlBtn, pageNumber <= 1 ? styles.controlBtnDisabled : null]}
           >
-            <Text style={styles.controlBtnText}>◀ Seite</Text>
+            <Text style={styles.controlBtnText}>{tr('ausdruck.acroViewer.seiteZurueck')}</Text>
           </Pressable>
           <Text style={styles.pageIndicator}>{`${pageNumber} / ${numPages}`}</Text>
           <Pressable
             accessibilityRole="button"
             disabled={pageNumber >= numPages}
-            onPress={() => setPageNumber((p) => Math.min(numPages, p + 1))}
+            onPress={() => setPageNumber(Math.min(numPages, pageNumber + 1))}
             style={[styles.controlBtn, pageNumber >= numPages ? styles.controlBtnDisabled : null]}
           >
-            <Text style={styles.controlBtnText}>Seite ▶</Text>
+            <Text style={styles.controlBtnText}>{tr('ausdruck.acroViewer.seiteWeiter')}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -329,18 +223,18 @@ export function AcroFormLiveViewer({
         <View style={styles.inspectorBar}>
           <View style={{ flex: 1 }}>
             <Text style={styles.inspectorTitle}>
-              {`Aktives AcroForm-Feld: ${focusedField} → ${selectedFieldMeta.label}`}
+              {tr('ausdruck.acroViewer.aktivesFeld', { feld: focusedField, label: selectedFieldMeta.label })}
             </Text>
             <Text style={styles.inspectorValue}>
               {savingField === focusedField
                 ? tr('ausdruck.direkteingabe.speichert')
                 : liveValues[focusedField] !== undefined
-                  ? `Eingetragener Wert: ${liveValues[focusedField] === true ? '✕ (Angekreuzt)' : String(liveValues[focusedField])}`
-                  : 'Derzeit leer im amtlichen Formular'}
+                  ? tr('ausdruck.acroViewer.eingetragen', { wert: liveValues[focusedField] === true ? tr('ausdruck.acroViewer.angekreuzt') : String(liveValues[focusedField]) })
+                  : tr('ausdruck.acroViewer.leer')}
             </Text>
             {onSaveAcroField && focusedSpec?.kind === 'derived' ? (
               <Text style={styles.inspectorValue} testID="acro-derived-hint">
-                {tr('ausdruck.direkteingabe.berechnet', { sources: focusedSpec.sources.join(', ') })}
+                {tr('ausdruck.direkteingabe.berechnet', { sources: focusedSpec.sources.map((source) => tr(source)).join(', ') })}
               </Text>
             ) : null}
             {onSaveAcroField && focusedSpec === null ? (
@@ -363,7 +257,7 @@ export function AcroFormLiveViewer({
                 value={draftValues[focusedField] ?? storedText(focusedField)}
                 placeholder={
                   focusedSpec.kind === 'direct'
-                    ? tr('ausdruck.direkteingabe.platzhalter', { unit: focusedSpec.unit === 'CHF' ? 'Franken' : 'Euro' })
+                    ? tr('ausdruck.direkteingabe.platzhalter', { unit: focusedSpec.unit === 'CHF' ? tr('ausdruck.acroViewer.franken') : tr('ausdruck.acroViewer.euro') })
                     : tr('ausdruck.direkteingabe.platzhalterText')
                 }
                 inputMode={focusedSpec.kind === 'direct' || focusedSpec.rule !== 'text' ? 'numeric' : 'text'}
@@ -398,19 +292,19 @@ export function AcroFormLiveViewer({
               onPress={() => onInspectField(selectedFieldMeta.screen, selectedFieldMeta.field, selectedFieldMeta.person ?? copy?.person ?? 'A')}
               style={styles.jumpButton}
             >
-              <Text style={styles.jumpButtonText}>Ins Eingabefeld springen →</Text>
+              <Text style={styles.jumpButtonText}>{tr('ausdruck.acroViewer.zurMaske')}</Text>
             </Pressable>
           ) : null}
         </View>
       ) : null}
 
-      {loading ? <Text style={styles.statusText}>Lade hochauflösenden AcroForm-Vordruck …</Text> : null}
+      {loading ? <Text style={styles.statusText}>{tr('ausdruck.acroViewer.laedt')}</Text> : null}
       {error !== null ? (
         <View accessibilityRole="alert" testID="acro-vorlage-fehler">
           <Text style={styles.errorText}>
             {`${tr('ausdruck.vorlageLadefehler')} ${failureMessage(error, { 'not-found': tr('ausdruck.vorlageUnbekannt'), unknown: '' })}`.trim()}
           </Text>
-          <Pressable accessibilityRole="button" onPress={() => setReload((n) => n + 1)} testID="acro-vorlage-erneut">
+          <Pressable accessibilityRole="button" onPress={retry} testID="acro-vorlage-erneut">
             <Text style={styles.errorText}>{tr('apiFehler.retry')}</Text>
           </Pressable>
         </View>

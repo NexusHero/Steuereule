@@ -75,7 +75,7 @@ function PartnerForm({ taxYear, personB, onSaved }: { readonly taxYear: number; 
         <Input value={lastName} onChange={setLastName} accessibilityLabel={tr('strom.partnerSchritt.nachname')} testID="strom-partner-nachname" />
       </Feld>
       <Feld label={tr('strom.partnerSchritt.geburtsdatum')}>
-        <Input value={birthDate} onChange={setBirthDate} placeholder="TT.MM.JJJJ" accessibilityLabel={tr('strom.partnerSchritt.geburtsdatum')} testID="strom-partner-geburtsdatum" />
+        <Input value={birthDate} onChange={setBirthDate} placeholder={tr('strom.partnerSchritt.datumPlaceholder')} accessibilityLabel={tr('strom.partnerSchritt.geburtsdatum')} testID="strom-partner-geburtsdatum" />
       </Feld>
       {problem !== null ? (
         <Text style={styles.warn} accessibilityRole="alert" testID="strom-partner-fehler">

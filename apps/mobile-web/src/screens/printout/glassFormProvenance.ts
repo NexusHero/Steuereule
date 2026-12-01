@@ -7,21 +7,20 @@ export function formatProvenanceBadge(
   provenance: ProvenanceDto | undefined,
   tr: ReturnType<typeof useTranslation<typeof APP_NS>>['t'],
 ): string {
-  if (!provenance) return tr('bestaetigung.herkunft.nutzer', { defaultValue: 'Selbst eingetragen' })
+  if (!provenance) return tr('bestaetigung.herkunft.nutzer')
   switch (provenance.kind) {
     case 'nutzer':
-      return tr('bestaetigung.herkunft.nutzer', { defaultValue: 'Selbst eingetragen' })
+      return tr('bestaetigung.herkunft.nutzer')
     case 'uebernahme':
       return tr('bestaetigung.herkunft.uebernahme', {
         vorjahr: provenance.lastYear,
-        defaultValue: `Übernahme aus ${provenance.lastYear}`,
       })
     case 'assistent':
       return provenance.receiptId
-        ? tr('bestaetigung.herkunft.assistentBeleg', { name: provenance.name, defaultValue: `${provenance.name} (Beleg)` })
-        : tr('bestaetigung.herkunft.assistent', { name: provenance.name, defaultValue: provenance.name })
+        ? tr('bestaetigung.herkunft.assistentBeleg', { name: provenance.name })
+        : tr('bestaetigung.herkunft.assistent', { name: provenance.name })
     case 'beleg':
-      return tr('bestaetigung.herkunft.beleg', { defaultValue: 'Aus Beleg' })
+      return tr('bestaetigung.herkunft.beleg')
   }
 }
 

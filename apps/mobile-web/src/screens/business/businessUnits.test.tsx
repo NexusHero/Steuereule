@@ -13,7 +13,7 @@ import { ApiError, NetworkError } from '@steuereule/api-client'
 import { eurosToCents, germanDay, localProblem, numberAt, personParams, plainEuro, problemOf, problemText, recordAt, signedCents, reversalDate, signedEuro, stringAt } from './businessKit'
 import { buildMapping, EMPTY_MAPPING, MappingForm, type MappingState } from './BankMapping'
 import { attempt, queryProblem } from './useBusiness'
-import { declaresSelfEmployment, useSelfEmploymentCapability } from './useSelfEmployment'
+import { declaresSelfEmployment, useSelfEmploymentCapability } from '../../config/useSelfEmployment'
 import { makeTestQueryClient, renderWithQuery } from '../../../test/test-render'
 
 afterEach(() => vi.restoreAllMocks())

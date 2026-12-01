@@ -400,6 +400,10 @@
         "clientId": "OAuth-Client-ID",
         "fertigHinweis": "Ein Passwort oder Client-Secret gibt es nicht. Der Assistent öffnet danach diese App, und du gibst ihm den Zugriff frei. Erst dann erscheint er hier als verbunden."
       }
+    },
+    "arbeitgeber": {
+      "titel": "Arbeitgeber",
+      "leer": "Noch keiner hinterlegt"
     }
   },
   "sicherheit": {
@@ -651,7 +655,45 @@
       },
       "fehler": "Konnte nicht gespeichert werden. Der vorherige Wert bleibt bestehen.",
       "berechnet": "Wird berechnet aus: {{sources}}. Ändere die Einzelposten in der Eingabemaske.",
-      "nurMaske": "Dieses Feld änderst du in der Eingabemaske."
+      "nurMaske": "Dieses Feld änderst du in der Eingabemaske.",
+      "quelle": {
+        "arbeitsmittelEinzelposten": "Arbeitsmittel (Einzelposten)",
+        "weitereWerbungskostenEinzelposten": "Weitere Werbungskosten (Einzelposten)",
+        "fortbildung": "Fortbildung",
+        "umzug": "Umzug",
+        "bruttolohn": "Bruttolohn",
+        "familienzulagen": "Familienzulagen",
+        "krankentaggeld": "Krankentaggeld",
+        "arbeitgeberanteile": "Arbeitgeberanteile",
+        "quellensteuer": "Quellensteuer (höchstens 4,5 % des Bruttolohns)",
+        "eo": "EO",
+        "alv": "ALV",
+        "nbuv": "NBUV",
+        "sparerPauschbetrag": "Sparer-Pauschbetrag",
+        "freistellungsauftraege": "Freistellungsaufträge",
+        "strasse": "Straße",
+        "hausnummer": "Hausnummer",
+        "kaltmiete": "Kaltmiete",
+        "umlagen": "Umlagen",
+        "anschaffungskosten": "Anschaffungskosten",
+        "baujahr": "Baujahr (AfA-Satz)",
+        "schuldzinsen": "Schuldzinsen",
+        "afa": "AfA",
+        "laufendeWerbungskosten": "Laufende Werbungskosten",
+        "mieteinnahmen": "Mieteinnahmen",
+        "werbungskosten": "Werbungskosten",
+        "ueberschuss": "Überschuss",
+        "miteigentumsanteil": "Miteigentumsanteil",
+        "kindergeldAnspruch": "Kindergeld-Anspruch",
+        "schweizerFamilienzulage": "Schweizer Familienzulage (Differenz)",
+        "kindKvPvAusland": "Kranken- und Pflegeversicherung des Kindes (Ausland)",
+        "kapitalertraege": "Kapitalerträge",
+        "aufteilungEhegatten": "Aufteilung zwischen den Ehegatten",
+        "sozialversicherungLstb": "Sozialversicherung laut Lohnsteuerbescheinigung",
+        "weitereVorsorge": "Weitere Vorsorgeaufwendungen",
+        "chfBetrag": "CHF-Betrag",
+        "jahreskurs": "Jahresdurchschnittskurs"
+      }
     },
     "title": "Ausdruck {{jahr}}",
     "back": "Zurück",
@@ -1089,7 +1131,108 @@
       "untertitel": "Zeigt, in welcher Zeile welches Vordrucks deine Angaben stehen.",
       "oeffnen": "Formularzeilen ansehen ▼",
       "leer": "Noch keine Formularzeilen befüllt. Sobald du Angaben im Strom, in den Masken oder über die Eule machst, erscheinen sie hier.",
-      "schliessen": "Einklappen ▲"
+      "schliessen": "Einklappen ▲",
+      "vordruck": {
+        "est1a": {
+          "adresse": "Wohnsitz & Steuerpflichtige Person A",
+          "familienstand": "Familienstand",
+          "verheiratet": "Verheiratet",
+          "veranlagung": "Zusammenveranlagung mit {{partner}}",
+          "gemeinsam": "Gemeinsame Erklärung (§ 26b EStG)",
+          "iban": "Bankverbindung für Erstattung (IBAN)",
+          "lohnersatzA": "Einkommensersatzleistungen (Progressionsvorbehalt)",
+          "lohnersatzB": "Einkommensersatzleistungen ({{partner}})",
+          "vorauszahlungen": "Geleistete Einkommensteuer-Vorauszahlungen",
+          "untertitel": "Stammdaten, Veranlagungsart, Bankverbindung & Progressionsvorbehalt"
+        },
+        "vorsorge": {
+          "svA": "Arbeitnehmeranteil Sozialversicherung (LStB Z. 23–27)",
+          "svB": "Arbeitnehmeranteil Sozialversicherung ({{partner}})",
+          "kv": "Selbst gezahlte Krankenversicherung (Basisabsicherung)",
+          "spenden": "Spenden und Mitgliedsbeiträge (§ 10b EStG)",
+          "riester": "Gezahlte Altersvorsorgebeiträge (Riester)",
+          "untertitel": "Versicherungsbeiträge, Altersvorsorge & Spenden"
+        },
+        "haushalt": {
+          "handwerker": "Handwerkerleistungen (Arbeitskosten, 20 % Steuerermäßigung)",
+          "dienstleistung": "Haushaltsnahe Dienstleistungen (20 % Steuerermäßigung)",
+          "minijob": "Geringfügige Beschäftigung im Haushalt (Minijob)",
+          "krankheit": "Krankheitskosten (außergewöhnliche Belastungen)",
+          "untertitel": "Steuerermäßigungen nach § 35a EStG & Krankheitskosten (§ 33 EStG)"
+        },
+        "kind": {
+          "kindNummer": "Kind {{nummer}}",
+          "kindergeld": "Kindergeld: {{betrag}}",
+          "ausland": "Kranken- und Pflegeversicherung im Ausland",
+          "kv": "Krankenversicherung (Basis)",
+          "pv": "Pflegeversicherung",
+          "betreuung": "Kinderbetreuungskosten ({{name}})",
+          "untertitel": "Kinderfreibeträge, Kindergeld, Differenzkindergeld & Betreuung"
+        },
+        "kap": {
+          "ertraege": "Kapitalerträge (Zinsen, Dividenden, Fonds)",
+          "pauschbetrag": "In Anspruch genommener Sparer-Pauschbetrag",
+          "kest": "Einbehaltene Kapitalertragsteuer (Abgeltungsteuer)",
+          "untertitel": "Einkünfte aus Kapitalvermögen & Günstigerprüfung"
+        },
+        "v": {
+          "miete": "Kaltmieteinnahmen ({{objekt}})",
+          "werbungskosten": "Laufende Werbungskosten ({{objekt}})",
+          "anteil": "Miteigentumsanteil Ehegatten ({{objekt}})",
+          "untertitel": "Einkünfte aus Vermietung und Verpachtung"
+        },
+        "r": {
+          "renteA": "Jahresbetrag Rente (Person A)",
+          "renteB": "Jahresbetrag Rente ({{partner}})",
+          "untertitel": "Renten und andere Leistungen"
+        },
+        "n": {
+          "bruttoA": "Bruttoarbeitslohn (laut LStB Zeile 3)",
+          "lstA": "Einbehaltene Lohnsteuer (laut LStB Zeile 4)",
+          "bruttoB": "Bruttoarbeitslohn ({{partner}})",
+          "lstB": "Einbehaltene Lohnsteuer ({{partner}})",
+          "wegA": "Entfernungspauschale ({{wege}} · {{tage}} Tage)",
+          "homeoffice": "Homeoffice-Pauschale ({{tage}} Tage)",
+          "arbeitsmittel": "Aufwendungen für Arbeitsmittel",
+          "wegB": "Entfernungspauschale ({{partner}}, {{wege}})",
+          "fortbildung": "Berufliche Fortbildungskosten",
+          "umzug": "Beruflich veranlasste Umzugskosten",
+          "dhf": "Doppelte Haushaltsführung (Monatsmiete am Arbeitsort)",
+          "untertitel": "Einkünfte aus nichtselbständiger Arbeit & Werbungskosten"
+        },
+        "nGre": {
+          "bruttoA": "Schweizer Bruttolohn (Lohnausweis Ziff. 8{{kurs}})",
+          "qstA": "Schweizer Quellensteuer (Anrechnung bis 4,5 %)",
+          "ahv": "AHV / IV / EO / ALV Beiträge (Lohnausweis Ziff. 9)",
+          "bruttoB": "Schweizer Bruttolohn ({{partner}})",
+          "qstB": "Schweizer Quellensteuer ({{partner}})",
+          "untertitel": "Grenzgänger Schweiz (DBA-Schweiz Art. 15a)",
+          "kurs": " · Kurs {{kurs}}"
+        }
+      },
+      "zusammenfassung": "{{vordrucke}} Vordrucke · {{zeilen}} befüllte Formularzeilen · Tipp auf eine Zeile öffnet die Eingabemaske",
+      "ansichtZeilen": "Strukturierte Zeilen",
+      "ansichtVordruck": "Original-Vordruck",
+      "zeilenAnzahl_one": "{{count}} Zeile",
+      "zeilenAnzahl_other": "{{count}} Zeilen",
+      "gemeinsam": "Gemeinsam",
+      "zurMaske": "Zur Eingabemaske springen →"
+    },
+    "acroViewer": {
+      "titel": "Original BMF-Vordruck (AcroForm HD) · {{vordruck}}",
+      "seitenInfo": "Seite {{seite}} von {{seiten}} · {{felder}} AcroForm-Felder auf dieser Seite ({{befuellt}} befüllt) · {{hinweis}}",
+      "hinweisDirekteingabe": "Mit ✎ markierte Felder änderst du hier, die übrigen in ihrer Eingabemaske",
+      "hinweisMaske": "Klick ins Feld springt direkt in die Eingabemaske",
+      "seiteZurueck": "◀ Seite",
+      "seiteWeiter": "Seite ▶",
+      "aktivesFeld": "Aktives AcroForm-Feld: {{feld}} → {{label}}",
+      "eingetragen": "Eingetragener Wert: {{wert}}",
+      "angekreuzt": "✕ (Angekreuzt)",
+      "leer": "Derzeit leer im amtlichen Formular",
+      "franken": "Franken",
+      "euro": "Euro",
+      "zurMaske": "Ins Eingabefeld springen →",
+      "laedt": "Lade hochauflösenden AcroForm-Vordruck …"
     }
   },
   "adresssuche": {
@@ -1185,7 +1328,45 @@
       "JD": "Jüdische Kultussteuer NRW",
       "JH": "Jüdische Kultussteuer Hamburg"
     },
-    "ohneReligion": "Gespeichert – nur die Religion nicht: Dafür fehlt noch deine Einwilligung."
+    "ohneReligion": "Gespeichert – nur die Religion nicht: Dafür fehlt noch deine Einwilligung.",
+    "kopplung": {
+      "codeAbgelaufenNeu": "Der Einladungscode ist abgelaufen — wähle erneut Zusammenveranlagung für einen neuen.",
+      "codeGueltigBis": " (gültig bis {{datum}})",
+      "codeAnzeige": "Einladungscode für Partner-Account: {{code}}{{bis}}",
+      "beitretenHinweis": "Dein Partner hat die Zusammenveranlagung {{jahr}} schon angelegt? Dann gib hier den Einladungscode ein – ihr gebt dann eine gemeinsame Erklärung ab.",
+      "codeLabel": "Einladungscode deines Partners",
+      "beitreten": "Einladung annehmen",
+      "veranlagungsart": "Veranlagungsart {{jahr}} & Partner (Person B, Zeile 19–24 ESt 1 A)",
+      "zusammen": "Zusammenveranlagung",
+      "einzel": "Einzelveranlagung",
+      "eigenesKonto": "{{name}} pflegt die Angaben im eigenen Konto.",
+      "personB": "Person B",
+      "deinPartner": "deinem Partner",
+      "ohneKonto": "Hat dein Partner kein eigenes Konto? Dann trag sein Einkommen hier mit ein – es kommt in eure gemeinsame Erklärung.",
+      "erfassen": {
+        "lstb": "Lohnsteuerbescheinigung von {{name}} erfassen",
+        "schweiz": "Schweizer Lohnausweis von {{name}} erfassen",
+        "arbeitsweg": "Arbeitsweg von {{name}} erfassen",
+        "rente": "Rente von {{name}} erfassen"
+      },
+      "fehler": {
+        "abgelaufen": "Der Code ist abgelaufen. Bitte deinen Partner um einen neuen.",
+        "eigenerCode": "Das ist dein eigener Code – den gibst du an deinen Partner weiter.",
+        "offline": "Das hat nicht geklappt. Prüf die Verbindung und versuch es noch einmal."
+      }
+    },
+    "personB": {
+      "vorname": "Vorname Partner (Person B)",
+      "nachname": "Nachname Partner (Person B)",
+      "steuerId": "Steuer-ID Partner (11 Ziffern)",
+      "geburtsdatum": "Geburtsdatum Partner (TT.MM.JJJJ)",
+      "beruf": "Beruf Partner",
+      "uebernehmen": "Partner-Angaben übernehmen"
+    },
+    "arbeitgeber": {
+      "titel": "Arbeitgeber",
+      "hinweis": "Aus deinen Schweizer Lohnausweisen. Ändern kannst du sie im Lohnausweis des jeweiligen Jahres; dort schlagen wir sie dir auch für das nächste Jahr vor."
+    }
   },
   "rechtliches": {
     "back": "Zurück",
@@ -1608,7 +1789,8 @@
       "help": "Wie auf der Lohnsteuerbescheinigung. Daran erkennt der Verlauf einen Jobwechsel.",
       "label": "Name des Arbeitgebers",
       "loading": "Arbeitgeber wird geladen …",
-      "loadError": "Der Arbeitgeber konnte nicht geladen werden."
+      "loadError": "Der Arbeitgeber konnte nicht geladen werden.",
+      "placeholder": "Muster GmbH"
     }
   },
   "rente": {
@@ -1756,10 +1938,28 @@
       "leer": "Noch keine Rechnung eingetragen.",
       "eintrag": "Rechnung {{nummer}}"
     },
-    "adresseHeading": "Objektadresse (für Anlage V)"
+    "adresseHeading": "Objektadresse (für Anlage V)",
+    "objekt": {
+      "strasseLabel": "Straße & Hausnummer",
+      "strasse": "Straße und Hausnummer",
+      "strassePlaceholder": "Musterstraße 12",
+      "plzLabel": "PLZ",
+      "plz": "Postleitzahl",
+      "ort": "Ort",
+      "ortPlaceholder": "Berlin",
+      "wohnflaecheLabel": "Gesamtwohnfläche (m²)",
+      "wohnflaeche": "Gesamtwohnfläche",
+      "einheiten": "Wie viele Wohnungen vermietest du in diesem Gebäude?",
+      "umlagen": "Umlagen / Nebenkosten, die die Mieter gezahlt haben (€ im Jahr)",
+      "schuldzinsen": "Schuldzinsen für das Objekt, ohne Tilgung (€ im Jahr)",
+      "anteilA": "Dein Anteil am Objekt in % (der Rest gehört deinem Partner)",
+      "afaWieVorjahr": "Ist die Gebäude-AfA unverändert wie im Vorjahr?",
+      "afaJa": "Ja",
+      "afaNein": "Nein, im Jahr gekauft oder geändert"
+    }
   },
   "fristen": {
-        "kalender": "In den Kalender",
+    "kalender": "In den Kalender",
     "kalenderA11y": "{{titel}} in den Kalender eintragen",
     "kalenderTitel": {
       "abgabe": "Abgabefrist Steuererklärung {{jahr}}",
@@ -1982,7 +2182,8 @@
       "fehlt": "Bitte Vorname und Geburtsdatum eintragen.",
       "datumFalsch": "Bitte das Geburtsdatum als TT.MM.JJJJ eintragen.",
       "fehler": "Das hat nicht geklappt. Prüf die Verbindung und versuch es noch einmal.",
-      "ladefehler": "Die Angaben zu deinem Partner konnten nicht geladen werden."
+      "ladefehler": "Die Angaben zu deinem Partner konnten nicht geladen werden.",
+      "datumPlaceholder": "TT.MM.JJJJ"
     },
     "alleinerziehend": {
       "titel": "Alleinerziehend"
@@ -2797,7 +2998,8 @@
       },
       "sonderfaelle": "Gab es Arbeitslosengeld, Mutterschafts- oder IV-Taggelder, steuerfreie Zuschläge, Direktversicherung, Optionsrechte, Fahrtkostenersatz, Spesenpauschalen oder einen Firmenwagen?",
       "ja": "Ja",
-      "nein": "Nein"
+      "nein": "Nein",
+      "arbeitgeberUebernehmen": "Schon erfasste Arbeitgeber übernehmen:"
     },
     "back": "Zurück",
     "weiter": "Weiter",
@@ -2887,7 +3089,12 @@
         "reading": "Wird gelesen …",
         "saved": "{{datei}} ist in deinen Belegen gespeichert."
       }
-    }
+    },
+    "pflichtfeld": "Pflichtfeld",
+    "offenePflichtangaben_one": "! {{count}} Pflichtangabe fehlt noch",
+    "offenePflichtangaben_other": "! {{count}} Pflichtangaben fehlen noch",
+    "offeneAusblenden": "Ausblenden ▲",
+    "offeneZeigen": "Welche fehlen? ▼"
   },
   "kinder": {
     "anbieterVoll": "Mehr passt nicht in die Zeile des Formulars. Kürz z. B. die Anschrift ab (Straße und Ort genügen).",
@@ -2945,7 +3152,86 @@
     "schweizLabel": "davon Schweizer Kinderzulage:",
     "diffLabel": "davon Differenz-Kindergeld (DE):",
     "verhaeltnisZuPartnerName": "Kindschaftsverhältnis zu {{name}}",
-    "verhaeltnisZuPartner": "Kindschaftsverhältnis zu deinem Partner"
+    "verhaeltnisZuPartner": "Kindschaftsverhältnis zu deinem Partner",
+    "ja": "Ja",
+    "nein": "Nein",
+    "editA11y": "Kind {{name}} bearbeiten",
+    "deleteA11y": "Kind {{name}} löschen",
+    "karte": {
+      "geburtsdatum": "Geburtsdatum: {{datum}}",
+      "steuerId": "Steuer-ID: {{id}}",
+      "schweizerZulage": "Schweizer Kinderzulage: {{betrag}}",
+      "differenzKindergeld": "Differenz-Kindergeld: {{betrag}}",
+      "gesamtanspruch": "Gesamtanspruch (Anlage Kind Z. 6): {{betrag}}",
+      "kindergeld": "Kindergeld: {{betrag}}",
+      "kindergeldGesetzlich": "{{betrag}} (gesetzlich)"
+    },
+    "verhaeltnis": {
+      "1": "Leibliches Kind / Adoptivkind",
+      "2": "Pflegekind",
+      "3": "Enkelkind / Stiefkind"
+    },
+    "verhaeltnisKeines": "Keines",
+    "andererElternteilStatus": {
+      "Inland": "Lebt in Deutschland",
+      "Ausland": "Lebt im Ausland",
+      "Verstorben": "Ist verstorben",
+      "Unbekannt": "Nicht zu ermitteln"
+    },
+    "form": {
+      "vorname": "Vorname",
+      "vornamePlaceholder": "z.B. Lina",
+      "nachname": "Nachname",
+      "nachnamePlaceholder": "z.B. Mustermann",
+      "geburtsdatumLabel": "Geburtsdatum (TT.MM.JJJJ)",
+      "geburtsdatum": "Geburtsdatum",
+      "steuerId": "Steuer-Identifikationsnummer",
+      "steuerIdPlaceholder": "11 Ziffern",
+      "verhaeltnisZuDir": "Kindschaftsverhältnis zu dir",
+      "familienkasseLabel": "Für das Kindergeld zuständige Familienkasse",
+      "familienkassePlaceholder": "z.B. Familienkasse Sachsen",
+      "familienkasse": "Familienkasse",
+      "inlandFrage": "Hat das Kind {{jahr}} durchgehend in Deutschland gewohnt?",
+      "andererElternteil": "Der andere Elternteil (nicht nötig, wenn ihr beide Eltern seid und zusammen veranlagt werdet)",
+      "gemeldetFrage": "War das Kind {{jahr}} das ganze Jahr bei dir gemeldet?",
+      "kindergeldAnMichFrage": "Wurde das Kindergeld {{jahr}} das ganze Jahr an dich ausgezahlt?",
+      "kindergeldLabel": "Erhaltenes Kindergeld im Steuerjahr (optional in €)",
+      "kindergeld": "Kindergeld",
+      "schweizerZulageLabel": "Schweizer Kinderzulage im Steuerjahr (in €, optional)",
+      "schweizerZulage": "Schweizer Kinderzulage",
+      "schweizerZulageAusLohnausweis": "{{betrag}} (aus dem Lohnausweis)",
+      "schweizerZulagePlaceholder": "z.B. 2748",
+      "kvLabel": "Krankenversicherung des Kindes, die ihr zahlt (Basisabsicherung, € im Jahr, optional)",
+      "kv": "Krankenversicherung des Kindes",
+      "kvPlaceholder": "z.B. 1080",
+      "kvAusland": "Bei einer Kasse im Ausland versichert (z. B. Schweizer Grundversicherung)",
+      "pvLabel": "Pflegeversicherung des Kindes, die ihr zahlt (€ im Jahr, optional)",
+      "pv": "Pflegeversicherung des Kindes",
+      "pvPlaceholder": "z.B. 0",
+      "betreuungLabel": "Kinderbetreuung, die ihr bezahlt habt (Kita, Tagesmutter, Hort; ohne Essen; € im Jahr, optional)",
+      "betreuung": "Kinderbetreuungskosten",
+      "betreuungPlaceholder": "z.B. 739",
+      "anbieterLabel": "Art der Betreuung, Name und Anschrift des Anbieters",
+      "anbieterPlaceholder": "z.B. Kindergarten, Gemeinde Musterdorf, Hauptstr. 1",
+      "anbieter": "Anbieter der Kinderbetreuung",
+      "betreutVomLabel": "Betreut vom (TT.MM.JJJJ)",
+      "betreutVom": "Betreut vom",
+      "betreutBisLabel": "Betreut bis (TT.MM.JJJJ)",
+      "betreutBis": "Betreut bis"
+    },
+    "andererElternteil": {
+      "nameLabel": "Name, Vorname",
+      "namePlaceholder": "z.B. Muster, Max",
+      "name": "Name des anderen Elternteils",
+      "geburtsdatum": "Geburtsdatum des anderen Elternteils",
+      "adresse": "Adresse",
+      "letzteAdresse": "Letzte bekannte Adresse (optional)",
+      "adresseA11y": "Adresse des anderen Elternteils",
+      "verhaeltnis": "Kindschaftsverhältnis zum anderen Elternteil",
+      "todestagLabel": "Todestag (TT.MM.JJJJ)",
+      "todestag": "Todestag des anderen Elternteils"
+    },
+    "weiteresKind": "+ Weiteres Kind hinzufügen"
   },
   "veranlagungsartenvergleich": {
     "back": "Zurück",
@@ -3089,8 +3375,23 @@
       "provenanceOwlDraft": "Eulen-Entwurf",
       "receiptInInbox": "Das Original liegt in deinen Belegen →",
       "tabDrafts": "Entwürfe & Hinweise",
-      "tabForms": "Glas-Erklärung"
-    }
+      "tabForms": "Glas-Erklärung",
+      "session": {
+        "none": "In dieser Session wurden noch keine Änderungen übernommen. Stelle der Eule eine Frage oder lade einen Beleg hoch.",
+        "done": "In dieser Session erledigt: {{applied}}{{details}}. Offene Punkte: {{drafts}} und {{hints}}.",
+        "applied_one": "{{count}} Änderung übernommen",
+        "applied_other": "{{count}} Änderungen übernommen",
+        "drafts_one": "{{count}} Entwurf",
+        "drafts_other": "{{count}} Entwürfe",
+        "hints_one": "{{count}} Hinweis",
+        "hints_other": "{{count}} Hinweise"
+      },
+      "appliedLogTitle": "✓ Änderungsprotokoll ({{count}} übernommen)",
+      "appliedBadge": "✓ Übernommen",
+      "undo": "↩ Rückgängig"
+    },
+    "safePath": "✓ Sicherer Weg",
+    "riskyPath": "⚠ Riskanterer Weg"
   },
   "advisor": {
     "dictation": {
@@ -4108,7 +4409,8 @@
       "keinEinspruch": "Noch kein Einspruch.",
       "leer": "Noch keine Unterlagen: Sobald ein Jahr abgegeben ist oder einen Bescheid hat, steht es hier.",
       "personSuffix": "{{was}} · {{person}}"
-    }
+    },
+    "zitat": "„{{text}}“"
   },
   "business": {
     "zurueck": "Zurück",
@@ -4204,7 +4506,8 @@
       "hebesatzKorrektur": "Hebesatz selbst eintragen (%)",
       "berufGenauer": "Beruf genauer angeben",
       "beginn": "Beginn der Tätigkeit",
-      "buchfuehrungBefreit": "Vom Finanzamt von der Buchführungspflicht befreit (§ 148 AO)? Dann darfst du nach vereinnahmten Entgelten versteuern, egal wie hoch der Umsatz ist (§ 20 Nr. 2 UStG)."
+      "buchfuehrungBefreit": "Vom Finanzamt von der Buchführungspflicht befreit (§ 148 AO)? Dann darfst du nach vereinnahmten Entgelten versteuern, egal wie hoch der Umsatz ist (§ 20 Nr. 2 UStG).",
+      "gemeindePlaceholder": "Neustadt"
     },
     "buch": {
       "kette": "Die Kette des Buchs ist gebrochen. Gebucht und exportiert wird erst wieder, wenn das geklärt ist.",
@@ -4935,5 +5238,120 @@
       "start": "Neu anmelden",
       "codeBody": "Gib den Code aus deiner Authenticator-App ein. Danach geht es weiter, wo du warst."
     }
+  },
+  "glossar": {
+    "eintraege": {
+      "dhf": {
+        "erklaerung": "Zweitwohnung am Arbeitsort aus beruflichen Gründen, während dein eigener Hausstand am Hauptwohnsitz bleibt.",
+        "beispiel": "Beispiel: Du wohnst mit deiner Familie in Freiburg, hast aber unter der Woche ein Zimmer in Zürich oder Frankfurt gemietet (bis zu 1.000 €/Monat absetzbar, § 9 Abs. 1 S. 3 Nr. 5 EStG)."
+      },
+      "lohnersatz": {
+        "erklaerung": "Steuerfreie Zahlungen wie Elterngeld, Krankengeld, Kurzarbeitergeld oder Arbeitslosengeld I.",
+        "beispiel": "Beispiel: Das Geld selbst bleibt steuerfrei, erhöht aber über den sogenannten Progressionsvorbehalt (§ 32b EStG) leicht den Steuersatz für dein übriges Einkommen."
+      },
+      "nebenjob": {
+        "erklaerung": "Ein zweites Arbeitsverhältnis neben deinem Hauptberuf.",
+        "beispiel": "Beispiel: Ein echter Minijob (pauschal versteuert bis 538 €/Monat) muss nicht in die Steuererklärung. Ein Midijob oder zweiter Job auf Steuerklasse 6 dagegen schon."
+      },
+      "abfindung": {
+        "erklaerung": "Einmalzahlung deines Arbeitgebers beim Verlust des Arbeitsplatzes.",
+        "beispiel": "Beispiel: Durch die Fünftelregelung (§ 34 EStG) wird die Steuer oft deutlich gemildert, wenn die Abfindung in einem Jahr zusammengeballt zufließt."
+      },
+      "kvPv": {
+        "erklaerung": "Beiträge zur Kranken- und Pflegeversicherung, die nicht schon auf deiner Lohnsteuerbescheinigung stehen.",
+        "beispiel": "Beispiel: Du bist privat krankenversichert, freiwillig gesetzlich selbstzahlend oder zahlst als Grenzgänger eine Schweizer/deutsche Krankenkasse (Sympany, Helsana, TK) selbst."
+      },
+      "kvKrankengeld": {
+        "erklaerung": "Krankentagegeld- oder Krankengeldanspruch ab der 7. Woche im Krankheitsfall.",
+        "beispiel": "Beispiel: Wenn dein Tarif Krankengeld enthält, kürzt das Finanzamt den Beitrag pauschal um 4 % (§ 10 Abs. 1 Nr. 3 Buchst. a EStG)."
+      },
+      "riester": {
+        "erklaerung": "Staatlich geförderter Altersvorsorgevertrag mit Grundzulage (175 €), Kinderzulagen (bis 300 €) und zusätzlichem Sonderausgabenabzug bis 2.100 €.",
+        "beispiel": "Beispiel: Das Finanzamt prüft automatisch, ob die Steuerersparnis höher ist als deine erhaltenen Zulagen (Günstigerprüfung nach § 10a EStG)."
+      },
+      "riesterArt": {
+        "erklaerung": "Unmittelbar = du zahlst selbst in die gesetzliche Rentenversicherung ein (oder bist Beamter). Mittelbar = dein Ehepartner ist unmittelbar begünstigt und du hast einen Huckepack-Vertrag (mind. 60 €/Jahr).",
+        "beispiel": "Beispiel: Angestellte in Deutschland sind fast immer „unmittelbar“ begünstigt."
+      },
+      "riesterEinnahmenVorjahr": {
+        "erklaerung": "Dein rentenversicherungspflichtiges Bruttoeinkommen aus dem Vorjahr – steht auf der Jahresmeldung zur Sozialversicherung oder der vorjährigen Lohnsteuerbescheinigung (Zeile 3).",
+        "beispiel": "Beispiel: Daraus berechnet sich dein erforderlicher Mindesteigenbeitrag (4 % des Vorjahresbruttos abzüglich Zulagen) für die volle Riester-Zulage."
+      },
+      "einkuenfte": {
+        "erklaerung": "Zusätzliche Einnahmen außerhalb deines Gehalts oder deiner Rente: Zinsen, Dividenden, Aktiengewinne (Anlage KAP) oder Mieteinnahmen (Anlage V).",
+        "beispiel": "Beispiel: Wenn deine Bank Kapitalertragsteuer einbehalten hat, obwohl dein Sparer-Pauschbetrag (1.000 € / 2.000 €) noch nicht ausgeschöpft war, holst du dir die Steuer über die Anlage KAP zurück."
+      },
+      "kapDepot": {
+        "erklaerung": "Deutsche Banken führen 25 % Abgeltungsteuer automatisch ab. Ausländische Broker (z. B. Interactive Brokers, Degiro, Swissquote) tun das meist nicht.",
+        "beispiel": "Beispiel: Bei einem ausländischen Depot musst du die Erträge in der Anlage KAP erklären; bei deutschen Banken lohnt sich die Angabe für den Sparer-Pauschbetrag oder die Günstigerprüfung."
+      },
+      "gesundheitGate": {
+        "erklaerung": "Selbst getragene medizinische Ausgaben (Zahnarzt, Brille, Hörgerät, Physiotherapie, Rezeptgebühren) nach Abzug von Kassenerstattungen.",
+        "beispiel": "Beispiel: Das Finanzamt zieht automatisch eine „zumutbare Belastung“ (je nach Einkommen und Kinderzahl ca. 1 % bis 7 %) ab – jeder Euro darüber senkt deine Steuer (§ 33 EStG)."
+      },
+      "vorauszahlungenGate": {
+        "erklaerung": "Vierteljährliche Einkommensteuer-Vorauszahlungen (10.03., 10.06., 10.09., 10.12.), die das Finanzamt per Vorauszahlungsbescheid festgesetzt hat.",
+        "beispiel": "Beispiel: Besonders häufig bei Grenzgängern in die Schweiz und bei Vermietern. Jeder gezahlte Euro wird 1:1 wie Lohnsteuer auf deine Jahressteuer angerechnet."
+      },
+      "aeWeiterePerson": {
+        "erklaerung": "Für den Entlastungsbetrag für Alleinerziehende (4.260 € + 240 € ab dem 2. Kind, § 24b EStG) darf keine weitere volljährige Person im Haushalt leben.",
+        "beispiel": "Beispiel: Lebt ein volljähriges Kind im Haushalt, für das du noch Kindergeld bekommst, ist das unschädlich."
+      },
+      "aeHaushaltsgemeinschaft": {
+        "erklaerung": "Gemeinsames Wirtschaften („aus einem Topf“) mit einem Partner oder Mitbewohner in derselben Wohnung.",
+        "beispiel": "Beispiel: Besteht eine Haushaltsgemeinschaft mit einer anderen erwachsenen Person, entfällt der Entlastungsbetrag nach § 24b EStG."
+      },
+      "chNichtrueckkehrtage": {
+        "erklaerung": "Tage, an denen du aus beruflichen Gründen nicht an deinen deutschen Wohnsitz zurückgekehrt bist (60-Tage-Regel nach Art. 15a DBA-Schweiz).",
+        "beispiel": "Beispiel: Übernachtungen in der Schweiz oder auf mehrtägigen Dienstreisen zählen als Nichtrückkehrtage. Krankheit, Urlaub oder Homeoffice in Deutschland zählen nicht mit."
+      }
+    },
+    "toggle": "ⓘ Was heißt das?",
+    "toggleOffen": "ⓘ Was heißt das? ▲"
+  },
+  "dokumentTitel": {
+    "Splash": "SteuerEule",
+    "Login": "SteuerEule — Anmelden",
+    "Registration": "SteuerEule — Konto anlegen",
+    "Onboarding": "SteuerEule — Einrichtung",
+    "CockpitHome": "SteuerEule — Cockpit",
+    "Cockpit": "SteuerEule — Cockpit",
+    "Interview": "SteuerEule — Interview",
+    "Lstb": "SteuerEule — Lohnsteuerbescheinigung",
+    "Pension": "SteuerEule — Rente",
+    "CrossBorder": "SteuerEule — Grenzgänger Schweiz",
+    "Catalog": "SteuerEule — Angaben",
+    "Workdays": "SteuerEule — Arbeitstage & Pendeln",
+    "Submission": "SteuerEule — Abgabe",
+    "Plausibility": "SteuerEule — Plausibilitätsprüfung",
+    "FilingTypeComparison": "SteuerEule — Veranlagungsvergleich",
+    "Assessment": "SteuerEule — Steuerbescheid prüfen",
+    "Capital": "SteuerEule — Kapital & Depot",
+    "Rental": "SteuerEule — Vermietung",
+    "Children": "SteuerEule — Kinder",
+    "CockpitMasterData": "SteuerEule — Stammdaten",
+    "OfficialForm": "SteuerEule — Amtliches Formular",
+    "Partner": "SteuerEule — Partner",
+    "Strom": "SteuerEule — Steuererklärung",
+    "Business": "SteuerEule — Selbstständigkeit",
+    "Owl": "SteuerEule — Eulen-Modus",
+    "Receipts": "SteuerEule — Belege",
+    "History": "SteuerEule — Verlauf",
+    "HistoryHome": "SteuerEule — Verlauf",
+    "HistoryYear": "SteuerEule — Verlauf eines Jahres",
+    "HistoryDevelopment": "SteuerEule — Entwicklung über die Jahre",
+    "HistoryDocuments": "SteuerEule — Unterlagen",
+    "ProfileHome": "SteuerEule — Profil",
+    "Profile": "SteuerEule — Profil",
+    "Privacy": "SteuerEule — Datenschutz",
+    "Security": "SteuerEule — Sicherheit & 2FA",
+    "ProfileMasterData": "SteuerEule — Stammdaten",
+    "Printout": "SteuerEule — Ausdruck",
+    "Confirmation": "SteuerEule — Bestätigung",
+    "Legal": "SteuerEule — Rechtliches",
+    "Device": "SteuerEule — Gerät verbinden",
+    "PasswordReset": "SteuerEule — Neues Passwort",
+    "OauthConsent": "SteuerEule — Freigabe",
+    "standard": "SteuerEule"
   }
 }

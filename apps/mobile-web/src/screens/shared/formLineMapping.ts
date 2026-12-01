@@ -1,3 +1,7 @@
+// German by design: the names and line references of the official BMF Vordrucke ("Anlage N · Zeile 41 (Kz 310
+// Berufsverbände)") as the printed forms carry them. The tax office only knows these German forms and lines, so
+// the app names them the same way in every language (i18n/germanCopy.test.tsx lists this module as deliberately
+// German).
 import type { Screen } from '@steuereule/core'
 
 export interface FormLineInfo {

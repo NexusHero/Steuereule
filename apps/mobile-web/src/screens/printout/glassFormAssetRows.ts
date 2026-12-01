@@ -2,12 +2,13 @@
 import { formatEuro } from '@steuereule/core'
 import type { KapitalResponseDto, ChildrenResponseDto, PensionResponseDto, RentalResponseDto } from '@steuereule/api-client'
 import type { GlassFormRow, GlassFormSection, GlassRowContext } from './glassFormTypes'
+import { GLASS_SECTION_TITLES } from './officialFormNames'
 
 /** 5. Anlage Kind */
-export function kindSection(kinderData: ChildrenResponseDto | null, { isJoint, prov }: GlassRowContext): GlassFormSection | null {
+export function kindSection(kinderData: ChildrenResponseDto | null, { isJoint, tr, prov }: GlassRowContext): GlassFormSection | null {
   if (!(kinderData && kinderData.kinder.length > 0)) return null
   const kindRows: GlassFormRow[] = kinderData.kinder.flatMap((k, idx) => {
-    const name = [k.firstName, k.lastName].filter(Boolean).join(' ') || `Kind ${idx + 1}`
+    const name = [k.firstName, k.lastName].filter(Boolean).join(' ') || tr('ausdruck.glasErklaerung.vordruck.kind.kindNummer', { nummer: idx + 1 })
     const claimNum = Number(k.childBenefitClaimEur ?? 0)
     const childcareNum = Number(k.childcareEur ?? 0)
     const rows: GlassFormRow[] = [
@@ -15,7 +16,7 @@ export function kindSection(kinderData: ChildrenResponseDto | null, { isJoint, p
         id: `kind-${k.id}-stamm`,
         line: `Kind ${idx + 1} · Z. 4–10`,
         label: `${name}${k.geburtsdatum ? ` (*${k.geburtsdatum})` : ''}`,
-        value: `Kindergeld: ${formatEuro(Number.isFinite(claimNum) ? claimNum : 0)}`,
+        value: tr('ausdruck.glasErklaerung.vordruck.kind.kindergeld', { betrag: formatEuro(Number.isFinite(claimNum) ? claimNum : 0) }),
         person: isJoint ? 'gemeinsam' : 'A',
         provenanceLabel: prov('kind', 'firstName'),
         screen: 'kind',
@@ -37,16 +38,16 @@ export function kindSection(kinderData: ChildrenResponseDto | null, { isJoint, p
     const healthNum = amountOf(k.healthBasicEur)
     const careNum = amountOf(k.careEur)
     if (k.healthInsuranceAbroad === true) {
-      if (healthNum + careNum > 0) rows.push(healthRow('ausland', 'Z. 37 (Kz 89)', 'Kranken- und Pflegeversicherung im Ausland', healthNum + careNum))
+      if (healthNum + careNum > 0) rows.push(healthRow('ausland', 'Z. 37 (Kz 89)', tr('ausdruck.glasErklaerung.vordruck.kind.ausland'), healthNum + careNum))
     } else {
-      if (healthNum > 0) rows.push(healthRow('kv', 'Z. 27 (Kz 66)', 'Krankenversicherung (Basis)', healthNum))
-      if (careNum > 0) rows.push(healthRow('pv', 'Z. 28 (Kz 67)', 'Pflegeversicherung', careNum))
+      if (healthNum > 0) rows.push(healthRow('kv', 'Z. 27 (Kz 66)', tr('ausdruck.glasErklaerung.vordruck.kind.kv'), healthNum))
+      if (careNum > 0) rows.push(healthRow('pv', 'Z. 28 (Kz 67)', tr('ausdruck.glasErklaerung.vordruck.kind.pv'), careNum))
     }
     if (Number.isFinite(childcareNum) && childcareNum > 0) {
       rows.push({
         id: `kind-${k.id}-betreuung`,
         line: `Kind ${idx + 1} · Z. 67 (Kz 51)`,
-        label: `Kinderbetreuungskosten (${name})`,
+        label: tr('ausdruck.glasErklaerung.vordruck.kind.betreuung', { name }),
         value: formatEuro(childcareNum),
         person: isJoint ? 'gemeinsam' : 'A',
         provenanceLabel: prov('kind', 'childcareEur'),
@@ -58,20 +59,20 @@ export function kindSection(kinderData: ChildrenResponseDto | null, { isJoint, p
   })
   return {
     formId: 'anlageKind',
-    title: `Anlage Kind (${kinderData.kinder.length}×)`,
-    subtitle: 'Kinderfreibeträge, Kindergeld, Differenzkindergeld & Betreuung',
+    title: `${GLASS_SECTION_TITLES.anlageKind} (${kinderData.kinder.length}×)`,
+    subtitle: tr('ausdruck.glasErklaerung.vordruck.kind.untertitel'),
     rows: kindRows,
   }
 }
 
 /** 6. Anlage KAP */
-export function kapSection(cap: KapitalResponseDto | null, { isJoint, prov }: GlassRowContext): GlassFormSection | null {
+export function kapSection(cap: KapitalResponseDto | null, { isJoint, tr, prov }: GlassRowContext): GlassFormSection | null {
   const capRows: GlassFormRow[] = []
   if (cap?.kapitalertraege.kind === 'erfasst' && cap.kapitalertraege.value !== undefined) {
     capRows.push({
       id: 'kap-ertraege',
       line: 'Zeile 7 / 19',
-      label: 'Kapitalerträge (Zinsen, Dividenden, Fonds)',
+      label: tr('ausdruck.glasErklaerung.vordruck.kap.ertraege'),
       value: formatEuro(cap.kapitalertraege.value),
       person: cap.inhaber ?? (isJoint ? 'gemeinsam' : 'A'),
       provenanceLabel: prov('kapital', 'kapitalertraege'),
@@ -83,7 +84,7 @@ export function kapSection(cap: KapitalResponseDto | null, { isJoint, prov }: Gl
     capRows.push({
       id: 'kap-pauschbetrag',
       line: 'Zeile 16',
-      label: 'In Anspruch genommener Sparer-Pauschbetrag',
+      label: tr('ausdruck.glasErklaerung.vordruck.kap.pauschbetrag'),
       value: formatEuro(cap.sparerPauschbetrag.value),
       person: cap.inhaber ?? (isJoint ? 'gemeinsam' : 'A'),
       provenanceLabel: prov('kapital', 'sparerPauschbetrag'),
@@ -95,7 +96,7 @@ export function kapSection(cap: KapitalResponseDto | null, { isJoint, prov }: Gl
     capRows.push({
       id: 'kap-kest',
       line: 'Zeile 47',
-      label: 'Einbehaltene Kapitalertragsteuer (Abgeltungsteuer)',
+      label: tr('ausdruck.glasErklaerung.vordruck.kap.kest'),
       value: formatEuro(cap.kapitalertragsteuer.value),
       person: cap.inhaber ?? (isJoint ? 'gemeinsam' : 'A'),
       provenanceLabel: prov('kapital', 'kapitalertragsteuer'),
@@ -106,14 +107,14 @@ export function kapSection(cap: KapitalResponseDto | null, { isJoint, prov }: Gl
   if (capRows.length === 0) return null
   return {
     formId: 'anlageKap',
-    title: 'Anlage KAP',
-    subtitle: 'Einkünfte aus Kapitalvermögen & Günstigerprüfung',
+    title: GLASS_SECTION_TITLES.anlageKap,
+    subtitle: tr('ausdruck.glasErklaerung.vordruck.kap.untertitel'),
     rows: capRows,
   }
 }
 
 /** 7. Anlage V (Vermietung) */
-export function rentalSection(rental: RentalResponseDto | null, { isJoint, prov }: GlassRowContext): GlassFormSection | null {
+export function rentalSection(rental: RentalResponseDto | null, { isJoint, tr, prov }: GlassRowContext): GlassFormSection | null {
   if (!(rental && rental.properties.length > 0)) return null
   const rentalRows: GlassFormRow[] = rental.properties.flatMap((obj, idx) => {
     const rows: GlassFormRow[] = []
@@ -122,7 +123,7 @@ export function rentalSection(rental: RentalResponseDto | null, { isJoint, prov 
       rows.push({
         id: `v-${obj.id}-miete`,
         line: `Objekt ${idx + 1} · Z. 9`,
-        label: `Kaltmieteinnahmen (${title})`,
+        label: tr('ausdruck.glasErklaerung.vordruck.v.miete', { objekt: title }),
         value: formatEuro(obj.mieteinnahmen.value),
         person: isJoint ? 'gemeinsam' : 'A',
         provenanceLabel: prov('vermietung', 'mieteinnahmen'),
@@ -134,7 +135,7 @@ export function rentalSection(rental: RentalResponseDto | null, { isJoint, prov 
       rows.push({
         id: `v-${obj.id}-wk`,
         line: `Objekt ${idx + 1} · Z. 46–50`,
-        label: `Laufende Werbungskosten (${title})`,
+        label: tr('ausdruck.glasErklaerung.vordruck.v.werbungskosten', { objekt: title }),
         value: formatEuro(obj.werbungskosten.value),
         person: isJoint ? 'gemeinsam' : 'A',
         provenanceLabel: prov('vermietung', 'werbungskosten'),
@@ -146,7 +147,7 @@ export function rentalSection(rental: RentalResponseDto | null, { isJoint, prov 
       rows.push({
         id: `v-${obj.id}-anteil`,
         line: `Objekt ${idx + 1} · Z. 86`,
-        label: `Miteigentumsanteil Ehegatten (${title})`,
+        label: tr('ausdruck.glasErklaerung.vordruck.v.anteil', { objekt: title }),
         value: `${obj.anteilA} % / ${100 - Number(obj.anteilA)} %`,
         person: 'gemeinsam',
         provenanceLabel: prov('vermietung', 'anteilA'),
@@ -159,8 +160,8 @@ export function rentalSection(rental: RentalResponseDto | null, { isJoint, prov 
   if (rentalRows.length === 0) return null
   return {
     formId: 'anlageV',
-    title: `Anlage V (${rental.properties.length}×)`,
-    subtitle: 'Einkünfte aus Vermietung und Verpachtung',
+    title: `${GLASS_SECTION_TITLES.anlageV} (${rental.properties.length}×)`,
+    subtitle: tr('ausdruck.glasErklaerung.vordruck.v.untertitel'),
     rows: rentalRows,
   }
 }
@@ -169,14 +170,14 @@ export function rentalSection(rental: RentalResponseDto | null, { isJoint, prov 
 export function renteSection(
   pension: PensionResponseDto | null,
   pensionB: PensionResponseDto | null,
-  { isJoint, partnerName, prov }: GlassRowContext,
+  { isJoint, partnerName, tr, prov }: GlassRowContext,
 ): GlassFormSection | null {
   const renteRows: GlassFormRow[] = []
   if (pension?.jahresbetrag.kind === 'erfasst' && pension.jahresbetrag.value !== undefined) {
     renteRows.push({
       id: 'rente-a',
       line: 'Zeilen 4–10',
-      label: 'Jahresbetrag Rente (Person A)',
+      label: tr('ausdruck.glasErklaerung.vordruck.r.renteA'),
       value: formatEuro(pension.jahresbetrag.value),
       person: 'A',
       provenanceLabel: prov('rente', 'jahresbetrag'),
@@ -188,7 +189,7 @@ export function renteSection(
     renteRows.push({
       id: 'rente-b',
       line: 'Zeilen 4–10 (Person B)',
-      label: `Jahresbetrag Rente (${partnerName})`,
+      label: tr('ausdruck.glasErklaerung.vordruck.r.renteB', { partner: partnerName }),
       value: formatEuro(pensionB.jahresbetrag.value),
       person: 'B',
       provenanceLabel: prov('rente', 'jahresbetrag'),
@@ -199,8 +200,8 @@ export function renteSection(
   if (renteRows.length === 0) return null
   return {
     formId: 'anlageR',
-    title: 'Anlage R',
-    subtitle: 'Renten und andere Leistungen',
+    title: GLASS_SECTION_TITLES.anlageR,
+    subtitle: tr('ausdruck.glasErklaerung.vordruck.r.untertitel'),
     rows: renteRows,
   }
 }

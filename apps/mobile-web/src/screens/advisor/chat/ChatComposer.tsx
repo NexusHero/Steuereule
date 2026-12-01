@@ -166,7 +166,7 @@ export function ChatComposer({
           </Pressable>
         ) : (
           <Pressable accessibilityRole="button" disabled={sending || tooLong || value.trim().length === 0} onPress={submit} style={styles.dockSend} testID={sendTestID}>
-            <Text style={styles.dockSendText}>{tr('advisor.chat.sendButton', 'Fragen')}</Text>
+            <Text style={styles.dockSendText}>{tr('advisor.chat.sendButton')}</Text>
           </Pressable>
         )}
         </View>
@@ -197,7 +197,7 @@ export function ChatComposer({
       ) : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={tr('advisor.chat.sendButton', 'Fragen')}
+          accessibilityLabel={tr('advisor.chat.sendButton')}
           accessibilityState={{ disabled: cannotSend }}
           disabled={cannotSend}
           onPress={submit}

@@ -7,7 +7,7 @@ import type { AppealDeadlineDto, AssessmentDiffDto, AssessmentDiffRowDto, Assess
 import { formatEuro, formatNumber, nextYearRepeat, type AppealDraftPosition } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { germanDate, signedEuro } from './historyFormat'
-import { usePositionLabel } from './positionLabels'
+import { usePositionLabel } from '../shared/positionLabels'
 import { AppealDraftCard } from './AppealDraftCard'
 
 export interface AssessmentDiffViewProps {
@@ -148,7 +148,7 @@ export function AssessmentDiffView({ diff, deadline, submittedOn, assessmentDate
             <View style={s.form} testID={`${testID}-formularansicht`}>
               {footnote !== '' ? <Text style={[s.foot, s.formQuote]}>{footnote}</Text> : null}
               {diff.generalExplanations.map((text) => (
-                <Text key={text} style={[s.quote, s.formQuote]}>{`„${text}“`}</Text>
+                <Text key={text} style={[s.quote, s.formQuote]}>{tr('verlauf.zitat', { text })}</Text>
               ))}
               {diff.groups.map((g) => (
                 <View key={g.group}>
@@ -228,7 +228,7 @@ function DeviationRow({ row, lesson, maskYear, testID }: { readonly row: Assessm
               {again}
             </Text>
           ) : null}
-          {row.explanation !== null ? <Text style={s.quote}>{`„${row.explanation}“`}</Text> : null}
+          {row.explanation !== null ? <Text style={s.quote}>{tr('verlauf.zitat', { text: row.explanation })}</Text> : null}
           {hint !== null ? <Text style={s.body}>{hint}</Text> : null}
           {maskName !== null ? (
             <Text style={s.muted}>{maskYear === null ? tr('verlauf.lehre.maskeNaechstes', { maske: maskName }) : tr('verlauf.lehre.maske', { jahr: maskYear, maske: maskName })}</Text>

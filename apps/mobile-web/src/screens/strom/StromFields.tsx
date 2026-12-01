@@ -7,7 +7,7 @@ import { QUESTIONS, formatEuro, type Answers, type EntryStepId } from '@steuereu
 import { APP_NS } from '../../i18n/resources'
 import { GlossaryHint } from '../shared/GlossaryHint'
 import { wholeEurosFrom } from '../shared/wholeEuros'
-import { MaskLessonHint } from '../history/MaskLessonHint'
+import { MaskLessonHint } from '../shared/MaskLessonHint'
 
 export interface FieldCopy {
   readonly question: (id: EntryStepId) => string
