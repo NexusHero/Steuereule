@@ -1,3 +1,4 @@
+import { centsFromEuro, euroFromCents, floorShare, floorToUnit, roundToCents, WHOLE_EURO } from '../../common/cents'
 import { LOSS_CARRY_BACK_CAP_STEPS, LOSS_CARRY_FORWARD_RATE_STEPS, valueForYear } from '../../math/tax-parameters'
 /**
  * Verlustabzug (§ 10d EStG): a negative Gesamtbetrag der Einkünfte goes back into the two years
@@ -104,16 +105,18 @@ export function applyLosses(input: LossYearInput): LossYearResult {
   const rules = lossRules(input.year, input.joint)
   const positive = Math.max(0, input.gdeEur)
   const carryBackDeductedEur = Math.min(positive, Math.max(0, input.carriedBackEur ?? 0))
-  const afterBack = positive - carryBackDeductedEur
-  const forwardRoom = Math.min(afterBack, rules.forwardBaseEur) + Math.max(0, afterBack - rules.forwardBaseEur) * rules.forwardRate
-  const carryForwardDeductedEur = Math.floor(Math.min(Math.max(0, input.carriedForwardEur), forwardRoom))
+  // In cents: 223,01 € − 123,01 € is 99,99999999999999 as euro floats, and the Vortrag would stop at 99 €.
+  const afterBack = roundToCents(positive - carryBackDeductedEur)
+  const aboveBase = centsFromEuro(Math.max(0, afterBack - rules.forwardBaseEur))
+  const forwardRoom = Math.min(afterBack, rules.forwardBaseEur) + euroFromCents(floorShare(aboveBase, Math.round(rules.forwardRate * 10_000), 10_000, 1))
+  const carryForwardDeductedEur = euroFromCents(floorToUnit(centsFromEuro(Math.min(Math.max(0, input.carriedForwardEur), forwardRoom)), WHOLE_EURO))
   const newLossEur = Math.max(0, -input.gdeEur)
   const notCarriedBack = Math.max(0, newLossEur - Math.max(0, input.carriedBackOfThisLossEur ?? 0))
   return {
     carryBackDeductedEur,
     carryForwardDeductedEur,
-    gdeAfterLossesEur: afterBack - carryForwardDeductedEur,
+    gdeAfterLossesEur: roundToCents(afterBack - carryForwardDeductedEur),
     newLossEur,
-    remainingCarryForwardEur: Math.max(0, input.carriedForwardEur) - carryForwardDeductedEur + notCarriedBack,
+    remainingCarryForwardEur: roundToCents(Math.max(0, input.carriedForwardEur) - carryForwardDeductedEur + notCarriedBack),
   }
 }

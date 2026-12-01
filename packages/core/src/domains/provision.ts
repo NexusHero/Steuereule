@@ -1,3 +1,4 @@
+import { centsFromEuro, euroFromCents, floorShare, WHOLE_EURO } from '../common/cents'
 import { getTaxYearParameters } from '../math/tax-parameters'
 
 /**
@@ -85,7 +86,9 @@ export function deductibleProvision(year: number, persons: readonly PersonProvis
 
   const healthEur = Math.round(sumCents(persons.map((p) => p.healthBasicEur)) + (children?.healthBasicEur ?? 0))
   const careEur = Math.round(sumCents(persons.map((p) => p.careEur)) + (children?.careEur ?? 0))
-  const sickPayCutEur = sum(persons.map((p) => Math.floor(Math.max(0, p.healthWithSickPayEur - healthSubsidy(p)) * params.sickPayReductionRate)))
+  // In cents and as an integer share: 3.000,14 € − 1.500,14 € is 1.499,9999999999998 as euro floats, 4 % of it 59 € instead of 60 €.
+  const sickPayRate = Math.round(params.sickPayReductionRate * 10_000)
+  const sickPayCutEur = sum(persons.map((p) => euroFromCents(floorShare(centsFromEuro(Math.max(0, p.healthWithSickPayEur - healthSubsidy(p))), sickPayRate, 10_000, WHOLE_EURO))))
   const employerSubsidyEur = Math.round(sumCents(persons.map((p) => p.employerSubsidyEur)))
   const basicEur = Math.max(0, healthEur - sickPayCutEur + careEur - employerSubsidyEur)
 

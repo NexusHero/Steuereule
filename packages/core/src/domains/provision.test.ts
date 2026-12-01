@@ -66,6 +66,12 @@ describe('deductibleProvision (§ 10 Abs. 3 und 4 EStG, ADR-0094)', () => {
     expect(deductibleProvision(2024, [a]).sickPayCutEur).toBe(167)
   })
 
+  it('takes the 4 % Krankengeld cut on the contribution after the subsidy in exact cents (§ 10 Abs. 1 Nr. 3 Buchst. a Satz 4 EStG)', () => {
+    // 3.000,14 € − 1.500,14 € subsidy = 1.500 € × 4 % = 60 €. As euro floats 1.499,9999999999998 € gave 59 €.
+    const a = { ...NOTHING, healthBasicEur: 3000.14, healthWithSickPayEur: 3000.14, employerSubsidyEur: 1500.14, employerCareSubsidyEur: 0, reducedOtherCap: true }
+    expect(deductibleProvision(2024, [a]).sickPayCutEur).toBe(60)
+  })
+
   it('caps the basic pension at the Höchstbetrag of the year, doubled for a couple', () => {
     const rich = { ...NOTHING, pensionOwnEur: 20000, pensionEmployerEur: 20000 }
     expect(deductibleProvision(2025, [rich]).pensionEur).toBe(29344 - 20000)
