@@ -1,3 +1,4 @@
+import { centsFromEuro, euroFromCents, floorShare, WHOLE_EURO } from '../common/cents'
 import { appliesFrom } from '../math/tax-parameters'
 // Kirchensteuer (#450 Teil 6F, ADR-0063): rate by Bundesland, Kappung, besonderes Kirchgeld in
 // glaubensverschiedener Ehe and the church tax on capital income. All amounts as ranges (ADR-015).
@@ -164,7 +165,10 @@ export function flatRateTaxWithChurchTax(
   creditableForeignTax = 0,
 ): { readonly incomeTax: number; readonly churchTax: number } {
   if (!Number.isFinite(capitalIncome) || capitalIncome <= 0) return { incomeTax: 0, churchTax: 0 }
-  const incomeTax = Math.max(0, Math.floor((capitalIncome - 4 * creditableForeignTax) / (4 + churchRate)))
+  // In cents with the church rate in basis points: (1.029,04 − 4 × 3,28) / 4,08 is 248,99999999999997 as euro floats, 249 exactly.
+  const rate = Math.round(churchRate * 10_000)
+  const numerator = centsFromEuro(Math.max(0, capitalIncome - 4 * creditableForeignTax))
+  const incomeTax = euroFromCents(floorShare(numerator, 10_000, 40_000 + rate, WHOLE_EURO))
   return { incomeTax, churchTax: Math.floor(incomeTax * churchRate) }
 }
 

@@ -888,10 +888,15 @@
     "type": "function",
     "function": {
       "name": "estimate_trade_tax",
-      "description": "Überschlägt die Gewerbesteuer: Gewinn plus Hinzurechnungen minus Kürzungen, auf 100 € abgerundet, minus 24.500 € Freibetrag (Einzelunternehmen, Personengesellschaft), × 3,5 % Messzahl × Hebesatz der Gemeinde; dazu die Anrechnung auf die Einkommensteuer (§ 35 EStG, 4,0 × Messbetrag). Die Kappung der Anrechnung an der anteiligen Einkommensteuer ist nicht berücksichtigt; nenne es eine Überschlagsrechnung.",
+      "description": "Überschlägt die Gewerbesteuer: Gewinn plus Hinzurechnungen minus Kürzungen, auf 100 € abgerundet, minus 24.500 € Freibetrag (Einzelunternehmen, Personengesellschaft), × 3,5 % Messzahl × Hebesatz der Gemeinde, für das Erhebungsjahr `year` (es bestimmt den Mindesthebesatz: 200 %, ab 2027 280 %); dazu die Anrechnung auf die Einkommensteuer (§ 35 EStG, 4,0 × Messbetrag). Die Kappung der Anrechnung an der anteiligen Einkommensteuer ist nicht berücksichtigt; nenne es eine Überschlagsrechnung.",
       "parameters": {
         "type": "object",
         "properties": {
+          "year": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "profitEur": {
             "type": "number",
             "minimum": -100000000,
@@ -918,6 +923,7 @@
           }
         },
         "required": [
+          "year",
           "profitEur",
           "multiplierPercent",
           "personalCompany"

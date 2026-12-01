@@ -54,6 +54,15 @@ describe('the battery deduction (§ 6 Abs. 1 Nr. 4 Satz 2 Nr. 1 EStG, statute re
     expect(r.privateUseEur).toBe(3_336)
     expect(r.vat!.baseEur + r.vat!.freeOfVatEur).toBe(4_344)
   })
+
+  it('rounds the cut list price down to full 100 € in exact cents (BMF 05.11.2021 Rn. 12)', () => {
+    // 2022 hybrid below the range rule: 50 €/kWh × 5,7584 kWh = 287,92 €; 16.387,92 − 287,92 = 16.100 €. As euro floats the
+    // difference is 16.099,999999999998 and was rounded to 16.000 €.
+    const r = companyCarUse({ ...PETROL, drive: 'hybrid', acquired: '2022-03-01', electricRangeKm: 50, listPriceGrossEur: 16_387.92, batteryKwh: 5.7584, totalCostsEur: undefined })
+    if (r.kind !== 'berechnet') throw new Error(r.kind)
+    expect(r.assessedListPriceEur).toBe(16_100)
+    expect(r.privateUseEur).toBe(1_932)
+  })
 })
 
 describe('private use of a business car (1 %-Regel, Fahrtenbuch, Kostendeckelung)', () => {

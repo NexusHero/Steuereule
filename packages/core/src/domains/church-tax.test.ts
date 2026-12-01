@@ -163,6 +163,12 @@ describe('flatRateTaxWithChurchTax (§ 32d Abs. 1 Satz 4 EStG)', () => {
     // 8 %: 10.000 / 4,08 = 2.450,98 → 2.450 €; 196 €
     expect(flatRateTaxWithChurchTax(10_000, 0.08)).toEqual({ incomeTax: 2_450, churchTax: 196 })
   })
+
+  it('computes (e − 4q) / (4 + k) in exact cents', () => {
+    // (1.029,04 € − 4 × 3,28 €) / 4,08 = 1.015,92 / 4,08 = 249 € exactly; church tax 8 % × 249 = 19,92 → 19 €. As euro
+    // floats the quotient was 248,99999999999997 and gave 248 €.
+    expect(flatRateTaxWithChurchTax(1029.04, 0.08, 3.28)).toEqual({ incomeTax: 249, churchTax: 19 })
+  })
 })
 
 describe('church tax data', () => {

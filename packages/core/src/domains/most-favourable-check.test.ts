@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mostFavourableCheck, mostFavourableCheckOnEstimate } from './most-favourable-check'
+import { roundToCents } from '../common/cents'
 import { incomeTax, progressionClauseTax, soliExemptionLimits, solidaritaetszuschlag, solidaritaetszuschlagInCents, splittingTariff } from '../math/tarif'
 
 // Ticket 10.5 — die Günstigerprüfung (§ 32d Abs. 6 EStG), bounded comparison nach dem
@@ -20,10 +21,10 @@ describe('guenstigerpruefung — the two amounts (Ebene 2, exakt gegeben die Ein
     })
     expect(result.flatRateTax).toBe(5011.25)
     // Persönlich: auch hier mindert der Sparerpauschbetrag (§ 20 Abs. 9), also 19.000 auf 60.000:
-    // (22.044 − 14.233) + Soli-Differenz (201 − 0, Milderungszone über der Freigrenze 20.350)
-    // = 7.811 + 201 = 8.012. Gegengerechnet mit dem Rechner des steuerberater-Skills.
-    expect(result.personal).toBe(8012)
-    expect(result.delta).toBe(3000.75)
+    // (22.044 − 14.233) + Soli-Differenz (201,58 − 0: 11,9 % × (22.044 − 20.350) = 201,586, Milderungszone über der
+    // Freigrenze 20.350, the cents kept by § 4 SolZG) = 7.811 + 201,58 = 8.012,58.
+    expect(result.personal).toBe(8012.58)
+    expect(result.delta).toBe(3001.33)
     expect(result.provenance).toEqual({
       kapitalertraege: 20000,
       remainingZvE: 60000,
@@ -46,9 +47,9 @@ describe('guenstigerpruefung — the two amounts (Ebene 2, exakt gegeben die Ein
     })
     expect(result.flatRateTax).toBe(27714.27)
     // Persönlich (99.000 nach Sparerpauschbetrag auf 300.000): (160.079 − 115.529) + (8.804 − 6.354)
-    // + 9 % von 44.550 = 44.550 + 2.450 + 4.009 = 51.009.
-    expect(result.personal).toBe(51009)
-    expect(result.delta).toBe(51009 - 27714.27)
+    // + 9 % von 44.550 = 44.550 + 2.450,25 + 4.009 = 51.009,25 (Soli 8.804,34 € and 6.354,09 €, § 4 SolZG keeps the cents).
+    expect(result.personal).toBe(51009.25)
+    expect(result.delta).toBe(23294.98)
     if (result.provenance) {
       expect(result.provenance.components).toEqual(['einkommensteuer', 'solidaritaetszuschlag', 'kirchensteuer'])
     }
@@ -124,7 +125,7 @@ describe('guenstigerpruefung — the bounded verdict (ADR-0034 Entscheidung 2)',
     expect('recommendation' in result).toBe(false)
     // The two amounts are still exact — only the verdict is withheld.
     expect(result.flatRateTax).toBe(5011.25)
-    expect(result.personal).toBe(8012)
+    expect(result.personal).toBe(8012.58)
   })
 })
 
@@ -168,6 +169,16 @@ describe('mostFavourableCheckOnEstimate — the comparison on the estimate’s o
     if (result.statement === 'eindeutig') expect(result.recommendation).toBe('abgeltung')
     expect(result.delta).toBe(Math.round((result.personal - result.flatRateTax) * 100) / 100)
     expect(result.provenance).toEqual({ kapitalertraege: 20000, remainingZvE: 50000, remainingZvEFrom: 50000, saversAllowance: 1000, assessmentType: 'einzel', components: ['einkommensteuer', 'solidaritaetszuschlag'] })
+  })
+
+  it('single: the Soli on the tariff side in cents as on the notice, like the joint side (§ 4 SolZG)', () => {
+    const result = mostFavourableCheckOnEstimate({ ...single, taxableIncome: { from: 80000, to: 80000 } })
+    const limit = soliExemptionLimits(2025).single
+    const withCapital = incomeTax(99000, 2025)
+    const without = incomeTax(80000, 2025)
+    // The single side took the Soli in whole euros and lost its cents.
+    expect(result.personal).toBe(roundToCents(withCapital - without + (solidaritaetszuschlagInCents(withCapital, limit) - solidaritaetszuschlagInCents(without, limit)) / 100))
+    expect(Number.isInteger(result.personal)).toBe(false)
   })
 
   it('joint: splitting tariff and the 2.000 € allowance, Soli in cents as on the notice', () => {

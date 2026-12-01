@@ -110,8 +110,10 @@ const SOLI_EXEMPTION_LIMITS: Readonly<Record<IncomeTaxYear, SoliExemptionLimits>
   2026: { single: 20350, joint: 40700 },
 }
 
-const SOLI_RATE = 0.055
-const SOLI_RELIEF_RATE = 0.119
+/** § 4 Satz 1 SolZG: 5,5 % of the assessment basis; Satz 2: at most 11,9 % of what lies above the exemption limit. */
+const SOLI_RATE_PER_MILLE = 55
+const SOLI_RELIEF_RATE_PER_MILLE = 119
+export const SOLI_RATE = SOLI_RATE_PER_MILLE / 1000
 
 export type ChurchTaxFactor = 0 | 0.08 | 0.09
 
@@ -208,6 +210,10 @@ export function progressionClauseTax(zvE: number, exemptIncome: number, year: nu
 }
 
 
+/**
+ * The Solidaritätszuschlag in euros, cents included as the notice has them: `solidaritaetszuschlagInCents` / 100.
+ * There is one computation; this only changes the unit.
+ */
 export function solidaritaetszuschlag(assessmentBasis: number, exemptionLimit: number): number {
   if (!Number.isFinite(assessmentBasis) || !Number.isFinite(exemptionLimit)) {
     throw new RangeError('bemessungsgrundlage and freigrenze must be finite numbers')
@@ -215,11 +221,7 @@ export function solidaritaetszuschlag(assessmentBasis: number, exemptionLimit: n
   if (assessmentBasis < 0 || exemptionLimit < 0) {
     throw new RangeError('bemessungsgrundlage and freigrenze must not be negative')
   }
-  const base = Math.floor(assessmentBasis)
-  if (base <= exemptionLimit) return 0
-  const full = SOLI_RATE * base
-  const reduced = SOLI_RELIEF_RATE * (base - exemptionLimit)
-  return Math.floor(Math.min(full, reduced))
+  return solidaritaetszuschlagInCents(assessmentBasis, exemptionLimit) / 100
 }
 
 /**
@@ -233,8 +235,8 @@ export function solidaritaetszuschlagInCents(assessmentBasis: number, exemptionL
   const base = Math.floor(assessmentBasis)
   if (base <= exemptionLimit) return 0
   // Integer arithmetic in tenths of a cent keeps 11,9 % of 31.314 € at 3.726,36 € and not a float below it.
-  const full = Math.floor((base * 55) / 10)
-  const reduced = Math.floor((base - exemptionLimit) * 119 / 10)
+  const full = Math.floor((base * SOLI_RATE_PER_MILLE) / 10)
+  const reduced = Math.floor(((base - exemptionLimit) * SOLI_RELIEF_RATE_PER_MILLE) / 10)
   return Math.min(full, reduced)
 }
 
@@ -246,7 +248,7 @@ export function capitalFlatTax(capitalIncomeEur: number, year: number): number {
 
 /** Soli on the flat tax in cents: 5,5 % from the first euro, without the exemption limit (§ 3 Abs. 3 SolZG). */
 export function soliOnFlatTax(flatTaxEur: number): number {
-  return Math.floor((Math.max(0, Math.floor(flatTaxEur)) * 55) / 10)
+  return Math.floor((Math.max(0, Math.floor(flatTaxEur)) * SOLI_RATE_PER_MILLE) / 10)
 }
 
 export function kirchensteuer(incomeTaxAmount: number, factor: ChurchTaxFactor): number {
