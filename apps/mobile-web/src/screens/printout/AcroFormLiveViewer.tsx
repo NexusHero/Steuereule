@@ -12,6 +12,7 @@ import { acroEditSpec, type AcroEditSpec, type AcroInstanceContext, type AcroSav
 import type { SaveAcroField } from './useAcroFieldSaver'
 import { DEFAULT_ACRO_FORM_LOADER, useAcroFormTemplate, type AcroFormPdfLoader } from './useAcroFormTemplate'
 import { usePdfPage } from './usePdfPage'
+import { OFFICIAL_VORDRUCKE } from './officialFormNames'
 
 export interface AcroFormViewerProps {
   readonly year: number
@@ -25,21 +26,6 @@ export interface AcroFormViewerProps {
 }
 
 export type { AcroAnnotationBox, AcroFormPdfLoader } from './useAcroFormTemplate'
-
-export const OFFICIAL_VORDRUCKE: ReadonlyArray<{ readonly id: string; readonly title: string; readonly short: string }> = [
-  { id: 'est-1-a', title: 'Hauptvordruck ESt 1 A', short: 'ESt 1 A' },
-  { id: 'anlage-n', title: 'Anlage N (Arbeitnehmer & Werbungskosten)', short: 'Anlage N' },
-  { id: 'anlage-n-gre', title: 'Anlage N-Gre (Grenzgänger Schweiz)', short: 'Anlage N-Gre' },
-  { id: 'anlage-vorsorgeaufwand', title: 'Anlage Vorsorgeaufwand', short: 'Vorsorge' },
-  { id: 'anlage-kind', title: 'Anlage Kind', short: 'Anlage Kind' },
-  { id: 'anlage-v', title: 'Anlage V (Vermietung)', short: 'Anlage V' },
-  { id: 'anlage-kap', title: 'Anlage KAP (Kapitalerträge)', short: 'Anlage KAP' },
-  { id: 'anlage-r', title: 'Anlage R (Renten)', short: 'Anlage R' },
-  { id: 'anlage-sonderausgaben', title: 'Anlage Sonderausgaben', short: 'Sonderausg.' },
-  { id: 'anlage-haushaltsnahe-aufwendungen', title: 'Anlage Haushaltsnahe Aufwendungen', short: 'Haushalt' },
-  { id: 'anlage-aussergewoehnliche-belastungen', title: 'Anlage Außergewöhnliche Belastungen', short: 'Außerg. Bel.' },
-  { id: 'anlage-av', title: 'Anlage AV (Riester)', short: 'Anlage AV' },
-]
 
 /**
  * The official Vordruck with the values the printout prints. The template comes from the query cache
@@ -165,11 +151,15 @@ export function AcroFormLiveViewer({
     <Card style={styles.card}>
       <View style={styles.toolbar}>
         <View style={styles.titleColumn}>
-          <Text style={styles.title}>{`Original BMF-Vordruck (AcroForm HD) · ${activeFormMeta.title}`}</Text>
+          <Text style={styles.title}>{tr('ausdruck.acroViewer.titel', { vordruck: activeFormMeta.title })}</Text>
           <Text style={styles.subtitle}>
-            {`Seite ${pageNumber} von ${numPages} · ${annotations.length} AcroForm-Felder auf dieser Seite (${filledCountOnForm} befüllt) · ${
-              onSaveAcroField ? 'Mit ✎ markierte Felder änderst du hier, die übrigen in ihrer Eingabemaske' : 'Klick ins Feld springt direkt in die Eingabemaske'
-            }`}
+            {tr('ausdruck.acroViewer.seitenInfo', {
+              seite: pageNumber,
+              seiten: numPages,
+              felder: annotations.length,
+              befuellt: filledCountOnForm,
+              hinweis: onSaveAcroField ? tr('ausdruck.acroViewer.hinweisDirekteingabe') : tr('ausdruck.acroViewer.hinweisMaske'),
+            })}
           </Text>
         </View>
         <View style={styles.controlsRow}>
@@ -179,7 +169,7 @@ export function AcroFormLiveViewer({
             onPress={() => setPageNumber(Math.max(1, pageNumber - 1))}
             style={[styles.controlBtn, pageNumber <= 1 ? styles.controlBtnDisabled : null]}
           >
-            <Text style={styles.controlBtnText}>◀ Seite</Text>
+            <Text style={styles.controlBtnText}>{tr('ausdruck.acroViewer.seiteZurueck')}</Text>
           </Pressable>
           <Text style={styles.pageIndicator}>{`${pageNumber} / ${numPages}`}</Text>
           <Pressable
@@ -188,7 +178,7 @@ export function AcroFormLiveViewer({
             onPress={() => setPageNumber(Math.min(numPages, pageNumber + 1))}
             style={[styles.controlBtn, pageNumber >= numPages ? styles.controlBtnDisabled : null]}
           >
-            <Text style={styles.controlBtnText}>Seite ▶</Text>
+            <Text style={styles.controlBtnText}>{tr('ausdruck.acroViewer.seiteWeiter')}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -233,18 +223,18 @@ export function AcroFormLiveViewer({
         <View style={styles.inspectorBar}>
           <View style={{ flex: 1 }}>
             <Text style={styles.inspectorTitle}>
-              {`Aktives AcroForm-Feld: ${focusedField} → ${selectedFieldMeta.label}`}
+              {tr('ausdruck.acroViewer.aktivesFeld', { feld: focusedField, label: selectedFieldMeta.label })}
             </Text>
             <Text style={styles.inspectorValue}>
               {savingField === focusedField
                 ? tr('ausdruck.direkteingabe.speichert')
                 : liveValues[focusedField] !== undefined
-                  ? `Eingetragener Wert: ${liveValues[focusedField] === true ? '✕ (Angekreuzt)' : String(liveValues[focusedField])}`
-                  : 'Derzeit leer im amtlichen Formular'}
+                  ? tr('ausdruck.acroViewer.eingetragen', { wert: liveValues[focusedField] === true ? tr('ausdruck.acroViewer.angekreuzt') : String(liveValues[focusedField]) })
+                  : tr('ausdruck.acroViewer.leer')}
             </Text>
             {onSaveAcroField && focusedSpec?.kind === 'derived' ? (
               <Text style={styles.inspectorValue} testID="acro-derived-hint">
-                {tr('ausdruck.direkteingabe.berechnet', { sources: focusedSpec.sources.join(', ') })}
+                {tr('ausdruck.direkteingabe.berechnet', { sources: focusedSpec.sources.map((source) => tr(source)).join(', ') })}
               </Text>
             ) : null}
             {onSaveAcroField && focusedSpec === null ? (
@@ -267,7 +257,7 @@ export function AcroFormLiveViewer({
                 value={draftValues[focusedField] ?? storedText(focusedField)}
                 placeholder={
                   focusedSpec.kind === 'direct'
-                    ? tr('ausdruck.direkteingabe.platzhalter', { unit: focusedSpec.unit === 'CHF' ? 'Franken' : 'Euro' })
+                    ? tr('ausdruck.direkteingabe.platzhalter', { unit: focusedSpec.unit === 'CHF' ? tr('ausdruck.acroViewer.franken') : tr('ausdruck.acroViewer.euro') })
                     : tr('ausdruck.direkteingabe.platzhalterText')
                 }
                 inputMode={focusedSpec.kind === 'direct' || focusedSpec.rule !== 'text' ? 'numeric' : 'text'}
@@ -302,13 +292,13 @@ export function AcroFormLiveViewer({
               onPress={() => onInspectField(selectedFieldMeta.screen, selectedFieldMeta.field, selectedFieldMeta.person ?? copy?.person ?? 'A')}
               style={styles.jumpButton}
             >
-              <Text style={styles.jumpButtonText}>Ins Eingabefeld springen →</Text>
+              <Text style={styles.jumpButtonText}>{tr('ausdruck.acroViewer.zurMaske')}</Text>
             </Pressable>
           ) : null}
         </View>
       ) : null}
 
-      {loading ? <Text style={styles.statusText}>Lade hochauflösenden AcroForm-Vordruck …</Text> : null}
+      {loading ? <Text style={styles.statusText}>{tr('ausdruck.acroViewer.laedt')}</Text> : null}
       {error !== null ? (
         <View accessibilityRole="alert" testID="acro-vorlage-fehler">
           <Text style={styles.errorText}>

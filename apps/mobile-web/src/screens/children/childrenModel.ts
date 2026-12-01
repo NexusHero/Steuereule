@@ -73,26 +73,29 @@ export interface ChildInput {
   healthInsuranceAbroad?: boolean | null
 }
 
+/** The i18n key of each answer about the other parent. */
 export const OTHER_PARENT_LABEL: Record<OtherParentStatus, string> = {
-  Inland: 'Lebt in Deutschland',
-  Ausland: 'Lebt im Ausland',
-  Verstorben: 'Ist verstorben',
-  Unbekannt: 'Nicht zu ermitteln',
+  Inland: 'kinder.andererElternteilStatus.Inland',
+  Ausland: 'kinder.andererElternteilStatus.Ausland',
+  Verstorben: 'kinder.andererElternteilStatus.Verstorben',
+  Unbekannt: 'kinder.andererElternteilStatus.Unbekannt',
 }
 
+/** The i18n key of each relationship of the child to a parent. */
 export const KINSHIP_LABEL: Record<ChildRelationship, string> = {
-  '1': 'Leibliches Kind / Adoptivkind',
-  '2': 'Pflegekind',
-  '3': 'Enkelkind / Stiefkind',
+  '1': 'kinder.verhaeltnis.1',
+  '2': 'kinder.verhaeltnis.2',
+  '3': 'kinder.verhaeltnis.3',
 }
 
 export type PrintoutGap = 'steuerId' | 'kindschaft' | 'familienkasse' | 'wohnsitz'
 
+/** The i18n key of each gap the printout names. */
 export const GAP_LABEL: Record<PrintoutGap, string> = {
-  steuerId: 'Steuer-ID',
-  kindschaft: 'Kindschaftsverhältnis',
-  familienkasse: 'Familienkasse',
-  wohnsitz: 'Wohnsitz',
+  steuerId: 'kinder.lueckeFeld.steuerId',
+  kindschaft: 'kinder.lueckeFeld.kindschaft',
+  familienkasse: 'kinder.lueckeFeld.familienkasse',
+  wohnsitz: 'kinder.lueckeFeld.wohnsitz',
 }
 
 /** What the printout still lacks for this child — only those, never the whole list (Echtdatentest 18.11.2026). */

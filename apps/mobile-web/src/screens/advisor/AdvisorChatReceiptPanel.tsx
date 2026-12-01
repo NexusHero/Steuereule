@@ -40,11 +40,11 @@ export function AdvisorChatReceiptPanel({ chat, receipts, styles }: AdvisorChatR
           disabled={isParsingReceipt}
           testID="advisor-receipt-file"
           inputTestID="advisor-receipt-file-input"
-          unsupportedHint={tr('advisor.chat.receiptNativeHint', 'Im Web kannst du ein PDF oder Foto hochladen.')}
+          unsupportedHint={tr('advisor.chat.receiptNativeHint')}
         >
           {isParsingReceipt
-            ? (receiptProgress ?? tr('advisor.chat.parsingReceipt', 'Beleg wird geprüft …'))
-            : tr('advisor.chat.receiptFileCta', 'PDF oder Foto auswählen')}
+            ? (receiptProgress ?? tr('advisor.chat.parsingReceipt'))
+            : tr('advisor.chat.receiptFileCta')}
         </ReceiptPickerButton>
       ) : null}
       {receiptSources ?? null}
@@ -66,7 +66,7 @@ export function AdvisorChatReceiptPanel({ chat, receipts, styles }: AdvisorChatR
         </View>
       ) : null}
       <Text style={styles.actionReason}>
-        {tr('advisor.chat.receiptPrivacy', 'Der Text wird auf deinem Gerät gelesen. Das Bild geht an keine KI; das Original liegt verschlüsselt in deinen Belegen.')}
+        {tr('advisor.chat.receiptPrivacy')}
       </Text>
       {onAttachReceipt ? (
         <Pressable
@@ -74,7 +74,7 @@ export function AdvisorChatReceiptPanel({ chat, receipts, styles }: AdvisorChatR
           onPress={() => setReceiptTextOpen((prev) => !prev)}
           testID="advisor-receipt-text-toggle"
         >
-          <Text style={styles.actionReason}>{tr('advisor.chat.receiptPasteText', 'Stattdessen Text einfügen')}</Text>
+          <Text style={styles.actionReason}>{tr('advisor.chat.receiptPasteText')}</Text>
         </Pressable>
       ) : null}
       {onAttachReceipt && (receiptTextOpen || !onAttachReceiptFile) ? (
@@ -84,19 +84,19 @@ export function AdvisorChatReceiptPanel({ chat, receipts, styles }: AdvisorChatR
             {tr('advisor.chat.receiptPasteNoReceipt')}
           </Text>
           <TextInput
-            accessibilityLabel={tr('advisor.chat.receiptNamePlaceholder', 'Dateiname (z. B. rechnung.pdf)')}
+            accessibilityLabel={tr('advisor.chat.receiptNamePlaceholder')}
             value={receiptFileName}
             onChangeText={setReceiptFileName}
-            placeholder={tr('advisor.chat.receiptNamePlaceholder', 'Dateiname (z. B. rechnung.pdf)')}
+            placeholder={tr('advisor.chat.receiptNamePlaceholder')}
             placeholderTextColor={theme.color.tinte2}
             style={styles.textInput}
             testID="advisor-receipt-filename"
           />
           <TextInput
-            accessibilityLabel={tr('advisor.chat.receiptTextPlaceholder', 'Belegtext oder Betrag (z. B. Monitor 349 EUR)')}
+            accessibilityLabel={tr('advisor.chat.receiptTextPlaceholder')}
             value={receiptRawText}
             onChangeText={setReceiptRawText}
-            placeholder={tr('advisor.chat.receiptTextPlaceholder', 'Belegtext oder Betrag (z. B. Monitor 349 EUR)')}
+            placeholder={tr('advisor.chat.receiptTextPlaceholder')}
             placeholderTextColor={theme.color.tinte2}
             style={styles.textInput}
             multiline
@@ -111,8 +111,8 @@ export function AdvisorChatReceiptPanel({ chat, receipts, styles }: AdvisorChatR
               testID="advisor-receipt-submit-btn"
             >
               {isParsingReceipt
-                ? tr('advisor.chat.parsingReceipt', 'Beleg wird geprüft …')
-                : tr('advisor.chat.receiptSubmit', 'Beleg prüfen')}
+                ? tr('advisor.chat.parsingReceipt')
+                : tr('advisor.chat.receiptSubmit')}
             </Button>
             <Button
               variant="ghost"
@@ -120,14 +120,14 @@ export function AdvisorChatReceiptPanel({ chat, receipts, styles }: AdvisorChatR
               style={{ flex: 1 }}
               testID="advisor-receipt-cancel-btn"
             >
-              {tr('advisor.chat.receiptCancel', 'Abbrechen')}
+              {tr('advisor.chat.receiptCancel')}
             </Button>
           </View>
         </>
       ) : null}
       {!onAttachReceipt || !(receiptTextOpen || !onAttachReceiptFile) ? (
         <Button variant="ghost" onPress={() => setReceiptOpen(false)} testID="advisor-receipt-close-btn">
-          {tr('advisor.chat.receiptCancel', 'Abbrechen')}
+          {tr('advisor.chat.receiptCancel')}
         </Button>
       ) : null}
     </Card>

@@ -2,6 +2,7 @@ import type { AdvisorActionProposal, AdvisorChatMessageView, CaseDigest, OwlCard
 import { formatDraftValue, withoutAlternativesOf } from '@steuereule/core'
 import { runningTaxYear } from '../../config/taxYear'
 import { OWL_CHAT_MIN_WIDTH, OWL_PANEL_WIDTHS } from '../../lib/owlSidebarPreference'
+import type { Tr } from '../shared/tr'
 
 export const DEFAULT_LOCAL_DIGEST: CaseDigest = {
   taxYear: runningTaxYear(),
@@ -107,10 +108,17 @@ export function owlPanelWidths(input: {
 }
 
 /** The session summary sheet's sentence: what was applied, and what is still open. */
-export function sessionSummaryText(applied: readonly AdvisorActionProposal[], pending: readonly AdvisorActionProposal[], cardCount: number): string {
-  return applied.length > 0 || pending.length > 0 || cardCount > 0
-    ? `In dieser Session erledigt: ${applied.length} ${applied.length === 1 ? 'Änderung übernommen' : 'Änderungen übernommen'}${
-        applied.length > 0 ? ` (${applied.map((d) => `${d.label}: ${d.newValue}`).join(', ')})` : ''
-      }. Offene Punkte: ${pending.length} ${pending.length === 1 ? 'Entwurf' : 'Entwürfe'} und ${cardCount} ${cardCount === 1 ? 'Hinweis' : 'Hinweise'}.`
-    : 'In dieser Session wurden noch keine Änderungen übernommen. Stelle der Eule eine Frage oder lade einen Beleg hoch.'
+export function sessionSummaryText(
+  applied: readonly AdvisorActionProposal[],
+  pending: readonly AdvisorActionProposal[],
+  cardCount: number,
+  tr: Tr,
+): string {
+  if (applied.length === 0 && pending.length === 0 && cardCount === 0) return tr('eule.workspace.session.none')
+  return tr('eule.workspace.session.done', {
+    applied: tr('eule.workspace.session.applied', { count: applied.length }),
+    details: applied.length > 0 ? ` (${applied.map((d) => `${d.label}: ${d.newValue}`).join(', ')})` : '',
+    drafts: tr('eule.workspace.session.drafts', { count: pending.length }),
+    hints: tr('eule.workspace.session.hints', { count: cardCount }),
+  })
 }

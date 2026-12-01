@@ -49,7 +49,7 @@ export function EmployerLine({ taxYear, params, track }: EmployerLineProps) {
       <Text style={s.heading}>{tr('lstb.arbeitgeber.heading')}</Text>
       <Text style={s.help}>{tr('lstb.arbeitgeber.help')}</Text>
       <Feld label={tr('lstb.arbeitgeber.label')}>
-        <Input value={text} onChange={setText} placeholder="Muster GmbH" onBlur={commit} onSubmit={commit} accessibilityLabel={tr('lstb.arbeitgeber.label')} testID="lstb-arbeitgeber" />
+        <Input value={text} onChange={setText} placeholder={tr('lstb.arbeitgeber.placeholder')} onBlur={commit} onSubmit={commit} accessibilityLabel={tr('lstb.arbeitgeber.label')} testID="lstb-arbeitgeber" />
       </Feld>
     </View>
   )

@@ -33,6 +33,7 @@ import { PartnerLinkStatus } from './PartnerLinkStatus'
 import { prefillCity } from '../shared/postalCodePrefill'
 import { AddressSearch } from '../shared/AddressSearch'
 import { todayIso } from '../shared/today'
+import type { Tr } from '../shared/tr'
 import { useKnownEmployers } from './employersStore'
 
 export interface MasterDataScreenProps {
@@ -311,12 +312,12 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner }: MasterDat
   )
 }
 
-function invitationNotice(code: string, validUntil: string | null): string {
+function invitationNotice(code: string, validUntil: string | null, t: Tr): string {
   if (validUntil !== null && new Date(validUntil) <= new Date()) {
-    return 'Der Einladungscode ist abgelaufen — wähle erneut Zusammenveranlagung für einen neuen.'
+    return t('stammdaten.kopplung.codeAbgelaufenNeu')
   }
-  const to = validUntil ? ` (gültig bis ${formatGermanDate(validUntil.slice(0, 10))})` : ''
-  return `Einladungscode für Partner-Account: ${code}${to}`
+  const to = validUntil ? t('stammdaten.kopplung.codeGueltigBis', { datum: formatGermanDate(validUntil.slice(0, 10)) }) : ''
+  return t('stammdaten.kopplung.codeAnzeige', { code, bis: to })
 }
 
 type PartnerArea = 'lstb' | 'arbeitsweg' | 'schweiz' | 'rente'
@@ -371,7 +372,7 @@ function LoadedLinkSection({
 
   const filingType = current.filingType
   const personB = current.personB ?? null
-  const partnerDisplayName = personB?.firstName || 'deinem Partner'
+  const partnerDisplayName = personB?.firstName || t('stammdaten.kopplung.deinPartner')
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: getLinkControllerGetQueryKey(taxYear) })
@@ -410,7 +411,7 @@ function LoadedLinkSection({
         onError: (error) => {
           if (classifyApiFailure(error).kind === 'step-up') return setJoinStepUp(true)
           triggerSaveErrorHaptic()
-          setJoinError(joinErrorText(error, failureMessage, t('stammdaten.kopplungStand.codeUnbekannt')))
+          setJoinError(joinErrorText(error, failureMessage, t))
         },
       },
     )
@@ -419,10 +420,10 @@ function LoadedLinkSection({
   const joinBlock = (
     <View>
       <Text style={{ ...theme.type.small, color: theme.color.tinte2, marginBottom: theme.space.s2 }}>
-        {`Dein Partner hat die Zusammenveranlagung ${taxYear} schon angelegt? Dann gib hier den Einladungscode ein – ihr gebt dann eine gemeinsame Erklärung ab.`}
+        {t('stammdaten.kopplung.beitretenHinweis', { jahr: taxYear })}
       </Text>
-      <Feld label="Einladungscode deines Partners">
-        <Input value={code} onChange={setCode} testID="kopplung-code" accessibilityLabel="Einladungscode deines Partners" />
+      <Feld label={t('stammdaten.kopplung.codeLabel')}>
+        <Input value={code} onChange={setCode} testID="kopplung-code" accessibilityLabel={t('stammdaten.kopplung.codeLabel')} />
       </Feld>
       {joinError ? (
         <Text style={{ ...theme.type.small, color: theme.color.tinte }} accessibilityRole="alert">
@@ -433,7 +434,7 @@ function LoadedLinkSection({
         <StepUpInline testID="kopplung-beitreten-stepup" onConfirmed={redeemCode} onCancel={() => setJoinStepUp(false)} />
       ) : (
         <Button variant="ghost" onPress={redeemCode} disabled={join.isPending} testID="kopplung-beitreten">
-          Einladung annehmen
+          {t('stammdaten.kopplung.beitreten')}
         </Button>
       )}
     </View>
@@ -441,13 +442,13 @@ function LoadedLinkSection({
 
   return (
     <>
-      <Feld label={`Veranlagungsart ${taxYear} & Partner (Person B, Zeile 19–24 ESt 1 A)`}>
+      <Feld label={t('stammdaten.kopplung.veranlagungsart', { jahr: taxYear })}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s2, marginBottom: theme.space.s3 }}>
           <Chip active={filingType === 'zusammen'} onPress={() => selectKind('zusammen')} testID="kopplung-zusammen">
-            Zusammenveranlagung
+            {t('stammdaten.kopplung.zusammen')}
           </Chip>
           <Chip active={filingType === 'einzel'} onPress={() => (filingType === 'zusammen' ? confirmSingle.ask(() => selectKind('einzel'), { jahr: taxYear }) : selectKind('einzel'))} testID="kopplung-einzel">
-            Einzelveranlagung
+            {t('stammdaten.kopplung.einzel')}
           </Chip>
         </View>
         {kindStepUp ? <StepUpInline testID="kopplung-einladung-stepup" onConfirmed={() => selectKind('zusammen')} onCancel={() => setKindStepUp(null)} /> : null}
@@ -462,13 +463,13 @@ function LoadedLinkSection({
       <PartnerYearConsent taxYear={taxYear} current={current} onChanged={invalidate} />
       {filingType === 'zusammen' && current.personBHasOwnAccount ? (
         <Text style={{ ...theme.type.small, color: theme.color.tinte2 }}>
-          {`${[personB?.firstName, personB?.lastName].filter(Boolean).join(' ') || 'Person B'} pflegt die Angaben im eigenen Konto.`}
+          {t('stammdaten.kopplung.eigenesKonto', { name: [personB?.firstName, personB?.lastName].filter(Boolean).join(' ') || t('stammdaten.kopplung.personB') })}
         </Text>
       ) : filingType === 'zusammen' ? (
         <View>
           {current.invitationCode ? (
             <Text style={{ ...theme.type.meta, color: theme.color.tinte2, marginBottom: theme.space.s2 }} testID="kopplung-code-anzeige">
-              {invitationNotice(current.invitationCode, current.invitationCodeValidUntil ?? null)}
+              {invitationNotice(current.invitationCode, current.invitationCodeValidUntil ?? null, t)}
             </Text>
           ) : !kindStepUp ? (
             <Button variant="ghost" onPress={() => selectKind('zusammen')} disabled={setLink.isPending} testID="kopplung-einladung-erstellen">
@@ -480,19 +481,19 @@ function LoadedLinkSection({
           {onRecordPartner ? (
             <>
               <Text style={{ ...theme.type.small, color: theme.color.tinte2, marginTop: theme.space.s3 }}>
-                Hat dein Partner kein eigenes Konto? Dann trag sein Einkommen hier mit ein – es kommt in eure gemeinsame Erklärung.
+                {t('stammdaten.kopplung.ohneKonto')}
               </Text>
               <Button variant="ghost" onPress={() => onRecordPartner('lstb', partnerDisplayName)} testID="partner-lstb">
-                {`Lohnsteuerbescheinigung von ${partnerDisplayName} erfassen`}
+                {t('stammdaten.kopplung.erfassen.lstb', { name: partnerDisplayName })}
               </Button>
               <Button variant="ghost" onPress={() => onRecordPartner('schweiz', partnerDisplayName)} testID="partner-schweiz">
-                {`Schweizer Lohnausweis von ${partnerDisplayName} erfassen`}
+                {t('stammdaten.kopplung.erfassen.schweiz', { name: partnerDisplayName })}
               </Button>
               <Button variant="ghost" onPress={() => onRecordPartner('arbeitsweg', partnerDisplayName)} testID="partner-arbeitsweg">
-                {`Arbeitsweg von ${partnerDisplayName} erfassen`}
+                {t('stammdaten.kopplung.erfassen.arbeitsweg', { name: partnerDisplayName })}
               </Button>
               <Button variant="ghost" onPress={() => onRecordPartner('rente', partnerDisplayName)} testID="partner-rente">
-                {`Rente von ${partnerDisplayName} erfassen`}
+                {t('stammdaten.kopplung.erfassen.rente', { name: partnerDisplayName })}
               </Button>
             </>
           ) : null}
@@ -587,28 +588,28 @@ function PersonBForm({ taxYear, personB, onSaved }: { readonly taxYear: number; 
 
   return (
     <>
-      <Feld label="Vorname Partner (Person B)">
-        <Input value={firstNameB} onChange={setFirstNameB} autoComplete="off" accessibilityLabel="Vorname Partner (Person B)" testID="personb-vorname" />
+      <Feld label={t('stammdaten.personB.vorname')}>
+        <Input value={firstNameB} onChange={setFirstNameB} autoComplete="off" accessibilityLabel={t('stammdaten.personB.vorname')} testID="personb-vorname" />
       </Feld>
-      <Feld label="Nachname Partner (Person B)">
-        <Input value={lastNameB} onChange={setLastNameB} autoComplete="off" accessibilityLabel="Nachname Partner (Person B)" testID="personb-nachname" />
+      <Feld label={t('stammdaten.personB.nachname')}>
+        <Input value={lastNameB} onChange={setLastNameB} autoComplete="off" accessibilityLabel={t('stammdaten.personB.nachname')} testID="personb-nachname" />
       </Feld>
-      <Feld label="Steuer-ID Partner (11 Ziffern)">
-        <Input type="numeric" value={taxIdB} onChange={setTaxIdB} accessibilityLabel="Steuer-ID Partner (11 Ziffern)" testID="personb-steuerid" />
+      <Feld label={t('stammdaten.personB.steuerId')}>
+        <Input type="numeric" value={taxIdB} onChange={setTaxIdB} accessibilityLabel={t('stammdaten.personB.steuerId')} testID="personb-steuerid" />
         <TaxIdHint value={taxIdB} testID="personb-steuerid-hinweis" />
       </Feld>
-      <Feld label="Geburtsdatum Partner (TT.MM.JJJJ)">
+      <Feld label={t('stammdaten.personB.geburtsdatum')}>
         <DateInput
           value={birthDateB}
           onChange={setBirthDateB}
           calendarLabel={t('datum.kalender')}
           max={todayIso()}
-          accessibilityLabel="Geburtsdatum Partner (TT.MM.JJJJ)"
+          accessibilityLabel={t('stammdaten.personB.geburtsdatum')}
           testID="personb-geburtsdatum"
         />
       </Feld>
-      <Feld label="Beruf Partner">
-        <Input value={occupationB} onChange={setOccupationB} accessibilityLabel="Beruf Partner" testID="personb-beruf" />
+      <Feld label={t('stammdaten.personB.beruf')}>
+        <Input value={occupationB} onChange={setOccupationB} accessibilityLabel={t('stammdaten.personB.beruf')} testID="personb-beruf" />
       </Feld>
       <Feld label={t('stammdaten.religionPartner')}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s2, marginTop: theme.space.s2 }}>
@@ -639,20 +640,20 @@ function PersonBForm({ taxYear, personB, onSaved }: { readonly taxYear: number; 
         </Text>
       ) : null}
       <Button variant="ghost" onPress={savePersonB} disabled={updatePersonB.isPending} testID="personb-speichern">
-        Partner-Angaben übernehmen
+        {t('stammdaten.personB.uebernehmen')}
       </Button>
     </>
   )
 }
 
 /** The server names why a code did not work (KopplungService.joinWithCode); say it in plain words. */
-function joinErrorText(error: unknown, failureMessage: (error: unknown) => string, unknownCode: string): string {
+function joinErrorText(error: unknown, failureMessage: (error: unknown) => string, t: Tr): string {
   const failure = classifyApiFailure(error)
-  if (failure.code === 'INVITATION_CODE_EXPIRED') return 'Der Code ist abgelaufen. Bitte deinen Partner um einen neuen.'
-  if (failure.code === 'INVITATION_IS_OWN') return 'Das ist dein eigener Code – den gibst du an deinen Partner weiter.'
-  if (failure.kind === 'offline') return 'Das hat nicht geklappt. Prüf die Verbindung und versuch es noch einmal.'
+  if (failure.code === 'INVITATION_CODE_EXPIRED') return t('stammdaten.kopplung.fehler.abgelaufen')
+  if (failure.code === 'INVITATION_IS_OWN') return t('stammdaten.kopplung.fehler.eigenerCode')
+  if (failure.kind === 'offline') return t('stammdaten.kopplung.fehler.offline')
   // NM-02: only an unknown or malformed code is „unknown“; a 409, 429 or 500 says what it is.
-  if (failure.kind === 'not-found' || failure.kind === 'validation') return unknownCode
+  if (failure.kind === 'not-found' || failure.kind === 'validation') return t('stammdaten.kopplungStand.codeUnbekannt')
   return failureMessage(error)
 }
 
@@ -662,13 +663,14 @@ function joinErrorText(error: unknown, failureMessage: (error: unknown) => strin
  */
 function EmployersMasterDataSection() {
   const theme = useTheme()
+  const { t } = useTranslation(APP_NS)
   const employers = useKnownEmployers()
   if (employers.length === 0) return null
   return (
     <Card style={{ marginVertical: theme.space.s3, padding: theme.space.s4 }} testID="stammdaten-unternehmen-card">
-      <Text style={{ ...theme.type.cardTitle, color: theme.color.tinte, marginBottom: theme.space.s1 }}>Arbeitgeber</Text>
+      <Text style={{ ...theme.type.cardTitle, color: theme.color.tinte, marginBottom: theme.space.s1 }}>{t('stammdaten.arbeitgeber.titel')}</Text>
       <Text style={{ ...theme.type.small, color: theme.color.tinte2, marginBottom: theme.space.s3 }}>
-        Aus deinen Schweizer Lohnausweisen. Ändern kannst du sie im Lohnausweis des jeweiligen Jahres; dort schlagen wir sie dir auch für das nächste Jahr vor.
+        {t('stammdaten.arbeitgeber.hinweis')}
       </Text>
       <View style={{ gap: theme.space.s2 }}>
         {employers.map((emp) => (

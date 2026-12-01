@@ -23,12 +23,12 @@ export function AdvisorChatLawSource({ source, onClose, styles }: AdvisorChatLaw
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={tr('advisor.chat.legalSourceCloseAria', 'Rechtsquelle schließen')}
+          accessibilityLabel={tr('advisor.chat.legalSourceCloseAria')}
           onPress={onClose}
           style={styles.lawModalCloseBtn}
           testID="law-source-close"
         >
-          <Text style={styles.lawModalCloseText}>{tr('advisor.chat.legalSourceClose', '✕ Schließen')}</Text>
+          <Text style={styles.lawModalCloseText}>{tr('advisor.chat.legalSourceClose')}</Text>
         </Pressable>
       </View>
       <Text style={styles.lawModalSummary}>{source.summary}</Text>
@@ -36,14 +36,13 @@ export function AdvisorChatLawSource({ source, onClose, styles }: AdvisorChatLaw
         <Text style={styles.lawModalDate}>
           {tr('advisor.chat.legalStatus', {
             date: source.legalStatusDate,
-            defaultValue: `Rechtsstand: ${source.legalStatusDate}`,
           })}
         </Text>
         <Pressable
           accessibilityRole="link"
           onPress={() => void Linking.openURL(source.url)}
         >
-          <Text style={styles.lawModalLink}>{tr('advisor.chat.officialLawLink', 'Offizieller Gesetzestext ↗')}</Text>
+          <Text style={styles.lawModalLink}>{tr('advisor.chat.officialLawLink')}</Text>
         </Pressable>
       </View>
     </Card>

@@ -65,72 +65,72 @@ export function ChildFormCard({ form, styles, t, taxYear, married, partnerName, 
   return (
     <Card style={styles.formCard}>
       <Text style={styles.formTitle}>
-        {edited ? tr('kinder.editTitle', 'Kind bearbeiten') : tr('kinder.addTitle', 'Kind hinzufügen')}
+        {edited ? tr('kinder.editTitle') : tr('kinder.addTitle')}
       </Text>
       {edited === null && kinder.length > 0 ? (
         <View style={styles.copyBox} testID="kind-geschwister">
           <Text style={styles.kindDetail}>
             {copiedFrom !== null
-              ? tr('kinder.geschwister.uebernommen', { name: copiedFrom, defaultValue: 'Von {{name}} übernommen. Bitte prüf die Angaben; Vorname, Geburtsdatum und Steuer-ID fehlen noch.' })
-              : tr('kinder.geschwister.frage', 'Gleiche Familie? Übernimm Nachname, Familienkasse, Verhältnis, Wohnsitz und anderen Elternteil von einem Geschwisterkind.')}
+              ? tr('kinder.geschwister.uebernommen', { name: copiedFrom })
+              : tr('kinder.geschwister.frage')}
           </Text>
           <View style={styles.chips}>
             {kinder.map((k, index) => (
               <Chip key={k.id} active={false} onPress={() => copyFromSibling(k)} testID={`kind-geschwister-${index}`}>
-                {tr('kinder.geschwister.von', { name: k.firstName, defaultValue: 'Von {{name}} übernehmen' })}
+                {tr('kinder.geschwister.von', { name: k.firstName })}
               </Chip>
             ))}
           </View>
         </View>
       ) : null}
-      <Feld label="Vorname">
-        <Input value={firstName} onChange={setFirstName} placeholder="z.B. Lina" accessibilityLabel="Vorname" autoComplete="given-name" testID="kind-vorname" />
+      <Feld label={tr('kinder.form.vorname')}>
+        <Input value={firstName} onChange={setFirstName} placeholder={tr('kinder.form.vornamePlaceholder')} accessibilityLabel={tr('kinder.form.vorname')} autoComplete="given-name" testID="kind-vorname" />
       </Feld>
-      <Feld label="Nachname">
-        <Input value={lastName} onChange={setLastName} placeholder="z.B. Mustermann" accessibilityLabel="Nachname" autoComplete="family-name" testID="kind-nachname" />
+      <Feld label={tr('kinder.form.nachname')}>
+        <Input value={lastName} onChange={setLastName} placeholder={tr('kinder.form.nachnamePlaceholder')} accessibilityLabel={tr('kinder.form.nachname')} autoComplete="family-name" testID="kind-nachname" />
       </Feld>
       {edited === null && suggestedLastName !== '' && lastName === suggestedLastName && copiedFrom === null ? (
         <Text style={styles.suggestion} testID="kind-nachname-vorschlag">
-          {tr('kinder.nachnameVorschlag', 'Vorschlag: dein eigener Nachname. Ändere ihn, wenn das Kind anders heißt.')}
+          {tr('kinder.nachnameVorschlag')}
         </Text>
       ) : null}
-      <Feld label="Geburtsdatum (TT.MM.JJJJ)">
+      <Feld label={tr('kinder.form.geburtsdatumLabel')}>
         <DateInput
           value={geburtsdatum}
           onChange={setBirthDate}
           calendarLabel={tr('datum.kalender')}
-          accessibilityLabel="Geburtsdatum"
+          accessibilityLabel={tr('kinder.form.geburtsdatum')}
           max={todayIso()}
           testID="kind-geburtsdatum"
         />
       </Feld>
-      <Feld label="Steuer-Identifikationsnummer">
+      <Feld label={tr('kinder.form.steuerId')}>
         <Input
           value={taxId}
           onChange={setTaxId}
-          placeholder="11 Ziffern"
+          placeholder={tr('kinder.form.steuerIdPlaceholder')}
           type="numeric"
-          accessibilityLabel="Steuer-Identifikationsnummer"
+          accessibilityLabel={tr('kinder.form.steuerId')}
           testID="kind-steuerid"
         />
         <TaxIdHint value={taxId} testID="kind-steuerid-hinweis" />
       </Feld>
-      <Feld label="Kindschaftsverhältnis zu dir">
+      <Feld label={tr('kinder.form.verhaeltnisZuDir')}>
         <View style={styles.chips}>
           {CHILD_RELATIONSHIPS.map((value) => (
             <Chip key={value} active={relationship === value} onPress={() => setRelationship(value)} testID={`kind-verhaeltnis-${value}`}>
-              {KINSHIP_LABEL[value]}
+              {tr(KINSHIP_LABEL[value])}
             </Chip>
           ))}
         </View>
       </Feld>
       {married ? <SpouseRelationshipField styles={styles} {...(partnerName ? { partnerName } : {})} relationshipB={form.relationshipB} setRelationshipB={form.setRelationshipB} /> : null}
-      <Feld label="Für das Kindergeld zuständige Familienkasse">
+      <Feld label={tr('kinder.form.familienkasseLabel')}>
         <Input
           value={familyBenefitsOffice}
           onChange={setFamilyBenefitsOffice}
-          placeholder="z.B. Familienkasse Sachsen"
-          accessibilityLabel="Familienkasse"
+          placeholder={tr('kinder.form.familienkassePlaceholder')}
+          accessibilityLabel={tr('kinder.form.familienkasse')}
           testID="kind-familienkasse"
         />
       </Feld>
@@ -138,8 +138,8 @@ export function ChildFormCard({ form, styles, t, taxYear, married, partnerName, 
         <View style={styles.officeBox} testID="kind-familienkasse-vorschlaege">
           <Text style={styles.kindDetail}>
             {typedOffice === '' && addressState !== null
-              ? tr('kinder.familienkasse.ausAdresse', 'Vorschlag aus deiner Adresse. Die Familienkasse steht auf deinem Kindergeldbescheid.')
-              : tr('kinder.familienkasse.waehlen', 'Tippe zum Auswählen. Die Familienkasse steht auf deinem Kindergeldbescheid.')}
+              ? tr('kinder.familienkasse.ausAdresse')
+              : tr('kinder.familienkasse.waehlen')}
           </Text>
           <View style={styles.chips}>
             {officeSuggestions.map((name, index) => (
@@ -150,21 +150,21 @@ export function ChildFormCard({ form, styles, t, taxYear, married, partnerName, 
           </View>
         </View>
       ) : null}
-      <Feld label={`Hat das Kind ${taxYear} durchgehend in Deutschland gewohnt?`}>
+      <Feld label={tr('kinder.form.inlandFrage', { jahr: taxYear })}>
         <View style={styles.chips}>
           <Chip active={inland === true} onPress={() => setInland(true)} testID="kind-inland-ja">
-            Ja
+            {tr('kinder.ja')}
           </Chip>
           <Chip active={inland === false} onPress={() => setInland(false)} testID="kind-inland-nein">
-            Nein
+            {tr('kinder.nein')}
           </Chip>
         </View>
       </Feld>
-      <Feld label="Der andere Elternteil (nicht nötig, wenn ihr beide Eltern seid und zusammen veranlagt werdet)">
+      <Feld label={tr('kinder.form.andererElternteil')}>
         <View style={styles.chips}>
           {OTHER_PARENT_STATUSES.map((status) => (
             <Chip key={status} active={ae === status} onPress={() => setAe(status)} testID={`kind-ae-${status}`}>
-              {OTHER_PARENT_LABEL[status]}
+              {tr(OTHER_PARENT_LABEL[status])}
             </Chip>
           ))}
         </View>
@@ -172,30 +172,27 @@ export function ChildFormCard({ form, styles, t, taxYear, married, partnerName, 
       {opKnown ? <ChildFormOtherParent form={form} styles={styles} /> : null}
       {married ? null : (
       <>
-      <Text style={styles.formTitle}>{tr('kinder.entlastungTitel', 'Entlastungsbetrag für Alleinerziehende')}</Text>
+      <Text style={styles.formTitle}>{tr('kinder.entlastungTitel')}</Text>
       <Text style={styles.kindDetail}>
-        {tr(
-          'kinder.entlastungHilfe',
-          'Nur wenn du allein mit dem Kind lebst. Der Ausdruck beantragt ihn für das ganze Jahr; Teilzeiträume kann er noch nicht.',
-        )}
+        {tr('kinder.entlastungHilfe')}
       </Text>
-      <Feld label={`War das Kind ${taxYear} das ganze Jahr bei dir gemeldet?`}>
+      <Feld label={tr('kinder.form.gemeldetFrage', { jahr: taxYear })}>
         <View style={styles.chips}>
           <Chip active={registered === true} onPress={() => setRegistered(true)} testID="kind-gemeldet-ja">
-            Ja
+            {tr('kinder.ja')}
           </Chip>
           <Chip active={registered === false} onPress={() => setRegistered(false)} testID="kind-gemeldet-nein">
-            Nein
+            {tr('kinder.nein')}
           </Chip>
         </View>
       </Feld>
-      <Feld label={`Wurde das Kindergeld ${taxYear} das ganze Jahr an dich ausgezahlt?`}>
+      <Feld label={tr('kinder.form.kindergeldAnMichFrage', { jahr: taxYear })}>
         <View style={styles.chips}>
           <Chip active={childBenefitToMe === true} onPress={() => setChildBenefitToMe(true)} testID="kind-kindergeld-an-mich-ja">
-            Ja
+            {tr('kinder.ja')}
           </Chip>
           <Chip active={childBenefitToMe === false} onPress={() => setChildBenefitToMe(false)} testID="kind-kindergeld-an-mich-nein">
-            Nein
+            {tr('kinder.nein')}
           </Chip>
         </View>
       </Feld>
@@ -208,8 +205,8 @@ export function ChildFormCard({ form, styles, t, taxYear, married, partnerName, 
         testID="kind-weitere-angaben"
       >
         {moreOpen
-          ? tr('kinder.wenigerAngaben', 'Weitere Angaben ausblenden')
-          : tr('kinder.weitereAngaben', 'Weitere Angaben (Kindergeld, Versicherung des Kindes, Schweizer Zulage)')}
+          ? tr('kinder.wenigerAngaben')
+          : tr('kinder.weitereAngaben')}
       </Button>
       {moreOpen ? <ChildFormMoreDetails form={form} styles={styles} t={t} married={married} {...(partnerName ? { partnerName } : {})} /> : null}
       {saveError !== null ? (
@@ -220,7 +217,7 @@ export function ChildFormCard({ form, styles, t, taxYear, married, partnerName, 
         </Text>
       ) : null}
       <Button onPress={handleSave} disabled={saving} style={styles.addButton} testID="kind-speichern">
-        {saving ? tr('kinder.speichert') : tr('kinder.save', 'Kind speichern')}
+        {saving ? tr('kinder.speichert') : tr('kinder.save')}
       </Button>
     </Card>
   )

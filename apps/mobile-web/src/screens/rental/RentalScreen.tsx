@@ -204,7 +204,7 @@ function PropertyCard({
 
       <View style={{ marginTop: t.space.s3, borderTopWidth: t.space.kontur, borderTopColor: t.color.tinte, paddingTop: t.space.s3 }}>
         <Text style={{ ...t.type.itemTitle, color: t.color.tinte, marginBottom: t.space.s2 }}>
-          {tr('vermietung.adresseHeading', 'Objektadresse (für Anlage V)')}
+          {tr('vermietung.adresseHeading')}
         </Text>
         <AddressSearch
           postalCode={property.plz ?? ''}
@@ -216,11 +216,11 @@ function PropertyCard({
             onSendAddress?.({ strasse: address.street, ...(hausnummer ? { hausnummer } : {}), plz: address.postalCode, city: address.city })
           }}
         />
-        <Feld label="Straße & Hausnummer">
+        <Feld label={tr('vermietung.objekt.strasseLabel')}>
           <DraftInput
             stored={[property.strasse, property.hausnummer].filter(Boolean).join(' ')}
-            placeholder="Musterstraße 12"
-            accessibilityLabel="Straße und Hausnummer"
+            placeholder={tr('vermietung.objekt.strassePlaceholder')}
+            accessibilityLabel={tr('vermietung.objekt.strasse')}
             autoComplete="street-address"
             testID={`vermietung-${index}-adresse`}
             onCommit={(val) => onSendAddress?.(streetAndNumber(val))}
@@ -228,12 +228,12 @@ function PropertyCard({
         </Feld>
         <View style={{ flexDirection: 'row', gap: t.space.s2 }}>
           <View style={{ flex: 1 }}>
-            <Feld label="PLZ">
+            <Feld label={tr('vermietung.objekt.plzLabel')}>
               <DraftInput
                 stored={property.plz ?? ''}
                 placeholder="10115"
                 type="numeric"
-                accessibilityLabel="Postleitzahl"
+                accessibilityLabel={tr('vermietung.objekt.plz')}
                 autoComplete="postal-code"
                 testID={`vermietung-${index}-plz`}
                 onCommit={sendPostalCode}
@@ -241,11 +241,11 @@ function PropertyCard({
             </Feld>
           </View>
           <View style={{ flex: 2 }}>
-            <Feld label="Ort">
+            <Feld label={tr('vermietung.objekt.ort')}>
               <DraftInput
                 stored={property.city ?? ''}
-                placeholder="Berlin"
-                accessibilityLabel="Ort"
+                placeholder={tr('vermietung.objekt.ortPlaceholder')}
+                accessibilityLabel={tr('vermietung.objekt.ort')}
                 autoComplete="address-level2"
                 testID={`vermietung-${index}-ort`}
                 onCommit={(city) => onSendAddress?.({ city })}
@@ -263,27 +263,27 @@ function PropertyCard({
           }}
           testIDPrefix={`vermietung-${index}`}
         />
-        <Feld label="Gesamtwohnfläche (m²)">
+        <Feld label={tr('vermietung.objekt.wohnflaecheLabel')}>
           <DraftInput
             stored={property.livingArea ?? ''}
             placeholder="85"
             type="numeric"
-            accessibilityLabel="Gesamtwohnfläche"
+            accessibilityLabel={tr('vermietung.objekt.wohnflaeche')}
             testID={`vermietung-${index}-wohnflaeche`}
             onCommit={(livingArea) => onSendAddress?.({ livingArea })}
           />
         </Feld>
         {(
           [
-            ['einheiten', 'Wie viele Wohnungen vermietest du in diesem Gebäude?', '1'],
-            ['umlagen', 'Umlagen / Nebenkosten, die die Mieter gezahlt haben (€ im Jahr)', '2400'],
-            ['schuldzinsen', 'Schuldzinsen für das Objekt, ohne Tilgung (€ im Jahr)', '3100'],
-            ...(paar ? ([['anteilA', 'Dein Anteil am Objekt in % (der Rest gehört deinem Partner)', '50']] as const) : []),
+            ['einheiten', 'vermietung.objekt.einheiten', '1'],
+            ['umlagen', 'vermietung.objekt.umlagen', '2400'],
+            ['schuldzinsen', 'vermietung.objekt.schuldzinsen', '3100'],
+            ...(paar ? ([['anteilA', 'vermietung.objekt.anteilA', '50']] as const) : []),
           ] as const
-        ).map(([field, label, example]) => (
+        ).map(([field, labelKey, example]) => (
           <WholeNumberAttribute
             key={field}
-            label={label}
+            label={tr(labelKey)}
             stored={property[field] ?? ''}
             example={example}
             amount={field === 'umlagen' || field === 'schuldzinsen'}
@@ -291,21 +291,21 @@ function PropertyCard({
             onCommit={(value) => onSendAddress?.({ [field]: value })}
           />
         ))}
-        <Feld label="Ist die Gebäude-AfA unverändert wie im Vorjahr?">
+        <Feld label={tr('vermietung.objekt.afaWieVorjahr')}>
           <View style={{ flexDirection: 'row', gap: t.space.s2 }}>
             <Chip
               active={property.depreciationAsLastYear === true}
               onPress={() => onSendAddress?.({ depreciationAsLastYear: true })}
               testID={index === 0 ? 'vermietung-afa-wie-vorjahr-ja' : `vermietung-${index}-afa-wie-vorjahr-ja`}
             >
-              Ja
+              {tr('vermietung.objekt.afaJa')}
             </Chip>
             <Chip
               active={property.depreciationAsLastYear === false}
               onPress={() => onSendAddress?.({ depreciationAsLastYear: false })}
               testID={index === 0 ? 'vermietung-afa-wie-vorjahr-nein' : `vermietung-${index}-afa-wie-vorjahr-nein`}
             >
-              Nein, im Jahr gekauft oder geändert
+              {tr('vermietung.objekt.afaNein')}
             </Chip>
           </View>
         </Feld>

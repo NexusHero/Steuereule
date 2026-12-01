@@ -15,23 +15,23 @@ export function ChildrenSummaryCard({ styles, foldStatus }: ChildrenSummaryCardP
   const { t: tr } = useTranslation(APP_NS)
   return (
     <Card style={styles.summaryCard}>
-      <Text style={styles.summaryTitle}>{tr('kinder.summaryTitle', 'Steuerliche Entlastung')}</Text>
+      <Text style={styles.summaryTitle}>{tr('kinder.summaryTitle')}</Text>
       <View style={styles.summaryRow}>
-        <Text style={styles.summaryLabel}>{tr('kinder.freibetragLabel', 'Kinderfreibetrag Gesamt:')}</Text>
+        <Text style={styles.summaryLabel}>{tr('kinder.freibetragLabel')}</Text>
         <Text style={styles.summaryValue}>{formatEuro(foldStatus.totalAllowance)}</Text>
       </View>
       <View style={styles.summaryRow}>
-        <Text style={styles.summaryLabel}>{tr('kinder.kindergeldLabel', 'Kindergeld Anspruch:')}</Text>
+        <Text style={styles.summaryLabel}>{tr('kinder.kindergeldLabel')}</Text>
         <Text style={styles.summaryValue}>{formatEuro(foldStatus.childBenefitSum)}</Text>
       </View>
       {foldStatus.swissFamilyAllowanceSum > 0 ? (
         <>
           <View style={styles.summaryRow}>
-            <Text style={styles.summarySubLabel}>{tr('kinder.schweizLabel', 'davon Schweizer Kinderzulage:')}</Text>
+            <Text style={styles.summarySubLabel}>{tr('kinder.schweizLabel')}</Text>
             <Text style={styles.summarySubValue}>{formatEuro(foldStatus.swissFamilyAllowanceSum)}</Text>
           </View>
           <View style={styles.summaryRow}>
-            <Text style={styles.summarySubLabel}>{tr('kinder.diffLabel', 'davon Differenz-Kindergeld (DE):')}</Text>
+            <Text style={styles.summarySubLabel}>{tr('kinder.diffLabel')}</Text>
             <Text style={styles.summarySubValue}>{formatEuro(foldStatus.differentialChildBenefitSum)}</Text>
           </View>
         </>

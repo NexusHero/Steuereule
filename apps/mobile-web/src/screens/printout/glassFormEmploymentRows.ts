@@ -4,6 +4,7 @@ import type { ChSalaryCertificateResponseDto, CommuteResponseDto, LstbResponseDt
 import { anlageNWorkRows, copyOf, nGreRows as nGreRowsOf } from './liveFormRows'
 import { liveRowContextOf, type GlassFormRow, type GlassFormSection, type GlassLiveValues, type GlassRowContext } from './glassFormTypes'
 import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
+import { GLASS_SECTION_TITLES } from './officialFormNames'
 
 /** Every way behind the year's allowance: after a change of job the first one alone would mislead („0 km“). */
 export const waysKm = (inputs: { oneWayKm?: number | null; secondOneWayKm?: number | null }): string =>
@@ -22,7 +23,7 @@ export function anlageNSection(
   ctx: GlassRowContext,
 ): GlassFormSection | null {
   const { lstb, lstbB, commute, commuteB, answers } = data
-  const { isJoint, partnerName, prov } = ctx
+  const { isJoint, partnerName, tr, prov } = ctx
   const persons: readonly ('A' | 'B')[] = isJoint ? ['A', 'B'] : ['A']
   const anlageNRows: GlassFormRow[] = []
 
@@ -30,7 +31,7 @@ export function anlageNSection(
     anlageNRows.push({
       id: 'anlageN-brutto-a',
       line: 'Zeile 6 (Kz 110)',
-      label: 'Bruttoarbeitslohn (laut LStB Zeile 3)',
+      label: tr('ausdruck.glasErklaerung.vordruck.n.bruttoA'),
       value: formatEuro(lstb.bruttoarbeitslohn.value),
       person: 'A',
       provenanceLabel: prov('lstb', 'bruttoarbeitslohn'),
@@ -42,7 +43,7 @@ export function anlageNSection(
     anlageNRows.push({
       id: 'anlageN-lst-a',
       line: 'Zeile 7 (Kz 140)',
-      label: 'Einbehaltene Lohnsteuer (laut LStB Zeile 4)',
+      label: tr('ausdruck.glasErklaerung.vordruck.n.lstA'),
       value: formatEuro(lstb.lohnsteuer.value),
       person: 'A',
       provenanceLabel: prov('lstb', 'lohnsteuer'),
@@ -54,7 +55,7 @@ export function anlageNSection(
     anlageNRows.push({
       id: 'anlageN-brutto-b',
       line: 'Zeile 6 (Person B)',
-      label: `Bruttoarbeitslohn (${partnerName})`,
+      label: tr('ausdruck.glasErklaerung.vordruck.n.bruttoB', { partner: partnerName }),
       value: formatEuro(lstbB.bruttoarbeitslohn.value),
       person: 'B',
       provenanceLabel: prov('lstb', 'bruttoarbeitslohn'),
@@ -66,7 +67,7 @@ export function anlageNSection(
     anlageNRows.push({
       id: 'anlageN-lst-b',
       line: 'Zeile 7 (Person B)',
-      label: `Einbehaltene Lohnsteuer (${partnerName})`,
+      label: tr('ausdruck.glasErklaerung.vordruck.n.lstB', { partner: partnerName }),
       value: formatEuro(lstbB.lohnsteuer.value),
       person: 'B',
       provenanceLabel: prov('lstb', 'lohnsteuer'),
@@ -87,7 +88,7 @@ export function anlageNSection(
     anlageNRows.push({
       id: 'anlageN-weg-a',
       line: 'Zeilen 31–39',
-      label: `Entfernungspauschale (${waysKm(commute.inputs)} · ${commute.workdays?.commuteDays ?? 0} Tage)`,
+      label: tr('ausdruck.glasErklaerung.vordruck.n.wegA', { wege: waysKm(commute.inputs), tage: commute.workdays?.commuteDays ?? 0 }),
       value: formatEuro(commute.commuterAllowance),
       person: 'A',
       provenanceLabel: prov('commute', 'oneWayKm'),
@@ -100,7 +101,7 @@ export function anlageNSection(
     anlageNRows.push({
       id: 'anlageN-ho-a',
       line: 'Zeile 45 (Kz 335)',
-      label: `Homeoffice-Pauschale (${commute.inputs.homeOfficeDays} Tage)`,
+      label: tr('ausdruck.glasErklaerung.vordruck.n.homeoffice', { tage: commute.inputs.homeOfficeDays }),
       value: formatEuro(hoDays * 6),
       person: 'A',
       provenanceLabel: prov('commute', 'homeOfficeDays'),
@@ -112,7 +113,7 @@ export function anlageNSection(
     anlageNRows.push({
       id: 'anlageN-arbeitsmittel-a',
       line: 'Zeilen 42–43',
-      label: 'Aufwendungen für Arbeitsmittel',
+      label: tr('ausdruck.glasErklaerung.vordruck.n.arbeitsmittel'),
       value: formatEuro(commute.inputs.workEquipmentEur),
       person: 'A',
       provenanceLabel: prov('commute', 'workEquipmentEur'),
@@ -124,7 +125,7 @@ export function anlageNSection(
     anlageNRows.push({
       id: 'anlageN-weg-b',
       line: 'Zeilen 31–39 (Person B)',
-      label: `Entfernungspauschale (${partnerName}, ${waysKm(commuteB.inputs)})`,
+      label: tr('ausdruck.glasErklaerung.vordruck.n.wegB', { partner: partnerName, wege: waysKm(commuteB.inputs) }),
       value: formatEuro(commuteB.commuterAllowance),
       person: 'B',
       provenanceLabel: prov('commute', 'oneWayKm'),
@@ -137,7 +138,7 @@ export function anlageNSection(
     anlageNRows.push({
       id: 'anlageN-fortbildung',
       line: 'Zeile 46',
-      label: 'Berufliche Fortbildungskosten',
+      label: tr('ausdruck.glasErklaerung.vordruck.n.fortbildung'),
       value: formatEuro(fortbildung),
       person: 'A',
       provenanceLabel: prov('interview', 'fortbildung-kosten'),
@@ -150,7 +151,7 @@ export function anlageNSection(
     anlageNRows.push({
       id: 'anlageN-umzug',
       line: 'Zeile 48',
-      label: 'Beruflich veranlasste Umzugskosten',
+      label: tr('ausdruck.glasErklaerung.vordruck.n.umzug'),
       value: formatEuro(umzug),
       person: 'A',
       provenanceLabel: prov('interview', 'umzug-kosten'),
@@ -163,7 +164,7 @@ export function anlageNSection(
     anlageNRows.push({
       id: 'anlageN-dhf',
       line: 'Anlage N-DHF',
-      label: 'Doppelte Haushaltsführung (Monatsmiete am Arbeitsort)',
+      label: tr('ausdruck.glasErklaerung.vordruck.n.dhf'),
       value: `${formatEuro(dhfMiete)} / Monat`,
       person: 'A',
       provenanceLabel: prov('interview', 'dhf-miete'),
@@ -174,8 +175,8 @@ export function anlageNSection(
   if (anlageNRows.length === 0) return null
   return {
     formId: 'anlageN',
-    title: 'Anlage N',
-    subtitle: 'Einkünfte aus nichtselbständiger Arbeit & Werbungskosten',
+    title: GLASS_SECTION_TITLES.anlageN,
+    subtitle: tr('ausdruck.glasErklaerung.vordruck.n.untertitel'),
     rows: anlageNRows,
   }
 }
@@ -187,7 +188,7 @@ export function nGreSection(
   live: GlassLiveValues,
   ctx: GlassRowContext,
 ): GlassFormSection | null {
-  const { isJoint, partnerName, prov } = ctx
+  const { isJoint, partnerName, tr, prov } = ctx
   const nGreRows: GlassFormRow[] = []
   // The printed Anlage N-Gre of each person; while the printout has none for a person (the Lohnausweis is
   // incomplete, or there are no printed values at all), the figures recorded from the Lohnausweis stand in.
@@ -203,7 +204,7 @@ export function nGreSection(
     nGreRows.push({
       id: 'ngre-brutto-a',
       line: 'Zeile 6',
-      label: `Schweizer Bruttolohn (Lohnausweis Ziff. 8${ch?.exchangeRate ? ` · Kurs ${ch.exchangeRate.rate}` : ''})`,
+      label: tr('ausdruck.glasErklaerung.vordruck.nGre.bruttoA', { kurs: ch?.exchangeRate ? tr('ausdruck.glasErklaerung.vordruck.nGre.kurs', { kurs: ch.exchangeRate.rate }) : '' }),
       value: `${formatNumberIn(GERMAN, chGrossA.value)} CHF`,
       person: 'A',
       provenanceLabel: prov('chLohnausweis', 'grossWageChf'),
@@ -215,7 +216,7 @@ export function nGreSection(
     nGreRows.push({
       id: 'ngre-qst-a',
       line: 'Zeile 24 (Kz 169)',
-      label: 'Schweizer Quellensteuer (Anrechnung bis 4,5 %)',
+      label: tr('ausdruck.glasErklaerung.vordruck.nGre.qstA'),
       value: `${formatNumberIn(GERMAN, chQstA.value)} CHF`,
       person: 'A',
       provenanceLabel: prov('chLohnausweis', 'withholdingTaxChf'),
@@ -227,7 +228,7 @@ export function nGreSection(
     nGreRows.push({
       id: 'ngre-ahv-a',
       line: 'Zeilen 81–93',
-      label: 'AHV / IV / EO / ALV Beiträge (Lohnausweis Ziff. 9)',
+      label: tr('ausdruck.glasErklaerung.vordruck.nGre.ahv'),
       value: `${formatNumberIn(GERMAN, chAhvA.value)} CHF`,
       person: 'A',
       provenanceLabel: prov('chLohnausweis', 'ahvContributionsChf'),
@@ -242,7 +243,7 @@ export function nGreSection(
       nGreRows.push({
         id: 'ngre-brutto-b',
         line: 'Zeile 6 (Person B)',
-        label: `Schweizer Bruttolohn (${partnerName})`,
+        label: tr('ausdruck.glasErklaerung.vordruck.nGre.bruttoB', { partner: partnerName }),
         value: `${formatNumberIn(GERMAN, chGrossB.value)} CHF`,
         person: 'B',
         provenanceLabel: prov('chLohnausweis', 'grossWageChf'),
@@ -254,7 +255,7 @@ export function nGreSection(
       nGreRows.push({
         id: 'ngre-qst-b',
         line: 'Zeile 24 (Person B)',
-        label: `Schweizer Quellensteuer (${partnerName})`,
+        label: tr('ausdruck.glasErklaerung.vordruck.nGre.qstB', { partner: partnerName }),
         value: `${formatNumberIn(GERMAN, chQstB.value)} CHF`,
         person: 'B',
         provenanceLabel: prov('chLohnausweis', 'withholdingTaxChf'),
@@ -266,8 +267,8 @@ export function nGreSection(
   if (nGreRows.length === 0) return null
   return {
     formId: 'anlageNGre',
-    title: 'Anlage N-Gre',
-    subtitle: 'Grenzgänger Schweiz (DBA-Schweiz Art. 15a)',
+    title: GLASS_SECTION_TITLES.anlageNGre,
+    subtitle: tr('ausdruck.glasErklaerung.vordruck.nGre.untertitel'),
     rows: nGreRows,
   }
 }

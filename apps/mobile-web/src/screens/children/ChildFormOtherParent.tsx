@@ -33,15 +33,15 @@ export function ChildFormOtherParent({ form, styles }: ChildFormOtherParentProps
   } = form
   return (
     <>
-      <Feld label="Name, Vorname">
-        <Input value={opName} onChange={setOpName} placeholder="z.B. Muster, Max" accessibilityLabel="Name des anderen Elternteils" autoComplete="off" />
+      <Feld label={tr('kinder.andererElternteil.nameLabel')}>
+        <Input value={opName} onChange={setOpName} placeholder={tr('kinder.andererElternteil.namePlaceholder')} accessibilityLabel={tr('kinder.andererElternteil.name')} autoComplete="off" />
       </Feld>
-      <Feld label="Geburtsdatum (TT.MM.JJJJ)">
+      <Feld label={tr('kinder.form.geburtsdatumLabel')}>
         <DateInput
           value={opBirthDate}
           onChange={setOpBirthDate}
           calendarLabel={tr('datum.kalender')}
-          accessibilityLabel="Geburtsdatum des anderen Elternteils"
+          accessibilityLabel={tr('kinder.andererElternteil.geburtsdatum')}
           max={todayIso()}
           testID="kind-ae-geburtsdatum"
         />
@@ -51,25 +51,25 @@ export function ChildFormOtherParent({ form, styles }: ChildFormOtherParentProps
         testIDPrefix="kind-ae"
         onPick={(address) => setOpAddress(addressLine(address))}
       />
-      <Feld label={ae === 'Inland' ? 'Adresse' : 'Letzte bekannte Adresse (optional)'}>
-        <Input value={opAddress} onChange={setOpAddress} accessibilityLabel="Adresse des anderen Elternteils" autoComplete="off" />
+      <Feld label={tr(ae === 'Inland' ? 'kinder.andererElternteil.adresse' : 'kinder.andererElternteil.letzteAdresse')}>
+        <Input value={opAddress} onChange={setOpAddress} accessibilityLabel={tr('kinder.andererElternteil.adresseA11y')} autoComplete="off" />
       </Feld>
-      <Feld label="Kindschaftsverhältnis zum anderen Elternteil">
+      <Feld label={tr('kinder.andererElternteil.verhaeltnis')}>
         <View style={styles.chips}>
           {OTHER_CHILD_RELATIONSHIPS.map((value) => (
             <Chip key={value} active={opKind === value} onPress={() => setOpKind(value)} testID={`kind-ae-art-${value}`}>
-              {KINSHIP_LABEL[value]}
+              {tr(KINSHIP_LABEL[value])}
             </Chip>
           ))}
         </View>
       </Feld>
       {ae === 'Verstorben' ? (
-        <Feld label="Todestag (TT.MM.JJJJ)">
+        <Feld label={tr('kinder.andererElternteil.todestagLabel')}>
           <DateInput
             value={opDiedOn}
             onChange={setOpDiedOn}
             calendarLabel={tr('datum.kalender')}
-            accessibilityLabel="Todestag des anderen Elternteils"
+            accessibilityLabel={tr('kinder.andererElternteil.todestag')}
             max={todayIso()}
             testID="kind-ae-todestag"
           />

@@ -187,7 +187,6 @@ const DYNAMIC_FAMILIES: ReadonlyArray<{ readonly pattern: string; readonly built
   { pattern: 'katalog.hints.*', builtIn: 'screens/catalog/CatalogScreen.tsx' },
   { pattern: 'katalog.options.*', builtIn: 'screens/catalog/CatalogScreen.tsx' },
   { pattern: 'katalog.questions.*', builtIn: 'screens/catalog/CatalogScreen.tsx' },
-  { pattern: 'kinder.lueckeFeld.*', builtIn: 'screens/children/ChildCard.tsx' },
   { pattern: 'lstb.scan.field.reason.*', builtIn: 'screens/lstb/LstbScreen.tsx' },
   { pattern: 'lstb.scan.progress.*', builtIn: 'screens/lstb/scan/LstbScanPanel.tsx' },
   { pattern: 'lstb.widerspruch.*', builtIn: 'screens/lstb/LstbScreen.tsx' },

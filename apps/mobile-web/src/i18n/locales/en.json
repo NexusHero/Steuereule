@@ -400,6 +400,10 @@
         "clientId": "OAuth client ID",
         "fertigHinweis": "There is no password or client secret. The assistant then opens this app and you grant it access. Only then does it appear here as connected."
       }
+    },
+    "arbeitgeber": {
+      "titel": "Employers",
+      "leer": "None recorded yet"
     }
   },
   "sicherheit": {
@@ -651,7 +655,45 @@
       },
       "fehler": "Could not be saved. The previous value stays in place.",
       "berechnet": "Computed from: {{sources}}. Change the individual inputs in the input mask.",
-      "nurMaske": "You change this field in the input mask."
+      "nurMaske": "You change this field in the input mask.",
+      "quelle": {
+        "arbeitsmittelEinzelposten": "Work equipment (single items)",
+        "weitereWerbungskostenEinzelposten": "Further work-related expenses (single items)",
+        "fortbildung": "Training",
+        "umzug": "Moving",
+        "bruttolohn": "Gross wages",
+        "familienzulagen": "Family allowances",
+        "krankentaggeld": "Daily sickness benefit",
+        "arbeitgeberanteile": "Employer contributions",
+        "quellensteuer": "Withholding tax (at most 4.5 % of gross wages)",
+        "eo": "EO",
+        "alv": "ALV",
+        "nbuv": "NBUV",
+        "sparerPauschbetrag": "Saver’s allowance",
+        "freistellungsauftraege": "Exemption orders",
+        "strasse": "Street",
+        "hausnummer": "House number",
+        "kaltmiete": "Rent excluding utilities",
+        "umlagen": "Service charges",
+        "anschaffungskosten": "Acquisition costs",
+        "baujahr": "Year of construction (depreciation rate)",
+        "schuldzinsen": "Interest on loans",
+        "afa": "Depreciation",
+        "laufendeWerbungskosten": "Running expenses",
+        "mieteinnahmen": "Rental income",
+        "werbungskosten": "Expenses",
+        "ueberschuss": "Surplus",
+        "miteigentumsanteil": "Co-ownership share",
+        "kindergeldAnspruch": "Child benefit claim",
+        "schweizerFamilienzulage": "Swiss family allowance (difference)",
+        "kindKvPvAusland": "Child’s health and long-term care insurance (abroad)",
+        "kapitalertraege": "Capital income",
+        "aufteilungEhegatten": "Split between the spouses",
+        "sozialversicherungLstb": "Social insurance per wage tax certificate",
+        "weitereVorsorge": "Further provision expenses",
+        "chfBetrag": "CHF amount",
+        "jahreskurs": "Annual average exchange rate"
+      }
     },
     "title": "Printout {{jahr}}",
     "back": "Back",
@@ -1089,7 +1131,108 @@
       "untertitel": "Shows which line of which form holds your details.",
       "oeffnen": "View form lines ▼",
       "leer": "No form lines filled yet. As soon as you enter details in the flow, the forms or via the owl, they appear here.",
-      "schliessen": "Collapse ▲"
+      "schliessen": "Collapse ▲",
+      "vordruck": {
+        "est1a": {
+          "adresse": "Residence & taxpayer (person A)",
+          "familienstand": "Marital status",
+          "verheiratet": "Married",
+          "veranlagung": "Joint assessment with {{partner}}",
+          "gemeinsam": "Joint return (§ 26b EStG)",
+          "iban": "Bank account for the refund (IBAN)",
+          "lohnersatzA": "Wage replacement benefits (progression clause)",
+          "lohnersatzB": "Wage replacement benefits ({{partner}})",
+          "vorauszahlungen": "Income tax prepayments made",
+          "untertitel": "Personal details, type of assessment, bank account & progression clause"
+        },
+        "vorsorge": {
+          "svA": "Employee share of social insurance (wage tax certificate lines 23–27)",
+          "svB": "Employee share of social insurance ({{partner}})",
+          "kv": "Self-paid health insurance (basic cover)",
+          "spenden": "Donations and membership fees (§ 10b EStG)",
+          "riester": "Pension contributions paid (Riester)",
+          "untertitel": "Insurance contributions, retirement savings & donations"
+        },
+        "haushalt": {
+          "handwerker": "Tradespeople’s services (labour costs, 20 % tax reduction)",
+          "dienstleistung": "Household services (20 % tax reduction)",
+          "minijob": "Marginal employment in the household (minijob)",
+          "krankheit": "Medical costs (extraordinary expenses)",
+          "untertitel": "Tax reductions under § 35a EStG & medical costs (§ 33 EStG)"
+        },
+        "kind": {
+          "kindNummer": "Child {{nummer}}",
+          "kindergeld": "Child benefit: {{betrag}}",
+          "ausland": "Health and long-term care insurance abroad",
+          "kv": "Health insurance (basic)",
+          "pv": "Long-term care insurance",
+          "betreuung": "Childcare costs ({{name}})",
+          "untertitel": "Child allowances, child benefit, differential child benefit & childcare"
+        },
+        "kap": {
+          "ertraege": "Capital income (interest, dividends, funds)",
+          "pauschbetrag": "Saver’s allowance used",
+          "kest": "Capital gains tax withheld (flat-rate tax)",
+          "untertitel": "Income from capital assets & favourable-tax check"
+        },
+        "v": {
+          "miete": "Rental income excluding utilities ({{objekt}})",
+          "werbungskosten": "Running expenses ({{objekt}})",
+          "anteil": "Spouses’ co-ownership share ({{objekt}})",
+          "untertitel": "Income from renting and leasing"
+        },
+        "r": {
+          "renteA": "Annual pension amount (person A)",
+          "renteB": "Annual pension amount ({{partner}})",
+          "untertitel": "Pensions and other benefits"
+        },
+        "n": {
+          "bruttoA": "Gross wages (wage tax certificate line 3)",
+          "lstA": "Wage tax withheld (wage tax certificate line 4)",
+          "bruttoB": "Gross wages ({{partner}})",
+          "lstB": "Wage tax withheld ({{partner}})",
+          "wegA": "Commuting allowance ({{wege}} · {{tage}} days)",
+          "homeoffice": "Home office allowance ({{tage}} days)",
+          "arbeitsmittel": "Work equipment",
+          "wegB": "Commuting allowance ({{partner}}, {{wege}})",
+          "fortbildung": "Professional training costs",
+          "umzug": "Job-related moving costs",
+          "dhf": "Second household (monthly rent at the place of work)",
+          "untertitel": "Income from employment & work-related expenses"
+        },
+        "nGre": {
+          "bruttoA": "Swiss gross wages (salary certificate item 8{{kurs}})",
+          "qstA": "Swiss withholding tax (credited up to 4.5 %)",
+          "ahv": "AHV / IV / EO / ALV contributions (salary certificate item 9)",
+          "bruttoB": "Swiss gross wages ({{partner}})",
+          "qstB": "Swiss withholding tax ({{partner}})",
+          "untertitel": "Swiss cross-border commuter (DTA Switzerland Art. 15a)",
+          "kurs": " · rate {{kurs}}"
+        }
+      },
+      "zusammenfassung": "{{vordrucke}} forms · {{zeilen}} filled form lines · tap a line to open its input mask",
+      "ansichtZeilen": "Structured lines",
+      "ansichtVordruck": "Original form",
+      "zeilenAnzahl_one": "{{count}} line",
+      "zeilenAnzahl_other": "{{count}} lines",
+      "gemeinsam": "Joint",
+      "zurMaske": "Go to the input mask →"
+    },
+    "acroViewer": {
+      "titel": "Original BMF form (AcroForm HD) · {{vordruck}}",
+      "seitenInfo": "Page {{seite}} of {{seiten}} · {{felder}} AcroForm fields on this page ({{befuellt}} filled) · {{hinweis}}",
+      "hinweisDirekteingabe": "Change fields marked ✎ right here, the others in their input mask",
+      "hinweisMaske": "Clicking a field takes you straight to its input mask",
+      "seiteZurueck": "◀ Page",
+      "seiteWeiter": "Page ▶",
+      "aktivesFeld": "Active AcroForm field: {{feld}} → {{label}}",
+      "eingetragen": "Entered value: {{wert}}",
+      "angekreuzt": "✕ (ticked)",
+      "leer": "Currently empty on the official form",
+      "franken": "francs",
+      "euro": "euros",
+      "zurMaske": "Go to the input field →",
+      "laedt": "Loading the high-resolution AcroForm template …"
     }
   },
   "adresssuche": {
@@ -1185,7 +1328,45 @@
       "JD": "Jewish cult tax NRW",
       "JH": "Jewish cult tax Hamburg"
     },
-    "ohneReligion": "Saved – except the religion: your consent is still missing for it."
+    "ohneReligion": "Saved – except the religion: your consent is still missing for it.",
+    "kopplung": {
+      "codeAbgelaufenNeu": "The invitation code has expired. Choose joint assessment again to get a new one.",
+      "codeGueltigBis": " (valid until {{datum}})",
+      "codeAnzeige": "Invitation code for your partner's account: {{code}}{{bis}}",
+      "beitretenHinweis": "Has your partner already set up the joint assessment for {{jahr}}? Then enter the invitation code here, and you file one joint return.",
+      "codeLabel": "Your partner's invitation code",
+      "beitreten": "Accept invitation",
+      "veranlagungsart": "Type of assessment {{jahr}} & partner (Person B, lines 19–24 of ESt 1 A)",
+      "zusammen": "Joint assessment",
+      "einzel": "Separate assessment",
+      "eigenesKonto": "{{name}} keeps their details in their own account.",
+      "personB": "Person B",
+      "deinPartner": "your partner",
+      "ohneKonto": "Your partner has no account of their own? Then enter their income here; it goes into your joint return.",
+      "erfassen": {
+        "lstb": "Enter {{name}}'s wage tax certificate",
+        "schweiz": "Enter {{name}}'s Swiss salary certificate",
+        "arbeitsweg": "Enter {{name}}'s commute",
+        "rente": "Enter {{name}}'s pension"
+      },
+      "fehler": {
+        "abgelaufen": "The code has expired. Ask your partner for a new one.",
+        "eigenerCode": "This is your own code; pass it on to your partner.",
+        "offline": "That didn't work. Check your connection and try again."
+      }
+    },
+    "personB": {
+      "vorname": "Partner's first name (Person B)",
+      "nachname": "Partner's last name (Person B)",
+      "steuerId": "Partner's tax ID (11 digits)",
+      "geburtsdatum": "Partner's date of birth (DD.MM.YYYY)",
+      "beruf": "Partner's occupation",
+      "uebernehmen": "Save partner's details"
+    },
+    "arbeitgeber": {
+      "titel": "Employers",
+      "hinweis": "From your Swiss salary certificates. You can change them in that year's salary certificate; there we also suggest them for the next year."
+    }
   },
   "rechtliches": {
     "back": "Back",
@@ -1608,7 +1789,8 @@
       "help": "As on the wage tax certificate. The history uses it to spot a change of job.",
       "label": "Name of the employer",
       "loading": "Loading the employer …",
-      "loadError": "The employer could not be loaded."
+      "loadError": "The employer could not be loaded.",
+      "placeholder": "Example Ltd"
     }
   },
   "rente": {
@@ -1756,10 +1938,28 @@
       "leer": "No invoice entered yet.",
       "eintrag": "Invoice {{nummer}}"
     },
-    "adresseHeading": "Property address (for Anlage V)"
+    "adresseHeading": "Property address (for Anlage V)",
+    "objekt": {
+      "strasseLabel": "Street & house number",
+      "strasse": "Street and house number",
+      "strassePlaceholder": "Musterstraße 12",
+      "plzLabel": "Postcode",
+      "plz": "Postcode",
+      "ort": "Town",
+      "ortPlaceholder": "Berlin",
+      "wohnflaecheLabel": "Total living area (m²)",
+      "wohnflaeche": "Total living area",
+      "einheiten": "How many flats do you let in this building?",
+      "umlagen": "Service charges the tenants paid (€ per year)",
+      "schuldzinsen": "Loan interest for the property, without repayment (€ per year)",
+      "anteilA": "Your share of the property in % (the rest belongs to your partner)",
+      "afaWieVorjahr": "Is the building depreciation (AfA) the same as last year?",
+      "afaJa": "Yes",
+      "afaNein": "No, bought or changed this year"
+    }
   },
   "fristen": {
-        "kalender": "Add to calendar",
+    "kalender": "Add to calendar",
     "kalenderA11y": "Add {{titel}} to the calendar",
     "kalenderTitel": {
       "abgabe": "Filing deadline, tax return {{jahr}}",
@@ -1982,7 +2182,8 @@
       "fehlt": "Please enter first name and date of birth.",
       "datumFalsch": "Please enter the date of birth as DD.MM.YYYY.",
       "fehler": "That did not work. Check the connection and try again.",
-      "ladefehler": "Your partner's details could not be loaded."
+      "ladefehler": "Your partner's details could not be loaded.",
+      "datumPlaceholder": "DD.MM.YYYY"
     },
     "alleinerziehend": {
       "titel": "Single parent"
@@ -2796,7 +2997,8 @@
       },
       "sonderfaelle": "Were there unemployment benefits, maternity or disability daily allowances, tax-free supplements, direct insurance, options, travel reimbursement, flat expenses, or a company car?",
       "ja": "Yes",
-      "nein": "No"
+      "nein": "No",
+      "arbeitgeberUebernehmen": "Use an employer you already entered:"
     },
     "back": "Back",
     "weiter": "Continue",
@@ -2886,7 +3088,12 @@
         "reading": "Reading …",
         "saved": "{{datei}} is saved in your documents."
       }
-    }
+    },
+    "pflichtfeld": "Required",
+    "offenePflichtangaben_one": "! {{count}} required entry is still missing",
+    "offenePflichtangaben_other": "! {{count}} required entries are still missing",
+    "offeneAusblenden": "Hide ▲",
+    "offeneZeigen": "Which ones? ▼"
   },
   "kinder": {
     "anbieterVoll": "No more fits the line of the form. Shorten the address, for example (street and town are enough).",
@@ -2944,7 +3151,86 @@
     "schweizLabel": "of which Swiss child allowance:",
     "diffLabel": "of which differential child benefit (DE):",
     "verhaeltnisZuPartnerName": "Relationship to {{name}}",
-    "verhaeltnisZuPartner": "Relationship to your partner"
+    "verhaeltnisZuPartner": "Relationship to your partner",
+    "ja": "Yes",
+    "nein": "No",
+    "editA11y": "Edit child {{name}}",
+    "deleteA11y": "Delete child {{name}}",
+    "karte": {
+      "geburtsdatum": "Date of birth: {{datum}}",
+      "steuerId": "Tax ID: {{id}}",
+      "schweizerZulage": "Swiss child allowance: {{betrag}}",
+      "differenzKindergeld": "Differential child benefit: {{betrag}}",
+      "gesamtanspruch": "Total claim (Anlage Kind line 6): {{betrag}}",
+      "kindergeld": "Child benefit: {{betrag}}",
+      "kindergeldGesetzlich": "{{betrag}} (statutory)"
+    },
+    "verhaeltnis": {
+      "1": "Biological or adopted child",
+      "2": "Foster child",
+      "3": "Grandchild or stepchild"
+    },
+    "verhaeltnisKeines": "None",
+    "andererElternteilStatus": {
+      "Inland": "Lives in Germany",
+      "Ausland": "Lives abroad",
+      "Verstorben": "Has died",
+      "Unbekannt": "Cannot be determined"
+    },
+    "form": {
+      "vorname": "First name",
+      "vornamePlaceholder": "e.g. Lina",
+      "nachname": "Last name",
+      "nachnamePlaceholder": "e.g. Smith",
+      "geburtsdatumLabel": "Date of birth (DD.MM.YYYY)",
+      "geburtsdatum": "Date of birth",
+      "steuerId": "Tax identification number",
+      "steuerIdPlaceholder": "11 digits",
+      "verhaeltnisZuDir": "Relationship of the child to you",
+      "familienkasseLabel": "Family benefits office (Familienkasse) that pays the child benefit",
+      "familienkassePlaceholder": "e.g. Familienkasse Sachsen",
+      "familienkasse": "Family benefits office",
+      "inlandFrage": "Did the child live in Germany for all of {{jahr}}?",
+      "andererElternteil": "The other parent (not needed if you are both the parents and file jointly)",
+      "gemeldetFrage": "Was the child registered at your address for all of {{jahr}}?",
+      "kindergeldAnMichFrage": "Was the child benefit paid to you for all of {{jahr}}?",
+      "kindergeldLabel": "Child benefit received in the tax year (optional, in €)",
+      "kindergeld": "Child benefit",
+      "schweizerZulageLabel": "Swiss child allowance in the tax year (in €, optional)",
+      "schweizerZulage": "Swiss child allowance",
+      "schweizerZulageAusLohnausweis": "{{betrag}} (from the salary certificate)",
+      "schweizerZulagePlaceholder": "e.g. 2748",
+      "kvLabel": "Health insurance you pay for the child (basic cover, € per year, optional)",
+      "kv": "Child's health insurance",
+      "kvPlaceholder": "e.g. 1080",
+      "kvAusland": "Insured with a fund abroad (e.g. Swiss basic insurance)",
+      "pvLabel": "Long-term care insurance you pay for the child (€ per year, optional)",
+      "pv": "Child's long-term care insurance",
+      "pvPlaceholder": "e.g. 0",
+      "betreuungLabel": "Childcare you paid for (nursery, childminder, after-school care; without meals; € per year, optional)",
+      "betreuung": "Childcare costs",
+      "betreuungPlaceholder": "e.g. 739",
+      "anbieterLabel": "Type of care, name and address of the provider",
+      "anbieterPlaceholder": "e.g. Kindergarten, Gemeinde Musterdorf, Hauptstr. 1",
+      "anbieter": "Childcare provider",
+      "betreutVomLabel": "Cared for from (DD.MM.YYYY)",
+      "betreutVom": "Cared for from",
+      "betreutBisLabel": "Cared for until (DD.MM.YYYY)",
+      "betreutBis": "Cared for until"
+    },
+    "andererElternteil": {
+      "nameLabel": "Last name, first name",
+      "namePlaceholder": "e.g. Smith, John",
+      "name": "Other parent's name",
+      "geburtsdatum": "Other parent's date of birth",
+      "adresse": "Address",
+      "letzteAdresse": "Last known address (optional)",
+      "adresseA11y": "Other parent's address",
+      "verhaeltnis": "Relationship of the child to the other parent",
+      "todestagLabel": "Date of death (DD.MM.YYYY)",
+      "todestag": "Other parent's date of death"
+    },
+    "weiteresKind": "+ Add another child"
   },
   "veranlagungsartenvergleich": {
     "back": "Back",
@@ -3088,8 +3374,23 @@
       "provenanceOwlDraft": "Owl draft",
       "receiptInInbox": "The original is kept in your documents →",
       "tabDrafts": "Drafts & hints",
-      "tabForms": "Glass return"
-    }
+      "tabForms": "Glass return",
+      "session": {
+        "none": "Nothing applied in this session yet. Ask the Eule a question or upload a receipt.",
+        "done": "Done in this session: {{applied}}{{details}}. Still open: {{drafts}} and {{hints}}.",
+        "applied_one": "{{count}} change applied",
+        "applied_other": "{{count}} changes applied",
+        "drafts_one": "{{count}} draft",
+        "drafts_other": "{{count}} drafts",
+        "hints_one": "{{count}} hint",
+        "hints_other": "{{count}} hints"
+      },
+      "appliedLogTitle": "✓ Change log ({{count}} applied)",
+      "appliedBadge": "✓ Applied",
+      "undo": "↩ Undo"
+    },
+    "safePath": "✓ Safer route",
+    "riskyPath": "⚠ Riskier route"
   },
   "advisor": {
     "dictation": {
@@ -4107,7 +4408,8 @@
       "keinEinspruch": "No appeal yet.",
       "leer": "No documents yet: once a year is filed or has an assessment, it shows here.",
       "personSuffix": "{{was}} · {{person}}"
-    }
+    },
+    "zitat": "“{{text}}”"
   },
   "business": {
     "zurueck": "Back",
@@ -4203,7 +4505,8 @@
       "hebesatzKorrektur": "Enter the multiplier yourself (%)",
       "berufGenauer": "Describe the profession",
       "beginn": "Start of the activity",
-      "buchfuehrungBefreit": "Freed from keeping books by the tax office (§ 148 AO)? Then you may account for VAT on payments received, whatever your turnover (§ 20 Nr. 2 UStG)."
+      "buchfuehrungBefreit": "Freed from keeping books by the tax office (§ 148 AO)? Then you may account for VAT on payments received, whatever your turnover (§ 20 Nr. 2 UStG).",
+      "gemeindePlaceholder": "Neustadt"
     },
     "buch": {
       "kette": "The chain of the book is broken. Nothing is booked or exported until this is cleared up.",
@@ -4934,5 +5237,120 @@
       "start": "Sign in again",
       "codeBody": "Enter the code from your authenticator app. Then you continue where you were."
     }
+  },
+  "glossar": {
+    "eintraege": {
+      "dhf": {
+        "erklaerung": "A second home near your workplace for job reasons while keeping your main household at your primary residence.",
+        "beispiel": "Example: Your family lives in Freiburg and you rent a small apartment in Frankfurt during the workweek (deductible up to €1,000/month, § 9(1) No. 5 EStG)."
+      },
+      "lohnersatz": {
+        "erklaerung": "Tax-free wage replacement benefits such as parental allowance (Elterngeld), sick pay, short-time work allowance, or unemployment benefit I.",
+        "beispiel": "Example: The benefit itself is tax-free, but slightly increases the tax rate applied to your remaining income (progression clause, § 32b EStG)."
+      },
+      "nebenjob": {
+        "erklaerung": "A secondary job alongside your main employment.",
+        "beispiel": "Example: A flat-taxed Minijob (up to €538/month) is left out of your return, whereas a second job on tax class 6 belongs in Annex N."
+      },
+      "abfindung": {
+        "erklaerung": "One-off severance payment from your employer upon termination of employment.",
+        "beispiel": "Example: The one-fifth rule (Fünftelregelung, § 34 EStG) often lowers the tax burden on lump-sum severance payments."
+      },
+      "kvPv": {
+        "erklaerung": "Health and long-term care insurance contributions you pay yourself rather than through German payroll.",
+        "beispiel": "Example: Private health insurance, voluntary statutory insurance paid directly, or cross-border Swiss/German health insurance."
+      },
+      "kvKrankengeld": {
+        "erklaerung": "Entitlement to daily sickness benefit from the 7th week of illness.",
+        "beispiel": "Example: If your tariff covers daily sickness benefit, the tax office reduces the deductible base contribution by 4% (§ 10(1) No. 3a EStG)."
+      },
+      "riester": {
+        "erklaerung": "State-subsidized pension contract with basic allowance (€175), child allowances (up to €300) and special expense deduction up to €2,100.",
+        "beispiel": "Example: The tax office automatically checks whether the tax deduction exceeds the allowances received (§ 10a EStG)."
+      },
+      "riesterArt": {
+        "erklaerung": "Direct (unmittelbar) = you pay into statutory pension insurance yourself. Indirect (mittelbar) = derived through your spouse.",
+        "beispiel": "Example: Employees in Germany are almost always directly eligible."
+      },
+      "riesterEinnahmenVorjahr": {
+        "erklaerung": "Your gross income subject to statutory pension contributions in the previous year (shown on your social security statement or prior-year LStB line 3).",
+        "beispiel": "Example: Used to calculate the 4% minimum contribution required for the full Riester subsidy."
+      },
+      "einkuenfte": {
+        "erklaerung": "Additional income outside your salary or pension: interest, dividends, capital gains (Annex KAP) or rental income (Annex V).",
+        "beispiel": "Example: If your bank withheld flat-rate tax even though your saver’s allowance (€1,000 / €2,000) was unused, Annex KAP refunds it."
+      },
+      "kapDepot": {
+        "erklaerung": "German banks withhold 25% capital gains tax automatically; foreign brokers usually do not.",
+        "beispiel": "Example: Foreign brokerage accounts must be declared in Annex KAP; German accounts are useful for the saver’s allowance or favorable tax check."
+      },
+      "gesundheitGate": {
+        "erklaerung": "Out-of-pocket medical expenses (dentist, glasses, prescriptions, physiotherapy) after insurance reimbursements.",
+        "beispiel": "Example: The tax office deducts a reasonable personal burden (approx. 1%–7% depending on income and children); amounts above that reduce your taxable income (§ 33 EStG)."
+      },
+      "vorauszahlungenGate": {
+        "erklaerung": "Quarterly income tax prepayments assessed by the tax office (March 10, June 10, Sept 10, Dec 10).",
+        "beispiel": "Example: Common for Swiss cross-border commuters and landlords. Every euro paid is credited 1:1 against your annual tax."
+      },
+      "aeWeiterePerson": {
+        "erklaerung": "For the single-parent relief (€4,260 + €240 per additional child, § 24b EStG), no other adult may live in the household.",
+        "beispiel": "Example: An adult child for whom you still receive child benefit does not disqualify you."
+      },
+      "aeHaushaltsgemeinschaft": {
+        "erklaerung": "Sharing household finances and living expenses with another adult in the same home.",
+        "beispiel": "Example: Sharing a household with a partner or roommate excludes the single-parent relief under § 24b EStG."
+      },
+      "chNichtrueckkehrtage": {
+        "erklaerung": "Workdays on which you did not return to your German residence for job-related reasons (60-day rule, Art. 15a DBA-Switzerland).",
+        "beispiel": "Example: Overnight business trips or staying in Switzerland count; vacation, illness, or home office days in Germany do not."
+      }
+    },
+    "toggle": "ⓘ What does this mean?",
+    "toggleOffen": "ⓘ What does this mean? ▲"
+  },
+  "dokumentTitel": {
+    "Splash": "SteuerEule",
+    "Login": "SteuerEule — Sign in",
+    "Registration": "SteuerEule — Create account",
+    "Onboarding": "SteuerEule — Setup",
+    "CockpitHome": "SteuerEule — Cockpit",
+    "Cockpit": "SteuerEule — Cockpit",
+    "Interview": "SteuerEule — Interview",
+    "Lstb": "SteuerEule — Wage tax certificate",
+    "Pension": "SteuerEule — Pension",
+    "CrossBorder": "SteuerEule — Swiss cross-border commuter",
+    "Catalog": "SteuerEule — Details",
+    "Workdays": "SteuerEule — Workdays & commuting",
+    "Submission": "SteuerEule — Submission",
+    "Plausibility": "SteuerEule — Plausibility check",
+    "FilingTypeComparison": "SteuerEule — Assessment type comparison",
+    "Assessment": "SteuerEule — Check tax assessment",
+    "Capital": "SteuerEule — Capital & securities",
+    "Rental": "SteuerEule — Rental",
+    "Children": "SteuerEule — Children",
+    "CockpitMasterData": "SteuerEule — Personal details",
+    "OfficialForm": "SteuerEule — Official form",
+    "Partner": "SteuerEule — Partner",
+    "Strom": "SteuerEule — Tax return",
+    "Business": "SteuerEule — Self-employment",
+    "Owl": "SteuerEule — Owl mode",
+    "Receipts": "SteuerEule — Receipts",
+    "History": "SteuerEule — History",
+    "HistoryHome": "SteuerEule — History",
+    "HistoryYear": "SteuerEule — One year’s history",
+    "HistoryDevelopment": "SteuerEule — Development over the years",
+    "HistoryDocuments": "SteuerEule — Documents",
+    "ProfileHome": "SteuerEule — Profile",
+    "Profile": "SteuerEule — Profile",
+    "Privacy": "SteuerEule — Privacy",
+    "Security": "SteuerEule — Security & 2FA",
+    "ProfileMasterData": "SteuerEule — Personal details",
+    "Printout": "SteuerEule — Printout",
+    "Confirmation": "SteuerEule — Confirmation",
+    "Legal": "SteuerEule — Legal",
+    "Device": "SteuerEule — Connect device",
+    "PasswordReset": "SteuerEule — New password",
+    "OauthConsent": "SteuerEule — Authorisation",
+    "standard": "SteuerEule"
   }
 }

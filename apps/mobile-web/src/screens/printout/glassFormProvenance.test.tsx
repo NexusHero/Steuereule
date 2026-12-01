@@ -1,10 +1,12 @@
 // formatProvenanceBadge / provenanceIndex — the badge of each provenance kind and the lookup by key and mask field.
 import { describe, expect, it } from 'vitest'
 import type { ConfirmationResponseDto } from '@steuereule/api-client'
+import { createAppI18n } from '../../i18n/app-i18n'
+import { APP_NS } from '../../i18n/resources'
 import { formatProvenanceBadge, provenanceIndex } from './glassFormProvenance'
 
-// Answers with the default value, the way i18next does when the key has no translation.
-const tr = ((_key: string, options: { defaultValue: string }) => options.defaultValue) as unknown as Parameters<typeof formatProvenanceBadge>[1]
+// The badges as a German user reads them (locales/de.json).
+const tr = createAppI18n('de').getFixedT('de', APP_NS) as Parameters<typeof formatProvenanceBadge>[1]
 
 describe('formatProvenanceBadge', () => {
   it('names a value without provenance as entered by the user', () => {
@@ -17,8 +19,8 @@ describe('formatProvenanceBadge', () => {
   })
 
   it('names the assistant a value came from, and says when it read it from a receipt', () => {
-    expect(formatProvenanceBadge({ kind: 'assistent', name: 'Eule' }, tr)).toBe('Eule')
-    expect(formatProvenanceBadge({ kind: 'assistent', name: 'Eule', receiptId: 'r1' }, tr)).toBe('Eule (Beleg)')
+    expect(formatProvenanceBadge({ kind: 'assistent', name: 'Eule' }, tr)).toBe('Assistent: Eule')
+    expect(formatProvenanceBadge({ kind: 'assistent', name: 'Eule', receiptId: 'r1' }, tr)).toBe('Assistent: Eule, aus Beleg')
   })
 
   it('names a receipt value in words', () => {

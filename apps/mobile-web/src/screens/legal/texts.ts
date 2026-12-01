@@ -1,3 +1,6 @@
+// German by design: Impressum, Datenschutzerklärung, AGB and the important notes are published and binding
+// in German only, so the legal screen shows them in German in every app language. They are not in the
+// translation files on purpose (i18n/germanCopy.test.tsx lists this module as deliberately German).
 import { BANK_CODE_SOURCE, HOSTING, POSTAL_CODE_SOURCE, RETENTION, TAX_OFFICE_SOURCE, modelProviderList } from '@steuereule/core'
 export type LegalPage = 'impressum' | 'datenschutz' | 'agb' | 'hinweise'
 

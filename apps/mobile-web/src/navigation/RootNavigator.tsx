@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
 import * as RN from 'react-native'
 import { useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { DarkTheme, DefaultTheme, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useTheme } from '@steuereule/ui'
+import { APP_NS } from '../i18n/resources'
 import { leaveWithoutGuards } from '../screens/shared/leaveGuard'
 import type { RootStackParamList } from './routes'
 import { formatDocumentTitle, linking } from './linking'
@@ -51,6 +53,7 @@ function useSessionExpiryRedirect(): void {
 export function RootNavigator() {
   useSessionExpiryRedirect()
   const t = useTheme()
+  const { t: tr } = useTranslation(APP_NS)
   const baseNavTheme = t.mode === 'dark' ? DarkTheme : DefaultTheme
   const navTheme = {
     ...baseNavTheme,
@@ -72,7 +75,7 @@ export function RootNavigator() {
       linking={linking}
       theme={navTheme}
       documentTitle={{
-        formatter: (_options, route) => formatDocumentTitle(route?.name),
+        formatter: (_options, route) => formatDocumentTitle(route?.name, tr),
       }}
     >
       <RootStack.Navigator screenOptions={{ headerShown: false }} screenLayout={guardedRoute}>

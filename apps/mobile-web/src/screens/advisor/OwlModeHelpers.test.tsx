@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { formatDraftValue, type AdvisorActionProposal, type AdvisorChatMessageView, type OwlCardsDisplay } from '@steuereule/core'
 import { OWL_CHAT_MIN_WIDTH, OWL_PANEL_WIDTHS } from '../../lib/owlSidebarPreference'
+import { createAppI18n } from '../../i18n/app-i18n'
+import { APP_NS } from '../../i18n/resources'
 import {
   DEFAULT_LOCAL_DIGEST,
   attentionGrew,
@@ -74,15 +76,17 @@ describe('the widths of the side panels', () => {
 })
 
 describe('the session summary', () => {
+  const de = createAppI18n('de').getFixedT('de', APP_NS)
+
   it('says that nothing happened yet', () => {
-    expect(sessionSummaryText([], [], 0)).toBe('In dieser Session wurden noch keine Änderungen übernommen. Stelle der Eule eine Frage oder lade einen Beleg hoch.')
+    expect(sessionSummaryText([], [], 0, de)).toBe('In dieser Session wurden noch keine Änderungen übernommen. Stelle der Eule eine Frage oder lade einen Beleg hoch.')
   })
 
   it('names what was applied and counts what is open', () => {
-    expect(sessionSummaryText([draft('a1', 'Fahrtkosten', '1200')], [draft('p1', 'x', '1')], 2)).toBe(
+    expect(sessionSummaryText([draft('a1', 'Fahrtkosten', '1200')], [draft('p1', 'x', '1')], 2, de)).toBe(
       'In dieser Session erledigt: 1 Änderung übernommen (Fahrtkosten: 1200). Offene Punkte: 1 Entwurf und 2 Hinweise.',
     )
-    expect(sessionSummaryText([], [draft('p1', 'x', '1'), draft('p2', 'y', '2')], 1)).toBe(
+    expect(sessionSummaryText([], [draft('p1', 'x', '1'), draft('p2', 'y', '2')], 1, de)).toBe(
       'In dieser Session erledigt: 0 Änderungen übernommen. Offene Punkte: 2 Entwürfe und 1 Hinweis.',
     )
   })

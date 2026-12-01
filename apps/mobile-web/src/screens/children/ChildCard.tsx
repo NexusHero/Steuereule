@@ -32,49 +32,49 @@ export function ChildCard({ k, index, taxYear, styles, onEdit, onDelete }: Child
         <View style={styles.kindActions}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Kind ${k.firstName} bearbeiten`}
+            accessibilityLabel={tr('kinder.editA11y', { name: k.firstName })}
             onPress={onEdit}
           >
-            <Text style={styles.editButton}>{tr('kinder.edit', 'Bearbeiten')}</Text>
+            <Text style={styles.editButton}>{tr('kinder.edit')}</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Kind ${k.firstName} löschen`}
+            accessibilityLabel={tr('kinder.deleteA11y', { name: k.firstName })}
             onPress={() => confirmDelete.ask(onDelete, { name: `${k.firstName} ${k.lastName}`.trim(), jahr: taxYear })}
             testID={`kind-loeschen-${k.id}`}
           >
-            <Text style={styles.deleteButton}>{tr('kinder.delete', 'Löschen')}</Text>
+            <Text style={styles.deleteButton}>{tr('kinder.delete')}</Text>
           </Pressable>
         </View>
       </View>
-      <Text style={styles.kindDetail}>Geburtsdatum: {isoToGerman(k.geburtsdatum) || k.geburtsdatum}</Text>
-      {k.taxId && <Text style={styles.kindDetail}>Steuer-ID: {k.taxId}</Text>}
+      <Text style={styles.kindDetail}>{tr('kinder.karte.geburtsdatum', { datum: isoToGerman(k.geburtsdatum) || k.geburtsdatum })}</Text>
+      {k.taxId && <Text style={styles.kindDetail}>{tr('kinder.karte.steuerId', { id: k.taxId })}</Text>}
       {k.swissFamilyAllowanceEur && Number(k.swissFamilyAllowanceEur) > 0 ? (
         <>
           <Text style={styles.kindDetail}>
-            {`Schweizer Kinderzulage: ${formatEuro(Number(k.swissFamilyAllowanceEur))}`}
+            {tr('kinder.karte.schweizerZulage', { betrag: formatEuro(Number(k.swissFamilyAllowanceEur)) })}
           </Text>
           <Text style={styles.kindDetail}>
-            {`Differenz-Kindergeld: ${formatEuro(differentialChildBenefit(k, taxYear))}`}
+            {tr('kinder.karte.differenzKindergeld', { betrag: formatEuro(differentialChildBenefit(k, taxYear)) })}
           </Text>
           <Text style={styles.kindDetail}>
-            {`Gesamtanspruch (Anlage Kind Z. 6): ${formatEuro(totalChildBenefitClaim(k, taxYear))}`}
+            {tr('kinder.karte.gesamtanspruch', { betrag: formatEuro(totalChildBenefitClaim(k, taxYear)) })}
           </Text>
         </>
       ) : (
         <Text style={styles.kindDetail}>
-          Kindergeld:{' '}
-          {k.childBenefitClaimEur
-            ? `${k.childBenefitClaimEur} €`
-            : `${formatEuro(statutoryChildBenefit(k.geburtsdatum, taxYear))} (gesetzlich)`}
+          {tr('kinder.karte.kindergeld', {
+            betrag: k.childBenefitClaimEur
+              ? `${k.childBenefitClaimEur} €`
+              : tr('kinder.karte.kindergeldGesetzlich', { betrag: formatEuro(statutoryChildBenefit(k.geburtsdatum, taxYear)) }),
+          })}
         </Text>
       )}
       {missingForPrintout(k).length > 0 ? (
         <Text style={styles.luecke} testID={`kind-luecke-${k.id}`}>
           {tr('kinder.luecke', {
-            defaultValue: 'Für den Ausdruck fehlen noch Angaben ({{felder}}).',
             felder: missingForPrintout(k)
-              .map((gap) => tr(`kinder.lueckeFeld.${gap}`, { defaultValue: GAP_LABEL[gap] }))
+              .map((gap) => tr(GAP_LABEL[gap]))
               .join(', '),
           })}
         </Text>

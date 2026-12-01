@@ -18,15 +18,15 @@ export interface SpouseRelationshipFieldProps {
 export function SpouseRelationshipField({ styles, partnerName, relationshipB, setRelationshipB }: SpouseRelationshipFieldProps) {
   const { t: tr } = useTranslation(APP_NS)
   return (
-    <Feld label={partnerName ? tr('kinder.verhaeltnisZuPartnerName', { name: partnerName, defaultValue: 'Kindschaftsverhältnis zu {{name}}' }) : tr('kinder.verhaeltnisZuPartner', 'Kindschaftsverhältnis zu deinem Partner')}>
+    <Feld label={partnerName ? tr('kinder.verhaeltnisZuPartnerName', { name: partnerName }) : tr('kinder.verhaeltnisZuPartner')}>
       <View style={styles.chips}>
         {CHILD_RELATIONSHIPS.map((value) => (
           <Chip key={value} active={relationshipB === value} onPress={() => setRelationshipB(value)} testID={`kind-verhaeltnis-b-${value}`}>
-            {KINSHIP_LABEL[value]}
+            {tr(KINSHIP_LABEL[value])}
           </Chip>
         ))}
         <Chip active={relationshipB === null} onPress={() => setRelationshipB(null)} testID="kind-verhaeltnis-b-keins">
-          Keines
+          {tr('kinder.verhaeltnisKeines')}
         </Chip>
       </View>
     </Feld>

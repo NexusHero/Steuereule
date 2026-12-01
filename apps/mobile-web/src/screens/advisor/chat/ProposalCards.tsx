@@ -77,26 +77,25 @@ function FieldProposalCard({ action, drafts, receiptLinked, onSelectSource, styl
         <Text style={styles.actionLabel}>{action.label}</Text>
         {action.effect === 'not-computable' ? (
           <Text style={styles.pauschbetragBadge} testID={`${testIDPrefix}-effect-open`}>
-            {tr('advisor.chat.effectOpen', 'Wirkung noch offen')}
+            {tr('advisor.chat.effectOpen')}
           </Text>
         ) : action.effect === 'computed' && action.deltaEur < 0 ? (
           <Text style={styles.pauschbetragBadge} testID={`${testIDPrefix}-delta-negative`}>
-            {tr('advisor.chat.taxEffectNegative', { amount: formatEuro(Math.abs(action.deltaEur)), defaultValue: `−${formatEuro(Math.abs(action.deltaEur))} Erstattung` })}
+            {tr('advisor.chat.taxEffectNegative', { amount: formatEuro(Math.abs(action.deltaEur)) })}
           </Text>
         ) : action.effect === 'computed' && action.deltaEur === 0 ? (
           <Text style={styles.pauschbetragBadge} testID={`${testIDPrefix}-effect-none`}>
-            {tr('advisor.chat.effectNone', 'Ändert die Schätzung nicht')}
+            {tr('advisor.chat.effectNone')}
           </Text>
         ) : action.deltaEur > 0 ? (
           <Text style={styles.actionDeltaBadge} testID={`${testIDPrefix}-delta`}>
             {tr('advisor.chat.taxEffect', {
               amount: formatEuro(action.deltaEur),
-              defaultValue: `+${formatEuro(action.deltaEur)} Steuer-Effekt`,
             })}
           </Text>
         ) : showPauschbetrag ? (
           <Text style={styles.pauschbetragBadge} testID={`${testIDPrefix}-pauschbetrag-badge`}>
-            {tr('advisor.chat.pauschbetragBadge', 'Im Pauschbetrag (1.230 €)')}
+            {tr('advisor.chat.pauschbetragBadge')}
           </Text>
         ) : null}
       </View>
@@ -109,19 +108,19 @@ function FieldProposalCard({ action, drafts, receiptLinked, onSelectSource, styl
 
       {action.person === 'B' ? (
         <Text style={styles.receiptLinkedBadge} testID={`${testIDPrefix}-person`}>
-          {tr('advisor.chat.forPerson', { name: partnerName?.trim() || tr('advisor.chat.personBFallback', 'Person B'), defaultValue: `für ${partnerName?.trim() || 'Person B'}` })}
+          {tr('advisor.chat.forPerson', { name: partnerName?.trim() || tr('advisor.chat.personBFallback') })}
         </Text>
       ) : jointReturn && PERSON_B_SCREENS.has(action.screen) ? (
         <Text style={styles.receiptLinkedBadge} testID={`${testIDPrefix}-person`}>
           {ownName?.trim()
-            ? tr('advisor.chat.forPerson', { name: ownName.trim(), defaultValue: `für ${ownName.trim()}` })
-            : tr('advisor.chat.forYou', 'für dich')}
+            ? tr('advisor.chat.forPerson', { name: ownName.trim() })
+            : tr('advisor.chat.forYou')}
         </Text>
       ) : null}
 
       {receiptLinked ? (
         <Text style={styles.receiptLinkedBadge} testID={`${testIDPrefix}-receipt-badge`}>
-          {tr('eule.workspace.provenanceReceiptOwl', 'Beleg + Eule')}
+          {tr('eule.workspace.provenanceReceiptOwl')}
         </Text>
       ) : null}
 
@@ -139,14 +138,14 @@ function FieldProposalCard({ action, drafts, receiptLinked, onSelectSource, styl
 
       <View style={styles.diffBox}>
         <View style={styles.diffRow}>
-          <Text style={styles.diffCaption}>{tr('advisor.chat.entryLabel', 'Eintrag:')}</Text>
+          <Text style={styles.diffCaption}>{tr('advisor.chat.entryLabel')}</Text>
           <Text style={styles.diffValues}>
-            {`${action.previousValue === null ? tr('advisor.chat.notRecorded', 'Nicht erfasst') : formatDraftValue(action.screen, action.field, action.previousValue)} → `}
+            {`${action.previousValue === null ? tr('advisor.chat.notRecorded') : formatDraftValue(action.screen, action.field, action.previousValue)} → `}
             <Text style={styles.diffNewValue}>{formatDraftValue(action.screen, action.field, action.newValue)}</Text>
           </Text>
         </View>
         <View style={styles.diffRow}>
-          <Text style={styles.diffCaption}>{tr('advisor.chat.refundSimulation', 'Erstattung (Simulation):')}</Text>
+          <Text style={styles.diffCaption}>{tr('advisor.chat.refundSimulation')}</Text>
           <Text style={styles.diffValues}>
             {`${formatEuro(action.beforeRefundEur)} → `}
             <Text style={styles.diffNewValue}>{formatEuro(action.afterRefundEur)}</Text>
@@ -157,11 +156,11 @@ function FieldProposalCard({ action, drafts, receiptLinked, onSelectSource, styl
       {/* Everything „Übernehmen“ writes is on the card: a companion value was written unseen (real-data run) */}
       {companions.length > 0 ? (
         <View style={styles.diffBox} testID={`${testIDPrefix}-companions`}>
-          <Text style={styles.diffCaption}>{tr('advisor.chat.companionsLabel', 'Wird mit eingetragen:')}</Text>
+          <Text style={styles.diffCaption}>{tr('advisor.chat.companionsLabel')}</Text>
           {companions.map(([field, value]) => (
             <Text key={field} style={styles.diffValues} testID={`${testIDPrefix}-companion-${field}`}>
               {`${companionLabel(action.screen, field)}: `}
-              <Text style={styles.diffNewValue}>{value === 'true' ? tr('advisor.chat.companionYes', 'Ja') : value === 'false' ? tr('advisor.chat.companionNo', 'Nein') : formatDraftValue(action.screen, field, value)}</Text>
+              <Text style={styles.diffNewValue}>{value === 'true' ? tr('advisor.chat.companionYes') : value === 'false' ? tr('advisor.chat.companionNo') : formatDraftValue(action.screen, field, value)}</Text>
             </Text>
           ))}
         </View>
@@ -179,7 +178,6 @@ function FieldProposalCard({ action, drafts, receiptLinked, onSelectSource, styl
             {tr('advisor.chat.legalStatusDate', {
               paragraph: legalSource.paragraph,
               date: legalSource.legalStatusDate,
-              defaultValue: `${legalSource.paragraph} · Rechtsstand ${legalSource.legalStatusDate}`,
             })}
           </Text>
         </Pressable>
@@ -188,27 +186,27 @@ function FieldProposalCard({ action, drafts, receiptLinked, onSelectSource, styl
       <View style={styles.actionFooter}>
         {action.status === 'superseded' ? (
           <Text style={styles.mutedStatusBadge} testID={`${testIDPrefix}-superseded-badge`}>
-            {tr('advisor.chat.supersededBadge', 'Ersetzt durch neueren Entwurf')}
+            {tr('advisor.chat.supersededBadge')}
           </Text>
         ) : action.status === 'dismissed' ? (
           <Text style={styles.mutedStatusBadge} testID={`${testIDPrefix}-dismissed-badge`}>
-            {tr('advisor.chat.dismissedBadge', 'Verworfen')}
+            {tr('advisor.chat.dismissedBadge')}
           </Text>
         ) : action.status === 'applied' ? (
           <View style={styles.appliedRow}>
             <Text style={styles.appliedBadge} testID={`${testIDPrefix}-applied-badge`}>
-              {tr('advisor.chat.appliedBadge', '✓ Übernommen & bestätigt (SteuerEule)')}
+              {tr('advisor.chat.appliedBadge')}
             </Text>
             {onUndo ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={tr('advisor.chat.undoAria', 'Rückgängig machen')}
+                accessibilityLabel={tr('advisor.chat.undoAria')}
                 disabled={isBusy}
                 onPress={() => void handleUndo()}
                 style={styles.undoButton}
                 testID={`${testIDPrefix}-undo-btn`}
               >
-                <Text style={styles.undoButtonText}>{tr('advisor.chat.undoButton', '↩ Rückgängig machen')}</Text>
+                <Text style={styles.undoButtonText}>{tr('advisor.chat.undoButton')}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -220,21 +218,21 @@ function FieldProposalCard({ action, drafts, receiptLinked, onSelectSource, styl
             testID={`${testIDPrefix}-apply-btn`}
           >
             {action.status === 'undone'
-              ? tr('advisor.chat.applyAgain', '✓ Erneut übernehmen')
-              : tr('advisor.chat.applyNow', '✓ Jetzt übernehmen')}
+              ? tr('advisor.chat.applyAgain')
+              : tr('advisor.chat.applyNow')}
           </Button>
         )}
 
         {onDismiss && action.status === 'pending' ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={tr('advisor.chat.dismissAria', 'Entwurf verwerfen')}
+            accessibilityLabel={tr('advisor.chat.dismissAria')}
             disabled={isBusy}
             onPress={() => void handleDismiss()}
             style={styles.inspectMaskBtn}
             testID={`${testIDPrefix}-dismiss-btn`}
           >
-            <Text style={styles.inspectMaskText}>{tr('advisor.chat.dismissButton', 'Verwerfen')}</Text>
+            <Text style={styles.inspectMaskText}>{tr('advisor.chat.dismissButton')}</Text>
           </Pressable>
         ) : null}
 
@@ -245,7 +243,7 @@ function FieldProposalCard({ action, drafts, receiptLinked, onSelectSource, styl
             style={styles.inspectMaskBtn}
             testID={`${testIDPrefix}-inspect-mask-btn`}
           >
-            <Text style={styles.inspectMaskText}>{tr('advisor.chat.inspectMask', 'Maske ansehen →')}</Text>
+            <Text style={styles.inspectMaskText}>{tr('advisor.chat.inspectMask')}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -274,7 +272,7 @@ export function ScannedCertificateCardView({
   const combined = actions.some((a) => a.combination !== undefined)
   return (
     <View style={styles.actionCard} testID="advisor-lstb-scan-card">
-      <Text style={styles.actionLabel}>{tr('advisor.chat.lstbScan.title', 'Lohnsteuerbescheinigung erkannt')}</Text>
+      <Text style={styles.actionLabel}>{tr('advisor.chat.lstbScan.title')}</Text>
       {combined && !allApplied ? (
         <Text style={styles.actionReason} testID="advisor-lstb-scan-kombination">
           {tr('belegZuordnung.kombination')}
@@ -283,25 +281,25 @@ export function ScannedCertificateCardView({
       {actions.filter((a) => a.combination !== 'add').map((a) => (
         <View key={a.actionId} style={styles.actionHeader} testID={`advisor-lstb-scan-row-${a.field}`}>
           <Text style={styles.actionReason}>
-            {a.label}: {a.newValue === '' ? tr('advisor.chat.lstbScan.notRead', 'nicht gelesen') : formatEuro(Number(a.newValue))}
+            {a.label}: {a.newValue === '' ? tr('advisor.chat.lstbScan.notRead') : formatEuro(Number(a.newValue))}
           </Text>
           <Text
             style={a.confidenceStatus === 'pruefen' ? styles.pauschbetragBadge : styles.actionDeltaBadge}
             testID={`advisor-lstb-scan-status-${a.field}`}
           >
             {a.confidenceStatus === 'pruefen'
-              ? tr('advisor.chat.lstbScan.check', 'bitte prüfen')
-              : tr('advisor.chat.lstbScan.ok', 'sicher gelesen')}
+              ? tr('advisor.chat.lstbScan.check')
+              : tr('advisor.chat.lstbScan.ok')}
           </Text>
         </View>
       ))}
       {allApplied ? (
         <Text style={styles.actionReason} testID="advisor-lstb-scan-applied">
-          {tr('advisor.chat.lstbScan.applied', 'Übernommen.')}
+          {tr('advisor.chat.lstbScan.applied')}
         </Text>
       ) : onInspectMask ? (
         <Button onPress={() => onInspectMask('lstb')} testID="advisor-lstb-scan-review">
-          {tr('advisor.chat.lstbScan.review', 'Prüfen & übernehmen')}
+          {tr('advisor.chat.lstbScan.review')}
         </Button>
       ) : null}
     </View>

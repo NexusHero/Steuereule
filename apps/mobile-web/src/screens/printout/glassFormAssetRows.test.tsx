@@ -1,14 +1,18 @@
 // kindSection / kapSection / rentalSection / renteSection — the rows of children, capital, rental and pension.
 import { describe, expect, it } from 'vitest'
+import { createAppI18n } from '../../i18n/app-i18n'
+import { APP_NS } from '../../i18n/resources'
 import type { KapitalResponseDto, ChildrenResponseDto, PensionResponseDto, RentalResponseDto } from '@steuereule/api-client'
 import { kapSection, kindSection, rentalSection, renteSection } from './glassFormAssetRows'
 import type { GlassRowContext } from './glassFormTypes'
 
+/** The row labels as a German user reads them. */
+const germanTr = createAppI18n('de').getFixedT('de', APP_NS) as GlassRowContext['tr']
 const ctx = (isJoint: boolean): GlassRowContext => ({
   year: 2025,
   isJoint,
   partnerName: 'Jonas',
-  tr: (key) => key,
+  tr: germanTr,
   prov: (screen, field) => `${screen}.${field ?? ''}`,
 })
 const ids = (section: { rows: readonly { id: string }[] } | null) => section?.rows.map((r) => r.id) ?? []
