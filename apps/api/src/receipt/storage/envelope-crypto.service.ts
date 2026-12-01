@@ -2,6 +2,12 @@ import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } f
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { resolveKeystoreMasterKeys, type KeystoreMasterKeys } from '../../keystore/keystore-config.js'
 
+/**
+ * The full AES-GCM tag. The decipher is told its length: otherwise Node 24 verifies a tag cut to 4 bytes and only
+ * warns (DEP0182), and a changed ciphertext would need about 2^32 tries instead of 2^128 to pass.
+ */
+const GCM_TAG_BYTES = 16
+
 export const KEYSTORE_MASTER_KEYS_PROVIDER = Symbol('KEYSTORE_MASTER_KEYS_PROVIDER')
 
 const DEK_LENGTH_BYTES = 32
@@ -79,7 +85,7 @@ export class EnvelopeCryptoService {
     for (const master of candidateMasters) {
       const kek = this.deriveKek(master, userId)
       try {
-        const decipher = createDecipheriv('aes-256-gcm', kek, iv)
+        const decipher = createDecipheriv('aes-256-gcm', kek, iv, { authTagLength: GCM_TAG_BYTES })
         decipher.setAAD(Buffer.from(`dek:${userId}:${keyVersion}`, 'utf8'))
         decipher.setAuthTag(tag)
         return Buffer.concat([decipher.update(ciphertext), decipher.final()])
@@ -129,7 +135,7 @@ export class EnvelopeCryptoService {
   }): Buffer {
     const dek = this.unwrapDek(input.userId, input.wrappedDek, input.keyVersion)
     try {
-      const decipher = createDecipheriv('aes-256-gcm', dek, Buffer.from(input.iv))
+      const decipher = createDecipheriv('aes-256-gcm', dek, Buffer.from(input.iv), { authTagLength: GCM_TAG_BYTES })
       decipher.setAAD(Buffer.from(`${input.userId}:${input.receiptId}`, 'utf8'))
       decipher.setAuthTag(Buffer.from(input.authTag))
       return Buffer.concat([decipher.update(Buffer.from(input.cipherBytes)), decipher.final()])

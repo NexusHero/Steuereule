@@ -165,6 +165,9 @@ jobs:
             exit 1
           fi
 
+      # The workflow_run head is a push to main of this repository: the job's `if` requires event == 'push' and
+      # head_repository == this repository, and the step above refuses any ref but main. No pull-request code runs here.
+      # nosemgrep: yaml.github-actions.security.workflow-run-target-code-checkout.workflow-run-target-code-checkout
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
