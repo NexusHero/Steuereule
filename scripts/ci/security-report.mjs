@@ -116,7 +116,9 @@ const days = (from, to) => Math.round(((Date.parse(to) - Date.parse(from)) / DAY
 
 /**
  * Dependabot alerts: how many days an advisory stayed open until it was fixed (alerts fixed within the last 90 days,
- * HIGH and CRITICAL apart from the rest), and every HIGH or CRITICAL alert still open, with its age.
+ * HIGH and CRITICAL apart from the rest), and the age of every HIGH or CRITICAL alert still open. Which advisory and
+ * which package are left out on purpose: in a public repository the report (comment, job summary, artifact) is
+ * public, while the alerts are visible to maintainers only, and an open one names a weakness that is not fixed yet.
  */
 export function alertSummary(alerts, now = new Date()) {
   const serious = (alert) => ['critical', 'high'].includes(alert.security_advisory?.severity)
@@ -131,9 +133,7 @@ export function alertSummary(alerts, now = new Date()) {
     windowDays: ALERT_WINDOW_DAYS,
     fixed: { serious: stats(fixed.filter(serious)), other: stats(fixed.filter((alert) => !serious(alert))) },
     openSerious: open.filter(serious).map((alert) => ({
-      ghsa: alert.security_advisory.ghsa_id,
       severity: alert.security_advisory.severity,
-      package: alert.dependency?.package?.name,
       ageDays: Math.floor(days(alert.created_at, now.toISOString())),
     })),
     openOther: open.filter((alert) => !serious(alert)).length,
@@ -141,13 +141,17 @@ export function alertSummary(alerts, now = new Date()) {
   }
 }
 
-/** The gaps of II.2: an advisory of HIGH or CRITICAL severity that is still open. Without the alerts nothing is known. */
+/**
+ * The gaps of II.2: an advisory of HIGH or CRITICAL severity that is still open, as a count and the oldest age only
+ * (see alertSummary). Without the alerts nothing is known.
+ */
 export function advisoryAgeGaps(scans) {
   if (!scans.alerts) return ['The Dependabot alerts were not delivered, so how long advisories stay open is not shown.']
-  if (scans.alerts.openSerious.length === 0) return []
-  const safe = (text) => String(text ?? '').replace(/[^A-Za-z0-9@/._:-]/g, '')
-  const list = scans.alerts.openSerious.map((alert) => `${safe(alert.ghsa)} in ${safe(alert.package)} (${alert.severity === 'critical' ? 'CRITICAL' : 'HIGH'}, open ${Number(alert.ageDays)} days)`).join(', ')
-  return [`${scans.alerts.openSerious.length} HIGH or CRITICAL advisories are open: ${list}.`]
+  const open = scans.alerts.openSerious
+  if (open.length === 0) return []
+  const oldest = Math.max(...open.map((alert) => Number(alert.ageDays)))
+  const what = open.length === 1 ? '1 HIGH or CRITICAL advisory is open' : `${open.length} HIGH or CRITICAL advisories are open`
+  return [`${what}, the oldest for ${oldest} days; which ones is visible to maintainers under Security → Dependabot.`]
 }
 
 /** CycloneDX SBOM: format and number of components. */

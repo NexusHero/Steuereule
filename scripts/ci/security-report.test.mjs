@@ -179,7 +179,8 @@ test('Dependabot alerts give the days from advisory to fix, and every open HIGH 
   assert.deepEqual(summary, {
     windowDays: 90,
     fixed: { serious: { count: 2, medianDays: 5.5, maxDays: 10 }, other: { count: 1, medianDays: 2, maxDays: 2 } },
-    openSerious: [{ ghsa: 'GHSA-open', severity: 'critical', package: 'cross-spawn', ageDays: 3 }],
+    // Which advisory and which package stay out: the report is public in a public repository, the alerts are not.
+    openSerious: [{ severity: 'critical', ageDays: 3 }],
     openOther: 1,
     dismissed: 1,
   })
@@ -187,7 +188,9 @@ test('Dependabot alerts give the days from advisory to fix, and every open HIGH 
   const checks = catalogue.requirements.flatMap((req) => req.evidence.filter((item) => item.check).map((item) => item.check))
   const runs = [...new Set(checks)].map((name) => run(name, 'success'))
   const ii2 = (scans) => buildReport({ catalogue, runs, exists, scans, sha: 'abc', repo: 'o/r' }).requirements.find((req) => req.id === 'II.2')
-  assert.match(ii2({ alerts: summary }).open.join(' '), /GHSA-open.*cross-spawn.*3 days/)
+  const gap = ii2({ alerts: summary }).open.join(' ')
+  assert.match(gap, /1 HIGH or CRITICAL advisory is open, the oldest for 3 days/)
+  assert.doesNotMatch(JSON.stringify(buildReport({ catalogue, runs, exists, scans: { alerts: summary }, sha: 'abc', repo: 'o/r' })), /GHSA-open|cross-spawn/)
   assert.equal(ii2({ alerts: { ...summary, openSerious: [] } }).status, 'covered')
   assert.match(ii2({}).open.join(' '), /not delivered/)
 })
