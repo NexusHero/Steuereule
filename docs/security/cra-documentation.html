@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>CRA user information and technical documentation — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item" href="../adr/index.html"><span>Decisions</span></a></li><li><a class="nav-item is-active" href="../documents.html" aria-current="page"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+    <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Security</p>
+        <h1>CRA user information and technical documentation</h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#annex-ii">1. Annex II: information to the user</a></li><li><a class="chip" href="#annex-vii">2. Annex VII: technical documentation</a></li><li><a class="chip" href="#decisions">3. Missing, needs a decision</a></li></ul>
+      </header>
+      <article class="prose">
+<p>This page maps the documents that already exist in this repository to each point of Annex II and Annex VII of the Cyber Resilience Act, Regulation (EU) 2024/2847, and names what is missing for each point. Whether the CRA applies to this hosted service is not decided here.</p>
+<p>As of 2026-12-01. The points are taken from the text in the <a href="https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=OJ:L_202402847">Official Journal</a>; the summaries in the second column are shortened, the Regulation is authoritative. The security report (<code>.github/workflows/security-report.yml</code>, catalogue <code>scripts/ci/cra-catalogue.json</code>) lists both annexes as &quot;partly&quot;; this page is the compilation those entries refer to. A file named here is evidence for a point only to the extent the third column says.</p>
+<p>One distinction runs through the first table: Annex II asks for information that accompanies the product, so it has to reach the user. <code>SECURITY.md</code>, the architecture pages and the ADRs are in the repository; the user sees the legal pages of the app (<code>apps/mobile-web/src/screens/legal/texts.ts</code>, reached at <code>/rechtliches/impressum</code>, <code>/datenschutz</code>, <code>/agb</code> and <code>/hinweise</code> and linked from the footer of <code>apps/website/src/index.html</code>). Those pages are in German.</p>
+
+<h2 id="annex-ii"><a class="anchor" href="#annex-ii" aria-hidden="true" tabindex="-1">#</a>1. Annex II: information and instructions to the user</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th align="left">Point</th>
+<th align="left">What the Regulation asks</th>
+<th align="left">Where it is in this repository</th>
+<th align="left">What is missing</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">1</td>
+<td align="left">Name or registered trade name or trademark of the manufacturer, postal address, email or other digital contact, and the website where available.</td>
+<td align="left">The imprint (<code>legalNotice()</code> in <code>apps/mobile-web/src/screens/legal/texts.ts</code>) shows name, postal address and email from <code>EXPO_PUBLIC_BETREIBER_NAME</code>, <code>_ANSCHRIFT</code> and <code>_EMAIL</code> (<code>apps/mobile-web/.env.example</code>, ADR-0050). The privacy policy repeats them as controller.</td>
+<td align="left">The values are not in the repository; without them the imprint says the details are not yet provided. No website address is named on the legal pages. Partly.</td>
+</tr>
+<tr>
+<td align="left">2</td>
+<td align="left">The single point of contact for reporting and receiving information about vulnerabilities, and where the coordinated vulnerability disclosure policy can be found.</td>
+<td align="left"><a href="../../SECURITY.md"><code>SECURITY.md</code></a>, &quot;Reporting a vulnerability&quot;: private reporting through GitHub, answer in the advisory thread.</td>
+<td align="left">The channel exists only on GitHub and only in the repository; the app and the website do not name it, and there is no <code>security.txt</code>. The policy states no response times (catalogue entries II.5, II.6). Partly.</td>
+</tr>
+<tr>
+<td align="left">3</td>
+<td align="left">Name and type of the product and any additional information that identifies it uniquely.</td>
+<td align="left">The name SteuerEule appears in the app and on the website. Production runs from a release tag <code>vX.Y.Z</code> (<code>.github/workflows/release.yml</code>, <a href="../adr/0113-production-deploy-by-release.html">ADR-0113</a>); the API image carries the commit as <code>APP_VERSION</code> (<code>apps/api/Dockerfile</code>), which the bookkeeping export writes into its documentation.</td>
+<td align="left">The user is not shown a product type or the release version. The package versions are <code>0.0.0</code>. Missing.</td>
+</tr>
+<tr>
+<td align="left">4</td>
+<td align="left">The intended purpose, the security environment provided by the manufacturer, the essential functionalities and information about the security properties.</td>
+<td align="left">User-facing: &quot;Wichtige Hinweise&quot; (<code>NOTICES</code> in <code>texts.ts</code>: no tax advice, paper filing) and the privacy policy, section 2 (field encryption with AES-256-GCM, masking before language models, access log). In the repository: <a href="../01-introduction-and-goals.html#11-purpose">§1.1 Purpose</a>, <a href="../07-deployment-view.html">§7 Deployment view</a>, <a href="../08-cross-cutting-concepts.html">§8 Cross-cutting concepts</a>.</td>
+<td align="left">No user-facing statement of the security environment (hosting, what the operator protects, what the user's device must provide) or of the security properties as a whole. Partly.</td>
+</tr>
+<tr>
+<td align="left">5</td>
+<td align="left">Known or foreseeable circumstances, in intended use or reasonably foreseeable misuse, that may lead to significant cybersecurity risks.</td>
+<td align="left"><a href="threat-model.html#threats">Threat model §4</a>, column &quot;What remains&quot;, and <a href="threat-model.html#open">§5 What is open</a> (for example: a second factor is offered, not required; a stolen cookie works until it expires).</td>
+<td align="left">These are written for developers. Nothing tells the user which circumstances are risky for them (shared device, connected AI assistant with write scope, consent to send personal data to a model). Partly.</td>
+</tr>
+<tr>
+<td align="left">6</td>
+<td align="left">Where applicable, the internet address of the EU declaration of conformity.</td>
+<td align="left">—</td>
+<td align="left">No declaration of conformity exists (catalogue entry &quot;Art. 32, Annex V, Art. 30&quot;: open). Missing.</td>
+</tr>
+<tr>
+<td align="left">7</td>
+<td align="left">The type of technical security support offered and the end date of the support period during which vulnerabilities are handled and security updates provided.</td>
+<td align="left"><a href="../../SECURITY.md"><code>SECURITY.md</code></a>, &quot;Scope&quot;: the supported version is the current <code>main</code> branch.</td>
+<td align="left">No end date and no type of support stated, and nothing user-facing (catalogue entry Art. 13(8): open). Missing.</td>
+</tr>
+<tr>
+<td align="left">8(a)</td>
+<td align="left">Measures needed at initial commissioning and throughout the lifetime to ensure secure use.</td>
+<td align="left">The app offers passkeys and TOTP (<a href="../08-cross-cutting-concepts.html#81-authentication-and-identity">§8.1</a>); the privacy policy explains session lifetimes and where to revoke a connected assistant (&quot;Profil → Verbundene Assistenten&quot;).</td>
+<td align="left">No instructions for secure use: set up a second factor, end sessions on shared devices, grant an assistant only the scopes it needs. Missing.</td>
+</tr>
+<tr>
+<td align="left">8(b)</td>
+<td align="left">How changes to the product can affect the security of data.</td>
+<td align="left">For developers: the ADRs record each change with its consequences, for example <a href="../adr/0110-per-user-field-keys.html">ADR-0110</a> (staged change of field keys).</td>
+<td align="left">Nothing tells the user how changes (a release, the Turbo mode of the owl, a connected assistant) can affect their data. Missing.</td>
+</tr>
+<tr>
+<td align="left">8(c)</td>
+<td align="left">How security-relevant updates can be installed.</td>
+<td align="left">The hosted service is updated by deployment; the user installs nothing (<code>.github/workflows/deploy.yml</code>, <code>release.yml</code>, <a href="../ci-pipeline.html#release-production-deploy-adr-0113">ci-pipeline, Release</a>).</td>
+<td align="left">The user is not told that updates apply without action on their side. Partly.</td>
+</tr>
+<tr>
+<td align="left">8(d)</td>
+<td align="left">Secure decommissioning, including how user data can be securely removed.</td>
+<td align="left">Privacy policy sections 5 and 6: account deletion and export under &quot;Profil → Datenschutz&quot;, removal from backups after the stated retention, crypto-shredding of receipt files; guests write to the operator. Design: <a href="../adr/0013-dsgvo-export-and-account-deletion.html">ADR-0013</a>, <a href="../adr/0059-document-keystore-crypto-shredding.html">ADR-0059</a>.</td>
+<td align="left">Removal of the downloaded dictation model is described (&quot;Profil → Sprachmodell löschen&quot;); clearing other browser data (cookies, cached files) is not. Covered for server-side data.</td>
+</tr>
+<tr>
+<td align="left">8(e)</td>
+<td align="left">How the default setting for automatic installation of security updates (Annex I, Part I, point (2)(c)) can be turned off.</td>
+<td align="left">—</td>
+<td align="left">A hosted service has no switch for this; every user is on the deployed version. That this point does not apply, or how it applies, is not written down. Missing.</td>
+</tr>
+<tr>
+<td align="left">8(f)</td>
+<td align="left">Where the product is intended for integration into other products, the information an integrator needs to meet Annex I and Annex VII.</td>
+<td align="left">SteuerEule is not offered as a component. The MCP endpoint for the user's own assistant is described in <a href="../adr/0052-agent-access-mcp.html">ADR-0052</a>.</td>
+<td align="left">A statement that the product is not intended for integration. Missing (likely not applicable).</td>
+</tr>
+<tr>
+<td align="left">9</td>
+<td align="left">If the manufacturer makes the SBOM available to the user, where it can be accessed.</td>
+<td align="left">CycloneDX SBOMs are produced as workflow artifacts: <code>cyclonedx-sbom</code> in <code>.github/workflows/ci.yml</code> (repository and both images, kept 90 days) and <code>release-cyclonedx-sbom</code> in <code>deploy.yml</code> (API image of a deployment, kept 90 days).</td>
+<td align="left">Whether the SBOM is offered to users is not decided; if it is, no place is named. Missing (optional point).</td>
+</tr>
+</tbody></table></div>
+
+<h2 id="annex-vii"><a class="anchor" href="#annex-vii" aria-hidden="true" tabindex="-1">#</a>2. Annex VII: content of the technical documentation</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th align="left">Point</th>
+<th align="left">What the Regulation asks</th>
+<th align="left">Where it is in this repository</th>
+<th align="left">What is missing</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">1(a)</td>
+<td align="left">General description: the intended purpose.</td>
+<td align="left"><a href="../01-introduction-and-goals.html#11-purpose">§1.1 Purpose</a> (who is served, how a return is filed), <a href="../adr/0050-paper-filing-instead-of-elster-in-1-0.html">ADR-0050</a>.</td>
+<td align="left">Covered.</td>
+</tr>
+<tr>
+<td align="left">1(b)</td>
+<td align="left">Versions of software affecting compliance with the essential cybersecurity requirements.</td>
+<td align="left">Release tags <code>vX.Y.Z</code> and the promoted image digest (<a href="../adr/0113-production-deploy-by-release.html">ADR-0113</a>); the commit in <code>APP_VERSION</code>; dependency versions in <code>pnpm-lock.yaml</code> and in the SBOMs.</td>
+<td align="left">No list of released versions with their compliance state; package versions are <code>0.0.0</code>. Partly.</td>
+</tr>
+<tr>
+<td align="left">1(c)</td>
+<td align="left">For a hardware product, photographs or illustrations of external features, marking and internal layout.</td>
+<td align="left">—</td>
+<td align="left">Not applicable: software only.</td>
+</tr>
+<tr>
+<td align="left">1(d)</td>
+<td align="left">User information and instructions as set out in Annex II.</td>
+<td align="left"><a href="#annex-ii">Section 1</a> of this page.</td>
+<td align="left">The gaps listed there. Partly.</td>
+</tr>
+<tr>
+<td align="left">2(a)</td>
+<td align="left">Design and development: drawings, schemes and a description of the system architecture showing how software components build on or feed into each other.</td>
+<td align="left">arc42 chapters <a href="../03-context-and-scope.html">§3</a>, <a href="../04-solution-strategy.html">§4</a>, <a href="../05-building-block-view.html">§5</a>, <a href="../06-runtime-view.html">§6</a>, <a href="../07-deployment-view.html">§7</a>, <a href="../08-cross-cutting-concepts.html">§8</a>; <a href="../subsystems.html">backend modules</a>; <a href="../data-model.html">data model</a>; diagrams under <code>docs/diagrams/</code>; decisions in <a href="../adr/index.html">docs/adr/</a>.</td>
+<td align="left">Covered.</td>
+</tr>
+<tr>
+<td align="left">2(b)</td>
+<td align="left">Vulnerability handling: the SBOM, the coordinated vulnerability disclosure policy, evidence of a contact address for reports, and the technical solution for secure distribution of updates.</td>
+<td align="left">SBOM: <code>ci.yml</code> and <code>deploy.yml</code> (see Annex II point 9), <a href="../08-cross-cutting-concepts.html#86-supply-chain">§8.6 Supply chain</a>. Policy and contact: <a href="../../SECURITY.md"><code>SECURITY.md</code></a>. Updates: <code>deploy.yml</code>, <code>release.yml</code>, <a href="../adr/0113-production-deploy-by-release.html">ADR-0113</a>. Dependency updates: <code>.github/dependabot.yml</code>. Reporting to CSIRT and ENISA: <a href="../sre/incident-runbook.html#reporting-obligations-cra-article-14">incident runbook, Article 14</a>.</td>
+<td align="left">SBOMs are kept 90 days and are not signed. The policy has no response times; there is no rule for publishing advisories (catalogue II.4). Partly.</td>
+</tr>
+<tr>
+<td align="left">2(c)</td>
+<td align="left">Production and monitoring processes and the validation of those processes.</td>
+<td align="left">Build and gates: <a href="../ci-pipeline.html">ci-pipeline</a>, <a href="../10-quality-and-tests.html">§10 Quality and tests</a>. Validation of the gates: <a href="../ci-pipeline.html#control-proofs-a-gate-must-fail-on-its-mutant">control proofs</a>, <a href="../adr/0021-controls-are-proven-by-breaking-them.html">ADR-0021</a>. Monitoring: <code>infra/gcp/monitoring.tf</code>, <a href="../sre/reliability-spec.html">reliability spec</a>, <a href="../sre/incident-runbook.html">incident runbook</a>.</td>
+<td align="left">The reliability spec lists SLOs without alerts (<a href="../11-risks-and-technical-debt.html">§11</a>, finding 3). Covered for production, partly for monitoring.</td>
+</tr>
+<tr>
+<td align="left">3</td>
+<td align="left">An assessment of the cybersecurity risks under Article 13, including how the essential requirements of Annex I, Part I apply.</td>
+<td align="left"><a href="threat-model.html">Threat model</a> (assets, actors, boundaries, threats with controls, open points). Requirement by requirement for Annex I: <code>scripts/ci/cra-catalogue.json</code> and the report of <code>security-report.yml</code>.</td>
+<td align="left">The catalogue records evidence per requirement but does not state, for each Part I requirement, whether and why it applies. Partly.</td>
+</tr>
+<tr>
+<td align="left">4</td>
+<td align="left">The information taken into account to determine the support period under Article 13(8).</td>
+<td align="left">—</td>
+<td align="left">No support period has been determined. Missing.</td>
+</tr>
+<tr>
+<td align="left">5</td>
+<td align="left">The harmonised standards, common specifications or certification schemes applied (with the parts applied), or a description of the solutions adopted for Annex I, Parts I and II, with other technical specifications.</td>
+<td align="left">No harmonised standard is named. The solutions are described per Annex I requirement in <code>scripts/ci/cra-catalogue.json</code> and the threat model; the SBOM steps refer to BSI TR-03183 (<code>ci.yml</code>, <a href="../ci-pipeline.html">ci-pipeline</a>).</td>
+<td align="left">A list of the standards and specifications applied, and which parts. Partly.</td>
+</tr>
+<tr>
+<td align="left">6</td>
+<td align="left">Reports of the tests carried out to verify conformity of the product and of the vulnerability handling processes with Annex I, Parts I and II.</td>
+<td align="left">Each run of <code>security-report.yml</code> writes the artifact <code>security-report</code> (Markdown and JSON, kept 90 days) from the check results. Manual penetration tests are recorded by their fixes: <a href="../adr/0104-pentest-finding-fixes.html">ADR-0104</a>, <a href="../adr/0106-live-pentest-fixes.html">ADR-0106</a>, <a href="../adr/0107-pentest-round-3-fixes.html">ADR-0107</a>, <a href="../adr/0108-pentest-round-4-hardening.html">ADR-0108</a>, <a href="../adr/0109-security-report-hardening.html">ADR-0109</a>.</td>
+<td align="left">The reports expire after 90 days and no report of a release is kept. The penetration test reports themselves are not in the repository. Partly.</td>
+</tr>
+<tr>
+<td align="left">7</td>
+<td align="left">A copy of the EU declaration of conformity.</td>
+<td align="left">—</td>
+<td align="left">No declaration exists. Missing.</td>
+</tr>
+<tr>
+<td align="left">8</td>
+<td align="left">Where applicable, the SBOM, on a reasoned request of a market surveillance authority.</td>
+<td align="left">The SBOM artifacts of <code>ci.yml</code> and <code>deploy.yml</code>.</td>
+<td align="left">Artifacts are deleted after 90 days, and the release SBOM covers the API image only, not the web and website images. An SBOM of a past release cannot be produced on request. Partly.</td>
+</tr>
+</tbody></table></div>
+
+<h2 id="decisions"><a class="anchor" href="#decisions" aria-hidden="true" tabindex="-1">#</a>3. Missing, needs a decision</h2>
+<ul>
+<li><strong>Whether the CRA applies</strong> to SteuerEule as a hosted service (catalogue <code>source.scope</code>). Every other item depends on it.</li>
+<li><strong>The manufacturer's contact data</strong> for Annex II point 1: name, postal address, email and website, set for the production build.</li>
+<li><strong>The support period</strong> and the type of support (Annex II point 7, Annex VII point 4), with the reasons for its length.</li>
+<li><strong>A vulnerability contact users can reach</strong> outside GitHub, and response times for the disclosure policy (Annex II point 2).</li>
+<li><strong>The conformity assessment and an EU declaration of conformity</strong> (Annex II point 6, Annex VII point 7), and where it is published.</li>
+<li><strong>How the product is identified</strong> to users: product type and release version (Annex II point 3, Annex VII point 1(b)).</li>
+<li><strong>Retention of evidence</strong>: how long SBOMs and security reports of each release are kept (Annex VII points 6 and 8), and whether the SBOM is offered to users (Annex II point 9).</li>
+<li><strong>Who writes the user instructions</strong> for secure use, risks and updates (Annex II points 4, 5, 8(a) to 8(c), 8(e)), and where in the app they appear.</li>
+<li><strong>Which standards or specifications</strong> are applied (Annex VII point 5).</li>
+</ul>
+      </article>
+      <p class="back"><a href="../documents.html">All documents</a></p>
+
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>
