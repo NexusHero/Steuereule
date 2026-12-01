@@ -68,10 +68,14 @@
         {
           "check": "security: dockerfile lint (hadolint)",
           "what": "Dockerfile rules"
+        },
+        {
+          "document": "docs/security/threat-model.html",
+          "what": "§4.2 Resetting to the original state: what a user can remove or withdraw, and what stays (legal holds, backups, third parties)"
         }
       ],
       "open": [
-        "Resetting the service to its original state is not described."
+        "A user cannot reset a whole tax year; only its parts can be removed."
       ]
     },
     {
@@ -223,9 +227,17 @@
       "id": "I.2i",
       "part": "Annex I, Part I",
       "text": "Minimise the negative impact on the availability of services of other devices or networks.",
-      "evidence": [],
+      "evidence": [
+        {
+          "document": "docs/security/threat-model.html",
+          "what": "§4.1 Load this service puts on other services: every outbound connection, what triggers it and what bounds it"
+        }
+      ],
       "open": [
-        "Not assessed."
+        "A client registered without an account chooses a host the server calls (back-channel logout).",
+        "No list of allowed outbound hosts.",
+        "The daily model cap counts turns, not provider requests.",
+        "No timeout set for the breach check, Stripe and SMTP; the library defaults apply."
       ]
     },
     {
