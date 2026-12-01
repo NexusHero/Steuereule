@@ -34,3 +34,17 @@ export function parseSignedGermanAmount(text: string): number | null {
   if (magnitude === null) return null
   return negative && magnitude !== 0 ? -magnitude : magnitude
 }
+
+/** A plain decimal: no thousands grouping, a comma or a point before up to six decimals. */
+const DECIMAL = /^(0|[1-9]\d*)(?:[.,](\d{1,6}))?$/
+
+/**
+ * A non-negative decimal as typed, such as an exchange rate („1,0712“, „0.95“), or null. Unlike `Number`
+ * it never reads hex, exponents or a grouped figure.
+ */
+export function parseGermanDecimal(text: string): number | null {
+  const match = DECIMAL.exec(text.trim())
+  const [, wholeText, decimalText] = match ?? []
+  if (wholeText === undefined) return null
+  return Number(decimalText === undefined ? wholeText : `${wholeText}.${decimalText}`)
+}
