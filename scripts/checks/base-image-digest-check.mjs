@@ -1,9 +1,9 @@
-// Every base image in a tracked Dockerfile is pinned by digest (image[:tag]@sha256:<64 hex>), so a rebuild of the
+// Every base image in a Dockerfile of the repository is pinned by digest (image[:tag]@sha256:<64 hex>), so a rebuild of the
 // same commit pulls the same bytes and a moved or hijacked tag cannot change the image. Dependabot (docker
 // ecosystem, .github/dependabot.yml) moves the digest and the tag together. A FROM that names an earlier stage
 // of the same file, or `scratch`, needs no digest.
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const PINNED = /@sha256:[0-9a-f]{64}$/
@@ -26,10 +26,21 @@ export function unpinnedBaseImages(source) {
   return found
 }
 
+/** Folders that hold no Dockerfile of this repository: dependencies, build output, other sessions' worktrees. */
+const SKIP = new Set(['node_modules', '.git', '.claude', '.turbo', '.expo', 'dist', 'coverage', 'reports', '.stryker-tmp'])
+const DOCKERFILE = /(^|\.)Dockerfile(\.[\w-]+)?$/
+
+/** Every Dockerfile under `dir`, as a path relative to it. Walks the tree itself: no git, no PATH lookup. */
+export function findDockerfiles(dir, base = dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) return SKIP.has(entry.name) ? [] : findDockerfiles(full, base)
+    return entry.isFile() && DOCKERFILE.test(entry.name) ? [path.relative(base, full)] : []
+  })
+}
+
 function main() {
-  const files = execFileSync('git', ['ls-files', '*Dockerfile', '*Dockerfile.*', '*.Dockerfile'], { encoding: 'utf8' })
-    .split('\n')
-    .filter(Boolean)
+  const files = findDockerfiles(process.cwd()).sort()
   const violations = files.flatMap((file) => unpinnedBaseImages(readFileSync(file, 'utf8')).map((v) => `${file}:${v.line}: ${v.image}`))
   if (files.length === 0) {
     console.error('base-image-digest-check: no Dockerfile found — run it from the repository root')

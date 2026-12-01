@@ -210,11 +210,12 @@ resource "google_compute_target_https_proxy" "edge" {
   ssl_policy       = google_compute_ssl_policy.edge[0].id
 }
 
-# TLS 1.2 or newer with the MODERN cipher profile.
+# TLS 1.2 or newer with the RESTRICTED profile: forward-secret AEAD cipher suites only (MODERN still offers CBC
+# suites with SHA-1 on TLS 1.2).
 resource "google_compute_ssl_policy" "edge" {
   count           = local.edge_enabled ? 1 : 0
   name            = "steuereule-edge"
-  profile         = "MODERN"
+  profile         = "RESTRICTED"
   min_tls_version = "TLS_1_2"
 }
 

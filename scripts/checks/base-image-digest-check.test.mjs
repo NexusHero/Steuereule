@@ -1,7 +1,10 @@
 // node --test scripts/checks/base-image-digest-check.test.mjs
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { unpinnedBaseImages } from './base-image-digest-check.mjs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { findDockerfiles, unpinnedBaseImages } from './base-image-digest-check.mjs'
 
 const DIGEST = 'sha256:' + 'a'.repeat(64)
 
@@ -31,4 +34,13 @@ test('a short or malformed digest does not count', () => {
 
 test('scratch needs no digest', () => {
   assert.deepEqual(unpinnedBaseImages('FROM scratch\n'), [])
+})
+
+test('findDockerfiles finds Dockerfile, Dockerfile.x and x.Dockerfile, and skips node_modules and .git', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'dockerfiles-'))
+  for (const dir of ['apps/api', 'apps/web', 'node_modules/pkg', '.git']) mkdirSync(path.join(root, dir), { recursive: true })
+  for (const file of ['apps/api/Dockerfile', 'apps/web/Dockerfile.dev', 'apps/web/tools.Dockerfile', 'apps/web/Dockerfile.md.txt', 'node_modules/pkg/Dockerfile', '.git/Dockerfile', 'apps/api/README.md']) {
+    writeFileSync(path.join(root, file), 'FROM scratch\n')
+  }
+  assert.deepEqual(findDockerfiles(root).sort(), ['apps/api/Dockerfile', 'apps/web/Dockerfile.dev', 'apps/web/tools.Dockerfile'])
 })

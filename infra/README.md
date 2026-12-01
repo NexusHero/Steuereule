@@ -293,7 +293,7 @@ not cover: [docs/sre/incident-runbook.html#backup-drill](../docs/sre/incident-ru
 Off by default (`enable_edge = false`); none of it has been applied to a real project. Applying it needs the
 operator's GCP credentials (the same `tofu apply` as above). With `enable_edge = true` and `app_domain` set, the stack
 creates a global external Application Load Balancer (one IP, a Google-managed certificate for `api.`, `www.` and the
-bare domain, TLS 1.2+ with the `MODERN` profile, port 80 redirecting to 443), serverless network endpoint groups for
+bare domain, TLS 1.2+ with the `RESTRICTED` profile, port 80 redirecting to 443), serverless network endpoint groups for
 the three Cloud Run services, and the Cloud Armor policy `steuereule-edge`:
 
 - the OWASP Core Rule Set as preconfigured WAF rules (SQLi, XSS, LFI, RFI, RCE, method enforcement, scanner

@@ -42,11 +42,13 @@ jobs:
       id-token: write
     services:
       # The reference database: the migrations the backup records, replayed into an empty Postgres of the same major.
+      # It holds no data and lives only on this runner, so it has no password to keep (trust authentication) rather
+      # than a password written into the workflow.
       reference:
         image: postgres:16
         env:
           POSTGRES_USER: reference
-          POSTGRES_PASSWORD: reference
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: postgres
         ports:
           - 5432:5432
@@ -92,7 +94,7 @@ jobs:
         # pipefail, so a failed comparison is not hidden by tee.
         shell: bash
         env:
-          REFERENCE_ADMIN_URL: postgresql://reference:reference@127.0.0.1:5432/postgres
+          REFERENCE_ADMIN_URL: postgresql://reference@127.0.0.1:5432/postgres
         run: |
           RESTORED_URL="postgresql://steuereule:${DRILL_PASSWORD}@127.0.0.1:5433/steuereule" \
             scripts/ci/backup-drill-compare.sh | tee drill-compare.txt
