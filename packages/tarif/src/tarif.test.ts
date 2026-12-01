@@ -3,18 +3,8 @@
 // implementation — the test is the independent check, not a tautology. Continuity assertions brace
 // the zone boundaries against each other (the same real evidence kaan/321's tarif.test.ts relied on).
 import { describe, expect, it } from 'vitest'
-import {
-  incomeTax,
-  isSupportedIncomeTaxYear,
-  SOLI_RATE,
-  soliOnFlatTax,
-  churchTaxAmount,
-  progressionClauseTax,
-  solidaritySurcharge,
-  splittingTariff,
-  zoneBoundaries,
-  type IncomeTaxYear,
-} from './tarif'
+import { incomeTax, isSupportedIncomeTaxYear, SOLI_RATE, soliOnFlatTax, churchTaxAmount, progressionClauseTax, solidaritySurcharge, splittingTariff, zoneBoundaries } from './tarif'
+import type { IncomeTaxYear } from './tax-years'
 
 describe('incomeTax — §32a EStG Grundtarif', () => {
   it('is zero at and below the Grundfreibetrag for every supported year', () => {

@@ -4,7 +4,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { TAX_YEARS, incomeTax, progressionClause, progressionClauseTax, soliExemptionLimits, solidaritySurcharge, splittingTariff, zoneBoundaries, type IncomeTaxYear } from './tarif'
+import { incomeTax, progressionClause, progressionClauseTax, soliExemptionLimits, solidaritySurcharge, splittingTariff, zoneBoundaries } from './tarif'
+import { TAX_YEARS, type IncomeTaxYear } from './tax-years'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const YEARS = Object.keys(TAX_YEARS).map(Number) as IncomeTaxYear[]

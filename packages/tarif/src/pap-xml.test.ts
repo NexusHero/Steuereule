@@ -8,7 +8,8 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { PAP_TARIFFS } from './__fixtures__/bmf-pap'
-import { TAX_YEARS, soliExemptionLimits, type IncomeTaxYear } from './tarif'
+import { soliExemptionLimits } from './tarif'
+import { TAX_YEARS, type IncomeTaxYear } from './tax-years'
 
 interface ManifestEntry {
   readonly name: string

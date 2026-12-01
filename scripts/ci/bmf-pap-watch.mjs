@@ -43,7 +43,7 @@ export function report({ added, changed, unreachable }) {
   if (added.length > 0) {
     lines.push('**New:**', ...added.map((a) => `- ${a.name} (Stand ${a.stand ?? 'unknown'}): ${FILE(a.name)}`), '')
     lines.push(
-      'For a new tax year: add its coefficients to `packages/tarif/src/tarif.ts` and `packages/core/src/math/tax-parameters.ts`, its',
+      'For a new tax year: add its coefficients to `packages/tarif/src/tax-years.ts` and `packages/core/src/math/tax-parameters.ts`, its',
       'transcription to `__fixtures__/bmf-pap.ts`, the file and its manifest entry to `__fixtures__/bmf-pap-xml/`, and',
       'literal BMF Steuerrechner values to `__fixtures__/bmf-reference.<year>.json`; `pap-xml.test.ts` then compares them.',
       '',

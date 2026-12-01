@@ -6,7 +6,8 @@
 // (reference.test.ts). The PAP's Lohnsteuer part is not covered: the core computes no Lohnsteuer.
 import { describe, expect, it } from 'vitest'
 import { PAP_TARIFFS, papIncomeTax, papSoliInCents, papTariff } from './__fixtures__/bmf-pap'
-import { TAX_YEARS, incomeTax, soliExemptionLimits, solidaritySurcharge, solidaritySurchargeInCents, splittingTariff, type IncomeTaxYear } from './tarif'
+import { incomeTax, soliExemptionLimits, solidaritySurcharge, solidaritySurchargeInCents, splittingTariff } from './tarif'
+import { TAX_YEARS, type IncomeTaxYear } from './tax-years'
 
 const YEARS = Object.keys(TAX_YEARS).map(Number) as IncomeTaxYear[]
 

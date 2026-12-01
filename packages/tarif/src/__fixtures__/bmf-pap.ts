@@ -17,7 +17,7 @@
  *
  * Test-only: nothing outside `*.test.ts` may import this file.
  */
-import type { IncomeTaxYear } from '../tarif'
+import type { IncomeTaxYear } from '../tax-years'
 
 export interface PapSource {
   /** Title and version as printed on the document. */

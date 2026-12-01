@@ -5,16 +5,8 @@
 // A fixed seed keeps a CI run reproducible; a failure prints the shrunk counterexample.
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import {
-  TAX_YEARS,
-  incomeTax,
-  churchTaxAmount,
-  soliExemptionLimits,
-  solidaritySurcharge,
-  solidaritySurchargeInCents,
-  splittingTariff,
-  type IncomeTaxYear,
-} from './tarif'
+import { incomeTax, churchTaxAmount, soliExemptionLimits, solidaritySurcharge, solidaritySurchargeInCents, splittingTariff } from './tarif'
+import { TAX_YEARS, type IncomeTaxYear } from './tax-years'
 
 const YEARS = Object.keys(TAX_YEARS).map(Number) as IncomeTaxYear[]
 const SETTINGS = { seed: 20261201, numRuns: 2_000 } as const

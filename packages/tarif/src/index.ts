@@ -4,21 +4,19 @@
  * term and the § in the comments, so a reader finds the rule.
  */
 import {
-  TAX_YEARS,
   incomeTax,
   isChurchTaxFactor,
   isSupportedIncomeTaxYear,
   churchTaxAmount,
   soliExemptionLimits,
-  solidaritySurcharge,
+  solidaritySurchargeInCents,
   splittingTariff,
   type ChurchTaxFactor,
-  type IncomeTaxYear,
 } from './tarif.js'
+import { TAX_YEARS, type IncomeTaxYear } from './tax-years.js'
 
 export {
   SOLI_RATE,
-  TAX_YEARS,
   capitalFlatTax,
   churchTaxAmount,
   incomeTax,
@@ -33,7 +31,9 @@ export {
   splittingTariff,
   zoneBoundaries,
 } from './tarif.js'
-export type { ChurchTaxFactor, IncomeTaxYear, SoliExemptionLimits, TariffCoefficients } from './tarif.js'
+export type { ChurchTaxFactor } from './tarif.js'
+export { TAX_YEARS } from './tax-years.js'
+export type { IncomeTaxYear, SoliExemptionLimits, TariffCoefficients } from './tax-years.js'
 
 /** The tax years the tariff has been verified for against the BMF calculator. */
 export const SUPPORTED_TAX_YEARS: readonly IncomeTaxYear[] = Object.keys(TAX_YEARS).map(Number) as IncomeTaxYear[]
@@ -78,14 +78,16 @@ export function calculateIncomeTax(input: IncomeTaxInput): IncomeTaxResult {
   if (!isChurchTaxFactor(churchTaxRate)) {
     throw new RangeError('churchTaxRate must be 0, 0.08 or 0.09')
   }
-  const tax = filing === 'joint' ? splittingTariff(taxableIncome / 2, taxableIncome / 2, year) : incomeTax(taxableIncome, year)
+  const joint = filing === 'joint'
+  const tax = joint ? splittingTariff(taxableIncome, 0, year) : incomeTax(taxableIncome, year)
   const limits = soliExemptionLimits(year)
-  const surcharge = solidaritySurcharge(tax, filing === 'joint' ? limits.joint : limits.single)
+  const surchargeInCents = solidaritySurchargeInCents(tax, joint ? limits.joint : limits.single)
   const church = churchTaxAmount(tax, churchTaxRate)
   return {
     incomeTax: tax,
-    solidaritySurcharge: surcharge,
+    solidaritySurcharge: surchargeInCents / 100,
     churchTax: church,
-    total: Math.round((tax + surcharge + church) * 100) / 100,
+    // Added up in whole cents, so the sum carries no float noise.
+    total: (tax * 100 + surchargeInCents + church * 100) / 100,
   }
 }

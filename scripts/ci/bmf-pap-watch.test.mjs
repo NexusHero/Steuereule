@@ -34,6 +34,6 @@ test('a listed file that could not be read is reported as unreachable, not as un
 test('the report says what to do for a new year and for a change', () => {
   const text = report({ added: [{ name: 'Lohnsteuer2027', stand: 's' }], changed: [{ name: 'Lohnsteuer2026', stand: 't', knownStand: 'u' }], unreachable: [] })
   assert.match(text, /Lohnsteuer2027/)
-  assert.match(text, /tarif\.ts/)
+  assert.match(text, /tax-years\.ts/)
   assert.match(text, /Lohnsteuer2026.*u.*t/s)
 })

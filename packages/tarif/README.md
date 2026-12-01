@@ -36,8 +36,8 @@ MIT. The application around it is under a different license; this package is the
 
 The package lives in the Steuereule monorepo and is built so it can be cut out of it: it imports nothing from the rest of the repository, and the repository imports it like any other dependency (`packages/core/src/math/tarif.ts` is the one seam, with the German names the core still uses).
 
-- `src/tarif.ts` is the tariff, `src/index.ts` the public API. Everything exported from `index.ts` is the public contract; the rest is internal.
-- Tests next to the code: examples with their § in `tarif.test.ts`, input guards, property tests (`fast-check`), and checks against the BMF calculator (`reference.test.ts`, values in `src/__fixtures__/`) and against the BMF pseudocode (`pap-xml.test.ts`, `pap-reference.test.ts`). Coverage gate 90 %, mutation gate 93 % (`stryker.config.json`).
-- A new tax year: add its coefficients to `TAX_YEARS` and `SOLI_EXEMPTION_LIMITS`, fetch the BMF reference values (`scripts/tax-reference/fetch-bmf-ekst.mjs`) and add the PAP copy; the weekly BMF watch workflow reports when a year is due.
+- `src/tax-years.ts` holds the legal parameters per year, `src/tarif.ts` the formulas, `src/index.ts` the public API. Everything exported from `index.ts` is the public contract; the rest is internal.
+- Tests next to the code: examples with their § in `tarif.test.ts`, input guards, property tests (`fast-check`), and checks against the BMF calculator (`reference.test.ts`, values in `src/__fixtures__/`) and against the BMF pseudocode (`pap-xml.test.ts`, `pap-reference.test.ts`). Coverage gate 90 %, mutation gate 94 % (`stryker.config.json`).
+- A new tax year: add its coefficients to `TAX_YEARS` and `SOLI_EXEMPTION_LIMITS` in `tax-years.ts`, fetch the BMF reference values (`scripts/tax-reference/fetch-bmf-ekst.mjs`) and add the PAP copy; the weekly BMF watch workflow reports when a year is due.
 - `pnpm --filter @steuereule/tarif test` runs the unit tests and then builds the package and runs a smoke test on the built output in plain Node.
 - Release: `pnpm publish` (not `npm publish`) so the `publishConfig` of `package.json` switches `exports` from `src` to `dist`. Not published yet.
