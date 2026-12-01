@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "../core/src/math",
+    "outDir": "dist",
+    "types": [],
+    "sourceMap": true
+  },
+  "files": ["../core/src/math/public-api.ts"]
+}

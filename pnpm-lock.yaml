@@ -426,6 +426,8 @@ importers:
         specifier: ^4.11.0
         version: 4.11.0
 
+  packages/tarif: {}
+
   packages/tokens:
     dependencies:
       style-dictionary:

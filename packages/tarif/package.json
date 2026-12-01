@@ -1,0 +1,43 @@
+{
+  "name": "@steuereule/tarif",
+  "version": "0.1.0",
+  "description": "German income tax tariff (§ 32a EStG), solidarity surcharge and church tax for the tax years 2022-2026, verified against the BMF calculator.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NexusHero/Steuereule.git",
+    "directory": "packages/tarif"
+  },
+  "keywords": [
+    "einkommensteuer",
+    "income-tax",
+    "germany",
+    "32a-estg",
+    "solidaritaetszuschlag",
+    "kirchensteuer"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "main": "./dist/public-api.js",
+  "types": "./dist/public-api.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/public-api.d.ts",
+      "default": "./dist/public-api.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.build.json",
+    "test": "tsc -p tsconfig.build.json && node --test test/"
+  }
+}
