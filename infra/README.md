@@ -289,8 +289,9 @@ why step 5 is the real proof. A new stack needs none of this: one `apply`, one d
 
 Off by default (`enable_backup_drill = false`): the service account can restore any backup of the project into a new
 instance, so it exists only where the drill is wanted, and only the workflow file `backup-drill.yml` can impersonate it
-(token claim `job_workflow_ref`, mapped to `attribute.workflow` in `main.tf`; the mapping is not tried against a real
-pool yet). The workflow `Backup drill` (`.github/workflows/backup-drill.yml`, started by hand) restores the latest successful
+(token claim `job_workflow_ref`, mapped to `attribute.workflow` in `main.tf`). The drill has never run on a GCP project:
+that binding of the service account to `backup-drill.yml` is only checked by `tofu validate`, not against a real pool.
+A rehearsal needs a staging project, which the operator sets up with `scripts/infra/gcp-setup.sh` (`TF_ENVIRONMENT=staging`); none exists yet. The workflow `Backup drill` (`.github/workflows/backup-drill.yml`, started by hand) restores the latest successful
 backup of the tax-data instance into a throwaway instance `steuereule-drill-<run id>`, compares it with the
 migrations and deletes it. It impersonates `steuereule-backup-drill`, whose custom roles allow reading backups and
 instances and creating an instance, and, under an IAM condition on the name prefix `steuereule-drill-`, restoring
@@ -310,8 +311,8 @@ visibility.
 
 ### Edge: Cloud Armor in front of Cloud Run (`edge.tf`)
 
-Off by default (`enable_edge = false`); none of it has been applied to a real project. Applying it needs the
-operator's GCP credentials (the same `tofu apply` as above). With `enable_edge = true` and `app_domain` set, the stack
+Off by default (`enable_edge = false`); none of it has ever run on a GCP project. Applying it needs the
+operator's GCP credentials (the same `tofu apply` as above). A rehearsal needs a staging project, which the operator sets up with `scripts/infra/gcp-setup.sh` (`TF_ENVIRONMENT=staging`); none exists yet. With `enable_edge = true` and `app_domain` set, the stack
 creates a global external Application Load Balancer (one IP, TLS 1.2+ with the `RESTRICTED` profile, port 80
 redirecting to 443) with a Certificate Manager certificate for `api.`, `www.` and the bare domain, serverless network
 endpoint groups for the three Cloud Run services, and the Cloud Armor policy `steuereule-edge`:
@@ -346,7 +347,7 @@ The uptime check (`api_hostname`) keeps working through the load balancer.
 
 ### Egress allowlist (`egress.tf`)
 
-Off by default (`enable_egress_allowlist = false`); not applied to a real project. Direct VPC egress is
+Off by default (`enable_egress_allowlist = false`); it has never run on a GCP project. A rehearsal needs a staging project, which the operator sets up with `scripts/infra/gcp-setup.sh` (`TF_ENVIRONMENT=staging`); none exists yet. Direct VPC egress is
 `private-ranges-only` today, so connections to the internet leave through Cloud Run's default path and no rule sees
 them. With the allowlist on, the stack creates Cloud NAT for the subnet and a network firewall policy on the VPC:
 private ranges allowed (Cloud SQL, Redis), HTTPS to the hosts in `egress_allowed_fqdns` allowed (default: Brevo,
