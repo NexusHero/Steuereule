@@ -19,7 +19,7 @@ import { clearStepAndFollowUps } from './clearStepAndFollowUps'
 import { LoadingState, LoadFailedState } from '../shared/ScreenState'
 import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
 import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
-import { useSelfEmploymentCapability } from '../business/useSelfEmployment'
+import { useSelfEmploymentCapability } from '../../config/useSelfEmployment'
 
 function walkedMinimalGateSteps(answers: Answers, options: InterviewOptions): readonly StepId[] {
   const walked: StepId[] = []

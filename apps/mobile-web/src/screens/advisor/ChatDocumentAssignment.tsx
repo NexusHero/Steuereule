@@ -2,7 +2,7 @@ import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
-import { AlsoForOffers, DocumentAssignmentCard, useHolderName } from '../receipts/DocumentAssignmentCard'
+import { AlsoForOffers, DocumentAssignmentCard, useHolderName } from '../shared/DocumentAssignmentCard'
 import type { CopilotBridgeContextValue } from './CopilotBridgeProvider'
 
 /**

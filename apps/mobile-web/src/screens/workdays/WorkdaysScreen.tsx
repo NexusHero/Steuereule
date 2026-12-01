@@ -4,7 +4,7 @@ import { Button, Chip, Feld, Input, inkOnFunke, useTheme, useBreakpoint, type Ui
 import { GERMAN_STATES, SWISS_CANTONS, ISO_WEEKDAYS, calculateWorkdays, formatEuro, type GermanState } from '@steuereule/core'
 import { useCommuteControllerGet, useMasterDataControllerRead, type CommuteInputsDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { MaskLessonHint } from '../history/MaskLessonHint'
+import { MaskLessonHint } from '../shared/MaskLessonHint'
 import { runningTaxYear } from '../../config/taxYear'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { LoadFailedState, LoadingState } from '../shared/ScreenState'

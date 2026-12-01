@@ -4,7 +4,7 @@ import { useTheme } from '@steuereule/ui'
 import { calendarFile, type CalendarEntry } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { Icon } from '../../icons/Icon'
-import { triggerBrowserDownload } from '../privacy/exportDownload'
+import { triggerBrowserDownload } from '../../lib/browserDownload'
 
 export interface CalendarEntryButtonProps {
   /** The deadline; the day the file is made is filled in when it is pressed. */

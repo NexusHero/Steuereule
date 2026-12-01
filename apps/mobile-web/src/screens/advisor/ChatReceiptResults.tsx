@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
-import { ReceiptOutcomeLines } from '../receipts/ReceiptOutcomeLines'
+import { ReceiptOutcomeLines } from '../shared/ReceiptOutcomeLines'
 import type { ChatReceiptResult } from './CopilotBridgeProvider'
 
 export interface ChatReceiptResultsProps {

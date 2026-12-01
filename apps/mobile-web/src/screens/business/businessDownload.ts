@@ -1,6 +1,6 @@
 import { apiFetch } from '../../net/apiFetch'
 import { ApiError, getApiClientBaseUrl, NetworkError } from '@steuereule/api-client'
-import { triggerBrowserDownload } from '../privacy/exportDownload'
+import { triggerBrowserDownload } from '../../lib/browserDownload'
 import { problemOf, type ApiProblem } from './businessKit'
 
 const FILENAME = /filename="([^"]+)"/

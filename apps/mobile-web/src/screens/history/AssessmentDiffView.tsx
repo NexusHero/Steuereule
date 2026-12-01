@@ -7,7 +7,7 @@ import type { AppealDeadlineDto, AssessmentDiffDto, AssessmentDiffRowDto, Assess
 import { formatEuro, formatNumber, nextYearRepeat, type AppealDraftPosition } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { germanDate, signedEuro } from './historyFormat'
-import { usePositionLabel } from './positionLabels'
+import { usePositionLabel } from '../shared/positionLabels'
 import { AppealDraftCard } from './AppealDraftCard'
 
 export interface AssessmentDiffViewProps {

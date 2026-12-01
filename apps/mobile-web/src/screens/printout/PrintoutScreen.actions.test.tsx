@@ -11,7 +11,7 @@ import { PrintoutScreen, type PrintoutScreenProps } from './PrintoutScreen'
 import { renderWithQuery } from '../../../test/test-render'
 
 const { download } = vi.hoisted(() => ({ download: vi.fn() }))
-vi.mock('../privacy/exportDownload', () => ({ triggerBrowserDownload: download }))
+vi.mock('../../lib/browserDownload', () => ({ triggerBrowserDownload: download }))
 vi.mock('./GlassFormPreview', async () => {
   const { Pressable, Text } = await import('react-native')
   const cases: Array<[Screen, string | undefined]> = [

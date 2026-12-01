@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { useTheme, type UiTheme, controlLine } from '@steuereule/ui'
 import { appealDraft, todayIso, type AppealDraftPosition } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
-import { copyToClipboard } from '../advisor/chat/clipboard'
-import { triggerBrowserDownload } from '../privacy/exportDownload'
+import { copyToClipboard } from '../../lib/copyToClipboard'
+import { triggerBrowserDownload } from '../../lib/browserDownload'
 
 export interface AppealDraftCardProps {
   readonly taxYear: number

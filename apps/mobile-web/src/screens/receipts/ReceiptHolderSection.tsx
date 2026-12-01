@@ -17,7 +17,7 @@ import { Button, Chip, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { extractDocumentTextOnDevice } from '../../lib/documentOcr'
 import { holderTestId } from '../../lib/receipts/documentAssignment'
-import { useHolderLabel, useHolderName } from './DocumentAssignmentCard'
+import { useHolderLabel, useHolderName } from '../shared/DocumentAssignmentCard'
 import { useApiFailureMessage } from '../../net/apiFailure'
 
 export interface HouseholdPeople {
