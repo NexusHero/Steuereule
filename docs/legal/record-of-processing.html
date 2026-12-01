@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Verzeichnis von Verarbeitungstätigkeiten (record of processing activities) — draft — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item" href="../adr/index.html"><span>Decisions</span></a></li><li><a class="nav-item is-active" href="../documents.html" aria-current="page"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+    <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Legal</p>
+        <h1>Verzeichnis von Verarbeitungstätigkeiten (record of processing activities) — draft</h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#1-controller">1. Controller</a></li><li><a class="chip" href="#2-recipients-and-processors">2. Recipients and processors</a></li><li><a class="chip" href="#3-general-description-of-the-toms">3. TOMs (Art. 32)</a></li><li><a class="chip" href="#4-processing-activities">4. Processing activities</a></li><li><a class="chip" href="#5-processor-view-art-30-2">5. Processor view (Art. 30(2))</a></li><li><a class="chip" href="#inconsistencies-found">Inconsistencies found</a></li></ul>
+      </header>
+      <article class="prose">
+<blockquote>
+<p><strong>DRAFT — for legal review. Not approved by the operator or a lawyer. Not legal advice.</strong><br><strong>Date:</strong> 2026-12-01</p>
+</blockquote>
+<blockquote>
+<p><strong>Legal basis of this document:</strong> Datenschutz-Grundverordnung (DSGVO, GDPR), Art. 30(1), controller view; Art. 30(2) in section 5<br><strong>Companion documents:</strong> <a href="dpia-app.html">DSFA for the app</a> (risks and measures in detail), <a href="agent-access-dpia-stberg.html">DSFA for agent access</a><br><strong>Sources:</strong> <code>apps/api/src/personal-data/personal-data-registry.ts</code> (tables and their deletion treatment), <a href="../data-model.html">data-model.html</a>, <code>apps/mobile-web/src/screens/legal/texts.ts</code> (privacy policy and AGB), <code>packages/core/src/common/product-limits.ts</code> (<code>RETENTION</code>, <code>HOSTING</code>, <code>MODEL_PROVIDERS</code>), <code>apps/api/src/config/production-config.ts</code>, <code>infra/gcp/*.tf</code>, <a href="../security/threat-model.html">threat-model.html</a>, the ADRs named in the text.</p>
+</blockquote>
+<hr>
+<h2 id="1-controller"><a class="anchor" href="#1-controller" aria-hidden="true" tabindex="-1">#</a>1. Controller (Art. 30(1)(a))</h2>
+<div class="table"><table>
+<tbody>
+<tr><td align="left">Controller (<em>Verantwortlicher</em>)</td><td align="left"><mark>[OPERATOR DECISION: legal name and postal address; the app takes them from <code>EXPO_PUBLIC_BETREIBER_NAME</code> and <code>EXPO_PUBLIC_BETREIBER_ANSCHRIFT</code>]</mark></td></tr>
+<tr><td align="left">Contact</td><td align="left"><mark>[OPERATOR DECISION: contact e-mail (<code>EXPO_PUBLIC_BETREIBER_EMAIL</code>) and, if any, the representing person (<code>EXPO_PUBLIC_BETREIBER_VERTRETEN</code>)]</mark></td></tr>
+<tr><td align="left">Joint controllers</td><td align="left"><mark>[OPERATOR DECISION: whether any joint controllership under Art. 26 exists; the sources name none]</mark></td></tr>
+<tr><td align="left">Representative (Art. 27)</td><td align="left"><mark>[OPERATOR DECISION: only relevant if the controller is not established in the EU]</mark></td></tr>
+<tr><td align="left">Data protection officer</td><td align="left"><mark>[OPERATOR DECISION: whether a DPO is required (Art. 37 GDPR, § 38 BDSG); name and contact if so]</mark></td></tr>
+<tr><td align="left">Record kept since / last change</td><td align="left"><mark>[OPERATOR DECISION: date of first entry and of each change]</mark></td></tr>
+</tbody></table></div>
+
+<h2 id="2-recipients-and-processors"><a class="anchor" href="#2-recipients-and-processors" aria-hidden="true" tabindex="-1">#</a>2. Recipients and processors (Art. 30(1)(d), (e))</h2>
+<p>From texts.ts §4, <code>production-config.ts</code> and the egress allowlist default (<code>infra/gcp/variables.tf</code>, <code>egress_allowed_fqdns</code>). The activities in section 4 refer to these by the short name.</p>
+<div class="table"><table>
+<thead><tr><th align="left">Short name</th><th align="left">Recipient</th><th align="left">Role (as the privacy policy states)</th><th align="left">Location</th><th align="left">Art. 28 agreement</th><th align="left">Third-country safeguard</th></tr></thead>
+<tbody>
+<tr><td align="left">GCP</td><td align="left">Google Cloud (Cloud Run, Cloud SQL, Memorystore, Secret Manager, Cloud Logging, Error Reporting, Monitoring)</td><td align="left">Processor</td><td align="left">Region <code>europe-west4</code>, Netherlands</td><td align="left"><mark>[OPERATOR DECISION: confirm and date]</mark></td><td align="left"><mark>[OPERATOR DECISION: whether access from outside the EU (support, sub-processors) is covered and how]</mark></td></tr>
+<tr><td align="left">Brevo</td><td align="left">Sendinblue SAS (Brevo), France</td><td align="left">Processor</td><td align="left">EU</td><td align="left"><mark>[OPERATOR DECISION: confirm and date]</mark></td><td align="left">None needed per the sources (EU); <mark>[OPERATOR DECISION: confirm sub-processors]</mark></td></tr>
+<tr><td align="left">Stripe</td><td align="left">Stripe Payments Europe Ltd., Ireland</td><td align="left">Independent controller</td><td align="left">EU</td><td align="left"><mark>[OPERATOR DECISION: role for invoice creation (see Inconsistencies); agreement if processor]</mark></td><td align="left"><mark>[OPERATOR DECISION: transfers within the Stripe group]</mark></td></tr>
+<tr><td align="left">Google sign-in</td><td align="left">Google Ireland Ltd.</td><td align="left">Recipient, only if the user chooses it</td><td align="left">Ireland</td><td align="left"><mark>[OPERATOR DECISION: role (independent controller or processor)]</mark></td><td align="left"><mark>[OPERATOR DECISION]</mark></td></tr>
+<tr><td align="left">Apple sign-in</td><td align="left">Apple Distribution International Ltd.</td><td align="left">Recipient, only if chosen and switched on (<code>APPLE_SIGN_IN_ENABLED</code>, off by default)</td><td align="left">Ireland</td><td align="left"><mark>[OPERATOR DECISION: role]</mark></td><td align="left"><mark>[OPERATOR DECISION]</mark></td></tr>
+<tr><td align="left">Models</td><td align="left">Google (Gemini), Anthropic (Claude), OpenAI (GPT)</td><td align="left">Processors</td><td align="left">USA (<code>MODEL_PROVIDERS</code>)</td><td align="left"><mark>[OPERATOR DECISION: confirm and date for each configured provider]</mark></td><td align="left">Privacy policy: EU-US Data Privacy Framework or SCCs. <mark>[OPERATOR DECISION: mechanism per provider, DPF certification checked on which date, transfer impact assessment]</mark></td></tr>
+<tr><td align="left">Speech</td><td align="left">Mistral (Voxtral) or Google (Gemini TTS), only if <code>AI_SPEECH_PROVIDER</code> is set</td><td align="left">Not stated</td><td align="left">Mistral: EEA by default per ADR-0115; Google: no EU assurance per ADR-0115</td><td align="left"><mark>[OPERATOR DECISION]</mark></td><td align="left"><mark>[OPERATOR DECISION]</mark></td></tr>
+<tr><td align="left">HIBP</td><td align="left">Have I Been Pwned (<code>api.pwnedpasswords.com</code>)</td><td align="left">Receives five characters of a password hash, no personal data per texts.ts</td><td align="left"><mark>[OPERATOR DECISION: confirm location]</mark></td><td align="left"><mark>[OPERATOR DECISION: whether an agreement is needed]</mark></td><td align="left">—</td></tr>
+<tr><td align="left">Hugging Face</td><td align="left">Hugging Face, Inc. (hf.co), dictation model download from the browser</td><td align="left">Receives IP address and time</td><td align="left">USA</td><td align="left">—</td><td align="left">Explicit consent, Art. 49(1)(a) (texts.ts §4)</td></tr>
+<tr><td align="left">Assistant</td><td align="left">The provider of the AI assistant the user connects via MCP</td><td align="left">On the user's instruction</td><td align="left">Possibly USA</td><td align="left">—</td><td align="left">Art. 49(1)(a) consent; see the agent DPIA</td></tr>
+<tr><td align="left">Tax authority</td><td align="left">Finanzverwaltung via ELSTER (ERiC), E-Bilanz only</td><td align="left">Recipient by law (§ 5b EStG)</td><td align="left">Germany</td><td align="left">—</td><td align="left">—</td></tr>
+</tbody></table></div>
+
+<h2 id="3-general-description-of-the-toms"><a class="anchor" href="#3-general-description-of-the-toms" aria-hidden="true" tabindex="-1">#</a>3. General description of the technical and organisational measures (Art. 30(1)(g), Art. 32)</h2>
+<p>These apply to every activity in section 4; an entry names only what is specific to it. Detail and residual risk: <a href="dpia-app.html#d-measures">DSFA (d)</a>.</p>
+<ul>
+<li><strong>Confidentiality:</strong> 195 columns stored as AES-256-GCM ciphertext (data-model.html); per-user field keys of ADR-0110 built in stages behind <code>FIELD_ENCRYPTION_PER_USER</code> (default <code>read</code>); receipt files under a per-user key in a separate keystore database (ADR-0059); row-level security with an owner policy on 55 tables; TLS to Redis and SMTP; Cloud SQL on private IP; keys in Secret Manager.</li>
+<li><strong>Access control:</strong> session cookie httpOnly, 7 days idle, 30 days absolute; TOTP and passkeys offered; breached-password check; CSRF origin guard; shared rate limits (ADR-0103, ADR-0109); assistant tokens limited to the MCP endpoint and blocked from account administration (ADR-0052).</li>
+<li><strong>Integrity:</strong> model output only as drafts confirmed by the user (ADR-0066); append-only, hash-chained bookkeeping log (ADR-0101); signed Stripe webhooks.</li>
+<li><strong>Availability and resilience:</strong> daily backups with 7 days PITR, keystore 2 backups / 1 day; regional high availability on the production tier (<code>main.tf</code>); pre-deploy backup; alerts in Cloud Monitoring; backup drill workflow (not yet run against a real project, reliability-spec.html).</li>
+<li><strong>Erasure and transparency:</strong> deletion and export driven by the registry with a lock test against both schemas; crypto-shredding first; access log of tax data, visible in the export.</li>
+<li><strong>Testing and evaluation:</strong> secret, pattern, misconfiguration and image scans per pull request, CodeQL, an authenticated OWASP ZAP scan (<code>.github/workflows/ci.yml</code>, <code>codeql.yml</code>); pentest rounds recorded in ADR-0104 to ADR-0109.</li>
+<li><strong>Organisational:</strong> <mark>[OPERATOR DECISION: staff with production access, confidentiality obligations, breach procedure (Art. 33, 34), handling of data subject requests by guests and persons without an account]</mark>.</li>
+</ul>
+
+<h2 id="4-processing-activities"><a class="anchor" href="#4-processing-activities" aria-hidden="true" tabindex="-1">#</a>4. Processing activities (Art. 30(1)(b)–(g))</h2>
+<p>Each entry: (b) purposes and legal basis, (c) data subjects and data categories, (d) recipients, (e) third-country transfers, (f) erasure time limits, (g) specific TOMs. Legal bases are those of texts.ts §3; "not stated" means the privacy policy names none.</p>
+
+<h3 id="p1-account-and-authentication"><a class="anchor" href="#p1-account-and-authentication" aria-hidden="true" tabindex="-1">#</a>P1 Account and authentication</h3>
+<div class="table"><table><tbody>
+<tr><td align="left">(b) Purpose, basis</td><td align="left">Registration, sign-in, e-mail verification, password reset, second factor, device sign-in by QR code (ADR-0024), sign-in with Google or Apple; account security. Art. 6(1)(b); security measures Art. 6(1)(f).</td></tr>
+<tr><td align="left">(c) Subjects, data</td><td align="left">Users with an account. E-mail address (encrypted, found by salted hash), name, password hash, passkeys, TOTP data, sessions (time, IP address encrypted, browser, device type), verification tokens, device codes, OAuth identity of Google/Apple. Tables <code>User</code>, <code>Account</code>, <code>Session</code>, <code>Verification</code>, <code>TwoFactor</code>, <code>Passkey</code>, <code>DeviceCode</code>.</td></tr>
+<tr><td align="left">(d) Recipients</td><td align="left">GCP, Brevo (mails), HIBP (hash prefix), Google sign-in, Apple sign-in.</td></tr>
+<tr><td align="left">(e) Third countries</td><td align="left">None stated for this activity. <mark>[OPERATOR DECISION: confirm for HIBP and the sign-in providers]</mark></td></tr>
+<tr><td align="left">(f) Erasure</td><td align="left">With the account; sessions end after 7 / 30 days and ended login records are deleted 30 days after their end; reset links live 30 minutes; never verified accounts no sooner than 30 days after registration and 7 days after the warning (<code>RETENTION</code>, ADR-0030).</td></tr>
+<tr><td align="left">(g) Specific TOMs</td><td align="left">A password change or reset revokes other sessions and assistant grants; sign-up does not reveal whether an address has an account (ADR-0109).</td></tr>
+</tbody></table></div>
+
+<h3 id="p2-guest-mode-and-takeover"><a class="anchor" href="#p2-guest-mode-and-takeover" aria-hidden="true" tabindex="-1">#</a>P2 Guest mode and takeover into an account</h3>
+<div class="table"><table><tbody>
+<tr><td align="left">(b) Purpose, basis</td><td align="left">Use without an account; moving a guest's entries into the account at the first verified sign-in. Art. 6(1)(b). <mark>[OPERATOR DECISION: confirm the basis for a guest, who has no account contract yet]</mark></td></tr>
+<tr><td align="left">(c) Subjects, data</td><td align="left">Guests. Cookie <code>se_guest_session</code> (random, signed id); all data of P3–P6 that a guest enters, stored server-side under the guest id; <code>GuestActivity</code> (guest id, time of last write).</td></tr>
+<tr><td align="left">(d) Recipients</td><td align="left">As in P3–P6.</td></tr>
+<tr><td align="left">(e) Third countries</td><td align="left">As in P5 and P6.</td></tr>
+<tr><td align="left">(f) Erasure</td><td align="left">All data of a guest id 30 days after its last write, no sooner (sweep runs on traffic); cookie lifetime 180 days. After a takeover, what stayed with the guest id is swept on the same clock.</td></tr>
+<tr><td align="left">(g) Specific TOMs</td><td align="left">Guest creation bounded per IP and globally; guest upload budgets (ADR-0109); receipt files re-encrypted under the account's key at takeover (registry step <code>receipts</code>).</td></tr>
+</tbody></table></div>
+
+<h3 id="p3-tax-return-preparation"><a class="anchor" href="#p3-tax-return-preparation" aria-hidden="true" tabindex="-1">#</a>P3 Preparing the income tax return (tax data, interview, master data, religion)</h3>
+<div class="table"><table><tbody>
+<tr><td align="left">(b) Purpose, basis</td><td align="left">Capturing and checking the data of the return, the refund estimate range, year carry-over, checking the assessment notice. Art. 6(1)(b). Religion: explicit consent collected in the app (Art. 9(2)(a)), not stated in texts.ts §3. <mark>[OPERATOR DECISION: Art. 9(2) basis for storing the user's and the partner's religion]</mark></td></tr>
+<tr><td align="left">(c) Subjects, data</td><td align="left">Users and guests; their children, the other parent of a child, the employer (persons without an account). Interview answers, wage tax certificate, Swiss salary certificate, pensions, capital income, commute, rental properties, assessment notice, Steuer-ID, tax number, master data (date of birth, address, occupation, religion, marital status, IBAN, account holder), children (name, date of birth, Steuer-ID, family benefits office, childcare costs), markings, year takeovers. Special category: religion (<code>MasterData.religion</code>), church tax amounts. Tables <code>Profile</code>, <code>TaxYear</code>, <code>InterviewAnswer</code>, <code>Lstb</code>, <code>ChSalaryCertificate</code>, <code>Pension</code>, <code>Capital</code>, <code>Commute</code>, <code>RentalProperty</code>, <code>Assessment</code>, <code>MasterData</code>, <code>Child</code>, <code>Marking</code>, <code>YearTakeover</code>.</td></tr>
+<tr><td align="left">(d) Recipients</td><td align="left">GCP. Models only within P6 and P5.</td></tr>
+<tr><td align="left">(e) Third countries</td><td align="left">None for storage.</td></tr>
+<tr><td align="left">(f) Erasure</td><td align="left">On account deletion (or guest sweep). <mark>[OPERATOR DECISION: retention for accounts that stay inactive; the code fixes none]</mark></td></tr>
+<tr><td align="left">(g) Specific TOMs</td><td align="left">Personal fields encrypted in strict mode; religion only stored with <code>religionConsent = true</code> and the consent time; church-tax yes/no kept apart from the confession; every read and write of sensitive fields in <code>TaxDataAccessLog</code>.</td></tr>
+</tbody></table></div>
+
+<h3 id="p4-couple-and-household"><a class="anchor" href="#p4-couple-and-household" aria-hidden="true" tabindex="-1">#</a>P4 Couple and household, including Person B without own login</h3>
+<div class="table"><table><tbody>
+<tr><td align="left">(b) Purpose, basis</td><td align="left">Joint assessment as one return (ADR-0054); household people kept once across years (ADR-0062); coupling of two accounts for a year. Art. 6(1)(b) and Art. 6(1)(f). <mark>[OPERATOR DECISION: final basis for Person B's data, and for keeping the coupled year with A after B deletes their account]</mark></td></tr>
+<tr><td align="left">(c) Subjects, data</td><td align="left">Spouse or registered partner, with or without own account; children. Name, date of birth, Steuer-ID, religion, occupation, income of Person B; household people, tax-year memberships, partner links, merge candidates, tax-year couplings. Without own login, B's rows carry the shadow id <code>spouse_&lt;userId&gt;_&lt;year&gt;</code>. Tables <code>TaxYearLink</code>, <code>PartnerLink</code>, <code>HouseholdPerson</code>, <code>TaxYearMembership</code>, <code>HouseholdMergeCandidate</code>, and B's rows in the P3 tables.</td></tr>
+<tr><td align="left">(d) Recipients</td><td align="left">GCP; the other partner's account (only after consent for the year, de.json <code>frage</code>).</td></tr>
+<tr><td align="left">(e) Third countries</td><td align="left">None for storage; models only within P6.</td></tr>
+<tr><td align="left">(f) Erasure</td><td align="left">Shadow rows go with A's account. When B (with own account) deletes it, B's id in the coupling is replaced by A's shadow id and A keeps the year (registry, API-22).</td></tr>
+<tr><td align="left">(g) Specific TOMs</td><td align="left">Rows a spouse reads decrypt with the owner's key (ADR-0110); <code>HouseholdPerson.sealed</code> under the keystore key.</td></tr>
+</tbody></table></div>
+
+<h3 id="p5-receipts-and-document-reading"><a class="anchor" href="#p5-receipts-and-document-reading" aria-hidden="true" tabindex="-1">#</a>P5 Receipts, uploads and document reading</h3>
+<div class="table"><table><tbody>
+<tr><td align="left">(b) Purpose, basis</td><td align="left">Keeping documents as evidence; filling fields from wage tax certificates, Swiss salary certificates, notices and receipts. Art. 6(1)(b) without personal identifiers; with them Art. 6(1)(a) (texts.ts §3).</td></tr>
+<tr><td align="left">(c) Subjects, data</td><td align="left">Users, guests, and everyone named on a document (employer, landlord, tradesmen, family). Original files, metadata, recognised text. Tables <code>Receipt</code>, <code>ReceiptFile</code>, keystore <code>UserDataKey</code>.</td></tr>
+<tr><td align="left">(d) Recipients</td><td align="left">GCP; Models (an excerpt of the recognised text when fixed rules leave values open).</td></tr>
+<tr><td align="left">(e) Third countries</td><td align="left">USA (Models). Safeguard: see section 2.</td></tr>
+<tr><td align="left">(f) Erasure</td><td align="left">With the receipt or the account; the key is destroyed first, so files in backups become unreadable once the keystore backups (2, 1 day PITR) have expired; kept while a legal hold on tax data applies (ADR-0059).</td></tr>
+<tr><td align="left">(g) Specific TOMs</td><td align="left">OCR in the browser (ADR-0060); allowlist of lines for two certificate types (ADR-0058); household names and identifiers removed, text not sent if an identifier remains; files never sent to a model; parse and upload limits.</td></tr>
+</tbody></table></div>
+
+<h3 id="p6-owl-assistant"><a class="anchor" href="#p6-owl-assistant" aria-hidden="true" tabindex="-1">#</a>P6 The AI assistant "owl" (chat, topic guard, voice, dictation)</h3>
+<div class="table"><table><tbody>
+<tr><td align="left">(b) Purpose, basis</td><td align="left">Answering tax questions, proposing entries, reading answers aloud, spoken conversation, dictation. Without identifiers Art. 6(1)(b); personal data to models Art. 6(1)(a), religion Art. 9(2)(a) (consent "Eule und persönliche Daten", ADR-0091); dictation download Art. 6(1)(a), Art. 49(1)(a). Server voice: not stated. <mark>[OPERATOR DECISION: basis for the server voice]</mark></td></tr>
+<tr><td align="left">(c) Subjects, data</td><td align="left">Users (an account or a guest); with consent also partner and children as named in the consent text. Messages, case data the answer needs, receipt text given to the owl, conversations, notes, situation text, interview progress, settings, dismissed cards, consent record (version, granted, revoked); with the voice on, answer text and voice recordings. Tables <code>AdvisorConversation</code>, <code>AdvisorChatMessage</code>, <code>AdvisorNote</code>, <code>AdvisorSituation</code>, <code>AdvisorInterview</code>, <code>OwlSetting</code>, <code>OwlCardDismissal</code>, <code>OwlPersonalDataConsent</code>; Redis answer runs.</td></tr>
+<tr><td align="left">(d) Recipients</td><td align="left">GCP; Models (chat, fallback, topic guard); Speech if switched on; Hugging Face for the dictation model.</td></tr>
+<tr><td align="left">(e) Third countries</td><td align="left">USA (Models, Hugging Face; Google speech). Safeguards: see section 2.</td></tr>
+<tr><td align="left">(f) Erasure</td><td align="left">Stored conversations with the account; Redis runs after 15 / 5 minutes; recordings not kept (ADR-0115). At the providers: <mark>[OPERATOR DECISION: retention and training settings at each model and speech provider]</mark></td></tr>
+<tr><td align="left">(g) Specific TOMs</td><td align="left">Masking without consent and a final check on tax id and IBAN; drafts only; topic guard; kill switch; daily call caps; versioned consent; consent PUT blocked for assistant tokens; Redis events sealed with AES-256-GCM.</td></tr>
+</tbody></table></div>
+
+<h3 id="p7-agent-access"><a class="anchor" href="#p7-agent-access" aria-hidden="true" tabindex="-1">#</a>P7 Agent access via MCP</h3>
+<div class="table"><table><tbody>
+<tr><td align="left">(b) Purpose, basis</td><td align="left">The user's own assistant reads the return and drafts entries (ADR-0052). Art. 6(1)(a) or (b).</td></tr>
+<tr><td align="left">(c) Subjects, data</td><td align="left">Users with an account. OAuth clients, consents, access and refresh tokens, tasks left by an assistant. Tables <code>OauthClient</code>, <code>OauthConsent</code>, <code>OauthAccessToken</code>, <code>OauthRefreshToken</code>, <code>AssistantTask</code>.</td></tr>
+<tr><td align="left">(d)–(g)</td><td align="left">See <a href="agent-access-dpia-stberg.html">agent-access-dpia-stberg.html</a>. Erasure: unapproved clients after 7 days; expired or revoked tokens 30 days after their end; all with the account.</td></tr>
+</tbody></table></div>
+
+<h3 id="p8-payment"><a class="anchor" href="#p8-payment" aria-hidden="true" tabindex="-1">#</a>P8 Payment and invoices</h3>
+<div class="table"><table><tbody>
+<tr><td align="left">(b) Purpose, basis</td><td align="left">Paid unlock of the printout or of the self-employment functions; invoices; retention of business records. Art. 6(1)(b); retention Art. 6(1)(c) with § 147 AO, § 257 HGB.</td></tr>
+<tr><td align="left">(c) Subjects, data</td><td align="left">Paying users. Tax year, tier, amount, payment status, checkout id (<code>Unlock</code>); to Stripe: user id, tax year, tier as metadata. Card or account data only at Stripe.</td></tr>
+<tr><td align="left">(d) Recipients</td><td align="left">Stripe, GCP.</td></tr>
+<tr><td align="left">(e) Third countries</td><td align="left"><mark>[OPERATOR DECISION: per Stripe's terms]</mark></td></tr>
+<tr><td align="left">(f) Erasure</td><td align="left">A paid row is held 8 years from the end of the payment year, then deleted; unpaid rows with the account.</td></tr>
+<tr><td align="left">(g) Specific TOMs</td><td align="left">Webhook signature check; no FK to <code>User</code>, so the held row outlives the account.</td></tr>
+</tbody></table></div>
+
+<h3 id="p9-e-mail"><a class="anchor" href="#p9-e-mail" aria-hidden="true" tabindex="-1">#</a>P9 Transactional e-mail</h3>
+<div class="table"><table><tbody>
+<tr><td align="left">(b) Purpose, basis</td><td align="left">Verification and reset links, account notices, warning before deleting an unverified account, notice to the owner of an address used for a second sign-up. <mark>[OPERATOR DECISION: Art. 6(1)(b) or (f); the privacy policy states no basis for this item]</mark></td></tr>
+<tr><td align="left">(c) Subjects, data</td><td align="left">Users and people whose address was entered at sign-up. E-mail address, mail text.</td></tr>
+<tr><td align="left">(d) Recipients</td><td align="left">Brevo (deployment); SMTP only on the local stack.</td></tr>
+<tr><td align="left">(e) Third countries</td><td align="left">None stated.</td></tr>
+<tr><td align="left">(f) Erasure</td><td align="left">Nothing stored in the app beyond P1. At Brevo: <mark>[OPERATOR DECISION: retention of send logs]</mark></td></tr>
+<tr><td align="left">(g) Specific TOMs</td><td align="left">Reset requests rate-limited per address and client; 10-second timeout of the Brevo call (ADR-0109).</td></tr>
+</tbody></table></div>
+
+<h3 id="p10-self-employed-bookkeeping"><a class="anchor" href="#p10-self-employed-bookkeeping" aria-hidden="true" tabindex="-1">#</a>P10 Self-employed bookkeeping and E-Bilanz (controller part)</h3>
+<div class="table"><table><tbody>
+<tr><td align="left">(b) Purpose, basis</td><td align="left">GoBD book, VAT, trade and wage tax values, filling aid for Mein ELSTER, E-Bilanz transmission on the user's explicit sending. For the user's own data Art. 6(1)(b); E-Bilanz Art. 6(1)(c) with § 5b EStG. Third parties' data: section 5.</td></tr>
+<tr><td align="left">(c) Subjects, data</td><td align="left">Self-employed users. Business profile, book, entries, log, bank transactions, fixed assets, booking rules, payroll runs, e-invoices. Tables <code>BusinessProfile</code>, <code>Ledger</code>, <code>JournalEntry</code>, <code>JournalLine</code>, <code>LedgerLogRecord</code>, <code>BankTransaction</code>, <code>FixedAsset</code>, <code>BookingRule</code>, <code>PayrollRun</code>.</td></tr>
+<tr><td align="left">(d) Recipients</td><td align="left">GCP; Tax authority (E-Bilanz, only when <code>ELSTER_TRANSMISSION_ENABLED</code> is on, off by default).</td></tr>
+<tr><td align="left">(e) Third countries</td><td align="left">None.</td></tr>
+<tr><td align="left">(f) Erasure</td><td align="left">With the account; the user must keep books 10 years themselves (§ 147 AO) and is told to download the GoBD export first (texts.ts §5).</td></tr>
+<tr><td align="left">(g) Specific TOMs</td><td align="left">Append-only trigger; deletion only with the database's erasure grant; hash-chained log.</td></tr>
+</tbody></table></div>
+
+<h3 id="p11-printout-and-filing"><a class="anchor" href="#p11-printout-and-filing" aria-hidden="true" tabindex="-1">#</a>P11 Printout and submitted versions</h3>
+<div class="table"><table><tbody>
+<tr><td align="left">(b) Purpose, basis</td><td align="left">Generating the filled forms for paper filing (ADR-0050); keeping the version frozen at submission as evidence until the assessment period ends. Printout Art. 6(1)(b); submitted versions Art. 6(1)(f).</td></tr>
+<tr><td align="left">(c) Subjects, data</td><td align="left">Users and the persons in their return. The return's full content; <code>FilingVersion</code>.</td></tr>
+<tr><td align="left">(d) Recipients</td><td align="left">GCP. No transmission to tax offices; the user files on paper.</td></tr>
+<tr><td align="left">(e) Third countries</td><td align="left">None.</td></tr>
+<tr><td align="left">(f) Erasure</td><td align="left">Printout jobs in the process, dropped after 10 minutes; <code>FilingVersion</code> held 4 years from the end of the submission year.</td></tr>
+<tr><td align="left">(g) Specific TOMs</td><td align="left">Printout throttled and capped per account; unconfirmed values block the printout (ADR-0052 §6).</td></tr>
+</tbody></table></div>
+
+<h3 id="p12-logs-monitoring-security"><a class="anchor" href="#p12-logs-monitoring-security" aria-hidden="true" tabindex="-1">#</a>P12 Logs, monitoring, security alerts and the access log</h3>
+<div class="table"><table><tbody>
+<tr><td align="left">(b) Purpose, basis</td><td align="left">Operating and securing the service, detecting attacks, showing the user who accessed their tax data. Art. 6(1)(f). Access log: <mark>[OPERATOR DECISION: basis]</mark></td></tr>
+<tr><td align="left">(c) Subjects, data</td><td align="left">Everyone who calls the app or API. Request logs (time, address called, IP address, browser); error reports (error type, code location, request id, route template); rate-limit keys (e-mail, address, user id); access log (who, what, when, client of an assistant; no values); Cloud Armor and egress logs when switched on.</td></tr>
+<tr><td align="left">(d) Recipients</td><td align="left">GCP; alert e-mails to the operator's <code>alert_email</code>.</td></tr>
+<tr><td align="left">(e) Third countries</td><td align="left">None stated.</td></tr>
+<tr><td align="left">(f) Erasure</td><td align="left">Logs 30 days (Google default); rate-limit keys ≤ 24 h; access log 3 years per row, anonymised on account deletion.</td></tr>
+<tr><td align="left">(g) Specific TOMs</td><td align="left">No body or headers in error logs; no tokens in logs (ADR-0104); telemetry spans not exported.</td></tr>
+</tbody></table></div>
+
+<h3 id="p13-data-subject-rights"><a class="anchor" href="#p13-data-subject-rights" aria-hidden="true" tabindex="-1">#</a>P13 Export, deletion and legal holds</h3>
+<div class="table"><table><tbody>
+<tr><td align="left">(b) Purpose, basis</td><td align="left">Answering Art. 15, 17 and 20; keeping records the law requires. Art. 6(1)(c) with Art. 12–20 GDPR; holds as in P8 and P11.</td></tr>
+<tr><td align="left">(c) Subjects, data</td><td align="left">Users with an account; every row of their id set, including Person B shadow rows. <code>LegalHold</code> records.</td></tr>
+<tr><td align="left">(d) Recipients</td><td align="left">The user (download).</td></tr>
+<tr><td align="left">(e) Third countries</td><td align="left">None.</td></tr>
+<tr><td align="left">(f) Erasure</td><td align="left"><code>LegalHold</code> removed when the hold ends.</td></tr>
+<tr><td align="left">(g) Specific TOMs</td><td align="left">Export throttled to 5 an hour and blocked for assistant tokens; deletion in one transaction after key destruction; lock test keeps both lists complete.</td></tr>
+</tbody></table></div>
+
+<h3 id="p14-backups"><a class="anchor" href="#p14-backups" aria-hidden="true" tabindex="-1">#</a>P14 Backups, recovery and the backup drill</h3>
+<div class="table"><table><tbody>
+<tr><td align="left">(b) Purpose, basis</td><td align="left">Availability and integrity (Art. 32(1)(c)). <mark>[OPERATOR DECISION: Art. 6(1)(c) or (f)]</mark></td></tr>
+<tr><td align="left">(c) Subjects, data</td><td align="left">All of the above, as copies of the two databases.</td></tr>
+<tr><td align="left">(d) Recipients</td><td align="left">GCP.</td></tr>
+<tr><td align="left">(e) Third countries</td><td align="left">None stated; backups per instance in the project's region.</td></tr>
+<tr><td align="left">(f) Erasure</td><td align="left">Tax data: 7 backups, 7 days PITR; keystore: 2 backups, 1 day; on-demand pre-deploy backups: not fixed. <mark>[OPERATOR DECISION: retention of on-demand backups]</mark>. Drill instances <code>steuereule-drill-*</code> deleted at the end of the run.</td></tr>
+<tr><td align="left">(g) Specific TOMs</td><td align="left">Keystore on its own instance with shorter retention (crypto-shredding); the drill runs as its own service account limited by an IAM condition to <code>steuereule-drill-*</code> (<code>backup-drill.tf</code>).</td></tr>
+</tbody></table></div>
+
+<h2 id="5-processor-view-art-30-2"><a class="anchor" href="#5-processor-view-art-30-2" aria-hidden="true" tabindex="-1">#</a>5. Processor view (Art. 30(2))</h2>
+<p>The sources show one case in which the operator acts as processor: for the data of third persons that a self-employed user keeps in the bookkeeping, the operator states that the user is controller and the operator processes on the user's documented instruction (texts.ts §3; AGB §7). For that case:</p>
+<div class="table"><table><tbody>
+<tr><td align="left">(a) Processor and controllers</td><td align="left">Processor: the operator (section 1). Controllers: each self-employed user who keeps a book in the app. <mark>[OPERATOR DECISION: how the list of controllers is kept, e.g. derived from the accounts with a <code>Ledger</code>]</mark></td></tr>
+<tr><td align="left">(b) Categories of processing</td><td align="left">Storing and computing the book: journal entries, bank transactions with counterparty names and IBAN, customer and supplier addresses and VAT ids on receipts and e-invoices, employees' wage data incl. church tax (Art. 9(2)(b) on the controller's side), payroll runs.</td></tr>
+<tr><td align="left">(c) Third-country transfers</td><td align="left">None for storage. Whether bookkeeping receipts can reach a model through P5 is not stated in the sources. <mark>[OPERATOR DECISION: confirm whether self-employment receipts are read by a model, and the safeguard if so]</mark></td></tr>
+<tr><td align="left">(d) TOMs</td><td align="left">Section 3; AGB §7 names encryption and access logs, confidentiality of staff, sub-processors as in the privacy policy with notice before a change, support with requests and breaches, deletion with the account.</td></tr>
+<tr><td align="left">Sub-processors</td><td align="left">GCP (and those in section 2 the controller's data can reach). <mark>[OPERATOR DECISION: list of sub-processors approved under AGB §7]</mark></td></tr>
+</tbody></table></div>
+<p>Outside this case the sources show no processing on behalf. This is a statement for review, not a finding.</p>
+
+<h2 id="inconsistencies-found"><a class="anchor" href="#inconsistencies-found" aria-hidden="true" tabindex="-1">#</a>Inconsistencies found</h2>
+<p>The same list as in the <a href="dpia-app.html#inconsistencies-found">DSFA</a>, with the effect on this record. None is resolved here.</p>
+<ol>
+<li><strong>Mistral</strong> is configurable (<code>MISTRAL_API_KEY</code>, <code>AI_SPEECH_PROVIDER</code>) and in the egress allowlist default, but not named in the privacy policy or <code>MODEL_PROVIDERS</code>. Recipient list in section 2 is therefore incomplete as against the privacy policy.</li>
+<li><strong>Server voice and recordings</strong> (ADR-0115) are not in the privacy policy, which says dictation audio stays on the device.</li>
+<li><strong>Religion storage basis:</strong> the app and API collect explicit consent (also declared for the partner); the privacy policy states Art. 9(2)(a) only for the transfer to models.</li>
+<li><strong>On-demand backups</strong> (<code>deploy.yml</code>) have no retention in the repository; the privacy policy says deleted data leaves the backups after 7 days at the latest.</li>
+<li><strong>Context view</strong> (03-context-and-scope.html) omits Apple sign-in, Mistral and Hugging Face.</li>
+<li><strong>Stripe's role:</strong> "independent controller" in the privacy policy, but the checkout creates invoices (<code>invoice_creation</code>) that AGB §4 promises to the user.</li>
+<li><strong>Owl consent:</strong> ADR-0091 names only Google Gemini; the app and privacy policy name all three model providers.</li>
+<li><strong>Encrypted columns:</strong> 195 (data-model.html, threat model) vs 193 in 30 models (ADR-0110 context).</li>
+<li><strong>Derived device region</strong> (<code>GEOIP_DATABASE_PATH</code>) is not in the privacy policy's list of session data.</li>
+<li><strong>Edge and egress logs</strong> (<code>edge.tf</code>, <code>egress.tf</code>, when switched on) are not covered by the privacy policy's description of server logs.</li>
+</ol>
+
+      </article>
+      <p class="back"><a href="../documents.html">All documents</a></p>
+
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>
