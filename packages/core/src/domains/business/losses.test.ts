@@ -38,6 +38,18 @@ describe('a loss year with Rücktrag and Vortrag', () => {
     expect(applyLosses({ year: 2023, joint: false, gdeEur: 3_000_000, carriedForwardEur: 5_000_000 }).carryForwardDeductedEur).toBe(2_200_000)
   })
 
+  it('takes the Vortrag up to the room left after the Rücktrag in exact cents (§ 10d Abs. 2 EStG)', () => {
+    // GdE 223,01 € less a Rücktrag of 123,01 € leaves 100,00 €: the Vortrag of 500 € takes 100 €, 400 € remain. As euro
+    // floats the room was 99,99999999999999 € and only 99 € were deducted.
+    expect(applyLosses({ year: 2025, joint: false, gdeEur: 223.01, carriedForwardEur: 500, carriedBackEur: 123.01 })).toEqual({
+      carryBackDeductedEur: 123.01,
+      carryForwardDeductedEur: 100,
+      gdeAfterLossesEur: 0,
+      newLossEur: 0,
+      remainingCarryForwardEur: 400,
+    })
+  })
+
   it('takes a carry-back from a later year before the Vortrag', () => {
     expect(applyLosses({ year: 2024, joint: false, gdeEur: 30_000, carriedForwardEur: 10_000, carriedBackEur: 25_000 })).toMatchObject({ carryBackDeductedEur: 25_000, carryForwardDeductedEur: 5_000, gdeAfterLossesEur: 0, remainingCarryForwardEur: 5_000 })
   })

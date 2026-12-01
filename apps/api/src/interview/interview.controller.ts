@@ -1,4 +1,5 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Inject, Param, Post, Query, UseGuards } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, UseGuards } from '@nestjs/common'
+import { InvalidInputError } from '../common/domain-error.js'
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -32,7 +33,7 @@ export class InterviewController {
   /** Person B answers only the personal entries, recorded by the user in B's record (ADR-0088). */
   private async partner(userId: string, year: number, entry: string | undefined): Promise<string> {
     if (entry === undefined || !(PERSONAL_ENTRY_IDS as readonly string[]).includes(entry)) {
-      throw new BadRequestException('Für Person B gibt es nur die persönlichen Kataloge (Lebenslagen, Sonderausgaben).')
+      throw new InvalidInputError('CATALOG_NOT_FOR_PERSON_B', 'Für Person B gibt es nur die persönlichen Kataloge (Lebenslagen, Sonderausgaben).')
     }
     return this.link.dataUser(userId, year, 'B')
   }

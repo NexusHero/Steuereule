@@ -44,8 +44,9 @@ describe('Anlage G through the whole estimate', () => {
     expect(gewst).toMatchObject({ baseAmountEur: 4_392, tradeTaxEur: 18_007.2 })
     // zvE 150.050 − 7.200 − 36 = 142.814 €; § 32a 2025: 0,42 × 142.814 − 10.911,92 = 49.069,96 → 49.069 €.
     // § 35: 4,0 × 4.392 = 17.568 € (below the 18.007,20 € due); ceiling 150.050 / 150.050 × 49.069 € → 17.568 €.
-    // ESt 49.069 − 17.568 = 31.501 €. Soli on it: min(5,5 % × 31.501 = 1.732, 11,9 % × (31.501 − 19.950) = 1.374) = 1.374 €
-    // (without § 35 it would be 2.698 €). Prepaid 30.000 € ESt and 1.000 € Soli → 30.000 + 1.000 − 31.501 − 1.374 = −1.875 €.
+    // ESt 49.069 − 17.568 = 31.501 €. Soli on it: min(5,5 % × 31.501 = 1.732,55, 11,9 % × (31.501 − 19.950) = 1.374,569)
+    // = 1.374,56 € (§ 4 SolZG keeps the cents; without § 35 it would be 2.698 €). Prepaid 30.000 € ESt and 1.000 € Soli
+    // → 30.000 + 1.000 − 31.501 − 1.374,56 = −1.875,56 €.
     const estimate = taxEstimateSelfEmployed({
       year: 2025,
       business: { tradeEur: 150_050, tradeTax: [{ baseAmountEur: gewst.baseAmountEur, tradeTaxEur: gewst.tradeTaxEur }] },
@@ -56,8 +57,8 @@ describe('Anlage G through the whole estimate', () => {
     expect(estimate).toMatchObject({
       taxableIncome: { from: 142_814, to: 142_814 },
       incomeTax: { from: 31_501, to: 31_501 },
-      solidaritaetszuschlag: { from: 1_374, to: 1_374 },
-      result: { from: -1_875, to: -1_875 },
+      solidaritaetszuschlag: { from: 1_374.56, to: 1_374.56 },
+      result: { from: -1_875.56, to: -1_875.56 },
       business: { tradeTaxCredit: { from: 17_568, to: 17_568 } },
     })
   })
@@ -78,6 +79,7 @@ describe('Anlage G through the whole estimate', () => {
       year: 2026,
       bruttoarbeitslohn: 60_000,
       lohnsteuer: 9_000,
+      soliWithheldEur: 'derive-from-wage-tax' as const,
       sozialversicherung: 12_000,
       commuterAllowance: 0,
       otherIncomeRelatedExpenses: 0,
@@ -92,6 +94,7 @@ describe('Anlage G through the whole estimate', () => {
       year: 2026,
       bruttoarbeitslohn: 60_000,
       lohnsteuer: 9_000,
+      soliWithheldEur: 'derive-from-wage-tax' as const,
       sozialversicherung: 12_000,
       commuterAllowance: 0,
       otherIncomeRelatedExpenses: 0,
@@ -127,7 +130,7 @@ describe('a loss year with Rücktrag and Vortrag', () => {
   })
 
   it('offsets a business loss against the wage of the same year', () => {
-    const base = { year: 2024, bruttoarbeitslohn: 50_000, lohnsteuer: 8_000, sozialversicherung: 10_000, commuterAllowance: 0, otherIncomeRelatedExpenses: 0, donations: 0, selfPaidKvPv: 0 }
+    const base = { year: 2024, bruttoarbeitslohn: 50_000, lohnsteuer: 8_000, soliWithheldEur: 'derive-from-wage-tax' as const, sozialversicherung: 10_000, commuterAllowance: 0, otherIncomeRelatedExpenses: 0, donations: 0, selfPaidKvPv: 0 }
     const plain = taxEstimateEmployee(base)
     const withLoss = taxEstimateEmployee({ ...base, business: { selfEmployedEur: -5_000 } })
     if (plain.kind !== 'spanne' || withLoss.kind !== 'spanne') throw new Error('expected a range')
@@ -140,7 +143,7 @@ describe('married couple with a trade', () => {
   it('credits § 35 on the joint tax and lowers the Soli, not the church tax', () => {
     const input = {
       year: 2023,
-      a: { kind: 'employee' as const, grossWage: 50_000, wageTax: 6_500, socialSecurity: 10_000, commuteAllowance: 0, selfPaidHealthCare: 0 },
+      a: { kind: 'employee' as const, grossWage: 50_000, wageTax: 6_500, socialSecurity: 10_000, commuteAllowance: 0, selfPaidHealthCare: 0, soliWithheldEur: 'derive-from-wage-tax' as const },
       b: { kind: 'selfEmployed' as const, provision },
       children: 0,
       childBenefit: 0,

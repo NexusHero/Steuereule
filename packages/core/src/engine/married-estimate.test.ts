@@ -3,8 +3,8 @@ import { estimateMarriedCouple, type MarriedEstimateInput } from './married-esti
 import { splittingTariff } from '../math/tarif'
 import { kirchgeldFor } from '../domains/church-tax'
 
-const EMPLOYEE_A = { kind: 'employee', grossWage: 82000, wageTax: 9890, socialSecurity: 15473, commuteAllowance: 1017, selfPaidHealthCare: 0 } as const
-const EMPLOYEE_B = { kind: 'employee', grossWage: 48000, wageTax: 10420, socialSecurity: 10008, commuteAllowance: 550, selfPaidHealthCare: 0 } as const
+const EMPLOYEE_A = { kind: 'employee', grossWage: 82000, wageTax: 9890, socialSecurity: 15473, commuteAllowance: 1017, selfPaidHealthCare: 0, soliWithheldEur: 'derive-from-wage-tax' } as const
+const EMPLOYEE_B = { kind: 'employee', grossWage: 48000, wageTax: 10420, socialSecurity: 10008, commuteAllowance: 550, selfPaidHealthCare: 0, soliWithheldEur: 'derive-from-wage-tax' } as const
 
 const WEBER: MarriedEstimateInput = {
   year: 2025,
@@ -15,6 +15,10 @@ const WEBER: MarriedEstimateInput = {
   rentalSurplus: 24600,
   donations: 0,
 }
+
+/** Civil servants: no social security, so the zvE has no estimated Vorsorge share. */
+const CIVIL_A = { ...EMPLOYEE_A, socialSecurity: 0 } as const
+const CIVIL_B = { ...EMPLOYEE_B, socialSecurity: 0 } as const
 
 const EV = { kind: 'member', church: 'EV' } as const
 const NONE = { kind: 'none' } as const
@@ -42,14 +46,33 @@ describe('estimateMarriedCouple (ADR-0054)', () => {
     expect(range(WEBER).incomeTax.from).toBeGreaterThan(range({ ...WEBER, rentalSurplus: 0 }).incomeTax.from)
   })
 
-  it('uses the child allowance only when it saves more than the Kindergeld, and then adds the Kindergeld back', () => {
-    const low = range({ ...WEBER, rentalSurplus: 0, a: { ...EMPLOYEE_A, grossWage: 30000 }, b: null, children: 2, childBenefit: 6120 })
-    expect(low.childAllowanceUsed).toBe(false)
+  // Literal values: BMF Steuerrechner "Berechnung der Einkommensteuer" 2025, Splittingtarif
+  // (https://www.bmf-steuerrechner.de/ekst/eingabeformekst.xhtml, retrieved 2026-12-01, math/__fixtures__/bmf-points.2025.json).
+  // Civil servants without social security, so every step of the zvE is a statutory amount and none is the
+  // estimate's 91–93 % assumption.
+  it('Günstigerprüfung § 31 EStG: the Freibeträge win, the tax is the tariff after them plus the Kindergeld (BMF values)', () => {
+    const r = range({ ...WEBER, a: CIVIL_A, b: CIVIL_B, children: 2, childBenefit: 6120 })
+    // Wages 82.000 − 1.230 + 48.000 − 1.230 (§ 9a Satz 1 Nr. 1 Buchst. a) + rental 24.600 = 152.140 €;
+    // Sonderausgaben-Pauschbetrag 72 € (§ 10c Satz 1 and 2): zvE 152.068 € → BMF 42.044 €.
+    // Two Kinderfreibeträge with BEA, 2 × 9.600 € (§ 32 Abs. 6): zvE 132.868 € → BMF 33.994 €.
+    // Saving 42.044 − 33.994 = 8.050 € > Kindergeld 6.120 € (2 × 12 × 255 €, § 66 Abs. 1), so the Freibeträge
+    // are used and the Kindergeld is added to the tariff tax (§ 31 Satz 4, § 2 Abs. 6 Satz 3): 33.994 + 6.120 = 40.114 €.
+    expect(r.childAllowanceUsed).toBe(true)
+    expect(r.taxableIncome).toEqual({ from: 132_868, to: 132_868 })
+    expect(r.incomeTax).toEqual({ from: 40_114, to: 40_114 })
+    // Soli on the tax after the Freibeträge (§ 3 Abs. 2 SolZG): 33.994 € is under the joint Freigrenze of 39.900 €.
+    expect(r.solidaritaetszuschlag).toEqual({ from: 0, to: 0 })
+    // 9.890 + 10.420 wage tax credited − 40.114 = −19.804 €.
+    expect(r.result).toEqual({ from: -19_804, to: -19_804 })
+  })
 
-    const high = range({ ...WEBER, children: 2, childBenefit: 6120 })
-    expect(high.childAllowanceUsed).toBe(true)
-    const z = high.taxableIncome.from
-    expect(high.incomeTax.from).toBe(splittingTariff(z, 0, 2025) + 6120)
+  it('Günstigerprüfung § 31 EStG: the Kindergeld wins and the zvE stays (BMF values)', () => {
+    const r = range({ ...WEBER, rentalSurplus: 0, a: { ...CIVIL_A, grossWage: 30000 }, b: null, children: 2, childBenefit: 6120 })
+    // 30.000 − 1.230 − 72 = 28.698 € → BMF 724 €; after 2 × 9.600 €: 9.498 € → BMF 0 €. Saving 724 € < 6.120 €.
+    expect(r.childAllowanceUsed).toBe(false)
+    expect(r.taxableIncome).toEqual({ from: 28_698, to: 28_698 })
+    expect(r.incomeTax).toEqual({ from: 724, to: 724 })
+    expect(r.result).toEqual({ from: 9_890 - 724, to: 9_890 - 724 })
   })
 
   it('reports the taxable income as the notice does: after the child allowances when they are used (real case 2025)', () => {
@@ -80,25 +103,36 @@ describe('estimateMarriedCouple (ADR-0054)', () => {
     expect(r.result.to).toBeLessThan(0)
   })
 
-  it('both members (Berlin): 9 % on the joint tax, the withheld church tax credited and deducted as Sonderausgabe', () => {
-    const r = range({ ...WEBER, churchTax: church({ membership: EV, withheld: 800 }, { membership: EV, withheld: 900 }) })
+  // Literal values as above (BMF 2025 Splittingtarif, bmf-points.2025.json); Berlin church tax 9 % with the 3 %
+  // Kappung (SenFin Berlin 16.01.2025, BStBl 2025 I S. 300), § 51a EStG; rounded down to the euro as the estimate does.
+  it('both members (Berlin): 9 % on the joint tax, the withheld church tax credited and deducted as Sonderausgabe (BMF values)', () => {
+    const r = range({ ...WEBER, a: CIVIL_A, b: CIVIL_B, churchTax: church({ membership: EV, withheld: 800 }, { membership: EV, withheld: 900 }) })
+    // Church tax paid 800 + 900 = 1.700 € is a Sonderausgabe (§ 10 Abs. 1 Nr. 4) above the 72 € Pauschbetrag.
     expect(r.specialExpenses).toBe(1700)
+    // 80.770 + 46.770 + 24.600 − 1.700 = 150.440 € → BMF 41.360 €, Soli 173,74 €.
+    expect(r.taxableIncome).toEqual({ from: 150_440, to: 150_440 })
+    expect(r.incomeTax).toEqual({ from: 41_360, to: 41_360 })
+    expect(r.solidaritaetszuschlag).toEqual({ from: 173.74, to: 173.74 })
     if (r.churchTax.kind !== 'spanne') throw new Error('expected church tax')
     expect(r.churchTax.withheld).toBe(1700)
-    expect(r.churchTax.due).toEqual({ from: Math.floor(r.incomeTax.from * 0.09), to: Math.floor(r.incomeTax.to * 0.09) })
-    const credit = 9890 + 10420
-    expect(r.result.from).toBe(credit - r.incomeTax.to - r.solidaritaetszuschlag.to + 1700 - r.churchTax.due.to)
+    // 41.360 × 9 % = 3.722,40 → 3.722 €; the Berlin Kappung (3 % of 150.440 € = 4.513,20 €) does not bite.
+    expect(r.churchTax.due).toEqual({ from: 3_722, to: 3_722 })
+    // 20.310 − 41.360 − 173,74 + 1.700 − 3.722 = −23.245,74 €.
+    expect(r.result).toEqual({ from: -23_245.74, to: -23_245.74 })
   })
 
-  it('§ 51a Abs. 2: the church tax is measured after the child allowances even when the Kindergeld wins', () => {
-    const base = { ...WEBER, rentalSurplus: 0, a: { ...EMPLOYEE_A, grossWage: 40000 }, b: null, children: 2, childBenefit: 6120 }
-    const churchFacts = church({ membership: EV, withheld: 300 }, { membership: EV, withheld: null })
-    const r = range({ ...base, churchTax: churchFacts })
+  it('§ 51a Abs. 2: the church tax is measured after the child allowances even when the Kindergeld wins (BMF values)', () => {
+    const base = { ...WEBER, rentalSurplus: 0, a: { ...CIVIL_A, grossWage: 40000 }, b: null, children: 2, childBenefit: 6120 }
+    const r = range({ ...base, churchTax: church({ membership: EV, withheld: 300 }, { membership: EV, withheld: null }) })
+    // 40.000 − 1.230 − 300 church tax paid = 38.470 € → BMF 2.900 €. After 2 × 9.600 €: 19.270 € → BMF 0 €;
+    // saving 2.900 € < Kindergeld 6.120 €, so the Kindergeld wins and the income tax stays 2.900 €.
     expect(r.childAllowanceUsed).toBe(false)
+    expect(r.incomeTax).toEqual({ from: 2_900, to: 2_900 })
     if (r.churchTax.kind !== 'spanne') throw new Error('expected church tax')
-    const z = r.taxableIncome.to
-    expect(r.churchTax.due.to).toBe(Math.floor(splittingTariff(z - 2 * 9600, 0, 2025) * 0.09))
-    expect(r.churchTax.due.to).toBeLessThan(Math.floor(r.incomeTax.to * 0.09))
+    // § 51a Abs. 2 Satz 1: the basis is the tax on 19.270 €, 0 €, so no church tax although 9 % of 2.900 € would be 261 €.
+    expect(r.churchTax.due).toEqual({ from: 0, to: 0 })
+    // 9.890 − 2.900 + 300 − 0 = 7.290 €.
+    expect(r.result).toEqual({ from: 7_290, to: 7_290 })
   })
 
   it('glaubensverschieden (Sachsen): church tax on the member share, or the besonderes Kirchgeld if higher', () => {
@@ -175,6 +209,7 @@ describe('a change of job from a German to a Swiss employer (ADR-0079)', () => {
     otherProvisionEur: cross.otherProvisionEur,
     commuteAllowance: 3000,
     selfPaidHealthCare: 0,
+    soliWithheldEur: 'derive-from-wage-tax',
   } as const
 
   it('taxes both wages and credits both the German wage tax and the Swiss withholding tax', () => {
@@ -192,7 +227,7 @@ describe('a change of job from a German to a Swiss employer (ADR-0079)', () => {
 
 describe('a spouse with a pension (ADR-0088)', () => {
   it('taxes the pension’s taxable share less the 102 € lump sum, with nothing withheld', () => {
-    const employeeA = { kind: 'employee' as const, grossWage: 60_000, wageTax: 9_000, socialSecurity: 12_000, commuteAllowance: 0, selfPaidHealthCare: 0 }
+    const employeeA = { kind: 'employee' as const, grossWage: 60_000, wageTax: 9_000, socialSecurity: 12_000, commuteAllowance: 0, selfPaidHealthCare: 0, soliWithheldEur: 'derive-from-wage-tax' as const }
     const base = { year: 2025, a: employeeA, children: 0, childBenefit: 0, rentalSurplus: 0, donations: 0 }
     const alone = estimateMarriedCouple({ ...base, b: null })
     const withPension = estimateMarriedCouple({ ...base, b: { kind: 'pension', taxablePensionEur: 14_000 } })

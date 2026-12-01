@@ -33,6 +33,12 @@ const HOLDER: Readonly<Record<string, { readonly tile: TileId; readonly partner:
   rente: { tile: 'rente', partner: 'rente' },
   'lohnersatz-betrag': { tile: 'lebenslagen', partner: null },
   selbststaendig: { tile: 'selbststaendig', partner: null },
+  // The AfA of a rented building depends on its year of completion (§ 7 Abs. 4 EStG).
+  baujahr: { tile: 'vermietung', partner: null },
+  // In the year of acquisition the AfA counts from the month of acquisition (§ 7 Abs. 1 Satz 4 EStG).
+  anschaffungsdatum: { tile: 'vermietung', partner: null },
+  // A stored commute the core cannot price, e.g. days that contradict each other: fixed on the commute screen.
+  entfernungspauschale: { tile: 'arbeitsweg', partner: 'arbeitsweg' },
 }
 
 /** Ids with a wording of their own but no single mask to send the user to. */

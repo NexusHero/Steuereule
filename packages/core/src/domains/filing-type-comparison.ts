@@ -1,8 +1,9 @@
+import { roundToCents } from '../common/cents'
 import {
   incomeTax,
   isSupportedIncomeTaxYear,
   kirchensteuer,
-  solidaritaetszuschlag,
+  solidaritaetszuschlagInCents,
   soliExemptionLimits,
   splittingTariff,
   type IncomeTaxYear,
@@ -69,10 +70,11 @@ export function progressionClauseLimit(pv: ProgressionClauseInput): Uncertainty 
     case 'keine':
       return { kind: 'bestimmt', upperLimit: 0 }
     case 'lohnersatzleistungen': {
-      if (!Number.isFinite(pv.amount) || pv.amount < 0) {
-        throw new RangeError('lohnersatzleistungen betrag must be a non-negative finite number')
+      if (!Number.isFinite(pv.amount)) {
+        throw new RangeError('lohnersatzleistungen betrag must be a finite number')
       }
-      return { kind: 'bestimmt', upperLimit: Math.ceil(MAX_MARGINAL_TAX_RATE * pv.amount) }
+      // A negative amount is repaid benefits (R 32b Abs. 3 Satz 2 EStR): it moves the rate down, bounded by its size.
+      return { kind: 'bestimmt', upperLimit: Math.ceil(MAX_MARGINAL_TAX_RATE * Math.abs(pv.amount)) }
     }
     case 'nicht-angegeben':
       return { kind: 'unbestimmt', reason: 'progressionsvorbehalt-nicht-eingegeben' }
@@ -103,15 +105,16 @@ export function filingTypeComparison(input: FilingTypeComparisonInput): FilingTy
   const incomeTaxSeparate = incomeTaxA + incomeTaxB
   const incomeTaxJoint = splittingTariff(zveA, zveB, year)
 
-  const soliSeparate = solidaritaetszuschlag(incomeTaxA, exemptionLimits.single) + solidaritaetszuschlag(incomeTaxB, exemptionLimits.single)
-  const soliJoint = solidaritaetszuschlag(incomeTaxJoint, exemptionLimits.joint)
+  // § 4 SolZG: the Soli keeps its cents; summed in cents.
+  const soliSeparate = (solidaritaetszuschlagInCents(incomeTaxA, exemptionLimits.single) + solidaritaetszuschlagInCents(incomeTaxB, exemptionLimits.single)) / 100
+  const soliJoint = solidaritaetszuschlagInCents(incomeTaxJoint, exemptionLimits.joint) / 100
 
   const churchTaxSeparate = kirchensteuer(incomeTaxA, factor) + kirchensteuer(incomeTaxB, factor)
   const churchTaxJoint = kirchensteuer(incomeTaxJoint, factor)
 
-  const single = incomeTaxSeparate + soliSeparate + churchTaxSeparate
-  const joint = incomeTaxJoint + soliJoint + churchTaxJoint
-  const delta = joint - single
+  const single = roundToCents(incomeTaxSeparate + soliSeparate + churchTaxSeparate)
+  const joint = roundToCents(incomeTaxJoint + soliJoint + churchTaxJoint)
+  const delta = roundToCents(joint - single)
 
   const components: TariffComponent[] = factor === 0 ? ['einkommensteuer', 'solidaritaetszuschlag'] : ['einkommensteuer', 'solidaritaetszuschlag', 'kirchensteuer']
   const provenance: ComparisonSource = { zveA: Math.floor(zveA), zveB: Math.floor(zveB), components }

@@ -1,4 +1,5 @@
-import { Controller, Delete, Get, HttpCode, Inject, NotFoundException, Param, Query, UseGuards } from '@nestjs/common'
+import { Controller, Delete, Get, HttpCode, Inject, Param, Query, UseGuards } from '@nestjs/common'
+import { NotFoundError } from '../common/domain-error.js'
 import { ApiOkResponse, ApiParam, ApiQuery, ApiTags, ApiUnauthorizedResponse, ApiForbiddenResponse } from '@nestjs/swagger'
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler'
 import { CurrentUser } from '../auth/current-user.decorator.js'
@@ -57,7 +58,7 @@ export class AssistantsController {
   async getClientInfo(@Query() query: OauthClientInfoQueryDto): Promise<OauthClientInfoDto> {
     const info = await this.service.getClientInfo(query.clientId)
     if (!info) {
-      throw new NotFoundException('Diesen Assistenten gibt es nicht.')
+      throw new NotFoundError('ASSISTANT_NOT_FOUND', 'Diesen Assistenten gibt es nicht.')
     }
     return info
   }

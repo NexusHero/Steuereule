@@ -1,0 +1,74 @@
+import { Inject, Injectable } from '@nestjs/common'
+import { provenanceKey, type AdvisorActionProposal, type AdvisorMessageMeta } from '@steuereule/core'
+import { AuditService } from '../../audit/audit.service.js'
+import { TRANSACTION_RUNNER, type TransactionRunner } from '../../common/transaction-runner.js'
+import { ConfirmationService } from '../../confirmation/confirmation.service.js'
+import { ADVISOR_REPOSITORY, type AdvisorRepository } from '../advisor.repository.js'
+import { AdvisorDrafts } from '../advisor-drafts.js'
+
+/** What happens to a document's drafts when it moves to another person: taken back, or taken over at once. */
+@Injectable()
+export class DocumentDraftDecisions {
+  constructor(
+    @Inject(ADVISOR_REPOSITORY) private readonly advisorRepo: AdvisorRepository,
+    @Inject(ConfirmationService) private readonly confirmationService: ConfirmationService,
+    @Inject(AuditService) private readonly auditService: AuditService,
+    @Inject(TRANSACTION_RUNNER) private readonly transactions: TransactionRunner,
+    @Inject(AdvisorDrafts) private readonly drafts: AdvisorDrafts,
+  ) {}
+
+  /** Takes the given pending drafts as the user's own click would; returns how many were applied. */
+  async applyDrafts(userId: string, taxYear: number, actionIds: readonly string[]): Promise<number> {
+    return (await this.drafts.applyBatch(userId, taxYear, { drafts: actionIds.map((actionId) => ({ actionId })) })).actions.length
+  }
+
+  /**
+   * Takes back what one document put into the return (ADR-0092 §4), before it is assigned to someone else:
+   * each applied draft from it is undone where the field still holds what the draft wrote — a value
+   * changed since by hand or by another source stays — and its drafts still waiting are dismissed.
+   * Returns how many applied drafts were taken back.
+   */
+  async takeBackDocumentValues(userId: string, taxYear: number, receiptId: string): Promise<number> {
+    return this.transactions.run(async () => {
+      let takenBack = 0
+      const undoneAt = new Date().toISOString()
+      for (const message of await this.advisorRepo.listForUserAndYear(userId, taxYear)) {
+        const meta = message.meta
+        if (!meta) continue
+        let changed = false
+        const takeBack = async (action: AdvisorActionProposal): Promise<AdvisorActionProposal> => {
+          if (action.receiptId !== receiptId) return action
+          if (action.status === 'pending') {
+            changed = true
+            return { ...action, status: 'dismissed' }
+          }
+          if (action.status !== 'applied') return action
+          const dataUserId = await this.drafts.dataUserFor(userId, taxYear, action)
+          const key = provenanceKey(action.screen, action.field, action.instance ?? undefined)
+          const snapshot = action.undoSnapshot ?? [{ key, previousValue: null, appliedValue: action.newValue, previousMarking: null }]
+          // Main field first, companions after — the reverse of the apply order.
+          for (let i = snapshot.length - 1; i >= 0; i -= 1) {
+            const entry = snapshot[i]!
+            const current = await this.confirmationService.readRawValue(dataUserId, taxYear, entry.key).catch(() => undefined)
+            // The user's own click in the app, not the owl: personal fields may be restored too.
+            if (current === entry.appliedValue) await this.confirmationService.restoreByAdvisor(dataUserId, taxYear, entry, { personalDataConsent: true })
+          }
+          takenBack++
+          changed = true
+          const { undoSnapshot: _consumed, ...rest } = action
+          return { ...rest, status: 'undone', undoneAt }
+        }
+        const actions: AdvisorActionProposal[] = []
+        for (const action of meta.actions ?? []) actions.push(await takeBack(action))
+        const next: AdvisorMessageMeta = {
+          ...meta,
+          ...(meta.action ? { action: await takeBack(meta.action) } : {}),
+          ...(meta.actions ? { actions } : {}),
+        }
+        if (changed) await this.advisorRepo.updateMessageMeta(message.id, userId, next)
+      }
+      if (takenBack > 0) await this.auditService.append({ userId, action: 'WRITE', resource: 'beleg_zuordnung' })
+      return takenBack
+    })
+  }
+}

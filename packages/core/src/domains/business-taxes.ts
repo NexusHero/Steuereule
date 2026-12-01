@@ -1,4 +1,6 @@
-import { appliesFrom, TRADE_TAX_MINIMUM_MULTIPLIER_STEPS, valueForYear } from '../math/tax-parameters'
+import { roundToCents } from '../common/cents'
+import { appliesFrom } from '../math/tax-parameters'
+import { TRADE_TAX_CREDIT_FACTOR, tradeTaxReturn } from './business/trade-tax'
 /**
  * Two overview checks for the self-employed: the small business rule of the VAT act (§ 19 UStG)
  * and a rough trade tax with its credit against income tax (GewStG, § 35 EStG). Both are
@@ -73,14 +75,6 @@ export function smallBusinessCutoff(input: { readonly year: number; readonly fou
   return null
 }
 
-/** § 16 Abs. 4 Satz 2 GewStG: 200 %, 280 % from EZ 2027 (§ 36 Abs. 5b GewStG, BGBl. 2026 I Nr. 197; statute read). */
-export function minimumMultiplierPercent(year: number): number {
-  return valueForYear(TRADE_TAX_MINIMUM_MULTIPLIER_STEPS, year)
-}
-
-export const TRADE_TAX_ALLOWANCE_EUR = 24_500
-export const TRADE_TAX_BASE_RATE = 0.035
-export const TRADE_TAX_CREDIT_FACTOR = 4
 
 export interface TradeTaxInput {
   readonly profitEur: number
@@ -89,8 +83,8 @@ export interface TradeTaxInput {
   readonly deductionsEur?: number | undefined
   /** The municipality's multiplier in percent (at least 200 %, 280 % from 2027). */
   readonly multiplierPercent: number
-  /** The Erhebungszeitraum; without it the minimum of 2022–2026 applies. */
-  readonly year?: number | undefined
+  /** The Erhebungszeitraum: it decides the minimum Hebesatz (§ 16 Abs. 4 GewStG). */
+  readonly year: number
   /** Sole traders and partnerships get the 24.500 € allowance, corporations not. */
   readonly personalCompany: boolean
 }
@@ -105,17 +99,24 @@ export interface TradeTaxResult {
 }
 
 /**
- * Trade income rounded down to full 100 € (§ 11 Abs. 1 Satz 3 GewStG), less the allowance, times
- * 3,5 % gives the base amount (§ 11 Abs. 2), times the multiplier the tax (§ 16).
+ * The Gewerbesteuer of `tradeTaxReturn` on profit, additions and deductions (§§ 7–11, 16 GewStG), without a
+ * Gewerbeverlust; for a corporation without the allowance. One computation: this only adds the § 35 credit.
  */
 export function estimateTradeTax(input: TradeTaxInput): TradeTaxResult {
-  const minimum = minimumMultiplierPercent(input.year ?? 2026)
-  if (!(input.multiplierPercent >= minimum)) throw new RangeError(`the multiplier is at least ${minimum} % (§ 16 Abs. 4 GewStG)`)
-  const raw = input.profitEur + (input.additionsEur ?? 0) - (input.deductionsEur ?? 0)
-  const tradeIncomeEur = Math.max(0, Math.floor(raw / 100) * 100)
-  const afterAllowance = Math.max(0, tradeIncomeEur - (input.personalCompany ? TRADE_TAX_ALLOWANCE_EUR : 0))
-  const baseAmountEur = Math.floor(afterAllowance * TRADE_TAX_BASE_RATE)
-  const tradeTaxEur = Math.floor((baseAmountEur * input.multiplierPercent) / 100)
-  const incomeTaxCreditEur = input.personalCompany ? Math.min(TRADE_TAX_CREDIT_FACTOR * baseAmountEur, tradeTaxEur) : 0
-  return { tradeIncomeEur, baseAmountEur, tradeTaxEur, incomeTaxCreditEur, netBurdenEur: tradeTaxEur - incomeTaxCreditEur }
+  const full = tradeTaxReturn({
+    year: input.year,
+    profitEur: input.profitEur,
+    otherAdditionsEur: input.additionsEur,
+    otherDeductionsEur: input.deductionsEur,
+    multiplierPercent: input.multiplierPercent,
+    corporation: !input.personalCompany,
+  })
+  const incomeTaxCreditEur = input.personalCompany ? Math.min(TRADE_TAX_CREDIT_FACTOR * full.baseAmountEur, full.tradeTaxEur) : 0
+  return {
+    tradeIncomeEur: full.roundedTradeIncomeEur,
+    baseAmountEur: full.baseAmountEur,
+    tradeTaxEur: full.tradeTaxEur,
+    incomeTaxCreditEur,
+    netBurdenEur: roundToCents(full.tradeTaxEur - incomeTaxCreditEur),
+  }
 }

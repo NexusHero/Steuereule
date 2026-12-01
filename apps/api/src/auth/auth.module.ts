@@ -20,8 +20,8 @@ import { BEARER_TOKEN_REPOSITORY } from './bearer-token.repository.js'
 import { PrismaBearerTokenRepository } from './bearer-token.repository.prisma.js'
 import { AuthCapabilitiesController } from './auth-capabilities.controller.js'
 import { OAuthDiscoveryController } from './oauth-discovery.controller.js'
-import { ReceiptStorageModule } from '../receipt/receipt-storage.module.js'
-import { STORAGE_PORT, type StoragePort } from '../receipt/storage/storage.port.js'
+import { StorageModule } from '../storage/storage.module.js'
+import { STORAGE_PORT, type StoragePort } from '../storage/storage.port.js'
 import { StepUpGuard } from './requires-step-up.js'
 import { STEP_UP_GRANT_REPOSITORY } from './step-up-grant.repository.js'
 import { PrismaStepUpGrantRepository } from './step-up-grant.repository.prisma.js'
@@ -29,7 +29,7 @@ import { PrismaStepUpGrantRepository } from './step-up-grant.repository.prisma.j
 /** The auth wiring seam: builds the one shared better-auth instance off the existing PrismaService connection. */
 @Global()
 @Module({
-  imports: [PrismaModule, ReceiptStorageModule],
+  imports: [PrismaModule, StorageModule],
   controllers: [AuthCapabilitiesController, OAuthDiscoveryController],
   providers: [
     {

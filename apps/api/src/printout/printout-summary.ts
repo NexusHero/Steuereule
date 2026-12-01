@@ -133,7 +133,7 @@ function resultSteps(input: SummaryInput): SummaryStep[] {
   if (b?.childAllowance?.used) add('Kinderfreibetrag', euro(b.childAllowance.allowanceEur), 'minus', `günstiger als das Kindergeld von ${euro(b.childAllowance.childBenefitEur)}, das der Steuer hinzugerechnet ist`)
   if (e.taxableIncome) add('Zu versteuerndes Einkommen', euroRange(e.taxableIncome), 'subtotal')
 
-  if (b) add('Tarifliche Einkommensteuer', euroRange(b.tariffTax), 'plus', b.progressionIncomeEur !== undefined ? `Steuersatz erhöht durch ${euro(b.progressionIncomeEur)} steuerfreie Einkünfte (Progressionsvorbehalt)` : undefined)
+  if (b) add('Tarifliche Einkommensteuer', euroRange(b.tariffTax), 'plus', progressionNote(b.progressionIncomeEur))
   if (b && b.householdReductionEur > 0) add('Steuerermäßigung nach § 35a EStG', euro(b.householdReductionEur), 'minus')
   if (b?.capitalFlatTaxEur !== undefined && b.capitalFlatTaxEur > 0) add('Abgeltungsteuer auf Kapitalerträge', euro(b.capitalFlatTaxEur), 'plus')
   if (e.incomeTax) add('Festzusetzende Einkommensteuer', euroRange(e.incomeTax), 'subtotal')
@@ -149,11 +149,21 @@ function resultSteps(input: SummaryInput): SummaryStep[] {
   return steps
 }
 
+/** § 32b EStG: a positive amount raised the rate; a negative one is repaid benefits, which lowered it (R 32b Abs. 3 EStR). */
+function progressionNote(progressionIncomeEur: number | undefined): string | undefined {
+  if (progressionIncomeEur === undefined) return undefined
+  return progressionIncomeEur < 0
+    ? `Steuersatz gesenkt durch ${euro(-progressionIncomeEur)} zurückgezahlte Lohnersatzleistungen (negativer Progressionsvorbehalt)`
+    : `Steuersatz erhöht durch ${euro(progressionIncomeEur)} steuerfreie Einkünfte (Progressionsvorbehalt)`
+}
+
 function notesOf(estimate: PrintoutEstimateState | null): string[] {
   const notes = ['Das Ergebnis ist eine Schätzung aus deinen Angaben. Maßgeblich ist der Steuerbescheid des Finanzamts.']
   if (estimate?.kind !== 'spanne') return notes
   if (estimate.result !== undefined && estimate.result.from !== estimate.result.to) notes.push('Eine Spanne steht dort, wo ein Betrag noch nicht auf den Euro feststeht.')
   if (estimate.churchTaxOpen) notes.push('Die Kirchensteuer ist im Ergebnis noch nicht enthalten.')
+  // § 36 Abs. 2 Nr. 2 EStG credits the Soli the certificate shows; without its Zeile 5 the estimate derives it.
+  if (estimate.breakdown?.persons?.some((p) => p.soliWithheld?.source === 'derived-from-wage-tax')) notes.push('Der einbehaltene Solidaritätszuschlag (Lohnsteuerbescheinigung Zeile 5) fehlt. Die Schätzung rechnet ihn aus der Lohnsteuer.')
   const later = estimate.laterAmounts ?? 0
   if (later > 0) notes.push(`${later} ${later === 1 ? 'Betrag ist' : 'Beträge sind'} noch offen und nicht eingerechnet.`)
   return notes

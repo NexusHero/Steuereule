@@ -1,7 +1,7 @@
 import type { AgentEnginePort, AgentHistoryEntry, AgentStreamEvent, AgentTurnInput, AgentTurnTimings, AgentTurnUsage } from '../common/agent-run'
 import type { Item, Source } from '../domains/calculation'
 import type { IncomeType } from '../domains/income-types'
-import type { AdvisorActionProposal, AdvisorChatMessageView, AdvisorMessageMeta, AdvisorTwoPathsProposal, CaseDigest } from './advisor'
+import type { AdvisorActionProposal, AdvisorChatMessageView, AdvisorMessageMeta, AdvisorTwoPathsProposal, CaseDigest } from './advisor-types'
 import type { Screen } from './marking'
 import type { AdvisorRecordHandles } from './record-handles'
 import type { AdvisorHousehold, AdvisorPerson } from './advisor-household'

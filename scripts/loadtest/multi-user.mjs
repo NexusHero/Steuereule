@@ -8,11 +8,13 @@
 // Then:
 //   node scripts/loadtest/multi-user.mjs --cookies /tmp/cookies.txt --users 1000 --seconds 60 --think 5000-15000 \
 //     [--url http://localhost:3000] [--origin http://localhost:8081] [--pid <api pid>] [--max-p95 <ms>] [--max-error-rate <percent>]
+// --url must be an address of this machine: the seeded sessions go nowhere else.
 // --pid additionally samples the API process' CPU and memory (ps). With --max-p95 / --max-error-rate the run
 // exits 1 when the slowest endpoint's p95 or the error rate is above the budget (the nightly pipeline uses both).
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { performance } from 'node:perf_hooks'
+import { assertLocalTarget, readSessionCookies } from './session-cookies.mjs'
 
 const args = process.argv.slice(2)
 const option = (name, fallback) => {
@@ -33,7 +35,9 @@ const PID = option('pid')
 const MAX_P95_MS = option('max-p95') === undefined ? null : Number(option('max-p95'))
 const MAX_ERROR_RATE = option('max-error-rate') === undefined ? null : Number(option('max-error-rate'))
 
-const cookies = readFileSync(COOKIES_FILE, 'utf8').split('\n').filter(Boolean).slice(0, USERS)
+// Seeded sessions of a throwaway database: one checked cookie per line, sent only to a local API (CodeQL #125).
+assertLocalTarget(BASE_URL)
+const cookies = readSessionCookies(readFileSync(COOKIES_FILE, 'utf8')).slice(0, USERS)
 if (cookies.length < USERS) console.warn(`Only ${cookies.length} cookies for ${USERS} users: sessions are shared.`)
 
 // [name, path, weight]: how often a user opens which screen.

@@ -25,7 +25,6 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
           <Text style={styles.draftSectionTitle}>
             {tr('eule.workspace.draftStageTitle', {
               count: pendingDrafts.length,
-              defaultValue: `Vorbereitete Änderungen (${pendingDrafts.length})`,
             })}
           </Text>
           <View style={styles.draftList}>
@@ -40,24 +39,24 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
                       <Text style={styles.draftDelta}>{`+${formatEuro(draft.deltaEur)}`}</Text>
                     ) : draft.effect === 'not-computable' ? (
                       <Text style={styles.draftMutedBadge} testID={`draft-effect-open-${draft.actionId}`}>
-                        {tr('advisor.chat.effectOpen', 'Wirkung noch offen')}
+                        {tr('advisor.chat.effectOpen')}
                       </Text>
                     ) : isZeroPauschbetrag ? (
                       <Text style={styles.draftMutedBadge}>
-                        {tr('eule.workspace.pauschbetragBadge', 'Im Pauschbetrag (1.230 €)')}
+                        {tr('eule.workspace.pauschbetragBadge')}
                       </Text>
                     ) : null}
                   </View>
                   <Text style={styles.draftProvenance}>
                     {isReceipt
-                      ? tr('eule.workspace.provenanceReceiptOwl', 'Beleg + Eule')
-                      : tr('eule.workspace.provenanceOwlDraft', 'Eulen-Entwurf')}
+                      ? tr('eule.workspace.provenanceReceiptOwl')
+                      : tr('eule.workspace.provenanceOwlDraft')}
                   </Text>
                   <Text style={styles.draftProvenance} testID={`draft-form-line-${draft.actionId}`}>
                     {formLineForField(draft.screen, draft.field).label}
                   </Text>
                   <Text style={styles.draftDiff}>
-                    {draftDiffText(draft, tr('advisor.chat.notRecorded', 'Nicht erfasst'))}
+                    {draftDiffText(draft, tr('advisor.chat.notRecorded'))}
                   </Text>
                   {alternativeIds.has(draft.actionId) ? (
                     <Button
@@ -66,7 +65,7 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
                       disabled={bridge?.batchApplying ?? false}
                       testID={`draft-choose-${draft.actionId}`}
                     >
-                      {tr('eule.workspace.chooseAlternative', 'Diesen Weg übernehmen')}
+                      {tr('eule.workspace.chooseAlternative')}
                     </Button>
                   ) : null}
                   <Pressable
@@ -76,7 +75,7 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
                     testID={`draft-inspect-${draft.actionId}`}
                   >
                     <Text style={styles.inspectMaskLinkText}>
-                      {tr('eule.workspace.inspectMask', 'Maske ansehen →')}
+                      {tr('eule.workspace.inspectMask')}
                     </Text>
                   </Pressable>
                 </View>
@@ -90,7 +89,7 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
           ) : null}
           {alternativeGroups.length > 0 ? (
             <Text style={styles.help} testID="eule-batch-alternatives-hint">
-              {tr('eule.workspace.alternativesHint', 'Wähle einen der Wege. Beide zusammen geht nicht.')}
+              {tr('eule.workspace.alternativesHint')}
             </Text>
           ) : null}
           <Button
@@ -101,12 +100,11 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
             testID="eule-batch-apply-btn"
           >
             {bridge?.batchApplying
-              ? tr('eule.workspace.applying', 'Wird übernommen …')
+              ? tr('eule.workspace.applying')
               : pendingDrafts.length === 1
-                ? tr('eule.workspace.applyOne', '✓ Änderung übernehmen')
+                ? tr('eule.workspace.applyOne')
                 : tr('eule.workspace.applyAll', {
                     count: pendingDrafts.length,
-                    defaultValue: `✓ ${pendingDrafts.length} Änderungen übernehmen`,
                   })}
           </Button>
         </Card>
@@ -115,7 +113,7 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
       {appliedDrafts.length > 0 ? (
         <Card style={styles.draftStageCard} testID="eule-applied-stage">
           <Text style={styles.draftSectionTitle}>
-            {`✓ Änderungsprotokoll (${appliedDrafts.length} übernommen)`}
+            {tr('eule.workspace.appliedLogTitle', { count: appliedDrafts.length })}
           </Text>
           <View style={styles.draftList}>
             {appliedDrafts.map((draft) => (
@@ -123,14 +121,14 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
                 <View style={styles.draftTopRow}>
                   <Text style={styles.draftTitle}>{draft.label}</Text>
                   <Text style={styles.draftDelta} testID={`applied-status-${draft.actionId}`}>
-                    ✓ Übernommen
+                    {tr('eule.workspace.appliedBadge')}
                   </Text>
                 </View>
                 <Text style={styles.draftProvenance} testID={`applied-form-line-${draft.actionId}`}>
                   {formLineForField(draft.screen, draft.field).label}
                 </Text>
                 <Text style={styles.draftDiff}>
-                  {draftDiffText(draft, tr('advisor.chat.notRecorded', 'Nicht erfasst'))}
+                  {draftDiffText(draft, tr('advisor.chat.notRecorded'))}
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: t.space.s1 }}>
                   <Pressable
@@ -140,7 +138,7 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
                     testID={`applied-inspect-${draft.actionId}`}
                   >
                     <Text style={styles.inspectMaskLinkText}>
-                      {tr('eule.workspace.inspectMask', 'Maske ansehen →')}
+                      {tr('eule.workspace.inspectMask')}
                     </Text>
                   </Pressable>
                   <Pressable
@@ -148,7 +146,7 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
                     onPress={() => void handleUndoAction(draft.actionId)}
                     testID={`applied-undo-${draft.actionId}`}
                   >
-                    <Text style={styles.draftMutedBadge}>↩ Rückgängig</Text>
+                    <Text style={styles.draftMutedBadge}>{tr('eule.workspace.undo')}</Text>
                   </Pressable>
                 </View>
               </View>

@@ -3,6 +3,7 @@ import {
   FAMILY_BENEFITS_OFFICES,
   claimMonths,
   familyBenefitsOfficesForState,
+  isSupportedIncomeTaxYear,
   monthlyChildBenefitClaim,
   type GermanState,
 } from '@steuereule/core'
@@ -22,19 +23,25 @@ export function childStatusInputs(kinder: readonly ChildItem[]) {
   }))
 }
 
-/** The Kindergeld the law grants for the months of the year the child was alive. */
-export function statutoryChildBenefit(birthDate: string, taxYear: number): number {
+/** The Kindergeld the law grants for the months of the year the child was alive; null for a year outside the tax parameters (shown as open). */
+export function statutoryChildBenefit(birthDate: string, taxYear: number): number | null {
+  if (!isSupportedIncomeTaxYear(taxYear)) return null
   return monthlyChildBenefitClaim(taxYear) * claimMonths(birthDate, taxYear)
 }
 
-/** Differenz-Kindergeld: the server's figure, else the statutory claim less the Swiss allowance, never below zero. */
-export function differentialChildBenefit(k: ChildItem, taxYear: number): number {
-  return Number(k.differentialChildBenefitEur ?? Math.max(0, statutoryChildBenefit(k.geburtsdatum, taxYear) - Number(k.swissFamilyAllowanceEur)))
+/** Differenz-Kindergeld: the server's figure, else the statutory claim less the Swiss allowance, never below zero; null when the claim is open. */
+export function differentialChildBenefit(k: ChildItem, taxYear: number): number | null {
+  if (k.differentialChildBenefitEur != null) return Number(k.differentialChildBenefitEur)
+  const statutory = statutoryChildBenefit(k.geburtsdatum, taxYear)
+  return statutory === null ? null : Math.max(0, statutory - Number(k.swissFamilyAllowanceEur))
 }
 
-/** Gesamtanspruch (Anlage Kind Z. 6): the server's figure, the entered claim, else the larger of statutory claim and Swiss allowance. */
-export function totalChildBenefitClaim(k: ChildItem, taxYear: number): number {
-  return Number(k.totalClaimEur ?? k.childBenefitClaimEur ?? Math.max(statutoryChildBenefit(k.geburtsdatum, taxYear), Number(k.swissFamilyAllowanceEur)))
+/** Gesamtanspruch (Anlage Kind Z. 6): the server's figure, the entered claim, else the larger of statutory claim and Swiss allowance; null when the claim is open. */
+export function totalChildBenefitClaim(k: ChildItem, taxYear: number): number | null {
+  const given = k.totalClaimEur ?? k.childBenefitClaimEur
+  if (given != null) return Number(given)
+  const statutory = statutoryChildBenefit(k.geburtsdatum, taxYear)
+  return statutory === null ? null : Math.max(statutory, Number(k.swissFamilyAllowanceEur))
 }
 
 /** The typed Familienkasse, lower-cased and trimmed, as the suggestions compare it. */

@@ -3,7 +3,7 @@
 // has no network access to db-ip.com in CI either, and shouldn't need one to prove
 // this function's behaviour is correct).
 import { createHash } from 'node:crypto'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -97,5 +97,24 @@ describe('fetchGeoIpDatabase', () => {
       }),
     ).rejects.toThrow(/404/)
     expect(existsSync(outputCsvPath)).toBe(false)
+  })
+
+  // CodeQL #137: the database is fetched only over https and written in one step.
+  it('refuses a source that is not https, before asking it', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    for (const sourceUrl of ['http://example.invalid/db.csv', 'file:///etc/passwd', 'not a url']) {
+      await expect(fetchGeoIpDatabase({ sourceUrl, expectedSha256: 'x', licence: 'CC BY 4.0', outputCsvPath })).rejects.toThrow(/https/)
+    }
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('replaces an existing database in one step and leaves no temp file behind', async () => {
+    writeFileSync(outputCsvPath, 'old\n')
+    const body = Buffer.from(CSV)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body, { status: 200 })))
+    await fetchGeoIpDatabase({ sourceUrl: 'https://example.invalid/db.csv', expectedSha256: sha256(body), licence: 'CC BY 4.0', outputCsvPath })
+    expect(readFileSync(outputCsvPath, 'utf-8')).toBe(CSV)
+    expect(readdirSync(dir).sort()).toEqual(['geoip-country-lite.csv', 'geoip-country-lite.csv.manifest.json'])
   })
 })

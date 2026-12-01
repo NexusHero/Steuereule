@@ -112,7 +112,7 @@ describe('PrintoutService: the summary leads the paid printout', () => {
 
   it('is not written on its own for a year that is not paid, nor for a year without Vordrucke', async () => {
     const unpaid = await paidService({ getState: async () => ({ kind: 'offen' }) }, false)
-    await expect(unpaid.summary('u9', 2025)).rejects.toMatchObject({ status: 402 })
+    await expect(unpaid.summary('u9', 2025)).rejects.toMatchObject({ kind: 'payment-required' })
     const paid = await paidService({ getState: async () => ({ kind: 'offen' }) })
     await expect(paid.summary('u9', 1999)).rejects.toMatchObject({ code: 'VORDRUCKE_MISSING' })
   })
@@ -221,7 +221,7 @@ describe('PrintoutService check: the IBAN is only needed for a refund', () => {
   })
 
   it('refuses the paid return without an IBAN while a refund is possible', async () => {
-    await expect((await serviceWithout({ from: -200, to: 300 }, true)).create('u3', 2025)).rejects.toMatchObject({ response: { missing: ['iban'] } })
+    await expect((await serviceWithout({ from: -200, to: 300 }, true)).create('u3', 2025)).rejects.toMatchObject({ code: 'PRINTOUT_INCOMPLETE', bodyFields: { missing: ['iban'] } })
   })
 
   it('keeps it a block while a refund is possible, or the estimate is open', async () => {

@@ -1,3 +1,5 @@
+import { parseGermanDecimal } from '../shared/germanNumber'
+
 /** The exchange rate is the official rate of one month of the tax year, or the annual average — picked, not typed. */
 export const MONTH_NUMBERS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'] as const
 
@@ -22,8 +24,8 @@ export function exchangeRateToSave(
   rate: string,
   taxYear: number,
 ): { readonly month: string; readonly rate: number; readonly mode: 'jahresdurchschnitt' | 'amtlich' } | null {
-  const n = Number(rate.trim().replace(',', '.'))
+  const n = parseGermanDecimal(rate)
   const annual = month === String(taxYear)
-  const valid = (annual || /^\d{4}-(0[1-9]|1[0-2])$/.test(month)) && Number.isFinite(n) && n > 0
+  const valid = (annual || /^\d{4}-(0[1-9]|1[0-2])$/.test(month)) && n !== null && n > 0
   return valid ? { month, rate: n, mode: annual ? 'jahresdurchschnitt' : 'amtlich' } : null
 }

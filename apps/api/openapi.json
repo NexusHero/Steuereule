@@ -6664,316 +6664,6 @@
         ]
       }
     },
-    "/v1/belege": {
-      "get": {
-        "operationId": "ReceiptController_list",
-        "parameters": [
-          {
-            "name": "ordner",
-            "required": false,
-            "in": "query",
-            "description": "Only the Belege of this folder; the counts still cover all of them.",
-            "schema": {
-              "enum": [
-                "einkuenfte",
-                "vorsorge",
-                "bescheide",
-                "weitere"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "`nextCursor` of the page before.",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "description": "Belege per page, 1 to 100; 30 without it.",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReceiptPageResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "One page of the Beleg inbox, newest first, with the counts the inbox shows over all Belege",
-        "tags": [
-          "belege"
-        ]
-      },
-      "post": {
-        "operationId": "ReceiptController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateReceiptDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The created, unbound Beleg with its derived Zuordnung.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReceiptResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "belege"
-        ]
-      }
-    },
-    "/v1/belege/upload": {
-      "post": {
-        "operationId": "ReceiptController_upload",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "file"
-                ],
-                "properties": {
-                  "file": {
-                    "type": "string",
-                    "format": "binary"
-                  },
-                  "kind": {
-                    "type": "string",
-                    "description": "Belegart (RECEIPT_TYPES), e.g. Geschaeftsbeleg."
-                  },
-                  "belegdatum": {
-                    "type": "string",
-                    "example": "2025-03-14"
-                  },
-                  "zahlungsdatum": {
-                    "type": "string",
-                    "example": "2025-03-20"
-                  },
-                  "direction": {
-                    "type": "string",
-                    "enum": [
-                      "ausgabe",
-                      "einnahme"
-                    ],
-                    "description": "A business receipt (ADR-0101 §6): an expense or an invoice the business wrote. Files the Beleg as Geschaeftsbeleg; its parse drafts the booking in that direction."
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Uploads and encrypts an original PDF/image receipt binary (max 10 MB) and creates the Beleg (`processing.state` `neu`). Every entry point then reads the file on the device and calls `POST /v1/belege/parse` with the returned `id` as `receiptId` (or with `deviceReadFailure` when the device cannot read it), so the Beleg reaches a state (ADR-0097 §4). A file the user uploaded before is still stored and comes back with `duplicateOf`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReceiptResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "belege"
-        ]
-      }
-    },
-    "/v1/belege/{id}/zuordnung": {
-      "post": {
-        "operationId": "ReceiptController_setAssignment",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "The Beleg id (the caller’s own).",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetAssignmentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The Beleg with its confirmed year and derived Zuordnung.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReceiptResponseDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such Beleg for this account — nothing was persisted."
-          }
-        },
-        "tags": [
-          "belege"
-        ]
-      }
-    },
-    "/v1/belege/{id}": {
-      "delete": {
-        "operationId": "ReceiptController_delete",
-        "parameters": [
-          {
-            "name": "takeBackValues",
-            "required": false,
-            "in": "query",
-            "description": "First take back the values this Beleg filled (its `filledFields`, where a field still holds them) and withdraw its waiting drafts, in every tax year (ADR-0097 §6). Without it the values stay.",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "The Beleg id (the caller’s own).",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Deletes the Beleg and its encrypted original binary.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DeleteReceiptResponseDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such Beleg for this account — nothing was deleted."
-          }
-        },
-        "tags": [
-          "belege"
-        ]
-      }
-    },
-    "/v1/belege/parse": {
-      "post": {
-        "operationId": "ReceiptParseController_parseReceipt",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ParseReceiptDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Two-stage isolated vision_ocr parse and Zero-Write pending draft staging.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ParseReceiptResponseDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Requires account."
-          }
-        },
-        "tags": [
-          "eulen-modus"
-        ]
-      }
-    },
-    "/v1/belege/{id}/inhaber": {
-      "post": {
-        "operationId": "ReceiptParseController_reassign",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "The Beleg id (the caller’s own).",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReassignReceiptDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Gives the document to another person of the household (ADR-0092): its values move along.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReassignReceiptResponseDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Requires account."
-          }
-        },
-        "tags": [
-          "eulen-modus"
-        ]
-      }
-    },
     "/v1/steuerjahre/{jahr}/advisor/models": {
       "get": {
         "operationId": "AdvisorController_listModels",
@@ -8584,6 +8274,316 @@
           "bestaetigung"
         ],
         "x-destructive": true
+      }
+    },
+    "/v1/belege": {
+      "get": {
+        "operationId": "ReceiptController_list",
+        "parameters": [
+          {
+            "name": "ordner",
+            "required": false,
+            "in": "query",
+            "description": "Only the Belege of this folder; the counts still cover all of them.",
+            "schema": {
+              "enum": [
+                "einkuenfte",
+                "vorsorge",
+                "bescheide",
+                "weitere"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "`nextCursor` of the page before.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Belege per page, 1 to 100; 30 without it.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptPageResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One page of the Beleg inbox, newest first, with the counts the inbox shows over all Belege",
+        "tags": [
+          "belege"
+        ]
+      },
+      "post": {
+        "operationId": "ReceiptController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReceiptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The created, unbound Beleg with its derived Zuordnung.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "belege"
+        ]
+      }
+    },
+    "/v1/belege/upload": {
+      "post": {
+        "operationId": "ReceiptController_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "description": "Belegart (RECEIPT_TYPES), e.g. Geschaeftsbeleg."
+                  },
+                  "belegdatum": {
+                    "type": "string",
+                    "example": "2025-03-14"
+                  },
+                  "zahlungsdatum": {
+                    "type": "string",
+                    "example": "2025-03-20"
+                  },
+                  "direction": {
+                    "type": "string",
+                    "enum": [
+                      "ausgabe",
+                      "einnahme"
+                    ],
+                    "description": "A business receipt (ADR-0101 §6): an expense or an invoice the business wrote. Files the Beleg as Geschaeftsbeleg; its parse drafts the booking in that direction."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Uploads and encrypts an original PDF/image receipt binary (max 10 MB) and creates the Beleg (`processing.state` `neu`). Every entry point then reads the file on the device and calls `POST /v1/belege/parse` with the returned `id` as `receiptId` (or with `deviceReadFailure` when the device cannot read it), so the Beleg reaches a state (ADR-0097 §4). A file the user uploaded before is still stored and comes back with `duplicateOf`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "belege"
+        ]
+      }
+    },
+    "/v1/belege/{id}/zuordnung": {
+      "post": {
+        "operationId": "ReceiptController_setAssignment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The Beleg id (the caller’s own).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAssignmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The Beleg with its confirmed year and derived Zuordnung.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceiptResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Beleg for this account — nothing was persisted."
+          }
+        },
+        "tags": [
+          "belege"
+        ]
+      }
+    },
+    "/v1/belege/{id}": {
+      "delete": {
+        "operationId": "ReceiptController_delete",
+        "parameters": [
+          {
+            "name": "takeBackValues",
+            "required": false,
+            "in": "query",
+            "description": "First take back the values this Beleg filled (its `filledFields`, where a field still holds them) and withdraw its waiting drafts, in every tax year (ADR-0097 §6). Without it the values stay.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The Beleg id (the caller’s own).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deletes the Beleg and its encrypted original binary.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteReceiptResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such Beleg for this account — nothing was deleted."
+          }
+        },
+        "tags": [
+          "belege"
+        ]
+      }
+    },
+    "/v1/belege/parse": {
+      "post": {
+        "operationId": "ReceiptParseController_parseReceipt",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParseReceiptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Two-stage isolated vision_ocr parse and Zero-Write pending draft staging.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParseReceiptResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "eulen-modus"
+        ]
+      }
+    },
+    "/v1/belege/{id}/inhaber": {
+      "post": {
+        "operationId": "ReceiptParseController_reassign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The Beleg id (the caller’s own).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReassignReceiptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Gives the document to another person of the household (ADR-0092): its values move along.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReassignReceiptResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "eulen-modus"
+        ]
       }
     },
     "/v1/verlauf": {
@@ -12659,11 +12659,15 @@
           },
           "childBenefitSum": {
             "type": "number",
-            "example": 3000
+            "nullable": true,
+            "example": 3000,
+            "description": "Kindergeld claims of the year (§ 66 EStG); null when a child needs the statutory claim of a year outside the tax parameters."
           },
           "totalAllowance": {
             "type": "number",
-            "example": 9600
+            "nullable": true,
+            "example": 9600,
+            "description": "Kinderfreibetrag and BEA of the year (§ 32 Abs. 6 EStG); null for a year outside the tax parameters."
           },
           "swissFamilyAllowanceSum": {
             "type": "number",
@@ -12672,8 +12676,9 @@
           },
           "differentialChildBenefitSum": {
             "type": "number",
+            "nullable": true,
             "example": 624,
-            "description": "Summe des Differenz-Kindergeldes in EUR."
+            "description": "Summe des Differenz-Kindergeldes in EUR; null for a year outside the tax parameters."
           }
         },
         "required": [
@@ -18005,6 +18010,2352 @@
           "checkoutUrl"
         ]
       },
+      "AdvisorChatModelRefDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "anthropic",
+              "google-genai",
+              "openai"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "example": "claude-sonnet-5-5"
+          }
+        },
+        "required": [
+          "provider",
+          "model"
+        ]
+      },
+      "AdvisorDepthProfileDto": {
+        "type": "object",
+        "properties": {
+          "depth": {
+            "type": "string",
+            "enum": [
+              "gruendlich",
+              "max"
+            ]
+          },
+          "costFactor": {
+            "type": "number",
+            "example": 3,
+            "description": "Cost of a median answer relative to the standard model with Gründlich; absent while unknown."
+          },
+          "firstWordSeconds": {
+            "type": "number",
+            "example": 15,
+            "description": "Median wait until the first word, in seconds; absent while unmeasured."
+          },
+          "samples": {
+            "type": "number",
+            "example": 12,
+            "description": "Answers measured; below 5 the setting counts as not measured yet."
+          }
+        },
+        "required": [
+          "depth",
+          "samples"
+        ]
+      },
+      "AdvisorModelOptionDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "anthropic",
+              "google-genai",
+              "openai"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "example": "claude-sonnet-5-5"
+          },
+          "label": {
+            "type": "string",
+            "example": "Claude Sonnet 5.5"
+          },
+          "depths": {
+            "description": "The depths this model can do; Max only where it thinks deeper than Gründlich.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorDepthProfileDto"
+            }
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "label",
+          "depths"
+        ]
+      },
+      "AdvisorModelsDto": {
+        "type": "object",
+        "properties": {
+          "standard": {
+            "nullable": true,
+            "description": "The operator’s standard chat model; null when the chat runs on rules only.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvisorChatModelRefDto"
+              }
+            ]
+          },
+          "models": {
+            "description": "Chat models of every provider with a key, the standard first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorModelOptionDto"
+            }
+          }
+        },
+        "required": [
+          "standard",
+          "models"
+        ]
+      },
+      "SetAdvisorConversationModelDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "anthropic",
+              "google-genai",
+              "openai"
+            ],
+            "nullable": true,
+            "description": "Null together with model: back to the standard model."
+          },
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "example": "claude-opus-5-5"
+          }
+        }
+      },
+      "AdvisorConversationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "chatModel": {
+            "nullable": true,
+            "description": "The chat model picked for this conversation (ADR-0096); null = the standard model.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvisorChatModelRefDto"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "description": "From the first question; null while nothing has been asked.",
+            "example": "Lohnt sich mein Arbeitsweg?"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answering": {
+            "type": "boolean",
+            "description": "An answer is being written in this conversation right now; several conversations can answer at the same time (#503)."
+          },
+          "unread": {
+            "type": "boolean",
+            "description": "An answer finished here after the user last had the conversation open: unread, on every device and after a reload."
+          }
+        },
+        "required": [
+          "id",
+          "chatModel",
+          "title",
+          "createdAt",
+          "lastUsedAt",
+          "answering",
+          "unread"
+        ]
+      },
+      "OwlPathDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Tagespauschale ansetzen"
+          },
+          "amountEur": {
+            "type": "number",
+            "example": 300
+          },
+          "description": {
+            "type": "string",
+            "example": "Einfacher Nachweis ohne separates Arbeitszimmer"
+          },
+          "risk": {
+            "type": "string",
+            "enum": [
+              "sicher",
+              "risiko"
+            ],
+            "example": "sicher"
+          }
+        },
+        "required": [
+          "name",
+          "amountEur",
+          "description",
+          "risk"
+        ]
+      },
+      "OwlCardDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "eule-ra-homeoffice-2025"
+          },
+          "fingerprint": {
+            "type": "string",
+            "example": "1234abcd5678efgh"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "musterluecke",
+              "vorjahresvergleich",
+              "rechtsaenderung",
+              "lebenslage_hinweis"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "cockpit_proaktiv",
+              "abruf_frage",
+              "archiv_einspruch"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "Homeoffice-Tagespauschale 6 €"
+          },
+          "message": {
+            "type": "string",
+            "example": "Du hast 50 Tage im Homeoffice gearbeitet."
+          },
+          "reason": {
+            "type": "string",
+            "example": "weil der Gesetzgeber die Pauschale dauerhaft angehoben hat."
+          },
+          "amountEur": {
+            "type": "number",
+            "nullable": true,
+            "example": 300
+          },
+          "legalStatusDate": {
+            "type": "string",
+            "example": "01.01.2025"
+          },
+          "sourceTranslated": {
+            "type": "string",
+            "example": "Jahressteuergesetz § 4 Abs. 5 Satz 1 Nr. 6b EStG"
+          },
+          "sourceUrl": {
+            "type": "string",
+            "example": "https://..."
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwlPathDto"
+            }
+          },
+          "appealDeadline": {
+            "type": "string",
+            "example": "01.10.2025"
+          }
+        },
+        "required": [
+          "id",
+          "fingerprint",
+          "trigger",
+          "category",
+          "title",
+          "message",
+          "reason",
+          "legalStatusDate",
+          "sourceTranslated"
+        ]
+      },
+      "AdvisorProjectDto": {
+        "type": "object",
+        "properties": {
+          "taxYear": {
+            "type": "number",
+            "example": 2025,
+            "description": "The tax year is the project."
+          },
+          "conversations": {
+            "description": "The conversations of that year, most recently used first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorConversationDto"
+            }
+          }
+        },
+        "required": [
+          "taxYear",
+          "conversations"
+        ]
+      },
+      "AdvisorContextDto": {
+        "type": "object",
+        "properties": {
+          "usedTokens": {
+            "type": "number",
+            "description": "Estimated tokens of the summary so far plus every message since."
+          },
+          "maxTokens": {
+            "type": "number"
+          },
+          "percent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "warn",
+              "full"
+            ],
+            "description": "warn: will be summarised soon. full: summarised before the next answer."
+          },
+          "summary": {
+            "type": "string",
+            "description": "What the summarised part of the conversation said."
+          },
+          "summarizedUntilMessageId": {
+            "type": "string",
+            "description": "The last message the summary covers; the chat draws its dividing line after it."
+          },
+          "canSummarize": {
+            "type": "boolean",
+            "description": "False while there is too little to summarise."
+          }
+        },
+        "required": [
+          "usedTokens",
+          "maxTokens",
+          "percent",
+          "level",
+          "canSummarize"
+        ]
+      },
+      "AdvisorNoteDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "example": "Arbeitszimmer geprüft: lohnt sich nicht, weil kein eigener Raum."
+          },
+          "author": {
+            "type": "string",
+            "enum": [
+              "owl",
+              "user"
+            ],
+            "description": "Who wrote the current text."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "author",
+          "updatedAt"
+        ]
+      },
+      "AdvisorSituationDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The user’s own description of the household’s situation; empty while nothing was written (#501)."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "text",
+          "updatedAt"
+        ]
+      },
+      "MaskedSpanDto": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "number",
+            "example": 15,
+            "description": "First character of the range in the message as the user wrote it."
+          },
+          "end": {
+            "type": "number",
+            "example": 42,
+            "description": "One past its last character."
+          },
+          "as": {
+            "type": "string",
+            "example": "[IBAN-GESCHÜTZT]",
+            "description": "What the model read in its place."
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "as"
+        ]
+      },
+      "AdvisorOpeningMarkerDto": {
+        "type": "object",
+        "properties": {
+          "fingerprint": {
+            "type": "string",
+            "description": "Fingerprint of what the owl knew about the year when it opened (ADR-0067 §11)."
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "partial",
+              "ready"
+            ]
+          }
+        },
+        "required": [
+          "fingerprint",
+          "stage"
+        ]
+      },
+      "AdvisorThoughtStepDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "status",
+              "tool"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "example": "Prüfe EStG-Paragraph …"
+          },
+          "tool": {
+            "type": "string",
+            "description": "The tool that ran, for its icon; only on tool steps."
+          },
+          "result": {
+            "type": "string",
+            "example": "§ 4 Abs. 5 Nr. 6c EStG",
+            "description": "What the tool found, without personal data."
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "False when the tool refused."
+          }
+        },
+        "required": [
+          "kind",
+          "label"
+        ]
+      },
+      "AdvisorNotStagedDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Mieteinnahmen"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Es gibt noch kein Vermietungsobjekt."
+          },
+          "screen": {
+            "type": "string",
+            "description": "The mask where the user can enter it by hand.",
+            "example": "vermietung"
+          }
+        },
+        "required": [
+          "label",
+          "reason"
+        ]
+      },
+      "AdvisorAnswerNoticeDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "unbacked-amount",
+              "claims-write",
+              "nothing-prepared",
+              "invented-source",
+              "out-of-scope"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "example": "Die Eule trägt nichts selbst ein."
+          },
+          "amounts": {
+            "description": "For unbacked-amount: the amounts the app did not work out.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ]
+      },
+      "AdvisorNoteChangeDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "added",
+              "replaced",
+              "removed"
+            ]
+          },
+          "noteId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "description": "The text after the change; for a removed note, the text that went."
+          },
+          "previousText": {
+            "type": "string",
+            "description": "What a replaced note said before."
+          },
+          "undone": {
+            "type": "boolean",
+            "description": "True once the user took the change back."
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ]
+      },
+      "AdvisorRoundQuestionDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fact",
+              "decision"
+            ],
+            "description": "`fact` gets no recommendation; `decision` does, with a reason. Missing on older rounds: read as fact."
+          },
+          "multiple": {
+            "type": "boolean",
+            "description": "More than one answer may be ticked."
+          },
+          "recommended": {
+            "type": "string",
+            "description": "The owl's pick, only on a decision."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why she recommends it, one short sentence."
+          }
+        },
+        "required": [
+          "text",
+          "options"
+        ]
+      },
+      "AdvisorQuestionRoundDto": {
+        "type": "object",
+        "properties": {
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorRoundQuestionDto"
+            }
+          }
+        },
+        "required": [
+          "questions"
+        ]
+      },
+      "AdvisorModelFailureDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "not-configured",
+              "quota",
+              "unavailable",
+              "timeout",
+              "network",
+              "blocked",
+              "unknown"
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "description": "Provider and HTTP status, e.g. \"Gemini · HTTP 429\". Never message text."
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "CalculationTermDto": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "string",
+            "example": "23a"
+          },
+          "amount": {
+            "type": "number",
+            "example": 5051.76
+          }
+        },
+        "required": [
+          "line",
+          "amount"
+        ]
+      },
+      "AdvisorActionProposalDto": {
+        "type": "object",
+        "properties": {
+          "actionId": {
+            "type": "string",
+            "example": "act-1730970000"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "applied",
+              "dismissed",
+              "superseded",
+              "undone"
+            ],
+            "example": "pending"
+          },
+          "screen": {
+            "type": "string",
+            "enum": [
+              "profil",
+              "stammdaten",
+              "kopplung",
+              "interview",
+              "lstb",
+              "commute",
+              "chLohnausweis",
+              "rente",
+              "kapital",
+              "vermietung",
+              "kind",
+              "assessment",
+              "buchung"
+            ],
+            "example": "interview"
+          },
+          "field": {
+            "type": "string",
+            "example": "spenden-betrag"
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "person": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ],
+            "example": "B",
+            "description": "Whose fields the draft writes in a joint return (ADR-0073): B is the spouse whose figures the user records. Absent means the user."
+          },
+          "companionFields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "alternativeGroup": {
+            "type": "string",
+            "example": "act-1730970000",
+            "description": "Drafts sharing this group are alternatives (the two paths of a comparison): apply one, never several together."
+          },
+          "combination": {
+            "type": "string",
+            "enum": [
+              "add",
+              "replace"
+            ],
+            "example": "add",
+            "description": "A document amount where the field already holds one from another source (ADR-0092): `add` puts it on top (a second employer), `replace` corrects what is there. The two are alternatives."
+          },
+          "companionExpectedValues": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Raw values of the companion fields when the draft was created (stale-check baseline)."
+          },
+          "appliedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the draft was last applied."
+          },
+          "undoneAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the applied draft was last undone."
+          },
+          "label": {
+            "type": "string",
+            "example": "Spenden & Zuwendungen (Sonderausgaben)"
+          },
+          "previousValue": {
+            "type": "string",
+            "nullable": true,
+            "example": "0 €"
+          },
+          "expectedPreviousValue": {
+            "type": "string",
+            "nullable": true,
+            "example": "0"
+          },
+          "newValue": {
+            "type": "string",
+            "example": "250"
+          },
+          "beforeRefundEur": {
+            "type": "number",
+            "example": 840
+          },
+          "afterRefundEur": {
+            "type": "number",
+            "example": 925
+          },
+          "deltaEur": {
+            "type": "number",
+            "example": 85
+          },
+          "effect": {
+            "type": "string",
+            "enum": [
+              "computed",
+              "not-computable"
+            ],
+            "description": "computed: the three euro figures come from the app's own estimate. not-computable: there is no figure, see effectHint. Absent: approximation."
+          },
+          "effectHint": {
+            "type": "string",
+            "description": "Why the effect cannot be put in euros yet."
+          },
+          "reason": {
+            "type": "string",
+            "example": "Sonderausgabenabzug nach § 10b EStG."
+          },
+          "sourceId": {
+            "type": "string",
+            "enum": [
+              "estg-4-5-6c",
+              "estg-9-1",
+              "estg-9-1-4a",
+              "estg-9-1-6",
+              "estg-9-4a",
+              "estg-9-6",
+              "estg-10b",
+              "estg-10-1-5",
+              "estg-35a",
+              "estg-10-1-3",
+              "estg-33",
+              "ao-355"
+            ],
+            "example": "estg-10b"
+          },
+          "paragraph": {
+            "type": "string",
+            "example": "§ 10b EStG"
+          },
+          "receiptId": {
+            "type": "string",
+            "example": "beleg-123"
+          },
+          "confidenceStatus": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "pruefen"
+            ],
+            "example": "ok"
+          },
+          "sourceLines": {
+            "example": [
+              "3"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "calculation": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalculationTermDto"
+            }
+          },
+          "fieldReason": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "missing",
+              "unreadable",
+              "plausibility_conflict",
+              "partial_sv_lines",
+              "llm_suggested",
+              "ocr_source",
+              "empty_line"
+            ],
+            "example": null
+          }
+        },
+        "required": [
+          "actionId",
+          "status",
+          "screen",
+          "field",
+          "label",
+          "newValue",
+          "beforeRefundEur",
+          "afterRefundEur",
+          "deltaEur",
+          "reason",
+          "sourceId"
+        ]
+      },
+      "AdvisorLstbScanMetaDto": {
+        "type": "object",
+        "properties": {
+          "receiptId": {
+            "type": "string",
+            "nullable": true,
+            "example": "beleg-123"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "deterministic",
+              "llm_text_fallback"
+            ],
+            "example": "deterministic"
+          },
+          "taxYearOnDocument": {
+            "type": "number",
+            "nullable": true,
+            "example": 2025
+          },
+          "person": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ],
+            "example": "A"
+          },
+          "actionIds": {
+            "example": [
+              "act-1",
+              "act-2",
+              "act-3"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "receiptId",
+          "stage",
+          "taxYearOnDocument",
+          "actionIds"
+        ]
+      },
+      "AdvisorMaxPathProposalDto": {
+        "type": "object",
+        "properties": {
+          "actionId": {
+            "type": "string",
+            "example": "act-1730970000"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "applied",
+              "dismissed",
+              "superseded",
+              "undone"
+            ],
+            "example": "pending"
+          },
+          "screen": {
+            "type": "string",
+            "enum": [
+              "profil",
+              "stammdaten",
+              "kopplung",
+              "interview",
+              "lstb",
+              "commute",
+              "chLohnausweis",
+              "rente",
+              "kapital",
+              "vermietung",
+              "kind",
+              "assessment",
+              "buchung"
+            ],
+            "example": "interview"
+          },
+          "field": {
+            "type": "string",
+            "example": "spenden-betrag"
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "person": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ],
+            "example": "B",
+            "description": "Whose fields the draft writes in a joint return (ADR-0073): B is the spouse whose figures the user records. Absent means the user."
+          },
+          "companionFields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "alternativeGroup": {
+            "type": "string",
+            "example": "act-1730970000",
+            "description": "Drafts sharing this group are alternatives (the two paths of a comparison): apply one, never several together."
+          },
+          "combination": {
+            "type": "string",
+            "enum": [
+              "add",
+              "replace"
+            ],
+            "example": "add",
+            "description": "A document amount where the field already holds one from another source (ADR-0092): `add` puts it on top (a second employer), `replace` corrects what is there. The two are alternatives."
+          },
+          "companionExpectedValues": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Raw values of the companion fields when the draft was created (stale-check baseline)."
+          },
+          "appliedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the draft was last applied."
+          },
+          "undoneAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the applied draft was last undone."
+          },
+          "label": {
+            "type": "string",
+            "example": "Spenden & Zuwendungen (Sonderausgaben)"
+          },
+          "previousValue": {
+            "type": "string",
+            "nullable": true,
+            "example": "0 €"
+          },
+          "expectedPreviousValue": {
+            "type": "string",
+            "nullable": true,
+            "example": "0"
+          },
+          "newValue": {
+            "type": "string",
+            "example": "250"
+          },
+          "beforeRefundEur": {
+            "type": "number",
+            "example": 840
+          },
+          "afterRefundEur": {
+            "type": "number",
+            "example": 925
+          },
+          "deltaEur": {
+            "type": "number",
+            "example": 85
+          },
+          "effect": {
+            "type": "string",
+            "enum": [
+              "computed",
+              "not-computable"
+            ],
+            "description": "computed: the three euro figures come from the app's own estimate. not-computable: there is no figure, see effectHint. Absent: approximation."
+          },
+          "effectHint": {
+            "type": "string",
+            "description": "Why the effect cannot be put in euros yet."
+          },
+          "reason": {
+            "type": "string",
+            "example": "Sonderausgabenabzug nach § 10b EStG."
+          },
+          "sourceId": {
+            "type": "string",
+            "enum": [
+              "estg-4-5-6c",
+              "estg-9-1",
+              "estg-9-1-4a",
+              "estg-9-1-6",
+              "estg-9-4a",
+              "estg-9-6",
+              "estg-10b",
+              "estg-10-1-5",
+              "estg-35a",
+              "estg-10-1-3",
+              "estg-33",
+              "ao-355"
+            ],
+            "example": "estg-10b"
+          },
+          "paragraph": {
+            "type": "string",
+            "example": "§ 10b EStG"
+          },
+          "receiptId": {
+            "type": "string",
+            "example": "beleg-123"
+          },
+          "confidenceStatus": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "pruefen"
+            ],
+            "example": "ok"
+          },
+          "sourceLines": {
+            "example": [
+              "3"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "calculation": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalculationTermDto"
+            }
+          },
+          "fieldReason": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "missing",
+              "unreadable",
+              "plausibility_conflict",
+              "partial_sv_lines",
+              "llm_suggested",
+              "ocr_source",
+              "empty_line"
+            ],
+            "example": null
+          },
+          "evidenceHint": {
+            "type": "string",
+            "example": "Nachweis-Hinweis: Das Finanzamt kann eine kurze Bestätigung des Arbeitgebers anfordern."
+          }
+        },
+        "required": [
+          "actionId",
+          "status",
+          "screen",
+          "field",
+          "label",
+          "newValue",
+          "beforeRefundEur",
+          "afterRefundEur",
+          "deltaEur",
+          "reason",
+          "sourceId",
+          "evidenceHint"
+        ]
+      },
+      "AdvisorTwoPathsProposalDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Zwei-Wege-Empfehlung: Homeoffice & Arbeitszimmer"
+          },
+          "safePath": {
+            "$ref": "#/components/schemas/AdvisorActionProposalDto"
+          },
+          "maxPath": {
+            "$ref": "#/components/schemas/AdvisorMaxPathProposalDto"
+          },
+          "sourceId": {
+            "type": "string",
+            "enum": [
+              "estg-4-5-6c",
+              "estg-9-1",
+              "estg-9-1-4a",
+              "estg-9-1-6",
+              "estg-9-4a",
+              "estg-9-6",
+              "estg-10b",
+              "estg-10-1-5",
+              "estg-35a",
+              "estg-10-1-3",
+              "estg-33",
+              "ao-355"
+            ],
+            "example": "estg-4-5-6c"
+          }
+        },
+        "required": [
+          "title",
+          "safePath",
+          "maxPath",
+          "sourceId"
+        ]
+      },
+      "AdvisorMessageMetaDto": {
+        "type": "object",
+        "properties": {
+          "masked": {
+            "description": "On a user message: where its text was changed before the model read it, because the consent to personal data was missing (ADR-0091).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaskedSpanDto"
+            }
+          },
+          "opening": {
+            "description": "Both messages of an opening carry it; the user message is a hidden placeholder.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvisorOpeningMarkerDto"
+              }
+            ]
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "steps": {
+            "description": "Steps the owl reported while working on this answer (#476).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "thoughtSteps": {
+            "description": "The steps with their kind and what each tool found; replaces steps on new answers.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorThoughtStepDto"
+            }
+          },
+          "notStaged": {
+            "description": "Drafts the owl tried to prepare in this answer and could not, with the reason (ADR-0066).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorNotStagedDto"
+            }
+          },
+          "notices": {
+            "description": "What the check of the finished answer found: a figure the app did not compute, a claim to have written something, an unknown source (ADR-0066).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorAnswerNoticeDto"
+            }
+          },
+          "noteChanges": {
+            "description": "What the owl changed in the project notes in this answer; each change can be undone (#481).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorNoteChangeDto"
+            }
+          },
+          "situationSuggestions": {
+            "description": "Additions to the description of the situation the owl suggests; taken over with a tap (#501).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "questionRound": {
+            "description": "A round of questions with answers to tap, from the interview skill (#495).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvisorQuestionRoundDto"
+              }
+            ]
+          },
+          "turbo": {
+            "type": "boolean",
+            "description": "Turbo mode: the owl applied the drafts of this answer itself; each can be undone."
+          },
+          "personalDataConsentRequest": {
+            "type": "boolean",
+            "description": "The owl needed personal data or the user wrote some, without consent to personal data going to the model: the chat shows the consent card (ADR-0091)."
+          },
+          "modelFailure": {
+            "description": "Why the language model did not answer this turn, when it did not (#487): the answer then comes from fixed rules or is missing.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvisorModelFailureDto"
+              }
+            ]
+          },
+          "action": {
+            "$ref": "#/components/schemas/AdvisorActionProposalDto"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorActionProposalDto"
+            }
+          },
+          "lstbScan": {
+            "$ref": "#/components/schemas/AdvisorLstbScanMetaDto"
+          },
+          "twoPaths": {
+            "$ref": "#/components/schemas/AdvisorTwoPathsProposalDto"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "estg-4-5-6c",
+                "estg-9-1",
+                "estg-9-1-4a",
+                "estg-9-1-6",
+                "estg-9-4a",
+                "estg-9-6",
+                "estg-10b",
+                "estg-10-1-5",
+                "estg-35a",
+                "estg-10-1-3",
+                "estg-33",
+                "ao-355"
+              ]
+            }
+          }
+        }
+      },
+      "AdvisorMessageFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "falsch",
+              "unklar",
+              "nicht_hilfreich"
+            ]
+          }
+        },
+        "required": [
+          "rating"
+        ]
+      },
+      "AdvisorChatMessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "msg-123"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "example": "assistant"
+          },
+          "content": {
+            "type": "string",
+            "example": "Ich habe deine Akte 2025 geprüft."
+          },
+          "meta": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvisorMessageMetaDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "example": "2026-11-07T09:00:00.000Z"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "streaming",
+              "complete",
+              "aborted",
+              "failed"
+            ],
+            "description": "Lifecycle of the message (#476). An aborted or failed answer keeps its partial text and carries no proposal."
+          },
+          "reasoning": {
+            "type": "string",
+            "description": "Reasoning summary of the provider; considerations of the model, not advice."
+          },
+          "feedback": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvisorMessageFeedbackDto"
+              }
+            ]
+          },
+          "runId": {
+            "type": "string",
+            "description": "Present while status is streaming: the run to re-attach to."
+          },
+          "durationMs": {
+            "type": "number",
+            "description": "How long the owl worked on a finished answer, in milliseconds."
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "content",
+          "createdAt"
+        ]
+      },
+      "AdvisorLegalSourceDto": {
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string",
+            "enum": [
+              "estg-4-5-6c",
+              "estg-9-1",
+              "estg-9-1-4a",
+              "estg-9-1-6",
+              "estg-9-4a",
+              "estg-9-6",
+              "estg-10b",
+              "estg-10-1-5",
+              "estg-35a",
+              "estg-10-1-3",
+              "estg-33",
+              "ao-355"
+            ],
+            "example": "estg-9-1-4a"
+          },
+          "paragraph": {
+            "type": "string",
+            "example": "§ 9 Abs. 1 Nr. 4a EStG"
+          },
+          "title": {
+            "type": "string",
+            "example": "Reise- und Fahrtkosten bei Auswärtstätigkeit"
+          },
+          "summary": {
+            "type": "string",
+            "example": "Fahrten zu einer Fortbildungsstätte sind mit 0,30 € pro gefahrenem Kilometer absetzbar."
+          },
+          "legalStatusDate": {
+            "type": "string",
+            "example": "01.01.2025"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://www.gesetze-im-internet.de/estg/__9.html"
+          }
+        },
+        "required": [
+          "sourceId",
+          "paragraph",
+          "title",
+          "summary",
+          "legalStatusDate",
+          "url"
+        ]
+      },
+      "AdvisorSessionResponseDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "greeting": {
+            "type": "string",
+            "example": "Hallo! Ich habe deine Akte 2025 durchgesehen. Wollen wir die offenen Punkte gemeinsam durchgehen?"
+          },
+          "openCards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwlCardDto"
+            }
+          },
+          "conversationId": {
+            "type": "string",
+            "description": "The conversation these messages belong to (#481)."
+          },
+          "conversations": {
+            "description": "Every conversation of this tax year, most recently used first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorConversationDto"
+            }
+          },
+          "projects": {
+            "description": "Every tax year with its conversations, newest year first; the list of the sidebar (#503).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorProjectDto"
+            }
+          },
+          "context": {
+            "description": "How full the context of this conversation is (#481).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvisorContextDto"
+              }
+            ]
+          },
+          "notes": {
+            "description": "The project notes of this tax year; every conversation reads them.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorNoteDto"
+            }
+          },
+          "situation": {
+            "description": "The user’s own description of the situation; applies in every conversation of every year (#501).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvisorSituationDto"
+              }
+            ]
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorChatMessageDto"
+            }
+          },
+          "quickChips": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "legalSources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorLegalSourceDto"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "greeting",
+          "openCards",
+          "conversationId",
+          "conversations",
+          "projects",
+          "context",
+          "notes",
+          "situation",
+          "messages",
+          "quickChips",
+          "legalSources"
+        ]
+      },
+      "SendAdvisorMessageDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Ich hatte dieses Jahr eine Fortbildung.",
+            "maxLength": 8000,
+            "description": "The user's message, at most 8000 characters; a longer one is refused with 400 and a German sentence under `fields[].message`."
+          },
+          "activeScreen": {
+            "type": "string",
+            "enum": [
+              "profil",
+              "stammdaten",
+              "kopplung",
+              "interview",
+              "lstb",
+              "commute",
+              "chLohnausweis",
+              "rente",
+              "kapital",
+              "vermietung",
+              "kind",
+              "assessment",
+              "buchung"
+            ],
+            "example": "interview"
+          },
+          "skill": {
+            "type": "string",
+            "enum": [
+              "berater-interview"
+            ],
+            "description": "A skill the user switched on for this message (#495)."
+          },
+          "turbo": {
+            "type": "boolean",
+            "description": "Turbo mode: the owl applies the drafts of this answer itself instead of waiting for a click. Off by default."
+          },
+          "spoken": {
+            "type": "boolean",
+            "description": "The message was spoken and the answer is read aloud (ADR-0115): the owl answers in a few short sentences without lists or headings."
+          },
+          "depth": {
+            "type": "string",
+            "enum": [
+              "gruendlich",
+              "max"
+            ],
+            "description": "Gründlich (the standard) or Max for this one message (ADR-0096)."
+          },
+          "quickAction": {
+            "type": "string",
+            "enum": [
+              "forgotten_check",
+              "savings_plan",
+              "assessment_check",
+              "opening"
+            ],
+            "description": "Quick start that shapes the turn: forgotten_check always opens with a visible plan (#451)."
+          },
+          "replaceFromMessageId": {
+            "type": "string",
+            "description": "Regenerate or edit-and-resend (#451): the id of the latest user message. That turn is replaced; its pending proposals are dismissed, never applied."
+          },
+          "conversationId": {
+            "type": "string",
+            "description": "The conversation the question belongs to (#481). Without it: the one used last in this tax year."
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "SendAdvisorMessageResponseDto": {
+        "type": "object",
+        "properties": {
+          "userMessage": {
+            "$ref": "#/components/schemas/AdvisorChatMessageDto"
+          },
+          "assistantMessage": {
+            "$ref": "#/components/schemas/AdvisorChatMessageDto"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "langgraph",
+              "deterministic_fallback"
+            ],
+            "description": "deterministic_fallback means no model answered; the UI labels the reply as Basis-Modus."
+          }
+        },
+        "required": [
+          "userMessage",
+          "assistantMessage",
+          "mode"
+        ]
+      },
+      "StopAdvisorRunResponseDto": {
+        "type": "object",
+        "properties": {
+          "stopped": {
+            "type": "boolean",
+            "description": "false when the run had already ended."
+          }
+        },
+        "required": [
+          "stopped"
+        ]
+      },
+      "ClearAdvisorConversationResponseDto": {
+        "type": "object",
+        "properties": {
+          "deletedMessages": {
+            "type": "number",
+            "example": 12
+          }
+        },
+        "required": [
+          "deletedMessages"
+        ]
+      },
+      "AdvisorConnectionDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "degraded",
+              "unavailable",
+              "rules-only"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true,
+            "example": "Gemini"
+          },
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "example": "gemini-3.8-flash"
+          },
+          "failure": {
+            "description": "Why it is not connected, or only degraded.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvisorModelFailureDto"
+              }
+            ]
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "state",
+          "provider",
+          "model",
+          "checkedAt"
+        ]
+      },
+      "AdvisorOpeningLastDto": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "conversationId",
+          "createdAt"
+        ]
+      },
+      "AdvisorOpeningStateDto": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "empty",
+              "partial",
+              "ready"
+            ],
+            "description": "What the app knows about the year: nothing, not enough for an analysis, or enough."
+          },
+          "shouldOpen": {
+            "type": "boolean",
+            "description": "True when a new conversation should open with the owl speaking first: something is entered and it changed since the last opening."
+          },
+          "lastOpening": {
+            "nullable": true,
+            "description": "The last opening of this year, to link to when nothing changed.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvisorOpeningLastDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "stage",
+          "shouldOpen"
+        ]
+      },
+      "AdvisorSearchHitDto": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string"
+          },
+          "conversationTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "messageId": {
+            "type": "string",
+            "description": "Absent when only the title of the conversation matched."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "snippet": {
+            "type": "string",
+            "description": "The matching passage with some text around it."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "conversationId",
+          "conversationTitle",
+          "snippet",
+          "at"
+        ]
+      },
+      "SaveAdvisorSituationDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 1500,
+            "description": "Empty clears the description."
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "SaveAdvisorNoteDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "DeleteAdvisorNoteResponseDto": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deleted"
+        ]
+      },
+      "RenameAdvisorConversationDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Vermietung Musterstraße"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "SetAdvisorFeedbackDto": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "nullable": true,
+            "description": "null removes the rating."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "falsch",
+              "unklar",
+              "nicht_hilfreich"
+            ],
+            "description": "Only kept with a thumbs down."
+          }
+        },
+        "required": [
+          "rating"
+        ]
+      },
+      "ApplyBatchActionItemDto": {
+        "type": "object",
+        "properties": {
+          "actionId": {
+            "type": "string",
+            "example": "act-1730970000"
+          },
+          "acknowledgedCurrentValues": {
+            "type": "object",
+            "description": "Re-baselines fields after a stale conflict: provenance key → the value the field holds now (from the 409 details). The write remains a compare-and-set.",
+            "additionalProperties": {
+              "type": "string",
+              "nullable": true
+            },
+            "example": {
+              "commute.homeOfficeDays": "40"
+            }
+          }
+        },
+        "required": [
+          "actionId"
+        ]
+      },
+      "ApplyBatchActionsDto": {
+        "type": "object",
+        "properties": {
+          "drafts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplyBatchActionItemDto"
+            }
+          }
+        },
+        "required": [
+          "drafts"
+        ]
+      },
+      "ApplyBatchActionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorActionProposalDto"
+            }
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvisorChatMessageDto"
+            }
+          }
+        },
+        "required": [
+          "actions",
+          "messages"
+        ]
+      },
+      "AdvisorActionMutationResponseDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/AdvisorChatMessageDto"
+          },
+          "action": {
+            "$ref": "#/components/schemas/AdvisorActionProposalDto"
+          }
+        },
+        "required": [
+          "message",
+          "action"
+        ]
+      },
+      "PersonalDataConsentResponseDto": {
+        "type": "object",
+        "properties": {
+          "granted": {
+            "type": "boolean",
+            "description": "True while a consent to the current text stands."
+          },
+          "version": {
+            "type": "string",
+            "example": "2026-11-14",
+            "description": "Version of the consent text the app shows now."
+          },
+          "grantedAt": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-11-14T10:00:00Z"
+          }
+        },
+        "required": [
+          "granted",
+          "version"
+        ]
+      },
+      "SetPersonalDataConsentDto": {
+        "type": "object",
+        "properties": {
+          "granted": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "granted"
+        ]
+      },
+      "OwlSettingResponseDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "enabledAt": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-11-03T10:00:00Z"
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "SetOwlSettingDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "OwlCardsResponseDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwlCardDto"
+            }
+          },
+          "legalStatus": {
+            "type": "string",
+            "example": "01.01.2025"
+          }
+        },
+        "required": [
+          "enabled",
+          "cards",
+          "legalStatus"
+        ]
+      },
+      "ProvenanceDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "nutzer",
+              "uebernahme",
+              "assistent",
+              "beleg"
+            ],
+            "example": "assistent"
+          },
+          "name": {
+            "type": "string",
+            "example": "Claude",
+            "description": "Name des Assistenten (art = assistent)."
+          },
+          "receiptId": {
+            "type": "string",
+            "description": "Der Beleg, aus dem der Wert stammt."
+          },
+          "lastYear": {
+            "type": "number",
+            "example": 2024,
+            "description": "Quelljahr der Jahresübernahme (art = uebernahme)."
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "ProposalDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "nullable": true,
+            "example": "4800",
+            "description": "Der vorgeschlagene Feld-Wert (null = leeren)."
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ProvenanceDto"
+          }
+        },
+        "required": [
+          "value",
+          "provenance"
+        ]
+      },
+      "FieldProvenanceDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "lstb.bruttoarbeitslohn"
+          },
+          "screen": {
+            "type": "string",
+            "enum": [
+              "profil",
+              "stammdaten",
+              "kopplung",
+              "interview",
+              "lstb",
+              "commute",
+              "chLohnausweis",
+              "rente",
+              "kapital",
+              "vermietung",
+              "kind",
+              "assessment",
+              "buchung"
+            ],
+            "example": "lstb"
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true,
+            "description": "Instanz (Vermietungsobjekt, Kind) oder null."
+          },
+          "instanceLabel": {
+            "type": "string",
+            "nullable": true,
+            "example": "Mia",
+            "description": "Which record the value belongs to, as the user knows it: the child’s first name, the object’s address. Null without an instance or without a name."
+          },
+          "version": {
+            "type": "string",
+            "description": "What the user is shown of this value; confirming an Anlage sends it back (MCP-4)."
+          },
+          "field": {
+            "type": "string",
+            "example": "bruttoarbeitslohn"
+          },
+          "value": {
+            "type": "string",
+            "nullable": true,
+            "example": "4750",
+            "description": "Der aktuell gespeicherte Feld-Wert (null = offen, \"unklar\")."
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ProvenanceDto"
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "proposal": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProposalDto"
+              }
+            ]
+          },
+          "person": {
+            "type": "string",
+            "enum": [
+              "B"
+            ],
+            "description": "Set when the value belongs to Person B, whose figures the user records (ADR-0054)."
+          }
+        },
+        "required": [
+          "key",
+          "screen",
+          "instance",
+          "instanceLabel",
+          "version",
+          "field",
+          "value",
+          "provenance",
+          "confirmed",
+          "proposal"
+        ]
+      },
+      "AnnexConfirmationDto": {
+        "type": "object",
+        "properties": {
+          "annex": {
+            "type": "string",
+            "enum": [
+              "hauptvordruck",
+              "anlageN",
+              "anlageNGre",
+              "anlageR",
+              "anlageKap",
+              "anlageV",
+              "anlageKind",
+              "anlageEuer",
+              "bescheid"
+            ],
+            "example": "anlageN"
+          },
+          "unconfirmed": {
+            "type": "number",
+            "description": "Wie viele Werte dieser Anlage noch unbestätigt sind."
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldProvenanceDto"
+            }
+          }
+        },
+        "required": [
+          "annex",
+          "unconfirmed",
+          "values"
+        ]
+      },
+      "AssistantTaskDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "konfession",
+              "einwilligung",
+              "bestaetigen",
+              "beleg_nachreichen",
+              "kind_entfernen",
+              "sonstiges"
+            ],
+            "example": "konfession"
+          },
+          "text": {
+            "type": "string",
+            "example": "Bitte trage deine Konfession in den Stammdaten ein.",
+            "description": "Written by the assistant; show as plain text only."
+          },
+          "assistant": {
+            "type": "string",
+            "example": "Claude",
+            "description": "Name of the assistant that left the task."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "assistant",
+          "createdAt"
+        ]
+      },
+      "ConfirmationResponseDto": {
+        "type": "object",
+        "properties": {
+          "annexes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnexConfirmationDto"
+            }
+          },
+          "tasks": {
+            "description": "The open tasks the user's assistant left for this tax year.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantTaskDto"
+            }
+          }
+        },
+        "required": [
+          "annexes",
+          "tasks"
+        ]
+      },
+      "ShownValueDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "lstb.bruttoarbeitslohn"
+          },
+          "version": {
+            "type": "string",
+            "description": "The `version` of the value as the overview gave it."
+          },
+          "person": {
+            "type": "string",
+            "enum": [
+              "B"
+            ],
+            "description": "Set for a value of Person B, as in the overview."
+          }
+        },
+        "required": [
+          "key",
+          "version"
+        ]
+      },
+      "ConfirmAnnexDto": {
+        "type": "object",
+        "properties": {
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShownValueDto"
+            }
+          }
+        },
+        "required": [
+          "values"
+        ]
+      },
+      "ProposalDecisionDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "annehmen",
+              "verwerfen"
+            ]
+          },
+          "person": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ],
+            "description": "Whose proposal: B for a value of Person B the user records. Default A."
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "TaskDecisionDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "erledigt",
+              "verworfen"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
       "AssignmentDto": {
         "type": "object",
         "properties": {
@@ -18769,1008 +21120,6 @@
           "suggestedValue",
           "summary",
           "taxYear"
-        ]
-      },
-      "CalculationTermDto": {
-        "type": "object",
-        "properties": {
-          "line": {
-            "type": "string",
-            "example": "23a"
-          },
-          "amount": {
-            "type": "number",
-            "example": 5051.76
-          }
-        },
-        "required": [
-          "line",
-          "amount"
-        ]
-      },
-      "AdvisorActionProposalDto": {
-        "type": "object",
-        "properties": {
-          "actionId": {
-            "type": "string",
-            "example": "act-1730970000"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "applied",
-              "dismissed",
-              "superseded",
-              "undone"
-            ],
-            "example": "pending"
-          },
-          "screen": {
-            "type": "string",
-            "enum": [
-              "profil",
-              "stammdaten",
-              "kopplung",
-              "interview",
-              "lstb",
-              "commute",
-              "chLohnausweis",
-              "rente",
-              "kapital",
-              "vermietung",
-              "kind",
-              "assessment",
-              "buchung"
-            ],
-            "example": "interview"
-          },
-          "field": {
-            "type": "string",
-            "example": "spenden-betrag"
-          },
-          "instance": {
-            "type": "string",
-            "nullable": true,
-            "example": null
-          },
-          "person": {
-            "type": "string",
-            "enum": [
-              "A",
-              "B"
-            ],
-            "example": "B",
-            "description": "Whose fields the draft writes in a joint return (ADR-0073): B is the spouse whose figures the user records. Absent means the user."
-          },
-          "companionFields": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            }
-          },
-          "alternativeGroup": {
-            "type": "string",
-            "example": "act-1730970000",
-            "description": "Drafts sharing this group are alternatives (the two paths of a comparison): apply one, never several together."
-          },
-          "combination": {
-            "type": "string",
-            "enum": [
-              "add",
-              "replace"
-            ],
-            "example": "add",
-            "description": "A document amount where the field already holds one from another source (ADR-0092): `add` puts it on top (a second employer), `replace` corrects what is there. The two are alternatives."
-          },
-          "companionExpectedValues": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string",
-              "nullable": true
-            },
-            "description": "Raw values of the companion fields when the draft was created (stale-check baseline)."
-          },
-          "appliedAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When the draft was last applied."
-          },
-          "undoneAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When the applied draft was last undone."
-          },
-          "label": {
-            "type": "string",
-            "example": "Spenden & Zuwendungen (Sonderausgaben)"
-          },
-          "previousValue": {
-            "type": "string",
-            "nullable": true,
-            "example": "0 €"
-          },
-          "expectedPreviousValue": {
-            "type": "string",
-            "nullable": true,
-            "example": "0"
-          },
-          "newValue": {
-            "type": "string",
-            "example": "250"
-          },
-          "beforeRefundEur": {
-            "type": "number",
-            "example": 840
-          },
-          "afterRefundEur": {
-            "type": "number",
-            "example": 925
-          },
-          "deltaEur": {
-            "type": "number",
-            "example": 85
-          },
-          "effect": {
-            "type": "string",
-            "enum": [
-              "computed",
-              "not-computable"
-            ],
-            "description": "computed: the three euro figures come from the app's own estimate. not-computable: there is no figure, see effectHint. Absent: approximation."
-          },
-          "effectHint": {
-            "type": "string",
-            "description": "Why the effect cannot be put in euros yet."
-          },
-          "reason": {
-            "type": "string",
-            "example": "Sonderausgabenabzug nach § 10b EStG."
-          },
-          "sourceId": {
-            "type": "string",
-            "enum": [
-              "estg-4-5-6c",
-              "estg-9-1",
-              "estg-9-1-4a",
-              "estg-9-1-6",
-              "estg-9-4a",
-              "estg-9-6",
-              "estg-10b",
-              "estg-10-1-5",
-              "estg-35a",
-              "estg-10-1-3",
-              "estg-33",
-              "ao-355"
-            ],
-            "example": "estg-10b"
-          },
-          "paragraph": {
-            "type": "string",
-            "example": "§ 10b EStG"
-          },
-          "receiptId": {
-            "type": "string",
-            "example": "beleg-123"
-          },
-          "confidenceStatus": {
-            "type": "string",
-            "enum": [
-              "ok",
-              "pruefen"
-            ],
-            "example": "ok"
-          },
-          "sourceLines": {
-            "example": [
-              "3"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "calculation": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CalculationTermDto"
-            }
-          },
-          "fieldReason": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "missing",
-              "unreadable",
-              "plausibility_conflict",
-              "partial_sv_lines",
-              "llm_suggested",
-              "ocr_source",
-              "empty_line"
-            ],
-            "example": null
-          }
-        },
-        "required": [
-          "actionId",
-          "status",
-          "screen",
-          "field",
-          "label",
-          "newValue",
-          "beforeRefundEur",
-          "afterRefundEur",
-          "deltaEur",
-          "reason",
-          "sourceId"
-        ]
-      },
-      "MaskedSpanDto": {
-        "type": "object",
-        "properties": {
-          "start": {
-            "type": "number",
-            "example": 15,
-            "description": "First character of the range in the message as the user wrote it."
-          },
-          "end": {
-            "type": "number",
-            "example": 42,
-            "description": "One past its last character."
-          },
-          "as": {
-            "type": "string",
-            "example": "[IBAN-GESCHÜTZT]",
-            "description": "What the model read in its place."
-          }
-        },
-        "required": [
-          "start",
-          "end",
-          "as"
-        ]
-      },
-      "AdvisorOpeningMarkerDto": {
-        "type": "object",
-        "properties": {
-          "fingerprint": {
-            "type": "string",
-            "description": "Fingerprint of what the owl knew about the year when it opened (ADR-0067 §11)."
-          },
-          "stage": {
-            "type": "string",
-            "enum": [
-              "partial",
-              "ready"
-            ]
-          }
-        },
-        "required": [
-          "fingerprint",
-          "stage"
-        ]
-      },
-      "AdvisorThoughtStepDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "status",
-              "tool"
-            ]
-          },
-          "label": {
-            "type": "string",
-            "example": "Prüfe EStG-Paragraph …"
-          },
-          "tool": {
-            "type": "string",
-            "description": "The tool that ran, for its icon; only on tool steps."
-          },
-          "result": {
-            "type": "string",
-            "example": "§ 4 Abs. 5 Nr. 6c EStG",
-            "description": "What the tool found, without personal data."
-          },
-          "ok": {
-            "type": "boolean",
-            "description": "False when the tool refused."
-          }
-        },
-        "required": [
-          "kind",
-          "label"
-        ]
-      },
-      "AdvisorNotStagedDto": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": "string",
-            "example": "Mieteinnahmen"
-          },
-          "reason": {
-            "type": "string",
-            "example": "Es gibt noch kein Vermietungsobjekt."
-          },
-          "screen": {
-            "type": "string",
-            "description": "The mask where the user can enter it by hand.",
-            "example": "vermietung"
-          }
-        },
-        "required": [
-          "label",
-          "reason"
-        ]
-      },
-      "AdvisorAnswerNoticeDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "unbacked-amount",
-              "claims-write",
-              "nothing-prepared",
-              "invented-source",
-              "out-of-scope"
-            ]
-          },
-          "text": {
-            "type": "string",
-            "example": "Die Eule trägt nichts selbst ein."
-          },
-          "amounts": {
-            "description": "For unbacked-amount: the amounts the app did not work out.",
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
-          }
-        },
-        "required": [
-          "kind",
-          "text"
-        ]
-      },
-      "AdvisorNoteChangeDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "added",
-              "replaced",
-              "removed"
-            ]
-          },
-          "noteId": {
-            "type": "string"
-          },
-          "text": {
-            "type": "string",
-            "description": "The text after the change; for a removed note, the text that went."
-          },
-          "previousText": {
-            "type": "string",
-            "description": "What a replaced note said before."
-          },
-          "undone": {
-            "type": "boolean",
-            "description": "True once the user took the change back."
-          }
-        },
-        "required": [
-          "kind",
-          "text"
-        ]
-      },
-      "AdvisorRoundQuestionDto": {
-        "type": "object",
-        "properties": {
-          "text": {
-            "type": "string"
-          },
-          "options": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "fact",
-              "decision"
-            ],
-            "description": "`fact` gets no recommendation; `decision` does, with a reason. Missing on older rounds: read as fact."
-          },
-          "multiple": {
-            "type": "boolean",
-            "description": "More than one answer may be ticked."
-          },
-          "recommended": {
-            "type": "string",
-            "description": "The owl's pick, only on a decision."
-          },
-          "reason": {
-            "type": "string",
-            "description": "Why she recommends it, one short sentence."
-          }
-        },
-        "required": [
-          "text",
-          "options"
-        ]
-      },
-      "AdvisorQuestionRoundDto": {
-        "type": "object",
-        "properties": {
-          "questions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdvisorRoundQuestionDto"
-            }
-          }
-        },
-        "required": [
-          "questions"
-        ]
-      },
-      "AdvisorModelFailureDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "enum": [
-              "not-configured",
-              "quota",
-              "unavailable",
-              "timeout",
-              "network",
-              "blocked",
-              "unknown"
-            ]
-          },
-          "detail": {
-            "type": "string",
-            "description": "Provider and HTTP status, e.g. \"Gemini · HTTP 429\". Never message text."
-          }
-        },
-        "required": [
-          "reason"
-        ]
-      },
-      "AdvisorLstbScanMetaDto": {
-        "type": "object",
-        "properties": {
-          "receiptId": {
-            "type": "string",
-            "nullable": true,
-            "example": "beleg-123"
-          },
-          "stage": {
-            "type": "string",
-            "enum": [
-              "deterministic",
-              "llm_text_fallback"
-            ],
-            "example": "deterministic"
-          },
-          "taxYearOnDocument": {
-            "type": "number",
-            "nullable": true,
-            "example": 2025
-          },
-          "person": {
-            "type": "string",
-            "enum": [
-              "A",
-              "B"
-            ],
-            "example": "A"
-          },
-          "actionIds": {
-            "example": [
-              "act-1",
-              "act-2",
-              "act-3"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "receiptId",
-          "stage",
-          "taxYearOnDocument",
-          "actionIds"
-        ]
-      },
-      "AdvisorMaxPathProposalDto": {
-        "type": "object",
-        "properties": {
-          "actionId": {
-            "type": "string",
-            "example": "act-1730970000"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "applied",
-              "dismissed",
-              "superseded",
-              "undone"
-            ],
-            "example": "pending"
-          },
-          "screen": {
-            "type": "string",
-            "enum": [
-              "profil",
-              "stammdaten",
-              "kopplung",
-              "interview",
-              "lstb",
-              "commute",
-              "chLohnausweis",
-              "rente",
-              "kapital",
-              "vermietung",
-              "kind",
-              "assessment",
-              "buchung"
-            ],
-            "example": "interview"
-          },
-          "field": {
-            "type": "string",
-            "example": "spenden-betrag"
-          },
-          "instance": {
-            "type": "string",
-            "nullable": true,
-            "example": null
-          },
-          "person": {
-            "type": "string",
-            "enum": [
-              "A",
-              "B"
-            ],
-            "example": "B",
-            "description": "Whose fields the draft writes in a joint return (ADR-0073): B is the spouse whose figures the user records. Absent means the user."
-          },
-          "companionFields": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            }
-          },
-          "alternativeGroup": {
-            "type": "string",
-            "example": "act-1730970000",
-            "description": "Drafts sharing this group are alternatives (the two paths of a comparison): apply one, never several together."
-          },
-          "combination": {
-            "type": "string",
-            "enum": [
-              "add",
-              "replace"
-            ],
-            "example": "add",
-            "description": "A document amount where the field already holds one from another source (ADR-0092): `add` puts it on top (a second employer), `replace` corrects what is there. The two are alternatives."
-          },
-          "companionExpectedValues": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string",
-              "nullable": true
-            },
-            "description": "Raw values of the companion fields when the draft was created (stale-check baseline)."
-          },
-          "appliedAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When the draft was last applied."
-          },
-          "undoneAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When the applied draft was last undone."
-          },
-          "label": {
-            "type": "string",
-            "example": "Spenden & Zuwendungen (Sonderausgaben)"
-          },
-          "previousValue": {
-            "type": "string",
-            "nullable": true,
-            "example": "0 €"
-          },
-          "expectedPreviousValue": {
-            "type": "string",
-            "nullable": true,
-            "example": "0"
-          },
-          "newValue": {
-            "type": "string",
-            "example": "250"
-          },
-          "beforeRefundEur": {
-            "type": "number",
-            "example": 840
-          },
-          "afterRefundEur": {
-            "type": "number",
-            "example": 925
-          },
-          "deltaEur": {
-            "type": "number",
-            "example": 85
-          },
-          "effect": {
-            "type": "string",
-            "enum": [
-              "computed",
-              "not-computable"
-            ],
-            "description": "computed: the three euro figures come from the app's own estimate. not-computable: there is no figure, see effectHint. Absent: approximation."
-          },
-          "effectHint": {
-            "type": "string",
-            "description": "Why the effect cannot be put in euros yet."
-          },
-          "reason": {
-            "type": "string",
-            "example": "Sonderausgabenabzug nach § 10b EStG."
-          },
-          "sourceId": {
-            "type": "string",
-            "enum": [
-              "estg-4-5-6c",
-              "estg-9-1",
-              "estg-9-1-4a",
-              "estg-9-1-6",
-              "estg-9-4a",
-              "estg-9-6",
-              "estg-10b",
-              "estg-10-1-5",
-              "estg-35a",
-              "estg-10-1-3",
-              "estg-33",
-              "ao-355"
-            ],
-            "example": "estg-10b"
-          },
-          "paragraph": {
-            "type": "string",
-            "example": "§ 10b EStG"
-          },
-          "receiptId": {
-            "type": "string",
-            "example": "beleg-123"
-          },
-          "confidenceStatus": {
-            "type": "string",
-            "enum": [
-              "ok",
-              "pruefen"
-            ],
-            "example": "ok"
-          },
-          "sourceLines": {
-            "example": [
-              "3"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "calculation": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CalculationTermDto"
-            }
-          },
-          "fieldReason": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "missing",
-              "unreadable",
-              "plausibility_conflict",
-              "partial_sv_lines",
-              "llm_suggested",
-              "ocr_source",
-              "empty_line"
-            ],
-            "example": null
-          },
-          "evidenceHint": {
-            "type": "string",
-            "example": "Nachweis-Hinweis: Das Finanzamt kann eine kurze Bestätigung des Arbeitgebers anfordern."
-          }
-        },
-        "required": [
-          "actionId",
-          "status",
-          "screen",
-          "field",
-          "label",
-          "newValue",
-          "beforeRefundEur",
-          "afterRefundEur",
-          "deltaEur",
-          "reason",
-          "sourceId",
-          "evidenceHint"
-        ]
-      },
-      "AdvisorTwoPathsProposalDto": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "example": "Zwei-Wege-Empfehlung: Homeoffice & Arbeitszimmer"
-          },
-          "safePath": {
-            "$ref": "#/components/schemas/AdvisorActionProposalDto"
-          },
-          "maxPath": {
-            "$ref": "#/components/schemas/AdvisorMaxPathProposalDto"
-          },
-          "sourceId": {
-            "type": "string",
-            "enum": [
-              "estg-4-5-6c",
-              "estg-9-1",
-              "estg-9-1-4a",
-              "estg-9-1-6",
-              "estg-9-4a",
-              "estg-9-6",
-              "estg-10b",
-              "estg-10-1-5",
-              "estg-35a",
-              "estg-10-1-3",
-              "estg-33",
-              "ao-355"
-            ],
-            "example": "estg-4-5-6c"
-          }
-        },
-        "required": [
-          "title",
-          "safePath",
-          "maxPath",
-          "sourceId"
-        ]
-      },
-      "AdvisorMessageMetaDto": {
-        "type": "object",
-        "properties": {
-          "masked": {
-            "description": "On a user message: where its text was changed before the model read it, because the consent to personal data was missing (ADR-0091).",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MaskedSpanDto"
-            }
-          },
-          "opening": {
-            "description": "Both messages of an opening carry it; the user message is a hidden placeholder.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AdvisorOpeningMarkerDto"
-              }
-            ]
-          },
-          "choices": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "steps": {
-            "description": "Steps the owl reported while working on this answer (#476).",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "thoughtSteps": {
-            "description": "The steps with their kind and what each tool found; replaces steps on new answers.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdvisorThoughtStepDto"
-            }
-          },
-          "notStaged": {
-            "description": "Drafts the owl tried to prepare in this answer and could not, with the reason (ADR-0066).",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdvisorNotStagedDto"
-            }
-          },
-          "notices": {
-            "description": "What the check of the finished answer found: a figure the app did not compute, a claim to have written something, an unknown source (ADR-0066).",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdvisorAnswerNoticeDto"
-            }
-          },
-          "noteChanges": {
-            "description": "What the owl changed in the project notes in this answer; each change can be undone (#481).",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdvisorNoteChangeDto"
-            }
-          },
-          "situationSuggestions": {
-            "description": "Additions to the description of the situation the owl suggests; taken over with a tap (#501).",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "questionRound": {
-            "description": "A round of questions with answers to tap, from the interview skill (#495).",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AdvisorQuestionRoundDto"
-              }
-            ]
-          },
-          "turbo": {
-            "type": "boolean",
-            "description": "Turbo mode: the owl applied the drafts of this answer itself; each can be undone."
-          },
-          "personalDataConsentRequest": {
-            "type": "boolean",
-            "description": "The owl needed personal data or the user wrote some, without consent to personal data going to the model: the chat shows the consent card (ADR-0091)."
-          },
-          "modelFailure": {
-            "description": "Why the language model did not answer this turn, when it did not (#487): the answer then comes from fixed rules or is missing.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AdvisorModelFailureDto"
-              }
-            ]
-          },
-          "action": {
-            "$ref": "#/components/schemas/AdvisorActionProposalDto"
-          },
-          "actions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdvisorActionProposalDto"
-            }
-          },
-          "lstbScan": {
-            "$ref": "#/components/schemas/AdvisorLstbScanMetaDto"
-          },
-          "twoPaths": {
-            "$ref": "#/components/schemas/AdvisorTwoPathsProposalDto"
-          },
-          "sources": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "estg-4-5-6c",
-                "estg-9-1",
-                "estg-9-1-4a",
-                "estg-9-1-6",
-                "estg-9-4a",
-                "estg-9-6",
-                "estg-10b",
-                "estg-10-1-5",
-                "estg-35a",
-                "estg-10-1-3",
-                "estg-33",
-                "ao-355"
-              ]
-            }
-          }
-        }
-      },
-      "AdvisorMessageFeedbackDto": {
-        "type": "object",
-        "properties": {
-          "rating": {
-            "type": "string",
-            "enum": [
-              "up",
-              "down"
-            ]
-          },
-          "reason": {
-            "type": "string",
-            "enum": [
-              "falsch",
-              "unklar",
-              "nicht_hilfreich"
-            ]
-          }
-        },
-        "required": [
-          "rating"
-        ]
-      },
-      "AdvisorChatMessageDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "msg-123"
-          },
-          "role": {
-            "type": "string",
-            "enum": [
-              "user",
-              "assistant"
-            ],
-            "example": "assistant"
-          },
-          "content": {
-            "type": "string",
-            "example": "Ich habe deine Akte 2025 geprüft."
-          },
-          "meta": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AdvisorMessageMetaDto"
-              }
-            ]
-          },
-          "createdAt": {
-            "type": "string",
-            "example": "2026-11-07T09:00:00.000Z"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "streaming",
-              "complete",
-              "aborted",
-              "failed"
-            ],
-            "description": "Lifecycle of the message (#476). An aborted or failed answer keeps its partial text and carries no proposal."
-          },
-          "reasoning": {
-            "type": "string",
-            "description": "Reasoning summary of the provider; considerations of the model, not advice."
-          },
-          "feedback": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AdvisorMessageFeedbackDto"
-              }
-            ]
-          },
-          "runId": {
-            "type": "string",
-            "description": "Present while status is streaming: the run to re-attach to."
-          },
-          "durationMs": {
-            "type": "number",
-            "description": "How long the owl worked on a finished answer, in milliseconds."
-          }
-        },
-        "required": [
-          "id",
-          "role",
-          "content",
-          "createdAt"
         ]
       },
       "LstbYearConflictDto": {
@@ -20939,1350 +22288,6 @@
           "applied",
           "waiting",
           "parse"
-        ]
-      },
-      "AdvisorChatModelRefDto": {
-        "type": "object",
-        "properties": {
-          "provider": {
-            "type": "string",
-            "enum": [
-              "anthropic",
-              "google-genai",
-              "openai"
-            ]
-          },
-          "model": {
-            "type": "string",
-            "example": "claude-sonnet-5-5"
-          }
-        },
-        "required": [
-          "provider",
-          "model"
-        ]
-      },
-      "AdvisorDepthProfileDto": {
-        "type": "object",
-        "properties": {
-          "depth": {
-            "type": "string",
-            "enum": [
-              "gruendlich",
-              "max"
-            ]
-          },
-          "costFactor": {
-            "type": "number",
-            "example": 3,
-            "description": "Cost of a median answer relative to the standard model with Gründlich; absent while unknown."
-          },
-          "firstWordSeconds": {
-            "type": "number",
-            "example": 15,
-            "description": "Median wait until the first word, in seconds; absent while unmeasured."
-          },
-          "samples": {
-            "type": "number",
-            "example": 12,
-            "description": "Answers measured; below 5 the setting counts as not measured yet."
-          }
-        },
-        "required": [
-          "depth",
-          "samples"
-        ]
-      },
-      "AdvisorModelOptionDto": {
-        "type": "object",
-        "properties": {
-          "provider": {
-            "type": "string",
-            "enum": [
-              "anthropic",
-              "google-genai",
-              "openai"
-            ]
-          },
-          "model": {
-            "type": "string",
-            "example": "claude-sonnet-5-5"
-          },
-          "label": {
-            "type": "string",
-            "example": "Claude Sonnet 5.5"
-          },
-          "depths": {
-            "description": "The depths this model can do; Max only where it thinks deeper than Gründlich.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdvisorDepthProfileDto"
-            }
-          }
-        },
-        "required": [
-          "provider",
-          "model",
-          "label",
-          "depths"
-        ]
-      },
-      "AdvisorModelsDto": {
-        "type": "object",
-        "properties": {
-          "standard": {
-            "nullable": true,
-            "description": "The operator’s standard chat model; null when the chat runs on rules only.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AdvisorChatModelRefDto"
-              }
-            ]
-          },
-          "models": {
-            "description": "Chat models of every provider with a key, the standard first.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdvisorModelOptionDto"
-            }
-          }
-        },
-        "required": [
-          "standard",
-          "models"
-        ]
-      },
-      "SetAdvisorConversationModelDto": {
-        "type": "object",
-        "properties": {
-          "provider": {
-            "type": "string",
-            "enum": [
-              "anthropic",
-              "google-genai",
-              "openai"
-            ],
-            "nullable": true,
-            "description": "Null together with model: back to the standard model."
-          },
-          "model": {
-            "type": "string",
-            "nullable": true,
-            "example": "claude-opus-5-5"
-          }
-        }
-      },
-      "AdvisorConversationDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "chatModel": {
-            "nullable": true,
-            "description": "The chat model picked for this conversation (ADR-0096); null = the standard model.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AdvisorChatModelRefDto"
-              }
-            ]
-          },
-          "title": {
-            "type": "string",
-            "nullable": true,
-            "description": "From the first question; null while nothing has been asked.",
-            "example": "Lohnt sich mein Arbeitsweg?"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "lastUsedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "answering": {
-            "type": "boolean",
-            "description": "An answer is being written in this conversation right now; several conversations can answer at the same time (#503)."
-          },
-          "unread": {
-            "type": "boolean",
-            "description": "An answer finished here after the user last had the conversation open: unread, on every device and after a reload."
-          }
-        },
-        "required": [
-          "id",
-          "chatModel",
-          "title",
-          "createdAt",
-          "lastUsedAt",
-          "answering",
-          "unread"
-        ]
-      },
-      "OwlPathDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "Tagespauschale ansetzen"
-          },
-          "amountEur": {
-            "type": "number",
-            "example": 300
-          },
-          "description": {
-            "type": "string",
-            "example": "Einfacher Nachweis ohne separates Arbeitszimmer"
-          },
-          "risk": {
-            "type": "string",
-            "enum": [
-              "sicher",
-              "risiko"
-            ],
-            "example": "sicher"
-          }
-        },
-        "required": [
-          "name",
-          "amountEur",
-          "description",
-          "risk"
-        ]
-      },
-      "OwlCardDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "example": "eule-ra-homeoffice-2025"
-          },
-          "fingerprint": {
-            "type": "string",
-            "example": "1234abcd5678efgh"
-          },
-          "trigger": {
-            "type": "string",
-            "enum": [
-              "musterluecke",
-              "vorjahresvergleich",
-              "rechtsaenderung",
-              "lebenslage_hinweis"
-            ]
-          },
-          "category": {
-            "type": "string",
-            "enum": [
-              "cockpit_proaktiv",
-              "abruf_frage",
-              "archiv_einspruch"
-            ]
-          },
-          "title": {
-            "type": "string",
-            "example": "Homeoffice-Tagespauschale 6 €"
-          },
-          "message": {
-            "type": "string",
-            "example": "Du hast 50 Tage im Homeoffice gearbeitet."
-          },
-          "reason": {
-            "type": "string",
-            "example": "weil der Gesetzgeber die Pauschale dauerhaft angehoben hat."
-          },
-          "amountEur": {
-            "type": "number",
-            "nullable": true,
-            "example": 300
-          },
-          "legalStatusDate": {
-            "type": "string",
-            "example": "01.01.2025"
-          },
-          "sourceTranslated": {
-            "type": "string",
-            "example": "Jahressteuergesetz § 4 Abs. 5 Satz 1 Nr. 6b EStG"
-          },
-          "sourceUrl": {
-            "type": "string",
-            "example": "https://..."
-          },
-          "paths": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OwlPathDto"
-            }
-          },
-          "appealDeadline": {
-            "type": "string",
-            "example": "01.10.2025"
-          }
-        },
-        "required": [
-          "id",
-          "fingerprint",
-          "trigger",
-          "category",
-          "title",
-          "message",
-          "reason",
-          "legalStatusDate",
-          "sourceTranslated"
-        ]
-      },
-      "AdvisorProjectDto": {
-        "type": "object",
-        "properties": {
-          "taxYear": {
-            "type": "number",
-            "example": 2025,
-            "description": "The tax year is the project."
-          },
-          "conversations": {
-            "description": "The conversations of that year, most recently used first.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdvisorConversationDto"
-            }
-          }
-        },
-        "required": [
-          "taxYear",
-          "conversations"
-        ]
-      },
-      "AdvisorContextDto": {
-        "type": "object",
-        "properties": {
-          "usedTokens": {
-            "type": "number",
-            "description": "Estimated tokens of the summary so far plus every message since."
-          },
-          "maxTokens": {
-            "type": "number"
-          },
-          "percent": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 100
-          },
-          "level": {
-            "type": "string",
-            "enum": [
-              "ok",
-              "warn",
-              "full"
-            ],
-            "description": "warn: will be summarised soon. full: summarised before the next answer."
-          },
-          "summary": {
-            "type": "string",
-            "description": "What the summarised part of the conversation said."
-          },
-          "summarizedUntilMessageId": {
-            "type": "string",
-            "description": "The last message the summary covers; the chat draws its dividing line after it."
-          },
-          "canSummarize": {
-            "type": "boolean",
-            "description": "False while there is too little to summarise."
-          }
-        },
-        "required": [
-          "usedTokens",
-          "maxTokens",
-          "percent",
-          "level",
-          "canSummarize"
-        ]
-      },
-      "AdvisorNoteDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "text": {
-            "type": "string",
-            "example": "Arbeitszimmer geprüft: lohnt sich nicht, weil kein eigener Raum."
-          },
-          "author": {
-            "type": "string",
-            "enum": [
-              "owl",
-              "user"
-            ],
-            "description": "Who wrote the current text."
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "text",
-          "author",
-          "updatedAt"
-        ]
-      },
-      "AdvisorSituationDto": {
-        "type": "object",
-        "properties": {
-          "text": {
-            "type": "string",
-            "description": "The user’s own description of the household’s situation; empty while nothing was written (#501)."
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          }
-        },
-        "required": [
-          "text",
-          "updatedAt"
-        ]
-      },
-      "AdvisorLegalSourceDto": {
-        "type": "object",
-        "properties": {
-          "sourceId": {
-            "type": "string",
-            "enum": [
-              "estg-4-5-6c",
-              "estg-9-1",
-              "estg-9-1-4a",
-              "estg-9-1-6",
-              "estg-9-4a",
-              "estg-9-6",
-              "estg-10b",
-              "estg-10-1-5",
-              "estg-35a",
-              "estg-10-1-3",
-              "estg-33",
-              "ao-355"
-            ],
-            "example": "estg-9-1-4a"
-          },
-          "paragraph": {
-            "type": "string",
-            "example": "§ 9 Abs. 1 Nr. 4a EStG"
-          },
-          "title": {
-            "type": "string",
-            "example": "Reise- und Fahrtkosten bei Auswärtstätigkeit"
-          },
-          "summary": {
-            "type": "string",
-            "example": "Fahrten zu einer Fortbildungsstätte sind mit 0,30 € pro gefahrenem Kilometer absetzbar."
-          },
-          "legalStatusDate": {
-            "type": "string",
-            "example": "01.01.2025"
-          },
-          "url": {
-            "type": "string",
-            "example": "https://www.gesetze-im-internet.de/estg/__9.html"
-          }
-        },
-        "required": [
-          "sourceId",
-          "paragraph",
-          "title",
-          "summary",
-          "legalStatusDate",
-          "url"
-        ]
-      },
-      "AdvisorSessionResponseDto": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean",
-            "example": true
-          },
-          "greeting": {
-            "type": "string",
-            "example": "Hallo! Ich habe deine Akte 2025 durchgesehen. Wollen wir die offenen Punkte gemeinsam durchgehen?"
-          },
-          "openCards": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OwlCardDto"
-            }
-          },
-          "conversationId": {
-            "type": "string",
-            "description": "The conversation these messages belong to (#481)."
-          },
-          "conversations": {
-            "description": "Every conversation of this tax year, most recently used first.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdvisorConversationDto"
-            }
-          },
-          "projects": {
-            "description": "Every tax year with its conversations, newest year first; the list of the sidebar (#503).",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdvisorProjectDto"
-            }
-          },
-          "context": {
-            "description": "How full the context of this conversation is (#481).",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AdvisorContextDto"
-              }
-            ]
-          },
-          "notes": {
-            "description": "The project notes of this tax year; every conversation reads them.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdvisorNoteDto"
-            }
-          },
-          "situation": {
-            "description": "The user’s own description of the situation; applies in every conversation of every year (#501).",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AdvisorSituationDto"
-              }
-            ]
-          },
-          "messages": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdvisorChatMessageDto"
-            }
-          },
-          "quickChips": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "legalSources": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdvisorLegalSourceDto"
-            }
-          }
-        },
-        "required": [
-          "enabled",
-          "greeting",
-          "openCards",
-          "conversationId",
-          "conversations",
-          "projects",
-          "context",
-          "notes",
-          "situation",
-          "messages",
-          "quickChips",
-          "legalSources"
-        ]
-      },
-      "SendAdvisorMessageDto": {
-        "type": "object",
-        "properties": {
-          "message": {
-            "type": "string",
-            "example": "Ich hatte dieses Jahr eine Fortbildung.",
-            "maxLength": 8000,
-            "description": "The user's message, at most 8000 characters; a longer one is refused with 400 and a German sentence under `fields[].message`."
-          },
-          "activeScreen": {
-            "type": "string",
-            "enum": [
-              "profil",
-              "stammdaten",
-              "kopplung",
-              "interview",
-              "lstb",
-              "commute",
-              "chLohnausweis",
-              "rente",
-              "kapital",
-              "vermietung",
-              "kind",
-              "assessment",
-              "buchung"
-            ],
-            "example": "interview"
-          },
-          "skill": {
-            "type": "string",
-            "enum": [
-              "berater-interview"
-            ],
-            "description": "A skill the user switched on for this message (#495)."
-          },
-          "turbo": {
-            "type": "boolean",
-            "description": "Turbo mode: the owl applies the drafts of this answer itself instead of waiting for a click. Off by default."
-          },
-          "spoken": {
-            "type": "boolean",
-            "description": "The message was spoken and the answer is read aloud (ADR-0115): the owl answers in a few short sentences without lists or headings."
-          },
-          "depth": {
-            "type": "string",
-            "enum": [
-              "gruendlich",
-              "max"
-            ],
-            "description": "Gründlich (the standard) or Max for this one message (ADR-0096)."
-          },
-          "quickAction": {
-            "type": "string",
-            "enum": [
-              "forgotten_check",
-              "savings_plan",
-              "assessment_check",
-              "opening"
-            ],
-            "description": "Quick start that shapes the turn: forgotten_check always opens with a visible plan (#451)."
-          },
-          "replaceFromMessageId": {
-            "type": "string",
-            "description": "Regenerate or edit-and-resend (#451): the id of the latest user message. That turn is replaced; its pending proposals are dismissed, never applied."
-          },
-          "conversationId": {
-            "type": "string",
-            "description": "The conversation the question belongs to (#481). Without it: the one used last in this tax year."
-          }
-        },
-        "required": [
-          "message"
-        ]
-      },
-      "SendAdvisorMessageResponseDto": {
-        "type": "object",
-        "properties": {
-          "userMessage": {
-            "$ref": "#/components/schemas/AdvisorChatMessageDto"
-          },
-          "assistantMessage": {
-            "$ref": "#/components/schemas/AdvisorChatMessageDto"
-          },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "langgraph",
-              "deterministic_fallback"
-            ],
-            "description": "deterministic_fallback means no model answered; the UI labels the reply as Basis-Modus."
-          }
-        },
-        "required": [
-          "userMessage",
-          "assistantMessage",
-          "mode"
-        ]
-      },
-      "StopAdvisorRunResponseDto": {
-        "type": "object",
-        "properties": {
-          "stopped": {
-            "type": "boolean",
-            "description": "false when the run had already ended."
-          }
-        },
-        "required": [
-          "stopped"
-        ]
-      },
-      "ClearAdvisorConversationResponseDto": {
-        "type": "object",
-        "properties": {
-          "deletedMessages": {
-            "type": "number",
-            "example": 12
-          }
-        },
-        "required": [
-          "deletedMessages"
-        ]
-      },
-      "AdvisorConnectionDto": {
-        "type": "object",
-        "properties": {
-          "state": {
-            "type": "string",
-            "enum": [
-              "connected",
-              "degraded",
-              "unavailable",
-              "rules-only"
-            ]
-          },
-          "provider": {
-            "type": "string",
-            "nullable": true,
-            "example": "Gemini"
-          },
-          "model": {
-            "type": "string",
-            "nullable": true,
-            "example": "gemini-3.8-flash"
-          },
-          "failure": {
-            "description": "Why it is not connected, or only degraded.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AdvisorModelFailureDto"
-              }
-            ]
-          },
-          "checkedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "state",
-          "provider",
-          "model",
-          "checkedAt"
-        ]
-      },
-      "AdvisorOpeningLastDto": {
-        "type": "object",
-        "properties": {
-          "conversationId": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "conversationId",
-          "createdAt"
-        ]
-      },
-      "AdvisorOpeningStateDto": {
-        "type": "object",
-        "properties": {
-          "stage": {
-            "type": "string",
-            "enum": [
-              "empty",
-              "partial",
-              "ready"
-            ],
-            "description": "What the app knows about the year: nothing, not enough for an analysis, or enough."
-          },
-          "shouldOpen": {
-            "type": "boolean",
-            "description": "True when a new conversation should open with the owl speaking first: something is entered and it changed since the last opening."
-          },
-          "lastOpening": {
-            "nullable": true,
-            "description": "The last opening of this year, to link to when nothing changed.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AdvisorOpeningLastDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "stage",
-          "shouldOpen"
-        ]
-      },
-      "AdvisorSearchHitDto": {
-        "type": "object",
-        "properties": {
-          "conversationId": {
-            "type": "string"
-          },
-          "conversationTitle": {
-            "type": "string",
-            "nullable": true
-          },
-          "messageId": {
-            "type": "string",
-            "description": "Absent when only the title of the conversation matched."
-          },
-          "role": {
-            "type": "string",
-            "enum": [
-              "user",
-              "assistant"
-            ]
-          },
-          "snippet": {
-            "type": "string",
-            "description": "The matching passage with some text around it."
-          },
-          "at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "conversationId",
-          "conversationTitle",
-          "snippet",
-          "at"
-        ]
-      },
-      "SaveAdvisorSituationDto": {
-        "type": "object",
-        "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 1500,
-            "description": "Empty clears the description."
-          }
-        },
-        "required": [
-          "text"
-        ]
-      },
-      "SaveAdvisorNoteDto": {
-        "type": "object",
-        "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 200
-          }
-        },
-        "required": [
-          "text"
-        ]
-      },
-      "DeleteAdvisorNoteResponseDto": {
-        "type": "object",
-        "properties": {
-          "deleted": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "deleted"
-        ]
-      },
-      "RenameAdvisorConversationDto": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "example": "Vermietung Musterstraße"
-          }
-        },
-        "required": [
-          "title"
-        ]
-      },
-      "SetAdvisorFeedbackDto": {
-        "type": "object",
-        "properties": {
-          "rating": {
-            "type": "string",
-            "enum": [
-              "up",
-              "down"
-            ],
-            "nullable": true,
-            "description": "null removes the rating."
-          },
-          "reason": {
-            "type": "string",
-            "enum": [
-              "falsch",
-              "unklar",
-              "nicht_hilfreich"
-            ],
-            "description": "Only kept with a thumbs down."
-          }
-        },
-        "required": [
-          "rating"
-        ]
-      },
-      "ApplyBatchActionItemDto": {
-        "type": "object",
-        "properties": {
-          "actionId": {
-            "type": "string",
-            "example": "act-1730970000"
-          },
-          "acknowledgedCurrentValues": {
-            "type": "object",
-            "description": "Re-baselines fields after a stale conflict: provenance key → the value the field holds now (from the 409 details). The write remains a compare-and-set.",
-            "additionalProperties": {
-              "type": "string",
-              "nullable": true
-            },
-            "example": {
-              "commute.homeOfficeDays": "40"
-            }
-          }
-        },
-        "required": [
-          "actionId"
-        ]
-      },
-      "ApplyBatchActionsDto": {
-        "type": "object",
-        "properties": {
-          "drafts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ApplyBatchActionItemDto"
-            }
-          }
-        },
-        "required": [
-          "drafts"
-        ]
-      },
-      "ApplyBatchActionsResponseDto": {
-        "type": "object",
-        "properties": {
-          "actions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdvisorActionProposalDto"
-            }
-          },
-          "messages": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AdvisorChatMessageDto"
-            }
-          }
-        },
-        "required": [
-          "actions",
-          "messages"
-        ]
-      },
-      "AdvisorActionMutationResponseDto": {
-        "type": "object",
-        "properties": {
-          "message": {
-            "$ref": "#/components/schemas/AdvisorChatMessageDto"
-          },
-          "action": {
-            "$ref": "#/components/schemas/AdvisorActionProposalDto"
-          }
-        },
-        "required": [
-          "message",
-          "action"
-        ]
-      },
-      "PersonalDataConsentResponseDto": {
-        "type": "object",
-        "properties": {
-          "granted": {
-            "type": "boolean",
-            "description": "True while a consent to the current text stands."
-          },
-          "version": {
-            "type": "string",
-            "example": "2026-11-14",
-            "description": "Version of the consent text the app shows now."
-          },
-          "grantedAt": {
-            "type": "string",
-            "nullable": true,
-            "example": "2026-11-14T10:00:00Z"
-          }
-        },
-        "required": [
-          "granted",
-          "version"
-        ]
-      },
-      "SetPersonalDataConsentDto": {
-        "type": "object",
-        "properties": {
-          "granted": {
-            "type": "boolean",
-            "example": true
-          }
-        },
-        "required": [
-          "granted"
-        ]
-      },
-      "OwlSettingResponseDto": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean",
-            "example": true
-          },
-          "enabledAt": {
-            "type": "string",
-            "nullable": true,
-            "example": "2026-11-03T10:00:00Z"
-          }
-        },
-        "required": [
-          "enabled"
-        ]
-      },
-      "SetOwlSettingDto": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean",
-            "example": true
-          }
-        },
-        "required": [
-          "enabled"
-        ]
-      },
-      "OwlCardsResponseDto": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean",
-            "example": true
-          },
-          "cards": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OwlCardDto"
-            }
-          },
-          "legalStatus": {
-            "type": "string",
-            "example": "01.01.2025"
-          }
-        },
-        "required": [
-          "enabled",
-          "cards",
-          "legalStatus"
-        ]
-      },
-      "ProvenanceDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "nutzer",
-              "uebernahme",
-              "assistent",
-              "beleg"
-            ],
-            "example": "assistent"
-          },
-          "name": {
-            "type": "string",
-            "example": "Claude",
-            "description": "Name des Assistenten (art = assistent)."
-          },
-          "receiptId": {
-            "type": "string",
-            "description": "Der Beleg, aus dem der Wert stammt."
-          },
-          "lastYear": {
-            "type": "number",
-            "example": 2024,
-            "description": "Quelljahr der Jahresübernahme (art = uebernahme)."
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "ProposalDto": {
-        "type": "object",
-        "properties": {
-          "value": {
-            "type": "string",
-            "nullable": true,
-            "example": "4800",
-            "description": "Der vorgeschlagene Feld-Wert (null = leeren)."
-          },
-          "provenance": {
-            "$ref": "#/components/schemas/ProvenanceDto"
-          }
-        },
-        "required": [
-          "value",
-          "provenance"
-        ]
-      },
-      "FieldProvenanceDto": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "example": "lstb.bruttoarbeitslohn"
-          },
-          "screen": {
-            "type": "string",
-            "enum": [
-              "profil",
-              "stammdaten",
-              "kopplung",
-              "interview",
-              "lstb",
-              "commute",
-              "chLohnausweis",
-              "rente",
-              "kapital",
-              "vermietung",
-              "kind",
-              "assessment",
-              "buchung"
-            ],
-            "example": "lstb"
-          },
-          "instance": {
-            "type": "string",
-            "nullable": true,
-            "description": "Instanz (Vermietungsobjekt, Kind) oder null."
-          },
-          "instanceLabel": {
-            "type": "string",
-            "nullable": true,
-            "example": "Mia",
-            "description": "Which record the value belongs to, as the user knows it: the child’s first name, the object’s address. Null without an instance or without a name."
-          },
-          "version": {
-            "type": "string",
-            "description": "What the user is shown of this value; confirming an Anlage sends it back (MCP-4)."
-          },
-          "field": {
-            "type": "string",
-            "example": "bruttoarbeitslohn"
-          },
-          "value": {
-            "type": "string",
-            "nullable": true,
-            "example": "4750",
-            "description": "Der aktuell gespeicherte Feld-Wert (null = offen, \"unklar\")."
-          },
-          "provenance": {
-            "$ref": "#/components/schemas/ProvenanceDto"
-          },
-          "confirmed": {
-            "type": "boolean"
-          },
-          "proposal": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ProposalDto"
-              }
-            ]
-          },
-          "person": {
-            "type": "string",
-            "enum": [
-              "B"
-            ],
-            "description": "Set when the value belongs to Person B, whose figures the user records (ADR-0054)."
-          }
-        },
-        "required": [
-          "key",
-          "screen",
-          "instance",
-          "instanceLabel",
-          "version",
-          "field",
-          "value",
-          "provenance",
-          "confirmed",
-          "proposal"
-        ]
-      },
-      "AnnexConfirmationDto": {
-        "type": "object",
-        "properties": {
-          "annex": {
-            "type": "string",
-            "enum": [
-              "hauptvordruck",
-              "anlageN",
-              "anlageNGre",
-              "anlageR",
-              "anlageKap",
-              "anlageV",
-              "anlageKind",
-              "anlageEuer",
-              "bescheid"
-            ],
-            "example": "anlageN"
-          },
-          "unconfirmed": {
-            "type": "number",
-            "description": "Wie viele Werte dieser Anlage noch unbestätigt sind."
-          },
-          "values": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FieldProvenanceDto"
-            }
-          }
-        },
-        "required": [
-          "annex",
-          "unconfirmed",
-          "values"
-        ]
-      },
-      "AssistantTaskDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "konfession",
-              "einwilligung",
-              "bestaetigen",
-              "beleg_nachreichen",
-              "kind_entfernen",
-              "sonstiges"
-            ],
-            "example": "konfession"
-          },
-          "text": {
-            "type": "string",
-            "example": "Bitte trage deine Konfession in den Stammdaten ein.",
-            "description": "Written by the assistant; show as plain text only."
-          },
-          "assistant": {
-            "type": "string",
-            "example": "Claude",
-            "description": "Name of the assistant that left the task."
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "text",
-          "assistant",
-          "createdAt"
-        ]
-      },
-      "ConfirmationResponseDto": {
-        "type": "object",
-        "properties": {
-          "annexes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AnnexConfirmationDto"
-            }
-          },
-          "tasks": {
-            "description": "The open tasks the user's assistant left for this tax year.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AssistantTaskDto"
-            }
-          }
-        },
-        "required": [
-          "annexes",
-          "tasks"
-        ]
-      },
-      "ShownValueDto": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "example": "lstb.bruttoarbeitslohn"
-          },
-          "version": {
-            "type": "string",
-            "description": "The `version` of the value as the overview gave it."
-          },
-          "person": {
-            "type": "string",
-            "enum": [
-              "B"
-            ],
-            "description": "Set for a value of Person B, as in the overview."
-          }
-        },
-        "required": [
-          "key",
-          "version"
-        ]
-      },
-      "ConfirmAnnexDto": {
-        "type": "object",
-        "properties": {
-          "values": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ShownValueDto"
-            }
-          }
-        },
-        "required": [
-          "values"
-        ]
-      },
-      "ProposalDecisionDto": {
-        "type": "object",
-        "properties": {
-          "decision": {
-            "type": "string",
-            "enum": [
-              "annehmen",
-              "verwerfen"
-            ]
-          },
-          "person": {
-            "type": "string",
-            "enum": [
-              "A",
-              "B"
-            ],
-            "description": "Whose proposal: B for a value of Person B the user records. Default A."
-          }
-        },
-        "required": [
-          "decision"
-        ]
-      },
-      "TaskDecisionDto": {
-        "type": "object",
-        "properties": {
-          "decision": {
-            "type": "string",
-            "enum": [
-              "erledigt",
-              "verworfen"
-            ]
-          }
-        },
-        "required": [
-          "decision"
         ]
       },
       "ConfirmLstbScanLinesDto": {

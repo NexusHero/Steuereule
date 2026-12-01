@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme, type UiTheme, controlLine } from '@steuereule/ui'
-import { appealDraft, type AppealDraftPosition } from '@steuereule/core'
+import { appealDraft, todayIso, type AppealDraftPosition } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
-import { copyToClipboard } from '../advisor/chat/clipboard'
-import { triggerBrowserDownload } from '../privacy/exportDownload'
+import { copyToClipboard } from '../../lib/copyToClipboard'
+import { triggerBrowserDownload } from '../../lib/browserDownload'
 
 export interface AppealDraftCardProps {
   readonly taxYear: number
@@ -27,7 +27,7 @@ export function AppealDraftCard({ taxYear, assessmentDate, positions, testID }: 
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState<boolean | null>(null)
   if (positions.length === 0) return null
-  const letter = appealDraft({ taxYear, assessmentDate, today: new Date().toISOString().slice(0, 10), positions })
+  const letter = appealDraft({ taxYear, assessmentDate, today: todayIso(), positions })
   return (
     <View style={s.box} testID={testID}>
       <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen((v) => !v)} style={s.toggle} testID={`${testID}-umschalten`}>

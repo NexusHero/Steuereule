@@ -49,8 +49,12 @@ export function inlineText(html) {
   return decodeEntities(text + html.slice(at))
 }
 
-/** A table cell: its text, with a literal `|` escaped as Markdown escapes it inside a cell. */
-const cellText = (html) => inlineText(html).trim().replace(/\|/g, '\\|')
+/**
+ * A table cell: its text, escaped as Markdown escapes it inside a cell. Backslashes first, then pipes, so a
+ * backslash of the text can never be read as the escape of the pipe after it (CodeQL #119). `splitRow` in
+ * register.mjs undoes the backslash escape, so a cell reads as before: a literal pipe as `\|`.
+ */
+const cellText = (html) => inlineText(html).trim().replace(/\\/g, '\\\\').replace(/\|/g, '\\|')
 
 const CELL_RE = /^<t[hd](?:\s[^>]*)?>(.*)<\/t[hd]>$/
 

@@ -11,8 +11,8 @@ import { storeReceipt } from '../../lib/receipts/storeReceipt'
 import { useReceiptReader } from '../../lib/receipts/useReceiptReader'
 import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
 import { useApiFailureMessage } from '../../net/apiFailure'
-import { useReceiptStatusText } from '../receipts/ReceiptOutcomeLines'
-import { usePositionLabel } from './positionLabels'
+import { useReceiptStatusText } from '../shared/ReceiptOutcomeLines'
+import { usePositionLabel } from '../shared/positionLabels'
 import { germanDate, joinList } from './historyFormat'
 
 export interface AssessmentUploadEntryProps {

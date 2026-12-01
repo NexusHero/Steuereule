@@ -76,6 +76,27 @@ describe('churchTaxOnIncome', () => {
     })
   })
 
+  // The BMF income tax 2025 on a zvE of 300.000 € is 115.753 € (BMF Steuerrechner "Berechnung der Einkommensteuer",
+  // https://www.bmf-steuerrechner.de/ekst/eingabeformekst.xhtml, retrieved 2026-12-01, math/__fixtures__/bmf-points.2025.json).
+  it('Kappung on a BMF tax: Berlin capped at 3 % of the zvE, Bayern 8 % without a cap', () => {
+    // Berlin: 115.753 × 9 % = 10.417,77 € > 3 % × 300.000 = 9.000 € (SenFin Berlin 16.01.2025, BStBl 2025 I S. 300): 9.000 €.
+    expect(churchTaxOnIncome({ year: 2025, membership: ev, state: 'BE', postalCode: null, basis: point(115_753), zvE: point(300_000) })).toMatchObject({
+      due: point(9_000),
+    })
+    // Bayern levies no Kappung: 115.753 × 8 % = 9.260,24 → 9.260 €.
+    expect(churchTaxOnIncome({ year: 2025, membership: ev, state: 'BY', postalCode: null, basis: point(115_753), zvE: point(300_000) })).toMatchObject({
+      due: point(9_260),
+    })
+    // BMF 52.088 € on 150.000 €: × 9 % = 4.687,92 € > 3 % × 150.000 = 4.500 €, capped as well.
+    expect(churchTaxOnIncome({ year: 2025, membership: ev, state: 'BE', postalCode: null, basis: point(52_088), zvE: point(150_000) })).toMatchObject({
+      due: point(4_500),
+    })
+    // Below it: BMF 22.688 € on 80.000 €, × 9 % = 2.041,92 → 2.041 € < 3 % × 80.000 = 2.400 €: no cap.
+    expect(churchTaxOnIncome({ year: 2025, membership: ev, state: 'BE', postalCode: null, basis: point(22_688), zvE: point(80_000) })).toMatchObject({
+      due: point(2_041),
+    })
+  })
+
   it('NRW grants the cap only on application: assessed uncapped, with the hint', () => {
     expect(churchTaxOnIncome({ year: 2025, membership: ev, state: 'NW', postalCode: null, basis: point(162_000), zvE: point(400_000) })).toEqual({
       kind: 'spanne',
@@ -162,6 +183,12 @@ describe('flatRateTaxWithChurchTax (§ 32d Abs. 1 Satz 4 EStG)', () => {
     expect(flatRateTaxWithChurchTax(10_000, 0.09)).toEqual({ incomeTax: 2_444, churchTax: 219 })
     // 8 %: 10.000 / 4,08 = 2.450,98 → 2.450 €; 196 €
     expect(flatRateTaxWithChurchTax(10_000, 0.08)).toEqual({ incomeTax: 2_450, churchTax: 196 })
+  })
+
+  it('computes (e − 4q) / (4 + k) in exact cents', () => {
+    // (1.029,04 € − 4 × 3,28 €) / 4,08 = 1.015,92 / 4,08 = 249 € exactly; church tax 8 % × 249 = 19,92 → 19 €. As euro
+    // floats the quotient was 248,99999999999997 and gave 248 €.
+    expect(flatRateTaxWithChurchTax(1029.04, 0.08, 3.28)).toEqual({ incomeTax: 249, churchTax: 19 })
   })
 })
 

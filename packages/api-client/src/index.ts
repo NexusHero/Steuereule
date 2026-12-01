@@ -192,5 +192,6 @@ export {
   type UploadReceiptFileResult,
   type FetchReceiptFileResult,
 } from './receipt-files'
+export { invalidateTaxYear, isTaxYearQuery } from './tax-year-queries'
 export * from './generated/haushalt'
 export * from './generated/haushalt.schemas'

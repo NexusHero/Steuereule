@@ -12,7 +12,6 @@ import {
   ParseIntPipe,
   Post,
   Put,
-  Query,
   Res,
   UseGuards,
 } from '@nestjs/common'
@@ -43,6 +42,7 @@ import { ForbidAssistant } from '../auth/forbid-assistant.guard.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
+import { QueryText } from '../common/query-text.decorator.js'
 import { AdvisorService } from './advisor.service.js'
 import { AdvisorConversations } from './advisor-conversations.js'
 import { AdvisorDrafts } from './advisor-drafts.js'
@@ -52,31 +52,13 @@ import { AdvisorModelsService } from './advisor-models.service.js'
 import { InvalidInputError } from '../common/domain-error.js'
 import { FastifyThrottlerGuard } from '../rate-limit/fastify-throttler.guard.js'
 import { AccountThrottle, SUMMARIZE_THROTTLE } from '../rate-limit/rate-limit.js'
-import {
-  AdvisorActionMutationResponseDto,
-  AdvisorChatMessageDto,
-  AdvisorSessionResponseDto,
-  ApplyBatchActionsDto,
-  ApplyBatchActionsResponseDto,
-  AdvisorConnectionDto,
-  AdvisorContextDto,
-  AdvisorConversationDto,
-  AdvisorNoteDto,
-  AdvisorSituationDto,
-  SaveAdvisorSituationDto,
-  AdvisorSearchHitDto,
-  AdvisorOpeningStateDto,
-  DeleteAdvisorNoteResponseDto,
-  SaveAdvisorNoteDto,
-  ClearAdvisorConversationResponseDto,
-  RenameAdvisorConversationDto,
-  AdvisorModelsDto,
-  SetAdvisorConversationModelDto,
-  SendAdvisorMessageDto,
-  SendAdvisorMessageResponseDto,
-  SetAdvisorFeedbackDto,
-  StopAdvisorRunResponseDto,
-} from './dto/advisor.dto.js'
+import { AdvisorActionMutationResponseDto, ApplyBatchActionsDto, ApplyBatchActionsResponseDto } from './dto/advisor-drafts.dto.js'
+import { AdvisorSessionResponseDto, AdvisorConnectionDto, AdvisorOpeningStateDto } from './dto/advisor-session.dto.js'
+import { AdvisorContextDto, AdvisorConversationDto, AdvisorSearchHitDto, ClearAdvisorConversationResponseDto, RenameAdvisorConversationDto, SetAdvisorConversationModelDto } from './dto/advisor-conversation.dto.js'
+import { AdvisorNoteDto, AdvisorSituationDto, SaveAdvisorSituationDto, DeleteAdvisorNoteResponseDto, SaveAdvisorNoteDto } from './dto/advisor-notes.dto.js'
+import { AdvisorModelsDto } from './dto/advisor-models.dto.js'
+import { SendAdvisorMessageDto, SendAdvisorMessageResponseDto, SetAdvisorFeedbackDto, StopAdvisorRunResponseDto } from './dto/advisor-message.dto.js'
+import { AdvisorChatMessageDto } from '../common/dto/advisor-chat-message.dto.js'
 import type { AdvisorRunEntry } from './run/advisor-run-log.js'
 import { AdvisorRunService } from './run/advisor-run.service.js'
 
@@ -136,7 +118,7 @@ export class AdvisorController {
   getSession(
     @CurrentUser() userId: string,
     @Param('jahr', ParseTaxYearPipe) year: number,
-    @Query('conversationId') conversationId?: string,
+    @QueryText('conversationId') conversationId?: string,
   ): Promise<AdvisorSessionResponseDto> {
     return this.runs.getSession(userId, year, conversationId || undefined)
   }
@@ -263,7 +245,7 @@ export class AdvisorController {
     @CurrentUser() userId: string,
     @Param('jahr', ParseTaxYearPipe) _year: number,
     @Param('runId') runId: string,
-    @Query('after') after: string | undefined,
+    @QueryText('after') after: string | undefined,
     @Headers('last-event-id') lastEventId: string | undefined,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<void> {
@@ -296,7 +278,7 @@ export class AdvisorController {
   clearConversation(
     @CurrentUser() userId: string,
     @Param('jahr', ParseTaxYearPipe) year: number,
-    @Query('conversationId') conversationId?: string,
+    @QueryText('conversationId') conversationId?: string,
   ): Promise<ClearAdvisorConversationResponseDto> {
     return this.runs.clearConversation(userId, year, conversationId || undefined)
   }
@@ -322,7 +304,7 @@ export class AdvisorController {
   @ApiOperation({ summary: 'Search the conversations of this tax year: titles and messages, newest hit first (#481)' })
   @ApiQuery({ name: 'q', type: String, description: 'At least two characters; case and accents are ignored.' })
   @ApiOkResponse({ type: [AdvisorSearchHitDto] })
-  search(@CurrentUser() userId: string, @Param('jahr', ParseTaxYearPipe) year: number, @Query('q') query?: string): Promise<AdvisorSearchHitDto[]> {
+  search(@CurrentUser() userId: string, @Param('jahr', ParseTaxYearPipe) year: number, @QueryText('q') query?: string): Promise<AdvisorSearchHitDto[]> {
     return this.conversations.searchConversations(userId, year, (query ?? '').slice(0, 100))
   }
 

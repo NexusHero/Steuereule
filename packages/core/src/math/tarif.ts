@@ -16,6 +16,14 @@ export interface TariffCoefficients {
   readonly zone5Sub: number
 }
 
+/**
+ * § 32a Abs. 1 EStG per Veranlagungszeitraum. Sources of each year:
+ * - 2026: checked against the current text of § 32a Abs. 1 EStG on gesetze-im-internet.de (Grundfreibetrag
+ *   12.348 €, applicable from VZ 2026 by § 52 Abs. 1 EStG). The amending law and its BGBl reference: source to verify.
+ * - 2022, 2024, 2025: amending law and BGBl reference: source to verify (expected: Steuerentlastungsgesetz 2022;
+ *   for 2024 and 2025 the Steuerfortentwicklungsgesetz — not confirmed on an official page).
+ * - 2023: Inflationsausgleichsgesetz (see below); its BGBl reference: source to verify.
+ */
 export const TAX_YEARS: Readonly<Record<IncomeTaxYear, TariffCoefficients>> = {
   2022: {
     basicAllowance: 10347,
@@ -102,6 +110,10 @@ export interface SoliExemptionLimits {
   readonly joint: number
 }
 
+/**
+ * § 3 Abs. 3 SolZG per year. 2026: 20.350 € checked against the current § 3 Abs. 3 Satz 1 Nr. 2 SolZG on
+ * gesetze-im-internet.de; the amending laws of every year and their BGBl references: source to verify.
+ */
 const SOLI_EXEMPTION_LIMITS: Readonly<Record<IncomeTaxYear, SoliExemptionLimits>> = {
   2022: { single: 16956, joint: 33912 },
   2023: { single: 17543, joint: 35086 },
@@ -110,8 +122,10 @@ const SOLI_EXEMPTION_LIMITS: Readonly<Record<IncomeTaxYear, SoliExemptionLimits>
   2026: { single: 20350, joint: 40700 },
 }
 
-const SOLI_RATE = 0.055
-const SOLI_RELIEF_RATE = 0.119
+/** § 4 Satz 1 SolZG: 5,5 % of the assessment basis; Satz 2: at most 11,9 % of what lies above the exemption limit. */
+const SOLI_RATE_PER_MILLE = 55
+const SOLI_RELIEF_RATE_PER_MILLE = 119
+export const SOLI_RATE = SOLI_RATE_PER_MILLE / 1000
 
 export type ChurchTaxFactor = 0 | 0.08 | 0.09
 
@@ -188,26 +202,42 @@ export function splittingTariff(zveA: number, zveB: number, year: number): numbe
 }
 
 /**
- * Income tax under the progression clause (§ 32b EStG): wage replacement benefits (Arbeitslosengeld,
- * Elterngeld, Krankengeld …) are not taxed, but the rate of tax on the remaining taxable income is
- * the average rate that taxable income plus those benefits would bear (Abs. 2). The special rate is
- * used unrounded and the tax rounded down to whole euros like the tariff; how the tax office
- * rounds the rate is not checked against the law here.
+ * § 32b Abs. 2 EStG on a given tariff: the tax on the zvE at the average rate that the tariff gives for the zvE plus
+ * the amount under the progression clause. The special rate is used unrounded and the tax rounded down to whole
+ * euros like the tariff (H 32b and H 34.2 EStH print the rate to four decimals only as a display). `tariff` is the
+ * plain tariff (Grund- or Splittingtarif); the estimates and § 34 (`withSpecialTariffs`) compose it here.
+ *
+ * A negative amount is a repayment of benefits above those received in the year: the zvE for the rate is „vermindert“
+ * (Abs. 2 Satz 1), the negativer Progressionsvorbehalt of R 32b Abs. 3 Satz 2 EStR and H 32b Fall B. The special rate
+ * does not go below 0 % (H 32b „Ausländische Verluste“, BFH 25.05.1970): a zvE for the rate of 0 € or less gives no tax.
  */
-export function progressionClauseTax(zvE: number, exemptIncome: number, year: number, splitting = false): number {
-  if (!Number.isFinite(exemptIncome) || exemptIncome < 0) {
-    throw new RangeError('exemptIncome must be a non-negative finite number')
+export function progressionClause(tariff: (zvE: number) => number, zvE: number, exemptIncome: number): number {
+  if (!Number.isFinite(exemptIncome)) {
+    throw new RangeError('exemptIncome must be a finite number')
   }
-  const tariff = (value: number) => (splitting ? splittingTariff(value, 0, year) : incomeTax(value, year))
   const base = Math.floor(zvE)
   const extra = Math.floor(exemptIncome)
   if (extra === 0) return tariff(base)
   const widened = base + extra
-  if (base <= 0) return 0
+  if (base <= 0 || widened <= 0) return 0
   return Math.floor((base * tariff(widened)) / widened)
 }
 
+/**
+ * Income tax under the progression clause (§ 32b EStG): wage replacement benefits (Arbeitslosengeld,
+ * Elterngeld, Krankengeld …) are not taxed, but the rate of tax on the remaining taxable income is
+ * the average rate that taxable income plus those benefits would bear (Abs. 2), on the Grund- or
+ * the Splittingtarif of the year (`progressionClause`); a negative amount (benefits repaid) lowers the rate.
+ */
+export function progressionClauseTax(zvE: number, exemptIncome: number, year: number, splitting = false): number {
+  return progressionClause((value: number) => (splitting ? splittingTariff(value, 0, year) : incomeTax(value, year)), zvE, exemptIncome)
+}
 
+
+/**
+ * The Solidaritätszuschlag in euros, cents included as the notice has them: `solidaritaetszuschlagInCents` / 100.
+ * There is one computation; this only changes the unit.
+ */
 export function solidaritaetszuschlag(assessmentBasis: number, exemptionLimit: number): number {
   if (!Number.isFinite(assessmentBasis) || !Number.isFinite(exemptionLimit)) {
     throw new RangeError('bemessungsgrundlage and freigrenze must be finite numbers')
@@ -215,11 +245,7 @@ export function solidaritaetszuschlag(assessmentBasis: number, exemptionLimit: n
   if (assessmentBasis < 0 || exemptionLimit < 0) {
     throw new RangeError('bemessungsgrundlage and freigrenze must not be negative')
   }
-  const base = Math.floor(assessmentBasis)
-  if (base <= exemptionLimit) return 0
-  const full = SOLI_RATE * base
-  const reduced = SOLI_RELIEF_RATE * (base - exemptionLimit)
-  return Math.floor(Math.min(full, reduced))
+  return solidaritaetszuschlagInCents(assessmentBasis, exemptionLimit) / 100
 }
 
 /**
@@ -233,8 +259,8 @@ export function solidaritaetszuschlagInCents(assessmentBasis: number, exemptionL
   const base = Math.floor(assessmentBasis)
   if (base <= exemptionLimit) return 0
   // Integer arithmetic in tenths of a cent keeps 11,9 % of 31.314 € at 3.726,36 € and not a float below it.
-  const full = Math.floor((base * 55) / 10)
-  const reduced = Math.floor((base - exemptionLimit) * 119 / 10)
+  const full = Math.floor((base * SOLI_RATE_PER_MILLE) / 10)
+  const reduced = Math.floor(((base - exemptionLimit) * SOLI_RELIEF_RATE_PER_MILLE) / 10)
   return Math.min(full, reduced)
 }
 
@@ -246,7 +272,7 @@ export function capitalFlatTax(capitalIncomeEur: number, year: number): number {
 
 /** Soli on the flat tax in cents: 5,5 % from the first euro, without the exemption limit (§ 3 Abs. 3 SolZG). */
 export function soliOnFlatTax(flatTaxEur: number): number {
-  return Math.floor((Math.max(0, Math.floor(flatTaxEur)) * 55) / 10)
+  return Math.floor((Math.max(0, Math.floor(flatTaxEur)) * SOLI_RATE_PER_MILLE) / 10)
 }
 
 export function kirchensteuer(incomeTaxAmount: number, factor: ChurchTaxFactor): number {

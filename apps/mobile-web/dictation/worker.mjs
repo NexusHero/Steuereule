@@ -38,7 +38,12 @@ function configure(files) {
   }
 }
 
-self.addEventListener('message', async ({ data }) => {
+// A dedicated worker hears only the page that started it, and those messages carry an empty origin. Any
+// message that names another origin did not come from that page and is ignored, unanswered.
+const fromOwnPage = (origin) => origin === '' || origin === self.location.origin
+
+self.addEventListener('message', async ({ data, origin }) => {
+  if (!fromOwnPage(origin)) return
   try {
     if (data.type === 'load') {
       configure(data.files)

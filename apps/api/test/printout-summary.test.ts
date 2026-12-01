@@ -70,6 +70,13 @@ describe('the printout summary: the result, step by step', () => {
     expect(summary.steps.find((s) => s.label === 'Einkünfte Anna Beispiel')!.detail).toBe(`nach Werbungskosten von 1.230${NBSP}€`)
   })
 
+  it('says whether the progression clause raised or, for repaid benefits, lowered the rate (§ 32b EStG)', () => {
+    const detail = (progressionIncomeEur: number) =>
+      buildPrintoutSummary({ ...JOINT, estimate: { ...JOINT.estimate!, breakdown: { ...JOINT.estimate!.breakdown!, progressionIncomeEur } } as SummaryInput['estimate'] }).steps.find((s) => s.label === 'Tarifliche Einkommensteuer')!.detail
+    expect(detail(4000)).toBe(`Steuersatz erhöht durch 4.000${NBSP}€ steuerfreie Einkünfte (Progressionsvorbehalt)`)
+    expect(detail(-3000)).toBe(`Steuersatz gesenkt durch 3.000${NBSP}€ zurückgezahlte Lohnersatzleistungen (negativer Progressionsvorbehalt)`)
+  })
+
   it('marks what is deducted, what is a subtotal and what is the result', () => {
     const kinds = Object.fromEntries(buildPrintoutSummary(JOINT).steps.map((s) => [s.label, s.kind]))
     expect(kinds['Vorsorgeaufwendungen']).toBe('minus')
@@ -114,6 +121,18 @@ describe('the printout summary: the result, step by step', () => {
     expect(summary.notes[0]).toBe('Das Ergebnis ist eine Schätzung aus deinen Angaben. Maßgeblich ist der Steuerbescheid des Finanzamts.')
     expect(summary.notes).toContain('Die Kirchensteuer ist im Ergebnis noch nicht enthalten.')
     expect(summary.notes).toContain('2 Beträge sind noch offen und nicht eingerechnet.')
+  })
+
+  it('says so when the withheld Soli was derived because the certificate’s Zeile 5 is missing', () => {
+    const SOLI_NOTE = 'Der einbehaltene Solidaritätszuschlag (Lohnsteuerbescheinigung Zeile 5) fehlt. Die Schätzung rechnet ihn aus der Lohnsteuer.'
+    const breakdown = JOINT.estimate!.breakdown!
+    const withSoli = (source: 'certificate' | 'derived-from-wage-tax') => ({
+      ...JOINT,
+      estimate: { ...JOINT.estimate!, breakdown: { ...breakdown, persons: [breakdown.persons![0]!, { ...breakdown.persons![1]!, soliWithheld: { eur: 0, source } }] } },
+    })
+    expect(buildPrintoutSummary(withSoli('derived-from-wage-tax')).notes).toContain(SOLI_NOTE)
+    expect(buildPrintoutSummary(withSoli('certificate')).notes).not.toContain(SOLI_NOTE)
+    expect(buildPrintoutSummary(JOINT).notes).not.toContain(SOLI_NOTE)
   })
 })
 

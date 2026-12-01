@@ -1,9 +1,10 @@
-import { ForbiddenException, Injectable, UseGuards, applyDecorators, type CanActivate, type ExecutionContext } from '@nestjs/common'
+import { Injectable, UseGuards, applyDecorators, type CanActivate, type ExecutionContext } from '@nestjs/common'
+import { ForbiddenError } from '../common/domain-error.js'
 import { EMAIL_VERIFIED_REQUEST_KEY, USER_ID_KIND_REQUEST_KEY, type RequestWithUserId } from './user-context.guard.js'
 
-export class EmailNotVerifiedError extends ForbiddenException {
+export class EmailNotVerifiedError extends ForbiddenError {
   constructor() {
-    super('Für diese Aktion muss deine E-Mail-Adresse bestätigt sein.')
+    super('EMAIL_NOT_VERIFIED', 'Für diese Aktion muss deine E-Mail-Adresse bestätigt sein.')
   }
 }
 

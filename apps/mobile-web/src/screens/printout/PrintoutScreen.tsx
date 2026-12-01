@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, useBreakpoint, useTheme } from '@steuereule/ui'
-import type { Screen } from '@steuereule/core'
 import {
   apiErrorStatus,
   isApiError,
@@ -19,6 +18,7 @@ import { ErrorState, LoadingState } from '../shared/ScreenState'
 import { BetaNotice } from '../shared/BetaNotice'
 import { LegalLinks } from '../legal/LegalLinks'
 import { GlassFormPreview } from './GlassFormPreview'
+import { printoutMaskFor, type Mask } from '../../navigation/masks'
 import { loadPrintout, loadPrintoutSummary } from './printoutDownload'
 import { checkoutRefusalOf, priceText, usePaymentConfirmation } from '../shared/usePaymentConfirmation'
 
@@ -26,22 +26,17 @@ export interface PrintoutScreenProps {
   readonly year: number
   readonly payment?: 'erfolg' | 'abbruch'
   readonly onBack: () => void
-  readonly onCompleteDetails: () => void
-  readonly onCompleteRiester: () => void
-  readonly onCompleteChildren: () => void
-  readonly onCompleteRental: () => void
-  readonly onCompleteCapital: () => void
-  readonly onCompleteCrossBorder: () => void
+  /** Opens the mask a missing or inspected value lives on; the host shows it and comes back here. */
+  readonly onOpenMask: (mask: Mask) => void
   readonly onConfirm: () => void
-  readonly onInspectField?: (screen: Screen, field?: string) => void
   readonly openCheckout?: (url: string) => void
 }
 
-export function PrintoutScreen({ year, payment, onBack, onCompleteDetails, onCompleteRiester, onCompleteChildren, onCompleteRental, onCompleteCapital, onCompleteCrossBorder, onConfirm, onInspectField, openCheckout = (url) => window.location.assign(url) }: PrintoutScreenProps) {
+export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, openCheckout = (url) => window.location.assign(url) }: PrintoutScreenProps) {
   const bp = useBreakpoint()
   const theme = useTheme()
   const styles = makePrivacyStyles(theme)
-  const { t } = useTranslation(APP_NS)
+  const { t, i18n } = useTranslation(APP_NS)
   const status = useUnlockControllerStatus(year)
   const check = usePrintoutControllerCheck(year)
   const checkout = usePrintoutControllerCheckout()
@@ -91,7 +86,7 @@ export function PrintoutScreen({ year, payment, onBack, onCompleteDetails, onCom
   }
 
   const unlock = status.data.data.status
-  const price = priceText(status.data.data.price)
+  const price = priceText(status.data.data.price, i18n.language)
   const missing = check.data.data.missing
   const married = missing.includes('ehegatte')
   const riester = missing.includes('riester')
@@ -153,38 +148,6 @@ export function PrintoutScreen({ year, payment, onBack, onCompleteDetails, onCom
     }
   }
 
-  function handleInspectField(screen: Screen, field?: string) {
-    if (onInspectField) {
-      onInspectField(screen, field)
-      return
-    }
-    switch (screen) {
-      case 'stammdaten':
-      case 'profil':
-      case 'kopplung':
-        onCompleteDetails()
-        return
-      case 'chLohnausweis':
-        onCompleteCrossBorder()
-        return
-      case 'kapital':
-        onCompleteCapital()
-        return
-      case 'vermietung':
-        onCompleteRental()
-        return
-      case 'kind':
-        onCompleteChildren()
-        return
-      case 'interview':
-        if (field?.startsWith('riester')) onCompleteRiester()
-        else onCompleteDetails()
-        return
-      default:
-        onCompleteDetails()
-    }
-  }
-
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <View style={styles.appbar}>
@@ -195,7 +158,7 @@ export function PrintoutScreen({ year, payment, onBack, onCompleteDetails, onCom
       </View>
       <Text style={styles.sectionBody}>{t('ausdruck.intro')}</Text>
 
-      <GlassFormPreview year={year} onInspectField={handleInspectField} />
+      <GlassFormPreview year={year} onInspectField={(screen) => onOpenMask(printoutMaskFor(screen))} />
 
       {personAPrints ? (
         <Card style={{ marginBottom: theme.space.s4 }} testID="ausdruck-person-a-druckt">
@@ -239,7 +202,7 @@ export function PrintoutScreen({ year, payment, onBack, onCompleteDetails, onCom
             </Text>
           ) : null}
           {masterDataMissing || married ? (
-            <Button variant="ghost" onPress={onCompleteDetails} testID="ausdruck-angaben-ergaenzen">
+            <Button variant="ghost" onPress={() => onOpenMask('stammdaten')} testID="ausdruck-angaben-ergaenzen">
               {t('ausdruck.angabenErgaenzen')}
             </Button>
           ) : null}
@@ -250,7 +213,7 @@ export function PrintoutScreen({ year, payment, onBack, onCompleteDetails, onCom
                   ? t('ausdruck.fehlendKinderGenau', { felder: childFields.map((field) => t(`ausdruck.kinderFelder.${field}`)).join(', ') })
                   : t('ausdruck.fehlendKinder')}
               </Text>
-              <Button variant="ghost" onPress={onCompleteChildren} testID="ausdruck-kinder-ergaenzen">
+              <Button variant="ghost" onPress={() => onOpenMask('kind')} testID="ausdruck-kinder-ergaenzen">
                 {t('ausdruck.kinderErgaenzen')}
               </Button>
             </>
@@ -258,7 +221,7 @@ export function PrintoutScreen({ year, payment, onBack, onCompleteDetails, onCom
           {crossBorder ? (
             <>
               <Text style={styles.sectionBody}>{t('ausdruck.fehlendGrenzgaenger')}</Text>
-              <Button variant="ghost" onPress={onCompleteCrossBorder}>
+              <Button variant="ghost" onPress={() => onOpenMask('chLohnausweis')}>
                 {t('ausdruck.grenzgaengerErgaenzen')}
               </Button>
             </>
@@ -266,7 +229,7 @@ export function PrintoutScreen({ year, payment, onBack, onCompleteDetails, onCom
           {capital ? (
             <>
               <Text style={styles.sectionBody}>{t('ausdruck.fehlendKapital')}</Text>
-              <Button variant="ghost" onPress={onCompleteCapital}>
+              <Button variant="ghost" onPress={() => onOpenMask('kapital')}>
                 {t('ausdruck.kapitalErgaenzen')}
               </Button>
             </>
@@ -274,7 +237,7 @@ export function PrintoutScreen({ year, payment, onBack, onCompleteDetails, onCom
           {rental ? (
             <>
               <Text style={styles.sectionBody}>{t('ausdruck.fehlendVermietung')}</Text>
-              <Button variant="ghost" onPress={onCompleteRental}>
+              <Button variant="ghost" onPress={() => onOpenMask('vermietung')}>
                 {t('ausdruck.vermietungErgaenzen')}
               </Button>
             </>
@@ -282,7 +245,7 @@ export function PrintoutScreen({ year, payment, onBack, onCompleteDetails, onCom
           {riester ? (
             <>
               <Text style={styles.sectionBody}>{t('ausdruck.fehlendRiester')}</Text>
-              <Button variant="ghost" onPress={onCompleteRiester}>
+              <Button variant="ghost" onPress={() => onOpenMask('sonderausgaben')}>
                 {t('ausdruck.riesterErgaenzen')}
               </Button>
             </>

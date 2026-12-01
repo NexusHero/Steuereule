@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { InMemoryUserKeyStore } from './fakes/in-memory-user-key-store.js'
 import { parsePerUserCiphertext, PerUserFieldKeyRing } from '../src/keystore/per-user-field-encryption.js'
-import { EnvelopeCryptoService } from '../src/receipt/storage/envelope-crypto.service.js'
+import { EnvelopeCryptoService } from '../src/storage/envelope-crypto.service.js'
 import { RunEventCipher } from '../src/run-log/run-event-cipher.js'
 
 const SHORT = 4

@@ -124,7 +124,9 @@ export class InterviewService {
     if (!isReachableFor(entry, answers, dto.questionId as never, interviewOptions())) throw new UnreachableAnswerError(dto.questionId)
     if (!isValidAnswer(dto.questionId as never, dto.value)) throw new InvalidAnswerValueError(dto.questionId)
 
-    const updatedAnswers: Answers = { ...answers, [dto.questionId]: dto.value }
+    // Built as entries, not by assigning a client-named property: the id is a known step by now
+    // (entryForStep above), but the answers never depend on that for their shape.
+    const updatedAnswers: Answers = Object.fromEntries([...Object.entries(answers), [dto.questionId, dto.value]])
     const openItems = remainingSteps(updatedAnswers, interviewOptions())
 
     await this.repository.write({

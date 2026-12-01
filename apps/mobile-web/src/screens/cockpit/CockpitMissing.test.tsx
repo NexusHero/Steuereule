@@ -5,6 +5,8 @@ import { server, EMPTY_CH_SALARY_CERTIFICATE_RESPONSE } from '../../../test/test
 import { CockpitScreen, type CockpitScreenProps } from './CockpitScreen'
 import { missingItems } from './estimateMissing'
 import { renderWithQuery } from '../../../test/test-render'
+import de from '../../i18n/locales/de.json'
+import en from '../../i18n/locales/en.json'
 
 const TAX_YEAR = 2025
 
@@ -54,6 +56,30 @@ describe('what the estimate still lacks', () => {
       { id: 'rente', raw: 'personB.rente', person: 'B', known: true, target: { kind: 'partner', area: 'rente' } },
       { id: 'lohnersatz-betrag', raw: 'lohnersatz-betrag', person: 'A', known: true, target: { kind: 'tile', tile: 'lebenslagen' } },
     ])
+  })
+
+  // The estimate stays open while a rented building has no year of completion: its AfA depends on it (§ 7 Abs. 4 EStG).
+  it('names a missing year of completion and leads to the rental mask', () => {
+    expect(missingItems(['baujahr'])).toEqual([{ id: 'baujahr', raw: 'baujahr', person: 'A', known: true, target: { kind: 'tile', tile: 'vermietung' } }])
+    expect(de.cockpit.erstattung.fehlt.baujahr).toMatch(/Baujahr/)
+    expect(en.cockpit.erstattung.fehlt.baujahr).toMatch(/year/i)
+  })
+
+  // A building completed in the tax year needs the month of acquisition for its AfA (§ 7 Abs. 1 Satz 4 EStG).
+  it('names a missing date of acquisition and leads to the rental mask', () => {
+    expect(missingItems(['anschaffungsdatum'])).toEqual([{ id: 'anschaffungsdatum', raw: 'anschaffungsdatum', person: 'A', known: true, target: { kind: 'tile', tile: 'vermietung' } }])
+    expect(de.cockpit.erstattung.fehlt.anschaffungsdatum).toMatch(/Anschaffungsdatum/)
+    expect(en.cockpit.erstattung.fehlt.anschaffungsdatum).toMatch(/acquired/i)
+  })
+
+  // A stored commute the core cannot price (days that contradict each other) leaves the estimate open (#639).
+  it('names a commute that cannot be priced and leads to the commute mask', () => {
+    expect(missingItems(['entfernungspauschale', 'personB.entfernungspauschale'])).toEqual([
+      { id: 'entfernungspauschale', raw: 'entfernungspauschale', person: 'A', known: true, target: { kind: 'tile', tile: 'arbeitsweg' } },
+      { id: 'entfernungspauschale', raw: 'personB.entfernungspauschale', person: 'B', known: true, target: { kind: 'partner', area: 'arbeitsweg' } },
+    ])
+    expect(de.cockpit.erstattung.fehlt.entfernungspauschale).toMatch(/Arbeitsweg/)
+    expect(en.cockpit.erstattung.fehlt.entfernungspauschale).toMatch(/commute/i)
   })
 
   it('keeps an id it does not know as an item without a way, and folds duplicates', () => {

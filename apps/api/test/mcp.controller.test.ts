@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { HttpException, UnauthorizedException } from '@nestjs/common'
+import { DomainError, TooManyRequestsError, UnauthenticatedError } from '../src/common/domain-error.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
@@ -25,7 +25,7 @@ describe('McpController sign-in challenge (ADR-0052 §2, RFC 9728 §5.1)', () =>
   it('answers a request without an assistant token with 401 and points to the protected-resource metadata', async () => {
     const reply = { header: vi.fn(), hijack: vi.fn() }
     const request = { [USER_ID_REQUEST_KEY]: 'guest-1', [AUTH_CONTEXT_REQUEST_KEY]: { source: 'nutzer' } }
-    await expect(controller().sse(request as never, reply as never)).rejects.toBeInstanceOf(UnauthorizedException)
+    await expect(controller().sse(request as never, reply as never)).rejects.toBeInstanceOf(UnauthenticatedError)
     expect(reply.header).toHaveBeenCalledWith('WWW-Authenticate', `Bearer resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp/sse"`)
     expect(reply.hijack).not.toHaveBeenCalled()
   })
@@ -33,14 +33,14 @@ describe('McpController sign-in challenge (ADR-0052 §2, RFC 9728 §5.1)', () =>
   it('does the same on the message endpoint', async () => {
     const reply = { header: vi.fn(), hijack: vi.fn(), raw: {} }
     const request = { [AUTH_CONTEXT_REQUEST_KEY]: { source: 'nutzer' }, query: {} }
-    await expect(controller().messages(request as never, reply as never)).rejects.toBeInstanceOf(UnauthorizedException)
+    await expect(controller().messages(request as never, reply as never)).rejects.toBeInstanceOf(UnauthenticatedError)
     expect(reply.header).toHaveBeenCalledWith('WWW-Authenticate', expect.stringContaining('resource_metadata='))
   })
 
   it('does the same on the Streamable HTTP endpoint, pointing to the metadata of /mcp', async () => {
     const reply = { header: vi.fn(), hijack: vi.fn(), raw: {} }
     const request = { [USER_ID_REQUEST_KEY]: 'guest-1', [AUTH_CONTEXT_REQUEST_KEY]: { source: 'nutzer' }, body: {} }
-    await expect(controller().streamable(request as never, reply as never)).rejects.toBeInstanceOf(UnauthorizedException)
+    await expect(controller().streamable(request as never, reply as never)).rejects.toBeInstanceOf(UnauthenticatedError)
     expect(reply.header).toHaveBeenCalledWith('WWW-Authenticate', `Bearer resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp"`)
     expect(reply.hijack).not.toHaveBeenCalled()
   })
@@ -56,9 +56,9 @@ describe('McpController limits (ADR-0052 amendment 6)', () => {
     const reply = { header: vi.fn(), hijack: vi.fn(), raw: { writeHead: vi.fn(), write: vi.fn(), on: vi.fn() } }
     const request = { [USER_ID_REQUEST_KEY]: 'user-1', [AUTH_CONTEXT_REQUEST_KEY]: { source: 'assistent', clientId: 'c', clientName: 'Claude', scopes: [] } }
     const refused = await ctl.sse(request as never, reply as never).catch((error: unknown) => error)
-    expect(refused).toBeInstanceOf(HttpException)
-    expect((refused as HttpException).getStatus()).toBe(429)
-    expect(String((refused as HttpException).message)).toContain('höchstens 3')
+    expect(refused).toBeInstanceOf(TooManyRequestsError)
+    expect((refused as TooManyRequestsError).code).toBe('MCP_SESSIONS_LIMIT')
+    expect(String((refused as TooManyRequestsError).message)).toContain('höchstens 3')
     expect(reply.hijack).not.toHaveBeenCalled()
     expect(mcp.createServer).not.toHaveBeenCalled()
     expect(audit.all().map((e) => e.resource)).toEqual(['mcp_sessions_limited'])
@@ -126,7 +126,7 @@ describe('McpController Streamable HTTP (stateless, POST /mcp)', () => {
         const reply = { raw: res, hijack: vi.fn(), header: (name: string, value: string) => res.setHeader(name, value) }
         const route = req.method === 'POST' ? ctl.streamable(request as never, reply as never) : ctl.streamableOther(reply as never)
         route.catch((error: unknown) => {
-          const status = error instanceof HttpException ? error.getStatus() : 500
+          const status = error instanceof DomainError ? ({ unauthenticated: 401, forbidden: 403, 'rate-limited': 429 } as Record<string, number>)[error.kind] ?? 500 : 500
           if (!res.headersSent) res.writeHead(status, { 'content-type': 'application/json' })
           res.end(JSON.stringify({ message: error instanceof Error ? error.message : 'error' }))
         })

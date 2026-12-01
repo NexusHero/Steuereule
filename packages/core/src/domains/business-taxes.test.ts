@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { checkSmallBusiness, estimateTradeTax, minimumMultiplierPercent, smallBusinessCutoff } from './business-taxes'
+import { checkSmallBusiness, estimateTradeTax, smallBusinessCutoff } from './business-taxes'
+import { minimumMultiplierPercent, tradeTaxReturn } from './business/trade-tax'
 
 describe('small business rule (§ 19 UStG)', () => {
   it('uses 25.000 € and 100.000 € from 2025, 22.000 € and 50.000 € before', () => {
@@ -29,15 +30,25 @@ describe('small business rule (§ 19 UStG)', () => {
 describe('trade tax overview (GewStG, § 35 EStG)', () => {
   it('rounds, takes the allowance off, and credits 4,0 × the base amount', () => {
     // 80.050 € → 80.000 € − 24.500 € = 55.500 € × 3,5 % = 1.942 € base amount; × 400 % = 7.768 €.
-    expect(estimateTradeTax({ profitEur: 80_050, multiplierPercent: 400, personalCompany: true })).toEqual({ tradeIncomeEur: 80_000, baseAmountEur: 1_942, tradeTaxEur: 7_768, incomeTaxCreditEur: 7_768, netBurdenEur: 0 })
-    // At 490 % the credit stays at 4,0 × 1.942 € = 7.768 € of 9.515 €.
-    expect(estimateTradeTax({ profitEur: 80_050, multiplierPercent: 490, personalCompany: true })).toMatchObject({ tradeTaxEur: 9_515, incomeTaxCreditEur: 7_768, netBurdenEur: 1_747 })
+    expect(estimateTradeTax({ profitEur: 80_050, multiplierPercent: 400, personalCompany: true, year: 2025 })).toEqual({ tradeIncomeEur: 80_000, baseAmountEur: 1_942, tradeTaxEur: 7_768, incomeTaxCreditEur: 7_768, netBurdenEur: 0 })
+    // At 490 % the credit stays at 4,0 × 1.942 € = 7.768 € of 9.515,80 € (Messbetrag × Hebesatz to the cent, § 16 Abs. 1
+    // GewStG, as tradeTaxReturn computes it; the overview used to drop the 0,80 €).
+    expect(estimateTradeTax({ profitEur: 80_050, multiplierPercent: 490, personalCompany: true, year: 2025 })).toMatchObject({ tradeTaxEur: 9_515.8, incomeTaxCreditEur: 7_768, netBurdenEur: 1_747.8 })
+  })
+
+  it('is the Gewerbesteuer of the return, rounded to full 100 € in exact cents (§ 11 Abs. 1 Satz 3 GewStG)', () => {
+    // 223,01 € − 123,01 € Kürzungen = 100 € → 3,5 % = 3,50 € → 3 € (R 14.1 Satz 3 GewStR) × 400 % = 12 €. As euro floats
+    // the difference was 99,99999999999999 € and the overview found no Gewerbeertrag at all.
+    expect(estimateTradeTax({ profitEur: 223.01, deductionsEur: 123.01, multiplierPercent: 400, personalCompany: false, year: 2025 })).toEqual({ tradeIncomeEur: 100, baseAmountEur: 3, tradeTaxEur: 12, incomeTaxCreditEur: 0, netBurdenEur: 12 })
+    const input = { profitEur: 61_234.56, additionsEur: 3_210.3, deductionsEur: 840.86, multiplierPercent: 435, year: 2025 }
+    const full = tradeTaxReturn({ year: 2025, profitEur: input.profitEur, otherAdditionsEur: input.additionsEur, otherDeductionsEur: input.deductionsEur, multiplierPercent: 435 })
+    expect(estimateTradeTax({ ...input, personalCompany: true })).toMatchObject({ tradeIncomeEur: full.roundedTradeIncomeEur, baseAmountEur: full.baseAmountEur, tradeTaxEur: full.tradeTaxEur })
   })
 
   it('owes nothing under the allowance and gives a corporation neither allowance nor credit', () => {
-    expect(estimateTradeTax({ profitEur: 24_000, multiplierPercent: 400, personalCompany: true }).tradeTaxEur).toBe(0)
-    expect(estimateTradeTax({ profitEur: 24_000, multiplierPercent: 400, personalCompany: false })).toMatchObject({ baseAmountEur: 840, tradeTaxEur: 3_360, incomeTaxCreditEur: 0 })
-    expect(() => estimateTradeTax({ profitEur: 1, multiplierPercent: 150, personalCompany: true })).toThrow(RangeError)
+    expect(estimateTradeTax({ profitEur: 24_000, multiplierPercent: 400, personalCompany: true, year: 2025 }).tradeTaxEur).toBe(0)
+    expect(estimateTradeTax({ profitEur: 24_000, multiplierPercent: 400, personalCompany: false, year: 2025 })).toMatchObject({ baseAmountEur: 840, tradeTaxEur: 3_360, incomeTaxCreditEur: 0 })
+    expect(() => estimateTradeTax({ profitEur: 1, multiplierPercent: 150, personalCompany: true, year: 2025 })).toThrow(RangeError)
   })
 })
 
@@ -65,6 +76,6 @@ describe('the minimum Hebesatz (§ 16 Abs. 4 Satz 2, § 36 Abs. 5b GewStG, statu
     expect(minimumMultiplierPercent(2026)).toBe(200)
     expect(minimumMultiplierPercent(2027)).toBe(280)
     expect(() => estimateTradeTax({ profitEur: 50_000, multiplierPercent: 250, personalCompany: true, year: 2027 })).toThrow(RangeError)
-    expect(estimateTradeTax({ profitEur: 50_000, multiplierPercent: 250, personalCompany: true }).baseAmountEur).toBeGreaterThan(0)
+    expect(estimateTradeTax({ profitEur: 50_000, multiplierPercent: 250, personalCompany: true, year: 2026 }).baseAmountEur).toBeGreaterThan(0)
   })
 })

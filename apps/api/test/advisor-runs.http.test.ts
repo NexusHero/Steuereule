@@ -175,4 +175,21 @@ describe('Advisor runs over HTTP (#476)', () => {
     const session = (await (await call('GET', '/session')).json()) as { messages: unknown[] }
     expect(session.messages).toEqual([])
   })
+
+  // CodeQL #123: a repeated query parameter arrives as an array although the handler is typed `string`.
+  it('answers 400 when a text query parameter is repeated, and keeps the single value working', async () => {
+    const { call } = await boot([token('x'), doneEvent({ replyText: 'x' })])
+    await (await call('POST', '/stream', { message: 'Hallo Eule' })).text()
+
+    const single = await call('GET', '/search?q=eule')
+    expect(single.status).toBe(200)
+    expect(Array.isArray(await single.json())).toBe(true)
+
+    // A repeated text parameter is refused as a domain error with a stable code, like every other refusal.
+    for (const [method, path] of [['GET', '/search?q=eule&q=hallo'], ['GET', '/session?conversationId=a&conversationId=b'], ['DELETE', '/session?conversationId=a&conversationId=b'], ['GET', '/runs/some-run/events?after=1&after=2']] as const) {
+      const refused = await call(method, path)
+      expect(refused.status, `${method} ${path}`).toBe(400)
+      expect(((await refused.json()) as { code?: string }).code, `${method} ${path}`).toBe('QUERY_PARAMETER_REPEATED')
+    }
+  })
 })

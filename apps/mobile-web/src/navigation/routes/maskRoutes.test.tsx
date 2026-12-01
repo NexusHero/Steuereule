@@ -1,0 +1,187 @@
+// The two root routes that open a value's mask in place (H2-2, WEB-18): the printout and „Prüfen & bestätigen“.
+// What each request opens, what the mask is handed, and that coming back shows the route's own screen again.
+// The masks are stand-ins: this tests the wiring, not their content.
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native'
+import { createNativeStackNavigator } from '@react-navigation/native-stack'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { locateQuestion } from '@steuereule/core'
+import { server } from '../../../test/test-msw-server'
+import { renderWithQuery } from '../../../test/test-render'
+import { stubArgs, stubScreen } from '../stubScreen'
+import { SubmissionGateProvider } from '../SubmissionGateContext'
+import type { RootStackParamList } from '../routes'
+import { PrintoutRoute } from './PrintoutRoute'
+import { ConfirmationRoute } from './ConfirmationRoute'
+
+vi.mock('../../screens/plausibility/usePlausibility', () => ({
+  usePlausibility: () => ({ status: 'ready', conflicts: [], notices: [] }),
+}))
+vi.mock('../../screens/printout/GlassFormPreview', async () => ({ GlassFormPreview: (await import('../stubScreen')).stubScreen('preview') }))
+vi.mock('../../screens/confirmation/ConfirmationScreen', async () => ({ ConfirmationScreen: (await import('../stubScreen')).stubScreen('confirmation') }))
+vi.mock('../../screens/assessment/AssessmentScreen', async () => ({ AssessmentScreen: (await import('../stubScreen')).stubScreen('assessment') }))
+vi.mock('../../screens/capital/CapitalScreen', async () => ({ CapitalScreen: (await import('../stubScreen')).stubScreen('capital') }))
+vi.mock('../../screens/rental/RentalScreen', async () => ({ RentalScreen: (await import('../stubScreen')).stubScreen('rental') }))
+vi.mock('../../screens/children/ChildrenScreen', async () => ({ ChildrenScreen: (await import('../stubScreen')).stubScreen('children') }))
+vi.mock('../../screens/master-data/MasterDataScreen', async () => ({ MasterDataScreen: (await import('../stubScreen')).stubScreen('masterdata') }))
+vi.mock('../../screens/lstb/LstbScreen', async () => ({ LstbScreen: (await import('../stubScreen')).stubScreen('lstb') }))
+vi.mock('../../screens/workdays/WorkdaysScreen', async () => ({ WorkdaysScreen: (await import('../stubScreen')).stubScreen('workdays') }))
+vi.mock('../../screens/cross-border/CrossBorderScreen', async () => ({ CrossBorderScreen: (await import('../stubScreen')).stubScreen('crossborder') }))
+vi.mock('../../screens/pension/PensionerScreen', async () => ({ PensionerScreen: (await import('../stubScreen')).stubScreen('pension') }))
+vi.mock('../../screens/catalog/CatalogScreen', async () => ({ CatalogScreen: (await import('../stubScreen')).stubScreen('catalog') }))
+
+const YEAR = 2025
+const Stack = createNativeStackNavigator<RootStackParamList>()
+const navigationRef = createNavigationContainerRef<RootStackParamList>()
+const AppStub = stubScreen('app')
+
+function renderRoute(name: 'Printout' | 'Confirmation') {
+  renderWithQuery(
+    <SubmissionGateProvider>
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+        <NavigationContainer ref={navigationRef} initialState={{ routes: [{ name, params: { year: String(YEAR) } }] }}>
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="App" component={AppStub} />
+            <Stack.Screen name="Printout" component={PrintoutRoute} />
+            <Stack.Screen name="Confirmation" component={ConfirmationRoute} />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </SafeAreaProvider>
+    </SubmissionGateProvider>,
+  )
+}
+
+const press = (name: string, prop: string, ...args: unknown[]) => {
+  if (args.length > 0) stubArgs.set(`${name}.${prop}`, args)
+  fireEvent.click(screen.getByTestId(`stub-${name}-${prop}`))
+}
+const propsOf = (name: string) => JSON.parse(screen.getByTestId(`stub-${name}-props`).textContent ?? '{}') as Record<string, unknown>
+const callbacksOf = (name: string) =>
+  screen
+    .getAllByTestId(new RegExp(`^stub-${name}-on`))
+    .map((element) => element.getAttribute('data-testid')!.slice(`stub-${name}-`.length))
+    .sort()
+
+beforeEach(() => {
+  stubArgs.clear()
+  server.use(
+    http.get('*/v1/steuerjahre/2025/freischaltung', () => HttpResponse.json({ status: 'offen' })),
+    http.get('*/v1/steuerjahre/2025/ausdruck/pruefung', () => HttpResponse.json({ missing: ['iban', 'kinder', 'grenzgaenger', 'kapital', 'vermietung', 'riester'] })),
+  )
+})
+
+describe('the printout opens the mask a value lives on', () => {
+  it.each([
+    ['lstb', 'lstb', ['onBack', 'onDone']],
+    ['commute', 'workdays', ['onBack', 'onDone']],
+    ['rente', 'pension', ['onBack', 'onDone']],
+    ['chLohnausweis', 'crossborder', ['onDone']],
+    ['kapital', 'capital', ['onBack', 'onDone']],
+    ['vermietung', 'rental', ['onBack', 'onDone']],
+    ['kind', 'children', ['onBack', 'onDone']],
+    ['interview', 'catalog', ['onBack', 'onDone']],
+    ['stammdaten', 'masterdata', ['onBack']],
+    ['profil', 'masterdata', ['onBack']],
+    ['kopplung', 'masterdata', ['onBack']],
+    ['assessment', 'masterdata', ['onBack']],
+  ])('inspecting a %s value opens %s, and each way back returns to the printout', async (target, mask, callbacks) => {
+    renderRoute('Printout')
+    await screen.findByTestId('stub-preview')
+    for (const callback of callbacks) {
+      press('preview', 'onInspectField', target, 'feld')
+      await screen.findByTestId(`stub-${mask}`)
+      expect(propsOf(mask)).toMatchObject({ taxYear: YEAR })
+      expect(callbacksOf(mask)).toEqual(callbacks)
+      press(mask, callback)
+      await screen.findByTestId('stub-preview')
+    }
+  })
+
+  it('an interview value opens the Sonderausgaben questions, whatever the field', async () => {
+    renderRoute('Printout')
+    await screen.findByTestId('stub-preview')
+    press('preview', 'onInspectField', 'interview', 'dhf-miete')
+    await screen.findByTestId('stub-catalog')
+    expect(propsOf('catalog')).toEqual({ entry: 'sonderausgaben', taxYear: YEAR, revisit: true })
+  })
+
+  it.each([
+    ['Angaben ergänzen', 'masterdata'],
+    ['Kinder-Angaben ergänzen', 'children'],
+    ['Grenzgänger-Angaben ergänzen', 'crossborder'],
+    ['Kapital-Angaben ergänzen', 'capital'],
+    ['Vermietungs-Angaben ergänzen', 'rental'],
+    ['Riester-Angaben ergänzen', 'catalog'],
+  ])('„%s“ opens %s and coming back shows the printout', async (label, mask) => {
+    renderRoute('Printout')
+    fireEvent.click(await screen.findByText(label))
+    await screen.findByTestId(`stub-${mask}`)
+    press(mask, mask === 'masterdata' ? 'onBack' : 'onDone')
+    await screen.findByTestId('stub-preview')
+  })
+})
+
+describe('„Prüfen & bestätigen“ opens the mask a value lives on', () => {
+  it.each([
+    ['stammdaten', 'masterdata', ['onBack']],
+    ['kopplung', 'masterdata', ['onBack']],
+    ['commute', 'workdays', ['onBack', 'onDone']],
+    ['chLohnausweis', 'crossborder', ['onDone']],
+    ['kind', 'children', ['onBack', 'onDone']],
+    ['assessment', 'assessment', ['onBack', 'onDone']],
+    ['lstb', 'lstb', ['onBack', 'onDone', 'onSwitchTaxYear']],
+    ['rente', 'pension', ['onBack', 'onDone']],
+    ['kapital', 'capital', ['onBack', 'onDone']],
+    ['vermietung', 'rental', ['onBack', 'onDone']],
+    ['interview', 'catalog', ['onBack', 'onDone']],
+  ])('%s opens %s, and each way back returns to the confirmation', async (form, mask, callbacks) => {
+    renderRoute('Confirmation')
+    await screen.findByTestId('stub-confirmation')
+    for (const callback of callbacks.filter((name) => name !== 'onSwitchTaxYear')) {
+      press('confirmation', 'onOpenScreen', form, undefined)
+      await screen.findByTestId(`stub-${mask}`)
+      expect(propsOf(mask)).toMatchObject({ taxYear: YEAR })
+      expect(callbacksOf(mask)).toEqual(callbacks)
+      press(mask, callback)
+      await screen.findByTestId('stub-confirmation')
+    }
+  })
+
+  it('an interview value with a known question opens the page that holds it', async () => {
+    const located = locateQuestion('dhf-miete')
+    expect(located).not.toBeNull()
+    renderRoute('Confirmation')
+    await screen.findByTestId('stub-confirmation')
+    press('confirmation', 'onOpenScreen', 'interview', 'dhf-miete')
+    await screen.findByTestId('stub-catalog')
+    expect(propsOf('catalog')).toEqual({ entry: located!.entry, focusStep: located!.step, taxYear: YEAR, revisit: true })
+  })
+
+  it('an interview value without a field opens the minimal gate', async () => {
+    renderRoute('Confirmation')
+    await screen.findByTestId('stub-confirmation')
+    press('confirmation', 'onOpenScreen', 'interview', undefined)
+    await screen.findByTestId('stub-catalog')
+    expect(propsOf('catalog')).toEqual({ entry: 'minimal-gate', taxYear: YEAR, revisit: true })
+  })
+
+  it('switching the year in the LStB switches the year of the confirmation', async () => {
+    renderRoute('Confirmation')
+    await screen.findByTestId('stub-confirmation')
+    press('confirmation', 'onOpenScreen', 'lstb', undefined)
+    await screen.findByTestId('stub-lstb')
+    press('lstb', 'onSwitchTaxYear', 2024)
+    await waitFor(() => expect(navigationRef.getCurrentRoute()?.params).toMatchObject({ year: '2024' }))
+    expect(propsOf('lstb')).toMatchObject({ taxYear: 2024 })
+  })
+
+  it('the profile opens in its tab', async () => {
+    renderRoute('Confirmation')
+    await screen.findByTestId('stub-confirmation')
+    press('confirmation', 'onOpenScreen', 'profil', undefined)
+    await waitFor(() => expect(navigationRef.getCurrentRoute()?.name).toBe('App'))
+    expect(navigationRef.getCurrentRoute()?.params).toEqual({ screen: 'Profile', params: { screen: 'ProfileHome' } })
+  })
+})

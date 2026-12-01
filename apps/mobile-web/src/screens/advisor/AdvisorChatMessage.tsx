@@ -59,7 +59,7 @@ export function AdvisorChatMessage({ msg, index, chat, drafts, model, stream, st
     return (
       <Card style={styles.assistantBubble} testID={msg.status === 'aborted' ? 'advisor-message-aborted' : 'advisor-message-failed'}>
         <View style={styles.assistantBubbleHeader}>
-          <AiChip>{tr('advisor.chat.sender', 'Die Eule')}</AiChip>
+          <AiChip>{tr('advisor.chat.sender')}</AiChip>
           <Text style={styles.abortedBadge}>{tr(msg.status === 'aborted' ? 'advisor.chat.aborted' : 'advisor.chat.failed')}</Text>
         </View>
         <ThoughtBlock reasoning={msg.reasoning} steps={thoughtStepsOf(msg.meta)} durationMs={msg.durationMs} />
@@ -79,7 +79,7 @@ export function AdvisorChatMessage({ msg, index, chat, drafts, model, stream, st
       {planAboveLastAnswer && index === lastAssistantIndex ? <PlanChecklist plan={plan!} expanded={planExpanded} onToggle={togglePlan} /> : null}
       <Card style={styles.assistantBubble} testID="advisor-assistant-message">
         <View style={styles.assistantBubbleHeader}>
-          <AiChip>{tr('advisor.chat.sender', 'Die Eule')}</AiChip>
+          <AiChip>{tr('advisor.chat.sender')}</AiChip>
         </View>
         <ThoughtBlock reasoning={msg.reasoning} steps={thoughtStepsOf(msg.meta)} durationMs={msg.durationMs} />
         <MarkdownMessage content={msg.content} onSelectSource={setSelectedSource} />

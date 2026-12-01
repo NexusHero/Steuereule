@@ -1,3 +1,4 @@
+import { roundToCents } from '../../common/cents'
 /**
  * The Vorsteuerberichtigung of § 15a UStG for an asset used more than once (Abs. 1, 5, 8, 9) with the limits of
  * § 44 UStDV and the period of § 45 UStDV. Sources: gesetze-im-internet.de/ustg_1980/__15a.html,
@@ -44,7 +45,6 @@ const MIN_YEAR_CORRECTION_EUR = 1_000
 /** § 44 Abs. 3 UStDV. */
 const PREPAYMENT_ABOVE_EUR = 6_000
 
-const cents = (v: number) => Math.round(v * 100) / 100
 const clampShare = (v: number) => Math.min(1, Math.max(0, v))
 
 function periodStart(firstUse: string): { year: number; month: number } {
@@ -79,7 +79,7 @@ export function inputVatCorrection(input: InputVatCorrectionInput): readonly Inp
     byYear.set(year, row)
   }
   return [...byYear.entries()].map(([year, row]) => {
-    const amount = cents(row.delta)
+    const amount = roundToCents(row.delta)
     const waived = !row.disposal && row.maxChange < MIN_CHANGE && Math.abs(amount) <= MIN_YEAR_CORRECTION_EUR
     const correctionEur = waived ? 0 : amount
     return { year, months: row.months, correctionEur, inPrepayment: correctionEur !== 0 && (row.disposal || Math.abs(correctionEur) > PREPAYMENT_ABOVE_EUR) }

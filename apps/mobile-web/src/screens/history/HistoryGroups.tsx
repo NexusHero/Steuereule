@@ -11,6 +11,7 @@ import { buildAmountChart, type ChartModel } from './historyChartModel'
 import { germanDate, joinList, percent, signedEuro, signedPercent } from './historyFormat'
 import type { HistoryGroupTab } from './historyInsights'
 import { historyStyles } from './historyStyles'
+import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 
 /**
  * The group tabs of „Entwicklung“ (ADR-0099 §3, §7, mock ideas 3, Grenzgänger, Vermieter, Kapital,
@@ -32,8 +33,8 @@ export function HistoryGroupPanel({ data, tab }: { readonly data: YearHistoryRes
   }
 }
 
-const rate = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
-const whole = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 0 })
+const rate = (n: number) => formatNumberIn(GERMAN, n, { minimumFractionDigits: 2, maximumFractionDigits: 4 })
+const whole = (n: number) => formatNumberIn(GERMAN, n, { maximumFractionDigits: 0 })
 
 function Card({ title, sub, children, testID }: { readonly title: string; readonly sub?: string | undefined; readonly children: ReactNode; readonly testID: string }) {
   const t = useTheme()

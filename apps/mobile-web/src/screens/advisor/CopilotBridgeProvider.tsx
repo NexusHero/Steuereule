@@ -22,7 +22,6 @@ export type {
   TileProvenanceKind,
 } from './CopilotBridge.types'
 export { abortPlan } from './CopilotBridgeHelpers'
-export { invalidateAllTaxQueries } from './CopilotBridgeQueries'
 
 const CopilotBridgeContext = createContext<CopilotBridgeContextValue | null>(null)
 

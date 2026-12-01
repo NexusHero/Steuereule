@@ -1,4 +1,5 @@
-import { commuterAllowanceFrom, type CaseDigest } from './advisor'
+import { commuterAllowanceFrom } from './advisor-simulation'
+import type { CaseDigest } from './advisor-types'
 import { homeOfficeAllowance } from '../engine/tax-estimate'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'

@@ -13,6 +13,15 @@ export function getTracer(): Tracer {
 const PERSONAL_ATTRIBUTE = /^(user|enduser)\./
 
 /**
+ * The status of a failed span: the error's class name only. A message can carry what the user typed or a
+ * value from the return (an exception text quoting a field), and a span must not leave the process with it.
+ */
+export function errorStatus(error: unknown): { readonly code: SpanStatusCode; readonly message: string } {
+  const name = error instanceof Error ? error.constructor.name || error.name : typeof error
+  return { code: SpanStatusCode.ERROR, message: name }
+}
+
+/**
  * Executes a function within an active OpenTelemetry trace span.
  * Captures status and exceptions automatically, no-oping cleanly when no exporter is attached.
  */
@@ -33,10 +42,7 @@ export async function withSpan<T>(
       span.setStatus({ code: SpanStatusCode.OK })
       return result
     } catch (error) {
-      span.setStatus({
-        code: SpanStatusCode.ERROR,
-        message: error instanceof Error ? error.message : String(error),
-      })
+      span.setStatus(errorStatus(error))
       throw error
     } finally {
       span.end()

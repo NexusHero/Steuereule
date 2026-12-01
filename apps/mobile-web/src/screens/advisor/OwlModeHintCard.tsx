@@ -21,17 +21,17 @@ export function OwlModeHintCard({ owl, onAcceptPath, styles }: OwlModeHintCardPr
     <>
       {cards.length === 0 ? (
         <Card style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>{tr('eule.emptyTitle', 'Keine offenen Fragen.')}</Text>
+          <Text style={styles.emptyTitle}>{tr('eule.emptyTitle')}</Text>
           <Text style={styles.emptyHelp}>{tr('eule.emptyHelp')}</Text>
           <Text style={styles.rechtsstand}>{tr('eule.rechtsstand')}</Text>
         </Card>
       ) : activeCard ? (
         <View>
           <Text style={styles.counter}>
-            {tr('eule.counter', { current: activeIndex + 1, total: cards.length, defaultValue: `Frage ${activeIndex + 1} von ${cards.length}` })}
+            {tr('eule.counter', { current: activeIndex + 1, total: cards.length })}
           </Text>
           <Card style={styles.kiCard}>
-            <AiChip style={styles.sender} testID="eule-sender-card">{tr('eule.sender', 'Die Eule')}</AiChip>
+            <AiChip style={styles.sender} testID="eule-sender-card">{tr('eule.sender')}</AiChip>
             <View style={styles.cardHeader}>
               <Chip active>{activeCard.title}</Chip>
               {activeCard.amountEur !== null && (
@@ -44,7 +44,7 @@ export function OwlModeHintCard({ owl, onAcceptPath, styles }: OwlModeHintCardPr
 
             {activeCard.paths && (
               <View style={styles.wegeBlock}>
-                <Text style={styles.wegeTitle}>{tr('eule.wegeTitle', 'Empfohlene Vorgehensweise (StBerG-Grenze):')}</Text>
+                <Text style={styles.wegeTitle}>{tr('eule.wegeTitle')}</Text>
                 {activeCard.paths.map((path, idx) => (
                   <Pressable
                     key={path.name}
@@ -58,7 +58,7 @@ export function OwlModeHintCard({ owl, onAcceptPath, styles }: OwlModeHintCardPr
                     </View>
                     <Text style={styles.wegDesc}>{path.description}</Text>
                     <Text style={styles.wegBadge}>
-                      {path.risk === 'sicher' ? '✓ Sicherer Weg' : '⚠ Riskanterer Weg'}
+                      {path.risk === 'sicher' ? tr('eule.safePath') : tr('eule.riskyPath')}
                     </Text>
                   </Pressable>
                 ))}
@@ -72,11 +72,11 @@ export function OwlModeHintCard({ owl, onAcceptPath, styles }: OwlModeHintCardPr
             <View style={styles.cardFooter}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Stimmt nicht"
+                accessibilityLabel={tr('eule.dismiss')}
                 onPress={() => handleDismiss(activeCard.fingerprint)}
                 style={styles.dismissButton}
               >
-                <Text style={styles.dismissText}>{tr('eule.dismiss', 'Stimmt nicht')}</Text>
+                <Text style={styles.dismissText}>{tr('eule.dismiss')}</Text>
               </Pressable>
 
               <Pressable
@@ -95,7 +95,7 @@ export function OwlModeHintCard({ owl, onAcceptPath, styles }: OwlModeHintCardPr
                   onPress={() => setActiveIndex(activeIndex + 1)}
                   style={styles.nextButton}
                 >
-                  {tr('eule.next', 'Nächste Frage →')}
+                  {tr('eule.next')}
                 </Button>
               )}
             </View>

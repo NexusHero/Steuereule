@@ -38,8 +38,10 @@ describe('kinder', () => {
   it('a child born in the year counts from its birth month (§ 32 Abs. 6 Satz 5, § 66 Abs. 2 EStG)', () => {
     const newborn: ChildData = { id: 'k', firstName: 'Ida', lastName: 'M', birthDate: '2025-10-20', taxId: null, childBenefit: null }
     const status = calculateChildrenStatus([newborn], 2025)
-    expect(status.childBenefitSum).toBe(3 * 255)
-    expect(status.totalAllowance).toBe(Math.round((9600 * 3) / 12))
+    // 3 months × 255 € (§ 66 Abs. 1 EStG 2025) = 765 €.
+    expect(status.childBenefitSum).toBe(765)
+    // October to December: 3 of 12 months of the 9.600 € for 2025 (6.672 + 2.928, § 32 Abs. 6 Satz 1 and 5): 2.400 €.
+    expect(status.totalAllowance).toBe(2_400)
   })
 
   it('folds child facts into deterministic count and figures', () => {
@@ -65,6 +67,36 @@ describe('kinder', () => {
     expect(status.count).toBe(2)
     expect(status.childBenefitSum).toBe(6000)
     expect(status.totalAllowance).toBe(2 * 9600)
+  })
+
+  it('a year outside the tax parameters has no Kinderfreibetrag figure, not a guessed one', () => {
+    const child: ChildData = { id: 'k', firstName: 'Mia', lastName: 'Muster', birthDate: '2019-04-12', taxId: null, childBenefit: null }
+    // The fallback gave 6.024 + 2.928 € (the 2023 values) for every year before 2022 and 6.828 + 2.928 € after
+    // 2026; the app carries no verified values for those years, so the figure is open.
+    expect(calculateChildrenStatus([child], 2021).totalAllowance).toBeNull()
+    expect(calculateChildrenStatus([child], 2027).totalAllowance).toBeNull()
+    // 2025 from the tax parameters: 6.672 + 2.928 = 9.600
+    expect(calculateChildrenStatus([child], 2025).totalAllowance).toBe(9600)
+    // no child, no allowance: 0 also for a year outside
+    expect(calculateChildrenStatus([], 2021).totalAllowance).toBe(0)
+  })
+
+  it('a year outside the tax parameters has no Kindergeld figure, not a guessed one (§ 66 Abs. 1 EStG)', () => {
+    // The fallback gave 219 € a month for every year before 2022 and 250 € (the 2023 amount) for every year after
+    // 2026, although § 66 Abs. 1 EStG sets 259 € for 2026; the app carries no verified values for those years.
+    const child: ChildData = { id: 'k', firstName: 'Mia', lastName: 'Muster', birthDate: '2019-04-12', taxId: null, childBenefit: null }
+    expect(calculateChildrenStatus([child], 2027).childBenefitSum).toBeNull()
+    expect(calculateChildrenStatus([child], 2021).childBenefitSum).toBeNull()
+    // An entered claim is the user's figure and needs no amount of the year.
+    expect(calculateChildrenStatus([{ ...child, childBenefit: 3000 }], 2027).childBenefitSum).toBe(3000)
+    // With a Swiss allowance the Differenzkindergeld needs the German claim of the year: open as well.
+    const swiss: ChildData = { ...child, childBenefit: 3000, swissFamilyAllowanceEur: 2400 }
+    expect(calculateChildrenStatus([swiss], 2027)).toMatchObject({ childBenefitSum: 3000, swissFamilyAllowanceSum: 2400, differentialChildBenefitSum: null })
+    expect(calculateDifferentialChildBenefit('2019-04-12', 2027, 2400)).toEqual({ kind: 'unsupported-year', year: 2027 })
+    // no child, nothing open
+    expect(calculateChildrenStatus([], 2027)).toMatchObject({ childBenefitSum: 0, differentialChildBenefitSum: 0 })
+    // 2026 from the tax parameters: 12 × 259 € = 3.108 €
+    expect(calculateChildrenStatus([child], 2026).childBenefitSum).toBe(3108)
   })
 
   it('calculates Differenzkindergeld for Swiss family allowances (ADR-0054, #414)', () => {

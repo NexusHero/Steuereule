@@ -12,6 +12,7 @@ import {
   type AssistantTaskDto,
   type ProvenanceDto,
   type FieldProvenanceDto,
+  invalidateTaxYear,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
@@ -95,7 +96,7 @@ export function ConfirmationScreen({ year, onBack, onOpenScreen }: ConfirmationS
       if (classifyApiFailure(failure).kind === 'conflict') setStale(true)
       else setError(failure)
     }
-    await queryClient.invalidateQueries()
+    await invalidateTaxYear(queryClient, year)
   }
 
   return (

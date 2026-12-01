@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import type { AdvisorActionProposal, HolderRef } from '@steuereule/core'
-import { AdvisorDocumentStaging } from '../advisor/advisor-document-staging.js'
-import { AdvisorDrafts } from '../advisor/advisor-drafts.js'
+import { DOCUMENT_STAGING, type DocumentStaging } from './document-staging.port.js'
 import { ConflictError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import type { ReassignReceiptDto, ReassignReceiptResponseDto } from './dto/reassign-receipt.dto.js'
 import { ReceiptParseService } from './receipt-parse.service.js'
@@ -19,8 +18,7 @@ export class ReceiptReassignService {
   constructor(
     @Inject(RECEIPT_REPOSITORY) private readonly receipts: ReceiptRepository,
     @Inject(ReceiptParseService) private readonly parser: ReceiptParseService,
-    @Inject(AdvisorDocumentStaging) private readonly staging: AdvisorDocumentStaging,
-    @Inject(AdvisorDrafts) private readonly drafts: AdvisorDrafts,
+    @Inject(DOCUMENT_STAGING) private readonly staging: DocumentStaging,
   ) {}
 
   async reassign(userId: string, receiptId: string, dto: ReassignReceiptDto): Promise<ReassignReceiptResponseDto> {
@@ -51,7 +49,7 @@ export class ReceiptReassignService {
     let applied = 0
     if (plain.length > 0) {
       try {
-        applied = (await this.drafts.applyBatch(userId, dto.taxYear, { drafts: plain.map((a) => ({ actionId: a.actionId })) })).actions.length
+        applied = await this.staging.applyDrafts(userId, dto.taxYear, plain.map((a) => a.actionId))
       } catch (error) {
         // A field changed in between: the drafts wait for the user, as any other.
         if (!(error instanceof ConflictError)) throw error

@@ -155,6 +155,14 @@ describe('parsing primitives', () => {
   it('splits CSV with quotes, doubled quotes and line breaks in fields', () => {
     expect(parseCsvRows('﻿a;"b;c";"say ""hi"""\r\n"multi\nline";2\n\n', ';')).toEqual([['a', 'b;c', 'say "hi"'], ['multi\nline', '2']])
   })
+
+  // CodeQL #116: the loop runs to `text.length`; an object posing as the file must not set that bound.
+  it('refuses content that is not text before looping over it', () => {
+    const started = performance.now()
+    expect(() => parseCsvRows({ length: 1e12 } as unknown as string, ';')).toThrow(BankImportError)
+    expect(() => parseCsvRows(['a;b'] as unknown as string, ';')).toThrow(BankImportError)
+    expect(performance.now() - started).toBeLessThan(1_000)
+  })
 })
 
 describe('fingerprints and dedupe', () => {

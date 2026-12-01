@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { USER_KEY_STORE, type UserKeyStore } from '../keystore/user-key-store.js'
-import { EnvelopeCryptoService } from '../receipt/storage/envelope-crypto.service.js'
+import { EnvelopeCryptoService } from '../storage/envelope-crypto.service.js'
 
 /** The stable facts of a household person (ADR-0062). */
 export interface PersonFacts {

@@ -32,6 +32,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Findings } from './lib/findings.mjs'
+import { htmlText } from '../lib/html-text.mjs'
 import { NAV } from '../docs/nav.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -69,13 +70,17 @@ function lineAt(text, index) {
   return n
 }
 
-/** Blanks comments, <script> and <style> bodies (keeping newlines, so line numbers hold). */
+/**
+ * Blanks comments, <script> and <style> bodies (keeping newlines, so line numbers hold). As browsers read
+ * them: an end tag in any case and with spacing or attributes (`</SCRIPT >`), a comment ending with `-->`
+ * or `--!>` (CodeQL #117).
+ */
 function blankNonMarkup(html) {
   const blank = (m) => m.replace(/[^\n]/g, ' ')
   return html
-    .replace(/<!--[\s\S]*?-->/g, blank)
-    .replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/gi, (_, a, b, c) => a + blank(b) + c)
-    .replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (_, a, b, c) => a + blank(b) + c)
+    .replace(/<!--[\s\S]*?--!?>/g, blank)
+    .replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script\b[^>]*>)/gi, (_, a, b, c) => a + blank(b) + c)
+    .replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style\b[^>]*>)/gi, (_, a, b, c) => a + blank(b) + c)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -233,7 +238,8 @@ export function parseAdrIndex(indexHtml) {
   for (const m of indexHtml.matchAll(re)) {
     const href = m[2].match(/href="([^"#]+)/)
     if (!href) continue
-    rows.set(decodeEntities(href[1]), decodeEntities(m[3].replace(/<[^>]+>/g, '')).trim())
+    // The cell's text without any tag, read by a scanner rather than one regex pass (CodeQL #120).
+    rows.set(decodeEntities(href[1]), decodeEntities(htmlText(m[3])).trim())
   }
   return rows
 }

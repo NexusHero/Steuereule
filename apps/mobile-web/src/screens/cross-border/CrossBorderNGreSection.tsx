@@ -73,7 +73,7 @@ export function NGreSection({
 
       {employers.length > 0 ? (
         <View style={styles.employerPickerBox} testID="ch-ngre-arbeitgeber-auswahl">
-          <Text style={styles.employerPickerLabel}>Schon erfasste Arbeitgeber übernehmen:</Text>
+          <Text style={styles.employerPickerLabel}>{tr('grenzgaenger.nGre.arbeitgeberUebernehmen')}</Text>
           <View style={styles.employerChipsRow}>
             {employers.map((emp) => (
               <Chip

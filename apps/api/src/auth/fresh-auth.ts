@@ -1,4 +1,5 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, UnauthorizedException } from '@nestjs/common'
+import { Inject, Injectable } from '@nestjs/common'
+import { ForbiddenError, InvalidInputError, UnauthenticatedError } from '../common/domain-error.js'
 import { fromNodeHeaders } from 'better-auth/node'
 import { APIError } from 'better-auth'
 import type { IncomingHttpHeaders } from 'node:http'
@@ -7,40 +8,30 @@ import { STEP_UP_GRANT_REPOSITORY, type StepUpGrantRepository } from './step-up-
 import { assertStepUp, StepUpRefusedError } from './step-up-policy.js'
 import { SECOND_FACTOR_REQUIRED_CODE } from './step-up.js'
 
-export class GuestSessionCannotDeleteAccountError extends ForbiddenException {
+export class GuestSessionCannotDeleteAccountError extends ForbiddenError {
   constructor() {
-    super('Account deletion requires a signed-in account, not a guest session.')
+    super('GUEST_CANNOT_DELETE_ACCOUNT', 'Account deletion requires a signed-in account, not a guest session.')
   }
 }
 
-export class FreshAuthRequiredError extends BadRequestException {
+export class FreshAuthRequiredError extends InvalidInputError {
   constructor() {
     // Carries the same machine code the better-auth step-up uses (ADR-0106 D2), so the web client can
     // tell this apart from a generic 400 and offer password re-entry + retry (ADR-0107 L1 review).
-    super({
-      statusCode: 400,
-      error: 'Bad Request',
-      code: 'FRESH_AUTH_REQUIRED',
-      message: 'Your session is not fresh enough for this action — re-enter your password.',
-    })
+    super('FRESH_AUTH_REQUIRED', 'Your session is not fresh enough for this action — re-enter your password.')
   }
 }
 
-export class FreshAuthFailedError extends UnauthorizedException {
+export class FreshAuthFailedError extends UnauthenticatedError {
   constructor() {
-    super('Password re-verification failed.')
+    super('FRESH_AUTH_FAILED', 'Password re-verification failed.')
   }
 }
 
 /** An account with 2FA proves itself with its second factor, not with a password alone (`step-up.ts`). */
-export class SecondFactorRequiredError extends ForbiddenException {
+export class SecondFactorRequiredError extends ForbiddenError {
   constructor() {
-    super({
-      statusCode: 403,
-      error: 'Forbidden',
-      code: SECOND_FACTOR_REQUIRED_CODE,
-      message: 'Bestätige mit deinem zweiten Faktor: melde dich dafür kurz neu an.',
-    })
+    super(SECOND_FACTOR_REQUIRED_CODE, 'Bestätige mit deinem zweiten Faktor: melde dich dafür kurz neu an.')
   }
 }
 
@@ -62,7 +53,7 @@ export class FreshAuthChecker {
     } catch (error) {
       if (!(error instanceof StepUpRefusedError)) throw error
       if (error.reason === 'stale') throw new FreshAuthRequiredError()
-      throw new UnauthorizedException('Dafür musst du angemeldet sein.')
+      throw new UnauthenticatedError('SIGN_IN_REQUIRED', 'Dafür musst du angemeldet sein.')
     }
   }
 

@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { UncertaintyDto } from '../../filing-type-comparison/dto/filing-type-comparison-response.dto.js'
+import { UncertaintyDto } from '../../common/dto/uncertainty.dto.js'
 
 /** Herkunfts-Metadaten an beiden Zahlen. */
 export class MostFavourableCheckSourceDto {

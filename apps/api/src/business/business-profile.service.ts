@@ -13,7 +13,7 @@ import {
   type BusinessRepository,
 } from './business.repository.js'
 import { BusinessContext } from './business-context.js'
-import { parseJson, personWideOf, withDefaultAnswers, withoutPersonWide } from './business-helpers.js'
+import { mergeFacts, parseJson, personWideOf, withDefaultAnswers, withoutPersonWide } from './business-helpers.js'
 import type { BusinessProfileView, DisposalFacts, LossFacts, PartnershipShare, ProfileInput, RetainedFacts, TradeTaxInputs, VatPeriodFacts } from './views.js'
 
 /** The businesses of a person and their profiles (ADR-0101 §3, §22), and whether the path is open at all. */
@@ -147,14 +147,4 @@ export class BusinessProfileService {
     await this.audit.append({ userId, action: 'WRITE', resource: 'selbststaendig' })
     return this.toView(await this.context.personRecord(userId, year, ref), ref, book !== null)
   }
-}
-
-/** Stored facts with a patch applied: a key in the patch replaces, `null` removes, a key left out stays. */
-function mergeFacts(stored: string | null | undefined, patch: object): string {
-  const merged: Record<string, unknown> = { ...parseJson<Record<string, unknown>>(stored ?? null, {}) }
-  for (const [key, value] of Object.entries(patch)) {
-    if (value === null) delete merged[key]
-    else if (value !== undefined) merged[key] = value
-  }
-  return JSON.stringify(merged)
 }

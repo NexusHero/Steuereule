@@ -1,4 +1,5 @@
-import { ForbiddenException, type ExecutionContext } from '@nestjs/common'
+import { type ExecutionContext } from '@nestjs/common'
+import { ForbiddenError } from '../src/common/domain-error.js'
 import { describe, expect, it } from 'vitest'
 import { ForbidAssistantGuard } from '../src/auth/forbid-assistant.guard.js'
 import { AUTH_CONTEXT_REQUEST_KEY, type AuthContext } from '../src/auth/user-context.guard.js'
@@ -24,7 +25,7 @@ describe('ForbidAssistantGuard (ADR-0052 §4 / Harte Regel 6)', () => {
       clientName: 'Claude',
       scopes: ['openid', 'steuerdaten:read'],
     }
-    expect(() => guard.canActivate(makeContext(assistantContext))).toThrow(ForbiddenException)
+    expect(() => guard.canActivate(makeContext(assistantContext))).toThrow(ForbiddenError)
   })
 
   it('admits requests where no authContext was set (defensive, fallback to normal route processing)', () => {

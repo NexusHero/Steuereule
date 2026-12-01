@@ -5,241 +5,363 @@
  * Onboarding profile endpoints (steuereule#29)
  * OpenAPI spec version: 1.0
  */
-/**
- * Explicit document parser: "geschaeftsbeleg" a Rechnung or Quittung of the business (ADR-0101: a booking draft), "lstb" the German LStB, "chLohnausweis" the Swiss salary certificate, "chPensionskasse" a Swiss pension fund statement, "chPraemien" the employer letter on sickness-pay and NBU premiums, "chKrankenkasse" a Swiss health insurer statement for the tax return, "steuerbescheid" the Einkommensteuerbescheid (ADR-0098); "auto" routes a recognised document to its reader.
- */
-export type ParseReceiptDtoKind = typeof ParseReceiptDtoKind[keyof typeof ParseReceiptDtoKind];
+export type AdvisorChatModelRefDtoProvider = typeof AdvisorChatModelRefDtoProvider[keyof typeof AdvisorChatModelRefDtoProvider];
 
 
-export const ParseReceiptDtoKind = {
-  auto: 'auto',
-  lstb: 'lstb',
-  chLohnausweis: 'chLohnausweis',
-  chPensionskasse: 'chPensionskasse',
-  chPraemien: 'chPraemien',
-  chKrankenkasse: 'chKrankenkasse',
-  steuerbescheid: 'steuerbescheid',
-  geschaeftsbeleg: 'geschaeftsbeleg',
+export const AdvisorChatModelRefDtoProvider = {
+  anthropic: 'anthropic',
+  'google-genai': 'google-genai',
+  openai: 'openai',
 } as const;
 
-/**
- * Entry context: the document the entry point expects (a mask asks for its own). Unlike `kind` it does not force a reader: a text that is clearly another document goes to that one’s reader.
- */
-export type ParseReceiptDtoExpectedKind = typeof ParseReceiptDtoExpectedKind[keyof typeof ParseReceiptDtoExpectedKind];
-
-
-export const ParseReceiptDtoExpectedKind = {
-  auto: 'auto',
-  lstb: 'lstb',
-  chLohnausweis: 'chLohnausweis',
-  chPensionskasse: 'chPensionskasse',
-  chPraemien: 'chPraemien',
-  chKrankenkasse: 'chKrankenkasse',
-  steuerbescheid: 'steuerbescheid',
-  geschaeftsbeleg: 'geschaeftsbeleg',
-} as const;
-
-/**
- * Entry context: the mask the upload happened in; absent in the chat and the Belege tab. Without `kind`/`expectedKind`, the mask of the LStB or the Swiss Lohnausweis expects its document.
- */
-export type ParseReceiptDtoMask = typeof ParseReceiptDtoMask[keyof typeof ParseReceiptDtoMask];
-
-
-export const ParseReceiptDtoMask = {
-  profil: 'profil',
-  stammdaten: 'stammdaten',
-  kopplung: 'kopplung',
-  interview: 'interview',
-  lstb: 'lstb',
-  commute: 'commute',
-  chLohnausweis: 'chLohnausweis',
-  rente: 'rente',
-  kapital: 'kapital',
-  vermietung: 'vermietung',
-  kind: 'kind',
-  assessment: 'assessment',
-  buchung: 'buchung',
-} as const;
-
-/**
- * The device could not read the stored Beleg (`receiptId` required): nothing is parsed, the Beleg is recorded as `nicht_lesbar` with this reason.
- */
-export type ParseReceiptDtoDeviceReadFailure = typeof ParseReceiptDtoDeviceReadFailure[keyof typeof ParseReceiptDtoDeviceReadFailure];
-
-
-export const ParseReceiptDtoDeviceReadFailure = {
-  read_failed: 'read_failed',
-  empty_text: 'empty_text',
-  unsupported_file: 'unsupported_file',
-} as const;
-
-/**
- * Taxpayer slot when parsing a partner LStB (ADR-0054).
- */
-export type ParseReceiptDtoPerson = typeof ParseReceiptDtoPerson[keyof typeof ParseReceiptDtoPerson];
-
-
-export const ParseReceiptDtoPerson = {
-  A: 'A',
-  B: 'B',
-} as const;
-
-/**
- * How rawText was produced on the device: a PDF text layer, or OCR of a photo/scan (never green, ADR-0060).
- */
-export type ParseReceiptDtoTextSource = typeof ParseReceiptDtoTextSource[keyof typeof ParseReceiptDtoTextSource];
-
-
-export const ParseReceiptDtoTextSource = {
-  pdf_text: 'pdf_text',
-  ocr: 'ocr',
-  einvoice: 'einvoice',
-} as const;
-
-export type ParseReceiptDtoMimeType = typeof ParseReceiptDtoMimeType[keyof typeof ParseReceiptDtoMimeType];
-
-
-export const ParseReceiptDtoMimeType = {
-  'image/jpeg': 'image/jpeg',
-  'image/png': 'image/png',
-  'image/webp': 'image/webp',
-  'application/pdf': 'application/pdf',
-} as const;
-
-/**
- * For a business receipt (`geschaeftsbeleg`, ADR-0101): an expense (default) or an invoice the business wrote.
- */
-export type ParseReceiptDtoDirection = typeof ParseReceiptDtoDirection[keyof typeof ParseReceiptDtoDirection];
-
-
-export const ParseReceiptDtoDirection = {
-  ausgabe: 'ausgabe',
-  einnahme: 'einnahme',
-} as const;
-
-export interface ParseReceiptDto {
-  taxYear: number;
-  fileName: string;
-  rawText?: string;
-  /** Explicit document parser: "geschaeftsbeleg" a Rechnung or Quittung of the business (ADR-0101: a booking draft), "lstb" the German LStB, "chLohnausweis" the Swiss salary certificate, "chPensionskasse" a Swiss pension fund statement, "chPraemien" the employer letter on sickness-pay and NBU premiums, "chKrankenkasse" a Swiss health insurer statement for the tax return, "steuerbescheid" the Einkommensteuerbescheid (ADR-0098); "auto" routes a recognised document to its reader. */
-  kind?: ParseReceiptDtoKind;
-  /** Entry context: the document the entry point expects (a mask asks for its own). Unlike `kind` it does not force a reader: a text that is clearly another document goes to that one’s reader. */
-  expectedKind?: ParseReceiptDtoExpectedKind;
-  /** Entry context: the mask the upload happened in; absent in the chat and the Belege tab. Without `kind`/`expectedKind`, the mask of the LStB or the Swiss Lohnausweis expects its document. */
-  mask?: ParseReceiptDtoMask;
-  /** The device could not read the stored Beleg (`receiptId` required): nothing is parsed, the Beleg is recorded as `nicht_lesbar` with this reason. */
-  deviceReadFailure?: ParseReceiptDtoDeviceReadFailure;
-  /** Stage drafts even though the Beleg is a duplicate of an older upload (`duplicateOf` on the upload). Without it a duplicate is read but stages nothing. */
-  allowDuplicate?: boolean;
-  /** Optional existing Beleg id owned by the caller to link provenance. */
-  receiptId?: string;
-  /** Taxpayer slot when parsing a partner LStB (ADR-0054). */
-  person?: ParseReceiptDtoPerson;
-  /** Where the document was uploaded (ADR-0092): `A`, `B` or `kind:<child id>` for a mask of that person. The place decides whose the document is; a name on it that is clearly someone else makes the app ask. Absent in the chat and the Belege tab. */
-  area?: string;
-  /** The user’s answer to „Für wen?“ (ADR-0092): `A`, `B` or `kind:<child id>`. Final; nothing is asked again. */
-  holder?: string;
-  /** Take a multi-person document over for `holder` too („auch für … übernehmen?“): links it to them as well, with their own lines. */
-  alsoFor?: boolean;
-  /** How rawText was produced on the device: a PDF text layer, or OCR of a photo/scan (never green, ADR-0060). */
-  textSource?: ParseReceiptDtoTextSource;
-  mimeType?: ParseReceiptDtoMimeType;
-  /** For a business receipt (`geschaeftsbeleg`, ADR-0101): an expense (default) or an invoice the business wrote. */
-  direction?: ParseReceiptDtoDirection;
-  /**
-     * For a business receipt: which business of the account holder books it (ADR-0101 §22); the first by default.
-     * @minimum 1
-     * @maximum 99
-     */
-  business?: number;
-  /** Uploaded in the chat of `taxYear` (entry context, ADR-0097 §4): the Beleg is filed in that year — also when it asks „Für wen?“ or yields nothing — unless the document itself names another year; a year the user chose stays. */
-  inChat?: boolean;
-  /** Stages an unconfirmed pending draft in Eulen-Modus when true (default true). */
-  stageDraft?: boolean;
+export interface AdvisorChatModelRefDto {
+  provider: AdvisorChatModelRefDtoProvider;
+  model: string;
 }
 
-export type ParseReceiptResponseDtoMode = typeof ParseReceiptResponseDtoMode[keyof typeof ParseReceiptResponseDtoMode];
+export type AdvisorModelOptionDtoProvider = typeof AdvisorModelOptionDtoProvider[keyof typeof AdvisorModelOptionDtoProvider];
 
 
-export const ParseReceiptResponseDtoMode = {
-  vision_ocr: 'vision_ocr',
-  deterministic_fallback: 'deterministic_fallback',
+export const AdvisorModelOptionDtoProvider = {
+  anthropic: 'anthropic',
+  'google-genai': 'google-genai',
+  openai: 'openai',
 } as const;
+
+export type AdvisorDepthProfileDtoDepth = typeof AdvisorDepthProfileDtoDepth[keyof typeof AdvisorDepthProfileDtoDepth];
+
+
+export const AdvisorDepthProfileDtoDepth = {
+  gruendlich: 'gruendlich',
+  max: 'max',
+} as const;
+
+export interface AdvisorDepthProfileDto {
+  depth: AdvisorDepthProfileDtoDepth;
+  /** Cost of a median answer relative to the standard model with Gründlich; absent while unknown. */
+  costFactor?: number;
+  /** Median wait until the first word, in seconds; absent while unmeasured. */
+  firstWordSeconds?: number;
+  /** Answers measured; below 5 the setting counts as not measured yet. */
+  samples: number;
+}
+
+export interface AdvisorModelOptionDto {
+  provider: AdvisorModelOptionDtoProvider;
+  model: string;
+  label: string;
+  /** The depths this model can do; Max only where it thinks deeper than Gründlich. */
+  depths: AdvisorDepthProfileDto[];
+}
+
+export interface AdvisorModelsDto {
+  /**
+     * The operator’s standard chat model; null when the chat runs on rules only.
+     * @nullable
+     */
+  standard: AdvisorChatModelRefDto | null;
+  /** Chat models of every provider with a key, the standard first. */
+  models: AdvisorModelOptionDto[];
+}
 
 /**
- * Why nothing was proposed, when a reader knows (e.g. `keine_rechnung`, `nicht_absetzbar`, `schon_gezaehlt`).
+ * Null together with model: back to the standard model.
  * @nullable
  */
-export type ParseReceiptResponseDtoNoValuesReason = typeof ParseReceiptResponseDtoNoValuesReason[keyof typeof ParseReceiptResponseDtoNoValuesReason] | null;
+export type SetAdvisorConversationModelDtoProvider = typeof SetAdvisorConversationModelDtoProvider[keyof typeof SetAdvisorConversationModelDtoProvider] | null;
 
 
-export const ParseReceiptResponseDtoNoValuesReason = {
-  nichts_erkannt: 'nichts_erkannt',
-  keine_rechnung: 'keine_rechnung',
-  nicht_absetzbar: 'nicht_absetzbar',
-  schon_gezaehlt: 'schon_gezaehlt',
-  dublette: 'dublette',
-  blockiert: 'blockiert',
-  kein_steuerjahr: 'kein_steuerjahr',
-  anderes_konto: 'anderes_konto',
-  lesefehler: 'lesefehler',
-  unlesbar: 'unlesbar',
-  kein_text: 'kein_text',
-  nicht_unterstuetzt: 'nicht_unterstuetzt',
-  entwuerfe_fehlen: 'entwuerfe_fehlen',
+export const SetAdvisorConversationModelDtoProvider = {
+  anthropic: 'anthropic',
+  'google-genai': 'google-genai',
+  openai: 'openai',
 } as const;
 
-export type ParsedReceiptDataDtoVendorCategory = typeof ParsedReceiptDataDtoVendorCategory[keyof typeof ParsedReceiptDataDtoVendorCategory];
+export interface SetAdvisorConversationModelDto {
+  /**
+     * Null together with model: back to the standard model.
+     * @nullable
+     */
+  provider?: SetAdvisorConversationModelDtoProvider;
+  /** @nullable */
+  model?: string | null;
+}
+
+export interface AdvisorConversationDto {
+  id: string;
+  /**
+     * The chat model picked for this conversation (ADR-0096); null = the standard model.
+     * @nullable
+     */
+  chatModel: AdvisorChatModelRefDto | null;
+  /**
+     * From the first question; null while nothing has been asked.
+     * @nullable
+     */
+  title: string | null;
+  createdAt: string;
+  lastUsedAt: string;
+  /** An answer is being written in this conversation right now; several conversations can answer at the same time (#503). */
+  answering: boolean;
+  /** An answer finished here after the user last had the conversation open: unread, on every device and after a reload. */
+  unread: boolean;
+}
+
+export type OwlCardDtoTrigger = typeof OwlCardDtoTrigger[keyof typeof OwlCardDtoTrigger];
 
 
-export const ParsedReceiptDataDtoVendorCategory = {
-  arbeitsmittel: 'arbeitsmittel',
-  spende: 'spende',
-  fortbildung: 'fortbildung',
-  kinderbetreuung: 'kinderbetreuung',
-  handwerker: 'handwerker',
-  krankheitskosten: 'krankheitskosten',
-  entfernung: 'entfernung',
-  sonstiges: 'sonstiges',
+export const OwlCardDtoTrigger = {
+  musterluecke: 'musterluecke',
+  vorjahresvergleich: 'vorjahresvergleich',
+  rechtsaenderung: 'rechtsaenderung',
+  lebenslage_hinweis: 'lebenslage_hinweis',
 } as const;
+
+export type OwlCardDtoCategory = typeof OwlCardDtoCategory[keyof typeof OwlCardDtoCategory];
+
+
+export const OwlCardDtoCategory = {
+  cockpit_proaktiv: 'cockpit_proaktiv',
+  abruf_frage: 'abruf_frage',
+  archiv_einspruch: 'archiv_einspruch',
+} as const;
+
+export type OwlPathDtoRisk = typeof OwlPathDtoRisk[keyof typeof OwlPathDtoRisk];
+
+
+export const OwlPathDtoRisk = {
+  sicher: 'sicher',
+  risiko: 'risiko',
+} as const;
+
+export interface OwlPathDto {
+  name: string;
+  amountEur: number;
+  description: string;
+  risk: OwlPathDtoRisk;
+}
+
+export interface OwlCardDto {
+  id: string;
+  fingerprint: string;
+  trigger: OwlCardDtoTrigger;
+  category: OwlCardDtoCategory;
+  title: string;
+  message: string;
+  reason: string;
+  /** @nullable */
+  amountEur?: number | null;
+  legalStatusDate: string;
+  sourceTranslated: string;
+  sourceUrl?: string;
+  paths?: OwlPathDto[];
+  appealDeadline?: string;
+}
+
+export interface AdvisorProjectDto {
+  /** The tax year is the project. */
+  taxYear: number;
+  /** The conversations of that year, most recently used first. */
+  conversations: AdvisorConversationDto[];
+}
 
 /**
- * @nullable
+ * warn: will be summarised soon. full: summarised before the next answer.
  */
-export type ParsedReceiptDataDtoSuggestedScreen = typeof ParsedReceiptDataDtoSuggestedScreen[keyof typeof ParsedReceiptDataDtoSuggestedScreen] | null;
+export type AdvisorContextDtoLevel = typeof AdvisorContextDtoLevel[keyof typeof AdvisorContextDtoLevel];
 
 
-export const ParsedReceiptDataDtoSuggestedScreen = {
-  profil: 'profil',
-  stammdaten: 'stammdaten',
-  kopplung: 'kopplung',
-  interview: 'interview',
-  lstb: 'lstb',
-  commute: 'commute',
-  chLohnausweis: 'chLohnausweis',
-  rente: 'rente',
-  kapital: 'kapital',
-  vermietung: 'vermietung',
-  kind: 'kind',
-  assessment: 'assessment',
-  buchung: 'buchung',
+export const AdvisorContextDtoLevel = {
+  ok: 'ok',
+  warn: 'warn',
+  full: 'full',
 } as const;
 
-export interface ParsedReceiptDataDto {
-  vendorCategory: ParsedReceiptDataDtoVendorCategory;
+export interface AdvisorContextDto {
+  /** Estimated tokens of the summary so far plus every message since. */
+  usedTokens: number;
+  maxTokens: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  percent: number;
+  /** warn: will be summarised soon. full: summarised before the next answer. */
+  level: AdvisorContextDtoLevel;
+  /** What the summarised part of the conversation said. */
+  summary?: string;
+  /** The last message the summary covers; the chat draws its dividing line after it. */
+  summarizedUntilMessageId?: string;
+  /** False while there is too little to summarise. */
+  canSummarize: boolean;
+}
+
+/**
+ * Who wrote the current text.
+ */
+export type AdvisorNoteDtoAuthor = typeof AdvisorNoteDtoAuthor[keyof typeof AdvisorNoteDtoAuthor];
+
+
+export const AdvisorNoteDtoAuthor = {
+  owl: 'owl',
+  user: 'user',
+} as const;
+
+export interface AdvisorNoteDto {
+  id: string;
+  text: string;
+  /** Who wrote the current text. */
+  author: AdvisorNoteDtoAuthor;
+  updatedAt: string;
+}
+
+export interface AdvisorSituationDto {
+  /** The user’s own description of the household’s situation; empty while nothing was written (#501). */
+  text: string;
   /** @nullable */
-  receiptDate: string | null;
-  /** @nullable */
-  amountEur: number | null;
-  /** @nullable */
-  suggestedScreen: ParsedReceiptDataDtoSuggestedScreen;
-  /** @nullable */
-  suggestedField: string | null;
-  /** @nullable */
-  suggestedValue: string | null;
-  summary: string;
-  /** @nullable */
-  taxYear: number | null;
+  updatedAt: string | null;
+}
+
+export type AdvisorChatMessageDtoRole = typeof AdvisorChatMessageDtoRole[keyof typeof AdvisorChatMessageDtoRole];
+
+
+export const AdvisorChatMessageDtoRole = {
+  user: 'user',
+  assistant: 'assistant',
+} as const;
+
+export interface MaskedSpanDto {
+  /** First character of the range in the message as the user wrote it. */
+  start: number;
+  /** One past its last character. */
+  end: number;
+  /** What the model read in its place. */
+  as: string;
+}
+
+export type AdvisorOpeningMarkerDtoStage = typeof AdvisorOpeningMarkerDtoStage[keyof typeof AdvisorOpeningMarkerDtoStage];
+
+
+export const AdvisorOpeningMarkerDtoStage = {
+  partial: 'partial',
+  ready: 'ready',
+} as const;
+
+export interface AdvisorOpeningMarkerDto {
+  /** Fingerprint of what the owl knew about the year when it opened (ADR-0067 §11). */
+  fingerprint: string;
+  stage: AdvisorOpeningMarkerDtoStage;
+}
+
+export type AdvisorThoughtStepDtoKind = typeof AdvisorThoughtStepDtoKind[keyof typeof AdvisorThoughtStepDtoKind];
+
+
+export const AdvisorThoughtStepDtoKind = {
+  status: 'status',
+  tool: 'tool',
+} as const;
+
+export interface AdvisorThoughtStepDto {
+  kind: AdvisorThoughtStepDtoKind;
+  label: string;
+  /** The tool that ran, for its icon; only on tool steps. */
+  tool?: string;
+  /** What the tool found, without personal data. */
+  result?: string;
+  /** False when the tool refused. */
+  ok?: boolean;
+}
+
+export interface AdvisorNotStagedDto {
+  label: string;
+  reason: string;
+  /** The mask where the user can enter it by hand. */
+  screen?: string;
+}
+
+export type AdvisorAnswerNoticeDtoKind = typeof AdvisorAnswerNoticeDtoKind[keyof typeof AdvisorAnswerNoticeDtoKind];
+
+
+export const AdvisorAnswerNoticeDtoKind = {
+  'unbacked-amount': 'unbacked-amount',
+  'claims-write': 'claims-write',
+  'nothing-prepared': 'nothing-prepared',
+  'invented-source': 'invented-source',
+  'out-of-scope': 'out-of-scope',
+} as const;
+
+export interface AdvisorAnswerNoticeDto {
+  kind: AdvisorAnswerNoticeDtoKind;
+  text: string;
+  /** For unbacked-amount: the amounts the app did not work out. */
+  amounts?: number[];
+}
+
+export type AdvisorNoteChangeDtoKind = typeof AdvisorNoteChangeDtoKind[keyof typeof AdvisorNoteChangeDtoKind];
+
+
+export const AdvisorNoteChangeDtoKind = {
+  added: 'added',
+  replaced: 'replaced',
+  removed: 'removed',
+} as const;
+
+export interface AdvisorNoteChangeDto {
+  kind: AdvisorNoteChangeDtoKind;
+  noteId?: string;
+  /** The text after the change; for a removed note, the text that went. */
+  text: string;
+  /** What a replaced note said before. */
+  previousText?: string;
+  /** True once the user took the change back. */
+  undone?: boolean;
+}
+
+/**
+ * `fact` gets no recommendation; `decision` does, with a reason. Missing on older rounds: read as fact.
+ */
+export type AdvisorRoundQuestionDtoKind = typeof AdvisorRoundQuestionDtoKind[keyof typeof AdvisorRoundQuestionDtoKind];
+
+
+export const AdvisorRoundQuestionDtoKind = {
+  fact: 'fact',
+  decision: 'decision',
+} as const;
+
+export interface AdvisorRoundQuestionDto {
+  text: string;
+  options: string[];
+  /** `fact` gets no recommendation; `decision` does, with a reason. Missing on older rounds: read as fact. */
+  kind?: AdvisorRoundQuestionDtoKind;
+  /** More than one answer may be ticked. */
+  multiple?: boolean;
+  /** The owl's pick, only on a decision. */
+  recommended?: string;
+  /** Why she recommends it, one short sentence. */
+  reason?: string;
+}
+
+export interface AdvisorQuestionRoundDto {
+  questions: AdvisorRoundQuestionDto[];
+}
+
+export type AdvisorModelFailureDtoReason = typeof AdvisorModelFailureDtoReason[keyof typeof AdvisorModelFailureDtoReason];
+
+
+export const AdvisorModelFailureDtoReason = {
+  'not-configured': 'not-configured',
+  quota: 'quota',
+  unavailable: 'unavailable',
+  timeout: 'timeout',
+  network: 'network',
+  blocked: 'blocked',
+  unknown: 'unknown',
+} as const;
+
+export interface AdvisorModelFailureDto {
+  reason: AdvisorModelFailureDtoReason;
+  /** Provider and HTTP status, e.g. "Gemini · HTTP 429". Never message text. */
+  detail?: string;
 }
 
 export type AdvisorActionProposalDtoStatus = typeof AdvisorActionProposalDtoStatus[keyof typeof AdvisorActionProposalDtoStatus];
@@ -401,148 +523,6 @@ export interface AdvisorActionProposalDto {
   calculation?: CalculationTermDto[];
   /** @nullable */
   fieldReason?: AdvisorActionProposalDtoFieldReason;
-}
-
-export type AdvisorChatMessageDtoRole = typeof AdvisorChatMessageDtoRole[keyof typeof AdvisorChatMessageDtoRole];
-
-
-export const AdvisorChatMessageDtoRole = {
-  user: 'user',
-  assistant: 'assistant',
-} as const;
-
-export interface MaskedSpanDto {
-  /** First character of the range in the message as the user wrote it. */
-  start: number;
-  /** One past its last character. */
-  end: number;
-  /** What the model read in its place. */
-  as: string;
-}
-
-export type AdvisorOpeningMarkerDtoStage = typeof AdvisorOpeningMarkerDtoStage[keyof typeof AdvisorOpeningMarkerDtoStage];
-
-
-export const AdvisorOpeningMarkerDtoStage = {
-  partial: 'partial',
-  ready: 'ready',
-} as const;
-
-export interface AdvisorOpeningMarkerDto {
-  /** Fingerprint of what the owl knew about the year when it opened (ADR-0067 §11). */
-  fingerprint: string;
-  stage: AdvisorOpeningMarkerDtoStage;
-}
-
-export type AdvisorThoughtStepDtoKind = typeof AdvisorThoughtStepDtoKind[keyof typeof AdvisorThoughtStepDtoKind];
-
-
-export const AdvisorThoughtStepDtoKind = {
-  status: 'status',
-  tool: 'tool',
-} as const;
-
-export interface AdvisorThoughtStepDto {
-  kind: AdvisorThoughtStepDtoKind;
-  label: string;
-  /** The tool that ran, for its icon; only on tool steps. */
-  tool?: string;
-  /** What the tool found, without personal data. */
-  result?: string;
-  /** False when the tool refused. */
-  ok?: boolean;
-}
-
-export interface AdvisorNotStagedDto {
-  label: string;
-  reason: string;
-  /** The mask where the user can enter it by hand. */
-  screen?: string;
-}
-
-export type AdvisorAnswerNoticeDtoKind = typeof AdvisorAnswerNoticeDtoKind[keyof typeof AdvisorAnswerNoticeDtoKind];
-
-
-export const AdvisorAnswerNoticeDtoKind = {
-  'unbacked-amount': 'unbacked-amount',
-  'claims-write': 'claims-write',
-  'nothing-prepared': 'nothing-prepared',
-  'invented-source': 'invented-source',
-  'out-of-scope': 'out-of-scope',
-} as const;
-
-export interface AdvisorAnswerNoticeDto {
-  kind: AdvisorAnswerNoticeDtoKind;
-  text: string;
-  /** For unbacked-amount: the amounts the app did not work out. */
-  amounts?: number[];
-}
-
-export type AdvisorNoteChangeDtoKind = typeof AdvisorNoteChangeDtoKind[keyof typeof AdvisorNoteChangeDtoKind];
-
-
-export const AdvisorNoteChangeDtoKind = {
-  added: 'added',
-  replaced: 'replaced',
-  removed: 'removed',
-} as const;
-
-export interface AdvisorNoteChangeDto {
-  kind: AdvisorNoteChangeDtoKind;
-  noteId?: string;
-  /** The text after the change; for a removed note, the text that went. */
-  text: string;
-  /** What a replaced note said before. */
-  previousText?: string;
-  /** True once the user took the change back. */
-  undone?: boolean;
-}
-
-/**
- * `fact` gets no recommendation; `decision` does, with a reason. Missing on older rounds: read as fact.
- */
-export type AdvisorRoundQuestionDtoKind = typeof AdvisorRoundQuestionDtoKind[keyof typeof AdvisorRoundQuestionDtoKind];
-
-
-export const AdvisorRoundQuestionDtoKind = {
-  fact: 'fact',
-  decision: 'decision',
-} as const;
-
-export interface AdvisorRoundQuestionDto {
-  text: string;
-  options: string[];
-  /** `fact` gets no recommendation; `decision` does, with a reason. Missing on older rounds: read as fact. */
-  kind?: AdvisorRoundQuestionDtoKind;
-  /** More than one answer may be ticked. */
-  multiple?: boolean;
-  /** The owl's pick, only on a decision. */
-  recommended?: string;
-  /** Why she recommends it, one short sentence. */
-  reason?: string;
-}
-
-export interface AdvisorQuestionRoundDto {
-  questions: AdvisorRoundQuestionDto[];
-}
-
-export type AdvisorModelFailureDtoReason = typeof AdvisorModelFailureDtoReason[keyof typeof AdvisorModelFailureDtoReason];
-
-
-export const AdvisorModelFailureDtoReason = {
-  'not-configured': 'not-configured',
-  quota: 'quota',
-  unavailable: 'unavailable',
-  timeout: 'timeout',
-  network: 'network',
-  blocked: 'blocked',
-  unknown: 'unknown',
-} as const;
-
-export interface AdvisorModelFailureDto {
-  reason: AdvisorModelFailureDtoReason;
-  /** Provider and HTTP status, e.g. "Gemini · HTTP 429". Never message text. */
-  detail?: string;
 }
 
 export type AdvisorLstbScanMetaDtoStage = typeof AdvisorLstbScanMetaDtoStage[keyof typeof AdvisorLstbScanMetaDtoStage];
@@ -856,6 +836,573 @@ export interface AdvisorChatMessageDto {
   runId?: string;
   /** How long the owl worked on a finished answer, in milliseconds. */
   durationMs?: number;
+}
+
+export type AdvisorLegalSourceDtoSourceId = typeof AdvisorLegalSourceDtoSourceId[keyof typeof AdvisorLegalSourceDtoSourceId];
+
+
+export const AdvisorLegalSourceDtoSourceId = {
+  'estg-4-5-6c': 'estg-4-5-6c',
+  'estg-9-1': 'estg-9-1',
+  'estg-9-1-4a': 'estg-9-1-4a',
+  'estg-9-1-6': 'estg-9-1-6',
+  'estg-9-4a': 'estg-9-4a',
+  'estg-9-6': 'estg-9-6',
+  'estg-10b': 'estg-10b',
+  'estg-10-1-5': 'estg-10-1-5',
+  'estg-35a': 'estg-35a',
+  'estg-10-1-3': 'estg-10-1-3',
+  'estg-33': 'estg-33',
+  'ao-355': 'ao-355',
+} as const;
+
+export interface AdvisorLegalSourceDto {
+  sourceId: AdvisorLegalSourceDtoSourceId;
+  paragraph: string;
+  title: string;
+  summary: string;
+  legalStatusDate: string;
+  url: string;
+}
+
+export interface AdvisorSessionResponseDto {
+  enabled: boolean;
+  greeting: string;
+  openCards: OwlCardDto[];
+  /** The conversation these messages belong to (#481). */
+  conversationId: string;
+  /** Every conversation of this tax year, most recently used first. */
+  conversations: AdvisorConversationDto[];
+  /** Every tax year with its conversations, newest year first; the list of the sidebar (#503). */
+  projects: AdvisorProjectDto[];
+  /** How full the context of this conversation is (#481). */
+  context: AdvisorContextDto;
+  /** The project notes of this tax year; every conversation reads them. */
+  notes: AdvisorNoteDto[];
+  /** The user’s own description of the situation; applies in every conversation of every year (#501). */
+  situation: AdvisorSituationDto;
+  messages: AdvisorChatMessageDto[];
+  quickChips: string[];
+  legalSources: AdvisorLegalSourceDto[];
+}
+
+export interface ClearAdvisorConversationResponseDto {
+  deletedMessages: number;
+}
+
+export type SendAdvisorMessageDtoActiveScreen = typeof SendAdvisorMessageDtoActiveScreen[keyof typeof SendAdvisorMessageDtoActiveScreen];
+
+
+export const SendAdvisorMessageDtoActiveScreen = {
+  profil: 'profil',
+  stammdaten: 'stammdaten',
+  kopplung: 'kopplung',
+  interview: 'interview',
+  lstb: 'lstb',
+  commute: 'commute',
+  chLohnausweis: 'chLohnausweis',
+  rente: 'rente',
+  kapital: 'kapital',
+  vermietung: 'vermietung',
+  kind: 'kind',
+  assessment: 'assessment',
+  buchung: 'buchung',
+} as const;
+
+/**
+ * A skill the user switched on for this message (#495).
+ */
+export type SendAdvisorMessageDtoSkill = typeof SendAdvisorMessageDtoSkill[keyof typeof SendAdvisorMessageDtoSkill];
+
+
+export const SendAdvisorMessageDtoSkill = {
+  'berater-interview': 'berater-interview',
+} as const;
+
+/**
+ * Gründlich (the standard) or Max for this one message (ADR-0096).
+ */
+export type SendAdvisorMessageDtoDepth = typeof SendAdvisorMessageDtoDepth[keyof typeof SendAdvisorMessageDtoDepth];
+
+
+export const SendAdvisorMessageDtoDepth = {
+  gruendlich: 'gruendlich',
+  max: 'max',
+} as const;
+
+/**
+ * Quick start that shapes the turn: forgotten_check always opens with a visible plan (#451).
+ */
+export type SendAdvisorMessageDtoQuickAction = typeof SendAdvisorMessageDtoQuickAction[keyof typeof SendAdvisorMessageDtoQuickAction];
+
+
+export const SendAdvisorMessageDtoQuickAction = {
+  forgotten_check: 'forgotten_check',
+  savings_plan: 'savings_plan',
+  assessment_check: 'assessment_check',
+  opening: 'opening',
+} as const;
+
+export interface SendAdvisorMessageDto {
+  /**
+     * The user's message, at most 8000 characters; a longer one is refused with 400 and a German sentence under `fields[].message`.
+     * @maxLength 8000
+     */
+  message: string;
+  activeScreen?: SendAdvisorMessageDtoActiveScreen;
+  /** A skill the user switched on for this message (#495). */
+  skill?: SendAdvisorMessageDtoSkill;
+  /** Turbo mode: the owl applies the drafts of this answer itself instead of waiting for a click. Off by default. */
+  turbo?: boolean;
+  /** The message was spoken and the answer is read aloud (ADR-0115): the owl answers in a few short sentences without lists or headings. */
+  spoken?: boolean;
+  /** Gründlich (the standard) or Max for this one message (ADR-0096). */
+  depth?: SendAdvisorMessageDtoDepth;
+  /** Quick start that shapes the turn: forgotten_check always opens with a visible plan (#451). */
+  quickAction?: SendAdvisorMessageDtoQuickAction;
+  /** Regenerate or edit-and-resend (#451): the id of the latest user message. That turn is replaced; its pending proposals are dismissed, never applied. */
+  replaceFromMessageId?: string;
+  /** The conversation the question belongs to (#481). Without it: the one used last in this tax year. */
+  conversationId?: string;
+}
+
+/**
+ * deterministic_fallback means no model answered; the UI labels the reply as Basis-Modus.
+ */
+export type SendAdvisorMessageResponseDtoMode = typeof SendAdvisorMessageResponseDtoMode[keyof typeof SendAdvisorMessageResponseDtoMode];
+
+
+export const SendAdvisorMessageResponseDtoMode = {
+  langgraph: 'langgraph',
+  deterministic_fallback: 'deterministic_fallback',
+} as const;
+
+export interface SendAdvisorMessageResponseDto {
+  userMessage: AdvisorChatMessageDto;
+  assistantMessage: AdvisorChatMessageDto;
+  /** deterministic_fallback means no model answered; the UI labels the reply as Basis-Modus. */
+  mode: SendAdvisorMessageResponseDtoMode;
+}
+
+export interface StopAdvisorRunResponseDto {
+  /** false when the run had already ended. */
+  stopped: boolean;
+}
+
+export type AdvisorConnectionDtoState = typeof AdvisorConnectionDtoState[keyof typeof AdvisorConnectionDtoState];
+
+
+export const AdvisorConnectionDtoState = {
+  connected: 'connected',
+  degraded: 'degraded',
+  unavailable: 'unavailable',
+  'rules-only': 'rules-only',
+} as const;
+
+export interface AdvisorConnectionDto {
+  state: AdvisorConnectionDtoState;
+  /** @nullable */
+  provider: string | null;
+  /** @nullable */
+  model: string | null;
+  /** Why it is not connected, or only degraded. */
+  failure?: AdvisorModelFailureDto;
+  checkedAt: string;
+}
+
+/**
+ * What the app knows about the year: nothing, not enough for an analysis, or enough.
+ */
+export type AdvisorOpeningStateDtoStage = typeof AdvisorOpeningStateDtoStage[keyof typeof AdvisorOpeningStateDtoStage];
+
+
+export const AdvisorOpeningStateDtoStage = {
+  empty: 'empty',
+  partial: 'partial',
+  ready: 'ready',
+} as const;
+
+export interface AdvisorOpeningLastDto {
+  conversationId: string;
+  createdAt: string;
+}
+
+export interface AdvisorOpeningStateDto {
+  /** What the app knows about the year: nothing, not enough for an analysis, or enough. */
+  stage: AdvisorOpeningStateDtoStage;
+  /** True when a new conversation should open with the owl speaking first: something is entered and it changed since the last opening. */
+  shouldOpen: boolean;
+  /**
+     * The last opening of this year, to link to when nothing changed.
+     * @nullable
+     */
+  lastOpening?: AdvisorOpeningLastDto | null;
+}
+
+export type AdvisorSearchHitDtoRole = typeof AdvisorSearchHitDtoRole[keyof typeof AdvisorSearchHitDtoRole];
+
+
+export const AdvisorSearchHitDtoRole = {
+  user: 'user',
+  assistant: 'assistant',
+} as const;
+
+export interface AdvisorSearchHitDto {
+  conversationId: string;
+  /** @nullable */
+  conversationTitle: string | null;
+  /** Absent when only the title of the conversation matched. */
+  messageId?: string;
+  role?: AdvisorSearchHitDtoRole;
+  /** The matching passage with some text around it. */
+  snippet: string;
+  at: string;
+}
+
+export interface SaveAdvisorSituationDto {
+  /**
+     * Empty clears the description.
+     * @maxLength 1500
+     */
+  text: string;
+}
+
+export interface SaveAdvisorNoteDto {
+  /** @maxLength 200 */
+  text: string;
+}
+
+export interface DeleteAdvisorNoteResponseDto {
+  deleted: boolean;
+}
+
+export interface RenameAdvisorConversationDto {
+  title: string;
+}
+
+/**
+ * null removes the rating.
+ * @nullable
+ */
+export type SetAdvisorFeedbackDtoRating = typeof SetAdvisorFeedbackDtoRating[keyof typeof SetAdvisorFeedbackDtoRating] | null;
+
+
+export const SetAdvisorFeedbackDtoRating = {
+  up: 'up',
+  down: 'down',
+} as const;
+
+/**
+ * Only kept with a thumbs down.
+ */
+export type SetAdvisorFeedbackDtoReason = typeof SetAdvisorFeedbackDtoReason[keyof typeof SetAdvisorFeedbackDtoReason];
+
+
+export const SetAdvisorFeedbackDtoReason = {
+  falsch: 'falsch',
+  unklar: 'unklar',
+  nicht_hilfreich: 'nicht_hilfreich',
+} as const;
+
+export interface SetAdvisorFeedbackDto {
+  /**
+     * null removes the rating.
+     * @nullable
+     */
+  rating: SetAdvisorFeedbackDtoRating;
+  /** Only kept with a thumbs down. */
+  reason?: SetAdvisorFeedbackDtoReason;
+}
+
+/**
+ * Re-baselines fields after a stale conflict: provenance key → the value the field holds now (from the 409 details). The write remains a compare-and-set.
+ */
+export type ApplyBatchActionItemDtoAcknowledgedCurrentValues = {[key: string]: string | null};
+
+export interface ApplyBatchActionItemDto {
+  actionId: string;
+  /** Re-baselines fields after a stale conflict: provenance key → the value the field holds now (from the 409 details). The write remains a compare-and-set. */
+  acknowledgedCurrentValues?: ApplyBatchActionItemDtoAcknowledgedCurrentValues;
+}
+
+export interface ApplyBatchActionsDto {
+  drafts: ApplyBatchActionItemDto[];
+}
+
+export interface ApplyBatchActionsResponseDto {
+  actions: AdvisorActionProposalDto[];
+  messages: AdvisorChatMessageDto[];
+}
+
+export interface AdvisorActionMutationResponseDto {
+  message: AdvisorChatMessageDto;
+  action: AdvisorActionProposalDto;
+}
+
+export interface PersonalDataConsentResponseDto {
+  /** True while a consent to the current text stands. */
+  granted: boolean;
+  /** Version of the consent text the app shows now. */
+  version: string;
+  /** @nullable */
+  grantedAt?: string | null;
+}
+
+export interface SetPersonalDataConsentDto {
+  granted: boolean;
+}
+
+export interface OwlSettingResponseDto {
+  enabled: boolean;
+  /** @nullable */
+  enabledAt?: string | null;
+}
+
+export interface SetOwlSettingDto {
+  enabled: boolean;
+}
+
+export interface OwlCardsResponseDto {
+  enabled: boolean;
+  cards: OwlCardDto[];
+  legalStatus: string;
+}
+
+/**
+ * Explicit document parser: "geschaeftsbeleg" a Rechnung or Quittung of the business (ADR-0101: a booking draft), "lstb" the German LStB, "chLohnausweis" the Swiss salary certificate, "chPensionskasse" a Swiss pension fund statement, "chPraemien" the employer letter on sickness-pay and NBU premiums, "chKrankenkasse" a Swiss health insurer statement for the tax return, "steuerbescheid" the Einkommensteuerbescheid (ADR-0098); "auto" routes a recognised document to its reader.
+ */
+export type ParseReceiptDtoKind = typeof ParseReceiptDtoKind[keyof typeof ParseReceiptDtoKind];
+
+
+export const ParseReceiptDtoKind = {
+  auto: 'auto',
+  lstb: 'lstb',
+  chLohnausweis: 'chLohnausweis',
+  chPensionskasse: 'chPensionskasse',
+  chPraemien: 'chPraemien',
+  chKrankenkasse: 'chKrankenkasse',
+  steuerbescheid: 'steuerbescheid',
+  geschaeftsbeleg: 'geschaeftsbeleg',
+} as const;
+
+/**
+ * Entry context: the document the entry point expects (a mask asks for its own). Unlike `kind` it does not force a reader: a text that is clearly another document goes to that one’s reader.
+ */
+export type ParseReceiptDtoExpectedKind = typeof ParseReceiptDtoExpectedKind[keyof typeof ParseReceiptDtoExpectedKind];
+
+
+export const ParseReceiptDtoExpectedKind = {
+  auto: 'auto',
+  lstb: 'lstb',
+  chLohnausweis: 'chLohnausweis',
+  chPensionskasse: 'chPensionskasse',
+  chPraemien: 'chPraemien',
+  chKrankenkasse: 'chKrankenkasse',
+  steuerbescheid: 'steuerbescheid',
+  geschaeftsbeleg: 'geschaeftsbeleg',
+} as const;
+
+/**
+ * Entry context: the mask the upload happened in; absent in the chat and the Belege tab. Without `kind`/`expectedKind`, the mask of the LStB or the Swiss Lohnausweis expects its document.
+ */
+export type ParseReceiptDtoMask = typeof ParseReceiptDtoMask[keyof typeof ParseReceiptDtoMask];
+
+
+export const ParseReceiptDtoMask = {
+  profil: 'profil',
+  stammdaten: 'stammdaten',
+  kopplung: 'kopplung',
+  interview: 'interview',
+  lstb: 'lstb',
+  commute: 'commute',
+  chLohnausweis: 'chLohnausweis',
+  rente: 'rente',
+  kapital: 'kapital',
+  vermietung: 'vermietung',
+  kind: 'kind',
+  assessment: 'assessment',
+  buchung: 'buchung',
+} as const;
+
+/**
+ * The device could not read the stored Beleg (`receiptId` required): nothing is parsed, the Beleg is recorded as `nicht_lesbar` with this reason.
+ */
+export type ParseReceiptDtoDeviceReadFailure = typeof ParseReceiptDtoDeviceReadFailure[keyof typeof ParseReceiptDtoDeviceReadFailure];
+
+
+export const ParseReceiptDtoDeviceReadFailure = {
+  read_failed: 'read_failed',
+  empty_text: 'empty_text',
+  unsupported_file: 'unsupported_file',
+} as const;
+
+/**
+ * Taxpayer slot when parsing a partner LStB (ADR-0054).
+ */
+export type ParseReceiptDtoPerson = typeof ParseReceiptDtoPerson[keyof typeof ParseReceiptDtoPerson];
+
+
+export const ParseReceiptDtoPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
+
+/**
+ * How rawText was produced on the device: a PDF text layer, or OCR of a photo/scan (never green, ADR-0060).
+ */
+export type ParseReceiptDtoTextSource = typeof ParseReceiptDtoTextSource[keyof typeof ParseReceiptDtoTextSource];
+
+
+export const ParseReceiptDtoTextSource = {
+  pdf_text: 'pdf_text',
+  ocr: 'ocr',
+  einvoice: 'einvoice',
+} as const;
+
+export type ParseReceiptDtoMimeType = typeof ParseReceiptDtoMimeType[keyof typeof ParseReceiptDtoMimeType];
+
+
+export const ParseReceiptDtoMimeType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+  'application/pdf': 'application/pdf',
+} as const;
+
+/**
+ * For a business receipt (`geschaeftsbeleg`, ADR-0101): an expense (default) or an invoice the business wrote.
+ */
+export type ParseReceiptDtoDirection = typeof ParseReceiptDtoDirection[keyof typeof ParseReceiptDtoDirection];
+
+
+export const ParseReceiptDtoDirection = {
+  ausgabe: 'ausgabe',
+  einnahme: 'einnahme',
+} as const;
+
+export interface ParseReceiptDto {
+  taxYear: number;
+  fileName: string;
+  rawText?: string;
+  /** Explicit document parser: "geschaeftsbeleg" a Rechnung or Quittung of the business (ADR-0101: a booking draft), "lstb" the German LStB, "chLohnausweis" the Swiss salary certificate, "chPensionskasse" a Swiss pension fund statement, "chPraemien" the employer letter on sickness-pay and NBU premiums, "chKrankenkasse" a Swiss health insurer statement for the tax return, "steuerbescheid" the Einkommensteuerbescheid (ADR-0098); "auto" routes a recognised document to its reader. */
+  kind?: ParseReceiptDtoKind;
+  /** Entry context: the document the entry point expects (a mask asks for its own). Unlike `kind` it does not force a reader: a text that is clearly another document goes to that one’s reader. */
+  expectedKind?: ParseReceiptDtoExpectedKind;
+  /** Entry context: the mask the upload happened in; absent in the chat and the Belege tab. Without `kind`/`expectedKind`, the mask of the LStB or the Swiss Lohnausweis expects its document. */
+  mask?: ParseReceiptDtoMask;
+  /** The device could not read the stored Beleg (`receiptId` required): nothing is parsed, the Beleg is recorded as `nicht_lesbar` with this reason. */
+  deviceReadFailure?: ParseReceiptDtoDeviceReadFailure;
+  /** Stage drafts even though the Beleg is a duplicate of an older upload (`duplicateOf` on the upload). Without it a duplicate is read but stages nothing. */
+  allowDuplicate?: boolean;
+  /** Optional existing Beleg id owned by the caller to link provenance. */
+  receiptId?: string;
+  /** Taxpayer slot when parsing a partner LStB (ADR-0054). */
+  person?: ParseReceiptDtoPerson;
+  /** Where the document was uploaded (ADR-0092): `A`, `B` or `kind:<child id>` for a mask of that person. The place decides whose the document is; a name on it that is clearly someone else makes the app ask. Absent in the chat and the Belege tab. */
+  area?: string;
+  /** The user’s answer to „Für wen?“ (ADR-0092): `A`, `B` or `kind:<child id>`. Final; nothing is asked again. */
+  holder?: string;
+  /** Take a multi-person document over for `holder` too („auch für … übernehmen?“): links it to them as well, with their own lines. */
+  alsoFor?: boolean;
+  /** How rawText was produced on the device: a PDF text layer, or OCR of a photo/scan (never green, ADR-0060). */
+  textSource?: ParseReceiptDtoTextSource;
+  mimeType?: ParseReceiptDtoMimeType;
+  /** For a business receipt (`geschaeftsbeleg`, ADR-0101): an expense (default) or an invoice the business wrote. */
+  direction?: ParseReceiptDtoDirection;
+  /**
+     * For a business receipt: which business of the account holder books it (ADR-0101 §22); the first by default.
+     * @minimum 1
+     * @maximum 99
+     */
+  business?: number;
+  /** Uploaded in the chat of `taxYear` (entry context, ADR-0097 §4): the Beleg is filed in that year — also when it asks „Für wen?“ or yields nothing — unless the document itself names another year; a year the user chose stays. */
+  inChat?: boolean;
+  /** Stages an unconfirmed pending draft in Eulen-Modus when true (default true). */
+  stageDraft?: boolean;
+}
+
+export type ParseReceiptResponseDtoMode = typeof ParseReceiptResponseDtoMode[keyof typeof ParseReceiptResponseDtoMode];
+
+
+export const ParseReceiptResponseDtoMode = {
+  vision_ocr: 'vision_ocr',
+  deterministic_fallback: 'deterministic_fallback',
+} as const;
+
+/**
+ * Why nothing was proposed, when a reader knows (e.g. `keine_rechnung`, `nicht_absetzbar`, `schon_gezaehlt`).
+ * @nullable
+ */
+export type ParseReceiptResponseDtoNoValuesReason = typeof ParseReceiptResponseDtoNoValuesReason[keyof typeof ParseReceiptResponseDtoNoValuesReason] | null;
+
+
+export const ParseReceiptResponseDtoNoValuesReason = {
+  nichts_erkannt: 'nichts_erkannt',
+  keine_rechnung: 'keine_rechnung',
+  nicht_absetzbar: 'nicht_absetzbar',
+  schon_gezaehlt: 'schon_gezaehlt',
+  dublette: 'dublette',
+  blockiert: 'blockiert',
+  kein_steuerjahr: 'kein_steuerjahr',
+  anderes_konto: 'anderes_konto',
+  lesefehler: 'lesefehler',
+  unlesbar: 'unlesbar',
+  kein_text: 'kein_text',
+  nicht_unterstuetzt: 'nicht_unterstuetzt',
+  entwuerfe_fehlen: 'entwuerfe_fehlen',
+} as const;
+
+export type ParsedReceiptDataDtoVendorCategory = typeof ParsedReceiptDataDtoVendorCategory[keyof typeof ParsedReceiptDataDtoVendorCategory];
+
+
+export const ParsedReceiptDataDtoVendorCategory = {
+  arbeitsmittel: 'arbeitsmittel',
+  spende: 'spende',
+  fortbildung: 'fortbildung',
+  kinderbetreuung: 'kinderbetreuung',
+  handwerker: 'handwerker',
+  krankheitskosten: 'krankheitskosten',
+  entfernung: 'entfernung',
+  sonstiges: 'sonstiges',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ParsedReceiptDataDtoSuggestedScreen = typeof ParsedReceiptDataDtoSuggestedScreen[keyof typeof ParsedReceiptDataDtoSuggestedScreen] | null;
+
+
+export const ParsedReceiptDataDtoSuggestedScreen = {
+  profil: 'profil',
+  stammdaten: 'stammdaten',
+  kopplung: 'kopplung',
+  interview: 'interview',
+  lstb: 'lstb',
+  commute: 'commute',
+  chLohnausweis: 'chLohnausweis',
+  rente: 'rente',
+  kapital: 'kapital',
+  vermietung: 'vermietung',
+  kind: 'kind',
+  assessment: 'assessment',
+  buchung: 'buchung',
+} as const;
+
+export interface ParsedReceiptDataDto {
+  vendorCategory: ParsedReceiptDataDtoVendorCategory;
+  /** @nullable */
+  receiptDate: string | null;
+  /** @nullable */
+  amountEur: number | null;
+  /** @nullable */
+  suggestedScreen: ParsedReceiptDataDtoSuggestedScreen;
+  /** @nullable */
+  suggestedField: string | null;
+  /** @nullable */
+  suggestedValue: string | null;
+  summary: string;
+  /** @nullable */
+  taxYear: number | null;
 }
 
 export type ParsedLstbResponseDtoStage = typeof ParsedLstbResponseDtoStage[keyof typeof ParsedLstbResponseDtoStage];
@@ -1453,553 +2000,6 @@ export interface ReassignReceiptResponseDto {
      * @nullable
      */
   parse: ParseReceiptResponseDto | null;
-}
-
-export type AdvisorChatModelRefDtoProvider = typeof AdvisorChatModelRefDtoProvider[keyof typeof AdvisorChatModelRefDtoProvider];
-
-
-export const AdvisorChatModelRefDtoProvider = {
-  anthropic: 'anthropic',
-  'google-genai': 'google-genai',
-  openai: 'openai',
-} as const;
-
-export interface AdvisorChatModelRefDto {
-  provider: AdvisorChatModelRefDtoProvider;
-  model: string;
-}
-
-export type AdvisorModelOptionDtoProvider = typeof AdvisorModelOptionDtoProvider[keyof typeof AdvisorModelOptionDtoProvider];
-
-
-export const AdvisorModelOptionDtoProvider = {
-  anthropic: 'anthropic',
-  'google-genai': 'google-genai',
-  openai: 'openai',
-} as const;
-
-export type AdvisorDepthProfileDtoDepth = typeof AdvisorDepthProfileDtoDepth[keyof typeof AdvisorDepthProfileDtoDepth];
-
-
-export const AdvisorDepthProfileDtoDepth = {
-  gruendlich: 'gruendlich',
-  max: 'max',
-} as const;
-
-export interface AdvisorDepthProfileDto {
-  depth: AdvisorDepthProfileDtoDepth;
-  /** Cost of a median answer relative to the standard model with Gründlich; absent while unknown. */
-  costFactor?: number;
-  /** Median wait until the first word, in seconds; absent while unmeasured. */
-  firstWordSeconds?: number;
-  /** Answers measured; below 5 the setting counts as not measured yet. */
-  samples: number;
-}
-
-export interface AdvisorModelOptionDto {
-  provider: AdvisorModelOptionDtoProvider;
-  model: string;
-  label: string;
-  /** The depths this model can do; Max only where it thinks deeper than Gründlich. */
-  depths: AdvisorDepthProfileDto[];
-}
-
-export interface AdvisorModelsDto {
-  /**
-     * The operator’s standard chat model; null when the chat runs on rules only.
-     * @nullable
-     */
-  standard: AdvisorChatModelRefDto | null;
-  /** Chat models of every provider with a key, the standard first. */
-  models: AdvisorModelOptionDto[];
-}
-
-/**
- * Null together with model: back to the standard model.
- * @nullable
- */
-export type SetAdvisorConversationModelDtoProvider = typeof SetAdvisorConversationModelDtoProvider[keyof typeof SetAdvisorConversationModelDtoProvider] | null;
-
-
-export const SetAdvisorConversationModelDtoProvider = {
-  anthropic: 'anthropic',
-  'google-genai': 'google-genai',
-  openai: 'openai',
-} as const;
-
-export interface SetAdvisorConversationModelDto {
-  /**
-     * Null together with model: back to the standard model.
-     * @nullable
-     */
-  provider?: SetAdvisorConversationModelDtoProvider;
-  /** @nullable */
-  model?: string | null;
-}
-
-export interface AdvisorConversationDto {
-  id: string;
-  /**
-     * The chat model picked for this conversation (ADR-0096); null = the standard model.
-     * @nullable
-     */
-  chatModel: AdvisorChatModelRefDto | null;
-  /**
-     * From the first question; null while nothing has been asked.
-     * @nullable
-     */
-  title: string | null;
-  createdAt: string;
-  lastUsedAt: string;
-  /** An answer is being written in this conversation right now; several conversations can answer at the same time (#503). */
-  answering: boolean;
-  /** An answer finished here after the user last had the conversation open: unread, on every device and after a reload. */
-  unread: boolean;
-}
-
-export type OwlCardDtoTrigger = typeof OwlCardDtoTrigger[keyof typeof OwlCardDtoTrigger];
-
-
-export const OwlCardDtoTrigger = {
-  musterluecke: 'musterluecke',
-  vorjahresvergleich: 'vorjahresvergleich',
-  rechtsaenderung: 'rechtsaenderung',
-  lebenslage_hinweis: 'lebenslage_hinweis',
-} as const;
-
-export type OwlCardDtoCategory = typeof OwlCardDtoCategory[keyof typeof OwlCardDtoCategory];
-
-
-export const OwlCardDtoCategory = {
-  cockpit_proaktiv: 'cockpit_proaktiv',
-  abruf_frage: 'abruf_frage',
-  archiv_einspruch: 'archiv_einspruch',
-} as const;
-
-export type OwlPathDtoRisk = typeof OwlPathDtoRisk[keyof typeof OwlPathDtoRisk];
-
-
-export const OwlPathDtoRisk = {
-  sicher: 'sicher',
-  risiko: 'risiko',
-} as const;
-
-export interface OwlPathDto {
-  name: string;
-  amountEur: number;
-  description: string;
-  risk: OwlPathDtoRisk;
-}
-
-export interface OwlCardDto {
-  id: string;
-  fingerprint: string;
-  trigger: OwlCardDtoTrigger;
-  category: OwlCardDtoCategory;
-  title: string;
-  message: string;
-  reason: string;
-  /** @nullable */
-  amountEur?: number | null;
-  legalStatusDate: string;
-  sourceTranslated: string;
-  sourceUrl?: string;
-  paths?: OwlPathDto[];
-  appealDeadline?: string;
-}
-
-export interface AdvisorProjectDto {
-  /** The tax year is the project. */
-  taxYear: number;
-  /** The conversations of that year, most recently used first. */
-  conversations: AdvisorConversationDto[];
-}
-
-/**
- * warn: will be summarised soon. full: summarised before the next answer.
- */
-export type AdvisorContextDtoLevel = typeof AdvisorContextDtoLevel[keyof typeof AdvisorContextDtoLevel];
-
-
-export const AdvisorContextDtoLevel = {
-  ok: 'ok',
-  warn: 'warn',
-  full: 'full',
-} as const;
-
-export interface AdvisorContextDto {
-  /** Estimated tokens of the summary so far plus every message since. */
-  usedTokens: number;
-  maxTokens: number;
-  /**
-     * @minimum 0
-     * @maximum 100
-     */
-  percent: number;
-  /** warn: will be summarised soon. full: summarised before the next answer. */
-  level: AdvisorContextDtoLevel;
-  /** What the summarised part of the conversation said. */
-  summary?: string;
-  /** The last message the summary covers; the chat draws its dividing line after it. */
-  summarizedUntilMessageId?: string;
-  /** False while there is too little to summarise. */
-  canSummarize: boolean;
-}
-
-/**
- * Who wrote the current text.
- */
-export type AdvisorNoteDtoAuthor = typeof AdvisorNoteDtoAuthor[keyof typeof AdvisorNoteDtoAuthor];
-
-
-export const AdvisorNoteDtoAuthor = {
-  owl: 'owl',
-  user: 'user',
-} as const;
-
-export interface AdvisorNoteDto {
-  id: string;
-  text: string;
-  /** Who wrote the current text. */
-  author: AdvisorNoteDtoAuthor;
-  updatedAt: string;
-}
-
-export interface AdvisorSituationDto {
-  /** The user’s own description of the household’s situation; empty while nothing was written (#501). */
-  text: string;
-  /** @nullable */
-  updatedAt: string | null;
-}
-
-export type AdvisorLegalSourceDtoSourceId = typeof AdvisorLegalSourceDtoSourceId[keyof typeof AdvisorLegalSourceDtoSourceId];
-
-
-export const AdvisorLegalSourceDtoSourceId = {
-  'estg-4-5-6c': 'estg-4-5-6c',
-  'estg-9-1': 'estg-9-1',
-  'estg-9-1-4a': 'estg-9-1-4a',
-  'estg-9-1-6': 'estg-9-1-6',
-  'estg-9-4a': 'estg-9-4a',
-  'estg-9-6': 'estg-9-6',
-  'estg-10b': 'estg-10b',
-  'estg-10-1-5': 'estg-10-1-5',
-  'estg-35a': 'estg-35a',
-  'estg-10-1-3': 'estg-10-1-3',
-  'estg-33': 'estg-33',
-  'ao-355': 'ao-355',
-} as const;
-
-export interface AdvisorLegalSourceDto {
-  sourceId: AdvisorLegalSourceDtoSourceId;
-  paragraph: string;
-  title: string;
-  summary: string;
-  legalStatusDate: string;
-  url: string;
-}
-
-export interface AdvisorSessionResponseDto {
-  enabled: boolean;
-  greeting: string;
-  openCards: OwlCardDto[];
-  /** The conversation these messages belong to (#481). */
-  conversationId: string;
-  /** Every conversation of this tax year, most recently used first. */
-  conversations: AdvisorConversationDto[];
-  /** Every tax year with its conversations, newest year first; the list of the sidebar (#503). */
-  projects: AdvisorProjectDto[];
-  /** How full the context of this conversation is (#481). */
-  context: AdvisorContextDto;
-  /** The project notes of this tax year; every conversation reads them. */
-  notes: AdvisorNoteDto[];
-  /** The user’s own description of the situation; applies in every conversation of every year (#501). */
-  situation: AdvisorSituationDto;
-  messages: AdvisorChatMessageDto[];
-  quickChips: string[];
-  legalSources: AdvisorLegalSourceDto[];
-}
-
-export interface ClearAdvisorConversationResponseDto {
-  deletedMessages: number;
-}
-
-export type SendAdvisorMessageDtoActiveScreen = typeof SendAdvisorMessageDtoActiveScreen[keyof typeof SendAdvisorMessageDtoActiveScreen];
-
-
-export const SendAdvisorMessageDtoActiveScreen = {
-  profil: 'profil',
-  stammdaten: 'stammdaten',
-  kopplung: 'kopplung',
-  interview: 'interview',
-  lstb: 'lstb',
-  commute: 'commute',
-  chLohnausweis: 'chLohnausweis',
-  rente: 'rente',
-  kapital: 'kapital',
-  vermietung: 'vermietung',
-  kind: 'kind',
-  assessment: 'assessment',
-  buchung: 'buchung',
-} as const;
-
-/**
- * A skill the user switched on for this message (#495).
- */
-export type SendAdvisorMessageDtoSkill = typeof SendAdvisorMessageDtoSkill[keyof typeof SendAdvisorMessageDtoSkill];
-
-
-export const SendAdvisorMessageDtoSkill = {
-  'berater-interview': 'berater-interview',
-} as const;
-
-/**
- * Gründlich (the standard) or Max for this one message (ADR-0096).
- */
-export type SendAdvisorMessageDtoDepth = typeof SendAdvisorMessageDtoDepth[keyof typeof SendAdvisorMessageDtoDepth];
-
-
-export const SendAdvisorMessageDtoDepth = {
-  gruendlich: 'gruendlich',
-  max: 'max',
-} as const;
-
-/**
- * Quick start that shapes the turn: forgotten_check always opens with a visible plan (#451).
- */
-export type SendAdvisorMessageDtoQuickAction = typeof SendAdvisorMessageDtoQuickAction[keyof typeof SendAdvisorMessageDtoQuickAction];
-
-
-export const SendAdvisorMessageDtoQuickAction = {
-  forgotten_check: 'forgotten_check',
-  savings_plan: 'savings_plan',
-  assessment_check: 'assessment_check',
-  opening: 'opening',
-} as const;
-
-export interface SendAdvisorMessageDto {
-  /**
-     * The user's message, at most 8000 characters; a longer one is refused with 400 and a German sentence under `fields[].message`.
-     * @maxLength 8000
-     */
-  message: string;
-  activeScreen?: SendAdvisorMessageDtoActiveScreen;
-  /** A skill the user switched on for this message (#495). */
-  skill?: SendAdvisorMessageDtoSkill;
-  /** Turbo mode: the owl applies the drafts of this answer itself instead of waiting for a click. Off by default. */
-  turbo?: boolean;
-  /** The message was spoken and the answer is read aloud (ADR-0115): the owl answers in a few short sentences without lists or headings. */
-  spoken?: boolean;
-  /** Gründlich (the standard) or Max for this one message (ADR-0096). */
-  depth?: SendAdvisorMessageDtoDepth;
-  /** Quick start that shapes the turn: forgotten_check always opens with a visible plan (#451). */
-  quickAction?: SendAdvisorMessageDtoQuickAction;
-  /** Regenerate or edit-and-resend (#451): the id of the latest user message. That turn is replaced; its pending proposals are dismissed, never applied. */
-  replaceFromMessageId?: string;
-  /** The conversation the question belongs to (#481). Without it: the one used last in this tax year. */
-  conversationId?: string;
-}
-
-/**
- * deterministic_fallback means no model answered; the UI labels the reply as Basis-Modus.
- */
-export type SendAdvisorMessageResponseDtoMode = typeof SendAdvisorMessageResponseDtoMode[keyof typeof SendAdvisorMessageResponseDtoMode];
-
-
-export const SendAdvisorMessageResponseDtoMode = {
-  langgraph: 'langgraph',
-  deterministic_fallback: 'deterministic_fallback',
-} as const;
-
-export interface SendAdvisorMessageResponseDto {
-  userMessage: AdvisorChatMessageDto;
-  assistantMessage: AdvisorChatMessageDto;
-  /** deterministic_fallback means no model answered; the UI labels the reply as Basis-Modus. */
-  mode: SendAdvisorMessageResponseDtoMode;
-}
-
-export interface StopAdvisorRunResponseDto {
-  /** false when the run had already ended. */
-  stopped: boolean;
-}
-
-export type AdvisorConnectionDtoState = typeof AdvisorConnectionDtoState[keyof typeof AdvisorConnectionDtoState];
-
-
-export const AdvisorConnectionDtoState = {
-  connected: 'connected',
-  degraded: 'degraded',
-  unavailable: 'unavailable',
-  'rules-only': 'rules-only',
-} as const;
-
-export interface AdvisorConnectionDto {
-  state: AdvisorConnectionDtoState;
-  /** @nullable */
-  provider: string | null;
-  /** @nullable */
-  model: string | null;
-  /** Why it is not connected, or only degraded. */
-  failure?: AdvisorModelFailureDto;
-  checkedAt: string;
-}
-
-/**
- * What the app knows about the year: nothing, not enough for an analysis, or enough.
- */
-export type AdvisorOpeningStateDtoStage = typeof AdvisorOpeningStateDtoStage[keyof typeof AdvisorOpeningStateDtoStage];
-
-
-export const AdvisorOpeningStateDtoStage = {
-  empty: 'empty',
-  partial: 'partial',
-  ready: 'ready',
-} as const;
-
-export interface AdvisorOpeningLastDto {
-  conversationId: string;
-  createdAt: string;
-}
-
-export interface AdvisorOpeningStateDto {
-  /** What the app knows about the year: nothing, not enough for an analysis, or enough. */
-  stage: AdvisorOpeningStateDtoStage;
-  /** True when a new conversation should open with the owl speaking first: something is entered and it changed since the last opening. */
-  shouldOpen: boolean;
-  /**
-     * The last opening of this year, to link to when nothing changed.
-     * @nullable
-     */
-  lastOpening?: AdvisorOpeningLastDto | null;
-}
-
-export type AdvisorSearchHitDtoRole = typeof AdvisorSearchHitDtoRole[keyof typeof AdvisorSearchHitDtoRole];
-
-
-export const AdvisorSearchHitDtoRole = {
-  user: 'user',
-  assistant: 'assistant',
-} as const;
-
-export interface AdvisorSearchHitDto {
-  conversationId: string;
-  /** @nullable */
-  conversationTitle: string | null;
-  /** Absent when only the title of the conversation matched. */
-  messageId?: string;
-  role?: AdvisorSearchHitDtoRole;
-  /** The matching passage with some text around it. */
-  snippet: string;
-  at: string;
-}
-
-export interface SaveAdvisorSituationDto {
-  /**
-     * Empty clears the description.
-     * @maxLength 1500
-     */
-  text: string;
-}
-
-export interface SaveAdvisorNoteDto {
-  /** @maxLength 200 */
-  text: string;
-}
-
-export interface DeleteAdvisorNoteResponseDto {
-  deleted: boolean;
-}
-
-export interface RenameAdvisorConversationDto {
-  title: string;
-}
-
-/**
- * null removes the rating.
- * @nullable
- */
-export type SetAdvisorFeedbackDtoRating = typeof SetAdvisorFeedbackDtoRating[keyof typeof SetAdvisorFeedbackDtoRating] | null;
-
-
-export const SetAdvisorFeedbackDtoRating = {
-  up: 'up',
-  down: 'down',
-} as const;
-
-/**
- * Only kept with a thumbs down.
- */
-export type SetAdvisorFeedbackDtoReason = typeof SetAdvisorFeedbackDtoReason[keyof typeof SetAdvisorFeedbackDtoReason];
-
-
-export const SetAdvisorFeedbackDtoReason = {
-  falsch: 'falsch',
-  unklar: 'unklar',
-  nicht_hilfreich: 'nicht_hilfreich',
-} as const;
-
-export interface SetAdvisorFeedbackDto {
-  /**
-     * null removes the rating.
-     * @nullable
-     */
-  rating: SetAdvisorFeedbackDtoRating;
-  /** Only kept with a thumbs down. */
-  reason?: SetAdvisorFeedbackDtoReason;
-}
-
-/**
- * Re-baselines fields after a stale conflict: provenance key → the value the field holds now (from the 409 details). The write remains a compare-and-set.
- */
-export type ApplyBatchActionItemDtoAcknowledgedCurrentValues = {[key: string]: string | null};
-
-export interface ApplyBatchActionItemDto {
-  actionId: string;
-  /** Re-baselines fields after a stale conflict: provenance key → the value the field holds now (from the 409 details). The write remains a compare-and-set. */
-  acknowledgedCurrentValues?: ApplyBatchActionItemDtoAcknowledgedCurrentValues;
-}
-
-export interface ApplyBatchActionsDto {
-  drafts: ApplyBatchActionItemDto[];
-}
-
-export interface ApplyBatchActionsResponseDto {
-  actions: AdvisorActionProposalDto[];
-  messages: AdvisorChatMessageDto[];
-}
-
-export interface AdvisorActionMutationResponseDto {
-  message: AdvisorChatMessageDto;
-  action: AdvisorActionProposalDto;
-}
-
-export interface PersonalDataConsentResponseDto {
-  /** True while a consent to the current text stands. */
-  granted: boolean;
-  /** Version of the consent text the app shows now. */
-  version: string;
-  /** @nullable */
-  grantedAt?: string | null;
-}
-
-export interface SetPersonalDataConsentDto {
-  granted: boolean;
-}
-
-export interface OwlSettingResponseDto {
-  enabled: boolean;
-  /** @nullable */
-  enabledAt?: string | null;
-}
-
-export interface SetOwlSettingDto {
-  enabled: boolean;
-}
-
-export interface OwlCardsResponseDto {
-  enabled: boolean;
-  cards: OwlCardDto[];
-  legalStatus: string;
 }
 
 export type SpeakDtoLanguage = typeof SpeakDtoLanguage[keyof typeof SpeakDtoLanguage];

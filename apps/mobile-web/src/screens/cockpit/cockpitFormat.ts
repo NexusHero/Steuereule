@@ -4,6 +4,7 @@ import type { CockpitStatusDto, TaxEstimateDto } from '@steuereule/api-client'
 import type { APP_NS } from '../../i18n/resources'
 import { missingItems, type MissingItem } from './estimateMissing'
 import type { Effect } from './effectMemory'
+import { formatNumberIn } from '../../i18n/localeFormat'
 
 export function effectText(effect: Effect, tr: TFunction<typeof APP_NS>): string {
   const amount = formatEuro(Math.abs(effect.deltaEur))
@@ -39,7 +40,7 @@ export function refundText(estimate: TaxEstimateDto | null, tr: TFunction<typeof
   }
   if (estimate.kind === 'nicht-moeglich') return tr(`cockpit.erstattung.grund.${estimate.reason ?? 'unbekannt'}`)
   const { from, to } = estimate.result ?? { from: 0, to: 0 }
-  const amount = (value: number) => Math.abs(value).toLocaleString(language === 'en' ? 'en-GB' : 'de-DE')
+  const amount = (value: number) => formatNumberIn(language, Math.abs(value))
   // A range without width ("31.192 – 31.192 €") reads like a typo; it is one figure.
   if (from === to) return tr(from >= 0 ? 'cockpit.erstattung.erstattungRund' : 'cockpit.erstattung.nachzahlungRund', { betrag: amount(from) })
   if (from >= 0) return tr('cockpit.erstattung.erstattung', { von: amount(from), bis: amount(to) })

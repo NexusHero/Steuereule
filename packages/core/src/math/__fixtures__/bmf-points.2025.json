@@ -1,0 +1,164 @@
+{
+  "source": "BMF, Berechnung der Einkommensteuer (tarifliche ESt nach § 32a EStG)",
+  "url": "https://www.bmf-steuerrechner.de/ekst/eingabeformekst.xhtml",
+  "retrieved": "2026-12-01",
+  "year": 2025,
+  "cases": [
+    {
+      "zvE": 20000,
+      "splitting": false,
+      "incomeTax": 1639,
+      "soli": 0
+    },
+    {
+      "zvE": 25000,
+      "splitting": false,
+      "incomeTax": 2927,
+      "soli": 0
+    },
+    {
+      "zvE": 30000,
+      "splitting": false,
+      "incomeTax": 4303,
+      "soli": 0
+    },
+    {
+      "zvE": 40000,
+      "splitting": false,
+      "incomeTax": 7320,
+      "soli": 0
+    },
+    {
+      "zvE": 43030,
+      "splitting": false,
+      "incomeTax": 8304,
+      "soli": 0
+    },
+    {
+      "zvE": 50000,
+      "splitting": false,
+      "incomeTax": 10691,
+      "soli": 0
+    },
+    {
+      "zvE": 58000,
+      "splitting": false,
+      "incomeTax": 13642,
+      "soli": 0
+    },
+    {
+      "zvE": 69000,
+      "splitting": false,
+      "incomeTax": 18068,
+      "soli": 0
+    },
+    {
+      "zvE": 77000,
+      "splitting": false,
+      "incomeTax": 21428,
+      "soli": 175.88
+    },
+    {
+      "zvE": 80000,
+      "splitting": false,
+      "incomeTax": 22688,
+      "soli": 325.82
+    },
+    {
+      "zvE": 99000,
+      "splitting": false,
+      "incomeTax": 30668,
+      "soli": 1275.44
+    },
+    {
+      "zvE": 150000,
+      "splitting": false,
+      "incomeTax": 52088,
+      "soli": 2864.84
+    },
+    {
+      "zvE": 250000,
+      "splitting": false,
+      "incomeTax": 94088,
+      "soli": 5174.84
+    },
+    {
+      "zvE": 300000,
+      "splitting": false,
+      "incomeTax": 115753,
+      "soli": 6366.41
+    },
+    {
+      "zvE": 9498,
+      "splitting": true,
+      "incomeTax": 0,
+      "soli": 0
+    },
+    {
+      "zvE": 19270,
+      "splitting": true,
+      "incomeTax": 0,
+      "soli": 0
+    },
+    {
+      "zvE": 28698,
+      "splitting": true,
+      "incomeTax": 724,
+      "soli": 0
+    },
+    {
+      "zvE": 37000,
+      "splitting": true,
+      "incomeTax": 2540,
+      "soli": 0
+    },
+    {
+      "zvE": 38470,
+      "splitting": true,
+      "incomeTax": 2900,
+      "soli": 0
+    },
+    {
+      "zvE": 40000,
+      "splitting": true,
+      "incomeTax": 3278,
+      "soli": 0
+    },
+    {
+      "zvE": 50000,
+      "splitting": true,
+      "incomeTax": 5854,
+      "soli": 0
+    },
+    {
+      "zvE": 100000,
+      "splitting": true,
+      "incomeTax": 21382,
+      "soli": 0
+    },
+    {
+      "zvE": 101000,
+      "splitting": true,
+      "incomeTax": 21738,
+      "soli": 0
+    },
+    {
+      "zvE": 132868,
+      "splitting": true,
+      "incomeTax": 33994,
+      "soli": 0
+    },
+    {
+      "zvE": 150440,
+      "splitting": true,
+      "incomeTax": 41360,
+      "soli": 173.74
+    },
+    {
+      "zvE": 152068,
+      "splitting": true,
+      "incomeTax": 42044,
+      "soli": 255.13
+    }
+  ]
+}

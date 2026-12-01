@@ -1,3 +1,4 @@
+import { roundToCents } from '../common/cents'
 /**
  * The Swiss letters a cross-border commuter needs beside the Lohnausweis for Anlage N-Gre:
  * - the pension fund's statement of mandatory (BVG, Säule 2a) and supplementary contributions,
@@ -9,6 +10,8 @@
  * that occur (rows with an employee and an employer column, or a table per side) and leave open what
  * they cannot read; a model may fill gaps only from the amount lines (`selectChInsuranceLetterAmountLines`).
  */
+
+import { wordThenWord } from './text-scan'
 
 export type ChInsuranceLetterKind = 'chPensionskasse' | 'chPraemien'
 
@@ -80,8 +83,7 @@ function letterYear(text: string): number | null {
   return m?.[1] ? Number(m[1]) : null
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100
-const sum = (xs: readonly number[]) => round2(xs.reduce((s, x) => s + x, 0))
+const sum = (xs: readonly number[]) => roundToCents(xs.reduce((s, x) => s + x, 0))
 
 /** "Uberobligatorisch", "Überobligatorisch", "iiberobligatorisch": OCR loses the umlaut differently. */
 const SUPPLEMENTARY_ROW = /^\W*(?:ü|u|ue|ii|i)?ber\s*obligator/i
@@ -122,7 +124,7 @@ function readRows(lines: readonly string[]) {
   const side = (pick: 'an' | 'ag') => {
     const total = totals.length > 0 && complete ? sum(totals.map((t) => t[pick])) : null
     const mand = mandatory.length > 0 ? sum(mandatory.map((m) => m[pick])) : null
-    return { total, mandatory: mand, supplementary: total !== null && mand !== null ? round2(total - mand) : null }
+    return { total, mandatory: mand, supplementary: total !== null && mand !== null ? roundToCents(total - mand) : null }
   }
   return { AN: side('an'), AG: side('ag') }
 }
@@ -143,12 +145,13 @@ export function parseChPensionStatement(text: string): ChPensionStatement {
     const sides = readCertificate(lines)
     return { taxYear: letterYear(text ?? ''), source: 'certificate', employee: sides.AN, employer: sides.AG, checks: { split: 'unknown' } }
   }
-  const rowsLayout = lines.some((l) => /nehmer\S*\s+arbeitgeber/i.test(l))
+  // `/nehmer\S*\s+arbeitgeber/i`, linear in the length of a line that repeats "nehmer" (CodeQL #105).
+  const rowsLayout = lines.some((l) => wordThenWord(l, /nehmer/i, /^arbeitgeber/i))
   const sides = rowsLayout ? readRows(lines) : readTable(lines)
   if (!rowsLayout) {
     for (const s of [sides.AN, sides.AG]) {
-      if (s.total === null && s.mandatory !== null && s.supplementary !== null) s.total = round2(s.mandatory + s.supplementary)
-      if (s.supplementary === null && s.mandatory !== null && s.total !== null) s.supplementary = round2(s.total - s.mandatory)
+      if (s.total === null && s.mandatory !== null && s.supplementary !== null) s.total = roundToCents(s.mandatory + s.supplementary)
+      if (s.supplementary === null && s.mandatory !== null && s.total !== null) s.supplementary = roundToCents(s.total - s.mandatory)
     }
   }
   const complete = !rowsLayout && [sides.AN, sides.AG].every((s) => s.total !== null && s.mandatory !== null && s.supplementary !== null)

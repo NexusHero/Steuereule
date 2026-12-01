@@ -136,12 +136,23 @@ export interface ChildResponseDto {
 export interface ChildrenResponseDto {
   kinder: ChildResponseDto[];
   count: number;
-  childBenefitSum: number;
-  totalAllowance: number;
+  /**
+     * Kindergeld claims of the year (§ 66 EStG); null when a child needs the statutory claim of a year outside the tax parameters.
+     * @nullable
+     */
+  childBenefitSum: number | null;
+  /**
+     * Kinderfreibetrag and BEA of the year (§ 32 Abs. 6 EStG); null for a year outside the tax parameters.
+     * @nullable
+     */
+  totalAllowance: number | null;
   /** Summe der Schweizer Kinderzulagen in EUR. */
   swissFamilyAllowanceSum: number;
-  /** Summe des Differenz-Kindergeldes in EUR. */
-  differentialChildBenefitSum: number;
+  /**
+     * Summe des Differenz-Kindergeldes in EUR; null for a year outside the tax parameters.
+     * @nullable
+     */
+  differentialChildBenefitSum: number | null;
 }
 
 /**

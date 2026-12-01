@@ -95,8 +95,9 @@ export function parseXml(input: string): XmlElement {
       const nameMatch = /^[^\s/>]+/.exec(body)
       if (nameMatch === null) throw new XmlError('Element ohne Namen')
       const qname = nameMatch[0]
-      const attrs: Record<string, string> = {}
-      for (const [name, value] of parseAttributes(body.slice(qname.length))) attrs[name] = decode(value)
+      // Attribute names come from the document: defined as own properties, never assigned, so a name like
+      // `__proto__` stays an attribute instead of replacing the prototype of the map.
+      const attrs: Record<string, string> = Object.fromEntries(parseAttributes(body.slice(qname.length)).map(([name, value]) => [name, decode(value)]))
       if (root !== null) throw new XmlError('Mehr als ein Wurzelelement')
       if (selfClosing) {
         const element: XmlElement = { qname, name: localName(qname), attrs, children: [], text: '' }

@@ -1,11 +1,14 @@
 import { calculate, type CalculationStatus, type Item } from './calculation'
 import type { IncomeType } from './income-types'
+import type { IncomeTaxYear } from '../math/tarif'
+import { getTaxYearParameters } from '../math/tax-parameters'
 export type CapitalDepotClassification =
   | { readonly kind: 'deutscher-broker' }
   | { readonly kind: 'auslaendischer-broker' }
   | { readonly kind: 'krypto' }
   | { readonly kind: 'unbekannt' }
 
+/** @pure-helper — maps the interview answer to the kind of depot. */
 export function classifyCapitalDepot(kapDepot: string | undefined): CapitalDepotClassification {
   switch (kapDepot) {
     case 'Deutscher Broker':
@@ -37,6 +40,7 @@ export const CAPITAL_FIELDS: readonly CapitalFieldId[] = [
   'kirchensteuer',
 ]
 
+/** @pure-helper — the fields the capital mask asks for per kind of depot; no tax rule. */
 export function mandatoryCapitalFields(depot: CapitalDepotClassification['kind']): readonly CapitalFieldId[] {
   if (depot === 'deutscher-broker') return CAPITAL_FIELDS
   if (depot === 'auslaendischer-broker') return ['kapitalertraege', 'sparerPauschbetrag']
@@ -56,10 +60,12 @@ export const EMPTY_CAPITAL: CapitalData = {
   kirchensteuer: { kind: 'offen' },
 }
 
+/** @pure-helper — input check: a whole non-negative euro amount. */
 export function isValidCapitalAmount(value: number): boolean {
   return Number.isFinite(value) && Number.isInteger(value) && value >= 0
 }
 
+/** @pure-helper — sets one field of the capital mask. */
 export function setCapitalField(data: CapitalData, field: CapitalFieldId, state: CapitalFieldState): CapitalData {
   if (state.kind === 'erfasst' && !isValidCapitalAmount(state.value)) {
     throw new RangeError(`kapital: "${field}" erfasst value must be a non-negative integer`)
@@ -69,6 +75,7 @@ export function setCapitalField(data: CapitalData, field: CapitalFieldId, state:
 
 export const CAPITAL_UNCLEAR = 'unklar'
 
+/** @pure-helper — stores a field state as text. */
 export function serializeCapitalField(state: CapitalFieldState): string | null {
   switch (state.kind) {
     case 'offen':
@@ -80,6 +87,7 @@ export function serializeCapitalField(state: CapitalFieldState): string | null {
   }
 }
 
+/** @pure-helper — reads a stored field state back. */
 export function deserializeCapitalField(value: string | null): CapitalFieldState {
   if (value === null) return { kind: 'offen' }
   if (value === CAPITAL_UNCLEAR) return { kind: 'unklar' }
@@ -90,6 +98,7 @@ export function deserializeCapitalField(value: string | null): CapitalFieldState
   return { kind: 'erfasst', value: rawValue }
 }
 
+/** @pure-helper — maps the entered capital income to a line item of the completeness calculation. */
 export function capitalAsCoreLineItem(capital: CapitalData): Item | null {
   if (capital.kapitalertraege.kind !== 'erfasst') return null
   return {
@@ -100,9 +109,50 @@ export function capitalAsCoreLineItem(capital: CapitalData): Item | null {
   }
 }
 
+/** @pure-helper — completeness status of the capital mask. */
 export function capitalStatus(capital: CapitalData, gated: readonly (IncomeType | IncomeType)[]): CalculationStatus {
   const coreItems = capitalAsCoreLineItem(capital)
   const items: Item[] = coreItems === null ? [] : [coreItems]
   const openItems = coreItems === null ? 1 : 0
   return calculate({ items, openItems, conflicts: [], gated: gated as readonly IncomeType[] })
+}
+
+/** Whose depot the capital record is (ADR-0054). */
+export type DepotOwner = 'A' | 'B' | 'gemeinsam'
+
+/** The capital record of a couple as the Anlage KAP carries it, in whole euros. */
+export interface CoupleCapitalInput {
+  /** All capital income of the year, before the Sparer-Pauschbetrag. */
+  readonly incomeEur: number
+  readonly capitalGainsTaxWithheldEur: number
+  readonly soliWithheldEur: number
+  readonly churchTaxWithheldEur: number
+  /** null = not recorded: counted as A's, as the depot is held in A's account. */
+  readonly owner: DepotOwner | null
+}
+
+export interface CoupleCapital {
+  /** Income the return taxes at the flat rate (§ 32d Abs. 1 EStG), after the joint Sparer-Pauschbetrag. */
+  readonly incomeEur: number
+  /** Kapitalertragsteuer and Soli withheld, credited against the tax (§ 36 Abs. 2 Nr. 2 EStG). */
+  readonly withheldEur: number
+  /** The part of `incomeEur` that is B's: all of B's own depot, half of a joint one. It bears B's church tax. */
+  readonly incomeOfBEur: number
+  readonly churchTaxWithheldEur: number
+}
+
+/**
+ * Capital income of a couple filing jointly: all capital income of the year less the joint
+ * Sparer-Pauschbetrag (§ 20 Abs. 9 Satz 2 EStG), which counts once, wherever a bank already used it.
+ * Half of a joint depot is B's. What the banks withheld is credited (§ 36 Abs. 2 Nr. 2 EStG).
+ */
+export function coupleFlatRateCapital(year: IncomeTaxYear, input: CoupleCapitalInput | null): CoupleCapital {
+  if (input === null) return { incomeEur: 0, withheldEur: 0, incomeOfBEur: 0, churchTaxWithheldEur: 0 }
+  const incomeEur = Math.max(0, input.incomeEur - getTaxYearParameters(year).lumpSums.saverJoint)
+  return {
+    incomeEur,
+    withheldEur: input.capitalGainsTaxWithheldEur + input.soliWithheldEur,
+    incomeOfBEur: input.owner === 'B' ? incomeEur : input.owner === 'gemeinsam' ? incomeEur / 2 : 0,
+    churchTaxWithheldEur: input.churchTaxWithheldEur,
+  }
 }

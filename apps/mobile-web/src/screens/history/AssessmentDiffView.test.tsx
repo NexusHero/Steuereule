@@ -263,6 +263,19 @@ describe('AssessmentDiffView — the objection draft', () => {
     expect(text('abgleich-einspruch-entwurf')).toContain('keine Rechtsberatung')
   })
 
+  it('dates the letter on the day in Germany: at 23:30 UTC on 31 December it is already 1 January', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-31T23:30:00Z'))
+    try {
+      renderYearPage2024()
+      fireEvent.click(screen.getByTestId('abgleich-einspruch-entwurf-umschalten'))
+      expect(text('abgleich-einspruch-entwurf-text')).toContain('01.01.2027')
+      expect(text('abgleich-einspruch-entwurf-text')).not.toContain('31.12.2026')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('lists only what cost refund and has both figures', () => {
     const [home, work] = DIFF_2024.ownDeviations
     const positions = appealPositions([{ ...home!, refundEffect: -20 }, { ...work!, refundEffect: 15 }, { ...work!, refundEffect: null }, { ...home!, refundEffect: -5, assessed: null }])

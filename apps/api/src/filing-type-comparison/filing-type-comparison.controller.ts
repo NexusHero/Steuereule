@@ -1,10 +1,12 @@
-import { BadRequestException, Controller, Get, Inject, Param, Query, UseGuards } from '@nestjs/common'
+import { Controller, Get, Inject, Param, Query, UseGuards } from '@nestjs/common'
+import { InvalidInputError } from '../common/domain-error.js'
 import { ApiExtraModels, ApiOkResponse, ApiParam, ApiQuery, ApiTags, getSchemaPath } from '@nestjs/swagger'
 import type { ChurchTaxFactor } from '@steuereule/core'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
-import { FilingTypeComparisonDto, ComparisonSourceDto, UncertaintyDto } from './dto/filing-type-comparison-response.dto.js'
+import { FilingTypeComparisonDto, ComparisonSourceDto } from './dto/filing-type-comparison-response.dto.js'
+import { UncertaintyDto } from '../common/dto/uncertainty.dto.js'
 import { AssessmentComparisonService } from './filing-type-comparison.service.js'
 
 const CHURCH_TAX_FACTORS: readonly ChurchTaxFactor[] = [0, 0.08, 0.09]
@@ -13,14 +15,14 @@ function parseMarried(raw: unknown): boolean {
   if (raw === undefined) return false
   if (raw === 'true') return true
   if (raw === 'false') return false
-  throw new BadRequestException('verheiratet must be "true" or "false"')
+  throw new InvalidInputError('QUERY_PARAMETER_INVALID', 'verheiratet must be "true" or "false"')
 }
 
 function parseZveB(raw: unknown): number | undefined {
   if (raw === undefined) return undefined
   const parsed = Number(raw)
   if (!Number.isFinite(parsed) || parsed < 0) {
-    throw new BadRequestException('zveB must be a non-negative number (the partner zvE-basis, in whole euros)')
+    throw new InvalidInputError('QUERY_PARAMETER_INVALID', 'zveB must be a non-negative number (the partner zvE-basis, in whole euros)')
   }
   return parsed
 }
@@ -29,7 +31,7 @@ function parseChurchTaxFactor(raw: unknown): ChurchTaxFactor {
   if (raw === undefined) return 0
   const parsed = Number(raw)
   if (!CHURCH_TAX_FACTORS.includes(parsed as ChurchTaxFactor)) {
-    throw new BadRequestException('kirchensteuerFaktor must be one of 0, 0.08, 0.09')
+    throw new InvalidInputError('QUERY_PARAMETER_INVALID', 'kirchensteuerFaktor must be one of 0, 0.08, 0.09')
   }
   return parsed as ChurchTaxFactor
 }

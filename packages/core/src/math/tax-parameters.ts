@@ -35,6 +35,8 @@ export interface LumpSumParameters {
   readonly saverSingle: number
   /** § 20 Abs. 9 EStG: Sparer-Pauschbetrag (Kapitalerträge) für Zusammenveranlagung. */
   readonly saverJoint: number
+  /** § 9a Satz 1 Nr. 3 EStG: Werbungskosten-Pauschbetrag for pensions (Einnahmen im Sinne des § 22 Nr. 1, 1a, 5). */
+  readonly pension: number
 }
 
 /** Kinderbezogene Beträge und Freibeträge je Steuerjahr (§ 32 Abs. 6 & § 66 EStG). */
@@ -89,6 +91,27 @@ export interface ProvisionParameters {
   readonly maxPensionProvisionEur: number
   /** § 10 Abs. 3 Satz 4 und 6 EStG: abziehbarer Anteil der Altersvorsorgeaufwendungen (2022: 94 %, ab 2023: 100 %). */
   readonly pensionDeductibleShare: number
+  /**
+   * Estimate band, not a legal value: the share of an employee's social security total (LStB Zeilen 23,
+   * 25, 26, 27) that is deductible when the lines are not known one by one. RV fully (§ 10 Abs. 1 Nr. 2
+   * Buchst. a), KV less 4 % for Krankengeld (§ 10 Abs. 1 Nr. 3 Satz 4), PV fully, AV absorbed by the
+   * Höchstbetrag (§ 10 Abs. 4): 91–93 % depending on Zusatzbeitrag and Kinderlosenzuschlag. The band is
+   * the same for every year; whether it holds for the contribution rates of each year is to verify.
+   */
+  readonly socialSecurityDeductibleShare: ShareBand
+  /**
+   * Estimate band, not a legal value: the share of the gross pension a statutorily insured pensioner pays
+   * for health and care insurance (KVdR, § 249a SGB V, § 59 SGB XI): half of 14,6 % plus half the average
+   * Zusatzbeitrag, and the full care rate — roughly 11 to 13 %, all deductible (§ 10 Abs. 1 Nr. 3 EStG,
+   * no Krankengeld). The same band for every year; to verify against each year's rates.
+   */
+  readonly statutoryPensionerHealthShare: ShareBand
+}
+
+/** A band of shares (0–1) an estimate spans; the same shape as `Range` of `common/range`, which math/ cannot import. */
+export interface ShareBand {
+  readonly from: number
+  readonly to: number
 }
 
 /** § 35a EStG: Steuerermäßigung für haushaltsnahe Beschäftigungsverhältnisse, Dienstleistungen und Handwerkerleistungen. */
@@ -174,8 +197,61 @@ export interface TaxYearParameters {
   readonly swissSocialSecurity: SwissSocialSecurityParameters
 }
 
-const STATIC_BEA_EUR = 2928
+/**
+ * § 32 Abs. 6 Satz 1 EStG: Freibetrag für den Betreuungs- und Erziehungs- oder Ausbildungsbedarf, 1.464 €
+ * per parent, 2.928 € for both (current text on gesetze-im-internet.de). The same for every year of the
+ * registry; the year it took this value and the amending law are to verify, so no earlier step is modelled.
+ */
+export const CHILD_BEA_ALLOWANCE_STEPS: YearSteps<number> = [{ from: Number.NEGATIVE_INFINITY, value: 2928 }]
 
+/**
+ * A year outside the tax parameters: the amounts of that year are not in the registry, so a rule that
+ * needs them has no figure. Callers show it as open.
+ */
+export interface UnsupportedTaxYear {
+  readonly kind: 'unsupported-year'
+  readonly year: number
+}
+
+/**
+ * § 35a Abs. 1–3 EStG: 20 % of the costs, at most 510 € (Minijob), 4.000 € (services and care) and
+ * 1.200 € (craftsmen), as in the current text. One step for the registry years 2022–2026; the law that
+ * set it last is to verify, so the rule gives no figure for a year outside the registry.
+ */
+export const HOUSEHOLD_SERVICES_STEPS: YearSteps<HouseholdServicesParameters> = [
+  {
+    from: Number.NEGATIVE_INFINITY,
+    value: { minijobRate: 0.2, minijobMaxEur: 510, servicesRate: 0.2, servicesMaxEur: 4000, craftsmenRate: 0.2, craftsmenMaxEur: 1200 },
+  },
+]
+
+/**
+ * § 33 Abs. 3 EStG: zumutbare Belastung by Gesamtbetrag der Einkünfte (up to 15.340 €, up to 51.130 €,
+ * above), computed tier by tier (BFH 19.1.2017, VI R 75/14). One step for the registry years; the law
+ * that set it last is to verify, so the rule gives no figure for a year outside the registry.
+ */
+export const REASONABLE_BURDEN_STEPS: YearSteps<ReasonableBurdenParameters> = [
+  {
+    from: Number.NEGATIVE_INFINITY,
+    value: {
+      tier1MaxGdeEur: 15340,
+      tier2MaxGdeEur: 51130,
+      rates: {
+        singleNoChildren: [0.05, 0.06, 0.07],
+        jointNoChildren: [0.04, 0.05, 0.06],
+        oneOrTwoChildren: [0.02, 0.03, 0.04],
+        threeOrMoreChildren: [0.01, 0.01, 0.02],
+      },
+    },
+  },
+]
+
+/**
+ * § 66 Abs. 1 EStG (Kindergeld), § 32 Abs. 6 Satz 1 EStG (Kinderfreibetrag of both parents) and § 24b Abs. 2
+ * Satz 1 EStG (Entlastungsbetrag) per year. 2026 checked against the current texts on gesetze-im-internet.de:
+ * 259 € a month, 2 × 3.414 € = 6.828 €, 4.260 € (plus 240 € for each further child, § 24b Abs. 2 Satz 2).
+ * The amending laws of each year and their BGBl references: source to verify.
+ */
 const CHILDREN_BY_YEAR: Readonly<Record<IncomeTaxYear, { monthly: number; childAllowanceOnly: number; singleParentRelief: number }>> = {
   2022: { monthly: 219, childAllowanceOnly: 5620, singleParentRelief: 4008 },
   2023: { monthly: 250, childAllowanceOnly: 6024, singleParentRelief: 4260 },
@@ -216,12 +292,17 @@ function buildParametersForYear(year: IncomeTaxYear): TaxYearParameters {
   const tariff = TAX_YEARS[year]
   const soli = soliExemptionLimits(year)
   const childData = CHILDREN_BY_YEAR[year]
+  const bea = valueForYear(CHILD_BEA_ALLOWANCE_STEPS, year)
 
   const commute: CommuteParameters =
     year >= 2026
       ? { firstKmThreshold: 0, rateFirstEur: 0.38, rateAdditionalEur: 0.38, maxWithoutCarEur: 4500 }
       : { firstKmThreshold: 20, rateFirstEur: 0.3, rateAdditionalEur: 0.38, maxWithoutCarEur: 4500 }
 
+  // Current texts on gesetze-im-internet.de (checked for the values from 2023): § 9a Satz 1 Nr. 1 Buchst. a
+  // EStG 1.230 €, § 20 Abs. 9 Satz 1/2 EStG 1.000 € / 2.000 €, § 10 Abs. 3 Satz 6 EStG 100 % from 2023,
+  // § 4 Abs. 5 Satz 1 Nr. 6c EStG 6 € a day up to 1.260 € (Art. 1 G v. 16.12.2022, BGBl. I S. 2294; § 52
+  // Abs. 6 Satz 13 EStG). The 2022 values and the amending laws of the others: source to verify.
   return {
     year,
     basicAllowance: tariff.basicAllowance,
@@ -233,6 +314,7 @@ function buildParametersForYear(year: IncomeTaxYear): TaxYearParameters {
       specialExpensesJoint: 72,
       saverSingle: year === 2022 ? 801 : 1000,
       saverJoint: year === 2022 ? 1602 : 2000,
+      pension: 102,
     },
     commute,
     homeOffice:
@@ -243,8 +325,8 @@ function buildParametersForYear(year: IncomeTaxYear): TaxYearParameters {
       monthlyBenefitEur: childData.monthly,
       annualBenefitEur: childData.monthly * 12,
       childAllowanceOnlyEur: childData.childAllowanceOnly,
-      beaAllowanceEur: STATIC_BEA_EUR,
-      childAllowanceTotalEur: childData.childAllowanceOnly + STATIC_BEA_EUR,
+      beaAllowanceEur: bea,
+      childAllowanceTotalEur: childData.childAllowanceOnly + bea,
       singleParentReliefEur: childData.singleParentRelief,
       singleParentAdditionalChildEur: 240,
     },
@@ -265,26 +347,12 @@ function buildParametersForYear(year: IncomeTaxYear): TaxYearParameters {
       maxOtherProvisionEmployeeEur: 1900,
       maxPensionProvisionEur: MAX_PENSION_PROVISION_BY_YEAR[year],
       pensionDeductibleShare: year === 2022 ? 0.94 : 1,
+      socialSecurityDeductibleShare: { from: 0.91, to: 0.93 },
+      statutoryPensionerHealthShare: { from: 0.11, to: 0.13 },
     },
     maxOtherProvisionEur: 2800,
-    householdServices: {
-      minijobRate: 0.2,
-      minijobMaxEur: 510,
-      servicesRate: 0.2,
-      servicesMaxEur: 4000,
-      craftsmenRate: 0.2,
-      craftsmenMaxEur: 1200,
-    },
-    reasonableBurden: {
-      tier1MaxGdeEur: 15340,
-      tier2MaxGdeEur: 51130,
-      rates: {
-        singleNoChildren: [0.05, 0.06, 0.07],
-        jointNoChildren: [0.04, 0.05, 0.06],
-        oneOrTwoChildren: [0.02, 0.03, 0.04],
-        threeOrMoreChildren: [0.01, 0.01, 0.02],
-      },
-    },
+    householdServices: valueForYear(HOUSEHOLD_SERVICES_STEPS, year),
+    reasonableBurden: valueForYear(REASONABLE_BURDEN_STEPS, year),
     swissSocialSecurity: {
       ahvIvEoEmployeeRate: 0.053,
       alvEmployeeRate: 0.011,
@@ -379,16 +447,14 @@ export const CHILDCARE_DEDUCTION_STEPS: YearSteps<{ readonly share: number; read
   { from: RULE_CHANGE_YEARS.childcareEightyPercent, value: { share: 0.8, capEur: 4800 } },
 ]
 
-/** § 32 Abs. 6 EStG: Kinderfreibetrag without the BEA part, for years outside `TAX_YEAR_REGISTRY`. */
-export const CHILD_ALLOWANCE_FALLBACK_STEPS: YearSteps<number> = [
-  { from: ALWAYS, value: 6024 },
-  { from: 2024, value: 6828 },
-]
-
-/** § 66 EStG: monthly Kindergeld, for years outside `TAX_YEAR_REGISTRY`. */
-export const CHILD_BENEFIT_FALLBACK_STEPS: YearSteps<number> = [
-  { from: ALWAYS, value: 219 },
-  { from: 2023, value: 250 },
+/**
+ * § 4 Abs. 5 Satz 1 Nr. 6b EStG: the häusliches Arbeitszimmer. Until 2022 the costs, without another
+ * workplace capped at 1.250 €; from 2023 at the centre of all work the costs or the Jahrespauschale of
+ * 1.260 € (Art. 1 of the Gesetz vom 16.12.2022, BGBl. I S. 2294; § 52 Abs. 6 Satz 13 EStG).
+ */
+export const STUDY_DEDUCTION_STEPS: YearSteps<{ readonly lumpSumEur: number | null; readonly noOtherWorkplaceCapEur: number | null }> = [
+  { from: ALWAYS, value: { lumpSumEur: null, noOtherWorkplaceCapEur: 1250 } },
+  { from: RULE_CHANGE_YEARS.homeOfficeReform, value: { lumpSumEur: 1260, noOtherWorkplaceCapEur: null } },
 ]
 
 /** § 23 Abs. 3 Satz 5 EStG: Freigrenze for private sales. */

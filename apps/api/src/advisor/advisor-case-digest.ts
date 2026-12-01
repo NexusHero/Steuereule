@@ -12,7 +12,6 @@ import {
   type AdvisorRecordHandles,
   type CaseDigest,
 } from '@steuereule/core'
-import { HOUSEHOLD_AND_HEALTH_BOOSTERS } from '../config/features.js'
 import { ConfirmationService } from '../confirmation/confirmation.service.js'
 import { checkPiiFree } from '../ki/ki.adapter.js'
 import { LinkService } from '../link/link.service.js'
@@ -28,7 +27,6 @@ import { AdvisorDrafts } from './advisor-drafts.js'
 import { describePrintoutGap } from './advisor-printout-gaps.js'
 import { buildPrintoutPlan } from './advisor-printout-plan.js'
 import { buildReceiptInbox } from './advisor-receipt-inbox.js'
-import { effectLeftOutOfEstimate } from './advisor-shared.js'
 
 /** The part of the printout the digest reads: what still blocks it. */
 export interface PrintoutGaps {
@@ -270,10 +268,6 @@ export class AdvisorCaseDigest {
     const estimate = this.taxEstimate
     if (this.transactions === passThroughTransactionRunner) return undefined
     return async (target) => {
-      // The estimate leaves § 35a and § 33 out while their boosters are off (#443 slice 5): a draft
-      // there would show 0 € and read as "brings nothing", which is not true.
-      const leftOut = effectLeftOutOfEstimate(target, HOUSEHOLD_AND_HEALTH_BOOSTERS)
-      if (leftOut) return leftOut
       let states: { before: TaxEstimateStatus; after: TaxEstimateStatus } | null = null
       try {
         // Person B's fields are written where B's data lives; the estimate is the couple's, read for the user.

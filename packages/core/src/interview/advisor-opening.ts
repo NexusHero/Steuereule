@@ -1,6 +1,7 @@
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
-import { workAllowancesOf, type CaseDigest } from './advisor'
+import { workAllowancesOf } from './advisor-simulation'
+import type { CaseDigest } from './advisor-types'
 
 /**
  * How the owl opens a new conversation (ADR-0067 §11). The app decides the stage from the

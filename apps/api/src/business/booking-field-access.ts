@@ -1,9 +1,11 @@
-import type { ScreenAccess } from '../confirmation/field-access.js'
+import type { ScreenAccess } from '../common/screen-access.js'
 import { OWN_FIRST_BUSINESS, type BusinessRef } from './business.repository.js'
-import { BOOKING_ACCESS_FIELDS } from '../confirmation/field-access.js'
 import type { BusinessService } from './business.service.js'
 
 export const BOOKING_FIELD_ACCESS = Symbol('BUCHUNG_FELDZUGRIFF')
+
+/** The one field of a booking draft: the entry as JSON (core `serializeBookingDraft`). */
+export const BOOKING_ACCESS_FIELDS = ['entry'] as const
 
 /**
  * The business a draft belongs to, from its instance (ADR-0101 §22): `b<n>.` before the reference names a

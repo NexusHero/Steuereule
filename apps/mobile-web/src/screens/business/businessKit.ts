@@ -1,4 +1,4 @@
-import { formatEuroCents, toGermanDate } from '@steuereule/core'
+import { formatEuroCents, toGermanDate, todayIso } from '@steuereule/core'
 import { useTranslation } from 'react-i18next'
 import { isApiError } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
@@ -116,6 +116,11 @@ export function stringAt(source: unknown, key: string): string | null {
   return typeof value === 'string' ? value : null
 }
 
-export function todayIso(): string {
-  return new Date().toISOString().slice(0, 10)
+/**
+ * The date a reversal booking carries: today in Germany (Europe/Berlin) when that day lies in the tax
+ * year, else the year's last day. UTC would book a reversal made shortly after midnight on the day before.
+ */
+export function reversalDate(taxYear: number, now: Date = new Date()): string {
+  const today = todayIso(now)
+  return Number(today.slice(0, 4)) === taxYear ? today : `${taxYear}-12-31`
 }

@@ -32,7 +32,7 @@ describe('MCP advice tools (ADR-0052 amendment 2)', () => {
       ['renovierung_15_prozent_pruefen', { acquiredOn: '2023-03-01', buildingCostEur: 200000, repairs: [{ doneOn: '2024-05-01', netEur: 40000 }] }],
       ['schenkungsteuer_berechnen', { relation: 'child', onDeath: false, valueEur: 500000 }],
       ['kleinunternehmer_pruefen', { year: 2025, priorYearTurnoverEur: 20000, currentYearTurnoverEur: 30000 }],
-      ['gewerbesteuer_schaetzen', { profitEur: 80000, multiplierPercent: 400 }],
+      ['gewerbesteuer_schaetzen', { year: 2025, profitEur: 80000, multiplierPercent: 400 }],
       ['steuerwissen_lesen', { topic: 'gestaltung' }],
     ]
     for (const [name, args] of calls) expect(await call(name, args), name).toMatchObject({ ok: true })

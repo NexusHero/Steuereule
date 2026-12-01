@@ -1,4 +1,5 @@
-import { Controller, Get, Inject, NotFoundException, UseGuards } from '@nestjs/common'
+import { Controller, Get, Inject, UseGuards } from '@nestjs/common'
+import { NotFoundError } from '../common/domain-error.js'
 import { ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
@@ -16,7 +17,7 @@ export class AccountVerificationController {
   @ApiNotFoundResponse({ description: 'A guest: there is no account to confirm.' })
   async verification(@CurrentUser() userId: string): Promise<AccountVerificationDto> {
     const status = await this.service.status(userId)
-    if (!status) throw new NotFoundException()
+    if (!status) throw new NotFoundError('ACCOUNT_NOT_FOUND', 'A guest has no account to confirm.')
     return status
   }
 }

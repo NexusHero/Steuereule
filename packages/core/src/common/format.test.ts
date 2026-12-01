@@ -77,6 +77,23 @@ describe('formatEuroRange', () => {
     expect(() => formatEuroRange(1600, 1200)).toThrow(RangeError)
   })
 
+  // An estimate range is shown in whole euros: cents in a range claim a precision the estimate does not have.
+  // The bounds are rounded outward, so the range shown still contains every value of the range computed
+  // (the Soli is computed to the cent since #634, so the bounds of a refund range carry cents).
+  it('shows_a_range_with_cents_in_whole_euros_rounded_outward', () => {
+    expect(formatEuroRange(2037.07, 2186.79)).toBe(`2.037–2.187${NBSP}€`)
+    expect(formatEuroRange(-12.5, 40.01)).toBe(`-13–41${NBSP}€`)
+  })
+
+  it('keeps_whole_euro_bounds_as_they_are', () => {
+    expect(formatEuroRange(1227, 1587)).toBe(`1.227–1.587${NBSP}€`)
+  })
+
+  it('keeps_the_cents_of_a_point_value', () => {
+    // A settled estimate is one amount, not a range: it is shown as computed.
+    expect(formatEuroRange(1251.16, 1251.16)).toBe(`1.251,16${NBSP}€`)
+  })
+
   it('nonfinite_throws_range_error', () => {
     expect(() => formatEuroRange(Number.NaN, 100)).toThrow(RangeError)
     expect(() => formatEuroRange(100, Number.POSITIVE_INFINITY)).toThrow(RangeError)

@@ -72,13 +72,14 @@ describe('REQ-022 — the Veranlagungsartenvergleich, against the real server', 
 
     const response = await getComparison(cookie, '?verheiratet=true&zveB=0')
     expect(response.status).toBe(200)
-    // zveA=100000, zveB=0 → ESt 30864 vs 21096, Soli 1251 vs 0 → einzel 32115, zusammen 21096.
+    // zveA=100000, zveB=0 → ESt 30864 vs 21096. Soli single: Milderungszone 11,9 % × (30864 − 20350) = 1251,166 €,
+    // the fraction of a cent dropped (§ 4 SolZG) → 1251,16 €; joint 0 → einzel 32115,16, zusammen 21096.
     expect(await response.json()).toEqual({
       kind: 'eindeutig',
       recommendation: 'zusammen',
-      single: 32115,
+      single: 32115.16,
       joint: 21096,
-      delta: -11019,
+      delta: -11019.16,
       uncertainty: { kind: 'bestimmt', upperLimit: 0 },
       provenance: { zveA: 100000, zveB: 0, components: ['einkommensteuer', 'solidaritaetszuschlag'] },
     })

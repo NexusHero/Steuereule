@@ -45,7 +45,7 @@ export function AdvisorChatLiveTurn({ chat, stream, styles }: AdvisorChatLiveTur
       {isSending && streamedText.length > 0 ? (
         <Card style={styles.assistantBubble} testID="advisor-streaming-message">
           <View style={styles.assistantBubbleHeader}>
-            <AiChip>{tr('advisor.chat.sender', 'Die Eule')}</AiChip>
+            <AiChip>{tr('advisor.chat.sender')}</AiChip>
           </View>
           <View testID="advisor-stream-token-preview" accessibilityLabel={tr('advisor.chat.answering')}>
             <MarkdownMessage content={streamedText} onSelectSource={setSelectedSource} />
@@ -56,7 +56,7 @@ export function AdvisorChatLiveTurn({ chat, stream, styles }: AdvisorChatLiveTur
       {abortedTurn && !isSending && !lastIsStoredInterrupted ? (
         <Card style={styles.assistantBubble} testID="advisor-message-aborted">
           <View style={styles.assistantBubbleHeader}>
-            <AiChip>{tr('advisor.chat.sender', 'Die Eule')}</AiChip>
+            <AiChip>{tr('advisor.chat.sender')}</AiChip>
             <Text style={styles.abortedBadge}>{tr('advisor.chat.aborted')}</Text>
           </View>
           {abortedTurn.partialText.length > 0 ? <MarkdownMessage content={abortedTurn.partialText} onSelectSource={setSelectedSource} /> : null}

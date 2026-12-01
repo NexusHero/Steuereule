@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next'
 import type { HistoryDeltaDto, HistoryFigureDto } from '@steuereule/api-client'
 import { formatEuro, formatEuroRange, toGermanDate } from '@steuereule/core'
+import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 
 /** „Wir beide · Person A · Person B“ (ADR-0098 §6). */
 export type HistoryPerson = 'beide' | 'A' | 'B'
@@ -26,13 +27,13 @@ export function signedEuro(n: number): string {
 
 /** `31,4 %` with one decimal, as the mock and the core round. */
 export function percent(n: number): string {
-  return `${n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}${NBSP}%`
+  return `${formatNumberIn(GERMAN, n, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}${NBSP}%`
 }
 
 /** `+1,2 Pp.` for a change of a quote. */
 export function signedPoints(n: number): string {
   const sign = n > 0 ? '+' : n < 0 ? MINUS : '±'
-  return `${sign}${Math.abs(n).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}${NBSP}Pp.`
+  return `${sign}${formatNumberIn(GERMAN, Math.abs(n), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}${NBSP}Pp.`
 }
 
 /** `+3,4 %` for a relative change. */
@@ -43,7 +44,7 @@ export function signedPercent(n: number): string {
 
 /** `1,2k` for a chart label. */
 export function thousands(n: number): string {
-  return `${(n / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })}k`
+  return `${formatNumberIn(GERMAN, n / 1000, { maximumFractionDigits: 1 })}k`
 }
 
 export type FigureUnit = 'euro' | 'percent'
@@ -71,7 +72,7 @@ export function hasValue(figure: HistoryFigureDto | null | undefined): boolean {
 export function figureText(figure: HistoryFigureDto | null | undefined, unit: FigureUnit, openText: string): string {
   const b = bounds(figure)
   if (b === null) return openText
-  if (unit === 'percent') return b.from === b.to ? percent(b.from) : `${b.from.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}–${percent(b.to)}`
+  if (unit === 'percent') return b.from === b.to ? percent(b.from) : `${formatNumberIn(GERMAN, b.from, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}–${percent(b.to)}`
   return b.from === b.to ? formatEuro(Math.round(b.from)) : formatEuroRange(Math.round(Math.min(b.from, b.to)), Math.round(Math.max(b.from, b.to)))
 }
 

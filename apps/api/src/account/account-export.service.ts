@@ -1,5 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
-import { STORAGE_PORT, type StoragePort } from '../receipt/storage/storage.port.js'
+import { STORAGE_PORT, type StoragePort } from '../storage/storage.port.js'
 import type { AuditLogRow } from '../audit/audit.repository.js'
 import { AuditService } from '../audit/audit.service.js'
 import { PROFILE_REPOSITORY, type ProfileRepository } from '../profile/profile.repository.js'

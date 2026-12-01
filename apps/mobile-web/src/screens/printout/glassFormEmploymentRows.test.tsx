@@ -1,15 +1,19 @@
 // waysKm / anlageNSection / nGreSection — the employment rows from the masks, without printed values.
 import { describe, expect, it } from 'vitest'
+import { createAppI18n } from '../../i18n/app-i18n'
+import { APP_NS } from '../../i18n/resources'
 import { formatEuro } from '@steuereule/core'
 import type { ChSalaryCertificateResponseDto, CommuteResponseDto, LstbResponseDto } from '@steuereule/api-client'
 import { anlageNSection, nGreSection, waysKm } from './glassFormEmploymentRows'
 import type { GlassLiveValues, GlassRowContext } from './glassFormTypes'
 
+/** The row labels as a German user reads them. */
+const germanTr = createAppI18n('de').getFixedT('de', APP_NS) as GlassRowContext['tr']
 const ctx = (isJoint: boolean): GlassRowContext => ({
   year: 2025,
   isJoint,
   partnerName: 'Jonas',
-  tr: (key) => key,
+  tr: germanTr,
   prov: (screen, field) => `${screen}.${field ?? ''}`,
 })
 const noLive: GlassLiveValues = { forms: [], hasLive: false, settled: true }

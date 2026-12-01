@@ -48,6 +48,10 @@ jobs:
               - '**/*.test.mjs'
               - e2e
               - packages/tokens/dist
+              # The design handoff bundle: reference material, not shipped code. Nothing builds or serves its
+              # scripts (packages/tokens/build.ts reads only its _ds_manifest.json; no Dockerfile, app or the docs
+              # site ships it), and the Semgrep step in security.yml excludes it for the same reason.
+              - finanzo-funke-design-system
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:

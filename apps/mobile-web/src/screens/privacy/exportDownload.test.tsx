@@ -4,7 +4,8 @@
 // lifecycle) are unit-tested directly rather than only indirectly through screen rendering.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resetApiClientConfig, configureApiClient } from '@steuereule/api-client'
-import { downloadAccountExport, extractExportFilename, triggerBrowserDownload } from './exportDownload'
+import { triggerBrowserDownload } from '../../lib/browserDownload'
+import { downloadAccountExport, extractExportFilename } from './exportDownload'
 
 describe('extractExportFilename', () => {
   it('reads the filename straight out of a real Content-Disposition header', () => {

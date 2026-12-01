@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { homeOfficeAllowance, taxEstimateEmployee, taxEstimateCrossBorder, taxEstimatePensioner, STATUTORY_PENSIONER_HEALTH_SHARE } from './tax-estimate'
+import { homeOfficeAllowance, taxEstimateEmployee, taxEstimateCrossBorder, taxEstimatePensioner } from './tax-estimate'
 import { estimateMarriedCouple } from './married-estimate'
 import { incomeTax, progressionClauseTax } from '../math/tarif'
 
@@ -7,6 +7,7 @@ const EMPLOYED = {
   year: 2025,
   bruttoarbeitslohn: 48000,
   lohnsteuer: 7100,
+  soliWithheldEur: 'derive-from-wage-tax' as const,
   sozialversicherung: 9850,
   commuterAllowance: 0,
   otherIncomeRelatedExpenses: 0,
@@ -55,6 +56,24 @@ describe('wage replacement benefits in the estimate (§ 32b EStG, UX review K3)'
     expect(estimate.incomeTax.from).toBe(progressionClauseTax(estimate.taxableIncome.from, 3000 - 230, 2025))
   })
 
+  // R 32b Abs. 3 EStR: benefits repaid in the year come off the benefits received; a negative balance lowers the rate
+  // (negativer Progressionsvorbehalt, H 32b Fall B). The caller passes the balance as a negative amount.
+  it('lowers the tax when the year’s balance of benefits is a repayment, and reports the negative amount', () => {
+    const without = taxEstimateEmployee(EMPLOYED)
+    const repaid = taxEstimateEmployee({ ...EMPLOYED, wageReplacementEur: -3000 })
+    if (without.kind !== 'spanne' || repaid.kind !== 'spanne') throw new Error('expected ranges')
+    expect(repaid.incomeTax.from).toBeLessThan(without.incomeTax.from)
+    expect(repaid.incomeTax.to).toBeLessThan(without.incomeTax.to)
+    expect(repaid.taxableIncome).toEqual(without.taxableIncome)
+    expect(repaid.breakdown?.progressionIncomeEur).toBe(-3000)
+  })
+
+  it('takes no unused lump sum off a repayment: the lump sum reduces benefits, it does not deepen a repayment', () => {
+    const repaid = taxEstimateEmployee({ ...EMPLOYED, bruttoarbeitslohn: 1000, lohnsteuer: 0, sozialversicherung: 200, wageReplacementEur: -3000 })
+    if (repaid.kind !== 'spanne') throw new Error('expected a range')
+    expect(repaid.breakdown?.progressionIncomeEur).toBe(-3000)
+  })
+
   it('applies to a Grenzgänger as well', () => {
     const base = {
       year: 2025,
@@ -75,7 +94,7 @@ describe('wage replacement benefits in the estimate (§ 32b EStG, UX review K3)'
   it('applies to a married couple on the splitting tariff', () => {
     const input = {
       year: 2025,
-      a: { kind: 'employee' as const, grossWage: 48000, wageTax: 7100, socialSecurity: 9850, commuteAllowance: 0, selfPaidHealthCare: 0 },
+      a: { kind: 'employee' as const, grossWage: 48000, wageTax: 7100, socialSecurity: 9850, commuteAllowance: 0, selfPaidHealthCare: 0, soliWithheldEur: 'derive-from-wage-tax' as const },
       b: null,
       children: 0,
       childBenefit: 0,
@@ -86,6 +105,25 @@ describe('wage replacement benefits in the estimate (§ 32b EStG, UX review K3)'
     const withBenefit = estimateMarriedCouple({ ...input, wageReplacementEur: 12000 })
     if (without.kind !== 'spanne' || withBenefit.kind !== 'spanne') throw new Error('expected ranges')
     expect(withBenefit.incomeTax.from).toBeGreaterThan(without.incomeTax.from)
+  })
+})
+
+describe('negativer Progressionsvorbehalt for a married couple (§ 32b Abs. 2 EStG, R 32b Abs. 3 EStR)', () => {
+  it('lowers the splitting tax and reports the negative amount', () => {
+    const input = {
+      year: 2025,
+      a: { kind: 'employee' as const, grossWage: 48000, wageTax: 7100, socialSecurity: 9850, commuteAllowance: 0, selfPaidHealthCare: 0, soliWithheldEur: 'derive-from-wage-tax' as const },
+      b: null,
+      children: 0,
+      childBenefit: 0,
+      rentalSurplus: 0,
+      donations: 0,
+    }
+    const without = estimateMarriedCouple(input)
+    const repaid = estimateMarriedCouple({ ...input, wageReplacementEur: -4000 })
+    if (without.kind !== 'spanne' || repaid.kind !== 'spanne') throw new Error('expected ranges')
+    expect(repaid.incomeTax.from).toBeLessThan(without.incomeTax.from)
+    expect(repaid.breakdown?.progressionIncomeEur).toBe(-4000)
   })
 })
 
@@ -111,10 +149,8 @@ describe('taxEstimatePensioner (Anlage R, UX review K3)', () => {
   it('deducts the statutory health and care insurance of pensioners (KVdR) as a range of the gross pension', () => {
     const estimate = taxEstimatePensioner(PENSIONER)
     if (estimate.kind !== 'spanne') throw new Error('expected a range')
-    expect(estimate.provision).toEqual({
-      from: Math.round(18000 * STATUTORY_PENSIONER_HEALTH_SHARE.from),
-      to: Math.round(18000 * STATUTORY_PENSIONER_HEALTH_SHARE.to),
-    })
+    // 11 % and 13 % of 18.000 € (the KVdR band of the tax parameters).
+    expect(estimate.provision).toEqual({ from: 1980, to: 2340 })
   })
 
   it('uses the self-paid contributions instead when the pensioner is insured privately', () => {
@@ -136,7 +172,8 @@ describe('taxEstimatePensioner (Anlage R, UX review K3)', () => {
   it('shows a back payment for a high pension', () => {
     const estimate = taxEstimatePensioner({ ...PENSIONER, grossPensionEur: 40000, taxablePensionEur: 33000 })
     if (estimate.kind !== 'spanne') throw new Error('expected a range')
-    const zveHigh = 33000 - 102 - Math.round(40000 * STATUTORY_PENSIONER_HEALTH_SHARE.from) - 36
+    // 33.000 − 102 lump sum − 11 % of 40.000 (4.400) − 36 Sonderausgaben-Pauschbetrag
+    const zveHigh = 28462
     expect(estimate.result.from).toBe(-incomeTax(zveHigh, 2025))
     expect(estimate.result.to).toBeLessThan(0)
   })
@@ -197,7 +234,7 @@ describe('the progression income in the breakdown (for the Günstigerprüfung of
   it('names what the couple estimate put under § 32b', () => {
     const couple = estimateMarriedCouple({
       year: 2025,
-      a: { kind: 'employee', grossWage: 48000, wageTax: 7100, socialSecurity: 9850, commuteAllowance: 0, selfPaidHealthCare: 0 },
+      a: { kind: 'employee', grossWage: 48000, wageTax: 7100, socialSecurity: 9850, commuteAllowance: 0, selfPaidHealthCare: 0, soliWithheldEur: 'derive-from-wage-tax' },
       b: null,
       children: 0,
       childBenefit: 0,
@@ -216,7 +253,7 @@ describe('the wage and the credited wage tax per person in the breakdown', () =>
   const CROSS = { year: 2025, wageEur: 90_000, withholdingTaxEur: 4_000, retirementProvisionEur: 9_000, otherProvisionEur: 1_500, healthInsuranceEur: 3_000, commuterAllowance: 0, donations: 0 }
 
   it('counts the German and the Swiss wage of one year together, and credits both taxes', () => {
-    const estimate = taxEstimateCrossBorder({ ...CROSS, germanWage: { gross: 20_000, wageTax: 2_500, socialSecurity: 4_000 } })
+    const estimate = taxEstimateCrossBorder({ ...CROSS, germanWage: { gross: 20_000, wageTax: 2_500, soliWithheldEur: 'derive-from-wage-tax' as const, socialSecurity: 4_000 } })
     if (estimate.kind !== 'spanne') throw new Error('expected a range')
     expect(estimate.breakdown?.persons?.[0]).toMatchObject({ grossWageEur: 110_000, wageTaxEur: 6_500 })
   })

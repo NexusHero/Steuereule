@@ -98,32 +98,33 @@ const TEXT: Readonly<Record<string, TextField>> = {
   'anlV.ort': text('rental', 'city', { required: true }),
 }
 
+/** `sources` are the translation keys of the mask entries a derived field is computed from. */
 const derived = (...sources: string[]): DerivedAcroField => ({ kind: 'derived', sources })
 
 /** Fields printout-values.ts computes; editing them would be silently overwritten on the next render. */
 const DERIVED: Readonly<Record<string, DerivedAcroField>> = {
-  'anlN.kz320': derived('Arbeitsmittel (Einzelposten)'),
-  'anlN.kz380': derived('Weitere Werbungskosten (Einzelposten)', 'Fortbildung', 'Umzug'),
-  'anlNGre.kz380': derived('Weitere Werbungskosten (Einzelposten)'),
-  'anlNGre.z15Chf': derived('Bruttolohn', 'Familienzulagen', 'Krankentaggeld'),
-  'anlNGre.z23Chf': derived('Bruttolohn', 'Familienzulagen', 'Krankentaggeld', 'Arbeitgeberanteile'),
-  'anlNGre.z25Chf': derived('Quellensteuer (höchstens 4,5 % des Bruttolohns)'),
-  'anlNGre.z75Chf': derived('Bruttolohn'),
-  'anlNGre.z76Chf': derived('Familienzulagen', 'Krankentaggeld'),
-  'anlNGre.z77Chf': derived('Bruttolohn', 'Familienzulagen', 'Krankentaggeld'),
-  'anlNGre.z82Chf': derived('EO', 'ALV', 'Krankentaggeld', 'NBUV'),
-  'anlKap.kz217': derived('Sparer-Pauschbetrag', 'Freistellungsaufträge'),
-  'anlKap.kz218': derived('Sparer-Pauschbetrag', 'Freistellungsaufträge'),
-  'anlV.strasse': derived('Straße', 'Hausnummer'),
-  'anlV.z32Einnahmen': derived('Kaltmiete', 'Umlagen'),
-  'anlV.kz30': derived('Anschaffungskosten', 'Baujahr (AfA-Satz)'),
-  'anlV.z33Afa': derived('Anschaffungskosten', 'Baujahr (AfA-Satz)'),
-  'anlV.werbungskostenSumme': derived('Schuldzinsen', 'AfA', 'Laufende Werbungskosten'),
-  'anlV.ueberschuss': derived('Mieteinnahmen', 'Werbungskosten'),
-  'anlV.kz20': derived('Überschuss', 'Miteigentumsanteil'),
-  'anlV.kz21': derived('Überschuss', 'Miteigentumsanteil'),
-  'anlKind.kindergeld': derived('Kindergeld-Anspruch', 'Schweizer Familienzulage (Differenz)'),
-  'anlKind.kz89': derived('Kranken- und Pflegeversicherung des Kindes (Ausland)'),
+  'anlN.kz320': derived('ausdruck.direkteingabe.quelle.arbeitsmittelEinzelposten'),
+  'anlN.kz380': derived('ausdruck.direkteingabe.quelle.weitereWerbungskostenEinzelposten', 'ausdruck.direkteingabe.quelle.fortbildung', 'ausdruck.direkteingabe.quelle.umzug'),
+  'anlNGre.kz380': derived('ausdruck.direkteingabe.quelle.weitereWerbungskostenEinzelposten'),
+  'anlNGre.z15Chf': derived('ausdruck.direkteingabe.quelle.bruttolohn', 'ausdruck.direkteingabe.quelle.familienzulagen', 'ausdruck.direkteingabe.quelle.krankentaggeld'),
+  'anlNGre.z23Chf': derived('ausdruck.direkteingabe.quelle.bruttolohn', 'ausdruck.direkteingabe.quelle.familienzulagen', 'ausdruck.direkteingabe.quelle.krankentaggeld', 'ausdruck.direkteingabe.quelle.arbeitgeberanteile'),
+  'anlNGre.z25Chf': derived('ausdruck.direkteingabe.quelle.quellensteuer'),
+  'anlNGre.z75Chf': derived('ausdruck.direkteingabe.quelle.bruttolohn'),
+  'anlNGre.z76Chf': derived('ausdruck.direkteingabe.quelle.familienzulagen', 'ausdruck.direkteingabe.quelle.krankentaggeld'),
+  'anlNGre.z77Chf': derived('ausdruck.direkteingabe.quelle.bruttolohn', 'ausdruck.direkteingabe.quelle.familienzulagen', 'ausdruck.direkteingabe.quelle.krankentaggeld'),
+  'anlNGre.z82Chf': derived('ausdruck.direkteingabe.quelle.eo', 'ausdruck.direkteingabe.quelle.alv', 'ausdruck.direkteingabe.quelle.krankentaggeld', 'ausdruck.direkteingabe.quelle.nbuv'),
+  'anlKap.kz217': derived('ausdruck.direkteingabe.quelle.sparerPauschbetrag', 'ausdruck.direkteingabe.quelle.freistellungsauftraege'),
+  'anlKap.kz218': derived('ausdruck.direkteingabe.quelle.sparerPauschbetrag', 'ausdruck.direkteingabe.quelle.freistellungsauftraege'),
+  'anlV.strasse': derived('ausdruck.direkteingabe.quelle.strasse', 'ausdruck.direkteingabe.quelle.hausnummer'),
+  'anlV.z32Einnahmen': derived('ausdruck.direkteingabe.quelle.kaltmiete', 'ausdruck.direkteingabe.quelle.umlagen'),
+  'anlV.kz30': derived('ausdruck.direkteingabe.quelle.anschaffungskosten', 'ausdruck.direkteingabe.quelle.baujahr'),
+  'anlV.z33Afa': derived('ausdruck.direkteingabe.quelle.anschaffungskosten', 'ausdruck.direkteingabe.quelle.baujahr'),
+  'anlV.werbungskostenSumme': derived('ausdruck.direkteingabe.quelle.schuldzinsen', 'ausdruck.direkteingabe.quelle.afa', 'ausdruck.direkteingabe.quelle.laufendeWerbungskosten'),
+  'anlV.ueberschuss': derived('ausdruck.direkteingabe.quelle.mieteinnahmen', 'ausdruck.direkteingabe.quelle.werbungskosten'),
+  'anlV.kz20': derived('ausdruck.direkteingabe.quelle.ueberschuss', 'ausdruck.direkteingabe.quelle.miteigentumsanteil'),
+  'anlV.kz21': derived('ausdruck.direkteingabe.quelle.ueberschuss', 'ausdruck.direkteingabe.quelle.miteigentumsanteil'),
+  'anlKind.kindergeld': derived('ausdruck.direkteingabe.quelle.kindergeldAnspruch', 'ausdruck.direkteingabe.quelle.schweizerFamilienzulage'),
+  'anlKind.kz89': derived('ausdruck.direkteingabe.quelle.kindKvPvAusland'),
 }
 
 export function acroEditSpec(acroFieldId: string, context: AcroInstanceContext = SINGLE_COPY): AcroEditSpec | null {
@@ -132,7 +133,7 @@ export function acroEditSpec(acroFieldId: string, context: AcroInstanceContext =
   const direct = DIRECT[id]
   if (direct) {
     // A joint account is printed half on each spouse's Anlage KAP: neither copy is the stored amount.
-    if (direct.endpoint === 'kapital' && context.copies > 1) return derived('Kapitalerträge', 'Aufteilung zwischen den Ehegatten')
+    if (direct.endpoint === 'kapital' && context.copies > 1) return derived('ausdruck.direkteingabe.quelle.kapitalertraege', 'ausdruck.direkteingabe.quelle.aufteilungEhegatten')
     return { kind: 'direct', ...direct, person }
   }
   const textField = TEXT[id]
@@ -148,8 +149,8 @@ export function acroEditSpec(acroFieldId: string, context: AcroInstanceContext =
   }
   if (id in DERIVED) return DERIVED[id] ?? null
   // Vorsorge sums and converted EUR rows of the N-Gre are always computed.
-  if (id.startsWith('anlVor.')) return derived('Sozialversicherung laut Lohnsteuerbescheinigung', 'Weitere Vorsorgeaufwendungen')
-  if (/^anlNGre\.z\d+Eur$/.test(id)) return derived('CHF-Betrag', 'Jahresdurchschnittskurs')
+  if (id.startsWith('anlVor.')) return derived('ausdruck.direkteingabe.quelle.sozialversicherungLstb', 'ausdruck.direkteingabe.quelle.weitereVorsorge')
+  if (/^anlNGre\.z\d+Eur$/.test(id)) return derived('ausdruck.direkteingabe.quelle.chfBetrag', 'ausdruck.direkteingabe.quelle.jahreskurs')
   return null
 }
 

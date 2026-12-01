@@ -1,6 +1,6 @@
 import { RETENTION } from '@steuereule/core'
 import { createHash } from 'node:crypto'
-import { ForbiddenException, Inject, Injectable, Optional, UnauthorizedException, type CanActivate, type ExecutionContext } from '@nestjs/common'
+import { Inject, Injectable, Optional, type CanActivate, type ExecutionContext } from '@nestjs/common'
 import { fromNodeHeaders } from 'better-auth/node'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { ACCEPTS_ASSISTANT_TOKEN } from './accepts-assistant-token.js'
@@ -13,7 +13,7 @@ import { verifyJwsAccessToken } from 'better-auth/oauth2'
 import { authIssuer, MCP_RESOURCE_PATH, MCP_STREAMABLE_PATH, mcpBearerChallenge, mcpResourceUrls } from './mcp-oauth.js'
 import { clientDisplayName } from './oauth-client-name.js'
 import { isSessionWithinAbsoluteCap } from './session-lifetime.js'
-import { TooManyRequestsError, UnauthenticatedError } from '../common/domain-error.js'
+import { ForbiddenError, TooManyRequestsError, UnauthenticatedError } from '../common/domain-error.js'
 import { GUEST_ACTIVITY_RECORDER, type GuestActivityRecorder } from '../guest/guest-retention.js'
 
 type JwksFetch = Extract<Parameters<typeof verifyJwsAccessToken>[1]['jwksFetch'], () => unknown>
@@ -103,14 +103,14 @@ export class UserContextGuard implements CanActivate {
         verifyOptions: { issuer: authIssuer(baseUrl), audience: mcpResourceUrls(baseUrl) },
       })
     } catch {
-      throw new UnauthorizedException('Invalid bearer token.')
+      throw new UnauthenticatedError('BEARER_TOKEN_INVALID', 'Invalid bearer token.')
     }
     const userId = typeof claims.sub === 'string' ? claims.sub : null
     const clientId = typeof claims.client_id === 'string' ? claims.client_id : null
-    if (!userId || !clientId || userId === clientId) throw new UnauthorizedException('Invalid bearer token.')
+    if (!userId || !clientId || userId === clientId) throw new UnauthenticatedError('BEARER_TOKEN_INVALID', 'Invalid bearer token.')
     const [client, consented] = await Promise.all([this.tokens.findClient(clientId), this.tokens.hasConsent(userId, clientId)])
-    if (!client || client.disabled) throw new UnauthorizedException('OAuth client has been disabled.')
-    if (!consented) throw new UnauthorizedException('Bearer token has been revoked.')
+    if (!client || client.disabled) throw new UnauthenticatedError('OAUTH_CLIENT_DISABLED', 'OAuth client has been disabled.')
+    if (!consented) throw new UnauthenticatedError('BEARER_TOKEN_REVOKED', 'Bearer token has been revoked.')
     return {
       userId,
       context: {
@@ -143,7 +143,7 @@ export class UserContextGuard implements CanActivate {
       // An assistant's token is good for the MCP endpoint only (ADR-0052 amendment 4): on any other
       // controller it would pass for the user and walk around the tools' scopes and read view.
       if (!assistantEndpoint) {
-        throw new ForbiddenException('Ein Assistenten-Token gilt nur am MCP-Endpunkt.')
+        throw new ForbiddenError('ASSISTANT_TOKEN_MCP_ONLY', 'Ein Assistenten-Token gilt nur am MCP-Endpunkt.')
       }
       return this.withChallenge(request, reply, () => this.acceptBearer(request, authHeader))
     }
@@ -152,7 +152,7 @@ export class UserContextGuard implements CanActivate {
     // before any cookie or guest path, so no guest identity, cookie or guest-activity row is made (MCP-9, H2-27).
     if (assistantEndpoint) {
       this.setChallenge(request, reply)
-      throw new UnauthorizedException('Der MCP-Endpunkt ist nur für autorisierte KI-Assistenten mit OAuth-Bearer-Token zugänglich.')
+      throw new UnauthenticatedError('ASSISTANT_TOKEN_REQUIRED', 'Der MCP-Endpunkt ist nur für autorisierte KI-Assistenten mit OAuth-Bearer-Token zugänglich.')
     }
     return this.acceptCookieOrGuest(request, reply)
   }
@@ -175,7 +175,7 @@ export class UserContextGuard implements CanActivate {
     try {
       return await accept()
     } catch (error) {
-      if (error instanceof UnauthorizedException) this.setChallenge(request, reply, 'invalid_token')
+      if (error instanceof UnauthenticatedError) this.setChallenge(request, reply, 'invalid_token')
       throw error
     }
   }
@@ -194,30 +194,30 @@ export class UserContextGuard implements CanActivate {
   /**
    * The one bearer decision: a JWT for the MCP endpoint or an opaque token of a client that is not disabled, of
    * a user who still consents to that client (revoking deletes the consent and stops every token of it at once,
-   * ADR-0052 §10). Throws UnauthorizedException when the token does not pass.
+   * ADR-0052 §10). Throws UnauthenticatedError when the token does not pass.
    */
   private async resolveBearer(authHeader: string): Promise<AssistantIdentity> {
     const rawToken = authHeader.slice(7).trim()
     if (!rawToken) {
-      throw new UnauthorizedException('Missing bearer token.')
+      throw new UnauthenticatedError('BEARER_TOKEN_MISSING', 'Missing bearer token.')
     }
     if (rawToken.split('.').length === 3) return this.resolveJwtAccessToken(rawToken)
     const tokenHash = createHash('sha256').update(rawToken).digest('base64url')
     const tokenRecord = await this.tokens.findOpaqueToken(tokenHash)
     if (!tokenRecord || !tokenRecord.userId) {
-      throw new UnauthorizedException('Invalid bearer token.')
+      throw new UnauthenticatedError('BEARER_TOKEN_INVALID', 'Invalid bearer token.')
     }
     if (tokenRecord.revoked !== null) {
-      throw new UnauthorizedException('Bearer token has been revoked.')
+      throw new UnauthenticatedError('BEARER_TOKEN_REVOKED', 'Bearer token has been revoked.')
     }
     if (tokenRecord.expiresAt && tokenRecord.expiresAt < new Date()) {
-      throw new UnauthorizedException('Bearer token has expired.')
+      throw new UnauthenticatedError('BEARER_TOKEN_EXPIRED', 'Bearer token has expired.')
     }
     if (tokenRecord.client.disabled) {
-      throw new UnauthorizedException('OAuth client has been disabled.')
+      throw new UnauthenticatedError('OAUTH_CLIENT_DISABLED', 'OAuth client has been disabled.')
     }
     if (!(await this.tokens.hasConsent(tokenRecord.userId, tokenRecord.clientId))) {
-      throw new UnauthorizedException('Bearer token has been revoked.')
+      throw new UnauthenticatedError('BEARER_TOKEN_REVOKED', 'Bearer token has been revoked.')
     }
     return {
       userId: tokenRecord.userId,
@@ -238,7 +238,7 @@ export class UserContextGuard implements CanActivate {
       await this.resolveBearer(authHeader)
       return null
     } catch (error) {
-      if (error instanceof UnauthorizedException) return this.challengeFor(request, 'invalid_token')
+      if (error instanceof UnauthenticatedError) return this.challengeFor(request, 'invalid_token')
       throw error
     }
   }
@@ -279,8 +279,9 @@ export class UserContextGuard implements CanActivate {
     }
 
     const secret = resolveGuestSessionSecret()
-    const token = cookies?.[GUEST_SESSION_COOKIE]
-    const verifiedUserId = token ? verifyGuestSession(token, secret) : undefined
+    // Every request goes through the signature check, cookie or not: only a value the server signed names an
+    // existing guest; anything else (absent, empty, forged) gets a fresh random id below.
+    const verifiedUserId = verifyGuestSession(cookies?.[GUEST_SESSION_COOKIE], secret)
     const userId = verifiedUserId ?? newGuestUserId()
 
     if (!verifiedUserId) {

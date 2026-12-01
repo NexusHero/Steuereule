@@ -15,13 +15,10 @@ export function GlassFormPreviewCollapsed({ onOpen }: { readonly onOpen: () => v
       <View style={styles.collapsedHeader}>
         <View style={{ flex: 1 }}>
           <Text style={styles.collapsedTitle}>
-            {tr('ausdruck.glasErklaerung.titel', 'Glas-Erklärung: Amtliche Formular-Vorschau')}
+            {tr('ausdruck.glasErklaerung.titel')}
           </Text>
           <Text style={styles.collapsedSubtitle}>
-            {tr(
-              'ausdruck.glasErklaerung.untertitel',
-              'Zeigt, in welcher Zeile welches Vordrucks deine Angaben stehen.',
-            )}
+            {tr('ausdruck.glasErklaerung.untertitel')}
           </Text>
         </View>
         <Pressable
@@ -31,7 +28,7 @@ export function GlassFormPreviewCollapsed({ onOpen }: { readonly onOpen: () => v
           testID="glass-form-preview-toggle"
         >
           <Text style={styles.toggleButtonText}>
-            {tr('ausdruck.glasErklaerung.oeffnen', 'Formularzeilen ansehen ▼')}
+            {tr('ausdruck.glasErklaerung.oeffnen')}
           </Text>
         </Pressable>
       </View>

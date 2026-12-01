@@ -73,7 +73,7 @@ function ConnectedKinderScreen({ onDone = () => {}, onBack, taxYear = runningTax
   } = useChildren(taxYear)
 
   if (query.isPending) {
-    return <LoadingState bp={bp} label={tr('kinder.loading', 'Kinder werden geladen …')} />
+    return <LoadingState bp={bp} label={tr('kinder.loading')} />
   }
   if (query.isError) return <LoadFailedState bp={bp} error={query.error} onRetry={() => void query.refetch()} />
 
@@ -159,14 +159,11 @@ function KinderScreenView({
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="kinder-screen">
       <View style={styles.headerRow}>
-        {onBack ? <BackButton accessibilityLabel={tr('kinder.back', 'Zurück')} onPress={() => onBack()} /> : <BackButtonSpacer />}
+        {onBack ? <BackButton accessibilityLabel={tr('kinder.back')} onPress={() => onBack()} /> : <BackButtonSpacer />}
       </View>
-      <Text style={styles.heading}>{tr('kinder.heading', 'Kinder & Anlage Kind')}</Text>
+      <Text style={styles.heading}>{tr('kinder.heading')}</Text>
       <Text style={styles.help}>
-        {tr(
-          'kinder.help',
-          'Erfasse deine Kinder für die steuerliche Berücksichtigung (Kinderfreibetrag § 32 EStG, BEA-Freibetrag und Günstigerprüfung zum Kindergeld).',
-        )}
+        {tr('kinder.help')}
       </Text>
 
       {householdSlot}
@@ -222,14 +219,14 @@ function KinderScreenView({
           style={styles.toggleButton}
           testID="kind-neu"
         >
-          + Weiteres Kind hinzufügen
+          {tr('kinder.weiteresKind')}
         </Button>
         </>
       )}
 
       {onSingleParentQuestions && kinder.length > 0 && !married ? (
         <Button variant="ghost" onPress={onSingleParentQuestions} style={styles.toggleButton}>
-          {tr('kinder.entlastungFragen', 'Fragen zum Entlastungsbetrag beantworten')}
+          {tr('kinder.entlastungFragen')}
         </Button>
       ) : null}
 
@@ -239,7 +236,7 @@ function KinderScreenView({
         </Text>
       ) : null}
       <Button onPress={() => leaveOrWarn(onDone)} style={styles.cta} testID="kinder-weiter">
-        {tr('kinder.done', 'Weiter')}
+        {tr('kinder.done')}
       </Button>
     </ScrollView>
   )

@@ -1,5 +1,7 @@
 import { View, Text, Pressable } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { Card, useTheme } from '@steuereule/ui'
+import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './CrossBorderScreen.styles'
 
 export interface RequiredField {
@@ -20,6 +22,7 @@ export function CrossBorderMissingFields({
 }) {
   const t = useTheme()
   const styles = makeStyles(t)
+  const { t: tr } = useTranslation(APP_NS)
   return (
     <Card style={styles.missingFieldsCard} testID="ch-offene-pflichtfelder-banner">
       <Pressable
@@ -29,9 +32,9 @@ export function CrossBorderMissingFields({
         testID="ch-offene-pflichtfelder-toggle"
       >
         <Text style={styles.missingBadgeText}>
-          {`! ${openRequiredFields.length} ${openRequiredFields.length === 1 ? 'Pflichtangabe fehlt noch' : 'Pflichtangaben fehlen noch'}`}
+          {tr('grenzgaenger.offenePflichtangaben', { count: openRequiredFields.length })}
         </Text>
-        <Text style={styles.missingChipText}>{drawerOpen ? 'Ausblenden ▲' : 'Welche fehlen? ▼'}</Text>
+        <Text style={styles.missingChipText}>{drawerOpen ? tr('grenzgaenger.offeneAusblenden') : tr('grenzgaenger.offeneZeigen')}</Text>
       </Pressable>
       {drawerOpen ? (
         <View style={styles.missingChipsRow}>

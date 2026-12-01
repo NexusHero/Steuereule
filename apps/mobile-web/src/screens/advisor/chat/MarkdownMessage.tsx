@@ -104,9 +104,9 @@ function MarkdownMessageView({ content, onSelectSource, testID }: MarkdownMessag
       {elements}
       {pending ? (
         <View style={styles.confirm} accessibilityRole="alert" testID="md-link-confirm">
-          <Text style={styles.confirmText}>{tr('advisor.chat.link.confirm', 'Dieser Link führt zu')}</Text>
+          <Text style={styles.confirmText}>{tr('advisor.chat.link.confirm')}</Text>
           <Text style={styles.confirmHost} selectable testID="md-link-host">{pending.host}</Text>
-          <Text style={styles.confirmText}>{tr('advisor.chat.link.confirmHint', 'Die Adresse stammt aus der Antwort der Eule, nicht von uns. Öffne sie nur, wenn du ihr traust.')}</Text>
+          <Text style={styles.confirmText}>{tr('advisor.chat.link.confirmHint')}</Text>
           <View style={styles.confirmActions}>
             <Button
               variant="tinte"
@@ -116,10 +116,10 @@ function MarkdownMessageView({ content, onSelectSource, testID }: MarkdownMessag
               }}
               testID="md-link-open"
             >
-              {tr('advisor.chat.link.open', 'Link öffnen')}
+              {tr('advisor.chat.link.open')}
             </Button>
             <Button variant="ghost" onPress={() => setPending(null)} testID="md-link-cancel">
-              {tr('advisor.chat.link.cancel', 'Abbrechen')}
+              {tr('advisor.chat.link.cancel')}
             </Button>
           </View>
         </View>

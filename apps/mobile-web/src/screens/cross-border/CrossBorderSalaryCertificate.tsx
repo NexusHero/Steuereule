@@ -17,6 +17,7 @@ import { CrossBorderExchangeRate } from './CrossBorderExchangeRate'
 import { ProvisionSection } from './CrossBorderProvisionSection'
 import { NGreSection } from './CrossBorderNGreSection'
 import { CrossBorderStatusCards } from './CrossBorderStatusCards'
+import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 
 export function SalaryCertificateStep({
   salaryCertificate,
@@ -144,7 +145,7 @@ export function SalaryCertificateStep({
             {field.id === 'bruttolohn-total' && calculatedGrossSum > 0 ? (
               <View style={styles.liveSumBanner} testID="ch-bruttolohn-summe-banner">
                 <Text style={styles.liveSumText}>
-                  {`∑ Automatische Summe (Ziff. 1–7): ${calculatedGrossSum.toLocaleString('de-DE')} CHF`}
+                  {tr('grenzgaenger.lohnausweis.summe.automatisch', { summe: formatNumberIn(GERMAN, calculatedGrossSum) })}
                 </Text>
                 {currentGrossInt !== calculatedGrossSum ? (
                   <Pressable
@@ -153,7 +154,7 @@ export function SalaryCertificateStep({
                     style={styles.liveSumApplyBtn}
                     testID="ch-bruttolohn-summe-uebernehmen"
                   >
-                    <Text style={styles.liveSumApplyText}>Summe übernehmen</Text>
+                    <Text style={styles.liveSumApplyText}>{tr('grenzgaenger.lohnausweis.summe.uebernehmen')}</Text>
                   </Pressable>
                 ) : null}
               </View>

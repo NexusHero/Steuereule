@@ -4,6 +4,7 @@ import { amountFromAnswer, formatEuro, type Answers } from '@steuereule/core'
 import type { LinkResponseDto, LstbResponseDto, MasterDataResponseDto } from '@steuereule/api-client'
 import { copyOf, provisionRows } from './liveFormRows'
 import type { GlassFormRow, GlassFormSection, GlassLiveValues, GlassRowContext } from './glassFormTypes'
+import { GLASS_SECTION_TITLES } from './officialFormNames'
 
 /** 1. Hauptvordruck ESt 1 A */
 export function est1aSection(
@@ -11,14 +12,14 @@ export function est1aSection(
   linkData: LinkResponseDto | null,
   answers: Answers,
   answersB: Answers,
-  { isJoint, partnerName, prov }: GlassRowContext,
+  { isJoint, partnerName, tr, prov }: GlassRowContext,
 ): GlassFormSection | null {
   const est1aRows: GlassFormRow[] = []
   if (md?.wohnort || md?.strasse) {
     est1aRows.push({
       id: 'est1a-adresse',
       line: 'Zeilen 8–14',
-      label: 'Wohnsitz & Steuerpflichtige Person A',
+      label: tr('ausdruck.glasErklaerung.vordruck.est1a.adresse'),
       value: [md.strasse, md.hausnummer, md.plz, md.wohnort].filter(Boolean).join(' '),
       person: 'A',
       provenanceLabel: prov('stammdaten', 'wohnort'),
@@ -30,8 +31,8 @@ export function est1aSection(
     est1aRows.push({
       id: 'est1a-familienstand',
       line: 'Zeile 18',
-      label: 'Familienstand',
-      value: md.familienstand === 'verheiratet' ? 'Verheiratet' : md.familienstand,
+      label: tr('ausdruck.glasErklaerung.vordruck.est1a.familienstand'),
+      value: md.familienstand === 'verheiratet' ? tr('ausdruck.glasErklaerung.vordruck.est1a.verheiratet') : md.familienstand,
       person: isJoint ? 'gemeinsam' : 'A',
       provenanceLabel: prov('stammdaten', 'familienstand'),
       screen: 'stammdaten',
@@ -42,10 +43,10 @@ export function est1aSection(
     est1aRows.push({
       id: 'est1a-veranlagung',
       line: 'Zeilen 19–24',
-      label: `Zusammenveranlagung mit ${partnerName}`,
+      label: tr('ausdruck.glasErklaerung.vordruck.est1a.veranlagung', { partner: partnerName }),
       value: [linkData?.personB?.firstName, linkData?.personB?.lastName, linkData?.personB?.beruf]
         .filter(Boolean)
-        .join(' · ') || 'Gemeinsame Erklärung (§ 26b EStG)',
+        .join(' · ') || tr('ausdruck.glasErklaerung.vordruck.est1a.gemeinsam'),
       person: 'gemeinsam',
       provenanceLabel: prov('kopplung', 'filingType'),
       screen: 'stammdaten',
@@ -56,7 +57,7 @@ export function est1aSection(
     est1aRows.push({
       id: 'est1a-iban',
       line: 'Zeilen 31–36',
-      label: 'Bankverbindung für Erstattung (IBAN)',
+      label: tr('ausdruck.glasErklaerung.vordruck.est1a.iban'),
       value: md.iban,
       person: isJoint ? 'gemeinsam' : 'A',
       provenanceLabel: prov('stammdaten', 'iban'),
@@ -69,7 +70,7 @@ export function est1aSection(
     est1aRows.push({
       id: 'est1a-lohnersatz-a',
       line: 'Zeile 43 (Kz 120)',
-      label: 'Einkommensersatzleistungen (Progressionsvorbehalt)',
+      label: tr('ausdruck.glasErklaerung.vordruck.est1a.lohnersatzA'),
       value: formatEuro(lohnersatzA),
       person: 'A',
       provenanceLabel: prov('interview', 'lohnersatz-betrag'),
@@ -82,7 +83,7 @@ export function est1aSection(
     est1aRows.push({
       id: 'est1a-lohnersatz-b',
       line: 'Zeile 43 (Kz 121)',
-      label: `Einkommensersatzleistungen (${partnerName})`,
+      label: tr('ausdruck.glasErklaerung.vordruck.est1a.lohnersatzB', { partner: partnerName }),
       value: formatEuro(lohnersatzB),
       person: 'B',
       provenanceLabel: prov('interview', 'lohnersatz-betrag'),
@@ -95,7 +96,7 @@ export function est1aSection(
     est1aRows.push({
       id: 'est1a-vorauszahlungen',
       line: 'Anrechnung (§ 36)',
-      label: 'Geleistete Einkommensteuer-Vorauszahlungen',
+      label: tr('ausdruck.glasErklaerung.vordruck.est1a.vorauszahlungen'),
       value: formatEuro(vorauszahlungen),
       person: isJoint ? 'gemeinsam' : 'A',
       provenanceLabel: prov('interview', 'vorauszahlungen-betrag'),
@@ -106,8 +107,8 @@ export function est1aSection(
   if (est1aRows.length === 0) return null
   return {
     formId: 'est1a',
-    title: 'Hauptvordruck ESt 1 A',
-    subtitle: 'Stammdaten, Veranlagungsart, Bankverbindung & Progressionsvorbehalt',
+    title: GLASS_SECTION_TITLES.est1a,
+    subtitle: tr('ausdruck.glasErklaerung.vordruck.est1a.untertitel'),
     rows: est1aRows,
   }
 }
@@ -125,7 +126,7 @@ export function vorsorgeSection(
     vorsorgeRows.push({
       id: 'vorsorge-sv-a',
       line: 'Vorsorge Z. 12–28',
-      label: 'Arbeitnehmeranteil Sozialversicherung (LStB Z. 23–27)',
+      label: tr('ausdruck.glasErklaerung.vordruck.vorsorge.svA'),
       value: formatEuro(lstb.sozialversicherung.value),
       person: 'A',
       provenanceLabel: prov('lstb', 'sozialversicherung'),
@@ -137,7 +138,7 @@ export function vorsorgeSection(
     vorsorgeRows.push({
       id: 'vorsorge-sv-b',
       line: 'Vorsorge Z. 12–28 (B)',
-      label: `Arbeitnehmeranteil Sozialversicherung (${partnerName})`,
+      label: tr('ausdruck.glasErklaerung.vordruck.vorsorge.svB', { partner: partnerName }),
       value: formatEuro(lstbB.sozialversicherung.value),
       person: 'B',
       provenanceLabel: prov('lstb', 'sozialversicherung'),
@@ -154,7 +155,7 @@ export function vorsorgeSection(
     vorsorgeRows.push({
       id: 'vorsorge-kv-a',
       line: 'Vorsorge Z. 16–28',
-      label: 'Selbst gezahlte Krankenversicherung (Basisabsicherung)',
+      label: tr('ausdruck.glasErklaerung.vordruck.vorsorge.kv'),
       value: formatEuro(kvPv),
       person: 'A',
       provenanceLabel: prov('interview', 'kv-pv-betrag'),
@@ -167,7 +168,7 @@ export function vorsorgeSection(
     vorsorgeRows.push({
       id: 'sonderausgaben-spenden',
       line: 'Sonderausgaben Z. 5',
-      label: 'Spenden und Mitgliedsbeiträge (§ 10b EStG)',
+      label: tr('ausdruck.glasErklaerung.vordruck.vorsorge.spenden'),
       value: formatEuro(spenden),
       person: isJoint ? 'gemeinsam' : 'A',
       provenanceLabel: prov('interview', 'spenden-betrag'),
@@ -180,7 +181,7 @@ export function vorsorgeSection(
     vorsorgeRows.push({
       id: 'anlageAV-riester',
       line: 'Anlage AV Z. 10',
-      label: 'Gezahlte Altersvorsorgebeiträge (Riester)',
+      label: tr('ausdruck.glasErklaerung.vordruck.vorsorge.riester'),
       value: formatEuro(riester),
       person: 'A',
       provenanceLabel: prov('interview', 'riester-betrag'),
@@ -191,14 +192,14 @@ export function vorsorgeSection(
   if (vorsorgeRows.length === 0) return null
   return {
     formId: 'vorsorgeSonderausgaben',
-    title: 'Anlage Vorsorgeaufwand, Sonderausgaben & AV',
-    subtitle: 'Versicherungsbeiträge, Altersvorsorge & Spenden',
+    title: GLASS_SECTION_TITLES.vorsorgeSonderausgaben,
+    subtitle: tr('ausdruck.glasErklaerung.vordruck.vorsorge.untertitel'),
     rows: vorsorgeRows,
   }
 }
 
 /** 9. Haushaltsnahe Aufwendungen & Außergewöhnliche Belastungen */
-export function haushaltSection(answers: Answers, { isJoint, prov }: GlassRowContext): GlassFormSection | null {
+export function haushaltSection(answers: Answers, { isJoint, tr, prov }: GlassRowContext): GlassFormSection | null {
   const haushaltRows: GlassFormRow[] = []
   const handwerker = amountFromAnswer(answers['haushalt-handwerker-betrag'])
   const dienstleistung = amountFromAnswer(answers['haushalt-dienstleistung-betrag'])
@@ -209,7 +210,7 @@ export function haushaltSection(answers: Answers, { isJoint, prov }: GlassRowCon
     haushaltRows.push({
       id: 'haushalt-handwerker',
       line: 'Haushalt Zeile 6 (Kz 212)',
-      label: 'Handwerkerleistungen (Arbeitskosten, 20 % Steuerermäßigung)',
+      label: tr('ausdruck.glasErklaerung.vordruck.haushalt.handwerker'),
       value: formatEuro(handwerker),
       person: isJoint ? 'gemeinsam' : 'A',
       provenanceLabel: prov('interview', 'haushalt-handwerker-betrag'),
@@ -221,7 +222,7 @@ export function haushaltSection(answers: Answers, { isJoint, prov }: GlassRowCon
     haushaltRows.push({
       id: 'haushalt-dienstleistung',
       line: 'Haushalt Zeile 5 (Kz 210)',
-      label: 'Haushaltsnahe Dienstleistungen (20 % Steuerermäßigung)',
+      label: tr('ausdruck.glasErklaerung.vordruck.haushalt.dienstleistung'),
       value: formatEuro(dienstleistung),
       person: isJoint ? 'gemeinsam' : 'A',
       provenanceLabel: prov('interview', 'haushalt-dienstleistung-betrag'),
@@ -233,7 +234,7 @@ export function haushaltSection(answers: Answers, { isJoint, prov }: GlassRowCon
     haushaltRows.push({
       id: 'haushalt-minijob',
       line: 'Haushalt Zeile 4 (Kz 202)',
-      label: 'Geringfügige Beschäftigung im Haushalt (Minijob)',
+      label: tr('ausdruck.glasErklaerung.vordruck.haushalt.minijob'),
       value: formatEuro(minijob),
       person: isJoint ? 'gemeinsam' : 'A',
       provenanceLabel: prov('interview', 'haushalt-minijob-betrag'),
@@ -245,7 +246,7 @@ export function haushaltSection(answers: Answers, { isJoint, prov }: GlassRowCon
     haushaltRows.push({
       id: 'agb-krankheit',
       line: 'Anlage agB Zeile 13',
-      label: 'Krankheitskosten (außergewöhnliche Belastungen)',
+      label: tr('ausdruck.glasErklaerung.vordruck.haushalt.krankheit'),
       value: formatEuro(krankheit),
       person: isJoint ? 'gemeinsam' : 'A',
       provenanceLabel: prov('interview', 'gesundheit-betrag'),
@@ -256,8 +257,8 @@ export function haushaltSection(answers: Answers, { isJoint, prov }: GlassRowCon
   if (haushaltRows.length === 0) return null
   return {
     formId: 'haushaltAgb',
-    title: 'Anlage Haushaltsnahe Aufwendungen & Außerg. Belastungen',
-    subtitle: 'Steuerermäßigungen nach § 35a EStG & Krankheitskosten (§ 33 EStG)',
+    title: GLASS_SECTION_TITLES.haushaltAgb,
+    subtitle: tr('ausdruck.glasErklaerung.vordruck.haushalt.untertitel'),
     rows: haushaltRows,
   }
 }

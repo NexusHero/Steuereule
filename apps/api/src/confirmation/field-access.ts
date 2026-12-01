@@ -24,6 +24,7 @@ import type { CrossBorderSalaryStatementRepository } from '../ch-salary-certific
 import { CH_SALARY_ACCESS_FIELDS, chSalaryCertificateFieldAccess } from '../ch-salary-certificate/ch-salary-certificate-field-access.js'
 import type { ChildRepository } from '../children/child.repository.js'
 import { CHILD_ACCESS_FIELDS, childFieldAccess } from '../children/child-field-access.js'
+import { BOOKING_ACCESS_FIELDS } from '../business/booking-field-access.js'
 
 export type { ScreenAccess }
 
@@ -52,9 +53,6 @@ export interface FieldAccessRepositories {
    */
   readonly booking?: ScreenAccess
 }
-
-/** The one field of a booking draft: the entry as JSON (core `serializeBookingDraft`). */
-export const BOOKING_ACCESS_FIELDS = ['entry'] as const
 
 /**
  * Every field a screen can take through the confirmation path, without touching a repository.

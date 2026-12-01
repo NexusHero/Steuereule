@@ -1,4 +1,5 @@
-import { BadRequestException, Controller, Get, HttpCode, Inject, Param, Post, Query, UseGuards } from '@nestjs/common'
+import { Controller, Get, HttpCode, Inject, Param, Post, Query, UseGuards } from '@nestjs/common'
+import { InvalidInputError } from '../common/domain-error.js'
 import { ApiOkResponse, ApiParam, ApiQuery, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
@@ -10,7 +11,7 @@ import { RolloverResponseDto } from './dto/takeover-response.dto.js'
 function parseFrom(raw: unknown): number {
   const parsed = Number(raw)
   if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new BadRequestException('von must be a whole year (the source year of the take-over).')
+    throw new InvalidInputError('QUERY_PARAMETER_INVALID', 'von must be a whole year (the source year of the take-over).')
   }
   return parsed
 }

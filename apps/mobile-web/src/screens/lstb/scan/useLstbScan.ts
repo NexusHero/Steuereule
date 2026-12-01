@@ -15,6 +15,7 @@ import {
   useAdvisorControllerDismissAction,
   useAdvisorControllerGetSession,
   useLstbScanControllerConfirmScan,
+  invalidateTaxYear,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../../i18n/resources'
 import { classifyApiFailure, useApiFailureMessage } from '../../../net/apiFailure'
@@ -346,7 +347,7 @@ export function useLstbScan({ taxYear, person }: { readonly taxYear: number; rea
       setAssignmentError(tr('belegZuordnung.anlegen.fehler'))
       return
     }
-    await queryClient.invalidateQueries()
+    await invalidateTaxYear(queryClient, taxYear)
     await scanFile(assignment.file, { holder, receiptId: assignment.receiptId })
   }
 

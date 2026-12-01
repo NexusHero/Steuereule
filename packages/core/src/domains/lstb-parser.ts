@@ -6,6 +6,7 @@ import {
   type WageTaxCertificateData,
   type WageTaxCertificateFieldId,
 } from './lstb'
+import { occursInOrder, wordThenWord } from './text-scan'
 
 export type LstbExtractedFieldStatus = 'ok' | 'pruefen'
 
@@ -158,17 +159,18 @@ export function parseGermanOcrAmount(raw: string): number | null {
 export function extractLstbTaxYear(rawText: string): number | null {
   if (!rawText) return null
 
-  const highPriorityPatterns = [
-    /Lohnsteuerbescheinigung\s+(?:f(?:ü|ue|u|ii|i)r\s+(?:das\s+)?)?(?:Kalenderjahr\s+)?(20\d{2})\b/i,
-    /(?:für\s+das\s+Kalenderjahr|Kalenderjahr)\s*(?:[:-]\s*)?(20\d{2})\b/i,
-    /Bescheinigungszeitraum[^\n]*?(20\d{2})\b/i,
-    /Zeitraum\s*(?:[:-]\s*)?\d{2}\.\d{2}\.(20\d{2})\s*(?:-|bis)\s*\d{2}\.\d{2}\.(20\d{2})\b/i,
+  const firstGroup = (rx: RegExp) => (text: string) => rx.exec(text)?.[1]
+  const highPriorityReaders = [
+    firstGroup(/Lohnsteuerbescheinigung\s+(?:f(?:ü|ue|u|ii|i)r\s+(?:das\s+)?)?(?:Kalenderjahr\s+)?(20\d{2})\b/i),
+    firstGroup(/(?:für\s+das\s+Kalenderjahr|Kalenderjahr)\s*(?:[:-]\s*)?(20\d{2})\b/i),
+    yearAfterPeriodLabel,
+    firstGroup(/Zeitraum\s*(?:[:-]\s*)?\d{2}\.\d{2}\.(20\d{2})\s*(?:-|bis)\s*\d{2}\.\d{2}\.(20\d{2})\b/i),
   ]
 
-  for (const rx of highPriorityPatterns) {
-    const match = rx.exec(rawText)
-    if (match?.[1]) {
-      const year = Number.parseInt(match[1], 10)
+  for (const read of highPriorityReaders) {
+    const found = read(rawText)
+    if (found) {
+      const year = Number.parseInt(found, 10)
       if (isSupportedLstbYear(year)) return year
     }
   }
@@ -176,6 +178,21 @@ export function extractLstbTaxYear(rawText: string): number | null {
   // No generic "first year on the page" fallback: form versions, print dates and birth years
   // look alike. Without an explicit header the year stays unknown and the UI asks (ADR-0008).
   return null
+}
+
+/**
+ * The first year after „Bescheinigungszeitraum“ on the same line: `/Bescheinigungszeitraum[^\n]*?(20\d{2})\b/i`
+ * without its quadratic backtracking on a line that repeats the label (CodeQL #108). A line whose first label
+ * has no year after it has none after a later label either, so one search per line suffices.
+ */
+function yearAfterPeriodLabel(text: string): string | undefined {
+  for (const line of text.split('\n')) {
+    const label = /Bescheinigungszeitraum/i.exec(line)
+    if (label === null) continue
+    const year = /(20\d{2})\b/.exec(line.slice(label.index + label[0].length))
+    if (year !== null) return year[1]
+  }
+  return undefined
 }
 
 function normalizeNonNegNum(val: number | null | undefined): number | null {
@@ -553,14 +570,15 @@ function classifyLine(rawLine: string): MatchedRowKey | null {
   // Keyword fallbacks when OCR dropped the row number
   if (/\bBruttoarbeitslohn\b/i.test(line) && !/\bohnen?\b/i.test(line)) return '3'
   if (/\bEinbehaltene\s+Lohnsteuer\b/i.test(line)) return '4'
-  if (/Arbeitnehmeranteil.*Rentenversicherung/i.test(line) && !/Arbeitgeber/i.test(line)) return '23a'
+  // "word … word" searches go through text-scan: as `/a.*b/` they are quadratic on a line repeating `a`.
+  if (occursInOrder(line, /Arbeitnehmeranteil/i, /Rentenversicherung/i) && !/Arbeitgeber/i.test(line)) return '23a'
   if (/berufsständische/i.test(line) && /Arbeitnehmer/i.test(line)) return '23b'
   const folded = foldOcr(line)
-  if (/arbeitnehmerbeitr.*gesetzlichen\s+krankenvers/.test(folded)) return '25'
-  if (/arbeitnehmerbeitr.*sozialen\s+pflegevers/.test(folded)) return '26'
-  if (/arbeitnehmerbeitr.*arbeits.{0,2}osenvers/.test(folded)) return '27'
-  if (/einbehalten\S*\s+solidaritatszuschlag/.test(folded)) return '5'
-  if (/einbehalten\S*\s+kirchensteuer/.test(folded)) return /ehegatte|lebenspartner/.test(folded) ? '7' : '6'
+  if (occursInOrder(folded, /arbeitnehmerbeitr/, /gesetzlichen\s+krankenvers/)) return '25'
+  if (occursInOrder(folded, /arbeitnehmerbeitr/, /sozialen\s+pflegevers/)) return '26'
+  if (occursInOrder(folded, /arbeitnehmerbeitr/, /arbeits.{0,2}osenvers/)) return '27'
+  if (wordThenWord(folded, /einbehalten/, /^solidaritatszuschlag/)) return '5'
+  if (wordThenWord(folded, /einbehalten/, /^kirchensteuer/)) return /ehegatte|lebenspartner/.test(folded) ? '7' : '6'
 
   return null
 }

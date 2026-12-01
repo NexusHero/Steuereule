@@ -10,7 +10,17 @@ import { savePending } from '../../navigation/unsavedWork'
  * keeps the user on the mask once (`saveFailed`), so the value is never lost without them seeing it; pressing
  * again leaves anyway (the server is the source of truth either way).
  */
-export function usePendingMutations() {
+export interface PendingMutationsOptions {
+  /**
+   * Starts the saves the mask still holds back before a departure waits — a field changed but not yet left, a
+   * debounced save not yet sent. Runs first in every `flushThen`; its saves are tracked like any other.
+   */
+  readonly flushHeld?: () => void
+}
+
+export function usePendingMutations(options: PendingMutationsOptions = {}) {
+  const flushHeld = useRef(options.flushHeld)
+  flushHeld.current = options.flushHeld
   const pending = useRef(new Set<Promise<unknown>>())
   const failedSinceLastExit = useRef(false)
   const warned = useRef(false)
@@ -56,6 +66,7 @@ export function usePendingMutations() {
 
   const flushThen = useCallback((callback?: () => void): void => {
     if (!callback) return
+    flushHeld.current?.()
     const leaveOrWarn = () => {
       if (failedSinceLastExit.current && !warned.current) {
         warned.current = true

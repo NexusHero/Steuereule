@@ -90,7 +90,20 @@ describe('DateInput calendar dialog', () => {
     renderUi(<DateInput value="" onChange={() => {}} calendarLabel="Kalender öffnen" testID="datum" />)
     open()
     const now = new Date()
-    expect(screen.getByTestId('datum-kalender-titel').textContent).toMatch(new RegExp(`${now.getUTCFullYear()}$`))
+    expect(screen.getByTestId('datum-kalender-titel').textContent).toMatch(new RegExp(`${now.getFullYear()}$`))
+  })
+
+  it('takes the current month from the device clock, not from UTC: half past midnight on 1 January opens January', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // Local time; east of Greenwich the UTC date is still 31 December.
+    vi.setSystemTime(new Date(2027, 0, 1, 0, 30))
+    try {
+      renderUi(<DateInput value="" onChange={() => {}} calendarLabel="Kalender öffnen" testID="datum" />)
+      open()
+      expect(screen.getByTestId('datum-kalender-titel').textContent).toBe('Januar 2027')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('works without a testID: the dialog gets a default id and the days are still pickable by label', () => {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import { renderInApp } from '../../../test/test-render'
-import * as download from '../privacy/exportDownload'
+import * as download from '../../lib/browserDownload'
 import { CalendarEntryButton } from './CalendarEntryButton'
 
 afterEach(() => vi.restoreAllMocks())

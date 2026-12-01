@@ -10,10 +10,10 @@ import { createAppI18n } from '../../i18n/app-i18n'
 import { server } from '../../../test/test-msw-server'
 import { downloadBusinessFile } from './businessDownload'
 import { ApiError, NetworkError } from '@steuereule/api-client'
-import { eurosToCents, germanDay, localProblem, numberAt, personParams, plainEuro, problemOf, problemText, recordAt, signedCents, signedEuro, stringAt, todayIso } from './businessKit'
+import { eurosToCents, germanDay, localProblem, numberAt, personParams, plainEuro, problemOf, problemText, recordAt, signedCents, reversalDate, signedEuro, stringAt } from './businessKit'
 import { buildMapping, EMPTY_MAPPING, MappingForm, type MappingState } from './BankMapping'
 import { attempt, queryProblem } from './useBusiness'
-import { declaresSelfEmployment, useSelfEmploymentCapability } from './useSelfEmployment'
+import { declaresSelfEmployment, useSelfEmploymentCapability } from '../../config/useSelfEmployment'
 import { makeTestQueryClient, renderWithQuery } from '../../../test/test-render'
 
 afterEach(() => vi.restoreAllMocks())
@@ -41,7 +41,15 @@ describe('the figures and answers of the area', () => {
     expect(personParams('B')).toEqual({ person: 'B' })
     expect(germanDay('2025-09-20')).toBe('20.09.2025')
     expect(germanDay('bald')).toBe('bald')
-    expect(todayIso()).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
+  it('dates a reversal on the day in Germany, not in UTC, and keeps it inside the tax year', () => {
+    // 23:30 UTC on 31 December is already 1 January in Berlin.
+    const newYearsNight = new Date('2025-12-31T23:30:00Z')
+    expect(reversalDate(2026, newYearsNight)).toBe('2026-01-01')
+    expect(reversalDate(2025, newYearsNight)).toBe('2025-12-31')
+    expect(reversalDate(2026, new Date('2026-03-14T23:30:00Z'))).toBe('2026-03-15')
+    expect(reversalDate(2026, new Date('2026-03-14T12:00:00Z'))).toBe('2026-03-14')
   })
 
   it('reads the status and code of a rejection, and keeps only a domain reason of the API (a string with a code)', () => {

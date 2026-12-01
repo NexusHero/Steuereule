@@ -1,4 +1,5 @@
-import { ForbiddenException, type ExecutionContext } from '@nestjs/common'
+import { type ExecutionContext } from '@nestjs/common'
+import { ForbiddenError } from '../src/common/domain-error.js'
 import { describe, expect, it } from 'vitest'
 import { RequiresVerifiedEmailGuard } from '../src/auth/requires-verified-email.guard.js'
 import { EMAIL_VERIFIED_REQUEST_KEY, USER_ID_KIND_REQUEST_KEY } from '../src/auth/user-context.guard.js'
@@ -14,7 +15,7 @@ describe('RequiresVerifiedEmailGuard', () => {
 
   it('refuses a signed-in session whose email is not verified (the gate)', () => {
     const context = makeContext({ [USER_ID_KIND_REQUEST_KEY]: 'session', [EMAIL_VERIFIED_REQUEST_KEY]: false })
-    expect(() => guard.canActivate(context)).toThrow(ForbiddenException)
+    expect(() => guard.canActivate(context)).toThrow(ForbiddenError)
   })
 
   it('allows a signed-in session whose email is verified', () => {

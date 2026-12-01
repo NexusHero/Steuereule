@@ -102,6 +102,15 @@ export function lineRangeProblems(lineRange, lineCount) {
   return problems
 }
 
+/**
+ * Whether the workflows run `pnpm -r [--flag[=value] ...] test`: flags such as --workspace-concurrency=1 may
+ * sit between -r and the script. A flag is `-[\w-]+`, read in one way only; the former `--?[\w-]+` read
+ * "---" in two and took exponential time on a line of flags without `test` (CodeQL #115).
+ */
+export function runsPlainPnpmTest(text) {
+  return /\bpnpm\s+-r(?:\s+-[\w-]+(?:=\S+)?)*\s+test\b/.test(text)
+}
+
 /** Line count as an editor shows it: a trailing newline does not open another line. */
 export function countLines(text) {
   if (text === '') return 0
@@ -219,8 +228,7 @@ async function main() {
     ...actionFiles.map((file) => fs.readFileSync(file, 'utf8')),
     ...gateCommands,
   ].join('\n')
-  // `pnpm -r [--flag[=value] ...] test`: flags such as --workspace-concurrency=1 may sit between -r and the script.
-  const runsPlainTest = /\bpnpm\s+-r(?:\s+--?[\w-]+(?:=\S+)?)*\s+test\b/.test(workflowsText)
+  const runsPlainTest = runsPlainPnpmTest(workflowsText)
   const runsIntegrationTest = /test:integration\b/.test(workflowsText)
   // Every apps/* and packages/* workspace with its own vitest.config.ts, discovered rather
   // than hard-coded (Musti's F3 review on #252 — this used to only know about apps/api and

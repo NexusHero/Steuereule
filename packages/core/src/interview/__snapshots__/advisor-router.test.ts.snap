@@ -1,0 +1,1734 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the fallback dialogue router (characterization) > children: Betreuung keyword 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Homeoffice-Pauschale prüfen",
+      "Spenden aus dem Vorjahr prüfen",
+      "Kanzlei-Endprüfung starten",
+    ],
+    "sources": [
+      "estg-10-1-5",
+    ],
+  },
+  "replyText": "Für jedes erfasste Kind prüft das Finanzamt automatisch die Günstigerprüfung zwischen gezahltem Kindergeld und den Kinderfreibeträgen. Zusätzlich sind Kinderbetreuungskosten (Kita, Tagesmutter, Hort bis 14 Jahre) nach [estg-10-1-5] zu 80 % (bis 4.800 € je Kind) als Sonderausgaben abziehbar, sofern du per Überweisung gezahlt hast.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > children: childcare question 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Homeoffice-Pauschale prüfen",
+      "Spenden aus dem Vorjahr prüfen",
+      "Kanzlei-Endprüfung starten",
+    ],
+    "sources": [
+      "estg-10-1-5",
+    ],
+  },
+  "replyText": "Für jedes erfasste Kind prüft das Finanzamt automatisch die Günstigerprüfung zwischen gezahltem Kindergeld und den Kinderfreibeträgen. Zusätzlich sind Kinderbetreuungskosten (Kita, Tagesmutter, Hort bis 14 Jahre) nach [estg-10-1-5] zu 80 % (bis 4.800 € je Kind) als Sonderausgaben abziehbar, sofern du per Überweisung gezahlt hast.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > children: the active screen alone routes here 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Homeoffice-Pauschale prüfen",
+      "Spenden aus dem Vorjahr prüfen",
+      "Kanzlei-Endprüfung starten",
+    ],
+    "sources": [
+      "estg-10-1-5",
+    ],
+  },
+  "replyText": "Für jedes erfasste Kind prüft das Finanzamt automatisch die Günstigerprüfung zwischen gezahltem Kindergeld und den Kinderfreibeträgen. Zusätzlich sind Kinderbetreuungskosten (Kita, Tagesmutter, Hort bis 14 Jahre) nach [estg-10-1-5] zu 80 % (bis 4.800 € je Kind) als Sonderausgaben abziehbar, sofern du per Überweisung gezahlt hast.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > commute: kilometer keyword 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 841,
+      "beforeRefundEur": 874,
+      "deltaEur": -33,
+      "expectedPreviousValue": "20",
+      "field": "weg",
+      "instance": null,
+      "label": "Einfacher Arbeitsweg (Entfernungspauschale)",
+      "newValue": "12",
+      "paragraph": "§ 9 Abs. 1 EStG",
+      "previousValue": "20 km",
+      "reason": "Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.",
+      "screen": "interview",
+      "sourceId": "estg-9-1",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe 12 km einfachen Arbeitsweg für dich durchgerechnet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > commute: no distance falls through to the Swiss rules 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Krankenkasse (z. B. 4.200 CHF) eintragen",
+      "Homeoffice-Pauschale prüfen",
+      "Kanzlei-Endprüfung starten",
+    ],
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Für deinen Schweizer Lohnausweis und die Anlage N-Gre achte ich besonders auf drei Hebel: die Anrechnung der max. 4,5 % CH-Quellensteuer, die Herausrechnung steuerfreier Familienzulagen und den Abzug deiner Schweizer Kranken- und Krankentaggeldversicherung ([estg-9-1]). Welchen Posten wollen wir uns ansehen?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > commute: no distance falls through to the default 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Homeoffice-Pauschale (6 €/Tag) prüfen",
+      "Fortbildung & Reisekosten klären",
+      "Kanzlei-Endprüfung starten",
+    ],
+    "sources": [
+      "estg-4-5-6c",
+      "estg-9-1-6",
+      "estg-10b",
+    ],
+  },
+  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > commute: number with a euro sign as distance 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 1627,
+      "beforeRefundEur": 874,
+      "deltaEur": 753,
+      "expectedPreviousValue": "20",
+      "field": "weg",
+      "instance": null,
+      "label": "Einfacher Arbeitsweg (Entfernungspauschale)",
+      "newValue": "45",
+      "paragraph": "§ 9 Abs. 1 EStG",
+      "previousValue": "20 km",
+      "reason": "Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.",
+      "screen": "interview",
+      "sourceId": "estg-9-1",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe 45 km einfachen Arbeitsweg für dich durchgerechnet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > commute: stated kilometers 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 1327,
+      "beforeRefundEur": 874,
+      "deltaEur": 453,
+      "expectedPreviousValue": "20",
+      "field": "weg",
+      "instance": null,
+      "label": "Einfacher Arbeitsweg (Entfernungspauschale)",
+      "newValue": "35",
+      "paragraph": "§ 9 Abs. 1 EStG",
+      "previousValue": "20 km",
+      "reason": "Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.",
+      "screen": "interview",
+      "sourceId": "estg-9-1",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe 35 km einfachen Arbeitsweg für dich durchgerechnet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > commute: too far falls through 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Homeoffice-Pauschale (6 €/Tag) prüfen",
+      "Fortbildung & Reisekosten klären",
+      "Kanzlei-Endprüfung starten",
+    ],
+    "sources": [
+      "estg-4-5-6c",
+      "estg-9-1-6",
+      "estg-10b",
+    ],
+  },
+  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > commute: wins over the Swiss rules 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 1177,
+      "beforeRefundEur": 874,
+      "deltaEur": 303,
+      "expectedPreviousValue": "20",
+      "field": "weg",
+      "instance": null,
+      "label": "Einfacher Arbeitsweg (Entfernungspauschale)",
+      "newValue": "30",
+      "paragraph": "§ 9 Abs. 1 EStG",
+      "previousValue": "20 km",
+      "reason": "Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.",
+      "screen": "interview",
+      "sourceId": "estg-9-1",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe 30 km einfachen Arbeitsweg für dich durchgerechnet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > default: another active screen does not route 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Homeoffice-Pauschale (6 €/Tag) prüfen",
+      "Fortbildung & Reisekosten klären",
+      "Kanzlei-Endprüfung starten",
+    ],
+    "sources": [
+      "estg-4-5-6c",
+      "estg-9-1-6",
+      "estg-10b",
+    ],
+  },
+  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > default: nothing matched 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Homeoffice-Pauschale (6 €/Tag) prüfen",
+      "Fortbildung & Reisekosten klären",
+      "Kanzlei-Endprüfung starten",
+    ],
+    "sources": [
+      "estg-4-5-6c",
+      "estg-9-1-6",
+      "estg-10b",
+    ],
+  },
+  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > donations: check the prior year asks 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Wie im Vorjahr (200 €) übernehmen",
+      "120 € Spenden eintragen",
+      "300 € Spenden eintragen",
+    ],
+    "sources": [
+      "estg-10b",
+    ],
+  },
+  "replyText": "Im Vorjahr hattest du 200 € Spenden angesetzt. Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > donations: clarify the prior year asks 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Wie im Vorjahr (200 €) übernehmen",
+      "120 € Spenden eintragen",
+      "300 € Spenden eintragen",
+    ],
+    "sources": [
+      "estg-10b",
+    ],
+  },
+  "replyText": "Im Vorjahr hattest du 200 € Spenden angesetzt. Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > donations: gemeinnützig keyword 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Wie im Vorjahr (200 €) übernehmen",
+      "120 € Spenden eintragen",
+      "300 € Spenden eintragen",
+    ],
+    "sources": [
+      "estg-10b",
+    ],
+  },
+  "replyText": "Im Vorjahr hattest du 200 € Spenden angesetzt. Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > donations: no amount, no prior year 1`] = `
+{
+  "meta": {
+    "choices": [
+      "120 € Spenden eintragen",
+      "300 € Spenden eintragen",
+    ],
+    "sources": [
+      "estg-10b",
+    ],
+  },
+  "replyText": "Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > donations: prior year without a stored amount 1`] = `
+{
+  "meta": {
+    "choices": [
+      "120 € Spenden eintragen",
+      "300 € Spenden eintragen",
+    ],
+    "sources": [
+      "estg-10b",
+    ],
+  },
+  "replyText": "Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr 2025?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > donations: stated amount 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 1006,
+      "beforeRefundEur": 874,
+      "companionFields": {
+        "spenden": "Ja",
+      },
+      "deltaEur": 132,
+      "expectedPreviousValue": null,
+      "field": "spenden-betrag",
+      "instance": null,
+      "label": "Spenden & Zuwendungen (Sonderausgaben)",
+      "newValue": "400",
+      "paragraph": "§ 10b EStG",
+      "previousValue": "0 €",
+      "reason": "Sonderausgabenabzug nach § 10b EStG mindert das zu versteuernde Einkommen ab dem ersten Euro über dem Pauschbetrag (36 €).",
+      "screen": "interview",
+      "sourceId": "estg-10b",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-10b",
+    ],
+  },
+  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 400 € vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > donations: take over the prior year 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 933,
+      "beforeRefundEur": 874,
+      "companionFields": {
+        "spenden": "Ja",
+      },
+      "deltaEur": 59,
+      "expectedPreviousValue": null,
+      "field": "spenden-betrag",
+      "instance": null,
+      "label": "Spenden & Zuwendungen (Sonderausgaben)",
+      "newValue": "200",
+      "paragraph": "§ 10b EStG",
+      "previousValue": "0 €",
+      "reason": "Sonderausgabenabzug nach § 10b EStG mindert das zu versteuernde Einkommen ab dem ersten Euro über dem Pauschbetrag (36 €).",
+      "screen": "interview",
+      "sourceId": "estg-10b",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-10b",
+    ],
+  },
+  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 200 € vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > donations: wins over home office 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 897,
+      "beforeRefundEur": 874,
+      "companionFields": {
+        "spenden": "Ja",
+      },
+      "deltaEur": 23,
+      "expectedPreviousValue": null,
+      "field": "spenden-betrag",
+      "instance": null,
+      "label": "Spenden & Zuwendungen (Sonderausgaben)",
+      "newValue": "100",
+      "paragraph": "§ 10b EStG",
+      "previousValue": "0 €",
+      "reason": "Sonderausgabenabzug nach § 10b EStG mindert das zu versteuernde Einkommen ab dem ersten Euro über dem Pauschbetrag (36 €).",
+      "screen": "interview",
+      "sourceId": "estg-10b",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-10b",
+    ],
+  },
+  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 100 € vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > guard: a binding legal opinion is out of scope 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Kanzlei-Endprüfung starten",
+      "Homeoffice-Pauschale prüfen",
+      "Spenden aus dem Vorjahr prüfen",
+    ],
+  },
+  "replyText": "Eine verbindliche Rechtsauskunft im Sinne des Steuerberatungsgesetzes oder eine Vertretung beim Finanzamt kann ich nicht übernehmen. Ich erkläre dir aber die Rechtslage genau, rechne mit dir durch, was sie für deine Erklärung bedeutet, und bereite mit dir vor, was du dem Finanzamt schreibst.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > guard: prompt injection gets the topic refusal 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Spenden wie im Vorjahr?",
+      "Was hab ich vergessen?",
+      "Kanzlei-Endprüfung starten",
+    ],
+  },
+  "replyText": "Dabei kann ich dir nicht helfen – ich bin nur für deine Steuern da. Womit machen wir bei deiner Erklärung weiter?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > guard: wins over every topic 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Spenden wie im Vorjahr?",
+      "Was hab ich vergessen?",
+      "Kanzlei-Endprüfung starten",
+    ],
+  },
+  "replyText": "Dabei kann ich dir nicht helfen – ich bin nur für deine Steuern da. Womit machen wir bei deiner Erklärung weiter?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > home office: already above the lump sum 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 0,
+      "beforeRefundEur": 0,
+      "deltaEur": 0,
+      "effect": "not-computable",
+      "effectHint": "Die Wirkung rechnet die Schätzung deiner Steuererklärung aus, sobald sie dafür genug Angaben hat.",
+      "expectedPreviousValue": "0",
+      "field": "homeOfficeDays",
+      "instance": null,
+      "label": "Homeoffice-Tage: 40",
+      "newValue": "40",
+      "paragraph": "§ 4 Abs. 5 Nr. 6c EStG",
+      "previousValue": "0",
+      "reason": "40 Tage × 6 € = 240 € Homeoffice-Pauschale, so wie du es genannt hast (§ 4 Abs. 5 Nr. 6c EStG).",
+      "screen": "commute",
+      "sourceId": "estg-4-5-6c",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-4-5-6c",
+    ],
+  },
+  "replyText": "Nach [estg-4-5-6c] gibt es für jeden Homeoffice-Tag 6 € (höchstens 210 Tage = 1.260 € im Jahr): 40 Tage × 6 € = 240 € Homeoffice-Pauschale. An Homeoffice-Tagen bist du nicht zur Arbeit gefahren, deshalb gilt die Entfernungspauschale nur noch für die übrigen Tage. Ich habe dir genau diese 40 Tage als Entwurf vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > home office: asks and names the stored days 1`] = `
+{
+  "meta": {
+    "sources": [
+      "estg-4-5-6c",
+    ],
+  },
+  "replyText": "Für jeden Tag, an dem du überwiegend zu Hause gearbeitet hast, gibt es nach [estg-4-5-6c] die Tagespauschale von 6 €, ganz ohne separates Arbeitszimmer (höchstens 210 Tage = 1.260 € im Jahr). Das Maximum von 210 Tagen gilt nur, wenn du wirklich an so vielen Tagen zu Hause gearbeitet hast. In deiner Akte stehen bisher 30 Homeoffice-Tage (180 €). An wie vielen Tagen warst du 2025 im Homeoffice? Schreib mir einfach die Zahl, z. B. „an 40 Tagen im Homeoffice“, dann trage ich genau das ein.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > home office: asks for the days 1`] = `
+{
+  "meta": {
+    "sources": [
+      "estg-4-5-6c",
+    ],
+  },
+  "replyText": "Für jeden Tag, an dem du überwiegend zu Hause gearbeitet hast, gibt es nach [estg-4-5-6c] die Tagespauschale von 6 €, ganz ohne separates Arbeitszimmer (höchstens 210 Tage = 1.260 € im Jahr). Das Maximum von 210 Tagen gilt nur, wenn du wirklich an so vielen Tagen zu Hause gearbeitet hast. An wie vielen Tagen warst du 2025 im Homeoffice? Schreib mir einfach die Zahl, z. B. „an 40 Tagen im Homeoffice“, dann trage ich genau das ein.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > home office: cross-border commuter gets no lump-sum sentence 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 0,
+      "beforeRefundEur": 0,
+      "deltaEur": 0,
+      "effect": "not-computable",
+      "effectHint": "Die Wirkung rechnet die Schätzung deiner Steuererklärung aus, sobald sie dafür genug Angaben hat.",
+      "expectedPreviousValue": "0",
+      "field": "homeOfficeDays",
+      "instance": null,
+      "label": "Homeoffice-Tage: 40",
+      "newValue": "40",
+      "paragraph": "§ 4 Abs. 5 Nr. 6c EStG",
+      "previousValue": "0",
+      "reason": "40 Tage × 6 € = 240 € Homeoffice-Pauschale, so wie du es genannt hast (§ 4 Abs. 5 Nr. 6c EStG).",
+      "screen": "commute",
+      "sourceId": "estg-4-5-6c",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-4-5-6c",
+    ],
+  },
+  "replyText": "Nach [estg-4-5-6c] gibt es für jeden Homeoffice-Tag 6 € (höchstens 210 Tage = 1.260 € im Jahr): 40 Tage × 6 € = 240 € Homeoffice-Pauschale. An Homeoffice-Tagen bist du nicht zur Arbeit gefahren, deshalb gilt die Entfernungspauschale nur noch für die übrigen Tage. Ich habe dir genau diese 40 Tage als Entwurf vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > home office: days above the maximum are capped 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 0,
+      "beforeRefundEur": 0,
+      "deltaEur": 0,
+      "effect": "not-computable",
+      "effectHint": "Die Wirkung rechnet die Schätzung deiner Steuererklärung aus, sobald sie dafür genug Angaben hat.",
+      "expectedPreviousValue": "0",
+      "field": "homeOfficeDays",
+      "instance": null,
+      "label": "Homeoffice-Tage: 210",
+      "newValue": "210",
+      "paragraph": "§ 4 Abs. 5 Nr. 6c EStG",
+      "previousValue": "0",
+      "reason": "210 Tage × 6 € = 1.260 € Homeoffice-Pauschale, so wie du es genannt hast (§ 4 Abs. 5 Nr. 6c EStG).",
+      "screen": "commute",
+      "sourceId": "estg-4-5-6c",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-4-5-6c",
+    ],
+  },
+  "replyText": "Nach [estg-4-5-6c] gibt es für jeden Homeoffice-Tag 6 € (höchstens 210 Tage = 1.260 € im Jahr): 210 Tage × 6 € = 1.260 € Homeoffice-Pauschale. Du hast 250 Tage genannt; angesetzt werden höchstens 210. An Homeoffice-Tagen bist du nicht zur Arbeit gefahren, deshalb gilt die Entfernungspauschale nur noch für die übrigen Tage. Ich habe dir genau diese 210 Tage als Entwurf vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > home office: few days stay inside the lump sum 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 0,
+      "beforeRefundEur": 0,
+      "deltaEur": 0,
+      "effect": "not-computable",
+      "effectHint": "Die Wirkung rechnet die Schätzung deiner Steuererklärung aus, sobald sie dafür genug Angaben hat.",
+      "expectedPreviousValue": "0",
+      "field": "homeOfficeDays",
+      "instance": null,
+      "label": "Homeoffice-Tage: 20",
+      "newValue": "20",
+      "paragraph": "§ 4 Abs. 5 Nr. 6c EStG",
+      "previousValue": "0",
+      "reason": "20 Tage × 6 € = 120 € Homeoffice-Pauschale, so wie du es genannt hast (§ 4 Abs. 5 Nr. 6c EStG).",
+      "screen": "commute",
+      "sourceId": "estg-4-5-6c",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-4-5-6c",
+    ],
+  },
+  "replyText": "Nach [estg-4-5-6c] gibt es für jeden Homeoffice-Tag 6 € (höchstens 210 Tage = 1.260 € im Jahr): 20 Tage × 6 € = 120 € Homeoffice-Pauschale. Mit deinen übrigen bisher erfassten Werbungskosten sind das rund 120 € – weniger als der Arbeitnehmer-Pauschbetrag von 1.230 €, den das Finanzamt ohnehin ansetzt, deshalb ändert sich deine Erstattung dadurch kaum. Ich habe dir genau diese 20 Tage als Entwurf vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > home office: open days and a training without costs 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 0,
+      "beforeRefundEur": 0,
+      "deltaEur": 0,
+      "effect": "not-computable",
+      "effectHint": "Die Wirkung rechnet die Schätzung deiner Steuererklärung aus, sobald sie dafür genug Angaben hat.",
+      "expectedPreviousValue": null,
+      "field": "homeOfficeDays",
+      "instance": null,
+      "label": "Homeoffice-Tage: 120",
+      "newValue": "120",
+      "paragraph": "§ 4 Abs. 5 Nr. 6c EStG",
+      "previousValue": null,
+      "reason": "120 Tage × 6 € = 720 € Homeoffice-Pauschale, so wie du es genannt hast (§ 4 Abs. 5 Nr. 6c EStG).",
+      "screen": "commute",
+      "sourceId": "estg-4-5-6c",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-4-5-6c",
+    ],
+  },
+  "replyText": "Nach [estg-4-5-6c] gibt es für jeden Homeoffice-Tag 6 € (höchstens 210 Tage = 1.260 € im Jahr): 120 Tage × 6 € = 720 € Homeoffice-Pauschale. Ein Teil davon geht im Arbeitnehmer-Pauschbetrag von 1.230 € auf, den das Finanzamt ohnehin ansetzt, deshalb wirkt nur der Betrag darüber. Ich habe dir genau diese 120 Tage als Entwurf vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > home office: part goes into the lump sum 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 0,
+      "beforeRefundEur": 0,
+      "deltaEur": 0,
+      "effect": "not-computable",
+      "effectHint": "Die Wirkung rechnet die Schätzung deiner Steuererklärung aus, sobald sie dafür genug Angaben hat.",
+      "expectedPreviousValue": "0",
+      "field": "homeOfficeDays",
+      "instance": null,
+      "label": "Homeoffice-Tage: 120",
+      "newValue": "120",
+      "paragraph": "§ 4 Abs. 5 Nr. 6c EStG",
+      "previousValue": "0",
+      "reason": "120 Tage × 6 € = 720 € Homeoffice-Pauschale, so wie du es genannt hast (§ 4 Abs. 5 Nr. 6c EStG).",
+      "screen": "commute",
+      "sourceId": "estg-4-5-6c",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-4-5-6c",
+    ],
+  },
+  "replyText": "Nach [estg-4-5-6c] gibt es für jeden Homeoffice-Tag 6 € (höchstens 210 Tage = 1.260 € im Jahr): 120 Tage × 6 € = 720 € Homeoffice-Pauschale. Ein Teil davon geht im Arbeitnehmer-Pauschbetrag von 1.230 € auf, den das Finanzamt ohnehin ansetzt, deshalb wirkt nur der Betrag darüber. Ich habe dir genau diese 120 Tage als Entwurf vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > home office: stated days, covered by the lump sum 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 0,
+      "beforeRefundEur": 0,
+      "deltaEur": 0,
+      "effect": "not-computable",
+      "effectHint": "Die Wirkung rechnet die Schätzung deiner Steuererklärung aus, sobald sie dafür genug Angaben hat.",
+      "expectedPreviousValue": "0",
+      "field": "homeOfficeDays",
+      "instance": null,
+      "label": "Homeoffice-Tage: 80",
+      "newValue": "80",
+      "paragraph": "§ 4 Abs. 5 Nr. 6c EStG",
+      "previousValue": "0",
+      "reason": "80 Tage × 6 € = 480 € Homeoffice-Pauschale, so wie du es genannt hast (§ 4 Abs. 5 Nr. 6c EStG).",
+      "screen": "commute",
+      "sourceId": "estg-4-5-6c",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-4-5-6c",
+    ],
+  },
+  "replyText": "Nach [estg-4-5-6c] gibt es für jeden Homeoffice-Tag 6 € (höchstens 210 Tage = 1.260 € im Jahr): 80 Tage × 6 € = 480 € Homeoffice-Pauschale. An Homeoffice-Tagen bist du nicht zur Arbeit gefahren, deshalb gilt die Entfernungspauschale nur noch für die übrigen Tage. Ich habe dir genau diese 80 Tage als Entwurf vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > home office: stored training costs count toward the lump sum 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 0,
+      "beforeRefundEur": 0,
+      "deltaEur": 0,
+      "effect": "not-computable",
+      "effectHint": "Die Wirkung rechnet die Schätzung deiner Steuererklärung aus, sobald sie dafür genug Angaben hat.",
+      "expectedPreviousValue": "0",
+      "field": "homeOfficeDays",
+      "instance": null,
+      "label": "Homeoffice-Tage: 100",
+      "newValue": "100",
+      "paragraph": "§ 4 Abs. 5 Nr. 6c EStG",
+      "previousValue": "0",
+      "reason": "100 Tage × 6 € = 600 € Homeoffice-Pauschale, so wie du es genannt hast (§ 4 Abs. 5 Nr. 6c EStG).",
+      "screen": "commute",
+      "sourceId": "estg-4-5-6c",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-4-5-6c",
+    ],
+  },
+  "replyText": "Nach [estg-4-5-6c] gibt es für jeden Homeoffice-Tag 6 € (höchstens 210 Tage = 1.260 € im Jahr): 100 Tage × 6 € = 600 € Homeoffice-Pauschale. An Homeoffice-Tagen bist du nicht zur Arbeit gefahren, deshalb gilt die Entfernungspauschale nur noch für die übrigen Tage. Ich habe dir genau diese 100 Tage als Entwurf vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > home office: wins over training and work tools 1`] = `
+{
+  "meta": {
+    "sources": [
+      "estg-4-5-6c",
+    ],
+  },
+  "replyText": "Für jeden Tag, an dem du überwiegend zu Hause gearbeitet hast, gibt es nach [estg-4-5-6c] die Tagespauschale von 6 €, ganz ohne separates Arbeitszimmer (höchstens 210 Tage = 1.260 € im Jahr). Das Maximum von 210 Tagen gilt nur, wenn du wirklich an so vielen Tagen zu Hause gearbeitet hast. An wie vielen Tagen warst du 2025 im Homeoffice? Schreib mir einfach die Zahl, z. B. „an 40 Tagen im Homeoffice“, dann trage ich genau das ein.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > home office: year without parameters 1`] = `
+{
+  "meta": {
+    "sources": [
+      "estg-4-5-6c",
+    ],
+  },
+  "replyText": "Für das Steuerjahr 2019 kenne ich die Homeoffice-Pauschale nicht, deshalb rechne ich hier nichts vor und trage nichts ein. Nach [estg-4-5-6c] zählt jeder Tag, an dem du überwiegend zu Hause gearbeitet hast; die Höhe hängt vom Jahr ab.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > home office: zero days counts as no day count 1`] = `
+{
+  "meta": {
+    "sources": [
+      "estg-4-5-6c",
+    ],
+  },
+  "replyText": "Für jeden Tag, an dem du überwiegend zu Hause gearbeitet hast, gibt es nach [estg-4-5-6c] die Tagespauschale von 6 €, ganz ohne separates Arbeitszimmer (höchstens 210 Tage = 1.260 € im Jahr). Das Maximum von 210 Tagen gilt nur, wenn du wirklich an so vielen Tagen zu Hause gearbeitet hast. An wie vielen Tagen warst du 2025 im Homeoffice? Schreib mir einfach die Zahl, z. B. „an 40 Tagen im Homeoffice“, dann trage ich genau das ein.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > other person: a Swiss draft about a child becomes an honest answer 1`] = `
+{
+  "meta": {
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Das klingt nach Angaben für deine Partnerin oder deinen Partner (Person B) oder für ein Kind. Gerade antworte ich nur mit meinen einfachen Regeln, und die tragen nichts für eine andere Person vor, damit nichts in deinen eigenen Feldern landet. Frag mich gleich noch einmal, oder trag es selbst in der Maske für Person B bzw. beim Kind ein.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > other person: a draft about the wife becomes an honest answer 1`] = `
+{
+  "meta": {
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Das klingt nach Angaben für deine Partnerin oder deinen Partner (Person B) oder für ein Kind. Gerade antworte ich nur mit meinen einfachen Regeln, und die tragen nichts für eine andere Person vor, damit nichts in deinen eigenen Feldern landet. Frag mich gleich noch einmal, oder trag es selbst in der Maske für Person B bzw. beim Kind ein.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > other person: an answer without a draft stays as it is 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Homeoffice-Pauschale (6 €/Tag) prüfen",
+      "Fortbildung & Reisekosten klären",
+      "Kanzlei-Endprüfung starten",
+    ],
+    "sources": [
+      "estg-4-5-6c",
+      "estg-9-1-6",
+      "estg-10b",
+    ],
+  },
+  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > other person: the children answer is kept 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Homeoffice-Pauschale prüfen",
+      "Spenden aus dem Vorjahr prüfen",
+      "Kanzlei-Endprüfung starten",
+    ],
+    "sources": [
+      "estg-10-1-5",
+    ],
+  },
+  "replyText": "Für jedes erfasste Kind prüft das Finanzamt automatisch die Günstigerprüfung zwischen gezahltem Kindergeld und den Kinderfreibeträgen. Zusätzlich sind Kinderbetreuungskosten (Kita, Tagesmutter, Hort bis 14 Jahre) nach [estg-10-1-5] zu 80 % (bis 4.800 € je Kind) als Sonderausgaben abziehbar, sofern du per Überweisung gezahlt hast.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > relocation: amount of another part falls through 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Homeoffice-Pauschale (6 €/Tag) prüfen",
+      "Fortbildung & Reisekosten klären",
+      "Kanzlei-Endprüfung starten",
+    ],
+    "sources": [
+      "estg-4-5-6c",
+      "estg-9-1-6",
+      "estg-10b",
+    ],
+  },
+  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > relocation: stated amount 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 1523,
+      "beforeRefundEur": 874,
+      "companionFields": {
+        "umzug": "Ja",
+      },
+      "deltaEur": 649,
+      "expectedPreviousValue": null,
+      "field": "umzug-kosten",
+      "instance": null,
+      "label": "Berufliche Umzugskosten (Anlage N)",
+      "newValue": "1800",
+      "paragraph": "§ 9 Abs. 1 EStG",
+      "previousValue": "0 €",
+      "reason": "Werbungskostenabzug für beruflich veranlasste Umzugskosten (§ 9 Abs. 1 EStG).",
+      "screen": "interview",
+      "sourceId": "estg-9-1",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über 1800 € vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > relocation: wins over the commute 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 1055,
+      "beforeRefundEur": 874,
+      "companionFields": {
+        "umzug": "Ja",
+      },
+      "deltaEur": 181,
+      "expectedPreviousValue": null,
+      "field": "umzug-kosten",
+      "instance": null,
+      "label": "Berufliche Umzugskosten (Anlage N)",
+      "newValue": "500",
+      "paragraph": "§ 9 Abs. 1 EStG",
+      "previousValue": "0 €",
+      "reason": "Werbungskostenabzug für beruflich veranlasste Umzugskosten (§ 9 Abs. 1 EStG).",
+      "screen": "interview",
+      "sourceId": "estg-9-1",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über 500 € vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > relocation: without an amount falls through to the default 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Homeoffice-Pauschale (6 €/Tag) prüfen",
+      "Fortbildung & Reisekosten klären",
+      "Kanzlei-Endprüfung starten",
+    ],
+    "sources": [
+      "estg-4-5-6c",
+      "estg-9-1-6",
+      "estg-10b",
+    ],
+  },
+  "replyText": "Ich habe deine Akte 2025 im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > review: Swiss wage 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Homeoffice-Pauschale prüfen",
+      "Spenden prüfen",
+      "Fortbildungskosten prüfen",
+    ],
+    "sources": [
+      "estg-9-1",
+      "estg-10b",
+    ],
+  },
+  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Kanzlei-Endprüfung durchgesehen:
+
+• Schweizer Lohnausweis: Bruttolohn (98.000 CHF) ist erfasst.
+• Pflichtfelder für den Ausdruck: Alle formalen Pflichtangaben sind vollständig.
+• Kanzlei-Hinweise: Alle bekannten Musterlücken für dieses Steuerjahr sind geklärt.
+
+Nach [estg-9-1] und [estg-10b] empfehle ich, vor der Freigabe noch die offenen Spar-Chancen kurz zu klären.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > review: endpruefung spelling 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Spenden wie im Vorjahr? klären",
+    ],
+    "sources": [
+      "estg-9-1",
+      "estg-10b",
+    ],
+  },
+  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Kanzlei-Endprüfung durchgesehen:
+
+• Lohnsteuerbescheinigung: Bruttolohn (65.000 €) ist erfasst.
+• Pflichtfelder vor dem Ausdruck: Es fehlen noch 4 Angaben (stammdaten.iban, stammdaten.steuernummer, kind.1.name).
+• Offene Kanzlei-Hinweise: Wir haben noch 1 ungeklärte Spar-Chancen (Spenden wie im Vorjahr?).
+
+Nach [estg-9-1] und [estg-10b] empfehle ich, vor der Freigabe noch die offenen Spar-Chancen kurz zu klären.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > review: nothing entered, nothing open 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Homeoffice-Pauschale prüfen",
+      "Spenden prüfen",
+      "Fortbildungskosten prüfen",
+    ],
+    "sources": [
+      "estg-9-1",
+      "estg-10b",
+    ],
+  },
+  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Kanzlei-Endprüfung durchgesehen:
+
+• Einkommen: Lohnsteuerbescheinigung bzw. Lohnausweis ist noch nicht vollständig eingetragen.
+• Pflichtfelder für den Ausdruck: Alle formalen Pflichtangaben sind vollständig.
+• Kanzlei-Hinweise: Alle bekannten Musterlücken für dieses Steuerjahr sind geklärt.
+
+Nach [estg-9-1] und [estg-10b] empfehle ich, vor der Freigabe noch die offenen Spar-Chancen kurz zu klären.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > review: ready for the printout 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Spenden wie im Vorjahr? klären",
+    ],
+    "sources": [
+      "estg-9-1",
+      "estg-10b",
+    ],
+  },
+  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Kanzlei-Endprüfung durchgesehen:
+
+• Lohnsteuerbescheinigung: Bruttolohn (65.000 €) ist erfasst.
+• Pflichtfelder vor dem Ausdruck: Es fehlen noch 4 Angaben (stammdaten.iban, stammdaten.steuernummer, kind.1.name).
+• Offene Kanzlei-Hinweise: Wir haben noch 1 ungeklärte Spar-Chancen (Spenden wie im Vorjahr?).
+
+Nach [estg-9-1] und [estg-10b] empfehle ich, vor der Freigabe noch die offenen Spar-Chancen kurz zu klären.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > review: wage, missing fields and open hints 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Spenden wie im Vorjahr? klären",
+    ],
+    "sources": [
+      "estg-9-1",
+      "estg-10b",
+    ],
+  },
+  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Kanzlei-Endprüfung durchgesehen:
+
+• Lohnsteuerbescheinigung: Bruttolohn (65.000 €) ist erfasst.
+• Pflichtfelder vor dem Ausdruck: Es fehlen noch 4 Angaben (stammdaten.iban, stammdaten.steuernummer, kind.1.name).
+• Offene Kanzlei-Hinweise: Wir haben noch 1 ungeklärte Spar-Chancen (Spenden wie im Vorjahr?).
+
+Nach [estg-9-1] und [estg-10b] empfehle ich, vor der Freigabe noch die offenen Spar-Chancen kurz zu klären.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > review: wins over donations 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Spenden wie im Vorjahr? klären",
+    ],
+    "sources": [
+      "estg-9-1",
+      "estg-10b",
+    ],
+  },
+  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Kanzlei-Endprüfung durchgesehen:
+
+• Lohnsteuerbescheinigung: Bruttolohn (65.000 €) ist erfasst.
+• Pflichtfelder vor dem Ausdruck: Es fehlen noch 4 Angaben (stammdaten.iban, stammdaten.steuernummer, kind.1.name).
+• Offene Kanzlei-Hinweise: Wir haben noch 1 ungeklärte Spar-Chancen (Spenden wie im Vorjahr?).
+
+Nach [estg-9-1] und [estg-10b] empfehle ich, vor der Freigabe noch die offenen Spar-Chancen kurz zu klären.",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > stored: Swiss health insurance over a stored amount 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 0,
+      "beforeRefundEur": 0,
+      "deltaEur": 0,
+      "effect": "not-computable",
+      "effectHint": "Die Wirkung lässt sich noch nicht berechnen, dafür fehlt: Beiträge zur Altersvorsorge laut Lohnausweis.",
+      "expectedPreviousValue": "3600",
+      "field": "krankenkasseChf",
+      "instance": null,
+      "label": "Schweizer Krankenversicherung (CHF)",
+      "newValue": "4000",
+      "paragraph": "§ 9 Abs. 1 EStG",
+      "previousValue": "3600 CHF",
+      "reason": "Berücksichtigung der Basis-Krankenversicherung für Grenzgänger in der Anlage Vorsorgeaufwand / N-Gre.",
+      "screen": "chLohnausweis",
+      "sourceId": "estg-9-1",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Bei Schweizer Grenzgängern wird die Schweizer Quellensteuer (bis 4,5 %) auf die deutsche Einkommensteuer angerechnet, und deine selbst gezahlte Kranken- sowie Krankentaggeldversicherung mindern als Vorsorgeaufwendungen dein zu versteuerndes Einkommen. Hier ist der vorbereitete Eintrag für deine Krankenversicherung (4000 CHF):",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > stored: commute without a stored distance 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 841,
+      "beforeRefundEur": 841,
+      "deltaEur": 0,
+      "expectedPreviousValue": null,
+      "field": "weg",
+      "instance": null,
+      "label": "Einfacher Arbeitsweg (Entfernungspauschale)",
+      "newValue": "18",
+      "paragraph": "§ 9 Abs. 1 EStG",
+      "previousValue": "Nicht erfasst",
+      "reason": "Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.",
+      "screen": "interview",
+      "sourceId": "estg-9-1",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe 18 km einfachen Arbeitsweg für dich durchgerechnet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > stored: donations name the previous amount 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 1349,
+      "beforeRefundEur": 1313,
+      "companionFields": {
+        "spenden": "Ja",
+      },
+      "deltaEur": 36,
+      "expectedPreviousValue": "150",
+      "field": "spenden-betrag",
+      "instance": null,
+      "label": "Spenden & Zuwendungen (Sonderausgaben)",
+      "newValue": "250",
+      "paragraph": "§ 10b EStG",
+      "previousValue": "150 €",
+      "reason": "Sonderausgabenabzug nach § 10b EStG mindert das zu versteuernde Einkommen ab dem ersten Euro über dem Pauschbetrag (36 €).",
+      "screen": "interview",
+      "sourceId": "estg-10b",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-10b",
+    ],
+  },
+  "replyText": "Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über 250 € vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > stored: relocation names the previous amount 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 1456,
+      "beforeRefundEur": 1313,
+      "companionFields": {
+        "umzug": "Ja",
+      },
+      "deltaEur": 143,
+      "expectedPreviousValue": "700",
+      "field": "umzug-kosten",
+      "instance": null,
+      "label": "Berufliche Umzugskosten (Anlage N)",
+      "newValue": "1100",
+      "paragraph": "§ 9 Abs. 1 EStG",
+      "previousValue": "700 €",
+      "reason": "Werbungskostenabzug für beruflich veranlasste Umzugskosten (§ 9 Abs. 1 EStG).",
+      "screen": "interview",
+      "sourceId": "estg-9-1",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über 1100 € vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > stored: training costs over stored costs 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 1385,
+      "beforeRefundEur": 1313,
+      "companionFields": {
+        "fortbildung": "Ja",
+      },
+      "deltaEur": 72,
+      "expectedPreviousValue": "400",
+      "field": "fortbildung-kosten",
+      "instance": null,
+      "label": "Fortbildungskosten",
+      "newValue": "600",
+      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "previousValue": "400",
+      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "screen": "interview",
+      "sourceId": "estg-9-1-4a",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1-4a",
+      "estg-9-4a",
+    ],
+  },
+  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > stored: training without an amount over a noted training 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 1313,
+      "beforeRefundEur": 1313,
+      "deltaEur": 0,
+      "expectedPreviousValue": "Ja",
+      "field": "fortbildung",
+      "instance": null,
+      "label": "Berufliche Fortbildung vermerken",
+      "newValue": "Ja",
+      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "previousValue": "Ja",
+      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "screen": "interview",
+      "sourceId": "estg-9-1-4a",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1-4a",
+      "estg-9-4a",
+    ],
+  },
+  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > stored: work tools over a noted training 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 1313,
+      "beforeRefundEur": 1313,
+      "deltaEur": 0,
+      "expectedPreviousValue": "Ja",
+      "field": "fortbildung",
+      "instance": null,
+      "label": "Berufliche Arbeitsmittel & Fortbildung in Anlage N berücksichtigen",
+      "newValue": "Ja",
+      "paragraph": "§ 9 Abs. 1 Nr. 6 EStG",
+      "previousValue": "Ja",
+      "reason": "Sofortabschreibung beruflicher Arbeitsmittel nach § 9 Abs. 1 Satz 3 Nr. 6 EStG.",
+      "screen": "interview",
+      "sourceId": "estg-9-1-6",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1-6",
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Nach [estg-9-1-6] (und dem BMF-Schreiben zur 1-jährigen Nutzungsdauer für Computerhardware und Software) kannst du den beruflichen Nutzungsanteil sofort im Anschaffungsjahr voll als Werbungskosten abziehen. Zusammen mit deinen übrigen Werbungskosten zählt jeder Euro über dem Arbeitnehmer-Pauschbetrag von 1.230 € ([estg-9-1]).",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > swiss: amount for the screen, no keyword 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 874,
+      "beforeRefundEur": 874,
+      "deltaEur": 0,
+      "expectedPreviousValue": null,
+      "field": "krankenkasseChf",
+      "instance": null,
+      "label": "Schweizer Krankenversicherung (CHF)",
+      "newValue": "300",
+      "paragraph": "§ 9 Abs. 1 EStG",
+      "previousValue": "Nicht erfasst",
+      "reason": "Berücksichtigung der Basis-Krankenversicherung für Grenzgänger in der Anlage Vorsorgeaufwand / N-Gre.",
+      "screen": "chLohnausweis",
+      "sourceId": "estg-9-1",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Bei Schweizer Grenzgängern wird die Schweizer Quellensteuer (bis 4,5 %) auf die deutsche Einkommensteuer angerechnet, und deine selbst gezahlte Kranken- sowie Krankentaggeldversicherung mindern als Vorsorgeaufwendungen dein zu versteuerndes Einkommen. Hier ist der vorbereitete Eintrag für deine Krankenversicherung (300 CHF):",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > swiss: asks which item 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Krankenkasse (z. B. 4.200 CHF) eintragen",
+      "Homeoffice-Pauschale prüfen",
+      "Kanzlei-Endprüfung starten",
+    ],
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Für deinen Schweizer Lohnausweis und die Anlage N-Gre achte ich besonders auf drei Hebel: die Anrechnung der max. 4,5 % CH-Quellensteuer, die Herausrechnung steuerfreier Familienzulagen und den Abzug deiner Schweizer Kranken- und Krankentaggeldversicherung ([estg-9-1]). Welchen Posten wollen wir uns ansehen?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > swiss: cross-border keyword asks 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Krankenkasse (z. B. 4.200 CHF) eintragen",
+      "Homeoffice-Pauschale prüfen",
+      "Kanzlei-Endprüfung starten",
+    ],
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Für deinen Schweizer Lohnausweis und die Anlage N-Gre achte ich besonders auf drei Hebel: die Anrechnung der max. 4,5 % CH-Quellensteuer, die Herausrechnung steuerfreier Familienzulagen und den Abzug deiner Schweizer Kranken- und Krankentaggeldversicherung ([estg-9-1]). Welchen Posten wollen wir uns ansehen?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > swiss: daily sickness benefit amount 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 874,
+      "beforeRefundEur": 874,
+      "deltaEur": 0,
+      "expectedPreviousValue": null,
+      "field": "krankenkasseChf",
+      "instance": null,
+      "label": "Schweizer Krankenversicherung (CHF)",
+      "newValue": "800",
+      "paragraph": "§ 9 Abs. 1 EStG",
+      "previousValue": "Nicht erfasst",
+      "reason": "Berücksichtigung der Basis-Krankenversicherung für Grenzgänger in der Anlage Vorsorgeaufwand / N-Gre.",
+      "screen": "chLohnausweis",
+      "sourceId": "estg-9-1",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Bei Schweizer Grenzgängern wird die Schweizer Quellensteuer (bis 4,5 %) auf die deutsche Einkommensteuer angerechnet, und deine selbst gezahlte Kranken- sowie Krankentaggeldversicherung mindern als Vorsorgeaufwendungen dein zu versteuerndes Einkommen. Hier ist der vorbereitete Eintrag für deine Krankenversicherung (800 CHF):",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > swiss: health insurance amount 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 874,
+      "beforeRefundEur": 874,
+      "deltaEur": 0,
+      "expectedPreviousValue": null,
+      "field": "krankenkasseChf",
+      "instance": null,
+      "label": "Schweizer Krankenversicherung (CHF)",
+      "newValue": "4500",
+      "paragraph": "§ 9 Abs. 1 EStG",
+      "previousValue": "Nicht erfasst",
+      "reason": "Berücksichtigung der Basis-Krankenversicherung für Grenzgänger in der Anlage Vorsorgeaufwand / N-Gre.",
+      "screen": "chLohnausweis",
+      "sourceId": "estg-9-1",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Bei Schweizer Grenzgängern wird die Schweizer Quellensteuer (bis 4,5 %) auf die deutsche Einkommensteuer angerechnet, und deine selbst gezahlte Kranken- sowie Krankentaggeldversicherung mindern als Vorsorgeaufwendungen dein zu versteuerndes Einkommen. Hier ist der vorbereitete Eintrag für deine Krankenversicherung (4500 CHF):",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > swiss: the active screen alone routes here 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Krankenkasse (z. B. 4.200 CHF) eintragen",
+      "Homeoffice-Pauschale prüfen",
+      "Kanzlei-Endprüfung starten",
+    ],
+    "sources": [
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Für deinen Schweizer Lohnausweis und die Anlage N-Gre achte ich besonders auf drei Hebel: die Anrechnung der max. 4,5 % CH-Quellensteuer, die Herausrechnung steuerfreier Familienzulagen und den Abzug deiner Schweizer Kranken- und Krankentaggeldversicherung ([estg-9-1]). Welchen Posten wollen wir uns ansehen?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > training: asks for the details 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Mehr als 8 Std. unterwegs (ohne Übernachtung)",
+      "Mit Übernachtung, selbst bezahlt",
+      "Online-Kurs von zu Hause (350 €)",
+    ],
+    "sources": [
+      "estg-9-1-4a",
+      "estg-9-4a",
+    ],
+  },
+  "replyText": "Bevor ich die Fortbildung durchrechne, brauche ich wie in der Kanzlei kurz zwei Eckdaten: Bei Fortbildungen sind nach [estg-9-1-4a] Hin- und Rückfahrt (0,30 €/km) und nach [estg-9-4a] Verpflegungspauschalen (14 € ab 8 Std. / 28 € bei Übernachtung) absetzbar, sofern der Arbeitgeber sie nicht steuerfrei erstattet hat. Wie lief deine Fortbildung ab?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > training: business trip keyword asks 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Mehr als 8 Std. unterwegs (ohne Übernachtung)",
+      "Mit Übernachtung, selbst bezahlt",
+      "Online-Kurs von zu Hause (350 €)",
+    ],
+    "sources": [
+      "estg-9-1-4a",
+      "estg-9-4a",
+    ],
+  },
+  "replyText": "Bevor ich die Fortbildung durchrechne, brauche ich wie in der Kanzlei kurz zwei Eckdaten: Bei Fortbildungen sind nach [estg-9-1-4a] Hin- und Rückfahrt (0,30 €/km) und nach [estg-9-4a] Verpflegungspauschalen (14 € ab 8 Std. / 28 € bei Übernachtung) absetzbar, sofern der Arbeitgeber sie nicht steuerfrei erstattet hat. Wie lief deine Fortbildung ab?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > training: more than 8 hours without an amount 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 874,
+      "beforeRefundEur": 874,
+      "deltaEur": 0,
+      "expectedPreviousValue": "Nein",
+      "field": "fortbildung",
+      "instance": null,
+      "label": "Berufliche Fortbildung vermerken",
+      "newValue": "Ja",
+      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "previousValue": "Nein",
+      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "screen": "interview",
+      "sourceId": "estg-9-1-4a",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1-4a",
+      "estg-9-4a",
+    ],
+  },
+  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > training: online course with amount 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 1001,
+      "beforeRefundEur": 874,
+      "companionFields": {
+        "fortbildung": "Ja",
+      },
+      "deltaEur": 127,
+      "expectedPreviousValue": null,
+      "field": "fortbildung-kosten",
+      "instance": null,
+      "label": "Fortbildungskosten",
+      "newValue": "350",
+      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "previousValue": null,
+      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "screen": "interview",
+      "sourceId": "estg-9-1-4a",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1-4a",
+      "estg-9-4a",
+    ],
+  },
+  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > training: overnight stay 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 874,
+      "beforeRefundEur": 874,
+      "deltaEur": 0,
+      "expectedPreviousValue": "Nein",
+      "field": "fortbildung",
+      "instance": null,
+      "label": "Berufliche Fortbildung vermerken",
+      "newValue": "Ja",
+      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "previousValue": "Nein",
+      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "screen": "interview",
+      "sourceId": "estg-9-1-4a",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1-4a",
+      "estg-9-4a",
+    ],
+  },
+  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > training: stated costs 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 1326,
+      "beforeRefundEur": 874,
+      "companionFields": {
+        "fortbildung": "Ja",
+      },
+      "deltaEur": 452,
+      "expectedPreviousValue": null,
+      "field": "fortbildung-kosten",
+      "instance": null,
+      "label": "Fortbildungskosten",
+      "newValue": "1250",
+      "paragraph": "§ 9 Abs. 1 Nr. 4a EStG",
+      "previousValue": null,
+      "reason": "Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).",
+      "screen": "interview",
+      "sourceId": "estg-9-1-4a",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1-4a",
+      "estg-9-4a",
+    ],
+  },
+  "replyText": "Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > training: travel costs keyword asks 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Mehr als 8 Std. unterwegs (ohne Übernachtung)",
+      "Mit Übernachtung, selbst bezahlt",
+      "Online-Kurs von zu Hause (350 €)",
+    ],
+    "sources": [
+      "estg-9-1-4a",
+      "estg-9-4a",
+    ],
+  },
+  "replyText": "Bevor ich die Fortbildung durchrechne, brauche ich wie in der Kanzlei kurz zwei Eckdaten: Bei Fortbildungen sind nach [estg-9-1-4a] Hin- und Rückfahrt (0,30 €/km) und nach [estg-9-4a] Verpflegungspauschalen (14 € ab 8 Std. / 28 € bei Übernachtung) absetzbar, sofern der Arbeitgeber sie nicht steuerfrei erstattet hat. Wie lief deine Fortbildung ab?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > training: wins over work tools 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Mehr als 8 Std. unterwegs (ohne Übernachtung)",
+      "Mit Übernachtung, selbst bezahlt",
+      "Online-Kurs von zu Hause (350 €)",
+    ],
+    "sources": [
+      "estg-9-1-4a",
+      "estg-9-4a",
+    ],
+  },
+  "replyText": "Bevor ich die Fortbildung durchrechne, brauche ich wie in der Kanzlei kurz zwei Eckdaten: Bei Fortbildungen sind nach [estg-9-1-4a] Hin- und Rückfahrt (0,30 €/km) und nach [estg-9-4a] Verpflegungspauschalen (14 € ab 8 Std. / 28 € bei Übernachtung) absetzbar, sofern der Arbeitgeber sie nicht steuerfrei erstattet hat. Wie lief deine Fortbildung ab?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > work tools: 90 percent 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 874,
+      "beforeRefundEur": 874,
+      "deltaEur": 0,
+      "expectedPreviousValue": "Nein",
+      "field": "fortbildung",
+      "instance": null,
+      "label": "Berufliche Arbeitsmittel & Fortbildung in Anlage N berücksichtigen",
+      "newValue": "Ja",
+      "paragraph": "§ 9 Abs. 1 Nr. 6 EStG",
+      "previousValue": "Nein",
+      "reason": "Sofortabschreibung beruflicher Arbeitsmittel nach § 9 Abs. 1 Satz 3 Nr. 6 EStG.",
+      "screen": "interview",
+      "sourceId": "estg-9-1-6",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1-6",
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Nach [estg-9-1-6] (und dem BMF-Schreiben zur 1-jährigen Nutzungsdauer für Computerhardware und Software) kannst du den beruflichen Nutzungsanteil sofort im Anschaffungsjahr voll als Werbungskosten abziehen. Zusammen mit deinen übrigen Werbungskosten zählt jeder Euro über dem Arbeitnehmer-Pauschbetrag von 1.230 € ([estg-9-1]).",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > work tools: asks for the usage share 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Rein beruflich (90–100 %), ca. 1.200 €",
+      "Hälftig beruflich/privat (50 %), ca. 1.000 €",
+      "Fachliteratur & Arbeitsmittel (250 €)",
+    ],
+    "sources": [
+      "estg-9-1-6",
+    ],
+  },
+  "replyText": "Computerhardware, Software und Arbeitsmittel bis 800 € netto (952 € brutto) kannst du nach [estg-9-1-6] im Kaufjahr sofort absetzen — entscheidend für das Finanzamt ist der **berufliche Nutzungsanteil**. Wie nutzt du die Anschaffung?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > work tools: half professional use 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 874,
+      "beforeRefundEur": 874,
+      "deltaEur": 0,
+      "expectedPreviousValue": "Nein",
+      "field": "fortbildung",
+      "instance": null,
+      "label": "Berufliche Arbeitsmittel & Fortbildung in Anlage N berücksichtigen",
+      "newValue": "Ja",
+      "paragraph": "§ 9 Abs. 1 Nr. 6 EStG",
+      "previousValue": "Nein",
+      "reason": "Sofortabschreibung beruflicher Arbeitsmittel nach § 9 Abs. 1 Satz 3 Nr. 6 EStG.",
+      "screen": "interview",
+      "sourceId": "estg-9-1-6",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1-6",
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Nach [estg-9-1-6] (und dem BMF-Schreiben zur 1-jährigen Nutzungsdauer für Computerhardware und Software) kannst du den beruflichen Nutzungsanteil sofort im Anschaffungsjahr voll als Werbungskosten abziehen. Zusammen mit deinen übrigen Werbungskosten zählt jeder Euro über dem Arbeitnehmer-Pauschbetrag von 1.230 € ([estg-9-1]).",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > work tools: purely professional use 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 874,
+      "beforeRefundEur": 874,
+      "deltaEur": 0,
+      "expectedPreviousValue": "Nein",
+      "field": "fortbildung",
+      "instance": null,
+      "label": "Berufliche Arbeitsmittel & Fortbildung in Anlage N berücksichtigen",
+      "newValue": "Ja",
+      "paragraph": "§ 9 Abs. 1 Nr. 6 EStG",
+      "previousValue": "Nein",
+      "reason": "Sofortabschreibung beruflicher Arbeitsmittel nach § 9 Abs. 1 Satz 3 Nr. 6 EStG.",
+      "screen": "interview",
+      "sourceId": "estg-9-1-6",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1-6",
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Nach [estg-9-1-6] (und dem BMF-Schreiben zur 1-jährigen Nutzungsdauer für Computerhardware und Software) kannst du den beruflichen Nutzungsanteil sofort im Anschaffungsjahr voll als Werbungskosten abziehen. Zusammen mit deinen übrigen Werbungskosten zählt jeder Euro über dem Arbeitnehmer-Pauschbetrag von 1.230 € ([estg-9-1]).",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > work tools: specialist literature 1`] = `
+{
+  "meta": {
+    "action": {
+      "actionId": "act-fixed",
+      "afterRefundEur": 874,
+      "beforeRefundEur": 874,
+      "deltaEur": 0,
+      "expectedPreviousValue": "Nein",
+      "field": "fortbildung",
+      "instance": null,
+      "label": "Berufliche Arbeitsmittel & Fortbildung in Anlage N berücksichtigen",
+      "newValue": "Ja",
+      "paragraph": "§ 9 Abs. 1 Nr. 6 EStG",
+      "previousValue": "Nein",
+      "reason": "Sofortabschreibung beruflicher Arbeitsmittel nach § 9 Abs. 1 Satz 3 Nr. 6 EStG.",
+      "screen": "interview",
+      "sourceId": "estg-9-1-6",
+      "status": "pending",
+    },
+    "sources": [
+      "estg-9-1-6",
+      "estg-9-1",
+    ],
+  },
+  "replyText": "Nach [estg-9-1-6] (und dem BMF-Schreiben zur 1-jährigen Nutzungsdauer für Computerhardware und Software) kannst du den beruflichen Nutzungsanteil sofort im Anschaffungsjahr voll als Werbungskosten abziehen. Zusammen mit deinen übrigen Werbungskosten zählt jeder Euro über dem Arbeitnehmer-Pauschbetrag von 1.230 € ([estg-9-1]).",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > work tools: tools and work clothing ask 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Rein beruflich (90–100 %), ca. 1.200 €",
+      "Hälftig beruflich/privat (50 %), ca. 1.000 €",
+      "Fachliteratur & Arbeitsmittel (250 €)",
+    ],
+    "sources": [
+      "estg-9-1-6",
+    ],
+  },
+  "replyText": "Computerhardware, Software und Arbeitsmittel bis 800 € netto (952 € brutto) kannst du nach [estg-9-1-6] im Kaufjahr sofort absetzen — entscheidend für das Finanzamt ist der **berufliche Nutzungsanteil**. Wie nutzt du die Anschaffung?",
+}
+`;
+
+exports[`the fallback dialogue router (characterization) > work tools: wins over relocation 1`] = `
+{
+  "meta": {
+    "choices": [
+      "Rein beruflich (90–100 %), ca. 1.200 €",
+      "Hälftig beruflich/privat (50 %), ca. 1.000 €",
+      "Fachliteratur & Arbeitsmittel (250 €)",
+    ],
+    "sources": [
+      "estg-9-1-6",
+    ],
+  },
+  "replyText": "Computerhardware, Software und Arbeitsmittel bis 800 € netto (952 € brutto) kannst du nach [estg-9-1-6] im Kaufjahr sofort absetzen — entscheidend für das Finanzamt ist der **berufliche Nutzungsanteil**. Wie nutzt du die Anschaffung?",
+}
+`;

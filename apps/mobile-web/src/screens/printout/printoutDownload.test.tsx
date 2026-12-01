@@ -5,7 +5,7 @@ import { server } from '../../../test/test-msw-server'
 import { loadPrintout, loadPrintoutSummary } from './printoutDownload'
 
 const { download } = vi.hoisted(() => ({ download: vi.fn() }))
-vi.mock('../privacy/exportDownload', () => ({ triggerBrowserDownload: download }))
+vi.mock('../../lib/browserDownload', () => ({ triggerBrowserDownload: download }))
 
 const PDF = () => new HttpResponse(new Uint8Array([37, 80, 68, 70]), { status: 200, headers: { 'content-type': 'application/pdf' } })
 

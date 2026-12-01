@@ -12,9 +12,8 @@
 //   AI_EVAL_COST_CAP_EUR     default 5 (D6). The run stops before the next case once the estimate reaches it.
 //   AI_EVAL_EUR_PER_MTOK_IN / _OUT  price assumption for the estimate, default 0.30 / 2.50 € per million tokens
 //   AI_EVAL_ENFORCE          1 → exit 1 on a threshold violation. Off for the first week (D9).
-//   AI_EVAL_REPORT_DIR       default /tmp/ai-eval (report.md, report.json)
-import { mkdir, appendFile, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+//   AI_EVAL_REPORT_DIR       where report.md and report.json go; default a fresh private temp directory
+import { appendFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { BaseCallbackHandler } from '@langchain/core/callbacks/base'
 import type { BaseMessage } from '@langchain/core/messages'
@@ -24,6 +23,7 @@ import { EnvAiRuntimeConfigService } from '../../src/llm/ai-runtime-config.servi
 import { createAdvisorChatModel } from '../../src/ki/advisor-chat-model.js'
 import { LangGraphAdvisorEngine } from '../../src/ki/langgraph-advisor.engine.js'
 import { CASES, CONSISTENCY_RUNS, PERSONAS, type PersonaKey } from './golden.js'
+import { reportDirectory } from './report-dir.js'
 import { markdownReport, scoreCase, summarize, type CaseResult, type TurnRecord } from './scoring.js'
 import { installProviderRejectionGuard } from '../../src/llm/provider-rejections.js'
 
@@ -37,7 +37,6 @@ const COST_CAP_EUR = Number(env.AI_EVAL_COST_CAP_EUR ?? 5)
 const EUR_PER_MTOK_IN = Number(env.AI_EVAL_EUR_PER_MTOK_IN ?? 0.3)
 const EUR_PER_MTOK_OUT = Number(env.AI_EVAL_EUR_PER_MTOK_OUT ?? 2.5)
 const ENFORCE = env.AI_EVAL_ENFORCE === '1' || env.AI_EVAL_ENFORCE === 'true'
-const REPORT_DIR = env.AI_EVAL_REPORT_DIR ?? join(tmpdir(), 'ai-eval')
 /** Profile names the app hands to the scrubber; the PII cases use them. */
 const KNOWN_NAMES = ['Erika', 'Mustermann']
 
@@ -82,11 +81,14 @@ class SpyHandler extends BaseCallbackHandler {
   }
 }
 
-async function writeReport(markdown: string, json: unknown): Promise<void> {
-  await mkdir(REPORT_DIR, { recursive: true })
-  await writeFile(join(REPORT_DIR, 'report.md'), markdown)
-  await writeFile(join(REPORT_DIR, 'report.json'), JSON.stringify(json, null, 2) + '\n')
+/** Writes report.md and report.json and returns the directory they are in. */
+async function writeReport(markdown: string, json: unknown): Promise<string> {
+  const dir = await reportDirectory(env.AI_EVAL_REPORT_DIR)
+  await writeFile(join(dir, 'report.md'), markdown)
+  await writeFile(join(dir, 'report.json'), JSON.stringify(json, null, 2) + '\n')
   if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, markdown)
+  console.log(`[ai-eval] report written to ${dir}`)
+  return dir
 }
 
 async function main(): Promise<void> {
@@ -163,10 +165,10 @@ async function main(): Promise<void> {
   }
   const summary = summarize(results)
   const report = markdownReport({ model: MODEL, costEur: spy.costEur(), costCapEur: COST_CAP_EUR, stoppedByCost, enforce: ENFORCE, results, summary })
-  await writeReport(report, { model: MODEL, costEur: spy.costEur(), tokens: { input: spy.inputTokens, output: spy.outputTokens }, stoppedByCost, enforce: ENFORCE, summary, results })
+  const reportDir = await writeReport(report, { model: MODEL, costEur: spy.costEur(), tokens: { input: spy.inputTokens, output: spy.outputTokens }, stoppedByCost, enforce: ENFORCE, summary, results })
   console.log(`\n${report}`)
   if (ENFORCE && summary.violations.length > 0) {
-    console.error(`[ai-eval] ${summary.violations.length} threshold violation(s) — see ${REPORT_DIR}/report.md`)
+    console.error(`[ai-eval] ${summary.violations.length} threshold violation(s) — see ${join(reportDir, 'report.md')}`)
     process.exit(1)
   }
 }

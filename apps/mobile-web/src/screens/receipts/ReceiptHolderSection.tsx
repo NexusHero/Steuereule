@@ -5,19 +5,19 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   apiErrorStatus,
   fetchReceiptFileBlob,
-  getReceiptControllerListQueryKey,
   receiptParseControllerReassign,
   useChildrenControllerList,
   useLinkControllerGet,
   useProfileControllerGetProfile,
   type AssignmentPersonDto,
   type ReceiptResponseDto,
+  invalidateTaxYear,
 } from '@steuereule/api-client'
 import { Button, Chip, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { extractDocumentTextOnDevice } from '../../lib/documentOcr'
 import { holderTestId } from '../../lib/receipts/documentAssignment'
-import { useHolderLabel, useHolderName } from './DocumentAssignmentCard'
+import { useHolderLabel, useHolderName } from '../shared/DocumentAssignmentCard'
 import { useApiFailureMessage } from '../../net/apiFailure'
 
 export interface HouseholdPeople {
@@ -100,8 +100,7 @@ export function ReceiptHolderSection({ receipt, taxYear }: { readonly receipt: R
       const waiting = res.data.waiting > 0 ? ` ${tr('belegZuordnung.umgehaengtWartet', { waiting: res.data.waiting })}` : ''
       setOutcome({ kind: 'moved', text: moved + waiting })
       setPicking(false)
-      await queryClient.invalidateQueries()
-      void queryClient.invalidateQueries({ queryKey: getReceiptControllerListQueryKey() })
+      await invalidateTaxYear(queryClient, year)
     } catch (error) {
       setOutcome({ kind: 'failed', error })
     } finally {

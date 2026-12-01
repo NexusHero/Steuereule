@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest'
 import { plainToInstance } from 'class-transformer'
 import { validate } from 'class-validator'
-import { SendAdvisorMessageDto } from '../src/advisor/dto/advisor.dto.js'
+import { SendAdvisorMessageDto } from '../src/advisor/dto/advisor-message.dto.js'
 import { describeTurnContext, SPOKEN_HINT } from '../src/ki/advisor-prompt.js'
 import type { ResolvedAiSlotConfig } from '../src/llm/ai-runtime-config.service.js'
-import { withSpokenPace } from '../src/ki/langgraph-advisor.engine.js'
+import { withSpokenPace } from '../src/ki/advisor-model-slots.js'
 
 const CHAT: ResolvedAiSlotConfig = { slot: 'advisor_chat', enabled: true, provider: 'google-genai', model: 'gemini-3.8-flash', apiKey: 'k', thinkingLevel: 'medium', reasoning: 'summary' }
 

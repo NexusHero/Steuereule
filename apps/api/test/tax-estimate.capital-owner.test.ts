@@ -7,17 +7,17 @@ const record = { kapitalertraege: '9600', kapitalertragsteuer: '1862', solidarit
 
 describe('capital record for the couple estimate', () => {
   it('counts the depot as A’s unless the record says otherwise', () => {
-    // 9.600 € less the joint Sparer-Pauschbetrag of 2.000 €.
-    expect(flatRateCapital(record, 2_000)).toEqual({ incomeEur: 7_600, withheldEur: 1_964, incomeOfBEur: 0, churchTaxWithheldEur: 148 })
-    expect(flatRateCapital({ ...record, inhaber: 'A' }, 2_000).incomeOfBEur).toBe(0)
+    // 9.600 € less the joint Sparer-Pauschbetrag of 2.000 € (2025).
+    expect(flatRateCapital(record, 2025)).toEqual({ incomeEur: 7_600, withheldEur: 1_964, incomeOfBEur: 0, churchTaxWithheldEur: 148 })
+    expect(flatRateCapital({ ...record, inhaber: 'A' }, 2025).incomeOfBEur).toBe(0)
   })
 
   it('gives B all of an own depot and half of a joint one', () => {
-    expect(flatRateCapital({ ...record, inhaber: 'B' }, 2_000).incomeOfBEur).toBe(7_600)
-    expect(flatRateCapital({ ...record, inhaber: 'gemeinsam' }, 2_000).incomeOfBEur).toBe(3_800)
+    expect(flatRateCapital({ ...record, inhaber: 'B' }, 2025).incomeOfBEur).toBe(7_600)
+    expect(flatRateCapital({ ...record, inhaber: 'gemeinsam' }, 2025).incomeOfBEur).toBe(3_800)
   })
 
   it('is empty without a record', () => {
-    expect(flatRateCapital(null, 2_000)).toEqual({ incomeEur: 0, withheldEur: 0, incomeOfBEur: 0, churchTaxWithheldEur: 0 })
+    expect(flatRateCapital(null, 2025)).toEqual({ incomeEur: 0, withheldEur: 0, incomeOfBEur: 0, churchTaxWithheldEur: 0 })
   })
 })

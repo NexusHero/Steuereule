@@ -1,3 +1,4 @@
+import { centsFromEuro, euroFromCents, floorToUnit, HUNDRED_EUROS } from '../common/cents'
 /**
  * Gift and inheritance tax (ErbStG) for one acquisition: tax class (§ 15), personal allowance
  * (§ 16), the allowance for maintenance on death (§ 17), the rate (§ 19 Abs. 1) with the hardship
@@ -138,7 +139,8 @@ export interface GiftTaxResult {
   readonly taxEur: number
 }
 
-const roundDownTo100 = (value: number): number => Math.max(0, Math.floor(value / 100) * 100)
+/** § 10 Abs. 1 Satz 6 ErbStG: the taxable acquisition rounded down to full 100 €, in cents so a sum with cents cannot land below it. */
+const roundDownTo100 = (value: number): number => Math.max(0, euroFromCents(floorToUnit(centsFromEuro(value), HUNDRED_EUROS)))
 
 export function computeGiftTax(input: GiftTaxInput): GiftTaxResult {
   if (!(input.valueEur >= 0) || !((input.priorGiftsEur ?? 0) >= 0)) throw new RangeError('values must not be negative')

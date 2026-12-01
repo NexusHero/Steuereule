@@ -71,15 +71,12 @@ export function AdvisorChatPanel({
     <>
       <View style={styles.chatHeader}>
         <AiChip style={styles.sender} testID="eule-sender-chat">
-          {tr('advisor.chat.sender', 'Die Eule')}
+          {tr('advisor.chat.sender')}
         </AiChip>
-        <Text style={styles.heading}>{tr('advisor.chat.heading', 'Steuer-Assistent')}</Text>
+        <Text style={styles.heading}>{tr('advisor.chat.heading')}</Text>
         <Text style={styles.help}>
           {greeting ??
-            tr(
-              'advisor.chat.help',
-              'Fragen zu Werbungskosten, Freibeträgen oder Belegen.',
-            )}
+            tr('advisor.chat.help')}
         </Text>
       </View>
     </>

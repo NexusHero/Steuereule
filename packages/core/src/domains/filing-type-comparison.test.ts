@@ -21,9 +21,10 @@ describe('veranlagungsartenvergleich — ADR-0034 bounded comparison', () => {
     if (result.statement === 'eindeutig') {
       expect(result.recommendation).toBe('zusammen')
     }
-    expect(result.single).toBe(32115) // 30864 ESt + 1251 Soli
+    // Soli: min(5,5 % × 30.864, 11,9 % × (30.864 − 20.350)) = min(1.697,52, 1.251,166) → 1.251,16 € (§ 4 SolZG keeps the cents).
+    expect(result.single).toBe(32115.16) // 30864 ESt + 1251,16 Soli
     expect(result.joint).toBe(21096) // 2 × 10548, Soli 0 (unter Freigrenze)
-    expect(result.delta).toBe(-11019)
+    expect(result.delta).toBe(-11019.16)
     expect(result.uncertainty).toEqual({ kind: 'bestimmt', upperLimit: 0 })
   })
 
@@ -50,9 +51,9 @@ describe('veranlagungsartenvergleich — ADR-0034 bounded comparison', () => {
       churchTaxFactor: 0.09,
     })
     expect(result.provenance.components).toEqual(['einkommensteuer', 'solidaritaetszuschlag', 'kirchensteuer'])
-    expect(result.single).toBe(34892) // 30864 ESt + 1251 Soli + 2777 KiSt
+    expect(result.single).toBe(34892.16) // 30864 ESt + 1251,16 Soli + 2777 KiSt
     expect(result.joint).toBe(22994) // 21096 ESt + 1898 KiSt
-    expect(result.delta).toBe(-11898)
+    expect(result.delta).toBe(-11898.16)
   })
 
   it('is `zu-knapp` when the delta is zero (equal incomes, no Splitting gain)', () => {
@@ -99,7 +100,13 @@ describe('veranlagungsartenvergleich — ADR-0034 bounded comparison', () => {
     expect(result.uncertainty).toEqual({ kind: 'unbestimmt', reason: 'progressionsvorbehalt-nicht-eingegeben' })
   })
 
-  it('throws for negative zvE, an unsupported year, or a negative Lohnersatz-Betrag', () => {
+  it('bounds repaid benefits (a negative amount, negativer Progressionsvorbehalt) by their size as well', () => {
+    // R 32b Abs. 3 Satz 2 EStR: a repayment lowers the rate; its effect is bounded like a benefit: 0.45 × 1000 = 450.
+    const repaid = filingTypeComparison({ zveA: 60000, zveB: 40000, year: 2026, progressionClause: { kind: 'lohnersatzleistungen', amount: -1000 } })
+    expect(repaid.uncertainty).toEqual({ kind: 'bestimmt', upperLimit: 450 })
+  })
+
+  it('throws for negative zvE, an unsupported year, or a Lohnersatz-Betrag that is not finite', () => {
     expect(() =>
       filingTypeComparison({ zveA: -1, zveB: 0, year: 2026, progressionClause: { kind: 'keine' } }),
     ).toThrow(RangeError)
@@ -111,7 +118,7 @@ describe('veranlagungsartenvergleich — ADR-0034 bounded comparison', () => {
         zveA: 1000,
         zveB: 0,
         year: 2026,
-        progressionClause: { kind: 'lohnersatzleistungen', amount: -5 },
+        progressionClause: { kind: 'lohnersatzleistungen', amount: Number.NaN },
       }),
     ).toThrow(RangeError)
   })

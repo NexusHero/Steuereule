@@ -36,8 +36,16 @@ describe('Gewerbesteuer of a sole trader (§§ 10a, 11, 16 GewStG)', () => {
     expect(tradeTaxReturn({ year: 2025, profitEur: -8_000, lossCarriedForwardEur: 2_000, multiplierPercent: 400 })).toMatchObject({ lossUsedEur: 0, lossRemainingEur: 10_000, tradeTaxEur: 0 })
   })
 
+  it('rounds the Gewerbeertrag after the loss down to full 100 € in exact cents (§ 11 Abs. 1 Satz 3 GewStG)', () => {
+    // 223,01 € − 123,01 € loss = 100,00 € → 100 €. As euro floats the difference is 99,99999999999999 and was rounded to 0 €.
+    expect(tradeTaxReturn({ year: 2025, profitEur: 223.01, lossCarriedForwardEur: 123.01, multiplierPercent: 400 }).roundedTradeIncomeEur).toBe(100)
+    // 40.000,20 € − 10.000,20 € = 30.000 € → 5.500 € over the allowance × 3,5 % = 192,50 € → 192 € (R 14.1 Satz 3 GewStR)
+    // × 400 % = 768 €. As euro floats 29.999,999999999996 € went to 29.900 € and 756 €.
+    expect(tradeTaxReturn({ year: 2025, profitEur: 40_000.2, lossCarriedForwardEur: 10_000.2, multiplierPercent: 400 })).toMatchObject({ roundedTradeIncomeEur: 30_000, baseAmountEur: 192, tradeTaxEur: 768 })
+  })
+
   it('matches the overview for a plain profit', () => {
-    const overview = estimateTradeTax({ profitEur: 80_050, multiplierPercent: 400, personalCompany: true })
+    const overview = estimateTradeTax({ profitEur: 80_050, multiplierPercent: 400, personalCompany: true, year: 2025 })
     const full = tradeTaxReturn({ year: 2026, profitEur: 80_050, multiplierPercent: 400 })
     expect(full.baseAmountEur).toBe(overview.baseAmountEur)
     expect(full.tradeTaxEur).toBe(overview.tradeTaxEur)

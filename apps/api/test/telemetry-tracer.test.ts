@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { getTracer, withSpan } from '../src/telemetry/tracer.js'
+import { SpanStatusCode } from '@opentelemetry/api'
+import { errorStatus, getTracer, withSpan } from '../src/telemetry/tracer.js'
 
 describe('OpenTelemetry Tracer Integration', () => {
   it('returns a valid OpenTelemetry tracer instance', () => {
@@ -29,5 +30,12 @@ describe('OpenTelemetry Tracer Integration', () => {
     await expect(withSpan('op', fn, { 'user.id': 'u1' })).rejects.toThrow('user.id')
     await expect(withSpan('op', fn, { 'enduser.id': 'u1' })).rejects.toThrow('enduser.id')
     await expect(withSpan('op', fn, { 'tax.year': 2025 })).resolves.toBe(1)
+  })
+
+  it('puts only the error class name into a failed span, never its message', () => {
+    class PayloadTooLargeError extends Error {}
+    expect(errorStatus(new PayloadTooLargeError('the text the user typed'))).toEqual({ code: SpanStatusCode.ERROR, message: 'PayloadTooLargeError' })
+    expect(errorStatus(new TypeError('secret'))).toEqual({ code: SpanStatusCode.ERROR, message: 'TypeError' })
+    expect(errorStatus('a thrown string with text')).toEqual({ code: SpanStatusCode.ERROR, message: 'string' })
   })
 })

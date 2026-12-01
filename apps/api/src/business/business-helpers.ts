@@ -31,7 +31,23 @@ export const parseJson = <T>(value: string | null, fallback: T): T => {
   }
 }
 
-export const isoNow = (): string => new Date().toISOString()
+/**
+ * Stored facts with a patch applied: a key in the patch replaces, `null` removes, a key left out stays.
+ * The keys come from the request body, so the merge runs in a Map (no property assignment with a
+ * client-chosen name) and a `__proto__` key is never stored: read back, it could change the prototype
+ * of whatever object the facts are assigned onto.
+ */
+export function mergeFacts(stored: string | null | undefined, patch: object): string {
+  const merged = new Map(Object.entries(parseJson<Record<string, unknown>>(stored ?? null, {})))
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === null) merged.delete(key)
+    else if (value !== undefined) merged.set(key, value)
+  }
+  merged.delete('__proto__')
+  return JSON.stringify(Object.fromEntries(merged))
+}
+
+export const isoNow =(): string => new Date().toISOString()
 
 /** The four yes/no profession questions: one not answered yet counts as „Nein“. */
 export function withDefaultAnswers(answers: Partial<ProfessionAnswers>): ProfessionAnswers {

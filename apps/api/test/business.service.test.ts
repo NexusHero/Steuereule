@@ -365,8 +365,8 @@ describe('BusinessService (ADR-0101)', () => {
     expect(s.lines).toEqual([{ id: 'anlage-s.gewinn', zeile: null, kennzahlen: [], label: 'Gewinn aus freiberuflicher Tätigkeit', column: null, value: -1200 }])
 
     const locked = setup('Selbstständig', false)
-    await expect(locked.service.elsterHelp('u', YEAR, A1, 'anlage-euer')).rejects.toMatchObject({ status: 402 })
-    await expect(locked.service.gobdExport('u', YEAR, A1)).rejects.toMatchObject({ status: 402 })
+    await expect(locked.service.elsterHelp('u', YEAR, A1, 'anlage-euer')).rejects.toMatchObject({ kind: 'payment-required' })
+    await expect(locked.service.gobdExport('u', YEAR, A1)).rejects.toMatchObject({ kind: 'payment-required' })
   })
 
   it('Anlage G and GewSt 1 A by meaning: Gewinn, § 35 figures and the GewSt fields of the catalogue, without Zeile', async () => {

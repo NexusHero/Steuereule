@@ -65,6 +65,28 @@ describe('the hero result', () => {
     expect(screen.getByTestId('cockpit-erstattung-betrag').textContent).toMatch(/^100\s*–\s*300\s*€$/)
   })
 
+  // The Soli is computed to the cent (#634), so the bounds carry cents; a range is still shown in whole euros,
+  // rounded outward, so it contains every value of the range computed.
+  it('shows a range whose bounds carry cents in whole euros, rounded outward', async () => {
+    serve()
+    estimate({ from: 2037.07, to: 2186.79 })
+    renderCockpit()
+    await screen.findByText('Voraussichtliche Erstattung')
+    expect(screen.getByTestId('cockpit-erstattung-betrag').textContent).toMatch(/^2\.037\s*–\s*2\.187\s*€$/)
+    expect(screen.getByTestId('cockpit-erstattung-mitte').textContent).toMatch(/^ca\. 2\.112\s*€$/)
+  })
+
+  it('shows both sides of a range across zero in whole euros, rounded outward', async () => {
+    serve()
+    estimate({ from: -150.4, to: 300.2 })
+    renderCockpit()
+    await screen.findByText('Voraussichtliches Ergebnis')
+    const text = screen.getByTestId('cockpit-erstattung-betrag').textContent ?? ''
+    expect(text).toMatch(/151\s*€/)
+    expect(text).toMatch(/301\s*€/)
+    expect(text).not.toMatch(/,/)
+  })
+
   it('names no middle when the result may go either way, nor for a point result', async () => {
     serve()
     estimate({ from: -150, to: 300 })

@@ -12,14 +12,15 @@ import {
   type AdvisorPlanStep,
   summaryCut,
   type AdvisorHistorySource,
-  type AdvisorPreviewEffect,
-  type AdvisorPreviewTarget,
   ADVISOR_MODEL_PROVIDERS,
   type AdvisorModelProvider,
   PRODUCT_LIMITS,
 } from '@steuereule/core'
 import { hasUnreadAnswer, type AdvisorChatMessageRecord, type AdvisorConversationRecord, type AdvisorNoteRecord } from './advisor.repository.js'
-import type { AdvisorChatMessageDto, AdvisorContextDto, AdvisorConversationDto, AdvisorNoteDto, AdvisorProjectDto, SendAdvisorMessageDto } from './dto/advisor.dto.js'
+import type { AdvisorChatMessageDto } from '../common/dto/advisor-chat-message.dto.js'
+import type { AdvisorContextDto, AdvisorConversationDto, AdvisorProjectDto } from './dto/advisor-conversation.dto.js'
+import type { AdvisorNoteDto } from './dto/advisor-notes.dto.js'
+import type { SendAdvisorMessageDto } from './dto/advisor-message.dto.js'
 
 export interface ResolvedDraft {
   readonly messageRecord: AdvisorChatMessageRecord
@@ -228,15 +229,4 @@ export function parseChatModel(stored: string | null): { readonly provider: Advi
   const provider = stored.slice(0, at)
   const model = stored.slice(at + 1)
   return at > 0 && model !== '' && (ADVISOR_MODEL_PROVIDERS as readonly string[]).includes(provider) ? { provider: provider as AdvisorModelProvider, model } : null
-}
-
-/**
- * The estimate leaves § 35a and § 33 out while their boosters are off (#443 slice 5). A draft there
- * would show 0 € and read as "brings nothing", which is not true: say instead that it is not
- * computed. Null when the estimate does count the draft.
- */
-export function effectLeftOutOfEstimate(target: AdvisorPreviewTarget, boostersOn: boolean): AdvisorPreviewEffect | null {
-  if (boostersOn || target.screen !== 'interview') return null
-  if (!target.values.some(([field]) => /^(haushalt|gesundheit)-/.test(field))) return null
-  return { kind: 'not-computable', hint: 'Handwerker, haushaltsnahe Dienste und Krankheitskosten rechnet die Schätzung der App noch nicht ein. Die Angabe zählt trotzdem für die Erklärung.' }
 }

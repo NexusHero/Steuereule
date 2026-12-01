@@ -1,20 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-
-/** The margin on the wire: `kind` fixes which optional field is present. */
-export class UncertaintyDto {
-  @ApiProperty({ type: String, enum: ['bestimmt', 'unbestimmt'], example: 'bestimmt' })
-  kind!: 'bestimmt' | 'unbestimmt'
-
-  @ApiPropertyOptional({ type: Number, example: 0, description: 'The computed bound (only when kind === "bestimmt").' })
-  upperLimit?: number
-
-  @ApiPropertyOptional({
-    type: String,
-    enum: ['progressionsvorbehalt-nicht-eingegeben'],
-    description: 'Why no bound exists (only when kind === "unbestimmt").',
-  })
-  reason?: 'progressionsvorbehalt-nicht-eingegeben'
-}
+import { UncertaintyDto } from '../../common/dto/uncertainty.dto.js'
 
 /** Herkunfts-Metadaten an beiden Zahlen: die zvE-Basen und die Bestandteile. */
 export class ComparisonSourceDto {

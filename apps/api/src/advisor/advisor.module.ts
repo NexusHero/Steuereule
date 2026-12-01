@@ -28,6 +28,17 @@ import { AdvisorConversations } from './advisor-conversations.js'
 import { AdvisorOpening } from './advisor-opening.js'
 import { AdvisorProjectNotes } from './advisor-project-notes.js'
 import { AdvisorDocumentStaging } from './advisor-document-staging.js'
+import { BookingDraftStaging } from './staging/booking-staging.js'
+import { DocumentDraftDecisions } from './staging/document-draft-decisions.js'
+import { DocumentDraftLookup } from './staging/document-draft-lookup.js'
+import { HouseholdNameLookup } from './staging/household-names.js'
+import { LstbDraftStaging } from './staging/lstb-staging.js'
+import { ReceiptDraftStaging } from './staging/receipt-staging.js'
+import { StagedMessageWriter } from './staging/staged-message-writer.js'
+import { TurnBudget } from './turn/turn-budget.js'
+import { TurnContextBuilder } from './turn/turn-context-builder.js'
+import { TurnInputMasking } from './turn/turn-input-masking.js'
+import { TurnPersistence } from './turn/turn-persistence.js'
 import { AdvisorTurn } from './advisor-turn.js'
 import { AdvisorCaseFacts } from './advisor-case-facts.js'
 import { draftRecordRegistry } from './advisor-draft-records.js'
@@ -90,7 +101,18 @@ export function createAdvisorRunLog(keys: FieldEncryptionKeySet, env: NodeJS.Pro
     AdvisorConversations,
     AdvisorProjectNotes,
     AdvisorOpening,
+    StagedMessageWriter,
+    DocumentDraftLookup,
+    HouseholdNameLookup,
+    ReceiptDraftStaging,
+    BookingDraftStaging,
+    LstbDraftStaging,
+    DocumentDraftDecisions,
     AdvisorDocumentStaging,
+    TurnBudget,
+    TurnInputMasking,
+    TurnContextBuilder,
+    TurnPersistence,
     AdvisorTurn,
     ModelCallTiers,
     // Each owning module provides the rows of its mask; a new mask with rows adds its source here.

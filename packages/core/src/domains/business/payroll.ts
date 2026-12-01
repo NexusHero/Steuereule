@@ -1,3 +1,4 @@
+import { roundToCents } from '../../common/cents'
 import { MINIJOB_LIMIT_STEPS, valueForYear } from '../../math/tax-parameters'
 /**
  * Wages of the self-employed's own employees (ADR-0101 §22): the app books the runs of an outside
@@ -33,7 +34,6 @@ export function minijobLimitEur(year: number, month: number): number {
   return valueForYear(MINIJOB_LIMIT_STEPS, year + (month - 1) / 12)
 }
 
-const c2 = (v: number) => Math.round(v * 100) / 100
 
 export interface MinijobInput {
   readonly year: number
@@ -56,21 +56,22 @@ export interface MinijobCharges {
   readonly netPayEur: number
 }
 
+/** Employer charges of a Minijob: flat KV (§ 249b SGB V), RV 15 % (§ 172 Abs. 3 SGB VI), Pauschsteuer 2 % (§ 40a Abs. 2 EStG), U1/U2 and Insolvenzgeldumlage; the employee's RV share on a base of at least 175 € (§ 163 Abs. 8 SGB VI). */
 export function minijobCharges(input: MinijobInput): MinijobCharges {
   const rates = MINIJOB_RATES[Math.min(2026, Math.max(2022, input.year))]!
   const gross = Math.max(0, input.grossEur)
   const employer = {
-    kvEur: input.statutoryHealthInsured ? c2(gross * rates.kv) : 0,
-    rvEur: c2(gross * rates.rv),
-    taxEur: c2(gross * rates.tax),
-    u1Eur: input.u1Applies === false ? 0 : c2(gross * rates.u1),
-    u2Eur: c2(gross * rates.u2),
-    insolvencyEur: c2(gross * rates.insolvency),
+    kvEur: input.statutoryHealthInsured ? roundToCents(gross * rates.kv) : 0,
+    rvEur: roundToCents(gross * rates.rv),
+    taxEur: roundToCents(gross * rates.tax),
+    u1Eur: input.u1Applies === false ? 0 : roundToCents(gross * rates.u1),
+    u2Eur: roundToCents(gross * rates.u2),
+    insolvencyEur: roundToCents(gross * rates.insolvency),
   }
-  const employerTotalEur = c2(Object.values(employer).reduce((s, v) => s + v, 0))
+  const employerTotalEur = roundToCents(Object.values(employer).reduce((s, v) => s + v, 0))
   // § 163 Abs. 8 SGB VI: the Minijobber's share is measured on at least 175 €; the employer's 15 % on the pay.
-  const employeeRvEur = input.rvExempt ? 0 : c2(Math.min(gross, Math.max(0, Math.max(gross, RV_MIN_BASE_EUR) * RV_TOTAL - gross * rates.rv)))
-  return { overLimit: gross > minijobLimitEur(input.year, input.month), employer, employerTotalEur, employeeRvEur, netPayEur: c2(gross - employeeRvEur) }
+  const employeeRvEur = input.rvExempt ? 0 : roundToCents(Math.min(gross, Math.max(0, Math.max(gross, RV_MIN_BASE_EUR) * RV_TOTAL - gross * rates.rv)))
+  return { overLimit: gross > minijobLimitEur(input.year, input.month), employer, employerTotalEur, employeeRvEur, netPayEur: roundToCents(gross - employeeRvEur) }
 }
 
 /**
@@ -160,7 +161,7 @@ export function wageTaxReturn(runs: readonly WageTaxRunFacts[], state: FederalSt
   const k: Record<string, number> = {}
   const sum = (f: (r: WageTaxRunFacts) => number) => regular.reduce((s, r) => s + f(r), 0)
   const put = (kz: string, v: number) => {
-    if (v !== 0) k[kz] = c2((k[kz] ?? 0) + v)
+    if (v !== 0) k[kz] = roundToCents((k[kz] ?? 0) + v)
   }
   // Kz 86 counts every employee, Aushilfen and Minijobber included (Vordruck 2026, Hinweis Nr. 11).
   put('86', new Set(runs.map((r) => r.employee)).size)
@@ -209,14 +210,14 @@ export function payrollEntryLines(run: PayrollRunAmounts):
     }
   | { readonly ok: false; readonly reason: string } {
   const flat = run.employerFlatTaxEur ?? 0
-  const withheld = c2(run.wageTaxEur + run.soliEur + run.churchTaxEur)
-  const netEur = c2(run.grossEur - withheld - run.employeeSocialEur)
+  const withheld = roundToCents(run.wageTaxEur + run.soliEur + run.churchTaxEur)
+  const netEur = roundToCents(run.grossEur - withheld - run.employeeSocialEur)
   if (netEur < 0 || [run.grossEur, run.wageTaxEur, run.soliEur, run.churchTaxEur, run.employeeSocialEur, run.employerSocialEur, flat].some((v) => v < 0)) {
     return { ok: false, reason: 'Die Abzüge sind größer als der Bruttolohn; prüf die Lohnabrechnung.' }
   }
   return {
     ok: true,
     netEur,
-    lines: { wagesEur: c2(run.grossEur), employerSocialEur: c2(run.employerSocialEur), employerFlatTaxEur: c2(flat), netEur, taxesEur: c2(withheld + flat), socialPayableEur: c2(run.employeeSocialEur + run.employerSocialEur) },
+    lines: { wagesEur: roundToCents(run.grossEur), employerSocialEur: roundToCents(run.employerSocialEur), employerFlatTaxEur: roundToCents(flat), netEur, taxesEur: roundToCents(withheld + flat), socialPayableEur: roundToCents(run.employeeSocialEur + run.employerSocialEur) },
   }
 }

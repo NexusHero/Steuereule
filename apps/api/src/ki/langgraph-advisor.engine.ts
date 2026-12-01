@@ -20,28 +20,25 @@ import {
   type InterviewAreaChange,
   type AdvisorStreamEvent,
   type AdvisorSummaryRequest,
-  type AdvisorTopicOutcome,
   type AdvisorTurnRequest,
   type AdvisorTurnResult,
   type AdvisorTwoPathsProposal,
   type OwlSourceId,
 } from '@steuereule/core'
-import { depthSetting, type AdvisorDepth } from '@steuereule/core'
-import { AI_RUNTIME_CONFIG_SERVICE, DEFAULT_AI_TURN_LIMITS, type AiRuntimeConfigService, type AiTurnLimits, type ResolvedAiSlotConfig } from '../llm/ai-runtime-config.service.js'
+import { AI_RUNTIME_CONFIG_SERVICE, type AiRuntimeConfigService, type AiTurnLimits, type ResolvedAiSlotConfig } from '../llm/ai-runtime-config.service.js'
 import { anthropicThinksOnBudget, CHAT_MODEL_FACTORY, type ChatModelFactory } from '../llm/chat-model.factory.js'
 import { createAdvisorChatModel } from './advisor-chat-model.js'
 import { classifyModelFailure, providerName } from '../llm/model-failure.js'
 import { extractMessageText } from '../llm/llm-json.js'
-import { ANSWER_RESERVE_MS, createModelNode, createToolsNode, extractReasoningText, followAgentRun, lastModelText, newAgentRunProgress, newAgentTimings, openTurnBudget, sumUsage, toolsOrEnd, type AgentTimings } from '../llm/agent/agent-loop.js'
+import { createModelNode, createToolsNode, followAgentRun, lastModelText, newAgentRunProgress, newAgentTimings, openTurnBudget, sumUsage, toolsOrEnd, type AgentTimings } from '../llm/agent/agent-loop.js'
 
-export { ANSWER_RESERVE_MS, extractReasoningText }
 import { checkPiiFree } from './ki.adapter.js'
 import { buildCaseBlock, buildSystemMessage, buildTurnMessages, describeTurnContext, SUMMARY_MAX_CHARS, SUMMARY_INSTRUCTIONS, withHistoryCacheBreakpoint } from './advisor-prompt.js'
 import { buildToolSchemas, RejectedDraft, computedFiguresOf, unresolvedRejections } from './advisor-tools.js'
 import { AdvisorGraphState, runToolRound } from './advisor-tool-round.js'
 import { ADVISOR_TOPIC_GUARD, type AdvisorTopicGuardPort } from './advisor-topic-guard.js'
-export { toProviderToolSchema, buildToolSchemas, computedFiguresOf, unresolvedRejections } from './advisor-tools.js'
-export { buildCaseBlock, buildStableSystemPrompt, buildSystemMessage, buildTurnMessages, describeTurnContext, TURN_CONTEXT_HEADER, USER_MESSAGE_HEADER, userTextOf, withHistoryCacheBreakpoint } from './advisor-prompt.js'
+import { AdvisorModelSlots } from './advisor-model-slots.js'
+import { AdvisorTopicGate } from './advisor-topic-gate.js'
 
 
 /**
@@ -51,12 +48,6 @@ export { buildCaseBlock, buildStableSystemPrompt, buildSystemMessage, buildTurnM
  */
 export const TASK_TOOL_ROUNDS = 10
 export const TASK_TIMEOUT_MS = 120_000
-/**
- * Max (ADR-0096): room for the answer after deep thinking, kept below what the Anthropic SDK still
- * allows without streaming (about 21k tokens), and the time of a task, since thinking at Max took
- * longer than the 60 s of one question and the turn fell back.
- */
-export const MAX_DEPTH_OUTPUT_TOKENS = 20_000
 
 /** Said to the model when it ended a round after tools without a word. */
 export const ANSWER_NUDGE = 'Antworte jetzt dem Nutzer in Worten auf seine Frage, mit dem, was die Werkzeuge ergeben haben (Regel mit Norm, Betrag oder Satz, nächster Schritt). Keine weiteren Werkzeuge.'
@@ -144,23 +135,22 @@ interface ModelRun {
   readonly beforeTools?: (() => Promise<void>) | undefined
 }
 
-/** The model's result with the guard's verdict and the time the guard took. */
-function withGuard(result: AdvisorTurnResult, topic: AdvisorTopicOutcome, guardMs: number | undefined): AdvisorTurnResult {
-  return { ...result, topic, ...(result.timings && guardMs !== undefined ? { timings: { ...result.timings, guardMs } } : {}) }
-}
-
 @Injectable()
 export class LangGraphAdvisorEngine implements AdvisorEnginePort {
   private readonly resolveChatModel: ChatModelFactory
+  private readonly slots: AdvisorModelSlots
+  private readonly topicGate: AdvisorTopicGate
   private readonly logger = new Logger('AdvisorEngine')
 
   constructor(
     @Inject(AI_RUNTIME_CONFIG_SERVICE) private readonly runtimeConfig: AiRuntimeConfigService,
     @Optional() @Inject(CHAT_MODEL_FACTORY) modelFactory?: ChatModelFactory,
     /** Without one no topic is checked: the owl's prompt rule and the attack patterns remain (ADR-0069). */
-    @Optional() @Inject(ADVISOR_TOPIC_GUARD) private readonly topicGuard?: AdvisorTopicGuardPort,
+    @Optional() @Inject(ADVISOR_TOPIC_GUARD) topicGuard?: AdvisorTopicGuardPort,
   ) {
     this.resolveChatModel = modelFactory ?? createAdvisorChatModel
+    this.slots = new AdvisorModelSlots(runtimeConfig, this.resolveChatModel)
+    this.topicGate = new AdvisorTopicGate(topicGuard)
   }
 
   /** The owl's graph on the agent loop of `llm/agent/`: her tools, her state, her words to a silent model. */
@@ -223,30 +213,6 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
     yield { event: 'done', data: rulesResult(turn.replyText, turn.meta) }
   }
 
-  /**
-   * The model to ask when the first one fails: the fallback slot, if it is set up and is not the
-   * same model with the same key (asking the same thing again helps nobody).
-   */
-  private async resolveFailover(primary: ResolvedAiSlotConfig, depth: AdvisorDepth | undefined): Promise<{ readonly config: ResolvedAiSlotConfig; readonly model: BaseChatModel } | null> {
-    try {
-      // A Max question stays Max: the fallback thinks at its own deepest level (ADR-0096).
-      const config = withDepth(await this.runtimeConfig.resolveSlot('fallback'), depth)
-      if (!config.enabled || config.provider === 'deterministic') return null
-      if (config.provider === primary.provider && config.model === primary.model && config.apiKey === primary.apiKey) return null
-      const model = this.resolveChatModel(config)
-      return model ? { config, model } : null
-    } catch {
-      return null
-    }
-  }
-
-  /** The conversation's own model, when the user picked one and its provider has a key; else the operator's. */
-  private async chatSlotFor(request: AdvisorTurnRequest): Promise<ResolvedAiSlotConfig> {
-    const choice = request.chatChoice
-    const chosen = choice !== undefined && this.runtimeConfig.resolveChatChoice ? await this.runtimeConfig.resolveChatChoice(choice.provider, choice.model) : null
-    return chosen ?? this.runtimeConfig.resolveSlot('advisor_chat')
-  }
-
   async *streamTurn(request: AdvisorTurnRequest): AsyncIterable<AdvisorStreamEvent> {
     // Zero-trust PII gate before ANY LLM or fallback branch runs. With the consent to personal data
     // (ADR-0091) the user's own words may carry a Steuer-ID or an IBAN; the case digest never does.
@@ -269,109 +235,16 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
       return
     }
 
-    let slotConfig: ResolvedAiSlotConfig | null = null
-    let chatModel: BaseChatModel | null = null
-    let limits: AiTurnLimits = DEFAULT_AI_TURN_LIMITS
-
-    try {
-      limits = await this.runtimeConfig.resolveLimits()
-      if (!(await this.runtimeConfig.isKillSwitchActive())) {
-        slotConfig = withSpokenPace(withDepth(await this.chatSlotFor(request), request.depth), request.spoken === true && request.depth !== 'max')
-        chatModel = this.resolveChatModel(slotConfig)
-        // The day's model calls across all users are spent (ADR-0109): the rules answer, and say why.
-        if (chatModel && slotConfig.enabled && slotConfig.provider !== 'deterministic' && slotConfig.provider !== 'fake' && !(await this.runtimeConfig.takeCallBudget?.(request.callTier ?? 'free') ?? true)) {
-          yield* this.emitFallbackTurn(request, undefined, { reason: 'unavailable', detail: 'Tageskontingent der SteuerEule für heute aufgebraucht' })
-          return
-        }
-      }
-    } catch {
-      chatModel = null
-    }
-
-    if (!chatModel || !slotConfig || !slotConfig.enabled || slotConfig.provider === 'deterministic') {
-      yield* this.emitFallbackTurn(request)
+    const primary = await this.slots.primary(request)
+    if (primary.kind === 'rules') {
+      yield* this.emitFallbackTurn(request, undefined, primary.failure)
       return
     }
-
-    // No guard to wait for (a question the app itself sent, or none configured): the model answers straight away.
-    if (request.topicCheck === 'skip' || !this.topicGuard) {
-      const topic = await this.checkTopic(request)
-      for await (const ev of this.runModelTurn(request, { slot: slotConfig, model: chatModel, limits, canFailOver: true })) {
-        yield ev.event === 'done' ? { event: 'done', data: withGuard(ev.data as AdvisorTurnResult, topic, undefined) } : ev
-      }
-      return
-    }
-
-    // ADR-0100 (amends ADR-0069 §Themengrenze): the guard sorts the question while the model already works on it.
-    // Measured, the guard took 1.3 to 3 s of every turn while the model waited. Nothing of the model's
-    // turn reaches the user, and no tool runs, before the verdict; an off-topic or grey-zone verdict
-    // drops the started turn (its first round is the price of a refusal).
-    const guardStartedAt = Date.now()
-    let guardMs: number | undefined
-    const verdict: Promise<AdvisorTopicOutcome> = this.checkTopic(request)
-      .catch((): AdvisorTopicOutcome => ({ verdict: 'unavailable', reason: 'error' }))
-      .then((topic) => {
-        guardMs = Date.now() - guardStartedAt
-        return topic
-      })
-    const dropsTurn = (topic: AdvisorTopicOutcome) => topic.verdict === 'off_topic' || topic.verdict === 'gray'
-    const speculation = new AbortController()
-    const beforeTools = async () => {
-      if (dropsTurn(await verdict)) {
-        speculation.abort()
-        throw new Error('turn dropped by the topic guard')
-      }
-    }
-    const speculative: AdvisorTurnRequest = { ...request, signal: request.signal ? AbortSignal.any([request.signal, speculation.signal]) : speculation.signal }
-    const turn = this.runModelTurn(speculative, { slot: slotConfig, model: chatModel, limits, canFailOver: true, beforeTools })[Symbol.asyncIterator]()
-    const held: AdvisorStreamEvent[] = []
-    let next: Promise<IteratorResult<AdvisorStreamEvent>> | null = turn.next()
-    const decision = verdict.then(() => 'verdict' as const)
-    // Hold what the model sends until the verdict is in; the loop ends with the verdict or with the turn.
-    while (next !== null) {
-      const first = await Promise.race([next, decision])
-      if (first === 'verdict') break
-      if (first.done) next = null
-      else {
-        held.push(first.value)
-        next = turn.next()
-      }
-    }
-    const topic = await verdict
-
-    if (dropsTurn(topic)) {
-      speculation.abort()
-      // The dropped turn ends on its own once the abort reaches it; nobody waits for it.
-      next?.catch(() => undefined)
-      void turn.return?.(undefined).catch(() => undefined)
-      if (topic.verdict === 'off_topic') {
-        const refusal = topicRefusal(topic.language, request.digest)
-        for await (const ev of this.emitFallbackTurn(request, refusal)) {
-          yield ev.event === 'done' ? { event: 'done', data: { ...(ev.data as AdvisorTurnResult), topic } } : ev
-        }
-        return
-      }
-      // A grey zone is answered with its own instruction in the case, so the turn starts again with it.
-      for await (const ev of this.runModelTurn(request, { slot: slotConfig, model: chatModel, limits, canFailOver: true, grayZone: true })) {
-        yield ev.event === 'done' ? { event: 'done', data: withGuard(ev.data as AdvisorTurnResult, topic, guardMs) } : ev
-      }
-      return
-    }
-
-    const tagged = (ev: AdvisorStreamEvent): AdvisorStreamEvent => (ev.event === 'done' ? { event: 'done', data: withGuard(ev.data as AdvisorTurnResult, topic, guardMs) } : ev)
-    for (const ev of held) yield tagged(ev)
-    while (next !== null) {
-      const step: IteratorResult<AdvisorStreamEvent> = await next
-      if (step.done) break
-      yield tagged(step.value)
-      next = turn.next()
-    }
-  }
-
-  private async checkTopic(request: AdvisorTurnRequest): Promise<AdvisorTopicOutcome> {
-    if (request.topicCheck === 'skip') return { verdict: 'skipped' }
-    if (!this.topicGuard) return { verdict: 'unavailable', reason: 'not_configured' }
-    return this.topicGuard.check({ message: request.message, history: request.history ?? [] }, request.signal)
+    const run: ModelRun = { slot: primary.slot, model: primary.model, limits: primary.limits, canFailOver: true }
+    yield* this.topicGate.run(request, {
+      model: (gated, { beforeTools, grayZone }) => this.runModelTurn(gated, { ...run, ...(beforeTools ? { beforeTools } : {}), ...(grayZone ? { grayZone } : {}) }),
+      refusal: (topic) => this.emitFallbackTurn(request, topicRefusal(topic.language, request.digest)),
+    })
   }
 
   /**
@@ -423,7 +296,7 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
       if (aborted === 'client') return
       const failure = classifyModelFailure(error, aborted === 'timeout' ? 'timeout' : 'error', slotConfig.provider)
       if (progress.streamedTokenCount === 0 && canFailOver && failure.reason !== 'blocked') {
-        const next = await this.resolveFailover(slotConfig, request.depth)
+        const next = await this.slots.failover(slotConfig, request.depth)
         if (next) {
           yield { event: 'status', data: { text: `${providerName(slotConfig.provider)} antwortet nicht. Die Eule fragt ${providerName(next.config.provider)} …` } }
           for await (const ev of this.runModelTurn(request, { ...run, slot: next.config, model: next.model, canFailOver: false, emptyRetries: 1 })) {
@@ -590,25 +463,4 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
     }
     return finalResult
   }
-}
-
-/**
- * Max sets the deepest level the model offers (ADR-0096); Gründlich keeps the slot as configured,
- * which is the chat's standard. A provider without a level of its own is left as it is.
- */
-/**
- * In a spoken conversation the wait before the first word is silence (ADR-0115): the model thinks at its
- * lowest level, where the provider offers levels. A question asked with Max keeps its depth.
- */
-export function withSpokenPace(config: ResolvedAiSlotConfig, spoken: boolean): ResolvedAiSlotConfig {
-  return spoken && config.enabled ? { ...config, thinkingLevel: 'low' } : config
-}
-
-export function withDepth(config: ResolvedAiSlotConfig, depth: AdvisorDepth | undefined): ResolvedAiSlotConfig {
-  if (depth !== 'max' || !config.enabled) return config
-  if (config.provider !== 'anthropic' && config.provider !== 'google-genai' && config.provider !== 'openai') return config
-  const setting = depthSetting(config.provider, config.model, 'max')
-  if (Object.keys(setting).length === 0) return config
-  // Thinking at Max used up the usual 4096 tokens before a word was said: the answer came back empty.
-  return { ...config, ...setting, maxTokens: Math.max(config.maxTokens ?? 0, MAX_DEPTH_OUTPUT_TOKENS) }
 }

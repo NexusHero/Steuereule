@@ -1,3 +1,4 @@
+import { roundToCents } from '../../common/cents'
 import type { VatRateKind } from './vat-annual'
 import { VAT_PERIOD_LIMIT_STEPS, appliesFrom, valueForYear } from '../../math/tax-parameters'
 
@@ -29,6 +30,7 @@ export interface FilingPeriodInput {
 /**
  * The period of the Voranmeldung. Satz 4 (founders monthly in their first two years) is suspended for
  * 2021–2026 (Satz 6): a founder takes the expected VAT of the year, a part year before is annualised.
+ * § 18 Abs. 2 and 2a UStG.
  */
 export function vatFilingPeriod(input: FilingPeriodInput): { readonly period: VatFilingPeriod; readonly reason: 'vorjahressteuer' | 'gruendung_schaetzung' | 'wahl_ueberschuss' } {
   const limits = vatPeriodLimits(input.year)
@@ -115,7 +117,6 @@ export interface VatPeriodResult {
   readonly vatDueEur: number
 }
 
-const cents = (v: number) => Math.round(v * 100) / 100
 const STANDARD = 0.19
 const REDUCED = 0.07
 
@@ -142,7 +143,7 @@ export function vatPeriodReturn(input: { readonly figures: PeriodFigures; readon
   }
   const k: Record<string, number> = {}
   const put = (kz: string, value: number) => {
-    if (value !== 0) k[kz] = cents(value)
+    if (value !== 0) k[kz] = roundToCents(value)
   }
   const small = input.regime === 'klein'
   const out19 = small ? 0 : (f.taxableNetEur.standard ?? 0) * STANDARD
@@ -176,7 +177,7 @@ export function vatPeriodReturn(input: { readonly figures: PeriodFigures; readon
   put('67', input67)
   const deduction = Math.max(0, input.specialPrepaymentDeductionEur ?? 0)
   put('39', deduction)
-  const due = cents(cents(out19) + cents(out7) + cents(ig19) + cents(ig7) + cents(rcEu) + cents(rcOther) - cents(input66) - cents(input61) - cents(input67) - deduction)
+  const due = roundToCents(roundToCents(out19) + roundToCents(out7) + roundToCents(ig19) + roundToCents(ig7) + roundToCents(rcEu) + roundToCents(rcOther) - roundToCents(input66) - roundToCents(input61) - roundToCents(input67) - deduction)
   k['83'] = due
   return { kennzahlen: k, vatDueEur: due }
 }

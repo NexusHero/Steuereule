@@ -47,15 +47,23 @@ export function extractCitations(cellText) {
 // REQ-010 specifically, that misread the State column's text as the Location column's,
 // which is how this bug was found running the #249 T1 pass (checks 4's German-word/`not met`
 // rule then compared the wrong two cells and reported a mismatch that doesn't exist). Split
-// only on an unescaped `|` (a negative lookbehind for `\`), matching how Markdown itself
-// reads the escape.
+// only on an unescaped `|`, matching how Markdown itself reads the escape. html-doc.mjs escapes a
+// cell's backslashes too (`\\`, CodeQL #119), so the escapes are read in pairs: `\\` is one
+// backslash of the text, `\|` stays as it is (the cell text the checks compare has always
+// carried a literal pipe that way).
 function splitRow(line) {
-  return line
-    .trim()
-    .replace(/^\|/, '')
-    .replace(/\|$/, '')
-    .split(/(?<!\\)\|/)
-    .map((c) => c.trim())
+  const body = line.trim().replace(/^\|/, '').replace(/\|$/, '')
+  const cells = ['']
+  for (let i = 0; i < body.length; i += 1) {
+    const c = body[i]
+    if (c === '\\' && i + 1 < body.length) {
+      const next = body[i + 1]
+      cells[cells.length - 1] += next === '\\' ? '\\' : c + next
+      i += 1
+    } else if (c === '|') cells.push('')
+    else cells[cells.length - 1] += c
+  }
+  return cells.map((cell) => cell.trim())
 }
 
 /**

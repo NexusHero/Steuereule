@@ -60,10 +60,7 @@ export function InlineMaskView({
         <View>
           <Card variant="default" style={styles.manualNoticeCard} testID="eule-manual-only-notice">
             <Text style={styles.manualNoticeText}>
-              {tr(
-                'eule.workspace.manualNotice',
-                'Diese Maske enthält Stammdaten und ist für automatische KI-Änderungen gesperrt (Manuelle Eingabe).',
-              )}
+              {tr('eule.workspace.manualNotice')}
             </Text>
           </Card>
           {screen === 'stammdaten' || screen === 'kopplung' ? (
@@ -95,7 +92,7 @@ export function InlineMaskView({
           <CatalogScreen entry={located.entry as CatalogScreenEntry} focusStep={located.step} taxYear={taxYear} revisit onDone={onBack} onBack={onBack} />
         ) : (
           <Card variant="default" style={styles.manualNoticeCard} testID="eule-inline-mask-unplaced">
-            <Text style={styles.manualNoticeText}>{tr('eule.workspace.maskUnplaced', 'Diese Angabe steht im Interview. Öffne dort die passende Frage.')}</Text>
+            <Text style={styles.manualNoticeText}>{tr('eule.workspace.maskUnplaced')}</Text>
           </Card>
         )
     }
@@ -110,12 +107,12 @@ export function InlineMaskView({
         testID="eule-back-to-stage-btn"
       >
         <Text style={styles.backToStageText}>
-          {tr('eule.workspace.backToStage', '← Zurück zu den Eulen-Änderungen')}
+          {tr('eule.workspace.backToStage')}
         </Text>
       </Pressable>
       <View style={styles.inlineMaskFocusBanner} testID="eule-inline-mask-focus-banner">
         <Text style={styles.inlineMaskFocusText}>
-          {tr('eule.workspace.maskFocus', 'Eulen-Fokus · Prüfe deine Maske')}
+          {tr('eule.workspace.maskFocus')}
           {field ? (
             <Text testID="eule-inline-mask-field-pill">{` · #${field}`}</Text>
           ) : null}

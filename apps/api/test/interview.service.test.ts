@@ -109,6 +109,15 @@ describe('InterviewService', () => {
       expect(repository.writes).toEqual([])
     })
 
+    // CodeQL #129: the questionId becomes a key of the answers; only a known step may.
+    it('REJECTS a questionId named like an Object member and writes nothing', async () => {
+      for (const questionId of ['__proto__', 'constructor', 'toString', 'hasOwnProperty']) {
+        await expect(service.postAnswer(USER_ID, TAX_YEAR, { questionId, value: 'ja' })).rejects.toBeInstanceOf(UnreachableAnswerError)
+      }
+      expect(repository.writes).toEqual([])
+      expect(({} as Record<string, unknown>).ja).toBeUndefined()
+    })
+
     it('REJECTS everything behind a terminal gate, even the acknowledged gate itself again', async () => {
       repository.seed(USER_ID, TAX_YEAR, { job: 'Selbstständig', gewerbe: GATE_ACKNOWLEDGED })
 

@@ -181,7 +181,7 @@ export function OwlModeSheets({
               {tr('eule.workspace.topbar.summaryTitle', { year: taxYear })}
             </Text>
             <Text style={styles.help} testID="eule-session-summary-text">
-              {sessionSummaryText(appliedDrafts, pendingDrafts, cards.length)}
+              {sessionSummaryText(appliedDrafts, pendingDrafts, cards.length, tr)}
             </Text>
           </View>
         </Sheet>

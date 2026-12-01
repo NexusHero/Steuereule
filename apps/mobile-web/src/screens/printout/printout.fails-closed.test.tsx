@@ -30,12 +30,7 @@ describe('the printout fails closed (WEB-28)', () => {
       <PrintoutScreen
         year={2025}
         onBack={() => {}}
-        onCompleteDetails={() => {}}
-        onCompleteRiester={() => {}}
-        onCompleteChildren={() => {}}
-        onCompleteRental={() => {}}
-        onCompleteCapital={() => {}}
-        onCompleteCrossBorder={() => {}}
+        onOpenMask={() => {}}
         onConfirm={() => {}}
         openCheckout={() => {}}
       />,
@@ -52,12 +47,7 @@ describe('the printout fails closed (WEB-28)', () => {
           year={2025}
           payment={payment}
           onBack={() => {}}
-          onCompleteDetails={() => {}}
-          onCompleteRiester={() => {}}
-          onCompleteChildren={() => {}}
-          onCompleteRental={() => {}}
-          onCompleteCapital={() => {}}
-          onCompleteCrossBorder={() => {}}
+          onOpenMask={() => {}}
           onConfirm={() => {}}
           openCheckout={() => {}}
         />

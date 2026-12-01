@@ -122,12 +122,14 @@ export const TAX_KEYS: Readonly<Record<BookingTaxKey, TaxKeySpec>> = {
   igErwerb7: { rate: 7, output: 'vat_ig_7', input: 'input_vat_ig_7' },
 }
 
+/** @pure-helper — an empty book for a chart of accounts and a bookkeeping mode. */
 export function createLedger(chart: ChartOfAccounts, mode: BookkeepingMode): Ledger {
   return Object.freeze({ chart, mode, entries: Object.freeze([]), lockedThrough: null })
 }
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 
+/** @pure-helper — input check: an ISO date that is a real calendar day. */
 export function isBookingDate(value: string): boolean {
   const m = ISO_DATE.exec(value)
   if (m === null) return false
@@ -135,15 +137,20 @@ export function isBookingDate(value: string): boolean {
   return d.toISOString().slice(0, 10) === value
 }
 
+/** @pure-helper — the calendar year of an ISO date. */
 export function yearOf(date: IsoDate): number {
   return Number(date.slice(0, 4))
 }
 
-/** VAT contained in a gross amount, rounded half away from zero to the cent. */
+/**
+ * VAT contained in a gross amount, rounded half away from zero to the cent.
+ * § 10 Abs. 1 Satz 2 UStG: the Entgelt is the gross amount less the VAT in it; rates of § 12 Abs. 1 and 2 UStG.
+ */
 export function vatFromGross(gross: number, rate: number): number {
   return Math.round((gross * rate) / (100 + rate))
 }
 
+/** VAT on an Entgelt at the rate of § 12 Abs. 1 or 2 UStG, rounded to the cent (amounts in cents). */
 export function vatOnNet(net: number, rate: number): number {
   return Math.round((net * rate) / 100)
 }
@@ -167,7 +174,10 @@ function expandLine(chart: ChartOfAccounts, line: EntryDraftLine): JournalLine[]
   return [plain(line.account, line.side, net, 'base'), plain(accountFor(chart, taxConcept).number, line.side, tax, 'tax')]
 }
 
-/** All problems of a draft at once, so the UI can show them together; empty means it can be posted. */
+/**
+ * All problems of a draft at once, so the UI can show them together; empty means it can be posted.
+ * Bookings complete, correct, timely and in order (§ 146 Abs. 1 AO); a festgeschrieben period stays unchanged (§ 146 Abs. 4 AO).
+ */
 export function validateDraft(ledger: Ledger, draft: EntryDraft): readonly LedgerError[] {
   const errors: LedgerError[] = []
   if (!isBookingDate(draft.date)) errors.push(new LedgerError('invalid_date', `Ungültiges Datum: ${draft.date}`))
@@ -204,7 +214,10 @@ function append(ledger: Ledger, entry: JournalEntry): { ledger: Ledger; entry: J
   return { ledger: Object.freeze({ ...ledger, entries: Object.freeze([...ledger.entries, frozen]) }), entry: frozen }
 }
 
-/** Posts a draft; throws the first `LedgerError` of `validateDraft`. */
+/**
+ * Posts a draft; throws the first `LedgerError` of `validateDraft`.
+ * Gapless entry numbers and no change after posting (§ 146 Abs. 1 and 4 AO).
+ */
 export function postEntry(ledger: Ledger, draft: EntryDraft): { ledger: Ledger; entry: JournalEntry } {
   const errors = validateDraft(ledger, draft)
   if (errors.length > 0) throw errors[0]!
@@ -230,6 +243,7 @@ export interface ReversalInput {
 /**
  * Storno: a new entry with every line on the other side. The original stays as it was; its period
  * may already be festgeschrieben, the Storno is dated in an open one.
+ * A change may not make the original content unrecognisable (§ 146 Abs. 4 AO), hence a Storno entry instead of an edit.
  */
 export function reverseEntry(ledger: Ledger, number: number, input: ReversalInput): { ledger: Ledger; entry: JournalEntry } {
   const original = ledger.entries.find((e) => e.number === number)
@@ -287,7 +301,10 @@ export interface AccountTotals {
   readonly credit: number
 }
 
-/** Debit and credit totals per account over the entries the filter keeps. */
+/**
+ * Debit and credit totals per account over the entries the filter keeps.
+ * @pure-helper — sums debit and credit per account.
+ */
 export function accountTotals(entries: readonly JournalEntry[], keep: (entry: JournalEntry) => boolean = () => true): ReadonlyMap<string, AccountTotals> {
   const totals = new Map<string, { debit: number; credit: number }>()
   for (const entry of entries) {
@@ -301,6 +318,7 @@ export function accountTotals(entries: readonly JournalEntry[], keep: (entry: Jo
   return totals
 }
 
+/** @pure-helper — the double-entry check: debit equals credit. */
 export function isBalanced(entry: JournalEntry): boolean {
   return sum(entry.lines.filter((l) => l.side === 'debit')) === sum(entry.lines.filter((l) => l.side === 'credit'))
 }
