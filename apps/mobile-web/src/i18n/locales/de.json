@@ -3233,7 +3233,8 @@
       "todestag": "Todestag des anderen Elternteils"
     },
     "weiteresKind": "+ Weiteres Kind hinzufügen",
-    "freibetragOffen": "für dieses Jahr noch offen"
+    "freibetragOffen": "für dieses Jahr noch offen",
+    "kindergeldOffen": "für dieses Jahr noch offen"
   },
   "veranlagungsartenvergleich": {
     "back": "Zurück",

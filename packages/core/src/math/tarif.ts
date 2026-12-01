@@ -202,23 +202,35 @@ export function splittingTariff(zveA: number, zveB: number, year: number): numbe
 }
 
 /**
- * Income tax under the progression clause (§ 32b EStG): wage replacement benefits (Arbeitslosengeld,
- * Elterngeld, Krankengeld …) are not taxed, but the rate of tax on the remaining taxable income is
- * the average rate that taxable income plus those benefits would bear (Abs. 2). The special rate is
- * used unrounded and the tax rounded down to whole euros like the tariff; how the tax office
- * rounds the rate is not checked against the law here.
+ * § 32b Abs. 2 EStG on a given tariff: the tax on the zvE at the average rate that the tariff gives for the zvE plus
+ * the amount under the progression clause. The special rate is used unrounded and the tax rounded down to whole
+ * euros like the tariff (H 32b and H 34.2 EStH print the rate to four decimals only as a display). `tariff` is the
+ * plain tariff (Grund- or Splittingtarif); the estimates and § 34 (`withSpecialTariffs`) compose it here.
+ *
+ * A negative amount is a repayment of benefits above those received in the year: the zvE for the rate is „vermindert“
+ * (Abs. 2 Satz 1), the negativer Progressionsvorbehalt of R 32b Abs. 3 Satz 2 EStR and H 32b Fall B. The special rate
+ * does not go below 0 % (H 32b „Ausländische Verluste“, BFH 25.05.1970): a zvE for the rate of 0 € or less gives no tax.
  */
-export function progressionClauseTax(zvE: number, exemptIncome: number, year: number, splitting = false): number {
-  if (!Number.isFinite(exemptIncome) || exemptIncome < 0) {
-    throw new RangeError('exemptIncome must be a non-negative finite number')
+export function progressionClause(tariff: (zvE: number) => number, zvE: number, exemptIncome: number): number {
+  if (!Number.isFinite(exemptIncome)) {
+    throw new RangeError('exemptIncome must be a finite number')
   }
-  const tariff = (value: number) => (splitting ? splittingTariff(value, 0, year) : incomeTax(value, year))
   const base = Math.floor(zvE)
   const extra = Math.floor(exemptIncome)
   if (extra === 0) return tariff(base)
   const widened = base + extra
-  if (base <= 0) return 0
+  if (base <= 0 || widened <= 0) return 0
   return Math.floor((base * tariff(widened)) / widened)
+}
+
+/**
+ * Income tax under the progression clause (§ 32b EStG): wage replacement benefits (Arbeitslosengeld,
+ * Elterngeld, Krankengeld …) are not taxed, but the rate of tax on the remaining taxable income is
+ * the average rate that taxable income plus those benefits would bear (Abs. 2), on the Grund- or
+ * the Splittingtarif of the year (`progressionClause`); a negative amount (benefits repaid) lowers the rate.
+ */
+export function progressionClauseTax(zvE: number, exemptIncome: number, year: number, splitting = false): number {
+  return progressionClause((value: number) => (splitting ? splittingTariff(value, 0, year) : incomeTax(value, year)), zvE, exemptIncome)
 }
 
 

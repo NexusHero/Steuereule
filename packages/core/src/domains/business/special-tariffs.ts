@@ -1,6 +1,6 @@
 import { roundToCents } from '../../common/cents'
 import { RETAINED_PROFIT_RATE_STEPS, appliesFrom, valueForYear } from '../../math/tax-parameters'
-import { SOLI_RATE } from '../../math/tarif'
+import { SOLI_RATE, progressionClause } from '../../math/tarif'
 /**
  * Special tariffs of Gewinneinkünfte (ADR-0101 §22): the gain on selling or giving up the business
  * (§ 16 EStG) with the Fünftelregelung or the reduced rate (§ 34 Abs. 1, 3 EStG), and the retained
@@ -134,24 +134,35 @@ export interface SpecialTariffFacts {
 }
 
 /**
- * The tariff with the special parts taken out of it: `tariff(z)` is the ordinary tax (plain, splitting
- * or with the progression clause); the result is the tax on the whole zvE `z`.
- * § 34 Abs. 1 and 3 EStG (with H 34.2 EStH, Berechnungsbeispiele) and § 34a Abs. 1 EStG.
+ * The tariff with the special parts taken out of it: `tariff(z)` is the plain tariff (Grund- or Splittingtarif) and
+ * `progressionEur` the amount under § 32b EStG (0 = none); the result is the tax on the whole zvE `z`.
+ * § 34 Abs. 1 and 3 EStG (with H 34.2 EStH, Berechnungsbeispiele) and § 34a Abs. 1 EStG. The progression clause
+ * is composed here, not by the caller, because § 34 Abs. 1 Satz 3 changes the amount it counts: with a negative
+ * verbleibendes zvE the benefits count only as far as they exceed it (H 34.2 Beispiel 4, BFH 11.12.2012, IX R 23/11).
  */
-export function withSpecialTariffs(tariff: (z: number) => number, facts: SpecialTariffFacts | undefined): (z: number) => number {
-  if (!facts?.extraordinary && !facts?.retained) return tariff
+export function withSpecialTariffs(tariff: (z: number) => number, facts: SpecialTariffFacts | undefined, progressionEur = 0): (z: number) => number {
+  const ordinaryTax = (z: number) => progressionClause(tariff, z, progressionEur)
+  if (!facts?.extraordinary && !facts?.retained) return ordinaryTax
   return (z: number) => {
     // § 34a comes first: the favoured amount leaves the tariff (Abs. 1 Satz 1), its own tax comes on top.
     const favoured = Math.min(Math.max(0, facts.retained?.favouredEur ?? 0), Math.max(0, z))
     const rest = z - favoured
     const special = (facts.retained?.taxEur ?? 0) + (facts.retained?.recaptureEur ?? 0)
     const gain = Math.min(Math.max(0, facts.extraordinary?.gainEur ?? 0), Math.max(0, rest))
-    if (gain <= 0 || !facts.extraordinary) return Math.floor(tariff(rest) + special)
+    if (gain <= 0 || !facts.extraordinary) return Math.floor(ordinaryTax(rest) + special)
     const ordinary = rest - gain
     if (facts.extraordinary.method === 'fuenftel') {
-      // § 34 Abs. 1 Satz 2; with a negative rest of the income, Satz 3: five times the tax on a fifth.
-      if (ordinary < 0) return Math.floor(5 * tariff(rest / 5) + special)
-      return Math.floor(tariff(ordinary) + 5 * (tariff(ordinary + gain / 5) - tariff(ordinary)) + special)
+      // § 34 Abs. 1 Satz 2; with a negative verbleibendes zvE (the gain above the zvE), Satz 3: five times the tax
+      // on a fifth of the zvE. The § 32b benefits then count for the rate only as far as they exceed the negative
+      // verbleibendes zvE (H 34.2 Beispiel 4).
+      const remaining = rest - Math.max(0, facts.extraordinary.gainEur)
+      if (remaining < 0) {
+        // A repayment (negative amount) is not offset against the negative verbleibendes zvE: BFH IX R 23/11 limits
+        // only benefits received, so a negative amount keeps lowering the rate in full.
+        const countedBenefits = progressionEur > 0 ? Math.max(0, progressionEur + remaining) : progressionEur
+        return Math.floor(5 * progressionClause(tariff, rest / 5, countedBenefits) + special)
+      }
+      return Math.floor(ordinaryTax(ordinary) + 5 * (ordinaryTax(ordinary + gain / 5) - ordinaryTax(ordinary)) + special)
     }
     const capped = Math.min(gain, REDUCED_CAP_EUR)
     // The rest of the income; a further gain in it (at most the rest) goes by the Fünftelregelung.
@@ -161,15 +172,15 @@ export function withSpecialTariffs(tariff: (z: number) => number, facts: Special
       // § 34 Abs. 1 and Abs. 3 together, as H 34.2 Beispiel 5 EStH computes it: the Fünftelregelung is the
       // difference of the tax with the reduced-rate gain inside it (Nr. 1), and the average rate for Abs. 3 is
       // the tax on the whole zvE with the Fünftelregelung applied (Nr. 2). Each tax is rounded down (§ 32a Abs. 1 Satz 6).
-      const reducedAt = (zvE: number) => Math.floor(capped * Math.max(REDUCED_FLOOR, REDUCED_SHARE * (zvE > 0 ? tariff(zvE) / zvE : 0)))
-      const withAbs3 = (zvE: number) => tariff(zvE - capped) + reducedAt(zvE)
+      const reducedAt = (zvE: number) => Math.floor(capped * Math.max(REDUCED_FLOOR, REDUCED_SHARE * (zvE > 0 ? ordinaryTax(zvE) / zvE : 0)))
+      const withAbs3 = (zvE: number) => ordinaryTax(zvE - capped) + reducedAt(zvE)
       const withoutFifth = rest - fifth
       const fifthTax = 5 * (withAbs3(withoutFifth + fifth / 5) - withAbs3(withoutFifth))
-      const averageRate = (tariff(withoutFifth) + fifthTax) / rest
-      return Math.floor(tariff(others - fifth) + fifthTax + Math.floor(capped * Math.max(REDUCED_FLOOR, REDUCED_SHARE * averageRate)) + special)
+      const averageRate = (ordinaryTax(withoutFifth) + fifthTax) / rest
+      return Math.floor(ordinaryTax(others - fifth) + fifthTax + Math.floor(capped * Math.max(REDUCED_FLOOR, REDUCED_SHARE * averageRate)) + special)
     }
-    const average = rest > 0 ? tariff(rest) / rest : 0
+    const average = rest > 0 ? ordinaryTax(rest) / rest : 0
     const rate = Math.max(REDUCED_FLOOR, REDUCED_SHARE * average)
-    return Math.floor(tariff(others) + capped * rate + special)
+    return Math.floor(ordinaryTax(others) + capped * rate + special)
   }
 }

@@ -69,7 +69,10 @@ function uncitedExports(file: string, source: string): UncitedExport[] {
     const match = EXPORTED_FUNCTION.exec(line)
     if (!match) return
     const name = (match[1] ?? match[2])!
-    const doc = commentAbove(lines, index)
+    // An overload signature directly above is the same function: its doc comment sits above the first signature.
+    let first = index
+    while (first > 0 && EXPORTED_FUNCTION.exec(lines[first - 1]!)?.[1] === name) first--
+    const doc = commentAbove(lines, first)
     if (PURE_HELPER.test(doc) || CITATION.test(doc)) return
     found.push({ file, name })
   })
@@ -120,6 +123,16 @@ describe('traceability: every exported rule in engine/ and domains/ cites its so
     expect(uncitedExports('domains/c.ts', header)).toEqual([{ file: 'domains/c.ts', name: 'monthly' }])
     const helper = ['/** @pure-helper — formats a euro amount for display. */', 'export function formatEuro(x: number): string {', "  return String(x)", '}'].join('\n')
     expect(uncitedExports('domains/d.ts', helper)).toEqual([])
+  })
+
+  it('reads the doc comment of overloads above the first signature, and still fails an uncited one', () => {
+    const cited = ['/** § 35a EStG: the reduction. */', 'export function reduce(x: 1): number', 'export function reduce(x: number): number | null', 'export function reduce(x: number): number | null {', '  return x', '}'].join('\n')
+    expect(uncitedExports('domains/f.ts', cited)).toEqual([])
+    const uncited = ['/** Reduces it. */', 'export function reduce(x: 1): number', 'export function reduce(x: number): number {', '  return x', '}'].join('\n')
+    expect(uncitedExports('domains/g.ts', uncited)).toEqual([
+      { file: 'domains/g.ts', name: 'reduce' },
+      { file: 'domains/g.ts', name: 'reduce' },
+    ])
   })
 
   it('does not take a word that only contains a law abbreviation as a citation', () => {

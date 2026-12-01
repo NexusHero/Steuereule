@@ -3233,7 +3233,8 @@
       "todestag": "Other parent's date of death"
     },
     "weiteresKind": "+ Add another child",
-    "freibetragOffen": "not available for this year yet"
+    "freibetragOffen": "not available for this year yet",
+    "kindergeldOffen": "not available for this year yet"
   },
   "veranlagungsartenvergleich": {
     "back": "Back",

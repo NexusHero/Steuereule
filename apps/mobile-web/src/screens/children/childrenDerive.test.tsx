@@ -38,6 +38,16 @@ describe('statutoryChildBenefit', () => {
   })
 })
 
+describe('a year outside the tax parameters (§ 66 Abs. 1 EStG)', () => {
+  it('has no statutory claim, so no derived figure; the server figure and an entered claim stay', () => {
+    expect(statutoryChildBenefit('2020-05-01', 2027)).toBeNull()
+    expect(differentialChildBenefit({ ...CHILD, swissFamilyAllowanceEur: '1000' }, 2027)).toBeNull()
+    expect(differentialChildBenefit({ ...CHILD, differentialChildBenefitEur: '12', swissFamilyAllowanceEur: '100' }, 2027)).toBe(12)
+    expect(totalChildBenefitClaim({ ...CHILD, swissFamilyAllowanceEur: '1000' }, 2027)).toBeNull()
+    expect(totalChildBenefitClaim({ ...CHILD, childBenefitClaimEur: '3000' }, 2027)).toBe(3000)
+  })
+})
+
 describe('differentialChildBenefit', () => {
   it('prefers the server figure', () => {
     expect(differentialChildBenefit({ ...CHILD, differentialChildBenefitEur: '12', swissFamilyAllowanceEur: '100' }, YEAR)).toBe(12)

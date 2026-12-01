@@ -100,7 +100,13 @@ describe('veranlagungsartenvergleich — ADR-0034 bounded comparison', () => {
     expect(result.uncertainty).toEqual({ kind: 'unbestimmt', reason: 'progressionsvorbehalt-nicht-eingegeben' })
   })
 
-  it('throws for negative zvE, an unsupported year, or a negative Lohnersatz-Betrag', () => {
+  it('bounds repaid benefits (a negative amount, negativer Progressionsvorbehalt) by their size as well', () => {
+    // R 32b Abs. 3 Satz 2 EStR: a repayment lowers the rate; its effect is bounded like a benefit: 0.45 × 1000 = 450.
+    const repaid = filingTypeComparison({ zveA: 60000, zveB: 40000, year: 2026, progressionClause: { kind: 'lohnersatzleistungen', amount: -1000 } })
+    expect(repaid.uncertainty).toEqual({ kind: 'bestimmt', upperLimit: 450 })
+  })
+
+  it('throws for negative zvE, an unsupported year, or a Lohnersatz-Betrag that is not finite', () => {
     expect(() =>
       filingTypeComparison({ zveA: -1, zveB: 0, year: 2026, progressionClause: { kind: 'keine' } }),
     ).toThrow(RangeError)
@@ -112,7 +118,7 @@ describe('veranlagungsartenvergleich — ADR-0034 bounded comparison', () => {
         zveA: 1000,
         zveB: 0,
         year: 2026,
-        progressionClause: { kind: 'lohnersatzleistungen', amount: -5 },
+        progressionClause: { kind: 'lohnersatzleistungen', amount: Number.NaN },
       }),
     ).toThrow(RangeError)
   })

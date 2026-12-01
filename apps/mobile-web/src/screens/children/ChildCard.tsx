@@ -21,6 +21,9 @@ export interface ChildCardProps {
 
 export function ChildCard({ k, index, taxYear, styles, onEdit, onDelete }: ChildCardProps) {
   const { t: tr } = useTranslation(APP_NS)
+  // A year outside the tax parameters has no statutory Kindergeld: the figure is open, not a guess.
+  const amountOrOpen = (eur: number | null) => (eur === null ? tr('kinder.kindergeldOffen') : formatEuro(eur))
+  const statutory = statutoryChildBenefit(k.geburtsdatum, taxYear)
   // WEB-18: deleting a child asks first and says what goes with it.
   const confirmDelete = useConfirmAction('childDelete')
   return (
@@ -55,10 +58,10 @@ export function ChildCard({ k, index, taxYear, styles, onEdit, onDelete }: Child
             {tr('kinder.karte.schweizerZulage', { betrag: formatEuro(Number(k.swissFamilyAllowanceEur)) })}
           </Text>
           <Text style={styles.kindDetail}>
-            {tr('kinder.karte.differenzKindergeld', { betrag: formatEuro(differentialChildBenefit(k, taxYear)) })}
+            {tr('kinder.karte.differenzKindergeld', { betrag: amountOrOpen(differentialChildBenefit(k, taxYear)) })}
           </Text>
           <Text style={styles.kindDetail}>
-            {tr('kinder.karte.gesamtanspruch', { betrag: formatEuro(totalChildBenefitClaim(k, taxYear)) })}
+            {tr('kinder.karte.gesamtanspruch', { betrag: amountOrOpen(totalChildBenefitClaim(k, taxYear)) })}
           </Text>
         </>
       ) : (
@@ -66,7 +69,9 @@ export function ChildCard({ k, index, taxYear, styles, onEdit, onDelete }: Child
           {tr('kinder.karte.kindergeld', {
             betrag: k.childBenefitClaimEur
               ? `${k.childBenefitClaimEur} €`
-              : tr('kinder.karte.kindergeldGesetzlich', { betrag: formatEuro(statutoryChildBenefit(k.geburtsdatum, taxYear)) }),
+              : statutory === null
+                ? tr('kinder.kindergeldOffen')
+                : tr('kinder.karte.kindergeldGesetzlich', { betrag: formatEuro(statutory) }),
           })}
         </Text>
       )}

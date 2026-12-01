@@ -177,8 +177,10 @@ describe('progression clause (§ 32b EStG)', () => {
     expect(progressionClauseTax(60_000, 12_000, 2025, true)).toBe(Math.floor((60_000 * splittingTariff(72_000, 0, 2025)) / 72_000))
   })
 
-  it('refuses negative benefits', () => {
-    expect(() => progressionClauseTax(40_000, -1, 2025)).toThrow(RangeError)
+  // Until 2026-12-01 this test pinned a RangeError for a negative amount; a negative amount is a repayment and lowers
+  // the rate (§ 32b Abs. 2 Satz 1 EStG „vermindert“, R 32b Abs. 3 Satz 2 EStR; H 32b Fall B in reference.test.ts).
+  it('refuses an amount that is not finite', () => {
+    expect(() => progressionClauseTax(40_000, Number.NEGATIVE_INFINITY, 2025)).toThrow(RangeError)
   })
 })
 

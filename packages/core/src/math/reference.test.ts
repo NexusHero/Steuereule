@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { GERMAN_STATES, publicHolidays } from '../common/public-holidays'
-import { TAX_YEARS, incomeTax, progressionClauseTax, soliExemptionLimits, solidaritaetszuschlag, splittingTariff, zoneBoundaries, type IncomeTaxYear } from './tarif'
+import { TAX_YEARS, incomeTax, progressionClause, progressionClauseTax, soliExemptionLimits, solidaritaetszuschlag, splittingTariff, zoneBoundaries, type IncomeTaxYear } from './tarif'
 import { getTaxYearParameters } from './tax-parameters'
 import { churchTaxOnIncome } from '../domains/church-tax'
 
@@ -135,11 +135,35 @@ describe('6C — Progressionsvorbehalt (§ 32b EStG), H 32b method on BMF values
     expect(progressionClauseTax(69_000, 8_000, 2025)).toBe(19_201)
   })
 
-  // Finding: the negative Progressionsvorbehalt (benefits repaid, H 32b Fall B) is not supported:
-  // progressionClauseTax refuses a negative amount with a RangeError.
-  it.fails('Fall B: zvE 40.000 €, Arbeitslosengeld 3.000 € repaid, joint (not yet in the core)', () => {
+  // Negative Progressionsvorbehalt: repaid benefits reduce the zvE for the rate (§ 32b Abs. 2 Satz 1 EStG: „vermehrt
+  // oder vermindert“; R 32b Abs. 3 Satz 2 EStR, also when the repayment exceeds what was received in the year).
+  it('Fall B: zvE 40.000 €, Arbeitslosengeld 3.000 € repaid, joint', () => {
     // BMF splitting tax on 37.000 € = 2.540 €; rate 6,8649 %; 40.000 × 2.540 / 37.000 = 2.745,95 → 2.745 €.
     expect(progressionClauseTax(40_000, -3_000, 2025, true)).toBe(2_745)
+  })
+
+  it('the special rate does not go below 0 % (H 32b „Ausländische Verluste“, BFH 25.05.1970)', () => {
+    // zvE 10.000 €, 15.000 € repaid: the zvE for the rate is −5.000 €, the rate 0 %, the tax 0 €.
+    expect(progressionClauseTax(10_000, -15_000, 2025)).toBe(0)
+    expect(progressionClauseTax(10_000, -10_000, 2025, true)).toBe(0)
+  })
+})
+
+// The same Fälle A and B with the tariff values the example itself prints (EStH 2024, H 32b „Allgemeines“, URL and
+// retrieval date above): Splittingtarif 6.046 € on 50.000 € and 2.706 € on 37.000 €. A value the example does not
+// print is an error, never a guess.
+describe('§ 32b EStG against the EStH 2024 worked example (H 32b, Fälle A and B)', () => {
+  const S = (z: number): number => {
+    const printed: Readonly<Record<number, number>> = { 50_000: 6_046, 37_000: 2_706 }
+    const v = printed[z]
+    if (v === undefined) throw new Error(`H 32b: the example prints no tax for ${z} €`)
+    return v
+  }
+  it('Fall A: Arbeitslosengeld 10.000 €, rate 12,0920 %, tax 4.836 €', () => {
+    expect(progressionClause(S, 40_000, 10_000)).toBe(4_836)
+  })
+  it('Fall B: 3.000 € repaid, rate 7,3135 %, tax 2.925 €', () => {
+    expect(progressionClause(S, 40_000, -3_000)).toBe(2_925)
   })
 })
 

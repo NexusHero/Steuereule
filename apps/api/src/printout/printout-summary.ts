@@ -133,7 +133,7 @@ function resultSteps(input: SummaryInput): SummaryStep[] {
   if (b?.childAllowance?.used) add('Kinderfreibetrag', euro(b.childAllowance.allowanceEur), 'minus', `günstiger als das Kindergeld von ${euro(b.childAllowance.childBenefitEur)}, das der Steuer hinzugerechnet ist`)
   if (e.taxableIncome) add('Zu versteuerndes Einkommen', euroRange(e.taxableIncome), 'subtotal')
 
-  if (b) add('Tarifliche Einkommensteuer', euroRange(b.tariffTax), 'plus', b.progressionIncomeEur !== undefined ? `Steuersatz erhöht durch ${euro(b.progressionIncomeEur)} steuerfreie Einkünfte (Progressionsvorbehalt)` : undefined)
+  if (b) add('Tarifliche Einkommensteuer', euroRange(b.tariffTax), 'plus', progressionNote(b.progressionIncomeEur))
   if (b && b.householdReductionEur > 0) add('Steuerermäßigung nach § 35a EStG', euro(b.householdReductionEur), 'minus')
   if (b?.capitalFlatTaxEur !== undefined && b.capitalFlatTaxEur > 0) add('Abgeltungsteuer auf Kapitalerträge', euro(b.capitalFlatTaxEur), 'plus')
   if (e.incomeTax) add('Festzusetzende Einkommensteuer', euroRange(e.incomeTax), 'subtotal')
@@ -147,6 +147,14 @@ function resultSteps(input: SummaryInput): SummaryStep[] {
   const { label, amount } = resultWording(e.result)
   add(label, amount, 'result')
   return steps
+}
+
+/** § 32b EStG: a positive amount raised the rate; a negative one is repaid benefits, which lowered it (R 32b Abs. 3 EStR). */
+function progressionNote(progressionIncomeEur: number | undefined): string | undefined {
+  if (progressionIncomeEur === undefined) return undefined
+  return progressionIncomeEur < 0
+    ? `Steuersatz gesenkt durch ${euro(-progressionIncomeEur)} zurückgezahlte Lohnersatzleistungen (negativer Progressionsvorbehalt)`
+    : `Steuersatz erhöht durch ${euro(progressionIncomeEur)} steuerfreie Einkünfte (Progressionsvorbehalt)`
 }
 
 function notesOf(estimate: PrintoutEstimateState | null): string[] {
