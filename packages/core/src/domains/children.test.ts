@@ -67,6 +67,18 @@ describe('kinder', () => {
     expect(status.totalAllowance).toBe(2 * 9600)
   })
 
+  it('a year outside the tax parameters has no Kinderfreibetrag figure, not a guessed one', () => {
+    const child: ChildData = { id: 'k', firstName: 'Mia', lastName: 'Muster', birthDate: '2019-04-12', taxId: null, childBenefit: null }
+    // The fallback gave 6.024 + 2.928 € (the 2023 values) for every year before 2022 and 6.828 + 2.928 € after
+    // 2026; the app carries no verified values for those years, so the figure is open.
+    expect(calculateChildrenStatus([child], 2021).totalAllowance).toBeNull()
+    expect(calculateChildrenStatus([child], 2027).totalAllowance).toBeNull()
+    // 2025 from the tax parameters: 6.672 + 2.928 = 9.600
+    expect(calculateChildrenStatus([child], 2025).totalAllowance).toBe(9600)
+    // no child, no allowance: 0 also for a year outside
+    expect(calculateChildrenStatus([], 2021).totalAllowance).toBe(0)
+  })
+
   it('calculates Differenzkindergeld for Swiss family allowances (ADR-0054, #414)', () => {
     // 2025: 255 €/month = 3.060 €/year
     // Markus Brenner case: 2.580 CHF * 1.065 = 2.748 € Swiss allowance -> 312 € difference

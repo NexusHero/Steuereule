@@ -18,7 +18,7 @@ export function ChildrenSummaryCard({ styles, foldStatus }: ChildrenSummaryCardP
       <Text style={styles.summaryTitle}>{tr('kinder.summaryTitle', 'Steuerliche Entlastung')}</Text>
       <View style={styles.summaryRow}>
         <Text style={styles.summaryLabel}>{tr('kinder.freibetragLabel', 'Kinderfreibetrag Gesamt:')}</Text>
-        <Text style={styles.summaryValue}>{formatEuro(foldStatus.totalAllowance)}</Text>
+        <Text style={styles.summaryValue}>{foldStatus.totalAllowance === null ? tr('kinder.freibetragOffen') : formatEuro(foldStatus.totalAllowance)}</Text>
       </View>
       <View style={styles.summaryRow}>
         <Text style={styles.summaryLabel}>{tr('kinder.kindergeldLabel', 'Kindergeld Anspruch:')}</Text>

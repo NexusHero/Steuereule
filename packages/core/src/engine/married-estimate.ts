@@ -271,7 +271,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   const zve = { from: taxableIncome(provision.to), to: taxableIncome(provision.from) }
 
   const claims = input.childAllowances
-  const allowance = claims ? claims.reduce((sum, c) => sum + c.allowanceEur, 0) : (input.childAllowanceEur ?? input.children * childTaxAllowance(input.year))
+  const allowance = claims ? claims.reduce((sum, c) => sum + c.allowanceEur, 0) : (input.childAllowanceEur ?? input.children * childTaxAllowance(year))
   // § 32b EStG: wage replacement benefits raise the rate on the splitting tariff as for a single person.
   const progression = Math.max(0, Math.floor(input.wageReplacementEur ?? 0))
   // § 34 / § 34a parts of either spouse come out of the splitting tariff (ADR-0101 §22).

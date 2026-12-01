@@ -7,7 +7,6 @@ import {
   getTaxYearParameters,
   valueForYear,
 } from './tax-parameters'
-import { childTaxAllowance } from '../domains/children'
 import { homeOfficeDeduction } from '../domains/business/profit'
 import { calculateHouseholdServicesReduction } from '../domains/household-services'
 import { calculateExtraordinaryBurden } from '../domains/extraordinary-burdens'
@@ -26,8 +25,6 @@ describe('tax parameters as the one source of the amounts', () => {
 
   it('the BEA outside the registry years is the same step, not a second literal', () => {
     expect(valueForYear(CHILD_BEA_ALLOWANCE_STEPS, 2021)).toBe(2928)
-    // CHILD_ALLOWANCE_FALLBACK_STEPS has 6.828 € from 2024: 6.828 + 2.928
-    expect(childTaxAllowance(2027)).toBe(9756)
   })
 
   it.each(YEARS)('%i: the estimate bands of the provision', (year) => {

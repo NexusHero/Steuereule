@@ -12746,7 +12746,9 @@
           },
           "totalAllowance": {
             "type": "number",
-            "example": 9600
+            "nullable": true,
+            "example": 9600,
+            "description": "Kinderfreibetrag and BEA of the year (§ 32 Abs. 6 EStG); null for a year outside the tax parameters."
           },
           "swissFamilyAllowanceSum": {
             "type": "number",

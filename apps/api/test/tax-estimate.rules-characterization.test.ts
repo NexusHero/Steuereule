@@ -193,3 +193,17 @@ describe('Bundesland of the church tax from the postal code', () => {
     expect(due).toEqual({ from: Math.floor(tax.from * 0.08), to: Math.floor(tax.to * 0.09) })
   })
 })
+
+describe('a couple in a year outside the tax parameters', () => {
+  it('gives no estimate instead of failing on the missing child allowance and capital rules', async () => {
+    const env = setup()
+    env.interview.seed('a', 2027, EMPLOYED)
+    env.interview.seed(B, 2027, {})
+    await env.masterData.save('a', { familienstand: 'verheiratet', religion: 'VD' } as MasterDataRecord)
+    await env.masterData.save(B, { familienstand: 'verheiratet', religion: 'VD' } as MasterDataRecord)
+    await env.link.upsert('a', 2027, { personBUserId: B, filingType: 'zusammen' })
+    env.lstb.seed({ userId: 'a', taxYear: 2027, bruttoarbeitslohn: '82000', lohnsteuer: '9890', sozialversicherung: '15473' })
+    env.lstb.seed({ userId: B, taxYear: 2027, bruttoarbeitslohn: '48000', lohnsteuer: '10420', sozialversicherung: '10008' })
+    expect(await env.service.getState('a', 2027)).toEqual({ kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' })
+  })
+})

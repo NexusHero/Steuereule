@@ -54,6 +54,7 @@ import {
   type NGreAmounts,
   childTaxAllowance,
   getTaxYearParameters,
+  isSupportedIncomeTaxYear,
   effectivePublicHolidays,
 } from '@steuereule/core'
 import { HOUSEHOLD_AND_HEALTH_BOOSTERS } from '../config/features.js'
@@ -405,6 +406,9 @@ export class TaxEstimateService {
     const surpluses = properties.map((o) => rentalSurplus(o, year))
     const openRental = [...new Set(surpluses.flatMap((s) => (s.kind === 'unknown' ? [s.missing] : [])))]
     if (openRental.length > 0) return { kind: 'offen', missing: openRental }
+    // The child allowances and the capital rules exist only for the years of the tax parameters; the core
+    // gives no estimate for the others either.
+    if (!isSupportedIncomeTaxYear(year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
     const { capital: capitalRecord } = await this.cases.read(link.personAUserId, year, ['capital'])
     const capital = flatRateCapital(capitalRecord, getTaxYearParameters(year).year)
     const amountOf = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : 0)

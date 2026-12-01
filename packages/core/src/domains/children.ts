@@ -1,6 +1,6 @@
 import { isValidDate } from '../common/master-data'
-import { isSupportedIncomeTaxYear } from '../math/tarif'
-import { getTaxYearParameters, CHILD_ALLOWANCE_FALLBACK_STEPS, CHILD_BEA_ALLOWANCE_STEPS, CHILD_BENEFIT_FALLBACK_STEPS, valueForYear } from '../math/tax-parameters'
+import { isSupportedIncomeTaxYear, type IncomeTaxYear } from '../math/tarif'
+import { getTaxYearParameters, CHILD_BENEFIT_FALLBACK_STEPS, valueForYear } from '../math/tax-parameters'
 
 export const CHILD_RELATIONSHIPS = ['1', '2', '3'] as const
 export type ChildRelationship = (typeof CHILD_RELATIONSHIPS)[number]
@@ -24,11 +24,13 @@ export function isValidChildBirthDate(date: string, taxYear: number): boolean {
   return !Number.isNaN(year) && year <= taxYear
 }
 
-export function childTaxAllowance(year: number): number {
-  if (isSupportedIncomeTaxYear(year)) {
-    return getTaxYearParameters(year).children.childAllowanceTotalEur
-  }
-  return valueForYear(CHILD_ALLOWANCE_FALLBACK_STEPS, year) + valueForYear(CHILD_BEA_ALLOWANCE_STEPS, year)
+/**
+ * § 32 Abs. 6 Satz 1 EStG: Kinderfreibetrag and BEA of both parents for a year of the tax parameters. A
+ * year outside them has no figure here (the caller narrows with `isSupportedIncomeTaxYear` and shows the
+ * year as open): until 2026-12-01 a fallback gave the 2023 amount for every year before 2022.
+ */
+export function childTaxAllowance(year: IncomeTaxYear): number {
+  return getTaxYearParameters(year).children.childAllowanceTotalEur
 }
 
 export function monthlyChildBenefitClaim(year: number): number {
@@ -86,14 +88,16 @@ export function calculateDifferentialChildBenefit(
 export interface ChildrenStatus {
   readonly count: number
   readonly childBenefitSum: number
-  readonly totalAllowance: number
+  /** The allowances of § 32 Abs. 6 EStG for the months of the year; null for a year outside the tax parameters. */
+  readonly totalAllowance: number | null
   readonly swissFamilyAllowanceSum: number
   readonly differentialChildBenefitSum: number
 }
 
 export function calculateChildrenStatus(children: readonly ChildData[], year: number): ChildrenStatus {
   let childBenefitSum = 0
-  let totalAllowance = 0
+  let allowanceSum = 0
+  const perChildAllowance = isSupportedIncomeTaxYear(year) ? childTaxAllowance(year) : null
   let swissFamilyAllowanceSum = 0
   let differentialChildBenefitSum = 0
 
@@ -112,13 +116,13 @@ export function calculateChildrenStatus(children: readonly ChildData[], year: nu
       childBenefitSum += benefit ?? statutory
     }
 
-    totalAllowance += Math.round((childTaxAllowance(year) * months) / 12)
+    if (perChildAllowance !== null) allowanceSum += Math.round((perChildAllowance * months) / 12)
   }
 
   return {
     count: children.length,
     childBenefitSum,
-    totalAllowance,
+    totalAllowance: perChildAllowance === null && children.length > 0 ? null : allowanceSum,
     swissFamilyAllowanceSum,
     differentialChildBenefitSum,
   }

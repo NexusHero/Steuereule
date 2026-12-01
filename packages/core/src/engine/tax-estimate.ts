@@ -542,7 +542,7 @@ function estimate(input: {
  * allowances, even where Kindergeld wins. A single parent gets half or the whole allowance (transfer),
  * so the basis is a range between both.
  */
-function estimateChurchTax(year: number, church: ChurchTaxInput, zvE: Range, reductionEur: number): EstimateChurchTax {
+function estimateChurchTax(year: IncomeTaxYear, church: ChurchTaxInput, zvE: Range, reductionEur: number): EstimateChurchTax {
   const perChild = childTaxAllowance(year)
   const children = Math.max(0, Math.floor(church.children))
   const basisFor = (z: number, allowance: number) =>

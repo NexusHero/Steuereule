@@ -448,12 +448,6 @@ export const STUDY_DEDUCTION_STEPS: YearSteps<{ readonly lumpSumEur: number | nu
   { from: RULE_CHANGE_YEARS.homeOfficeReform, value: { lumpSumEur: 1260, noOtherWorkplaceCapEur: null } },
 ]
 
-/** § 32 Abs. 6 EStG: Kinderfreibetrag without the BEA part, for years outside `TAX_YEAR_REGISTRY`. */
-export const CHILD_ALLOWANCE_FALLBACK_STEPS: YearSteps<number> = [
-  { from: ALWAYS, value: 6024 },
-  { from: 2024, value: 6828 },
-]
-
 /** § 66 EStG: monthly Kindergeld, for years outside `TAX_YEAR_REGISTRY`. */
 export const CHILD_BENEFIT_FALLBACK_STEPS: YearSteps<number> = [
   { from: ALWAYS, value: 219 },
