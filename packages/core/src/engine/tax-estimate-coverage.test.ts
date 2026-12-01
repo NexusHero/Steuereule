@@ -75,7 +75,7 @@ describe('wage replacement benefits in the estimate (§ 32b EStG, UX review K3)'
   it('applies to a married couple on the splitting tariff', () => {
     const input = {
       year: 2025,
-      a: { kind: 'employee' as const, grossWage: 48000, wageTax: 7100, socialSecurity: 9850, commuteAllowance: 0, selfPaidHealthCare: 0 },
+      a: { kind: 'employee' as const, grossWage: 48000, wageTax: 7100, socialSecurity: 9850, commuteAllowance: 0, selfPaidHealthCare: 0, soliWithheldEur: 'derive-from-wage-tax' as const },
       b: null,
       children: 0,
       childBenefit: 0,
@@ -196,7 +196,7 @@ describe('the progression income in the breakdown (for the Günstigerprüfung of
   it('names what the couple estimate put under § 32b', () => {
     const couple = estimateMarriedCouple({
       year: 2025,
-      a: { kind: 'employee', grossWage: 48000, wageTax: 7100, socialSecurity: 9850, commuteAllowance: 0, selfPaidHealthCare: 0 },
+      a: { kind: 'employee', grossWage: 48000, wageTax: 7100, socialSecurity: 9850, commuteAllowance: 0, selfPaidHealthCare: 0, soliWithheldEur: 'derive-from-wage-tax' },
       b: null,
       children: 0,
       childBenefit: 0,

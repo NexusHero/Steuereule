@@ -1,7 +1,8 @@
 import type { Range } from '../common/range'
-import { employeeLumpSum, type AssessmentPositionValues } from '../domains/assessment'
+import type { AssessmentPositionValues } from '../domains/assessment'
 import { filingTypeComparison, type FilingTypeComparison, type ProgressionClauseInput } from '../domains/filing-type-comparison'
-import { isSupportedIncomeTaxYear, type ChurchTaxFactor } from '../math/tarif'
+import { isSupportedIncomeTaxYear, type ChurchTaxFactor, type IncomeTaxYear } from '../math/tarif'
+import { getTaxYearParameters } from '../math/tax-parameters'
 
 /**
  * Paare im Verlauf (ADR-0099 §6): what the Veranlagungsart brought in a Bescheid year, computed with the
@@ -47,8 +48,9 @@ const wageIncome = (p: AssessmentPositionValues, person: 'A' | 'B', lumpSum: num
   Math.max(0, (p[`bruttoarbeitslohn${person}`] ?? 0) - Math.max(p[`werbungskosten${person}`] ?? 0, lumpSum))
 
 /** zvE of A in the two ways to split: deductions in proportion to the income, and deductions halved. */
-function splitVariants(zvE: number, split: AssessmentPositionValues, year: number): number[] | null {
-  const lumpSum = employeeLumpSum(year) ?? 0
+function splitVariants(zvE: number, split: AssessmentPositionValues, year: IncomeTaxYear): number[] | null {
+  // § 9a Satz 1 Nr. 1 Buchst. a EStG of the year; only reached for a year with a tariff.
+  const lumpSum = getTaxYearParameters(year).lumpSums.employee
   const a = wageIncome(split, 'A', lumpSum)
   const b = wageIncome(split, 'B', lumpSum)
   if (a + b <= 0) return null

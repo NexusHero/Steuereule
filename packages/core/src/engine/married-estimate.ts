@@ -8,7 +8,7 @@ import { childTaxAllowance } from '../domains/children'
 import { applyHouseholdTaxReduction } from '../domains/household-services'
 import { calculateExtraordinaryBurden, type BurdenChildrenBracket } from '../domains/extraordinary-burdens'
 import { withSpecialTariffs, type SpecialTariffFacts } from '../domains/business/special-tariffs'
-import { capitalFlatTax, isSupportedIncomeTaxYear, progressionClauseTax, soliExemptionLimits, soliOnFlatTax, solidaritaetszuschlag, solidaritaetszuschlagInCents, splittingTariff } from '../math/tarif'
+import { capitalFlatTax, isSupportedIncomeTaxYear, type IncomeTaxYear, progressionClauseTax, soliExemptionLimits, soliOnFlatTax, solidaritaetszuschlag, solidaritaetszuschlagInCents, splittingTariff } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { deductibleProvision, type ChildrenProvision, type PersonProvision } from '../domains/provision'
 import { afterTradeTaxCredit, businessTotal, creditBasis, creditPerson, lossesOfYear, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
@@ -25,8 +25,8 @@ export type SpouseIncome =
       readonly selfPaidHealthCare: number
       /** The provision line by line; with it for every spouse the deduction is exact instead of a range (ADR-0094). */
       readonly provision?: PersonProvision | undefined
-      /** Solidaritätszuschlag withheld with the wage tax (LStB Zeile 5); absent = derived from the wage tax. */
-      readonly soliWithheldEur?: number | undefined
+      /** Solidaritätszuschlag withheld with the wage tax (LStB Zeile 5), or the explicit choice to derive it. */
+      readonly soliWithheldEur: SoliWithheld
     }
   | {
       readonly kind: 'crossBorder'
@@ -60,8 +60,8 @@ export type SpouseIncome =
       readonly selfPaidHealthCare: number
       /** The provision line by line; with it for every spouse the deduction is exact instead of a range (ADR-0094). */
       readonly provision?: PersonProvision | undefined
-      /** Solidaritätszuschlag withheld with the wage tax (LStB Zeile 5); absent = derived from the wage tax. */
-      readonly soliWithheldEur?: number | undefined
+      /** Solidaritätszuschlag withheld with the wage tax (LStB Zeile 5), or the explicit choice to derive it. */
+      readonly soliWithheldEur: SoliWithheld
     }
   | {
       /** A pension (Anlage R): its taxable share (Besteuerungs- or Ertragsanteil); nothing is withheld (ADR-0088). */
@@ -76,6 +76,15 @@ export type SpouseIncome =
       readonly kind: 'selfEmployed'
       readonly provision: PersonProvision
     }
+
+/**
+ * The Solidaritätszuschlag withheld with the wage tax (§ 36 Abs. 2 Nr. 2 EStG credits what the LStB
+ * Zeile 5 certifies): the recorded amount, or `'derive-from-wage-tax'` when the line is not recorded. The
+ * derived amount is the Soli on the year's wage tax under the single exemption limit (§ 3 Abs. 3, § 4
+ * SolZG); it can differ from what was withheld (pay periods, § 3 Abs. 2a SolZG for children), so the
+ * caller says which one it gives.
+ */
+export type SoliWithheld = number | 'derive-from-wage-tax'
 
 /** One child's side of the comparison of § 31 Satz 4 EStG. */
 export interface ChildAllowanceClaim {
@@ -166,7 +175,7 @@ interface SpouseFigures {
   readonly detail: PersonProvision | null | undefined
 }
 
-function spouseFigures(s: SpouseIncome, year: number): SpouseFigures {
+function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
   const params = getTaxYearParameters(year)
   if (s.kind === 'selfEmployed') {
     const deduction = deductibleProvision(year, [s.provision]).totalEur
@@ -185,7 +194,7 @@ function spouseFigures(s: SpouseIncome, year: number): SpouseFigures {
         from: Math.round(s.socialSecurity * params.provision.socialSecurityDeductibleShare.from) + s.selfPaidHealthCare,
         to: Math.round(s.socialSecurity * params.provision.socialSecurityDeductibleShare.to) + s.selfPaidHealthCare,
       },
-      credit: s.wageTax + (s.soliWithheldEur ?? solidaritaetszuschlag(s.wageTax, soliExemptionLimits(year as never).single)),
+      credit: s.wageTax + withheldSoli(s.soliWithheldEur, s.wageTax, year),
       wage: { grossEur: s.grossWage, wageTaxEur: s.wageTax },
       detail: s.provision,
     }
@@ -203,7 +212,7 @@ function spouseFigures(s: SpouseIncome, year: number): SpouseFigures {
         from: Math.round(s.socialSecurity * params.provision.socialSecurityDeductibleShare.from) + s.pensionContributionsEur + s.selfPaidHealthCare,
         to: Math.round(s.socialSecurity * params.provision.socialSecurityDeductibleShare.to) + s.pensionContributionsEur + other,
       },
-      credit: s.wageTax + (s.soliWithheldEur ?? solidaritaetszuschlag(s.wageTax, soliExemptionLimits(year as never).single)) + s.swissWithholdingEur,
+      credit: s.wageTax + withheldSoli(s.soliWithheldEur, s.wageTax, year) + s.swissWithholdingEur,
       wage: { grossEur: s.grossWage + s.wageEur, wageTaxEur: s.wageTax + s.swissWithholdingEur },
       detail: s.provision,
     }
@@ -218,15 +227,20 @@ function spouseFigures(s: SpouseIncome, year: number): SpouseFigures {
   }
 }
 
+function withheldSoli(soli: SoliWithheld, wageTax: number, year: IncomeTaxYear): number {
+  return soli === 'derive-from-wage-tax' ? solidaritaetszuschlag(wageTax, soliExemptionLimits(year).single) : soli
+}
+
 /**
  * A ranged estimate for a married couple filing jointly (ADR-0054): splitting tariff, the Kindergeld /
  * Kinderfreibetrag comparison, Soli on the tax after child allowances, rental surplus as income and
  * Kirchensteuer as a range. Never a point value (product ADR-015).
  */
 export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstimate {
-  if (!isSupportedIncomeTaxYear(input.year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
-  const params = getTaxYearParameters(input.year)
-  const spouses = [input.a, ...(input.b ? [input.b] : [])].map((s) => spouseFigures(s, input.year))
+  const year = input.year
+  if (!isSupportedIncomeTaxYear(year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
+  const params = getTaxYearParameters(year)
+  const spouses = [input.a, ...(input.b ? [input.b] : [])].map((s) => spouseFigures(s, year))
   const businessA = input.business?.a
   const businessB = input.business?.b
   const income = spouses.reduce((sum, s) => sum + s.income, 0) + input.rentalSurplus + businessTotal(businessA) + businessTotal(businessB)
@@ -298,7 +312,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   const incomeTax = { from: incomeTaxFor(zve.from) + capital.incomeTax.from, to: incomeTaxFor(zve.to) + capital.incomeTax.to }
 
   // Soli and Kirchensteuer are always measured on the tax after the child allowances (§ 3 Abs. 2 SolZG, § 51a EStG).
-  const exemptionLimit = soliExemptionLimits(input.year as never).joint
+  const exemptionLimit = soliExemptionLimits(year).joint
   // On the tax after the reductions (§ 3 Abs. 1 Nr. 1 SolZG), to the cent as on the notice; the Soli on
   // the flat tax knows no exemption limit (§ 3 Abs. 3 SolZG).
   // Church tax ignores the § 35 credit (§ 51a Abs. 2 Satz 3 EStG); the Soli takes the tax after it (§ 3 Abs. 2 SolZG).
@@ -308,7 +322,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   const soli = { from: soliFor(zve.from, capital.incomeTax.from), to: soliFor(zve.to, capital.incomeTax.to) }
   // Each spouse's own Summe der Einkünfte: wage or pension plus the business; the rental surplus counts as A's, as for § 35.
   const ownIncomes = [(spouses[0]?.income ?? 0) + businessTotal(businessA) + input.rentalSurplus, (spouses[1]?.income ?? 0) + businessTotal(businessB)]
-  const onIncome = coupleChurchTax(input, ownIncomes, {
+  const onIncome = coupleChurchTax(input, year, ownIncomes, {
     basis: { from: churchBasis(zve.from), to: churchBasis(zve.to) },
     zvE: zve,
     kirchgeldBase: { from: Math.max(0, zve.from - allowance), to: Math.max(0, zve.to - allowance) },
@@ -439,6 +453,7 @@ function toEstimate(amount: ChurchTaxAmount, withheld: number | null): EstimateC
  */
 function coupleChurchTax(
   input: MarriedEstimateInput,
+  year: IncomeTaxYear,
   ownIncomes: readonly number[],
   amounts: { readonly basis: Range; readonly zvE: Range; readonly kirchgeldBase: Range; readonly withheld: number | null },
 ): EstimateChurchTax {
@@ -464,7 +479,7 @@ function coupleChurchTax(
   }
   const memberIsA = a.membership.kind === 'member'
   const membership = memberIsA ? a.membership : b.membership
-  const ownTax = (index: number) => basicTariff(Math.max(0, ownIncomes[index] ?? 0), input.year as never)
+  const ownTax = (index: number) => basicTariff(Math.max(0, ownIncomes[index] ?? 0), year)
   const taxA = ownTax(0)
   const taxB = ownTax(1)
   const share = taxA + taxB === 0 ? 0.5 : (memberIsA ? taxA : taxB) / (taxA + taxB)

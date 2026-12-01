@@ -48,6 +48,7 @@ import {
   amountFromAnswer,
   type Answers,
   type SpouseIncome,
+  type SoliWithheld,
   type TaxEstimate,
   type PersonProvision,
   type NGreAmounts,
@@ -647,10 +648,10 @@ function employeeProvision(record: WageTaxCertificateRecord | null, selfPaidHeal
   return lines ? { provision: { ...lines, healthBasicEur: lines.healthBasicEur + selfPaidHealthCare } } : {}
 }
 
-/** LStB Zeile 5 as recorded; without it the estimate derives the Soli from the wage tax as before. */
-function soliWithheld(record: WageTaxCertificateRecord | null): { soliWithheldEur?: number } {
+/** LStB Zeile 5 as recorded; without it the core is told to derive the Soli from the wage tax. */
+function soliWithheld(record: WageTaxCertificateRecord | null): { soliWithheldEur: SoliWithheld } {
   const value = record?.solidaritaetszuschlag
-  return value !== null && value !== undefined && /^\d+(\.\d{1,2})?$/.test(value) ? { soliWithheldEur: Number(value) } : {}
+  return { soliWithheldEur: value !== null && value !== undefined && /^\d+(\.\d{1,2})?$/.test(value) ? Number(value) : 'derive-from-wage-tax' }
 }
 
 function hasAnyLstbValue(record: WageTaxCertificateRecord): boolean {

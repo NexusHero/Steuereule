@@ -1,5 +1,5 @@
 import { roundToCents } from '../common/cents'
-import { incomeTax, isSupportedIncomeTaxYear, progressionClauseTax, soliExemptionLimits, solidaritaetszuschlag } from '../math/tarif'
+import { incomeTax, isSupportedIncomeTaxYear, progressionClauseTax, soliExemptionLimits, solidaritaetszuschlag, type IncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { applyHouseholdTaxReduction } from '../domains/household-services'
 import { calculateExtraordinaryBurden, type BurdenChildrenBracket } from '../domains/extraordinary-burdens'
@@ -213,7 +213,7 @@ export function taxEstimateEmployee(e: EmployeeEstimateInput): TaxEstimate {
     werbungskosten,
     provision,
     donations: e.donations,
-    alreadyPaid: (taxAmount) => e.lohnsteuer - taxAmount + soli(e.lohnsteuer, e.year),
+    alreadyPaid: (taxAmount) => e.lohnsteuer - taxAmount + soli(e.lohnsteuer, params.year),
     anrechnung: e.lohnsteuer,
     wageIncome: true,
     specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
@@ -251,7 +251,7 @@ export function taxEstimateCrossBorder(e: CrossBorderEstimateInput): TaxEstimate
     werbungskosten: Math.max(params.lumpSums.employee, e.commuterAllowance),
     provision,
     donations: e.donations,
-    alreadyPaid: (taxAmount) => credited - taxAmount + (german ? soli(german.wageTax, e.year) : 0),
+    alreadyPaid: (taxAmount) => credited - taxAmount + (german ? soli(german.wageTax, params.year) : 0),
     anrechnung: credited,
     wageIncome: true,
     specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
@@ -364,7 +364,7 @@ export function taxEstimateSelfEmployed(e: SelfEmployedEstimateInput): TaxEstima
     werbungskosten,
     provision,
     donations: e.donations,
-    alreadyPaid: (taxAmount) => (wage ? wage.wageTax + soli(wage.wageTax, e.year) : 0) - taxAmount,
+    alreadyPaid: (taxAmount) => (wage ? wage.wageTax + soli(wage.wageTax, params.year) : 0) - taxAmount,
     anrechnung: wage?.wageTax ?? 0,
     wageIncome: wage !== undefined,
     specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
@@ -381,7 +381,7 @@ export function taxEstimateSelfEmployed(e: SelfEmployedEstimateInput): TaxEstima
 }
 
 function estimate(input: {
-  readonly year: number
+  readonly year: IncomeTaxYear
   readonly einnahmen: number
   readonly werbungskosten: number
   readonly provision: Range
@@ -525,9 +525,7 @@ export function homeOfficeAllowance(year: number, homeOfficeDays: number): numbe
   return Math.min(Math.min(Math.floor(homeOfficeDays), maxDays) * dailyRateEur, maxAnnualEur)
 }
 
-/** Keeps a sum of euro amounts with cents free of float noise. */
-
-function soli(incomeTaxAmount: number, year: number): number {
-  if (!isSupportedIncomeTaxYear(year)) return 0
+/** § 3 Abs. 3, § 4 SolZG: the Soli on an income tax amount under the single exemption limit of the year. */
+function soli(incomeTaxAmount: number, year: IncomeTaxYear): number {
   return solidaritaetszuschlag(incomeTaxAmount, soliExemptionLimits(year).single)
 }
