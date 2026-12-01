@@ -1,6 +1,5 @@
 import { amountFromAnswer, type Answers } from './answers'
-import { isSupportedIncomeTaxYear } from '../math/tarif'
-import { getTaxYearParameters, type HouseholdServicesParameters } from '../math/tax-parameters'
+import { HOUSEHOLD_SERVICES_STEPS, valueForYear } from '../math/tax-parameters'
 
 /**
  * § 35a EStG — Steuerermäßigung für haushaltsnahe Beschäftigungsverhältnisse,
@@ -27,15 +26,6 @@ export interface HouseholdServicesReduction {
   readonly totalReductionEur: number
 }
 
-const DEFAULT_PARAMS: HouseholdServicesParameters = {
-  minijobRate: 0.2,
-  minijobMaxEur: 510,
-  servicesRate: 0.2,
-  servicesMaxEur: 4000,
-  craftsmenRate: 0.2,
-  craftsmenMaxEur: 1200,
-}
-
 function validateNonNegative(name: string, value: number): void {
   if (!Number.isFinite(value) || value < 0) {
     throw new RangeError(`householdServices: "${name}" must be a non-negative finite number`)
@@ -58,9 +48,7 @@ export function calculateHouseholdServicesReduction(input: HouseholdServicesInpu
   validateNonNegative('servicesEur', servicesEur)
   validateNonNegative('craftsmenEur', craftsmenEur)
 
-  const params = isSupportedIncomeTaxYear(input.year)
-    ? getTaxYearParameters(input.year).householdServices
-    : DEFAULT_PARAMS
+  const params = valueForYear(HOUSEHOLD_SERVICES_STEPS, input.year)
 
   const minijobReductionCents = capCents(minijobEur, params.minijobRate, params.minijobMaxEur)
   const servicesReductionCents = capCents(servicesEur, params.servicesRate, params.servicesMaxEur)

@@ -85,9 +85,6 @@ export interface ChildAllowanceClaim {
   readonly childBenefitEur: number
 }
 
-/** § 9a S. 1 Nr. 3 EStG: Werbungskosten-Pauschbetrag for pensions. */
-const PENSION_LUMP_SUM_EUR = 102
-
 export interface MarriedEstimateInput {
   readonly year: number
   readonly a: SpouseIncome
@@ -157,9 +154,6 @@ export type MarriedEstimate =
     })
   | { readonly kind: 'nicht-moeglich'; readonly reason: 'jahr-ohne-tarif' }
 
-/** Deductible share of German employee social security (see steuerschaetzung.ts). */
-const SOCIAL_SECURITY_DEDUCTIBLE: Range = { from: 0.91, to: 0.93 }
-
 interface SpouseFigures {
   /** The larger of the lump sum and the commute allowance, deducted from the wage. */
   readonly werbungskosten: number
@@ -179,7 +173,7 @@ function spouseFigures(s: SpouseIncome, year: number): SpouseFigures {
     return { werbungskosten: 0, income: 0, provision: { from: deduction, to: deduction }, credit: 0, detail: s.provision }
   }
   if (s.kind === 'pension') {
-    const werbungskosten = Math.min(PENSION_LUMP_SUM_EUR, s.taxablePensionEur)
+    const werbungskosten = Math.min(params.lumpSums.pension, s.taxablePensionEur)
     return { werbungskosten, income: s.taxablePensionEur - werbungskosten, provision: { from: 0, to: 0 }, credit: 0, detail: null }
   }
   if (s.kind === 'employee') {
@@ -188,8 +182,8 @@ function spouseFigures(s: SpouseIncome, year: number): SpouseFigures {
       werbungskosten,
       income: s.grossWage - werbungskosten,
       provision: {
-        from: Math.round(s.socialSecurity * SOCIAL_SECURITY_DEDUCTIBLE.from) + s.selfPaidHealthCare,
-        to: Math.round(s.socialSecurity * SOCIAL_SECURITY_DEDUCTIBLE.to) + s.selfPaidHealthCare,
+        from: Math.round(s.socialSecurity * params.provision.socialSecurityDeductibleShare.from) + s.selfPaidHealthCare,
+        to: Math.round(s.socialSecurity * params.provision.socialSecurityDeductibleShare.to) + s.selfPaidHealthCare,
       },
       credit: s.wageTax + (s.soliWithheldEur ?? solidaritaetszuschlag(s.wageTax, soliExemptionLimits(year as never).single)),
       wage: { grossEur: s.grossWage, wageTaxEur: s.wageTax },
@@ -206,8 +200,8 @@ function spouseFigures(s: SpouseIncome, year: number): SpouseFigures {
       werbungskosten,
       income: s.grossWage + s.wageEur - werbungskosten,
       provision: {
-        from: Math.round(s.socialSecurity * SOCIAL_SECURITY_DEDUCTIBLE.from) + s.pensionContributionsEur + s.selfPaidHealthCare,
-        to: Math.round(s.socialSecurity * SOCIAL_SECURITY_DEDUCTIBLE.to) + s.pensionContributionsEur + other,
+        from: Math.round(s.socialSecurity * params.provision.socialSecurityDeductibleShare.from) + s.pensionContributionsEur + s.selfPaidHealthCare,
+        to: Math.round(s.socialSecurity * params.provision.socialSecurityDeductibleShare.to) + s.pensionContributionsEur + other,
       },
       credit: s.wageTax + (s.soliWithheldEur ?? solidaritaetszuschlag(s.wageTax, soliExemptionLimits(year as never).single)) + s.swissWithholdingEur,
       wage: { grossEur: s.grossWage + s.wageEur, wageTaxEur: s.wageTax + s.swissWithholdingEur },

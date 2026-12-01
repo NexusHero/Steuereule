@@ -1,5 +1,5 @@
 import { roundToCents } from '../../common/cents'
-import { getTaxYearParameters, GIFT_LIMIT_STEPS, appliesFrom, valueForYear } from '../../math/tax-parameters'
+import { getTaxYearParameters, GIFT_LIMIT_STEPS, STUDY_DEDUCTION_STEPS, valueForYear } from '../../math/tax-parameters'
 import { isSupportedIncomeTaxYear } from '../../math/tarif'
 import { EUER_KEYS, type EuerKey } from './euer-keys'
 
@@ -26,10 +26,6 @@ export const ENTERTAINMENT_DEDUCTIBLE_SHARE = 0.7
  * more than 8 hours and for the day of arrival and departure; unchanged 2022–2026 (since the JStG 2019).
  */
 export const MEAL_ALLOWANCE = { fullDayEur: 28, partialDayEur: 14 } as const
-
-/** § 4 Abs. 5 Satz 1 Nr. 6b EStG: Jahrespauschale of 1.260 € from 2023; 1.250 € cap until 2022. */
-const ROOM_LUMP_SUM_EUR = 1260
-const ROOM_CAP_2022_EUR = 1250
 
 export type HomeOffice =
   /** § 4 Abs. 5 Satz 1 Nr. 6c EStG: per day worked mainly at home (2022: Homeoffice-Pauschale § 4 Abs. 5 Satz 1 Nr. 6b Satz 4 aF). */
@@ -184,12 +180,15 @@ export function homeOfficeDeduction(year: number, office: HomeOffice): number {
     case 'tagespauschale':
       return Math.min(Math.min(Math.max(0, Math.floor(office.days)), daily.maxDays) * daily.dailyRateEur, daily.maxAnnualEur)
     case 'mittelpunkt': {
-      if (office.lumpSum && appliesFrom('homeOfficeReform', year)) return (ROOM_LUMP_SUM_EUR * Math.min(12, Math.max(0, office.monthsMet ?? 12))) / 12
+      const lumpSumEur = valueForYear(STUDY_DEDUCTION_STEPS, year).lumpSumEur
+      if (office.lumpSum && lumpSumEur !== null) return (lumpSumEur * Math.min(12, Math.max(0, office.monthsMet ?? 12))) / 12
       return Math.max(0, office.costsEur)
     }
-    case 'kein_anderer_arbeitsplatz':
-      if (appliesFrom('homeOfficeReform', year)) throw new RangeError('from 2023 a study outside the centre of work counts only through the Tagespauschale')
-      return Math.min(Math.max(0, office.costsEur), ROOM_CAP_2022_EUR)
+    case 'kein_anderer_arbeitsplatz': {
+      const capEur = valueForYear(STUDY_DEDUCTION_STEPS, year).noOtherWorkplaceCapEur
+      if (capEur === null) throw new RangeError('from 2023 a study outside the centre of work counts only through the Tagespauschale')
+      return Math.min(Math.max(0, office.costsEur), capEur)
+    }
   }
 }
 
