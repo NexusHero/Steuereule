@@ -97,11 +97,11 @@ describe('PAP transcription — Solidaritätszuschlag (MSOLZ), every euro of the
       expect(mismatches(0, SOLI_MAX, 1, (b) => papSoliInCents(b, 2, pap), (b) => solidaritaetszuschlagInCents(b, limits.joint))).toEqual([])
     })
 
-    // The euro-based estimate rounds the cent amount down to whole euros; it must never round a
-    // whole-euro Soli one euro too low through a float product such as 0,119 × x.
-    it(`${year}: the whole-euro Soli is the MSOLZ cents rounded down to euros for every basis from 0 to ${SOLI_MAX} €`, () => {
-      expect(mismatches(0, SOLI_MAX, 1, (b) => Math.floor(papSoliInCents(b, 1, pap) / 100), (b) => solidaritaetszuschlag(b, limits.single))).toEqual([])
-      expect(mismatches(0, SOLI_MAX, 1, (b) => Math.floor(papSoliInCents(b, 2, pap) / 100), (b) => solidaritaetszuschlag(b, limits.joint))).toEqual([])
+    // The Soli in euros is the same amount as MSOLZ, cents included (§ 4 SolZG): it must never lose them or a
+    // cent through a float product such as 0,119 × x.
+    it(`${year}: the Soli in euros is MSOLZ in euros for every basis from 0 to ${SOLI_MAX} €`, () => {
+      expect(mismatches(0, SOLI_MAX, 1, (b) => papSoliInCents(b, 1, pap) / 100, (b) => solidaritaetszuschlag(b, limits.single))).toEqual([])
+      expect(mismatches(0, SOLI_MAX, 1, (b) => papSoliInCents(b, 2, pap) / 100, (b) => solidaritaetszuschlag(b, limits.joint))).toEqual([])
     })
   }
 })

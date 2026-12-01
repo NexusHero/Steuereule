@@ -204,10 +204,10 @@ describe('SolZG — properties of the Solidaritätszuschlag', () => {
     )
   })
 
-  it('the whole-euro Soli is the cent amount rounded down to euros', () => {
+  it('the Soli in euros is the cent amount, cents included (§ 4 SolZG)', () => {
     fc.assert(
       fc.property(taxAmount, limit, (tax, free) => {
-        expect(solidaritaetszuschlag(tax, free)).toBe(Math.floor(solidaritaetszuschlagInCents(tax, free) / 100))
+        expect(solidaritaetszuschlag(tax, free)).toBe(solidaritaetszuschlagInCents(tax, free) / 100)
       }),
       SETTINGS,
     )

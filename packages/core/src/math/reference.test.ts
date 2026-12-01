@@ -56,14 +56,13 @@ describe('6A — tarifliche Einkommensteuer gegen den BMF-Rechner', () => {
       expect(wrong).toEqual([])
     })
 
-    // The core rounds the Soli down to whole euros for the euro-based estimate; the BMF keeps the
-    // cents (§ 4 SolZG). So the core may be up to 0,99 € below, never above, and Freigrenze and
-    // Milderungszone must land exactly where the BMF puts them.
-    it(`${year}: the Solidaritätszuschlag matches within the whole-euro rounding (Freigrenze and Milderungszone)`, () => {
+    // The Soli keeps its cents as the BMF does (§ 4 SolZG): every case matches to the cent, Freigrenze and
+    // Milderungszone included.
+    it(`${year}: the Solidaritätszuschlag matches to the cent (Freigrenze and Milderungszone)`, () => {
       const limits = soliExemptionLimits(year)
       const wrong = ref.cases
         .map((c) => ({ zvE: c.zvE, bmf: c.soli, core: solidaritaetszuschlag(c.incomeTax, c.splitting ? limits.joint : limits.single) }))
-        .filter((c) => c.bmf - c.core < 0 || c.bmf - c.core >= 1 || (c.bmf === 0) !== (c.core === 0))
+        .filter((c) => Math.round(c.bmf * 100) !== Math.round(c.core * 100))
       expect(wrong).toEqual([])
     })
   }

@@ -1,5 +1,6 @@
 import { roundToCents } from '../../common/cents'
 import { RETAINED_PROFIT_RATE_STEPS, appliesFrom, valueForYear } from '../../math/tax-parameters'
+import { SOLI_RATE } from '../../math/tarif'
 /**
  * Special tariffs of Gewinneinkünfte (ADR-0101 §22): the gain on selling or giving up the business
  * (§ 16 EStG) with the Fünftelregelung or the reduced rate (§ 34 Abs. 1, 3 EStG), and the retained
@@ -74,7 +75,6 @@ export function retainedProfitRate(year: number): number {
 }
 
 const RECAPTURE_RATE = 0.25
-const SOLI_RATE = 0.055
 
 export function retainedProfitTax(input: RetainedProfitInput): RetainedProfit {
   const rate = retainedProfitRate(input.year)

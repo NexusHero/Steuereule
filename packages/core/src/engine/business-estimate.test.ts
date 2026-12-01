@@ -44,8 +44,9 @@ describe('Anlage G through the whole estimate', () => {
     expect(gewst).toMatchObject({ baseAmountEur: 4_392, tradeTaxEur: 18_007.2 })
     // zvE 150.050 − 7.200 − 36 = 142.814 €; § 32a 2025: 0,42 × 142.814 − 10.911,92 = 49.069,96 → 49.069 €.
     // § 35: 4,0 × 4.392 = 17.568 € (below the 18.007,20 € due); ceiling 150.050 / 150.050 × 49.069 € → 17.568 €.
-    // ESt 49.069 − 17.568 = 31.501 €. Soli on it: min(5,5 % × 31.501 = 1.732, 11,9 % × (31.501 − 19.950) = 1.374) = 1.374 €
-    // (without § 35 it would be 2.698 €). Prepaid 30.000 € ESt and 1.000 € Soli → 30.000 + 1.000 − 31.501 − 1.374 = −1.875 €.
+    // ESt 49.069 − 17.568 = 31.501 €. Soli on it: min(5,5 % × 31.501 = 1.732,55, 11,9 % × (31.501 − 19.950) = 1.374,569)
+    // = 1.374,56 € (§ 4 SolZG keeps the cents; without § 35 it would be 2.698 €). Prepaid 30.000 € ESt and 1.000 € Soli
+    // → 30.000 + 1.000 − 31.501 − 1.374,56 = −1.875,56 €.
     const estimate = taxEstimateSelfEmployed({
       year: 2025,
       business: { tradeEur: 150_050, tradeTax: [{ baseAmountEur: gewst.baseAmountEur, tradeTaxEur: gewst.tradeTaxEur }] },
@@ -56,8 +57,8 @@ describe('Anlage G through the whole estimate', () => {
     expect(estimate).toMatchObject({
       taxableIncome: { from: 142_814, to: 142_814 },
       incomeTax: { from: 31_501, to: 31_501 },
-      solidaritaetszuschlag: { from: 1_374, to: 1_374 },
-      result: { from: -1_875, to: -1_875 },
+      solidaritaetszuschlag: { from: 1_374.56, to: 1_374.56 },
+      result: { from: -1_875.56, to: -1_875.56 },
       business: { tradeTaxCredit: { from: 17_568, to: 17_568 } },
     })
   })

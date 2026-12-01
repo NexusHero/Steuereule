@@ -6,7 +6,6 @@ import {
   isSupportedIncomeTaxYear,
   kirchensteuer,
   progressionClauseTax,
-  solidaritaetszuschlag,
   solidaritaetszuschlagInCents,
   soliExemptionLimits,
   soliOnFlatTax,
@@ -102,10 +101,10 @@ function personalTax(input: MostFavourableCheckInput, assessmentBase: number, ye
   const incomeTaxWithout = tariffOnBasis(remainingZvE, assessmentType, year)
   const incomeTaxDifference = incomeTaxWith - incomeTaxWithout
 
-  const soliDifference = solidaritaetszuschlag(incomeTaxWith, exemptionLimit) - solidaritaetszuschlag(incomeTaxWithout, exemptionLimit)
+  const soliDifference = (solidaritaetszuschlagInCents(incomeTaxWith, exemptionLimit) - solidaritaetszuschlagInCents(incomeTaxWithout, exemptionLimit)) / 100
   const kist = kirchensteuer(incomeTaxDifference, factor)
 
-  return incomeTaxDifference + soliDifference + kist
+  return roundToCents(incomeTaxDifference + soliDifference + kist)
 }
 
 export function mostFavourableCheck(input: MostFavourableCheckInput): MostFavourableCheck {
@@ -180,8 +179,8 @@ export interface EstimateCapitalCheckInput {
  * § 32d Abs. 6 EStG on the figures of the Cockpit estimate: the tariff tax the capital income adds to
  * the estimate's taxable income (with it minus without it, on the estimate's tariff and § 32b income)
  * against the flat tax as the estimate charges it — 25 % plus 5,5 % Soli from the first euro (§ 3
- * Abs. 3 SolZG leaves the tax under § 32d out of the exemption limit). The Soli on the tariff side is
- * rounded as the estimate rounds it: to the cent for a couple, to the euro for a single person. Where
+ * Abs. 3 SolZG leaves the tax under § 32d out of the exemption limit). The Soli on the tariff side keeps its
+ * cents (§ 4 SolZG), for a couple and a single person alike. Where
  * the estimate is a range, the figures are those of its upper end and the spread is the margin. With a trade
  * the § 35 credit comes off both tariff taxes, its ceiling widened by the capital income on the one side.
  */
@@ -203,7 +202,7 @@ export function mostFavourableCheckOnEstimate(input: EstimateCapitalCheckInput):
   const tariff = (z: number) =>
     progression > 0 ? progressionClauseTax(z, progression, year, joint) : joint ? splittingTariff(z, 0, year) : incomeTax(z, year)
   const limits = soliExemptionLimits(year)
-  const soliInCents = (tax: number) => (joint ? solidaritaetszuschlagInCents(tax, limits.joint) : solidaritaetszuschlag(tax, limits.single) * 100)
+  const soliInCents = (tax: number) => solidaritaetszuschlagInCents(tax, joint ? limits.joint : limits.single)
   const personalAt = (z: number) => {
     const zvE = Math.max(0, z)
     const tariffWithCapital = tariff(zvE + base)

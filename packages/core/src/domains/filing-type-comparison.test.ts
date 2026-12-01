@@ -21,9 +21,10 @@ describe('veranlagungsartenvergleich — ADR-0034 bounded comparison', () => {
     if (result.statement === 'eindeutig') {
       expect(result.recommendation).toBe('zusammen')
     }
-    expect(result.single).toBe(32115) // 30864 ESt + 1251 Soli
+    // Soli: min(5,5 % × 30.864, 11,9 % × (30.864 − 20.350)) = min(1.697,52, 1.251,166) → 1.251,16 € (§ 4 SolZG keeps the cents).
+    expect(result.single).toBe(32115.16) // 30864 ESt + 1251,16 Soli
     expect(result.joint).toBe(21096) // 2 × 10548, Soli 0 (unter Freigrenze)
-    expect(result.delta).toBe(-11019)
+    expect(result.delta).toBe(-11019.16)
     expect(result.uncertainty).toEqual({ kind: 'bestimmt', upperLimit: 0 })
   })
 
@@ -50,9 +51,9 @@ describe('veranlagungsartenvergleich — ADR-0034 bounded comparison', () => {
       churchTaxFactor: 0.09,
     })
     expect(result.provenance.components).toEqual(['einkommensteuer', 'solidaritaetszuschlag', 'kirchensteuer'])
-    expect(result.single).toBe(34892) // 30864 ESt + 1251 Soli + 2777 KiSt
+    expect(result.single).toBe(34892.16) // 30864 ESt + 1251,16 Soli + 2777 KiSt
     expect(result.joint).toBe(22994) // 21096 ESt + 1898 KiSt
-    expect(result.delta).toBe(-11898)
+    expect(result.delta).toBe(-11898.16)
   })
 
   it('is `zu-knapp` when the delta is zero (equal incomes, no Splitting gain)', () => {
