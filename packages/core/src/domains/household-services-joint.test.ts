@@ -30,4 +30,9 @@ describe('jointHouseholdServicesFromAnswers', () => {
     expect(jointHouseholdServicesFromAnswers(answers('1000', '0', '0'), { ...answers('9000', '0', '0'), 'haushalt-gate': 'Nein' }, 2025).totalReductionEur).toBe(200)
     expect(jointHouseholdServicesFromAnswers({}, {}, 2025).totalReductionEur).toBe(0)
   })
+
+  it('a year outside the tax parameters has no figure', () => {
+    const year: number = 2021
+    expect(jointHouseholdServicesFromAnswers(answers('1000', '0', '0'), answers('2000', '0', '0'), year)).toEqual({ kind: 'unsupported-year', year: 2021 })
+  })
 })

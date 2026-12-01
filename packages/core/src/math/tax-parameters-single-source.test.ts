@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   CHILD_BEA_ALLOWANCE_STEPS,
-  HOUSEHOLD_SERVICES_STEPS,
-  REASONABLE_BURDEN_STEPS,
   STUDY_DEDUCTION_STEPS,
   getTaxYearParameters,
   valueForYear,
@@ -32,19 +30,25 @@ describe('tax parameters as the one source of the amounts', () => {
     expect(getTaxYearParameters(year).provision.statutoryPensionerHealthShare).toEqual({ from: 0.11, to: 0.13 })
   })
 
-  it('§ 35a: the registry and the years outside it read the same step', () => {
+  it('§ 35a: the registry years read the one step; a year outside it has no figure', () => {
     const expected = { minijobRate: 0.2, minijobMaxEur: 510, servicesRate: 0.2, servicesMaxEur: 4000, craftsmenRate: 0.2, craftsmenMaxEur: 1200 }
-    expect(valueForYear(HOUSEHOLD_SERVICES_STEPS, 2019)).toEqual(expected)
     for (const year of YEARS) expect(getTaxYearParameters(year).householdServices).toEqual(expected)
-    // 20 % of 30.000 € capped at 4.000 €, also for a year without a tariff
-    expect(calculateHouseholdServicesReduction({ year: 2019, servicesEur: 30_000 }).servicesReductionEur).toBe(4000)
+    // 20 % of 30.000 € capped at 4.000 € in a registry year
+    expect(calculateHouseholdServicesReduction({ year: 2025, servicesEur: 30_000 }).servicesReductionEur).toBe(4000)
+    // the caps of 2019 or 2027 are not verified here: open, not the current amounts
+    const outside: number = 2019
+    expect(calculateHouseholdServicesReduction({ year: outside, servicesEur: 30_000 })).toEqual({ kind: 'unsupported-year', year: 2019 })
+    const later: number = 2027
+    expect(calculateHouseholdServicesReduction({ year: later, servicesEur: 30_000 })).toEqual({ kind: 'unsupported-year', year: 2027 })
   })
 
-  it('§ 33 Abs. 3: the registry and the years outside it read the same step', () => {
-    expect(valueForYear(REASONABLE_BURDEN_STEPS, 2019).tier1MaxGdeEur).toBe(15340)
+  it('§ 33 Abs. 3: the registry years read the one step; a year outside it has no figure', () => {
+    for (const year of YEARS) expect(getTaxYearParameters(year).reasonableBurden.tier1MaxGdeEur).toBe(15340)
     for (const year of YEARS) expect(getTaxYearParameters(year).reasonableBurden.tier2MaxGdeEur).toBe(51130)
     // single, no children, GdE 30.000: 5 % of 15.340 (767) + 6 % of 14.660 (879,60) = 1.646,60 reasonable burden
-    expect(calculateExtraordinaryBurden({ year: 2019, gdeEur: 30_000, expensesEur: 2_000, filing: 'einzel', childrenCount: 0 }).reasonableBurdenEur).toBe(1646.6)
+    expect(calculateExtraordinaryBurden({ year: 2025, gdeEur: 30_000, expensesEur: 2_000, filing: 'einzel', childrenCount: 0 }).reasonableBurdenEur).toBe(1646.6)
+    const outside: number = 2019
+    expect(calculateExtraordinaryBurden({ year: outside, gdeEur: 30_000, expensesEur: 2_000, filing: 'einzel', childrenCount: 0 })).toEqual({ kind: 'unsupported-year', year: 2019 })
   })
 
   it('§ 4 Abs. 5 Satz 1 Nr. 6b EStG: 1.250 € cap until 2022, Jahrespauschale 1.260 € from 2023', () => {

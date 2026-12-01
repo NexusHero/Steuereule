@@ -185,7 +185,10 @@ export class TaxEstimateService {
     const singleParentChildren = singleParent ? await this.childrenForRelief(userId, year, answers) : 0
     const recordedChildren = (await this.cases.read(userId, year, ['children'])).children.length
     const childrenBracket = burdenChildrenBracket(answers.kinder, recordedChildren)
-    const householdReductionEur = boostersEnabled ? householdServicesFromAnswers(answers, year).totalReductionEur : 0
+    // § 35a has caps only for the years of the tax parameters; for another year there is no estimate.
+    const household = boostersEnabled ? householdServicesFromAnswers(answers, year) : null
+    if (household?.kind === 'unsupported-year') return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
+    const householdReductionEur = household === null ? 0 : household.totalReductionEur
     const healthExpensesEur = boostersEnabled ? extraordinaryBurdenFromAnswers(answers) : 0
     const churchTax = churchTaxInput(masterData, lstbRecord, 'own', await this.childrenForChurchTax(userId, year, answers))
 
@@ -320,6 +323,8 @@ export class TaxEstimateService {
     const childcare = await this.childcareDeduction(userId, year)
     const recordedChildren = (await this.cases.read(userId, year, ['children'])).children.length
     const church = churchTaxInput(masterData, null, 'own', await this.childrenForChurchTax(userId, year, answers))
+    const household = boostersEnabled ? householdServicesFromAnswers(answers, year) : null
+    if (household?.kind === 'unsupported-year') return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
     return withEstimateExtras(
       taxEstimatePensioner({
         year,
@@ -329,7 +334,7 @@ export class TaxEstimateService {
         selfPaidKvPv: numbers.healthCareContributions,
         privatelyInsured: answers['kv-pv'] === 'Ja' && answers['kv-pv-art'] === 'Privat',
         ...(ownBusiness === null ? {} : pensionerBusinessInputs(ownBusiness, answers)),
-        householdReductionEur: boostersEnabled ? householdServicesFromAnswers(answers, year).totalReductionEur : 0,
+        householdReductionEur: household === null ? 0 : household.totalReductionEur,
         healthExpensesEur: boostersEnabled ? extraordinaryBurdenFromAnswers(answers) : 0,
         childrenBracket: burdenChildrenBracket(answers.kinder, recordedChildren),
         churchTax: { membership: church.membership, state: church.state, postalCode: church.postalCode, children: church.children },
@@ -381,6 +386,9 @@ export class TaxEstimateService {
       this.cases.read(link.personAUserId, year, ['wageTaxCertificate']).then((c) => c.wageTaxCertificate),
       link.personBUserId ? this.cases.read(link.personBUserId, year, ['wageTaxCertificate']).then((c) => c.wageTaxCertificate) : Promise.resolve(null),
     ])
+    // § 35a, the child allowances and the capital rules exist only for the years of the tax parameters; the
+    // core gives no estimate for the others either.
+    if (!isSupportedIncomeTaxYear(year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
     const churchA = churchTaxInput(sdA, lstbA, 'with-spouse-line', 0)
     const churchB = churchTaxInput(sdB ?? sdA, lstbB, 'with-spouse-line', 0)
     const bAnswers = b?.kind === 'ok' || b?.kind === 'none' ? b.answers : {}
@@ -406,9 +414,6 @@ export class TaxEstimateService {
     const surpluses = properties.map((o) => rentalSurplus(o, year))
     const openRental = [...new Set(surpluses.flatMap((s) => (s.kind === 'unknown' ? [s.missing] : [])))]
     if (openRental.length > 0) return { kind: 'offen', missing: openRental }
-    // The child allowances and the capital rules exist only for the years of the tax parameters; the core
-    // gives no estimate for the others either.
-    if (!isSupportedIncomeTaxYear(year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
     const { capital: capitalRecord } = await this.cases.read(link.personAUserId, year, ['capital'])
     const capital = flatRateCapital(capitalRecord, getTaxYearParameters(year).year)
     const amountOf = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : 0)
@@ -701,7 +706,7 @@ function countLaterAmounts(answers: Answers, boostersEnabled: boolean): number {
   return laterAmountSteps(answers).filter((step) => boostersEnabled || !step.startsWith('haushalt-')).length
 }
 
-function jointHouseholdReduction(a: Answers, b: Answers, year: number): number {
+function jointHouseholdReduction(a: Answers, b: Answers, year: IncomeTaxYear): number {
   return jointHouseholdServicesFromAnswers(a, b, year).totalReductionEur
 }
 

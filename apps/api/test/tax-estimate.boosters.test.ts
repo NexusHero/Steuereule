@@ -133,3 +133,12 @@ describe('TaxEstimateService — § 35a & § 33 boosters and ADR-0032 feature fl
     expect(cBoosted.incomeTax.from).toBeLessThan(cBase.incomeTax.from - 1000)
   })
 })
+
+describe('§ 35a in a year outside the tax parameters', () => {
+  it('gives no estimate rather than the caps of another year', async () => {
+    const env = setup()
+    env.interview.seed('u', 2027, { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', 'haushalt-gate': 'Ja', 'haushalt-handwerker-betrag': '3000' })
+    env.lstb.seed({ userId: 'u', taxYear: 2027, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' })
+    expect(await env.service.getState('u', 2027, true)).toEqual({ kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' })
+  })
+})

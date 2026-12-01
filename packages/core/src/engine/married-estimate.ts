@@ -245,7 +245,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
     (input.healthExpensesEur ?? 0) > 0
       ? Math.round(
           calculateExtraordinaryBurden({
-            year: input.year,
+            year,
             gdeEur,
             expensesEur: input.healthExpensesEur ?? 0,
             filing: 'zusammen',
