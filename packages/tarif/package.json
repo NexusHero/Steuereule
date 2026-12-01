@@ -1,7 +1,7 @@
 {
   "name": "@steuereule/tarif",
   "version": "0.1.0",
-  "description": "German income tax tariff (§ 32a EStG), solidarity surcharge and church tax for the tax years 2022-2026, verified against the BMF calculator.",
+  "description": "German income tax tariff (\u00a7 32a EStG), solidarity surcharge and church tax for the tax years 2022-2026, verified against the BMF calculator.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -23,21 +23,36 @@
     "README.md",
     "LICENSE"
   ],
-  "main": "./dist/public-api.js",
-  "types": "./dist/public-api.d.ts",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
   "exports": {
-    ".": {
-      "types": "./dist/public-api.d.ts",
-      "default": "./dist/public-api.js"
-    }
+    ".": "./src/index.ts"
   },
   "publishConfig": {
     "access": "public",
-    "provenance": true
+    "provenance": true,
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit -p tsconfig.build.json",
-    "test": "tsc -p tsconfig.build.json && node --test test/"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run && pnpm run test:dist",
+    "test:dist": "pnpm run build && node --test test/",
+    "bench": "vitest bench --run",
+    "coverage": "vitest run --coverage",
+    "mutation": "stryker run"
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
+    "@types/node": "^22.10.5",
+    "fast-check": "^4.11.0"
   }
 }

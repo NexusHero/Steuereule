@@ -1,0 +1,34 @@
+{
+  "$schema": "../../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "Mutation testing of the tariff (quality.yml, job 'correctness: mutation testing'). thresholds.break is the measured baseline (93.30 % on 2026-12-01): raise it when tests kill more mutants, never lower it. The 14 survivors left are equivalent mutants (zone boundaries where the formula is continuous, guards that incomeTax repeats). inPlace: the sandbox copy would break the tsconfig 'extends' path, and Stryker's tsconfig rewriter needs the TypeScript 5 JS API, which TypeScript 7 no longer has.",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.config.ts"
+  },
+  "coverageAnalysis": "perTest",
+  "mutate": [
+    "src/tarif.ts"
+  ],
+  "reporters": [
+    "clear-text",
+    "progress",
+    "html",
+    "json"
+  ],
+  "htmlReporter": {
+    "fileName": "reports/mutation/index.html"
+  },
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  },
+  "concurrency": 4,
+  "thresholds": {
+    "high": 90,
+    "low": 75,
+    "break": 93
+  },
+  "inPlace": true,
+  "plugins": [
+    "@stryker-mutator/vitest-runner"
+  ]
+}

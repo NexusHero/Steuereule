@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { calculateIncomeTax, SUPPORTED_TAX_YEARS } from './public-api'
-import { incomeTax, soliExemptionLimits, solidaritaetszuschlagInCents, splittingTariff } from './tarif'
+import { calculateIncomeTax, SUPPORTED_TAX_YEARS } from './index'
+import { incomeTax, soliExemptionLimits, solidaritySurchargeInCents, splittingTariff } from './tarif'
 
 describe('calculateIncomeTax: the published entry point', () => {
   it('returns the BMF value for a single filer and no surcharges below the exemption limit', () => {
@@ -21,7 +21,7 @@ describe('calculateIncomeTax: the published entry point', () => {
   it('charges the solidarity surcharge in cents above the exemption limit', () => {
     const tax = incomeTax(150000, 2026)
     const result = calculateIncomeTax({ taxableIncome: 150000, year: 2026 })
-    expect(result.solidaritySurcharge).toBe(solidaritaetszuschlagInCents(tax, soliExemptionLimits(2026).single) / 100)
+    expect(result.solidaritySurcharge).toBe(solidaritySurchargeInCents(tax, soliExemptionLimits(2026).single) / 100)
     expect(result.solidaritySurcharge).toBeGreaterThan(0)
   })
 

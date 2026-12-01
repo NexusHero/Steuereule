@@ -1,11 +1,6 @@
 {
-  "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    "noEmit": false,
-    "rootDir": "../core/src/math",
-    "outDir": "dist",
-    "types": [],
-    "sourceMap": true
-  },
-  "files": ["../core/src/math/public-api.ts"]
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": false, "outDir": "dist", "types": [], "sourceMap": true },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.bench.ts", "src/__fixtures__"]
 }

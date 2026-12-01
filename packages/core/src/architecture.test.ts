@@ -178,8 +178,6 @@ const ROUNDING_BASELINE: Readonly<Record<string, number>> = {
   'domains/provision.ts': 1,
   // Math.floor of the § 32b input, no arithmetic before it.
   'engine/married-estimate.ts': 1,
-  // § 32d: Math.floor of the capital income and of the flat tax as given, then integer arithmetic; math/ cannot import common/.
-  'math/tarif.ts': 4,
 }
 
 const ROUNDING_CALL = /Math\.(?:floor|trunc|ceil)\(/g

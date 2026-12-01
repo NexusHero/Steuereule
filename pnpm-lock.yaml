@@ -412,6 +412,10 @@ importers:
         version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/coverage-v8@4.1.12)(jsdom@25.0.1)(msw@2.15.0(@types/node@22.20.1)(typescript@7.0.2))(vite@7.3.8(@types/node@22.20.1)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.49.0)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/core:
+    dependencies:
+      '@steuereule/tarif':
+        specifier: workspace:*
+        version: link:../tarif
     devDependencies:
       '@stryker-mutator/core':
         specifier: ^10.1.1
@@ -426,7 +430,20 @@ importers:
         specifier: ^4.11.0
         version: 4.11.0
 
-  packages/tarif: {}
+  packages/tarif:
+    devDependencies:
+      '@stryker-mutator/core':
+        specifier: ^10.1.1
+        version: 10.1.1(@types/node@22.20.1)
+      '@stryker-mutator/vitest-runner':
+        specifier: ^10.1.1
+        version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@22.20.1))(vitest@4.1.12)
+      '@types/node':
+        specifier: ^22.10.5
+        version: 22.20.1
+      fast-check:
+        specifier: ^4.11.0
+        version: 4.11.0
 
   packages/tokens:
     dependencies:

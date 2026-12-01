@@ -1,6 +1,6 @@
 // Has the BMF published a new or changed Programmablaufplan pseudocode? (workflow `BMF PAP watch`, weekly)
 // Reads the index of the BMF Steuerrechner, fetches every pseudocode it lists and compares it with the copies in
-// packages/core/src/math/__fixtures__/bmf-pap-xml/ (manifest.json): a name not known yet is a new year to add to the
+// packages/tarif/src/__fixtures__/bmf-pap-xml/ (manifest.json): a name not known yet is a new year to add to the
 // core, a known name with other bytes is a changed PAP (a new Stand) to check. The job only reports: changing the
 // core and the fixtures stays a reviewed change.
 //
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 
 const INDEX = 'https://www.bmf-steuerrechner.de/interface/pseudocodes.xhtml'
 const FILE = (name) => `https://www.bmf-steuerrechner.de/javax.faces.resource/daten/xmls/${name}.xml.xhtml`
-const MANIFEST = new URL('../../packages/core/src/math/__fixtures__/bmf-pap-xml/manifest.json', import.meta.url)
+const MANIFEST = new URL('../../packages/tarif/src/__fixtures__/bmf-pap-xml/manifest.json', import.meta.url)
 // Only names of this form are fetched; the URL is built from the name, never taken from the page.
 const NAME = /daten\/xmls\/(Lohnsteuer\d{4}[A-Za-z]*)\.xml\.xhtml/g
 
@@ -43,7 +43,7 @@ export function report({ added, changed, unreachable }) {
   if (added.length > 0) {
     lines.push('**New:**', ...added.map((a) => `- ${a.name} (Stand ${a.stand ?? 'unknown'}): ${FILE(a.name)}`), '')
     lines.push(
-      'For a new tax year: add its coefficients to `packages/core/src/math/tarif.ts` and `tax-parameters.ts`, its',
+      'For a new tax year: add its coefficients to `packages/tarif/src/tarif.ts` and `packages/core/src/math/tax-parameters.ts`, its',
       'transcription to `__fixtures__/bmf-pap.ts`, the file and its manifest entry to `__fixtures__/bmf-pap-xml/`, and',
       'literal BMF Steuerrechner values to `__fixtures__/bmf-reference.<year>.json`; `pap-xml.test.ts` then compares them.',
       '',

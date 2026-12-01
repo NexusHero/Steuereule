@@ -24,7 +24,7 @@ const FORM = 'https://www.bmf-steuerrechner.de/ekst/eingabeformekst.xhtml'
 // Only the BMF calculator is asked, also where its answer names the page of the result.
 const HOSTS = ['www.bmf-steuerrechner.de']
 const UA = 'steuereule-reference-check/1.0'
-const OUT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../packages/core/src/math/__fixtures__')
+const OUT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../packages/tarif/src/__fixtures__')
 
 // Zone boundaries (from § 32a EStG of the year) and ±1 € around them, plus typical incomes,
 // the Soli exemption/relief zone and zone 5 (#450 6A).

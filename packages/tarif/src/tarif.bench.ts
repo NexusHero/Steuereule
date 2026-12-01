@@ -1,5 +1,5 @@
 import { bench, describe } from 'vitest'
-import { incomeTax, splittingTariff, solidaritaetszuschlag } from './tarif'
+import { incomeTax, splittingTariff, solidaritySurcharge } from './tarif'
 
 describe('Tarif & Tax Engine Throughput Benchmark', () => {
   bench('incomeTax (§ 32a EStG Grundtarif single evaluation)', () => {
@@ -10,14 +10,14 @@ describe('Tarif & Tax Engine Throughput Benchmark', () => {
     splittingTariff(65_000, 45_000, 2026)
   })
 
-  bench('solidaritaetszuschlag evaluation', () => {
-    solidaritaetszuschlag(15_000, 2026)
+  bench('solidaritySurcharge evaluation', () => {
+    solidaritySurcharge(15_000, 2026)
   })
 
   bench('full tax calculation loop (100 distinct income tiers)', () => {
     for (let income = 10_000; income <= 100_000; income += 1_000) {
       const tax = incomeTax(income, 2026)
-      const soli = solidaritaetszuschlag(tax, 2026)
+      const soli = solidaritySurcharge(tax, 2026)
       void (tax + soli)
     }
   })

@@ -5,14 +5,13 @@
 // A fixed seed keeps a CI run reproducible; a failure prints the shrunk counterexample.
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { churchTaxOnIncome } from '../domains/church-tax'
 import {
   TAX_YEARS,
   incomeTax,
-  kirchensteuer,
+  churchTaxAmount,
   soliExemptionLimits,
-  solidaritaetszuschlag,
-  solidaritaetszuschlagInCents,
+  solidaritySurcharge,
+  solidaritySurchargeInCents,
   splittingTariff,
   type IncomeTaxYear,
 } from './tarif'
@@ -182,7 +181,7 @@ describe('SolZG — properties of the Solidaritätszuschlag', () => {
   it('in cents: whole, non-negative, nothing up to the Freigrenze, at most 5,5 % and at most 11,9 % of the excess', () => {
     fc.assert(
       fc.property(taxAmount, limit, (tax, free) => {
-        const cents = solidaritaetszuschlagInCents(tax, free)
+        const cents = solidaritySurchargeInCents(tax, free)
         expect(Number.isInteger(cents)).toBe(true)
         expect(cents).toBeGreaterThanOrEqual(0)
         if (tax <= free) expect(cents).toBe(0)
@@ -197,8 +196,8 @@ describe('SolZG — properties of the Solidaritätszuschlag', () => {
     fc.assert(
       fc.property(taxAmount, taxAmount, limit, (a, b, free) => {
         const [low, high] = a <= b ? [a, b] : [b, a]
-        expect(solidaritaetszuschlagInCents(low, free)).toBeLessThanOrEqual(solidaritaetszuschlagInCents(high, free))
-        expect(solidaritaetszuschlag(low, free)).toBeLessThanOrEqual(solidaritaetszuschlag(high, free))
+        expect(solidaritySurchargeInCents(low, free)).toBeLessThanOrEqual(solidaritySurchargeInCents(high, free))
+        expect(solidaritySurcharge(low, free)).toBeLessThanOrEqual(solidaritySurcharge(high, free))
       }),
       SETTINGS,
     )
@@ -207,7 +206,7 @@ describe('SolZG — properties of the Solidaritätszuschlag', () => {
   it('the Soli in euros is the cent amount, cents included (§ 4 SolZG)', () => {
     fc.assert(
       fc.property(taxAmount, limit, (tax, free) => {
-        expect(solidaritaetszuschlag(tax, free)).toBe(solidaritaetszuschlagInCents(tax, free) / 100)
+        expect(solidaritySurcharge(tax, free)).toBe(solidaritySurchargeInCents(tax, free) / 100)
       }),
       SETTINGS,
     )
@@ -221,22 +220,8 @@ describe('§ 51a EStG — properties of the church tax', () => {
     fc.assert(
       fc.property(taxAmount, taxAmount, factor, (a, b, f) => {
         const [low, high] = a <= b ? [a, b] : [b, a]
-        expect(kirchensteuer(low, 0)).toBe(0)
-        expect(kirchensteuer(low, f)).toBeLessThanOrEqual(kirchensteuer(high, f))
-      }),
-      SETTINGS,
-    )
-  })
-
-  it('on the estimate: Berlin takes 9 % capped at 3 % of the zvE, Bayern 8 % without a cap, both rounded down exactly', () => {
-    const member = { kind: 'member', church: 'EV' } as const
-    fc.assert(
-      fc.property(year, fc.integer({ min: 0, max: 5_000_000 }), (y, z) => {
-        const tax = incomeTax(z, y)
-        const at = (state: 'BE' | 'BY') =>
-          churchTaxOnIncome({ year: y, membership: member, state, postalCode: null, basis: { from: tax, to: tax }, zvE: { from: z, to: z } })
-        expect(at('BE')).toMatchObject({ kind: 'spanne', due: { from: Math.min(Math.floor((tax * 9) / 100), Math.floor((z * 3) / 100)) } })
-        expect(at('BY')).toMatchObject({ kind: 'spanne', due: { from: Math.floor((tax * 8) / 100) } })
+        expect(churchTaxAmount(low, 0)).toBe(0)
+        expect(churchTaxAmount(low, f)).toBeLessThanOrEqual(churchTaxAmount(high, f))
       }),
       SETTINGS,
     )

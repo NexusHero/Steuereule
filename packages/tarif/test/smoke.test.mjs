@@ -1,7 +1,7 @@
 // Smoke test of the BUILT package as a consumer sees it: plain Node ESM, no bundler, no TypeScript.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { calculateIncomeTax, SUPPORTED_TAX_YEARS } from '../dist/public-api.js'
+import { calculateIncomeTax, SUPPORTED_TAX_YEARS } from '../dist/index.js'
 
 test('single filer, BMF reference value 2026', () => {
   assert.deepEqual(calculateIncomeTax({ taxableIncome: 17798, year: 2026 }), {

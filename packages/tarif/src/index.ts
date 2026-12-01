@@ -1,24 +1,42 @@
 /**
- * The published entry point of `@steuereule/tarif` (built from this folder, see packages/tarif).
- * English names, one call, units in the type: the German terms stay in the comments with their § so
- * a reader can find the rule. Everything else in `tarif.ts` is an internal building block.
+ * The public API of `@steuereule/tarif`: one call for the common case (`calculateIncomeTax`) and the
+ * building blocks it is made of, for callers who need a single step. English names with the German
+ * term and the § in the comments, so a reader finds the rule.
  */
 import {
+  TAX_YEARS,
   incomeTax,
   isChurchTaxFactor,
   isSupportedIncomeTaxYear,
-  kirchensteuer,
+  churchTaxAmount,
   soliExemptionLimits,
-  solidaritaetszuschlag,
+  solidaritySurcharge,
   splittingTariff,
   type ChurchTaxFactor,
   type IncomeTaxYear,
 } from './tarif.js'
 
-export type { ChurchTaxFactor, IncomeTaxYear }
+export {
+  SOLI_RATE,
+  TAX_YEARS,
+  capitalFlatTax,
+  churchTaxAmount,
+  incomeTax,
+  isChurchTaxFactor,
+  isSupportedIncomeTaxYear,
+  progressionClause,
+  progressionClauseTax,
+  soliExemptionLimits,
+  soliOnFlatTax,
+  solidaritySurcharge,
+  solidaritySurchargeInCents,
+  splittingTariff,
+  zoneBoundaries,
+} from './tarif.js'
+export type { ChurchTaxFactor, IncomeTaxYear, SoliExemptionLimits, TariffCoefficients } from './tarif.js'
 
 /** The tax years the tariff has been verified for against the BMF calculator. */
-export const SUPPORTED_TAX_YEARS: readonly IncomeTaxYear[] = [2022, 2023, 2024, 2025, 2026]
+export const SUPPORTED_TAX_YEARS: readonly IncomeTaxYear[] = Object.keys(TAX_YEARS).map(Number) as IncomeTaxYear[]
 
 /** `single`: Grundtarif. `joint`: Splittingtarif for married couples assessed jointly (§ 32a Abs. 5 EStG). */
 export type FilingStatus = 'single' | 'joint'
@@ -62,8 +80,8 @@ export function calculateIncomeTax(input: IncomeTaxInput): IncomeTaxResult {
   }
   const tax = filing === 'joint' ? splittingTariff(taxableIncome / 2, taxableIncome / 2, year) : incomeTax(taxableIncome, year)
   const limits = soliExemptionLimits(year)
-  const surcharge = solidaritaetszuschlag(tax, filing === 'joint' ? limits.joint : limits.single)
-  const church = kirchensteuer(tax, churchTaxRate)
+  const surcharge = solidaritySurcharge(tax, filing === 'joint' ? limits.joint : limits.single)
+  const church = churchTaxAmount(tax, churchTaxRate)
   return {
     incomeTax: tax,
     solidaritySurcharge: surcharge,

@@ -6,7 +6,7 @@
 // (reference.test.ts). The PAP's Lohnsteuer part is not covered: the core computes no Lohnsteuer.
 import { describe, expect, it } from 'vitest'
 import { PAP_TARIFFS, papIncomeTax, papSoliInCents, papTariff } from './__fixtures__/bmf-pap'
-import { TAX_YEARS, incomeTax, soliExemptionLimits, solidaritaetszuschlag, solidaritaetszuschlagInCents, splittingTariff, type IncomeTaxYear } from './tarif'
+import { TAX_YEARS, incomeTax, soliExemptionLimits, solidaritySurcharge, solidaritySurchargeInCents, splittingTariff, type IncomeTaxYear } from './tarif'
 
 const YEARS = Object.keys(TAX_YEARS).map(Number) as IncomeTaxYear[]
 
@@ -93,15 +93,15 @@ describe('PAP transcription — Solidaritätszuschlag (MSOLZ), every euro of the
     const limits = soliExemptionLimits(year)
 
     it(`${year}: Soli in cents equals MSOLZ for every basis from 0 to ${SOLI_MAX} € (single and joint)`, () => {
-      expect(mismatches(0, SOLI_MAX, 1, (b) => papSoliInCents(b, 1, pap), (b) => solidaritaetszuschlagInCents(b, limits.single))).toEqual([])
-      expect(mismatches(0, SOLI_MAX, 1, (b) => papSoliInCents(b, 2, pap), (b) => solidaritaetszuschlagInCents(b, limits.joint))).toEqual([])
+      expect(mismatches(0, SOLI_MAX, 1, (b) => papSoliInCents(b, 1, pap), (b) => solidaritySurchargeInCents(b, limits.single))).toEqual([])
+      expect(mismatches(0, SOLI_MAX, 1, (b) => papSoliInCents(b, 2, pap), (b) => solidaritySurchargeInCents(b, limits.joint))).toEqual([])
     })
 
     // The Soli in euros is the same amount as MSOLZ, cents included (§ 4 SolZG): it must never lose them or a
     // cent through a float product such as 0,119 × x.
     it(`${year}: the Soli in euros is MSOLZ in euros for every basis from 0 to ${SOLI_MAX} €`, () => {
-      expect(mismatches(0, SOLI_MAX, 1, (b) => papSoliInCents(b, 1, pap) / 100, (b) => solidaritaetszuschlag(b, limits.single))).toEqual([])
-      expect(mismatches(0, SOLI_MAX, 1, (b) => papSoliInCents(b, 2, pap) / 100, (b) => solidaritaetszuschlag(b, limits.joint))).toEqual([])
+      expect(mismatches(0, SOLI_MAX, 1, (b) => papSoliInCents(b, 1, pap) / 100, (b) => solidaritySurcharge(b, limits.single))).toEqual([])
+      expect(mismatches(0, SOLI_MAX, 1, (b) => papSoliInCents(b, 2, pap) / 100, (b) => solidaritySurcharge(b, limits.joint))).toEqual([])
     })
   }
 })
