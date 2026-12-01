@@ -112,6 +112,18 @@ test('a table becomes pipe rows: the header directly above its separator, a body
   )
 })
 
+// CodeQL #119: a cell escapes its backslashes as well as its pipes, so `\` before `|` cannot hide a column.
+test('backslashes and pipes in a cell survive the round trip through the pipe rows', () => {
+  const cells = ['REQ-001', 'C:\\dir\\', 'a\\|b', 'x|y', '\\\\']
+  const lines = markdownLinesOfHtml(
+    page(['<div class="table"><table>', '<thead>', '<tr>', ...cells.map((_, i) => `<th>${i === 0 ? 'REQ' : `H${i}`}</th>`), '</tr>', '</thead>', '<tbody><tr>', ...cells.map((c) => `<td>${c}</td>`), '</tr>', '</tbody></table></div>']),
+  )
+  const [table] = parseTables(lines.join('\n'))
+  assert.equal(table.rows[0].cells.length, cells.length)
+  // A literal pipe reads as `\|`, as before; everything else as written.
+  assert.deepEqual(table.rows[0].cells, ['REQ-001', 'C:\\dir\\', 'a\\\\|b', 'x\\|y', '\\\\'])
+})
+
 test('only the document is read: the page head, the navigation and what follows the article carry no claims', () => {
   const lines = markdownLinesOfHtml(page(['<p><code>apps/api/test/a.test.ts</code></p>']))
   assert.deepEqual(
