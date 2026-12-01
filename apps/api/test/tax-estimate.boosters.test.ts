@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { AMOUNT_LATER } from '@steuereule/core'
 import { HOUSEHOLD_AND_HEALTH_BOOSTERS } from '../src/config/features.js'
 import type { CommuteInputs, CommuteRepository } from '../src/commute/commute.repository.js'
 import type { MasterDataRecord } from '../src/master-data/master-data.repository.js'
@@ -42,28 +41,6 @@ describe('TaxEstimateService — § 35a & § 33 boosters and ADR-0032 feature fl
     expect(HOUSEHOLD_AND_HEALTH_BOOSTERS).toBe(true)
   })
 
-  it('ignores haushalt & gesundheit answers (incl. AMOUNT_LATER) while the switch is off', async () => {
-    const baseEnv = setup()
-    baseEnv.interview.seed('u', 2025, { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein' })
-    baseEnv.lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' })
-    const baseline = range(await baseEnv.service.getState('u', 2025, false))
-
-    const gatedEnv = setup()
-    gatedEnv.interview.seed('u', 2025, {
-      job: 'Angestellt',
-      ausland: 'Nein',
-      kinder: 'Nein',
-      'haushalt-gate': 'Ja',
-      'haushalt-handwerker-betrag': AMOUNT_LATER,
-      'gesundheit-gate': 'Ja',
-      'gesundheit-betrag': '5000',
-    })
-    gatedEnv.lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' })
-    const ignored = range(await gatedEnv.service.getState('u', 2025, false))
-
-    expect(ignored).toEqual(baseline)
-  })
-
   it('counts a craftsmen amount only behind haushalt-gate = Ja, so the owl drafts both (real-data run)', async () => {
     const base = { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', 'haushalt-handwerker-betrag': '10618', 'haushalt-handwerker-rechnungsbetrag': '14000' }
     const wage = { userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' }
@@ -73,8 +50,8 @@ describe('TaxEstimateService — § 35a & § 33 boosters and ADR-0032 feature fl
     const withGate = setup()
     withGate.interview.seed('u', 2025, { ...base, 'haushalt-gate': 'Ja' })
     withGate.lstb.seed(wage)
-    const noGate = range(await withoutGate.service.getState('u', 2025, true))
-    const gated = range(await withGate.service.getState('u', 2025, true))
+    const noGate = range(await withoutGate.service.getState('u', 2025))
+    const gated = range(await withGate.service.getState('u', 2025))
     // 20 % of the labour share, capped at 1.200 € (§ 35a Abs. 3 EStG); the refund grows at least by that.
     expect(noGate.incomeTax.from - gated.incomeTax.from).toBe(1200)
     expect(gated.result.from).toBeGreaterThanOrEqual(noGate.result.from + 1200)
@@ -84,7 +61,7 @@ describe('TaxEstimateService — § 35a & § 33 boosters and ADR-0032 feature fl
     const baseEnv = setup()
     baseEnv.interview.seed('u', 2025, { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein' })
     baseEnv.lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' })
-    const baseline = range(await baseEnv.service.getState('u', 2025, true))
+    const baseline = range(await baseEnv.service.getState('u', 2025))
 
     const boostedEnv = setup()
     boostedEnv.interview.seed('u', 2025, {
@@ -97,7 +74,7 @@ describe('TaxEstimateService — § 35a & § 33 boosters and ADR-0032 feature fl
       'gesundheit-betrag': '5000', // exceeds reasonable burden at ~43.7k GdE
     })
     boostedEnv.lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' })
-    const boosted = range(await boostedEnv.service.getState('u', 2025, true))
+    const boosted = range(await boostedEnv.service.getState('u', 2025))
 
     expect(boosted.taxableIncome.from).toBeLessThan(baseline.taxableIncome.from)
     expect(boosted.incomeTax.from).toBeLessThan(baseline.incomeTax.from - 600)
@@ -110,7 +87,7 @@ describe('TaxEstimateService — § 35a & § 33 boosters and ADR-0032 feature fl
     await coupleBase.link.upsert('a', 2025, { personBUserId: 'b', filingType: 'zusammen', personBConsentedAt: B_AGREED })
     coupleBase.lstb.seed({ userId: 'a', taxYear: 2025, bruttoarbeitslohn: '80000', lohnsteuer: '14000', sozialversicherung: '14000' })
     coupleBase.lstb.seed({ userId: 'b', taxYear: 2025, bruttoarbeitslohn: '40000', lohnsteuer: '6000', sozialversicherung: '8000' })
-    const cBase = range(await coupleBase.service.getState('a', 2025, true))
+    const cBase = range(await coupleBase.service.getState('a', 2025))
 
     const coupleBoosted = setup()
     coupleBoosted.interview.seed('a', 2025, {
@@ -127,7 +104,7 @@ describe('TaxEstimateService — § 35a & § 33 boosters and ADR-0032 feature fl
     await coupleBoosted.link.upsert('a', 2025, { personBUserId: 'b', filingType: 'zusammen', personBConsentedAt: B_AGREED })
     coupleBoosted.lstb.seed({ userId: 'a', taxYear: 2025, bruttoarbeitslohn: '80000', lohnsteuer: '14000', sozialversicherung: '14000' })
     coupleBoosted.lstb.seed({ userId: 'b', taxYear: 2025, bruttoarbeitslohn: '40000', lohnsteuer: '6000', sozialversicherung: '8000' })
-    const cBoosted = range(await coupleBoosted.service.getState('a', 2025, true))
+    const cBoosted = range(await coupleBoosted.service.getState('a', 2025))
 
     expect(cBoosted.taxableIncome.from).toBeLessThan(cBase.taxableIncome.from)
     expect(cBoosted.incomeTax.from).toBeLessThan(cBase.incomeTax.from - 1000)

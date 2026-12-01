@@ -47,7 +47,6 @@ import {
   getTaxYearParameters,
   effectivePublicHolidays,
 } from '@steuereule/core'
-import { HOUSEHOLD_AND_HEALTH_BOOSTERS } from '../config/features.js'
 import { AuditService } from '../audit/audit.service.js'
 import { PERSON_B_CONSENT_MISSING } from '../common/partner-consent-missing.js'
 import { appendReadAudit, jointPartnerOf } from '../common/read-audit.js'
@@ -110,12 +109,8 @@ export class TaxEstimateService {
     return this.business.estimateInput(userId, year, person)
   }
 
-  async getState(
-    userId: string,
-    year: number,
-    boostersEnabled: boolean = HOUSEHOLD_AND_HEALTH_BOOSTERS,
-  ): Promise<TaxEstimateStatus> {
-    const status = await this.calculate(userId, year, boostersEnabled)
+  async getState(userId: string, year: number): Promise<TaxEstimateStatus> {
+    const status = await this.calculate(userId, year)
     if (status.kind !== 'spanne') return status
     // The business path passed the prepayments into the core already (ADR-0101): never twice.
     if (status.prepayments !== undefined) return status
@@ -126,7 +121,7 @@ export class TaxEstimateService {
     return { ...status, prepayments, result: { from: roundToCents(status.result.from + prepayments), to: roundToCents(status.result.to + prepayments) } }
   }
 
-  private async calculate(userId: string, year: number, boostersEnabled: boolean): Promise<TaxEstimateStatus> {
+  private async calculate(userId: string, year: number): Promise<TaxEstimateStatus> {
     return withSpan('tax_estimate.calculate', async () => {
       const {
         wageTaxCertificate: lstbRecord,
@@ -141,7 +136,7 @@ export class TaxEstimateService {
     const selfEmployed = selfEmploymentEnabled() && declaresSelfEmployment(answers)
     if (!selfEmployed && answers.job !== 'Angestellt' && answers.job !== 'Rente') return { kind: 'nicht-moeglich', reason: 'nur-angestellte' }
     if (masterData?.familienstand === 'verheiratet' || answers.familienstand === 'Verheiratet') {
-      return this.marriedCouple(userId, year, boostersEnabled)
+      return this.marriedCouple(userId, year)
     }
     if (gatedIncomeTypes(answers, interviewOptions()).length > 0 || specialCircumstance(answers, selfEmployed && answers.job === 'Selbstständig')) {
       return { kind: 'nicht-moeglich', reason: 'besondere-lebenslage' }
@@ -151,7 +146,7 @@ export class TaxEstimateService {
     if (wageReplacement === null) return { kind: 'offen', missing: ['lohnersatz-betrag'] }
     const ownBusiness = selfEmployed ? await this.businessOf(userId, year) : null
     if (selfEmployed && ownBusiness === null) return { kind: 'offen', missing: ['selbststaendig'] }
-    if (answers.job === 'Rente') return this.pensioner(userId, year, answers, masterData, boostersEnabled, ownBusiness)
+    if (answers.job === 'Rente') return this.pensioner(userId, year, answers, masterData, ownBusiness)
     // § 37 EStG prepayments go into the core with the business (credited like wage tax, Soli exact).
     const prepaymentsEur = amountAnswer(answers, 'vorauszahlungen')
     const businessInputs = ownBusiness === null ? {} : { business: ownBusiness.business, losses: ownBusiness.losses, ...(prepaymentsEur > 0 ? { prepayments: { incomeTaxEur: prepaymentsEur } } : {}) }
@@ -162,7 +157,7 @@ export class TaxEstimateService {
     const allowance = commuterAllowanceFrom(year, path) + homeOfficeAllowanceFrom(year, path) + furtherWorkExpensesEur(path)
     // Kinderbetreuung is a Sonderausgabe like the donations (§ 10 Abs. 1 Nr. 5 EStG, ADR-0076).
     const childcare = await this.childcareDeduction(userId, year)
-    const laterCount = countLaterAmounts(answers, boostersEnabled)
+    const laterCount = countLaterAmounts(answers)
     // § 24b EStG: not married, at least one child, and no other adult in the household (Abs. 3).
     const singleParent =
       answers.kinder !== undefined &&
@@ -175,8 +170,8 @@ export class TaxEstimateService {
     const singleParentChildren = singleParent ? await this.childrenForRelief(userId, year, answers) : 0
     const recordedChildren = (await this.cases.read(userId, year, ['children'])).children.length
     const childrenBracket = burdenChildrenBracket(answers.kinder, recordedChildren)
-    const householdReductionEur = boostersEnabled ? householdServicesFromAnswers(answers, year).totalReductionEur : 0
-    const healthExpensesEur = boostersEnabled ? extraordinaryBurdenFromAnswers(answers) : 0
+    const householdReductionEur = householdServicesFromAnswers(answers, year).totalReductionEur
+    const healthExpensesEur = extraordinaryBurdenFromAnswers(answers)
     const churchTax = churchTaxInput(masterData, lstbRecord, 'own', await this.childrenForChurchTax(userId, year, answers))
 
     // Self-employed without a job (ADR-0101): the profit is the income, the provision paid outside a wage.
@@ -297,7 +292,6 @@ export class TaxEstimateService {
     year: number,
     answers: Answers,
     masterData: MasterDataRecord | null,
-    boostersEnabled: boolean,
     ownBusiness: { business: BusinessIncome; losses: LossCarry } | null = null,
   ): Promise<TaxEstimateStatus> {
     const { pension: record } = await this.cases.read(userId, year, ['pension'])
@@ -317,12 +311,12 @@ export class TaxEstimateService {
         selfPaidKvPv: numbers.healthCareContributions,
         privatelyInsured: answers['kv-pv'] === 'Ja' && answers['kv-pv-art'] === 'Privat',
         ...(ownBusiness === null ? {} : pensionerBusinessInputs(ownBusiness, answers)),
-        householdReductionEur: boostersEnabled ? householdServicesFromAnswers(answers, year).totalReductionEur : 0,
-        healthExpensesEur: boostersEnabled ? extraordinaryBurdenFromAnswers(answers) : 0,
+        householdReductionEur: householdServicesFromAnswers(answers, year).totalReductionEur,
+        healthExpensesEur: extraordinaryBurdenFromAnswers(answers),
         childrenBracket: burdenChildrenBracket(answers.kinder, recordedChildren),
         churchTax: { membership: church.membership, state: church.state, postalCode: church.postalCode, children: church.children },
       }),
-      countLaterAmounts(answers, boostersEnabled),
+      countLaterAmounts(answers),
     )
   }
 
@@ -346,15 +340,15 @@ export class TaxEstimateService {
   }
 
   /** ADR-0054: a couple's estimate from both spouses' figures — only once the joint return for the year is set up. */
-  private async marriedCouple(userId: string, year: number, boostersEnabled: boolean): Promise<TaxEstimateStatus> {
+  private async marriedCouple(userId: string, year: number): Promise<TaxEstimateStatus> {
     const { coupling: link } = await this.cases.read(userId, year, ['coupling'])
     if (!link || link.filingType !== 'zusammen') return { kind: 'offen', missing: ['veranlagungsart'] }
     // Decision 3: a couple's figure needs both; without Person B's consent for the year there is none, rather
     // than one that counts B as having no income.
     if (link.personBWithheld) return { kind: 'offen', missing: [PERSON_B_CONSENT_MISSING] }
     const [a, b] = await Promise.all([
-      this.income(link.personAUserId, year, boostersEnabled),
-      link.personBUserId ? this.income(link.personBUserId, year, boostersEnabled, () => this.businessOfPersonB(link, year)) : Promise.resolve(null),
+      this.income(link.personAUserId, year),
+      link.personBUserId ? this.income(link.personBUserId, year, () => this.businessOfPersonB(link, year)) : Promise.resolve(null),
     ])
     if (a.kind === 'exempt' || b?.kind === 'exempt') return { kind: 'nicht-moeglich', reason: 'kein-grenzgaenger' }
     const missing = [...(a?.kind === 'offen' ? a.missing : []), ...(b?.kind === 'offen' ? b.missing.map((f) => `personB.${f}`) : [])]
@@ -372,10 +366,8 @@ export class TaxEstimateService {
     const churchA = churchTaxInput(sdA, lstbA, 'with-spouse-line', 0)
     const churchB = churchTaxInput(sdB ?? sdA, lstbB, 'with-spouse-line', 0)
     const bAnswers = b?.kind === 'ok' || b?.kind === 'none' ? b.answers : {}
-    const householdReductionEur = boostersEnabled ? jointHouseholdReduction(a.answers, bAnswers, year) : 0
-    const healthExpensesEur = boostersEnabled
-      ? extraordinaryBurdenFromAnswers(a.answers) + extraordinaryBurdenFromAnswers(bAnswers)
-      : 0
+    const householdReductionEur = jointHouseholdReduction(a.answers, bAnswers, year)
+    const healthExpensesEur = extraordinaryBurdenFromAnswers(a.answers) + extraordinaryBurdenFromAnswers(bAnswers)
     // ADR-0101: each spouse's business; Person B recorded in A's account keeps B's book in A's account.
     const [businessA, businessB] = await Promise.all([
       this.businessOf(link.personAUserId, year),
@@ -453,7 +445,6 @@ export class TaxEstimateService {
   private async income(
     userId: string,
     year: number,
-    boostersEnabled: boolean,
     ownBusiness: () => Promise<unknown> = () => this.businessOf(userId, year),
   ): Promise<
     | {
@@ -476,7 +467,7 @@ export class TaxEstimateService {
       commute: path,
     } = await this.cases.read(userId, year, ['wageTaxCertificate', 'interviewRows', 'salaryStatement', 'commute'])
     const answers = answersFrom(interviewRows)
-    const laterCount = countLaterAmounts(answers, boostersEnabled)
+    const laterCount = countLaterAmounts(answers)
     const numbers = employeeFromAnswers(answers)
     const allowance = commuterAllowanceFrom(year, path) + homeOfficeAllowanceFrom(year, path) + furtherWorkExpensesEur(path)
     // Person B recorded by the user answers only the Grenzgänger questions, never the minimal gate.
@@ -706,8 +697,8 @@ function completeGermanWage(record: Parameters<typeof wageTaxCertificateDataFrom
   return state.kind === 'vollstaendig' ? state : null
 }
 
-function countLaterAmounts(answers: Answers, boostersEnabled: boolean): number {
-  return laterAmountSteps(answers).filter((step) => boostersEnabled || !step.startsWith('haushalt-')).length
+function countLaterAmounts(answers: Answers): number {
+  return laterAmountSteps(answers).length
 }
 
 function jointHouseholdReduction(a: Answers, b: Answers, year: number): number {
