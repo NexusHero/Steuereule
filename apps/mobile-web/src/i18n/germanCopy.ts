@@ -24,7 +24,10 @@ const GERMAN_WORDS = new Set([
   'hier', 'jetzt', 'aus', 'bei', 'nach', 'zum', 'zur', 'ihr', 'ihre', 'dein', 'deine', 'du', 'wir', 'es', 'kann',
   'können', 'hat', 'haben', 'als', 'wie', 'was', 'mehr', 'schon', 'alle', 'diese', 'dieser', 'dieses', 'erst',
 ])
-const LABEL_ATTRIBUTE = /\b(?:accessibilityLabel|accessibilityHint|placeholder|title|label)=(["'])((?:(?!\1).)*[A-Za-z]{2,}(?:(?!\1).)*)\1/g
+// Linear: the regexes take the quoted content as a whole; whether it holds two letters is tested apart (Sonar S8786).
+const LABEL_ATTRIBUTE = /\b(?:accessibilityLabel|accessibilityHint|placeholder|title|label)=(?:"([^"\n]*)"|'([^'\n]*)')/g
+const TWO_LETTERS = /[A-Za-z]{2,}/
+const TWO_GERMAN_LETTERS = /[A-Za-zÄÖÜäöüß]{2,}/
 
 /** Where a `/` starts a regular expression literal rather than a division: after an operator or a bracket. */
 const BEFORE_REGEX = /(?:[=(,:[!&|?{;]|\breturn)\s*$/
@@ -100,7 +103,7 @@ export function readsGerman(text: string): boolean {
 const STRING = /(['"])((?:\\.|(?!\1)[^\\\n])*)\1|`((?:\\.|[^\\`])*)`/g
 const INLINE_DEFAULT = /\b(?:t|tr|translate)\(\s*(['"`])[A-Za-z0-9_.-]+\1\s*,\s*(['"`])((?:\\.|(?!\2)[^\\])*)\2/g
 /** Text between a tag's `>` and the next `<` or `{`, on a line that is not an arrow (`=>`) or a comparison. */
-const JSX_TEXT = /(?<![=-])>([^<>{}=;&|()]*[A-Za-zÄÖÜäöüß]{2,}[^<>{}=;&|()]*)(?=[<{])/g
+const JSX_TEXT = /(?<![=-])>([^<>{}=;&|()]+)(?=[<{])/g
 /** Code between a generic's `>` and the next `<` (`case 'x': return <Mask`, `Record<A, B>; interface …`) is no text. */
 const CODE_WORD = /\b(?:case|return|readonly|interface|type|const|let|export|import|function|extends|default|as|typeof|keyof)\b/
 /** `</Text> : measured ? <Text>`: the operators of a ternary between two elements, no text. */
@@ -122,10 +125,12 @@ export function findGermanCopy(source: string, isTsx: boolean): GermanCopyFindin
   }
   if (isTsx) {
     for (const match of code.matchAll(LABEL_ATTRIBUTE)) {
-      if (!readsGerman(match[2]!)) found.push({ kind: 'string', text: match[2]! })
+      const label = match[1] ?? match[2]!
+      if (TWO_LETTERS.test(label) && !readsGerman(label)) found.push({ kind: 'string', text: label })
     }
     const strings = code.replace(STRING, (literal) => literal.replace(/[^\n]/g, ' '))
     for (const match of strings.matchAll(JSX_TEXT)) {
+      if (!TWO_GERMAN_LETTERS.test(match[1]!)) continue
       const text = match[1]!.replace(/\s+/g, ' ').trim()
       if (text && !CODE_WORD.test(text) && !TERNARY.test(text)) found.push({ kind: 'jsx-text', text })
     }
