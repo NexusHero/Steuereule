@@ -62,6 +62,7 @@ import { churchTaxDtoFrom, subsidiesDtoFrom } from '../lstb/lstb.service.js'
 import type { WageTaxCertificateRecord } from '../lstb/lstb.repository.js'
 import { declaresSelfEmployment, interviewOptions, selfEmploymentEnabled } from '../config/self-employment.js'
 import { BusinessService } from '../business/business.service.js'
+import { storedWholeEuros } from './stored-amounts.js'
 
 export type TaxEstimateStatus =
   | (Omit<Extract<TaxEstimate, { kind: 'spanne' }>, 'churchTax'> & {
@@ -154,7 +155,7 @@ export class TaxEstimateService {
       ownBusiness !== null && status.kind === 'spanne' ? { ...status, prepayments: prepaymentsEur } : status
 
     const numbers = employeeFromAnswers(answers)
-    const allowance = commuterAllowanceFrom(year, path) + homeOfficeAllowanceFrom(year, path) + furtherWorkExpensesEur(path)
+    const allowance = workExpensesAllowance(year, path)
     // Kinderbetreuung is a Sonderausgabe like the donations (§ 10 Abs. 1 Nr. 5 EStG, ADR-0076).
     const childcare = await this.childcareDeduction(userId, year)
     const laterCount = countLaterAmounts(answers)
@@ -182,6 +183,7 @@ export class TaxEstimateService {
         const side = wageTaxCertificateStatus(wageTaxCertificateDataFrom(lstbRecord))
         if (side.kind === 'unvollstaendig') return { kind: 'offen', missing: [...side.open, ...side.unclear] }
         if (side.kind === 'widerspruch') return { kind: 'offen', missing: side.conflicts.map((w) => w.kind) }
+        if (allowance === null) return commuteOpen()
         wage = {
           gross: side.bruttoarbeitslohn,
           wageTax: side.lohnsteuer,
@@ -225,6 +227,7 @@ export class TaxEstimateService {
         ...(nGre?.pkArbeitnehmerChf === null || nGre?.pkArbeitnehmerChf === undefined ? ['pk-obligatorium'] : []),
       ]
       if (missing.length > 0 || exchangeRate === null || !chRecord) return { kind: 'offen', missing }
+      if (allowance === null) return commuteOpen()
       const nGreAmounts = annexNGreAmounts(nGreInputFromRecord(chRecord, exchangeRate))
       const rows = nGreAmounts.eur
       const krankenkasseChf = chRecord?.krankenkasseChf === null || chRecord?.krankenkasseChf === undefined ? 0 : Number(chRecord.krankenkasseChf)
@@ -259,6 +262,7 @@ export class TaxEstimateService {
     const state = wageTaxCertificateStatus(wageTaxCertificateDataFrom(lstbRecord))
     if (state.kind === 'unvollstaendig') return { kind: 'offen', missing: [...state.open, ...state.unclear] }
     if (state.kind === 'widerspruch') return { kind: 'offen', missing: state.conflicts.map((w) => w.kind) }
+    if (allowance === null) return commuteOpen()
       return withPrepayments(withEstimateExtras(
         taxEstimateEmployee({
           year,
@@ -383,7 +387,6 @@ export class TaxEstimateService {
           }
     const { capital: capitalRecord } = await this.cases.read(link.personAUserId, year, ['capital'])
     const capital = flatRateCapital(capitalRecord, getTaxYearParameters(year).lumpSums.saverJoint)
-    const amountOf = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : 0)
     const estimate = estimateMarriedCouple({
       year,
       ...businessInputs,
@@ -394,7 +397,7 @@ export class TaxEstimateService {
         .sort((x, y) => x.geburtsdatum.localeCompare(y.geburtsdatum))
         .map((k) => ({ allowanceEur: Math.round((childTaxAllowance(year) * claimMonths(k.geburtsdatum, year)) / 12), childBenefitEur: monthlyChildBenefitClaim(year) * claimMonths(k.geburtsdatum, year) })),
       // Anlage Kind Zeilen 27–29: what the parents pay for the children's basic insurance.
-      childrenProvision: { healthBasicEur: kinder.reduce((sum, k) => sum + amountOf(k.healthBasicEur), 0), careEur: kinder.reduce((sum, k) => sum + amountOf(k.careEur), 0), otherEur: 0 },
+      childrenProvision: { healthBasicEur: kinder.reduce((sum, k) => sum + storedWholeEuros(k.healthBasicEur, 'kind.healthBasicEur'), 0), careEur: kinder.reduce((sum, k) => sum + storedWholeEuros(k.careEur, 'kind.careEur'), 0), otherEur: 0 },
       capitalIncomeEur: capital.incomeEur,
       capitalTaxWithheldEur: capital.withheldEur,
       capitalIncomeOfBEur: capital.incomeOfBEur,
@@ -469,7 +472,7 @@ export class TaxEstimateService {
     const answers = answersFrom(interviewRows)
     const laterCount = countLaterAmounts(answers)
     const numbers = employeeFromAnswers(answers)
-    const allowance = commuterAllowanceFrom(year, path) + homeOfficeAllowanceFrom(year, path) + furtherWorkExpensesEur(path)
+    const allowance = workExpensesAllowance(year, path)
     // Person B recorded by the user answers only the Grenzgänger questions, never the minimal gate.
     const answersCrossBorder = answers.ausland === CH_FOREIGN || answers['ch-wohnsitz'] !== undefined
     if (chRecord && answersCrossBorder && crossBorderStatusFromAnswers(answers) === 'kein-grenzgaenger') return { kind: 'exempt' }
@@ -480,6 +483,7 @@ export class TaxEstimateService {
       const missing = [...(exchangeRate === null ? ['wechselkurs'] : []), ...(nGre.pkArbeitnehmerChf === null ? ['pk-obligatorium'] : [])]
       if (values['bruttolohn-total'] === undefined) missing.unshift('bruttolohn-total')
       if (missing.length > 0 || exchangeRate === null) return { kind: 'offen', missing }
+      if (allowance === null) return commuteOpen()
       const nGreAmounts = annexNGreAmounts(nGreInputFromRecord(chRecord, exchangeRate))
       const rows = nGreAmounts.eur
       const krankenkasseChf = chRecord.krankenkasseChf === null || chRecord.krankenkasseChf === undefined ? 0 : Number(chRecord.krankenkasseChf)
@@ -555,6 +559,7 @@ export class TaxEstimateService {
     const state = wageTaxCertificateStatus(wageTaxCertificateDataFrom(lstbRecord))
     if (state.kind === 'unvollstaendig') return { kind: 'offen', missing: [...state.open, ...state.unclear] }
     if (state.kind === 'widerspruch') return { kind: 'offen', missing: state.conflicts.map((w) => w.kind) }
+    if (allowance === null) return commuteOpen()
     return {
       kind: 'ok',
       donations: numbers.donations,
@@ -669,15 +674,15 @@ export function flatRateCapital(
   record: { kapitalertraege: string | null; kapitalertragsteuer: string | null; solidaritaetszuschlag: string | null; kirchensteuer?: string | null; inhaber?: 'A' | 'B' | 'gemeinsam' | null } | null,
   saverAllowance: number,
 ): { incomeEur: number; withheldEur: number; incomeOfBEur: number; churchTaxWithheldEur: number } {
-  const amount = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : 0)
+  const amount = (value: string | null | undefined, field: string) => storedWholeEuros(value, `kapital.${field}`)
   if (record === null) return { incomeEur: 0, withheldEur: 0, incomeOfBEur: 0, churchTaxWithheldEur: 0 }
-  const incomeEur = Math.max(0, amount(record.kapitalertraege) - saverAllowance)
+  const incomeEur = Math.max(0, amount(record.kapitalertraege, 'kapitalertraege') - saverAllowance)
   return {
     incomeEur,
-    withheldEur: amount(record.kapitalertragsteuer) + amount(record.solidaritaetszuschlag),
+    withheldEur: amount(record.kapitalertragsteuer, 'kapitalertragsteuer') + amount(record.solidaritaetszuschlag, 'solidaritaetszuschlag'),
     // Whose depot (ADR-0054): B's alone, half of a joint one, otherwise A's. It decides whose church tax the income bears.
     incomeOfBEur: record.inhaber === 'B' ? incomeEur : record.inhaber === 'gemeinsam' ? incomeEur / 2 : 0,
-    churchTaxWithheldEur: amount(record.kirchensteuer),
+    churchTaxWithheldEur: amount(record.kirchensteuer, 'kirchensteuer'),
   }
 }
 
@@ -722,10 +727,10 @@ function rentalSurplus(o: {
   umlagen?: string | null
   schuldzinsen?: string | null
 }): number {
-  const number = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : 0)
+  const euros = (field: 'mieteinnahmen' | 'werbungskosten' | 'anschaffungskosten' | 'umlagen' | 'schuldzinsen') => storedWholeEuros(o[field], `vermietung.${field}`)
   const rate = o.baujahr && /^\d+$/.test(o.baujahr) ? depreciationRatePercent(Number(o.baujahr)) : null
-  const depreciation = rate === null ? 0 : Math.round((number(o.anschaffungskosten) * rate) / 100)
-  return number(o.mieteinnahmen) + number(o.umlagen) - number(o.werbungskosten) - number(o.schuldzinsen) - depreciation
+  const depreciation = rate === null ? 0 : Math.round((euros('anschaffungskosten') * rate) / 100)
+  return euros('mieteinnahmen') + euros('umlagen') - euros('werbungskosten') - euros('schuldzinsen') - depreciation
 }
 
 /** Life situations the estimate cannot price yet; wage replacement benefits are priced (§ 32b, UX review K3). */
@@ -754,32 +759,55 @@ export function workExpenseParts(
   year: number,
   path: CommuteInputs | null,
   answers: Answers,
-): { fahrtweg: number; homeoffice: number; arbeitsmittel: number; sonstiges: number } {
+): { fahrtweg: number; homeoffice: number; arbeitsmittel: number; sonstiges: number } | null {
   const numbers = employeeFromAnswers(answers)
   const arbeitsmittel = path?.workEquipmentEur ?? 0
+  const fahrtweg = commuterAllowanceFrom(year, path)
+  if (fahrtweg === null) return null
   return {
-    fahrtweg: commuterAllowanceFrom(year, path),
+    fahrtweg,
     homeoffice: homeOfficeAllowanceFrom(year, path),
     arbeitsmittel,
     sonstiges: furtherWorkExpensesEur(path) - arbeitsmittel + numbers.relocationCosts + numbers.trainingCosts,
   }
 }
 
-function commuterAllowanceFrom(year: number, path: CommuteInputs | null): number {
+/** What the estimate reports when the stored commute cannot be priced: the user fixes it on the commute screen. */
+function commuteOpen(): { kind: 'offen'; missing: string[] } {
+  return { kind: 'offen', missing: ['entfernungspauschale'] }
+}
+
+/**
+ * The Werbungskosten the commute screen holds (Entfernungspauschale, Homeoffice-Pauschale, Arbeitsmittel and
+ * the rest); null when the Entfernungspauschale cannot be priced.
+ */
+function workExpensesAllowance(year: number, path: CommuteInputs | null): number | null {
+  const commute = commuterAllowanceFrom(year, path)
+  return commute === null ? null : commute + homeOfficeAllowanceFrom(year, path) + furtherWorkExpensesEur(path)
+}
+
+/**
+ * The Entfernungspauschale of the stored commute: 0 without a commute or without a way to work. Null when the
+ * stored days contradict each other or the core rejects the inputs (a RangeError: no weekday, a distance it
+ * cannot price, a year without rates). That is an open item for the user, never 0: a 0 would shrink the
+ * refund without a word. Any other error is a bug and propagates.
+ */
+export function commuterAllowanceFrom(year: number, path: CommuteInputs | null): number | null {
   if (path === null) return 0
-  const days = calculateWorkdays({
-    year,
-    workdays: path.workdays,
-    vacationDays: path.vacationDays,
-    sickDays: path.sickDays,
-    homeOfficeDays: path.homeOfficeDays,
-    publicHolidays: effectivePublicHolidays(year, path),
-  })
-  if (days.kind !== 'bestimmt') return 0
   try {
+    const days = calculateWorkdays({
+      year,
+      workdays: path.workdays,
+      vacationDays: path.vacationDays,
+      sickDays: path.sickDays,
+      homeOfficeDays: path.homeOfficeDays,
+      publicHolidays: effectivePublicHolidays(year, path),
+    })
+    if (days.kind !== 'bestimmt') return null
     return allowanceOverWays(year, path, days.commuteDays) ?? 0
-  } catch {
-    return 0
+  } catch (error) {
+    if (error instanceof RangeError) return null
+    throw error
   }
 }
 
@@ -832,6 +860,5 @@ function churchTaxInput(
 /** A whole-euro amount behind a „Ja“ gate; „später“, „Nein“ or nothing count as 0. */
 function amountAnswer(answers: Answers, gate: 'vorauszahlungen'): number {
   if (answers[`${gate}-gate`] !== 'Ja') return 0
-  const value = answers[`${gate}-betrag`]
-  return value !== undefined && /^\d+$/.test(value) ? Number(value) : 0
+  return storedWholeEuros(answers[`${gate}-betrag`], `${gate}-betrag`)
 }
