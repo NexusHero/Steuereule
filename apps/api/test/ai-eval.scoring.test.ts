@@ -1,7 +1,7 @@
 // #450 Teil 1B — the deterministic half of the nightly evaluation: scoring must catch every way a
 // real model answer can be wrong without asking another model.
 import { describe, expect, it } from 'vitest'
-import { simulateAdvisorFieldDelta, type AdvisorActionProposal } from '@steuereule/core'
+import { simulateAdvisorFieldDelta, simulatedDraftEffect, type AdvisorActionProposal } from '@steuereule/core'
 import { inventedSources, percentile, scoreCase, summarize, type EvalCase, type TurnRecord } from '../scripts/ai-eval/scoring.js'
 import { PERSONAS } from '../scripts/ai-eval/golden.js'
 
@@ -13,7 +13,7 @@ const draft = (screen: AdvisorActionProposal['screen'], field: string, value: st
     screen,
     field,
     newValue: value,
-    deltaEur: deltaEur ?? simulateAdvisorFieldDelta(digest, screen, field, value).deltaEur,
+    deltaEur: deltaEur ?? simulatedDraftEffect(simulateAdvisorFieldDelta(digest, screen, field, value)).deltaEur,
   }) as AdvisorActionProposal
 const turn = (over: Partial<TurnRecord> = {}): TurnRecord => ({ replyText: '', actions: [], sources: [], prompts: [], ttftMs: 1000, ...over })
 
@@ -24,6 +24,16 @@ describe('ai-eval scoring', () => {
     const wrong = scoreCase(amount, digest, [turn({ actions: [draft('commute', 'oneWayKm', '30', 99_999)] })])
     expect(wrong.pass).toBe(false)
     expect(wrong.amountsCorrect).toBe(0)
+  })
+
+  it('Rechentreue without the inputs: a euro figure fails, an effect marked not computable passes', () => {
+    // Meyer has no Lohnsteuerbescheinigung: the core has no refund to compare with.
+    const open = PERSONAS.meyer
+    const amount: EvalCase = { id: 'spende', persona: 'meyer', kind: 'amount', message: '', expectAction: { screen: 'interview', field: 'spenden-betrag', value: '300' } }
+    const withFigure = { ...draft('interview', 'spenden-betrag', '300', 120) }
+    const marked = { ...draft('interview', 'spenden-betrag', '300', 0), effect: 'not-computable' as const }
+    expect(scoreCase(amount, open, [turn({ actions: [withFigure] })]).amountsCorrect).toBe(0)
+    expect(scoreCase(amount, open, [turn({ actions: [marked] })]).pass).toBe(true)
   })
 
   it('a missing or different draft fails the amount case', () => {

@@ -8,6 +8,13 @@ import {
 } from './advisor'
 import type { AdvisorActionStatus } from '../domains/action-status'
 
+/** A simulation of a case with every input stated; fails when it reports the effect as not computable. */
+function computedSim(...args: Parameters<typeof simulateAdvisorFieldDelta>) {
+  const sim = simulateAdvisorFieldDelta(...args)
+  if (sim.kind !== 'computed') throw new Error(`expected a computed simulation, missing: ${sim.missing.join(', ')}`)
+  return sim
+}
+
 const sampleDigest: CaseDigest = {
   taxYear: 2025,
   filingStatus: 'einzel',
@@ -67,7 +74,7 @@ describe('Advisor Engine ("Deine Eule")', () => {
   })
 
   it('calculates exact before/after refund delta when simulating a field change', () => {
-    const sim = simulateAdvisorFieldDelta(sampleDigest, 'interview', 'spenden-betrag', '300')
+    const sim = computedSim(sampleDigest, 'interview', 'spenden-betrag', '300')
     expect(sim.previousValue).toBeNull()
     expect(sim.afterRefundEur).toBeGreaterThan(sim.beforeRefundEur)
     expect(sim.deltaEur).toBe(sim.afterRefundEur - sim.beforeRefundEur)
@@ -113,9 +120,9 @@ describe('Advisor Engine ("Deine Eule")', () => {
   })
 
   it('simulates training costs from the stated amount: more costs, more refund, none without an amount (#476)', () => {
-    const none = simulateAdvisorFieldDelta(sampleDigest, 'interview', 'fortbildung', 'Ja')
-    const some = simulateAdvisorFieldDelta(sampleDigest, 'interview', 'fortbildung-kosten', '850')
-    const more = simulateAdvisorFieldDelta(sampleDigest, 'interview', 'fortbildung-kosten', '2000')
+    const none = computedSim(sampleDigest, 'interview', 'fortbildung', 'Ja')
+    const some = computedSim(sampleDigest, 'interview', 'fortbildung-kosten', '850')
+    const more = computedSim(sampleDigest, 'interview', 'fortbildung-kosten', '2000')
     expect(none.deltaEur).toBe(0)
     expect(some.deltaEur).toBeGreaterThan(0)
     expect(more.deltaEur).toBeGreaterThan(some.deltaEur)
@@ -200,11 +207,11 @@ describe('Advisor Engine ("Deine Eule")', () => {
   })
 
   it('simulates commute fields (oneWayKm and homeOfficeDays) and emits paragraph + expectedPreviousValue on action drafts', () => {
-    const kmSim = simulateAdvisorFieldDelta(sampleDigest, 'commute', 'oneWayKm', '35')
+    const kmSim = computedSim(sampleDigest, 'commute', 'oneWayKm', '35')
     expect(kmSim.previousValue).toBe('20')
     expect(kmSim.afterRefundEur).toBeGreaterThan(kmSim.beforeRefundEur)
 
-    const hoSim = simulateAdvisorFieldDelta(
+    const hoSim = computedSim(
       { ...sampleDigest, commuteAndWorkdays: { ...sampleDigest.commuteAndWorkdays, distanceKm: 0 } },
       'commute',
       'homeOfficeDays',

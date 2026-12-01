@@ -100,7 +100,7 @@ export function openingFigures(digest: CaseDigest, estimate: OpeningEstimate | n
   }
   const work = workAllowancesOf(digest)
   if (work.commuteEur !== null && work.commuteEur > 0) add('entfernungspauschale', `Entfernungspauschale für ${work.commuteDays} Tage an der Arbeitsstätte`, work.commuteEur)
-  if (work.homeOfficeEur > 0) add('homeoffice-pauschale', `Homeoffice-Tagespauschale für ${work.homeOfficeDays} Tage`, work.homeOfficeEur)
+  if (work.homeOfficeEur !== null && work.homeOfficeEur > 0) add('homeoffice-pauschale', `Homeoffice-Tagespauschale für ${work.homeOfficeDays} Tage`, work.homeOfficeEur)
   if (isSupportedIncomeTaxYear(digest.taxYear)) {
     const lumpSum = getTaxYearParameters(digest.taxYear).lumpSums.employee
     add('arbeitnehmer-pauschbetrag', 'Arbeitnehmer-Pauschbetrag (gilt automatisch)', lumpSum)

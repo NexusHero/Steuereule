@@ -9,6 +9,7 @@ import {
   resolveRecordHandle,
   type AdvisorActionProposal,
   type AdvisorNoteChange,
+  type SimulatedDraftEffect,
   type InterviewAreaChange,
   type AdvisorPreviewEffect,
   type AdvisorPreviewTarget,
@@ -71,9 +72,10 @@ export interface ToolCallContext {
   /**
    * The euro effect of a draft: from the app's own estimate where the caller offers it, and
    * never a made-up figure when the estimate cannot say. The approximation over the digest
-   * only remains for setups without a database behind the engine.
+   * only remains for setups without a database behind the engine; where it lacks an input it is
+   * itself marked not computable and names the input (`simulatedDraftEffect`).
    */
-  effectOf(target: AdvisorPreviewTarget, approximation: { beforeRefundEur: number; afterRefundEur: number; deltaEur: number }): Promise<DraftEffect>
+  effectOf(target: AdvisorPreviewTarget, approximation: SimulatedDraftEffect): Promise<DraftEffect>
 }
 
 /** Executes the calls of one tool, or of a small group of tools that share their checks. */
@@ -134,7 +136,7 @@ export function createToolCallContext(input: {
 
   const effectOf = async (
     target: AdvisorPreviewTarget,
-    approximation: { beforeRefundEur: number; afterRefundEur: number; deltaEur: number },
+    approximation: SimulatedDraftEffect,
   ): Promise<DraftEffect> => {
     if (!request.previewEffect) {
       // The approximation only knows the user's own figures; for Person B it would be made up.

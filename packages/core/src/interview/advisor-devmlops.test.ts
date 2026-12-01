@@ -8,6 +8,7 @@ import {
   checkAdvisorInputBoundary,
   evaluateAdvisorTurn,
   simulateAdvisorFieldDelta,
+  simulatedDraftEffect,
   type CaseDigest,
 } from './advisor'
 import type { OwlSourceId } from './owl-mode'
@@ -241,15 +242,15 @@ describe('DevMLOps Pillar 1 — Golden Dataset Evaluation (Grounding, Calculatio
         expect(action!.newValue).toBe(tc.expectsActionOn.newValue)
         expect(action!.deltaEur).toBe(action!.afterRefundEur - action!.beforeRefundEur)
 
-        const kernelSim = simulateAdvisorFieldDelta(
-          digest,
-          action!.screen,
-          action!.field,
-          action!.newValue,
-        )
-        expect(action!.beforeRefundEur).toBe(kernelSim.beforeRefundEur)
-        expect(action!.afterRefundEur).toBe(kernelSim.afterRefundEur)
-        expect(action!.deltaEur).toBe(kernelSim.deltaEur)
+        // The draft carries exactly the kernel's figures, or the kernel's open effect with the missing inputs.
+        const kernelEffect = simulatedDraftEffect(simulateAdvisorFieldDelta(digest, action!.screen, action!.field, action!.newValue))
+        expect(action!.beforeRefundEur).toBe(kernelEffect.beforeRefundEur)
+        expect(action!.afterRefundEur).toBe(kernelEffect.afterRefundEur)
+        expect(action!.deltaEur).toBe(kernelEffect.deltaEur)
+        expect(action!.effect).toBe(kernelEffect.effect)
+        expect(action!.effectHint).toBe(kernelEffect.effectHint)
+        // A Swiss case lacks the pension contributions in the digest: its draft names them instead of a figure.
+        if (tc.isCrossBorderCh) expect(action!.effect).toBe('not-computable')
       }
 
       // 4. Two-Paths mathematical grounding check
@@ -258,10 +259,10 @@ describe('DevMLOps Pillar 1 — Golden Dataset Evaluation (Grounding, Calculatio
         expect(twoPaths).toBeDefined()
         for (const path of [twoPaths!.safePath, twoPaths!.maxPath]) {
           expect(path.deltaEur).toBe(path.afterRefundEur - path.beforeRefundEur)
-          const kernelSim = simulateAdvisorFieldDelta(digest, path.screen, path.field, path.newValue)
-          expect(path.beforeRefundEur).toBe(kernelSim.beforeRefundEur)
-          expect(path.afterRefundEur).toBe(kernelSim.afterRefundEur)
-          expect(path.deltaEur).toBe(kernelSim.deltaEur)
+          const kernelEffect = simulatedDraftEffect(simulateAdvisorFieldDelta(digest, path.screen, path.field, path.newValue))
+          expect(path.beforeRefundEur).toBe(kernelEffect.beforeRefundEur)
+          expect(path.afterRefundEur).toBe(kernelEffect.afterRefundEur)
+          expect(path.deltaEur).toBe(kernelEffect.deltaEur)
         }
         expect(twoPaths!.maxPath.afterRefundEur).toBeGreaterThanOrEqual(twoPaths!.safePath.afterRefundEur)
       }
