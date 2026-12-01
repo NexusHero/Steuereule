@@ -50,9 +50,20 @@ jobs:
       # `pnpm audit` reads pnpm-lock.yaml, so no install is needed. Fails on high/critical advisories
       # in any dependency, development ones included; an accepted path carries a reason and an expiry date in the script.
       - name: Audit all dependencies (high and critical block)
+        env:
+          DEPENDENCY_AUDIT_RESULT: dependency-audit.json
         run: |
           node --test scripts/checks/dependency-audit.test.mjs
           node scripts/checks/dependency-audit.mjs
+      # The security report (security-report.yml) reads the numbers; a red audit delivers them too.
+      - name: Upload the audit result for the security report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-scan-results-audit
+          path: dependency-audit.json
+          if-no-files-found: ignore
+          retention-days: 90
 
   dockerfiles:
     name: 'security: dockerfile lint (hadolint)'

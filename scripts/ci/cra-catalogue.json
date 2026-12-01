@@ -1,0 +1,239 @@
+{
+  "source": {
+    "act": "Regulation (EU) 2024/2847 (Cyber Resilience Act)",
+    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=OJ:L_202402847",
+    "applies": "2027-12-11",
+    "reportingApplies": "2026-09-11",
+    "scope": "The CRA applies to products with digital elements (Art. 2(1)). A web service falls under it only as remote data processing of such a product (Art. 3(2)). Whether it applies to SteuerEule is a legal question this report does not decide; Annex I is used here as the catalogue the evidence is held against."
+  },
+  "requirements": [
+    {
+      "id": "I.1",
+      "part": "Annex I, Part I",
+      "text": "Designed, developed and produced to ensure an appropriate level of cybersecurity based on the risks.",
+      "evidence": [
+        { "document": "docs/security/threat-model.html", "what": "Assets, attackers, data flows, threats with their controls, open points (risk assessment, Art. 13(2))" }
+      ],
+      "open": []
+    },
+    {
+      "id": "I.2a",
+      "part": "Annex I, Part I",
+      "text": "Made available without known exploitable vulnerabilities.",
+      "evidence": [
+        { "check": "supply-chain: build, SBOM, container scan & bundle gate", "what": "Trivy scan of the API and web images; blocks HIGH and CRITICAL findings that have a fix" },
+        { "check": "security: dependency audit (all deps)", "what": "pnpm audit of the whole lockfile; blocks HIGH and CRITICAL advisories, accepted paths carry a reason and an expiry date" },
+        { "check": "security: sast (semgrep — custom NestJS/DSGVO rules)", "what": "Static analysis with the repository's own rules" },
+        { "check": "quality: sonarqube cloud", "what": "Static analysis and quality gate on new code" },
+        { "check": "e2e: OWASP ZAP DAST (real Docker build)", "what": "Baseline and OpenAPI scan against the production containers" }
+      ],
+      "open": [
+        "Findings without a fix and findings below HIGH do not block; their counts are listed under Scan results.",
+        "A finding is judged exploitable or not by hand; the pipeline does not record that judgement."
+      ]
+    },
+    {
+      "id": "I.2b",
+      "part": "Annex I, Part I",
+      "text": "Secure by default configuration, including the possibility to reset to the original state.",
+      "evidence": [
+        { "check": "correctness: unit tests (no DB)", "what": "Production configuration refuses unsafe or guessable defaults", "tests": ["apps/api/test/config/production-config.test.ts", "apps/api/test/email-sender.factory.test.ts"] },
+        { "check": "security: iac scan (trivy — terraform, dockerfiles, compose, k8s)", "what": "Misconfiguration scan of Terraform, Dockerfiles and compose files" },
+        { "check": "security: dockerfile lint (hadolint)", "what": "Dockerfile rules" }
+      ],
+      "open": ["Resetting the service to its original state is not described."]
+    },
+    {
+      "id": "I.2c",
+      "part": "Annex I, Part I",
+      "text": "Vulnerabilities can be addressed through security updates, automatic where applicable, with notification and opt-out.",
+      "evidence": [
+        { "document": ".github/dependabot.yml", "what": "Weekly dependency updates; security updates outside the schedule" },
+        { "document": ".github/workflows/deploy.yml", "what": "A fix reaches the hosted service through the deployment; users install nothing" }
+      ],
+      "open": ["No stated time within which a security fix is deployed."]
+    },
+    {
+      "id": "I.2d",
+      "part": "Annex I, Part I",
+      "text": "Protection from unauthorised access by appropriate control mechanisms, and reporting of possible unauthorised access.",
+      "evidence": [
+        { "check": "correctness: integration (postgres)", "what": "Second factor, passkeys, sessions, step-up and object-level access (BOLA) against the real server", "tests": ["apps/api/test/acceptance/req-007-totp.test.ts", "apps/api/test/acceptance/req-007-passkey.test.ts", "apps/api/test/acceptance/req-009-session-model.test.ts", "apps/api/test/acceptance/p6-account-security.test.ts", "apps/api/test/acceptance/oauth-grants-step-up.test.ts", "apps/api/test/acceptance/openapi-bola-pentest.test.ts"] },
+        { "document": "infra/gcp/monitoring.tf", "what": "Alerts on waves of 401/403 refusals and of rate-limit responses" }
+      ],
+      "open": []
+    },
+    {
+      "id": "I.2e",
+      "part": "Annex I, Part I",
+      "text": "Confidentiality of stored, transmitted and processed data, e.g. encryption at rest and in transit.",
+      "evidence": [
+        { "check": "correctness: integration (postgres)", "what": "Field encryption at rest and key rotation against Postgres", "tests": ["apps/api/test/acceptance/req-003-encryption-at-rest.test.ts", "apps/api/test/acceptance/req-003-key-rotation.test.ts"] },
+        { "check": "correctness: unit tests (no DB)", "what": "Web server headers (HSTS, CSP, framing); mail leaves only over TLS with a verified certificate", "tests": ["e2e/cross-origin/static-server.test.mjs", "apps/api/test/smtp-email-sender.test.ts"] },
+        { "check": "security: secret scan (gitleaks)", "what": "No credentials in the repository history" }
+      ],
+      "open": []
+    },
+    {
+      "id": "I.2f",
+      "part": "Annex I, Part I",
+      "text": "Integrity of data, commands, programs and configuration against unauthorised manipulation, and reporting of corruptions.",
+      "evidence": [
+        { "check": "correctness: integration (postgres)", "what": "Append-only audit log and book (UPDATE and DELETE refused by the database)", "tests": ["apps/api/test/acceptance/req-004-audit-log.test.ts", "apps/api/test/acceptance/req-034-selbststaendige.test.ts"] },
+        { "check": "correctness: unit tests (no DB)", "what": "The hash chain of the book finds a changed, relinked or deleted record", "tests": ["packages/core/src/domains/ledger/gobd.test.ts", "packages/core/src/domains/ledger/journal.test.ts"] },
+        { "check": "security: workflow lint (actionlint)", "what": "Workflow files checked for errors" }
+      ],
+      "open": []
+    },
+    {
+      "id": "I.2g",
+      "part": "Annex I, Part I",
+      "text": "Process only data that are adequate, relevant and limited to what is necessary (data minimisation).",
+      "evidence": [
+        { "check": "correctness: unit tests (no DB)", "what": "Every table with personal data is in the registry with its export, deletion and legal hold", "tests": ["apps/api/test/personal-data-registry.lock.test.ts"] }
+      ],
+      "open": ["Whether each stored field is necessary is a review decision; no check judges it."]
+    },
+    {
+      "id": "I.2h",
+      "part": "Annex I, Part I",
+      "text": "Availability of essential functions, also after an incident, including resilience against denial-of-service attacks.",
+      "evidence": [
+        { "check": "correctness: integration (postgres)", "what": "Rate limits and client address resolution against the real server", "tests": ["apps/api/test/acceptance/req-010-security-hardening.test.ts", "apps/api/test/acceptance/trusted-proxies-ip-resolution.test.ts"] },
+        { "check": "performance: load (many users, seeded accounts, think times)", "what": "Load test with many users" },
+        { "document": "docs/sre/incident-runbook.html", "what": "What to do on each alert" }
+      ],
+      "open": ["Restoring from backup is not tested by the pipeline."]
+    },
+    {
+      "id": "I.2i",
+      "part": "Annex I, Part I",
+      "text": "Minimise the negative impact on the availability of services of other devices or networks.",
+      "evidence": [],
+      "open": ["Not assessed."]
+    },
+    {
+      "id": "I.2j",
+      "part": "Annex I, Part I",
+      "text": "Limit attack surfaces, including external interfaces.",
+      "evidence": [
+        { "check": "e2e: OWASP ZAP DAST (real Docker build)", "what": "Scan of every route in the OpenAPI description and of the web app" },
+        { "check": "correctness: integration (postgres)", "what": "Account routes refuse unauthenticated and guest requests; one user cannot reach another user's records by id", "tests": ["apps/api/test/acceptance/openapi-bola-pentest.test.ts"] },
+        { "document": "docs/security/threat-model.html", "what": "Entry points and data flows" }
+      ],
+      "open": []
+    },
+    {
+      "id": "I.2k",
+      "part": "Annex I, Part I",
+      "text": "Reduce the impact of an incident using exploitation mitigation mechanisms and techniques.",
+      "evidence": [
+        { "check": "supply-chain: build, SBOM, container scan & bundle gate", "what": "Images run as a non-root user without package managers; web bundle security gate" },
+        { "check": "security: dockerfile lint (hadolint)", "what": "Dockerfile rules" },
+        { "check": "correctness: unit tests (no DB)", "what": "Content Security Policy and framing headers of the web server", "tests": ["e2e/cross-origin/static-server.test.mjs"] }
+      ],
+      "open": []
+    },
+    {
+      "id": "I.2l",
+      "part": "Annex I, Part I",
+      "text": "Record and monitor relevant internal activity, including access to or modification of data, with an opt-out for the user.",
+      "evidence": [
+        { "check": "correctness: integration (postgres)", "what": "Every access to tax data is written to the audit log; the person sees their own entries", "tests": ["apps/api/test/acceptance/req-004-audit-log.test.ts"] },
+        { "document": "infra/gcp/monitoring.tf", "what": "Alerts on errors, crashes, refusal waves" }
+      ],
+      "open": ["An opt-out for the user is not offered; whether one is required for a legally required audit log is not assessed."]
+    },
+    {
+      "id": "I.2m",
+      "part": "Annex I, Part I",
+      "text": "Users can securely and easily remove all data and settings permanently, and transfer them securely.",
+      "evidence": [
+        { "check": "correctness: integration (postgres)", "what": "Export and account deletion against Postgres", "tests": ["apps/api/test/acceptance/req-011-export.test.ts", "apps/api/test/acceptance/req-011-export-delete.test.ts"] },
+        { "check": "correctness: unit tests (no DB)", "what": "Deletion covers every registry table; the key is destroyed (crypto-shredding)", "tests": ["apps/api/test/account-deletion-coverage.test.ts", "apps/api/test/account-deletion-crypto-shredding.test.ts"] }
+      ],
+      "open": []
+    },
+    {
+      "id": "II.1",
+      "part": "Annex I, Part II",
+      "text": "Identify and document vulnerabilities and components, including an SBOM in a common machine-readable format.",
+      "evidence": [
+        { "check": "supply-chain: build, SBOM, container scan & bundle gate", "what": "CycloneDX SBOMs of the repository and both images, kept 90 days; release SBOMs on deployment" }
+      ],
+      "open": []
+    },
+    {
+      "id": "II.2",
+      "part": "Annex I, Part II",
+      "text": "Address and remediate vulnerabilities without delay, including by security updates.",
+      "evidence": [
+        { "check": "security: dependency audit (all deps)", "what": "A new HIGH or CRITICAL advisory turns the pipeline red; an accepted one expires" },
+        { "document": ".github/dependabot.yml", "what": "Security updates are opened as they appear" }
+      ],
+      "open": ["Time from advisory to fix is not measured."]
+    },
+    {
+      "id": "II.3",
+      "part": "Annex I, Part II",
+      "text": "Apply effective and regular tests and reviews of the security of the product.",
+      "evidence": [
+        { "check": "security: sast (semgrep — custom NestJS/DSGVO rules)", "what": "On every pull request" },
+        { "check": "e2e: OWASP ZAP DAST (real Docker build)", "what": "On every pull request" },
+        { "check": "security: secret scan (gitleaks)", "what": "On every pull request" },
+        { "document": "docs/adr/0108-pentest-round-4-hardening.html", "what": "Manual penetration test rounds and their fixes" }
+      ],
+      "open": []
+    },
+    {
+      "id": "II.4",
+      "part": "Annex I, Part II",
+      "text": "Once an update is available, publicly disclose fixed vulnerabilities with description, affected product, impact, severity and remediation.",
+      "evidence": [],
+      "open": ["No published security advisories and no rule for when to publish one."]
+    },
+    {
+      "id": "II.5",
+      "part": "Annex I, Part II",
+      "text": "Put in place and enforce a policy on coordinated vulnerability disclosure.",
+      "evidence": [
+        { "document": "SECURITY.md", "what": "Private reporting through GitHub, answer in the advisory thread" }
+      ],
+      "open": ["No response times stated."]
+    },
+    {
+      "id": "II.6",
+      "part": "Annex I, Part II",
+      "text": "Facilitate sharing of information about vulnerabilities, including a contact address for reports.",
+      "evidence": [
+        { "document": "SECURITY.md", "what": "Reporting channel: GitHub private vulnerability reporting" }
+      ],
+      "open": ["No contact outside GitHub (for example security.txt on the website)."]
+    },
+    {
+      "id": "II.7",
+      "part": "Annex I, Part II",
+      "text": "Mechanisms to securely distribute updates so that vulnerabilities are fixed or mitigated in a timely manner.",
+      "evidence": [
+        { "document": ".github/workflows/deploy.yml", "what": "Images built from a green commit and deployed by the pipeline" }
+      ],
+      "open": []
+    },
+    {
+      "id": "II.8",
+      "part": "Annex I, Part II",
+      "text": "Disseminate available security updates without delay, free of charge, with advisory messages to users.",
+      "evidence": [
+        { "document": ".github/workflows/deploy.yml", "what": "A deployed fix applies to every user at once, at no cost" }
+      ],
+      "open": ["No advisory message to users when a security fix is deployed."]
+    }
+  ],
+  "outsidePipeline": [
+    { "id": "Art. 14", "text": "Report actively exploited vulnerabilities and severe incidents to the CSIRT and ENISA (early warning within 24 hours). Applies since 2026-09-11.", "status": "open", "note": "The incident runbook names no reporting step." },
+    { "id": "Art. 13(8)", "text": "Determine and state the support period.", "status": "open", "note": "SECURITY.md supports the current main branch, without an end date." },
+    { "id": "Annex II", "text": "Information and instructions to the user (contact, vulnerability contact, support period, secure use).", "status": "partly", "note": "The vulnerability contact is in SECURITY.md; the rest is not compiled." },
+    { "id": "Annex VII", "text": "Technical documentation.", "status": "partly", "note": "Architecture documentation and ADRs exist; not compiled as CRA technical documentation." },
+    { "id": "Art. 32, Annex V, Art. 30", "text": "Conformity assessment, EU declaration of conformity, CE marking.", "status": "open", "note": "Only needed if the CRA applies." }
+  ]
+}

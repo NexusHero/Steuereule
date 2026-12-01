@@ -1,0 +1,98 @@
+# Security report (Cyber Resilience Act, Annex I): once the four pipelines of a commit have finished, hold their
+# checks and scan results against scripts/ci/cra-catalogue.json and say, per requirement, what passing checks back,
+# what is only documented and what is open. The report goes to the job summary and to the artifact
+# `security-report` (Markdown and JSON, kept 90 days); on a pull request also to one comment, updated in place.
+# It is a report, not a gate: the checks it reads are the gates. It is no conformity assessment either.
+#
+# Runs from the default branch (workflow_run), never from the pull request's code: the script and the catalogue are
+# main's, and what the pull request's runs delivered (check results, scan JSON) is read as data only.
+name: Security report
+
+on:
+  workflow_run:
+    workflows: ['Build & E2E', 'Quality', 'Security', 'Load']
+    types: [completed]
+
+permissions:
+  contents: read
+  checks: read
+  actions: read
+  pull-requests: write
+
+concurrency:
+  group: security-report-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  report:
+    # The `overview:` prefix keeps this job out of its own wait below and out of the CI overview's counts.
+    name: 'overview: security report (CRA Annex I)'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    if: ${{ github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'push' }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      REPO: ${{ github.repository }}
+      EVENT: ${{ github.event.workflow_run.event }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Wait for every check of the commit
+        id: ready
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/commits/$SHA/check-runs" --paginate \
+            --jq '.check_runs[] | {name, status, conclusion, completed_at}' | jq -s . > "$RUNNER_TEMP/runs.json"
+          PENDING=$(jq '[.[] | select((.name|startswith("overview:"))|not) | select(.status!="completed")] | length' "$RUNNER_TEMP/runs.json")
+          if [ "$PENDING" != "0" ]; then
+            echo "$PENDING checks still running; the last pipeline to finish writes the report."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Download the scan results of the commit's runs
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/scans"
+          gh api "repos/$REPO/actions/runs?head_sha=$SHA&per_page=100" --jq '.workflow_runs[].id' | while read -r RUN_ID; do
+            gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[] | select(.expired|not) | .name' |
+              grep -E '^(cyclonedx-sbom|security-scan-results-.+)$' | while read -r NAME; do
+                gh run download "$RUN_ID" --repo "$REPO" --name "$NAME" --dir "$RUNNER_TEMP/scans/$NAME" ||
+                  echo "Could not download $NAME of run $RUN_ID; the report shows it as not delivered."
+              done || true
+          done
+          find "$RUNNER_TEMP/scans" -type f -name '*.json' | sort
+      - name: Write the report
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          node scripts/ci/security-report.mjs --runs "$RUNNER_TEMP/runs.json" --scans "$RUNNER_TEMP/scans" \
+            --sha "$SHA" --repo "$REPO" --out "$RUNNER_TEMP/report"
+          cat "$RUNNER_TEMP/report/security-report.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the report
+        if: steps.ready.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-report
+          path: |
+            ${{ runner.temp }}/report/security-report.md
+            ${{ runner.temp }}/report/security-report.json
+          retention-days: 90
+      - name: Post or update the report on the pull request
+        if: steps.ready.outputs.ready == 'true' && env.EVENT == 'pull_request'
+        run: |
+          set -euo pipefail
+          PR=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].number // empty')
+          [ -n "$PR" ] || { echo "No pull request for $SHA."; exit 0; }
+          # A newer push makes this commit's report stale; it must not overwrite the newer one.
+          HEAD_SHA=$(gh api "repos/$REPO/pulls/$PR" --jq '.head.sha')
+          [ "$HEAD_SHA" = "$SHA" ] || { echo "$SHA is no longer the head of #$PR; not posting."; exit 0; }
+          BODY=$(cat "$RUNNER_TEMP/report/security-report.md")
+          CID=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.body|startswith("<!-- security-report -->")) | .id' | head -1)
+          if [ -n "$CID" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$CID" -f body="$BODY" >/dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$BODY" >/dev/null
+          fi
+          echo "Security report posted to #$PR."
