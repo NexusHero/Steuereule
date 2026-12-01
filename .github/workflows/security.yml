@@ -44,7 +44,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24
+          node-version: 26
           # Nothing is installed here, so there is no store to cache; the post step failed on the missing path.
           package-manager-cache: false
       # `pnpm audit` reads pnpm-lock.yaml, so no install is needed. Fails on high/critical advisories
