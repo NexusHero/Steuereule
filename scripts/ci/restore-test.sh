@@ -27,12 +27,12 @@ ADMIN="$(node -e 'const u = new URL(process.argv[1]); u.pathname = "/postgres"; 
 dump() {
   local url="$1" kind="$2" out="$3"
   pg pg_dump "--$kind" "$url" | grep -v -E '^\\(un)?restrict ' > "$out"
-  [ -s "$out" ] || { echo "restore: pg_dump --$kind of $url wrote nothing." >&2; exit 1; }
+  [[ -s "$out" ]] || { echo "restore: pg_dump --$kind of $url wrote nothing." >&2; exit 1; }
 }
 
 echo "backup: pg_dump (custom format)"
 pg pg_dump --format=custom "$SOURCE" > "$WORK/backup.dump"
-[ -s "$WORK/backup.dump" ] || { echo "restore: the backup is empty." >&2; exit 1; }
+[[ -s "$WORK/backup.dump" ]] || { echo "restore: the backup is empty." >&2; exit 1; }
 
 echo "restore: into the empty database $RESTORED_DB"
 pg psql "$ADMIN" -v ON_ERROR_STOP=1 -q -c "CREATE DATABASE \"$RESTORED_DB\""
@@ -57,9 +57,9 @@ diff "$WORK/data-source.sorted" "$WORK/data-restored.sorted" ||
 
 # A comparison of two empty databases proves nothing: the source must hold rows.
 ROWS=$(pg psql "$RESTORED" -At -c 'SELECT count(*) FROM "Profile"')
-[ "$ROWS" -gt 0 ] || { echo "restore: the source held no profile rows; seed the database first." >&2; exit 1; }
+[[ "$ROWS" -gt 0 ]] || { echo "restore: the source held no profile rows; seed the database first." >&2; exit 1; }
 TRIGGERS=$(pg psql "$RESTORED" -At -c "SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal AND tgname LIKE '%append_only'")
-[ "$TRIGGERS" -gt 0 ] || { echo "restore: the append-only triggers are missing in the restored database." >&2; exit 1; }
+[[ "$TRIGGERS" -gt 0 ]] || { echo "restore: the append-only triggers are missing in the restored database." >&2; exit 1; }
 
 echo "compare: migration history (prisma migrate status)"
 DATABASE_URL="$RESTORED" pnpm --filter @steuereule/api exec prisma migrate status
