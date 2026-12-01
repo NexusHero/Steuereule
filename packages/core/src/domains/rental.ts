@@ -29,6 +29,51 @@ export function depreciationRatePercent(baujahr: number): number | null {
   return valueForYear(RESIDENTIAL_DEPRECIATION_STEPS, baujahr)
 }
 
+/**
+ * Linear AfA of a residential building for a full year (§ 7 Abs. 4 Satz 1 Nr. 2 EStG): the rate of the
+ * year of completion (3 % after 31.12.2022, 2 % after 31.12.1924, 2,5 % before 1925) on the
+ * Anschaffungs- or Herstellungskosten of the building, rounded to whole euros. Null when the year is no
+ * year. The share of a year of purchase (§ 7 Abs. 1 Satz 4 EStG) is not modelled.
+ */
+export function buildingDepreciationEur(buildingCostEur: number, completionYear: number): number | null {
+  const percent = depreciationRatePercent(completionYear)
+  return percent === null ? null : Math.round((buildingCostEur * percent) / 100)
+}
+
+/** One rented object as the estimate takes it from the Anlage V mask, in whole euros. */
+export interface RentalSurplusInput {
+  /** Anlage V Zeile 9: rent received. */
+  readonly rentEur: number
+  /** Anlage V Zeile 13: Umlagen received. */
+  readonly apportionedCostsEur: number
+  /** Ongoing Werbungskosten other than interest and AfA. */
+  readonly workExpensesEur: number
+  /** Anlage V Zeile 37: interest on the loan for the object. */
+  readonly debtInterestEur: number
+  /** Anschaffungs- or Herstellungskosten of the building (without the land); 0 = none recorded. */
+  readonly buildingCostEur: number
+  /** The year the building was completed; null = not recorded. */
+  readonly completionYear: number | null
+}
+
+export type RentalSurplus =
+  | { readonly kind: 'known'; readonly surplusEur: number; readonly depreciationEur: number }
+  /** Building costs without a year of completion: the AfA rate, and so the surplus, is not known. */
+  | { readonly kind: 'unknown'; readonly missing: 'baujahr' }
+
+/**
+ * Überschuss of one object (§ 21 Abs. 1 Nr. 1 EStG with § 9 EStG): rent and Umlagen less the costs,
+ * the interest and the building AfA. Recorded building costs without the year of completion give no
+ * figure: an AfA of 0 € there would overstate the income.
+ */
+export function rentalSurplusEur(input: RentalSurplusInput): RentalSurplus {
+  const income = input.rentEur + input.apportionedCostsEur - input.workExpensesEur - input.debtInterestEur
+  if (input.buildingCostEur <= 0) return { kind: 'known', surplusEur: income, depreciationEur: 0 }
+  const depreciationEur = input.completionYear === null ? null : buildingDepreciationEur(input.buildingCostEur, input.completionYear)
+  if (depreciationEur === null) return { kind: 'unknown', missing: 'baujahr' }
+  return { kind: 'known', surplusEur: income - depreciationEur, depreciationEur }
+}
+
 export type RentalFieldId = 'mieteinnahmen' | 'anschaffungskosten' | 'baujahr' | 'werbungskosten'
 export const RENTAL_FIELDS: readonly RentalFieldId[] = ['mieteinnahmen', 'anschaffungskosten', 'baujahr', 'werbungskosten']
 export type RentalFieldState =
@@ -113,10 +158,8 @@ export function rentalPropertyFacts(property: RentalObjectData): RentalObjectFac
   let depreciation: RentalObjectFacts['depreciation'] = null
   if (property.anschaffungskosten.kind === 'erfasst' && property.baujahr.kind === 'erfasst') {
     const percent = depreciationRatePercent(property.baujahr.value)
-    if (percent !== null) {
-      const amount = Math.round(property.anschaffungskosten.value * (percent / 100))
-      depreciation = { amount, provenance: depreciationSource(property.baujahr.value, percent) }
-    }
+    const amount = buildingDepreciationEur(property.anschaffungskosten.value, property.baujahr.value)
+    if (percent !== null && amount !== null) depreciation = { amount, provenance: depreciationSource(property.baujahr.value, percent) }
   }
   if (depreciation === null) openItems += 1
 

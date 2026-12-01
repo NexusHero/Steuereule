@@ -27,7 +27,8 @@ import {
   type BusinessIncome,
   selfPaidProvisionFromAnswers,
   type LossCarry,
-  depreciationRatePercent,
+  rentalSurplusEur,
+  type RentalSurplus,
   claimMonths,
   estimateMarriedCouple,
   monthlyChildBenefitClaim,
@@ -389,6 +390,9 @@ export class TaxEstimateService {
             // One Feststellung for the couple's joint assessment: what both bring forward.
             losses: { carriedForwardEur: (businessA?.losses.carriedForwardEur ?? 0) + (businessB?.losses.carriedForwardEur ?? 0) },
           }
+    // Building costs without a year of completion leave the AfA rate open: no figure rather than an AfA of 0 €.
+    const surpluses = properties.map(rentalSurplus)
+    if (surpluses.some((s) => s.kind === 'unknown')) return { kind: 'offen', missing: ['baujahr'] }
     const { capital: capitalRecord } = await this.cases.read(link.personAUserId, year, ['capital'])
     const capital = flatRateCapital(capitalRecord, getTaxYearParameters(year).lumpSums.saverJoint)
     const amountOf = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : 0)
@@ -411,7 +415,7 @@ export class TaxEstimateService {
       b: b?.kind === 'ok' ? b.spouse : null,
       children: kinder.length,
       childBenefit: kinder.reduce((sum, k) => sum + monthlyChildBenefitClaim(year) * claimMonths(k.geburtsdatum, year), 0),
-      rentalSurplus: properties.reduce((sum, o) => sum + rentalSurplus(o), 0),
+      rentalSurplus: surpluses.reduce((sum, s) => sum + (s.kind === 'known' ? s.surplusEur : 0), 0),
       // Childcare is the household's, recorded with the children of the user (A).
       donations: a.donations + (b?.kind === 'ok' ? b.donations : 0) + (await this.childcareDeduction(userId, year)),
       churchTax: {
@@ -722,7 +726,7 @@ function jointHouseholdReduction(a: Answers, b: Answers, year: number): number {
   }).totalReductionEur
 }
 
-/** Anlage V result of one object as the estimate needs it: rent and Umlagen less costs, interest and linear AfA. */
+/** The Anlage V mask of one object as the core's rental surplus takes it (§ 21 EStG with § 7 Abs. 4 EStG). */
 function rentalSurplus(o: {
   mieteinnahmen: string | null
   werbungskosten: string | null
@@ -730,11 +734,16 @@ function rentalSurplus(o: {
   baujahr: string | null
   umlagen?: string | null
   schuldzinsen?: string | null
-}): number {
+}): RentalSurplus {
   const number = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : 0)
-  const rate = o.baujahr && /^\d+$/.test(o.baujahr) ? depreciationRatePercent(Number(o.baujahr)) : null
-  const depreciation = rate === null ? 0 : Math.round((number(o.anschaffungskosten) * rate) / 100)
-  return number(o.mieteinnahmen) + number(o.umlagen) - number(o.werbungskosten) - number(o.schuldzinsen) - depreciation
+  return rentalSurplusEur({
+    rentEur: number(o.mieteinnahmen),
+    apportionedCostsEur: number(o.umlagen),
+    workExpensesEur: number(o.werbungskosten),
+    debtInterestEur: number(o.schuldzinsen),
+    buildingCostEur: number(o.anschaffungskosten),
+    completionYear: o.baujahr && /^\d+$/.test(o.baujahr) ? Number(o.baujahr) : null,
+  })
 }
 
 /** Life situations the estimate cannot price yet; wage replacement benefits are priced (§ 32b, UX review K3). */
