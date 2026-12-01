@@ -6,6 +6,7 @@
 const LINE_TERMINATOR = /[\n\r\u2028\u2029]/
 
 /**
+ * @pure-helper — a linear-time stand-in for a regex search in OCR text; no tax rule.
  * Whether `first` and, after it on the same line, `then` occur: `/first.*then/` without backtracking.
  * The earliest `first` of a line leaves the most room for `then`, so one search per line suffices.
  * Neither pattern may be global or sticky.
@@ -19,6 +20,7 @@ export function occursInOrder(text: string, first: RegExp, then: RegExp): boolea
 }
 
 /**
+ * @pure-helper — a linear-time stand-in for a regex search in OCR text; no tax rule.
  * Whether a whitespace-separated word matching `inWord` is directly followed by a word matching `nextWord`:
  * `/a\S*\s+b/` becomes `wordThenWord(text, /a/, /^b/)`. `\S*` can only end where its word ends, so the
  * regex says exactly this. Neither pattern may be global or sticky.
