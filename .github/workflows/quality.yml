@@ -267,7 +267,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          ranges="$(node scripts/ci/mutation-diff.mjs ranges "$BASE_SHA")"
+          ranges="$(git diff -U0 --no-color "$BASE_SHA...HEAD" -- packages/core/src | node scripts/ci/mutation-diff.mjs ranges)"
           echo "ranges=$ranges" >> "$GITHUB_OUTPUT"
           if [ -z "$ranges" ]; then echo "::notice::This pull request adds no lines to packages/core/src."; fi
       - name: Set up pnpm
@@ -289,7 +289,7 @@ jobs:
         run: |
           node --test scripts/ci/mutation-diff.test.mjs
           pnpm --filter @steuereule/core exec stryker run stryker.diff.config.mjs
-          node scripts/ci/mutation-diff.mjs annotate packages/core/reports/mutation-diff/mutation.json
+          node scripts/ci/mutation-diff.mjs annotate < packages/core/reports/mutation-diff/mutation.json
 
   sonar:
     name: 'quality: sonarqube cloud'

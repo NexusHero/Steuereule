@@ -44,3 +44,15 @@ test('findDockerfiles finds Dockerfile, Dockerfile.x and x.Dockerfile, and skips
   }
   assert.deepEqual(findDockerfiles(root).sort(), ['apps/api/Dockerfile', 'apps/web/Dockerfile.dev', 'apps/web/tools.Dockerfile'])
 })
+
+test('a very long line with many spaces is read in linear time (no backtracking pattern)', () => {
+  const adversarial = 'FROM' + ' '.repeat(200_000) + 'x' + '\t'.repeat(200_000)
+  const started = performance.now()
+  assert.deepEqual(unpinnedBaseImages(adversarial), [{ line: 1, image: 'x' }])
+  assert.deepEqual(unpinnedBaseImages(' '.repeat(400_000) + 'FROMx'), [])
+  assert.ok(performance.now() - started < 1_000, 'took longer than a second')
+})
+
+test('FROM without an image is not a base image', () => {
+  assert.deepEqual(unpinnedBaseImages('FROM\nFROM   \n'), [])
+})

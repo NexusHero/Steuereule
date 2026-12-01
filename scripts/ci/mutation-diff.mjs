@@ -3,9 +3,11 @@
 // shown as a warning on that line of the pull request. Advisory, like a review comment: the gate on the score is the
 // job `correctness: mutation testing (core tariff + estimate)`.
 //
-//   node scripts/ci/mutation-diff.mjs ranges <base-ref>   prints the Stryker mutate ranges (comma-separated), or nothing
-//   node scripts/ci/mutation-diff.mjs annotate <report>   prints one ::warning per surviving or uncovered mutant
-import { execFileSync } from 'node:child_process'
+//   git diff -U0 <base>...HEAD -- packages/core/src | node scripts/ci/mutation-diff.mjs ranges
+//       prints the Stryker mutate ranges (comma-separated), or nothing
+//   node scripts/ci/mutation-diff.mjs annotate < mutation.json
+//       prints one ::warning per surviving or uncovered mutant
+// Both read stdin: the script starts no command and opens no path it is given.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -53,16 +55,16 @@ export function annotations(report) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [command, arg] = process.argv.slice(2)
+  const [command] = process.argv.slice(2)
+  const input = () => readFileSync(0, 'utf8')
   if (command === 'ranges') {
-    const diff = execFileSync('git', ['diff', '-U0', '--no-color', `${arg}...HEAD`, '--', 'packages/core/src'], { encoding: 'utf8' })
-    process.stdout.write(mutateRanges(diff).join(','))
+    process.stdout.write(mutateRanges(input()).join(','))
   } else if (command === 'annotate') {
-    const lines = annotations(JSON.parse(readFileSync(arg, 'utf8')))
+    const lines = annotations(JSON.parse(input()))
     for (const line of lines) console.log(line)
     console.log(`${lines.length} mutant(s) on the changed lines that no test kills`)
   } else {
-    console.error('usage: mutation-diff.mjs ranges <base-ref> | annotate <report.json>')
+    console.error('usage: git diff -U0 … | mutation-diff.mjs ranges, or mutation-diff.mjs annotate < report.json')
     process.exit(2)
   }
 }

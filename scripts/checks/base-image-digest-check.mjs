@@ -13,9 +13,10 @@ export function unpinnedBaseImages(source) {
   const stages = new Set()
   const found = []
   source.split('\n').forEach((raw, index) => {
-    const match = /^\s*FROM\s+(.*)$/i.exec(raw)
-    if (!match) return
-    const words = match[1].trim().split(/\s+/).filter((w) => !w.startsWith('--'))
+    // Split into words first instead of matching the line with a pattern: linear in the line length (Sonar S8786).
+    const all = raw.trim().split(/\s+/)
+    if (all.length < 2 || all[0].toUpperCase() !== 'FROM') return
+    const words = all.slice(1).filter((w) => !w.startsWith('--'))
     const image = words[0]
     const alias = words.length >= 3 && words[1].toLowerCase() === 'as' ? words[2].toLowerCase() : null
     if (image && image !== 'scratch' && !stages.has(image.toLowerCase()) && !PINNED.test(image)) {

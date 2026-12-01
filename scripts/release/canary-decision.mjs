@@ -4,7 +4,8 @@
 // and a clean, quiet canary is promoted with a note (the smoke test against the revision passed before).
 // Client errors (4xx) are the callers' and do not count.
 //
-// CLI: node scripts/release/canary-decision.mjs <timeSeries.json>  → prints the reason, exit 0 promote, 1 roll back.
+// CLI: node scripts/release/canary-decision.mjs < timeSeries.json  → prints the reason, exit 0 promote, 1 roll back.
+// The answer comes on stdin, so the script opens no path it is given.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -37,7 +38,7 @@ export function canaryDecision(answer, options = {}) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const answer = JSON.parse(readFileSync(process.argv[2], 'utf8'))
+  const answer = JSON.parse(readFileSync(0, 'utf8'))
   const decision = canaryDecision(answer)
   console.log(`canary: ${decision.action} — ${decision.reason}`)
   process.exit(decision.action === 'promote' ? 0 : 1)

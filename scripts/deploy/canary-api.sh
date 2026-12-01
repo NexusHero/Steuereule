@@ -64,7 +64,7 @@ for minute in $(seq 1 "$CANARY_MINUTES"); do
   sleep 60
   read_counts || rollback "Cloud Monitoring could not be read"
   # Only a clear failure ends the watch early; promotion waits for the whole window.
-  if ! decision="$(node scripts/release/canary-decision.mjs "$counts")"; then
+  if ! decision="$(node scripts/release/canary-decision.mjs < "$counts")"; then
     rollback "${decision#canary: rollback — } (minute $minute)"
   fi
   echo "minute $minute: $decision"
