@@ -71,3 +71,15 @@ export function gatedIncomeTypes(answers: Answers, options: InterviewOptions = {
 
   return INCOME_TYPES.filter((kind) => gated.has(kind))
 }
+
+/**
+ * Life situations the single estimate does not price (wage replacement benefits it does, § 32b EStG):
+ * a doppelte Haushaltsführung (§ 9 Abs. 1 Satz 3 Nr. 5 EStG), a severance pay with the Fünftelregelung
+ * (§ 34 Abs. 1, Abs. 2 Nr. 2 EStG) and a Midijob or side job beside an employment, which is a second wage
+ * tax certificate (§ 46 Abs. 2 Nr. 2 EStG). Beside a business without other employment the side job is
+ * the only wage, which the self-employed estimate takes (`sideJobIsOnlyWage`, ADR-0101 §22).
+ */
+export function isUnpricedCircumstance(answers: Answers, sideJobIsOnlyWage = false): boolean {
+  const sideJob = answers.nebenjob === 'Midijob' || answers.nebenjob === 'Nebenjob'
+  return answers.dhf === 'Ja' || answers.abfindung === 'Ja' || (sideJob && !sideJobIsOnlyWage)
+}

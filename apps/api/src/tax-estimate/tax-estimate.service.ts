@@ -11,6 +11,7 @@ import {
   calculateWorkdays,
   chfToEur,
   gatedIncomeTypes,
+  isUnpricedCircumstance,
   wageTaxCertificateStatus,
   openSalaryCertificateFields,
   roundToCents,
@@ -722,8 +723,7 @@ function rentalSurplus(o: {
  * self-employed estimate takes (ADR-0101 §22).
  */
 function specialCircumstance(answers: Answers, sideJobIsOnlyWage = false): boolean {
-  const sideJob = answers.nebenjob === 'Midijob' || answers.nebenjob === 'Nebenjob'
-  return answers.dhf === 'Ja' || answers.abfindung === 'Ja' || (sideJob && !sideJobIsOnlyWage)
+  return isUnpricedCircumstance(answers, sideJobIsOnlyWage)
 }
 
 /** Wage replacement benefits of the year: 0 without, the amount with, null when „Ja“ is answered but the amount is missing. */
