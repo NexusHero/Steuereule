@@ -8,7 +8,6 @@ import {
   Headers,
   HttpCode,
   Inject,
-  Injectable,
   Param,
   ParseIntPipe,
   Post,
@@ -29,7 +28,7 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler'
+import { Throttle } from '@nestjs/throttler'
 import type { FastifyReply } from 'fastify'
 
 /**
@@ -39,23 +38,10 @@ import type { FastifyReply } from 'fastify'
 const OwlRoute = (): MethodDecorator =>
   applyDecorators(RequiresAccount(), ForbidAssistant(), ApiParam({ name: 'jahr', type: Number, example: 2025 }))
 
-/**
- * Counts per signed-in account (or assistant), else per resolved client address. `req.ips[0]`, which this used before, is the socket
- * peer: behind a proxy every user shared the proxy's one bucket (ADR-0106 D3).
- */
-@Injectable()
-export class FastifyThrottlerGuard extends ThrottlerGuard {
-  protected override async getTracker(req: Record<string, unknown>): Promise<string> {
-    // A guest id is minted afresh for every request without a guest cookie, so a guest counts by address.
-    const userId = req[USER_ID_REQUEST_KEY]
-    if (typeof userId === 'string' && req[USER_ID_KIND_REQUEST_KEY] !== 'guest') return userId
-    return typeof req.ip === 'string' ? req.ip : 'no-ip'
-  }
-}
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { ForbidAssistant } from '../auth/forbid-assistant.guard.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
-import { USER_ID_KIND_REQUEST_KEY, USER_ID_REQUEST_KEY, UserContextGuard } from '../auth/user-context.guard.js'
+import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { AdvisorService } from './advisor.service.js'
 import { AdvisorConversations } from './advisor-conversations.js'
@@ -64,6 +50,7 @@ import { AdvisorProjectNotes } from './advisor-project-notes.js'
 import { AdvisorTurn } from './advisor-turn.js'
 import { AdvisorModelsService } from './advisor-models.service.js'
 import { InvalidInputError } from '../common/domain-error.js'
+import { FastifyThrottlerGuard } from '../rate-limit/fastify-throttler.guard.js'
 import { AccountThrottle, SUMMARIZE_THROTTLE } from '../rate-limit/rate-limit.js'
 import {
   AdvisorActionMutationResponseDto,

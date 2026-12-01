@@ -299,6 +299,7 @@
   "receipt -> ki",
   "receipt -> llm",
   "receipt -> prisma",
+  "receipt -> rate-limit",
   "rental -> audit",
   "rental -> auth",
   "rental -> common",
