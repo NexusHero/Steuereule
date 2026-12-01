@@ -216,6 +216,31 @@ jobs:
       - name: Provide the API image
         run: scripts/deploy/provide-api-image.sh
 
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      # Supply chain (CRA / SLSA): nothing runs that is not signed by this workflow and carries its build provenance.
+      # Staging signs and attests the API image it built; production copies the signature staging made for the same
+      # digest (the provenance is found by digest). verify-images.sh is the gate before the migrate job and the service.
+      - name: Pin the API image by digest
+        run: scripts/deploy/pin-image-digests.sh API_IMAGE
+      - name: Sign the API image (cosign keyless, GitHub OIDC)
+        if: env.TARGET_ENV == 'staging'
+        run: scripts/deploy/sign-images.sh API_IMAGE
+      - name: Build provenance — API image
+        if: env.TARGET_ENV == 'staging'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.API_IMAGE_NAME }}
+          subject-digest: ${{ env.API_IMAGE_DIGEST }}
+          push-to-registry: true
+      - name: Copy the staging signature of the promoted API image
+        if: env.TARGET_ENV == 'production'
+        run: scripts/deploy/copy-api-signature.sh
+      - name: Verify signature and provenance of the API image before it runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/deploy/verify-images.sh API_IMAGE
+
       - name: Collect secrets that have a value
         run: scripts/deploy/collect-secrets.sh
 
@@ -253,25 +278,11 @@ jobs:
             -t "$WEBSITE_IMAGE" .
           docker push "$WEBSITE_IMAGE"
 
-      # From here on all three images are <registry>/<name>@sha256:<digest>: deployed, signed and attested by digest.
+      # From here on the web and website images are <registry>/<name>@sha256:<digest> too.
       - name: Pin the web and website images by digest
-        run: scripts/deploy/pin-image-digests.sh
-
-      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-
-      - name: Sign the images (cosign keyless, GitHub OIDC) and verify the signatures
-        run: scripts/deploy/sign-images.sh
-
-      # SLSA build provenance (in-toto, signed through Sigstore), stored with the repository and pushed to Artifact
-      # Registry next to the image. Production builds no API image: the staging run attested that digest, and the
-      # promoted copy has the same digest, so `gh attestation verify` finds the staging attestation for it.
-      - name: Build provenance — API image
-        if: env.TARGET_ENV == 'staging'
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-name: ${{ env.API_IMAGE_NAME }}
-          subject-digest: ${{ env.API_IMAGE_DIGEST }}
-          push-to-registry: true
+        run: scripts/deploy/pin-image-digests.sh WEB_IMAGE WEBSITE_IMAGE
+      - name: Sign the web and website images (cosign keyless, GitHub OIDC)
+        run: scripts/deploy/sign-images.sh WEB_IMAGE WEBSITE_IMAGE
       - name: Build provenance — web image
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -284,6 +295,10 @@ jobs:
           subject-name: ${{ env.WEBSITE_IMAGE_NAME }}
           subject-digest: ${{ env.WEBSITE_IMAGE_DIGEST }}
           push-to-registry: true
+      - name: Verify signature and provenance of the web and website images before they run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/deploy/verify-images.sh WEB_IMAGE WEBSITE_IMAGE
 
       - name: Generate CycloneDX release SBOM — API image (CRA / BSI TR-03183)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0

@@ -495,7 +495,8 @@ describe('scripts run by workflow steps (ADR-0112)', () => {
   const scriptSteps = workflows.flatMap(({ name, text }) => {
     const lines = text.split('\n')
     return lines.flatMap((line, index) => {
-      const script = /^ *run: ((?:scripts|e2e)\/[\w./-]+\.sh)$/.exec(line)?.[1]
+      // A script may take the names of the variables it works on (`verify-images.sh API_IMAGE`).
+      const script = /^ *run: ((?:scripts|e2e)\/[\w./-]+\.sh)(?: [A-Z_]+)*$/.exec(line)?.[1]
       if (!script) return []
       let start = index
       while (start > 0 && !/^ {2}[\w-]+:$/.test(lines[start] ?? '')) start -= 1
@@ -508,7 +509,30 @@ describe('scripts run by workflow steps (ADR-0112)', () => {
   it('every script under scripts/deploy is run by a step of deploy.yml, and every referenced script exists', () => {
     const referenced = scriptSteps.filter((s) => s.workflow === 'deploy.yml').map((s) => s.script)
     const onDisk = readdirSync(repoFile('scripts/deploy')).map((name) => `scripts/deploy/${name}`)
-    expect([...referenced].sort()).toEqual([...onDisk].sort())
+    expect([...new Set(referenced)].sort()).toEqual([...onDisk].sort())
+  })
+
+  // Supply chain: no image runs before its signature and build provenance verified (scripts/deploy/verify-images.sh).
+  it('every image is verified before the migrate job or a Cloud Run service runs it', () => {
+    // The workflow as written: deployYml has the scripts inlined, which would hide the order of the steps.
+    const raw = read('.github/workflows/deploy.yml')
+    const verified = new Set<string>()
+    const at = (pattern: RegExp) => raw.search(pattern)
+    for (const [image, runs] of [
+      ['API_IMAGE', [/run: scripts\/deploy\/run-migrations\.sh/, /run: scripts\/deploy\/deploy-api\.sh/]],
+      ['WEB_IMAGE', [/gcloud run deploy steuereule-web\b/]],
+      ['WEBSITE_IMAGE', [/gcloud run deploy steuereule-website\b/]],
+    ] as const) {
+      const verify = at(new RegExp(`run: scripts/deploy/verify-images\\.sh[A-Z_ ]* ${image}\\b`))
+      expect(verify, `${image} is verified`).toBeGreaterThan(0)
+      for (const run of runs) {
+        const position = at(run)
+        expect(position, String(run)).toBeGreaterThan(0)
+        expect(verify, `${image} verified before ${String(run)}`).toBeLessThan(position)
+      }
+      verified.add(image)
+    }
+    expect(verified.size).toBe(3)
   })
 
   it('a script run by a step stops at the first failing command, as the default shell of the step did', () => {
