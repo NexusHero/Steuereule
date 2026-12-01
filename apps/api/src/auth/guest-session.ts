@@ -8,7 +8,12 @@ export function signGuestSession(userId: string, secret: string): string {
   return `${userId}.${signature}`
 }
 
-export function verifyGuestSession(token: string, secret: string): string | undefined {
+/**
+ * The guest id a cookie value names, when the server signed it under `secret`; else undefined.
+ * Takes the raw cookie value: a missing or non-text value is simply not a signed token.
+ */
+export function verifyGuestSession(token: unknown, secret: string): string | undefined {
+  if (typeof token !== 'string') return undefined
   const separatorIndex = token.lastIndexOf('.')
   if (separatorIndex <= 0 || separatorIndex === token.length - 1) return undefined
 

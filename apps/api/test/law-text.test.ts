@@ -49,6 +49,19 @@ describe('reading a norm from gesetze-im-internet.de', () => {
     expect((await fetchLawText(lawUrl('EStG', '9'), fetchImpl as unknown as typeof fetch)).text).toContain('für die Wege')
   })
 
+  // CodeQL #138: what the law watch writes comes from this page, so only gesetze-im-internet.de is read.
+  it('reads only pages of gesetze-im-internet.de, also after a redirect', async () => {
+    const fetchImpl = vi.fn(async () => new Response(latin1(PAGE)))
+    for (const url of ['https://evil.example/eStG/__9.html', 'http://www.gesetze-im-internet.de/estg/__9.html', 'https://www.gesetze-im-internet.de.evil.example/estg/__9.html']) {
+      await expect(fetchLawText(url, fetchImpl as unknown as typeof fetch)).rejects.toThrow(/gesetze-im-internet\.de/)
+    }
+    expect(fetchImpl).not.toHaveBeenCalled()
+
+    const redirected = new Response(latin1(PAGE))
+    Object.defineProperty(redirected, 'url', { value: 'https://evil.example/estg/__9.html' })
+    await expect(fetchLawText(lawUrl('EStG', '9'), (async () => redirected) as unknown as typeof fetch)).rejects.toThrow(/gesetze-im-internet\.de/)
+  })
+
   it('hands the owl the wording as data, with the caveat about earlier tax years, and caches it', async () => {
     const fetchMock = vi.fn(async () => new Response(latin1(PAGE)))
     vi.stubGlobal('fetch', fetchMock)

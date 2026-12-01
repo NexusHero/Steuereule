@@ -1,7 +1,24 @@
 // node --test scripts/checks/register-check.test.mjs
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { countLines, lineRangeFindings, lineRangeProblems } from './register-check.mjs'
+import { countLines, lineRangeFindings, lineRangeProblems, runsPlainPnpmTest } from './register-check.mjs'
+
+test('`pnpm -r [flags] test` is found with flags between -r and the script, and nothing else is', () => {
+  for (const yes of ['pnpm -r test', 'run: pnpm -r --workspace-concurrency=1 test', 'pnpm  -r --if-present -s test', 'pnpm -r ---x test']) {
+    assert.equal(runsPlainPnpmTest(yes), true, yes)
+  }
+  for (const no of ['pnpm -r typecheck', 'pnpm --filter api test', 'xpnpm -r test', 'pnpm -r --flag']) {
+    assert.equal(runsPlainPnpmTest(no), false, no)
+  }
+})
+
+// CodeQL #115: `--?[\w-]+` read "---" in two ways per flag, so a line of such flags without `test` took
+// exponential time (about 0.3 s for 24 flags, doubling with each further one).
+test('a long line of flags without `test` is answered at once', () => {
+  const started = performance.now()
+  assert.equal(runsPlainPnpmTest(`pnpm -r${' ---'.repeat(28)} x`), false)
+  assert.ok(performance.now() - started < 200)
+})
 import { inlineText, markdownLinesOfHtml } from './lib/html-doc.mjs'
 import { extractCitations, parseTables } from './lib/register.mjs'
 
@@ -110,6 +127,18 @@ test('a table becomes pipe rows: the header directly above its separator, a body
       [20, 'REQ-002', 'Second'],
     ],
   )
+})
+
+// CodeQL #119: a cell escapes its backslashes as well as its pipes, so `\` before `|` cannot hide a column.
+test('backslashes and pipes in a cell survive the round trip through the pipe rows', () => {
+  const cells = ['REQ-001', 'C:\\dir\\', 'a\\|b', 'x|y', '\\\\']
+  const lines = markdownLinesOfHtml(
+    page(['<div class="table"><table>', '<thead>', '<tr>', ...cells.map((_, i) => `<th>${i === 0 ? 'REQ' : `H${i}`}</th>`), '</tr>', '</thead>', '<tbody><tr>', ...cells.map((c) => `<td>${c}</td>`), '</tr>', '</tbody></table></div>']),
+  )
+  const [table] = parseTables(lines.join('\n'))
+  assert.equal(table.rows[0].cells.length, cells.length)
+  // A literal pipe reads as `\|`, as before; everything else as written.
+  assert.deepEqual(table.rows[0].cells, ['REQ-001', 'C:\\dir\\', 'a\\\\|b', 'x\\|y', '\\\\'])
 })
 
 test('only the document is read: the page head, the navigation and what follows the article carry no claims', () => {

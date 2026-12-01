@@ -41,6 +41,31 @@ test('links: refs come from href, src and every srcset candidate, not from comme
   )
 })
 
+// CodeQL #117: an end tag counts in any case and with spacing, a comment also ends with `--!>`.
+test('links: script and style bodies and comments are skipped however they are closed, line numbers kept', () => {
+  const html = page(
+    [
+      "<SCRIPT>const s = '<a href=\"upper.html\">'</SCRIPT>",
+      "<script type=\"module\">const s = '<a href=\"spaced.html\">'</script >",
+      '<style>\n/* <a href="styled.html"> */\n</STYLE\n>',
+      '<!-- <a href="bang.html"> --!>',
+      '<a href="kept.html">kept</a>',
+    ].join('\n'),
+  )
+  assert.deepEqual(
+    extractRefs(html).map((r) => `${r.attr} ${r.url} @${r.line}`),
+    ['href kept.html @11'],
+  )
+})
+
+// CodeQL #120: the status text is read without any tag, also a nested or broken one.
+test('adr-status: the status cell is read as text, whatever markup it holds', () => {
+  assert.deepEqual(
+    [...parseAdrIndex(index(row('0001', '0001-a.html', '<span class="s">Accepted</span> <em>(refined)</em>'), row('0002', '0002-b.html', 'Draft<scr<b>ipt>'), row('0003', '0003-c.html', 'Withdrawn <script')))],
+    [['0001-a.html', 'Accepted (refined)'], ['0002-b.html', 'Draftipt>'], ['0003-c.html', 'Withdrawn']],
+  )
+})
+
 test('links: ids come from any id attribute and from <a name>', () => {
   assert.deepEqual([...extractIds('<h2 id="one">x</h2><a name="two"></a><meta name="viewport">')], ['one', 'two'])
 })

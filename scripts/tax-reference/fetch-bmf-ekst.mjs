@@ -8,12 +8,16 @@
 //   node scripts/tax-reference/fetch-bmf-ekst.mjs 2022 2023 2024 2025 2026
 //
 // Polite by design: one request at a time, a pause between them.
-import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { fetchAllowed, writeFileAtomic } from '../lib/download.mjs'
+import { htmlText } from '../lib/html-text.mjs'
 
 const FORM = 'https://www.bmf-steuerrechner.de/ekst/eingabeformekst.xhtml'
+// Only the BMF calculator is asked, also where its answer names the page of the result.
+const HOSTS = ['www.bmf-steuerrechner.de']
+const UA = 'steuereule-reference-check/1.0'
 const OUT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../packages/core/src/math/__fixtures__')
 
 // Zone boundaries (from § 32a EStG of the year) and ±1 € around them, plus typical incomes,
@@ -46,7 +50,7 @@ const euro = (s) => Number(s.replace(/\./g, '').replace(',', '.'))
 
 async function query(year, zvE, splitting) {
   const jar = cookieJar()
-  const page = await fetch(FORM, { headers: { 'user-agent': 'steuereule-reference-check/1.0' } })
+  const page = await fetchAllowed(FORM, { hosts: HOSTS, init: { headers: { 'user-agent': UA } } })
   jar.store(page)
   const html = await page.text()
   const viewState = /name="javax\.faces\.ViewState"[^>]*value="([^"]*)"/.exec(html)?.[1]
@@ -64,16 +68,21 @@ async function query(year, zvE, splitting) {
     'javax.faces.behavior.event': 'action',
     'javax.faces.partial.ajax': 'true',
   })
-  const post = await fetch(FORM, {
-    method: 'POST',
-    headers: { cookie: jar.header(), 'faces-request': 'partial/ajax', 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'steuereule-reference-check/1.0' },
-    body,
+  const post = await fetchAllowed(FORM, {
+    hosts: HOSTS,
+    init: {
+      method: 'POST',
+      headers: { cookie: jar.header(), 'faces-request': 'partial/ajax', 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA },
+      body,
+    },
   })
   jar.store(post)
   const redirect = /redirect url="([^"]+)"/.exec(await post.text())?.[1]
   if (!redirect) throw new Error(`no result for ${year}/${zvE}`)
-  const result = await fetch(new URL(redirect, FORM), { headers: { cookie: jar.header(), 'user-agent': 'steuereule-reference-check/1.0' } })
-  const text = (await result.text()).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^<>]+>/g, ' ').replace(/&nbsp;|​/g, ' ').replace(/\s+/g, ' ')
+  // The answer names the result page: followed only on the calculator's own host, which gets the cookies.
+  const result = await fetchAllowed(new URL(redirect, FORM), { hosts: HOSTS, init: { headers: { cookie: jar.header(), 'user-agent': UA } } })
+  // Its text, read by a scanner that drops every tag, comment, script and style (CodeQL #118, #122).
+  const text = htmlText(await result.text(), { tagSeparator: ' ' }).replace(/&nbsp;|​/g, ' ').replace(/\s+/g, ' ')
   const shownZve = /zu versteuerndes Einkommen \( zvE \): ([\d.]+,\d\d) Euro/.exec(text)?.[1]
   const shownYear = /Ergebnis der Berechnung der Einkommensteuer (\d{4})/.exec(text)?.[1]
   const tax = /Einkommen\s?steuer ([\d.]+,\d\d) Euro/.exec(text)?.[1]
@@ -107,6 +116,6 @@ for (const year of years) {
     year,
     cases,
   }
-  writeFileSync(path.join(OUT_DIR, `bmf-reference.${year}.json`), `${JSON.stringify(fixture, null, 2)}\n`)
+  writeFileAtomic(path.join(OUT_DIR, `bmf-reference.${year}.json`), `${JSON.stringify(fixture, null, 2)}\n`)
   console.log(`[tax-reference] ${year}: ${cases.length} values`)
 }

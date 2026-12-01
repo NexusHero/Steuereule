@@ -109,8 +109,23 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Trivy reads its misconfiguration checks from an OCI bundle. Its default source, mirror.gcr.io, answers
+      # this runner with TOOMANYREQUESTS, and Trivy then falls back to the checks embedded in its binary without
+      # failing. Those predate trivy-checks#515 (2026-01-14), so AVD-GCP-0015 flagged `ssl_mode = "ENCRYPTED_ONLY"`
+      # in infra/gcp/main.tf, which the current rule accepts. The bundle is therefore read from GitHub's registry
+      # (`:2`: Trivy v0.70 has BundleVersion = 2, the trivy-checks v2 line), and this step fails the job when that registry
+      # does not serve it, so the scan never runs silently on outdated checks.
+      - name: Trivy checks bundle is reachable (no silent fallback to embedded checks)
+        run: |
+          token=$(curl -fsS 'https://ghcr.io/token?scope=repository:aquasecurity/trivy-checks:pull' | jq -r .token)
+          curl -fsS -o /dev/null -H "Authorization: Bearer ${token}" \
+            -H 'Accept: application/vnd.oci.image.manifest.v1+json' \
+            https://ghcr.io/v2/aquasecurity/trivy-checks/manifests/2 \
+            || { echo '::error::ghcr.io/aquasecurity/trivy-checks:2 is not reachable; Trivy would scan with its embedded, outdated checks.'; exit 1; }
       - name: Trivy IaC Scan (Terraform, Dockerfiles, Compose & K8s — HIGH/CRITICAL)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_CHECKS_BUNDLE_REPOSITORY: ghcr.io/aquasecurity/trivy-checks:2
         with:
           scan-type: config
           scan-ref: .

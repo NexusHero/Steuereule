@@ -8,11 +8,12 @@
  *   pnpm --filter @steuereule/api run laws:check            # compare, exit 1 on a change
  *   pnpm --filter @steuereule/api run laws:check --update   # take today's wording as checked
  */
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ADVISOR_LEGAL_SOURCES } from '@steuereule/core'
 import { LAWS, LAW_IDS, fetchLawText, lawFingerprint, lawUrl, type LawId } from '../src/ki/law-text.js'
+import { writeFileAtomic } from './lib/write-file-atomic.js'
 
 const API_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SKILL_DIR = join(API_ROOT, 'skills/steuerberater')
@@ -108,13 +109,14 @@ async function main(update: boolean): Promise<number> {
     unreachable.length > 0 ? `\n## Nicht erreichbar\n${unreachable.map((n) => `- ${n}`).join('\n')}` : '',
   ].join('\n')
   console.log(report)
-  if (process.env.LAW_WATCH_REPORT) writeFileSync(process.env.LAW_WATCH_REPORT, report)
+  // The report holds fingerprints and our own messages; only pages of gesetze-im-internet.de were read (fetchLawText).
+  if (process.env.LAW_WATCH_REPORT) writeFileAtomic(process.env.LAW_WATCH_REPORT, report)
   if (update) {
     if (unreachable.length > 0) {
       console.error('Nicht aktualisiert: einige Normen waren nicht erreichbar.')
       return 2
     }
-    writeFileSync(LAW_WATCH_FILE, `${JSON.stringify({ checkedOn: new Date().toISOString().slice(0, 10), norms: fresh }, null, 2)}\n`)
+    writeFileAtomic(LAW_WATCH_FILE, `${JSON.stringify({ checkedOn: new Date().toISOString().slice(0, 10), norms: fresh }, null, 2)}\n`)
     return 0
   }
   if (changed.length > 0 || added.length > 0) return 1

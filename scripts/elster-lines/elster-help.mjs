@@ -5,11 +5,30 @@
 //
 // The page embeds per-request tokens (CSRF, session), so its hash changes on every download; the
 // SHA-256 recorded is that of the extracted help text, which only changes with the content.
+//
+// Only www.elster.de is asked, and a page is cached only when it is a help page this reader understands
+// (CodeQL #141); the cache directory is the one download-formulare.mjs keeps for this user (#136).
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { fetchAllowed, writeFileAtomic } from '../lib/download.mjs'
 
 const UA = 'Mozilla/5.0 (compatible; steuereule-formulare/1.0)'
+const ELSTER_HOSTS = ['www.elster.de']
+
+/**
+ * Removes tags until none is left: one pass of `<[^<>]+>` leaves a tag behind where tags are nested
+ * (`<scr<b>ipt>` → `<script>`), so it repeats until the text no longer changes (CodeQL #121). A page
+ * without such nesting reads as before, so the recorded checksums of the help text still hold.
+ */
+export function withoutTags(html) {
+  let text = html
+  for (let previous = null; previous !== text; ) {
+    previous = text
+    text = text.replace(/<[^<>]+>/g, '')
+  }
+  return text
+}
 
 export const HELP_SOURCES = {
   gewst: Object.fromEntries(
@@ -18,8 +37,7 @@ export const HELP_SOURCES = {
 }
 
 const decode = (s) =>
-  s
-    .replace(/<[^<>]+>/g, '')
+  withoutTags(s)
     .replaceAll('&nbsp;', ' ')
     .replaceAll('&quot;', '"')
     .replaceAll('&lt;', '<')
@@ -49,14 +67,13 @@ export async function ensureHelp(cacheDir) {
     for (const [year, url] of Object.entries(years)) {
       const file = path.join(cacheDir, `help-${form}`, `${year}.html`)
       let html = await readFile(file, 'utf8').catch(() => null)
+      const cached = html !== null
       if (!html) {
-        const res = await fetch(url, { headers: { 'user-agent': UA } })
-        if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`)
+        const res = await fetchAllowed(url, { hosts: ELSTER_HOSTS, init: { headers: { 'user-agent': UA } } })
         html = await res.text()
-        await mkdir(path.dirname(file), { recursive: true })
-        await writeFile(file, html)
       }
       const help = parseHelp(html)
+      if (help && !cached) writeFileAtomic(file, html)
       // ELSTER answers an unknown year with its generic help page; that year is not published.
       if (!help) continue
       out.push({ form, year: Number(year), url, help, sha256: createHash('sha256').update(help.text).digest('hex') })

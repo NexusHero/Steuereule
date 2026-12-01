@@ -175,4 +175,19 @@ describe('Advisor runs over HTTP (#476)', () => {
     const session = (await (await call('GET', '/session')).json()) as { messages: unknown[] }
     expect(session.messages).toEqual([])
   })
+
+  // CodeQL #123: a repeated query parameter arrives as an array although the handler is typed `string`.
+  it('answers 400 when a text query parameter is repeated, and keeps the single value working', async () => {
+    const { call } = await boot([token('x'), doneEvent({ replyText: 'x' })])
+    await (await call('POST', '/stream', { message: 'Hallo Eule' })).text()
+
+    const single = await call('GET', '/search?q=eule')
+    expect(single.status).toBe(200)
+    expect(Array.isArray(await single.json())).toBe(true)
+
+    expect((await call('GET', '/search?q=eule&q=hallo')).status).toBe(400)
+    expect((await call('GET', '/session?conversationId=a&conversationId=b')).status).toBe(400)
+    expect((await call('DELETE', '/session?conversationId=a&conversationId=b')).status).toBe(400)
+    expect((await call('GET', '/runs/some-run/events?after=1&after=2')).status).toBe(400)
+  })
 })

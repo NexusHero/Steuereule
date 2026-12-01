@@ -13,6 +13,17 @@ describe('parseXml', () => {
     expect(at(null, 'B')).toBeNull()
   })
 
+  // CodeQL #131: attribute names come from an uploaded file; `__proto__` must stay an attribute,
+  // never become the prototype of the attribute map.
+  it('keeps attributes named like Object members as plain attributes', () => {
+    const root = parseXml('<x __proto__="p" constructor="c" toString="t"/>')
+    expect(Object.getPrototypeOf(root.attrs)).toBe(Object.prototype)
+    expect(Object.keys(root.attrs)).toEqual(['__proto__', 'constructor', 'toString'])
+    expect(Object.getOwnPropertyDescriptor(root.attrs, '__proto__')?.value).toBe('p')
+    expect(root.attrs.constructor).toBe('c')
+    expect(parseXml('<x a="1" a="2"/>').attrs).toEqual({ a: '2' })
+  })
+
   it('refuses unsafe or broken documents', () => {
     for (const bad of [
       '<!DOCTYPE x><x/>',

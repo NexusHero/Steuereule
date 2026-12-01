@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
 import { gunzipSync } from 'node:zlib'
+import { writeFileAtomic } from './lib/write-file-atomic.js'
 
 export interface FetchGeoIpDatabaseOptions {
   sourceUrl: string
@@ -13,6 +12,11 @@ export interface FetchGeoIpDatabaseOptions {
 
 export async function fetchGeoIpDatabase(options: FetchGeoIpDatabaseOptions): Promise<void> {
   const { sourceUrl, expectedSha256, licence, outputCsvPath, now = () => new Date() } = options
+  // The operator names the source; it is asked only over https, so the pinned checksum is checked
+  // against what that host sent (CodeQL #137).
+  if (!URL.canParse(sourceUrl) || new URL(sourceUrl).protocol !== 'https:') {
+    throw new Error(`fetch-geoip-database: GEOIP_SOURCE_URL must be an https URL, got ${JSON.stringify(sourceUrl)}`)
+  }
 
   const response = await fetch(sourceUrl)
   if (!response.ok) {
@@ -31,9 +35,9 @@ export async function fetchGeoIpDatabase(options: FetchGeoIpDatabaseOptions): Pr
   const isGzip = downloaded.length > 2 && downloaded[0] === 0x1f && downloaded[1] === 0x8b
   const csv = isGzip ? gunzipSync(downloaded) : downloaded
 
-  mkdirSync(dirname(outputCsvPath), { recursive: true })
-  writeFileSync(outputCsvPath, csv)
-  writeFileSync(
+  // Only verified bytes are written, each file in one step.
+  writeFileAtomic(outputCsvPath, csv)
+  writeFileAtomic(
     `${outputCsvPath}.manifest.json`,
     JSON.stringify(
       { source: sourceUrl, licence, sha256: expectedSha256, fetchedAt: now().toISOString() },

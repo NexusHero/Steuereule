@@ -194,6 +194,8 @@ export const BANK_CSV_PRESETS: Readonly<Record<BankCsvPreset, CsvMapping>> = {
 
 /** RFC 4180 rows: quoted fields may hold the delimiter, doubled quotes and line breaks. */
 export function parseCsvRows(text: string, delimiter: string): string[][] {
+  // The loop below runs to `input.length`; only a real string may set that bound (CodeQL #116).
+  if (typeof text !== 'string') throw new BankImportError('Die Datei ist kein Text.')
   const rows: string[][] = []
   let row: string[] = []
   let field = ''

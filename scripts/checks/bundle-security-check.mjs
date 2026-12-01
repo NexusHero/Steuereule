@@ -75,28 +75,31 @@ const selfHosted = new Map(SELF_HOSTED.map((set) => [set.dir, { ...set, bytes: 0
 const findings = []
 
 for (const file of files) {
-  const stat = fs.statSync(file)
+  // Each file is read once and every check (size, secrets, lock hash) runs on those bytes: a size taken
+  // with stat and contents read later could belong to two different files (CodeQL #124).
+  const bytes = fs.readFileSync(file)
+  const size = bytes.length
   const rel = path.relative(DIST_DIR, file)
   const set = selfHosted.get(rel.split(path.sep)[0])
   if (set) {
-    set.bytes += stat.size
-    set.files.set(rel.split(path.sep).slice(1).join('/'), file)
+    set.bytes += size
+    set.files.set(rel.split(path.sep).slice(1).join('/'), bytes)
     continue
   }
-  totalDistBytes += stat.size
+  totalDistBytes += size
 
   if (file.endsWith('.js') || file.endsWith('.mjs')) {
     jsFileCount++
-    totalJsBytes += stat.size
-    if (stat.size > MAX_SINGLE_JS_BYTES) {
+    totalJsBytes += size
+    if (size > MAX_SINGLE_JS_BYTES) {
       findings.push(
-        `Single JS bundle exceeds budget: ${rel} is ${(stat.size / (1024 * 1024)).toFixed(2)} MB (max ${(MAX_SINGLE_JS_BYTES / (1024 * 1024)).toFixed(2)} MB)`,
+        `Single JS bundle exceeds budget: ${rel} is ${(size / (1024 * 1024)).toFixed(2)} MB (max ${(MAX_SINGLE_JS_BYTES / (1024 * 1024)).toFixed(2)} MB)`,
       )
     }
   }
 
   if (file.endsWith('.js') || file.endsWith('.mjs') || file.endsWith('.html') || file.endsWith('.json')) {
-    const content = fs.readFileSync(file, 'utf8')
+    const content = bytes.toString('utf8')
     for (const rule of FORBIDDEN_CLIENT_PATTERNS) {
       if (rule.regex.test(content)) {
         findings.push(`Forbidden server secret/module pattern [${rule.id}] leaked in client asset: ${rel}`)
@@ -119,12 +122,12 @@ for (const set of selfHosted.values()) {
   const lock = JSON.parse(fs.readFileSync(set.lock, 'utf8'))
   const lockName = path.basename(set.lock)
   for (const [asset, expected] of Object.entries(lock)) {
-    const file = set.files.get(asset)
-    if (!file) {
+    const bytes = set.files.get(asset)
+    if (!bytes) {
       findings.push(`Self-hosted asset missing from the export: ${set.dir}/${asset} (${set.adr})`)
       continue
     }
-    const actual = createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+    const actual = createHash('sha256').update(bytes).digest('hex')
     if (actual !== expected) findings.push(`Asset ${set.dir}/${asset} does not match ${lockName}`)
   }
   for (const asset of set.files.keys()) {

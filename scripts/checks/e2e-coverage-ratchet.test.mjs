@@ -1,7 +1,29 @@
 // node --test scripts/checks/e2e-coverage-ratchet.test.mjs
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
-import { compareToBaseline, uncoveredPairs, uncoveredTestIds, withoutExceptions } from './e2e-coverage-ratchet.mjs'
+import { artifactDir, compareToBaseline, uncoveredPairs, uncoveredTestIds, withoutExceptions } from './e2e-coverage-ratchet.mjs'
+
+// CodeQL #134: a fixed name in the shared temp directory can be taken by another local user first.
+test('without a configured directory the gap report goes to a fresh private directory', () => {
+  const first = artifactDir(undefined)
+  const second = artifactDir(undefined)
+  try {
+    assert.notEqual(first, second)
+    for (const dir of [first, second]) {
+      assert.ok(dir.startsWith(join(tmpdir(), 'e2e-coverage-')))
+      assert.equal(statSync(dir).mode & 0o777, 0o700)
+    }
+    const configured = mkdtempSync(join(tmpdir(), 'configured-'))
+    assert.equal(artifactDir(configured), configured)
+    rmSync(configured, { recursive: true })
+  } finally {
+    rmSync(first, { recursive: true, force: true })
+    rmSync(second, { recursive: true, force: true })
+  }
+})
 
 const e2e = (plain, templates = [], files = []) => ({ plain: new Set(plain), templates, byFile: new Map(files.map(([name, src]) => [name, { src, literals: new Set([...src.matchAll(/'([^']*)'/g)].map((m) => m[1])) }])) })
 

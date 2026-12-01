@@ -279,8 +279,9 @@ export class UserContextGuard implements CanActivate {
     }
 
     const secret = resolveGuestSessionSecret()
-    const token = cookies?.[GUEST_SESSION_COOKIE]
-    const verifiedUserId = token ? verifyGuestSession(token, secret) : undefined
+    // Every request goes through the signature check, cookie or not: only a value the server signed names an
+    // existing guest; anything else (absent, empty, forged) gets a fresh random id below.
+    const verifiedUserId = verifyGuestSession(cookies?.[GUEST_SESSION_COOKIE], secret)
     const userId = verifiedUserId ?? newGuestUserId()
 
     if (!verifiedUserId) {
