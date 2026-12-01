@@ -270,8 +270,8 @@
         }
       ],
       "open": [
-        "The backup drill has not been run against a real project; the restore time of the production backups is not measured.",
-        "The SLO alerts and the Cloud Armor policy are defined but not applied to a real project."
+        "The backup drill (infra/gcp/backup-drill.tf, .github/workflows/backup-drill.yml) is switched off by default and has never run on a GCP project: the binding of its service account to backup-drill.yml (attribute.workflow in infra/gcp/main.tf) is only checked by tofu validate, and the restore time of the production backups is not measured. A rehearsal needs a staging project the operator sets up with scripts/infra/gcp-setup.sh (TF_ENVIRONMENT=staging).",
+        "The SLO alerts and the Cloud Armor policy are defined but have never been applied to a GCP project. A rehearsal needs a staging project the operator sets up with scripts/infra/gcp-setup.sh (TF_ENVIRONMENT=staging)."
       ]
     },
     {
@@ -289,7 +289,7 @@
         }
       ],
       "open": [
-        "The egress allowlist (infra/gcp/egress.tf) is switched off and not applied to a real project.",
+        "The egress allowlist (infra/gcp/egress.tf) is switched off by default and has never run on a GCP project. A rehearsal needs a staging project the operator sets up with scripts/infra/gcp-setup.sh (TF_ENVIRONMENT=staging).",
         "The daily model cap counts turns, not provider requests."
       ]
     },
@@ -319,7 +319,7 @@
         }
       ],
       "open": [
-        "The Cloud Armor policy is switched off and not applied; its WAF rules start in preview mode."
+        "The Cloud Armor policy (infra/gcp/edge.tf) is switched off by default and has never run on a GCP project; its WAF rules start in preview mode. A rehearsal needs a staging project the operator sets up with scripts/infra/gcp-setup.sh (TF_ENVIRONMENT=staging)."
       ]
     },
     {
