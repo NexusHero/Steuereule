@@ -9,6 +9,7 @@ import {
   waitForStromStep,
   assertCockpitEstimate,
   runStandaloneScenario,
+  saveMasterData,
 } from './helpers/scenario-harness.mjs'
 import { startPersona, completeLstb, completeCommuteDistance } from './helpers/persona-steps.mjs'
 
@@ -39,8 +40,7 @@ export async function runScenario14(browser, webOrigin) {
   await page.locator('[data-testid="cockpit-stammdaten"]').click()
   await page.locator('[data-testid="stammdaten-familienstand-verheiratet"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="stammdaten-familienstand-verheiratet"]').click()
-  await page.locator('[data-testid="stammdaten-speichern"]').click()
-  await page.waitForTimeout(400)
+  await saveMasterData(page, 'Scenario 14')
   await page.locator('[data-testid="kopplung-zusammen"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="kopplung-zusammen"]').click()
   await page.waitForTimeout(400)

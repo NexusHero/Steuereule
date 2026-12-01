@@ -18,6 +18,7 @@ import {
   fillTopic,
   leaveStrom,
   waitForStromStep,
+  saveMasterData,
 } from './helpers/scenario-harness.mjs'
 import { openCockpitTopic } from '../harness/flows.mjs'
 
@@ -130,8 +131,7 @@ export async function runScenario05(browser, webOrigin, sql) {
   await page.locator('[data-testid="stammdaten-einwilligung"]').click()
   await page.locator('[data-testid="stammdaten-finanzamt"]').fill('Stuttgart I')
   await page.locator('[data-testid="stammdaten-iban"]').fill('DE89370400440532013000')
-  await page.locator('[data-testid="stammdaten-speichern"]').click()
-  await page.waitForTimeout(500)
+  await saveMasterData(page, 'Scenario 05')
   await page.locator('[data-testid="stammdaten-zurueck"]').click()
 
   unlockTaxYearInDb(sql, email, 2025)

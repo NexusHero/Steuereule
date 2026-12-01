@@ -12,6 +12,7 @@ import {
   waitForStromStep,
   unlockTaxYearInDb,
   runStandaloneScenario,
+  saveMasterData,
 } from './helpers/scenario-harness.mjs'
 import { startPersona, completeLstb, assertComparisonIsOptional, saveCapitalFields } from './helpers/persona-steps.mjs'
 import { openCockpitTopic } from '../harness/flows.mjs'
@@ -68,8 +69,7 @@ export async function runScenario21(browser, webOrigin, sql) {
   await page.waitForTimeout(400)
   // Persist familienstand=verheiratet so returning from partner sub-screens keeps TaxYearLinkSection visible,
   // while leaving street/iban empty so PrintoutScreen still shows ausdruck-angaben-ergaenzen.
-  await page.locator('[data-testid="stammdaten-speichern"]').click()
-  await page.waitForTimeout(400)
+  await saveMasterData(page, 'Scenario 21')
 
   // Open partner-lstb -> click Back -> reopen partner-lstb -> save
   await page.locator('[data-testid="partner-lstb"]').waitFor({ state: 'visible', timeout: 10_000 })
