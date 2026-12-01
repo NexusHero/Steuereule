@@ -14,28 +14,18 @@ function mock(status: string, missing: string[] = []) {
 }
 
 function renderScreen(props: { payment?: 'erfolg' | 'abbruch'; openCheckout?: (url: string) => void; year?: number } = {}) {
-  const onCompleteDetails = vi.fn()
-  const onCompleteRiester = vi.fn()
-  const onCompleteChildren = vi.fn()
-  const onCompleteRental = vi.fn()
-  const onCompleteCapital = vi.fn()
-  const onCompleteCrossBorder = vi.fn()
+  const onOpenMask = vi.fn()
   const onConfirm = vi.fn()
   renderWithQuery(
     <PrintoutScreen
       year={2025}
       onBack={() => {}}
-      onCompleteDetails={onCompleteDetails}
-      onCompleteRiester={onCompleteRiester}
-      onCompleteChildren={onCompleteChildren}
-      onCompleteRental={onCompleteRental}
-      onCompleteCapital={onCompleteCapital}
-      onCompleteCrossBorder={onCompleteCrossBorder}
+      onOpenMask={onOpenMask}
       onConfirm={onConfirm}
       {...props}
     />,
   )
-  return { onCompleteDetails, onCompleteRiester, onCompleteChildren, onCompleteRental, onCompleteCapital, onCompleteCrossBorder, onConfirm }
+  return { onOpenMask, onConfirm }
 }
 
 afterEach(() => server.resetHandlers())
@@ -147,61 +137,60 @@ describe('AusdruckScreen (ADR-0050)', () => {
 
   it('missing details: names it, links to the form, and does not let you pay first', async () => {
     mock('offen', ['iban'])
-    const { onCompleteDetails } = renderScreen()
+    const { onOpenMask } = renderScreen()
     fireEvent.click(await screen.findByText('Angaben ergänzen'))
-    expect(onCompleteDetails).toHaveBeenCalled()
+    expect(onOpenMask).toHaveBeenCalledWith('stammdaten')
     expect(screen.getByTestId('ausdruck-bezahlen').getAttribute('aria-disabled')).toBe('true')
   })
 
   it('married without a chosen Veranlagungsart: points to the Stammdaten where it is chosen', async () => {
     mock('offen', ['ehegatte'])
-    const { onCompleteDetails } = renderScreen()
+    const { onOpenMask } = renderScreen()
     expect(await screen.findByText(/Leg in den Stammdaten fest, ob ihr zusammen oder einzeln veranlagt werdet/)).toBeTruthy()
     fireEvent.click(screen.getByText('Angaben ergänzen'))
-    expect(onCompleteDetails).toHaveBeenCalled()
+    expect(onOpenMask).toHaveBeenCalledWith('stammdaten')
   })
 
   it('Riester without the Anlage-AV details: names them and leads to the Sonderausgaben questions', async () => {
     mock('offen', ['riester'])
-    const { onCompleteRiester, onCompleteDetails } = renderScreen()
+    const { onOpenMask } = renderScreen()
     expect(await screen.findByText(/Für deinen Riester-Vertrag fehlen noch Angaben/)).toBeTruthy()
     expect(screen.queryByText('Angaben ergänzen')).toBeNull()
     fireEvent.click(screen.getByText('Riester-Angaben ergänzen'))
-    expect(onCompleteRiester).toHaveBeenCalled()
-    expect(onCompleteDetails).not.toHaveBeenCalled()
+    expect(onOpenMask).toHaveBeenCalledExactlyOnceWith('sonderausgaben')
   })
 
   it('missing child details lead to the Kinder screen; uncovered child cases are named', async () => {
     mock('offen', ['kinder', 'anlageKindVolljaehrig'])
-    const { onCompleteChildren } = renderScreen()
+    const { onOpenMask } = renderScreen()
     expect(await screen.findByText(/Für die Anlage Kind fehlen noch Angaben zu deinen Kindern/)).toBeTruthy()
     expect(screen.getByText(/Angaben zu einem volljährigen Kind \(Anlage Kind\) gibt es den Ausdruck noch nicht/)).toBeTruthy()
     fireEvent.click(screen.getByText('Kinder-Angaben ergänzen'))
-    expect(onCompleteChildren).toHaveBeenCalled()
+    expect(onOpenMask).toHaveBeenCalledWith('kind')
   })
 
   it('missing cross-border facts lead to the Grenzgänger screen', async () => {
     mock('offen', ['grenzgaenger'])
-    const { onCompleteCrossBorder } = renderScreen()
+    const { onOpenMask } = renderScreen()
     expect(await screen.findByText(/Für die Anlage N-Gre fehlen noch Angaben/)).toBeTruthy()
     fireEvent.click(screen.getByText('Grenzgänger-Angaben ergänzen'))
-    expect(onCompleteCrossBorder).toHaveBeenCalled()
+    expect(onOpenMask).toHaveBeenCalledWith('chLohnausweis')
   })
 
   it('missing capital facts lead to the Kapital screen', async () => {
     mock('offen', ['kapital'])
-    const { onCompleteCapital } = renderScreen()
+    const { onOpenMask } = renderScreen()
     expect(await screen.findByText(/Für die Anlage KAP fehlen noch Angaben/)).toBeTruthy()
     fireEvent.click(screen.getByText('Kapital-Angaben ergänzen'))
-    expect(onCompleteCapital).toHaveBeenCalled()
+    expect(onOpenMask).toHaveBeenCalledWith('kapital')
   })
 
   it('missing rental facts lead to the Vermietung screen', async () => {
     mock('offen', ['vermietung'])
-    const { onCompleteRental } = renderScreen()
+    const { onOpenMask } = renderScreen()
     expect(await screen.findByText(/Für die Anlage V fehlen noch Angaben zu deiner Vermietung/)).toBeTruthy()
     fireEvent.click(screen.getByText('Vermietungs-Angaben ergänzen'))
-    expect(onCompleteRental).toHaveBeenCalled()
+    expect(onOpenMask).toHaveBeenCalledWith('vermietung')
   })
 
   it('an Anlage that is not printable yet is named, and paying is not offered', async () => {

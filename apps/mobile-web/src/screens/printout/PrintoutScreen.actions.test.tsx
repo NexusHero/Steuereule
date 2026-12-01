@@ -25,6 +25,9 @@ vi.mock('./GlassFormPreview', async () => {
     ['interview', 'riester.beitrag'],
     ['interview', 'other'],
     ['lstb', undefined],
+    ['commute', undefined],
+    ['rente', undefined],
+    ['assessment', undefined],
   ]
   return {
     GlassFormPreview: ({ onInspectField }: { onInspectField: (screen: Screen, field?: string) => void }) => (
@@ -49,12 +52,7 @@ function mock(status: string, missing: string[] = []) {
 function handlers() {
   return {
     onBack: vi.fn(),
-    onCompleteDetails: vi.fn(),
-    onCompleteRiester: vi.fn(),
-    onCompleteChildren: vi.fn(),
-    onCompleteRental: vi.fn(),
-    onCompleteCapital: vi.fn(),
-    onCompleteCrossBorder: vi.fn(),
+    onOpenMask: vi.fn(),
     onConfirm: vi.fn(),
   }
 }
@@ -240,33 +238,32 @@ describe('AusdruckScreen — what is missing', () => {
 })
 
 describe('AusdruckScreen — where "inspect" leads', () => {
-  it('sends the preview’s requests to the screen that owns the value', async () => {
+  it('sends the preview’s requests to the mask that owns the value', async () => {
     mock('offen')
     const h = renderScreen()
     await screen.findByTestId('inspect-0')
-    ;[0, 1, 2].forEach((i) => fireEvent.click(screen.getByTestId(`inspect-${i}`)))
-    expect(h.onCompleteDetails).toHaveBeenCalledTimes(3)
-    fireEvent.click(screen.getByTestId('inspect-3'))
-    expect(h.onCompleteCrossBorder).toHaveBeenCalledOnce()
-    fireEvent.click(screen.getByTestId('inspect-4'))
-    expect(h.onCompleteCapital).toHaveBeenCalledOnce()
-    fireEvent.click(screen.getByTestId('inspect-5'))
-    expect(h.onCompleteRental).toHaveBeenCalledOnce()
-    fireEvent.click(screen.getByTestId('inspect-6'))
-    expect(h.onCompleteChildren).toHaveBeenCalledOnce()
-    fireEvent.click(screen.getByTestId('inspect-7'))
-    expect(h.onCompleteRiester).toHaveBeenCalledOnce()
-    fireEvent.click(screen.getByTestId('inspect-8'))
-    fireEvent.click(screen.getByTestId('inspect-9'))
-    expect(h.onCompleteDetails).toHaveBeenCalledTimes(5)
-  })
-
-  it('hands the request to the host instead when it wants to route it itself', async () => {
-    mock('offen')
-    const onInspectField = vi.fn()
-    const h = renderScreen({ onInspectField })
-    fireEvent.click(await screen.findByTestId('inspect-7'))
-    expect(onInspectField).toHaveBeenCalledWith('interview', 'riester.beitrag')
-    expect(h.onCompleteRiester).not.toHaveBeenCalled()
+    const opened = Array.from({ length: 13 }, (_, i) => {
+      h.onOpenMask.mockClear()
+      fireEvent.click(screen.getByTestId(`inspect-${i}`))
+      expect(h.onOpenMask).toHaveBeenCalledOnce()
+      return h.onOpenMask.mock.calls[0]![0] as string
+    })
+    expect(opened).toEqual([
+      'stammdaten',
+      'stammdaten',
+      'stammdaten',
+      'chLohnausweis',
+      'kapital',
+      'vermietung',
+      'kind',
+      // Every interview value is among the Sonderausgaben questions, whatever the field.
+      'sonderausgaben',
+      'sonderausgaben',
+      'lstb',
+      'commute',
+      'rente',
+      // A value of a mask the printout has no screen for goes to the master data.
+      'stammdaten',
+    ])
   })
 })
