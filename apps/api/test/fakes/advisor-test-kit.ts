@@ -50,6 +50,10 @@ import { HouseholdNameLookup } from '../../src/advisor/staging/household-names.j
 import { LstbDraftStaging } from '../../src/advisor/staging/lstb-staging.js'
 import { ReceiptDraftStaging } from '../../src/advisor/staging/receipt-staging.js'
 import { StagedMessageWriter } from '../../src/advisor/staging/staged-message-writer.js'
+import { TurnBudget } from '../../src/advisor/turn/turn-budget.js'
+import { TurnContextBuilder } from '../../src/advisor/turn/turn-context-builder.js'
+import { TurnInputMasking } from '../../src/advisor/turn/turn-input-masking.js'
+import { TurnPersistence } from '../../src/advisor/turn/turn-persistence.js'
 import { AdvisorConversations } from '../../src/advisor/advisor-conversations.js'
 import { AdvisorOpening } from '../../src/advisor/advisor-opening.js'
 import { AdvisorProjectNotes } from '../../src/advisor/advisor-project-notes.js'
@@ -282,7 +286,20 @@ export function buildAdvisorTestKit(engine?: AdvisorEnginePort, modelConnection?
       new DocumentDraftDecisions(advisorRepo, confirmationService, auditService, transactions, drafts),
     )
     const connection = wiring.modelConnection ?? new ModelConnectionService(runtimeConfig)
-    const turn = new AdvisorTurn(advisorRepo, owlModeService, caseDigest, conversations, notes, opening, drafts, transactions, consent, advisorEngine, runtimeConfig, connection, assessmentService, linkService, profileRepo, childRepo)
+    const budget = new TurnBudget(advisorRepo, runtimeConfig)
+    const turn = new AdvisorTurn(
+      advisorRepo,
+      caseDigest,
+      conversations,
+      opening,
+      drafts,
+      advisorEngine,
+      connection,
+      budget,
+      new TurnInputMasking(consent, caseDigest, linkService, profileRepo),
+      new TurnContextBuilder(advisorRepo, caseDigest, notes, assessmentService, childRepo, budget),
+      new TurnPersistence(advisorRepo, owlModeService, transactions, drafts, notes),
+    )
     const session = new AdvisorService(advisorRepo, owlModeService, auditService, caseDigest, conversations, notes, opening, advisorEngine, connection)
     const parts: AdvisorParts = { session, drafts, caseDigest, conversations, notes, opening, staging, turn }
     const providers = [
