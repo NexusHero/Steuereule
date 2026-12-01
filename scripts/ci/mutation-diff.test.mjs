@@ -1,7 +1,7 @@
 // node --test scripts/ci/mutation-diff.test.mjs
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { annotations, mutateRanges } from './mutation-diff.mjs'
+import { annotations, mutateRanges, summaryTable } from './mutation-diff.mjs'
 
 const diff = `diff --git a/packages/core/src/math/tarif.ts b/packages/core/src/math/tarif.ts
 --- a/packages/core/src/math/tarif.ts
@@ -60,4 +60,12 @@ test('annotations: one warning per surviving or uncovered mutant, at its reposit
 test('annotations: line breaks and percent signs in a replacement are escaped for the workflow command', () => {
   const r = { files: { 'src/a.ts': { mutants: [{ status: 'Survived', mutatorName: 'M', replacement: 'x\n% y', location: { start: { line: 1, column: 1 } } }] } } }
   assert.match(annotations(r)[0], /x%0A%25 y$/)
+})
+
+test('summaryTable lists every surviving or uncovered mutant, also beyond the annotation limit', () => {
+  const table = summaryTable(report)
+  assert.match(table, /\| `packages\/core\/src\/math\/tarif.ts:11` \| Survived \| EqualityOperator \| `a < b` \|/)
+  assert.match(table, /tarif.ts:41` \| NoCoverage/)
+  assert.doesNotMatch(table, /:3`/)
+  assert.match(summaryTable({ files: {} }), /Every mutant on the changed lines is killed/)
 })

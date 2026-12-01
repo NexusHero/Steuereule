@@ -58,7 +58,8 @@ export type CsvDateFormat = 'DD.MM.YYYY' | 'DD.MM.YY' | 'YYYY-MM-DD'
 export function parseBankDate(raw: string, format: CsvDateFormat): IsoDate {
   const s = raw.trim()
   let m: RegExpExecArray | null
-  if (format === 'YYYY-MM-DD') m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s)
+  // A time may follow (CAMT DtTm), nothing else; one character class after the T keeps the match linear.
+  if (format === 'YYYY-MM-DD') m = /^(\d{4})-(\d{2})-(\d{2})(?:T[\d:.+Z-]*)?$/.exec(s)
   else if (format === 'DD.MM.YYYY') m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(s)
   else m = /^(\d{2})\.(\d{2})\.(\d{2})$/.exec(s)
   if (m === null) throw new BankImportError(`Datum nicht lesbar: ${raw}`)

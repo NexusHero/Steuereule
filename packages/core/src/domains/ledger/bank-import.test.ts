@@ -136,6 +136,15 @@ describe('parsing primitives', () => {
     expect(parseAmountToCents('90071992547409.91', '.')).toBe(9_007_199_254_740_991)
   })
 
+  // The ISO form may carry a time (a CAMT DtTm), but nothing else after the date: '2025-03-0599' is not 5 March.
+  it('reads an ISO date with or without a time, and refuses anything else after it', () => {
+    expect(parseBankDate('2025-03-05', 'YYYY-MM-DD')).toBe('2025-03-05')
+    expect(parseBankDate('2025-03-05T10:00:00+01:00', 'YYYY-MM-DD')).toBe('2025-03-05')
+    expect(parseBankDate('2025-03-05T08:15:30.123Z', 'YYYY-MM-DD')).toBe('2025-03-05')
+    expect(() => parseBankDate('2025-03-0599', 'YYYY-MM-DD')).toThrow(BankImportError)
+    expect(() => parseBankDate('2025-03-05x', 'YYYY-MM-DD')).toThrow(BankImportError)
+  })
+
   it('reads dates and rejects impossible ones', () => {
     expect(parseBankDate('05.03.25', 'DD.MM.YY')).toBe('2025-03-05')
     expect(parseBankDate('2025-03-05T10:00', 'YYYY-MM-DD')).toBe('2025-03-05')
