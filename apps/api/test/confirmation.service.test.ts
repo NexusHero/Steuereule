@@ -21,6 +21,7 @@ import { FakeChildRepository } from './fakes/fake-child.repository.js'
 import { AuditService } from '../src/audit/audit.service.js'
 import { AssistantTaskService } from '../src/assistant-task/assistant-task.service.js'
 import { FakeAssistantTaskRepository } from './fakes/fake-assistant-task.repository.js'
+import { RollingBackTransactionRunner } from './fakes/rolling-back-transaction-runner.js'
 import { confirmAsShown } from './support/confirm-as-shown.js'
 
 const USER = 'user-1'
@@ -261,6 +262,25 @@ describe('BestaetigungService', () => {
     it('marks values a non-user wrote another way as unconfirmed, with their source', async () => {
       await service.markUnconfirmed(USER, YEAR, ['lstb.lohnsteuer'], CLAUDE)
       expect(markings.all()).toEqual([{ userId: USER, taxYear: YEAR, key: 'lstb.lohnsteuer', provenance: CLAUDE, confirmed: false, proposal: null }])
+    })
+
+    it('marks all keys or none: a save that fails halfway leaves no marking behind', async () => {
+      const failing = new Proxy(markings, {
+        get: (target, prop, receiver) => {
+          const value = Reflect.get(target, prop, receiver)
+          if (prop !== 'save' || typeof value !== 'function') return value
+          return async (...args: Parameters<FakeMarkingRepository['save']>) => {
+            if (args[2].key === 'lstb.sozialversicherung') throw new Error('connection lost')
+            return (value as FakeMarkingRepository['save']).apply(target, args)
+          }
+        },
+      })
+      const runner = new RollingBackTransactionRunner([markings])
+      const transactional = new ConfirmationService(failing, fieldAccessFrom({ lstb, pension, capital: new FakeCapitalRepository(), rental }), new AuditService(new FakeAuditRepository()), undefined, undefined, runner)
+
+      await expect(transactional.markUnconfirmed(USER, YEAR, ['lstb.lohnsteuer', 'lstb.sozialversicherung'], CLAUDE)).rejects.toThrow('connection lost')
+
+      expect(markings.all()).toEqual([])
     })
   })
 

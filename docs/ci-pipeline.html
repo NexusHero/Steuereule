@@ -261,7 +261,7 @@ shows no skipped deploy jobs.</p>
 </tr>
 <tr>
 <td><code>correctness: integration (postgres)</code></td>
-<td>Real-Postgres cascade + the DB-backed acceptance suites (REQ-005/006/009/010), incl. the BOLA/IDOR pentest matrix, session revoke, origin-CSRF, token rotation, absolute session cap</td>
+<td>Real-Postgres cascade + the DB-backed acceptance suites (REQ-005/006/009/010), incl. the BOLA/IDOR pentest matrix, session revoke, origin-CSRF, token rotation, absolute session cap. Before the tests: the schema-vs-migrations drift gate, and <code>scripts/checks/migration-safety-check.mjs</code>, which fails on a migration that drops, renames or narrows a column or table without a <code>-- contract:</code> marker (<a href="adr/0055-zero-downtime-database-migrations-expand-contract.html">ADR-0055</a>); the migrations applied before the check existed are listed in <code>scripts/checks/migration-safety-baseline.json</code></td>
 <td>integration / acceptance</td>
 <td><code>quality.yml</code></td>
 </tr>

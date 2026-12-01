@@ -1,5 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
-import { ConflictError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
+import { InvalidInputError, NotFoundError } from '../common/domain-error.js'
+import { TRANSACTION_RUNNER, type TransactionRunner } from '../common/transaction-runner.js'
 import { WAGE_TAX_CERTIFICATE_FIELDS, PENSION_FIELDS, RENTAL_FIELDS, provenanceKey, type Provenance, type Screen } from '@steuereule/core'
 import { ConfirmationService } from '../confirmation/confirmation.service.js'
 import { CAPITAL_REPOSITORY, type CapitalRepository } from '../capital/capital.repository.js'
@@ -7,7 +8,7 @@ import { PROVENANCE_REPOSITORY, type ProvenanceRecord, type ProvenanceRepository
 import { WAGE_TAX_CERTIFICATE_REPOSITORY, type WageTaxCertificateRepository } from '../lstb/lstb.repository.js'
 import { PENSION_REPOSITORY, type PensionRepository } from '../pension/pension.repository.js'
 import { RENTAL_REPOSITORY, type RentalRepository } from '../rental/rental.repository.js'
-import { TAX_YEAR_ROLLOVER_REPOSITORY, type TaxYearRolloverRepository } from './year-takeover.repository.js'
+import { alreadyTakenOver, TAX_YEAR_ROLLOVER_REPOSITORY, type TaxYearRolloverRepository } from './year-takeover.repository.js'
 import type { RolloverResponseDto } from './dto/takeover-response.dto.js'
 import { AuditService } from '../audit/audit.service.js'
 import { appendReadAudit } from '../common/read-audit.js'
@@ -29,6 +30,8 @@ export class TakeoverService {
     @Inject(CAPITAL_REPOSITORY) private readonly capitalRepository: CapitalRepository,
     @Inject(RENTAL_REPOSITORY) private readonly rentalRepository: RentalRepository,
     @Inject(TAX_YEAR_ROLLOVER_REPOSITORY) private readonly yearTakeoverRepository: TaxYearRolloverRepository,
+    /** The whole takeover commits or rolls back as one: a failure halfway leaves no marking that blocks the retry. */
+    @Inject(TRANSACTION_RUNNER) private readonly transactions: TransactionRunner,
     @Optional() @Inject(AuditService) private readonly audit?: AuditService,
   ) {}
 
@@ -54,41 +57,43 @@ export class TakeoverService {
     if (lastYear < taxYear - MAX_PAST_YEARS) {
       throw new InvalidInputError('VORJAHR_TOO_FAR_BACK', `von is more than ${MAX_PAST_YEARS} years back — at most 4 previous years are supported.`)
     }
-    const [alreadyTakenOver, existing] = await Promise.all([
-      this.yearTakeoverRepository.findForUserAndYear(userId, taxYear),
-      this.repository.listForUserAndYears(userId, [taxYear]),
-    ])
-    if (alreadyTakenOver !== null || existing.some(fromTakeover)) {
-      throw new ConflictError('ALREADY_TAKEN_OVER', 'This tax year was already taken over.')
-    }
+    return this.transactions.run(async () => {
+      const [recorded, existing] = await Promise.all([
+        this.yearTakeoverRepository.findForUserAndYear(userId, taxYear),
+        this.repository.listForUserAndYears(userId, [taxYear]),
+      ])
+      if (recorded !== null || existing.some(fromTakeover)) throw alreadyTakenOver()
 
-    const [lstbSource, pensionSource, capitalSource, rentalSources] = await Promise.all([
-      this.lstbRepository.findForUserAndYear(userId, lastYear),
-      this.pensionRepository.findForUserAndYear(userId, lastYear),
-      this.capitalRepository.findForUserAndYear(userId, lastYear),
-      this.rentalRepository.listForUserAndYear(userId, lastYear),
-    ])
-    if (lstbSource === null && pensionSource === null && capitalSource === null && rentalSources.length === 0) {
-      throw new NotFoundError('NOTHING_TO_TAKE_OVER', `Nothing to take over from ${lastYear} — no LStB, Rente, Kapital or Vermietung exists.`)
-    }
-
-    const provenance: Provenance = { kind: 'uebernahme', lastYear }
-    const copy = async <F extends string>(screen: Screen, fields: readonly F[], source: Readonly<Record<F, string | null>>, instance?: string) => {
-      for (const field of fields) {
-        await this.confirmation.write(userId, taxYear, provenanceKey(screen, field, instance), source[field], provenance)
+      const [lstbSource, pensionSource, capitalSource, rentalSources] = await Promise.all([
+        this.lstbRepository.findForUserAndYear(userId, lastYear),
+        this.pensionRepository.findForUserAndYear(userId, lastYear),
+        this.capitalRepository.findForUserAndYear(userId, lastYear),
+        this.rentalRepository.listForUserAndYear(userId, lastYear),
+      ])
+      if (lstbSource === null && pensionSource === null && capitalSource === null && rentalSources.length === 0) {
+        throw new NotFoundError('NOTHING_TO_TAKE_OVER', `Nothing to take over from ${lastYear} — no LStB, Rente, Kapital or Vermietung exists.`)
       }
-    }
-    if (lstbSource !== null) await copy('lstb', WAGE_TAX_CERTIFICATE_FIELDS, lstbSource)
-    if (pensionSource !== null) await copy('rente', ['rentenart' as const, ...PENSION_FIELDS], pensionSource)
-    if (capitalSource !== null) await copy('kapital', ['kapitalertraege' as const], capitalSource)
-    for (const property of rentalSources) {
-      // The same object as last year's (ADR-0099 §8): its key and purchase date go along, the repairs stay in their year.
-      const copied = await this.rentalRepository.create(userId, taxYear, { propertyKey: property.propertyKey ?? property.id, anschaffungsdatum: property.anschaffungsdatum ?? null })
-      await copy('vermietung', RENTAL_FIELDS, property, copied.id)
-    }
 
-    await this.yearTakeoverRepository.record(userId, taxYear, lastYear)
+      // The record of the year is written first: of two concurrent takeovers, the database's unique index
+      // (userId, steuerjahr) lets one through and refuses the other before it has copied anything.
+      await this.yearTakeoverRepository.record(userId, taxYear, lastYear)
 
-    return this.markings(userId, taxYear)
+      const provenance: Provenance = { kind: 'uebernahme', lastYear }
+      const copy = async <F extends string>(screen: Screen, fields: readonly F[], source: Readonly<Record<F, string | null>>, instance?: string) => {
+        for (const field of fields) {
+          await this.confirmation.write(userId, taxYear, provenanceKey(screen, field, instance), source[field], provenance)
+        }
+      }
+      if (lstbSource !== null) await copy('lstb', WAGE_TAX_CERTIFICATE_FIELDS, lstbSource)
+      if (pensionSource !== null) await copy('rente', ['rentenart' as const, ...PENSION_FIELDS], pensionSource)
+      if (capitalSource !== null) await copy('kapital', ['kapitalertraege' as const], capitalSource)
+      for (const property of rentalSources) {
+        // The same object as last year's (ADR-0099 §8): its key and purchase date go along, the repairs stay in their year.
+        const copied = await this.rentalRepository.create(userId, taxYear, { propertyKey: property.propertyKey ?? property.id, anschaffungsdatum: property.anschaffungsdatum ?? null })
+        await copy('vermietung', RENTAL_FIELDS, property, copied.id)
+      }
+
+      return this.markings(userId, taxYear)
+    })
   }
 }

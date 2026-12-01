@@ -33,7 +33,7 @@
       <header class="page-head">
         <p class="eyebrow">Decision · ADR-0055</p>
         <h1>Zero-Downtime Database Migrations (Expand and Contract Pattern) <span class="status status-ok">Accepted</span></h1>
-        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#consequences">Consequences</a></li></ul>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#addendum-enforced-by-scriptschecksmigration-safety-checkmjs">Addendum: enforcement</a></li></ul>
       </header>
       <article class="prose">
 <ul>
@@ -83,6 +83,18 @@ while a new version is being rolled out, old container instances (revision $N$) 
 </li>
 </ul>
 
+<h2 id="addendum-enforced-by-scriptschecksmigration-safety-checkmjs"><a class="anchor" href="#addendum-enforced-by-scriptschecksmigration-safety-checkmjs" aria-hidden="true" tabindex="-1">#</a>Addendum (2026-12-01): Enforced by scripts/checks/migration-safety-check.mjs</h2>
+<p>Until this addendum no CI step checked the rules above, although the list of forbidden practices is headed &quot;CI block&quot;. Migration <code>20261207090000_unlock_disputes_by_id</code> adds <code>anfechtungen</code> and drops <code>anfechtung</code> in one migration; during the rollout the previous revision still read the dropped column.</p>
+<p><code>scripts/checks/migration-safety-check.mjs</code> now runs in the job <code>correctness: integration (postgres)</code> of <code>.github/workflows/quality.yml</code>, next to the schema-vs-migrations drift gate. It reads every <code>migration.sql</code> under <code>apps/api/prisma/migrations/</code> and <code>apps/api/prisma/keystore/migrations/</code> and fails on:</p>
+<ul>
+<li><code>DROP TABLE</code> and <code>ALTER TABLE &hellip; RENAME TO</code>;</li>
+<li><code>ALTER TABLE &hellip; DROP [COLUMN]</code> and <code>ALTER TABLE &hellip; RENAME [COLUMN] &hellip; TO</code>;</li>
+<li><code>ALTER [COLUMN] &hellip; [SET DATA] TYPE</code> and <code>ALTER [COLUMN] &hellip; SET NOT NULL</code>;</li>
+<li><code>ADD [COLUMN] &hellip; NOT NULL</code> without a <code>DEFAULT</code>.</li>
+</ul>
+<p>A contract migration (phase 3) passes when its <code>migration.sql</code> carries a comment line <code>-- contract: &lt;reason&gt;</code> that says why it is safe, in particular the release (pull request or version) that stopped using the column or table. The check does not verify that claim; the review does.</p>
+<p>Applied migrations cannot be edited, because Prisma compares their checksums. The five that broke the rules before the check existed are listed in <code>scripts/checks/migration-safety-baseline.json</code>, one reason each. The baseline only shrinks: an entry fails the check when its migration is gone, has no finding left, gives no reason, or is newer than the baseline&#39;s <code>cutoff</code> (<code>20261207090000_unlock_disputes_by_id</code>), so a new migration cannot be added to it.</p>
+<p>Limits: the check reads SQL text without a parser. Comments, string literals and dollar-quoted bodies are ignored, so a statement built at run time (for example <code>EXECUTE</code> inside a <code>DO</code> block) is not seen. It does not know which code reads a column, so it cannot tell whether a marked contract step really runs a release after the last reader was removed.</p>
       </article>
       <p class="back"><a href="index.html">All decisions</a></p>
       <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0054-joint-assessment-one-return.html"><span class="eyebrow">Previous</span><span>ADR-0054</span></a><a class="step step-next" href="0056-asynchronous-pdf-generation-job-queue.html"><span class="eyebrow">Next</span><span>ADR-0056</span></a></nav>
