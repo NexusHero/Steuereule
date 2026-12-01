@@ -15,6 +15,7 @@ import {
   confirmAnnexesIfPresent,
   downloadAndVerifyPdf,
   runStandaloneScenario,
+  saveMasterData,
 } from './helpers/scenario-harness.mjs'
 import { startPersona, completeLstb, completeCommute, assertComparisonIsOptional } from './helpers/persona-steps.mjs'
 import { openCockpitTopic } from '../harness/flows.mjs'
@@ -75,8 +76,7 @@ export async function runScenario04(browser, webOrigin, sql) {
   await page.locator('[data-testid="personb-beruf"]').fill(s.sabine.occupation)
   await page.locator('[data-testid="personb-speichern"]').click()
   await page.waitForTimeout(400)
-  await page.locator('[data-testid="stammdaten-speichern"]').click()
-  await page.waitForTimeout(400)
+  await saveMasterData(page, 'Scenario 04')
 
   await page.locator('[data-testid="stammdaten-zurueck"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="stammdaten-zurueck"]').click()

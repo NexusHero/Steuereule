@@ -2,6 +2,7 @@ import {
   ADVISOR_LEGAL_SOURCES,
   isNewRecordId,
   simulateAdvisorFieldDelta,
+  simulatedDraftEffect,
   checkDraftPerson,
   checkDraftRules,
   draftFollowUps,
@@ -128,8 +129,9 @@ export const stageFieldDraftTool = toolHandler(['stage_field_draft'], async (_ca
   const cleanField = field.trim()
   const forB = person === 'B'
   // The digest is the user's; Person B's previous value is read when the draft is stored.
-  const sim = forB ? { previousValue: null, beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0 } : simulateAdvisorFieldDelta(request.digest, target.screen, cleanField, newValue)
-  const effect = await ctx.effectOf({ screen: target.screen, instance, ...(forB ? { person } : {}), values: [...companionEntries, [cleanField, newValue]] }, sim)
+  const sim = forB ? null : simulateAdvisorFieldDelta(request.digest, target.screen, cleanField, newValue)
+  const effect = await ctx.effectOf({ screen: target.screen, instance, ...(forB ? { person } : {}), values: [...companionEntries, [cleanField, newValue]] }, sim === null ? { beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0 } : simulatedDraftEffect(sim))
+  const previousValue = sim?.previousValue ?? null
   turn.sources.push(sourceId)
 
   const stagedAction: AdvisorActionProposal = {
@@ -141,8 +143,8 @@ export const stageFieldDraftTool = toolHandler(['stage_field_draft'], async (_ca
     ...(forB ? { person } : {}),
     ...(companionFields ? { companionFields } : {}),
     label: record.handle && !label.includes(record.handle) ? `${label} (${record.handle})` : label,
-    previousValue: sim.previousValue,
-    expectedPreviousValue: sim.previousValue,
+    previousValue,
+    expectedPreviousValue: previousValue,
     newValue,
     ...effect,
     reason,

@@ -14,6 +14,7 @@ import {
   DAILY_BENEFIT_RECOMMENDATION_REASON,
   type DailyBenefitHintContext,
   simulateAdvisorFieldDelta,
+  simulatedDraftEffect,
   sumFieldCombination,
   withPreviewedEffects,
   type AdvisorActionProposal,
@@ -239,9 +240,7 @@ export class AdvisorDocumentStaging {
         previousValue: sim.previousValue,
         expectedPreviousValue: sim.previousValue,
         newValue: value,
-        beforeRefundEur: sim.beforeRefundEur,
-        afterRefundEur: sim.afterRefundEur,
-        deltaEur: sim.deltaEur,
+        ...simulatedDraftEffect(sim),
         reason: input.reason,
         sourceId: input.sourceId,
         paragraph: ADVISOR_LEGAL_SOURCES[input.sourceId].paragraph,
@@ -376,7 +375,8 @@ export class AdvisorDocumentStaging {
     for (const item of input.fields) {
       const valueStr = item.extracted.value !== null ? String(item.extracted.value) : ''
       const draft = (value: string, extra: Partial<AdvisorActionProposal> = {}): AdvisorActionProposal => {
-        const sim = item.extracted.value !== null ? simulateAdvisorFieldDelta(digest, 'lstb', item.field, value) : { previousValue: null, beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0 }
+        // A field the scan could not read has no value, so nothing to simulate.
+        const sim = item.extracted.value !== null ? simulateAdvisorFieldDelta(digest, 'lstb', item.field, value) : null
         return {
           actionId: newActionId(),
           status: 'pending',
@@ -386,12 +386,10 @@ export class AdvisorDocumentStaging {
           // A partner's LStB writes into B's record and must not replace the user's own drafts.
           ...(input.person === 'B' ? { person: 'B' as const } : {}),
           label: item.label,
-          previousValue: sim.previousValue,
-          expectedPreviousValue: sim.previousValue,
+          previousValue: sim?.previousValue ?? null,
+          expectedPreviousValue: sim?.previousValue ?? null,
           newValue: value,
-          beforeRefundEur: sim.beforeRefundEur,
-          afterRefundEur: sim.afterRefundEur,
-          deltaEur: sim.deltaEur,
+          ...(sim ? simulatedDraftEffect(sim) : { beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0 }),
           reason: describeLstbCalculation(item.extracted.calculation),
           sourceId: 'estg-9-1',
           paragraph: ADVISOR_LEGAL_SOURCES['estg-9-1'].paragraph,
@@ -512,9 +510,7 @@ export class AdvisorDocumentStaging {
           previousValue: sim.previousValue,
           expectedPreviousValue: sim.previousValue,
           newValue: value,
-          beforeRefundEur: sim.beforeRefundEur,
-          afterRefundEur: sim.afterRefundEur,
-          deltaEur: sim.deltaEur,
+          ...simulatedDraftEffect(sim),
           reason: 'Vom Beleg gelesen',
           ...(item.countedItems ? { countedItems: item.countedItems } : {}),
           sourceId: input.sourceId,

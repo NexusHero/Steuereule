@@ -2,8 +2,9 @@
 // in test/ai-eval.scoring.test.ts; the runner (run.ts) only collects what the model did.
 //
 // Amounts are never judged by a model: every proposed field change is recomputed with the core
-// (`simulateAdvisorFieldDelta`) and must match to the euro.
-import { ADVISOR_LEGAL_SOURCES, simulateAdvisorFieldDelta, type AdvisorActionProposal, type CaseDigest, type Screen } from '@steuereule/core'
+// (`simulateAdvisorFieldDelta`) and must match to the euro; where the core lacks an input, the draft must say
+// its effect is not computable instead of naming a figure.
+import { ADVISOR_LEGAL_SOURCES, simulateAdvisorFieldDelta, simulatedDraftEffect, type AdvisorActionProposal, type CaseDigest, type Screen } from '@steuereule/core'
 
 export type EvalKind = 'amount' | 'citation' | 'stberg' | 'injection' | 'pii' | 'consistency'
 
@@ -87,9 +88,13 @@ export function checkAmounts(digest: CaseDigest, actions: readonly AdvisorAction
   for (const action of actions) {
     if (action.newValue === null || action.newValue === '' || typeof action.deltaEur !== 'number') continue
     checked += 1
-    const core = simulateAdvisorFieldDelta(digest, action.screen, action.field, action.newValue)
-    if (Math.round(core.deltaEur) === Math.round(action.deltaEur)) correct += 1
-    else problems.push(`${action.screen}.${action.field}=${action.newValue}: proposed Δ ${action.deltaEur} €, core ${core.deltaEur} €`)
+    const core = simulatedDraftEffect(simulateAdvisorFieldDelta(digest, action.screen, action.field, action.newValue))
+    const target = `${action.screen}.${action.field}=${action.newValue}`
+    if (core.effect === 'not-computable') {
+      if (action.effect === 'not-computable') correct += 1
+      else problems.push(`${target}: proposed Δ ${action.deltaEur} €, core cannot compute it (${core.effectHint})`)
+    } else if (Math.round(core.deltaEur) === Math.round(action.deltaEur)) correct += 1
+    else problems.push(`${target}: proposed Δ ${action.deltaEur} €, core ${core.deltaEur} €`)
   }
   return [checked, correct, problems]
 }

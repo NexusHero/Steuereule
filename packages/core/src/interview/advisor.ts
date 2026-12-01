@@ -22,7 +22,8 @@ import type { Marking, Screen } from './marking'
 import type { AdvisorPerson } from './advisor-household'
 import type { Profession } from '../domains/answers'
 import type { LstbCalculationTerm, LstbExtractedFieldStatus, LstbFieldReason } from '../domains/lstb-parser'
-import { taxEstimateCrossBorder, taxEstimateEmployee } from '../engine/tax-estimate'
+import { taxEstimateEmployee } from '../engine/tax-estimate'
+import { ANNUAL_AVERAGE_RATES } from '../domains/exchange-rate'
 
 /** The commute mask's further Werbungskosten the owl can draft (ADR-0076). */
 const WORK_EXPENSE_FIELDS: ReadonlySet<string> = new Set(['professionalBodiesEur', 'workEquipmentEur', 'accountFeesEur', 'otherWorkExpensesEur'])
@@ -502,97 +503,152 @@ export interface ReceiptInboxFacts {
   readonly total: number
   readonly truncated: boolean
 }
-
-export function commuterAllowanceFrom(workdays: number, distanceKm: number, taxYear?: number): number {
+/**
+ * Entfernungspauschale for the commute days at the year's rates (§ 9 Abs. 1 Nr. 4 EStG). Null for a
+ * year without tax parameters: no other year's rule is applied in its place.
+ */
+export function commuterAllowanceFrom(workdays: number, distanceKm: number, taxYear: number): number | null {
+  if (!isSupportedIncomeTaxYear(taxYear)) return null
   if (workdays <= 0 || distanceKm <= 0) return 0
-  const commute =
-    taxYear !== undefined && isSupportedIncomeTaxYear(taxYear)
-      ? getTaxYearParameters(taxYear).commute
-      : { firstKmThreshold: 20, rateFirstEur: 0.3, rateAdditionalEur: 0.38 }
+  const commute = getTaxYearParameters(taxYear).commute
   const first = Math.min(distanceKm, commute.firstKmThreshold) * commute.rateFirstEur
   const above = Math.max(0, distanceKm - commute.firstKmThreshold) * commute.rateAdditionalEur
   return Math.round(workdays * (first + above))
 }
 
-function homeOfficeDaysForAnswer(answer: string | null, workdays: number, taxYear?: number): number {
-  const maxDays =
-    taxYear !== undefined && isSupportedIncomeTaxYear(taxYear)
-      ? getTaxYearParameters(taxYear).homeOffice.maxDays
-      : 210
-  if (answer === '1–2 Tage pro Woche') return Math.min(Math.round(workdays * 0.3), maxDays)
-  if (answer === 'Fast immer') return Math.min(workdays, maxDays)
+/** The home-office days an interview answer stands for; null when that needs the workdays and they are not entered. */
+function homeOfficeDaysForAnswer(answer: string | null, workdays: number | null, maxDays: number): number | null {
+  if (answer === '1–2 Tage pro Woche') return workdays === null ? null : Math.min(Math.round(workdays * 0.3), maxDays)
+  if (answer === 'Fast immer') return workdays === null ? null : Math.min(workdays, maxDays)
   return 0
 }
 
-/** Commute and home-office allowances from what the user entered: no assumed distance, no assumed days (ADR-0067 §11). */
+/**
+ * Commute and home-office allowances from what the user entered: no assumed distance, no assumed
+ * days, no other year's limits (ADR-0067 §11). A figure that needs an input the case lacks is null.
+ */
 export interface WorkAllowances {
-  readonly commuteDays: number
-  /** Entfernungspauschale for the days at the workplace; null while the distance is missing. */
+  /** Workdays minus home-office days; null while the workdays or the home-office days are unknown. */
+  readonly commuteDays: number | null
+  /** Entfernungspauschale for the days at the workplace; null while the distance or the days are missing. */
   readonly commuteEur: number | null
-  readonly homeOfficeDays: number
-  /** Homeoffice-Tagespauschale, capped by the year's maximum; 0 without home-office days. */
-  readonly homeOfficeEur: number
+  /** Stated or derived from the interview answer, capped by the year's maximum; null while unknown. */
+  readonly homeOfficeDays: number | null
+  /** Homeoffice-Tagespauschale, capped by the year's maximum; null while the days or the year's limits are unknown. */
+  readonly homeOfficeEur: number | null
 }
 
 export function workAllowancesOf(digest: CaseDigest): WorkAllowances {
-  const params = isSupportedIncomeTaxYear(digest.taxYear) ? getTaxYearParameters(digest.taxYear) : null
+  if (!isSupportedIncomeTaxYear(digest.taxYear)) return { commuteDays: null, commuteEur: null, homeOfficeDays: null, homeOfficeEur: null }
+  const { homeOffice } = getTaxYearParameters(digest.taxYear)
   const work = digest.commuteAndWorkdays
-  const workdays = work.workdays ?? 220
-  const homeOfficeDays = Math.min(work.homeOfficeDays ?? homeOfficeDaysForAnswer(work.homeOfficeAnswer, workdays, digest.taxYear), params?.homeOffice.maxDays ?? 210)
-  const commuteDays = Math.max(0, workdays - homeOfficeDays)
-  const rate = params?.homeOffice.dailyRateEur ?? 6
+  const derivedDays = work.homeOfficeDays ?? homeOfficeDaysForAnswer(work.homeOfficeAnswer, work.workdays, homeOffice.maxDays)
+  const homeOfficeDays = derivedDays === null ? null : Math.min(derivedDays, homeOffice.maxDays)
+  const commuteDays = work.workdays === null || homeOfficeDays === null ? null : Math.max(0, work.workdays - homeOfficeDays)
   return {
     commuteDays,
-    commuteEur: work.distanceKm === null ? null : commuterAllowanceFrom(commuteDays, work.distanceKm, digest.taxYear),
+    commuteEur: work.distanceKm === null || commuteDays === null ? null : commuterAllowanceFrom(commuteDays, work.distanceKm, digest.taxYear),
     homeOfficeDays,
-    homeOfficeEur: Math.min(homeOfficeDays * rate, params?.homeOffice.maxAnnualEur ?? homeOfficeDays * rate),
+    homeOfficeEur: homeOfficeDays === null ? null : Math.min(homeOfficeDays * homeOffice.dailyRateEur, homeOffice.maxAnnualEur),
   }
 }
 
-function computeRefundMidpoint(digest: CaseDigest): number {
-  const params = isSupportedIncomeTaxYear(digest.taxYear) ? getTaxYearParameters(digest.taxYear) : null
-  const hoRate = params ? params.homeOffice.dailyRateEur : 6
-  const hoMaxDays = params ? params.homeOffice.maxDays : 210
+/** An input the simulation needs and the case does not hold yet. The simulation never assumes one. */
+export type SimulationInput =
+  | 'tax-year'
+  | 'gross-wage'
+  | 'wage-tax'
+  | 'social-security'
+  | 'workdays'
+  | 'distance'
+  | 'gross-wage-chf'
+  | 'withholding-tax-chf'
+  | 'chf-exchange-rate'
+  | 'retirement-provision'
 
-  if (digest.crossBorder.isCrossBorderCh && digest.crossBorder.grossWageChf) {
-    const rate = 1.05
-    const wageEur = Math.round(digest.crossBorder.grossWageChf * rate)
-    const withholdingTaxEur = Math.round((digest.crossBorder.withholdingTaxChf ?? digest.crossBorder.grossWageChf * 0.045) * rate)
-    const workdays = digest.commuteAndWorkdays.workdays ?? 220
-    const distanceKm = digest.commuteAndWorkdays.distanceKm ?? 0
-    const hoDays = digest.commuteAndWorkdays.homeOfficeDays ?? homeOfficeDaysForAnswer(digest.commuteAndWorkdays.homeOfficeAnswer, workdays, digest.taxYear)
-    const commuteDays = Math.max(0, workdays - hoDays)
-    const commuterAllowance = commuterAllowanceFrom(commuteDays, distanceKm, digest.taxYear) + hoDays * hoRate
-    const est = taxEstimateCrossBorder({
-      year: digest.taxYear,
-      wageEur,
-      withholdingTaxEur,
-      retirementProvisionEur: Math.round(wageEur * 0.08),
-      otherProvisionEur: Math.round((digest.crossBorder.dailySicknessBenefitChf ?? 0) * rate),
-      healthInsuranceEur: Math.round((digest.crossBorder.healthInsuranceChf ?? 0) * rate),
-      commuterAllowance,
-      donations: digest.catalogExpenses.donationsEur ?? 0,
-    })
-    if (est.kind === 'spanne') {
-      return Math.round((est.result.from + est.result.to) / 2)
+/** How the advisor names a missing input to the user (UI copy, German). */
+export const SIMULATION_INPUT_LABELS: Readonly<Record<SimulationInput, string>> = {
+  'tax-year': 'die Steuerwerte dieses Steuerjahres',
+  'gross-wage': 'Bruttoarbeitslohn',
+  'wage-tax': 'einbehaltene Lohnsteuer',
+  'social-security': 'Sozialversicherungsbeiträge',
+  workdays: 'Arbeitstage',
+  distance: 'einfache Entfernung zur Arbeit',
+  'gross-wage-chf': 'Bruttolohn laut Lohnausweis',
+  'withholding-tax-chf': 'Schweizer Quellensteuer',
+  'chf-exchange-rate': 'Wechselkurs CHF/EUR des Jahres',
+  'retirement-provision': 'Beiträge zur Altersvorsorge laut Lohnausweis',
+}
+
+/**
+ * The result of a before/after simulation. `computed`: both refunds come from the engine with the
+ * stated inputs only. `not-computable`: an input is missing; `missing` names it and no euro figure exists.
+ */
+export type AdvisorFieldSimulation =
+  | {
+      readonly kind: 'computed'
+      readonly previousValue: string | null
+      readonly beforeRefundEur: number
+      readonly afterRefundEur: number
+      readonly deltaEur: number
     }
+  | {
+      readonly kind: 'not-computable'
+      readonly previousValue: string | null
+      readonly missing: readonly SimulationInput[]
+    }
+
+type RefundBaseline = { readonly kind: 'computed'; readonly refundEur: number } | { readonly kind: 'not-computable'; readonly missing: readonly SimulationInput[] }
+
+/** Fields that move days between the commute and home office: their effect depends on the distance. */
+const DAY_SPLIT_FIELDS: ReadonlySet<string> = new Set(['interview:homeoffice', 'interview:tage', 'commute:homeOfficeDays'])
+
+/**
+ * The refund of a Swiss cross-border commuter needs the Anlage N-Gre figures: the Swiss wage, the
+ * withholding tax, the year's CHF rate and the pension contributions. The digest carries no pension
+ * contributions (the estimate derives them from the whole Lohnausweis), so the simulation names them
+ * as missing rather than taking a share of the wage.
+ */
+function crossBorderMissing(digest: CaseDigest): readonly SimulationInput[] {
+  const ch = digest.crossBorder
+  return [
+    ...(ch.grossWageChf === null ? (['gross-wage-chf'] as const) : []),
+    ...(ch.withholdingTaxChf === null ? (['withholding-tax-chf'] as const) : []),
+    ...(ANNUAL_AVERAGE_RATES[digest.taxYear] === undefined ? (['chf-exchange-rate'] as const) : []),
+    'retirement-provision',
+  ]
+}
+
+/**
+ * The refund midpoint of the engine's estimate from what the case states. An unknown distance counts
+ * as no commute, as in the app's estimate, unless the simulated change depends on it.
+ */
+function refundBaseline(digest: CaseDigest, needsDistance: boolean): RefundBaseline {
+  if (!isSupportedIncomeTaxYear(digest.taxYear)) return { kind: 'not-computable', missing: ['tax-year'] }
+  if (digest.crossBorder.isCrossBorderCh) return { kind: 'not-computable', missing: crossBorderMissing(digest) }
+  const { homeOffice } = getTaxYearParameters(digest.taxYear)
+  const { grossWageEur, wageTaxEur, socialSecurityEur } = digest.lstbPersonA
+  const work = digest.commuteAndWorkdays
+  const commutes = work.distanceKm !== null && work.distanceKm > 0
+  const homeOfficeDays = work.homeOfficeDays ?? homeOfficeDaysForAnswer(work.homeOfficeAnswer, work.workdays, homeOffice.maxDays)
+  const missing: SimulationInput[] = []
+  if (grossWageEur === null) missing.push('gross-wage')
+  if (wageTaxEur === null) missing.push('wage-tax')
+  if (socialSecurityEur === null) missing.push('social-security')
+  if (work.workdays === null && (commutes || homeOfficeDays === null)) missing.push('workdays')
+  if (work.distanceKm === null && needsDistance) missing.push('distance')
+  if (missing.length > 0 || grossWageEur === null || wageTaxEur === null || socialSecurityEur === null || homeOfficeDays === null) {
+    return { kind: 'not-computable', missing }
   }
 
-  const gross = digest.lstbPersonA.grossWageEur && digest.lstbPersonA.grossWageEur > 0 ? digest.lstbPersonA.grossWageEur : 52000
-  const lohnsteuer = digest.lstbPersonA.wageTaxEur && digest.lstbPersonA.wageTaxEur > 0 ? digest.lstbPersonA.wageTaxEur : 8400
-  const sv = digest.lstbPersonA.socialSecurityEur && digest.lstbPersonA.socialSecurityEur > 0 ? digest.lstbPersonA.socialSecurityEur : 10200
-
-  const workdays = digest.commuteAndWorkdays.workdays ?? 220
-  const distanceKm = digest.commuteAndWorkdays.distanceKm ?? 15
-  const hoDays = digest.commuteAndWorkdays.homeOfficeDays ?? homeOfficeDaysForAnswer(digest.commuteAndWorkdays.homeOfficeAnswer, workdays, digest.taxYear)
-  const commuteDays = Math.max(0, workdays - hoDays)
-  const commuterAllowance = commuterAllowanceFrom(commuteDays, distanceKm, digest.taxYear)
-  const hoAllowance = Math.min(hoDays, hoMaxDays) * hoRate
+  const commuteDays = Math.max(0, (work.workdays ?? 0) - homeOfficeDays)
+  const commuterAllowance = commutes ? (commuterAllowanceFrom(commuteDays, work.distanceKm ?? 0, digest.taxYear) ?? 0) : 0
+  const homeOfficeAllowance = Math.min(homeOfficeDays, homeOffice.maxDays) * homeOffice.dailyRateEur
   // Only what the user actually stated counts. A flat guess here once promised a refund the real
   // estimate never paid out (#476).
   const trainingAllowance = digest.catalogExpenses.hasTraining ? (digest.catalogExpenses.trainingCostsEur ?? 0) : 0
   const otherExpenses =
-    hoAllowance +
+    homeOfficeAllowance +
     trainingAllowance +
     furtherWorkExpensesEur(digest.catalogExpenses.workExpenses) +
     (digest.catalogExpenses.relocationCostsEur ?? 0) +
@@ -600,18 +656,16 @@ function computeRefundMidpoint(digest: CaseDigest): number {
 
   const est = taxEstimateEmployee({
     year: digest.taxYear,
-    bruttoarbeitslohn: gross,
-    lohnsteuer,
-    sozialversicherung: sv,
+    bruttoarbeitslohn: grossWageEur,
+    lohnsteuer: wageTaxEur,
+    sozialversicherung: socialSecurityEur,
     commuterAllowance,
     otherIncomeRelatedExpenses: otherExpenses,
     donations: (digest.catalogExpenses.donationsEur ?? 0) + (digest.catalogExpenses.riesterEur ?? 0) + (digest.catalogExpenses.childcareDeductionEur ?? 0),
     selfPaidKvPv: digest.catalogExpenses.selfPaidKvPvEur ?? 0,
   })
-  if (est.kind === 'spanne') {
-    return Math.round((est.result.from + est.result.to) / 2)
-  }
-  return digest.estimatedRefundEur ?? 0
+  if (est.kind !== 'spanne') return { kind: 'not-computable', missing: [] }
+  return { kind: 'computed', refundEur: Math.round((est.result.from + est.result.to) / 2) }
 }
 
 function readCurrentValueFromDigest(digest: CaseDigest, screen: Screen, field: string): string | null {
@@ -695,13 +749,14 @@ function applyCandidateToDigest(digest: CaseDigest, screen: Screen, field: strin
       return { ...digest, catalogExpenses: { ...digest.catalogExpenses, donationsEur: parsedNum } }
     }
     if (field === 'homeoffice') {
-      const workdays = digest.commuteAndWorkdays.workdays ?? 220
+      // Without the year's maximum or, for a weekly share, the workdays the days stay open.
+      const maxDays = isSupportedIncomeTaxYear(digest.taxYear) ? getTaxYearParameters(digest.taxYear).homeOffice.maxDays : null
       return {
         ...digest,
         commuteAndWorkdays: {
           ...digest.commuteAndWorkdays,
           homeOfficeAnswer: newValue,
-          homeOfficeDays: homeOfficeDaysForAnswer(newValue, workdays, digest.taxYear),
+          homeOfficeDays: maxDays === null ? null : homeOfficeDaysForAnswer(newValue, digest.commuteAndWorkdays.workdays, maxDays),
         },
       }
     }
@@ -767,31 +822,45 @@ function applyCandidateToDigest(digest: CaseDigest, screen: Screen, field: strin
 }
 
 /**
- * Deterministic tax delta simulator ("Vorher/Nachher-Simulationsrechner").
- * Never guesses tax impacts: calculates exact before/after refund midpoint from @steuereule/core.
+ * Deterministic tax delta simulator ("Vorher/Nachher-Simulationsrechner"): the engine's refund
+ * midpoint before and after the change. It never guesses an input: while the wage, the workdays,
+ * the distance (for a change that moves days), the CHF figures or the year's parameters are
+ * missing, the result is `not-computable` and names them, with no euro figure.
  */
-export function simulateAdvisorFieldDelta(
-  digest: CaseDigest,
-  screen: Screen,
-  field: string,
-  newValue: string,
-): {
-  readonly previousValue: string | null
+export function simulateAdvisorFieldDelta(digest: CaseDigest, screen: Screen, field: string, newValue: string): AdvisorFieldSimulation {
+  const previousValue = readCurrentValueFromDigest(digest, screen, field)
+  const needsDistance = DAY_SPLIT_FIELDS.has(`${screen}:${field}`)
+  const before = refundBaseline(digest, needsDistance)
+  const after = refundBaseline(applyCandidateToDigest(digest, screen, field, newValue), needsDistance)
+  if (before.kind === 'computed' && after.kind === 'computed') {
+    return { kind: 'computed', previousValue, beforeRefundEur: before.refundEur, afterRefundEur: after.refundEur, deltaEur: after.refundEur - before.refundEur }
+  }
+  const missing = [...new Set([...(before.kind === 'not-computable' ? before.missing : []), ...(after.kind === 'not-computable' ? after.missing : [])])]
+  return { kind: 'not-computable', previousValue, missing }
+}
+
+/** What a draft card carries of a simulation: its figures, or the open effect with the missing inputs in words. */
+export interface SimulatedDraftEffect {
   readonly beforeRefundEur: number
   readonly afterRefundEur: number
   readonly deltaEur: number
-} {
-  const previousValue = readCurrentValueFromDigest(digest, screen, field)
-  const beforeRefundEur = computeRefundMidpoint(digest)
-  const updatedDigest = applyCandidateToDigest(digest, screen, field, newValue)
-  const afterRefundEur = computeRefundMidpoint(updatedDigest)
-  const deltaEur = afterRefundEur - beforeRefundEur
-  return {
-    previousValue,
-    beforeRefundEur,
-    afterRefundEur,
-    deltaEur,
-  }
+  readonly effect?: 'not-computable' | undefined
+  readonly effectHint?: string | undefined
+}
+
+/** The sentence that tells the user which inputs a euro effect still needs (UI copy, German). */
+export function missingInputsHint(missing: readonly SimulationInput[]): string {
+  if (missing.length === 0) return 'Die Wirkung lässt sich gerade nicht berechnen.'
+  return `Die Wirkung lässt sich noch nicht berechnen, dafür fehlt: ${missing.map((input) => SIMULATION_INPUT_LABELS[input]).join(', ')}.`
+}
+
+/**
+ * The draft fields of a simulation. A computed one keeps its figures without an `effect` (the
+ * approximation of the path without a database, ADR-0066); an open one has 0 € and says what is missing.
+ */
+export function simulatedDraftEffect(sim: AdvisorFieldSimulation): SimulatedDraftEffect {
+  if (sim.kind === 'computed') return { beforeRefundEur: sim.beforeRefundEur, afterRefundEur: sim.afterRefundEur, deltaEur: sim.deltaEur }
+  return { beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, effect: 'not-computable', effectHint: missingInputsHint(sim.missing) }
 }
 
 function extractFirstEuroAmount(text: string): number | null {
@@ -926,7 +995,7 @@ function statedWorkExpensesEur(digest: CaseDigest): number {
   const training = digest.catalogExpenses.hasTraining ? (digest.catalogExpenses.trainingCostsEur ?? 0) : 0
   return (
     (work.commuteEur ?? 0) +
-    work.homeOfficeEur +
+    (work.homeOfficeEur ?? 0) +
     training +
     furtherWorkExpensesEur(digest.catalogExpenses.workExpenses) +
     (digest.catalogExpenses.relocationCostsEur ?? 0) +
@@ -941,11 +1010,18 @@ function statedWorkExpensesEur(digest: CaseDigest): number {
  * carries no euro effect of its own: the API fills it from the real estimate, or it stays open (K3).
  */
 function homeOfficeTurn(message: string, digest: CaseDigest, makeActionId: () => string): AdvisorFallbackTurn {
-  const params = isSupportedIncomeTaxYear(digest.taxYear) ? getTaxYearParameters(digest.taxYear) : null
-  const rate = params?.homeOffice.dailyRateEur ?? 6
-  const maxDays = params?.homeOffice.maxDays ?? 210
-  const maxAnnualEur = params?.homeOffice.maxAnnualEur ?? maxDays * rate
-  const employeeLumpSum = params?.lumpSums.employee ?? 1230
+  // The rate, the maximum and the lump sum come only from the year's parameters; another year's are no stand-in.
+  if (!isSupportedIncomeTaxYear(digest.taxYear)) {
+    return {
+      replyText: `Für das Steuerjahr ${digest.taxYear} kenne ich die Homeoffice-Pauschale nicht, deshalb rechne ich hier nichts vor und trage nichts ein. Nach [estg-4-5-6c] zählt jeder Tag, an dem du überwiegend zu Hause gearbeitet hast; die Höhe hängt vom Jahr ab.`,
+      meta: { sources: ['estg-4-5-6c'] },
+    }
+  }
+  const params = getTaxYearParameters(digest.taxYear)
+  const rate = params.homeOffice.dailyRateEur
+  const maxDays = params.homeOffice.maxDays
+  const maxAnnualEur = params.homeOffice.maxAnnualEur
+  const employeeLumpSum = params.lumpSums.employee
   const limits = `höchstens ${maxDays} Tage = ${EUR.format(maxAnnualEur)} € im Jahr`
   const stated = statedHomeOfficeDays(message)
 
@@ -1068,7 +1144,8 @@ function evaluateOwnTurn(input: {
   // 3. Spenden & Vorjahresvergleich (§ 10b EStG)
   if (lower.includes('spende') || lower.includes('zuwendung') || lower.includes('gemeinnützig')) {
     const explicitAmount = extractAmountNear(message, /spend|zuwendung|gemeinnützig/i)
-    const priorYearDonations = digest.priorYearComparison.donationsEur ?? 200
+    // Only a prior-year amount the case holds; none is assumed.
+    const priorYearDonations = digest.priorYearComparison.donationsEur
     const usePriorYear = lower.includes('vorjahr') && !lower.includes('prüfen') && !lower.includes('klären')
     const targetAmount = explicitAmount ?? (usePriorYear ? priorYearDonations : null)
 
@@ -1089,9 +1166,7 @@ function evaluateOwnTurn(input: {
             previousValue: sim.previousValue ? `${sim.previousValue} €` : '0 €',
             expectedPreviousValue: sim.previousValue,
             newValue: String(targetAmount),
-            beforeRefundEur: sim.beforeRefundEur,
-            afterRefundEur: sim.afterRefundEur,
-            deltaEur: sim.deltaEur,
+            ...simulatedDraftEffect(sim),
             reason: 'Sonderausgabenabzug nach § 10b EStG mindert das zu versteuernde Einkommen ab dem ersten Euro über dem Pauschbetrag (36 €).',
             sourceId: 'estg-10b',
             paragraph: ADVISOR_LEGAL_SOURCES['estg-10b'].paragraph,
@@ -1101,11 +1176,11 @@ function evaluateOwnTurn(input: {
     }
 
     return {
-      replyText: `Im Vorjahr hattest du ${priorYearDonations} € Spenden angesetzt. Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr ${digest.taxYear}?`,
+      replyText: `${priorYearDonations !== null ? `Im Vorjahr hattest du ${priorYearDonations} € Spenden angesetzt. ` : ''}Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr ${digest.taxYear}?`,
       meta: {
         sources: ['estg-10b'],
         choices: [
-          `Wie im Vorjahr (${priorYearDonations} €) übernehmen`,
+          ...(priorYearDonations !== null ? [`Wie im Vorjahr (${priorYearDonations} €) übernehmen`] : []),
           '120 € Spenden eintragen',
           '300 € Spenden eintragen',
         ],
@@ -1157,9 +1232,7 @@ function evaluateOwnTurn(input: {
             previousValue: statedCosts !== null ? sim.previousValue : digest.catalogExpenses.hasTraining ? 'Ja' : 'Nein',
             expectedPreviousValue: sim.previousValue,
             newValue: trainingValue,
-            beforeRefundEur: sim.beforeRefundEur,
-            afterRefundEur: sim.afterRefundEur,
-            deltaEur: sim.deltaEur,
+            ...simulatedDraftEffect(sim),
             reason: 'Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).',
             sourceId: 'estg-9-1-4a',
             paragraph: ADVISOR_LEGAL_SOURCES['estg-9-1-4a'].paragraph,
@@ -1217,9 +1290,7 @@ function evaluateOwnTurn(input: {
             previousValue: digest.catalogExpenses.hasTraining ? 'Ja' : 'Nein',
             expectedPreviousValue: sim.previousValue,
             newValue: 'Ja',
-            beforeRefundEur: sim.beforeRefundEur,
-            afterRefundEur: sim.afterRefundEur,
-            deltaEur: sim.deltaEur,
+            ...simulatedDraftEffect(sim),
             reason: 'Sofortabschreibung beruflicher Arbeitsmittel nach § 9 Abs. 1 Satz 3 Nr. 6 EStG.',
             sourceId: 'estg-9-1-6',
             paragraph: ADVISOR_LEGAL_SOURCES['estg-9-1-6'].paragraph,
@@ -1261,9 +1332,7 @@ function evaluateOwnTurn(input: {
           previousValue: sim.previousValue ? `${sim.previousValue} €` : '0 €',
           expectedPreviousValue: sim.previousValue,
           newValue: String(amount),
-          beforeRefundEur: sim.beforeRefundEur,
-          afterRefundEur: sim.afterRefundEur,
-          deltaEur: sim.deltaEur,
+          ...simulatedDraftEffect(sim),
           reason: 'Werbungskostenabzug für beruflich veranlasste Umzugskosten (§ 9 Abs. 1 EStG).',
           sourceId: 'estg-9-1',
           paragraph: ADVISOR_LEGAL_SOURCES['estg-9-1'].paragraph,
@@ -1291,9 +1360,7 @@ function evaluateOwnTurn(input: {
             previousValue: sim.previousValue ? `${sim.previousValue} km` : 'Nicht erfasst',
             expectedPreviousValue: sim.previousValue,
             newValue: String(km),
-            beforeRefundEur: sim.beforeRefundEur,
-            afterRefundEur: sim.afterRefundEur,
-            deltaEur: sim.deltaEur,
+            ...simulatedDraftEffect(sim),
             reason: 'Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.',
             sourceId: 'estg-9-1',
             paragraph: ADVISOR_LEGAL_SOURCES['estg-9-1'].paragraph,
@@ -1329,9 +1396,7 @@ function evaluateOwnTurn(input: {
             previousValue: sim.previousValue ? `${sim.previousValue} CHF` : 'Nicht erfasst',
             expectedPreviousValue: sim.previousValue,
             newValue: String(chfAmount),
-            beforeRefundEur: sim.beforeRefundEur,
-            afterRefundEur: sim.afterRefundEur,
-            deltaEur: sim.deltaEur,
+            ...simulatedDraftEffect(sim),
             reason: 'Berücksichtigung der Basis-Krankenversicherung für Grenzgänger in der Anlage Vorsorgeaufwand / N-Gre.',
             sourceId: 'estg-9-1',
             paragraph: ADVISOR_LEGAL_SOURCES['estg-9-1'].paragraph,

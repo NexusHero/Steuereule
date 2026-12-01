@@ -186,6 +186,20 @@ function tileReadyLocator(page, tileId) {
 }
 
 /** Clicks a specific Cockpit tile (`cockpit-kachel-<tileId>`) and waits until its mask is visible. */
+/**
+ * Saves the Stammdaten mask and waits for the server's answer. A fixed pause was not enough on a loaded runner:
+ * while the save is still in flight the mask keeps its draft, so the back button warns about unsaved changes
+ * (stammdaten-ungespeichert) instead of leaving, and the next step never sees the cockpit.
+ */
+export async function saveMasterData(page, label) {
+  const [saved] = await Promise.all([
+    page.waitForResponse((res) => res.request().method() === 'PUT' && res.url().includes('/v1/stammdaten'), { timeout: 15_000 }),
+    page.locator('[data-testid="stammdaten-speichern"]').click(),
+  ])
+  if (!saved.ok()) fail(`[${label}] saving the Stammdaten answered HTTP ${saved.status()}`)
+  await waitForNetworkQuiet(page)
+}
+
 export async function openTile(page, tileId) {
   await waitForCockpitSettled(page)
   const tile = page.locator(`[data-testid="cockpit-kachel-${tileId}"]`)
