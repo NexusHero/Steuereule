@@ -14,7 +14,7 @@ import {
   type LstbExtractionResult,
   type LstbScanLine,
 } from '@steuereule/core'
-import { AdvisorDocumentStaging } from '../advisor/advisor-document-staging.js'
+import { DOCUMENT_STAGING, type DocumentStaging } from '../receipt/document-staging.port.js'
 import { AuditService } from '../audit/audit.service.js'
 import { AI_RUNTIME_CONFIG_SERVICE, type AiRuntimeConfigService, type ResolvedAiSlotConfig } from '../llm/ai-runtime-config.service.js'
 import { SINGLE_SHOT_MODEL_FACTORY, type SingleShotModelFactory } from '../llm/single-shot-model.js'
@@ -87,7 +87,7 @@ export class LstbScanParseStrategy implements DocumentParseStrategy, OnModuleIni
   constructor(
     @Inject(DocumentParseRegistry) private readonly registry: DocumentParseRegistry,
     @Inject(AI_RUNTIME_CONFIG_SERVICE) private readonly runtimeConfig: AiRuntimeConfigService,
-    @Inject(AdvisorDocumentStaging) private readonly staging: AdvisorDocumentStaging,
+    @Inject(DOCUMENT_STAGING) private readonly staging: DocumentStaging,
     @Inject(AuditService) private readonly auditService: AuditService,
     @Inject(LstbService) private readonly lstbService: LstbService,
     @Inject(LinkService) private readonly linkService: LinkService,

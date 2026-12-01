@@ -4,7 +4,7 @@
 import { fieldSpec, fieldsOfScreen, SCREENS } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import { MEANS_OF_TRANSPORT } from '../src/commute/commute.repository.js'
-import { AI_FORBIDDEN_FIELDS, AI_FORBIDDEN_SCREENS, isAiWritable } from '../src/confirmation/ai-write-policy.js'
+import { AI_FORBIDDEN_FIELDS, AI_FORBIDDEN_SCREENS, isAiWritable } from '../src/common/ai-write-policy.js'
 import { WRITABLE_FIELDS_BY_SCREEN } from '../src/confirmation/field-access.js'
 import { AI_WRITABLE_FIELDS, OWN_TOOL_SCREENS } from '../src/ki/advisor-safety.js'
 

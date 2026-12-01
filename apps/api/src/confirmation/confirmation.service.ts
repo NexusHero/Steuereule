@@ -24,7 +24,7 @@ import { AuditService } from '../audit/audit.service.js'
 import { TRANSACTION_RUNNER, type TransactionRunner } from '../common/transaction-runner.js'
 import { LinkService } from '../link/link.service.js'
 import { PROVENANCE_REPOSITORY, type ProvenanceRecord, type ProvenanceRepository } from '../marking/marking.repository.js'
-import { assertAiWritable } from './ai-write-policy.js'
+import { assertAiWritable } from '../common/ai-write-policy.js'
 import { FIELD_ACCESS, type FieldAccess, type ScreenAccess } from './field-access.js'
 import type { AssistantTaskDto, ConfirmationResponseDto, ProvenanceDto, FieldProvenanceDto } from './dto/confirmation.dto.js'
 

@@ -108,177 +108,6 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export type receiptParseControllerParseReceiptResponse200 = {
-  data: ParseReceiptResponseDto
-  status: 200
-}
-
-export type receiptParseControllerParseReceiptResponse401 = {
-  data: void
-  status: 401
-}
-
-export type receiptParseControllerParseReceiptResponseSuccess = (receiptParseControllerParseReceiptResponse200) & {
-  headers: Headers;
-};
-export type receiptParseControllerParseReceiptResponseError = (receiptParseControllerParseReceiptResponse401) & {
-  headers: Headers;
-};
-
-export const getReceiptParseControllerParseReceiptUrl = () => {
-
-
-
-
-  return `/v1/belege/parse`
-}
-
-export const receiptParseControllerParseReceipt = async (parseReceiptDto: ParseReceiptDto, options?: Parameters<typeof httpClient>[1]): Promise<receiptParseControllerParseReceiptResponseSuccess> => {
-
-  return httpClient<receiptParseControllerParseReceiptResponseSuccess>(getReceiptParseControllerParseReceiptUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(parseReceiptDto)
-  }
-);}
-
-
-
-
-
-export const getReceiptParseControllerParseReceiptMutationKey = () => ['receiptParseControllerParseReceipt'] as const;
-
-export const getReceiptParseControllerParseReceiptMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiptParseControllerParseReceipt>>, TError,ReceiptParseControllerParseReceiptMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof receiptParseControllerParseReceipt>>, TError,ReceiptParseControllerParseReceiptMutationVariables, TContext> => {
-
-const mutationKey = getReceiptParseControllerParseReceiptMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof receiptParseControllerParseReceipt>>, ReceiptParseControllerParseReceiptMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  receiptParseControllerParseReceipt(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type ReceiptParseControllerParseReceiptMutationResult = NonNullable<Awaited<ReturnType<typeof receiptParseControllerParseReceipt>>>
-    export type ReceiptParseControllerParseReceiptMutationBody = ParseReceiptDto
-    export type ReceiptParseControllerParseReceiptMutationError = void
-    export type ReceiptParseControllerParseReceiptMutationVariables = {data: ParseReceiptDto}
-
-    export const useReceiptParseControllerParseReceipt = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiptParseControllerParseReceipt>>, TError,ReceiptParseControllerParseReceiptMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof receiptParseControllerParseReceipt>>,
-        TError,
-        ReceiptParseControllerParseReceiptMutationVariables,
-        TContext
-      > => {
-      return useMutation(getReceiptParseControllerParseReceiptMutationOptions(options), queryClient);
-    }
-
-export type receiptParseControllerReassignResponse200 = {
-  data: ReassignReceiptResponseDto
-  status: 200
-}
-
-export type receiptParseControllerReassignResponse401 = {
-  data: void
-  status: 401
-}
-
-export type receiptParseControllerReassignResponseSuccess = (receiptParseControllerReassignResponse200) & {
-  headers: Headers;
-};
-export type receiptParseControllerReassignResponseError = (receiptParseControllerReassignResponse401) & {
-  headers: Headers;
-};
-
-export const getReceiptParseControllerReassignUrl = (id: string,) => {
-
-
-
-
-  return `/v1/belege/${id}/inhaber`
-}
-
-export const receiptParseControllerReassign = async (id: string,
-    reassignReceiptDto: ReassignReceiptDto, options?: Parameters<typeof httpClient>[1]): Promise<receiptParseControllerReassignResponseSuccess> => {
-
-  return httpClient<receiptParseControllerReassignResponseSuccess>(getReceiptParseControllerReassignUrl(id),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(reassignReceiptDto)
-  }
-);}
-
-
-
-
-
-export const getReceiptParseControllerReassignMutationKey = () => ['receiptParseControllerReassign'] as const;
-
-export const getReceiptParseControllerReassignMutationOptions = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiptParseControllerReassign>>, TError,ReceiptParseControllerReassignMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof receiptParseControllerReassign>>, TError,ReceiptParseControllerReassignMutationVariables, TContext> => {
-
-const mutationKey = getReceiptParseControllerReassignMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof receiptParseControllerReassign>>, ReceiptParseControllerReassignMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  receiptParseControllerReassign(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type ReceiptParseControllerReassignMutationResult = NonNullable<Awaited<ReturnType<typeof receiptParseControllerReassign>>>
-    export type ReceiptParseControllerReassignMutationBody = ReassignReceiptDto
-    export type ReceiptParseControllerReassignMutationError = void
-    export type ReceiptParseControllerReassignMutationVariables = {id: string;data: ReassignReceiptDto}
-
-    export const useReceiptParseControllerReassign = <TError = void,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiptParseControllerReassign>>, TError,ReceiptParseControllerReassignMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof receiptParseControllerReassign>>,
-        TError,
-        ReceiptParseControllerReassignMutationVariables,
-        TContext
-      > => {
-      return useMutation(getReceiptParseControllerReassignMutationOptions(options), queryClient);
-    }
-
 export type advisorControllerListModelsResponse200 = {
   data: AdvisorModelsDto
   status: 200
@@ -3656,6 +3485,177 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getOwlModeControllerDismissCardMutationOptions(options), queryClient);
+    }
+
+export type receiptParseControllerParseReceiptResponse200 = {
+  data: ParseReceiptResponseDto
+  status: 200
+}
+
+export type receiptParseControllerParseReceiptResponse401 = {
+  data: void
+  status: 401
+}
+
+export type receiptParseControllerParseReceiptResponseSuccess = (receiptParseControllerParseReceiptResponse200) & {
+  headers: Headers;
+};
+export type receiptParseControllerParseReceiptResponseError = (receiptParseControllerParseReceiptResponse401) & {
+  headers: Headers;
+};
+
+export const getReceiptParseControllerParseReceiptUrl = () => {
+
+
+
+
+  return `/v1/belege/parse`
+}
+
+export const receiptParseControllerParseReceipt = async (parseReceiptDto: ParseReceiptDto, options?: Parameters<typeof httpClient>[1]): Promise<receiptParseControllerParseReceiptResponseSuccess> => {
+
+  return httpClient<receiptParseControllerParseReceiptResponseSuccess>(getReceiptParseControllerParseReceiptUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(parseReceiptDto)
+  }
+);}
+
+
+
+
+
+export const getReceiptParseControllerParseReceiptMutationKey = () => ['receiptParseControllerParseReceipt'] as const;
+
+export const getReceiptParseControllerParseReceiptMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiptParseControllerParseReceipt>>, TError,ReceiptParseControllerParseReceiptMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof receiptParseControllerParseReceipt>>, TError,ReceiptParseControllerParseReceiptMutationVariables, TContext> => {
+
+const mutationKey = getReceiptParseControllerParseReceiptMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof receiptParseControllerParseReceipt>>, ReceiptParseControllerParseReceiptMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  receiptParseControllerParseReceipt(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReceiptParseControllerParseReceiptMutationResult = NonNullable<Awaited<ReturnType<typeof receiptParseControllerParseReceipt>>>
+    export type ReceiptParseControllerParseReceiptMutationBody = ParseReceiptDto
+    export type ReceiptParseControllerParseReceiptMutationError = void
+    export type ReceiptParseControllerParseReceiptMutationVariables = {data: ParseReceiptDto}
+
+    export const useReceiptParseControllerParseReceipt = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiptParseControllerParseReceipt>>, TError,ReceiptParseControllerParseReceiptMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof receiptParseControllerParseReceipt>>,
+        TError,
+        ReceiptParseControllerParseReceiptMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReceiptParseControllerParseReceiptMutationOptions(options), queryClient);
+    }
+
+export type receiptParseControllerReassignResponse200 = {
+  data: ReassignReceiptResponseDto
+  status: 200
+}
+
+export type receiptParseControllerReassignResponse401 = {
+  data: void
+  status: 401
+}
+
+export type receiptParseControllerReassignResponseSuccess = (receiptParseControllerReassignResponse200) & {
+  headers: Headers;
+};
+export type receiptParseControllerReassignResponseError = (receiptParseControllerReassignResponse401) & {
+  headers: Headers;
+};
+
+export const getReceiptParseControllerReassignUrl = (id: string,) => {
+
+
+
+
+  return `/v1/belege/${id}/inhaber`
+}
+
+export const receiptParseControllerReassign = async (id: string,
+    reassignReceiptDto: ReassignReceiptDto, options?: Parameters<typeof httpClient>[1]): Promise<receiptParseControllerReassignResponseSuccess> => {
+
+  return httpClient<receiptParseControllerReassignResponseSuccess>(getReceiptParseControllerReassignUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reassignReceiptDto)
+  }
+);}
+
+
+
+
+
+export const getReceiptParseControllerReassignMutationKey = () => ['receiptParseControllerReassign'] as const;
+
+export const getReceiptParseControllerReassignMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiptParseControllerReassign>>, TError,ReceiptParseControllerReassignMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof receiptParseControllerReassign>>, TError,ReceiptParseControllerReassignMutationVariables, TContext> => {
+
+const mutationKey = getReceiptParseControllerReassignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof receiptParseControllerReassign>>, ReceiptParseControllerReassignMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  receiptParseControllerReassign(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReceiptParseControllerReassignMutationResult = NonNullable<Awaited<ReturnType<typeof receiptParseControllerReassign>>>
+    export type ReceiptParseControllerReassignMutationBody = ReassignReceiptDto
+    export type ReceiptParseControllerReassignMutationError = void
+    export type ReceiptParseControllerReassignMutationVariables = {id: string;data: ReassignReceiptDto}
+
+    export const useReceiptParseControllerReassign = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiptParseControllerReassign>>, TError,ReceiptParseControllerReassignMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof receiptParseControllerReassign>>,
+        TError,
+        ReceiptParseControllerReassignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReceiptParseControllerReassignMutationOptions(options), queryClient);
     }
 
 export type speechControllerSpeakResponse200 = {

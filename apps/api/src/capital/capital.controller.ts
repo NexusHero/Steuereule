@@ -20,7 +20,7 @@ import { CapitalService } from './capital.service.js'
 import { PutCapitalFieldDto, PutCapitalOwnerDto } from './dto/capital-field.dto.js'
 import { CapitalResponseDto } from './dto/capital-response.dto.js'
 import { MostFavourableCheckDto, MostFavourableCheckSourceDto } from './dto/most-favourable-check-response.dto.js'
-import { UncertaintyDto } from '../filing-type-comparison/dto/filing-type-comparison-response.dto.js'
+import { UncertaintyDto } from '../common/dto/uncertainty.dto.js'
 import { UserWrite } from '../common/user-write.decorator.js'
 
 const CHURCH_TAX_FACTORS: readonly ChurchTaxFactor[] = [0, 0.08, 0.09]

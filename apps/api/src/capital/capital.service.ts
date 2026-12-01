@@ -33,7 +33,7 @@ import { CAPITAL_REPOSITORY, type CapitalRecord, type CapitalRepository } from '
 import type { PutCapitalFieldDto, CapitalFieldDto } from './dto/capital-field.dto.js'
 import type { DepotClassificationDto, CapitalItemDto, CapitalResponseDto, CapitalStatusDto } from './dto/capital-response.dto.js'
 import type { MostFavourableCheckDto, MostFavourableCheckSourceDto } from './dto/most-favourable-check-response.dto.js'
-import type { UncertaintyDto } from '../filing-type-comparison/dto/filing-type-comparison-response.dto.js'
+import type { UncertaintyDto } from '../common/dto/uncertainty.dto.js'
 import { answersFrom } from '../interview/answers.js'
 import { interviewOptions } from '../config/self-employment.js'
 

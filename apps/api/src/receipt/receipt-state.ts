@@ -1,8 +1,8 @@
 import { receiptProcessingFromFacts, tallyReceiptDrafts, type ReceiptProcessing } from '@steuereule/core'
-import type { ReceiptDraftRecord } from '../advisor/advisor.repository.js'
+import type { ReceiptDraftRecord } from './document-staging.port.js'
 import type { ReceiptDuplicateDto, ReceiptFilledFieldDto } from './dto/receipt-response.dto.js'
 import type { ReceiptFacts, ReceiptRecord } from './receipt.repository.js'
-import type { StoredContentKey } from './storage/storage.port.js'
+import type { StoredContentKey } from '../storage/storage.port.js'
 
 /**
  * What the Belege inbox derives per Beleg (ADR-0097): its processing state, the fields it filled and the

@@ -1,6 +1,6 @@
 // ADR-0101 §22: an E-Rechnung is stored as the XML it was received in; nothing else that starts with `<`.
 import { describe, expect, it } from 'vitest'
-import { detectAllowedReceiptMimeType, isEInvoiceXml } from '../src/receipt/storage/magic-bytes.js'
+import { detectAllowedReceiptMimeType, isEInvoiceXml } from '../src/storage/magic-bytes.js'
 
 const UBL = '<?xml version="1.0" encoding="UTF-8"?>\n<ubl:Invoice xmlns:ubl="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"><cbc:ID>1</cbc:ID></ubl:Invoice>'
 const CII = '﻿<!-- ZUGFeRD -->\n<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"/>'

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { AdvisorActionProposal, AdvisorActionStatus, AdvisorDepth, AdvisorMessageFeedback, AdvisorMessageMeta, AdvisorMessageStatus, AdvisorTurnTimings, AdvisorTurnUsage, InterviewProgress, Screen } from '@steuereule/core'
+import type { AdvisorActionProposal, AdvisorDepth, AdvisorMessageFeedback, AdvisorMessageMeta, AdvisorMessageStatus, AdvisorTurnTimings, AdvisorTurnUsage, InterviewProgress } from '@steuereule/core'
+import type { ReceiptDraftRecord } from '../receipt/document-staging.port.js'
 
 export const ADVISOR_REPOSITORY = Symbol('ADVISOR_REPOSITORY')
 
@@ -106,23 +107,6 @@ export interface FinishAdvisorMessageInput {
 export interface AdvisorSituationRecord {
   readonly text: string
   readonly updatedAt: Date
-}
-
-/**
- * An owl draft that came from a Beleg, as far as the Belege inbox needs it (ADR-0097): where it writes,
- * what it writes and where it stands. Never the text of a message.
- */
-export interface ReceiptDraftRecord {
-  readonly receiptId: string
-  readonly taxYear: number
-  readonly actionId: string
-  readonly status: AdvisorActionStatus
-  readonly screen: Screen
-  readonly field: string
-  readonly instance: string | null
-  readonly person: 'A' | 'B'
-  readonly label: string
-  readonly newValue: string
 }
 
 /** The drafts of one message that carry a Beleg id. */

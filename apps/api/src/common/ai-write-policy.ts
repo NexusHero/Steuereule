@@ -1,5 +1,5 @@
 import { AI_FORBIDDEN_FIELDS, AI_FORBIDDEN_SCREENS, AI_NEVER_FIELDS, type Screen } from '@steuereule/core'
-import { ForbiddenError } from '../common/domain-error.js'
+import { ForbiddenError } from './domain-error.js'
 
 /**
  * Which fields the Eulen-Modus may write is part of the field catalogue in the core (ADR-0066).

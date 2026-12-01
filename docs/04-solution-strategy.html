@@ -187,12 +187,12 @@ constructor(@Inject(RECEIPT_REPOSITORY) private readonly receipts: ReceiptReposi
 <td align="left">found one superfluous exception on its first run</td>
 </tr>
 <tr>
-<td align="left">The set of <em>module → module</em> imports in <code>apps/api/src</code> equals the baseline (383 edges between 59 folders as of 2026-11-28; 352 between 50 on 2026-11-22).</td>
+<td align="left">The set of <em>module → module</em> imports in <code>apps/api/src</code> equals the baseline (378 edges between 59 folders as of 2026-12-01; 352 between 50 on 2026-11-22).</td>
 <td align="left">the same test, baseline <code>apps/api/test/architecture-module-edges.json</code></td>
 <td align="left">a difference in either direction fails</td>
 </tr>
 <tr>
-<td align="left">The modules of <code>apps/api/src</code> on an import cycle are exactly the 28 listed in <code>MODULES_ON_A_CYCLE</code> (one strongly connected group as of 2026-11-25); none may join it. <code>account</code> and <code>personal-data</code> are on no cycle; <code>personal-data</code> (the personal-data registry, legal holds, the erasure flag) imports only <code>common</code> and <code>prisma</code>.</td>
+<td align="left">No module of <code>apps/api/src</code> is on an import cycle (since 2026-12-01; 28 were on one strongly connected group on 2026-11-25). A module reaches one above it through a port it owns, bound in the composition root (<code>AdvisorPortsModule</code> binds <code>DOCUMENT_STAGING</code> of <code>receipt</code>, <code>TaxEstimatePortsModule</code> the estimate ports). <code>personal-data</code> (the personal-data registry, legal holds, the erasure flag) imports only <code>common</code> and <code>prisma</code>.</td>
 <td align="left">the same test</td>
 <td align="left">a constructed three-module cycle must be found, a chain must not</td>
 </tr>

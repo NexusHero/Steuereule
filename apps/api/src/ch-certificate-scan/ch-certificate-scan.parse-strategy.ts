@@ -12,7 +12,7 @@ import {
   type ChCertificateRead,
   type SalaryCertificateAmountFieldId,
 } from '@steuereule/core'
-import { AdvisorDocumentStaging } from '../advisor/advisor-document-staging.js'
+import { DOCUMENT_STAGING, type DocumentStaging, type HouseholdNames } from '../receipt/document-staging.port.js'
 import { AuditService } from '../audit/audit.service.js'
 import { AI_RUNTIME_CONFIG_SERVICE, type AiRuntimeConfigService, type ResolvedAiSlotConfig } from '../llm/ai-runtime-config.service.js'
 import { SINGLE_SHOT_MODEL_FACTORY, type SingleShotModelFactory } from '../llm/single-shot-model.js'
@@ -78,7 +78,7 @@ export class ChCertificateScanParseStrategy implements DocumentParseStrategy, On
   constructor(
     @Inject(DocumentParseRegistry) private readonly registry: DocumentParseRegistry,
     @Inject(AI_RUNTIME_CONFIG_SERVICE) private readonly runtimeConfig: AiRuntimeConfigService,
-    @Inject(AdvisorDocumentStaging) private readonly staging: AdvisorDocumentStaging,
+    @Inject(DOCUMENT_STAGING) private readonly staging: DocumentStaging,
     @Inject(AuditService) private readonly auditService: AuditService,
     @Inject(LinkService) private readonly linkService: LinkService,
     @Inject(SINGLE_SHOT_MODEL_FACTORY) private readonly resolveModel: SingleShotModelFactory,
@@ -193,7 +193,6 @@ interface ModelFill {
   readonly securityBlocked: boolean
 }
 
-type HouseholdNames = Awaited<ReturnType<AdvisorDocumentStaging['householdNames']>>
 
 /** Whose certificate: the name in box H; when that fits nobody, the one name of the household the whole form carries. */
 function certificateHolder(dto: ParseReceiptDto, rawText: string, read: ChCertificateRead, household: HouseholdNames): 'A' | 'B' | null {

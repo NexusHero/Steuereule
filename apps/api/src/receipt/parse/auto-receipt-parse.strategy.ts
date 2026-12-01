@@ -19,7 +19,7 @@ import {
   type CraftsmanInvoiceRead,
   type ReceiptReadReason,
 } from '@steuereule/core'
-import { AdvisorDocumentStaging } from '../../advisor/advisor-document-staging.js'
+import { DOCUMENT_STAGING, type DocumentStaging } from '../document-staging.port.js'
 import { AuditService } from '../../audit/audit.service.js'
 import { AI_RUNTIME_CONFIG_SERVICE, type AiRuntimeConfigService, type ResolvedAiSlotConfig } from '../../llm/ai-runtime-config.service.js'
 import { SINGLE_SHOT_MODEL_FACTORY, type SingleShotModelFactory } from '../../llm/single-shot-model.js'
@@ -76,7 +76,7 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
 
   constructor(
     @Inject(AI_RUNTIME_CONFIG_SERVICE) private readonly runtimeConfig: AiRuntimeConfigService,
-    @Inject(AdvisorDocumentStaging) private readonly staging: AdvisorDocumentStaging,
+    @Inject(DOCUMENT_STAGING) private readonly staging: DocumentStaging,
     @Inject(AuditService) private readonly auditService: AuditService,
     @Inject(SINGLE_SHOT_MODEL_FACTORY) private readonly resolveModel: SingleShotModelFactory,
   ) {}

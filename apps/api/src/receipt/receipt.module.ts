@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common'
-import { AdvisorModule } from '../advisor/advisor.module.js'
 import { AuditModule } from '../audit/audit.module.js'
 import { KiModule } from '../ki/ki.module.js'
 import { PrismaModule } from '../prisma/prisma.module.js'
@@ -14,7 +13,7 @@ import { ReceiptService } from './receipt.service.js'
 import { UploadAdmission } from './upload-admission.js'
 
 @Module({
-  imports: [PrismaModule, ReceiptStorageModule, AuditModule, KiModule, AdvisorModule],
+  imports: [PrismaModule, ReceiptStorageModule, AuditModule, KiModule],
   controllers: [ReceiptController, ReceiptParseController],
   providers: [UploadAdmission, ReceiptService, ReceiptParseService, ReceiptReassignService, DocumentParseRegistry, AutoReceiptParseStrategy],
   // UploadAdmission: the MCP upload (beleg_hochladen) takes the same slots as the REST route.

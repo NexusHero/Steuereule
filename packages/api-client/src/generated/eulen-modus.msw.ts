@@ -91,32 +91,8 @@ import type {
   TranscriptDto
 } from './eulen-modus.schemas';
 
-export { getReceiptParseControllerParseReceiptResponseMock, getReceiptParseControllerReassignResponseMock, getAdvisorControllerListModelsResponseMock, getAdvisorControllerSetConversationModelResponseMock, getAdvisorControllerGetSessionResponseMock, getAdvisorControllerClearConversationResponseMock, getAdvisorControllerSendMessageResponseMock, getAdvisorControllerStreamMessageResponseMock, getAdvisorControllerStopRunResponseMock, getAdvisorControllerConnectionResponseMock, getAdvisorControllerOpeningResponseMock, getAdvisorControllerSearchResponseMock, getAdvisorControllerSaveSituationResponseMock, getAdvisorControllerListNotesResponseMock, getAdvisorControllerCreateNoteResponseMock, getAdvisorControllerUpdateNoteResponseMock, getAdvisorControllerDeleteNoteResponseMock, getAdvisorControllerUndoNoteChangeResponseMock, getAdvisorControllerListConversationsResponseMock, getAdvisorControllerCreateConversationResponseMock, getAdvisorControllerRenameConversationResponseMock, getAdvisorControllerDeleteConversationResponseMock, getAdvisorControllerMarkConversationReadResponseMock, getAdvisorControllerSummarizeConversationResponseMock, getAdvisorControllerSetFeedbackResponseMock, getAdvisorControllerApplyBatchResponseMock, getAdvisorControllerApplyActionResponseMock, getAdvisorControllerUndoActionResponseMock, getAdvisorControllerDismissActionResponseMock, getOwlModeControllerGetPersonalDataConsentResponseMock, getOwlModeControllerSetPersonalDataConsentResponseMock, getOwlModeControllerGetSettingResponseMock, getOwlModeControllerSetSettingResponseMock, getOwlModeControllerGetCardsResponseMock, getSpeechControllerTranscribeResponseMock } from './eulen-modus.faker';
+export { getAdvisorControllerListModelsResponseMock, getAdvisorControllerSetConversationModelResponseMock, getAdvisorControllerGetSessionResponseMock, getAdvisorControllerClearConversationResponseMock, getAdvisorControllerSendMessageResponseMock, getAdvisorControllerStreamMessageResponseMock, getAdvisorControllerStopRunResponseMock, getAdvisorControllerConnectionResponseMock, getAdvisorControllerOpeningResponseMock, getAdvisorControllerSearchResponseMock, getAdvisorControllerSaveSituationResponseMock, getAdvisorControllerListNotesResponseMock, getAdvisorControllerCreateNoteResponseMock, getAdvisorControllerUpdateNoteResponseMock, getAdvisorControllerDeleteNoteResponseMock, getAdvisorControllerUndoNoteChangeResponseMock, getAdvisorControllerListConversationsResponseMock, getAdvisorControllerCreateConversationResponseMock, getAdvisorControllerRenameConversationResponseMock, getAdvisorControllerDeleteConversationResponseMock, getAdvisorControllerMarkConversationReadResponseMock, getAdvisorControllerSummarizeConversationResponseMock, getAdvisorControllerSetFeedbackResponseMock, getAdvisorControllerApplyBatchResponseMock, getAdvisorControllerApplyActionResponseMock, getAdvisorControllerUndoActionResponseMock, getAdvisorControllerDismissActionResponseMock, getOwlModeControllerGetPersonalDataConsentResponseMock, getOwlModeControllerSetPersonalDataConsentResponseMock, getOwlModeControllerGetSettingResponseMock, getOwlModeControllerSetSettingResponseMock, getOwlModeControllerGetCardsResponseMock, getReceiptParseControllerParseReceiptResponseMock, getReceiptParseControllerReassignResponseMock, getSpeechControllerTranscribeResponseMock } from './eulen-modus.faker';
 
-
-export const getReceiptParseControllerParseReceiptMockHandler = (overrideResponse?: ParseReceiptResponseDto | ((info: Parameters<HttpResponseResolver<PathParams, ParseReceiptDto>>[0]) => Promise<ParseReceiptResponseDto> | ParseReceiptResponseDto), options?: RequestHandlerOptions) => {
-  return http.post<PathParams, ParseReceiptDto>('*/v1/belege/parse', async (info: Parameters<HttpResponseResolver<PathParams, ParseReceiptDto>>[0]) => {
-
-
-    return HttpResponse.json(overrideResponse !== undefined
-    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
-    : getReceiptParseControllerParseReceiptResponseMock(),
-      { status: 200
-      })
-  }, options)
-}
-
-export const getReceiptParseControllerReassignMockHandler = (overrideResponse?: ReassignReceiptResponseDto | ((info: Parameters<HttpResponseResolver<{ id: string }, ReassignReceiptDto>>[0]) => Promise<ReassignReceiptResponseDto> | ReassignReceiptResponseDto), options?: RequestHandlerOptions) => {
-  return http.post<{ id: string }, ReassignReceiptDto>('*/v1/belege/:id/inhaber', async (info: Parameters<HttpResponseResolver<{ id: string }, ReassignReceiptDto>>[0]) => {
-
-
-    return HttpResponse.json(overrideResponse !== undefined
-    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
-    : getReceiptParseControllerReassignResponseMock(),
-      { status: 200
-      })
-  }, options)
-}
 
 export const getAdvisorControllerListModelsMockHandler = (overrideResponse?: AdvisorModelsDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => Promise<AdvisorModelsDto> | AdvisorModelsDto), options?: RequestHandlerOptions) => {
   return http.get<{ jahr: string }>('*/v1/steuerjahre/:jahr/advisor/models', async (info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => {
@@ -522,6 +498,30 @@ export const getOwlModeControllerDismissCardMockHandler = (overrideResponse?: vo
   }, options)
 }
 
+export const getReceiptParseControllerParseReceiptMockHandler = (overrideResponse?: ParseReceiptResponseDto | ((info: Parameters<HttpResponseResolver<PathParams, ParseReceiptDto>>[0]) => Promise<ParseReceiptResponseDto> | ParseReceiptResponseDto), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, ParseReceiptDto>('*/v1/belege/parse', async (info: Parameters<HttpResponseResolver<PathParams, ParseReceiptDto>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReceiptParseControllerParseReceiptResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getReceiptParseControllerReassignMockHandler = (overrideResponse?: ReassignReceiptResponseDto | ((info: Parameters<HttpResponseResolver<{ id: string }, ReassignReceiptDto>>[0]) => Promise<ReassignReceiptResponseDto> | ReassignReceiptResponseDto), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, ReassignReceiptDto>('*/v1/belege/:id/inhaber', async (info: Parameters<HttpResponseResolver<{ id: string }, ReassignReceiptDto>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReceiptParseControllerReassignResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getSpeechControllerSpeakMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<PathParams, SpeakDto>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
   return http.post<PathParams, SpeakDto>('*/v1/eulen-modus/stimme', async (info: Parameters<HttpResponseResolver<PathParams, SpeakDto>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
@@ -544,8 +544,6 @@ export const getSpeechControllerTranscribeMockHandler = (overrideResponse?: Tran
   }, options)
 }
 export const getSteuerEuleAPIMock = () => [
-  getReceiptParseControllerParseReceiptMockHandler(),
-  getReceiptParseControllerReassignMockHandler(),
   getAdvisorControllerListModelsMockHandler(),
   getAdvisorControllerSetConversationModelMockHandler(),
   getAdvisorControllerGetSessionMockHandler(),
@@ -580,6 +578,8 @@ export const getSteuerEuleAPIMock = () => [
   getOwlModeControllerSetSettingMockHandler(),
   getOwlModeControllerGetCardsMockHandler(),
   getOwlModeControllerDismissCardMockHandler(),
+  getReceiptParseControllerParseReceiptMockHandler(),
+  getReceiptParseControllerReassignMockHandler(),
   getSpeechControllerSpeakMockHandler(),
   getSpeechControllerTranscribeMockHandler()
 ]

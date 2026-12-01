@@ -17,7 +17,7 @@ import { AccountExportController } from './account-export.controller.js'
 import { AccountVerificationController } from './account-verification.controller.js'
 import { AccountVerificationService } from './account-verification.service.js'
 import { KeystoreModule } from '../keystore/keystore.module.js'
-import { ReceiptStorageModule } from '../receipt/receipt-storage.module.js'
+import { StorageModule } from '../storage/storage.module.js'
 import { PrismaAccountDeletionRepository } from './account-deletion.repository.prisma.js'
 import { ACCOUNT_DELETION_REPOSITORY } from './account-deletion.repository.js'
 import { AccountDeletionService } from './account-deletion.service.js'
@@ -30,7 +30,7 @@ import { TAX_DATA_EXPORT_REPOSITORY } from './tax-data-export.repository.js'
 import { PrismaTaxDataExportRepository } from './tax-data-export.repository.prisma.js'
 
 @Module({
-  imports: [PrismaModule, AuditModule, ProfileModule, KeystoreModule, HouseholdCoreModule, ReceiptStorageModule],
+  imports: [PrismaModule, AuditModule, ProfileModule, KeystoreModule, HouseholdCoreModule, StorageModule],
   controllers: [AccountDeletionController, AccountExportController, AccountVerificationController],
   providers: [
     GuestRetentionService,

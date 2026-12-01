@@ -48,7 +48,7 @@ const BOUNDARIES: readonly Boundary[] = [
       'config/assert-database-reachable.ts',
       'health/health.module.ts',
       'health/pooled-database-reachability-check.ts',
-      'receipt/storage/postgres-bytea-storage.adapter.ts',
+      'storage/postgres-bytea-storage.adapter.ts',
     ],
     instead: 'Depend on a repository port (*.repository.ts) or on TransactionRunner (common/transaction-runner.ts).',
   },
@@ -231,17 +231,6 @@ function moduleCycles(edges: readonly string[]): string[][] {
 }
 
 /**
- * The modules that still import each other round in a circle (ADR-0102). Shrink-only: a module that leaves
- * the cycle is struck from here, and no module may join it. `account` and `personal-data` are off it: the
- * registry, the legal holds and the erasure flag live in `personal-data`, which imports no feature module.
- */
-const MODULES_ON_A_CYCLE: readonly string[] = [
-  'advisor', 'assessment', 'assistant-task', 'auth', 'business', 'capital', 'ch-salary-certificate', 'children', 'commute',
-  'confirmation', 'deadlines', 'filing-type-comparison', 'household-core', 'interview', 'ki', 'link', 'lstb', 'master-data',
-  'owl-mode', 'pension', 'printout', 'profile', 'rate-limit', 'receipt', 'rental', 'tax-case', 'tax-estimate', 'unlock',
-]
-
-/**
  * One error vocabulary (ADR-0102): a failure is a DomainError (common/domain-error.ts) with a stable `code`, mapped
  * to HTTP by DomainErrorFilter. A Nest HttpException carries no code, so `new …Exception(` and `extends …Exception`
  * of @nestjs/common are allowed only in these files, each with its reason. Shrink-only: a file that stops using
@@ -334,11 +323,10 @@ describe('apps/api dependency rules', () => {
     expect(moduleCycles(['a -> b', 'b -> c'])).toEqual([])
   })
 
-  it('no module joins a cycle, and the account and personal-data modules are on none (ADR-0102)', () => {
-    const onACycle = moduleCycles(moduleEdges(imports)).flat().sort()
-    expect({ joined: onACycle.filter((name) => !MODULES_ON_A_CYCLE.includes(name)), left: MODULES_ON_A_CYCLE.filter((name) => !onACycle.includes(name)) }).toEqual({ joined: [], left: [] })
-    expect(onACycle).not.toContain('account')
-    expect(onACycle).not.toContain('personal-data')
+  // The module graph has no cycle (ADR-0102). A port owned by the lower module, bound by the upper one in the
+  // composition root (AdvisorPortsModule, TaxEstimatePortsModule), is how a module reaches one above it.
+  it('no module is on a cycle of the module graph (ADR-0102)', () => {
+    expect(moduleCycles(moduleEdges(imports))).toEqual([])
   })
 
   it('personal-data is a leaf: it imports no feature module', () => {

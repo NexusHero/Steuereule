@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { ANNUAL_AVERAGE_RATES, describeFieldForPrompt, fieldsOfScreen, OFFICIAL_MONTHLY_CHF_PER_EUR, officialMonthlyRateOf, SCREENS } from '@steuereule/core'
-import { isAiWritable } from '../../confirmation/ai-write-policy.js'
+import { isAiWritable } from '../../common/ai-write-policy.js'
 import { OWN_TOOL_SCREENS } from '../../ki/advisor-safety.js'
 import type { McpDeps, McpSession } from '../mcp-session.js'
 import { monthArg, taxYearArg } from '../tool-args.js'

@@ -17,7 +17,8 @@ import {
   PRODUCT_LIMITS,
 } from '@steuereule/core'
 import { hasUnreadAnswer, type AdvisorChatMessageRecord, type AdvisorConversationRecord, type AdvisorNoteRecord } from './advisor.repository.js'
-import type { AdvisorChatMessageDto, AdvisorContextDto, AdvisorConversationDto, AdvisorNoteDto, AdvisorProjectDto, SendAdvisorMessageDto } from './dto/advisor.dto.js'
+import type { AdvisorChatMessageDto } from '../common/dto/advisor-chat-message.dto.js'
+import type { AdvisorContextDto, AdvisorConversationDto, AdvisorNoteDto, AdvisorProjectDto, SendAdvisorMessageDto } from './dto/advisor.dto.js'
 
 export interface ResolvedDraft {
   readonly messageRecord: AdvisorChatMessageRecord

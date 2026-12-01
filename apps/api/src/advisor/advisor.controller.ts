@@ -52,31 +52,8 @@ import { AdvisorModelsService } from './advisor-models.service.js'
 import { InvalidInputError } from '../common/domain-error.js'
 import { FastifyThrottlerGuard } from '../rate-limit/fastify-throttler.guard.js'
 import { AccountThrottle, SUMMARIZE_THROTTLE } from '../rate-limit/rate-limit.js'
-import {
-  AdvisorActionMutationResponseDto,
-  AdvisorChatMessageDto,
-  AdvisorSessionResponseDto,
-  ApplyBatchActionsDto,
-  ApplyBatchActionsResponseDto,
-  AdvisorConnectionDto,
-  AdvisorContextDto,
-  AdvisorConversationDto,
-  AdvisorNoteDto,
-  AdvisorSituationDto,
-  SaveAdvisorSituationDto,
-  AdvisorSearchHitDto,
-  AdvisorOpeningStateDto,
-  DeleteAdvisorNoteResponseDto,
-  SaveAdvisorNoteDto,
-  ClearAdvisorConversationResponseDto,
-  RenameAdvisorConversationDto,
-  AdvisorModelsDto,
-  SetAdvisorConversationModelDto,
-  SendAdvisorMessageDto,
-  SendAdvisorMessageResponseDto,
-  SetAdvisorFeedbackDto,
-  StopAdvisorRunResponseDto,
-} from './dto/advisor.dto.js'
+import { AdvisorActionMutationResponseDto, AdvisorSessionResponseDto, ApplyBatchActionsDto, ApplyBatchActionsResponseDto, AdvisorConnectionDto, AdvisorContextDto, AdvisorConversationDto, AdvisorNoteDto, AdvisorSituationDto, SaveAdvisorSituationDto, AdvisorSearchHitDto, AdvisorOpeningStateDto, DeleteAdvisorNoteResponseDto, SaveAdvisorNoteDto, ClearAdvisorConversationResponseDto, RenameAdvisorConversationDto, AdvisorModelsDto, SetAdvisorConversationModelDto, SendAdvisorMessageDto, SendAdvisorMessageResponseDto, SetAdvisorFeedbackDto, StopAdvisorRunResponseDto } from './dto/advisor.dto.js'
+import { AdvisorChatMessageDto } from '../common/dto/advisor-chat-message.dto.js'
 import type { AdvisorRunEntry } from './run/advisor-run-log.js'
 import { AdvisorRunService } from './run/advisor-run.service.js'
 

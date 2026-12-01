@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common'
-import { AdvisorModule } from '../advisor/advisor.module.js'
 import { AuditModule } from '../audit/audit.module.js'
 import { ReceiptModule } from '../receipt/receipt.module.js'
 import { BusinessModule } from './business.module.js'
@@ -10,7 +9,7 @@ import { BusinessReceiptParseStrategy } from './business-receipt.parse-strategy.
  * owl: it registers its strategy in the receipt module's registry, like the other document readers.
  */
 @Module({
-  imports: [AuditModule, ReceiptModule, AdvisorModule, BusinessModule],
+  imports: [AuditModule, ReceiptModule, BusinessModule],
   providers: [BusinessReceiptParseStrategy],
 })
 export class BusinessReceiptModule {}

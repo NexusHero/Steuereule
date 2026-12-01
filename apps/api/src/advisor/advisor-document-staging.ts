@@ -19,36 +19,42 @@ import {
   withPreviewedEffects,
   type AdvisorActionProposal,
   type AdvisorCountedItem,
-  type AdvisorEngineInfo,
   type AdvisorMessageMeta,
   type AssignmentMember,
   type ChDailyBenefitRemark,
   type DailyBenefitSource,
   type ExistingValueSource,
   type LstbCalculationTerm,
-  type LstbExtractedField,
-  type LstbScanLine,
-  type OwlSourceId,
   type ReceiptMark,
   type Screen,
-  type WageTaxCertificateFieldId,
 } from '@steuereule/core'
 import { Inject, Injectable } from '@nestjs/common'
 import { AuditService } from '../audit/audit.service.js'
 import { CHILD_REPOSITORY, type ChildRepository } from '../children/child.repository.js'
 import { newActionId } from '../common/action-id.js'
-import { assertAiWritable } from '../confirmation/ai-write-policy.js'
+import { assertAiWritable } from '../common/ai-write-policy.js'
 import { ConfirmationService } from '../confirmation/confirmation.service.js'
 import { checkPiiFree } from '../ki/ki.adapter.js'
 import { LinkService } from '../link/link.service.js'
 import { OwlModeService } from '../owl-mode/owl-mode.service.js'
 import { TRANSACTION_RUNNER, type TransactionRunner } from '../common/transaction-runner.js'
 import { PROFILE_REPOSITORY, type ProfileRepository } from '../profile/profile.repository.js'
-import { ADVISOR_REPOSITORY, type AdvisorRepository, type ReceiptDraftRecord } from './advisor.repository.js'
+import { ADVISOR_REPOSITORY, type AdvisorRepository } from './advisor.repository.js'
+import type {
+  BookingProposalInput,
+  CountTarget,
+  DocumentDraftsInput,
+  DocumentStaging,
+  HouseholdNames,
+  LstbScanBatchInput,
+  ReceiptDraftRecord,
+  ReceiptProposalInput,
+  StagedDraft,
+  StagedDrafts,
+} from '../receipt/document-staging.port.js'
 import { AdvisorCaseDigest } from './advisor-case-digest.js'
 import { AdvisorDrafts } from './advisor-drafts.js'
 import { toMessageDto, toPublicAction } from './advisor-shared.js'
-import type { AdvisorChatMessageDto } from './dto/advisor.dto.js'
 
 /** Commute-mask fields that are a year's total of several receipts. */
 const ACCUMULATING_KEYS: ReadonlySet<string> = new Set([
@@ -63,108 +69,7 @@ const ACCUMULATING_KEYS: ReadonlySet<string> = new Set([
   'interview.gesundheit-betrag',
 ])
 
-/** A field (of a person, of a child) whose receipts are counted so none counts twice. */
-export interface CountTarget {
-  readonly screen: Screen
-  readonly field: string
-  readonly person?: 'A' | 'B' | undefined
-  readonly instance?: string | null | undefined
-}
-
 const EURO = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 })
-
-/** A receipt read for one field (and its companions), for `stageReceiptProposal`. */
-export interface ReceiptProposalInput {
-  readonly screen: Screen
-  readonly field: string
-  readonly newValue: string
-  readonly companionFields?: Readonly<Record<string, string>> | undefined
-  readonly label: string
-  readonly reason: string
-  readonly sourceId: OwlSourceId
-  readonly summaryText: string
-  readonly engine: AdvisorEngineInfo
-  /** The stored Beleg this proposal was read from: applying it records `{ kind: 'beleg' }` provenance. */
-  readonly receiptId?: string | null | undefined
-  /** The donations this receipt adds (hashed, ADR-0080); the draft carries them with those still waiting. */
-  readonly countedItems?: readonly AdvisorCountedItem[] | undefined
-  /** A receipt read from a photo or scan is never offered as read (ADR-0060). */
-  readonly fromOcr?: boolean | undefined
-  /** Whose Werbungskosten they are (ADR-0092 §2): B's go to B's own record. */
-  readonly person?: 'A' | 'B' | undefined
-  /** Whose data the draft writes: B's record for Person B. */
-  readonly digestUserId?: string | undefined
-  /** Issuer (hashed), amount and date of the receipt, to tell the same one again from another (§6). */
-  readonly receiptMark?: ReceiptMark | undefined
-}
-
-/** A booking read from a business receipt (ADR-0101 §6, §18): the entry draft as JSON, checked by the core. */
-export interface BookingProposalInput {
-  /** Core `serializeBookingDraft`; the book checks it again when the user takes it. */
-  readonly entry: string
-  readonly label: string
-  readonly reason: string
-  readonly summaryText: string
-  readonly engine: AdvisorEngineInfo
-  readonly receiptId?: string | null | undefined
-  readonly fromOcr?: boolean | undefined
-  /** The business the draft books into (ADR-0101 §22); the first by default. */
-  readonly business?: number | undefined
-}
-
-/** The fields of one scanned Lohnsteuerbescheinigung, for `stageLstbScanBatch`. */
-export interface LstbScanBatchInput {
-  readonly digestUserId?: string | undefined
-  readonly receiptId: string | null
-  readonly stage: 'deterministic' | 'llm_text_fallback'
-  readonly taxYearOnDocument: number | null
-  readonly person?: 'A' | 'B' | undefined
-  /** Offer „zusätzlich“ and „ersetzen“ where a value is recorded already (the chat; the mask asks itself). */
-  readonly askCombination?: boolean | undefined
-  readonly engine: AdvisorEngineInfo
-  readonly summaryText: string
-  readonly fields: ReadonlyArray<{
-    /** One of the three fields, or a further line of the mask (`LstbScanLine`). */
-    readonly field: WageTaxCertificateFieldId | LstbScanLine
-    readonly label: string
-    readonly extracted: LstbExtractedField
-  }>
-}
-
-/** The fields read from an uploaded document other than the LStB, for `stageDocumentDrafts`. */
-export interface DocumentDraftsInput {
-  readonly screen: Screen
-  readonly person: 'A' | 'B'
-  readonly digestUserId: string
-  readonly receiptId: string | null
-  readonly engine: AdvisorEngineInfo
-  readonly summaryText: string
-  readonly sourceId: OwlSourceId
-  /** A paid-out daily benefit a Lohnausweis names in its remarks: the question about it carries the amount. */
-  readonly dailyBenefit?: ChDailyBenefitRemark | null | undefined
-  readonly fields: ReadonlyArray<{
-    readonly field: string
-    readonly label: string
-    /** A whole amount, or a text such as a date for the fields that take one. */
-    readonly value: number | string
-    readonly status: 'ok' | 'pruefen'
-    readonly reason: LstbExtractedField['reason']
-    /** Another mask than `screen` for this field (a child's Anlage Kind beside the parent's mask). */
-    readonly screen?: Screen | undefined
-    /** The row this field belongs to (a child). */
-    readonly instance?: string | undefined
-    /** Add to what is recorded or waiting instead of replacing it (a second insurer in the year, ADR-0080). */
-    readonly accumulate?: boolean | undefined
-    /** What this document counts into the field, so it is not counted again. */
-    readonly countedItems?: readonly AdvisorCountedItem[] | undefined
-  }>
-}
-
-/** The names on record for Person A and, in a joint return, Person B (`householdNames`). */
-export interface HouseholdNames {
-  A: { firstName: string | null; lastName: string | null }
-  B: { firstName: string | null; lastName: string | null; recordable: boolean } | null
-}
 
 /** Chat-facing reason of a scanned LStB proposal, e.g. „Zeile 23a (5.051,76 €) + Zeile 25 (…)“. */
 function describeLstbCalculation(terms: readonly LstbCalculationTerm[]): string {
@@ -183,7 +88,7 @@ function eurText(raw: string): string {
  * (Zero-Write), how a document's amount meets what a field already holds, and taking a document back.
  */
 @Injectable()
-export class AdvisorDocumentStaging {
+export class AdvisorDocumentStaging implements DocumentStaging {
   constructor(
     @Inject(ADVISOR_REPOSITORY) private readonly advisorRepo: AdvisorRepository,
     @Inject(OwlModeService) private readonly owlModeService: OwlModeService,
@@ -211,7 +116,7 @@ export class AdvisorDocumentStaging {
     userId: string,
     taxYear: number,
     input: ReceiptProposalInput,
-  ): Promise<{ action: AdvisorActionProposal; assistantMessage: AdvisorChatMessageDto }> {
+  ): Promise<StagedDraft> {
     assertAiWritable(input.screen, input.field)
     for (const companionField of Object.keys(input.companionFields ?? {})) assertAiWritable(input.screen, companionField)
     checkPiiFree(input)
@@ -322,7 +227,7 @@ export class AdvisorDocumentStaging {
    * A booking draft from a receipt (ADR-0101 §18): one pending draft on the `buchung` mask, its own
    * reference as instance, so taking it posts exactly one entry and its undo posts the Storno.
    */
-  async stageBookingProposal(userId: string, taxYear: number, input: BookingProposalInput): Promise<{ action: AdvisorActionProposal; assistantMessage: AdvisorChatMessageDto }> {
+  async stageBookingProposal(userId: string, taxYear: number, input: BookingProposalInput): Promise<StagedDraft> {
     assertAiWritable('buchung', 'entry')
     checkPiiFree({ label: input.label, reason: input.reason, summaryText: input.summaryText })
     const setting = await this.owlModeService.getSetting(userId)
@@ -358,7 +263,7 @@ export class AdvisorDocumentStaging {
     userId: string,
     taxYear: number,
     input: LstbScanBatchInput,
-  ): Promise<{ actions: AdvisorActionProposal[]; assistantMessage: AdvisorChatMessageDto }> {
+  ): Promise<StagedDrafts> {
     for (const item of input.fields) {
       assertAiWritable('lstb', item.field)
     }
@@ -486,7 +391,7 @@ export class AdvisorDocumentStaging {
     userId: string,
     taxYear: number,
     input: DocumentDraftsInput,
-  ): Promise<{ actions: AdvisorActionProposal[]; assistantMessage: AdvisorChatMessageDto }> {
+  ): Promise<StagedDrafts> {
     for (const item of input.fields) assertAiWritable(item.screen ?? input.screen, item.field)
     const setting = await this.owlModeService.getSetting(userId)
     if (!setting.enabled) await this.owlModeService.setSetting(userId, true)
@@ -735,6 +640,10 @@ export class AdvisorDocumentStaging {
       if (takenBack > 0) await this.auditService.append({ userId, action: 'WRITE', resource: 'beleg_zuordnung' })
       return takenBack
     })
+  }
+
+  async applyDrafts(userId: string, taxYear: number, actionIds: readonly string[]): Promise<number> {
+    return (await this.drafts.applyBatch(userId, taxYear, { drafts: actionIds.map((actionId) => ({ actionId })) })).actions.length
   }
 
   async markLstbActionsApplied(userId: string, taxYear: number, actionIds: readonly string[]): Promise<void> {

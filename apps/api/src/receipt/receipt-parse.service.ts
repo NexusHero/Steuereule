@@ -16,7 +16,7 @@ import {
   type Screen,
 } from '@steuereule/core'
 import { Inject, Injectable, Optional, type OnModuleInit } from '@nestjs/common'
-import { AdvisorDocumentStaging } from '../advisor/advisor-document-staging.js'
+import { DOCUMENT_STAGING, type DocumentStaging } from './document-staging.port.js'
 import { DomainError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import {
   ALLOWED_RECEIPT_PARSE_MIME_TYPES,
@@ -31,7 +31,7 @@ import { AutoReceiptParseStrategy } from './parse/auto-receipt-parse.strategy.js
 import { DocumentParseRegistry } from './parse/document-parse.registry.js'
 import { draftsByReceipt, duplicateDto, originalsByContent, processingOf } from './receipt-state.js'
 import { RECEIPT_REPOSITORY, type ReceiptRecord, type ReceiptRepository, type RecordReadData } from './receipt.repository.js'
-import { STORAGE_PORT, type StoragePort } from './storage/storage.port.js'
+import { STORAGE_PORT, type StoragePort } from '../storage/storage.port.js'
 
 /** The reason a Beleg the device could not read is recorded with. */
 const DEVICE_FAILURE_REASON: Readonly<Record<DeviceReadFailure, ReceiptReadReason>> = {
@@ -56,7 +56,7 @@ export class ReceiptParseService implements OnModuleInit {
     @Inject(AutoReceiptParseStrategy) private readonly autoStrategy: AutoReceiptParseStrategy,
     @Inject(RECEIPT_REPOSITORY) private readonly receiptRepository: ReceiptRepository,
     /** The household, to tell whose a document is (ADR-0092). Without it every document is read as before. */
-    @Optional() @Inject(AdvisorDocumentStaging) private readonly staging?: AdvisorDocumentStaging,
+    @Optional() @Inject(DOCUMENT_STAGING) private readonly staging?: DocumentStaging,
     /** The content keys of stored files, to tell a duplicate upload (ADR-0097 §7). Without it none is one. */
     @Optional() @Inject(STORAGE_PORT) private readonly storage?: StoragePort,
   ) {}

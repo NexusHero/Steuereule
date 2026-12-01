@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { AdvisorDocumentStaging } from '../advisor/advisor-document-staging.js'
+import { DOCUMENT_STAGING, type DocumentStaging } from '../receipt/document-staging.port.js'
 import { NotFoundError } from '../common/domain-error.js'
 import type { LstbResponseDto } from '../lstb/dto/lstb-response.dto.js'
 import { LstbService } from '../lstb/lstb.service.js'
@@ -16,7 +16,7 @@ import type { ConfirmLstbScanDto } from './dto/confirm-lstb-scan.dto.js'
 export class LstbScanService {
   constructor(
     @Inject(LstbService) private readonly lstbService: LstbService,
-    @Inject(AdvisorDocumentStaging) private readonly staging: AdvisorDocumentStaging,
+    @Inject(DOCUMENT_STAGING) private readonly staging: DocumentStaging,
     @Inject(ReceiptService) private readonly receiptService: ReceiptService,
     @Inject(TRANSACTION_RUNNER) private readonly transactions: TransactionRunner,
   ) {}

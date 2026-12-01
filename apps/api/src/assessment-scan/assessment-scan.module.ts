@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common'
-import { AdvisorModule } from '../advisor/advisor.module.js'
 import { AssessmentModule } from '../assessment/assessment.module.js'
 import { AuditModule } from '../audit/audit.module.js'
 import { ReceiptModule } from '../receipt/receipt.module.js'
@@ -10,7 +9,7 @@ import { AssessmentNoticeParseStrategy } from './assessment-notice.parse-strateg
  * module's registry; none of the modules it uses depends on it.
  */
 @Module({
-  imports: [AuditModule, ReceiptModule, AdvisorModule, AssessmentModule],
+  imports: [AuditModule, ReceiptModule, AssessmentModule],
   providers: [AssessmentNoticeParseStrategy],
 })
 export class AssessmentScanModule {}

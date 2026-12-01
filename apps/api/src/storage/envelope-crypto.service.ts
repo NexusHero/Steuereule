@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes } from 'node:crypto'
 import { Inject, Injectable, Optional } from '@nestjs/common'
-import { resolveKeystoreMasterKeys, type KeystoreMasterKeys } from '../../keystore/keystore-config.js'
+import { resolveKeystoreMasterKeys, type KeystoreMasterKeys } from '../keystore/keystore-config.js'
 
 /**
  * The full AES-GCM tag. The decipher is told its length: otherwise Node 24 verifies a tag cut to 4 bytes and only

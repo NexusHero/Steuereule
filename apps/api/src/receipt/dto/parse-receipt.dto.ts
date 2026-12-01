@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator'
 import { RECEIPT_READ_REASONS, SCREENS, type LstbFieldReason, type ReceiptReadReason, type Screen } from '@steuereule/core'
-import { AdvisorActionProposalDto, AdvisorChatMessageDto, CalculationTermDto } from '../../advisor/dto/advisor.dto.js'
+import { AdvisorActionProposalDto, AdvisorChatMessageDto, CalculationTermDto } from '../../common/dto/advisor-chat-message.dto.js'
 import { ReceiptDuplicateDto, ReceiptProcessingDto } from './receipt-response.dto.js'
 
 export const RECEIPT_VENDOR_CATEGORIES = [

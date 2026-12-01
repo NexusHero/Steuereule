@@ -1,6 +1,6 @@
 import { ISO_DATE_PATTERN, RECEIPT_TYPES } from '@steuereule/core'
 import { z } from 'zod'
-import { MAX_RECEIPT_FILE_BYTES } from '../../receipt/storage/magic-bytes.js'
+import { MAX_RECEIPT_FILE_BYTES } from '../../storage/magic-bytes.js'
 import type { McpDeps, McpSession } from '../mcp-session.js'
 import { instanceArg, maxTaxYear, MIN_TAX_YEAR, taxYearArg } from '../tool-args.js'
 import { json, refused } from '../tool-results.js'

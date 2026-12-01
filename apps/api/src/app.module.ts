@@ -42,6 +42,7 @@ import { HouseholdModule } from './household/household.module.js'
 import { OwlModeModule } from './owl-mode/owl-mode.module.js'
 import { SpeechModule } from './speech/speech.module.js'
 import { AdvisorModule } from './advisor/advisor.module.js'
+import { AdvisorPortsModule } from './advisor/advisor-ports.module.js'
 import { McpModule } from './mcp/mcp.module.js'
 import { BETTER_AUTH_BUNDLE, type BetterAuthBundle } from './auth/auth.tokens.js'
 import { SharedThrottlerStorage } from './rate-limit/shared-throttler-storage.js'
@@ -69,6 +70,7 @@ import { DomainErrorFilter } from './common/domain-error.filter.js'
     CommuteModule,
     TaxEstimateModule,
     TaxEstimatePortsModule,
+    AdvisorPortsModule,
     ReceiptModule,
     LstbScanModule,
     ChCertificateScanModule,

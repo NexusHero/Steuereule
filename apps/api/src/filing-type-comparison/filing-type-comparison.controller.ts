@@ -5,7 +5,8 @@ import type { ChurchTaxFactor } from '@steuereule/core'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
-import { FilingTypeComparisonDto, ComparisonSourceDto, UncertaintyDto } from './dto/filing-type-comparison-response.dto.js'
+import { FilingTypeComparisonDto, ComparisonSourceDto } from './dto/filing-type-comparison-response.dto.js'
+import { UncertaintyDto } from '../common/dto/uncertainty.dto.js'
 import { AssessmentComparisonService } from './filing-type-comparison.service.js'
 
 const CHURCH_TAX_FACTORS: readonly ChurchTaxFactor[] = [0, 0.08, 0.09]

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { resolveKeystoreMasterKeys } from '../src/keystore/keystore-config.js'
-import { EnvelopeCryptoService } from '../src/receipt/storage/envelope-crypto.service.js'
+import { EnvelopeCryptoService } from '../src/storage/envelope-crypto.service.js'
 import {
   MAX_RECEIPT_FILE_BYTES,
   detectAllowedReceiptMimeType,
-} from '../src/receipt/storage/magic-bytes.js'
+} from '../src/storage/magic-bytes.js'
 import { InMemoryStorageAdapter } from './fakes/in-memory-storage.adapter.js'
 
 const PDF_HEADER = Buffer.from('%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj', 'utf8')
