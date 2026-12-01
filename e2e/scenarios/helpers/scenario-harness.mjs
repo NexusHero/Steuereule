@@ -70,6 +70,8 @@ export async function registerAndOnboard(
   // Registration success screen
   const continueButton = page.locator('[data-testid="registrierung-success-weiter"]')
   await continueButton.waitFor({ state: 'visible', timeout: 10_000 })
+  // The success step advises setting up a second factor after the first sign-in (security screen).
+  await page.locator('[data-testid="registrierung-empfehlung-zweiter-faktor"]').waitFor({ state: 'visible', timeout: 10_000 })
   await continueButton.click()
 
   // Onboarding Step 0: Name
