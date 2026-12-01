@@ -305,7 +305,7 @@ shows no skipped deploy jobs.</p>
 </tr>
 <tr>
 <td>DAST — folded into <code>e2e: production compose stack + OWASP ZAP DAST</code></td>
-<td>OWASP ZAP Baseline + OpenAPI DAST pentest against the <strong>real production containers</strong></td>
+<td>OWASP ZAP Baseline + OpenAPI DAST pentest against the <strong>real production containers</strong>, once unauthenticated and once signed in as a synthetic test account (<code>scripts/ci/zap-dast-authenticated.sh</code>: session cookie on every request, the session checked before and after the scan)</td>
 <td><code>ci.yml</code></td>
 </tr>
 </tbody></table></div>

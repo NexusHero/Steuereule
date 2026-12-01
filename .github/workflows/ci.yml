@@ -748,12 +748,24 @@ jobs:
     name: 'e2e: OWASP ZAP DAST (real Docker build)'
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # 20 minutes for boot and the two unauthenticated scans, plus about 10 for the authenticated API scan.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/boot-prod-stack
       - name: OWASP ZAP Baseline & OpenAPI DAST Pentest against production containers
         run: scripts/ci/zap-dast.sh
+      # The same OpenAPI scan with the session cookie of a synthetic account: the routes behind the auth guard.
+      - name: OWASP ZAP OpenAPI DAST signed in as a synthetic test account
+        run: scripts/ci/zap-dast-authenticated.sh
+      - name: Upload the authenticated ZAP report
+        if: '!cancelled()'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-authenticated-report
+          path: ${{ runner.temp }}/zap-wrk-auth/zap-authenticated-report.html
+          if-no-files-found: warn
+          retention-days: 14
       - name: Container logs (on failure)
         if: failure()
         run: docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --no-color
