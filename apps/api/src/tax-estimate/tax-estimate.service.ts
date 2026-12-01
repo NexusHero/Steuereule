@@ -19,7 +19,7 @@ import {
   taxEstimatePensioner,
   homeOfficeAllowance,
   churchMembership,
-  lookupPostalCode,
+  germanStateOfPostalCode,
   type ChurchTaxInput,
   type EstimateChurchTax,
   type GermanState,
@@ -787,11 +787,7 @@ function withEstimateExtras(estimate: TaxEstimate, laterCount: number): TaxEstim
 
 /** Bundesland from the PLZ of the master data; null when unknown or when the PLZ spans two Länder. */
 function stateFromPostalCode(plz: string | null | undefined): GermanState | null {
-  if (!plz) return null
-  const lookup = lookupPostalCode(plz)
-  if (lookup.kind !== 'found') return null
-  const states = new Set(lookup.places.map((p) => p.state))
-  return states.size === 1 ? [...states][0]! : null
+  return germanStateOfPostalCode(plz)
 }
 
 /**
