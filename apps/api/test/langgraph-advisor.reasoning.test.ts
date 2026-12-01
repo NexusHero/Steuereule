@@ -26,12 +26,10 @@ import {
   TURN_CONTEXT_HEADER,
   USER_MESSAGE_HEADER,
   userTextOf,
-  buildToolSchemas,
-  toProviderToolSchema,
-  extractReasoningText,
-  LangGraphAdvisorEngine,
-  unresolvedRejections,
-} from '../src/ki/langgraph-advisor.engine.js'
+} from '../src/ki/advisor-prompt.js'
+import { buildToolSchemas, toProviderToolSchema, unresolvedRejections } from '../src/ki/advisor-tools.js'
+import { extractReasoningText } from '../src/llm/agent/agent-loop.js'
+import { LangGraphAdvisorEngine } from '../src/ki/langgraph-advisor.engine.js'
 import { AI_WRITABLE_FIELDS, describeAiWritableFields, validateStageTarget } from '../src/ki/advisor-safety.js'
 
 const digest: CaseDigest = {
