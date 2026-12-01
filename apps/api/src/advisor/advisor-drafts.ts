@@ -8,7 +8,7 @@ import { assertAiWritable } from '../common/ai-write-policy.js'
 import { ConfirmationService } from '../confirmation/confirmation.service.js'
 import { ConflictError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import { ADVISOR_REPOSITORY, type AdvisorChatMessageRecord, type AdvisorRepository } from './advisor.repository.js'
-import type { AdvisorActionMutationResponseDto, ApplyBatchActionsDto, ApplyBatchActionsResponseDto } from './dto/advisor.dto.js'
+import type { AdvisorActionMutationResponseDto, ApplyBatchActionsDto, ApplyBatchActionsResponseDto } from './dto/advisor-drafts.dto.js'
 import { ResolvedDraft, toPublicAction, toMessageDto } from './advisor-shared.js'
 
 /**

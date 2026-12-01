@@ -1,6 +1,6 @@
 import type { AdvisorStreamEvent } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
-import type { SendAdvisorMessageResponseDto } from '../src/advisor/dto/advisor.dto.js'
+import type { SendAdvisorMessageResponseDto } from '../src/advisor/dto/advisor-message.dto.js'
 import { buildAdvisorTestKit, collect, doneEvent, ScriptedAdvisorEngine } from './fakes/advisor-test-kit.js'
 
 const USER = 'user-lifecycle-1'

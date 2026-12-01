@@ -16,7 +16,7 @@ import { ADVISOR_REPOSITORY, type AdvisorChatMessageRecord, type AdvisorMessageU
 import { AdvisorDrafts } from '../advisor-drafts.js'
 import { AdvisorProjectNotes } from '../advisor-project-notes.js'
 import type { PreparedAdvisorTurn } from '../advisor-shared.js'
-import type { SendAdvisorMessageDto } from '../dto/advisor.dto.js'
+import type { SendAdvisorMessageDto } from '../dto/advisor-message.dto.js'
 
 /** The logger name the turn's lines have always carried. */
 const TURN_LOGGER = 'AdvisorTurn'
