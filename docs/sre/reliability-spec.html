@@ -39,7 +39,7 @@
 <p>What the service is meant to deliver, what protects it today, and what is missing. Everything in sections 2 and 3 exists in the repository and names its file. What does not exist is in section 4 and in <a href="../11-risks-and-technical-debt.html">§11 of the architecture</a>; it is not described here as if it did.</p>
 <p>As of 2026-11-28. Checked against <code>infra/gcp/</code>, <code>.github/workflows/deploy.yml</code> and <code>apps/api/src</code>.</p>
 <h2 id="targets"><a class="anchor" href="#targets" aria-hidden="true" tabindex="-1">#</a>1. Targets</h2>
-<p>These are targets. <strong>None of them is measured today:</strong> no indicator is computed from the request metrics, and no alert is tied to a target (section 4).</p>
+<p>These are targets. Since 2026-12-01 each is defined as a Cloud Monitoring SLO with burn-rate alerts in <code>infra/gcp/monitoring.tf</code> (section 2). <strong>None of them has been measured yet:</strong> the resources exist once <code>alert_email</code> is set and the stack is applied, which has not happened on a real project (section 4).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -67,7 +67,7 @@
 <p>99.9 % allows about 43 minutes a month. Two properties of the deployment work against it and are accepted for the beta: the services scale to zero, so the first request after a pause waits for a cold start, and beta and staging run the database in one zone on a shared-core tier that the Cloud SQL SLA does not cover. Production runs the database regionally with a standby by default (<code>db_high_availability</code> in <code>infra/gcp/main.tf</code>).</p>
 <p><strong>Intended policy once the targets are measured:</strong> when half of a month&#39;s allowance is used, reliability work comes before new features; when all of it is used, only fixes are deployed until the cause is written up.</p>
 <h2 id="alerts"><a class="anchor" href="#alerts" aria-hidden="true" tabindex="-1">#</a>2. Alerts that exist</h2>
-<p>Eight alert policies in Google Cloud Monitoring, defined in <code>infra/gcp/monitoring.tf</code>. They exist only when the variable <code>alert_email</code> is set; the uptime check also needs <code>api_hostname</code>. They send an e-mail. There is no paging tool and no on-call rotation. What each alert means and what to check first is in <a href="incident-runbook.html">the incident runbook</a>.</p>
+<p>Eight alert policies in Google Cloud Monitoring, plus two burn-rate alerts for each of the five SLOs (below the table), defined in <code>infra/gcp/monitoring.tf</code>. They exist only when the variable <code>alert_email</code> is set; the uptime check also needs <code>api_hostname</code>. They send an e-mail. There is no paging tool and no on-call rotation. What each alert means and what to check first is in <a href="incident-runbook.html">the incident runbook</a>.</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -108,6 +108,7 @@
 <td align="left">more than 30 requests within 5 minutes end in <code>401</code> on <code>/api/auth/sign-in*</code> or in <code>403</code>; other <code>401</code> responses, such as an expired session (<code>SESSION_EXPIRED</code>), are deliberately not counted</td>
 </tr>
 </tbody></table></div>
+<p><strong>SLOs and burn-rate alerts.</strong> The custom service <code>steuereule-api</code> carries five SLOs over a rolling 30 days: availability 99.9 % (requests without a 5xx among all that are not a 4xx, from <code>run.googleapis.com/request_count</code>), and four latency SLOs as the share of requests at or under the bound, from log-based distribution metrics of the Cloud Run request log: cockpit read ≤ 120 ms for 95 % and ≤ 250 ms for 99 % (<code>api_cockpit_latency</code>, <code>GET /v1/steuerjahre/:jahr/cockpit</code>), printed return ≤ 3.5 s for 95 % and ≤ 6 s for 99 % (<code>api_printout_latency</code>, the synchronous <code>GET /v1/steuerjahre/:jahr/ausdruck</code>; the asynchronous job path is not covered). Each SLO has two alerts after the multiwindow pattern of the Google SRE workbook: <em>fast</em> when the budget burns more than 14.4 times the allowed rate over both 1 hour and 5 minutes (2 % of the month's budget in an hour), <em>slow</em> when it burns more than 6 times over both 6 hours and 30 minutes (5 % in six hours). The request latency in the log is measured at Cloud Run's front end, not in the browser.</p>
 <h2 id="protection"><a class="anchor" href="#protection" aria-hidden="true" tabindex="-1">#</a>3. What protects the service</h2>
 <div class="table"><table>
 <thead>
@@ -163,12 +164,8 @@
 </tr>
 </thead>
 <tbody><tr>
-<td align="left"><strong>No indicator is measured.</strong> The targets of section 1 are not computed anywhere</td>
-<td align="left">nobody knows whether a target is met</td>
-</tr>
-<tr>
-<td align="left"><strong>No burn-rate alert.</strong> The 5xx alert fires at 5 %, fifty times the allowance of the availability target</td>
-<td align="left">a slow loss of the month&#39;s allowance goes unnoticed</td>
+<td align="left"><strong>No indicator has been measured.</strong> The SLOs of section 2 are defined in <code>monitoring.tf</code> but not applied to a real project yet; the latency bounds and the burn-rate thresholds have not been checked against real traffic</td>
+<td align="left">nobody knows yet whether a target is met, or how noisy the alerts are</td>
 </tr>
 <tr>
 <td align="left"><strong>No recovery exercise has been run.</strong> Restoring the database from a backup and bringing the services up in a fresh project has never been done</td>

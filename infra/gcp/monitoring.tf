@@ -324,3 +324,158 @@ resource "google_monitoring_alert_policy" "api_auth_refusal_wave" {
     content   = "More than 30 sign-ins were refused (401) or API requests forbidden (403) in 5 minutes; expired sessions are not counted. First steps: docs/sre/incident-runbook.html, section Security: wave of refused sign-ins or CSRF/forbidden requests."
   }
 }
+
+# ── Service level objectives (docs/sre/reliability-spec.html, section 1) ─────────────────────────────────────
+# The three targets as Cloud Monitoring SLOs on a custom service, each with two burn-rate alerts (Google SRE
+# workbook, multiwindow): "fast" when the error budget burns 14.4 times faster than allowed over both 1 hour and
+# 5 minutes (2 % of the month's budget in one hour), "slow" when it burns 6 times faster over both 6 hours and
+# 30 minutes (5 % in six hours). Both windows must exceed the threshold, so a short spike that is already over
+# does not fire. Runbook: docs/sre/incident-runbook.html, sections "SLO burn rate".
+locals {
+  burn_rate_alerts = {
+    fast = { long = "3600s", short = "300s", threshold = 14.4, label = "fast (2 % of the 30-day budget in 1 hour)" }
+    slow = { long = "21600s", short = "1800s", threshold = 6, label = "slow (5 % of the 30-day budget in 6 hours)" }
+  }
+  # Cloud Run request logs carry the latency as a string such as "0.123456s".
+  latency_extractor = "REGEXP_EXTRACT(httpRequest.latency, \"([0-9.]+)s\")"
+  request_log       = "${local.run_filter} AND log_id(\"run.googleapis.com/requests\")"
+}
+
+resource "google_monitoring_custom_service" "api" {
+  count        = local.alerts_enabled ? 1 : 0
+  service_id   = "steuereule-api"
+  display_name = "SteuerEule API (${var.environment})"
+
+  depends_on = [google_project_service.enabled]
+}
+
+# Latency of single routes: Cloud Run's own request_latencies metric covers the whole service, so the two routes of
+# the latency targets get log-based distribution metrics from the request log.
+resource "google_logging_metric" "cockpit_latency" {
+  count           = local.alerts_enabled ? 1 : 0
+  name            = "api_cockpit_latency"
+  filter          = "${local.request_log} AND httpRequest.requestMethod=\"GET\" AND httpRequest.requestUrl=~\"/v1/steuerjahre/[0-9]{4}/cockpit(\\\\?|$)\" AND httpRequest.status<500"
+  value_extractor = local.latency_extractor
+
+  metric_descriptor {
+    metric_kind = "DELTA"
+    value_type  = "DISTRIBUTION"
+    unit        = "s"
+  }
+  bucket_options {
+    explicit_buckets {
+      bounds = [0.025, 0.05, 0.075, 0.1, 0.12, 0.15, 0.2, 0.25, 0.3, 0.5, 1, 2]
+    }
+  }
+}
+
+# The synchronous printout, GET /v1/steuerjahre/:jahr/ausdruck: request to finished PDF in one round trip.
+# The asynchronous job path (POST …/ausdruck/async) is not covered; its end is not an HTTP request.
+resource "google_logging_metric" "printout_latency" {
+  count           = local.alerts_enabled ? 1 : 0
+  name            = "api_printout_latency"
+  filter          = "${local.request_log} AND httpRequest.requestMethod=\"GET\" AND httpRequest.requestUrl=~\"/v1/steuerjahre/[0-9]{4}/ausdruck(\\\\?|$)\" AND httpRequest.status<500"
+  value_extractor = local.latency_extractor
+
+  metric_descriptor {
+    metric_kind = "DELTA"
+    value_type  = "DISTRIBUTION"
+    unit        = "s"
+  }
+  bucket_options {
+    explicit_buckets {
+      bounds = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 8, 10, 20]
+    }
+  }
+}
+
+# Availability 99.9 %: requests without a 5xx, of all requests that are not a client error (4xx).
+resource "google_monitoring_slo" "availability" {
+  count        = local.alerts_enabled ? 1 : 0
+  service      = google_monitoring_custom_service.api[0].service_id
+  slo_id       = "availability"
+  display_name = "API availability 99.9 % (30 days)"
+  goal         = 0.999
+
+  rolling_period_days = 30
+
+  request_based_sli {
+    good_total_ratio {
+      bad_service_filter   = "metric.type=\"run.googleapis.com/request_count\" AND ${local.run_filter} AND metric.labels.response_code_class=\"5xx\""
+      total_service_filter = "metric.type=\"run.googleapis.com/request_count\" AND ${local.run_filter} AND metric.labels.response_code_class!=\"4xx\""
+    }
+  }
+}
+
+# The latency targets as "share of requests at or under the bound": p95 ≤ x means 95 % of requests ≤ x.
+locals {
+  latency_slos = local.alerts_enabled ? {
+    cockpit-p95  = { metric = "api_cockpit_latency", max = 0.12, goal = 0.95, name = "Cockpit read p95 ≤ 120 ms (30 days)" }
+    cockpit-p99  = { metric = "api_cockpit_latency", max = 0.25, goal = 0.99, name = "Cockpit read p99 ≤ 250 ms (30 days)" }
+    printout-p95 = { metric = "api_printout_latency", max = 3.5, goal = 0.95, name = "Printed return p95 ≤ 3.5 s (30 days)" }
+    printout-p99 = { metric = "api_printout_latency", max = 6, goal = 0.99, name = "Printed return p99 ≤ 6 s (30 days)" }
+  } : {}
+}
+
+resource "google_monitoring_slo" "latency" {
+  for_each     = local.latency_slos
+  service      = google_monitoring_custom_service.api[0].service_id
+  slo_id       = each.key
+  display_name = each.value.name
+  goal         = each.value.goal
+
+  rolling_period_days = 30
+
+  request_based_sli {
+    distribution_cut {
+      distribution_filter = "metric.type=\"logging.googleapis.com/user/${each.value.metric}\" AND resource.type=\"cloud_run_revision\""
+      range {
+        max = each.value.max
+      }
+    }
+  }
+
+  depends_on = [google_logging_metric.cockpit_latency, google_logging_metric.printout_latency]
+}
+
+locals {
+  slo_names = merge(
+    local.alerts_enabled ? { availability = google_monitoring_slo.availability[0].name } : {},
+    { for key, slo in google_monitoring_slo.latency : key => slo.name },
+  )
+  slo_burn_alerts = {
+    for pair in setproduct(keys(local.slo_names), keys(local.burn_rate_alerts)) :
+    "${pair[0]}-${pair[1]}" => { slo = pair[0], speed = pair[1] }
+  }
+}
+
+resource "google_monitoring_alert_policy" "slo_burn_rate" {
+  for_each     = local.slo_burn_alerts
+  display_name = "SLO ${each.value.slo}: error budget burning ${local.burn_rate_alerts[each.value.speed].label} (${var.environment})"
+  combiner     = "AND"
+
+  conditions {
+    display_name = "Burn rate over ${local.burn_rate_alerts[each.value.speed].long}"
+    condition_threshold {
+      filter          = "select_slo_burn_rate(\"${local.slo_names[each.value.slo]}\", \"${local.burn_rate_alerts[each.value.speed].long}\")"
+      comparison      = "COMPARISON_GT"
+      threshold_value = local.burn_rate_alerts[each.value.speed].threshold
+      duration        = "0s"
+    }
+  }
+  conditions {
+    display_name = "Burn rate over ${local.burn_rate_alerts[each.value.speed].short}"
+    condition_threshold {
+      filter          = "select_slo_burn_rate(\"${local.slo_names[each.value.slo]}\", \"${local.burn_rate_alerts[each.value.speed].short}\")"
+      comparison      = "COMPARISON_GT"
+      threshold_value = local.burn_rate_alerts[each.value.speed].threshold
+      duration        = "0s"
+    }
+  }
+
+  notification_channels = local.alert_channels
+  documentation {
+    mime_type = "text/markdown"
+    content   = "The SLO ${each.value.slo} uses its 30-day error budget ${local.burn_rate_alerts[each.value.speed].threshold} times faster than allowed. First steps: docs/sre/incident-runbook.html, section SLO burn rate (${each.value.speed})."
+  }
+}

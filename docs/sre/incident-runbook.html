@@ -36,7 +36,7 @@
         <ul class="chips" aria-label="On this page"><li><a class="chip" href="#api-down-uptime-check-on-v1healthlive">API down (uptime check on <code>/v1/health/live</code>)</a></li><li><a class="chip" href="#5xx-ratio-more-than-5-percent-of-requests-for-5-minutes">5xx ratio (more than 5 percent of requests for 5 minutes)</a></li><li><a class="chip" href="#container-crash-instance-killed-or-exited">Container crash (instance killed or exited)</a></li><li><a class="chip" href="#unhandled-errors-3-or-more-in-5-minutes">Unhandled errors (3 or more in 5 minutes)</a></li><li><a class="chip" href="#new-error-groups-cloud-error-reporting">New error groups (Cloud Error Reporting)</a></li><li><a class="chip" href="#cloud-sql-disk-above-80-percent--cpu-above-80-percent-for-15-minutes">Cloud SQL disk above 80 percent / CPU above 80 percent for 15 minutes</a></li><li><a class="chip" href="#security-wave-of-429-rate-limit-refusals">Security: wave of 429 rate-limit refusals</a></li><li><a class="chip" href="#security-wave-of-refused-sign-ins-or-csrfforbidden-requests">Security: wave of refused sign-ins or CSRF/forbidden requests</a></li><li><a class="chip" href="#after-the-incident">After the incident</a></li></ul>
       </header>
       <article class="prose">
-<p>What each of the eight alerts means and the first three things to check. The alerts are defined in
+<p>What each of the eight alerts and the SLO burn-rate alerts means, and the first things to check. The alerts are defined in
 <a href="../../infra/gcp/monitoring.tf"><code>infra/gcp/monitoring.tf</code></a> (Google Cloud Monitoring, email only, one
 project per environment: staging and production). They exist only when the OpenTofu variable
 <code>alert_email</code> is set; the uptime check also needs <code>api_hostname</code>.</p>
@@ -136,6 +136,26 @@ signed-in users are locked out.</li>
 <li>If the traffic comes from external addresses probing routes without a deploy, confirm that no surge in
 <code>2xx</code> sign-ins follows the <code>401</code> wave and keep the offending addresses and user agents for post-incident
 review.</li>
+</ol>
+<h2 id="slo-burn-rate-fast"><a class="anchor" href="#slo-burn-rate-fast" aria-hidden="true" tabindex="-1">#</a>SLO burn rate (fast): 2 % of the month's error budget in one hour</h2>
+<p>Fires when an SLO of <a href="reliability-spec.html">the reliability spec</a> burns its 30-day error budget more than
+14.4 times faster than allowed, over the last hour and the last 5 minutes. The alert names the SLO: <code>availability</code>,
+<code>cockpit-p95</code>, <code>cockpit-p99</code>, <code>printout-p95</code> or <code>printout-p99</code>. Left alone, a fast burn uses the whole budget in about two days.</p>
+<ol>
+<li>Open Monitoring → Services → <em>SteuerEule API</em>: which SLO, since when, how much budget is left.</li>
+<li><code>availability</code>: proceed as for the 5xx ratio above (one route or all, deploy or not, Cloud SQL, Redis, upstreams). A rollback is the first step when the burn started with a deploy.</li>
+<li><code>cockpit-*</code>: compare the cockpit latency with the database (Cloud SQL CPU, connections) and with the instance count (a scale-out from zero shows as cold starts in the first requests of each instance). A slow query after a migration points to the last deploy.</li>
+<li><code>printout-*</code>: the PDF renderer (Chromium) is the slow part; check memory and the render queue (<code>429</code> with <code>Retry-After</code> from the renderer means it is full), then CPU of the instances.</li>
+</ol>
+<h2 id="slo-burn-rate-slow"><a class="anchor" href="#slo-burn-rate-slow" aria-hidden="true" tabindex="-1">#</a>SLO burn rate (slow): 5 % of the month's error budget in six hours</h2>
+<p>Fires when the budget burns more than 6 times faster than allowed over the last 6 hours and the last 30 minutes.
+Not an outage: a steady loss that would use the budget in about five days.</p>
+<ol>
+<li>Same diagnosis as the fast burn, without the rush. Look for a trend that began with a deploy, a data change (a
+user with an unusually large tax year) or a growing table.</li>
+<li>If half of the month's budget is used, reliability work comes before new features (policy in the reliability spec, section 1).</li>
+<li>If the alert fires repeatedly without a cause users would notice, the bound or the threshold is wrong: change it in
+<code>monitoring.tf</code> with the reason, not in the console.</li>
 </ol>
 <h2 id="after-the-incident"><a class="anchor" href="#after-the-incident" aria-hidden="true" tabindex="-1">#</a>After the incident</h2>
 <p>Write what happened, what you did and one change that would have caught it earlier. A change to the
