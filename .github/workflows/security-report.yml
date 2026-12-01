@@ -63,7 +63,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/scans"
           gh api "repos/$REPO/actions/runs?head_sha=$SHA&per_page=100" --jq '.workflow_runs[].id' | while read -r RUN_ID; do
             gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[] | select(.expired|not) | .name' |
-              grep -E '^(cyclonedx-sbom|security-scan-results-.+)$' | while read -r NAME; do
+              # Artifact names come from the pull request's runs: only the expected ones, and only characters
+              # that cannot leave the scans folder (no slash), go into a path.
+              grep -E '^(cyclonedx-sbom|security-scan-results-[A-Za-z0-9_-]+)$' | while read -r NAME; do
                 gh run download "$RUN_ID" --repo "$REPO" --name "$NAME" --dir "$RUNNER_TEMP/scans/$NAME" ||
                   echo "Could not download $NAME of run $RUN_ID; the report shows it as not delivered."
               done || true
