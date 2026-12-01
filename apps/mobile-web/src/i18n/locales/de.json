@@ -2351,6 +2351,7 @@
         "kachel": "Fehlt für die Schätzung: {{liste}}",
         "sonstiges": "Eine weitere Angabe",
         "baujahr": "Baujahr des vermieteten Gebäudes",
+        "anschaffungsdatum": "Anschaffungsdatum des vermieteten Gebäudes",
         "bruttoarbeitslohn": "Bruttoarbeitslohn (Zeile 3)",
         "lohnsteuer": "Einbehaltene Lohnsteuer (Zeile 4)",
         "sozialversicherung": "Sozialversicherungsbeiträge",

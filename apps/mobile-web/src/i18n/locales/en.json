@@ -2351,6 +2351,7 @@
         "kachel": "Missing for the estimate: {{liste}}",
         "sonstiges": "One more detail",
         "baujahr": "Year the rented building was completed",
+        "anschaffungsdatum": "Date the rented building was acquired",
         "bruttoarbeitslohn": "Gross wage (line 3)",
         "lohnsteuer": "Wage tax withheld (line 4)",
         "sozialversicherung": "Social security contributions",

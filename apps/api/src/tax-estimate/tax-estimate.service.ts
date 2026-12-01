@@ -400,9 +400,11 @@ export class TaxEstimateService {
             // One Feststellung for the couple's joint assessment: what both bring forward.
             losses: { carriedForwardEur: (businessA?.losses.carriedForwardEur ?? 0) + (businessB?.losses.carriedForwardEur ?? 0) },
           }
-    // Building costs without a year of completion leave the AfA rate open: no figure rather than an AfA of 0 €.
-    const surpluses = properties.map(rentalSurplus)
-    if (surpluses.some((s) => s.kind === 'unknown')) return { kind: 'offen', missing: ['baujahr'] }
+    // Building costs without a year of completion leave the AfA rate open, and an acquisition in the year
+    // without its month leaves its twelfths open (§ 7 Abs. 1 Satz 4 EStG): no figure rather than a guessed AfA.
+    const surpluses = properties.map((o) => rentalSurplus(o, year))
+    const openRental = [...new Set(surpluses.flatMap((s) => (s.kind === 'unknown' ? [s.missing] : [])))]
+    if (openRental.length > 0) return { kind: 'offen', missing: openRental }
     const { capital: capitalRecord } = await this.cases.read(link.personAUserId, year, ['capital'])
     const capital = flatRateCapital(capitalRecord, getTaxYearParameters(year).year)
     const amountOf = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : 0)
@@ -707,15 +709,18 @@ function rentalSurplus(o: {
   baujahr: string | null
   umlagen?: string | null
   schuldzinsen?: string | null
-}): RentalSurplus {
+  anschaffungsdatum?: string | null
+}, taxYear: number): RentalSurplus {
   const number = (value: string | null | undefined) => (value && /^\d+$/.test(value) ? Number(value) : 0)
   return rentalSurplusEur({
+    taxYear,
     rentEur: number(o.mieteinnahmen),
     apportionedCostsEur: number(o.umlagen),
     workExpensesEur: number(o.werbungskosten),
     debtInterestEur: number(o.schuldzinsen),
     buildingCostEur: number(o.anschaffungskosten),
     completionYear: o.baujahr && /^\d+$/.test(o.baujahr) ? Number(o.baujahr) : null,
+    acquisitionDate: o.anschaffungsdatum ?? null,
   })
 }
 

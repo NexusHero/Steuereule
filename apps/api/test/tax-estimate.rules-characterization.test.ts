@@ -83,6 +83,18 @@ describe('rental surplus of the couple estimate (§ 21 EStG, AfA § 7 Abs. 4 Sat
     expect(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: null })).toEqual({ kind: 'offen', missing: ['baujahr'] })
   })
 
+  it('in the year of acquisition the AfA counts the months from the month of acquisition (§ 7 Abs. 1 Satz 4 EStG)', async () => {
+    // bought 15.3.2025: January and February before March, 10/12 of 2 % of 280.000 (5.600) = 4.667 (4.666,67)
+    // 14.400 − 3.200 − 4.667 = 6.533
+    expect(range(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: '1995', anschaffungsdatum: '2025-03-15' })).breakdown?.rentalSurplusEur).toBe(6533)
+    // bought in 2024: the whole 5.600, 14.400 − 3.200 − 5.600 = 5.600
+    expect(range(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: '1995', anschaffungsdatum: '2024-03-15' })).breakdown?.rentalSurplusEur).toBe(5600)
+  })
+
+  it('a building completed in the tax year without a date of acquisition: the AfA is open', async () => {
+    expect(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: '2025', anschaffungsdatum: null })).toEqual({ kind: 'offen', missing: ['anschaffungsdatum'] })
+  })
+
   it('no AfA without acquisition costs', async () => {
     // 14.400 − 3.200 = 11.200
     expect(range(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: null, baujahr: null })).breakdown?.rentalSurplusEur).toBe(11200)
