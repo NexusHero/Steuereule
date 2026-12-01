@@ -71,7 +71,8 @@ async function main() {
   try {
     listed = listedPseudocodes((await fetchText(INDEX)).toString('utf8'))
   } catch (error) {
-    writeFileSync(out, `BMF index not readable: ${String(error)}\n`)
+    // The report becomes an issue: it carries a fixed sentence, not text from the network; the details go to the log.
+    writeFileSync(out, 'The BMF index of pseudocodes could not be read; see the job log.\n')
     console.log(`BMF index not readable: ${String(error)}`)
     process.exit(2)
   }
@@ -79,7 +80,9 @@ async function main() {
   for (const name of listed) {
     try {
       const bytes = await fetchText(FILE(name))
-      fetched[name] = { sha256: createHash('sha256').update(bytes).digest('hex'), stand: /Stand:\s*([0-9-]+ [0-9:]+)/.exec(bytes.toString('utf8'))?.[1] }
+      // Only a value of the exact form YYYY-MM-DD HH:MM reaches the report (it becomes an issue).
+      const stand = /Stand:\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2})\b/.exec(bytes.toString('utf8'))?.[1]
+      fetched[name] = { sha256: createHash('sha256').update(bytes).digest('hex'), stand }
     } catch {
       // reported as unreachable by compare()
     }
