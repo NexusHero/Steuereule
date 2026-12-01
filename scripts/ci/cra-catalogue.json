@@ -205,7 +205,10 @@
           "what": "Before the migrate job or a service runs an image, its cosign signature and SLSA build provenance are verified against the identity of deploy.yml"
         }
       ],
-      "open": []
+      "open": [
+        "The image signatures, SLSA provenance and SBOM attestations of deploy.yml have not run yet: no deploy has used them.",
+        "Artifact attestations are available to private repositories only on GitHub Enterprise Cloud; if the repository is made private on another plan, the attest steps fail and with them every deploy."
+      ]
     },
     {
       "id": "I.2g",
@@ -401,7 +404,9 @@
           "what": "The SBOM of each released image is attested to its digest (deploy.yml) and attached to the GitHub Release"
         }
       ],
-      "open": []
+      "open": [
+        "The SBOM attestation and the release attachment of release.yml have not run yet: no release has used them."
+      ]
     },
     {
       "id": "II.2",
@@ -514,7 +519,10 @@
           "what": "A production API release serves 10 % of the traffic first and is rolled back on a raised 5xx ratio"
         }
       ],
-      "open": []
+      "open": [
+        "The image signatures, SLSA provenance and SBOM attestations of deploy.yml have not run yet: no deploy has used them. The canary rollout has not run in production yet.",
+        "Artifact attestations are available to private repositories only on GitHub Enterprise Cloud; if the repository is made private on another plan, the attest steps fail and with them every deploy."
+      ]
     },
     {
       "id": "II.8",

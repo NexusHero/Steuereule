@@ -293,6 +293,16 @@ into, connecting to, setting a password on and deleting such an instance. Set th
 `GCP_BACKUP_DRILL_SA` from the output `backup_drill_service_account` (the wizard does). Procedure and what it does
 not cover: [docs/sre/incident-runbook.html#backup-drill](../docs/sre/incident-runbook.html#backup-drill).
 
+### Signed images and attestations
+
+The deploy signs each image with cosign (keyless) and stores SLSA build provenance and SBOM attestations with the
+repository (`actions/attest-build-provenance`, `actions/attest-sbom`); `scripts/deploy/verify-images.sh` refuses an
+image without both. Artifact attestations are available for public repositories on every GitHub plan, and for private
+or internal repositories only on GitHub Enterprise Cloud
+([GitHub docs](https://docs.github.com/en/actions/concepts/security/artifact-attestations)). Making the repository
+private on another plan would make the attest steps, and with them every deploy, fail: decide that before changing the
+visibility.
+
 ### Edge: Cloud Armor in front of Cloud Run (`edge.tf`)
 
 Off by default (`enable_edge = false`); none of it has been applied to a real project. Applying it needs the
