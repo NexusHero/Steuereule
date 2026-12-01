@@ -375,6 +375,43 @@ jobs:
   # build/Postgres/browser required, so it's cheap and gives the fastest possible signal on a
   # docs-only PR. No `pnpm install` either — everything under scripts/checks is plain Node
   # (`fs`, `fetch`), deliberately dependency-free (see the README).
+  # CRA Annex I Part I (2)(h): a backup can be restored. A migrated, seeded database is backed up, restored into an
+  # empty one and compared (schema, data, triggers, migration history) by scripts/ci/restore-test.sh. It proves the
+  # procedure, not that the production backups exist.
+  restore:
+    name: 'correctness: backup and restore (postgres)'
+    needs: validate-compose
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: steuereule
+          POSTGRES_PASSWORD: steuereule
+          POSTGRES_DB: steuereule
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U steuereule -d steuereule"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      # Synthetic, CI-only values (ADR-0008) for the seed's encrypted fields — never real secrets.
+      PRISMA_FIELD_ENCRYPTION_KEY: k1.aesgcm256.MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      PRISMA_FIELD_ENCRYPTION_HASH_SALT: ci-only-email-hash-salt
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-workspace
+      - uses: ./.github/actions/prepare-database
+        with:
+          drift: 'false'
+      - name: Seed the database (synthetic data only)
+        run: pnpm --filter @steuereule/api exec prisma db seed
+      - name: Back up, restore into an empty database, compare
+        run: scripts/ci/restore-test.sh
+
   docs-consistency:
     name: 'static: docs consistency (register + adr)'
     runs-on: ubuntu-24.04
@@ -441,6 +478,9 @@ jobs:
       - name: pipeline-health self-test — the weekly report's arithmetic
         if: '!cancelled()'
         run: node --test scripts/ci/pipeline-health.test.mjs
+      - name: security-report self-test — statuses, scan parsing, and the CRA catalogue against workflows and files
+        if: '!cancelled()'
+        run: node --test scripts/ci/security-report.test.mjs
       - name: register-check self-test — the checker's own rules, incl. cited line ranges (#254)
         if: '!cancelled()'
         run: node --test scripts/checks/register-check.test.mjs

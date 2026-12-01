@@ -33,7 +33,7 @@
       <header class="page-head">
         <p class="eyebrow">Reliability</p>
         <h1>Incident runbook</h1>
-        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#api-down-uptime-check-on-v1healthlive">API down (uptime check on <code>/v1/health/live</code>)</a></li><li><a class="chip" href="#5xx-ratio-more-than-5-percent-of-requests-for-5-minutes">5xx ratio (more than 5 percent of requests for 5 minutes)</a></li><li><a class="chip" href="#container-crash-instance-killed-or-exited">Container crash (instance killed or exited)</a></li><li><a class="chip" href="#unhandled-errors-3-or-more-in-5-minutes">Unhandled errors (3 or more in 5 minutes)</a></li><li><a class="chip" href="#new-error-groups-cloud-error-reporting">New error groups (Cloud Error Reporting)</a></li><li><a class="chip" href="#cloud-sql-disk-above-80-percent--cpu-above-80-percent-for-15-minutes">Cloud SQL disk above 80 percent / CPU above 80 percent for 15 minutes</a></li><li><a class="chip" href="#security-wave-of-429-rate-limit-refusals">Security: wave of 429 rate-limit refusals</a></li><li><a class="chip" href="#security-wave-of-refused-sign-ins-or-csrfforbidden-requests">Security: wave of refused sign-ins or CSRF/forbidden requests</a></li><li><a class="chip" href="#after-the-incident">After the incident</a></li></ul>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#api-down-uptime-check-on-v1healthlive">API down (uptime check on <code>/v1/health/live</code>)</a></li><li><a class="chip" href="#5xx-ratio-more-than-5-percent-of-requests-for-5-minutes">5xx ratio (more than 5 percent of requests for 5 minutes)</a></li><li><a class="chip" href="#container-crash-instance-killed-or-exited">Container crash (instance killed or exited)</a></li><li><a class="chip" href="#unhandled-errors-3-or-more-in-5-minutes">Unhandled errors (3 or more in 5 minutes)</a></li><li><a class="chip" href="#new-error-groups-cloud-error-reporting">New error groups (Cloud Error Reporting)</a></li><li><a class="chip" href="#cloud-sql-disk-above-80-percent--cpu-above-80-percent-for-15-minutes">Cloud SQL disk above 80 percent / CPU above 80 percent for 15 minutes</a></li><li><a class="chip" href="#security-wave-of-429-rate-limit-refusals">Security: wave of 429 rate-limit refusals</a></li><li><a class="chip" href="#security-wave-of-refused-sign-ins-or-csrfforbidden-requests">Security: wave of refused sign-ins or CSRF/forbidden requests</a></li><li><a class="chip" href="#reporting-obligations-cra-article-14">Reporting obligations (CRA Article 14)</a></li><li><a class="chip" href="#after-the-incident">After the incident</a></li></ul>
       </header>
       <article class="prose">
 <p>What each of the eight alerts means and the first three things to check. The alerts are defined in
@@ -136,6 +136,40 @@ signed-in users are locked out.</li>
 <li>If the traffic comes from external addresses probing routes without a deploy, confirm that no surge in
 <code>2xx</code> sign-ins follows the <code>401</code> wave and keep the offending addresses and user agents for post-incident
 review.</li>
+</ol>
+<h2 id="reporting-obligations-cra-article-14"><a class="anchor" href="#reporting-obligations-cra-article-14" aria-hidden="true" tabindex="-1">#</a>Reporting obligations (CRA Article 14)</h2>
+<p>If the Cyber Resilience Act (Regulation (EU) 2024/2847) applies to SteuerEule, Article 14 has applied since
+11 September 2026. Whether it applies to this hosted service is a legal question that is not decided here; until it
+is, follow these steps as if it does. They come from the text in the
+<a href="https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=OJ:L_202402847">Official Journal</a>.</p>
+<p>Two events start the clock, at the moment we become aware of them:</p>
+<ul>
+<li>an <strong>actively exploited vulnerability</strong> in SteuerEule or in a component it contains (Art. 14(1));</li>
+<li>a <strong>severe incident</strong> with an impact on its security: one that affects, or can affect, the availability,
+authenticity, integrity or confidentiality of sensitive or important data or functions, or that has led or can lead
+to malicious code running in SteuerEule or in a user's systems (Art. 14(3) and (5)).</li>
+</ul>
+<p>Both go to the CSIRT designated as coordinator in the Member State of the main establishment and to ENISA at
+once, through the single reporting platform of Article 16 (Art. 14(1), (3) and (7)). Which CSIRT that is for us
+has to be confirmed with the operator's legal advice.</p>
+<div class="table"><table>
+<thead><tr><th>Deadline</th><th>Actively exploited vulnerability (Art. 14(2))</th><th>Severe incident (Art. 14(4))</th></tr></thead>
+<tbody>
+<tr><td>24 hours</td><td>Early warning; the Member States where the product is available, where known</td><td>Early warning; whether unlawful or malicious acts are suspected; the Member States, where known</td></tr>
+<tr><td>72 hours</td><td>Vulnerability notification: the product, the nature of the exploit and the vulnerability, measures taken and measures users can take, how sensitive the information is</td><td>Incident notification: nature of the incident, initial assessment, measures taken and measures users can take, how sensitive the information is</td></tr>
+<tr><td>Final report</td><td>No later than 14 days after a fix or mitigation is available: description, severity and impact; the malicious actor, where known; the update or measure</td><td>Within one month after the incident notification: detailed description, severity and impact; likely threat or root cause; applied and ongoing mitigation</td></tr>
+</tbody></table></div>
+<ol>
+<li>Write down the time we became aware. The 24 hours run from then, not from when the cause is understood.</li>
+<li>Send the early warning with what is known; the 72-hour notification and the final report may complete it.
+A request of the CSIRT for an intermediate report is answered as it comes (Art. 14(6)).</li>
+<li>Inform the users who are affected, and where appropriate all users, of the vulnerability or incident and of
+what they can do (Art. 14(8)). In the hosted service the fix itself reaches everyone with the deployment; the
+notice is still owed.</li>
+<li>If personal data are affected, the 72-hour notification to the data protection supervisory authority under
+Article 33 GDPR is a separate obligation with its own recipient.</li>
+<li>After the final report, record the case in <code>docs/security/threat-model.html</code> and add the check that would
+have caught it.</li>
 </ol>
 <h2 id="after-the-incident"><a class="anchor" href="#after-the-incident" aria-hidden="true" tabindex="-1">#</a>After the incident</h2>
 <p>Write what happened, what you did and one change that would have caught it earlier. A change to the
