@@ -577,6 +577,10 @@ jobs:
         run: |
           node --test scripts/checks/better-auth-version-check.test.mjs
           node scripts/checks/better-auth-version-check.mjs
+      - name: data-script helpers self-test — allow-listed downloads, atomic writes, HTML text (CodeQL #117-143)
+        # The scripts that download official data run by hand; their shared safety rules are tested here.
+        if: '!cancelled()'
+        run: node --test scripts/lib/*.test.mjs scripts/elster-lines/*.test.mjs
 
   # The decisions a production deploy waits for (ADR-0113): whether a tag may be released, and whether a canary is
   # promoted or rolled back. Plain node tests, no install.

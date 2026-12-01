@@ -19,10 +19,11 @@
 //   node scripts/finanzamt-data/build-tax-offices.mjs --source ./gemfa_xml_export_datei.zip
 //
 // The app never fetches this data at runtime: the table is bundled, the lookup stays on the device.
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { inflateRawSync } from 'node:zlib'
+import { fetchAllowed, writeFileAtomic } from '../lib/download.mjs'
 
 const SOURCE_URL = 'https://www.bzst.de/SharedDocs/Downloads/DE/GemFA/gemfa_xml_export_datei.zip?__blob=publicationFile'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -39,8 +40,7 @@ async function loadZip() {
   const i = process.argv.indexOf('--source')
   if (i !== -1) return readFile(process.argv[i + 1])
   console.log(`[finanzamt-data] downloading ${SOURCE_URL}`)
-  const res = await fetch(SOURCE_URL)
-  if (!res.ok) fail(`download failed: HTTP ${res.status}`)
+  const res = await fetchAllowed(SOURCE_URL, { hosts: ['www.bzst.de'] }).catch((error) => fail(`download failed: ${error.message}`))
   return Buffer.from(await res.arrayBuffer())
 }
 
@@ -82,6 +82,8 @@ function blocks(text, element, idAttribute) {
 }
 
 const { name: exportName, xml } = unzipSingleFile(await loadZip())
+// The name goes into a comment of the generated source: only a plain file name, never a line break (CodeQL #142).
+if (!/^[A-Za-z0-9_.-]{1,100}\.xml$/.test(exportName)) fail(`unexpected file name in the export: ${JSON.stringify(exportName)}`)
 
 /** Finanzamt id → name, and Gemeinde id → the offices responsible for it. */
 const officeName = new Map()
@@ -179,5 +181,5 @@ export const TAX_OFFICE_NAMES = ${JSON.stringify(names.join('|'))}
 
 export const TAX_OFFICE_TABLE = ${JSON.stringify(lines.join('\n'))}
 `
-await writeFile(OUT, body)
+writeFileAtomic(OUT, body)
 console.log(`[finanzamt-data] ${lines.length} postal codes, ${names.length} offices, ${unknown} unknown, ${tooMany} skipped → ${OUT} (${body.length} bytes)`)

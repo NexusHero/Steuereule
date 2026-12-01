@@ -15,14 +15,17 @@
 //   its map "Hebesätze der Gemeinden"; 2024 is online there, 2023 is no longer served.
 // A year without an obtainable table gets a file that says so and names the year to fall back to.
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { fetchAllowed, writeFileAtomic } from '../lib/download.mjs'
 import { readWorkbook } from './xlsx.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT_DIR = path.join(ROOT, 'apps/api/assets/hebesaetze')
 const UA = 'Mozilla/5.0 (compatible; steuereule-hebesaetze/1.0)'
+// The sources below are on these hosts; nothing else is asked, also not after a redirect.
+const DESTATIS_HOSTS = ['www.destatis.de', 'service.destatis.de']
 const YEARS = [2022, 2023, 2024, 2025, 2026]
 
 /** First two digits of the AGS → the state code of `GERMAN_STATES` (as in scripts/plz-data). */
@@ -98,9 +101,14 @@ function fromCsv(text) {
 }
 
 async function fetchSource(url) {
-  const res = await fetch(url, { headers: { 'user-agent': UA } })
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`)
+  const res = await fetchAllowed(url, { hosts: DESTATIS_HOSTS, init: { headers: { 'user-agent': UA } } })
   return Buffer.from(await res.arrayBuffer())
+}
+
+/** A row the table may carry into the committed file: an 8-digit AGS and a rate a Gemeinde can set (CodeQL #143). */
+function assertPlausible(year, entry) {
+  if (!/^\d{8}$/.test(entry.ags)) throw new Error(`${year}: AGS ${JSON.stringify(entry.ags)} is not 8 digits`)
+  if (!(entry.hebesatzGewerbesteuer >= 0 && entry.hebesatzGewerbesteuer <= 2000)) throw new Error(`${year}: Hebesatz ${entry.hebesatzGewerbesteuer} of ${entry.ags} is out of range`)
 }
 
 function render(header, entries) {
@@ -132,7 +140,9 @@ for (const year of YEARS) {
       skipped += 1
       continue
     }
-    entries.push({ ags: r.ags, name: shortName(r.name), land, hebesatzGewerbesteuer: hebesatz })
+    const entry = { ags: r.ags, name: shortName(r.name), land, hebesatzGewerbesteuer: hebesatz }
+    assertPlausible(year, entry)
+    entries.push(entry)
   }
   entries.sort((a, b) => a.ags.localeCompare(b.ags))
   if (new Set(entries.map((e) => e.ags)).size !== entries.length) throw new Error(`${year}: duplicate AGS`)
@@ -154,7 +164,6 @@ for (const year of YEARS) {
 }
 
 const check = process.argv.includes('--check')
-await mkdir(OUT_DIR, { recursive: true })
 let stale = false
 for (const [year, text] of outputs) {
   const file = path.join(OUT_DIR, `${year}.json`)
@@ -167,7 +176,7 @@ for (const [year, text] of outputs) {
       stale = true
     }
   } else {
-    await writeFile(file, text)
+    writeFileAtomic(file, text)
   }
 }
 if (stale) process.exit(1)

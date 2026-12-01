@@ -9,7 +9,7 @@
 // --check exits non-zero when the generated file would change (for CI or a quick review).
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { DEFAULT_CACHE, ROOT, ensureSources, sha256 } from './download-formulare.mjs'
+import { ROOT, defaultCacheDir, ensureSources, sha256 } from './download-formulare.mjs'
 import { extractForm } from './pdf-lines.mjs'
 import { ensureHelp } from './elster-help.mjs'
 import { EUER_SECTIONS, EUER_SKIP, EUER_UNNUMBERED, HELP_SPECS, LINE_SPECS } from './spec.mjs'
@@ -92,7 +92,7 @@ function render(data, sources) {
 }
 
 const outIndex = process.argv.indexOf('--out')
-const cacheDir = outIndex === -1 ? DEFAULT_CACHE : process.argv[outIndex + 1]
+const cacheDir = outIndex === -1 ? defaultCacheDir() : process.argv[outIndex + 1]
 const data = {}
 const sources = {}
 for (const s of await ensureSources(cacheDir)) {
