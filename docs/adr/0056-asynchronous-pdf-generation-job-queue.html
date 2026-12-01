@@ -32,12 +32,12 @@
     <main id="content" class="content">
       <header class="page-head">
         <p class="eyebrow">Decision · ADR-0056</p>
-        <h1>Asynchronous PDF generation &amp; job decoupling (fault isolation) <span class="status status-ok">Accepted</span></h1>
-        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#addendum-2026-11-22-implementation-status">Addendum 2026-11-22: implementation status</a></li></ul>
+        <h1>Asynchronous PDF generation &amp; job decoupling (fault isolation) <span class="status status-past">Withdrawn</span></h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#addendum-2026-11-22-implementation-status">Addendum 2026-11-22: implementation status</a></li><li><a class="chip" href="#withdrawn-2026-12-01">Withdrawn 2026-12-01</a></li></ul>
       </header>
       <article class="prose">
 <ul>
-<li><strong>Status:</strong> Accepted</li>
+<li><strong>Status:</strong> <del>Accepted</del> · <strong>Withdrawn</strong> (2026-12-01)</li>
 <li><strong>Date:</strong> 2026-11-08</li>
 <li><strong>Deciders:</strong> Steuereule Engineering</li>
 <li><strong>Applies to:</strong> <code>apps/api/src/printout/</code>, Google Cloud Run worker pool</li>
@@ -89,6 +89,15 @@
 <h2 id="addendum-2026-11-22-implementation-status"><a class="anchor" href="#addendum-2026-11-22-implementation-status" aria-hidden="true" tabindex="-1">#</a>Addendum 2026-11-22: implementation status</h2>
 <p>The decision is not built the way it is described here. <code>apps/api/src/printout/printout-job.service.ts</code> keeps the jobs in a <code>Map</code> in process memory and starts them with <code>setImmediate</code>. There is no worker pool, no limit on concurrent jobs and no persistent storage. The printout of the Vordrucke renders with <code>pdf-lib</code>, not with headless Chromium; only the DSGVO (GDPR) export uses Chromium. On Cloud Run with up to ten instances, a status query therefore finds the job only by chance. The web app does not currently call the asynchronous routes. The finding is recorded as debt in <a href="../11-risks-and-technical-debt.html#11-risks-and-technical-debt"><code>docs/index.html</code> §11</a>.</p>
 
+<h2 id="withdrawn-2026-12-01"><a class="anchor" href="#withdrawn-2026-12-01" aria-hidden="true" tabindex="-1">#</a>Withdrawn 2026-12-01</h2>
+<p>The decision is withdrawn and its code is removed: <code>PrintoutJobService</code>, <code>POST /v1/steuerjahre/:jahr/ausdruck/async</code>, <code>GET /v1/steuerjahre/:jahr/ausdruck/jobs/:jobId</code>, <code>PrintoutJobDto</code>, the throttle <code>PRINTOUT_JOB_THROTTLE</code> and the generated client functions for both routes. Reasons:</p>
+<ul>
+<li>No caller. Neither the web app nor the end-to-end suite called either route.</li>
+<li>The job did no useful work. It rendered the PDF, discarded the bytes, and pointed the client at the synchronous <code>GET /v1/steuerjahre/:jahr/ausdruck</code>, which rendered the same PDF again.</li>
+<li>The jobs lived in a <code>Map</code> in one process. With several Cloud Run instances, a status request reached the instance holding the job only by chance, and a restart lost it.</li>
+<li>The premise did not hold. The Vordrucke are filled with <code>pdf-lib</code>, not rendered in headless Chromium.</li>
+</ul>
+<p>The printout is the synchronous <code>GET /v1/steuerjahre/:jahr/ausdruck</code>, limited per account by <code>SYNC_PRINTOUT_THROTTLE</code>. A queue with a durable store and a separate worker needs a new decision if rendering time or memory become a measured problem.</p>
       </article>
       <p class="back"><a href="index.html">All decisions</a></p>
       <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0055-zero-downtime-database-migrations-expand-contract.html"><span class="eyebrow">Previous</span><span>ADR-0055</span></a><a class="step step-next" href="0058-lstb-text-fallback-allowlist.html"><span class="eyebrow">Next</span><span>ADR-0058</span></a></nav>

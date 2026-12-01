@@ -1,4 +1,3 @@
-import { HOUSEHOLD_AND_HEALTH_BOOSTERS } from '../config/features.js'
 import { HttpException, HttpStatus, Inject, Injectable, Optional, UnprocessableEntityException } from '@nestjs/common'
 import { NotFoundError } from '../common/domain-error.js'
 import {
@@ -434,16 +433,14 @@ export class PrintoutService {
         otherPerson: answers['ae-weitere-person'] ?? null,
         householdCommunity: answers['ae-haushaltsgemeinschaft'] ?? null,
       },
-      householdAndHealth: HOUSEHOLD_AND_HEALTH_BOOSTERS
-        ? {
-            healthCostsEur: answers['gesundheit-gate'] === 'Ja' ? amountOf(answers['gesundheit-betrag']) : null,
-            healthReimbursedEur: answers['gesundheit-gate'] === 'Ja' ? amountOf(answers['gesundheit-erstattung']) : null,
-            minijobEur: answers['haushalt-gate'] === 'Ja' ? amountOf(answers['haushalt-minijob-betrag']) : null,
-            servicesEur: answers['haushalt-gate'] === 'Ja' ? amountOf(answers['haushalt-dienstleistung-betrag']) : null,
-            craftsmenLabourEur: answers['haushalt-gate'] === 'Ja' ? amountOf(answers['haushalt-handwerker-betrag']) : null,
-            craftsmenInvoicesEur: answers['haushalt-gate'] === 'Ja' ? amountOf(answers['haushalt-handwerker-rechnungsbetrag']) : null,
-          }
-        : null,
+      householdAndHealth: {
+        healthCostsEur: answers['gesundheit-gate'] === 'Ja' ? amountOf(answers['gesundheit-betrag']) : null,
+        healthReimbursedEur: answers['gesundheit-gate'] === 'Ja' ? amountOf(answers['gesundheit-erstattung']) : null,
+        minijobEur: answers['haushalt-gate'] === 'Ja' ? amountOf(answers['haushalt-minijob-betrag']) : null,
+        servicesEur: answers['haushalt-gate'] === 'Ja' ? amountOf(answers['haushalt-dienstleistung-betrag']) : null,
+        craftsmenLabourEur: answers['haushalt-gate'] === 'Ja' ? amountOf(answers['haushalt-handwerker-betrag']) : null,
+        craftsmenInvoicesEur: answers['haushalt-gate'] === 'Ja' ? amountOf(answers['haushalt-handwerker-rechnungsbetrag']) : null,
+      },
       riester:
         answers['riester'] === 'Ja'
           ? { kind: answers['riester-art'] ?? null, incomeLastYear: answers['riester-einnahmen-vorjahr'] ?? null }

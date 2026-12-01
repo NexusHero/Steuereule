@@ -17,19 +17,16 @@ import type {
 import {
   getPrintoutControllerCheckResponseMock,
   getPrintoutControllerCheckoutResponseMock,
-  getPrintoutControllerExportAsyncResponseMock,
-  getPrintoutControllerGetJobResponseMock,
   getPrintoutControllerLiveValuesResponseMock
 } from './ausdruck.faker';
 
 import type {
   CheckoutResponseDto,
   LiveFormValuesDto,
-  PrintoutCheckDto,
-  PrintoutJobDto
+  PrintoutCheckDto
 } from './ausdruck.schemas';
 
-export { getPrintoutControllerCheckResponseMock, getPrintoutControllerLiveValuesResponseMock, getPrintoutControllerCheckoutResponseMock, getPrintoutControllerExportAsyncResponseMock, getPrintoutControllerGetJobResponseMock } from './ausdruck.faker';
+export { getPrintoutControllerCheckResponseMock, getPrintoutControllerLiveValuesResponseMock, getPrintoutControllerCheckoutResponseMock } from './ausdruck.faker';
 
 
 export const getPrintoutControllerCheckMockHandler = (overrideResponse?: PrintoutCheckDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => Promise<PrintoutCheckDto> | PrintoutCheckDto), options?: RequestHandlerOptions) => {
@@ -68,30 +65,6 @@ export const getPrintoutControllerCheckoutMockHandler = (overrideResponse?: Chec
   }, options)
 }
 
-export const getPrintoutControllerExportAsyncMockHandler = (overrideResponse?: PrintoutJobDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => Promise<PrintoutJobDto> | PrintoutJobDto), options?: RequestHandlerOptions) => {
-  return http.post<{ jahr: string }>('*/v1/steuerjahre/:jahr/ausdruck/async', async (info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => {
-
-
-    return HttpResponse.json(overrideResponse !== undefined
-    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
-    : getPrintoutControllerExportAsyncResponseMock(),
-      { status: 202
-      })
-  }, options)
-}
-
-export const getPrintoutControllerGetJobMockHandler = (overrideResponse?: PrintoutJobDto | ((info: Parameters<HttpResponseResolver<{ jahr: string; jobId: string }>>[0]) => Promise<PrintoutJobDto> | PrintoutJobDto), options?: RequestHandlerOptions) => {
-  return http.get<{ jahr: string; jobId: string }>('*/v1/steuerjahre/:jahr/ausdruck/jobs/:jobId', async (info: Parameters<HttpResponseResolver<{ jahr: string; jobId: string }>>[0]) => {
-
-
-    return HttpResponse.json(overrideResponse !== undefined
-    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
-    : getPrintoutControllerGetJobResponseMock(),
-      { status: 200
-      })
-  }, options)
-}
-
 export const getPrintoutControllerSummaryMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
   return http.get<{ jahr: string }>('*/v1/steuerjahre/:jahr/ausdruck/zusammenfassung', async (info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
@@ -115,8 +88,6 @@ export const getSteuerEuleAPIMock = () => [
   getPrintoutControllerCheckMockHandler(),
   getPrintoutControllerLiveValuesMockHandler(),
   getPrintoutControllerCheckoutMockHandler(),
-  getPrintoutControllerExportAsyncMockHandler(),
-  getPrintoutControllerGetJobMockHandler(),
   getPrintoutControllerSummaryMockHandler(),
   getPrintoutControllerPrintoutMockHandler()
 ]

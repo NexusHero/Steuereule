@@ -369,8 +369,7 @@ resource "google_logging_metric" "cockpit_latency" {
   }
 }
 
-# The synchronous printout, GET /v1/steuerjahre/:jahr/ausdruck: request to finished PDF in one round trip.
-# The asynchronous job path (POST …/ausdruck/async) is not covered; its end is not an HTTP request.
+# The printout, GET /v1/steuerjahre/:jahr/ausdruck: request to finished PDF in one round trip.
 resource "google_logging_metric" "printout_latency" {
   count           = local.alerts_enabled ? 1 : 0
   name            = "api_printout_latency"

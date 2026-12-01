@@ -18,8 +18,3 @@ export function currentAuditSource(): string | undefined {
 export function assistantAuditSource(clientId: string): string {
   return `assistent:${clientId}`
 }
-
-/** The client id behind a source written by `assistantAuditSource`, or null for any other source. */
-export function clientIdOfAuditSource(source: string | null | undefined): string | null {
-  return source?.startsWith('assistent:') === true ? source.slice('assistent:'.length) : null
-}

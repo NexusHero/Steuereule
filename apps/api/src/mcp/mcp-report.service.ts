@@ -3,11 +3,9 @@ import { buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeCompari
 import { estimateReadingFrom } from '../advisor/advisor-case-digest.js'
 import { describePrintoutGap } from '../advisor/advisor-printout-gaps.js'
 import { buildPrintoutPlan } from '../advisor/advisor-printout-plan.js'
-import { effectLeftOutOfEstimate } from '../advisor/advisor-shared.js'
-import { HOUSEHOLD_AND_HEALTH_BOOSTERS } from '../config/features.js'
 import { AssessmentService } from '../assessment/assessment.service.js'
 import { ConfirmationService } from '../confirmation/confirmation.service.js'
-import { admittedEntryIds, InterviewService } from '../interview/interview.service.js'
+import { ADMITTED_ENTRY_IDS, InterviewService } from '../interview/interview.service.js'
 import { PrintoutService } from '../printout/printout.service.js'
 import { TRANSACTION_RUNNER, type TransactionRunner } from '../common/transaction-runner.js'
 import { TaxEstimateService } from '../tax-estimate/tax-estimate.service.js'
@@ -133,7 +131,7 @@ export class McpReportService {
    */
   async openQuestions(userId: string, taxYear: number): Promise<{ readonly openQuestions: number; readonly next: AssistantQuestion | null; readonly bereiche: readonly { readonly bereich: string; readonly offen: number; readonly naechste: AssistantQuestion }[] }> {
     const bereiche: { bereich: string; offen: number; naechste: AssistantQuestion }[] = []
-    for (const entry of admittedEntryIds(HOUSEHOLD_AND_HEALTH_BOOSTERS)) {
+    for (const entry of ADMITTED_ENTRY_IDS) {
       const state = await this.interview.getState(userId, taxYear, entry)
       const step = state.nextStep
       if (step.kind === 'done' || step.id === undefined) continue
@@ -351,11 +349,6 @@ export class McpReportService {
     // already running (its commit would keep the write).
     const transactions = this.transactions
     if (!transactions.rollsBack || transactions.isActive()) return { ok: false, reason: 'Die Simulation steht in dieser Umgebung nicht zur Verfügung.' }
-    // § 35a and § 33 are left out of the estimate while their boosters are off: 0 € would read as "brings nothing".
-    for (const entry of entries) {
-      const leftOut = effectLeftOutOfEstimate({ screen: entry.screen, instance: entry.instance ?? null, values: [[entry.field, entry.value]] }, HOUSEHOLD_AND_HEALTH_BOOSTERS)
-      if (leftOut && leftOut.kind === 'not-computable') return { ok: false, reason: leftOut.hint }
-    }
     let result: SimulationResult = { ok: false, reason: NOT_COMPUTABLE }
     try {
       await transactions.run(async () => {

@@ -17,8 +17,8 @@ locals {
   db_shared_core    = can(regex("^db-(f1|g1)-", local.db_tier))
   db_regional_valid = !(local.db_regional && local.db_shared_core)
 
-  # max_connections of both instances. The Cloud Run service runs up to 10 instances (deploy.yml
-  # --max-instances); each holds a pool of connection_limit connections per database (scripts/infra/
+  # max_connections of both instances. The Cloud Run service runs up to 10 instances (scripts/deploy/
+  # deploy-api.sh --max-instances); each holds a pool of connection_limit connections per database (scripts/infra/
   # gcp-setup.sh writes 5 into DATABASE_URL and 2 into KEYSTORE_DATABASE_URL; the adaptive default of
   # apps/api/src/config/runtime-capacity.ts is 3 for one vCPU and applies only when the URL has no
   # connection_limit).
@@ -27,7 +27,7 @@ locals {
   #   keystore:  10 x 2 = 20, + 2 migrate, + the same 5 of headroom = 27, well inside 60.
   # 60 is therefore the floor; 100 on the dedicated-core tier leaves room to raise max-instances.
   # On db-f1-micro (0.6 GB) the default is 25, so the flag is raised to 60: untested there, and each
-  # backend costs memory. If the instance shows memory pressure, lower --max-instances in deploy.yml
+  # backend costs memory. If the instance shows memory pressure, lower --max-instances in deploy-api.sh
   # (5 instances need 25 + 5 + 5 = 35) instead of lowering this flag below the arithmetic.
   db_max_connections = local.db_shared_core ? "60" : "100"
 

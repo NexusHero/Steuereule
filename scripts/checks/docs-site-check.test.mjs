@@ -145,6 +145,7 @@ test('adr-status: index rows are read by file name, and statuses map to badges',
   assert.deepEqual(expectedBadge('Accepted (refined 0009-era)'), { cls: 'status-ok', text: 'Accepted' })
   assert.deepEqual(expectedBadge('Draft'), { cls: 'status-open', text: 'Draft' })
   assert.deepEqual(expectedBadge('Superseded by 0009'), { cls: 'status-past', text: 'Superseded' })
+  assert.deepEqual(expectedBadge('Withdrawn'), { cls: 'status-past', text: 'Withdrawn' })
   assert.equal(expectedBadge('Rejected'), null)
 })
 

@@ -4,10 +4,8 @@ import { APIError } from 'better-auth'
 import type { IncomingHttpHeaders } from 'node:http'
 import type { BetterAuthBundle } from './auth.tokens.js'
 import { STEP_UP_GRANT_REPOSITORY, type StepUpGrantRepository } from './step-up-grant.repository.js'
-import { assertStepUp, StepUpRefusedError, STEP_UP_WINDOW_MS } from './step-up-policy.js'
+import { assertStepUp, StepUpRefusedError } from './step-up-policy.js'
 import { SECOND_FACTOR_REQUIRED_CODE } from './step-up.js'
-
-export const ACCOUNT_DELETE_FRESH_WINDOW_MS = STEP_UP_WINDOW_MS
 
 export class GuestSessionCannotDeleteAccountError extends ForbiddenException {
   constructor() {

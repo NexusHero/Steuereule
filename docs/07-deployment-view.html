@@ -80,7 +80,7 @@
 </tr>
 </tbody></table></div>
 <p>Hosting decision: <a href="adr/0053-beta-hosting-cloud-run.html">ADR-0053</a>. <code>infra/terraform</code>, <code>infra/k3s</code> and <code>infra/manifests</code> additionally hold an older target environment on Hetzner with k3s (§11).</p>
-<p>Because the API runs on up to ten instances, any state in process memory is separate per instance and is lost on scale-down. Today that affects the asynchronous print jobs (§11). Rate limits count in the shared storage since ADR-0109.</p>
+<p>Because the API runs on up to ten instances, any state in process memory is separate per instance and is lost on scale-down. Rate limits count in the shared storage since ADR-0109. The asynchronous print jobs, which lived in process memory, were removed on 2026-12-01 (<a href="adr/0056-asynchronous-pdf-generation-job-queue.html">ADR-0056</a>, §11).</p>
 <hr>
 
       </article>

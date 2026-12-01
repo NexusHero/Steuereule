@@ -97,6 +97,12 @@ configures no <code>user.deleteUser</code> key at all (<code>grep -n &#39;delete
 built with its own, independent, much shorter freshness window (<code>fresh-auth.ts</code>&#39;s
 <code>ACCOUNT_DELETE_FRESH_WINDOW_MS</code>, 5 minutes) specifically because 24h is sized for &quot;routine
 sensitive-but-reversible actions&quot;, not an irreversible one.</p>
+<blockquote>
+<p><strong>Note (2026-12-01).</strong> The 5-minute window still applies to <code>DELETE /v1/account</code>, but its constant is
+<code>STEP_UP_WINDOW_MS</code> in <code>apps/api/src/auth/step-up-policy.ts</code>: <code>FreshAuthChecker</code> in <code>fresh-auth.ts</code>
+decides through <code>assertStepUp</code>, which accepts a session younger than that window or a valid step-up grant. <code>ACCOUNT_DELETE_FRESH_WINDOW_MS</code> had become an alias that nothing
+read and was removed.</p>
+</blockquote>
 <p><strong><code>/change-email</code> and <code>/change-password</code> do not use this gate at all.</strong> Both are gated by
 <code>sensitiveSessionMiddleware</code> — a plain &quot;the session must be valid&quot; check with no freshness
 component (<code>update-user.mjs:93</code> (<code>/change-password</code>, declared <code>:75</code>) / <code>:406</code> (<code>/change-email</code>,
