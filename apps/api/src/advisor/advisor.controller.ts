@@ -12,7 +12,6 @@ import {
   ParseIntPipe,
   Post,
   Put,
-  Query,
   Res,
   UseGuards,
 } from '@nestjs/common'
@@ -43,6 +42,7 @@ import { ForbidAssistant } from '../auth/forbid-assistant.guard.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
+import { QueryText } from '../common/query-text.decorator.js'
 import { AdvisorService } from './advisor.service.js'
 import { AdvisorConversations } from './advisor-conversations.js'
 import { AdvisorDrafts } from './advisor-drafts.js'
@@ -136,7 +136,7 @@ export class AdvisorController {
   getSession(
     @CurrentUser() userId: string,
     @Param('jahr', ParseTaxYearPipe) year: number,
-    @Query('conversationId') conversationId?: string,
+    @QueryText('conversationId') conversationId?: string,
   ): Promise<AdvisorSessionResponseDto> {
     return this.runs.getSession(userId, year, conversationId || undefined)
   }
@@ -263,7 +263,7 @@ export class AdvisorController {
     @CurrentUser() userId: string,
     @Param('jahr', ParseTaxYearPipe) _year: number,
     @Param('runId') runId: string,
-    @Query('after') after: string | undefined,
+    @QueryText('after') after: string | undefined,
     @Headers('last-event-id') lastEventId: string | undefined,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<void> {
@@ -296,7 +296,7 @@ export class AdvisorController {
   clearConversation(
     @CurrentUser() userId: string,
     @Param('jahr', ParseTaxYearPipe) year: number,
-    @Query('conversationId') conversationId?: string,
+    @QueryText('conversationId') conversationId?: string,
   ): Promise<ClearAdvisorConversationResponseDto> {
     return this.runs.clearConversation(userId, year, conversationId || undefined)
   }
@@ -322,7 +322,7 @@ export class AdvisorController {
   @ApiOperation({ summary: 'Search the conversations of this tax year: titles and messages, newest hit first (#481)' })
   @ApiQuery({ name: 'q', type: String, description: 'At least two characters; case and accents are ignored.' })
   @ApiOkResponse({ type: [AdvisorSearchHitDto] })
-  search(@CurrentUser() userId: string, @Param('jahr', ParseTaxYearPipe) year: number, @Query('q') query?: string): Promise<AdvisorSearchHitDto[]> {
+  search(@CurrentUser() userId: string, @Param('jahr', ParseTaxYearPipe) year: number, @QueryText('q') query?: string): Promise<AdvisorSearchHitDto[]> {
     return this.conversations.searchConversations(userId, year, (query ?? '').slice(0, 100))
   }
 
