@@ -47,9 +47,9 @@
 </thead>
 <tbody><tr>
 <td align="center">1</td>
-<td align="left"><strong>Asynchronous print jobs live in process memory.</strong> <code>printout/printout-job.service.ts</code> keeps them in a <code>Map</code> and starts them with <code>setImmediate</code>. There is no worker. Since ADR-0109 an account holds at most three jobs, counted across instances, and a job is dropped after ten minutes. <a href="adr/0056-asynchronous-pdf-generation-job-queue.html">ADR-0056</a> describes a queue that was not built that way.</td>
-<td align="left">On ten instances a status request finds the job only by chance. A restart loses it. The web app does not use this path at present.</td>
-<td align="left">Move the jobs to the database or to Redis, or remove the path and mark ADR-0056 as not implemented.</td>
+<td align="left"><strong>Asynchronous print jobs lived in process memory.</strong> Closed on 2026-12-01: <code>printout/printout-job.service.ts</code>, the routes <code>POST …/ausdruck/async</code> and <code>GET …/ausdruck/jobs/:jobId</code> and their generated client functions were removed, and <a href="adr/0056-asynchronous-pdf-generation-job-queue.html">ADR-0056</a> is withdrawn. Nothing called the routes, and a job rendered the PDF only to discard it.</td>
+<td align="left">None remaining. The printout is the synchronous <code>GET …/ausdruck</code>, throttled per account.</td>
+<td align="left">A durable queue with a separate worker needs a new decision if rendering time or memory become a measured problem.</td>
 </tr>
 <tr>
 <td align="center">2</td>

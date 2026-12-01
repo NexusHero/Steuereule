@@ -5,7 +5,6 @@ import { TaxCaseModule } from '../tax-case/tax-case.module.js'
 import { UnlockModule } from '../unlock/unlock.module.js'
 import { PrintoutController } from './printout.controller.js'
 import { ACROFORM_TEMPLATES_BASE, PrintoutService, TEMPLATES_BASE } from './printout.service.js'
-import { PrintoutJobService } from './printout-job.service.js'
 
 /** PrintoutService gets PRINTOUT_ESTIMATE from TaxEstimatePortsModule (global, bound once in AppModule). */
 @Module({
@@ -13,10 +12,9 @@ import { PrintoutJobService } from './printout-job.service.js'
   controllers: [PrintoutController],
   providers: [
     PrintoutService,
-    PrintoutJobService,
     { provide: TEMPLATES_BASE, useValue: new URL('../../assets/vordrucke/', import.meta.url) },
     { provide: ACROFORM_TEMPLATES_BASE, useValue: new URL('../../assets/vordrucke-acroform/', import.meta.url) },
   ],
-  exports: [PrintoutService, PrintoutJobService],
+  exports: [PrintoutService],
 })
 export class PrintoutModule {}

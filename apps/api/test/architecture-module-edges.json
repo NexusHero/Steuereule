@@ -284,7 +284,6 @@
   "printout -> master-data",
   "printout -> rate-limit",
   "printout -> tax-case",
-  "printout -> telemetry",
   "printout -> unlock",
   "prisma -> common",
   "prisma -> config",

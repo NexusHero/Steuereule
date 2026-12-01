@@ -6574,89 +6574,6 @@
         ]
       }
     },
-    "/v1/steuerjahre/{jahr}/ausdruck/async": {
-      "post": {
-        "operationId": "PrintoutController_exportAsync",
-        "parameters": [
-          {
-            "name": "bearbeitbar",
-            "required": false,
-            "in": "query",
-            "description": "true → editable PDF",
-            "schema": {
-              "enum": [
-                "true"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "name": "jahr",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "example": 2025,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Asynchronous PDF rendering job enqueued (ADR-0056).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PrintoutJobDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "ausdruck"
-        ]
-      }
-    },
-    "/v1/steuerjahre/{jahr}/ausdruck/jobs/{jobId}": {
-      "get": {
-        "operationId": "PrintoutController_getJob",
-        "parameters": [
-          {
-            "name": "jobId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "example": "job_4bf92f3577b34da6a3ce929d0e0e4736",
-              "type": "string"
-            }
-          },
-          {
-            "name": "jahr",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "example": 2025,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Status of the asynchronous PDF export job.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PrintoutJobDto"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "ausdruck"
-        ]
-      }
-    },
     "/v1/steuerjahre/{jahr}/ausdruck/zusammenfassung": {
       "get": {
         "operationId": "PrintoutController_summary",
@@ -6739,7 +6656,7 @@
             "description": "`fehlend`: what the Hauptvordruck still needs; `zuLang`: a value too long for its field."
           },
           "429": {
-            "description": "Too many printouts for this account; the asynchronous export has its own queue."
+            "description": "Too many printouts for this account."
           }
         },
         "tags": [
@@ -18086,47 +18003,6 @@
         },
         "required": [
           "checkoutUrl"
-        ]
-      },
-      "PrintoutJobDto": {
-        "type": "object",
-        "properties": {
-          "jobId": {
-            "type": "string",
-            "example": "job_4bf92f3577b34da6a3ce929d0e0e4736",
-            "description": "Unique asynchronous export job identifier."
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "queued",
-              "processing",
-              "completed",
-              "failed"
-            ],
-            "example": "queued",
-            "description": "Current state of the background PDF rendering job."
-          },
-          "statusUrl": {
-            "type": "string",
-            "example": "/v1/steuerjahre/2025/ausdruck/jobs/job_4bf92f3577b34da6a3ce929d0e0e4736",
-            "description": "Polling URL to check job progress."
-          },
-          "downloadUrl": {
-            "type": "string",
-            "example": "/v1/steuerjahre/2025/ausdruck",
-            "description": "Download URL when status is completed."
-          },
-          "error": {
-            "type": "string",
-            "example": "PRINTOUT_FAILED",
-            "description": "Machine code if the job failed: a DomainError code, else PRINTOUT_FAILED. Never a raw message (API-5)."
-          }
-        },
-        "required": [
-          "jobId",
-          "status",
-          "statusUrl"
         ]
       },
       "AssignmentDto": {
