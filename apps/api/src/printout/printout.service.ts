@@ -1,5 +1,5 @@
-import { HttpException, HttpStatus, Inject, Injectable, Optional, UnprocessableEntityException } from '@nestjs/common'
-import { NotFoundError } from '../common/domain-error.js'
+import { Inject, Injectable, Optional } from '@nestjs/common'
+import { NotFoundError, PaymentRequiredError, UnprocessableError } from '../common/domain-error.js'
 import {
   CH_RESIDENCE_VALUES,
   YEAR_INDEPENDENT,
@@ -200,7 +200,7 @@ export class PrintoutService {
   async startCheckout(userId: string, year: number): Promise<{ checkoutUrl: string }> {
     const { missing } = await this.check(userId, year)
     if (missing.length > 0) {
-      throw new UnprocessableEntityException({ message: 'Für den Ausdruck fehlen noch Angaben.', missing })
+      throw new UnprocessableError('PRINTOUT_INCOMPLETE', 'Für den Ausdruck fehlen noch Angaben.', undefined, { missing })
     }
     return this.unlock.startCheckout(userId, year)
   }
@@ -213,13 +213,13 @@ export class PrintoutService {
     if (!FIELD_SETS[year]) throw new NotFoundError('VORDRUCKE_MISSING', `No Vordrucke are available for tax year ${year} yet.`)
 
     if ((await this.unlock.status(userId, year)) !== 'freigeschaltet') {
-      throw new HttpException(`Der Ausdruck für ${year} ist noch nicht freigeschaltet.`, HttpStatus.PAYMENT_REQUIRED)
+      throw new PaymentRequiredError('PRINTOUT_NOT_UNLOCKED', `Der Ausdruck für ${year} ist noch nicht freigeschaltet.`)
     }
 
     const collected = await this.collect(userId, year)
     const { missing } = await this.blockers(userId, year, collected.missing)
     if (missing.length > 0) {
-      throw new UnprocessableEntityException({ message: 'Für den Ausdruck fehlen noch Angaben.', missing })
+      throw new UnprocessableError('PRINTOUT_INCOMPLETE', 'Für den Ausdruck fehlen noch Angaben.', undefined, { missing })
     }
     return collected
   }
@@ -243,10 +243,10 @@ export class PrintoutService {
       return pdf
     } catch (error) {
       if (error instanceof OverflowError) {
-        throw new UnprocessableEntityException({ message: 'Eine Angabe ist zu lang für ihr Feld.', tooLong: error.fields })
+        throw new UnprocessableError('PRINTOUT_VALUE_TOO_LONG', 'Eine Angabe ist zu lang für ihr Feld.', undefined, { tooLong: error.fields })
       }
       if (error instanceof UnprintableError) {
-        throw new UnprocessableEntityException({ message: 'Eine Angabe enthält Zeichen, die der Vordruck nicht drucken kann.', unprintable: error.fields })
+        throw new UnprocessableError('PRINTOUT_VALUE_UNPRINTABLE', 'Eine Angabe enthält Zeichen, die der Vordruck nicht drucken kann.', undefined, { unprintable: error.fields })
       }
       throw error
     }

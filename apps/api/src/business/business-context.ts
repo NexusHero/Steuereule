@@ -1,6 +1,6 @@
-import { HttpException, HttpStatus, Inject, Injectable, Optional } from '@nestjs/common'
+import { Inject, Injectable, Optional } from '@nestjs/common'
 import { euerYearOf, type ChartOfAccounts, type BookkeepingMode, type JournalEntry, type Ledger } from '@steuereule/core'
-import { ForbiddenError, NotFoundError } from '../common/domain-error.js'
+import { ForbiddenError, NotFoundError, PaymentRequiredError } from '../common/domain-error.js'
 import { selfEmploymentEnabled, declaresSelfEmployment } from '../config/self-employment.js'
 import { INTERVIEW_ANSWER_REPOSITORY, type InterviewAnswerRepository } from '../interview/interview-answer.repository.js'
 import { answersFrom } from '../interview/answers.js'
@@ -20,9 +20,9 @@ import { BUSINESS_CLOCK } from './business.tokens.js'
 import { isoNow, personWideOf } from './business-helpers.js'
 
 /** HTTP 402 for the paid parts, the same status the printout answers with (ADR-0050). */
-export class PaymentRequiredError extends HttpException {
+export class SelfEmploymentNotUnlockedError extends PaymentRequiredError {
   constructor(year: number) {
-    super({ statusCode: HttpStatus.PAYMENT_REQUIRED, code: 'SELF_EMPLOYMENT_NOT_UNLOCKED', message: `Die Ausfüllhilfe und die Exporte für ${year} sind noch nicht freigeschaltet.` }, HttpStatus.PAYMENT_REQUIRED)
+    super('SELF_EMPLOYMENT_NOT_UNLOCKED', `Die Ausfüllhilfe und die Exporte für ${year} sind noch nicht freigeschaltet.`)
   }
 }
 
@@ -55,7 +55,7 @@ export class BusinessContext {
   async assertUnlocked(userId: string, year: number): Promise<void> {
     if (!this.unlock) return
     if ((await this.unlock.status(userId, year)) !== 'freigeschaltet') {
-      throw new PaymentRequiredError(year)
+      throw new SelfEmploymentNotUnlockedError(year)
     }
   }
 

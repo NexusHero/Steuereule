@@ -1,4 +1,5 @@
-import { ForbiddenException, type ExecutionContext } from '@nestjs/common'
+import { type ExecutionContext } from '@nestjs/common'
+import { ForbiddenError } from '../src/common/domain-error.js'
 import { describe, expect, it } from 'vitest'
 import { OriginCsrfGuard } from '../src/auth/origin-csrf.guard.js'
 import { resolveCookieSameSite } from '../src/auth/better-auth.js'
@@ -31,7 +32,7 @@ describe('OriginCsrfGuard', () => {
   it('rejects a state-changing request from a disallowed Origin (the CSRF attack)', () => {
     for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
       const context = makeContext(method, { origin: 'https://evil.example.com' })
-      expect(() => guard.canActivate(context)).toThrow(ForbiddenException)
+      expect(() => guard.canActivate(context)).toThrow(ForbiddenError)
     }
   })
 
@@ -60,13 +61,13 @@ describe('OriginCsrfGuard', () => {
   it('a forged Origin does not get in by wearing a bearer-looking but non-Bearer Authorization header', () => {
     // Only a real `Bearer ` prefix exempts; `Basic`/garbage still faces the Origin check.
     const context = makeContext('POST', { origin: 'https://evil.example.com', authorization: 'Basic abc' })
-    expect(() => guard.canActivate(context)).toThrow(ForbiddenException)
+    expect(() => guard.canActivate(context)).toThrow(ForbiddenError)
   })
 
   it('rejects a state-changing request without Origin when Sec-Fetch-Site is cross-site (browser stripped Origin)', () => {
     for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
       const context = makeContext(method, { 'sec-fetch-site': 'cross-site' })
-      expect(() => guard.canActivate(context)).toThrow(ForbiddenException)
+      expect(() => guard.canActivate(context)).toThrow(ForbiddenError)
     }
   })
 

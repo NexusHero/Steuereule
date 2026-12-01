@@ -2,7 +2,7 @@ import type { ArgumentsHost } from '@nestjs/common'
 import { Logger } from '@nestjs/common'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DomainErrorFilter } from '../src/common/domain-error.filter.js'
-import { ConflictError, type DomainError, InvalidInputError, NotFoundError, PayloadTooLargeError, UnavailableError } from '../src/common/domain-error.js'
+import { ConflictError, type DomainError, InvalidInputError, NotFoundError, PayloadTooLargeError, PaymentRequiredError, UnavailableError, UnprocessableError } from '../src/common/domain-error.js'
 
 function fakeHost() {
   const reply = { statusCode: 0, body: undefined as unknown }
@@ -31,6 +31,8 @@ describe('DomainErrorFilter', () => {
     [new UnavailableError('PAYMENT_NOT_CONFIGURED', 'off'), 503],
     // WEB-10: an oversize upload is a 413, so the client names the limit instead of "check your input".
     [new PayloadTooLargeError('RECEIPT_FILE_TOO_LARGE', 'too big'), 413],
+    [new PaymentRequiredError('PRINTOUT_NOT_UNLOCKED', 'not paid'), 402],
+    [new UnprocessableError('PRINTOUT_INCOMPLETE', 'missing data'), 422],
   ])('maps %s to HTTP %i with a stable code in the body', (error, status) => {
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
     vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {})
@@ -40,6 +42,16 @@ describe('DomainErrorFilter', () => {
 
     expect(reply.statusCode).toBe(status)
     expect(reply.body).toMatchObject({ statusCode: status, code: error.code, message: error.message })
+  })
+
+  it('carries bodyFields at the top level for older clients, without letting them replace a standard field', () => {
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {})
+    const { host, reply } = fakeHost()
+
+    new DomainErrorFilter().catch(new UnprocessableError('PRINTOUT_INCOMPLETE', 'Es fehlt etwas.', undefined, { missing: ['iban'], code: 'OVERRIDE', statusCode: 200 }), host)
+
+    expect(reply.statusCode).toBe(422)
+    expect(reply.body).toEqual({ statusCode: 422, error: 'Unprocessable Entity', code: 'PRINTOUT_INCOMPLETE', message: 'Es fehlt etwas.', missing: ['iban'] })
   })
 
   it('logs the route pattern and code, never the concrete URL', () => {

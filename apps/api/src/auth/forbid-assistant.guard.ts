@@ -1,16 +1,10 @@
-import {
-  ForbiddenException,
-  Injectable,
-  UseGuards,
-  applyDecorators,
-  type CanActivate,
-  type ExecutionContext,
-} from '@nestjs/common'
+import { Injectable, UseGuards, applyDecorators, type CanActivate, type ExecutionContext } from '@nestjs/common'
+import { ForbiddenError } from '../common/domain-error.js'
 import { AUTH_CONTEXT_REQUEST_KEY, type RequestWithUserId } from './user-context.guard.js'
 
-export class AssistantForbiddenError extends ForbiddenException {
+export class AssistantForbiddenError extends ForbiddenError {
   constructor() {
-    super('Assistenten dürfen diesen Endpunkt nicht aufrufen.')
+    super('ASSISTANT_FORBIDDEN', 'Assistenten dürfen diesen Endpunkt nicht aufrufen.')
   }
 }
 

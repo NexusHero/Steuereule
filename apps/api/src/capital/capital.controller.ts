@@ -1,4 +1,5 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Inject, Param, Put, Query, UseGuards } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, Inject, Param, Put, Query, UseGuards } from '@nestjs/common'
+import { InvalidInputError } from '../common/domain-error.js'
 import {
   ApiBody,
   ApiExtraModels,
@@ -28,7 +29,7 @@ function parseChurchTaxFactor(raw: unknown): ChurchTaxFactor {
   if (raw === undefined) return 0
   const parsed = Number(raw)
   if (!CHURCH_TAX_FACTORS.includes(parsed as ChurchTaxFactor)) {
-    throw new BadRequestException('kirchensteuerFaktor must be one of 0, 0.08, 0.09')
+    throw new InvalidInputError('QUERY_PARAMETER_INVALID', 'kirchensteuerFaktor must be one of 0, 0.08, 0.09')
   }
   return parsed as ChurchTaxFactor
 }

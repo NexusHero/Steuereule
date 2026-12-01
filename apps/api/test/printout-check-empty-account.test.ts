@@ -2,6 +2,7 @@
 // the checkout must answer with what is missing, never with a 500 (ZAP, signed-in scan of the production stack).
 import { describe, expect, it } from 'vitest'
 import { AuditService } from '../src/audit/audit.service.js'
+import { DomainError } from '../src/common/domain-error.js'
 import { PrintoutService } from '../src/printout/printout.service.js'
 import { UnlockService } from '../src/unlock/unlock.service.js'
 import type { CommuteRepository } from '../src/commute/commute.repository.js'
@@ -54,8 +55,9 @@ describe('printout of an account with only a profile', () => {
     const service = await onlyAProfile()
     const outcome = await service.startCheckout('u1', 2025).then(
       () => 'started',
-      (error: unknown) => (error as { getStatus?: () => number }).getStatus?.() ?? `unexpected: ${String(error)}`,
+      // A DomainError of a client kind is a 4xx; anything else would surface as an unexpected 500.
+      (error: unknown) => (error instanceof DomainError && error.kind !== 'unavailable' ? 'client error' : `unexpected: ${String(error)}`),
     )
-    expect(typeof outcome === 'number' && outcome >= 400 && outcome < 500 ? 'client error' : outcome).toBe('client error')
+    expect(outcome).toBe('client error')
   })
 })

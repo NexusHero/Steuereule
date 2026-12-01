@@ -91,8 +91,8 @@ describe('the callers answer alike', () => {
   const checker = (grant: boolean) => new FreshAuthChecker({ hasValidGrant: async () => grant })
 
   it('the export refuses when no session can be read, or the session is another user’s', async () => {
-    await expect(checker(true).assertFreshSessionOrStepUp(bundle(null), {}, 'u1')).rejects.toMatchObject({ status: 401 })
-    await expect(checker(true).assertFreshSessionOrStepUp(bundle(found(new Date(), 'u2')), {}, 'u1')).rejects.toMatchObject({ status: 401 })
+    await expect(checker(true).assertFreshSessionOrStepUp(bundle(null), {}, 'u1')).rejects.toMatchObject({ kind: 'unauthenticated' })
+    await expect(checker(true).assertFreshSessionOrStepUp(bundle(found(new Date(), 'u2')), {}, 'u1')).rejects.toMatchObject({ kind: 'unauthenticated' })
   })
 
   it('the export asks a stale session for the step-up and lets a fresh or granted one through', async () => {

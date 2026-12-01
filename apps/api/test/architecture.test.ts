@@ -241,6 +241,32 @@ const MODULES_ON_A_CYCLE: readonly string[] = [
   'owl-mode', 'pension', 'printout', 'profile', 'rate-limit', 'receipt', 'rental', 'tax-case', 'tax-estimate', 'unlock',
 ]
 
+/**
+ * One error vocabulary (ADR-0102): a failure is a DomainError (common/domain-error.ts) with a stable `code`, mapped
+ * to HTTP by DomainErrorFilter. A Nest HttpException carries no code, so `new …Exception(` and `extends …Exception`
+ * of @nestjs/common are allowed only in these files, each with its reason. Shrink-only: a file that stops using
+ * one is struck from here, and no file may be added.
+ */
+const NEST_EXCEPTION_BASELINE: Readonly<Record<string, string>> = {
+  // The DTO validation body: `fields` and a code, without a `message` (the web client shows the message of a
+  // coded body verbatim, and the constraint texts are partly English). A DomainError always sends a message.
+  'common/validation-exception-factory.ts': 'validation body without a message',
+  // The OAuth device flow (RFC 8628 §3.5): its error body is `error` / `error_description`, the machine code a
+  // device client reads; better-auth's own body is passed through unchanged.
+  'device/device-api-error.ts': 'RFC 8628 error body of better-auth, passed through',
+  'device/device.service.ts': 'RFC 8628 error body',
+}
+
+const NEST_COMMON_IMPORT = /^import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+['"]@nestjs\/common['"]/gm
+
+/** Each `new X` or `extends X` of an exception class the file imports from @nestjs/common, as `file: new X`. */
+function nestExceptionUses(file: string, text: string): string[] {
+  const classes = [...text.matchAll(NEST_COMMON_IMPORT)].flatMap((match) => importedNames(match[1])).filter((name) => name.endsWith('Exception'))
+  return classes.flatMap((name) => [...text.matchAll(new RegExp(`\\b(new|extends)\\s+${name}\\b`, 'g'))].map((use) => `${file}: ${use[1]} ${name}`))
+}
+
+const sourceTexts = (): { file: string; text: string }[] => sourceFiles(SRC).map((full) => ({ file: rel(full), text: fs.readFileSync(full, 'utf8') }))
+
 describe('apps/api dependency rules', () => {
   const imports = scanImports()
 
@@ -318,6 +344,29 @@ describe('apps/api dependency rules', () => {
   it('personal-data is a leaf: it imports no feature module', () => {
     const imported = moduleEdges(imports).filter((edge) => edge.startsWith('personal-data -> '))
     expect(imported.filter((edge) => !['personal-data -> common', 'personal-data -> prisma'].includes(edge))).toEqual([])
+  })
+
+  it('throws a DomainError, not a Nest HttpException, outside the error baseline', () => {
+    const uses = sourceTexts().flatMap(({ file, text }) => nestExceptionUses(file, text))
+    expect(uses.filter((use) => !Object.hasOwn(NEST_EXCEPTION_BASELINE, use.slice(0, use.indexOf(':'))))).toEqual([])
+    // Shrink-only: every file in the baseline still needs its entry.
+    expect(Object.keys(NEST_EXCEPTION_BASELINE).filter((file) => !uses.some((use) => use.startsWith(`${file}:`)))).toEqual([])
+  })
+
+  it.each([
+    ['a thrown Nest exception', "import { BadRequestException, Injectable } from '@nestjs/common'\nthrow new BadRequestException('x')", ['p.ts: new BadRequestException']],
+    ['a raw HttpException', "import {\n  HttpException,\n  HttpStatus,\n} from '@nestjs/common'\nthrow new HttpException('x', HttpStatus.PAYMENT_REQUIRED)", ['p.ts: new HttpException']],
+    ['an error class built on one', "import { ForbiddenException } from '@nestjs/common'\nexport class E extends ForbiddenException {}", ['p.ts: extends ForbiddenException']],
+  ])('flags %s', (_case, text, expected) => {
+    expect(nestExceptionUses('p.ts', text)).toEqual(expected)
+  })
+
+  it.each([
+    ['a DomainError', "import { Injectable } from '@nestjs/common'\nimport { InvalidInputError } from '../common/domain-error.js'\nthrow new InvalidInputError('C', 'x')"],
+    ['an instanceof check of a caught exception', "import { HttpException } from '@nestjs/common'\nconst s = e instanceof HttpException ? e.getStatus() : 500"],
+    ['a class of the same name from elsewhere', "import { FooException } from './foo.js'\nthrow new FooException()"],
+  ])('accepts %s', (_case, text) => {
+    expect(nestExceptionUses('p.ts', text)).toEqual([])
   })
 
   it('the module → module imports are exactly the baseline (UPDATE_ARCHITECTURE_BASELINE=1 rewrites it)', () => {

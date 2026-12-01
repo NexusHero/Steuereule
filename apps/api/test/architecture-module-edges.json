@@ -58,6 +58,7 @@
   "assistant-task -> prisma",
   "assistenten -> audit",
   "assistenten -> auth",
+  "assistenten -> common",
   "assistenten -> prisma",
   "assistenten -> rate-limit",
   "audit -> common",

@@ -1,4 +1,5 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Inject, Param, Put, Query, UseGuards } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, Inject, Param, Put, Query, UseGuards } from '@nestjs/common'
+import { InvalidInputError } from '../common/domain-error.js'
 import {
   ApiBody,
   ApiOkResponse,
@@ -162,7 +163,7 @@ export class ChSalaryCertificateController {
     @Body() dto: PutCrossBorderFactsDto,
     @Query('person', ParsePersonPipe) person: 'A' | 'B',
   ): Promise<ChSalaryCertificateResponseDto> {
-    if (person !== 'B') throw new BadRequestException('The user answers the Grenzgänger questions in the interview; this is for Person B.')
+    if (person !== 'B') throw new InvalidInputError('PERSON_B_ONLY', 'The user answers the Grenzgänger questions in the interview; this is for Person B.')
     return this.service.setCrossBorderFacts(await this.link.dataUser(userId, year, 'B'), year, dto)
   }
 }

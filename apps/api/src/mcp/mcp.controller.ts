@@ -1,16 +1,5 @@
-import {
-  Controller,
-  Delete,
-  Get,
-  HttpException,
-  HttpStatus,
-  Inject,
-  Post,
-  Req,
-  Res,
-  UnauthorizedException,
-  UseGuards,
-} from '@nestjs/common'
+import { Controller, Delete, Get, Inject, Post, Req, Res, UseGuards } from '@nestjs/common'
+import { TooManyRequestsError, UnauthenticatedError } from '../common/domain-error.js'
 import { ApiExcludeEndpoint } from '@nestjs/swagger'
 import type { FastifyReply } from 'fastify'
 import { SSEServerTransport } from '@modelcontextprotocol/sdk/server/sse.js'
@@ -63,7 +52,7 @@ export class McpController {
   /** No assistant token: 401 with the pointer to the sign-in, so an MCP client can start the OAuth flow (RFC 9728 §5.1). */
   private challenge(reply: FastifyReply, resourcePath: string = MCP_RESOURCE_PATH): never {
     reply.header('WWW-Authenticate', mcpBearerChallenge(String(this.betterAuth.auth.options.baseURL), resourcePath))
-    throw new UnauthorizedException('Der MCP-Endpunkt ist nur für autorisierte KI-Assistenten mit OAuth-Bearer-Token zugänglich.')
+    throw new UnauthenticatedError('ASSISTANT_TOKEN_REQUIRED', 'Der MCP-Endpunkt ist nur für autorisierte KI-Assistenten mit OAuth-Bearer-Token zugänglich.')
   }
 
   /** The assistant behind the request, or null when it carries no assistant token. */
@@ -122,9 +111,9 @@ export class McpController {
     const sessionId = transport.sessionId
     if (!this.limiter.openSession(userId, sessionId)) {
       await this.audit.append({ userId, action: 'READ', resource: 'mcp_sessions_limited', source: assistantAuditSource(assistant.clientId) })
-      throw new HttpException(
-        `RATE_LIMITED: Es sind schon höchstens ${this.limiter.limits.openSessionsPerUser} MCP-Verbindungen für dieses Konto offen. Schließe eine andere Verbindung oder nutze den Endpunkt /mcp.`,
-        HttpStatus.TOO_MANY_REQUESTS,
+      throw new TooManyRequestsError(
+        'MCP_SESSIONS_LIMIT',
+        `Es sind schon höchstens ${this.limiter.limits.openSessionsPerUser} MCP-Verbindungen für dieses Konto offen. Schließe eine andere Verbindung oder nutze den Endpunkt /mcp.`,
       )
     }
     reply.hijack()

@@ -1,4 +1,5 @@
-import { ForbiddenException, Inject, Injectable, SetMetadata, UnauthorizedException, UseGuards, applyDecorators, type CanActivate, type ExecutionContext } from '@nestjs/common'
+import { Inject, Injectable, SetMetadata, UseGuards, applyDecorators, type CanActivate, type ExecutionContext } from '@nestjs/common'
+import { ForbiddenError, UnauthenticatedError } from '../common/domain-error.js'
 import { fromNodeHeaders } from 'better-auth/node'
 import type { FastifyRequest } from 'fastify'
 import { BETTER_AUTH_BUNDLE, type BetterAuthBundle } from './auth.tokens.js'
@@ -25,7 +26,7 @@ export class StepUpGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<RequestWithUserId & FastifyRequest>()
-    if (request[USER_ID_KIND_REQUEST_KEY] === 'bearer') throw new ForbiddenException('Ein Assistent kann das nicht tun.')
+    if (request[USER_ID_KIND_REQUEST_KEY] === 'bearer') throw new ForbiddenError('ASSISTANT_FORBIDDEN', 'Ein Assistent kann das nicht tun.')
     const found = await this.betterAuth.auth.api.getSession({ headers: fromNodeHeaders(request.headers) })
     const established = request[USER_ID_REQUEST_KEY]
     try {
@@ -37,7 +38,7 @@ export class StepUpGuard implements CanActivate {
     } catch (error) {
       if (!(error instanceof StepUpRefusedError)) throw error
       if (error.reason === 'stale') throw new FreshAuthRequiredError()
-      throw new UnauthorizedException('Dafür musst du angemeldet sein.')
+      throw new UnauthenticatedError('SIGN_IN_REQUIRED', 'Dafür musst du angemeldet sein.')
     }
     return true
   }
