@@ -64,3 +64,7 @@ apps/api/src/ki/skills.generated.ts
 apps/api/src/prisma/schema-model.generated.ts
 # Local session outputs (review notes, screenshots, runs on real tax data) — never committed.
 Claude outputs/
+
+# Stryker mutation testing (packages/core/stryker.config.json)
+.stryker-tmp/
+packages/core/reports/

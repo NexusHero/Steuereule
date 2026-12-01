@@ -18,9 +18,12 @@
     "test:watch": "vitest",
     "bench": "vitest bench --run",
     "coverage": "vitest run --coverage",
+    "mutation": "stryker run",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@types/node": "^22.10.5",
     "fast-check": "^4.11.0"
   }
