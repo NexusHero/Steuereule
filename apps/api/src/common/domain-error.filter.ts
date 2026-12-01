@@ -11,6 +11,8 @@ const HTTP_MAPPING: Record<DomainErrorKind, { status: HttpStatus; reason: string
   unavailable: { status: HttpStatus.SERVICE_UNAVAILABLE, reason: 'Service Unavailable' },
   'rate-limited': { status: HttpStatus.TOO_MANY_REQUESTS, reason: 'Too Many Requests' },
   'too-large': { status: HttpStatus.PAYLOAD_TOO_LARGE, reason: 'Payload Too Large' },
+  'payment-required': { status: HttpStatus.PAYMENT_REQUIRED, reason: 'Payment Required' },
+  unprocessable: { status: HttpStatus.UNPROCESSABLE_ENTITY, reason: 'Unprocessable Entity' },
 }
 
 export interface ErrorResponseBody {
@@ -20,6 +22,8 @@ export interface ErrorResponseBody {
   message: string
   details?: Readonly<Record<string, unknown>>
   requestId?: string
+  /** An error's `bodyFields` (DomainError): top-level fields older clients read. */
+  readonly [field: string]: unknown
 }
 
 /** Translates every DomainError into one uniform HTTP error body and logs it without request data. */
@@ -33,6 +37,7 @@ export class DomainErrorFilter implements ExceptionFilter<DomainError> {
     const reply = http.getResponse<FastifyReply>()
     const { status, reason } = HTTP_MAPPING[error.kind]
     const body: ErrorResponseBody = {
+      ...error.bodyFields,
       statusCode: status,
       error: reason,
       code: error.code,

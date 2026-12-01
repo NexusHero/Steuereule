@@ -2,41 +2,20 @@
 // the owl answers. Tax matters and what reaches directly into them pass, a grey zone passes with the
 // hint to answer only the tax side, anything else gets one fixed sentence that no model wrote and no
 // user can talk round.
-import type { AdvisorMessageMeta, CaseDigest } from './advisor'
+// The verdict and outcome types live in advisor-types.ts, which the message meta is declared in.
+import {
+  ADVISOR_TOPIC_CATEGORIES,
+  ADVISOR_TOPIC_VERDICTS,
+  type AdvisorMessageMeta,
+  type AdvisorTopicCategory,
+  type AdvisorTopicCheck,
+  type AdvisorTopicVerdict,
+  type CaseDigest,
+} from './advisor-types'
 import { isRoundAnswer, type AdvisorQuestionRound } from './advisor-skills'
 
-export const ADVISOR_TOPIC_VERDICTS = ['tax', 'gray', 'off_topic'] as const
-export type AdvisorTopicVerdict = (typeof ADVISOR_TOPIC_VERDICTS)[number]
-
-/** Coarse, text-free categories: what is counted per user and day, never the message itself. */
-export const ADVISOR_TOPIC_CATEGORIES = [
-  'tax',
-  'tax_adjacent',
-  'general_finance',
-  'legal',
-  'programming',
-  'creative',
-  'recipe',
-  'health',
-  'chitchat',
-  'meta',
-  'injection',
-  'other',
-] as const
-export type AdvisorTopicCategory = (typeof ADVISOR_TOPIC_CATEGORIES)[number]
-
-export interface AdvisorTopicCheck {
-  readonly verdict: AdvisorTopicVerdict
-  readonly category: AdvisorTopicCategory
-  /** ISO 639-1 code of the message, lower case; the refusal is said in it. */
-  readonly language: string
-}
-
-/** What the turn ended up with: a verdict, or why there was none (the turn was let through). */
-export type AdvisorTopicOutcome =
-  | AdvisorTopicCheck
-  | { readonly verdict: 'skipped' }
-  | { readonly verdict: 'unavailable'; readonly reason: 'not_configured' | 'timeout' | 'error' | 'unreadable' }
+export { ADVISOR_TOPIC_CATEGORIES, ADVISOR_TOPIC_VERDICTS } from './advisor-types'
+export type { AdvisorTopicCategory, AdvisorTopicCheck, AdvisorTopicOutcome, AdvisorTopicVerdict } from './advisor-types'
 
 export const TOPIC_REFUSAL_MAX_CHOICES = 3
 

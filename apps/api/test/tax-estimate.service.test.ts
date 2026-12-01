@@ -147,6 +147,23 @@ describe('SteuerschaetzungService', () => {
     expect(status.werbungskosten).toBe(2019 + 120)
   })
 
+  it('reports a commute it cannot price as open instead of counting 0 € for it', async () => {
+    // Vacation days beyond the weekdays of the year: the core cannot determine the commute days.
+    const { lstb, interview, service } = setup({ workdays: [1], vacationDays: 300, sickDays: 0, homeOfficeDays: 0, oneWayKm: 30, transport: 'pkw', workplace: null })
+    interview.seed('u', 2025, EMPLOYED)
+    lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' })
+
+    expect(await service.getState('u', 2025)).toEqual({ kind: 'offen', missing: ['entfernungspauschale'] })
+  })
+
+  it('reports a commute the core rejects (a negative distance) as open', async () => {
+    const { lstb, interview, service } = setup({ workdays: [1, 2, 3, 4, 5], vacationDays: 30, sickDays: 5, homeOfficeDays: 0, oneWayKm: -1, transport: 'pkw', workplace: null })
+    interview.seed('u', 2025, EMPLOYED)
+    lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' })
+
+    expect(await service.getState('u', 2025)).toEqual({ kind: 'offen', missing: ['entfernungspauschale'] })
+  })
+
   it('adds the further Werbungskosten from the commute mask (ADR-0076)', async () => {
     const path: CommuteInputs = { workdays: [1, 2, 3, 4, 5], vacationDays: 30, sickDays: 5, homeOfficeDays: 20, oneWayKm: 30, transport: 'pkw', workplace: null }
     const { lstb, interview, service } = setup({ ...path, professionalBodiesEur: 120, workEquipmentEur: 110, accountFeesEur: 16, otherWorkExpensesEur: 40 })

@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common'
-import { AdvisorModule } from '../advisor/advisor.module.js'
 import { AuditModule } from '../audit/audit.module.js'
 import { KiModule } from '../ki/ki.module.js'
 import { LinkModule } from '../link/link.module.js'
@@ -16,7 +15,7 @@ import { ChPensionStatementParseStrategy, ChPremiumLetterParseStrategy } from '.
  * registry; none of the modules it uses depends on it.
  */
 @Module({
-  imports: [AuditModule, KiModule, LinkModule, ReceiptModule, AdvisorModule, ChSalaryCertificateModule, ChildrenModule],
+  imports: [AuditModule, KiModule, LinkModule, ReceiptModule, ChSalaryCertificateModule, ChildrenModule],
   providers: [ChCertificateScanParseStrategy, ChPensionStatementParseStrategy, ChPremiumLetterParseStrategy, ChHealthStatementParseStrategy],
 })
 export class ChCertificateScanModule {}

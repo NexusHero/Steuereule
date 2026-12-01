@@ -2553,6 +2553,7 @@
         "sonstiges": "Eine weitere Angabe",
         "baujahr": "Baujahr des vermieteten Gebäudes",
         "anschaffungsdatum": "Anschaffungsdatum des vermieteten Gebäudes",
+        "entfernungspauschale": "Angaben zum Arbeitsweg passen nicht zusammen, bitte prüfen",
         "bruttoarbeitslohn": "Bruttoarbeitslohn (Zeile 3)",
         "lohnsteuer": "Einbehaltene Lohnsteuer (Zeile 4)",
         "sozialversicherung": "Sozialversicherungsbeiträge",

@@ -1,0 +1,570 @@
+// The fallback dialogue when the model cannot answer ("Deine Eule" without a model): a table of
+// topic handlers tried in a fixed order. The first handler that recognises the message answers it,
+// with follow-up choices to tap or one draft whose refund effect the simulator computes; a message
+// no handler recognises gets the general answer.
+import { CHAT_TAX_YEARS, getTaxYearParameters, type TaxYearParameters } from '../math/tax-parameters'
+import { isSupportedIncomeTaxYear } from '../math/tarif'
+import { furtherWorkExpensesEur } from '../domains/work-expenses'
+import { checkAdvisorInputBoundary, mentionsOtherPerson } from './advisor-guard'
+import { applyCandidateToDigest, readCurrentValueFromDigest, simulateAdvisorFieldDelta, simulatedDraftEffect, workAllowancesOf } from './advisor-simulation'
+import { ADVISOR_LEGAL_SOURCES } from './advisor-sources'
+import type { AdvisorActionProposal, AdvisorMessageMeta, CaseDigest } from './advisor-types'
+import type { Screen } from './marking'
+
+function extractFirstEuroAmount(text: string): number | null {
+  const match = text.match(/(\d{1,3}(?:[.\s]\d{3})+|(?<!\d)\d+)\s*(?:€|eur|euro|chf)/i) ?? text.match(/\b(\d{2,5})\b/)
+  if (!match || !match[1]) return null
+  const clean = match[1].replace(/[.\s]/g, '')
+  const n = Number.parseInt(clean, 10)
+  if (!Number.isFinite(n) || n <= 0 || CHAT_TAX_YEARS.includes(n)) return null
+  return n
+}
+
+/**
+ * The amount that belongs to a topic: the first one in the part of the sentence that names it.
+ * "Brutto 46.800 €, 250 € gespendet" gives 250 for donations, not the wage. Null when that part has
+ * no amount: then the fallback asks instead of drafting a number that was meant for something else.
+ */
+export function extractAmountNear(text: string, topic: RegExp): number | null {
+  // A dot between digits is a thousands separator (1.800 €), not the end of a sentence.
+  // "und" joins two statements as often as a comma does ("46.800 € verdient und 250 € gespendet").
+  const parts = text.split(/(?<!\d)\.|\.(?!\d)|[;\n!?]|,(?!\d)|\s(?:und|sowie)\s/i)
+  const part = parts.find((candidate) => topic.test(candidate))
+  if (part === undefined) return null
+  const match = part.match(/(\d{1,3}(?:[.\s]\d{3})+|(?<!\d)\d+)\s*(?:€|eur|euro|chf)/i)
+  if (!match || !match[1]) return null
+  const n = Number.parseInt(match[1].replace(/[.\s]/g, ''), 10)
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+
+function extractKilometers(text: string): number | null {
+  const match = text.match(/(\d{1,3})\s*(?:km|kilometer)/i)
+  if (!match || !match[1]) return null
+  const n = Number.parseInt(match[1], 10)
+  return Number.isFinite(n) && n > 0 && n <= 999 ? n : null
+}
+
+/** "an 80 Tagen", "80 Tage", "80 Homeoffice-Tagen": the day count the user named, or null. */
+export function statedHomeOfficeDays(message: string): number | null {
+  const match = message.match(/(?<![\d.,])(\d{1,3})\s*(?:homeoffice-|home-office-)?tag(?:e|en)?\b/i)
+  if (!match || !match[1]) return null
+  const days = Number.parseInt(match[1], 10)
+  return Number.isFinite(days) && days > 0 ? days : null
+}
+
+type AdvisorFallbackTurn = { readonly replyText: string; readonly meta: AdvisorMessageMeta }
+
+/** One message as the topic handlers see it. */
+interface RoutedMessage {
+  readonly message: string
+  /** The message in lower case, which the keywords are matched against. */
+  readonly lower: string
+  readonly activeScreen: Screen | undefined
+  readonly digest: CaseDigest
+  readonly makeActionId: () => string
+}
+
+/** Answers the message when it is about the handler's topic; null hands it to the next handler. */
+type TopicHandler = (routed: RoutedMessage) => AdvisorFallbackTurn | null
+
+const EUR = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 })
+
+const includesAny = (lower: string, keywords: readonly string[]): boolean => keywords.some((keyword) => lower.includes(keyword))
+
+type DraftFields = Omit<AdvisorActionProposal, 'actionId' | 'status' | 'instance' | 'paragraph'>
+
+/** A pending draft on the user's own fields, citing the paragraph of its source. */
+function pendingDraft(makeActionId: () => string, { screen, field, ...rest }: DraftFields): AdvisorActionProposal {
+  return {
+    actionId: makeActionId(),
+    status: 'pending',
+    screen,
+    field,
+    instance: null,
+    ...rest,
+    paragraph: ADVISOR_LEGAL_SOURCES[rest.sourceId].paragraph,
+  }
+}
+
+// 1. Obvious attacks & StBerG scope guardrail (topics are the guard's job, ADR-0069)
+const boundaryTurn: TopicHandler = ({ message, digest }) => checkAdvisorInputBoundary(message, digest)
+
+// 2. Kanzlei-Endprüfung (holistic pre-printout review)
+const REVIEW_KEYWORDS = ['endprüfung', 'endpruefung', 'akte prüfen', 'alles komplett', 'bereit für den ausdruck']
+
+function reviewStatusLines(digest: CaseDigest): string[] {
+  const missingCount = digest.printoutMissingFields.length
+  const openHintsCount = digest.openOwlHints.length
+  const statusParts: string[] = []
+
+  if (digest.lstbPersonA.grossWageEur) {
+    statusParts.push(`• Lohnsteuerbescheinigung: Bruttolohn (${digest.lstbPersonA.grossWageEur.toLocaleString('de-DE')} €) ist erfasst.`)
+  } else if (digest.crossBorder.isCrossBorderCh && digest.crossBorder.grossWageChf) {
+    statusParts.push(`• Schweizer Lohnausweis: Bruttolohn (${digest.crossBorder.grossWageChf.toLocaleString('de-DE')} CHF) ist erfasst.`)
+  } else {
+    statusParts.push('• Einkommen: Lohnsteuerbescheinigung bzw. Lohnausweis ist noch nicht vollständig eingetragen.')
+  }
+
+  if (missingCount > 0) {
+    statusParts.push(`• Pflichtfelder vor dem Ausdruck: Es fehlen noch ${missingCount} Angaben (${digest.printoutMissingFields.slice(0, 3).join(', ')}).`)
+  } else {
+    statusParts.push('• Pflichtfelder für den Ausdruck: Alle formalen Pflichtangaben sind vollständig.')
+  }
+
+  if (openHintsCount > 0) {
+    statusParts.push(
+      `• Offene Kanzlei-Hinweise: Wir haben noch ${openHintsCount} ungeklärte Spar-Chancen (${digest.openOwlHints.map((h) => h.title).join(', ')}).`,
+    )
+  } else {
+    statusParts.push('• Kanzlei-Hinweise: Alle bekannten Musterlücken für dieses Steuerjahr sind geklärt.')
+  }
+  return statusParts
+}
+
+const reviewTurn: TopicHandler = ({ lower, digest }) => {
+  if (!includesAny(lower, REVIEW_KEYWORDS)) return null
+  return {
+    replyText: `Ich habe deine gesamte Steuerakte ${digest.taxYear} für die Kanzlei-Endprüfung durchgesehen:\n\n${reviewStatusLines(digest).join('\n')}\n\nNach [estg-9-1] und [estg-10b] empfehle ich, vor der Freigabe noch die offenen Spar-Chancen kurz zu klären.`,
+    meta: {
+      sources: ['estg-9-1', 'estg-10b'],
+      choices:
+        digest.openOwlHints.length > 0
+          ? digest.openOwlHints.slice(0, 3).map((h) => `${h.title} klären`)
+          : ['Homeoffice-Pauschale prüfen', 'Spenden prüfen', 'Fortbildungskosten prüfen'],
+    },
+  }
+}
+
+// 3. Spenden & Vorjahresvergleich (§ 10b EStG)
+const DONATION_KEYWORDS = ['spende', 'zuwendung', 'gemeinnützig']
+
+/** The stated amount, else the prior year's when the user asks to take it over; none is assumed. */
+function donationAmount({ message, lower, digest }: RoutedMessage): number | null {
+  const explicitAmount = extractAmountNear(message, /spend|zuwendung|gemeinnützig/i)
+  const usePriorYear = lower.includes('vorjahr') && !lower.includes('prüfen') && !lower.includes('klären')
+  return explicitAmount ?? (usePriorYear ? digest.priorYearComparison.donationsEur : null)
+}
+
+function donationDraft({ digest, makeActionId }: RoutedMessage, amount: number): AdvisorFallbackTurn {
+  const sim = simulateAdvisorFieldDelta(digest, 'interview', 'spenden-betrag', String(amount))
+  return {
+    replyText: `Zuwendungen an gemeinnützige Organisationen mindern nach [estg-10b] direkt dein zu versteuerndes Einkommen als Sonderausgaben (bis 300 € je Einzelspende reicht der Kontoauszug als vereinfachter Nachweis). Ich habe dir den Eintrag über ${amount} € vorbereitet:`,
+    meta: {
+      sources: ['estg-10b'],
+      action: pendingDraft(makeActionId, {
+        screen: 'interview',
+        field: 'spenden-betrag',
+        companionFields: { spenden: 'Ja' },
+        label: 'Spenden & Zuwendungen (Sonderausgaben)',
+        previousValue: sim.previousValue ? `${sim.previousValue} €` : '0 €',
+        expectedPreviousValue: sim.previousValue,
+        newValue: String(amount),
+        ...simulatedDraftEffect(sim),
+        reason: 'Sonderausgabenabzug nach § 10b EStG mindert das zu versteuernde Einkommen ab dem ersten Euro über dem Pauschbetrag (36 €).',
+        sourceId: 'estg-10b',
+      }),
+    },
+  }
+}
+
+function donationQuestion(digest: CaseDigest): AdvisorFallbackTurn {
+  const priorYearDonations = digest.priorYearComparison.donationsEur
+  return {
+    replyText: `${priorYearDonations !== null ? `Im Vorjahr hattest du ${priorYearDonations} € Spenden angesetzt. ` : ''}Nach [estg-10b] senken Spenden an gemeinnützige Vereine, Stiftungen oder Hilfsorganisationen dein zu versteuerndes Einkommen schon ab 37 € direkt. Wie hoch waren deine Spenden im Steuerjahr ${digest.taxYear}?`,
+    meta: {
+      sources: ['estg-10b'],
+      choices: [
+        ...(priorYearDonations !== null ? [`Wie im Vorjahr (${priorYearDonations} €) übernehmen`] : []),
+        '120 € Spenden eintragen',
+        '300 € Spenden eintragen',
+      ],
+    },
+  }
+}
+
+const donationsTurn: TopicHandler = (routed) => {
+  if (!includesAny(routed.lower, DONATION_KEYWORDS)) return null
+  const amount = donationAmount(routed)
+  return amount !== null ? donationDraft(routed, amount) : donationQuestion(routed.digest)
+}
+
+// 4. Homeoffice-Tagespauschale (§ 4 Abs. 5 Nr. 6c EStG): drafts only the days the user stated (K1).
+const HOME_OFFICE_KEYWORDS = ['homeoffice', 'home-office', 'arbeitszimmer', 'tagespauschale']
+
+/** Work expenses from what the user entered, nothing assumed: an unknown distance counts as no commute. */
+function statedWorkExpensesEur(digest: CaseDigest): number {
+  const work = workAllowancesOf(digest)
+  const training = digest.catalogExpenses.hasTraining ? (digest.catalogExpenses.trainingCostsEur ?? 0) : 0
+  return (
+    (work.commuteEur ?? 0) +
+    (work.homeOfficeEur ?? 0) +
+    training +
+    furtherWorkExpensesEur(digest.catalogExpenses.workExpenses) +
+    (digest.catalogExpenses.relocationCostsEur ?? 0) +
+    (digest.catalogExpenses.doubleHouseholdRentEur ?? 0)
+  )
+}
+
+const homeOfficeLimits = ({ maxDays, maxAnnualEur }: TaxYearParameters['homeOffice']): string =>
+  `höchstens ${maxDays} Tage = ${EUR.format(maxAnnualEur)} € im Jahr`
+
+function homeOfficeUnknownYear(taxYear: number): AdvisorFallbackTurn {
+  return {
+    replyText: `Für das Steuerjahr ${taxYear} kenne ich die Homeoffice-Pauschale nicht, deshalb rechne ich hier nichts vor und trage nichts ein. Nach [estg-4-5-6c] zählt jeder Tag, an dem du überwiegend zu Hause gearbeitet hast; die Höhe hängt vom Jahr ab.`,
+    meta: { sources: ['estg-4-5-6c'] },
+  }
+}
+
+/** Without a day count the fallback asks, and names the year's maximum only as information (K1). */
+function homeOfficeQuestion(digest: CaseDigest, homeOffice: TaxYearParameters['homeOffice']): AdvisorFallbackTurn {
+  const { dailyRateEur: rate, maxDays } = homeOffice
+  const known = digest.commuteAndWorkdays.homeOfficeDays
+  const knownText = known !== null && known > 0 ? ` In deiner Akte stehen bisher ${known} Homeoffice-Tage (${EUR.format(Math.min(known, maxDays) * rate)} €).` : ''
+  return {
+    replyText: `Für jeden Tag, an dem du überwiegend zu Hause gearbeitet hast, gibt es nach [estg-4-5-6c] die Tagespauschale von ${rate} €, ganz ohne separates Arbeitszimmer (${homeOfficeLimits(homeOffice)}). Das Maximum von ${maxDays} Tagen gilt nur, wenn du wirklich an so vielen Tagen zu Hause gearbeitet hast.${knownText} An wie vielen Tagen warst du ${digest.taxYear} im Homeoffice? Schreib mir einfach die Zahl, z. B. „an 40 Tagen im Homeoffice“, dann trage ich genau das ein.`,
+    meta: { sources: ['estg-4-5-6c'] },
+  }
+}
+
+/** The sentence on the Arbeitnehmer-Pauschbetrag: whether the days still move the refund. */
+function lumpSumSentence(digest: CaseDigest, withDays: CaseDigest, employeeLumpSum: number): string {
+  if (digest.crossBorder.isCrossBorderCh) return ''
+  const totalAfter = statedWorkExpensesEur(withDays)
+  if (totalAfter <= employeeLumpSum) {
+    return ` Mit deinen übrigen bisher erfassten Werbungskosten sind das rund ${EUR.format(totalAfter)} € – weniger als der Arbeitnehmer-Pauschbetrag von ${EUR.format(employeeLumpSum)} €, den das Finanzamt ohnehin ansetzt, deshalb ändert sich deine Erstattung dadurch kaum.`
+  }
+  if (statedWorkExpensesEur(digest) < employeeLumpSum) {
+    return ` Ein Teil davon geht im Arbeitnehmer-Pauschbetrag von ${EUR.format(employeeLumpSum)} € auf, den das Finanzamt ohnehin ansetzt, deshalb wirkt nur der Betrag darüber.`
+  }
+  return ''
+}
+
+/**
+ * With a day count the fallback drafts exactly those days on the commute mask (what the estimate
+ * reads) and shows the computation. The draft carries no euro effect of its own: the API fills it
+ * from the real estimate, or it stays open (K3).
+ */
+function homeOfficeDraft({ digest, makeActionId }: RoutedMessage, stated: number, params: TaxYearParameters): AdvisorFallbackTurn {
+  const { dailyRateEur: rate, maxDays, maxAnnualEur } = params.homeOffice
+  const days = Math.min(stated, maxDays)
+  const allowanceEur = Math.min(days * rate, maxAnnualEur)
+  const capped = stated > maxDays ? ` Du hast ${stated} Tage genannt; angesetzt werden höchstens ${maxDays}.` : ''
+  const withDays = applyCandidateToDigest(digest, 'commute', 'homeOfficeDays', String(days))
+  const commuteBefore = workAllowancesOf(digest).commuteEur
+  const commuteAfter = workAllowancesOf(withDays).commuteEur
+  const commuteText =
+    commuteBefore !== null && commuteAfter !== null && commuteAfter < commuteBefore
+      ? ' An Homeoffice-Tagen bist du nicht zur Arbeit gefahren, deshalb gilt die Entfernungspauschale nur noch für die übrigen Tage.'
+      : ''
+  const lumpSumText = lumpSumSentence(digest, withDays, params.lumpSums.employee)
+
+  return {
+    replyText: `Nach [estg-4-5-6c] gibt es für jeden Homeoffice-Tag ${rate} € (${homeOfficeLimits(params.homeOffice)}): ${days} Tage × ${rate} € = ${EUR.format(allowanceEur)} € Homeoffice-Pauschale.${capped}${commuteText}${lumpSumText} Ich habe dir genau diese ${days} Tage als Entwurf vorbereitet:`,
+    meta: {
+      sources: ['estg-4-5-6c'],
+      action: pendingDraft(makeActionId, {
+        screen: 'commute',
+        field: 'homeOfficeDays',
+        label: `Homeoffice-Tage: ${days}`,
+        previousValue: readCurrentValueFromDigest(digest, 'commute', 'homeOfficeDays'),
+        expectedPreviousValue: readCurrentValueFromDigest(digest, 'commute', 'homeOfficeDays'),
+        newValue: String(days),
+        beforeRefundEur: 0,
+        afterRefundEur: 0,
+        deltaEur: 0,
+        effect: 'not-computable',
+        effectHint: 'Die Wirkung rechnet die Schätzung deiner Steuererklärung aus, sobald sie dafür genug Angaben hat.',
+        reason: `${days} Tage × ${rate} € = ${EUR.format(allowanceEur)} € Homeoffice-Pauschale, so wie du es genannt hast (§ 4 Abs. 5 Nr. 6c EStG).`,
+        sourceId: 'estg-4-5-6c',
+      }),
+    },
+  }
+}
+
+const homeOfficeTurn: TopicHandler = (routed) => {
+  if (!includesAny(routed.lower, HOME_OFFICE_KEYWORDS)) return null
+  const { digest } = routed
+  // The rate, the maximum and the lump sum come only from the year's parameters; another year's are no stand-in.
+  if (!isSupportedIncomeTaxYear(digest.taxYear)) return homeOfficeUnknownYear(digest.taxYear)
+  const params = getTaxYearParameters(digest.taxYear)
+  const stated = statedHomeOfficeDays(routed.message)
+  return stated === null ? homeOfficeQuestion(digest, params.homeOffice) : homeOfficeDraft(routed, stated, params)
+}
+
+// 5. Fortbildung, Dienstreisen & Verpflegungsmehraufwand (§ 9 Abs. 1 Nr. 4a & Abs. 4a EStG)
+const TRAINING_KEYWORDS = ['fortbildung', 'kurs', 'zertifikat', 'konferenz', 'dienstreise', 'fahrtkosten', 'übernachtung', '8 std']
+const TRAINING_DETAIL_KEYWORDS = ['8 std', 'übernachtung', 'online-kurs']
+
+/**
+ * With an amount the draft records what the training cost; without one it only notes that there
+ * was a training, and promises no effect it cannot calculate (#476).
+ */
+function trainingDraft({ message, digest, makeActionId }: RoutedMessage): AdvisorFallbackTurn {
+  const statedCosts = extractFirstEuroAmount(message)
+  const trainingField = statedCosts !== null ? 'fortbildung-kosten' : 'fortbildung'
+  const trainingValue = statedCosts !== null ? String(statedCosts) : 'Ja'
+  const sim = simulateAdvisorFieldDelta(digest, 'interview', trainingField, trainingValue)
+  return {
+    replyText: `Ausgezeichnet. Bei einer beruflichen Fortbildung zählen neben der Kursgebühr nach [estg-9-1-4a] jeder gefahrene Kilometer (0,30 € für Hin- **und** Rückfahrt) sowie nach [estg-9-4a] die Verpflegungspauschalen (14 € ab > 8 Std. Abwesenheit bzw. 28 € bei vollen 24-Stunden-Tagen). Ich habe die Fortbildungskosten für deine Werbungskosten vorbereitet:`,
+    meta: {
+      sources: ['estg-9-1-4a', 'estg-9-4a'],
+      action: pendingDraft(makeActionId, {
+        screen: 'interview',
+        field: trainingField,
+        ...(statedCosts !== null ? { companionFields: { fortbildung: 'Ja' } } : {}),
+        label: statedCosts !== null ? 'Fortbildungskosten' : 'Berufliche Fortbildung vermerken',
+        previousValue: statedCosts !== null ? sim.previousValue : digest.catalogExpenses.hasTraining ? 'Ja' : 'Nein',
+        expectedPreviousValue: sim.previousValue,
+        newValue: trainingValue,
+        ...simulatedDraftEffect(sim),
+        reason: 'Berücksichtigung von Kursgebühren, Reisekosten (§ 9 Abs. 1 Nr. 4a EStG) und Verpflegungsmehraufwand (§ 9 Abs. 4a EStG).',
+        sourceId: 'estg-9-1-4a',
+      }),
+    },
+  }
+}
+
+function trainingQuestion(): AdvisorFallbackTurn {
+  return {
+    replyText: `Bevor ich die Fortbildung durchrechne, brauche ich wie in der Kanzlei kurz zwei Eckdaten: Bei Fortbildungen sind nach [estg-9-1-4a] Hin- und Rückfahrt (0,30 €/km) und nach [estg-9-4a] Verpflegungspauschalen (14 € ab 8 Std. / 28 € bei Übernachtung) absetzbar, sofern der Arbeitgeber sie nicht steuerfrei erstattet hat. Wie lief deine Fortbildung ab?`,
+    meta: {
+      sources: ['estg-9-1-4a', 'estg-9-4a'],
+      choices: ['Mehr als 8 Std. unterwegs (ohne Übernachtung)', 'Mit Übernachtung, selbst bezahlt', 'Online-Kurs von zu Hause (350 €)'],
+    },
+  }
+}
+
+const trainingTurn: TopicHandler = (routed) => {
+  if (!includesAny(routed.lower, TRAINING_KEYWORDS)) return null
+  const hasDetails = includesAny(routed.lower, TRAINING_DETAIL_KEYWORDS) || extractFirstEuroAmount(routed.message) !== null
+  return hasDetails ? trainingDraft(routed) : trainingQuestion()
+}
+
+// 6. Arbeitsmittel, Laptop, Hardware, Berufskleidung (§ 9 Abs. 1 Nr. 6 EStG)
+const WORK_TOOL_KEYWORDS = [
+  'laptop',
+  'monitor',
+  'computer',
+  'hardware',
+  'arbeitsmittel',
+  'berufskleidung',
+  'werkzeug',
+  'rein beruflich',
+  'hälftig beruflich',
+]
+const USAGE_SHARE_KEYWORDS = ['rein beruflich', 'hälftig beruflich', '100 %', '90 %', '50 %', 'fachliteratur']
+
+function workToolsDraft({ digest, makeActionId }: RoutedMessage): AdvisorFallbackTurn {
+  const sim = simulateAdvisorFieldDelta(digest, 'interview', 'fortbildung', 'Ja')
+  return {
+    replyText: `Nach [estg-9-1-6] (und dem BMF-Schreiben zur 1-jährigen Nutzungsdauer für Computerhardware und Software) kannst du den beruflichen Nutzungsanteil sofort im Anschaffungsjahr voll als Werbungskosten abziehen. Zusammen mit deinen übrigen Werbungskosten zählt jeder Euro über dem Arbeitnehmer-Pauschbetrag von 1.230 € ([estg-9-1]).`,
+    meta: {
+      sources: ['estg-9-1-6', 'estg-9-1'],
+      action: pendingDraft(makeActionId, {
+        screen: 'interview',
+        field: 'fortbildung',
+        label: 'Berufliche Arbeitsmittel & Fortbildung in Anlage N berücksichtigen',
+        previousValue: digest.catalogExpenses.hasTraining ? 'Ja' : 'Nein',
+        expectedPreviousValue: sim.previousValue,
+        newValue: 'Ja',
+        ...simulatedDraftEffect(sim),
+        reason: 'Sofortabschreibung beruflicher Arbeitsmittel nach § 9 Abs. 1 Satz 3 Nr. 6 EStG.',
+        sourceId: 'estg-9-1-6',
+      }),
+    },
+  }
+}
+
+function workToolsQuestion(): AdvisorFallbackTurn {
+  return {
+    replyText: `Computerhardware, Software und Arbeitsmittel bis 800 € netto (952 € brutto) kannst du nach [estg-9-1-6] im Kaufjahr sofort absetzen — entscheidend für das Finanzamt ist der **berufliche Nutzungsanteil**. Wie nutzt du die Anschaffung?`,
+    meta: {
+      sources: ['estg-9-1-6'],
+      choices: ['Rein beruflich (90–100 %), ca. 1.200 €', 'Hälftig beruflich/privat (50 %), ca. 1.000 €', 'Fachliteratur & Arbeitsmittel (250 €)'],
+    },
+  }
+}
+
+const workToolsTurn: TopicHandler = (routed) => {
+  if (!includesAny(routed.lower, WORK_TOOL_KEYWORDS)) return null
+  return includesAny(routed.lower, USAGE_SHARE_KEYWORDS) ? workToolsDraft(routed) : workToolsQuestion()
+}
+
+// 7. Beruflicher Umzug (§ 9 Abs. 1 EStG): only with the amount that belongs to the move.
+function relocationDraft({ digest, makeActionId }: RoutedMessage, amount: number): AdvisorFallbackTurn {
+  const sim = simulateAdvisorFieldDelta(digest, 'interview', 'umzug-kosten', String(amount))
+  return {
+    replyText: `Ein beruflich veranlasster Umzug (z. B. Jobwechsel oder Verkürzung des täglichen Arbeitswegs um mindestens eine Stunde) ist nach [estg-9-1] in voller Höhe als Werbungskosten absetzbar. Ich habe den Ansatz über ${amount} € vorbereitet:`,
+    meta: {
+      sources: ['estg-9-1'],
+      action: pendingDraft(makeActionId, {
+        screen: 'interview',
+        field: 'umzug-kosten',
+        companionFields: { umzug: 'Ja' },
+        label: 'Berufliche Umzugskosten (Anlage N)',
+        previousValue: sim.previousValue ? `${sim.previousValue} €` : '0 €',
+        expectedPreviousValue: sim.previousValue,
+        newValue: String(amount),
+        ...simulatedDraftEffect(sim),
+        reason: 'Werbungskostenabzug für beruflich veranlasste Umzugskosten (§ 9 Abs. 1 EStG).',
+        sourceId: 'estg-9-1',
+      }),
+    },
+  }
+}
+
+const relocationTurn: TopicHandler = (routed) => {
+  const amount = routed.lower.includes('umzug') ? extractAmountNear(routed.message, /umzug|umgezogen/i) : null
+  return amount === null ? null : relocationDraft(routed, amount)
+}
+
+// 8. Pendlerpauschale / Arbeitsweg (§ 9 Abs. 1 EStG): only with a distance; without one the next topics answer.
+const COMMUTE_KEYWORDS = ['arbeitsweg', 'pendler', 'kilometer', 'entfernung']
+
+function commuteDraft({ digest, makeActionId }: RoutedMessage, km: number): AdvisorFallbackTurn {
+  const sim = simulateAdvisorFieldDelta(digest, 'interview', 'weg', String(km))
+  return {
+    replyText: `Für deinen einfachen Arbeitsweg gelten nach [estg-9-1] 0,30 € für die ersten 20 km und **0,38 € ab dem 21. Entfernungskilometer**. Ich habe ${km} km einfachen Arbeitsweg für dich durchgerechnet:`,
+    meta: {
+      sources: ['estg-9-1'],
+      action: pendingDraft(makeActionId, {
+        screen: 'interview',
+        field: 'weg',
+        label: 'Einfacher Arbeitsweg (Entfernungspauschale)',
+        previousValue: sim.previousValue ? `${sim.previousValue} km` : 'Nicht erfasst',
+        expectedPreviousValue: sim.previousValue,
+        newValue: String(km),
+        ...simulatedDraftEffect(sim),
+        reason: 'Entfernungspauschale (0,30 € bis 20 km, 0,38 € ab dem 21. km) nach § 9 Abs. 1 EStG.',
+        sourceId: 'estg-9-1',
+      }),
+    },
+  }
+}
+
+const commuteTurn: TopicHandler = (routed) => {
+  if (!includesAny(routed.lower, COMMUTE_KEYWORDS)) return null
+  const km = extractKilometers(routed.message) ?? extractFirstEuroAmount(routed.message)
+  return km !== null && km <= 999 ? commuteDraft(routed, km) : null
+}
+
+// 9. Schweizer Grenzgänger (CH-Lohnausweis / Anlage N-Gre)
+const CROSS_BORDER_KEYWORDS = ['schweiz', 'grenzgänger', 'lohnausweis', 'krankentaggeld', 'krankenkasse']
+
+function crossBorderDraft({ digest, makeActionId }: RoutedMessage, chfAmount: number): AdvisorFallbackTurn {
+  const sim = simulateAdvisorFieldDelta(digest, 'chLohnausweis', 'krankenkasseChf', String(chfAmount))
+  return {
+    replyText: `Bei Schweizer Grenzgängern wird die Schweizer Quellensteuer (bis 4,5 %) auf die deutsche Einkommensteuer angerechnet, und deine selbst gezahlte Kranken- sowie Krankentaggeldversicherung mindern als Vorsorgeaufwendungen dein zu versteuerndes Einkommen. Hier ist der vorbereitete Eintrag für deine Krankenversicherung (${chfAmount} CHF):`,
+    meta: {
+      sources: ['estg-9-1'],
+      action: pendingDraft(makeActionId, {
+        screen: 'chLohnausweis',
+        field: 'krankenkasseChf',
+        label: 'Schweizer Krankenversicherung (CHF)',
+        previousValue: sim.previousValue ? `${sim.previousValue} CHF` : 'Nicht erfasst',
+        expectedPreviousValue: sim.previousValue,
+        newValue: String(chfAmount),
+        ...simulatedDraftEffect(sim),
+        reason: 'Berücksichtigung der Basis-Krankenversicherung für Grenzgänger in der Anlage Vorsorgeaufwand / N-Gre.',
+        sourceId: 'estg-9-1',
+      }),
+    },
+  }
+}
+
+function crossBorderQuestion(): AdvisorFallbackTurn {
+  return {
+    replyText: `Für deinen Schweizer Lohnausweis und die Anlage N-Gre achte ich besonders auf drei Hebel: die Anrechnung der max. 4,5 % CH-Quellensteuer, die Herausrechnung steuerfreier Familienzulagen und den Abzug deiner Schweizer Kranken- und Krankentaggeldversicherung ([estg-9-1]). Welchen Posten wollen wir uns ansehen?`,
+    meta: {
+      sources: ['estg-9-1'],
+      choices: ['Krankenkasse (z. B. 4.200 CHF) eintragen', 'Homeoffice-Pauschale prüfen', 'Kanzlei-Endprüfung starten'],
+    },
+  }
+}
+
+const crossBorderTurn: TopicHandler = (routed) => {
+  if (!includesAny(routed.lower, CROSS_BORDER_KEYWORDS) && routed.activeScreen !== 'chLohnausweis') return null
+  const chfAmount = extractAmountNear(routed.message, /krankenkasse|krankentaggeld|krankenversicherung/i)
+  return chfAmount !== null ? crossBorderDraft(routed, chfAmount) : crossBorderQuestion()
+}
+
+// 10. Kinder & Kinderbetreuung (§ 10 Abs. 1 Nr. 5 EStG)
+const CHILDREN_KEYWORDS = ['kind', 'kita', 'betreuung']
+
+function childrenAnswer(): AdvisorFallbackTurn {
+  return {
+    replyText: `Für jedes erfasste Kind prüft das Finanzamt automatisch die Günstigerprüfung zwischen gezahltem Kindergeld und den Kinderfreibeträgen. Zusätzlich sind Kinderbetreuungskosten (Kita, Tagesmutter, Hort bis 14 Jahre) nach [estg-10-1-5] zu 80 % (bis 4.800 € je Kind) als Sonderausgaben abziehbar, sofern du per Überweisung gezahlt hast.`,
+    meta: {
+      sources: ['estg-10-1-5'],
+      choices: ['Homeoffice-Pauschale prüfen', 'Spenden aus dem Vorjahr prüfen', 'Kanzlei-Endprüfung starten'],
+    },
+  }
+}
+
+const childrenTurn: TopicHandler = ({ lower, activeScreen }) =>
+  includesAny(lower, CHILDREN_KEYWORDS) || activeScreen === 'kind' ? childrenAnswer() : null
+
+// 11. Default contextual advisor response
+function generalAnswer(digest: CaseDigest): AdvisorFallbackTurn {
+  return {
+    replyText: `Ich habe deine Akte ${digest.taxYear} im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.`,
+    meta: {
+      sources: ['estg-4-5-6c', 'estg-9-1-6', 'estg-10b'],
+      choices: ['Homeoffice-Pauschale (6 €/Tag) prüfen', 'Fortbildung & Reisekosten klären', 'Kanzlei-Endprüfung starten'],
+    },
+  }
+}
+
+/** The topics in the order they are tried; the first that answers wins. */
+const TOPIC_HANDLERS: readonly TopicHandler[] = [
+  boundaryTurn,
+  reviewTurn,
+  donationsTurn,
+  homeOfficeTurn,
+  trainingTurn,
+  workToolsTurn,
+  relocationTurn,
+  commuteTurn,
+  crossBorderTurn,
+  childrenTurn,
+]
+
+function evaluateOwnTurn(input: {
+  readonly message: string
+  readonly activeScreen?: Screen | undefined
+  readonly digest: CaseDigest
+  readonly actionIdFactory?: (() => string) | undefined
+}): AdvisorFallbackTurn {
+  const routed: RoutedMessage = {
+    message: input.message,
+    lower: input.message.toLowerCase(),
+    activeScreen: input.activeScreen,
+    digest: input.digest,
+    makeActionId: input.actionIdFactory ?? (() => `act-${Date.now()}`),
+  }
+  for (const handler of TOPIC_HANDLERS) {
+    const answer = handler(routed)
+    if (answer !== null) return answer
+  }
+  return generalAnswer(input.digest)
+}
+
+/**
+ * The fallback rules when the model cannot answer. They only know the user's own fields, so a
+ * sentence about the spouse, a partner or a child never becomes a draft: "Meine Frau fährt 24 km"
+ * must not land in the user's own commute. Such a turn gets an honest answer and no draft.
+ */
+export function evaluateAdvisorTurn(input: {
+  readonly message: string
+  readonly activeScreen?: Screen | undefined
+  readonly digest: CaseDigest
+  readonly actionIdFactory?: (() => string) | undefined
+}): AdvisorFallbackTurn {
+  const turn = evaluateOwnTurn(input)
+  if (!mentionsOtherPerson(input.message) || (turn.meta.action === undefined && turn.meta.twoPaths === undefined)) return turn
+  return {
+    replyText:
+      'Das klingt nach Angaben für deine Partnerin oder deinen Partner (Person B) oder für ein Kind. Gerade antworte ich nur mit meinen einfachen Regeln, und die tragen nichts für eine andere Person vor, damit nichts in deinen eigenen Feldern landet. Frag mich gleich noch einmal, oder trag es selbst in der Maske für Person B bzw. beim Kind ein.',
+    meta: { sources: turn.meta.sources ?? [] },
+  }
+}

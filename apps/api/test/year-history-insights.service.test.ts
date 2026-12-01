@@ -4,7 +4,7 @@
 // the Kapital and Rente groups, the Unterlagen edge cases and the read audit. All figures are synthetic.
 import { describe, expect, it } from 'vitest'
 import type { AssessmentPositionValues, FiledElsewhereAnswer, TaxYearStatus } from '@steuereule/core'
-import type { ReceiptDraftRecord } from '../src/advisor/advisor.repository.js'
+import type { ReceiptDraftRecord } from '../src/receipt/document-staging.port.js'
 import type { AssessmentRecord } from '../src/assessment/assessment.repository.js'
 import { AuditService } from '../src/audit/audit.service.js'
 import type { CommuteInputs, CommuteRepository } from '../src/commute/commute.repository.js'

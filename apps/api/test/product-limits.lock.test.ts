@@ -9,7 +9,7 @@ import { MULTIPART_LIMITS } from '../src/common/multipart-limits.js'
 import { GUEST_RETENTION_DAYS } from '../src/guest/guest-retention.js'
 import { DEFAULT_PARSE_DAILY_LIMIT } from '../src/receipt/receipt-parse.controller.js'
 import { MAX_RECEIPT_BYTES_PER_ACCOUNT, MAX_RECEIPT_FILES_PER_ACCOUNT, MAX_RECEIPTS_PER_ACCOUNT } from '../src/receipt/receipt.service.js'
-import { MAX_RECEIPT_FILE_BYTES } from '../src/receipt/storage/magic-bytes.js'
+import { MAX_RECEIPT_FILE_BYTES } from '../src/storage/magic-bytes.js'
 
 // The privacy text and the website print `PRODUCT_LIMITS` and `RETENTION` from @steuereule/core (P9). This
 // test keeps the constants the API enforces equal to those printed figures: a changed limit fails here

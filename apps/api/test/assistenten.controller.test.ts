@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common'
+import { NotFoundError } from '../src/common/domain-error.js'
 import { describe, expect, it } from 'vitest'
 import { AssistantsController } from '../src/assistenten/assistenten.controller.js'
 import { AssistantsService } from '../src/assistenten/assistenten.service.js'
@@ -51,7 +51,7 @@ describe('AssistentenController (ADR-0052 §10)', () => {
     expect(list).toEqual([])
   })
 
-  it('returns client info or throws NotFoundException', async () => {
+  it('returns client info or throws NotFoundError', async () => {
     const fakeRepo = new FakeAssistantsRepository()
     fakeRepo.setClient({
       clientId: 'c1',
@@ -67,6 +67,6 @@ describe('AssistentenController (ADR-0052 §10)', () => {
     expect(info.name).toBe('Claude Assistant')
     expect(info.redirectTargets).toEqual([{ uri: 'https://claude.ai/api/mcp/auth_callback', destination: 'claude.ai' }])
 
-    await expect(controller.getClientInfo({ clientId: 'nonexistent' })).rejects.toThrow(NotFoundException)
+    await expect(controller.getClientInfo({ clientId: 'nonexistent' })).rejects.toThrow(NotFoundError)
   })
 })

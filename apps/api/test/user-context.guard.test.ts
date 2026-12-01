@@ -1,4 +1,5 @@
-import { ForbiddenException, UnauthorizedException, type ExecutionContext } from '@nestjs/common'
+import { type ExecutionContext } from '@nestjs/common'
+import { ForbiddenError, UnauthenticatedError } from '../src/common/domain-error.js'
 import { AcceptsAssistantToken } from '../src/auth/accepts-assistant-token.js'
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { createHash, generateKeyPairSync, sign as signWith } from 'node:crypto'
@@ -79,14 +80,14 @@ describe('UserContextGuard', () => {
     const guard = new UserContextGuard(makeBetterAuthBundle(getSession), fakeTokens(), { seen: vi.fn(), touch } as never)
     for (const [url, resource] of [['/mcp', '/mcp'], ['/mcp/messages?sessionId=x', '/mcp/sse'], ['/mcp/sse', '/mcp/sse']] as const) {
       const { context, request, setCookie, header } = makeContext({}, {}, McpLikeController, url)
-      await expect(guard.canActivate(context)).rejects.toBeInstanceOf(UnauthorizedException)
+      await expect(guard.canActivate(context)).rejects.toBeInstanceOf(UnauthenticatedError)
       expect(header).toHaveBeenCalledWith('WWW-Authenticate', `Bearer resource_metadata="https://api.example.test/.well-known/oauth-protected-resource${resource}"`)
       expect(setCookie).not.toHaveBeenCalled()
       expect(request[USER_ID_REQUEST_KEY]).toBeUndefined()
     }
     // Not even a session cookie of the user's browser makes it a user request there.
     const withCookie = makeContext({ [SESSION_COOKIE_NAME]: 'sess' }, {}, McpLikeController)
-    await expect(guard.canActivate(withCookie.context)).rejects.toBeInstanceOf(UnauthorizedException)
+    await expect(guard.canActivate(withCookie.context)).rejects.toBeInstanceOf(UnauthenticatedError)
     expect(getSession).not.toHaveBeenCalled()
     expect(touch).not.toHaveBeenCalled()
   })
@@ -95,7 +96,7 @@ describe('UserContextGuard', () => {
   it('names invalid_token in the challenge when the MCP endpoint refuses a token', async () => {
     const guard = new UserContextGuard(makeBetterAuthBundle(vi.fn()), fakeTokens())
     const { context, header } = makeContext({}, { authorization: 'Bearer nonexistent-token' })
-    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(UnauthorizedException)
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(UnauthenticatedError)
     expect(header).toHaveBeenCalledWith('WWW-Authenticate', expect.stringContaining('error="invalid_token"'))
   })
 
@@ -315,7 +316,7 @@ describe('UserContextGuard', () => {
       const findUnique = vi.fn()
       const guard = new UserContextGuard(makeBetterAuthBundle(vi.fn()), fakeTokens({ findOpaqueToken: findUnique }))
       const { context, request } = makeContext({}, { authorization: 'Bearer some-valid-token' }, OrdinaryController)
-      await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenException)
+      await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenError)
       expect(findUnique).not.toHaveBeenCalled()
       expect(request[USER_ID_REQUEST_KEY]).toBeUndefined()
     })
@@ -361,11 +362,11 @@ describe('UserContextGuard', () => {
       const tokens = fakeTokens({ findOpaqueToken: vi.fn().mockResolvedValue(tokenRecord), hasConsent: vi.fn().mockResolvedValue(false) })
       const guard = new UserContextGuard(makeBetterAuthBundle(vi.fn()), tokens)
       const { context } = makeContext({}, { authorization: 'Bearer opaque-without-consent' })
-      await expect(guard.canActivate(context)).rejects.toThrow(UnauthorizedException)
+      await expect(guard.canActivate(context)).rejects.toThrow(UnauthenticatedError)
       expect(tokens.hasConsent).toHaveBeenCalledWith('oauth-user-id', 'client-1')
     })
 
-    it('an expired bearer token throws UnauthorizedException (never falls back to guest)', async () => {
+    it('an expired bearer token throws UnauthenticatedError (never falls back to guest)', async () => {
       const rawToken = 'expired-token'
       const tokenRecord = {
         userId: 'oauth-user-id',
@@ -380,11 +381,11 @@ describe('UserContextGuard', () => {
       const guard = new UserContextGuard(makeBetterAuthBundle(vi.fn()), tokens)
       const { context, setCookie } = makeContext({}, { authorization: `Bearer ${rawToken}` })
 
-      await expect(guard.canActivate(context)).rejects.toThrow(UnauthorizedException)
+      await expect(guard.canActivate(context)).rejects.toThrow(UnauthenticatedError)
       expect(setCookie).not.toHaveBeenCalled()
     })
 
-    it('a revoked bearer token throws UnauthorizedException', async () => {
+    it('a revoked bearer token throws UnauthenticatedError', async () => {
       const rawToken = 'revoked-token'
       const tokenRecord = {
         userId: 'oauth-user-id',
@@ -399,21 +400,21 @@ describe('UserContextGuard', () => {
       const guard = new UserContextGuard(makeBetterAuthBundle(vi.fn()), tokens)
       const { context, setCookie } = makeContext({}, { authorization: `Bearer ${rawToken}` })
 
-      await expect(guard.canActivate(context)).rejects.toThrow(UnauthorizedException)
+      await expect(guard.canActivate(context)).rejects.toThrow(UnauthenticatedError)
       expect(setCookie).not.toHaveBeenCalled()
     })
 
-    it('an unknown bearer token throws UnauthorizedException', async () => {
+    it('an unknown bearer token throws UnauthenticatedError', async () => {
       const tokens = fakeTokens({ findOpaqueToken: vi.fn().mockResolvedValue(null) })
 
       const guard = new UserContextGuard(makeBetterAuthBundle(vi.fn()), tokens)
       const { context, setCookie } = makeContext({}, { authorization: 'Bearer nonexistent-token' })
 
-      await expect(guard.canActivate(context)).rejects.toThrow(UnauthorizedException)
+      await expect(guard.canActivate(context)).rejects.toThrow(UnauthenticatedError)
       expect(setCookie).not.toHaveBeenCalled()
     })
 
-    it('a disabled client token throws UnauthorizedException', async () => {
+    it('a disabled client token throws UnauthenticatedError', async () => {
       const rawToken = 'token-for-disabled-client'
       const tokenRecord = {
         userId: 'oauth-user-id',
@@ -428,7 +429,7 @@ describe('UserContextGuard', () => {
       const guard = new UserContextGuard(makeBetterAuthBundle(vi.fn()), tokens)
       const { context, setCookie } = makeContext({}, { authorization: `Bearer ${rawToken}` })
 
-      await expect(guard.canActivate(context)).rejects.toThrow(UnauthorizedException)
+      await expect(guard.canActivate(context)).rejects.toThrow(UnauthenticatedError)
       expect(setCookie).not.toHaveBeenCalled()
     })
 
@@ -491,21 +492,21 @@ describe('UserContextGuard', () => {
       for (const token of [jwt({ ...valid, aud: 'https://elsewhere.example/api' }), jwt({ ...valid, iss: 'https://evil.example' }), `${jwt(valid).slice(0, -4)}AAAA`]) {
         const guard = new UserContextGuard(bundle(), tokensFor())
         const { context } = makeContext({}, { authorization: `Bearer ${token}` })
-        await expect(guard.canActivate(context)).rejects.toBeInstanceOf(UnauthorizedException)
+        await expect(guard.canActivate(context)).rejects.toBeInstanceOf(UnauthenticatedError)
       }
     })
 
     it('a revoked connection stops a JWT at once: no consent, no access (ADR-0052 §10)', async () => {
       const guard = new UserContextGuard(bundle(), tokensFor(undefined, false))
       const { context } = makeContext({}, { authorization: `Bearer ${jwt(valid)}` })
-      await expect(guard.canActivate(context)).rejects.toBeInstanceOf(UnauthorizedException)
+      await expect(guard.canActivate(context)).rejects.toBeInstanceOf(UnauthenticatedError)
     })
 
     it('refuses a JWT of a disabled client and one without a user (client credentials)', async () => {
       const disabled = new UserContextGuard(bundle(), tokensFor({ name: 'Claude', disabled: true }))
-      await expect(disabled.canActivate(makeContext({}, { authorization: `Bearer ${jwt(valid)}` }).context)).rejects.toBeInstanceOf(UnauthorizedException)
+      await expect(disabled.canActivate(makeContext({}, { authorization: `Bearer ${jwt(valid)}` }).context)).rejects.toBeInstanceOf(UnauthenticatedError)
       const machine = new UserContextGuard(bundle(), tokensFor())
-      await expect(machine.canActivate(makeContext({}, { authorization: `Bearer ${jwt({ ...valid, sub: 'client-1' })}` }).context)).rejects.toBeInstanceOf(UnauthorizedException)
+      await expect(machine.canActivate(makeContext({}, { authorization: `Bearer ${jwt({ ...valid, sub: 'client-1' })}` }).context)).rejects.toBeInstanceOf(UnauthenticatedError)
     })
   })
 })

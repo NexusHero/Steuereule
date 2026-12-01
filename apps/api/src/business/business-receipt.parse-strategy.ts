@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { OWN_FIRST_BUSINESS } from './business.repository.js'
 import { bookingDraftFromReceipt, checkBookingDraft, looksLikeEInvoice, readBusinessReceipt, readEInvoice, serializeBookingDraft } from '@steuereule/core'
-import { AdvisorDocumentStaging } from '../advisor/advisor-document-staging.js'
+import { DOCUMENT_STAGING, type DocumentStaging } from '../receipt/document-staging.port.js'
 import { AuditService } from '../audit/audit.service.js'
 import type { ParseReceiptDto, ParseReceiptResponseDto } from '../receipt/dto/parse-receipt.dto.js'
 import { DocumentParseRegistry, type DocumentParseStrategy } from '../receipt/parse/document-parse.registry.js'
@@ -20,7 +20,7 @@ export class BusinessReceiptParseStrategy implements DocumentParseStrategy, OnMo
 
   constructor(
     @Inject(DocumentParseRegistry) private readonly registry: DocumentParseRegistry,
-    @Inject(AdvisorDocumentStaging) private readonly staging: AdvisorDocumentStaging,
+    @Inject(DOCUMENT_STAGING) private readonly staging: DocumentStaging,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(BusinessService) private readonly business: BusinessService,
   ) {}

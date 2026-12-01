@@ -1,6 +1,6 @@
-import { EnvelopeCryptoService } from '../../src/receipt/storage/envelope-crypto.service.js'
+import { EnvelopeCryptoService } from '../../src/storage/envelope-crypto.service.js'
 import { InMemoryUserKeyStore } from './in-memory-user-key-store.js'
-import type { PutReceiptFileInput, StoragePort, StoredContentKey, StoredReceiptMeta, StoredReceiptObject } from '../../src/receipt/storage/storage.port.js'
+import type { PutReceiptFileInput, StoragePort, StoredContentKey, StoredReceiptMeta, StoredReceiptObject } from '../../src/storage/storage.port.js'
 
 interface StoredEntry {
   userId: string

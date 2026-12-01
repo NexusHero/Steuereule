@@ -3,7 +3,7 @@
 // real-data run the owl drafted the craftsmen's amount without the gate and the 1.200 € reduction
 // silently never counted. Which gate belongs to which field comes from the catalogue; this module
 // only adds the copy and decides, from the case, whether the gate still needs a draft.
-import type { CaseDigest } from './advisor'
+import type { CaseDigest } from './advisor-types'
 import { yesNoGateOf } from './interview'
 import { type EntryStepId } from '../domains/answers'
 import type { OwlSourceId } from './owl-mode'

@@ -112,7 +112,7 @@
 <h2 id="owl"><a class="anchor" href="#owl" aria-hidden="true" tabindex="-1">#</a>7. The owl, when she may fill the fields</h2>
 <ul>
 <li>The screen is listed in <code>SCREENS</code> (<code>packages/core/src/interview/marking.ts</code>) and its fields in the field catalogue (<code>interview/field-catalog.ts</code>), which checks a value the same way for the user and for a draft (<a href="../adr/0066-owl-field-catalog-and-one-write-path.html">ADR-0066</a>).</li>
-<li><code>apps/api/src/confirmation/ai-write-policy.ts</code> says which fields a model may draft and which never.</li>
+<li><code>apps/api/src/common/ai-write-policy.ts</code> says which fields a model may draft and which never.</li>
 <li>The owl writes nothing herself: what she prepares is a draft that the user confirms.</li>
 </ul>
 <h2 id="tests"><a class="anchor" href="#tests" aria-hidden="true" tabindex="-1">#</a>8. The tests, by tier</h2>

@@ -101,7 +101,7 @@ async function setUp(options: Options = {}) {
   ]) {
     strategy.onModuleInit()
   }
-  const reassign = new ReceiptReassignService(receipts, parser, kit.staging, kit.drafts)
+  const reassign = new ReceiptReassignService(receipts, parser, kit.staging)
   const upload = async (rawText: string, extra: Partial<ParseReceiptDto> = {}) => {
     const receipt = await receipts.create(USER, { fileName: 'beleg.pdf' })
     const res = await parser.parseReceipt(USER, { taxYear: YEAR, fileName: 'beleg.pdf', rawText, textSource: 'pdf_text', receiptId: receipt.id, ...extra })

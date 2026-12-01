@@ -1,4 +1,5 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Inject, Param, Put, Query, UseGuards } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, Inject, Param, Put, Query, UseGuards } from '@nestjs/common'
+import { InvalidInputError } from '../common/domain-error.js'
 import {
   ApiBody,
   ApiExtraModels,
@@ -19,7 +20,7 @@ import { CapitalService } from './capital.service.js'
 import { PutCapitalFieldDto, PutCapitalOwnerDto } from './dto/capital-field.dto.js'
 import { CapitalResponseDto } from './dto/capital-response.dto.js'
 import { MostFavourableCheckDto, MostFavourableCheckSourceDto } from './dto/most-favourable-check-response.dto.js'
-import { UncertaintyDto } from '../filing-type-comparison/dto/filing-type-comparison-response.dto.js'
+import { UncertaintyDto } from '../common/dto/uncertainty.dto.js'
 import { UserWrite } from '../common/user-write.decorator.js'
 
 const CHURCH_TAX_FACTORS: readonly ChurchTaxFactor[] = [0, 0.08, 0.09]
@@ -28,7 +29,7 @@ function parseChurchTaxFactor(raw: unknown): ChurchTaxFactor {
   if (raw === undefined) return 0
   const parsed = Number(raw)
   if (!CHURCH_TAX_FACTORS.includes(parsed as ChurchTaxFactor)) {
-    throw new BadRequestException('kirchensteuerFaktor must be one of 0, 0.08, 0.09')
+    throw new InvalidInputError('QUERY_PARAMETER_INVALID', 'kirchensteuerFaktor must be one of 0, 0.08, 0.09')
   }
   return parsed as ChurchTaxFactor
 }

@@ -1,6 +1,6 @@
 // ADR-0091: with the user's consent the owl may propose personal fields; without it, nothing changes.
 import { describe, expect, it } from 'vitest'
-import { assertAiWritable, isAiWritable } from '../src/confirmation/ai-write-policy.js'
+import { assertAiWritable, isAiWritable } from '../src/common/ai-write-policy.js'
 import { AI_WRITABLE_FIELDS, aiWritableFields, describeAiWritableFields, validateStageTarget } from '../src/ki/advisor-safety.js'
 
 describe('the write policy with and without consent (ADR-0091)', () => {

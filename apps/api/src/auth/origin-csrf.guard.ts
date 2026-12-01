@@ -1,4 +1,5 @@
-import { ForbiddenException, Inject, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common'
+import { Inject, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common'
+import { ForbiddenError } from '../common/domain-error.js'
 import type { FastifyRequest } from 'fastify'
 
 export const CSRF_TRUSTED_ORIGINS = Symbol('CSRF_TRUSTED_ORIGINS')
@@ -6,9 +7,9 @@ export const CSRF_TRUSTED_ORIGINS = Symbol('CSRF_TRUSTED_ORIGINS')
 /** Methods that can change server state — the only ones CSRF applies to. */
 const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
-export class CrossSiteRequestForbiddenError extends ForbiddenException {
+export class CrossSiteRequestForbiddenError extends ForbiddenError {
   constructor() {
-    super('Cross-site request blocked: the Origin is not a trusted origin.')
+    super('CROSS_SITE_REQUEST_BLOCKED', 'Cross-site request blocked: the Origin is not a trusted origin.')
   }
 }
 

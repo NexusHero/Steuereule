@@ -1,13 +1,13 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { ISO_DATE_PATTERN, PRODUCT_LIMITS, assignmentFromData, isReceiptType, receiptFolderOfKind, type ReceiptAssignment, type ReceiptFolder, type ReceiptType } from '@steuereule/core'
-import { AdvisorDocumentStaging } from '../advisor/advisor-document-staging.js'
-import type { ReceiptDraftRecord } from '../advisor/advisor.repository.js'
+import { DOCUMENT_STAGING, type DocumentStaging } from './document-staging.port.js'
+import type { ReceiptDraftRecord } from './document-staging.port.js'
 import { ConflictError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import { AuditService } from '../audit/audit.service.js'
 import { draftsByReceipt, duplicateDto, filledFieldsOf, originalsByContent, processingOf } from './receipt-state.js'
 import { RECEIPT_REPOSITORY, type ReceiptFacts, type ReceiptRecord, type ReceiptRepository } from './receipt.repository.js'
-import { detectAllowedReceiptMimeType, type AllowedReceiptMimeType } from './storage/magic-bytes.js'
-import { STORAGE_PORT, type StoragePort, type StoredReceiptMeta } from './storage/storage.port.js'
+import { detectAllowedReceiptMimeType, type AllowedReceiptMimeType } from '../storage/magic-bytes.js'
+import { STORAGE_PORT, type StoragePort, type StoredReceiptMeta } from '../storage/storage.port.js'
 import type { DeleteReceiptResponseDto, ReceiptCountsDto, ReceiptPageResponseDto, ReceiptProposalDto, ReceiptResponseDto } from './dto/receipt-response.dto.js'
 import type { CreateReceiptDto } from './dto/create-receipt.dto.js'
 import type { SetAssignmentDto } from './dto/set-assignment.dto.js'
@@ -165,7 +165,7 @@ export class ReceiptService {
     @Inject(AuditService) private readonly auditService: AuditService,
     @Inject(STORAGE_PORT) private readonly storage: StoragePort,
     /** The owl drafts carry the Beleg id: its processing state and its filled fields come from them (ADR-0097). */
-    @Optional() @Inject(AdvisorDocumentStaging) private readonly staging?: AdvisorDocumentStaging,
+    @Optional() @Inject(DOCUMENT_STAGING) private readonly staging?: DocumentStaging,
   ) {}
 
   /** The drafts of every tax year per Beleg; empty without the owl (a module that does not wire it). */

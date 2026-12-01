@@ -9,7 +9,9 @@ import { fileURLToPath } from 'node:url'
  * The folders are layers, lowest first: math → common → domains → engine → interview. A folder
  * imports only from the folders below it, so there is no cycle between folders. What is enforced:
  *   1. the allowed directions between folders (`ALLOWED`), with no exceptions,
- *   2. no cycle of value imports between files,
+ *   2. no cycle of value imports between files, and no cycle at all, type imports included, through
+ *      the advisor files (`interview/advisor*.ts`, `interview/ki-port.ts`): they share their types
+ *      through `interview/advisor-types.ts`, which imports none of them,
  *   3. no tax year as a bare literal in a comparison outside `math/tax-parameters.ts`: a rule that
  *      changes with the year names that year there (`RULE_CHANGE_YEARS`, the `*_STEPS` tables),
  *   4. no `Math.floor` / `Math.trunc` / `Math.ceil` on an expression with a euro amount (a name with
@@ -122,6 +124,14 @@ function cycles(edges: readonly Import[]): string[][] {
   }
   for (const node of graph.keys()) if (!index.has(node)) visit(node)
   return found
+}
+
+/** The advisor files, which must not reach each other in a cycle even through type imports. */
+const isAdvisorFile = (file: string): boolean => /^interview\/(?:advisor(?:-[\w-]+)?|ki-port)\.ts$/.test(file)
+
+/** Cycles, type imports included, with at least one advisor file in them. */
+function advisorCycles(edges: readonly Import[]): string[][] {
+  return cycles(edges).filter((component) => component.some(isAdvisorFile))
 }
 
 interface CrossLayerImport extends Import {
@@ -316,6 +326,34 @@ describe('@steuereule/core dependency rules', () => {
   it('a constructed cycle is found', () => {
     const edge = (from: string, to: string): Import => ({ from, to, typeOnly: false })
     expect(cycles([edge('domains/a.ts', 'domains/b.ts'), edge('domains/b.ts', 'domains/a.ts')])).toEqual([['domains/a.ts', 'domains/b.ts']])
+  })
+
+  it('no cycle through the advisor files, type imports included', () => {
+    expect(advisorCycles(imports)).toEqual([])
+  })
+
+  const typeEdge = (from: string, to: string): Import => ({ from, to, typeOnly: true })
+
+  it.each([
+    [['interview/advisor-types.ts', 'interview/advisor-topic.ts']],
+    [['interview/advisor-thought.ts', 'interview/ki-port.ts', 'interview/advisor-types.ts']],
+    [['interview/advisor.ts', 'interview/marking.ts']],
+  ])('a constructed type-only cycle through advisor files is found: %j', (files) => {
+    const edges = files.map((from, index) => typeEdge(from, files[(index + 1) % files.length]!))
+    expect(advisorCycles(edges)).toEqual([[...files].sort()])
+  })
+
+  it('a type-only import chain without a way back is not a cycle', () => {
+    const edges = [typeEdge('interview/advisor-topic.ts', 'interview/advisor-types.ts'), typeEdge('interview/ki-port.ts', 'interview/advisor-types.ts')]
+    expect(advisorCycles(edges)).toEqual([])
+  })
+
+  it.each(['interview/advisor.ts', 'interview/advisor-types.ts', 'interview/ki-port.ts'])('%s counts as an advisor file', (file) => {
+    expect(isAdvisorFile(file)).toBe(true)
+  })
+
+  it.each(['interview/marking.ts', 'interview/advisors.ts', 'domains/advisor-types.ts'])('%s does not count as an advisor file', (file) => {
+    expect(isAdvisorFile(file)).toBe(false)
   })
 
   it(`no year is compared with a bare literal outside ${YEAR_PARAMETERS_FILE}`, () => {

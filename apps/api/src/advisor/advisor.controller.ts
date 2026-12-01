@@ -52,31 +52,13 @@ import { AdvisorModelsService } from './advisor-models.service.js'
 import { InvalidInputError } from '../common/domain-error.js'
 import { FastifyThrottlerGuard } from '../rate-limit/fastify-throttler.guard.js'
 import { AccountThrottle, SUMMARIZE_THROTTLE } from '../rate-limit/rate-limit.js'
-import {
-  AdvisorActionMutationResponseDto,
-  AdvisorChatMessageDto,
-  AdvisorSessionResponseDto,
-  ApplyBatchActionsDto,
-  ApplyBatchActionsResponseDto,
-  AdvisorConnectionDto,
-  AdvisorContextDto,
-  AdvisorConversationDto,
-  AdvisorNoteDto,
-  AdvisorSituationDto,
-  SaveAdvisorSituationDto,
-  AdvisorSearchHitDto,
-  AdvisorOpeningStateDto,
-  DeleteAdvisorNoteResponseDto,
-  SaveAdvisorNoteDto,
-  ClearAdvisorConversationResponseDto,
-  RenameAdvisorConversationDto,
-  AdvisorModelsDto,
-  SetAdvisorConversationModelDto,
-  SendAdvisorMessageDto,
-  SendAdvisorMessageResponseDto,
-  SetAdvisorFeedbackDto,
-  StopAdvisorRunResponseDto,
-} from './dto/advisor.dto.js'
+import { AdvisorActionMutationResponseDto, ApplyBatchActionsDto, ApplyBatchActionsResponseDto } from './dto/advisor-drafts.dto.js'
+import { AdvisorSessionResponseDto, AdvisorConnectionDto, AdvisorOpeningStateDto } from './dto/advisor-session.dto.js'
+import { AdvisorContextDto, AdvisorConversationDto, AdvisorSearchHitDto, ClearAdvisorConversationResponseDto, RenameAdvisorConversationDto, SetAdvisorConversationModelDto } from './dto/advisor-conversation.dto.js'
+import { AdvisorNoteDto, AdvisorSituationDto, SaveAdvisorSituationDto, DeleteAdvisorNoteResponseDto, SaveAdvisorNoteDto } from './dto/advisor-notes.dto.js'
+import { AdvisorModelsDto } from './dto/advisor-models.dto.js'
+import { SendAdvisorMessageDto, SendAdvisorMessageResponseDto, SetAdvisorFeedbackDto, StopAdvisorRunResponseDto } from './dto/advisor-message.dto.js'
+import { AdvisorChatMessageDto } from '../common/dto/advisor-chat-message.dto.js'
 import type { AdvisorRunEntry } from './run/advisor-run-log.js'
 import { AdvisorRunService } from './run/advisor-run.service.js'
 

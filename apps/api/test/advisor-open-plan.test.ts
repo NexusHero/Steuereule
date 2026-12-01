@@ -3,7 +3,7 @@
 // app names them under an answer that leaves them out.
 import type { AdvisorEnginePort, AdvisorPlanStep, AdvisorStreamEvent, AdvisorTurnRequest, AdvisorTurnResult } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
-import type { SendAdvisorMessageResponseDto } from '../src/advisor/dto/advisor.dto.js'
+import type { SendAdvisorMessageResponseDto } from '../src/advisor/dto/advisor-message.dto.js'
 import { buildAdvisorTestKit, collect, doneEvent } from './fakes/advisor-test-kit.js'
 
 const USER = 'user-open-plan-1'

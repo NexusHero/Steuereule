@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { USER_KEY_STORE, type UserKeyStore, type WrappedUserKey } from '../../keystore/user-key-store.js'
-import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../../prisma/encrypted-prisma.provider.js'
+import { USER_KEY_STORE, type UserKeyStore, type WrappedUserKey } from '../keystore/user-key-store.js'
+import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
 import { EnvelopeCryptoService } from './envelope-crypto.service.js'
 import type { AllowedReceiptMimeType } from './magic-bytes.js'
 import type { PutReceiptFileInput, StoragePort, StoredContentKey, StoredReceiptMeta, StoredReceiptObject, StoredReceiptUsage } from './storage.port.js'

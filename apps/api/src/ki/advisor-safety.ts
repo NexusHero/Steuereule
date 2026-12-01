@@ -7,7 +7,7 @@ import {
   type OwlSourceId,
   type Screen,
 } from '@steuereule/core'
-import { AI_NEVER_FIELDS, isAiWritable, isPersonalField } from '../confirmation/ai-write-policy.js'
+import { AI_NEVER_FIELDS, isAiWritable, isPersonalField } from '../common/ai-write-policy.js'
 
 export const OWL_SOURCE_KEY_SET: ReadonlySet<string> = new Set(Object.keys(ADVISOR_LEGAL_SOURCES))
 

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { Inject, Injectable, Optional, type OnModuleInit } from '@nestjs/common'
 import { ANNUAL_AVERAGE_RATES, chfToEur, formatChf, insuredMember, parseChHealthStatement, receiptFilingYear, type AdvisorCountedItem, type InsuredPremium } from '@steuereule/core'
-import { AdvisorDocumentStaging } from '../advisor/advisor-document-staging.js'
+import { DOCUMENT_STAGING, type DocumentDraftField, type DocumentStaging, type HouseholdNames } from '../receipt/document-staging.port.js'
 import { AuditService } from '../audit/audit.service.js'
 import { CROSS_BORDER_SALARY_STATEMENT_REPOSITORY, type CrossBorderSalaryStatementRepository } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
 import { exchangeRateFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
@@ -11,7 +11,7 @@ import type { ParseReceiptDto, ParseReceiptResponseDto } from '../receipt/dto/pa
 import { DocumentParseRegistry, type DocumentParseStrategy } from '../receipt/parse/document-parse.registry.js'
 import { DETERMINISTIC_ENGINE, NOTHING_STAGED, SCAN_CHECK_NOTE, isFromOcr, noTaxYearReason, type StagedDrafts } from '../receipt/parse/document-parse-steps.js'
 
-type Field = Parameters<AdvisorDocumentStaging['stageDocumentDrafts']>[2]['fields'][number]
+type Field = DocumentDraftField
 
 /**
  * A Swiss health insurer's statement for the tax return (ADR-0080): the basic-insurance premiums of each
@@ -25,7 +25,7 @@ export class ChHealthStatementParseStrategy implements DocumentParseStrategy, On
 
   constructor(
     @Inject(DocumentParseRegistry) private readonly registry: DocumentParseRegistry,
-    @Inject(AdvisorDocumentStaging) private readonly staging: AdvisorDocumentStaging,
+    @Inject(DOCUMENT_STAGING) private readonly staging: DocumentStaging,
     @Inject(AuditService) private readonly auditService: AuditService,
     @Inject(LinkService) private readonly linkService: LinkService,
     @Optional() @Inject(CROSS_BORDER_SALARY_STATEMENT_REPOSITORY) private readonly chRepo?: CrossBorderSalaryStatementRepository,
@@ -196,7 +196,6 @@ export class ChHealthStatementParseStrategy implements DocumentParseStrategy, On
 }
 
 type HealthStatement = ReturnType<typeof parseChHealthStatement>
-type HouseholdNames = Awaited<ReturnType<AdvisorDocumentStaging['householdNames']>>
 
 interface Household {
   readonly names: HouseholdNames

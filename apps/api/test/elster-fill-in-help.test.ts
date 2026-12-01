@@ -221,8 +221,8 @@ describe('ELSTER fill-in help over the whole return (ADR-0101 §16)', () => {
 
   it('stays behind the self-employment tier and refuses an unknown copy', async () => {
     const locked = await household([2025], { unlocked: false })
-    await expect(locked.help.forms(USER, 2025, A1)).rejects.toMatchObject({ status: 402 })
-    await expect(locked.help.help(USER, 2025, A1, 'anlage-n', undefined)).rejects.toMatchObject({ status: 402 })
+    await expect(locked.help.forms(USER, 2025, A1)).rejects.toMatchObject({ kind: 'payment-required' })
+    await expect(locked.help.help(USER, 2025, A1, 'anlage-n', undefined)).rejects.toMatchObject({ kind: 'payment-required' })
     const { help } = await household([2025])
     await expect(help.help(USER, 2025, A1, 'anlage-kind', 'kein-kind')).rejects.toMatchObject({ code: 'ELSTER_INSTANCE_UNKNOWN' })
   })

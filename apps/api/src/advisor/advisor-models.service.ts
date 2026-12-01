@@ -10,7 +10,7 @@ import {
 import { AdvisorModelCatalog } from '../llm/model-catalog.js'
 import { AI_RUNTIME_CONFIG_SERVICE, type AiRuntimeConfigService } from '../llm/ai-runtime-config.service.js'
 import { ADVISOR_REPOSITORY, type AdvisorMessageUsage, type AdvisorRepository } from './advisor.repository.js'
-import type { AdvisorModelsDto } from './dto/advisor.dto.js'
+import type { AdvisorModelsDto } from './dto/advisor-models.dto.js'
 
 /** How many recent answers the factors are measured from. */
 const USAGE_WINDOW = 2_000

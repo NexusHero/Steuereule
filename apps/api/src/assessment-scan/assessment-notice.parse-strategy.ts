@@ -7,7 +7,7 @@ import {
   scrubDocumentTextPii,
   type AssessmentPositionId,
 } from '@steuereule/core'
-import { AdvisorDocumentStaging } from '../advisor/advisor-document-staging.js'
+import { DOCUMENT_STAGING, type DocumentStaging } from '../receipt/document-staging.port.js'
 import { ASSESSMENT_REPOSITORY, type AssessmentRepository } from '../assessment/assessment.repository.js'
 import { AuditService } from '../audit/audit.service.js'
 import { checkPiiFree } from '../ki/ki.adapter.js'
@@ -30,7 +30,7 @@ export class AssessmentNoticeParseStrategy implements DocumentParseStrategy, OnM
 
   constructor(
     @Inject(DocumentParseRegistry) private readonly registry: DocumentParseRegistry,
-    @Inject(AdvisorDocumentStaging) private readonly staging: AdvisorDocumentStaging,
+    @Inject(DOCUMENT_STAGING) private readonly staging: DocumentStaging,
     @Inject(AuditService) private readonly auditService: AuditService,
     @Inject(ASSESSMENT_REPOSITORY) private readonly assessments: AssessmentRepository,
   ) {}

@@ -2,7 +2,7 @@ import type {
   AdvisorActionProposal,
   AdvisorMessageMeta,
   AdvisorMessageStatus,
-} from './advisor'
+} from './advisor-types'
 import type { AdvisorActionStatus } from '../domains/action-status'
 import type { AdvisorHistoryEntry } from './ki-port'
 

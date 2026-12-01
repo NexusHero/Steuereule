@@ -13,10 +13,10 @@ import {
 } from '@steuereule/core'
 import { withSystemDatabaseAccess } from '../common/database-identity.js'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
+import type { ReceiptDraftRecord } from '../receipt/document-staging.port.js'
 import {
   matchesActionId,
   receiptDraftsOf,
-  type ReceiptDraftRecord,
   type AdvisorChatMessageRecord,
   type AdvisorConversationChange,
   type AdvisorConversationRecord,

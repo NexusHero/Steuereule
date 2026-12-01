@@ -43,6 +43,8 @@ const NEXT_BY_KIND: Readonly<Record<DomainErrorKind, string>> = {
   unavailable: 'Versuch es später noch einmal und sage es dem Nutzer.',
   'rate-limited': NEXT_STEPS.RATE_LIMITED!,
   'too-large': 'Die Datei ist zu groß; bitte den Nutzer um eine kleinere Datei (höchstens 10 MB).',
+  'payment-required': 'Das Jahr ist noch nicht freigeschaltet; hole dem Nutzer mit zahllink_anfordern einen Zahllink.',
+  unprocessable: 'Arbeite zuerst die Lücken ab, die pruefen nennt, und versuch es dann noch einmal.',
 }
 
 const DEFAULT_NEXT_STEP = 'Lies die Begründung, korrigiere die Angaben oder frage den Nutzer.'

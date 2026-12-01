@@ -8,7 +8,7 @@ import {
   receiptFilingYear,
   type ChInsuranceLetterKind,
 } from '@steuereule/core'
-import { AdvisorDocumentStaging } from '../advisor/advisor-document-staging.js'
+import { DOCUMENT_STAGING, type DocumentStaging } from '../receipt/document-staging.port.js'
 import { AuditService } from '../audit/audit.service.js'
 import { CROSS_BORDER_SALARY_STATEMENT_REPOSITORY, type CrossBorderSalaryStatementRepository } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
 import { checkPiiFree } from '../ki/ki.adapter.js'
@@ -59,7 +59,7 @@ abstract class ChLetterParseStrategy implements DocumentParseStrategy, OnModuleI
 
   constructor(
     protected readonly registry: DocumentParseRegistry,
-    protected readonly staging: AdvisorDocumentStaging,
+    protected readonly staging: DocumentStaging,
     protected readonly auditService: AuditService,
     protected readonly linkService: LinkService,
     protected readonly chRepo?: CrossBorderSalaryStatementRepository,
@@ -189,7 +189,7 @@ export class ChPensionStatementParseStrategy extends ChLetterParseStrategy {
 
   constructor(
     @Inject(DocumentParseRegistry) registry: DocumentParseRegistry,
-    @Inject(AdvisorDocumentStaging) staging: AdvisorDocumentStaging,
+    @Inject(DOCUMENT_STAGING) staging: DocumentStaging,
     @Inject(AuditService) auditService: AuditService,
     @Inject(LinkService) linkService: LinkService,
     @Optional() @Inject(CROSS_BORDER_SALARY_STATEMENT_REPOSITORY) chRepo?: CrossBorderSalaryStatementRepository,
@@ -237,7 +237,7 @@ export class ChPremiumLetterParseStrategy extends ChLetterParseStrategy {
 
   constructor(
     @Inject(DocumentParseRegistry) registry: DocumentParseRegistry,
-    @Inject(AdvisorDocumentStaging) staging: AdvisorDocumentStaging,
+    @Inject(DOCUMENT_STAGING) staging: DocumentStaging,
     @Inject(AuditService) auditService: AuditService,
     @Inject(LinkService) linkService: LinkService,
     @Optional() @Inject(CROSS_BORDER_SALARY_STATEMENT_REPOSITORY) chRepo?: CrossBorderSalaryStatementRepository,

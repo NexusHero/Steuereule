@@ -72,6 +72,16 @@ describe('what the estimate still lacks', () => {
     expect(en.cockpit.erstattung.fehlt.anschaffungsdatum).toMatch(/acquired/i)
   })
 
+  // A stored commute the core cannot price (days that contradict each other) leaves the estimate open (#639).
+  it('names a commute that cannot be priced and leads to the commute mask', () => {
+    expect(missingItems(['entfernungspauschale', 'personB.entfernungspauschale'])).toEqual([
+      { id: 'entfernungspauschale', raw: 'entfernungspauschale', person: 'A', known: true, target: { kind: 'tile', tile: 'arbeitsweg' } },
+      { id: 'entfernungspauschale', raw: 'personB.entfernungspauschale', person: 'B', known: true, target: { kind: 'partner', area: 'arbeitsweg' } },
+    ])
+    expect(de.cockpit.erstattung.fehlt.entfernungspauschale).toMatch(/Arbeitsweg/)
+    expect(en.cockpit.erstattung.fehlt.entfernungspauschale).toMatch(/commute/i)
+  })
+
   it('keeps an id it does not know as an item without a way, and folds duplicates', () => {
     expect(missingItems(['etwas-neues', 'etwas-neues'])).toEqual([{ id: 'etwas-neues', raw: 'etwas-neues', person: 'A', known: false, target: null }])
   })

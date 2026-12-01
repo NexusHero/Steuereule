@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { HOUSEHOLD_AND_HEALTH_BOOSTERS } from '../src/config/features.js'
 import type { CommuteInputs, CommuteRepository } from '../src/commute/commute.repository.js'
 import type { MasterDataRecord } from '../src/master-data/master-data.repository.js'
 import { TaxEstimateService, type TaxEstimateStatus } from '../src/tax-estimate/tax-estimate.service.js'
@@ -36,11 +35,7 @@ function setup() {
   return { lstb, interview, masterData, link, service }
 }
 
-describe('TaxEstimateService — § 35a & § 33 boosters and ADR-0032 feature flag', () => {
-  it('ships with HOUSEHOLD_AND_HEALTH_BOOSTERS on, now that the § 33 and § 35a forms are printed (ADR-0077)', () => {
-    expect(HOUSEHOLD_AND_HEALTH_BOOSTERS).toBe(true)
-  })
-
+describe('TaxEstimateService — § 35a & § 33 boosters (always on since ADR-0077)', () => {
   it('counts a craftsmen amount only behind haushalt-gate = Ja, so the owl drafts both (real-data run)', async () => {
     const base = { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', 'haushalt-handwerker-betrag': '10618', 'haushalt-handwerker-rechnungsbetrag': '14000' }
     const wage = { userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' }

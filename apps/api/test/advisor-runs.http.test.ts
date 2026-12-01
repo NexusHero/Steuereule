@@ -185,9 +185,11 @@ describe('Advisor runs over HTTP (#476)', () => {
     expect(single.status).toBe(200)
     expect(Array.isArray(await single.json())).toBe(true)
 
-    expect((await call('GET', '/search?q=eule&q=hallo')).status).toBe(400)
-    expect((await call('GET', '/session?conversationId=a&conversationId=b')).status).toBe(400)
-    expect((await call('DELETE', '/session?conversationId=a&conversationId=b')).status).toBe(400)
-    expect((await call('GET', '/runs/some-run/events?after=1&after=2')).status).toBe(400)
+    // A repeated text parameter is refused as a domain error with a stable code, like every other refusal.
+    for (const [method, path] of [['GET', '/search?q=eule&q=hallo'], ['GET', '/session?conversationId=a&conversationId=b'], ['DELETE', '/session?conversationId=a&conversationId=b'], ['GET', '/runs/some-run/events?after=1&after=2']] as const) {
+      const refused = await call(method, path)
+      expect(refused.status, `${method} ${path}`).toBe(400)
+      expect(((await refused.json()) as { code?: string }).code, `${method} ${path}`).toBe('QUERY_PARAMETER_REPEATED')
+    }
   })
 })

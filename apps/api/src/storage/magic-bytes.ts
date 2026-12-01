@@ -1,4 +1,4 @@
-import { InvalidInputError, PayloadTooLargeError } from '../../common/domain-error.js'
+import { InvalidInputError, PayloadTooLargeError } from '../common/domain-error.js'
 import { PRODUCT_LIMITS } from '@steuereule/core'
 
 export const MAX_RECEIPT_FILE_BYTES = PRODUCT_LIMITS.receiptFileBytes

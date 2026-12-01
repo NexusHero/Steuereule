@@ -4,7 +4,7 @@
 import { fieldSpec } from './field-catalog'
 import { fieldLabelOfId } from './field-labels'
 import { SCREENS } from './marking'
-import type { AdvisorActionProposal, AdvisorMessageMeta } from './advisor'
+import type { AdvisorActionProposal, AdvisorMessageMeta } from './advisor-types'
 import type { AdvisorPlanStep } from './ki-port'
 
 const MASK_NAMES: Readonly<Record<string, string>> = {
