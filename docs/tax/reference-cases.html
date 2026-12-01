@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Reference cases for a tax adviser review — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item" href="../adr/index.html"><span>Decisions</span></a></li><li><a class="nav-item is-active" href="../documents.html" aria-current="page"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+    <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Tax</p>
+        <h1>Reference cases for a tax adviser review</h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#purpose">Purpose</a></li><li><a class="chip" href="#cases">The cases</a></li><li><a class="chip" href="#review">How to review a case</a></li><li><a class="chip" href="#sign-off">Sign-off</a></li><li><a class="chip" href="#limits">Known limits</a></li><li><a class="chip" href="#sourced-tests">Other evidence</a></li></ul>
+      </header>
+      <article class="prose">
+<h2 id="purpose"><a class="anchor" href="#purpose" aria-hidden="true" tabindex="-1">#</a>Purpose</h2>
+<p>The tax core (<code>packages/core</code>) is tested against official values where they exist (see <a href="#sourced-tests">other evidence</a>). What no test can replace is a Steuerberater who reads a complete case and says whether the result is right. This page and the file <code>packages/core/src/engine/__fixtures__/reference-cases.json</code> are the kit for that review.</p>
+<p>Each case is synthetic: the figures are made up but realistic, and no case describes a real person. Each case has its inputs, the norms the core applies, the core's result line by line, and a review state (<code>reviewed</code>, <code>reviewer</code>, <code>reviewNote</code>).</p>
+<p>Until a case is reviewed, its <code>result</code> is a <strong>regression baseline</strong>: it records what the core computed when the case was written down. The test <code>packages/core/src/engine/reference-cases.test.ts</code> fails when the core computes anything else, and its test names say "REGRESSION baseline, not verified truth". A pinned value is not a checked value.</p>
+<h2 id="cases"><a class="anchor" href="#cases" aria-hidden="true" tabindex="-1">#</a>The cases</h2>
+<p>Tax year 2025 throughout. Where the core gives a range, the two ends are shown: the estimate takes the employee social security contributions as one sum and brackets their deductible share (91 to 93 %, depending on the Zusatzbeitrag and the Kinderlosenzuschlag; <code>SV_DEDUCTIBLE</code> in <code>tax-estimate.ts</code>). A positive result is a refund, a negative one an additional payment. The full inputs, the norms and every line (total income, tariff tax, Kindergeld comparison, Gewerbesteuer, credits) are in the JSON file.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th align="left">Case</th>
+<th align="right">zvE</th>
+<th align="right">Income tax</th>
+<th align="right">Soli</th>
+<th align="right">Church tax</th>
+<th align="right">Result</th>
+<th align="left">State</th>
+</tr>
+</thead>
+<tbody><tr><td align="left"><code>employee-single</code><br>Employee, single, no church</td><td align="right">40.870 € to 41.078 €</td><td align="right">7.600 € to 7.667 €</td><td align="right">0 €</td><td align="right">–</td><td align="right">−67 € to 0 €</td><td align="left">not reviewed</td></tr>
+<tr><td align="left"><code>employee-church-berlin</code><br>Employee, single, church tax in Berlin</td><td align="right">34.474 € to 34.658 €</td><td align="right">5.609 € to 5.665 €</td><td align="right">0 €</td><td align="right">504 € to 509 €</td><td align="right">466 € to 527 €</td><td align="left">not reviewed</td></tr>
+<tr><td align="left"><code>employee-home-office-commute</code><br>Employee, home office and commute</td><td align="right">46.340 € to 46.580 €</td><td align="right">9.416 € to 9.498 €</td><td align="right">0 €</td><td align="right">–</td><td align="right">302 € to 384 €</td><td align="left">not reviewed</td></tr>
+<tr><td align="left"><code>employee-wage-replacement</code><br>Employee with Elterngeld (Progressionsvorbehalt)</td><td align="right">23.061 € to 23.183 €</td><td align="right">3.419 € to 3.451 €</td><td align="right">0 €</td><td align="right">–</td><td align="right">49 € to 81 €</td><td align="left">not reviewed</td></tr>
+<tr><td align="left"><code>married-two-wages</code><br>Married, joint assessment, two wages</td><td align="right">85.624 € to 86.060 €</td><td align="right">16.464 € to 16.608 €</td><td align="right">0 €</td><td align="right">none</td><td align="right">−1.108 € to −964 €</td><td align="left">not reviewed</td></tr>
+<tr><td align="left"><code>married-children-allowance</code><br>Married, two children: the Freibeträge win</td><td align="right">101.763 € to 102.333 €</td><td align="right">28.130 € to 28.334 €</td><td align="right">0 €</td><td align="right">none</td><td align="right">−834 € to −630 €</td><td align="left">not reviewed</td></tr>
+<tr><td align="left"><code>married-children-kindergeld</code><br>Married, two children: the Kindergeld wins</td><td align="right">38.168 € to 38.368 €</td><td align="right">2.826 € to 2.874 €</td><td align="right">0 €</td><td align="right">none</td><td align="right">−274 € to −226 €</td><td align="left">not reviewed</td></tr>
+<tr><td align="left"><code>married-rental-afa</code><br>Married with a rented flat (AfA)</td><td align="right">86.696 € to 87.104 €</td><td align="right">16.818 € to 16.954 €</td><td align="right">0 €</td><td align="right">none</td><td align="right">−1.154 € to −1.018 €</td><td align="left">not reviewed</td></tr>
+<tr><td align="left"><code>married-church-bayern</code><br>Married, both Catholic in Bayern</td><td align="right">98.424 € to 98.908 €</td><td align="right">20.824 € to 20.996 €</td><td align="right">0 €</td><td align="right">1.665 € to 1.679 €</td><td align="right">−865 € to −679 €</td><td align="left">not reviewed</td></tr>
+<tr><td align="left"><code>pensioners-capital</code><br>Married pensioners with capital income from a foreign broker</td><td align="right">24.724 €</td><td align="right">449 €</td><td align="right">20,62 €</td><td align="right">none</td><td align="right">−469,62 €</td><td align="left">not reviewed</td></tr>
+<tr><td align="left"><code>pensioner-single</code><br>Single pensioner (KVdR)</td><td align="right">15.878 € to 16.358 €</td><td align="right">662 € to 766 €</td><td align="right">0 €</td><td align="right">–</td><td align="right">−766 € to −662 €</td><td align="left">not reviewed</td></tr>
+<tr><td align="left"><code>cross-border-ch</code><br>Grenzgänger Schweiz</td><td align="right">74.964 €</td><td align="right">20.572 €</td><td align="right">74,01 €</td><td align="right">–</td><td align="right">−16.506,01 €</td><td align="left">not reviewed</td></tr>
+<tr><td align="left"><code>self-employed-trade-tax</code><br>Sole trader with Gewerbesteuer</td><td align="right">63.764 €</td><td align="right">7.440 €</td><td align="right">0 €</td><td align="right">–</td><td align="right">6.560 €</td><td align="left">not reviewed</td></tr>
+<tr><td align="left"><code>freelancer</code><br>Freelancer (§ 18 EStG), single</td><td align="right">41.664 €</td><td align="right">7.857 €</td><td align="right">0 €</td><td align="right">–</td><td align="right">−7.857 €</td><td align="left">not reviewed</td></tr>
+<tr><td align="left"><code>severance-fifth</code><br>Severance pay with the Fünftelregelung (tariff only)</td><td align="right">75.000 €</td><td align="right">19.391 €</td><td align="right">0 €</td><td align="right">–</td><td align="right">–</td><td align="left">not reviewed</td></tr>
+</tbody>
+</table></div>
+<h2 id="review"><a class="anchor" href="#review" aria-hidden="true" tabindex="-1">#</a>How to review a case</h2>
+<ol>
+<li>Read <code>description</code> and <code>input</code> of the case. The input is what the app passes to the core; the field names are explained in the type definitions in <code>packages/core/src/engine/tax-estimate.ts</code> and <code>married-estimate.ts</code>.</li>
+<li>Compute the case yourself, with your own software or the BMF calculator (<a href="https://www.bmf-steuerrechner.de/ekst/eingabeformekst.xhtml">bmf-steuerrechner.de</a>) for the tariff, line by line: total income, zvE, tariff tax, Soli, church tax, credits, result.</li>
+<li>Compare with <code>result</code>. For a range, check whether your value lies inside it, and whether the range is plausible for the inputs.</li>
+<li>Check the list in <code>norms</code>: is every norm that the case needs there, and does the core apply each one as the law says?</li>
+</ol>
+<h2 id="sign-off"><a class="anchor" href="#sign-off" aria-hidden="true" tabindex="-1">#</a>Sign-off</h2>
+<p>A reviewer signs a case off in the JSON file, in a pull request:</p>
+<ul>
+<li>If the core is right: set <code>"reviewed": true</code> and <code>"reviewer"</code> to your name and qualification (for example "Name, Steuerberaterin"), and write in <code>reviewNote</code> what you checked and with which tool.</li>
+<li>If a line is wrong: replace that value in <code>result</code> with the correct one, explain the difference and the norm in <code>reviewNote</code>, and sign off as above. The test then fails, which is the intended effect: it is a finding about the core. A developer fixes the core until the test passes, or, if the fix is not yet possible, marks the case in the test as a known failure with the norm and the difference.</li>
+<li>If the case cannot be judged (an input is unrealistic or missing): leave <code>reviewed</code> false and write the reason in <code>reviewNote</code>.</li>
+</ul>
+<p>The test checks that a reviewed case names its reviewer and an unreviewed one does not. A reviewed value is never edited back to what the core computes; only a reviewer changes it.</p>
+<p>For an unreviewed case, an intended change of the core can change the pinned values. The developer then updates <code>result</code> by hand in the same pull request and says why in its description.</p>
+<h2 id="limits"><a class="anchor" href="#limits" aria-hidden="true" tabindex="-1">#</a>Known limits</h2>
+<ul>
+<li><strong>Severance pay:</strong> the employee estimate records an Abfindung but does not calculate it yet. The case <code>severance-fifth</code> pins only the § 34 tariff function of the core on a given zvE.</li>
+<li><strong>Günstigerprüfung for capital income (§ 32d Abs. 6 EStG):</strong> the estimate taxes capital income that was not taxed at source at 25 % and does not apply the Günstigerprüfung, which is granted on application. The case <code>pensioners-capital</code> is a case where it may matter.</li>
+<li><strong>Trade tax:</strong> in <code>self-employed-trade-tax</code> the line <code>tariffTax</code> is the tariff tax after the § 35 EStG credit; the Gewerbesteuer itself is shown as <code>tradeTaxEur</code>.</li>
+<li><strong>Swiss cross-border commuter:</strong> the inputs are already in euros (the lines of the Anlage N-Gre); the exchange rate is not part of the case.</li>
+</ul>
+<h2 id="sourced-tests"><a class="anchor" href="#sourced-tests" aria-hidden="true" tabindex="-1">#</a>Other evidence</h2>
+<ul>
+<li>The tariff (§ 32a EStG) and the Soli are compared with the BMF calculator for every supported year (<code>packages/core/src/math/reference.test.ts</code>, fixtures <code>bmf-reference.&lt;year&gt;.json</code> and <code>bmf-points.&lt;year&gt;.json</code>, fetched with <code>scripts/tax-reference/fetch-bmf-ekst.mjs</code>).</li>
+<li>§ 34 EStG is tested against the worked examples of H 34.2 EStH, § 32b EStG with the method of H 32b EStH, and the Günstigerprüfung (§ 31, § 32d Abs. 6 EStG), splitting and church tax with literal BMF values and hand calculations written out in the tests.</li>
+<li><code>packages/core/src/traceability.test.ts</code> lists every exported rule in <code>engine/</code> and <code>domains/</code> that does not yet name its norm; the list may only shrink.</li>
+</ul>
+      </article>
+      <p class="back"><a href="../documents.html">All documents</a></p>
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>
