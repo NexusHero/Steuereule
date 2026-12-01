@@ -1,11 +1,18 @@
 /**
- * Test oracle: the tariff routine UPTAB and the Solidaritätszuschlag routine MSOLZ of the BMF
+ * Second implementation, written for the test (not BMF output): the tariff routine UPTAB and the
+ * Solidaritätszuschlag routine MSOLZ of the BMF
  * "Programmablaufplan für die maschinelle Berechnung der vom Arbeitslohn einzubehaltenden Lohnsteuer"
  * (PAP), transcribed from the official documents listed per year below. It is deliberately written
  * differently from `tarif.ts`: every amount is an exact decimal held as a BigInt, and the PAP's own
  * comparisons ("X < GFB + 1", "X < 17444") and rounding steps (Y to 6 decimals, ST to whole euros,
  * SolZ to cents) are followed literally, so a float artefact or an off-by-one at a zone boundary in
  * the core shows up as a mismatch.
+ *
+ * What it can find: rounding and float errors, off-by-one at zone boundaries, a transcription that differs between
+ * this file and tarif.ts. What it cannot find: a coefficient that is wrong in both places, since one person copied
+ * both from the same documents. That is what the literal values of the BMF Steuerrechner in
+ * bmf-reference.<year>.json (reference.test.ts) are for. The PAP's Lohnsteuer part is not transcribed: the core
+ * computes no Lohnsteuer.
  *
  * Test-only: nothing outside `*.test.ts` may import this file.
  */
