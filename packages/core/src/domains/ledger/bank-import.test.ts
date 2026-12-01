@@ -55,6 +55,15 @@ describe('parseCamt053', () => {
     expect(() => parseCamt053('<Document><BkToCstmrStmt>')).toThrow(BankImportError)
     expect(() => parseCamt053('<Document><BkToCstmrStmt><Stmt><Ntry><Amt>1.00</Amt></Ntry></Stmt></BkToCstmrStmt></Document>')).toThrow(/Buchungsdatum/)
   })
+
+  // Found by text-readers.fuzz.test.ts: CAMT dates were taken as written, so '2025-02-30' or 'x' became a booking date.
+  it('refuses a CAMT entry whose booking or value date is not a calendar date', () => {
+    const entry = (booked: string, value: string) =>
+      `<Document><BkToCstmrStmt><Stmt><Ntry><Amt Ccy="EUR">1.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><BookgDt><Dt>${booked}</Dt></BookgDt><ValDt><Dt>${value}</Dt></ValDt></Ntry></Stmt></BkToCstmrStmt></Document>`
+    expect(parseCamt053(entry('2025-03-01', '2025-03-01T10:00:00'))[0]).toMatchObject({ bookingDate: '2025-03-01', valueDate: '2025-03-01' })
+    expect(() => parseCamt053(entry('2025-02-30', '2025-03-01'))).toThrow(BankImportError)
+    expect(() => parseCamt053(entry('2025-03-01', 'x'))).toThrow(BankImportError)
+  })
 })
 
 describe('parseBankCsv presets', () => {
@@ -117,6 +126,14 @@ describe('parsing primitives', () => {
     expect(parseAmountToCents('595 €', ',')).toBe(59_500)
     expect(() => parseAmountToCents('1,234', ',')).toThrow(BankImportError)
     expect(() => parseAmountToCents('abc', ',')).toThrow(BankImportError)
+  })
+
+  // Found by text-readers.fuzz.test.ts: more digits than a double holds exactly were rounded, not refused
+  // (99.999.999.999.999,99 € became 100.000.000.000.000,00 €).
+  it('refuses an amount whose cents a number cannot hold exactly, instead of rounding it', () => {
+    expect(() => parseAmountToCents('99.999.999.999.999,99', ',')).toThrow(BankImportError)
+    expect(() => parseAmountToCents('90071992547409.92', '.')).toThrow(BankImportError)
+    expect(parseAmountToCents('90071992547409.91', '.')).toBe(9_007_199_254_740_991)
   })
 
   it('reads dates and rejects impossible ones', () => {

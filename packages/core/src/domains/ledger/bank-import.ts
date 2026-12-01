@@ -48,6 +48,8 @@ export function parseAmountToCents(raw: string, decimal: ',' | '.'): number {
   const [whole = '', fraction = '', ...rest] = s.split(decimal)
   if (rest.length > 0 || !/^\d+$/.test(whole) || !/^\d{0,2}$/.test(fraction)) throw new BankImportError(`Betrag nicht lesbar: ${raw}`)
   const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
+  // Beyond 2^53 a double rounds: a damaged or forged file must not turn into a different amount.
+  if (!Number.isSafeInteger(cents)) throw new BankImportError(`Betrag zu groß: ${raw}`)
   return negative ? -cents : cents
 }
 
@@ -70,9 +72,10 @@ export function parseBankDate(raw: string, format: CsvDateFormat): IsoDate {
 // ---------------------------------------------------------------------------------------------------
 // CAMT.053
 
+/** A CAMT date or date-time as an ISO date, checked like a CSV date: an impossible date refuses the file. */
 function camtDate(element: XmlElement | null): IsoDate | null {
   const raw = textAt(element, 'Dt') ?? textAt(element, 'DtTm')
-  return raw === null ? null : raw.slice(0, 10)
+  return raw === null ? null : parseBankDate(raw, 'YYYY-MM-DD')
 }
 
 function partyName(party: XmlElement | null): string | null {
