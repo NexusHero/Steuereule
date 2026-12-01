@@ -4,7 +4,7 @@
 FROM node:26-bookworm-slim AS build
 # Node 25 and later no longer ship corepack; it comes from npm, pinned, and still reads the pnpm version
 # from `packageManager` in package.json, so that stays the one place the version is set.
-RUN npm install -g corepack@0.36.0 && corepack enable
+RUN npm install -g --ignore-scripts corepack@0.36.0 && corepack enable
 WORKDIR /repo
 COPY . .
 RUN pnpm install --frozen-lockfile --filter @steuereule/website...
