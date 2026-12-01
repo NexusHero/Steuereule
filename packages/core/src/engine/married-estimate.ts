@@ -8,7 +8,7 @@ import { childTaxAllowance } from '../domains/children'
 import { applyHouseholdTaxReduction } from '../domains/household-services'
 import { calculateExtraordinaryBurden, type BurdenChildrenBracket } from '../domains/extraordinary-burdens'
 import { withSpecialTariffs, type SpecialTariffFacts } from '../domains/business/special-tariffs'
-import { capitalFlatTax, isSupportedIncomeTaxYear, type IncomeTaxYear, progressionClauseTax, soliExemptionLimits, soliOnFlatTax, solidaritaetszuschlagInCents, splittingTariff } from '../math/tarif'
+import { capitalFlatTax, isSupportedIncomeTaxYear, type IncomeTaxYear, soliExemptionLimits, soliOnFlatTax, solidaritaetszuschlagInCents, splittingTariff } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { deductibleProvision, type ChildrenProvision, type PersonProvision } from '../domains/provision'
 import { afterTradeTaxCredit, businessTotal, creditBasis, creditPerson, lossesOfYear, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
@@ -275,10 +275,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   // § 32b EStG: wage replacement benefits raise the rate on the splitting tariff as for a single person.
   const progression = Math.max(0, Math.floor(input.wageReplacementEur ?? 0))
   // § 34 / § 34a parts of either spouse come out of the splitting tariff (ADR-0101 §22).
-  const tariff = withSpecialTariffs(
-    (z: number) => (progression > 0 ? progressionClauseTax(z, progression, input.year, true) : splittingTariff(z, 0, input.year)),
-    mergedSpecial(businessA?.special, businessB?.special),
-  )
+  const tariff = withSpecialTariffs((z: number) => splittingTariff(z, 0, input.year), mergedSpecial(businessA?.special, businessB?.special), progression)
   const withAllowance = (z: number) => tariff(Math.max(0, z - allowance))
   // Günstigerprüfung (§ 31 Satz 4 EStG): an allowance is deducted only when it saves more tax than the Kindergeld of
   // that child, child by child from the oldest, each on the income the allowances before it left.

@@ -1,5 +1,5 @@
 import { roundToCents } from '../common/cents'
-import { incomeTax, isSupportedIncomeTaxYear, progressionClauseTax, soliExemptionLimits, solidaritaetszuschlag, type IncomeTaxYear } from '../math/tarif'
+import { incomeTax, isSupportedIncomeTaxYear, soliExemptionLimits, solidaritaetszuschlag, type IncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { applyHouseholdTaxReduction } from '../domains/household-services'
 import { calculateExtraordinaryBurden, type BurdenChildrenBracket } from '../domains/extraordinary-burdens'
@@ -481,8 +481,8 @@ function estimate(input: {
   const taxableIncome = { from: zve(input.provision.to), to: zve(input.provision.from) }
   const reductionEur = input.householdReductionEur ?? 0
   const progression = input.progressionIncomeEur ?? 0
-  // § 34 and § 34a take their parts out of the tariff (ADR-0101 §22); without them the tariff is as it was.
-  const tariff = withSpecialTariffs((z: number) => (progression > 0 ? progressionClauseTax(z, progression, input.year) : incomeTax(z, input.year)), input.business?.special)
+  // § 34 and § 34a take their parts out of the tariff (ADR-0101 §22), § 32b sets its rate; without them the tariff is as it was.
+  const tariff = withSpecialTariffs((z: number) => incomeTax(z, input.year), input.business?.special, progression)
   // § 35 EStG comes off the tariff tax before § 35a (Rn. 4 of BMF 3.11.2016).
   const persons = [creditPerson(input.business, [otherIncome])]
   const credited = { from: afterTradeTaxCredit(persons, tariff(taxableIncome.from)), to: afterTradeTaxCredit(persons, tariff(taxableIncome.to)) }

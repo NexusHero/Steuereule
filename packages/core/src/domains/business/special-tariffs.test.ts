@@ -33,6 +33,11 @@ describe('§ 34 EStG on the gain (BMF values 2025, hand calculation)', () => {
     expect(withSpecialTariffs(T, { extraordinary: { gainEur: 60_000, method: 'fuenftel' } })(50_000)).toBe(0)
   })
 
+  it('without § 34 or § 34a the result is the tariff under the progression clause (§ 32b Abs. 2)', () => {
+    // BMF Grundtarif tax on 69.000 + 8.000 = 77.000 € = 21.428 €; 69.000 × 21.428 / 77.000 = 19.201,71 → 19.201 €.
+    expect(withSpecialTariffs(T, undefined, 8_000)(69_000)).toBe(19_201)
+  })
+
   it('ermäßigter Steuersatz: 56 % of the average rate on the gain, at least 14 % (Abs. 3 Satz 2)', () => {
     const tax = withSpecialTariffs(T, { extraordinary: { gainEur: 100_000, method: 'ermaessigt' } })
     // Average rate on the whole zvE: BMF 52.088 € / 150.000 € = 34,7253 %; 56 % of it = 19,4462 % > 14 %.
@@ -58,9 +63,6 @@ function exampleTariff(name: string, values: Readonly<Record<number, number>>): 
   }
 }
 
-/** § 32b EStG on an example tariff, the way the estimates compose it: tax on z at the rate of z + benefits (H 32b). */
-const withProgression = (tariff: (z: number) => number, benefitsEur: number) => (z: number) => (z <= 0 ? 0 : Math.floor((z * tariff(z + benefitsEur)) / (z + benefitsEur)))
-
 describe('§ 34 EStG against the EStH 2024 worked examples (H 34.2)', () => {
   it('Beispiel 1: Fünftelregelung, tarifliche Einkommensteuer 11.988 €', () => {
     const T1 = exampleTariff('H 34.2 Beispiel 1', { 47_150: 5_288, 52_150: 6_628 })
@@ -78,16 +80,22 @@ describe('§ 34 EStG against the EStH 2024 worked examples (H 34.2)', () => {
   it('Beispiel 3: Fünftelregelung with the Progressionsvorbehalt (Arbeitslosengeld 20.000 €), 31.679 €', () => {
     const G3 = exampleTariff('H 34.2 Beispiel 3 (Grundtarif)', { 86_800: 25_819, 92_800: 28_339 })
     // zvE 96.800 €, Entschädigung 30.000 €: 66.800 € at 29,7453 % = 19.869 €; 72.800 € at 30,5377 % = 22.231 €.
-    expect(withSpecialTariffs(withProgression(G3, 20_000), { extraordinary: { gainEur: 30_000, method: 'fuenftel' } })(96_800)).toBe(31_679)
+    expect(withSpecialTariffs(G3, { extraordinary: { gainEur: 30_000, method: 'fuenftel' } }, 20_000)(96_800)).toBe(31_679)
   })
 
-  // Finding: with a negative verbleibendes zvE the example takes the benefits under § 32b less that negative amount
-  // (40.000 − 15.000 = 25.000 €) and the rate of 3.000 + 25.000 = 28.000 € (13,7321 %): 411 € × 5 = 2.055 €. The
-  // core's tariff interface carries the full 40.000 € into the rate (it asks for the tax on 43.000 €), so it cannot
-  // reach the example's figure. The fix needs the § 32b amount in withSpecialTariffs and its callers in engine/.
-  it.fails('Beispiel 4: negative verbleibendes zvE with the Progressionsvorbehalt, 2.055 € (not yet in the core)', () => {
+  // zvE 15.000 €, Entschädigung 30.000 €: the verbleibendes zvE is −15.000 €, so the whole zvE is favoured and taxed
+  // as five times the tax on a fifth (§ 34 Abs. 1 Satz 3). The Arbeitslosengeld of 40.000 € counts for the rate only
+  // as far as it exceeds the negative verbleibendes zvE (BFH 11.12.2012, IX R 23/11, BStBl II 2013 S. 370):
+  // 40.000 − 15.000 = 25.000 €. Rate on 3.000 + 25.000 = 28.000 € → 3.845 € = 13,7321 %; on 3.000 € 411 €; × 5 = 2.055 €.
+  it('Beispiel 4: negative verbleibendes zvE with the Progressionsvorbehalt, 2.055 €', () => {
     const G4 = exampleTariff('H 34.2 Beispiel 4 (Grundtarif)', { 28_000: 3_845 })
-    expect(withSpecialTariffs(withProgression(G4, 40_000), { extraordinary: { gainEur: 30_000, method: 'fuenftel' } })(15_000)).toBe(2_055)
+    expect(withSpecialTariffs(G4, { extraordinary: { gainEur: 30_000, method: 'fuenftel' } }, 40_000)(15_000)).toBe(2_055)
+  })
+
+  it('Beispiel 4 with benefits below the negative verbleibendes zvE: none count for the rate (BMF values 2025)', () => {
+    // As Beispiel 4, Arbeitslosengeld 10.000 €: 10.000 − 15.000 < 0, so no benefits count. 5 × the tax on 3.000 €,
+    // which is below the Grundfreibetrag 2025 of 12.096 € (§ 32a Abs. 1 Satz 2 Nr. 1 EStG): 0 €.
+    expect(withSpecialTariffs(T, { extraordinary: { gainEur: 30_000, method: 'fuenftel' } }, 10_000)(15_000)).toBe(0)
   })
 
   it('Beispiel 5: § 34 Abs. 1 and Abs. 3 together, tarifliche Einkommensteuer 51.780 € (Splittingtarif)', () => {
