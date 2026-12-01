@@ -1,6 +1,6 @@
 // The euro effect of the fallback's drafts from the app's own estimate (K3): the chat names the
 // figure the cockpit would show after „Übernehmen“, and none while the estimate cannot say.
-import type { AdvisorActionProposal, AdvisorMessageMeta } from './advisor'
+import type { AdvisorActionProposal, AdvisorMessageMeta } from './advisor-types'
 import type { AdvisorPreviewEffect, AdvisorPreviewTarget } from './ki-port'
 
 export type AdvisorEffectPreview = (target: AdvisorPreviewTarget) => Promise<AdvisorPreviewEffect>

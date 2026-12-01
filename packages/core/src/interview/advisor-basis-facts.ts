@@ -2,7 +2,7 @@
 // Swiss salary statement means "Angestellt", a pension alone means "Rente", recorded children answer
 // the children question. The model often forgets to
 // record them, and without `job` the estimate stays "nur-angestellte". Never overrides an answer.
-import type { CaseDigest } from './advisor'
+import type { CaseDigest } from './advisor-types'
 import type { OwlSourceId } from './owl-mode'
 
 export interface DerivedBasisAnswer {

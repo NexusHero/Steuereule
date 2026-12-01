@@ -1,23 +1,12 @@
 // The owl's line of thought as the chat shows it: what it did, step by step, and what each tool
 // found. Server and app fold the same stream events with the same function, so the live block and
 // the stored answer can never tell different stories.
-import type { AdvisorMessageMeta } from './advisor'
+// The step types live in advisor-types.ts, which the message meta is declared in.
+import type { AdvisorMessageMeta, AdvisorThoughtStep } from './advisor-types'
 import type { AdvisorStreamEvent } from './ki-port'
 
-export const ADVISOR_THOUGHT_STEP_KINDS = ['status', 'tool'] as const
-export type AdvisorThoughtStepKind = (typeof ADVISOR_THOUGHT_STEP_KINDS)[number]
-
-export interface AdvisorThoughtStep {
-  readonly kind: AdvisorThoughtStepKind
-  /** What the owl is doing, in the user's language. */
-  readonly label: string
-  /** The tool's name, which picks the step's icon; only on tool steps. */
-  readonly tool?: string | undefined
-  /** What the tool found, in a few words and without personal data; absent while it runs. */
-  readonly result?: string | undefined
-  /** False when the tool refused (bad arguments, a field it may not write). */
-  readonly ok?: boolean | undefined
-}
+export { ADVISOR_THOUGHT_STEP_KINDS } from './advisor-types'
+export type { AdvisorThoughtStep, AdvisorThoughtStepKind } from './advisor-types'
 
 /** Folds one stream event into the steps; returns the same array when the event is not a step. */
 export function foldThoughtEvent(steps: readonly AdvisorThoughtStep[], ev: AdvisorStreamEvent): readonly AdvisorThoughtStep[] {

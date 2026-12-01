@@ -2,7 +2,7 @@
 // the chat card and the owl workspace read the same rules, so a wage is never called a work expense
 // and an amount never appears without its currency.
 import { formatChf, formatEur } from '../common/format'
-import type { AdvisorActionProposal } from './advisor'
+import type { AdvisorActionProposal } from './advisor-types'
 import { fieldSpec } from './field-catalog'
 
 /**

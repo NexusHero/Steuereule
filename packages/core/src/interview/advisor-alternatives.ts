@@ -2,7 +2,7 @@
 // Two drafts are alternatives when they share an explicit `alternativeGroup` (the two paths of a
 // comparison) or when they write the same field of the same person and record. Applying them
 // together would let the second silently overwrite the first, or count one fact twice.
-import type { AdvisorActionProposal, AdvisorTwoPathsProposal } from './advisor'
+import type { AdvisorActionProposal, AdvisorTwoPathsProposal } from './advisor-types'
 
 type DraftTarget = Pick<AdvisorActionProposal, 'screen' | 'field' | 'instance' | 'person' | 'alternativeGroup'>
 

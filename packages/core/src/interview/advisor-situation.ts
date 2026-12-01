@@ -1,4 +1,4 @@
-import type { CaseDigest } from './advisor'
+import type { CaseDigest } from './advisor-types'
 
 /**
  * The situation of the household (#501): what the owl knows before the first question of every

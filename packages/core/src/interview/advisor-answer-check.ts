@@ -1,19 +1,13 @@
-import { ADVISOR_LEGAL_SOURCES, type AdvisorActionProposal } from './advisor'
+import { ADVISOR_LEGAL_SOURCES } from './advisor-sources'
+import type { AdvisorActionProposal, AdvisorAnswerNotice } from './advisor-types'
 
 /**
  * A check on what the owl wrote, after the fact and without a model (ADR-0066 §7). The prompt asks
  * the model to behave; this finds the answers where it did not, and the app says so under the
  * answer. It never rewrites the text: a notice the user can read beats a silently edited answer.
+ * The notice types live in advisor-types.ts, which the message meta is declared in.
  */
-export type AdvisorAnswerNoticeKind = 'unbacked-amount' | 'claims-write' | 'nothing-prepared' | 'invented-source' | 'out-of-scope'
-
-export interface AdvisorAnswerNotice {
-  readonly kind: AdvisorAnswerNoticeKind
-  /** For the user, in German. */
-  readonly text: string
-  /** For `unbacked-amount`: the amounts the app did not work out, so an opening can be written again without them. */
-  readonly amounts?: readonly number[] | undefined
-}
+export type { AdvisorAnswerNotice, AdvisorAnswerNoticeKind } from './advisor-types'
 
 export interface AdvisorAnswerCheckInput {
   readonly replyText: string
