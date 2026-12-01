@@ -1,7 +1,9 @@
 # Production deploy by release (ADR-0113). Publishing a GitHub Release for a tag vX.Y.Z runs this workflow:
 #   guard   the tag is vMAJOR.MINOR.PATCH, its commit is on main, and "Build & E2E" passed on that commit as a push run
 #   deploy  calls deploy.yml for the GitHub environment "production": the API image staging ran is promoted unchanged,
-#           the required reviewers of the environment approve, the GCP side accepts only tokens of a v* tag
+#           the required reviewers of the environment approve, the GCP side accepts only tokens of a v* tag; the
+#           images are signed (cosign keyless) and carry build provenance and SBOM attestations
+#   sbom    attaches the CycloneDX SBOMs of the released images to the GitHub Release
 # To deploy a release again (a failed run, a rollback to an older release): Actions -> Release -> Run workflow,
 # choosing the tag as the ref. A run on a branch is refused by the guard.
 #
@@ -43,6 +45,29 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      # deploy.yml signs the images and stores build provenance and SBOM attestations.
+      attestations: write
     uses: ./.github/workflows/deploy.yml
     with:
       environment: production
+
+  # The SBOMs of the released images stay with the release (CRA Annex I Part II (1), BSI TR-03183-2), not only as a
+  # workflow artifact that expires after 90 days. Its own job so write access to the repository contents is never
+  # granted to the job that holds the deploy credentials.
+  sbom:
+    name: 'release: attach SBOMs to the release'
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-cyclonedx-sbom
+          path: sbom
+      - name: Attach the CycloneDX SBOMs to the release of this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release upload "$TAG" sbom/sbom-release-*.cdx.json --clobber --repo "$GITHUB_REPOSITORY"

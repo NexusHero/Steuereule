@@ -93,7 +93,10 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
+      # Workload identity to GCP, and the OIDC identity cosign signs with (keyless, Sigstore Fulcio).
       id-token: write
+      # actions/attest-build-provenance and actions/attest-sbom store their attestations with the repository.
+      attestations: write
     env:
       TARGET_ENV: ${{ inputs.environment || 'staging' }}
       REGION: ${{ vars.GCP_REGION }}
@@ -237,18 +240,87 @@ jobs:
             -t "$WEBSITE_IMAGE" .
           docker push "$WEBSITE_IMAGE"
 
-      - name: Generate CycloneDX Release SBOMs (CRA / BSI TR-03183)
+      # From here on all three images are <registry>/<name>@sha256:<digest>: deployed, signed and attested by digest.
+      - name: Pin the web and website images by digest
+        run: scripts/deploy/pin-image-digests.sh
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Sign the images (cosign keyless, GitHub OIDC) and verify the signatures
+        run: scripts/deploy/sign-images.sh
+
+      # SLSA build provenance (in-toto, signed through Sigstore), stored with the repository and pushed to Artifact
+      # Registry next to the image. Production builds no API image: the staging run attested that digest, and the
+      # promoted copy has the same digest, so `gh attestation verify` finds the staging attestation for it.
+      - name: Build provenance — API image
+        if: env.TARGET_ENV == 'staging'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.API_IMAGE_NAME }}
+          subject-digest: ${{ env.API_IMAGE_DIGEST }}
+          push-to-registry: true
+      - name: Build provenance — web image
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.WEB_IMAGE_NAME }}
+          subject-digest: ${{ env.WEB_IMAGE_DIGEST }}
+          push-to-registry: true
+      - name: Build provenance — website image
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.WEBSITE_IMAGE_NAME }}
+          subject-digest: ${{ env.WEBSITE_IMAGE_DIGEST }}
+          push-to-registry: true
+
+      - name: Generate CycloneDX release SBOM — API image (CRA / BSI TR-03183)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.API_IMAGE }}
           format: cyclonedx
           output: sbom-release-api.cdx.json
+      - name: Generate CycloneDX release SBOM — web image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.WEB_IMAGE }}
+          format: cyclonedx
+          output: sbom-release-web.cdx.json
+      - name: Generate CycloneDX release SBOM — website image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.WEBSITE_IMAGE }}
+          format: cyclonedx
+          output: sbom-release-website.cdx.json
 
-      - name: Upload CycloneDX Release SBOM artifact
+      # Each SBOM is bound to its image digest as a signed attestation, kept as long as the repository keeps it
+      # (not the 90 days of a workflow artifact). release.yml also attaches the files to the GitHub Release.
+      - name: Attest the SBOM — API image
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-name: ${{ env.API_IMAGE_NAME }}
+          subject-digest: ${{ env.API_IMAGE_DIGEST }}
+          sbom-path: sbom-release-api.cdx.json
+          push-to-registry: true
+      - name: Attest the SBOM — web image
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-name: ${{ env.WEB_IMAGE_NAME }}
+          subject-digest: ${{ env.WEB_IMAGE_DIGEST }}
+          sbom-path: sbom-release-web.cdx.json
+          push-to-registry: true
+      - name: Attest the SBOM — website image
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-name: ${{ env.WEBSITE_IMAGE_NAME }}
+          subject-digest: ${{ env.WEBSITE_IMAGE_DIGEST }}
+          sbom-path: sbom-release-website.cdx.json
+          push-to-registry: true
+
+      - name: Upload the release SBOMs (release.yml attaches them to the GitHub Release)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-cyclonedx-sbom
-          path: sbom-release-api.cdx.json
+          path: sbom-release-*.cdx.json
+          if-no-files-found: error
           retention-days: 90
 
       - name: Deploy web

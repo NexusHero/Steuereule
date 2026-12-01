@@ -285,7 +285,7 @@ shows no skipped deploy jobs.</p>
 </tr>
 <tr>
 <td><code>security: dockerfile lint (hadolint)</code></td>
-<td>Dockerfiles are clean (non-root, no error-level findings)</td>
+<td>Dockerfiles are clean (non-root, no error-level findings) and every base image is pinned by digest (<code>scripts/checks/base-image-digest-check.mjs</code>)</td>
 <td><code>security.yml</code></td>
 </tr>
 <tr>
