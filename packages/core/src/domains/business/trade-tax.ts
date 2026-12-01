@@ -1,12 +1,20 @@
 import { centsFromEuro, euroFromCents, floorShare, floorToUnit, HUNDRED_EUROS, roundToCents, WHOLE_EURO } from '../../common/cents'
-import { minimumMultiplierPercent, TRADE_TAX_ALLOWANCE_EUR, TRADE_TAX_BASE_RATE, TRADE_TAX_CREDIT_FACTOR } from '../business-taxes'
-import { appliesFrom } from '../../math/tax-parameters'
+import { appliesFrom, TRADE_TAX_MINIMUM_MULTIPLIER_STEPS, valueForYear } from '../../math/tax-parameters'
 
 /**
  * Gewerbesteuer of a sole trader for one Erhebungszeitraum, as the Gewerbesteuererklärung and the
  * Messbescheid compute it, and the § 35 EStG credit against income tax. `estimateTradeTax` in
- * `domains/business-taxes.ts` stays the owl's quick overview; this is the return.
+ * `domains/business-taxes.ts`, the owl's quick overview, calls `tradeTaxReturn`.
  */
+
+/** § 16 Abs. 4 Satz 2 GewStG: 200 %, 280 % from EZ 2027 (§ 36 Abs. 5b GewStG, BGBl. 2026 I Nr. 197; statute read). */
+export function minimumMultiplierPercent(year: number): number {
+  return valueForYear(TRADE_TAX_MINIMUM_MULTIPLIER_STEPS, year)
+}
+
+export const TRADE_TAX_ALLOWANCE_EUR = 24_500
+export const TRADE_TAX_BASE_RATE = 0.035
+export const TRADE_TAX_CREDIT_FACTOR = 4
 
 /** The financing components of § 8 Nr. 1 GewStG, as the business paid them in the year. */
 export interface FinancingComponents {
@@ -78,6 +86,8 @@ export interface TradeTaxReturnInput {
   readonly lossCarriedForwardEur?: number | undefined
   /** The municipality's Hebesatz in percent (at least `minimumMultiplierPercent`, § 16 Abs. 4 Satz 2 GewStG). */
   readonly multiplierPercent: number
+  /** A Kapitalgesellschaft: no allowance (§ 11 Abs. 1 Satz 3 Nr. 1 GewStG gives it to natural persons and partnerships). */
+  readonly corporation?: boolean | undefined
 }
 
 export interface TradeTaxReturn {
@@ -120,7 +130,7 @@ export function tradeTaxReturn(input: TradeTaxReturnInput): TradeTaxReturn {
   // In cents: 223,01 € − 123,01 € is 99,99999999999999 as euro floats and would round down to 0 € instead of 100 €.
   const roundedTradeIncome = floorToUnit(centsFromEuro(Math.max(0, positive - lossUsedEur)), HUNDRED_EUROS)
   const roundedTradeIncomeEur = euroFromCents(roundedTradeIncome)
-  const allowanceEur = Math.min(TRADE_TAX_ALLOWANCE_EUR, roundedTradeIncomeEur)
+  const allowanceEur = input.corporation === true ? 0 : Math.min(TRADE_TAX_ALLOWANCE_EUR, roundedTradeIncomeEur)
   // In tenths of a percent the share stays integer arithmetic, so 3,5 % of 55.500 € is 1.942,5 € and not a float above it.
   const baseAmountEur = euroFromCents(floorShare(centsFromEuro(roundedTradeIncomeEur - allowanceEur), Math.round(TRADE_TAX_BASE_RATE * 1000), 1000, WHOLE_EURO))
   return {
