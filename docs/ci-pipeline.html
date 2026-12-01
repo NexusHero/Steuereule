@@ -254,6 +254,12 @@ shows no skipped deploy jobs.</p>
 <td><code>quality.yml</code></td>
 </tr>
 <tr>
+<td><code>correctness: release scripts (guard, canary decision)</code></td>
+<td>The release guard (tag on <code>main</code>, CI green on that commit) and the canary decision of a production deploy (<code>scripts/release/</code>), as node tests</td>
+<td>unit</td>
+<td><code>quality.yml</code></td>
+</tr>
+<tr>
 <td><code>correctness: integration (postgres)</code></td>
 <td>Real-Postgres cascade + the DB-backed acceptance suites (REQ-005/006/009/010), incl. the BOLA/IDOR pentest matrix, session revoke, origin-CSRF, token rotation, absolute session cap</td>
 <td>integration / acceptance</td>
@@ -302,7 +308,12 @@ shows no skipped deploy jobs.</p>
 </tr>
 <tr>
 <td><code>security: dockerfile lint (hadolint)</code></td>
-<td>Dockerfiles are clean (non-root, no error-level findings) and every base image is pinned by digest (<code>scripts/checks/base-image-digest-check.mjs</code>)</td>
+<td>Dockerfiles are clean (non-root, no error-level findings)</td>
+<td><code>security.yml</code></td>
+</tr>
+<tr>
+<td><code>supply-chain: base images pinned by digest</code></td>
+<td>Every <code>FROM</code> of every Dockerfile is <code>image:tag@sha256:…</code> (<code>scripts/checks/base-image-digest-check.mjs</code>); Dependabot moves tag and digest together</td>
 <td><code>security.yml</code></td>
 </tr>
 <tr>
@@ -317,7 +328,7 @@ shows no skipped deploy jobs.</p>
 </tr>
 <tr>
 <td>DAST — folded into <code>e2e: production compose stack + OWASP ZAP DAST</code></td>
-<td>OWASP ZAP Baseline + OpenAPI DAST pentest against the <strong>real production containers</strong>, once unauthenticated and once signed in as a synthetic test account (<code>scripts/ci/zap-dast-authenticated.sh</code>: session cookie on every request, the session checked before and after the scan)</td>
+<td>OWASP ZAP Baseline + OpenAPI DAST pentest against the <strong>real production containers</strong>, unauthenticated; the job <code>e2e: OWASP ZAP DAST signed in (real Docker build)</code> scans again as a synthetic test account (<code>scripts/ci/zap-dast-authenticated.sh</code>: session cookie on every request, the session checked before and after the scan). The required check waits for both</td>
 <td><code>ci.yml</code></td>
 </tr>
 </tbody></table></div>

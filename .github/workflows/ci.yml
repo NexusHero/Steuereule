@@ -774,24 +774,12 @@ jobs:
     name: 'e2e: OWASP ZAP DAST (real Docker build)'
     needs: build
     runs-on: ubuntu-24.04
-    # 20 minutes for boot and the two unauthenticated scans, plus about 10 for the authenticated API scan.
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/boot-prod-stack
       - name: OWASP ZAP Baseline & OpenAPI DAST Pentest against production containers
         run: scripts/ci/zap-dast.sh
-      # The same OpenAPI scan with the session cookie of a synthetic account: the routes behind the auth guard.
-      - name: OWASP ZAP OpenAPI DAST signed in as a synthetic test account
-        run: scripts/ci/zap-dast-authenticated.sh
-      - name: Upload the authenticated ZAP report
-        if: '!cancelled()'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: zap-authenticated-report
-          path: ${{ runner.temp }}/zap-wrk-auth/zap-authenticated-report.html
-          if-no-files-found: warn
-          retention-days: 14
       - name: Upload the ZAP reports for the security report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -807,20 +795,56 @@ jobs:
         if: always()
         run: docker compose -f docker-compose.yml -f docker-compose.prod.yml down -v
 
+  # The same OpenAPI scan with the session cookie of a synthetic account: the routes behind the auth guard. Its own
+  # job, so a finding there is named on its own; it boots its own stack (a few minutes) for that.
+  prod-stack-dast-authenticated:
+    name: 'e2e: OWASP ZAP DAST signed in (real Docker build)'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/boot-prod-stack
+      - name: OWASP ZAP OpenAPI DAST signed in as a synthetic test account
+        run: scripts/ci/zap-dast-authenticated.sh
+      - name: Upload the authenticated ZAP report
+        if: '!cancelled()'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-authenticated-report
+          path: ${{ runner.temp }}/zap-wrk-auth/zap-authenticated-report.html
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload the ZAP result for the security report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-scan-results-zap-authenticated
+          path: ${{ runner.temp }}/zap-wrk-auth/zap-*.json
+          if-no-files-found: ignore
+          retention-days: 90
+      - name: Container logs (on failure)
+        if: failure()
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --no-color
+      - name: Tear down (always — never leave a built stack/volume behind on this runner)
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml down -v
+
   # The required check keeps its name: a repository ruleset pins the name, and a renamed job would wait
-  # for ever. It passes when both halves of the former single job passed.
+  # for ever. It passes when every part of the former single job passed.
   prod-deploy-smoke:
     name: 'e2e: production compose stack + OWASP ZAP DAST (real Docker build)'
-    needs: [prod-stack-smoke, prod-stack-dast]
+    needs: [prod-stack-smoke, prod-stack-dast, prod-stack-dast-authenticated]
     # As for the browser-gates aggregator above: red after a failure, not after a cancelled run.
     if: '!cancelled()'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Both halves passed
+      - name: Every part passed
         env:
           SMOKE: ${{ needs.prod-stack-smoke.result }}
           DAST: ${{ needs.prod-stack-dast.result }}
+          DAST_SIGNED_IN: ${{ needs.prod-stack-dast-authenticated.result }}
         run: |
-          echo "production stack smoke: $SMOKE, OWASP ZAP DAST: $DAST"
-          test "$SMOKE" = success && test "$DAST" = success
+          echo "production stack smoke: $SMOKE, OWASP ZAP DAST: $DAST, signed in: $DAST_SIGNED_IN"
+          test "$SMOKE" = success && test "$DAST" = success && test "$DAST_SIGNED_IN" = success

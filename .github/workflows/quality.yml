@@ -557,11 +557,6 @@ jobs:
       - name: register-check self-test — the checker's own rules, incl. cited line ranges (#254)
         if: '!cancelled()'
         run: node --test scripts/checks/register-check.test.mjs
-      - name: release guard and canary decision — what a production deploy waits for (ADR-0113)
-        if: '!cancelled()'
-        run: |
-          node --test scripts/release/guard.test.mjs
-          node --test scripts/release/canary-decision.test.mjs
       - name: better-auth-version-check — api and mobile-web resolve the same better-auth (#273)
         # Reads pnpm-lock.yaml only, so it needs no install; a client/server split of better-auth
         # is a protocol mismatch the type checker cannot see.
@@ -569,6 +564,20 @@ jobs:
         run: |
           node --test scripts/checks/better-auth-version-check.test.mjs
           node scripts/checks/better-auth-version-check.mjs
+
+  # The decisions a production deploy waits for (ADR-0113): whether a tag may be released, and whether a canary is
+  # promoted or rolled back. Plain node tests, no install.
+  release-scripts:
+    name: 'correctness: release scripts (guard, canary decision)'
+    needs: validate-compose
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Release guard — tag on main, CI green on that commit
+        run: node --test scripts/release/guard.test.mjs
+      - name: Canary decision — promote or roll back from the request counts
+        run: node --test scripts/release/canary-decision.test.mjs
 
   vordrucke:
     name: 'static: vordrucke (form-field geometry)'

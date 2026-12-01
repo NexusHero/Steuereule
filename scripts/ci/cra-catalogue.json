@@ -52,7 +52,11 @@
         },
         {
           "check": "e2e: OWASP ZAP DAST (real Docker build)",
-          "what": "Baseline and OpenAPI scan against the production containers, unauthenticated and signed in as a synthetic account"
+          "what": "Baseline and OpenAPI scan against the production containers"
+        },
+        {
+          "check": "e2e: OWASP ZAP DAST signed in (real Docker build)",
+          "what": "OpenAPI scan with the session of a synthetic account: the routes behind the auth guard"
         }
       ],
       "open": [],
@@ -193,8 +197,8 @@
           "what": "Workflow files checked for errors"
         },
         {
-          "check": "security: dockerfile lint (hadolint)",
-          "what": "Every base image is pinned by digest (scripts/checks/base-image-digest-check.mjs)"
+          "check": "supply-chain: base images pinned by digest",
+          "what": "Every base image of every Dockerfile is pinned by digest (scripts/checks/base-image-digest-check.mjs)"
         },
         {
           "document": "scripts/deploy/verify-images.sh",
@@ -431,6 +435,10 @@
         },
         {
           "check": "e2e: OWASP ZAP DAST (real Docker build)",
+          "what": "On every pull request"
+        },
+        {
+          "check": "e2e: OWASP ZAP DAST signed in (real Docker build)",
           "what": "On every pull request"
         },
         {

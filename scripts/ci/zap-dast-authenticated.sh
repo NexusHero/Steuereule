@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # OWASP ZAP OpenAPI scan signed in as a synthetic test account, against the production containers (CI job
-# `e2e: OWASP ZAP DAST`, after the unauthenticated scans of zap-dast.sh). The unauthenticated scan reaches only the
+# `e2e: OWASP ZAP DAST signed in`, beside the unauthenticated scans of zap-dast.sh). The unauthenticated scan reaches only the
 # 401 of every protected route; this one sends a real session cookie, so the active scan exercises the handlers
 # behind the guards: validation, error paths, object access by id.
 #
@@ -75,7 +75,5 @@ if ! signed_in; then
   echo "::error::The session cookie no longer works after the authenticated scan: some request of the scan ended the session, so the scan did not cover the signed-in surface throughout. Leave that operation out of the scanned description (see the header of this script)."
   exit 1
 fi
-# The security report (scripts/ci/security-report.mjs) reads every zap-*.json the job uploads from zap-wrk.
-mkdir -p "$RUNNER_TEMP/zap-wrk"
-cp "$ZAP_WRK/zap-api-authenticated.json" "$RUNNER_TEMP/zap-wrk/"
+# The job uploads zap-api-authenticated.json as security-scan-results-zap-authenticated for the security report.
 echo "Authenticated ZAP scan finished with the session intact; report: $ZAP_WRK/zap-authenticated-report.html"
