@@ -106,6 +106,12 @@ function gcloudEnvPairs(flagValue: string): Record<string, string> {
 
 /** The value of the API deploy's --update-env-vars flag, as written in the workflow. */
 const apiEnvFlag = /gcloud run deploy steuereule-api[\s\S]*?--update-env-vars "([^"]+)"/.exec(deployYml)?.[1] ?? ''
+/** From `start` to the next step of the workflow: one step's text, whatever comes after it in the file. */
+const stepFrom = (start: string) => {
+  const at = deployYml.indexOf(start)
+  const next = deployYml.indexOf('\n      - ', at + start.length)
+  return at === -1 ? '' : deployYml.slice(at, next === -1 ? undefined : next)
+}
 
 const secretSettings = API_PRODUCTION_SETTINGS.filter((setting) => setting.source === 'secret-manager')
 /** Needed on every deployment: always/deployment, plus the self-employment price (the switch is on by default). */
@@ -181,7 +187,7 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
   })
 
   it('OPS-12: the API service is updated, never replaced, so hand-set values survive a deploy', () => {
-    const apiDeploy = deployYml.slice(deployYml.indexOf('gcloud run deploy steuereule-api'), deployYml.indexOf('- name: Build and push web image'))
+    const apiDeploy = stepFrom('gcloud run deploy steuereule-api')
     expect(apiDeploy).toMatch(/--update-secrets "\$API_SECRETS"/)
     expect(apiDeploy).toMatch(/--update-env-vars/)
     expect(apiDeploy).not.toMatch(/--set-env-vars|--set-secrets/)
@@ -219,7 +225,7 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
     const migrateOnly = hclList(mainTf, 'migrate_only_secrets')
     const migrateSecrets = /migrate="([^"]+)"/.exec(deployYml)?.[1] ?? ''
     const migrateDeploy = deployYml.slice(deployYml.indexOf('gcloud run jobs deploy steuereule-migrate'), deployYml.indexOf('--execute-now'))
-    const apiDeploy = deployYml.slice(deployYml.indexOf('gcloud run deploy steuereule-api'), deployYml.indexOf('- name: Build and push web image'))
+    const apiDeploy = stepFrom('gcloud run deploy steuereule-api')
 
     it('the owner URL is a secret of its own that the deploy requires and never mounts into the API', () => {
       expect(migrateOnly).toEqual(['MIGRATE_DATABASE_URL'])
@@ -325,9 +331,13 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
     expect(deployYml).not.toMatch(/vars\.[A-Z_]+\s*\|\|/)
     const workflowLevel = deployYml.slice(0, deployYml.indexOf('\njobs:'))
     expect(workflowLevel).not.toMatch(/vars\./)
-    const deployJob = deployYml.slice(deployYml.indexOf('\n  deploy:'))
+    // The deploy runs in stages (images, rollout); each is bound to the GitHub environment, so a variable may be read
+    // in any of them, but never in a job without the environment.
+    const jobBlocks = deployYml.slice(deployYml.indexOf('\njobs:')).split(/\n(?=  [\w-]+:\n)/)
+    const environmentJobs = jobBlocks.filter((block) => /\n {4}environment: /.test(block)).join('\n')
+    expect(environmentJobs.length).toBeGreaterThan(0)
     for (const variable of DEPLOY_VARIABLES.filter((candidate) => candidate.name !== 'GCP_ENVIRONMENT')) {
-      expect(deployJob, variable.name).toMatch(new RegExp(`\\$\\{\\{ vars\\.${variable.name} \\}\\}`))
+      expect(environmentJobs, variable.name).toMatch(new RegExp(`\\$\\{\\{ vars\\.${variable.name} \\}\\}`))
     }
   })
 
