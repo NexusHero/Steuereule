@@ -2,13 +2,11 @@
 // zoomed, what a click does (jump to the mask, or edit in place in expert mode) and what it says
 // when a save is refused. The PDF itself is a fake loader — only the geometry matters here.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { ThemeProvider } from '@steuereule/ui'
-import { I18nextProvider } from 'react-i18next'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { ApiError, type LiveFormDto } from '@steuereule/api-client'
-import { createAppI18n } from '../../i18n/app-i18n'
 import { server } from '../../../test/test-msw-server'
+import { renderWithQuery } from '../../../test/test-render'
 import { AcroFormLiveViewer, type AcroAnnotationBox, type AcroFormPdfLoader } from './AcroFormLiveViewer'
 import type { SaveAcroField } from './useAcroFieldSaver'
 
@@ -44,13 +42,7 @@ const LIVE: readonly LiveFormDto[] = [
 
 function renderViewer(props: Partial<Parameters<typeof AcroFormLiveViewer>[0]> = {}) {
   const loader = (props.loader as ReturnType<typeof loaderOf> | undefined) ?? loaderOf()
-  render(
-    <I18nextProvider i18n={createAppI18n('de')}>
-      <ThemeProvider mode="light">
-        <AcroFormLiveViewer year={2025} initialForm="anlage-n" liveForms={LIVE} loader={loader} {...props} />
-      </ThemeProvider>
-    </I18nextProvider>,
-  )
+  renderWithQuery(<AcroFormLiveViewer year={2025} initialForm="anlage-n" liveForms={LIVE} loader={loader} {...props} />)
   return loader
 }
 
@@ -93,6 +85,25 @@ describe('AcroFormLiveViewer — reading', () => {
     expect(read()).toBe(100)
   })
 
+  it('downloads the template once per year and Vordruck, however often the page or the zoom changes', async () => {
+    const loader = renderViewer()
+    await screen.findByText('1 / 2')
+    fireEvent.click(screen.getByText('Seite ▶'))
+    await screen.findByText('2 / 2')
+    for (let i = 0; i < 3; i += 1) fireEvent.click(screen.getByText(/Zoom \d+ %/))
+    fireEvent.click(screen.getByText('◀ Seite'))
+    await screen.findByText('1 / 2')
+    await waitFor(() => expect(screen.queryByText('Lade hochauflösenden AcroForm-Vordruck …')).toBeNull())
+    expect(loader.loadTemplate).toHaveBeenCalledTimes(1)
+
+    // Another Vordruck is a download of its own; coming back to one already seen is not.
+    fireEvent.click(screen.getByText('Anlage Kind'))
+    await waitFor(() => expect(loader.loadTemplate).toHaveBeenCalledWith(2025, 'anlage-kind'))
+    fireEvent.click(screen.getByText('Anlage N'))
+    await screen.findByText(/6 AcroForm-Felder auf dieser Seite \(2 befüllt\)/)
+    expect(loader.loadTemplate).toHaveBeenCalledTimes(2)
+  })
+
   it('switches to another Vordruck and starts on its first page', async () => {
     const loader = renderViewer()
     await screen.findByText('1 / 2')
@@ -128,6 +139,20 @@ describe('AcroFormLiveViewer — reading', () => {
     await waitFor(() => expect(loadTemplate.mock.calls.length).toBeGreaterThan(calls))
   })
 
+  it('opens a page that failed again on retry without downloading the template again', async () => {
+    const loader = loaderOf()
+    const doc = await loader.loadTemplate(2025, 'anlage-n')
+    const getPage = vi.fn(doc.getPage).mockRejectedValueOnce(new Error('page'))
+    loader.loadTemplate.mockClear()
+    loader.loadTemplate.mockResolvedValue({ ...doc, getPage })
+    renderViewer({ loader })
+    fireEvent.click(await screen.findByTestId('acro-vorlage-erneut'))
+    expect(await screen.findByText(/6 AcroForm-Felder auf dieser Seite/)).toBeTruthy()
+    expect(screen.queryByTestId('acro-vorlage-fehler')).toBeNull()
+    expect(getPage).toHaveBeenCalledTimes(2)
+    expect(loader.loadTemplate).toHaveBeenCalledTimes(1)
+  })
+
   it('falls back to a generic message for an error without text', async () => {
     renderViewer({ loader: { loadTemplate: vi.fn(async () => Promise.reject('boom')) } })
     expect(await screen.findByText('Der Vordruck konnte nicht geladen werden.')).toBeTruthy()
@@ -135,13 +160,7 @@ describe('AcroFormLiveViewer — reading', () => {
 
   it('asks the API for the template when no loader is given and reports a refusal', async () => {
     server.use(http.get('*/v1/steuerjahre/2025/ausdruck/vorlage/anlage-n', () => new HttpResponse(null, { status: 404 })))
-    render(
-      <I18nextProvider i18n={createAppI18n('de')}>
-        <ThemeProvider mode="light">
-          <AcroFormLiveViewer year={2025} initialForm="anlage-n" liveForms={LIVE} />
-        </ThemeProvider>
-      </I18nextProvider>,
-    )
+    renderWithQuery(<AcroFormLiveViewer year={2025} initialForm="anlage-n" liveForms={LIVE} />)
     expect(await screen.findByText('Der Vordruck konnte nicht geladen werden. Diesen Vordruck gibt es für dieses Jahr nicht.')).toBeTruthy()
   })
 })
@@ -174,21 +193,10 @@ describe('AcroFormLiveViewer — clicking a field', () => {
   })
 
   it('follows a new highlighted field', async () => {
-    const view = render(
-      <I18nextProvider i18n={createAppI18n('de')}>
-        <ThemeProvider mode="light">
-          <AcroFormLiveViewer year={2025} initialForm="anlage-n" liveForms={LIVE} loader={loaderOf()} highlightedFieldId="anlN.kz110" />
-        </ThemeProvider>
-      </I18nextProvider>,
-    )
+    const loader = loaderOf()
+    const view = renderWithQuery(<AcroFormLiveViewer year={2025} initialForm="anlage-n" liveForms={LIVE} loader={loader} highlightedFieldId="anlN.kz110" />)
     await screen.findByText(/Aktives AcroForm-Feld: anlN\.kz110/)
-    view.rerender(
-      <I18nextProvider i18n={createAppI18n('de')}>
-        <ThemeProvider mode="light">
-          <AcroFormLiveViewer year={2025} initialForm="anlage-n" liveForms={LIVE} loader={loaderOf()} highlightedFieldId="anlN.kz140" />
-        </ThemeProvider>
-      </I18nextProvider>,
-    )
+    view.rerender(<AcroFormLiveViewer year={2025} initialForm="anlage-n" liveForms={LIVE} loader={loader} highlightedFieldId="anlN.kz140" />)
     expect(await screen.findByText(/Aktives AcroForm-Feld: anlN\.kz140/)).toBeTruthy()
   })
 })
