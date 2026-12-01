@@ -20,4 +20,7 @@ runs:
     - uses: ./.github/actions/apt-ubuntu-only
     - name: Install Playwright's Chromium
       shell: bash
-      run: pnpm --filter ${{ inputs.filter }} exec playwright-core install chromium --with-deps
+      # The input reaches the shell as a variable, never as text spliced into the script.
+      env:
+        FILTER: ${{ inputs.filter }}
+      run: pnpm --filter "$FILTER" exec playwright-core install chromium --with-deps

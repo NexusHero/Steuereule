@@ -24,6 +24,9 @@ spec:
       containers:
         - name: redis
           image: redis:7-alpine
+          # No setuid escalation. Not runAsNonRoot: the image's entrypoint starts as root to own /data, then drops to `redis`.
+          securityContext:
+            allowPrivilegeEscalation: false
           # --requirepass reads the password from the container env (k8s $(VAR)
           # expansion, resolved at container start) so the password never sits in the
           # args text — it comes from the Secret like everything else.

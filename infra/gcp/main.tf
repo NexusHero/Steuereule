@@ -231,6 +231,10 @@ resource "google_sql_database_instance" "postgres" {
     ip_configuration {
       ipv4_enabled    = var.db_keep_public_ipv4 # false; true only during the migration to private IP (infra/README.md)
       private_network = data.google_compute_network.vpc.id
+      # Encrypted connections only; no client certificate required. The instance has a private IP only, and the API
+      # and the migrate job connect through the Cloud SQL socket, which already speaks mTLS. Requiring client
+      # certificates (TRUSTED_CLIENT_CERTIFICATE_REQUIRED) is a staging-tested infra change of its own.
+      # nosemgrep: terraform.gcp.security.gcp-sql-database-ssl-insecure-value-postgres-mysql.gcp-sql-database-ssl-insecure-value-postgres-mysql
       ssl_mode        = "ENCRYPTED_ONLY"
     }
 
@@ -314,6 +318,10 @@ resource "google_sql_database_instance" "keystore" {
     ip_configuration {
       ipv4_enabled    = var.db_keep_public_ipv4 # false; true only during the migration to private IP (infra/README.md)
       private_network = data.google_compute_network.vpc.id
+      # Encrypted connections only; no client certificate required. The instance has a private IP only, and the API
+      # and the migrate job connect through the Cloud SQL socket, which already speaks mTLS. Requiring client
+      # certificates (TRUSTED_CLIENT_CERTIFICATE_REQUIRED) is a staging-tested infra change of its own.
+      # nosemgrep: terraform.gcp.security.gcp-sql-database-ssl-insecure-value-postgres-mysql.gcp-sql-database-ssl-insecure-value-postgres-mysql
       ssl_mode        = "ENCRYPTED_ONLY"
     }
 

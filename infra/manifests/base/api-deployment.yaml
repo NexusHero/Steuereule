@@ -29,6 +29,12 @@ spec:
       initContainers:
         - name: migrate
           image: ghcr.io/steuereule/api:CHANGE_ME # built+tagged by deploy.yml (06.4)
+          # No setuid escalation; the image runs as `node` (Dockerfile USER).
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            # The kubelet can only check a numeric user: `node` is uid 1000 in the node images.
+            runAsUser: 1000
           command: ["sh", "-c", "cd /repo && pnpm --filter @steuereule/api migrate:deploy"]
           envFrom:
             - secretRef:
@@ -36,6 +42,12 @@ spec:
       containers:
         - name: api
           image: ghcr.io/steuereule/api:CHANGE_ME
+          # No setuid escalation; the image runs as `node` (Dockerfile USER).
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            # The kubelet can only check a numeric user: `node` is uid 1000 in the node images.
+            runAsUser: 1000
           ports:
             - containerPort: 3000
           envFrom:
