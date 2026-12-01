@@ -90,13 +90,14 @@ const MONTH_NAMES = [
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
 function initialCalendarMonth(isoValue: string | null, max?: string): { readonly year: number; readonly month: number } {
-  const source = isoValue ?? max ?? new Date().toISOString().slice(0, 10)
-  const match = /^(\d{4})-(\d{2})/.exec(source)
+  const match = /^(\d{4})-(\d{2})/.exec(isoValue ?? max ?? '')
   if (match) {
     return { year: Number(match[1]), month: Number(match[2]) - 1 }
   }
+  // The month on the device's own clock, like the day the app offers as the latest (shared/today); UTC
+  // would show the previous month for the first hours of a month east of Greenwich.
   const now = new Date()
-  return { year: now.getUTCFullYear(), month: now.getUTCMonth() }
+  return { year: now.getFullYear(), month: now.getMonth() }
 }
 
 function buildMonthDays(year: number, month: number): ReadonlyArray<number | null> {

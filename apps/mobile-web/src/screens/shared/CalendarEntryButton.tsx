@@ -29,6 +29,7 @@ export function CalendarEntryButton({ entry, fileName, testID }: CalendarEntryBu
       accessibilityRole="button"
       accessibilityLabel={tr('fristen.kalenderA11y', { titel: entry.title })}
       onPress={() => {
+        // The UTC day on purpose: the file stamps it as DTSTAMP `…T000000Z`, a UTC time that must not lie ahead.
         const createdOn = new Date().toISOString().slice(0, 10)
         triggerBrowserDownload(new Blob([calendarFile({ ...entry, createdOn })], { type: 'text/calendar;charset=utf-8' }), `${fileName}.ics`)
       }}
