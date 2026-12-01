@@ -691,6 +691,7 @@
     "fehlendGrenzgaenger": "Für die Anlage N-Gre fehlen noch Angaben: Lohnausweis, Wechselkurs, Arbeitgeber, Familienzulagen, Krankentaggeld, Pensionskasse oder die Frage nach Sonderfällen.",
     "grenzgaengerErgaenzen": "Grenzgänger-Angaben ergänzen",
     "fehlendZuLang": "Diese Angaben sind zu lang für ihr Feld im Vordruck (dort gilt mindestens 10 pt Schrift). Bitte kürzen: {{felder}}.",
+    "fehlendNichtDruckbar": "Diese Angaben enthalten Zeichen, die der amtliche Vordruck nicht drucken kann (zum Beispiel „Ł“ oder Emojis). Bitte ersetze sie, etwa „Ł“ durch „L“: {{felder}}.",
     "feldNamen": {
       "anlKind_z67Text": "Kinderbetreuung: Art und Anbieter (Anlage Kind)",
       "anlN_wegOrt": "Arbeitsort (Anlage N)",

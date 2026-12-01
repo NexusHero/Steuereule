@@ -220,6 +220,17 @@ describe('AusdruckScreen — what is missing', () => {
     expect(note.textContent).toContain('unbekannt')
   })
 
+  // A value with characters the printed forms cannot show (e.g. „Ł“ or an emoji) is named with the field, and is not
+  // mistaken for missing master data.
+  it('names the values with characters the form cannot print', async () => {
+    mock('offen', ['nichtDruckbar.anlKind.z67Text'])
+    renderScreen()
+    const note = await screen.findByTestId('ausdruck-nicht-druckbar')
+    expect(note.textContent).toContain('Zeichen, die der amtliche Vordruck nicht drucken kann')
+    expect(note.textContent).toContain('Kinderbetreuung: Art und Anbieter (Anlage Kind)')
+    expect(screen.queryByTestId('ausdruck-angaben-ergaenzen')).toBeNull()
+  })
+
   it('says that Person B has to confirm and does not mistake it for missing details', async () => {
     mock('offen', ['unbestaetigt.personB', 'anlageV'])
     renderScreen()

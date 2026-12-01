@@ -688,6 +688,7 @@
     "vermietungErgaenzen": "Complete rental details",
     "fehlendKapital": "Anlage KAP still needs details: where your depot is, your capital income, the allowance used and, at a German bank, the withheld taxes.",
     "fehlendZuLang": "These entries are too long for their box on the form (it requires at least 10 pt). Please shorten: {{felder}}.",
+    "fehlendNichtDruckbar": "These entries contain characters the official form cannot print (for example “Ł” or emojis). Please replace them, e.g. “Ł” with “L”: {{felder}}.",
     "feldNamen": {
       "anlKind_z67Text": "Childcare: kind and provider (Anlage Kind)",
       "anlN_wegOrt": "Workplace (Anlage N)",
