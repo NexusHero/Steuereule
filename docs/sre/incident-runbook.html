@@ -162,7 +162,8 @@ user with an unusually large tax year) or a growing table.</li>
 takes. Run it quarterly for each environment, after a change to the backup settings in <code>infra/gcp/main.tf</code>, and
 before a recovery time is promised to anyone. It never touches the real instances: it creates a throwaway instance
 <code>steuereule-drill-&lt;run id&gt;</code>, and the service account it runs as (<code>steuereule-backup-drill</code>,
-<code>infra/gcp/backup-drill.tf</code>) may change or delete only instances with that prefix.</p>
+<code>infra/gcp/backup-drill.tf</code>, created only with <code>enable_backup_drill = true</code>) may change or delete only
+instances with that prefix, and only the workflow <code>backup-drill.yml</code> can impersonate it.</p>
 <ol>
 <li>Actions → <em>Backup drill</em> → Run workflow. Choose the environment; leave the backup id empty for the latest
 successful backup. For <code>staging</code> run it from <code>main</code>; for <code>production</code> choose the release tag that is
@@ -173,10 +174,14 @@ the source, restores the backup into it (<code>scripts/ci/backup-drill-restore.s
 owner login of the copy, and connects through the Cloud SQL Auth Proxy.</li>
 <li><code>scripts/ci/backup-drill-compare.sh</code> replays the migrations the backup records as applied into an empty
 Postgres 16 and compares the catalogs: tables and columns, row-level security, policies, triggers, functions,
-indexes. It fails when the backup has a migration this checkout lacks (run from the deployed commit) or when anything
-differs, and prints the estimated rows per table.</li>
-<li>The last step deletes the throwaway instance, also after a failure. If a run was cancelled before it, delete it by
-hand: <code>gcloud sql instances delete steuereule-drill-&lt;run id&gt;</code>.</li>
+indexes. It fails when the backup has a migration this checkout lacks (run from the deployed commit), when anything
+differs, or when the restored database holds fewer accounts than the input <code>min_accounts</code> (default 1: an empty or
+wrong backup would otherwise compare equal), and prints the estimated rows per table.</li>
+<li>The last step deletes the throwaway instance, also after a failure, waiting for its pending operations and retrying
+(<code>scripts/ci/backup-drill-instances.sh</code>). A run that was cancelled before that step leaves it behind; the next
+drill sweeps every <code>steuereule-drill-*</code> instance first. Until then delete it by hand:
+<code>gcloud sql instances delete steuereule-drill-&lt;run id&gt;</code>. The instance has a public address with no authorised
+network and connector enforcement <code>REQUIRED</code>: only a Cloud SQL connector such as the Auth Proxy can reach it.</li>
 <li>Write the result down (date, environment, backup time, restore duration from the job summary, pass or fail) in
 the incident log, and update the recovery figures in <a href="reliability-spec.html">the reliability spec</a>.</li>
 </ol>

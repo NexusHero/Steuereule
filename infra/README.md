@@ -285,12 +285,15 @@ why step 5 is the real proof. A new stack needs none of this: one `apply`, one d
 
 ### Backup drill (`backup-drill.tf`)
 
-The workflow `Backup drill` (`.github/workflows/backup-drill.yml`, started by hand) restores the latest successful
+Off by default (`enable_backup_drill = false`): the service account can restore any backup of the project into a new
+instance, so it exists only where the drill is wanted, and only the workflow file `backup-drill.yml` can impersonate it
+(token claim `job_workflow_ref`, mapped to `attribute.workflow` in `main.tf`; the mapping is not tried against a real
+pool yet). The workflow `Backup drill` (`.github/workflows/backup-drill.yml`, started by hand) restores the latest successful
 backup of the tax-data instance into a throwaway instance `steuereule-drill-<run id>`, compares it with the
 migrations and deletes it. It impersonates `steuereule-backup-drill`, whose custom roles allow reading backups and
 instances and creating an instance, and, under an IAM condition on the name prefix `steuereule-drill-`, restoring
 into, connecting to, setting a password on and deleting such an instance. Set the GitHub environment variable
-`GCP_BACKUP_DRILL_SA` from the output `backup_drill_service_account` (the wizard does). Procedure and what it does
+`GCP_BACKUP_DRILL_SA` from the output `backup_drill_service_account` (the wizard does when it has a value). Procedure and what it does
 not cover: [docs/sre/incident-runbook.html#backup-drill](../docs/sre/incident-runbook.html#backup-drill).
 
 ### Signed images and attestations

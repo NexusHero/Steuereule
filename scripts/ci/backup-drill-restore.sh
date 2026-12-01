@@ -5,8 +5,10 @@
 # 127.0.0.1:5433. Writes the backup, its time and the restore duration to the job summary: that duration is the
 # measured restore part of the recovery time.
 #
-# The throwaway instance gets a public address with no authorised network: only the Auth Proxy (IAM-checked, TLS)
-# reaches it, because the runner is outside the VPC. It is deleted by the workflow's last step, also on failure.
+# The runner is outside the VPC, so the throwaway instance needs an address it can reach. It gets a public one with no
+# authorised network and connector enforcement REQUIRED: Cloud SQL then refuses every connection that does not come
+# through a Cloud SQL connector such as the Auth Proxy (IAM-checked, TLS), also with a valid password. It is deleted by
+# the workflow's last step, also on failure, and an instance a cancelled run left behind is swept at the next start.
 #
 # Needs PROJECT_ID, REGION, SQL_INSTANCE (connection name of the tax-data instance), DRILL_INSTANCE, optionally
 # REQUESTED_BACKUP, and GITHUB_ENV / GITHUB_STEP_SUMMARY of the job.
@@ -34,6 +36,7 @@ echo "drill: creating $DRILL_INSTANCE ($version, $tier, ${disk} GB, ${edition:-E
 gc sql instances create "$DRILL_INSTANCE" \
   --region "$REGION" --database-version "$version" --tier "$tier" --edition "${edition:-ENTERPRISE}" \
   --storage-size "${disk}GB" --availability-type zonal --no-backup --assign-ip \
+  --connector-enforcement REQUIRED --authorized-networks "" \
   --labels purpose=backup-drill
 
 started=$(date +%s)

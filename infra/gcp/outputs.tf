@@ -74,8 +74,8 @@ output "vpc_egress" {
 }
 
 output "backup_drill_service_account" {
-  description = "GitHub environment variable GCP_BACKUP_DRILL_SA: the account the Backup drill workflow impersonates."
-  value       = google_service_account.backup_drill.email
+  description = "GitHub environment variable GCP_BACKUP_DRILL_SA: the account the Backup drill workflow impersonates. Empty while enable_backup_drill is false."
+  value       = var.enable_backup_drill ? google_service_account.backup_drill[0].email : ""
 }
 
 output "edge_dns_authorization_records" {

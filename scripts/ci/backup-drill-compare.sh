@@ -91,9 +91,18 @@ fi
 TRIGGERS=$(sql "$RESTORED_URL" "SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal AND tgname LIKE '%append_only'")
 [[ "$TRIGGERS" -gt 0 ]] || { echo "drill: the append-only triggers are missing in the restored database." >&2; exit 1; }
 
+# A restore of an empty or wrong backup would otherwise compare equal: the schema alone says nothing about the data.
+# reltuples after ANALYZE counts rows without row-level security (the owner login sees no rows of a FORCEd table).
+MIN_ACCOUNTS="${MIN_ACCOUNTS:-1}"
+sql "$RESTORED_URL" "ANALYZE" >/dev/null
+ACCOUNTS=$(sql "$RESTORED_URL" "SELECT greatest(reltuples, 0)::bigint FROM pg_class WHERE oid = 'public.\"User\"'::regclass")
+if [[ "$ACCOUNTS" -lt "$MIN_ACCOUNTS" ]]; then
+  echo "drill: the restored database holds about $ACCOUNTS accounts, fewer than MIN_ACCOUNTS=$MIN_ACCOUNTS: an empty or wrong backup." >&2
+  exit 1
+fi
+
 echo "drill: rows per table in the restored database"
 # reltuples is the planner's estimate after ANALYZE; exact counts per table would scan every table of production size.
-sql "$RESTORED_URL" "ANALYZE" >/dev/null
 sql "$RESTORED_URL" "SELECT format('%s.%s %s', n.nspname, c.relname, greatest(c.reltuples, 0)::bigint) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'r' AND n.nspname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1" | tee "$WORK/rows.txt"
 
-echo "drill: $(wc -l < "$WORK/reference.txt" | tr -d ' ') catalog entries identical, $TRIGGERS append-only triggers, history of $(wc -l < "$WORK/applied.txt" | tr -d ' ') migrations."
+echo "drill: $(wc -l < "$WORK/reference.txt" | tr -d ' ') catalog entries identical, $TRIGGERS append-only triggers, about $ACCOUNTS accounts, history of $(wc -l < "$WORK/applied.txt" | tr -d ' ') migrations."

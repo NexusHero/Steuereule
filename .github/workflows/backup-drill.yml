@@ -23,6 +23,11 @@ on:
         type: string
         required: false
         default: ''
+      min_accounts:
+        description: Fewer accounts than this in the restored database fail the drill (an empty or wrong backup).
+        type: number
+        required: false
+        default: 1
 
 permissions:
   contents: read
@@ -87,6 +92,9 @@ jobs:
         with:
           install_components: cloud-sql-proxy
 
+      - name: Sweep throwaway instances an earlier, cancelled drill left behind
+        run: scripts/ci/backup-drill-instances.sh sweep
+
       - name: Restore the backup into a throwaway instance
         run: scripts/ci/backup-drill-restore.sh
 
@@ -95,6 +103,7 @@ jobs:
         shell: bash
         env:
           REFERENCE_ADMIN_URL: postgresql://reference@127.0.0.1:5432/postgres
+          MIN_ACCOUNTS: ${{ inputs.min_accounts }}
         run: |
           RESTORED_URL="postgresql://steuereule:${DRILL_PASSWORD}@127.0.0.1:5433/steuereule" \
             scripts/ci/backup-drill-compare.sh | tee drill-compare.txt
@@ -109,6 +118,4 @@ jobs:
         if: always()
         run: |
           if [ -f /tmp/cloud-sql-proxy.pid ]; then kill "$(cat /tmp/cloud-sql-proxy.pid)" 2>/dev/null || true; fi
-          if gcloud sql instances describe "$DRILL_INSTANCE" --project "$PROJECT_ID" >/dev/null 2>&1; then
-            gcloud sql instances delete "$DRILL_INSTANCE" --project "$PROJECT_ID" --quiet
-          fi
+          scripts/ci/backup-drill-instances.sh delete "$DRILL_INSTANCE"

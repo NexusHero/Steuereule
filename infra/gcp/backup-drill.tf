@@ -1,4 +1,7 @@
 # ── Backup drill (.github/workflows/backup-drill.yml, docs/sre/incident-runbook.html "Backup drill") ───────────
+# Off until enable_backup_drill = true: the identity below can restore any backup of this project into a new
+# instance, so it exists only where the operator wants the drill. Only the workflow backup-drill.yml can impersonate it
+# (the token's job_workflow_ref, mapped to attribute.workflow in main.tf).
 # The drill restores the latest backup of the tax-data instance into a throwaway instance steuereule-drill-<run>,
 # compares it with the migrations of the repository and deletes it. It runs as its own service account, so the
 # deployer keeps no permission to create or delete instances. Everything that changes or deletes an instance is
@@ -10,11 +13,13 @@ locals {
 }
 
 resource "google_service_account" "backup_drill" {
+  count        = var.enable_backup_drill ? 1 : 0
   account_id   = "steuereule-backup-drill"
   display_name = "Steuereule backup drill (throwaway restore instances only)"
 }
 
 resource "google_project_iam_custom_role" "backup_drill_read" {
+  count       = var.enable_backup_drill ? 1 : 0
   role_id     = "steuereuleBackupDrillRead"
   title       = "Steuereule backup drill: read and create"
   description = "List backups and instances, read operations, create the throwaway instance of a backup drill."
@@ -28,6 +33,7 @@ resource "google_project_iam_custom_role" "backup_drill_read" {
 }
 
 resource "google_project_iam_custom_role" "backup_drill_own" {
+  count       = var.enable_backup_drill ? 1 : 0
   role_id     = "steuereuleBackupDrillOwn"
   title       = "Steuereule backup drill: own the throwaway instance"
   description = "Restore into, connect to, set a login password on and delete an instance named steuereule-drill-*."
@@ -43,15 +49,17 @@ resource "google_project_iam_custom_role" "backup_drill_own" {
 }
 
 resource "google_project_iam_member" "backup_drill_read" {
+  count   = var.enable_backup_drill ? 1 : 0
   project = var.project_id
-  role    = google_project_iam_custom_role.backup_drill_read.id
-  member  = "serviceAccount:${google_service_account.backup_drill.email}"
+  role    = google_project_iam_custom_role.backup_drill_read[0].id
+  member  = "serviceAccount:${google_service_account.backup_drill[0].email}"
 }
 
 resource "google_project_iam_member" "backup_drill_own" {
+  count   = var.enable_backup_drill ? 1 : 0
   project = var.project_id
-  role    = google_project_iam_custom_role.backup_drill_own.id
-  member  = "serviceAccount:${google_service_account.backup_drill.email}"
+  role    = google_project_iam_custom_role.backup_drill_own[0].id
+  member  = "serviceAccount:${google_service_account.backup_drill[0].email}"
   condition {
     title       = "throwaway drill instances only"
     description = "Instances whose name starts with steuereule-drill-"
@@ -63,7 +71,9 @@ resource "google_project_iam_member" "backup_drill_own" {
 # drill instances only, so the drill cannot restore a backup over the real tax-data instance.
 
 resource "google_service_account_iam_member" "github_impersonates_backup_drill" {
-  service_account_id = google_service_account.backup_drill.name
+  count              = var.enable_backup_drill ? 1 : 0
+  service_account_id = google_service_account.backup_drill[0].name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${var.github_repository}"
+  # Only the drill workflow; the provider already admits only this repository (attribute_condition in main.tf).
+  member = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.workflow/backup-drill.yml"
 }
