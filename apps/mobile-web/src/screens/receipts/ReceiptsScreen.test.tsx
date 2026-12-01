@@ -13,7 +13,7 @@ import { createAppI18n } from '../../i18n/app-i18n'
 import { ReceiptsScreen } from './ReceiptsScreen'
 import { server } from '../../../test/test-msw-server'
 import { ShellStateProvider, useShellState } from '../../navigation/ShellState'
-import type { AssignmentQuestionDto, ParseReceiptResponseDto, ReceiptResponseDto } from '@steuereule/api-client'
+import { getCockpitControllerGetCockpitSummaryQueryKey, type AssignmentQuestionDto, type ParseReceiptResponseDto, type ReceiptResponseDto } from '@steuereule/api-client'
 import { receiptInboxHandler, receiptPage } from '../../../test/test-receipt-inbox'
 import { expectFailsClosed, failEveryRequest } from '../../../test/test-every-query-fails'
 import { renderWithQuery } from '../../../test/test-render'
@@ -843,6 +843,24 @@ describe('BelegeScreen', () => {
       fireEvent.click(screen.getByTestId('receipt-delete-werte-b-spende'))
       expect((await screen.findByTestId('belege-delete-ergebnis')).textContent).toBe('„spende.pdf“ gelöscht. · 1 Wert entfernt')
       expect(calls).toEqual(['true'])
+    })
+
+    it('refreshes the reads of every year whose values a delete took back, and no other year', async () => {
+      const field2023 = { ...SPENDE_FIELD, actionId: 'a-2', taxYear: 2023 }
+      const receipt = read('b-alt', 'spende-alt.pdf', { state: 'uebernommen', reason: null, pending: 0, applied: 2, dismissed: 0, draftsTaxYear: 2023, open: false }, { filledFields: [SPENDE_FIELD, field2023] })
+      server.use(
+        receiptInboxHandler(() => [receipt]),
+        http.delete('*/v1/belege/b-alt', () => HttpResponse.json({ deleted: true, takenBack: 2, withdrawn: 0 }, { status: 200 })),
+      )
+      const { client } = renderReceipts()
+      const cockpit = (year: number) => getCockpitControllerGetCockpitSummaryQueryKey(year)
+      for (const year of [2023, 2024, 2025]) client.setQueryData(cockpit(year), { data: {} })
+      fireEvent.click(await screen.findByTestId('receipt-delete-b-alt'))
+      fireEvent.click(screen.getByTestId('receipt-delete-werte-b-alt'))
+      await screen.findByTestId('belege-delete-ergebnis')
+      await waitFor(() => expect(client.getQueryState(cockpit(2023))?.isInvalidated).toBe(true))
+      expect(client.getQueryState(cockpit(2025))?.isInvalidated).toBe(true)
+      expect(client.getQueryState(cockpit(2024))?.isInvalidated).toBe(false)
     })
 
     it('deletes only the Beleg when asked so, and says that its values stay', async () => {

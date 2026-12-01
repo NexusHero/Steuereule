@@ -48,12 +48,12 @@ import { useDraftOwners } from './useDraftOwners'
 import { runningTaxYear } from '../../config/taxYear'
 import { LoadFailedState, LoadingState } from '../shared/ScreenState'
 import { SaveFailedNotice } from '../shared/SaveFailedNotice'
-import { apiErrorStatus } from '@steuereule/api-client'
+import { apiErrorStatus, invalidateTaxYear } from '@steuereule/api-client'
 import { sendOptionsToDto } from './AdvisorChatPanel'
 
 /** What the client sends to open a conversation; the server replaces it with its own placeholder. */
 const OPENING_MESSAGE = 'Eröffnung'
-import { invalidateAllTaxQueries, useOptionalCopilotBridge } from './CopilotBridgeProvider'
+import { useOptionalCopilotBridge } from './CopilotBridgeProvider'
 import { useOwlVisible } from './owlUnread'
 import { OwlModeScreenView } from './OwlModeScreen'
 import type { OwlModeScreenProps } from './OwlModeScreen'
@@ -199,7 +199,7 @@ export function ConnectedOwlModeScreen({ onDone = () => {}, onBack, taxYear = ru
 
   const invalidate = async () => {
     if (bridge) {
-      await invalidateAllTaxQueries(queryClient, taxYear)
+      await Promise.all([invalidateTaxYear(queryClient, taxYear), queryClient.invalidateQueries({ queryKey: getOwlModeControllerGetSettingQueryKey() })])
       return
     }
     await Promise.all([

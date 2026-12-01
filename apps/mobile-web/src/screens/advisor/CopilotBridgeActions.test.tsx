@@ -2,6 +2,15 @@
 import { describe, expect, it } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
+import { useQueryClient, type QueryClient } from '@tanstack/react-query'
+import {
+  getCockpitControllerGetCockpitSummaryQueryKey,
+  getMasterDataControllerReadQueryKey,
+  getPrintoutControllerCheckQueryKey,
+  getPrintoutControllerLiveValuesQueryKey,
+  getBusinessControllerBookQueryKey,
+  getYearHistoryControllerGetQueryKey,
+} from '@steuereule/api-client'
 import type { AdvisorActionProposal } from '@steuereule/core'
 import { server } from '../../../test/test-msw-server'
 import { CopilotBridgeHarness } from '../../../test/test-advisor'
@@ -51,6 +60,49 @@ function Probe() {
 }
 
 const mount = () => render(<CopilotBridgeHarness><Probe /></CopilotBridgeHarness>)
+
+/** Hands out the harness's query client, so a test can see which reads a write left stale. */
+function ClientProbe({ onClient }: { readonly onClient: (client: QueryClient) => void }) {
+  onClient(useQueryClient())
+  return null
+}
+
+/** Reads of the year and the year-independent reads built from it, which every apply and undo must refresh. */
+const TAX_DATA_KEYS = [
+  getCockpitControllerGetCockpitSummaryQueryKey(2025),
+  getMasterDataControllerReadQueryKey(),
+  getYearHistoryControllerGetQueryKey(),
+  getBusinessControllerBookQueryKey(2025),
+  getPrintoutControllerCheckQueryKey(2025),
+  getPrintoutControllerLiveValuesQueryKey(2025),
+]
+
+describe('what an applied or undone draft refreshes', () => {
+  for (const [name, button, route] of [
+    ['applying all', 'apply-all', '*/v1/steuerjahre/:jahr/advisor/actions/apply-batch'],
+    ['applying one', 'apply-one', '*/v1/steuerjahre/:jahr/advisor/actions/:id/apply'],
+    ['undoing one', 'undo-one', '*/v1/steuerjahre/:jahr/advisor/actions/:id/undo'],
+  ] as const) {
+    it(`marks master data, history, business and printout reads stale after ${name}, and leaves another year alone`, async () => {
+      server.use(http.post(route, () => HttpResponse.json({ actions: [draft('d1')], action: draft('d1') }, { status: 200 })))
+      let client: QueryClient | null = null
+      render(
+        <CopilotBridgeHarness>
+          <ClientProbe onClient={(c) => (client = c)} />
+          <Probe />
+        </CopilotBridgeHarness>,
+      )
+      const queryClient = client as unknown as QueryClient
+      const otherYear = getCockpitControllerGetCockpitSummaryQueryKey(2024)
+      for (const key of [...TAX_DATA_KEYS, otherYear]) queryClient.setQueryData(key, { data: {} })
+      click(button)
+      await waitFor(() => {
+        for (const key of TAX_DATA_KEYS) expect(queryClient.getQueryState(key)?.isInvalidated, String(key[0])).toBe(true)
+      })
+      expect(queryClient.getQueryState(otherYear)?.isInvalidated).toBe(false)
+    })
+  }
+})
 const click = (id: string) => act(() => screen.getByTestId(id).click())
 
 describe('applying all drafts at once', () => {

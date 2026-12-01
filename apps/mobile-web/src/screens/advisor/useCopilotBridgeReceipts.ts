@@ -8,6 +8,7 @@ import {
   getReceiptControllerListQueryKey,
   receiptParseControllerParseReceipt,
   type ParseReceiptResponseDto,
+  invalidateTaxYear,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { captureReceipt, type CapturePhase, type CaptureResult } from '../../lib/receipts/captureReceipt'
@@ -212,7 +213,7 @@ export function useCopilotBridgeReceipts({ taxYear, isAuthenticated, setOpenChat
         setAssignmentError(tr('belegZuordnung.anlegen.fehler'))
         return
       }
-      await queryClient.invalidateQueries()
+      await invalidateTaxYear(queryClient, taxYear)
       await readAgainFor(holder)
     },
     [queryClient, readAgainFor, taxYear, tr],

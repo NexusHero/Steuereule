@@ -7,6 +7,7 @@ import {
   getReceiptControllerListQueryKey,
   type AssignmentQuestionDto,
   type ParseReceiptResponseDto,
+  invalidateTaxYear,
 } from '@steuereule/api-client'
 import { printedPersonDetails, type DetectedDocumentKind } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
@@ -117,7 +118,7 @@ export function useReceiptReader({ taxYear, context = {} }: { readonly taxYear: 
         patch(key, { error: tr('belegZuordnung.anlegen.fehler') })
         return
       }
-      await queryClient.invalidateQueries()
+      await invalidateTaxYear(queryClient, taxYear)
       await run(key, stored.file, stored.receiptId, { holder, kind: stored.kind })
     },
     [patch, queryClient, run, taxYear, tr],
