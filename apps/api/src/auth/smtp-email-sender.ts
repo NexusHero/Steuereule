@@ -18,6 +18,22 @@ export interface SmtpTransport {
 const LOCAL_SENDER = 'noreply@steuereule.localhost'
 
 /**
+ * Bounds for one SMTP exchange. A verification or reset mail is sent while the sign-up or reset request waits
+ * (ADR-0109), and nodemailer's defaults would hold that request for up to 30 s of DNS, 2 min to connect, 30 s for
+ * the greeting and 10 min of silence on an open socket. A mail relay answers each step within a second or two;
+ * these bounds leave room for a slow relay and end a hung one. A failed send is logged and the request answers
+ * as for an unknown address, so the bound decides how long a user waits, not whether the request succeeds.
+ */
+export const SMTP_TIMEOUTS = { dnsTimeout: 5_000, connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000 } as const
+
+export interface SmtpTimeouts {
+  dnsTimeout: number
+  connectionTimeout: number
+  greetingTimeout: number
+  socketTimeout: number
+}
+
+/**
  * The only shape of nodemailer options this module builds. The literal types make a transport without TLS a type
  * error: `requireTLS` and `rejectUnauthorized` cannot be anything but true.
  */
@@ -35,6 +51,7 @@ export interface SmtpTransportOptions {
     ca?: string
   }
   auth?: { user: string; pass: string }
+  timeouts: SmtpTimeouts
 }
 
 /**
@@ -57,6 +74,7 @@ export function smtpTransportOptions(url: string, { caCert }: { caCert?: string 
     secure,
     requireTLS: true,
     tls,
+    timeouts: { ...SMTP_TIMEOUTS },
   }
   if (parsed.username) options.auth = { user: decodeURIComponent(parsed.username), pass: decodeURIComponent(parsed.password) }
   return options
@@ -66,8 +84,8 @@ export function smtpTransportOptions(url: string, { caCert }: { caCert?: string 
  * The one place a nodemailer transport is created. The options are spelled out here, with `requireTLS: true` and
  * the verifying `tls` options at the call, so the TLS-only shape is visible where the connection is opened.
  */
-export function createTlsTransport({ host, port, secure, tls, auth }: SmtpTransportOptions): SmtpTransport {
-  return createTransport({ host, port, secure, requireTLS: true, tls: { ...tls, rejectUnauthorized: true }, ...(auth ? { auth } : {}) })
+export function createTlsTransport({ host, port, secure, tls, auth, timeouts }: SmtpTransportOptions): SmtpTransport {
+  return createTransport({ host, port, secure, requireTLS: true, tls: { ...tls, rejectUnauthorized: true }, ...timeouts, ...(auth ? { auth } : {}) })
 }
 
 /** Reads the PEM file `SMTP_CA_CERT` names; a path that cannot be read stops the boot instead of the first mail. */

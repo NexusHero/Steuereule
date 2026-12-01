@@ -5,6 +5,7 @@ import { passkey } from '@better-auth/passkey'
 import { oauthProvider } from '@better-auth/oauth-provider'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { isAcceptableClientName, MAX_CLIENT_NAME_LENGTH } from './oauth-client-name.js'
+import { refuseBackchannelLogout, withBackchannelLogoutOff } from './backchannel-logout.js'
 import { authIssuer, mcpResourceUrls } from './mcp-oauth.js'
 import { ensureMcpResource, type ResourceAdapter } from './mcp-resource-seed.js'
 import { sweepUnusedClients, type SweepAdapter } from './oauth-client-sweep.js'
@@ -269,7 +270,8 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
         // from the OAuth provider and are not affected.
         disableSettingJwtHeader: true,
       }),
-      oauthProvider({
+      // Its discovery documents say back-channel logout is off, as it is (ADR-0052 amendment 12).
+      withBackchannelLogoutOff(oauthProvider({
         scopes: [...OAUTH_SCOPES],
         accessTokenExpiresIn: 15 * 60,
         requirePKCE: true,
@@ -286,7 +288,7 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
         enforcePerClientResources: false,
         consentPage: `${webAppUrl}/oauth/consent`,
         loginPage: `${webAppUrl}/login`,
-      }),
+      })),
     ],
     disabledPaths: DEVICE_AUTHORIZATION_DISABLED_PATHS,
     rateLimit: {
@@ -332,6 +334,8 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
       // The MCP endpoint is the protected resource a client asks a token for (RFC 8707). Created on the
       // first OAuth request, not via the plugin's `resources` option, which seeds while the app boots.
       before: createAuthMiddleware(async (ctx) => {
+        // No client may name an address the server would POST to on logout (ADR-0052 amendment 12).
+        refuseBackchannelLogout(ctx.path, ctx.body)
         if (ctx.path.startsWith('/oauth2/')) await Promise.all(ensureResources.map((ensure) => ensure(ctx.context.adapter as unknown as ResourceAdapter)))
         if (ctx.path === '/oauth2/register') {
           // The name a client picks stands on the consent screen and every origin line: bounded (MCP-13).

@@ -41,6 +41,23 @@ export const REVOCATION_NOTICE: Readonly<Record<UnlockTier, string>> = {
 /** How long a price read from Stripe is reused before it is read again. */
 const PRICE_CACHE_MS = 10 * 60_000
 
+/**
+ * Bounds for a call to the Stripe API. Checkout, the session lookup and the price run while the user's request
+ * waits, the payment lookup while Stripe waits on the webhook. The SDK's defaults are 80 s per attempt and two
+ * retries, so a hung API would hold a request for minutes. Stripe answers these calls in well under 2 s; 8 s per
+ * attempt leaves room for a slow one, and one retry (the SDK sends an idempotency key, so a retried create is not
+ * doubled) bounds a call at about 17 s with the SDK's back-off.
+ */
+export const STRIPE_CONNECTION = { timeout: 8_000, maxNetworkRetries: 1 } as const
+
+/** The connection settings a client takes: the bounds, and in a test the address of a local stand-in. */
+export type StripeConnection = Pick<Stripe.StripeConfig, 'timeout' | 'maxNetworkRetries' | 'host' | 'port' | 'protocol'>
+
+/** The one place the Stripe client is built, with its bounds. */
+export function createStripeClient(secretKey: string, connection: StripeConnection = STRIPE_CONNECTION): Stripe {
+  return new Stripe(secretKey, connection)
+}
+
 /** The parts of the Stripe SDK the adapter uses; a test passes a stub, production the real client. */
 export type StripeClient = Pick<Stripe, 'checkout' | 'prices' | 'webhooks'>
 
@@ -54,7 +71,7 @@ export class StripePaymentProvider implements PaymentProvider {
     client?: StripeClient,
     private readonly clock: () => number = Date.now,
   ) {
-    this.stripe = client ?? new Stripe(config.secretKey)
+    this.stripe = client ?? createStripeClient(config.secretKey)
   }
 
   private priceIdOf(tier: UnlockTier): string | undefined {
