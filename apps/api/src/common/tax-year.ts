@@ -1,9 +1,6 @@
 /** The oldest tax year the API accepts in a path. */
 export const MIN_TAX_YEAR = 2000
 
-/** How many years the app offers: the running one and the ones before it. */
-export const SELECTABLE_TAX_YEAR_COUNT = 5
-
 /**
  * The running tax year by the server's clock, in German time (OPS-16): from 1 January 00:00 in Berlin the
  * new year runs, whatever the host's time zone. The client takes this from `GET /v1/capabilities`.
