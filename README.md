@@ -61,7 +61,7 @@ The owl is a tax advisor in a chat, built like Claude: the conversation is the m
 
 | File | Focus Area | Why It Matters |
 |:---|:---|:---|
-| [`packages/core/src/math/tarif.ts`](packages/core/src/math/tarif.ts) | **Pure Deterministic Math** | Pure TypeScript implementation of the German progressive income tax formula (§ 32a EStG) and splitting tariff. No dependencies, no I/O. One call takes about 65 nanoseconds on a laptop (`pnpm --filter @steuereule/core bench`). |
+| [`packages/tarif/src/tarif.ts`](packages/tarif/src/tarif.ts) | **Pure Deterministic Math** | Pure TypeScript implementation of the German progressive income tax formula (§ 32a EStG) and splitting tariff. No dependencies, no I/O. One call takes about 65 nanoseconds on a laptop (`pnpm --filter @steuereule/tarif bench`). |
 | [`packages/core/src/interview/matrix-fuzzing.test.ts`](packages/core/src/interview/matrix-fuzzing.test.ts) | **Combinatorial Fuzzing & Invariants** | Exhaustively traverses all **144 permutations** of the interview state machine and proves mathematical boundary invariants up to €100M (non-negativity, tariff monotonicity, absence contradiction gates). |
 | [`apps/api/src/prisma/encrypted-prisma.provider.ts`](apps/api/src/prisma/encrypted-prisma.provider.ts) | **Field Encryption** | Server-side **AES-256-GCM** encryption of the fields marked `@encrypted`, as a Prisma extension. Old keys stay readable through a list of decryption keys ([ADR-0008](docs/adr/0008-profile-persistence-encryption.html)). |
 | [`apps/api/src/health/health.controller.ts`](apps/api/src/health/health.controller.ts) | **SRE Health Probes** | Cloud-native `/v1/health/live` and `/v1/health/ready` probes; readiness checks that the database pool answers. |
@@ -125,10 +125,10 @@ Traditional tax software presents dense tabular forms without proactive guidance
 
 ## ⚡ High-Throughput Benchmarks
 
-The tariff functions have a Vitest benchmark (`pnpm --filter @steuereule/core bench`). It runs locally, not in CI. One run on a developer laptop:
+The tariff functions have a Vitest benchmark (`pnpm --filter @steuereule/tarif bench`). It runs locally, not in CI. One run on a developer laptop:
 
 ```text
- ✓ src/math/tarif.bench.ts (4)
+ ✓ src/tarif.bench.ts (4)
    ✓ Tarif & Tax Engine Throughput Benchmark
      · incomeTax (§ 32a EStG Grundtarif single)      16,484,019 ops/sec  (mean: 0.060 µs)
      · splittingTariff (§ 32a Abs. 5 married)         10,654,069 ops/sec  (mean: 0.093 µs)

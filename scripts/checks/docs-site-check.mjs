@@ -51,7 +51,7 @@ const posix = path.posix
 
 export function decodeEntities(s) {
   return s
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(Number.parseInt(h, 16)))
     .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
@@ -140,7 +140,9 @@ export function linkFindings(pages, exists) {
     for (const { attr, url, line } of extractRefs(html)) {
       if (url === '' || /^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('//')) continue
       const hashAt = url.indexOf('#')
-      const pathPart = (hashAt === -1 ? url : url.slice(0, hashAt)).replace(/\?.*$/, '')
+      const beforeHash = hashAt === -1 ? url : url.slice(0, hashAt)
+      const queryAt = beforeHash.indexOf('?')
+      const pathPart = queryAt === -1 ? beforeHash : beforeHash.slice(0, queryAt)
       const fragment = hashAt === -1 ? '' : safeDecode(url.slice(hashAt + 1))
       let target = page
       if (pathPart !== '') {

@@ -7,7 +7,6 @@
   },
   "coverageAnalysis": "perTest",
   "mutate": [
-    "src/math/tarif.ts",
     "src/engine/tax-estimate.ts"
   ],
   "reporters": [

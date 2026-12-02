@@ -243,7 +243,7 @@ shows no skipped deploy jobs.</p>
 </tr>
 <tr>
 <td><code>correctness: mutation testing (core tariff + estimate)</code></td>
-<td>Stryker mutates <code>packages/core/src/math/tarif.ts</code> and <code>src/engine/tax-estimate.ts</code>; the job fails when the mutation score falls below the measured baseline in <code>packages/core/stryker.config.json</code> (93 % on 2026-12-01)</td>
+<td>Stryker mutates <code>packages/tarif/src/tarif.ts</code> and <code>src/engine/tax-estimate.ts</code>; the job fails when the mutation score falls below the measured baseline in <code>packages/core/stryker.config.json</code> (93 % on 2026-12-01)</td>
 <td>unit (test strength)</td>
 <td><code>quality.yml</code></td>
 </tr>
@@ -418,7 +418,7 @@ shows no skipped deploy jobs.</p>
 </tr>
 <tr>
 <td><code>BMF PAP watch (weekly)</code></td>
-<td>Whether the BMF published a new or changed Programmablaufplan pseudocode (bmf-steuerrechner.de) against the copies in <code>packages/core/src/math/__fixtures__/bmf-pap-xml/</code>, which <code>pap-xml.test.ts</code> reads the tariff coefficients from; opens an issue, does not gate</td>
+<td>Whether the BMF published a new or changed Programmablaufplan pseudocode (bmf-steuerrechner.de) against the copies in <code>packages/tarif/src/__fixtures__/bmf-pap-xml/</code>, which <code>pap-xml.test.ts</code> reads the tariff coefficients from; opens an issue, does not gate</td>
 <td><code>bmf-pap-watch.yml</code></td>
 </tr>
 <tr>

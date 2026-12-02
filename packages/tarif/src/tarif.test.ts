@@ -3,16 +3,8 @@
 // implementation — the test is the independent check, not a tautology. Continuity assertions brace
 // the zone boundaries against each other (the same real evidence kaan/321's tarif.test.ts relied on).
 import { describe, expect, it } from 'vitest'
-import {
-  incomeTax,
-  isSupportedIncomeTaxYear,
-  kirchensteuer,
-  progressionClauseTax,
-  solidaritaetszuschlag,
-  splittingTariff,
-  zoneBoundaries,
-  type IncomeTaxYear,
-} from './tarif'
+import { incomeTax, isSupportedIncomeTaxYear, SOLI_RATE, soliOnFlatTax, churchTaxAmount, progressionClauseTax, solidaritySurcharge, splittingTariff, zoneBoundaries } from './tarif'
+import type { IncomeTaxYear } from './tax-years'
 
 describe('incomeTax — §32a EStG Grundtarif', () => {
   it('is zero at and below the Grundfreibetrag for every supported year', () => {
@@ -104,45 +96,45 @@ describe('splittingTarif — §32a Abs. 5 Splitting-Verfahren', () => {
   })
 })
 
-describe('solidaritaetszuschlag — §4 SolZG, in euros with the cents of the notice', () => {
+describe('solidaritySurcharge — §4 SolZG, in euros with the cents of the notice', () => {
   // 2025 Einzel-Freigrenze 19.950 € (§3 Abs. 3 SolZG).
   it('is zero at and below the Freigrenze', () => {
-    expect(solidaritaetszuschlag(0, 19950)).toBe(0)
-    expect(solidaritaetszuschlag(19950, 19950)).toBe(0)
+    expect(solidaritySurcharge(0, 19950)).toBe(0)
+    expect(solidaritySurcharge(19950, 19950)).toBe(0)
   })
 
   it('applies the Milderungszone cap (11.9 % of ESt − Freigrenze)', () => {
     // min(5.5 % × 30000, 11.9 % × (30000 − 19950)) = min(1650, 1195.95) → 1.195,95 €: fractions of a cent are dropped,
     // the cents stay (§ 4 Satz 3 SolZG). The euro variant used to drop them as well and gave 1.195 €.
-    expect(solidaritaetszuschlag(30000, 19950)).toBe(1195.95)
+    expect(solidaritySurcharge(30000, 19950)).toBe(1195.95)
   })
 
   it('applies the full 5.5 % above the Milderungszone', () => {
     // Milderungszone ends at 1.859375 × Freigrenze ≈ 37094; 40000 is above it → 5.5 %.
-    expect(solidaritaetszuschlag(40000, 19950)).toBe(2200)
+    expect(solidaritySurcharge(40000, 19950)).toBe(2200)
   })
 
   it('scales the Freigrenze for joint filing (Zusammenveranlagung = 2 ×)', () => {
     // Joint 2025 Freigrenze 39.900 €.
-    expect(solidaritaetszuschlag(39900, 39900)).toBe(0)
+    expect(solidaritySurcharge(39900, 39900)).toBe(0)
     // min(5.5 % × 60000, 11.9 % × (60000 − 39900)) = min(3300, 2391.9) → 2.391,90 €.
-    expect(solidaritaetszuschlag(60000, 39900)).toBe(2391.9)
+    expect(solidaritySurcharge(60000, 39900)).toBe(2391.9)
   })
 })
 
-describe('kirchensteuer — §51a EStG', () => {
+describe('churchTaxAmount — §51a EStG', () => {
   it('is zero for faktor 0', () => {
-    expect(kirchensteuer(10000, 0)).toBe(0)
+    expect(churchTaxAmount(10000, 0)).toBe(0)
   })
 
   it('applies the 8 % and 9 % factors', () => {
-    expect(kirchensteuer(10000, 0.08)).toBe(800)
-    expect(kirchensteuer(10000, 0.09)).toBe(900)
+    expect(churchTaxAmount(10000, 0.08)).toBe(800)
+    expect(churchTaxAmount(10000, 0.09)).toBe(900)
   })
 
   it('rejects any factor outside the closed set {0, 0.08, 0.09}', () => {
-    expect(() => kirchensteuer(10000, 0.07 as never)).toThrow(RangeError)
-    expect(() => kirchensteuer(10000, -1 as never)).toThrow(RangeError)
+    expect(() => churchTaxAmount(10000, 0.07 as never)).toThrow(RangeError)
+    expect(() => churchTaxAmount(10000, -1 as never)).toThrow(RangeError)
   })
 })
 
@@ -193,5 +185,24 @@ describe('splitting tariff 2025 against the BMF calculator (escalation case, che
     [87_155, 16_970],
   ])('zvE %i € → %i € ESt', (zve, est) => {
     expect(splittingTariff(zve, 0, 2025)).toBe(est)
+  })
+})
+
+describe('soliOnFlatTax — § 3 Abs. 3 SolZG', () => {
+  it('is 5,5 % of the flat tax in cents, from the first euro, rounded down', () => {
+    expect(soliOnFlatTax(0)).toBe(0)
+    expect(soliOnFlatTax(1)).toBe(5)
+    expect(soliOnFlatTax(1000)).toBe(5500)
+    expect(soliOnFlatTax(1234.99)).toBe(6787)
+  })
+
+  it('treats a negative flat tax as none', () => {
+    expect(soliOnFlatTax(-500)).toBe(0)
+  })
+})
+
+describe('SOLI_RATE', () => {
+  it('is 5,5 %', () => {
+    expect(SOLI_RATE).toBe(0.055)
   })
 })
