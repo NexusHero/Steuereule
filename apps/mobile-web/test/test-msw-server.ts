@@ -34,6 +34,7 @@ import {
   getAdvisorControllerGetSessionMockHandler,
   getAssistantsControllerListConnectedMockHandler,
   getAccountSecondFactorControllerStatusMockHandler,
+  getRemindersControllerGetSettingsMockHandler,
 } from '@steuereule/api-client/msw'
 import { SALARY_CERTIFICATE_FIELDS } from '@steuereule/core'
 import type { ProfileResponseDto, AuthCapabilitiesDto, DeviceCodeResponseDto, InterviewStateDto, LstbResponseDto, ChSalaryCertificateResponseDto, PensionResponseDto, KapitalResponseDto, RentalResponseDto, DeadlinesResponseDto, RolloverResponseDto, ConfirmationResponseDto, ChildrenResponseDto, LinkResponseDto, OwlSettingResponseDto, OwlCardsResponseDto, CommuteResponseDto } from '@steuereule/api-client'
@@ -388,6 +389,13 @@ export const server = setupServer(
   http.get('*/v1/verlauf', () => HttpResponse.json({ today: '2026-11-18', years: [], list: [], openItems: [], diffs: [], maskLessons: null })),
   // ADR-0052 §10 — connected assistants read defaults to an empty list.
   getAssistantsControllerListConnectedMockHandler([]),
+  // ADR-0118 §4 — every reminder starts off: no consent until the user switches one on.
+  getRemindersControllerGetSettingsMockHandler({
+    settings: [
+      { kind: 'objection-deadline', channel: 'email', enabled: false },
+      { kind: 'filing-deadline', channel: 'email', enabled: false },
+    ],
+  }),
   // ADR-0117 — an account is taken to have its second factor; a test of the setup gate says otherwise.
   getAccountSecondFactorControllerStatusMockHandler({ required: true, enabled: true }),
   // #451 slice 3 — the Arbeitstage mask reads the address for the holiday region; a fresh

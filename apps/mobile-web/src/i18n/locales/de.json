@@ -344,6 +344,18 @@
       "beschreibung": "Auf diesem Gerät liegt das Sprachmodell (ca. {{megabytes}} MB) im Browser-Speicher. Es enthält keine Daten von dir. Nach dem Löschen wird es beim nächsten Diktat wieder geladen, nur mit deiner Zustimmung.",
       "loeschen": "Sprachmodell löschen"
     },
+    "erinnerungen": {
+      "titel": "Erinnerungen an Fristen",
+      "beschreibung": "Per E-Mail, 7 Tage und 1 Tag vorher. Die E-Mail nennt nur die Frist, das Steuerjahr und das Datum.",
+      "einspruchTitel": "Einspruchsfrist",
+      "einspruchBeschreibung": "Für Bescheide, die du in SteuerEule erfasst hast und noch nicht angefochten hast.",
+      "abgabeTitel": "Abgabefrist",
+      "abgabeBeschreibung": "Für Steuerjahre, die du begonnen und noch nicht abgegeben hast, falls du zur Abgabe verpflichtet bist.",
+      "unbestaetigt": "Bestätige zuerst deine E-Mail-Adresse, dann kannst du Erinnerungen einschalten.",
+      "laden": "Erinnerungen werden geladen",
+      "ladefehler": "Deine Erinnerungen konnten nicht geladen werden. Versuche es später noch einmal.",
+      "speicherfehler": "Die Einstellung wurde nicht gespeichert. Versuche es noch einmal."
+    },
     "devices": {
       "heading": "Angemeldete Geräte",
       "loading": "Geräte werden geladen …",
@@ -5363,6 +5375,17 @@
     "Device": "SteuerEule — Gerät verbinden",
     "PasswordReset": "SteuerEule — Neues Passwort",
     "OauthConsent": "SteuerEule — Freigabe",
-    "standard": "SteuerEule"
+    "standard": "SteuerEule",
+    "ReminderUnsubscribe": "SteuerEule — Erinnerung abbestellen"
+  },
+  "erinnerungAbmelden": {
+    "titel": "Erinnerung abbestellen",
+    "frage": "Möchtest du diese Erinnerung nicht mehr per E-Mail bekommen?",
+    "bestaetigen": "Abbestellen",
+    "fertigEinspruch": "Du bekommst keine Erinnerungen an die Einspruchsfrist mehr.",
+    "fertigAbgabe": "Du bekommst keine Erinnerungen an die Abgabefrist mehr.",
+    "ungueltig": "Dieser Link ist ungültig. Deine Erinnerungen stellst du im Profil ein.",
+    "fehler": "Das hat nicht geklappt. Versuche es später noch einmal.",
+    "zumProfil": "Zu den Erinnerungen im Profil"
   }
 }

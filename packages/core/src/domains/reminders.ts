@@ -1,5 +1,5 @@
 import { appealDeadline } from './assessment'
-import { filingDeadlineFor, isSupportedDeadlineYear } from './deadlines'
+import { dayNumber, filingDeadlineFor, isSupportedDeadlineYear } from './deadlines'
 import { isTaxYearStatus, type TaxYearStatus } from './tax-year-status'
 
 /** The kinds of reminder (ADR-0118 §1): a closed set, extended by a new value and a new source function. */
@@ -72,8 +72,6 @@ export function filingReminderDeadline(year: { readonly taxYear: number; readonl
   if (!isSupportedDeadlineYear(year.taxYear)) return null
   return { kind: 'filing-deadline', taxYear: year.taxYear, endsOn: filingDeadlineFor(year.taxYear) }
 }
-
-const dayNumber = (iso: string): number => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / 86_400_000
 
 /** @pure-helper — the reminder due for `deadline` on `today` (ISO, Europe/Berlin), or null. */
 export function dueReminder(deadline: ReminderDeadline, today: string): DueReminder | null {

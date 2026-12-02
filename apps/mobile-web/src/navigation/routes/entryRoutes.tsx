@@ -11,6 +11,7 @@ import { LegalScreen } from '../../screens/legal/LegalScreen'
 import { operatorFromEnv, LEGAL_PAGES } from '../../screens/legal/texts'
 import { PasswordResetScreen } from '../../screens/PasswordResetScreen'
 import { OauthConsentScreen } from '../../screens/oauth/OauthConsentScreen'
+import { UnsubscribeScreen } from '../../screens/reminders/UnsubscribeScreen'
 import { carryAssistantSignIn } from '../../auth/assistant-sign-in'
 import { useAccountSession } from '../../auth/useAccountSession'
 import { clearPendingVerification } from '../../auth/pendingVerification'
@@ -106,4 +107,13 @@ export function PasswordResetRoute({ navigation, route }: NativeStackScreenProps
 
 export function OauthConsentRoute({ route }: NativeStackScreenProps<RootStackParamList, 'OauthConsent'>) {
   return <OauthConsentScreen clientId={route.params?.client_id} scope={route.params?.scope} />
+}
+
+export function ReminderUnsubscribeRoute({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'ReminderUnsubscribe'>) {
+  // As with the password reset: the token is read once and taken out of the address, so it stays out of the history.
+  const [token] = useState(() => route.params?.token)
+  useEffect(() => {
+    if (route.params?.token !== undefined) navigation.setParams({ token: undefined })
+  }, [navigation, route.params?.token])
+  return <UnsubscribeScreen token={token} onOpenProfile={() => navigation.navigate('App', { screen: 'Profile', params: { screen: 'ProfileHome' } })} />
 }

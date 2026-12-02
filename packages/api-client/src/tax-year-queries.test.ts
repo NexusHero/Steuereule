@@ -18,6 +18,7 @@ const UNAFFECTED_PATHS = [
   '/v1/auth/capabilities',
   '/v1/capabilities',
   '/v1/device/pending',
+  '/v1/erinnerungen',
   '/v1/eulen-modus/einstellung',
   '/v1/eulen-modus/personendaten-einwilligung',
   '/v1/oauth/client-info',

@@ -8,6 +8,7 @@ import { ProfileAppearanceSection } from './ProfileAppearanceSection'
 import { ProfileHapticsSection } from './ProfileHapticsSection'
 import { ProfileExpertModeSection } from './ProfileExpertModeSection'
 import { ProfileDictationModelSection } from './ProfileDictationModelSection'
+import { ProfileRemindersSection } from './ProfileRemindersSection'
 import { AssistantsListSection } from './AssistentenListSection'
 import { DeviceListSection } from '../device/DeviceListSection'
 import { SignOutSection } from './SignOutSection'
@@ -126,6 +127,7 @@ export function ProfileView({ profile, onEdit, justSaved, bp, onOpenPrivacy, onO
         </Card>
       ) : (
         <>
+          <ProfileRemindersSection />
           <AssistantsListSection />
           <DeviceListSection onCurrentSessionRevoked={onSignedOut} />
           <SignOutSection onSignedOut={onSignedOut} />
