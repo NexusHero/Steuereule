@@ -6,12 +6,13 @@ import type { GermanState } from '../common/postal-codes'
 import { incomeTax as basicTariff } from '../math/tarif'
 import { childTaxAllowance } from '../domains/children'
 import { applyHouseholdTaxReduction } from '../domains/household-services'
-import { calculateExtraordinaryBurden, type BurdenChildrenBracket } from '../domains/extraordinary-burdens'
+import type { BurdenChildrenBracket } from '../domains/extraordinary-burdens'
 import { withSpecialTariffs, type SpecialTariffFacts } from '../domains/business/special-tariffs'
 import { isSupportedIncomeTaxYear, type IncomeTaxYear, soliExemptionLimits, soliOnFlatTax, solidaritaetszuschlagInCents, splittingTariff } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { deductibleProvision, type ChildrenProvision, type PersonProvision } from '../domains/provision'
 import { flatTaxOnCapital } from './capital-flat-tax'
+import { churchTaxBalance, crossBorderOtherProvision, extraordinaryBurdenDeduction, socialSecurityProvision, withCapitalChurchTax } from './estimate-parts'
 import { afterTradeTaxCredit, businessTotal, creditBasis, creditPerson, lossesOfYear, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
 
 /** One spouse's wage income, as either the German Lohnsteuerbescheinigung or the Swiss Anlage N-Gre gives it. */
@@ -182,33 +183,26 @@ function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
   if (s.kind === 'employee') {
     const soliWithheld = soliWithheldCredit(s.soliWithheldEur, s.wageTax, year)
     const werbungskosten = Math.max(params.lumpSums.employee, s.commuteAllowance)
+    const social = socialSecurityProvision(s.socialSecurity, year)
     return {
       werbungskosten,
       income: s.grossWage - werbungskosten,
-      provision: {
-        from: Math.round(s.socialSecurity * params.provision.socialSecurityDeductibleShare.from) + s.selfPaidHealthCare,
-        to: Math.round(s.socialSecurity * params.provision.socialSecurityDeductibleShare.to) + s.selfPaidHealthCare,
-      },
+      provision: { from: social.from + s.selfPaidHealthCare, to: social.to + s.selfPaidHealthCare },
       credit: s.wageTax + soliWithheld.eur,
       wage: { grossEur: s.grossWage, wageTaxEur: s.wageTax },
       detail: s.provision,
       soliWithheld,
     }
   }
-  const other = Math.max(
-    s.selfPaidHealthCare,
-    Math.min(params.maxOtherProvisionEur, s.selfPaidHealthCare + s.otherProvisionEur),
-  )
+  const other = crossBorderOtherProvision(s.selfPaidHealthCare, s.otherProvisionEur, year)
   const werbungskosten = Math.max(params.lumpSums.employee, s.commuteAllowance)
   if (s.kind === 'mixed') {
     const soliWithheld = soliWithheldCredit(s.soliWithheldEur, s.wageTax, year)
+    const social = socialSecurityProvision(s.socialSecurity, year)
     return {
       werbungskosten,
       income: s.grossWage + s.wageEur - werbungskosten,
-      provision: {
-        from: Math.round(s.socialSecurity * params.provision.socialSecurityDeductibleShare.from) + s.pensionContributionsEur + s.selfPaidHealthCare,
-        to: Math.round(s.socialSecurity * params.provision.socialSecurityDeductibleShare.to) + s.pensionContributionsEur + other,
-      },
+      provision: { from: social.from + s.pensionContributionsEur + s.selfPaidHealthCare, to: social.to + s.pensionContributionsEur + other },
       credit: s.wageTax + soliWithheld.eur + s.swissWithholdingEur,
       wage: { grossEur: s.grossWage + s.wageEur, wageTaxEur: s.wageTax + s.swissWithholdingEur },
       detail: s.provision,
@@ -242,18 +236,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   const losses = lossesOfYear(input.year, true, income, input.losses)
   const bracket: BurdenChildrenBracket =
     input.childrenBracket ?? (input.children >= 3 ? '3+' : input.children >= 1 ? '1-2' : '0')
-  const deductibleBurdenEur =
-    (input.healthExpensesEur ?? 0) > 0
-      ? Math.round(
-          calculateExtraordinaryBurden({
-            year,
-            gdeEur,
-            expensesEur: input.healthExpensesEur ?? 0,
-            filing: 'zusammen',
-            childrenBracket: bracket,
-          }).deductibleEur,
-        )
-      : 0
+  const deductibleBurdenEur = extraordinaryBurdenDeduction({ year, gdeEur, expensesEur: input.healthExpensesEur, filing: 'zusammen', childrenBracket: bracket })
   // With the lines of every spouse the deduction is the one on the notice; otherwise the range (ADR-0094).
   const details = spouses.map((s) => s.detail).filter((d) => d !== null)
   const provisionLines = details.length > 0 && details.every((d) => d !== undefined) ? deductibleProvision(input.year, details as PersonProvision[], input.childrenProvision) : null
@@ -321,14 +304,8 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
     withheld,
   })
   // The church tax on the flat-taxed capital income comes on top, outside Kappung and Kirchgeld; what a bank withheld of it is credited.
-  const churchTax: EstimateChurchTax =
-    onIncome.kind === 'spanne'
-      ? { ...onIncome, due: { from: onIncome.due.from + capital.churchTax.from, to: onIncome.due.to + capital.churchTax.to }, withheld: onIncome.withheld + (input.capitalChurchTaxWithheldEur ?? 0) }
-      : onIncome
-  const churchBalance =
-    churchTax.kind === 'spanne'
-      ? { from: churchTax.withheld - churchTax.due.to, to: churchTax.withheld - churchTax.due.from }
-      : { from: 0, to: 0 }
+  const churchTax = withCapitalChurchTax(onIncome, capital.churchTax, input.capitalChurchTaxWithheldEur)
+  const churchBalance = churchTaxBalance(churchTax)
 
   const prepaidSoli = input.prepayments?.soliEur ?? 0
   const credit = spouses.reduce((sum, s) => sum + s.credit, 0) + (input.capitalTaxWithheldEur ?? 0) + (input.prepayments?.incomeTaxEur ?? 0)

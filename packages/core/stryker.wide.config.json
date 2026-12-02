@@ -9,6 +9,7 @@
   "mutate": [
     "src/engine/married-estimate.ts",
     "src/engine/capital-flat-tax.ts",
+    "src/engine/estimate-parts.ts",
     "src/domains/provision.ts",
     "src/domains/church-tax.ts",
     "src/domains/children.ts",

@@ -2,7 +2,7 @@ import { euroFromCents, roundToCents, type Cents } from '../common/cents'
 import { incomeTax, isSupportedIncomeTaxYear, soliExemptionLimits, soliOnFlatTax, solidaritaetszuschlag, type IncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { applyHouseholdTaxReduction } from '../domains/household-services'
-import { calculateExtraordinaryBurden, type BurdenChildrenBracket } from '../domains/extraordinary-burdens'
+import type { BurdenChildrenBracket } from '../domains/extraordinary-burdens'
 import { churchTaxOnIncome, type ChurchMembership, type EstimateChurchTax } from '../domains/church-tax'
 import { childTaxAllowance } from '../domains/children'
 import type { GermanState } from '../common/postal-codes'
@@ -11,6 +11,7 @@ import { deductibleProvision, type PersonProvision, type ProvisionDeduction } fr
 import { withSpecialTariffs } from '../domains/business/special-tariffs'
 import type { SingleCapital } from '../domains/capital'
 import { flatTaxOnCapital } from './capital-flat-tax'
+import { churchTaxBalance, crossBorderOtherProvision, extraordinaryBurdenDeduction, socialSecurityProvision, withCapitalChurchTax } from './estimate-parts'
 import { afterTradeTaxCredit, businessTotal, creditBasis, creditPerson, lossesOfYear, type BusinessEstimate, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
 
 /** What the estimate needs to know about the church tax of one person. */
@@ -258,11 +259,8 @@ function progressionIncome(benefits: number | undefined, wages: number, actualWo
 export function taxEstimateEmployee(e: EmployeeEstimateInput): TaxEstimate {
   if (!isSupportedIncomeTaxYear(e.year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
   const params = getTaxYearParameters(e.year)
-  const share = params.provision.socialSecurityDeductibleShare
-  const provision = {
-    from: Math.round(e.sozialversicherung * share.from) + e.selfPaidKvPv,
-    to: Math.round(e.sozialversicherung * share.to) + e.selfPaidKvPv,
-  }
+  const social = socialSecurityProvision(e.sozialversicherung, params.year)
+  const provision = { from: social.from + e.selfPaidKvPv, to: social.to + e.selfPaidKvPv }
   const werbungskosten = Math.max(params.lumpSums.employee, e.commuterAllowance + e.otherIncomeRelatedExpenses)
   const soliWithheld = soliWithheldCredit(e.soliWithheldEur ?? 'derive-from-wage-tax', e.lohnsteuer, params.year)
   return estimate({
@@ -295,15 +293,12 @@ export function taxEstimateEmployee(e: EmployeeEstimateInput): TaxEstimate {
 export function taxEstimateCrossBorder(e: CrossBorderEstimateInput): TaxEstimate {
   if (!isSupportedIncomeTaxYear(e.year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
   const params = getTaxYearParameters(e.year)
-  const otherDeductible = Math.max(
-    e.healthInsuranceEur,
-    Math.min(params.maxOtherProvisionEur, e.healthInsuranceEur + e.otherProvisionEur),
-  )
+  const otherDeductible = crossBorderOtherProvision(e.healthInsuranceEur, e.otherProvisionEur, params.year)
   const german = e.germanWage
-  const share = params.provision.socialSecurityDeductibleShare
+  const social = socialSecurityProvision(german?.socialSecurity ?? 0, params.year)
   const provision = {
-    from: e.retirementProvisionEur + e.healthInsuranceEur + (german ? Math.round(german.socialSecurity * share.from) : 0),
-    to: e.retirementProvisionEur + otherDeductible + (german ? Math.round(german.socialSecurity * share.to) : 0),
+    from: e.retirementProvisionEur + e.healthInsuranceEur + social.from,
+    to: e.retirementProvisionEur + otherDeductible + social.to,
   }
   const credited = e.withholdingTaxEur + (german?.wageTax ?? 0)
   const soliWithheld = german ? soliWithheldCredit(german.soliWithheldEur, german.wageTax, params.year) : undefined
@@ -420,11 +415,8 @@ export function taxEstimateSelfEmployed(e: SelfEmployedEstimateInput): TaxEstima
   const params = getTaxYearParameters(e.year)
   const own = deductibleProvision(e.year, [e.provision]).totalEur
   const wage = e.wage
-  const share = params.provision.socialSecurityDeductibleShare
-  const provision = {
-    from: own + (wage ? Math.round(wage.socialSecurity * share.from) : 0),
-    to: own + (wage ? Math.round(wage.socialSecurity * share.to) : 0),
-  }
+  const social = socialSecurityProvision(wage?.socialSecurity ?? 0, params.year)
+  const provision = { from: own + social.from, to: own + social.to }
   // § 9a Satz 2 EStG: the lump sum comes off only up to the wage, so it never makes a loss.
   const werbungskosten = wage ? (wage.workExpensesEur > params.lumpSums.employee ? wage.workExpensesEur : Math.min(params.lumpSums.employee, wage.gross)) : 0
   const soliWithheld = wage ? soliWithheldCredit(wage.soliWithheldEur, wage.wageTax, params.year) : undefined
@@ -492,18 +484,7 @@ function estimate(input: {
   const gdeBeforeLosses = sumOfIncome - Math.min(singleParentRelief, Math.max(0, sumOfIncome))
   const gdeEur = Math.max(0, gdeBeforeLosses)
   const losses = lossesOfYear(input.year, false, gdeBeforeLosses, input.losses)
-  const deductibleBurdenEur =
-    (input.healthExpensesEur ?? 0) > 0
-      ? Math.round(
-          calculateExtraordinaryBurden({
-            year: input.year,
-            gdeEur,
-            expensesEur: input.healthExpensesEur ?? 0,
-            filing: 'einzel',
-            childrenBracket: input.childrenBracket ?? '0',
-          }).deductibleEur,
-        )
-      : 0
+  const deductibleBurdenEur = extraordinaryBurdenDeduction({ year: input.year, gdeEur, expensesEur: input.healthExpensesEur, filing: 'einzel', childrenBracket: input.childrenBracket ?? '0' })
   // § 10 Abs. 1 Nr. 4 EStG: church tax paid in the year (here: withheld with the wage) is a Sonderausgabe; the
   // church tax on flat-taxed capital income is not (Halbsatz 2).
   const churchTaxPaid = input.churchTax?.membership.kind === 'member' ? (input.churchTax.withheld ?? 0) : 0
@@ -534,14 +515,8 @@ function estimate(input: {
   }
   const onIncome = church ? estimateChurchTax(input.year, church, taxableIncome, reductionEur) : undefined
   // The church tax on the flat-taxed capital income comes on top; what a bank withheld of it is credited.
-  const churchTax: EstimateChurchTax | undefined =
-    onIncome?.kind === 'spanne'
-      ? { ...onIncome, due: { from: onIncome.due.from + capital.churchTax.from, to: onIncome.due.to + capital.churchTax.to }, withheld: onIncome.withheld + (input.capital?.churchTaxWithheldEur ?? 0) }
-      : onIncome
-  const churchBalance =
-    churchTax?.kind === 'spanne'
-      ? { from: churchTax.withheld - churchTax.due.to, to: churchTax.withheld - churchTax.due.from }
-      : { from: 0, to: 0 }
+  const churchTax = withCapitalChurchTax(onIncome, capital.churchTax, input.capital?.churchTaxWithheldEur)
+  const churchBalance = churchTaxBalance(churchTax)
   // § 36 Abs. 2 Nr. 2 EStG: Kapitalertragsteuer and the Soli on it, as the banks withheld them.
   const capitalWithheld = input.capital?.withheldEur ?? 0
   const prepaid = (input.prepayments?.incomeTaxEur ?? 0) + (input.prepayments?.soliEur ?? 0)
