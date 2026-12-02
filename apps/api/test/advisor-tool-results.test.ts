@@ -16,6 +16,12 @@ describe('toolResultLine', () => {
     expect(toolResultLine('stage_field_draft', { ok: true, stagedAction: { effect: 'not-computable', deltaEur: 0 } })).toBe('fertig')
   })
 
+  it('the tax class comparison names the one annual tax every variant shares (#651)', () => {
+    expect(toolResultLine('compare_tax_classes', { ok: true, annualTaxEur: 10112 })).toBe('gleiche Jahressteuer 10.112 € in jeder Variante')
+    expect(toolResultLine('compare_tax_classes', { ok: true })).toBe('offen')
+    expect(toolResultLine('compare_tax_classes', { ok: false, error: 'kein PAP' })).toBe('nicht möglich')
+  })
+
   it('gives the income tax the tariff yields', () => {
     expect(toolResultLine('compute_income_tax', { ok: true, incomeTaxEur: 12345, totalEur: 13000 })).toBe('12.345 €')
   })

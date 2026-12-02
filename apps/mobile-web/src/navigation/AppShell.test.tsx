@@ -18,6 +18,7 @@ vi.mock('../screens/funnel/KontoWandScreen', async (importOriginal) => ({ ...(aw
 vi.mock('../screens/submission/SubmissionScreen', async () => ({ SubmissionScreen: (await import('./stubScreen')).stubScreen('submission') }))
 vi.mock('../screens/plausibility/PlausibilityScreen', async () => ({ PlausibilityScreen: (await import('./stubScreen')).stubScreen('plausibility') }))
 vi.mock('../screens/filing-type-comparison/FilingTypeComparisonScreen', async () => ({ FilingTypeComparisonScreen: (await import('./stubScreen')).stubScreen('comparison') }))
+vi.mock('../screens/tax-class-comparison/TaxClassComparisonScreen', async () => ({ TaxClassComparisonScreen: (await import('./stubScreen')).stubScreen('taxclasses') }))
 vi.mock('../screens/assessment/AssessmentScreen', async () => ({ AssessmentScreen: (await import('./stubScreen')).stubScreen('assessment') }))
 vi.mock('../screens/capital/CapitalScreen', async () => ({ CapitalScreen: (await import('./stubScreen')).stubScreen('capital') }))
 vi.mock('../screens/rental/RentalScreen', async () => ({ RentalScreen: (await import('./stubScreen')).stubScreen('rental') }))
@@ -272,6 +273,27 @@ describe('the full-screen routes', () => {
     await at('CockpitHome')
   })
 
+  // #651: the calculator opens from the filing-type comparison, the Stammdaten and the Strom; it leads to the question.
+  it('the tax class calculator: from the comparison and back, on to the question, home when it was the first route', async () => {
+    await open('/app/steuerjahr/2025/veranlagungsvergleich')
+    press('comparison', 'onOpenTaxClasses')
+    await at('TaxClassComparison', { year: YEAR })
+    press('taxclasses', 'onBack')
+    await at('FilingTypeComparison')
+    await open('/app/steuerjahr/2025/steuerklassen-rechner')
+    press('taxclasses', 'onAnswerTaxClasses')
+    await at('Catalog', { year: YEAR, entry: 'steuerklassen' })
+    await open('/app/steuerjahr/2025/steuerklassen-rechner')
+    press('taxclasses', 'onBack')
+    await at('CockpitHome')
+  })
+
+  it('the Strom summary leads to the tax class question', async () => {
+    await open('/app/steuerjahr/2025/strom/fertig')
+    press('strom', 'onAnswerTaxClasses')
+    await at('Catalog', { year: YEAR, entry: 'steuerklassen' })
+  })
+
   describe('the Abgabe', () => {
     it('opens the route of a tile, the fill-in help, and the printout the shell offers', async () => {
       const onOpenPrintout = vi.fn()
@@ -362,6 +384,12 @@ describe('the master data and the partner', () => {
     expect(propsOf('pension')).toMatchObject({ partnerName: 'Sabine' })
     press('pension', 'onDone')
     await at('CockpitMasterData')
+  })
+
+  it('opens the tax class calculator from the master data (#651)', async () => {
+    await open('/app/steuerjahr/2025/stammdaten')
+    press('masterdata', 'onOpenTaxClasses')
+    await at('TaxClassComparison', { year: YEAR })
   })
 
   it('goes back from the master data to the home', async () => {

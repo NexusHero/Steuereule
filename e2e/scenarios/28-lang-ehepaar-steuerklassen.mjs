@@ -20,6 +20,9 @@ async function answerTaxClasses(page, { steuerklassen: value }) {
   if (!answered.ok()) fail(`Scenario 28: saving the tax classes ${value} answered HTTP ${answered.status()}`)
   const body = JSON.parse(answered.request().postData() ?? '{}')
   if (body.questionId !== 'steuerklassen' || body.value !== value) fail(`Scenario 28: saved ${JSON.stringify(body)} instead of steuerklassen=${value}`)
+  // A saved answer ends the one-question entry: the app leaves the catalog on its own. Waiting for that keeps the next
+  // navigation from racing it (net::ERR_ABORTED in CI run 46974654128).
+  await page.waitForURL((url) => !url.pathname.includes('/katalog/'), { timeout: 15_000 })
   const year = new URL(answered.url()).pathname.match(/steuerjahre\/(\d{4})\//)?.[1]
   if (!year) fail(`Scenario 28: no tax year in ${answered.url()}`)
   return year
@@ -53,8 +56,7 @@ export async function runScenario28(browser, webOrigin) {
   await page.locator('[data-testid="strom-steuerklassen"]').click()
   const year = await answerTaxClasses(page, { steuerklassen: 'III/V' })
 
-  // From the household: the married couple gets the calculator in the Stammdaten.
-  await page.goto(`${webOrigin}/app`, { waitUntil: 'networkidle' })
+  // From the household: the married couple gets the calculator in the Stammdaten. The catalog has led back to the cockpit.
   await page.locator('[data-testid="cockpit-stammdaten"]').click()
   await page.locator('[data-testid="stammdaten-familienstand-verheiratet"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="stammdaten-familienstand-verheiratet"]').click()
