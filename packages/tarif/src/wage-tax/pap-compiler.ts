@@ -37,9 +37,24 @@ function decodeEntities(text: string): string {
   return text.replace(/&(lt|gt|amp|quot|apos);/g, (_, name: string) => ({ lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" })[name] ?? '')
 }
 
+/** The document without its comments, each cut from `<!--` to its `-->`; a comment left open is refused. */
+function withoutComments(xml: string): string {
+  const OPEN = '<!--'
+  const CLOSE = '-->'
+  let out = ''
+  let at = 0
+  for (let start = xml.indexOf(OPEN); start !== -1; start = xml.indexOf(OPEN, at)) {
+    const end = xml.indexOf(CLOSE, start + OPEN.length)
+    if (end === -1) throw new SyntaxError('unterminated comment in the PAP')
+    out += xml.slice(at, start)
+    at = end + CLOSE.length
+  }
+  return out + xml.slice(at)
+}
+
 /** A parser for the subset of XML the PAP uses: elements with quoted attributes, comments, no text content. */
 export function parsePapXml(xml: string): XmlNode {
-  const source = xml.replace(/^﻿/, '').replace(/<!--[\s\S]*?-->/g, '')
+  const source = withoutComments(xml.replace(/^﻿/, ''))
   const root: XmlNode = { tag: '#root', attrs: {}, children: [] }
   const stack: XmlNode[] = [root]
   const tag = /<(\/?)([A-Za-z]+)((?:\s+[A-Za-z_]+\s*=\s*"[^"]*")*)\s*(\/?)>/g

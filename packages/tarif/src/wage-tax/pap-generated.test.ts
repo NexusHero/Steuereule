@@ -56,6 +56,9 @@ describe('PAP compiler — translates the pseudocode language and refuses anythi
     expect(() => parsePapXml('<PAP name="Lohnsteuer2026"><METHODS></PAP>')).toThrow(/closes/)
     expect(() => parsePapXml('<PAP name="x">text</PAP>')).toThrow(/unexpected text/)
     expect(() => parsePapXml('<A/><B/>')).toThrow(/one <PAP>/)
+    // Comments are dropped whole; one left open is refused, not half-read.
+    expect(parsePapXml('<!-- a --><PAP name="x"><!-- b <!-- c --></PAP>')).toEqual({ tag: 'PAP', attrs: { name: 'x' }, children: [] })
+    expect(() => parsePapXml('<PAP name="x"><!-- open</PAP>')).toThrow(new SyntaxError('unterminated comment in the PAP'))
     const pap = (body: string) =>
       `<PAP name="Lohnsteuer2099"><!-- Stand: 2098-10-01 12:00 --><VARIABLES><INPUTS><INPUT name="STKL" type="int"/></INPUTS></VARIABLES><CONSTANTS/><METHODS><MAIN>${body}</MAIN></METHODS></PAP>`
     expect(compilePap({ xml: pap('<EVAL exec="STKL = 1"/>'), file: 'x.xml', sha256: '0' })).toContain('this.STKL = 1')
