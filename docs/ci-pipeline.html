@@ -384,7 +384,7 @@ shows no skipped deploy jobs.</p>
 </thead>
 <tbody><tr>
 <td><code>performance: load (many users)</code></td>
-<td>Seeded multi-user load with think times holds up</td>
+<td>Seeded multi-user load with think times holds up: 50 users on a pull request, 100 users (the design target of 43 requests a second plus a margin) nightly with a p95 of 1,000 ms; a report-only step at 250 and 500 users shows where one process saturates (<a href="sre/capacity-model.html#load-test">capacity model</a>)</td>
 <td><code>load.yml</code></td>
 </tr>
 </tbody></table></div>

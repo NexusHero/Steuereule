@@ -8,18 +8,12 @@ export type {
   AbortedTurn,
   AdvisorPlanView,
   ChatReceiptResult,
-  CockpitBannerState,
   CopilotBridgeContextValue,
   CopilotBridgeProviderProps,
   CopilotMode,
   OwlViewMode,
-  ParseReceiptInput,
   PlanStepView,
-  SendStreamingOptions,
-  StaleConflictState,
-  StaleFieldConflict,
   StreamOutcome,
-  TileProvenanceKind,
 } from './CopilotBridge.types'
 export { abortPlan } from './CopilotBridgeHelpers'
 

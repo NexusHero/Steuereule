@@ -2,7 +2,8 @@
 # endpoints against the real server and a real Postgres. Measures what the single-user gate in ci.yml cannot:
 # behaviour with hundreds of users at once. Runs on every pull request with a small load, so its check can be
 # required like every other one (a check that only runs on some PRs would leave the others waiting forever),
-# and nightly / on demand at full size.
+# and nightly / on demand at the size of the design target (100 users, about 50 requests a second), followed by
+# a ceiling measurement at 250 and 500 users that reports and does not fail on latency (see docs/sre/capacity-model.html).
 name: Load
 
 on:
@@ -11,8 +12,8 @@ on:
   workflow_dispatch:
     inputs:
       users:
-        description: Number of virtual users
-        default: '500'
+        description: Number of virtual users in the budgeted step (100 offer about 50 requests a second, the design target of docs/sre/capacity-model.html plus a margin)
+        default: '100'
       seconds:
         description: Duration of the run in seconds
         default: '60'
@@ -60,8 +61,9 @@ jobs:
       PORT: '3302'
       TRUSTED_PROXIES: none
       # Pull requests and pushes run a small load (catches a regression without costing a full run);
-      # the nightly and manual runs use the full size.
-      LOADTEST_USERS: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && '50' || inputs.users || '500' }}
+      # the nightly and manual runs use the design-target size. 500 users offer about 250 requests a second, which one
+      # API process on a shared 4-vCPU runner does not serve (about 100 requests a second were measured), so 500 is not a budget.
+      LOADTEST_USERS: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && '50' || inputs.users || '100' }}
       LOADTEST_SECONDS: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && '20' || inputs.seconds || '60' }}
       LOADTEST_COOKIES: /tmp/loadtest-cookies.txt
     steps:
@@ -96,11 +98,21 @@ jobs:
           node --import tsx dist/main.js > /tmp/steuereule-api-load.log 2>&1 &
           echo $! > /tmp/steuereule-api-load.pid
           curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors --retry-connrefused "${API_ORIGIN}/v1/health/ready"
-      - name: Many-user load (p95 of every endpoint <= 1000 ms, 0.5 % errors at most)
+      - name: Many-user load at the design target (p95 of every endpoint <= 1000 ms, 0.5 % errors at most)
         run: >-
           node scripts/loadtest/multi-user.mjs --cookies "${LOADTEST_COOKIES}" --users "${LOADTEST_USERS}"
           --seconds "${LOADTEST_SECONDS}" --think 1000-3000 --url "${API_ORIGIN}" --origin "${WEB_ORIGIN}"
           --pid "$(cat /tmp/steuereule-api-load.pid)" --max-p95 1000 --max-error-rate 0.5
+      # Reports where the single process saturates (offered vs achieved rate, server and generator CPU). The latency is
+      # printed and not gated: past the ceiling it is queueing in a closed loop. Errors still fail the run.
+      - name: Ceiling (report only, 250 and 500 users, errors at most 0.5 %)
+        if: ${{ github.event_name != 'pull_request' && github.event_name != 'push' }}
+        run: |
+          for users in 250 500; do
+            node scripts/loadtest/multi-user.mjs --cookies "${LOADTEST_COOKIES}" --users "${users}" \
+              --seconds "${LOADTEST_SECONDS}" --think 1000-3000 --url "${API_ORIGIN}" --origin "${WEB_ORIGIN}" \
+              --pid "$(cat /tmp/steuereule-api-load.pid)" --max-error-rate 0.5
+          done
       - name: API log (on failure)
         if: failure()
         run: cat /tmp/steuereule-api-load.log || true

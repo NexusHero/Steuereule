@@ -130,12 +130,17 @@ async function main(): Promise<void> {
       create: { userId, taxYear: year, baseEstimate: 0, openItems, openConflicts: 0, status },
       update: { status, openItems },
     })
+  // A coupling row is written as its Person A: the database refuses it for anyone else (`app_rls.guard_person_a`),
+  // and a trigger binds the login of this seed too, whatever the row-level policies let it pass.
   const link = (year: number, filingType: 'einzel' | 'zusammen') =>
-    basePrisma.taxYearLink.upsert({
-      where: { personAUserId_taxYear: { personAUserId: userId, taxYear: year } },
-      create: { personAUserId: userId, personBUserId: spouse(year), taxYear: year, filingType },
-      update: { personBUserId: spouse(year), filingType, invitationCode: null, invitationCodeValidUntil: null },
-    })
+    basePrisma.$transaction([
+      basePrisma.$executeRaw`SELECT set_config('steuereule.user_id', ${userId}, true)`,
+      basePrisma.taxYearLink.upsert({
+        where: { personAUserId_taxYear: { personAUserId: userId, taxYear: year } },
+        create: { personAUserId: userId, personBUserId: spouse(year), taxYear: year, filingType },
+        update: { personBUserId: spouse(year), filingType, invitationCode: null, invitationCodeValidUntil: null },
+      }),
+    ])
   const lstb = (owner: string, year: number, p: Person) => {
     const data = { bruttoarbeitslohn: String(p.brutto), lohnsteuer: String(p.lst), sozialversicherung: String(p.sv), arbeitgeber: owner === userId ? (EMPLOYER_A[year] ?? null) : EMPLOYER_B }
     return prisma.lstb.upsert({

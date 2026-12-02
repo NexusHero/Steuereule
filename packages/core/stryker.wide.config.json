@@ -8,6 +8,7 @@
   "coverageAnalysis": "perTest",
   "mutate": [
     "src/engine/married-estimate.ts",
+    "src/engine/assess-income.ts",
     "src/engine/capital-flat-tax.ts",
     "src/engine/estimate-parts.ts",
     "src/domains/provision.ts",

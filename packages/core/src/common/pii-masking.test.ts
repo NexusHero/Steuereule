@@ -299,6 +299,32 @@ describe('PII Masking (ADR-0052 §8 — Personenbezogene Daten: schreiben ja, le
       const scrubbed = scrubDocumentTextPii(doc)
       expect(scrubbed).toContain('50000 Bruttoarbeitslohn')
     })
+
+    // A doctor's invoice or an insurer's letter of a user whose name the profile does not hold yet (a guest, a
+    // first upload): the lines that name the person by their label go, whatever the name is.
+    it('strips the lines an invoice or insurance letter names the person on, without a known name', () => {
+      const doc = [
+        'Patientin: Erika Mustermann, geb. 12.08.1964',
+        'Patient Max Mustermann',
+        'Kontoinhaber Erika Mustermann',
+        'Kontoinhaberin: Erika Mustermann',
+        'Versichertennummer A123456789',
+        'Versicherten-Nr. A123456789',
+        'Versicherte Person: Erika Mustermann',
+        'Versicherungsnehmer: Erika Mustermann',
+        'Diagnose: Zerrung',
+        'Betrag 180,00 EUR',
+      ].join('\n')
+      const scrubbed = scrubDocumentTextPii(doc)
+      expect(scrubbed).not.toMatch(/Mustermann|A123456789/)
+      expect(scrubbed).toContain('Diagnose: Zerrung')
+      expect(scrubbed).toContain('Betrag 180,00 EUR')
+    })
+
+    it('keeps the amount lines of an insurance statement that only start like such a label', () => {
+      const doc = 'Versicherte Leistungen 1.200,00 EUR\nPatientenverfügung liegt vor\nVersicherungsbeitrag 2.400,00 EUR'
+      expect(scrubDocumentTextPii(doc)).toBe(doc)
+    })
   })
 })
 

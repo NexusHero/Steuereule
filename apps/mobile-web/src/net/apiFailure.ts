@@ -81,12 +81,6 @@ export function refusalError(refusal: AnsweredRefusal | null | undefined): ApiEr
   return refusal?.status === undefined ? new NetworkError() : new ApiError(refusal.status, { code: refusal.code })
 }
 
-/** Whether a retry can help on its own (React Query retry policy): a dropped connection or a server hiccup. */
-export function isTransientFailure(error: unknown): boolean {
-  const { kind } = classifyApiFailure(error)
-  return kind === 'offline' || kind === 'server'
-}
-
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
 /**
@@ -135,15 +129,6 @@ export function apiFailureMessage(
     case 'unknown':
       return t('apiFehler.unknown')
   }
-}
-
-/** The field errors of a 400, keyed by field path, for showing next to each input. */
-export function fieldErrorsOf(error: unknown): Readonly<Record<string, string>> {
-  const out: Record<string, string> = {}
-  for (const { field, message } of classifyApiFailure(error).fieldErrors) {
-    if (out[field] === undefined) out[field] = message
-  }
-  return out
 }
 
 /** `(error) => German message`, bound to the app's language. */

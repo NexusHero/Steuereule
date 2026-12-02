@@ -52,7 +52,7 @@
 </tr>
 <tr>
 <td align="left">Runtime</td>
-<td align="left">Node.js ≥ 22 (CI and images: 24), pnpm 10</td>
+<td align="left">Node.js ≥ 22 (CI and images: 26), pnpm 10</td>
 <td align="left"><code>package.json</code></td>
 </tr>
 <tr>
@@ -72,12 +72,12 @@
 </tr>
 <tr>
 <td align="left">Client</td>
-<td align="left">Expo 53 with React Native Web; what ships is the web app</td>
+<td align="left">Expo 58 with React Native Web; what ships is the web app</td>
 <td align="left"><code>apps/mobile-web</code></td>
 </tr>
 <tr>
 <td align="left">Core</td>
-<td align="left">no npm runtime dependencies; three files use <code>node:crypto</code></td>
+<td align="left">no runtime dependencies from the registry; the one dependency is the workspace package <code>@steuereule/tarif</code>, which has none; three files use <code>node:crypto</code></td>
 <td align="left"><code>packages/core/package.json</code></td>
 </tr>
 <tr>

@@ -13,7 +13,7 @@ import { GlassFormPreviewHeader } from './GlassFormPreviewHeader'
 import { GlassFormPreviewFilterRow } from './GlassFormPreviewFilterRow'
 import { GlassFormPreviewSectionCard } from './GlassFormPreviewSectionCard'
 
-export type { GlassFormRow, GlassFormSection } from './glassFormTypes'
+export type { GlassFormRow } from './glassFormTypes'
 
 export interface GlassFormPreviewProps {
   readonly year: number

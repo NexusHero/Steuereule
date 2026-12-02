@@ -5,6 +5,7 @@ import {
   PERSON_B_HANDLE,
   replaceNamesWith,
   advisorContextUsage,
+  isAiWritableField,
   scrubUserMessagePii,
   type AdvisorActionProposal,
   type AdvisorHistoryEntry,
@@ -154,12 +155,42 @@ export function historySources(
   /** With the consent to personal data the history goes as written (ADR-0091); without it, masked again on every read. */
   personalDataConsent = false,
 ): AdvisorHistorySource[] {
+  const masked = (text: string): string => scrubUserMessagePii(replaceNamesWith(text, spouseNames, PERSON_B_HANDLE), [...knownNames])
   return records.map((msg) => ({
     role: msg.role,
-    content: personalDataConsent ? msg.content : scrubUserMessagePii(replaceNamesWith(msg.content, spouseNames, PERSON_B_HANDLE), [...knownNames]),
-    meta: msg.meta,
+    content: personalDataConsent ? msg.content : masked(msg.content),
+    meta: personalDataConsent ? msg.meta : maskedDrafts(msg.meta, masked),
     status: msg.status,
   }))
+}
+
+/** What stands for the value of a personal field in the history while the consent is missing. */
+export const PROTECTED_DRAFT_VALUE = '[GESCHÜTZT]'
+
+/** A field the owl writes only with the consent to personal data: its value is personal whatever it reads like. */
+function isPersonalField(screen: string, field: string): boolean {
+  return !isAiWritableField(screen, field, false) && isAiWritableField(screen, field, true)
+}
+
+/**
+ * The drafts of an answer as the model may read them without the consent (ADR-0091). The history names every
+ * draft with its label and value, so a draft made while the consent stood would carry a name, a birthdate or
+ * an address to the model after the consent was withdrawn. The value of a personal field is replaced as a
+ * whole (a birthdate or a religion key matches no pattern); every other label and value is masked like text.
+ */
+function maskedDrafts(meta: AdvisorMessageMeta | null, masked: (text: string) => string): AdvisorMessageMeta | null {
+  if (meta === null || (!meta.action && !meta.actions && !meta.twoPaths)) return meta
+  const draft = <Draft extends AdvisorActionProposal>(action: Draft): Draft => ({
+    ...action,
+    label: masked(action.label),
+    newValue: isPersonalField(action.screen, action.field) ? PROTECTED_DRAFT_VALUE : masked(action.newValue),
+  })
+  return {
+    ...meta,
+    ...(meta.action ? { action: draft(meta.action) } : {}),
+    ...(meta.actions ? { actions: meta.actions.map(draft) } : {}),
+    ...(meta.twoPaths ? { twoPaths: { ...meta.twoPaths, safePath: draft(meta.twoPaths.safePath), maxPath: draft(meta.twoPaths.maxPath) } } : {}),
+  }
 }
 
 export function contextOf(conversation: AdvisorConversationRecord, records: readonly AdvisorChatMessageRecord[], knownNames: readonly string[]): AdvisorContextDto {

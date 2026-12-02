@@ -52,6 +52,11 @@
 <tbody><tr>
 <td align="left"><code>packages/core</code></td>
 <td align="left">tax law as pure functions, interview rules, the owl&#39;s domain logic</td>
+<td align="left"><code>tarif</code></td>
+</tr>
+<tr>
+<td align="left"><code>packages/tarif</code></td>
+<td align="left">the tariff of § 32a EStG, solidarity surcharge and church tax for the tax years 2022 to 2026; no dependencies</td>
 <td align="left">none</td>
 </tr>
 <tr>
@@ -62,7 +67,7 @@
 <tr>
 <td align="left"><code>packages/tokens</code>, <code>packages/ui</code></td>
 <td align="left">design tokens and components</td>
-<td align="left"><code>ui</code> uses <code>tokens</code></td>
+<td align="left"><code>ui</code> uses <code>tokens</code> and <code>core</code></td>
 </tr>
 <tr>
 <td align="left"><code>apps/api</code></td>
@@ -77,10 +82,10 @@
 <tr>
 <td align="left"><code>apps/website</code></td>
 <td align="left">public website</td>
-<td align="left">none</td>
+<td align="left"><code>core</code>, <code>tokens</code></td>
 </tr>
 </tbody></table></div>
-<p>The API is split into 59 folders (as of 2026-11-28) under <code>apps/api/src</code>, one per topic (<code>lstb</code>, <code>rental</code>, <code>receipt</code>, <code>advisor</code>, …) plus cross-cutting ones (<code>auth</code>, <code>prisma</code>, <code>audit</code>, <code>common</code>, <code>config</code>, <code>telemetry</code>). <a href="subsystems.html"><code>subsystems.html</code></a> shows the most important ones from the inside.</p>
+<p>The API is split into 60 folders (as of 2026-12-02) under <code>apps/api/src</code>, one per topic (<code>lstb</code>, <code>rental</code>, <code>receipt</code>, <code>advisor</code>, …) plus cross-cutting ones (<code>auth</code>, <code>prisma</code>, <code>audit</code>, <code>common</code>, <code>config</code>, <code>telemetry</code>). <a href="subsystems.html"><code>subsystems.html</code></a> shows the most important ones from the inside.</p>
 <h2 id="52-inside-the-core"><a class="anchor" href="#52-inside-the-core" aria-hidden="true" tabindex="-1">#</a>5.2 Inside the core</h2>
 <p>The five folders are layers. Each one imports only the folders below it:</p>
 <div class="table"><table>
@@ -88,33 +93,33 @@
 <tr>
 <th align="left">Folder</th>
 <th align="left">Content</th>
-<th align="center">Files</th>
+<th align="center">Files (<code>.ts</code> without tests, 2026-12-02)</th>
 </tr>
 </thead>
 <tbody><tr>
 <td align="left"><code>math/</code></td>
-<td align="left">the tariff of § 32a EStG (Income Tax Act), solidarity surcharge, parameters per tax year and the years in which rules change</td>
+<td align="left">parameters per tax year and the years in which rules change; the tariff of § 32a EStG (Income Tax Act) and the solidarity surcharge are re-exported from <code>packages/tarif</code></td>
 <td align="center">3</td>
 </tr>
 <tr>
 <td align="left"><code>common/</code></td>
 <td align="left">working days and public holidays, postal codes, tax offices, bank codes, tax-id check, PII masking, the <code>Range</code> of an estimate</td>
-<td align="center">18</td>
+<td align="center">24</td>
 </tr>
 <tr>
 <td align="left"><code>domains/</code></td>
 <td align="left">verticals: wages, pensions, capital income, rental, cross-border, church tax, pension provision, self-employment (<code>business/</code>, <code>ledger/</code>), receipts, year history; the calculation model <code>calculation.ts</code>, the assessment reconciliation, the filing-type comparison and the answer model <code>answers.ts</code></td>
-<td align="center">89</td>
+<td align="center">93</td>
 </tr>
 <tr>
 <td align="left"><code>engine/</code></td>
 <td align="left">the tax estimate for one person and for a married couple, business income, the couple comparison</td>
-<td align="center">6</td>
+<td align="center">9</td>
 </tr>
 <tr>
 <td align="left"><code>interview/</code></td>
 <td align="left">question catalogue and reachability, the cockpit range, the owl&#39;s domain logic and ports</td>
-<td align="center">42</td>
+<td align="center">47</td>
 </tr>
 </tbody></table></div>
 <p>Measured imports between the folders (number of import statements, tests excluded, as of 2026-11-23):</p>

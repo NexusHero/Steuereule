@@ -5,15 +5,15 @@ import { churchTaxMixedMarriage, churchTaxOnIncome, type ChurchMembership, type 
 import type { GermanState } from '../common/postal-codes'
 import { incomeTax as basicTariff } from '../math/tarif'
 import { childTaxAllowance } from '../domains/children'
-import { applyHouseholdTaxReduction } from '../domains/household-services'
 import type { BurdenChildrenBracket } from '../domains/extraordinary-burdens'
-import { withSpecialTariffs, type SpecialTariffFacts } from '../domains/business/special-tariffs'
-import { isSupportedIncomeTaxYear, type IncomeTaxYear, soliExemptionLimits, soliOnFlatTax, solidaritaetszuschlagInCents, splittingTariff } from '../math/tarif'
+import type { SpecialTariffFacts } from '../domains/business/special-tariffs'
+import { isSupportedIncomeTaxYear, type IncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { deductibleProvision, type ChildrenProvision, type PersonProvision } from '../domains/provision'
+import { assessIncome, type ChildAllowanceClaim } from './assess-income'
 import { flatTaxOnCapital } from './capital-flat-tax'
-import { churchTaxBalance, crossBorderOtherProvision, extraordinaryBurdenDeduction, socialSecurityProvision, withCapitalChurchTax } from './estimate-parts'
-import { afterTradeTaxCredit, businessTotal, creditBasis, creditPerson, lossesOfYear, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
+import { churchTaxBalance, crossBorderOtherProvision, socialSecurityProvision, withCapitalChurchTax } from './estimate-parts'
+import { businessTotal, creditBasis, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
 
 /** One spouse's wage income, as either the German Lohnsteuerbescheinigung or the Swiss Anlage N-Gre gives it. */
 export type SpouseIncome =
@@ -79,13 +79,7 @@ export type SpouseIncome =
       readonly provision: PersonProvision
     }
 
-/** One child's side of the comparison of § 31 Satz 4 EStG. */
-export interface ChildAllowanceClaim {
-  /** The allowances of § 32 Abs. 6 EStG for the months the child counts. */
-  readonly allowanceEur: number
-  /** The Kindergeld claim for the same months. */
-  readonly childBenefitEur: number
-}
+export type { ChildAllowanceClaim } from './assess-income'
 
 export interface MarriedEstimateInput {
   readonly year: number
@@ -231,12 +225,8 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   const spouses = [input.a, ...(input.b ? [input.b] : [])].map((s) => spouseFigures(s, year))
   const businessA = input.business?.a
   const businessB = input.business?.b
-  const income = spouses.reduce((sum, s) => sum + s.income, 0) + input.rentalSurplus + businessTotal(businessA) + businessTotal(businessB)
-  const gdeEur = Math.max(0, income)
-  const losses = lossesOfYear(input.year, true, income, input.losses)
   const bracket: BurdenChildrenBracket =
     input.childrenBracket ?? (input.children >= 3 ? '3+' : input.children >= 1 ? '1-2' : '0')
-  const deductibleBurdenEur = extraordinaryBurdenDeduction({ year, gdeEur, expensesEur: input.healthExpensesEur, filing: 'zusammen', childrenBracket: bracket })
   // With the lines of every spouse the deduction is the one on the notice; otherwise the range (ADR-0094).
   const details = spouses.map((s) => s.detail).filter((d) => d !== null)
   const provisionLines = details.length > 0 && details.every((d) => d !== undefined) ? deductibleProvision(input.year, details as PersonProvision[], input.childrenProvision) : null
@@ -251,74 +241,61 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   // § 10 Abs. 1 Nr. 4 EStG: the church tax withheld in the year is a Sonderausgabe.
   const withheld = withheldChurchTax(input)
   const specialExpenses = Math.max(params.lumpSums.specialExpensesJoint, input.donations + (withheld ?? 0))
-  const taxableIncome = (deduction: number) => Math.max(0, losses.gdeAfterLossesEur - deduction - specialExpenses - deductibleBurdenEur)
-  const zve = { from: taxableIncome(provision.to), to: taxableIncome(provision.from) }
-
-  const claims = input.childAllowances
-  const allowance = claims ? claims.reduce((sum, c) => sum + c.allowanceEur, 0) : (input.childAllowanceEur ?? input.children * childTaxAllowance(year))
   // § 32b EStG: wage replacement benefits raise the rate on the splitting tariff as for a single person; a negative
   // balance (benefits repaid, R 32b Abs. 3 EStR) lowers it.
   const progression = Math.trunc(input.wageReplacementEur ?? 0)
-  // § 34 / § 34a parts of either spouse come out of the splitting tariff (ADR-0101 §22).
-  const tariff = withSpecialTariffs((z: number) => splittingTariff(z, 0, input.year), mergedSpecial(businessA?.special, businessB?.special), progression)
-  const withAllowance = (z: number) => tariff(Math.max(0, z - allowance))
-  // Günstigerprüfung (§ 31 Satz 4 EStG): an allowance is deducted only when it saves more tax than the Kindergeld of
-  // that child, child by child from the oldest, each on the income the allowances before it left.
-  let usedAllowance = 0
-  let usedBenefit = 0
-  for (const claim of claims ?? [{ allowanceEur: allowance, childBenefitEur: input.childBenefit }]) {
-    const saving = tariff(Math.max(0, zve.to - usedAllowance)) - tariff(Math.max(0, zve.to - usedAllowance - claim.allowanceEur))
-    if (claim.allowanceEur > 0 && saving > claim.childBenefitEur) {
-      usedAllowance += claim.allowanceEur
-      usedBenefit += claim.childBenefitEur
-    }
-  }
-  const childAllowanceUsed = usedAllowance > 0
-  const withUsedAllowance = (z: number) => tariff(Math.max(0, z - usedAllowance))
-  const reductionEur = input.householdReductionEur ?? 0
-  // § 35 EStG per spouse (BMF 3.11.2016 Rn. 10, 16); the rental surplus is not split, so it counts as A's.
-  const persons = [creditPerson(businessA, [spouses[0]?.income ?? 0, input.rentalSurplus]), creditPerson(businessB, [spouses[1]?.income ?? 0])]
-  const afterCredit = (tax: number) => afterTradeTaxCredit(persons, tax)
-  const reducedTariffTaxFor = (z: number) =>
-    applyHouseholdTaxReduction(afterCredit(withUsedAllowance(z)).taxEur, reductionEur)
   // § 32d Abs. 1 EStG: capital income not taxed at source bears the flat rate on top of the tariff.
   const capital = capitalFlatTaxOfCouple(input, year)
-  const incomeTaxFor = (z: number) => reducedTariffTaxFor(z) + usedBenefit
-  const incomeTax = { from: incomeTaxFor(zve.from) + capital.incomeTax.from, to: incomeTaxFor(zve.to) + capital.incomeTax.to }
+  const claims = input.childAllowances
+  const assessed = assessIncome({
+    year,
+    filing: 'zusammen',
+    // The rental surplus is not split, so it counts as A's for § 35 (BMF 3.11.2016 Rn. 10, 16).
+    people: [
+      { incomeEur: spouses[0]?.income ?? 0, business: businessA },
+      { incomeEur: spouses[1]?.income ?? 0, business: businessB },
+    ],
+    rentalSurplusEur: input.rentalSurplus,
+    singleParentReliefEur: 0,
+    losses: input.losses,
+    healthExpensesEur: input.healthExpensesEur,
+    childrenBracket: bracket,
+    provision,
+    specialExpensesEur: specialExpenses,
+    // § 34 / § 34a parts of either spouse come out of the splitting tariff (ADR-0101 §22).
+    special: mergedSpecial(businessA?.special, businessB?.special),
+    progressionEur: progression,
+    // Without the children one by one the comparison is made once over all of them.
+    childClaims: claims ?? [{ allowanceEur: input.childAllowanceEur ?? input.children * childTaxAllowance(year), childBenefitEur: input.childBenefit }],
+    householdReductionEur: input.householdReductionEur ?? 0,
+    capitalFlatTax: capital.incomeTax,
+  })
+  const { zve, incomeTax, soli, losses, allowanceEur: allowance, usedAllowanceEur: usedAllowance, usedBenefitEur: usedBenefit } = assessed
+  const income = assessed.sumOfIncomeEur
+  const childAllowanceUsed = usedAllowance > 0
 
-  // Soli and Kirchensteuer are always measured on the tax after the child allowances (§ 3 Abs. 2 SolZG, § 51a EStG).
-  const exemptionLimit = soliExemptionLimits(year).joint
-  // On the tax after the reductions (§ 3 Abs. 1 Nr. 1 SolZG), to the cent as on the notice; the Soli on
-  // the flat tax knows no exemption limit (§ 3 Abs. 3 SolZG).
-  // Church tax ignores the § 35 credit (§ 51a Abs. 2 Satz 3 EStG); the Soli takes the tax after it (§ 3 Abs. 2 SolZG).
-  const churchBasis = (z: number) => applyHouseholdTaxReduction(withAllowance(z), reductionEur)
-  const soliBasis = (z: number) => applyHouseholdTaxReduction(afterCredit(withAllowance(z)).taxEur, reductionEur)
-  const soliFor = (z: number, flatTax: number) => (solidaritaetszuschlagInCents(soliBasis(z), exemptionLimit) + soliOnFlatTax(flatTax)) / 100
-  const soli = { from: soliFor(zve.from, capital.incomeTax.from), to: soliFor(zve.to, capital.incomeTax.to) }
   // Each spouse's own Summe der Einkünfte: wage or pension plus the business; the rental surplus counts as A's, as for § 35.
   const ownIncomes = [(spouses[0]?.income ?? 0) + businessTotal(businessA) + input.rentalSurplus, (spouses[1]?.income ?? 0) + businessTotal(businessB)]
+  // Kirchensteuer is measured on the tax after the child allowances, without the § 35 credit (§ 51a Abs. 2 Satz 3 EStG).
   const onIncome = coupleChurchTax(input, year, ownIncomes, {
-    basis: { from: churchBasis(zve.from), to: churchBasis(zve.to) },
+    basis: { from: assessed.churchBasisAt(zve.from), to: assessed.churchBasisAt(zve.to) },
     zvE: zve,
     kirchgeldBase: { from: Math.max(0, zve.from - allowance), to: Math.max(0, zve.to - allowance) },
     withheld,
   })
-  // The church tax on the flat-taxed capital income comes on top, outside Kappung and Kirchgeld; what a bank withheld of it is credited.
   const churchTax = withCapitalChurchTax(onIncome, capital.churchTax, input.capitalChurchTaxWithheldEur)
   const churchBalance = churchTaxBalance(churchTax)
 
   const prepaidSoli = input.prepayments?.soliEur ?? 0
   const credit = spouses.reduce((sum, s) => sum + s.credit, 0) + (input.capitalTaxWithheldEur ?? 0) + (input.prepayments?.incomeTaxEur ?? 0)
   const withBusiness = input.business !== undefined || input.losses !== undefined || input.prepayments !== undefined
-  const tariffAt = withUsedAllowance
   return {
     kind: 'spanne',
     // What was deducted for both spouses together; it was a fixed 0 before (real-case test).
     werbungskosten: spouses.reduce((sum, s) => sum + s.werbungskosten, 0),
     provision,
     specialExpenses,
-    // As on the notice: the zvE is after the child allowances when they win over the Kindergeld (§ 2 Abs. 5 EStG).
-    taxableIncome: { from: Math.max(0, zve.from - usedAllowance), to: Math.max(0, zve.to - usedAllowance) },
+    taxableIncome: assessed.taxableIncome,
     incomeTax,
     solidaritaetszuschlag: soli,
     anrechnung: credit,
@@ -333,13 +310,13 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
       ...(input.rentalSurplus !== 0 ? { rentalSurplusEur: input.rentalSurplus } : {}),
       totalIncomeEur: income,
       ...(provisionLines ? { provision: provisionLines } : {}),
-      extraordinaryBurdenEur: deductibleBurdenEur,
+      extraordinaryBurdenEur: assessed.deductibleBurdenEur,
       // What was deducted and added back; without a deduction the claims as a whole.
       childAllowance: childAllowanceUsed
         ? { allowanceEur: usedAllowance, childBenefitEur: usedBenefit, used: true }
         : { allowanceEur: allowance, childBenefitEur: claims ? claims.reduce((sum, c) => sum + c.childBenefitEur, 0) : input.childBenefit, used: false },
-      tariffTax: { from: tariffAt(zve.from), to: tariffAt(zve.to) },
-      householdReductionEur: afterCredit(tariffAt(zve.to)).taxEur - reducedTariffTaxFor(zve.to),
+      tariffTax: assessed.tariffTax,
+      householdReductionEur: assessed.credited.to.taxEur - assessed.reducedTax.to,
       ...(capital.incomeTax.to > 0 ? { capitalFlatTaxEur: capital.incomeTax.to } : {}),
       ...(progression !== 0 ? { progressionIncomeEur: progression } : {}),
     },
@@ -350,8 +327,8 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
             tradeEur: (businessA?.tradeEur ?? 0) + (businessB?.tradeEur ?? 0),
             gdeEur: income,
             losses,
-            tradeTaxCredit: { from: afterCredit(tariffAt(zve.from)).creditEur, to: afterCredit(tariffAt(zve.to)).creditEur },
-            ...creditBasis(persons),
+            tradeTaxCredit: { from: assessed.credited.from.creditEur, to: assessed.credited.to.creditEur },
+            ...creditBasis(assessed.persons),
           },
         }
       : {}),

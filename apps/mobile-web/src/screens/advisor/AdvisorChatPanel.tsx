@@ -23,12 +23,9 @@ export type {
   AdvisorChatModel,
   AdvisorChatOpening,
   AdvisorChatPanelProps,
-  AdvisorChatReceipts,
-  AdvisorChatStream,
-  AdvisorQuickChip,
   ChatSendOptions,
 } from './AdvisorChat.types'
-export { CHAT_COLUMN_MAX_WIDTH, PAGE_QUICK_CHIPS, isOpeningPlaceholder, sendOptionsToDto } from './AdvisorChatHelpers'
+export { CHAT_COLUMN_MAX_WIDTH, sendOptionsToDto } from './AdvisorChatHelpers'
 
 export function AdvisorChatPanel({
   model = {},
