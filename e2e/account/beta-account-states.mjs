@@ -338,7 +338,8 @@ async function signedInAccount(browser, { apiOrigin, webOrigin, sql }) {
     await seeText(page, 'sicherheit-sitzung-erneut', COPY.retry, 'Row D')
     await page.unroute(getSession)
     await byId(page, 'sicherheit-sitzung-erneut').click()
-    await byId(page, 'zweifaktor-einrichten').waitFor({ state: 'visible', timeout: 20_000 })
+    // The account has its second factor (ADR-0117), so the known session shows it as on, with the way to remove it.
+    await byId(page, 'zweifaktor-abschalten').waitFor({ state: 'visible', timeout: 20_000 })
     if ((await byId(page, 'sicherheit-sitzung-unbekannt').count()) !== 0) fail('Row D: after the retry the session must be known')
     // The passkey list fails while the screen loads it: no „Wird geladen …“ for ever, a retry instead.
     await seeText(page, 'passkey-liste-erneut', COPY.retry, 'Row D')

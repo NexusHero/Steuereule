@@ -9,7 +9,7 @@ import { hashSessionToken } from '../../src/auth/hashed-session-token-adapter.js
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { baseUrl, prisma, signInAgain, signUp, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'
-import { BETTER_AUTH_STEP_UP } from '../../src/auth/step-up-policy.js'
+import { BETTER_AUTH_STEP_UP, STEP_UP_WINDOW_MS } from '../../src/auth/step-up-policy.js'
 
 const ORIGIN = 'https://allowed.example.com'
 const PASSWORD = 'a-fine-strong-password-1'
@@ -65,7 +65,7 @@ describe('P6 — account and security', () => {
     return (await response.json()) as { userCode: string; deviceCode: string }
   }
 
-  it('API-1: a stale session cannot approve a device; the session minted after signing in again keeps the approver’s clock', async () => {
+  it('API-1: a stale session cannot approve a device; the session minted after signing in again is not fresh and outlives no cap', async () => {
     const { cookie, userId } = await signUp('p6-device@example.com')
     await prisma.session.updateMany({ where: { userId }, data: { createdAt: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000) } })
     const code = await mintCode()
@@ -77,15 +77,12 @@ describe('P6 — account and security', () => {
     await expectPasswordAloneRefused(cookie)
     expect((await fetch(`${baseUrl}/v1/device/approve`, json(cookie, { userCode: code.userCode }))).status).toBe(400)
 
-    // The approver signs in again. That session is set to four minutes ago: still inside the step-up window, and
-    // a clock the minted session can only have by taking it over.
+    // The approver signs in again: a fresh session, the only kind that can approve.
     const approver = await signInAgain('p6-device@example.com')
-    const approverToken = decodeURIComponent(approver.split('=')[1]!).split('.')[0]!
-    const approverCreatedAt = new Date(Date.now() - 4 * 60 * 1000)
-    await prisma.session.update({ where: { token: hashSessionToken(approverToken) }, data: { createdAt: approverCreatedAt } })
     const approved = await fetch(`${baseUrl}/v1/device/approve`, json(approver, { userCode: code.userCode }))
     expect(approved.status).toBe(200)
 
+    const beforeExchange = Date.now()
     const token = await fetch(`${baseUrl}/v1/device/token`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'user-agent': 'Desktop/1.0' },
@@ -95,8 +92,15 @@ describe('P6 — account and security', () => {
     const desktopCookie = token.headers.get('set-cookie')!.split(';')[0]!
     const rawToken = decodeURIComponent(desktopCookie.split('=')[1]!).split('.')[0]!
     const minted = await prisma.session.findUniqueOrThrow({ where: { token: hashSessionToken(rawToken) } })
-    expect(minted.createdAt.toISOString()).toBe(approverCreatedAt.toISOString())
-    expect(minted.expiresAt.getTime()).toBeLessThanOrEqual(approverCreatedAt.getTime() + 30 * 24 * 60 * 60 * 1000)
+    // The minted session is a copy, not a sign-in: it starts older than the step-up window (`deviceSessionAnchor`),
+    // however fresh its approver was, and its expiry counts from that start.
+    expect(minted.createdAt.getTime()).toBeLessThanOrEqual(beforeExchange - STEP_UP_WINDOW_MS)
+    expect(minted.createdAt.getTime()).toBeGreaterThan(beforeExchange - STEP_UP_WINDOW_MS - 60_000)
+    expect(minted.expiresAt.getTime()).toBeLessThanOrEqual(minted.createdAt.getTime() + 30 * 24 * 60 * 60 * 1000)
+
+    // So it cannot register a passkey or approve a further device by itself.
+    const passkey = await fetch(`${baseUrl}/api/auth/passkey/generate-register-options`, { headers: { cookie: desktopCookie } })
+    expect(passkey.status).toBe(403)
   })
 
   it('WEB-22: the session list has no tokens, and a session is revoked by its id', async () => {

@@ -8,7 +8,7 @@
 // the issue is explicit must keep working; if that rule were ever inverted (checking `error`
 // before `data`), this row is what would catch it, distinctly from the cold-start rows.
 import { describe, it, expect } from 'vitest'
-import { deriveAccountSessionState, type AccountSession } from './useAccountSession'
+import { deriveAccountSessionState, withHeldSession, type AccountSession } from './useAccountSession'
 
 const SESSION = {
   user: { id: 'u1', email: 'anna@example.com', emailVerified: true, name: 'Anna' },
@@ -55,5 +55,25 @@ describe('deriveAccountSessionState (#349)', () => {
     expect(deriveAccountSessionState(null, new TypeError('fetch failed'), false)).toEqual({ status: 'unknown', reason: 'unreachable' })
     expect(deriveAccountSessionState(null, { status: undefined }, false)).toEqual({ status: 'unknown', reason: 'unreachable' })
     expect(deriveAccountSessionState(null, { status: null }, false)).toEqual({ status: 'unknown', reason: 'unreachable' })
+  })
+})
+
+// The step-up of an account with a second factor signs in again in place; between the password and the code the
+// browser has no session. The session held for that time covers exactly that gap and nothing else.
+describe('withHeldSession', () => {
+  it('changes nothing while no session is held', () => {
+    expect(withHeldSession({ status: 'signed-out' }, null)).toEqual({ status: 'signed-out' })
+    expect(withHeldSession({ status: 'loading' }, null)).toEqual({ status: 'loading' })
+  })
+
+  it('shows the held session while the read one is gone or being read', () => {
+    expect(withHeldSession({ status: 'signed-out' }, SESSION)).toEqual({ status: 'signed-in', session: SESSION })
+    expect(withHeldSession({ status: 'loading' }, SESSION)).toEqual({ status: 'signed-in', session: SESSION })
+  })
+
+  it('never covers a session that was read, nor a read that failed', () => {
+    const other = { ...SESSION, session: { id: 's2' } } as unknown as AccountSession
+    expect(withHeldSession({ status: 'signed-in', session: other }, SESSION)).toEqual({ status: 'signed-in', session: other })
+    expect(withHeldSession({ status: 'unknown', reason: 'unreachable' }, SESSION)).toEqual({ status: 'unknown', reason: 'unreachable' })
   })
 })
