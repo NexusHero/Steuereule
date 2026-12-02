@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest'
 import { buildOptions } from '../src/auth/better-auth.js'
 import type { EmailSender } from '../src/auth/email-sender.js'
 import { hashSessionToken, isStoredSessionToken, runInSessionTokenScope, SESSION_TOKEN_HASH_PREFIX, withHashedSessionTokens } from '../src/auth/hashed-session-token-adapter.js'
+import { secondFactorStatus } from '../src/auth/second-factor-policy.js'
 import { createResettableRateLimitStorage } from '../src/auth/rate-limit-storage.js'
 import { SESSION_IDLE_EXPIRES_IN_SECONDS, SESSION_UPDATE_AGE_SECONDS } from '../src/auth/session-lifetime.js'
 
@@ -63,7 +64,7 @@ function setUp() {
       ),
     )
   const sessions = (): SessionRow[] => db.session as unknown as SessionRow[]
-  return { db, request, sessions }
+  return { db, auth, request, sessions }
 }
 
 type Kit = ReturnType<typeof setUp>
@@ -225,5 +226,38 @@ describe('the adapter wrapper', () => {
     await adapter.create({ model: 'oauthAccessToken', data: { token: 'untouched' } })
     expect(rows[1]!.token).toBe('untouched')
     await expect(adapter.findOne({ model: 'session', where: [{ field: 'token', value: 'raw', operator: 'contains' }] })).rejects.toThrow(/not supported/)
+  })
+})
+
+// The second-factor rule (ADR-0117) reads the session user's flag and the account rows through better-auth. This
+// pins the shape it relies on, against a better-auth upgrade, with the real handler.
+describe('what the second-factor rule reads from better-auth', () => {
+  it('a password account without the factor reads as enabled=false, required=true; session.user carries the flag', async () => {
+    const kit = setUp()
+    await signedUpUser(kit)
+    const cookie = await signIn(kit)
+    const session = await kit.auth.api.getSession({ headers: new Headers({ cookie }) })
+    expect(session?.user).toMatchObject({ twoFactorEnabled: false })
+    const bundle = { auth: kit.auth } as never
+    expect(await secondFactorStatus(bundle, session!.user.id, false)).toEqual({ enabled: false, required: true })
+    expect(await secondFactorStatus(bundle, session!.user.id)).toEqual({ enabled: false, required: true })
+  })
+
+  it('an account that has no password row is not required', async () => {
+    const kit = setUp()
+    await signedUpUser(kit)
+    const cookie = await signIn(kit)
+    const session = await kit.auth.api.getSession({ headers: new Headers({ cookie }) })
+    for (const account of kit.db.account!) account.providerId = 'google'
+    expect(await secondFactorStatus({ auth: kit.auth } as never, session!.user.id, false)).toEqual({ enabled: false, required: false })
+  })
+
+  it('an account with the factor on reads as enabled', async () => {
+    const kit = setUp()
+    await signedUpUser(kit)
+    const cookie = await signIn(kit)
+    const session = await kit.auth.api.getSession({ headers: new Headers({ cookie }) })
+    for (const user of kit.db.user!) user.twoFactorEnabled = true
+    expect(await secondFactorStatus({ auth: kit.auth } as never, session!.user.id)).toEqual({ enabled: true, required: true })
   })
 })

@@ -25,7 +25,7 @@
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { skipSplash, signUpOutOfBand, submitLogin } from '../harness/flows.mjs'
+import { skipSplash, signUpOutOfBand, submitLoginWithSecondFactor } from '../harness/flows.mjs'
 import { verifyEmailSql, whereEmail } from '../harness/email-hash.mjs'
 
 const AUTH_BUCKET = { windowMs: 10_000, max: 3, shared: true }
@@ -128,7 +128,7 @@ async function main() {
 
     await skipSplash(page, webOrigin)
     await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-    await submitLogin(page, email, TEST_PASSWORD)
+    await submitLoginWithSecondFactor(page, email, TEST_PASSWORD, TAG)
     await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
     await page.getByRole('tab', { name: 'Eule' }).click()
 
@@ -719,7 +719,7 @@ async function main() {
     guardAgainst429(small, fail, '/api/auth/')
     await skipSplash(small, webOrigin)
     await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-    await submitLogin(small, email, TEST_PASSWORD)
+    await submitLoginWithSecondFactor(small, email, TEST_PASSWORD, TAG)
     await small.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
     await small.getByRole('tab', { name: 'Eule' }).click()
     await see(small, 'eule-chat-main', 'Row J', 20_000)

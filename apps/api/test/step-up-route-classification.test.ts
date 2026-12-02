@@ -51,6 +51,7 @@ const SENSITIVE: Readonly<Record<string, { readonly action: SensitiveAction; rea
 /** Controllers whose routes are ordinary under the rule, with the reason; a route named in SENSITIVE is the exception. */
 const ORDINARY_CONTROLLERS: Readonly<Record<string, string>> = {
   AccountVerificationController: 'Reads whether the caller’s own address is confirmed and the deletion floor (ADR-0030).',
+  AccountSecondFactorController: 'Reads whether the caller’s own account has its second factor (ADR-0117); it changes nothing.',
   AddressController: 'Street search.',
   SpeechController: 'Turns text the caller sends into audio (ADR-0115): it reads nothing of the account and changes nothing.',
   AdvisorController: 'The caller’s own conversations; the model providers get text only under the owl consent, which is not access for a third party to the account.',

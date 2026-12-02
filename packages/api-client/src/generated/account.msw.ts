@@ -18,6 +18,7 @@ import type {
 import {
   getAccountDeletionControllerDeleteAccountResponseMock,
   getAccountExportControllerExportAccountResponseMock,
+  getAccountSecondFactorControllerStatusResponseMock,
   getAccountVerificationControllerVerificationResponseMock
 } from './account.faker';
 
@@ -25,10 +26,11 @@ import type {
   AccountVerificationDto,
   DeleteAccountRequestDto,
   DeleteAccountResponseDto,
-  ExportDocumentDto
+  ExportDocumentDto,
+  SecondFactorStatusDto
 } from './account.schemas';
 
-export { getAccountDeletionControllerDeleteAccountResponseMock, getAccountExportControllerExportAccountResponseMock, getAccountVerificationControllerVerificationResponseMock } from './account.faker';
+export { getAccountDeletionControllerDeleteAccountResponseMock, getAccountExportControllerExportAccountResponseMock, getAccountVerificationControllerVerificationResponseMock, getAccountSecondFactorControllerStatusResponseMock } from './account.faker';
 
 
 export const getAccountDeletionControllerDeleteAccountMockHandler = (overrideResponse?: DeleteAccountResponseDto | ((info: Parameters<HttpResponseResolver<PathParams, DeleteAccountRequestDto>>[0]) => Promise<DeleteAccountResponseDto> | DeleteAccountResponseDto), options?: RequestHandlerOptions) => {
@@ -67,8 +69,21 @@ export const getAccountVerificationControllerVerificationMockHandler = (override
       })
   }, options)
 }
+
+export const getAccountSecondFactorControllerStatusMockHandler = (overrideResponse?: SecondFactorStatusDto | ((info: Parameters<HttpResponseResolver>[0]) => Promise<SecondFactorStatusDto> | SecondFactorStatusDto), options?: RequestHandlerOptions) => {
+  return http.get('*/v1/account/second-factor', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAccountSecondFactorControllerStatusResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 export const getSteuerEuleAPIMock = () => [
   getAccountDeletionControllerDeleteAccountMockHandler(),
   getAccountExportControllerExportAccountMockHandler(),
-  getAccountVerificationControllerVerificationMockHandler()
+  getAccountVerificationControllerVerificationMockHandler(),
+  getAccountSecondFactorControllerStatusMockHandler()
 ]

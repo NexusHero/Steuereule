@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ADR-0117 — A second factor is mandatory for an account with a password — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item is-active" href="index.html" aria-current="page"><span>Decisions</span></a></li><li><a class="nav-item" href="../documents.html"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+    <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Decision · ADR-0117</p>
+        <h1>A second factor is mandatory for an account with a password <span class="status status-ok">Accepted</span></h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#open-decision">Open decision</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#alternatives-considered">Alternatives considered</a></li></ul>
+      </header>
+      <article class="prose">
+<ul>
+<li><strong>Status:</strong> Accepted (the treatment of provider-only accounts is open, see below)</li>
+<li><strong>Date:</strong> 2026-12-02</li>
+<li><strong>Deciders:</strong> NexusHero (owner), Steuereule Engineering</li>
+<li><strong>Applies to:</strong> <code>apps/api/src/auth/second-factor-policy.ts</code>, <code>apps/api/src/auth/user-context.guard.ts</code>, <code>apps/api/src/account/account-second-factor.controller.ts</code>, <code>apps/mobile-web/src/screens/security/SecondFactorGate.tsx</code></li>
+<li><strong>Builds on:</strong> ADR-0009 (better-auth), ADR-0106 (step-up), ADR-0107 (fixes after the third test round); updates REQ-007 (opt-in TOTP) to mandatory</li>
+</ul>
+<h2 id="context"><a class="anchor" href="#context" aria-hidden="true" tabindex="-1">#</a>Context</h2>
+<p>TOTP was opt-in (REQ-007). The threat model listed &quot;no second factor is required&quot; for an account that holds a tax
+return: a leaked or guessed password alone opened the return, the printout and the exports. The owner decided that
+every account has a second factor from registration on.</p>
+<h2 id="decision"><a class="anchor" href="#decision" aria-hidden="true" tabindex="-1">#</a>Decision</h2>
+<ol>
+<li><strong>The server enforces it.</strong> <code>UserContextGuard</code> refuses an account session or an assistant token whose account has a
+password and no TOTP with <code>403 SECOND_FACTOR_SETUP_REQUIRED</code> on every <code>/v1</code> route, except the routes marked
+<code>@AllowWithoutSecondFactor()</code>: <code>GET /v1/account/second-factor</code> (the status the setup reads) and <code>DELETE /v1/account</code>
+(a person who does not want to set it up can leave). The better-auth routes (<code>/api/auth/*</code>) are not behind the guard, so
+the setup itself (<code>two-factor/enable</code>, <code>verify-totp</code>) works. A session whose user carries no flag counts as without the factor.</li>
+<li><strong>The web app shows the setup, not a screen of refusals.</strong> <code>SecondFactorGate</code> wraps the account screens
+(App, Printout, Confirmation, Device, OauthConsent). It asks the status only when the session shows the factor off, and shows the same
+two steps as the security screen (<code>TotpEnrollment</code>: password, then QR code, backup codes and the first code), with a German
+notice and a sign-out. When the status cannot be read the app is shown: the server refuses what it must.</li>
+<li><strong>Guests</strong> have no account and no credential: they are not asked (their data is erased after 30 days, ADR-0109).</li>
+<li><strong>Sign-in and guest takeover</strong> are unchanged: the first sign-in after registration works and meets the setup. The guest
+takeover runs when the sign-in completes (ADR-0012 amendment).</li>
+<li><strong>Turning the factor off</strong> stays possible in the security screen (the way to replace a lost authenticator); the account is
+gated again at its next request.</li>
+<li><strong>Tests and e2e set the factor up the way a person does</strong> (enable with the password, confirm one code computed from the secret
+the server hands out) and answer its challenge on every later sign-in. No flag or header switches the rule off.</li>
+</ol>
+<h2 id="open-decision"><a class="anchor" href="#open-decision" aria-hidden="true" tabindex="-1">#</a>Open decision: accounts that sign in only through Google or Apple</h2>
+<p>The two-factor plugin enrols only an account with a password (<code>two-factor/enable</code> asks for it), and its challenge applies to
+password sign-in, not to the provider callback. A provider-only account therefore cannot meet the rule. It is exempt for now
+(<code>required: false</code> in the status; an account that also has a password is not exempt). The exemption rests on the provider&#39;s own
+sign-in protection and is a decision for the owner. Options: keep the exemption; require a password and TOTP from provider-only accounts
+(needs a set-password flow that does not exist); count a passkey as the second factor for them (REQ-007 records that the passkey plugin is
+a first factor).</p>
+<h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
+<ul>
+<li>Existing accounts without the factor meet the setup at their next visit; their data is not touched.</li>
+<li>One status read for an account with the factor off; none for an account with it.</li>
+<li>An assistant token of an account without the factor is refused until the setup is done.</li>
+<li>The acceptance suites sign in through <code>verifyAndSignIn</code>, which sets the factor up on first sign-in and answers the challenge afterwards.</li>
+</ul>
+<h2 id="alternatives-considered"><a class="anchor" href="#alternatives-considered" aria-hidden="true" tabindex="-1">#</a>Alternatives considered</h2>
+<ul>
+<li><strong>Enforcing only in the web app:</strong> rejected, a client that skips the screen would skip the rule.</li>
+<li><strong>Refusing the sign-in itself until the factor exists:</strong> rejected, the account needs a session to set the factor up.</li>
+<li><strong>A flag that turns the rule off in tests:</strong> rejected, a switch that can be set is a switch that can be set in production.</li>
+</ul>
+
+      </article>
+      <p class="back"><a href="index.html">All decisions</a></p>
+      <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0116-documentation-is-html-pages.html"><span class="eyebrow">Previous</span><span>ADR-0116</span></a></nav>
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

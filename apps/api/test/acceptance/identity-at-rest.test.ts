@@ -32,7 +32,7 @@ describe('ADR-0109 — identity fields at rest, against the real server', () => 
 
   it('stores e-mail, name and the session address as ciphertext; sign-in by e-mail (any case) and the session read still work', async () => {
     expect((await signUp('Anna.Beispiel@Example.com')).status).toBe(200)
-    const signIn = await verifyAndSignIn('ANNA.beispiel@example.com', PASSWORD, { origin: ORIGIN, headers: { 'user-agent': 'AtRestTest/1.0' } })
+    const signIn = await verifyAndSignIn('ANNA.beispiel@example.com', PASSWORD, { origin: ORIGIN, headers: { 'user-agent': 'AtRestTest/1.0' }, enrollSecondFactor: false })
     expect(signIn.status).toBe(200)
     const cookie = signIn.headers.get('set-cookie')!.split(';')[0]!
 

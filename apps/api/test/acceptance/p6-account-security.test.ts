@@ -8,7 +8,7 @@
 import { hashSessionToken } from '../../src/auth/hashed-session-token-adapter.js'
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
+import { baseUrl, prisma, signUp, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'
 import { BETTER_AUTH_STEP_UP } from '../../src/auth/step-up-policy.js'
 
 const ORIGIN = 'https://allowed.example.com'
@@ -94,7 +94,7 @@ describe('P6 — account and security', () => {
 
   it('WEB-22: the session list has no tokens, and a session is revoked by its id', async () => {
     const { cookie } = await signUp('p6-sessions@example.com')
-    const second = await fetch(`${baseUrl}/api/auth/sign-in/email`, json('', { email: 'p6-sessions@example.com', password: PASSWORD }))
+    const second = await verifyAndSignIn('p6-sessions@example.com', PASSWORD)
     const secondCookie = second.headers.get('set-cookie')!.split(';')[0]!
 
     const list = await fetch(`${baseUrl}/api/auth/list-sessions`, { headers: { cookie } })
@@ -127,7 +127,7 @@ describe('P6 — account and security', () => {
     const read = (await (await fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung`, { headers: { cookie: a.cookie } })).json()) as { invitationCode: string | null; invitationCodeValidUntil: string | null }
     expect(read.invitationCode).toBeNull()
     expect(read.invitationCodeValidUntil).not.toBeNull()
-    expect((await fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten/${code}`, json(b.cookie, {}))).status).toBe(200)
+    expect((await fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten`, json(b.cookie, { code }))).status).toBe(200)
   })
 
   it('API-12/API-8: joining needs a step-up, and of two redeemers of one code exactly one wins', async () => {
@@ -137,14 +137,14 @@ describe('P6 — account and security', () => {
     const code = await invitation(a.cookie, 2025)
 
     await makeStale(b.userId)
-    const refused = await fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten/${code}`, json(b.cookie, {}))
+    const refused = await fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten`, json(b.cookie, { code }))
     expect(refused.status).toBe(400)
     expect(((await refused.json()) as { code?: string }).code).toBe('FRESH_AUTH_REQUIRED')
 
     expect((await verifyPassword(b.cookie)).status).toBe(200)
     const [first, second] = await Promise.all([
-      fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten/${code}`, json(b.cookie, {})),
-      fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten/${code}`, json(c.cookie, {})),
+      fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten`, json(b.cookie, { code })),
+      fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten`, json(c.cookie, { code })),
     ])
     expect([first.status, second.status].sort()).toEqual([200, 404])
     const rows = await prisma.taxYearLink.findMany({ where: { personAUserId: a.userId, taxYear: 2025 } })
@@ -157,7 +157,7 @@ describe('P6 — account and security', () => {
     const b = await signUp('p6-year-b@example.com')
     expect((await fetch(`${baseUrl}/v1/profile`, json(b.cookie, { firstName: 'Bea', lastName: 'Beispiel' }, 'PUT'))).status).toBe(200)
     const code = await invitation(a.cookie, 2025)
-    expect((await fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten/${code}`, json(b.cookie, {}))).status).toBe(200)
+    expect((await fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten`, json(b.cookie, { code }))).status).toBe(200)
 
     const next = await fetch(`${baseUrl}/v1/steuerjahre/2026/kopplung`, json(a.cookie, { filingType: 'zusammen' }, 'PUT'))
     expect(next.status).toBe(200)

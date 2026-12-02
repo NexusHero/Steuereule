@@ -12,9 +12,10 @@ import { request as playwrightRequest } from 'playwright-core'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { skipSplash, signUpOutOfBand, submitLogin } from '../harness/flows.mjs'
+import { skipSplash, signUpOutOfBand, submitLoginWithSecondFactor } from '../harness/flows.mjs'
 import { call, chooseJointReturn } from '../harness/api-account.mjs'
 import { verifyEmailSql } from '../harness/email-hash.mjs'
+import { signInWithSecondFactor } from '../harness/second-factor.mjs'
 
 const AUTH_BUCKET = { windowMs: 10_000, max: 3, shared: true }
 const PASSWORD = 'Sicheres-Passwort-1!'
@@ -28,9 +29,7 @@ async function account(apiOrigin, webOrigin, sql, label) {
   await signUpOutOfBand(apiOrigin, webOrigin, email, PASSWORD)
   sql(verifyEmailSql(email))
   const api = await playwrightRequest.newContext({ baseURL: apiOrigin, extraHTTPHeaders: { origin: webOrigin } })
-  await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-  const res = await api.post('/api/auth/sign-in/email', { data: { email, password: PASSWORD } })
-  if (!res.ok()) fail(`${label}: sign-in failed (${res.status()})`)
+  await signInWithSecondFactor(api, email, PASSWORD, TAG)
   return { email, api }
 }
 
@@ -64,7 +63,7 @@ async function signInBrowser(browser, webOrigin, email) {
   guardAgainst429(page, fail, '/api/auth/')
   await skipSplash(page, webOrigin)
   await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-  await submitLogin(page, email, PASSWORD)
+  await submitLoginWithSecondFactor(page, email, PASSWORD, TAG)
   await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
   return { ctx, page }
 }
@@ -133,7 +132,7 @@ async function main() {
     await masterData(anna.api, { familienstand: 'verheiratet', religion: 'EV', plz: '01067', wohnort: 'Dresden' })
     await lstb(anna.api, 30_000, 2_100, 6_100, 0)
     const link = await chooseJointReturn(anna.api, YEAR, PASSWORD)
-    await call(ben.api, 'POST', `/v1/steuerjahre/${YEAR}/kopplung/beitreten/${link.invitationCode}`)
+    await call(ben.api, 'POST', `/v1/steuerjahre/${YEAR}/kopplung/beitreten`, { code: link.invitationCode })
     await interview(ben.api, [['job', 'Angestellt'], ['ausland', 'Nein'], ['kinder', 'Nein']])
     await masterData(ben.api, { familienstand: 'verheiratet', religion: 'VD', plz: '01067', wohnort: 'Dresden' })
     await lstb(ben.api, 110_000, 30_000, 19_000)
@@ -152,7 +151,7 @@ async function main() {
     await call(carla.api, 'POST', `/v1/steuerjahre/${YEAR}/kinder`, { firstName: 'Ida', lastName: 'Kern', geburtsdatum: '2018-04-02', kinship: '1' })
     await call(carla.api, 'POST', `/v1/steuerjahre/${YEAR}/kinder`, { firstName: 'Ole', lastName: 'Kern', geburtsdatum: '2021-09-14', kinship: '1' })
     const link4 = await chooseJointReturn(carla.api, YEAR, PASSWORD)
-    await call(dirk.api, 'POST', `/v1/steuerjahre/${YEAR}/kopplung/beitreten/${link4.invitationCode}`)
+    await call(dirk.api, 'POST', `/v1/steuerjahre/${YEAR}/kopplung/beitreten`, { code: link4.invitationCode })
     await interview(dirk.api, [['job', 'Angestellt'], ['ausland', 'Nein'], ['kinder', '2 oder mehr']])
     await masterData(dirk.api, { familienstand: 'verheiratet', religion: 'EV', plz: '10115', wohnort: 'Berlin' })
     await lstb(dirk.api, 20_000, 600, 4_100, 54)

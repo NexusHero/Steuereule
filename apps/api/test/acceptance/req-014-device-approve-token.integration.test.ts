@@ -75,7 +75,7 @@ describe('REQ-014 task 2 — /v1/device/{pending,approve,token}, against the rea
       body: JSON.stringify({ email, password: 'a-fine-strong-password-1', name: 'Phone' }),
     })
     expect(response.status).toBe(200)
-    const signedIn = await verifyAndSignIn(email, 'a-fine-strong-password-1', { origin: ALLOWED_ORIGIN, server: { baseUrl, prisma } })
+    const signedIn = await verifyAndSignIn(email, 'a-fine-strong-password-1', { origin: ALLOWED_ORIGIN, server: { baseUrl, prisma, app } })
     return extractCookie(signedIn.headers.get('set-cookie'))
   }
 
@@ -164,11 +164,7 @@ describe('REQ-014 task 2 — /v1/device/{pending,approve,token}, against the rea
 
     // A second, unrelated session for the same account (the phone signing in again
     // for real) — the two-sided proof AC-5 requires.
-    const secondSignIn = await fetch(`${baseUrl}/api/auth/sign-in/email`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', ...TRUSTED_ORIGIN_HEADERS },
-      body: JSON.stringify({ email: 'phone-ac5@example.com', password: 'a-fine-strong-password-1' }),
-    })
+    const secondSignIn = await verifyAndSignIn('phone-ac5@example.com', 'a-fine-strong-password-1', { origin: ALLOWED_ORIGIN, server: { baseUrl, prisma, app } })
     const secondCookie = extractCookie(secondSignIn.headers.get('set-cookie'))
 
     // Revoke the QR-issued session from the *other* (unrelated) session — mirroring

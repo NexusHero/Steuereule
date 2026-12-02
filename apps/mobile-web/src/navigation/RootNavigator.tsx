@@ -12,6 +12,7 @@ import { formatDocumentTitle, linking } from './linking'
 import { useSubmissionGate } from './SubmissionGateContext'
 import { leaveOnSessionExpiry } from './sessionExpiryExit'
 import { guardedRoute } from './guardedRoute'
+import { withSecondFactorGate } from './withSecondFactorGate'
 import { AppRoute } from './routes/AppRoute'
 import { ConfirmationRoute } from './routes/ConfirmationRoute'
 import { PrintoutRoute } from './routes/PrintoutRoute'
@@ -27,6 +28,13 @@ import {
 } from './routes/entryRoutes'
 
 const RootStack = createNativeStackNavigator<RootStackParamList>()
+
+// The screens that read or change an account's data (ADR-0117): an account without its second factor sets it up there.
+const GatedAppRoute = withSecondFactorGate(AppRoute)
+const GatedPrintoutRoute = withSecondFactorGate(PrintoutRoute)
+const GatedConfirmationRoute = withSecondFactorGate(ConfirmationRoute)
+const GatedDeviceRoute = withSecondFactorGate(DeviceRoute)
+const GatedOauthConsentRoute = withSecondFactorGate(OauthConsentRoute)
 const rootNavigation = createNavigationContainerRef<RootStackParamList>()
 
 /** WEB-24: an expired session opens the sign-in, remembers the place and drops the signed-in state. */
@@ -83,13 +91,13 @@ export function RootNavigator() {
         <RootStack.Screen name="Login" component={LoginRoute} />
         <RootStack.Screen name="Registration" component={RegistrationRoute} />
         <RootStack.Screen name="Onboarding" component={OnboardingRoute} />
-        <RootStack.Screen name="App" component={AppRoute} />
-        <RootStack.Screen name="Device" component={DeviceRoute} />
+        <RootStack.Screen name="App" component={GatedAppRoute} />
+        <RootStack.Screen name="Device" component={GatedDeviceRoute} />
         <RootStack.Screen name="Legal" component={LegalRoute} />
-        <RootStack.Screen name="Printout" component={PrintoutRoute} />
-        <RootStack.Screen name="Confirmation" component={ConfirmationRoute} />
+        <RootStack.Screen name="Printout" component={GatedPrintoutRoute} />
+        <RootStack.Screen name="Confirmation" component={GatedConfirmationRoute} />
         <RootStack.Screen name="PasswordReset" component={PasswordResetRoute} />
-        <RootStack.Screen name="OauthConsent" component={OauthConsentRoute} />
+        <RootStack.Screen name="OauthConsent" component={GatedOauthConsentRoute} />
       </RootStack.Navigator>
     </NavigationContainer>
   )

@@ -485,6 +485,11 @@
       "passkeyNote": "Ein Passkey ist ein weiterer Anmeldeweg, der vor gefälschten Anmeldeseiten schützt. Die Anmeldung mit Passwort bleibt daneben möglich.",
       "passkey": "Passkey einrichten",
       "authenticator": "Authenticator-App einrichten"
+    },
+    "zweiterFaktorPflicht": {
+      "title": "Richte deinen zweiten Faktor ein",
+      "body": "Für jedes Konto mit Passwort ist ein zweiter Faktor Pflicht. So bleiben deine Steuerdaten auch dann geschützt, wenn jemand dein Passwort kennt. Das dauert etwa eine Minute, danach geht es dort weiter, wo du warst.",
+      "signOut": "Stattdessen abmelden"
     }
   },
   "bestaetigung": {

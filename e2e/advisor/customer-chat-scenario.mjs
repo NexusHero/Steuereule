@@ -15,8 +15,9 @@ import { join } from 'node:path'
 import { request as playwrightRequest } from 'playwright-core'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
-import { skipSplash, signUpOutOfBand, submitLogin } from '../harness/flows.mjs'
+import { skipSplash, signUpOutOfBand, submitLoginWithSecondFactor } from '../harness/flows.mjs'
 import { verifyEmailSql, whereEmail } from '../harness/email-hash.mjs'
+import { signInWithSecondFactor } from '../harness/second-factor.mjs'
 
 const PASSWORD = 'Sicheres-Passwort-1!'
 // The cockpit opens on the last completed year since UX review K2 (2025 on 2026-11-14).
@@ -43,7 +44,7 @@ async function main() {
   await signUpOutOfBand(apiOrigin, webOrigin, email, PASSWORD)
   sql(verifyEmailSql(email))
   const api = await playwrightRequest.newContext({ baseURL: apiOrigin, extraHTTPHeaders: { origin: webOrigin } })
-  await api.post('/api/auth/sign-in/email', { data: { email, password: PASSWORD } })
+  await signInWithSecondFactor(api, email, PASSWORD, 'customer-chat')
   const get = async (path) => {
     const res = await api.get(path)
     return res.ok() ? res.json() : { httpStatus: res.status() }
@@ -54,7 +55,7 @@ async function main() {
   const page = await ctx.newPage()
   await skipSplash(page, webOrigin)
   await sleep(11_000)
-  await submitLogin(page, email, PASSWORD)
+  await submitLoginWithSecondFactor(page, email, PASSWORD, 'customer-chat')
   await page.waitForURL((u) => u.pathname === '/app', { timeout: 20_000 })
   await page.getByRole('tab', { name: 'Eule' }).click()
   await page.locator('[data-testid="advisor-chat-input"]').waitFor({ state: 'visible', timeout: 15_000 })

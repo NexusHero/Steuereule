@@ -42,6 +42,7 @@ export function useAcceptanceServer(options: AcceptanceServerOptions): void {
   })
 
   afterEach(async () => {
+    secondFactorSecrets.clear()
     resetRateLimiters(app)
     await options.cleanup()
   })
@@ -51,22 +52,120 @@ export function useAcceptanceServer(options: AcceptanceServerOptions): void {
   })
 }
 
+const JSON_HEADERS = { 'content-type': 'application/json' }
+
+/** The TOTP secret of every account a suite enrolled, by e-mail: the later sign-ins of the same case answer with it. */
+const secondFactorSecrets = new Map<string, string>()
+
+/** The Set-Cookie line of the session cookie in a response (better-auth names it `<prefix>.session_token`). */
+function sessionSetCookie(response: Response): string {
+  const line = response.headers.getSetCookie().find((candidate) => candidate.includes('session_token='))
+  if (!line) throw new Error(`no session cookie in the response (${response.status})`)
+  return line
+}
+
+/**
+ * A response of a completed sign-in: the body of the completing call, the session cookie first, and the guest
+ * cookie clearing of the guest takeover (ADR-0012) wherever in the sign-in it happened. `earlier` are the responses
+ * of the steps before.
+ */
+function completedSignIn(response: Response, body: string, earlier: readonly Response[] = []): Response {
+  const headers = new Headers({ 'content-type': 'application/json' })
+  headers.append('set-cookie', sessionSetCookie(response))
+  for (const step of [...earlier, response]) {
+    for (const line of step.headers.getSetCookie()) if (line.startsWith('se_guest_session=')) headers.append('set-cookie', line)
+  }
+  return new Response(body, { status: response.status, headers })
+}
+
+async function postAuth(target: { readonly baseUrl: string }, path: string, origin: string, cookie: string | undefined, body: unknown, extra: Record<string, string> = {}): Promise<Response> {
+  // A cookie the caller sends along (a guest's) travels beside the one this call needs.
+  const { cookie: extraCookie, ...otherHeaders } = extra
+  const cookies = [cookie, extraCookie].filter((value): value is string => value !== undefined && value !== '')
+  return fetch(`${target.baseUrl}/api/auth${path}`, {
+    method: 'POST',
+    headers: { ...JSON_HEADERS, origin, ...(cookies.length > 0 ? { cookie: cookies.join('; ') } : {}), ...otherHeaders },
+    body: JSON.stringify(body),
+  })
+}
+
+/**
+ * Turns on TOTP for the signed-in account, the way the app's setup does (REQ-007, ADR-0117): enable with the
+ * password, then confirm one code. Confirming rotates the session, so the cookie in the returned response is the
+ * one to use from then on. The secret is kept for {@link verifyAndSignIn}.
+ */
+export async function enrollSecondFactor(
+  email: string,
+  password: string,
+  cookie: string,
+  options: { readonly origin?: string; readonly server?: { readonly baseUrl: string }; readonly earlier?: readonly Response[] } = {},
+): Promise<Response> {
+  const { generateTotp, secretFromTotpUri } = await import('./totp.js')
+  const target = options.server ?? { baseUrl }
+  const origin = options.origin ?? process.env.CORS_ALLOWED_ORIGINS!
+  const enabled = await postAuth(target, '/two-factor/enable', origin, cookie, { password })
+  expect(enabled.status).toBe(200)
+  const secret = secretFromTotpUri(((await enabled.json()) as { totpURI: string }).totpURI)
+  const confirmed = await postAuth(target, '/two-factor/verify-totp', origin, cookie, { code: generateTotp(secret) })
+  expect(confirmed.status).toBe(200)
+  secondFactorSecrets.set(email, secret)
+  return completedSignIn(confirmed, await confirmed.text(), options.earlier)
+}
+
 /**
  * Marks an address verified, as the link in the mail would, and signs the account in (sign-up returns no
- * session, ADR-0109). Returns the sign-in response. Suites that boot their own server pass its `server`.
+ * session, ADR-0109). A second factor is mandatory (ADR-0117), so the account is signed in COMPLETELY: the first
+ * time its factor is set up like the app does, later times the challenge is answered with the stored secret.
+ * The returned response carries the session cookie of the completed sign-in. `enrollSecondFactor: false` is for
+ * the suites of the factor itself: they get the plain first-factor response of an account without one.
+ * Suites that boot their own server pass its `server`.
  */
 export async function verifyAndSignIn(
   email: string,
   password: string,
-  options: { readonly origin?: string; readonly headers?: Record<string, string>; readonly server?: { readonly baseUrl: string; readonly prisma: PrismaClient } } = {},
+  options: {
+    readonly origin?: string
+    readonly headers?: Record<string, string>
+    readonly server?: { readonly baseUrl: string; readonly prisma: PrismaClient; readonly app?: NestFastifyApplication }
+    readonly enrollSecondFactor?: boolean
+  } = {},
 ): Promise<Response> {
   const target = options.server ?? { baseUrl, prisma }
+  const origin = options.origin ?? process.env.CORS_ALLOWED_ORIGINS!
   await target.prisma.user.update({ where: { email }, data: { emailVerified: true } })
-  return fetch(`${target.baseUrl}/api/auth/sign-in/email`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', origin: options.origin ?? process.env.CORS_ALLOWED_ORIGINS!, ...options.headers },
-    body: JSON.stringify({ email, password }),
-  })
+  const first = await postAuth(target, '/sign-in/email', origin, undefined, { email, password }, options.headers)
+  if (options.enrollSecondFactor === false || first.status !== 200) return first
+  // The calls that set the factor up or answer its challenge are the suite's own setup: they must not use up the
+  // limiter budget of the two-factor paths (3 per 10 s) that the case then runs on, so the counters start clean.
+  const limiterApp = options.server ? options.server.app : app
+  try {
+    return await completeSignIn(email, password, options, target, origin, first)
+  } finally {
+    if (limiterApp) resetRateLimiters(limiterApp)
+  }
+}
+
+async function completeSignIn(
+  email: string,
+  password: string,
+  options: { readonly headers?: Record<string, string> },
+  target: { readonly baseUrl: string },
+  origin: string,
+  first: Response,
+): Promise<Response> {
+  const body = await first.text()
+  const parsed = JSON.parse(body) as { twoFactorRedirect?: boolean }
+  if (parsed.twoFactorRedirect !== true) {
+    // The first time: this session only exists to set the factor up; the confirmation returns the session to keep.
+    const cookie = sessionSetCookie(first).split(';')[0]!
+    return enrollSecondFactor(email, password, cookie, { origin, server: target, earlier: [first] })
+  }
+  const secret = secondFactorSecrets.get(email)
+  if (!secret) throw new Error(`${email} has a second factor this suite did not set up: sign in with the secret it knows`)
+  const { generateTotp } = await import('./totp.js')
+  const challengeCookie = first.headers.getSetCookie().find((candidate) => candidate.includes('two_factor='))?.split(';')[0]
+  const completed = await postAuth(target, '/two-factor/verify-totp', origin, challengeCookie, { code: generateTotp(secret) }, options.headers)
+  return completed.status === 200 ? completedSignIn(completed, await completed.text(), [first]) : completed
 }
 
 /**

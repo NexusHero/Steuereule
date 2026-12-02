@@ -4,6 +4,7 @@ import { Inject, Injectable, Optional, type CanActivate, type ExecutionContext }
 import { fromNodeHeaders } from 'better-auth/node'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { ACCEPTS_ASSISTANT_TOKEN } from './accepts-assistant-token.js'
+import { ALLOW_WITHOUT_SECOND_FACTOR, SECOND_FACTOR_SETUP_REQUIRED_CODE, secondFactorStatus } from './second-factor-policy.js'
 import { PUBLIC_ROUTE } from './public-route.js'
 import { BETTER_AUTH_BUNDLE, type BetterAuthBundle } from './auth.tokens.js'
 import { resolveCookieSameSite } from './better-auth.js'
@@ -24,6 +25,8 @@ export const USER_ID_KIND_REQUEST_KEY = 'userIdKind'
 export const AUTH_CONTEXT_REQUEST_KEY = 'authContext'
 /** Whether the established identity's email is verified — read by `RequiresVerifiedEmailGuard` (ADR-0103). */
 export const EMAIL_VERIFIED_REQUEST_KEY = 'emailVerified'
+/** The session user's `twoFactorEnabled` flag, read once by the guard for the second-factor rule (ADR-0117). */
+const TWO_FACTOR_ENABLED_REQUEST_KEY = 'twoFactorEnabled'
 /** The 401 code of a session cookie that no longer verifies (WEB-24); the client sends the user to sign in. */
 export const SESSION_EXPIRED_CODE = 'SESSION_EXPIRED'
 
@@ -75,6 +78,7 @@ export type RequestWithUserId = FastifyRequest & {
   [USER_ID_KIND_REQUEST_KEY]?: UserIdKind
   [AUTH_CONTEXT_REQUEST_KEY]?: AuthContext
   [EMAIL_VERIFIED_REQUEST_KEY]?: boolean
+  [TWO_FACTOR_ENABLED_REQUEST_KEY]?: boolean
 }
 
 /** The ONLY place userId is established for a request. */
@@ -145,7 +149,9 @@ export class UserContextGuard implements CanActivate {
       if (!assistantEndpoint) {
         throw new ForbiddenError('ASSISTANT_TOKEN_MCP_ONLY', 'Ein Assistenten-Token gilt nur am MCP-Endpunkt.')
       }
-      return this.withChallenge(request, reply, () => this.acceptBearer(request, authHeader))
+      const accepted = await this.withChallenge(request, reply, () => this.acceptBearer(request, authHeader))
+      await this.requireSecondFactor(context, request)
+      return accepted
     }
 
     // The MCP endpoint takes assistant tokens only: without one it answers 401 with the pointer to the sign-in,
@@ -154,7 +160,28 @@ export class UserContextGuard implements CanActivate {
       this.setChallenge(request, reply)
       throw new UnauthenticatedError('ASSISTANT_TOKEN_REQUIRED', 'Der MCP-Endpunkt ist nur für autorisierte KI-Assistenten mit OAuth-Bearer-Token zugänglich.')
     }
-    return this.acceptCookieOrGuest(request, reply)
+    const accepted = await this.acceptCookieOrGuest(request, reply)
+    await this.requireSecondFactor(context, request)
+    return accepted
+  }
+
+  /**
+   * The second factor is mandatory (REQ-007, ADR-0117): an account that signs in with a password and has none is
+   * refused on every route but the ones that carry `@AllowWithoutSecondFactor()`. A guest has no account and no
+   * credential, so there is nothing to ask. Without the flag on the request (an assistant token) the user row says.
+   */
+  private async requireSecondFactor(context: ExecutionContext, request: RequestWithUserId): Promise<void> {
+    const kind = request[USER_ID_KIND_REQUEST_KEY]
+    const userId = request[USER_ID_REQUEST_KEY]
+    if ((kind !== 'session' && kind !== 'bearer') || userId === undefined) return
+    const known = request[TWO_FACTOR_ENABLED_REQUEST_KEY]
+    if (known === true) return
+    const handler = typeof context.getHandler === 'function' ? context.getHandler() : undefined
+    if (handler !== undefined && Reflect.getMetadata(ALLOW_WITHOUT_SECOND_FACTOR, handler) === true) return
+    const status = await secondFactorStatus(this.betterAuth, userId, kind === 'session' ? false : undefined)
+    if (status.required && !status.enabled) {
+      throw new ForbiddenError(SECOND_FACTOR_SETUP_REQUIRED_CODE, 'Für dein Konto ist ein zweiter Faktor Pflicht. Richte ihn ein, dann geht es weiter.')
+    }
   }
 
   /** The challenge of the MCP endpoint the request went to (RFC 6750 §3, RFC 9728 §5.1), optionally naming the error. */
@@ -269,6 +296,7 @@ export class UserContextGuard implements CanActivate {
         request[USER_ID_KIND_REQUEST_KEY] = 'session'
         request[AUTH_CONTEXT_REQUEST_KEY] = { source: 'nutzer' }
         request[EMAIL_VERIFIED_REQUEST_KEY] = session.user.emailVerified === true
+        request[TWO_FACTOR_ENABLED_REQUEST_KEY] = (session.user as { twoFactorEnabled?: unknown }).twoFactorEnabled === true
         return true
       }
       // WEB-24: a session that expired, was revoked or is past the absolute cap (ADR-0103) is refused with a

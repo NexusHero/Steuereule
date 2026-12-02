@@ -836,19 +836,10 @@
         ]
       }
     },
-    "/v1/steuerjahre/{jahr}/kopplung/beitreten/{code}": {
+    "/v1/steuerjahre/{jahr}/kopplung/beitreten": {
       "post": {
         "operationId": "LinkController_joinWithCode",
         "parameters": [
-          {
-            "name": "code",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "example": "9F3A0C71B2E4D658",
-              "type": "string"
-            }
-          },
           {
             "name": "jahr",
             "required": true,
@@ -859,6 +850,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinWithCodeDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -8771,6 +8772,30 @@
         ]
       }
     },
+    "/v1/account/second-factor": {
+      "get": {
+        "operationId": "AccountSecondFactorController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Whether the account must have a second factor and whether it has one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondFactorStatusDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A guest: there is no account."
+          }
+        },
+        "tags": [
+          "account"
+        ]
+      }
+    },
     "/v1/assistenten": {
       "get": {
         "operationId": "AssistantsController_listConnected",
@@ -10364,6 +10389,19 @@
         },
         "required": [
           "filingType"
+        ]
+      },
+      "JoinWithCodeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "9F3A0C71B2E4D658",
+            "description": "The invitation code of Person A. It travels in the body: a path ends up in logs and the browser history."
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "MasterDataResponseDto": {
@@ -25023,6 +25061,25 @@
         "required": [
           "emailVerified",
           "deletionNotBefore"
+        ]
+      },
+      "SecondFactorStatusDto": {
+        "type": "object",
+        "properties": {
+          "required": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether the account must have a second factor: it signs in with a password. A provider-only account (Google, Apple) is not asked, because the two-factor plugin cannot enrol it."
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": false,
+            "description": "Whether the account has TOTP switched on."
+          }
+        },
+        "required": [
+          "required",
+          "enabled"
         ]
       },
       "ConnectedAssistantDto": {

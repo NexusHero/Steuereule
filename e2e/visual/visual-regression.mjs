@@ -16,8 +16,9 @@ import { request as playwrightRequest } from 'playwright-core'
 import { launchBrowser, closeBrowser, guardAgainst429 } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { skipSplash, signUpOutOfBand, submitLogin } from '../harness/flows.mjs'
+import { skipSplash, signUpOutOfBand, submitLoginWithSecondFactor } from '../harness/flows.mjs'
 import { verifyEmailSql } from '../harness/email-hash.mjs'
+import { signInWithSecondFactor } from '../harness/second-factor.mjs'
 
 const AUTH_BUCKET = { windowMs: 10_000, max: 3, shared: true }
 const PASSWORD = 'Sicheres-Passwort-1!'
@@ -53,9 +54,7 @@ async function account(apiOrigin, webOrigin, sql) {
   await signUpOutOfBand(apiOrigin, webOrigin, email, PASSWORD)
   sql(verifyEmailSql(email))
   const api = await playwrightRequest.newContext({ baseURL: apiOrigin, extraHTTPHeaders: { origin: webOrigin } })
-  await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-  const res = await api.post('/api/auth/sign-in/email', { data: { email, password: PASSWORD } })
-  if (!res.ok()) fail(`sign-in failed (${res.status()})`)
+  await signInWithSecondFactor(api, email, PASSWORD, TAG)
   for (const [questionId, value] of [['job', 'Angestellt'], ['ausland', 'Nein'], ['kinder', 'Nein'], ['familienstand', 'Ledig']]) {
     const r = await api.post(`/v1/steuerjahre/${YEAR}/interview/antworten`, { data: { questionId, value } })
     if (!r.ok()) fail(`interview ${questionId} answered ${r.status()}`)
@@ -100,7 +99,7 @@ async function main() {
         guardAgainst429(page, fail, '/api/auth/')
         await skipSplash(page, webOrigin)
         await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-        await submitLogin(page, user.email, PASSWORD)
+        await submitLoginWithSecondFactor(page, user.email, PASSWORD, TAG)
         await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
         for (const screen of SCREENS) {
           await page.goto(`${webOrigin}${screen.path}`, { waitUntil: 'networkidle' })

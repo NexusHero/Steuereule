@@ -485,6 +485,11 @@
       "passkeyNote": "A passkey is another way to sign in that protects against fake sign-in pages. Signing in with your password stays possible beside it.",
       "passkey": "Set up a passkey",
       "authenticator": "Set up an authenticator app"
+    },
+    "zweiterFaktorPflicht": {
+      "title": "Set up your second factor",
+      "body": "Every account with a password needs a second factor. That keeps your tax data protected even if someone knows your password. It takes about a minute, then you continue where you were.",
+      "signOut": "Sign out instead"
     }
   },
   "bestaetigung": {

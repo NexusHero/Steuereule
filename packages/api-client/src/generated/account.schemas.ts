@@ -110,6 +110,13 @@ export interface AccountVerificationDto {
   deletionNotBefore: string | null;
 }
 
+export interface SecondFactorStatusDto {
+  /** Whether the account must have a second factor: it signs in with a password. A provider-only account (Google, Apple) is not asked, because the two-factor plugin cannot enrol it. */
+  required: boolean;
+  /** Whether the account has TOTP switched on. */
+  enabled: boolean;
+}
+
 export type AccountExportControllerExportAccountParams = {
   /** json (default) or pdf. */
   format?: AccountExportControllerExportAccountFormat;

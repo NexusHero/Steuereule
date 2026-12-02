@@ -1,5 +1,6 @@
 // Shared Playwright harness for standalone and composite E2E scenarios.
 import { downloadWithStepUp } from '../../harness/step-up.mjs'
+import { signInWithSecondFactor } from '../../harness/second-factor.mjs'
 import { createRequire } from 'node:module'
 import fs from 'node:fs/promises'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../../harness/browser.mjs'
@@ -114,12 +115,8 @@ export async function registerAndOnboard(
 export async function verifyAndSignInAccount(page, { email, password = TEST_PASSWORD, apiOrigin, webOrigin, callerLabel = 'scenario' }) {
   const sql = stackSql ?? makeSql(process.env.DATABASE_URL)
   sql(verifyEmailSql(email))
-  await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', callerLabel)
-  const response = await page.context().request.post(`${apiOrigin}/api/auth/sign-in/email`, {
-    data: { email, password },
-    headers: { origin: webOrigin },
-  })
-  if (!response.ok()) fail(`${callerLabel}: sign-in after verification failed (${response.status()}): ${(await response.text()).slice(0, 200)}`)
+  // The first sign-in moves the guest's data to the account; the account then sets its second factor up (ADR-0117).
+  await signInWithSecondFactor(page.context().request, email, password, callerLabel, { baseUrl: apiOrigin, headers: { origin: webOrigin } })
 }
 
 const TILE_READY_CSS = {

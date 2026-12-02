@@ -209,7 +209,7 @@ describe('REQ-007 — WebAuthn passkey (passwordless sign-in), against the real 
       body: JSON.stringify({ email, password: PASSWORD, name: 'Req 007 Passkey' }),
     })
     expect(response.status).toBe(200)
-    const signedIn = await verifyAndSignIn(email, PASSWORD)
+    const signedIn = await verifyAndSignIn(email, PASSWORD, { enrollSecondFactor: false })
     return cookieNamed(signedIn.headers.get('set-cookie'), 'session_token')
   }
 

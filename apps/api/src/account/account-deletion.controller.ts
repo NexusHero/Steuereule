@@ -8,6 +8,7 @@ import { ForbidAssistant } from '../auth/forbid-assistant.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { VERIFY_PASSWORD_THROTTLE, accountKeyedTracker } from '../rate-limit/rate-limit.js'
 import { AccountDeletionService } from './account-deletion.service.js'
+import { AllowWithoutSecondFactor } from '../auth/second-factor-policy.js'
 import { DeleteAccountRequestDto } from './dto/delete-account-request.dto.js'
 import { DeleteAccountResponseDto } from './dto/delete-account-response.dto.js'
 
@@ -21,6 +22,7 @@ export class AccountDeletionController {
   ) {}
 
   @Delete()
+  @AllowWithoutSecondFactor()
   @ForbidAssistant()
   @Throttle({ default: { ...VERIFY_PASSWORD_THROTTLE, getTracker: accountKeyedTracker } })
   @UseGuards(ThrottlerGuard)

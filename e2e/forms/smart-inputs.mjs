@@ -8,7 +8,7 @@
 import { launchBrowser, closeBrowser } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { skipSplash, signUpOutOfBand, submitLogin } from '../harness/flows.mjs'
+import { skipSplash, signUpOutOfBand, submitLoginWithSecondFactor } from '../harness/flows.mjs'
 import { openPageWatchingForeignRequests } from '../harness/foreign-requests.mjs'
 import { verifyEmailSql } from '../harness/email-hash.mjs'
 
@@ -64,7 +64,7 @@ async function main() {
 
     await skipSplash(page, webOrigin)
     await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-    await submitLogin(page, email, TEST_PASSWORD)
+    await submitLoginWithSecondFactor(page, email, TEST_PASSWORD, TAG)
     await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
 
     // The child's last name is suggested from the profile, so the profile needs one.

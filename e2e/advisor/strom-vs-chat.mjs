@@ -24,8 +24,7 @@ import { request as playwrightRequest } from 'playwright-core'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
 import { makeSql } from '../harness/stack.mjs'
 import { createAccount } from '../harness/api-account.mjs'
-import { waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { registerAndOnboard, selectTaxYear2025, unlockTaxYearInDb, AUTH_BUCKET, TEST_PASSWORD } from '../scenarios/helpers/scenario-harness.mjs'
+import { registerAndOnboard, selectTaxYear2025, unlockTaxYearInDb, TEST_PASSWORD } from '../scenarios/helpers/scenario-harness.mjs'
 import { HOUSEHOLDS } from './strom-vs-chat-households.mjs'
 import {
   sleep,
@@ -41,6 +40,7 @@ import {
   diff,
   tokenUsage,
 } from './strom-vs-chat-lib.mjs'
+import { signInWithSecondFactor } from '../harness/second-factor.mjs'
 
 const YEAR = 2025
 const OUT = process.env.SCENARIO_OUT ?? join(tmpdir(), 'strom-vs-chat')
@@ -57,9 +57,7 @@ const stamp = () => new Date().toISOString().replace(/\D/g, '').slice(0, 14)
 
 async function signedInApi(apiOrigin, webOrigin, email, tag) {
   const api = await playwrightRequest.newContext({ baseURL: apiOrigin, extraHTTPHeaders: { origin: webOrigin } })
-  await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', tag)
-  const res = await api.post('/api/auth/sign-in/email', { data: { email, password: TEST_PASSWORD } })
-  if (!res.ok()) throw new Error(`sign-in for ${email} answered ${res.status()}`)
+  await signInWithSecondFactor(api, email, TEST_PASSWORD, tag)
   return api
 }
 

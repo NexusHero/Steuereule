@@ -51,7 +51,8 @@ describe('REQ-007 — TOTP 2FA round trip, against the real server', () => {
       body: JSON.stringify({ email, password: PASSWORD, name: 'Req 007' }),
     })
     expect(response.status).toBe(200)
-    const signedIn = await verifyAndSignIn(email, PASSWORD)
+    // The suite of the factor itself: its accounts start without one.
+    const signedIn = await verifyAndSignIn(email, PASSWORD, { enrollSecondFactor: false })
     return cookieNamed(signedIn.headers.get('set-cookie'), 'session_token')
   }
 

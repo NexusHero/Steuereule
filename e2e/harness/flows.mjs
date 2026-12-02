@@ -20,6 +20,7 @@
 // as no-ops — the same ruling the #283/C3 removal note quotes.
 
 import { fail } from './rate-limit.mjs'
+import { answerCodePromptInBrowser, completeSetupInBrowser, hasSecondFactor } from './second-factor.mjs'
 
 export const FLOW_COPY = {
   splashSkip: 'Weiter zur App',
@@ -48,6 +49,18 @@ export async function submitLogin(page, email, password) {
   await page.getByPlaceholder(FLOW_COPY.loginEmailPlaceholder).fill(email)
   await page.getByPlaceholder(FLOW_COPY.loginPasswordPlaceholder).fill(password)
   await page.getByRole('button', { name: FLOW_COPY.loginSubmit }).click()
+}
+
+/**
+ * Signs in through the login form like `submitLogin` and completes the second factor (ADR-0117), which every account
+ * has: an account this process set up answers the code prompt with a code computed from its secret; an account that
+ * has none yet (its first sign-in) meets the setup and walks it. For the sign-ins that are meant to succeed; the ones
+ * that test a refusal use `submitLogin`.
+ */
+export async function submitLoginWithSecondFactor(page, email, password, tag) {
+  await submitLogin(page, email, password)
+  if (hasSecondFactor(email)) await answerCodePromptInBrowser(page, email)
+  else await completeSetupInBrowser(page, email, password, tag)
 }
 
 export async function signUpOutOfBand(apiOrigin, webOrigin, email, password) {

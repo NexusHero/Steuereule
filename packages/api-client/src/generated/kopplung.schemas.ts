@@ -99,3 +99,8 @@ export interface SetLinkDto {
   newInvitation?: boolean;
 }
 
+export interface JoinWithCodeDto {
+  /** The invitation code of Person A. It travels in the body: a path ends up in logs and the browser history. */
+  code: string;
+}
+
