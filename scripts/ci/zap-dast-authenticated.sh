@@ -19,6 +19,9 @@ API=http://localhost:3000
 WEB=http://localhost:8080
 EMAIL=zap-dast-authenticated@example.com
 PASSWORD=zap-dast-synthetic-password-1
+# ZAP listens on a fixed port: left to itself the scan script picks a random free one and ZAP can lose the race for it
+# ("Failed to start the main proxy: Address already in use"). 8090 is below the ephemeral range and used by no service here.
+ZAP_PORT=8090
 ZAP_WRK="$RUNNER_TEMP/zap-wrk-auth"
 JAR="$(mktemp)"
 env_value() { sed -n "s/^$1=//p" .env; }
@@ -78,16 +81,12 @@ chmod -R a+rwX "$ZAP_WRK"
 # ZAP_AUTH_HEADER and ZAP_AUTH_HEADER_VALUE: ZAP itself sets this header on every request it sends
 # (HttpSenderAuthHeaderListener; every request goes to localhost here). The Origin header, a replacer rule, lets
 # state-changing requests past the origin check, as the web app's own requests are.
-# -P: the listen port of ZAP's own proxy, fixed. Without it zap-api-scan.py draws a random port from 32768-61000 and
-# only checks that nothing listens there; that range is also where the runner takes the source ports of outgoing
-# connections (ZAP downloads add-ons from github.com while it starts), so the draw can be taken before ZAP binds it
-# ("BindException: Address already in use", run 46840657952). 8090 is outside that range and not published by the stack.
 docker run --rm --network host \
   -v "$ZAP_WRK:/zap/wrk:rw" \
   -e ZAP_AUTH_HEADER=Cookie \
   -e ZAP_AUTH_HEADER_VALUE="$cookie" \
   ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
-  zap-api-scan.py -t /zap/wrk/openapi.json -f openapi -O "$API" -I -P 8090 \
+  zap-api-scan.py -t /zap/wrk/openapi.json -f openapi -O "$API" -P "$ZAP_PORT" -I \
   -r zap-authenticated-report.html -J zap-api-authenticated.json \
   -z "-config replacer.full_list(0).description=origin -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Origin -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$WEB"
 

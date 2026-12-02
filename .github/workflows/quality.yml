@@ -602,6 +602,13 @@ jobs:
         run: |
           node --test scripts/checks/workflow-timeouts-check.test.mjs
           node scripts/checks/workflow-timeouts-check.mjs
+      - name: workflow-actions-check — every action used is on the list of allowed actions and pinned to a commit SHA
+        # A workflow that uses an action the repository's Actions policy does not admit is refused at startup; for
+        # deploy.yml (workflow_run) and release.yml that shows only after the merge. This reports it on the pull request.
+        if: '!cancelled()'
+        run: |
+          node --test scripts/checks/workflow-actions-check.test.mjs
+          node scripts/checks/workflow-actions-check.mjs
       - name: pipeline-health self-test — the weekly report's arithmetic
         if: '!cancelled()'
         run: node --test scripts/ci/pipeline-health.test.mjs

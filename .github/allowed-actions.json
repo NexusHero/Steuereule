@@ -1,0 +1,15 @@
+{
+  "github_owned_allowed": true,
+  "verified_allowed": false,
+  "patterns_allowed": [
+    "SonarSource/*",
+    "aquasecurity/setup-trivy@*",
+    "aquasecurity/trivy-action@*",
+    "gitleaks/gitleaks-action@*",
+    "google-github-actions/*",
+    "hadolint/hadolint-action@*",
+    "opentofu/setup-opentofu@*",
+    "pnpm/action-setup@*",
+    "sigstore/cosign-installer@*"
+  ]
+}
