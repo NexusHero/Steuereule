@@ -7,6 +7,7 @@ import {
   formatEuro,
   AMOUNT_LATER,
   ENTRIES,
+  entryForStep,
   LATER_ALLOWED_STEPS,
   QUESTIONS,
   nextStepFor,
@@ -47,9 +48,15 @@ function clearLaterAnswers(answers: Answers, walked: readonly EntryStepId[]): An
   return next
 }
 
+/**
+ * The entry's steps already answered, in the order the engine asks them. The walk starts from the answers outside the
+ * entry, not from none: a step asked only on another page's answer (`askedWhen`, the tax classes of a married couple
+ * where both earn wages) is walked as the engine would ask it, and a revisit reopens it (#651).
+ */
 function walkedStepsFor(entry: CatalogueEntry, answers: Answers): readonly EntryStepId[] {
   const walked: EntryStepId[] = []
-  let reached: Answers = {}
+  // As isReachableFor in the core: the answers of the other entries stay in view.
+  let reached: Answers = Object.fromEntries(Object.entries(answers).filter(([id]) => entryForStep(id as EntryStepId) !== entry.id))
   for (;;) {
     const step = nextStepFor(entry, reached)
     if (step.kind === 'done') return walked
