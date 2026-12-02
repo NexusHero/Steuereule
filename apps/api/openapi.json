@@ -9391,6 +9391,110 @@
         ]
       }
     },
+    "/v1/steuerjahre/{jahr}/lohnsteuer-freibetrag": {
+      "get": {
+        "operationId": "WageTaxAllowanceController_get",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "description": "The tax year of the cockpit. Until 30 November the Freibetrag is for this year, from 1 December for the next.",
+            "schema": {
+              "example": 2026,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Freibetrag of § 39a EStG the year before supports, and the application recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WageTaxAllowanceDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Guest session — this endpoint requires a signed-in account."
+          }
+        },
+        "tags": [
+          "lohnsteuer-freibetrag"
+        ]
+      },
+      "put": {
+        "operationId": "WageTaxAllowanceController_record",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "description": "The tax year of the cockpit. Until 30 November the Freibetrag is for this year, from 1 December for the next.",
+            "schema": {
+              "example": 2026,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The user applied for the suggested Freibetrag; the app remembers its years and the duty to file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WageTaxAllowanceDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "NO_WAGE_TAX_ALLOWANCE: there is no Freibetrag to apply for."
+          }
+        },
+        "tags": [
+          "lohnsteuer-freibetrag"
+        ]
+      },
+      "delete": {
+        "operationId": "WageTaxAllowanceController_remove",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "description": "The tax year of the cockpit. Until 30 November the Freibetrag is for this year, from 1 December for the next.",
+            "schema": {
+              "example": 2026,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The recorded application is forgotten.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WageTaxAllowanceDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Guest session — this endpoint requires a signed-in account."
+          }
+        },
+        "tags": [
+          "lohnsteuer-freibetrag"
+        ]
+      }
+    },
     "/v1/steuerjahre/{jahr}/haushalt": {
       "get": {
         "operationId": "HouseholdController_get",
@@ -25650,6 +25754,220 @@
         },
         "required": [
           "markings"
+        ]
+      },
+      "WageTaxAllowanceWindowDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "example": "2025-11-01"
+          },
+          "to": {
+            "type": "string",
+            "example": "2026-11-30"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "RecordedWageTaxAllowanceDto": {
+        "type": "object",
+        "properties": {
+          "taxYear": {
+            "type": "number",
+            "description": "The first year it applies to."
+          },
+          "validThroughYear": {
+            "type": "number",
+            "description": "The last year it holds (two calendar years, § 39a Abs. 1 Satz 3 EStG)."
+          },
+          "mandatoryFiling": {
+            "type": "string",
+            "enum": [
+              "ja",
+              "nein",
+              "unklar"
+            ],
+            "description": "§ 46 Abs. 2 Nr. 4 EStG: whether it makes the return mandatory."
+          },
+          "appliedOn": {
+            "type": "string",
+            "example": "2026-03-10"
+          },
+          "expiresAfterThisYear": {
+            "type": "boolean",
+            "description": "The year asked about is its last one: time to apply again for the next."
+          }
+        },
+        "required": [
+          "taxYear",
+          "validThroughYear",
+          "mandatoryFiling",
+          "appliedOn",
+          "expiresAfterThisYear"
+        ]
+      },
+      "WageTaxAllowancePartsDto": {
+        "type": "object",
+        "properties": {
+          "workExpensesEur": {
+            "type": "number",
+            "description": "Nr. 1: Werbungskosten above the Arbeitnehmer-Pauschbetrag."
+          },
+          "specialExpensesEur": {
+            "type": "number",
+            "description": "Nr. 2: Sonderausgaben above the Sonderausgaben-Pauschbetrag."
+          },
+          "extraordinaryBurdensEur": {
+            "type": "number",
+            "description": "Nr. 3: außergewöhnliche Belastungen above the zumutbare Belastung."
+          },
+          "disabilityEur": {
+            "type": "number",
+            "description": "Nr. 4: Pauschbeträge for Menschen mit Behinderungen and Hinterbliebene."
+          },
+          "negativeIncomeEur": {
+            "type": "number",
+            "description": "Nr. 5: rental losses and four times the § 35a reduction."
+          },
+          "childrenEur": {
+            "type": "number",
+            "description": "Nr. 6: Freibeträge for children without Kindergeld."
+          }
+        },
+        "required": [
+          "workExpensesEur",
+          "specialExpensesEur",
+          "extraordinaryBurdensEur",
+          "disabilityEur",
+          "negativeIncomeEur",
+          "childrenEur"
+        ]
+      },
+      "WageTaxAllowancePersonDto": {
+        "type": "object",
+        "properties": {
+          "annualEur": {
+            "type": "number"
+          },
+          "monthlyEur": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "annualEur",
+          "monthlyEur"
+        ]
+      },
+      "WageTaxAllowanceDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "vorschlag",
+              "unter-grenze",
+              "keine-grundlage",
+              "frist-noch-nicht",
+              "jahr-ohne-parameter"
+            ]
+          },
+          "taxYear": {
+            "type": "number",
+            "description": "The year the Freibetrag is for: the year asked about until 30 November, then the next."
+          },
+          "basisYear": {
+            "type": "number",
+            "description": "The year whose figures it is computed from (ADR-0032 Herkunft)."
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "vorjahr"
+            ]
+          },
+          "window": {
+            "description": "§ 39a Abs. 2 Satz 2, 3 EStG: 1 November of the year before to 30 November.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WageTaxAllowanceWindowDto"
+              }
+            ]
+          },
+          "recorded": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecordedWageTaxAllowanceDto"
+              }
+            ]
+          },
+          "testedEur": {
+            "type": "number",
+            "description": "The amount tested against the Antragsgrenze (§ 39a Abs. 2 Satz 4 EStG)."
+          },
+          "limitEur": {
+            "type": "number",
+            "description": "The Antragsgrenze: 600 €."
+          },
+          "annualEur": {
+            "type": "number"
+          },
+          "parts": {
+            "$ref": "#/components/schemas/WageTaxAllowancePartsDto"
+          },
+          "perPerson": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WageTaxAllowancePersonDto"
+            }
+          },
+          "firstMonth": {
+            "type": "number",
+            "description": "The first month the employer applies it (1–12)."
+          },
+          "months": {
+            "type": "number"
+          },
+          "validThroughYear": {
+            "type": "number"
+          },
+          "mandatoryFiling": {
+            "type": "string",
+            "enum": [
+              "ja",
+              "nein",
+              "unklar"
+            ]
+          },
+          "monthly": {
+            "description": "Less wage tax per month, a range from the annual tariff (no midpoint).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RangeDto"
+              }
+            ]
+          },
+          "annual": {
+            "description": "The same for the year: what otherwise comes back with the refund of the next year.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RangeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "taxYear",
+          "basisYear",
+          "basis",
+          "window",
+          "recorded"
         ]
       },
       "HouseholdPersonDto": {

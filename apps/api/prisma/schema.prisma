@@ -1233,6 +1233,23 @@ model OwlCardDismissal {
   @@map("EulenKartenVerwurf")
 }
 
+/// A Freibetrag of § 39a EStG the user says they applied for (#650): from which year, until which year it holds
+/// (two calendar years, § 39a Abs. 1 Satz 3), whether it makes the return mandatory (§ 46 Abs. 2 Nr. 4: ja, nein,
+/// unklar) and the day of the application. No amount: the app recomputes it from the year's figures.
+model WageTaxAllowanceRecord {
+  id               String   @id @default(uuid())
+  userId           String
+  taxYear          Int      @map("steuerjahr")
+  validThroughYear Int      @map("gueltigBis")
+  mandatoryFiling  String   @map("erklaerungspflicht")
+  appliedOn        String   @map("beantragtAm")
+  createdAt        DateTime @default(now())
+
+  @@unique([userId, taxYear])
+  @@index([userId, taxYear])
+  @@map("LohnsteuerFreibetrag")
+}
+
 /// Tracks completed Jahresübernahmen per (userId, steuerjahr) to prevent duplicate takeovers
 /// even if all copied fields are later edited or confirmed by the user (ADR-0049 / ADR-0052).
 model YearTakeover {
