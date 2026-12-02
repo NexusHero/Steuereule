@@ -116,14 +116,6 @@ function ageSessions(sql, email) {
   sql(`UPDATE "Session" SET "createdAt" = now() - interval '10 minutes' WHERE "userId" = (SELECT id FROM "User" WHERE ${whereEmail(email)})`)
 }
 
-/** The step-up grants of the account's sessions ran out, as they do five minutes after the password was entered. */
-function expireStepUpGrants(sql, email) {
-  sql(
-    `UPDATE "Verification" SET "expiresAt" = now() - interval '1 minute' WHERE identifier IN ` +
-      `(SELECT 'step-up:' || id FROM "Session" WHERE "userId" = (SELECT id FROM "User" WHERE ${whereEmail(email)}))`,
-  )
-}
-
 /** The inline step-up as a user meets it: heading, password, confirm; the password check must pass. */
 async function confirmStepUp(page, ids, row, email) {
   await expectText(page, ids.block, COPY.stepUpHeading, row)
@@ -286,8 +278,9 @@ async function main() {
     console.log(`[${TAG}] ✅ Row 7 — kopplung-beenden-fehler: the refused end is said; the link stays`)
 
     // --- Row 8 — B agrees to the year, behind the step-up ------------------------------------------------------
-    // B's grant from Row 3 is still valid; five minutes later it is not, and agreeing asks again.
-    expireStepUpGrants(sql, b.email)
+    // B's step-up in Row 3 was a new sign-in (second factor, ADR-0117), so B's session is fresh; five minutes later it
+    // is not, and agreeing asks again.
+    ageSessions(sql, b.email)
     await pageB.goto(`${webOrigin}/app/steuerjahr/${CONSENT_YEAR}/stammdaten`, { waitUntil: 'networkidle' })
     await expectText(pageB, 'kopplung-zustimmung', COPY.consentQuestion(CONSENT_YEAR), 'Row 8')
     const agree = await expectText(pageB, 'kopplung-zustimmen', COPY.consentAgree(CONSENT_YEAR), 'Row 8')
@@ -299,7 +292,7 @@ async function main() {
     console.log(`[${TAG}] ✅ Row 8 — kopplung-zustimmung, kopplung-zustimmen, kopplung-zustimmung-stepup: B agrees; A sees B's data`)
 
     // --- Row 9 — B takes the consent back ----------------------------------------------------------------------
-    expireStepUpGrants(sql, b.email)
+    ageSessions(sql, b.email)
     const withdraw = await expectText(pageB, 'kopplung-zustimmung-zuruecknehmen', COPY.consentWithdraw(CONSENT_YEAR), 'Row 9')
     await withdraw.click()
     await pageB.locator(tid('rueckfrage-partnerConsentWithdraw-confirm')).click()

@@ -572,7 +572,9 @@ async function signedInAccount(browser, { apiOrigin, webOrigin, sql }) {
     await seeText(page, 'anmeldung-abgelaufen', COPY.sessionExpired, 'Row H')
     await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
     await submitLoginWithSecondFactor(page, email, NEW_PASSWORD, TAG)
-    await page.waitForURL((u) => u.pathname.startsWith('/app'), { timeout: 20_000 })
+    // Signed in again, the app returns to the place the session ended at (WEB-24). Waiting for that place, not for
+    // any /app address, also keeps the next navigation from racing the return.
+    await page.waitForURL((u) => u.pathname === '/app/belege', { timeout: 20_000 })
 
     // Signing out from the profile ends the session.
     await page.goto(`${webOrigin}/app/profil`, { waitUntil: 'networkidle' })
