@@ -43,6 +43,8 @@ export interface MasterDataScreenProps {
   readonly taxYear: number
   /** Opens a regular mask for the partner's figures — only while the partner has no own account. */
   readonly onRecordPartner?: (area: 'lstb' | 'arbeitsweg' | 'schweiz' | 'rente', name: string) => void
+  /** Opens the tax class calculator of the year (#651), offered to a married user. */
+  readonly onOpenTaxClasses?: () => void
 }
 
 type TextField = Exclude<keyof MasterDataDraft, 'religion' | 'religionConsent' | 'familienstand'>
@@ -58,7 +60,7 @@ const MASTER_DATA_AUTOFILL: Partial<Record<TextField, InputAutoComplete>> = {
 /** Shows the grouping the mask produces; zeros so nobody mistakes it for a real account. */
 const IBAN_PLACEHOLDER = 'DE00 0000 0000 0000 0000 00'
 
-export function MasterDataScreen({ onBack, taxYear, onRecordPartner }: MasterDataScreenProps) {
+export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxClasses }: MasterDataScreenProps) {
   const bp = useBreakpoint()
   const theme = useTheme()
   const styles = makePrivacyStyles(theme)
@@ -237,6 +239,11 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner }: MasterDat
           taxYear={taxYear}
           {...(onRecordPartner ? { onRecordPartner: (area: PartnerArea, name: string) => leaveOrWarn(() => onRecordPartner(area, name)) } : {})}
         />
+      ) : null}
+      {form.familienstand === 'verheiratet' && onOpenTaxClasses ? (
+        <Button variant="ghost" onPress={() => leaveOrWarn(onOpenTaxClasses)} testID="steuerklassen-rechner-oeffnen">
+          {t('steuerklassenRechner.oeffnen')}
+        </Button>
       ) : null}
 
       <Feld label={t('stammdaten.religion')}>

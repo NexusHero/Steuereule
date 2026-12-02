@@ -50,6 +50,7 @@ export const TOOL_POLICIES: Readonly<Record<string, ToolPolicy>> = {
   beleg_zuruecknehmen: { title: 'Eigenen Beleg zurücknehmen', scope: MCP_SCOPE.receipts, kind: 'destructive' },
   einkommensteuer_berechnen: read('Einkommensteuer berechnen'),
   veranlagungsarten_vergleichen: read('Veranlagungsarten mit frei gewählten Zahlen vergleichen'),
+  steuerklassen_vergleichen: read('Steuerklassen mit frei gewählten Bruttolöhnen vergleichen'),
   kapitalertraege_guenstigerpruefung: read('Günstigerprüfung Kapitalerträge'),
   spekulationsfrist_pruefen: read('Spekulationsfrist prüfen'),
   renovierung_15_prozent_pruefen: read('15-%-Grenze prüfen'),

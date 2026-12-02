@@ -100,6 +100,7 @@ export function CockpitMasterDataRoute({ navigation, route }: Props<'CockpitMast
           setPartner({ area, name })
           navigation.navigate('Partner', { year, area })
         }}
+        onOpenTaxClasses={() => navigation.navigate('TaxClassComparison', { year })}
       />
     </RequiresAccount>
   )

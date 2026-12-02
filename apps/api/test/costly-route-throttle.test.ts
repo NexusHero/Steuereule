@@ -71,6 +71,7 @@ const CHEAP_CONTROLLERS: Readonly<Record<string, string>> = {
   DeadlinesController: 'Computed dates.',
   FiledElsewhereController: 'One answer per year.',
   FilingTypeComparisonController: 'Two estimates in the core, no I/O beyond the reads.',
+  TaxClassComparisonController: 'Four wage tax runs per partner and the factor in the core, no I/O beyond the reads.',
   HealthController: 'Probe, cached 1.5 s.',
   HouseholdController: 'Mask rows.',
   InterviewController: 'Answers; guests are limited per address on every write (ADR-0106 D8).',

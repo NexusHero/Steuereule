@@ -15,6 +15,7 @@ import {
   CatalogRoute,
   CrossBorderRoute,
   FilingTypeComparisonRoute,
+  TaxClassComparisonRoute,
   LstbRoute,
   PensionRoute,
   PlausibilityRoute,
@@ -126,6 +127,7 @@ function StromRoute({ navigation, route }: Props<'Strom'>) {
       onGo={(step) => navigation.navigate('Strom', { year, step: slugOf(step) })}
       onExit={() => navigation.navigate('CockpitHome', undefined, { pop: true })}
       onOpenSubmission={() => navigation.navigate('Submission', { year })}
+      onAnswerTaxClasses={() => navigation.navigate('Catalog', { year, entry: 'steuerklassen' })}
       onGuestBasisDone={(path) => {
         // As after the interview: a guest goes on to the account wall (the masks need an account).
         navigation.navigate('CockpitHome', undefined, { pop: true })
@@ -162,6 +164,7 @@ export function CockpitStack() {
       <Stack.Screen name="Submission" component={SubmissionRoute} />
       <Stack.Screen name="Plausibility" component={PlausibilityRoute} />
       <Stack.Screen name="FilingTypeComparison" component={FilingTypeComparisonRoute} />
+      <Stack.Screen name="TaxClassComparison" component={TaxClassComparisonRoute} />
       <Stack.Screen name="Assessment" component={AssessmentRoute} />
       <Stack.Screen name="Prepayments" component={PrepaymentRoute} />
       <Stack.Screen name="CockpitMasterData" component={CockpitMasterDataRoute} />

@@ -26,6 +26,7 @@ describe('MCP advice tools (ADR-0052 amendment 2)', () => {
     const { call, audited } = await connect()
     const calls: Array<[string, Record<string, unknown>]> = [
       ['veranlagungsarten_vergleichen', { year: 2025, taxableIncomeA: 60000, taxableIncomeB: 10000, wageReplacementEur: 0 }],
+      ['steuerklassen_vergleichen', { year: 2026, annualGrossA: 60000, annualGrossB: 25000 }],
       ['kapitalertraege_guenstigerpruefung', { year: 2025, capitalIncomeEur: 3000, otherTaxableIncome: 12000, wageReplacementEur: 0 }],
       ['spekulationsfrist_pruefen', { kind: 'crypto', acquiredOn: '2024-01-10', soldOn: '2024-06-10', totalGainsOfYearEur: 500 }],
       ['spekulationsfrist_pruefen', { kind: 'gold', acquiredOn: '2020-01-10', soldOn: '2024-06-10' }],

@@ -55,6 +55,25 @@ describe('filingObligation', () => {
     expect(filingObligation({ job: 'Rente', 'vorauszahlungen-gate': 'Ja' })).toBe('pflicht')
   })
 
+  describe('married couples who both earn wages: the tax classes decide (§ 46 Abs. 2 Nr. 3a EStG)', () => {
+    const couple: Answers = { ...employee, familienstand: 'Verheiratet', 'partner-job': 'Angestellt' }
+
+    it.each(['III/V', 'V/III', 'IV/IV mit Faktor'])('is pflicht with %s', (steuerklassen) => {
+      expect(filingObligation({ ...couple, steuerklassen })).toBe('pflicht')
+      expect(filingObligation({ ...couple, job: 'Beides', steuerklassen })).toBe('pflicht')
+    })
+
+    it('stays unklar with IV/IV or no answer: the spouse’s figures can still decide it', () => {
+      expect(filingObligation({ ...couple, steuerklassen: 'IV/IV' })).toBe('unklar')
+      expect(filingObligation(couple)).toBe('unklar')
+    })
+
+    it('a stale answer counts only while both still earn wages (Nr. 3a needs both)', () => {
+      expect(filingObligation({ ...couple, 'partner-job': 'Nicht berufstätig', steuerklassen: 'III/V' })).toBe('unklar')
+      expect(filingObligation({ ...couple, familienstand: 'Ledig', steuerklassen: 'III/V' })).toBe('freiwillig')
+    })
+  })
+
   // § 46 Abs. 2 Nr. 4 EStG (#650): a Freibetrag of § 39a Abs. 1 Satz 1 Nr. 1 to 3, 5 or 6 with an
   // Arbeitslohn above the threshold makes the return mandatory; the core computes which it is.
   describe('with a wage tax allowance (Freibetrag nach § 39a EStG)', () => {

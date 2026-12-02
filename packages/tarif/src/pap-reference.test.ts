@@ -3,7 +3,8 @@
 // `__fixtures__/bmf-pap.ts` is a transcription of it, written for this test from the documents named there, in exact
 // decimal arithmetic. It is not BMF output: it finds rounding, float and boundary errors, but not a coefficient that
 // is wrong in both transcriptions. The literal BMF Steuerrechner values are in bmf-reference.<year>.json
-// (reference.test.ts). The PAP's Lohnsteuer part is not covered: the core computes no Lohnsteuer.
+// (reference.test.ts). The PAP's Lohnsteuer part is not transcribed here: the wage tax runs the BMF pseudocode itself
+// (wage-tax/generated/, checked in wage-tax/pap-generated.test.ts and wage-tax-reference.test.ts).
 import { describe, expect, it } from 'vitest'
 import { PAP_TARIFFS, papIncomeTax, papSoliInCents, papTariff } from './__fixtures__/bmf-pap'
 import { incomeTax, soliExemptionLimits, solidaritySurcharge, solidaritySurchargeInCents, splittingTariff } from './tarif'

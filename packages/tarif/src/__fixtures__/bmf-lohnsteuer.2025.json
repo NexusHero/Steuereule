@@ -1,0 +1,2999 @@
+{
+  "source": "BMF Lohnsteuerrechner (Berechnung der Lohnsteuer) and Faktorverfahren calculator",
+  "urls": [
+    "https://www.bmf-steuerrechner.de/bl/bl2025/eingabeformbl2025.xhtml",
+    "https://www.bmf-steuerrechner.de/fb/fb2025/eingabeformfb2025.xhtml"
+  ],
+  "retrieved": "2026-12-02",
+  "year": 2025,
+  "assumptions": "Monthly wage (Lohnzahlungszeitraum Monat), born 1980, statutory pension, unemployment, health and care insurance, no Versorgungsbezüge, no Freibetrag; the couples: both fully insured, annual gross wages",
+  "cases": [
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 1,
+      "monatsbrutto": 500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 1,
+      "monatsbrutto": 1000,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 1,
+      "monatsbrutto": 1250,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 1,
+      "monatsbrutto": 1500,
+      "lohnsteuer": 13.25,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 1,
+      "monatsbrutto": 2000,
+      "lohnsteuer": 97.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 1,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 198.58,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 1,
+      "monatsbrutto": 3000,
+      "lohnsteuer": 306.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 1,
+      "monatsbrutto": 3500,
+      "lohnsteuer": 421.33,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 1,
+      "monatsbrutto": 4000,
+      "lohnsteuer": 543,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 1,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 807.08,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 1,
+      "monatsbrutto": 6000,
+      "lohnsteuer": 1117.33,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 1,
+      "monatsbrutto": 7500,
+      "lohnsteuer": 1670.66,
+      "soli": 0.97,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 1,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2279.16,
+      "soli": 73.38,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 1,
+      "monatsbrutto": 12000,
+      "lohnsteuer": 3539.16,
+      "soli": 194.65,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 1,
+      "monatsbrutto": 20000,
+      "lohnsteuer": 6899.16,
+      "soli": 379.45,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 2,
+      "monatsbrutto": 500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 2,
+      "monatsbrutto": 1000,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 2,
+      "monatsbrutto": 1250,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 2,
+      "monatsbrutto": 1500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 2,
+      "monatsbrutto": 2000,
+      "lohnsteuer": 22.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 2,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 109.25,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 2,
+      "monatsbrutto": 3000,
+      "lohnsteuer": 211.08,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 2,
+      "monatsbrutto": 3500,
+      "lohnsteuer": 319.83,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 2,
+      "monatsbrutto": 4000,
+      "lohnsteuer": 435.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 2,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 687.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 2,
+      "monatsbrutto": 6000,
+      "lohnsteuer": 984.83,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 2,
+      "monatsbrutto": 7500,
+      "lohnsteuer": 1521.58,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 2,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2130.08,
+      "soli": 55.64,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 2,
+      "monatsbrutto": 12000,
+      "lohnsteuer": 3390.08,
+      "soli": 186.45,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 2,
+      "monatsbrutto": 20000,
+      "lohnsteuer": 6750.08,
+      "soli": 371.25,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 3,
+      "monatsbrutto": 500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 3,
+      "monatsbrutto": 1000,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 3,
+      "monatsbrutto": 1250,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 3,
+      "monatsbrutto": 1500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 3,
+      "monatsbrutto": 2000,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 3,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 3,
+      "monatsbrutto": 3000,
+      "lohnsteuer": 46.66,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 3,
+      "monatsbrutto": 3500,
+      "lohnsteuer": 125.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 3,
+      "monatsbrutto": 4000,
+      "lohnsteuer": 220.66,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 3,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 424.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 3,
+      "monatsbrutto": 6000,
+      "lohnsteuer": 655.83,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 3,
+      "monatsbrutto": 7500,
+      "lohnsteuer": 1055.66,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 3,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 1524.66,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 3,
+      "monatsbrutto": 12000,
+      "lohnsteuer": 2637,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 3,
+      "monatsbrutto": 20000,
+      "lohnsteuer": 5989.83,
+      "soli": 317.11,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "monatsbrutto": 500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "monatsbrutto": 1000,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "monatsbrutto": 1250,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "monatsbrutto": 1500,
+      "lohnsteuer": 13.25,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "monatsbrutto": 2000,
+      "lohnsteuer": 97.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 198.58,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "monatsbrutto": 3000,
+      "lohnsteuer": 306.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "monatsbrutto": 3500,
+      "lohnsteuer": 421.33,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "monatsbrutto": 4000,
+      "lohnsteuer": 543,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 807.08,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "monatsbrutto": 6000,
+      "lohnsteuer": 1117.33,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "monatsbrutto": 7500,
+      "lohnsteuer": 1670.66,
+      "soli": 0.97,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2279.16,
+      "soli": 73.38,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "monatsbrutto": 12000,
+      "lohnsteuer": 3539.16,
+      "soli": 194.65,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "monatsbrutto": 20000,
+      "lohnsteuer": 6899.16,
+      "soli": 379.45,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 5,
+      "monatsbrutto": 500,
+      "lohnsteuer": 40.25,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 5,
+      "monatsbrutto": 1000,
+      "lohnsteuer": 95.33,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 5,
+      "monatsbrutto": 1250,
+      "lohnsteuer": 122.91,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 5,
+      "monatsbrutto": 1500,
+      "lohnsteuer": 153.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 5,
+      "monatsbrutto": 2000,
+      "lohnsteuer": 311.41,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 5,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 480.75,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 5,
+      "monatsbrutto": 3000,
+      "lohnsteuer": 639,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 5,
+      "monatsbrutto": 3500,
+      "lohnsteuer": 797,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 5,
+      "monatsbrutto": 4000,
+      "lohnsteuer": 965.33,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 5,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 1304.08,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 5,
+      "monatsbrutto": 6000,
+      "lohnsteuer": 1663.33,
+      "soli": 0.09,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 5,
+      "monatsbrutto": 7500,
+      "lohnsteuer": 2234.75,
+      "soli": 68.09,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 5,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2843.33,
+      "soli": 140.51,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 5,
+      "monatsbrutto": 12000,
+      "lohnsteuer": 4103.33,
+      "soli": 225.68,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 5,
+      "monatsbrutto": 20000,
+      "lohnsteuer": 7465.33,
+      "soli": 410.59,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 6,
+      "monatsbrutto": 500,
+      "lohnsteuer": 55.08,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 6,
+      "monatsbrutto": 1000,
+      "lohnsteuer": 110.16,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 6,
+      "monatsbrutto": 1250,
+      "lohnsteuer": 137.66,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 6,
+      "monatsbrutto": 1500,
+      "lohnsteuer": 183.16,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 6,
+      "monatsbrutto": 2000,
+      "lohnsteuer": 355.66,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 6,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 525.08,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 6,
+      "monatsbrutto": 3000,
+      "lohnsteuer": 679,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 6,
+      "monatsbrutto": 3500,
+      "lohnsteuer": 840.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 6,
+      "monatsbrutto": 4000,
+      "lohnsteuer": 1009.66,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 6,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 1348.41,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 6,
+      "monatsbrutto": 6000,
+      "lohnsteuer": 1707.66,
+      "soli": 5.37,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 6,
+      "monatsbrutto": 7500,
+      "lohnsteuer": 2279.08,
+      "soli": 73.37,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 6,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2887.58,
+      "soli": 145.78,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 6,
+      "monatsbrutto": 12000,
+      "lohnsteuer": 4147.58,
+      "soli": 228.11,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 6,
+      "monatsbrutto": 20000,
+      "lohnsteuer": 7512.83,
+      "soli": 413.2,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.936,
+      "monatsbrutto": 500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.936,
+      "monatsbrutto": 1000,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.936,
+      "monatsbrutto": 1250,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.936,
+      "monatsbrutto": 1500,
+      "lohnsteuer": 12.33,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.936,
+      "monatsbrutto": 2000,
+      "lohnsteuer": 91.25,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.936,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 185.83,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.936,
+      "monatsbrutto": 3000,
+      "lohnsteuer": 286.83,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.936,
+      "monatsbrutto": 3500,
+      "lohnsteuer": 394.33,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.936,
+      "monatsbrutto": 4000,
+      "lohnsteuer": 508.16,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.936,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 755.41,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.936,
+      "monatsbrutto": 6000,
+      "lohnsteuer": 1045.75,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.936,
+      "monatsbrutto": 7500,
+      "lohnsteuer": 1563.66,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.936,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2133.25,
+      "soli": 56.01,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.936,
+      "monatsbrutto": 12000,
+      "lohnsteuer": 3312.58,
+      "soli": 182.19,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.936,
+      "monatsbrutto": 20000,
+      "lohnsteuer": 6457.58,
+      "soli": 355.16,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.85,
+      "monatsbrutto": 500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.85,
+      "monatsbrutto": 1000,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.85,
+      "monatsbrutto": 1250,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.85,
+      "monatsbrutto": 1500,
+      "lohnsteuer": 11.25,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.85,
+      "monatsbrutto": 2000,
+      "lohnsteuer": 82.83,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.85,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 168.75,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.85,
+      "monatsbrutto": 3000,
+      "lohnsteuer": 260.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.85,
+      "monatsbrutto": 3500,
+      "lohnsteuer": 358.08,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.85,
+      "monatsbrutto": 4000,
+      "lohnsteuer": 461.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.85,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 686,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.85,
+      "monatsbrutto": 6000,
+      "lohnsteuer": 949.66,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.85,
+      "monatsbrutto": 7500,
+      "lohnsteuer": 1420,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.85,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 1937.25,
+      "soli": 32.69,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.85,
+      "monatsbrutto": 12000,
+      "lohnsteuer": 3008.25,
+      "soli": 160.14,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.85,
+      "monatsbrutto": 20000,
+      "lohnsteuer": 5864.25,
+      "soli": 322.53,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.999,
+      "monatsbrutto": 500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.999,
+      "monatsbrutto": 1000,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.999,
+      "monatsbrutto": 1250,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.999,
+      "monatsbrutto": 1500,
+      "lohnsteuer": 13.16,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.999,
+      "monatsbrutto": 2000,
+      "lohnsteuer": 97.33,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.999,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 198.33,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.999,
+      "monatsbrutto": 3000,
+      "lohnsteuer": 306.16,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.999,
+      "monatsbrutto": 3500,
+      "lohnsteuer": 420.83,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.999,
+      "monatsbrutto": 4000,
+      "lohnsteuer": 542.41,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.999,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 806.25,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.999,
+      "monatsbrutto": 6000,
+      "lohnsteuer": 1116.16,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.999,
+      "monatsbrutto": 7500,
+      "lohnsteuer": 1668.91,
+      "soli": 0.76,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.999,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2276.83,
+      "soli": 73.1,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.999,
+      "monatsbrutto": 12000,
+      "lohnsteuer": 3535.58,
+      "soli": 194.45,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "steuerklasse": 4,
+      "faktor": 0.999,
+      "monatsbrutto": 20000,
+      "lohnsteuer": 6892.25,
+      "soli": 379.07,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.08,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax Bavaria (8 %)",
+      "steuerklasse": 1,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 198.58,
+      "soli": 0,
+      "kirchensteuer": 15.88
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.08,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax Bavaria (8 %)",
+      "steuerklasse": 1,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 807.08,
+      "soli": 0,
+      "kirchensteuer": 64.56
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.08,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax Bavaria (8 %)",
+      "steuerklasse": 1,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2279.16,
+      "soli": 73.38,
+      "kirchensteuer": 182.33
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.08,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax Bavaria (8 %)",
+      "steuerklasse": 3,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.08,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax Bavaria (8 %)",
+      "steuerklasse": 3,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 424.5,
+      "soli": 0,
+      "kirchensteuer": 33.96
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.08,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax Bavaria (8 %)",
+      "steuerklasse": 3,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 1524.66,
+      "soli": 0,
+      "kirchensteuer": 121.97
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.08,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax Bavaria (8 %)",
+      "steuerklasse": 4,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 198.58,
+      "soli": 0,
+      "kirchensteuer": 15.88
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.08,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax Bavaria (8 %)",
+      "steuerklasse": 4,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 807.08,
+      "soli": 0,
+      "kirchensteuer": 64.56
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.08,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax Bavaria (8 %)",
+      "steuerklasse": 4,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2279.16,
+      "soli": 73.38,
+      "kirchensteuer": 182.33
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.08,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax Bavaria (8 %)",
+      "steuerklasse": 5,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 480.75,
+      "soli": 0,
+      "kirchensteuer": 38.46
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.08,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax Bavaria (8 %)",
+      "steuerklasse": 5,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 1304.08,
+      "soli": 0,
+      "kirchensteuer": 104.32
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.08,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax Bavaria (8 %)",
+      "steuerklasse": 5,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2843.33,
+      "soli": 140.51,
+      "kirchensteuer": 227.46
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.09,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax North Rhine-Westphalia (9 %)",
+      "steuerklasse": 1,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 198.58,
+      "soli": 0,
+      "kirchensteuer": 17.87
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.09,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax North Rhine-Westphalia (9 %)",
+      "steuerklasse": 1,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 807.08,
+      "soli": 0,
+      "kirchensteuer": 72.63
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.09,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax North Rhine-Westphalia (9 %)",
+      "steuerklasse": 1,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2279.16,
+      "soli": 73.38,
+      "kirchensteuer": 205.12
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.09,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax North Rhine-Westphalia (9 %)",
+      "steuerklasse": 3,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.09,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax North Rhine-Westphalia (9 %)",
+      "steuerklasse": 3,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 424.5,
+      "soli": 0,
+      "kirchensteuer": 38.2
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.09,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax North Rhine-Westphalia (9 %)",
+      "steuerklasse": 3,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 1524.66,
+      "soli": 0,
+      "kirchensteuer": 137.21
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.09,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax North Rhine-Westphalia (9 %)",
+      "steuerklasse": 4,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 198.58,
+      "soli": 0,
+      "kirchensteuer": 17.87
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.09,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax North Rhine-Westphalia (9 %)",
+      "steuerklasse": 4,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 807.08,
+      "soli": 0,
+      "kirchensteuer": 72.63
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.09,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax North Rhine-Westphalia (9 %)",
+      "steuerklasse": 4,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2279.16,
+      "soli": 73.38,
+      "kirchensteuer": 205.12
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.09,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax North Rhine-Westphalia (9 %)",
+      "steuerklasse": 5,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 480.75,
+      "soli": 0,
+      "kirchensteuer": 43.26
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.09,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax North Rhine-Westphalia (9 %)",
+      "steuerklasse": 5,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 1304.08,
+      "soli": 0,
+      "kirchensteuer": 117.36
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0.09,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "church tax North Rhine-Westphalia (9 %)",
+      "steuerklasse": 5,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2843.33,
+      "soli": 140.51,
+      "kirchensteuer": 255.89
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1,
+      "pflege": {},
+      "variant": "one child allowance",
+      "steuerklasse": 1,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 198.58,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1,
+      "pflege": {},
+      "variant": "one child allowance",
+      "steuerklasse": 1,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 807.08,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1,
+      "pflege": {},
+      "variant": "one child allowance",
+      "steuerklasse": 1,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2279.16,
+      "soli": 33.39,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1,
+      "pflege": {},
+      "variant": "one child allowance",
+      "steuerklasse": 3,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1,
+      "pflege": {},
+      "variant": "one child allowance",
+      "steuerklasse": 3,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 424.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1,
+      "pflege": {},
+      "variant": "one child allowance",
+      "steuerklasse": 3,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 1524.66,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1,
+      "pflege": {},
+      "variant": "one child allowance",
+      "steuerklasse": 4,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 198.58,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1,
+      "pflege": {},
+      "variant": "one child allowance",
+      "steuerklasse": 4,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 807.08,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1,
+      "pflege": {},
+      "variant": "one child allowance",
+      "steuerklasse": 4,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2279.16,
+      "soli": 53.39,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1,
+      "pflege": {},
+      "variant": "one child allowance",
+      "steuerklasse": 5,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 480.75,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1,
+      "pflege": {},
+      "variant": "one child allowance",
+      "steuerklasse": 5,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 1304.08,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1,
+      "pflege": {},
+      "variant": "one child allowance",
+      "steuerklasse": 5,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2843.33,
+      "soli": 140.51,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1.5,
+      "pflege": {},
+      "variant": "one and a half child allowances",
+      "steuerklasse": 1,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 198.58,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1.5,
+      "pflege": {},
+      "variant": "one and a half child allowances",
+      "steuerklasse": 1,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 807.08,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1.5,
+      "pflege": {},
+      "variant": "one and a half child allowances",
+      "steuerklasse": 1,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2279.16,
+      "soli": 13.4,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1.5,
+      "pflege": {},
+      "variant": "one and a half child allowances",
+      "steuerklasse": 3,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1.5,
+      "pflege": {},
+      "variant": "one and a half child allowances",
+      "steuerklasse": 3,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 424.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1.5,
+      "pflege": {},
+      "variant": "one and a half child allowances",
+      "steuerklasse": 3,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 1524.66,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1.5,
+      "pflege": {},
+      "variant": "one and a half child allowances",
+      "steuerklasse": 4,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 198.58,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1.5,
+      "pflege": {},
+      "variant": "one and a half child allowances",
+      "steuerklasse": 4,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 807.08,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1.5,
+      "pflege": {},
+      "variant": "one and a half child allowances",
+      "steuerklasse": 4,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2279.16,
+      "soli": 43.39,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1.5,
+      "pflege": {},
+      "variant": "one and a half child allowances",
+      "steuerklasse": 5,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 480.75,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1.5,
+      "pflege": {},
+      "variant": "one and a half child allowances",
+      "steuerklasse": 5,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 1304.08,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 1.5,
+      "pflege": {},
+      "variant": "one and a half child allowances",
+      "steuerklasse": 5,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2843.33,
+      "soli": 140.51,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "kinderlosenzuschlag": true
+      },
+      "variant": "care insurance surcharge for the childless",
+      "steuerklasse": 1,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 194.66,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "kinderlosenzuschlag": true
+      },
+      "variant": "care insurance surcharge for the childless",
+      "steuerklasse": 1,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 796.75,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "kinderlosenzuschlag": true
+      },
+      "variant": "care insurance surcharge for the childless",
+      "steuerklasse": 1,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2265.33,
+      "soli": 71.73,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "kinderlosenzuschlag": true
+      },
+      "variant": "care insurance surcharge for the childless",
+      "steuerklasse": 3,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "kinderlosenzuschlag": true
+      },
+      "variant": "care insurance surcharge for the childless",
+      "steuerklasse": 3,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 416.83,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "kinderlosenzuschlag": true
+      },
+      "variant": "care insurance surcharge for the childless",
+      "steuerklasse": 3,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 1513.33,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "kinderlosenzuschlag": true
+      },
+      "variant": "care insurance surcharge for the childless",
+      "steuerklasse": 4,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 194.66,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "kinderlosenzuschlag": true
+      },
+      "variant": "care insurance surcharge for the childless",
+      "steuerklasse": 4,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 796.75,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "kinderlosenzuschlag": true
+      },
+      "variant": "care insurance surcharge for the childless",
+      "steuerklasse": 4,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2265.33,
+      "soli": 71.73,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "kinderlosenzuschlag": true
+      },
+      "variant": "care insurance surcharge for the childless",
+      "steuerklasse": 5,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 474.41,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "kinderlosenzuschlag": true
+      },
+      "variant": "care insurance surcharge for the childless",
+      "steuerklasse": 5,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 1291.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "kinderlosenzuschlag": true
+      },
+      "variant": "care insurance surcharge for the childless",
+      "steuerklasse": 5,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2829.41,
+      "soli": 138.86,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "sachsen": true
+      },
+      "variant": "care insurance, Saxony",
+      "steuerklasse": 1,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 195.33,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "sachsen": true
+      },
+      "variant": "care insurance, Saxony",
+      "steuerklasse": 1,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 798.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "sachsen": true
+      },
+      "variant": "care insurance, Saxony",
+      "steuerklasse": 1,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2267.58,
+      "soli": 72,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "sachsen": true
+      },
+      "variant": "care insurance, Saxony",
+      "steuerklasse": 3,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "sachsen": true
+      },
+      "variant": "care insurance, Saxony",
+      "steuerklasse": 3,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 418,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "sachsen": true
+      },
+      "variant": "care insurance, Saxony",
+      "steuerklasse": 3,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 1515.16,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "sachsen": true
+      },
+      "variant": "care insurance, Saxony",
+      "steuerklasse": 4,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 195.33,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "sachsen": true
+      },
+      "variant": "care insurance, Saxony",
+      "steuerklasse": 4,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 798.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "sachsen": true
+      },
+      "variant": "care insurance, Saxony",
+      "steuerklasse": 4,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2267.58,
+      "soli": 72,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "sachsen": true
+      },
+      "variant": "care insurance, Saxony",
+      "steuerklasse": 5,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 475.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "sachsen": true
+      },
+      "variant": "care insurance, Saxony",
+      "steuerklasse": 5,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 1293.58,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "sachsen": true
+      },
+      "variant": "care insurance, Saxony",
+      "steuerklasse": 5,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2831.75,
+      "soli": 139.14,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "abschlagKinder": 2
+      },
+      "variant": "care insurance discount, three children",
+      "steuerklasse": 1,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 201.83,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "abschlagKinder": 2
+      },
+      "variant": "care insurance discount, three children",
+      "steuerklasse": 1,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 815.75,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "abschlagKinder": 2
+      },
+      "variant": "care insurance discount, three children",
+      "steuerklasse": 1,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2290.75,
+      "soli": 74.76,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "abschlagKinder": 2
+      },
+      "variant": "care insurance discount, three children",
+      "steuerklasse": 3,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "abschlagKinder": 2
+      },
+      "variant": "care insurance discount, three children",
+      "steuerklasse": 3,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 431.16,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "abschlagKinder": 2
+      },
+      "variant": "care insurance discount, three children",
+      "steuerklasse": 3,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 1534,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "abschlagKinder": 2
+      },
+      "variant": "care insurance discount, three children",
+      "steuerklasse": 4,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 201.83,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "abschlagKinder": 2
+      },
+      "variant": "care insurance discount, three children",
+      "steuerklasse": 4,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 815.75,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "abschlagKinder": 2
+      },
+      "variant": "care insurance discount, three children",
+      "steuerklasse": 4,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2290.75,
+      "soli": 74.76,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "abschlagKinder": 2
+      },
+      "variant": "care insurance discount, three children",
+      "steuerklasse": 5,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 486,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "abschlagKinder": 2
+      },
+      "variant": "care insurance discount, three children",
+      "steuerklasse": 5,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 1314.58,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 2.5,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {
+        "abschlagKinder": 2
+      },
+      "variant": "care insurance discount, three children",
+      "steuerklasse": 5,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2854.83,
+      "soli": 141.88,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 1.7,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "additional health contribution 1,70 %",
+      "steuerklasse": 1,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 201.16,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 1.7,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "additional health contribution 1,70 %",
+      "steuerklasse": 1,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 814,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 1.7,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "additional health contribution 1,70 %",
+      "steuerklasse": 1,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2288.41,
+      "soli": 74.48,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 1.7,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "additional health contribution 1,70 %",
+      "steuerklasse": 3,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 0,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 1.7,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "additional health contribution 1,70 %",
+      "steuerklasse": 3,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 429.83,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 1.7,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "additional health contribution 1,70 %",
+      "steuerklasse": 3,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 1532,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 1.7,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "additional health contribution 1,70 %",
+      "steuerklasse": 4,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 201.16,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 1.7,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "additional health contribution 1,70 %",
+      "steuerklasse": 4,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 814,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 1.7,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "additional health contribution 1,70 %",
+      "steuerklasse": 4,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2288.41,
+      "soli": 74.48,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 1.7,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "additional health contribution 1,70 %",
+      "steuerklasse": 5,
+      "monatsbrutto": 2500,
+      "lohnsteuer": 484.91,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 1.7,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "additional health contribution 1,70 %",
+      "steuerklasse": 5,
+      "monatsbrutto": 5000,
+      "lohnsteuer": 1312.5,
+      "soli": 0,
+      "kirchensteuer": 0
+    },
+    {
+      "zusatzbeitrag": 1.7,
+      "kirchensteuersatz": 0,
+      "kinderfreibetraege": 0,
+      "pflege": {},
+      "variant": "additional health contribution 1,70 %",
+      "steuerklasse": 5,
+      "monatsbrutto": 9000,
+      "lohnsteuer": 2852.5,
+      "soli": 141.61,
+      "kirchensteuer": 0
+    }
+  ],
+  "couples": [
+    {
+      "grossA": 60000,
+      "grossB": 25000,
+      "y": 10348,
+      "x": 11052,
+      "factorShown": 0.936,
+      "annualWageTax": {
+        "III/V": {
+          "first": 5094,
+          "second": 4075,
+          "sum": 9169,
+          "difference": -1179
+        },
+        "V/III": {
+          "first": 15649,
+          "second": 0,
+          "sum": 15649,
+          "difference": 5301
+        },
+        "IV/IV": {
+          "first": 9685,
+          "second": 1367,
+          "sum": 11052,
+          "difference": 704
+        },
+        "IV/IV factor": {
+          "first": 9065,
+          "second": 1279,
+          "sum": 10344,
+          "difference": -4
+        }
+      }
+    },
+    {
+      "grossA": 40000,
+      "grossB": 40000,
+      "y": 9174,
+      "x": 9174,
+      "factorShown": 1,
+      "annualWageTax": {
+        "III/V": {
+          "first": 1166,
+          "second": 8912,
+          "sum": 10078,
+          "difference": 904
+        },
+        "V/III": {
+          "first": 8912,
+          "second": 1166,
+          "sum": 10078,
+          "difference": 904
+        },
+        "IV/IV": {
+          "first": 4587,
+          "second": 4587,
+          "sum": 9174,
+          "difference": 0
+        },
+        "IV/IV factor": {
+          "first": 4587,
+          "second": 4587,
+          "sum": 9174,
+          "difference": 0
+        }
+      }
+    },
+    {
+      "grossA": 80000,
+      "grossB": 10000,
+      "y": 11912,
+      "x": 16265,
+      "factorShown": 0.732,
+      "annualWageTax": {
+        "III/V": {
+          "first": 9944,
+          "second": 924,
+          "sum": 10868,
+          "difference": -1044
+        },
+        "V/III": {
+          "first": 23008,
+          "second": 0,
+          "sum": 23008,
+          "difference": 11096
+        },
+        "IV/IV": {
+          "first": 16265,
+          "second": 0,
+          "sum": 16265,
+          "difference": 4353
+        },
+        "IV/IV factor": {
+          "first": 11905,
+          "second": 0,
+          "sum": 11905,
+          "difference": -7
+        }
+      }
+    },
+    {
+      "grossA": 30000,
+      "grossB": 20000,
+      "y": 2734,
+      "x": 2841,
+      "factorShown": 0.962,
+      "annualWageTax": {
+        "III/V": {
+          "first": 0,
+          "second": 2382,
+          "sum": 2382,
+          "difference": -352
+        },
+        "V/III": {
+          "first": 5769,
+          "second": 0,
+          "sum": 5769,
+          "difference": 3035
+        },
+        "IV/IV": {
+          "first": 2383,
+          "second": 458,
+          "sum": 2841,
+          "difference": 107
+        },
+        "IV/IV factor": {
+          "first": 2292,
+          "second": 440,
+          "sum": 2732,
+          "difference": -2
+        }
+      }
+    },
+    {
+      "grossA": 100000,
+      "grossB": 50000,
+      "y": 29676,
+      "x": 31011,
+      "factorShown": 0.956,
+      "annualWageTax": {
+        "III/V": {
+          "first": 15640,
+          "second": 12261,
+          "sum": 27901,
+          "difference": -1775
+        },
+        "V/III": {
+          "first": 30760,
+          "second": 3044,
+          "sum": 33804,
+          "difference": 4128
+        },
+        "IV/IV": {
+          "first": 23990,
+          "second": 7021,
+          "sum": 31011,
+          "difference": 1335
+        },
+        "IV/IV factor": {
+          "first": 22934,
+          "second": 6712,
+          "sum": 29646,
+          "difference": -30
+        }
+      }
+    },
+    {
+      "grossA": 52000,
+      "grossB": 48000,
+      "y": 14042,
+      "x": 14052,
+      "factorShown": 0.999,
+      "annualWageTax": {
+        "III/V": {
+          "first": 3446,
+          "second": 11584,
+          "sum": 15030,
+          "difference": 988
+        },
+        "V/III": {
+          "first": 12939,
+          "second": 2648,
+          "sum": 15587,
+          "difference": 1545
+        },
+        "IV/IV": {
+          "first": 7536,
+          "second": 6516,
+          "sum": 14052,
+          "difference": 10
+        },
+        "IV/IV factor": {
+          "first": 7528,
+          "second": 6509,
+          "sum": 14037,
+          "difference": -5
+        }
+      }
+    },
+    {
+      "grossA": 150000,
+      "grossB": 30000,
+      "y": 43708,
+      "x": 47373,
+      "factorShown": 0.922,
+      "annualWageTax": {
+        "III/V": {
+          "first": 34092,
+          "second": 5769,
+          "sum": 39861,
+          "difference": -3847
+        },
+        "V/III": {
+          "first": 51760,
+          "second": 0,
+          "sum": 51760,
+          "difference": 8052
+        },
+        "IV/IV": {
+          "first": 44990,
+          "second": 2383,
+          "sum": 47373,
+          "difference": 3665
+        },
+        "IV/IV factor": {
+          "first": 41480,
+          "second": 2197,
+          "sum": 43677,
+          "difference": -31
+        }
+      }
+    }
+  ]
+}

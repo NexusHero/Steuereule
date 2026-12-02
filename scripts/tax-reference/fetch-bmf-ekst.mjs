@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fetchAllowed, writeFileAtomic } from '../lib/download.mjs'
 import { htmlText } from '../lib/html-text.mjs'
+import { cookieJar, euro } from '../lib/bmf-form.mjs'
 
 const FORM = 'https://www.bmf-steuerrechner.de/ekst/eingabeformekst.xhtml'
 // Only the BMF calculator is asked, also where its answer names the page of the result.
@@ -47,21 +48,6 @@ const POINTS = {
   },
 }
 
-function cookieJar() {
-  const jar = new Map()
-  return {
-    header: () => [...jar.entries()].map(([k, v]) => `${k}=${v}`).join('; '),
-    store: (res) => {
-      for (const line of res.headers.getSetCookie?.() ?? []) {
-        const [pair] = line.split(';')
-        const [k, ...v] = pair.split('=')
-        jar.set(k.trim(), v.join('='))
-      }
-    },
-  }
-}
-
-const euro = (s) => Number(s.replace(/\./g, '').replace(',', '.'))
 
 async function query(year, zvE, splitting) {
   const jar = cookieJar()

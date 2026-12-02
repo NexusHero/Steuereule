@@ -79,6 +79,9 @@ export type PrepaymentQuestionId = 'vorauszahlungen-gate' | 'vorauszahlungen-bet
 /** Asked where the advice lives (the Eule tab), not in the Minimal-Gate — value first (ADR-0045). */
 export type ProfessionQuestionId = 'beruf'
 
+/** The tax classes of a married couple who both earn wages (#651): asked in its own entry, not in the minimal gate. */
+export type TaxClassQuestionId = 'steuerklassen'
+
 export type SegmentChQuestionId = 'ch-wohnsitz' | 'ch-nichtrueckkehrtage'
 
 export type QuestionId = MinimalGateQuestionId
@@ -103,6 +106,7 @@ export type EntryQuestionId =
   | HealthQuestionId
   | PrepaymentQuestionId
   | ProfessionQuestionId
+  | TaxClassQuestionId
 export type EntryGateId = MinimalGateGateId | SegmentTwoGateId
 
 export type EntryStepId = EntryQuestionId | EntryGateId
@@ -175,6 +179,22 @@ export const RIESTER_KIND_VALUES = ['Unmittelbar', 'Mittelbar'] as const
 export const KV_KIND_VALUES = ['Gesetzlich (freiwillig)', 'Privat', 'Ausländisch'] as const
 
 export const SIDE_JOB_VALUES = ['Nein', 'Minijob', 'Midijob', 'Nebenjob'] as const
+
+/**
+ * The Steuerklassen of the user and the spouse, the user's first (§ 38b Abs. 1 EStG): „III/V“ means the user in III,
+ * the spouse in V. „IV/IV mit Faktor“ is the Faktorverfahren (§ 39f EStG).
+ */
+export const TAX_CLASS_VALUES = ['III/V', 'V/III', 'IV/IV', 'IV/IV mit Faktor'] as const
+
+export type TaxClassAnswer = (typeof TAX_CLASS_VALUES)[number]
+
+/**
+ * Married, the user employed (also alongside a business) and the spouse employed: both have Arbeitslohn, the condition
+ * under which the tax classes decide the filing duty (§ 46 Abs. 2 Nr. 3a EStG).
+ */
+export function bothSpousesEarnWages(answers: Answers): boolean {
+  return answers.familienstand === 'Verheiratet' && (answers.job === 'Angestellt' || answers.job === 'Beides') && answers['partner-job'] === 'Angestellt'
+}
 
 export const CH_RESIDENCE_VALUES = ['Deutschland', 'Schweiz'] as const
 
