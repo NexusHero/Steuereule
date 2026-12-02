@@ -1,4 +1,4 @@
--- The notice on income tax prepayments of a year (§ 37 Abs. 3 EStG, ADR-0118). Expand only: a new table, nothing
+-- The notice on income tax prepayments of a year (§ 37 Abs. 3 EStG, ADR-0119). Expand only: a new table, nothing
 -- existing changes. The four amounts are field-encrypted by the application (ADR-0008).
 CREATE TABLE "Vorauszahlungsbescheid" (
     "id" TEXT NOT NULL,

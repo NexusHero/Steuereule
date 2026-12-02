@@ -103,7 +103,7 @@ describe('whether the app proposes to adjust the prepayments (§ 37 Abs. 3 EStG)
   })
 })
 
-describe('the profit booked so far, projected to the year end (ADR-0118)', () => {
+describe('the profit booked so far, projected to the year end (ADR-0119)', () => {
   it('counts the months of the year that are over before today', () => {
     expect(completedMonthsOf(2026, '2026-01-31')).toBe(0)
     expect(completedMonthsOf(2026, '2026-04-01')).toBe(3)

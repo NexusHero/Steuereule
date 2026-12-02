@@ -356,7 +356,7 @@ export interface CaseDigest {
   readonly furtherFacts?: CaseFurtherFacts | undefined
   /** The business of the year (ADR-0101), in figures only; absent without one or with the switch off. */
   readonly business?: CaseBusiness | undefined
-  /** The app's proposal to adjust the prepayments of the running year (§ 37 Abs. 3 EStG, ADR-0118); absent without one. */
+  /** The app's proposal to adjust the prepayments of the running year (§ 37 Abs. 3 EStG, ADR-0119); absent without one. */
   readonly prepaymentProposal?: CasePrepaymentProposal | undefined
 }
 

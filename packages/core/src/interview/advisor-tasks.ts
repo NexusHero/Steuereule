@@ -81,7 +81,7 @@ export function unusedSavingsLevers(digest: CaseDigest): readonly SavingsLever[]
   if (!further || further.healthCostsEur === null) add('gesundheit', 'Krankheitskosten: nichts angegeben')
   if (further && further.wageReplacementEur !== null && further.wageReplacementEur > 0) add('progressionsvorbehalt', `Lohnersatz ${further.wageReplacementEur} € unter Progressionsvorbehalt: Nachzahlung möglich${further.wageReplacementEur > 410 ? ', Erklärung ist Pflicht (§ 46 Abs. 2 Nr. 1 EStG)' : ''}, bei Ehegatten Einzelveranlagung prüfen`, 'unknown')
 
-  // § 37 Abs. 3 EStG: the same proposal the prepayment page shows (ADR-0118), never a second calculation.
+  // § 37 Abs. 3 EStG: the same proposal the prepayment page shows (ADR-0119), never a second calculation.
   const prepayments = digest.prepaymentProposal
   if (prepayments) {
     const [year, month, day] = prepayments.nextDueDate.split('-')

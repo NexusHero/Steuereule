@@ -88,7 +88,7 @@ export async function buildTestApp(options?: {
    * (default: a password).
    */
   sessionsByToken?: Readonly<Record<string, string | { userId: string; emailVerified?: boolean; twoFactorEnabled?: boolean; providers?: readonly string[] }>>
-  /** The day the prepayment proposal (ADR-0118) takes as today, so its open due dates do not move with the calendar. */
+  /** The day the prepayment proposal (ADR-0119) takes as today, so its open due dates do not move with the calendar. */
   prepaymentToday?: string
 }): Promise<{
   app: NestFastifyApplication

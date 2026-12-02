@@ -16,7 +16,7 @@ import { appendReadAudit } from '../common/read-audit.js'
 import type { TaxEstimateStatus } from '../tax-estimate/tax-estimate.service.js'
 import { PREPAYMENT_NOTICE_REPOSITORY, type PrepaymentAmounts, type PrepaymentNoticeRepository } from './prepayment-notice.repository.js'
 
-/** The estimate the proposal rests on; `projection` hands in the book projected to the year end (ADR-0118). */
+/** The estimate the proposal rests on; `projection` hands in the book projected to the year end (ADR-0119). */
 export interface PrepaymentEstimate {
   estimate(userId: string, year: number, projection: BookProjection | null): Promise<TaxEstimateStatus>
 }
@@ -85,7 +85,7 @@ function reasonsOf(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>, year:
 }
 
 /**
- * The notice on income tax prepayments and the proposal to adjust them (§ 37 Abs. 3 EStG, #652, ADR-0118).
+ * The notice on income tax prepayments and the proposal to adjust them (§ 37 Abs. 3 EStG, #652, ADR-0119).
  * The proposal is the core's (`prepaymentAdjustment`) over the estimate of the year with the book projected
  * from the months that are over; nothing is stored but the notice the user entered.
  */

@@ -152,7 +152,7 @@ export class AdvisorCaseDigest {
     @Inject(TaxEstimateService) private readonly taxEstimate: TaxEstimateService,
     /** The book of the self-employed (ADR-0101). */
     @Inject(BusinessService) private readonly business: BusinessService,
-    /** The proposal to adjust the prepayments of the running year (ADR-0118); absent in tests that build the digest without it. */
+    /** The proposal to adjust the prepayments of the running year (ADR-0119); absent in tests that build the digest without it. */
     @Optional() @Inject(PrepaymentService) private readonly prepayments?: PrepaymentService,
   ) {}
 

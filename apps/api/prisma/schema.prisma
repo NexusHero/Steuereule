@@ -786,7 +786,7 @@ model Capital {
 }
 
 /// One row per (userId, steuerjahr): the notice on income tax prepayments (Vorauszahlungsbescheid, § 37
-/// Abs. 3 EStG) of a year, as the user transcribed it (ADR-0118). The amount of each due date (10.3., 10.6.,
+/// Abs. 3 EStG) of a year, as the user transcribed it (ADR-0119). The amount of each due date (10.3., 10.6.,
 /// 10.9., 10.12.) is income tax with Soli and church tax, whole euros as a string, null = not entered. The
 /// proposal to adjust the prepayments is recomputed on every read via @steuereule/core
 /// (prepaymentAdjustment), never stored. The amounts are field-encrypted at rest (ADR-0008): they reveal the

@@ -439,7 +439,7 @@ describe('BusinessService (ADR-0101)', () => {
     expect((await service.listBusinesses('u', YEAR, 'A')).map((b) => b.name)).toEqual(['Übersetzungen', 'Onlineshop'])
   })
 
-  it('projects the booked profit and its trade tax to twelve months for the prepayments, not the one-off figures (ADR-0118)', async () => {
+  it('projects the booked profit and its trade tax to twelve months for the prepayments, not the one-off figures (ADR-0119)', async () => {
     const { service } = setup()
     await service.saveProfile('u', YEAR, A1, { confirmedKind: 'gewerbe', smallBusiness: true, multiplierOverride: 400 })
     await service.quickEntry('u', YEAR, A1, [{ key: 'einnahmen_umsatzsteuerpflichtig', amountCents: 6_000_000 }])

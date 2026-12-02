@@ -8,7 +8,7 @@ import { VatService } from './vat.service.js'
 import { extraordinaryOf, parseJson, profitOf, round2 } from './business-helpers.js'
 import type { LossFacts, PartnershipShare } from './views.js'
 
-/** The months of the year that are over (1–12): the book is projected from them to twelve (ADR-0118). */
+/** The months of the year that are over (1–12): the book is projected from them to twelve (ADR-0119). */
 export interface BookProjection {
   readonly completedMonths: number
 }
@@ -30,7 +30,7 @@ export class BusinessSummaryService {
    * The person's Gewinneinkünfte for the core estimate (ADR-0101): Anlage S, Anlage G, § 35 inputs, summed
    * over all his businesses (§ 22). Each Gewerbebetrieb has its own Messbetrag; § 35 takes them together.
    * With `projection`, the profit booked in the months that are over and its trade tax are projected to
-   * twelve months (ADR-0118, for the prepayments of the running year); one-off gains and the partnership
+   * twelve months (ADR-0119, for the prepayments of the running year); one-off gains and the partnership
    * shares, which are entered for the whole year, stay as they are.
    */
   async estimateInput(userId: string, year: number, person: BusinessPerson, projection?: BookProjection): Promise<{ business: BusinessIncome; losses: { carriedForwardEur: number; carriedBackEur?: number } } | null> {

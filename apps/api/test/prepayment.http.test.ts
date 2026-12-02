@@ -1,4 +1,4 @@
-// #652 (ADR-0118): the prepayment endpoint over real HTTP against the fakes. The contract test of the ticket:
+// #652 (ADR-0119): the prepayment endpoint over real HTTP against the fakes. The contract test of the ticket:
 // no proposal while the range of the estimate covers the prepayments; a proposal once it lies 400 € away.
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'

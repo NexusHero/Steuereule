@@ -7,12 +7,12 @@ import { PREPAYMENT_MINIMUM_STEPS, valueForYear } from '../math/tax-parameters'
  * to which amounts. The base is the app's own estimate of the year: the tax its prepayments should cover,
  * as a range. The app proposes only when the WHOLE range lies at least 400 € a year away from the
  * prepayments the notice set, in either direction (§ 37 Abs. 5 EStG: prepayments are set from 400 € a
- * year and 100 € a due date; ADR-0118). A reduction goes down to the upper end of the range, so that
+ * year and 100 € a due date; ADR-0119). A reduction goes down to the upper end of the range, so that
  * even the highest estimate is still paid in advance; an increase goes up to the lower end, so that no
  * more is paid than the lowest estimate asks. Only the due dates still ahead change.
  */
 
-/** § 37 Abs. 5 EStG: the least prepayments of a year and of a due date; the app's threshold for a proposal (ADR-0118). */
+/** § 37 Abs. 5 EStG: the least prepayments of a year and of a due date; the app's threshold for a proposal (ADR-0119). */
 export function prepaymentMinimums(year: number): { readonly perYearEur: number; readonly perDateEur: number } {
   return valueForYear(PREPAYMENT_MINIMUM_STEPS, year)
 }
@@ -37,7 +37,7 @@ export function nextPrepaymentDueDate(today: string): string {
 
 /**
  * @pure-helper The months of `year` that are over before `today`: 0 in its January (and before it), 12 once
- * it has ended. The base of the projection of the book (ADR-0118).
+ * it has ended. The base of the projection of the book (ADR-0119).
  */
 export function completedMonthsOf(year: number, today: string): number {
   const todayYear = Number(today.slice(0, 4))
@@ -48,7 +48,7 @@ export function completedMonthsOf(year: number, today: string): number {
 
 /**
  * @pure-helper What was booked in the first `completedMonths` months of the year, projected to twelve
- * (ADR-0118: the profit so far, divided by the months that are over, times twelve). A projection, not a
+ * (ADR-0119: the profit so far, divided by the months that are over, times twelve). A projection, not a
  * forecast: a seasonal business is projected wrongly, and the app says it is a projection.
  */
 export function projectToYearEnd(eur: number, completedMonths: number): number {

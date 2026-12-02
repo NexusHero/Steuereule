@@ -1,4 +1,4 @@
-// Unit tier (ADR-0004): the prepayment proposal (#652, ADR-0118) against a fake notice store and a scripted
+// Unit tier (ADR-0004): the prepayment proposal (#652, ADR-0119) against a fake notice store and a scripted
 // estimate. The core decides the proposal; these tests pin what the service hands it and what it answers.
 import { beforeEach, describe, expect, it } from 'vitest'
 import { AuditService } from '../src/audit/audit.service.js'

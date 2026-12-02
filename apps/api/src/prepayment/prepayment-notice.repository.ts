@@ -1,7 +1,7 @@
 /** Whole euros per due date (10.3., 10.6., 10.9., 10.12.); null = not entered. */
 export type PrepaymentAmounts = readonly [number | null, number | null, number | null, number | null]
 
-/** The notice on income tax prepayments of one year (Vorauszahlungsbescheid, § 37 Abs. 3 EStG; ADR-0118). */
+/** The notice on income tax prepayments of one year (Vorauszahlungsbescheid, § 37 Abs. 3 EStG; ADR-0119). */
 export interface PrepaymentNoticeRecord {
   readonly userId: string
   readonly taxYear: number

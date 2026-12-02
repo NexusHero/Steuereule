@@ -7,7 +7,7 @@ import type { PrepaymentEstimate } from './prepayment.service.js'
 
 /**
  * The estimate of the year, the same calculation as the cockpit's, with the book of the self-employed
- * projected from the months that are over to twelve (ADR-0118). Only the prepayment proposal reads it.
+ * projected from the months that are over to twelve (ADR-0119). Only the prepayment proposal reads it.
  */
 @Injectable()
 export class ProjectedTaxEstimate implements PrepaymentEstimate {
