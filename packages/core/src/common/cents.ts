@@ -51,3 +51,19 @@ export function roundHalfUp(cents: Cents, unitCents: number): Cents {
   const magnitude = Math.floor((Math.abs(cents) * 2 + unitCents) / (2 * unitCents)) * unitCents
   return ((cents < 0 ? -magnitude : magnitude) + 0) as Cents
 }
+
+/** Rates are exact in millionths: half of a Zusatzbeitragssatz with two decimals is at most four decimals of a percent. */
+const MILLIONTHS = 1_000_000
+
+/**
+ * `rate` of a non-negative amount, rounded half up to the cent (kaufmännisch). The rate goes through whole millionths,
+ * so a product such as 5.812,50 € × 1,8 % = 104,625 € does not land on the wrong side of the half cent as a float.
+ */
+export function shareHalfUp(cents: Cents, rate: number): Cents {
+  const millionths = Math.round(rate * MILLIONTHS)
+  if (!Number.isSafeInteger(cents) || cents < 0) throw new RangeError(`the amount must be whole cents ≥ 0: ${cents}`)
+  if (!(rate >= 0 && rate <= 1) || Math.abs(rate * MILLIONTHS - millionths) > 1e-6) {
+    throw new RangeError(`the rate must lie in 0..1 with at most six decimals: ${rate}`)
+  }
+  return Math.floor((cents * millionths + MILLIONTHS / 2) / MILLIONTHS) as Cents
+}
