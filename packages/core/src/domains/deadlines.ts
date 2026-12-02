@@ -1,5 +1,6 @@
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
+import { prepaymentDueDates } from './prepayment-adjustment'
 
 export const DEADLINE_WARNING_THRESHOLD_DAYS = 60
 export const LATE_FILING_FEE_MINIMUM_EUR = 25
@@ -97,8 +98,8 @@ export function upcomingTaxDates(taxYear: number, today: string): readonly TaxDa
   const year = Number(today.slice(0, 4))
   const dates: TaxDate[] = []
   for (const calendarYear of [year, year + 1]) {
-    for (const month of ['03', '06', '09', '12']) {
-      dates.push({ date: `${calendarYear}-${month}-10`, label: 'Einkommensteuer-Vorauszahlung fällig, falls festgesetzt (§ 37 EStG); bei sinkendem Einkommen Herabsetzung beantragen' })
+    for (const date of prepaymentDueDates(calendarYear)) {
+      dates.push({ date, label: 'Einkommensteuer-Vorauszahlung fällig, falls festgesetzt (§ 37 EStG); bei sinkendem Einkommen Herabsetzung beantragen' })
     }
     dates.push({ date: `${calendarYear}-12-15`, label: 'Verlustbescheinigung bei der Bank beantragen, um Verluste mit Gewinnen bei einer anderen Bank zu verrechnen (§ 43a Abs. 3 EStG)' })
     dates.push({ date: `${calendarYear}-12-31`, label: `Letzter Tag für Zahlungen, die noch für ${calendarYear} zählen (§ 11 EStG): Handwerker, Spenden, Arbeitsmittel, Fortbildung` })

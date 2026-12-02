@@ -1,0 +1,131 @@
+import type { Range } from '../common/range'
+
+/**
+ * Whether to ask the tax office to adjust the income tax prepayments of a year (§ 37 Abs. 3 EStG), and
+ * to which amounts. The base is the app's own estimate of the year: the tax its prepayments should cover,
+ * as a range. The app proposes only when the WHOLE range lies at least 400 € a year away from the
+ * prepayments the notice set, in either direction (§ 37 Abs. 5 EStG: prepayments are set from 400 € a
+ * year and 100 € a due date; ADR-0118). A reduction goes down to the upper end of the range, so that
+ * even the highest estimate is still paid in advance; an increase goes up to the lower end, so that no
+ * more is paid than the lowest estimate asks. Only the due dates still ahead change.
+ */
+
+/** § 37 Abs. 5 Satz 1 EStG: prepayments are set only from 400 € in the calendar year. */
+export const PREPAYMENT_ADJUSTMENT_MIN_EUR = 400
+/** § 37 Abs. 5 EStG: 100 € per due date, for setting and for an increase. */
+export const PREPAYMENT_MIN_PER_DATE_EUR = 100
+
+const DUE_MONTHS = ['03', '06', '09', '12'] as const
+
+/** The four due dates of § 37 Abs. 1 EStG: 10 March, 10 June, 10 September, 10 December. */
+export function prepaymentDueDates(year: number): readonly [string, string, string, string] {
+  const [march, june, september, december] = DUE_MONTHS.map((month) => `${year}-${month}-10`)
+  return [march!, june!, september!, december!]
+}
+
+/** The next due date after today; on the due date itself the payment is already due. */
+export function nextPrepaymentDueDate(today: string): string {
+  const year = Number(today.slice(0, 4))
+  return [...prepaymentDueDates(year), ...prepaymentDueDates(year + 1)].find((date) => date > today)!
+}
+
+/** The notice on prepayments (Vorauszahlungsbescheid) of one year, as the user entered it. */
+export interface PrepaymentNotice {
+  readonly year: number
+  /** The date printed on the notice, ISO yyyy-mm-dd; null when not entered. */
+  readonly noticeDate: string | null
+  /**
+   * Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax, as the
+   * prepayments are credited in the estimate (ADR-0081).
+   */
+  readonly amountsEur: readonly [number, number, number, number]
+}
+
+export interface PrepaymentAdjustmentInput {
+  readonly notice: PrepaymentNotice
+  /**
+   * The tax of the year the prepayments should cover, by the estimate: income tax, Soli and church tax
+   * after the withheld taxes, before the prepayments. Negative ends (a refund) count as nothing to pay.
+   */
+  readonly expectedTax: Range
+  /** ISO yyyy-mm-dd. */
+  readonly today: string
+}
+
+export interface PrepaymentDate {
+  readonly date: string
+  readonly fixedEur: number
+  readonly proposedEur: number
+  /** False for a due date that has come: its amount stays as set. */
+  readonly open: boolean
+}
+
+export type PrepaymentAdjustment =
+  | {
+      readonly kind: 'none'
+      /**
+       * `range-covers`: the prepayments lie inside the estimate's range. `below-threshold`: the whole range
+       * is less than 400 € away. `no-date-left`: every due date of the year has come.
+       */
+      readonly reason: 'range-covers' | 'below-threshold' | 'no-date-left'
+      readonly fixedEur: number
+      readonly expectedTax: Range
+    }
+  | {
+      /** `reduce`: Herabsetzung; `increase`: freiwillige Erhöhung. */
+      readonly kind: 'reduce' | 'increase'
+      readonly fixedEur: number
+      readonly expectedTax: Range
+      /**
+       * The prepayments of the year after the adjustment, whole euros. Can be less than the dates that have
+       * come already brought: the tax office pays the excess back.
+       */
+      readonly targetEur: number
+      /** targetEur − fixedEur: negative for a reduction. */
+      readonly differenceEur: number
+      /** The target is under 400 €: no prepayments are set at all (§ 37 Abs. 5 Satz 1 EStG). */
+      readonly belowMinimum: boolean
+      readonly dates: readonly PrepaymentDate[]
+    }
+
+function assertWholeEuros(amount: number): void {
+  if (!Number.isInteger(amount) || amount < 0) throw new Error(`prepaymentAdjustment: an amount of the notice is whole non-negative euros, got ${amount}.`)
+}
+
+/** Spreads what the open dates still have to bring evenly over them; the remainder goes onto the last. */
+function spread(totalEur: number, count: number): number[] {
+  const each = Math.floor(totalEur / count)
+  return Array.from({ length: count }, (_, index) => (index === count - 1 ? totalEur - each * (count - 1) : each))
+}
+
+export function prepaymentAdjustment(input: PrepaymentAdjustmentInput): PrepaymentAdjustment {
+  const { notice, today } = input
+  notice.amountsEur.forEach(assertWholeEuros)
+  if (input.expectedTax.from > input.expectedTax.to) throw new Error('prepaymentAdjustment: the range of the expected tax runs from low to high.')
+  const expectedTax = { from: Math.max(0, input.expectedTax.from), to: Math.max(0, input.expectedTax.to) }
+  const fixedEur = notice.amountsEur.reduce((sum, amount) => sum + amount, 0)
+  const none = (reason: Extract<PrepaymentAdjustment, { kind: 'none' }>['reason']): PrepaymentAdjustment => ({ kind: 'none', reason, fixedEur, expectedTax })
+
+  const dueDates = prepaymentDueDates(notice.year)
+  const openCount = dueDates.filter((date) => date > today).length
+  if (openCount === 0) return none('no-date-left')
+
+  const kind = expectedTax.to <= fixedEur - PREPAYMENT_ADJUSTMENT_MIN_EUR ? 'reduce' : expectedTax.from >= fixedEur + PREPAYMENT_ADJUSTMENT_MIN_EUR ? 'increase' : null
+  if (kind === null) return none(expectedTax.from <= fixedEur && fixedEur <= expectedTax.to ? 'range-covers' : 'below-threshold')
+
+  const wanted = kind === 'reduce' ? Math.ceil(expectedTax.to) : Math.floor(expectedTax.from)
+  const belowMinimum = wanted < PREPAYMENT_ADJUSTMENT_MIN_EUR
+  const targetEur = belowMinimum ? 0 : wanted
+  const paidEur = dueDates.reduce((sum, date, index) => (date > today ? sum : sum + notice.amountsEur[index]!), 0)
+  const openAmounts = spread(Math.max(0, targetEur - paidEur), openCount)
+  let nextOpen = 0
+  const dates = dueDates.map((date, index): PrepaymentDate => {
+    const fixed = notice.amountsEur[index]!
+    if (belowMinimum) return { date, fixedEur: fixed, proposedEur: 0, open: date > today }
+    if (date <= today) return { date, fixedEur: fixed, proposedEur: fixed, open: false }
+    return { date, fixedEur: fixed, proposedEur: openAmounts[nextOpen++]!, open: true }
+  })
+  // When the dates that have come already bring more than the target, the open ones go to 0 € and the
+  // tax office pays back the excess once it lowers the year's prepayments.
+  return { kind, fixedEur, expectedTax, targetEur, differenceEur: targetEur - fixedEur, belowMinimum, dates }
+}
