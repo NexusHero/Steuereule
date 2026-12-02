@@ -14,6 +14,7 @@ import {
 } from '../src/auth/user-context.guard.js'
 import { SESSION_ABSOLUTE_MAX_AGE_MS } from '../src/auth/session-lifetime.js'
 import { PUBLIC_ROUTE } from '../src/auth/public-route.js'
+import { ALLOW_WITHOUT_SECOND_FACTOR, SECOND_FACTOR_SETUP_REQUIRED_CODE } from '../src/auth/second-factor-policy.js'
 import type { BetterAuthBundle } from '../src/auth/auth.tokens.js'
 import { createResettableRateLimitStorage } from '../src/auth/rate-limit-storage.js'
 import type { AssistantClient, BearerTokenRepository } from '../src/auth/bearer-token.repository.js'
@@ -55,11 +56,21 @@ function makeContext(cookies: Record<string, string | undefined>, headers: Recor
   return { context, request, setCookie, header, clearCookie }
 }
 
-function makeBetterAuthBundle(getSession: Mock): BetterAuthBundle {
+interface FakeAccountState {
+  readonly providers?: readonly string[]
+  readonly twoFactorEnabled?: boolean
+}
+
+function makeBetterAuthBundle(getSession: Mock, account: FakeAccountState = {}): BetterAuthBundle {
+  const internalAdapter = {
+    findAccounts: vi.fn().mockResolvedValue((account.providers ?? ['credential']).map((providerId) => ({ providerId }))),
+    // An account has the factor unless a test says otherwise; the rule itself is tested below.
+    findUserById: vi.fn().mockResolvedValue({ twoFactorEnabled: account.twoFactorEnabled ?? true }),
+  }
   return {
-    // Only `api.getSession` is ever called by the guard — the rest of `Auth` is
-    // irrelevant to this unit test, so it's deliberately left out of the fake shape.
-    auth: { api: { getSession }, options: { baseURL: 'https://api.example.test' } } as unknown as BetterAuthBundle['auth'],
+    // `api.getSession` and the account lookups of the second-factor rule are all the guard calls — the rest of
+    // `Auth` is irrelevant to this unit test, so it's deliberately left out of the fake shape.
+    auth: { api: { getSession }, $context: Promise.resolve({ internalAdapter }), options: { baseURL: 'https://api.example.test' } } as unknown as BetterAuthBundle['auth'],
     sessionCookieName: SESSION_COOKIE_NAME,
     // The guard never reads this; it belongs to the capability probe (REQ-008).
     enabledSocialProviders: [],
@@ -196,7 +207,7 @@ describe('UserContextGuard', () => {
   // --- ADR-0012 §2: a verified better-auth session wins over a guest cookie ---
   describe('a better-auth session cookie is present', () => {
     it('a verified session wins: userId = session.user.id, and no guest cookie is minted or touched', async () => {
-      const getSession = vi.fn().mockResolvedValue({ user: { id: 'real-account-id' }, session: {} })
+      const getSession = vi.fn().mockResolvedValue({ user: { id: 'real-account-id', twoFactorEnabled: true }, session: {} })
       const guard = new UserContextGuard(makeBetterAuthBundle(getSession), fakeTokens())
       // Even carrying a guest cookie too (e.g. a browser that never cleared it) — the
       // verified session must still win per ADR-0012 §2's precedence rule.
@@ -241,7 +252,7 @@ describe('UserContextGuard', () => {
     }
 
     it('with a valid session runs as that user, and mints no guest cookie', async () => {
-      const getSession = vi.fn().mockResolvedValue({ user: { id: 'owner-id', emailVerified: true }, session: {} })
+      const getSession = vi.fn().mockResolvedValue({ user: { id: 'owner-id', emailVerified: true, twoFactorEnabled: true }, session: {} })
       const guard = new UserContextGuard(makeBetterAuthBundle(getSession), fakeTokens())
       const { context, request, setCookie } = publicContext({ [SESSION_COOKIE_NAME]: 'sess' })
       await expect(guard.canActivate(context)).resolves.toBe(true)
@@ -273,7 +284,7 @@ describe('UserContextGuard', () => {
   describe('absolute session cap', () => {
     it('refuses a session older than the absolute cap with 401 SESSION_EXPIRED (never left as "session")', async () => {
       const createdAt = new Date(Date.now() - (SESSION_ABSOLUTE_MAX_AGE_MS + 60_000))
-      const getSession = vi.fn().mockResolvedValue({ user: { id: 'real-account-id', emailVerified: true }, session: { createdAt } })
+      const getSession = vi.fn().mockResolvedValue({ user: { id: 'real-account-id', emailVerified: true, twoFactorEnabled: true }, session: { createdAt } })
       const guard = new UserContextGuard(makeBetterAuthBundle(getSession), fakeTokens())
       const { context, request } = makeContext({ [SESSION_COOKIE_NAME]: 'an-indefinitely-renewed-cookie' })
 
@@ -286,7 +297,7 @@ describe('UserContextGuard', () => {
 
     it('accepts a session created within the cap and stashes emailVerified', async () => {
       const createdAt = new Date(Date.now() - 60_000)
-      const getSession = vi.fn().mockResolvedValue({ user: { id: 'real-account-id', emailVerified: true }, session: { createdAt } })
+      const getSession = vi.fn().mockResolvedValue({ user: { id: 'real-account-id', emailVerified: true, twoFactorEnabled: true }, session: { createdAt } })
       const guard = new UserContextGuard(makeBetterAuthBundle(getSession), fakeTokens())
       const { context, request } = makeContext({ [SESSION_COOKIE_NAME]: 'a-fresh-cookie' })
 
@@ -296,7 +307,7 @@ describe('UserContextGuard', () => {
     })
 
     it('stashes emailVerified = false for a signed-in but unverified account', async () => {
-      const getSession = vi.fn().mockResolvedValue({ user: { id: 'u1', emailVerified: false }, session: { createdAt: new Date() } })
+      const getSession = vi.fn().mockResolvedValue({ user: { id: 'u1', emailVerified: false, twoFactorEnabled: true }, session: { createdAt: new Date() } })
       const guard = new UserContextGuard(makeBetterAuthBundle(getSession), fakeTokens())
       const { context, request } = makeContext({ [SESSION_COOKIE_NAME]: 'fresh' })
 
@@ -434,7 +445,7 @@ describe('UserContextGuard', () => {
     })
 
     it('sets authContext = { source: "nutzer" } for normal session and guest', async () => {
-      const getSession = vi.fn().mockResolvedValue({ user: { id: 'u1' }, session: {} })
+      const getSession = vi.fn().mockResolvedValue({ user: { id: 'u1', twoFactorEnabled: true }, session: {} })
       const guard = new UserContextGuard(makeBetterAuthBundle(getSession), fakeTokens())
 
       const sessionReq = makeContext({ [SESSION_COOKIE_NAME]: 'sess' })
@@ -462,7 +473,7 @@ describe('UserContextGuard', () => {
 
     function bundle(): BetterAuthBundle {
       return {
-        auth: { api: { getSession: vi.fn(), getJwks: vi.fn().mockResolvedValue({ keys: [jwk] }) }, options: { baseURL: BASE } } as unknown as BetterAuthBundle['auth'],
+        auth: { api: { getSession: vi.fn(), getJwks: vi.fn().mockResolvedValue({ keys: [jwk] }) }, $context: Promise.resolve({ internalAdapter: { findUserById: async () => ({ twoFactorEnabled: true }), findAccounts: async () => [] } }), options: { baseURL: BASE } } as unknown as BetterAuthBundle['auth'],
         sessionCookieName: SESSION_COOKIE_NAME,
         enabledSocialProviders: [],
         rateLimitStorage: createResettableRateLimitStorage(),
@@ -528,5 +539,90 @@ describe('UserContextGuard — new guests per address (API-9)', () => {
     for (let i = 0; i < 20; i++) await expect(write({})).resolves.toBe(true)
     await expect(write({})).rejects.toThrow('Zu viele Änderungen ohne Konto')
     await expect(write({ [GUEST_SESSION_COOKIE]: signGuestSession('known-guest', SECRET) })).resolves.toBe(true)
+  })
+
+  // REQ-007 / ADR-0117: a second factor is mandatory for an account that signs in with a password.
+  describe('the second factor is mandatory', () => {
+    const sessionCookies = { [SESSION_COOKIE_NAME]: 'sess' }
+    const accountWithout = (twoFactorEnabled?: boolean) => vi.fn().mockResolvedValue({ user: { id: 'acc-1', emailVerified: true, ...(twoFactorEnabled === undefined ? {} : { twoFactorEnabled }) }, session: { createdAt: new Date() } })
+
+    function contextFor(handler: (() => void) | undefined, cookies: Record<string, string | undefined>) {
+      const made = makeContext(cookies)
+      const ctx = made.context as unknown as { getHandler?: () => unknown }
+      if (handler) ctx.getHandler = () => handler
+      return made
+    }
+
+    it('refuses a password account without the factor with SECOND_FACTOR_SETUP_REQUIRED', async () => {
+      const guard = new UserContextGuard(makeBetterAuthBundle(accountWithout(false), { providers: ['credential'] }), fakeTokens())
+      const { context } = contextFor(() => undefined, sessionCookies)
+      await expect(guard.canActivate(context)).rejects.toMatchObject({ code: SECOND_FACTOR_SETUP_REQUIRED_CODE })
+      await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenError)
+    })
+
+    it('treats a session whose user carries no flag as without the factor (fail closed)', async () => {
+      const guard = new UserContextGuard(makeBetterAuthBundle(accountWithout(undefined), { providers: ['credential'] }), fakeTokens())
+      await expect(guard.canActivate(contextFor(() => undefined, sessionCookies).context)).rejects.toMatchObject({ code: SECOND_FACTOR_SETUP_REQUIRED_CODE })
+    })
+
+    it('lets the same account through on a route that allows it (the status the setup reads, account deletion)', async () => {
+      const guard = new UserContextGuard(makeBetterAuthBundle(accountWithout(false), { providers: ['credential'] }), fakeTokens())
+      const handler = () => undefined
+      Reflect.defineMetadata(ALLOW_WITHOUT_SECOND_FACTOR, true, handler)
+      const { context, request } = contextFor(handler, sessionCookies)
+      await expect(guard.canActivate(context)).resolves.toBe(true)
+      expect(request[USER_ID_REQUEST_KEY]).toBe('acc-1')
+    })
+
+    it('lets an account with the factor through without any further lookup', async () => {
+      const bundle = makeBetterAuthBundle(accountWithout(true), { providers: ['credential'] })
+      const guard = new UserContextGuard(bundle, fakeTokens())
+      await expect(guard.canActivate(contextFor(() => undefined, sessionCookies).context)).resolves.toBe(true)
+      const { internalAdapter } = await (bundle.auth as unknown as { $context: Promise<{ internalAdapter: { findAccounts: Mock } }> }).$context
+      expect(internalAdapter.findAccounts).not.toHaveBeenCalled()
+    })
+
+    it('exempts an account that only signs in through a provider (no password, no enrolment possible)', async () => {
+      const guard = new UserContextGuard(makeBetterAuthBundle(accountWithout(false), { providers: ['google'] }), fakeTokens())
+      await expect(guard.canActivate(contextFor(() => undefined, sessionCookies).context)).resolves.toBe(true)
+    })
+
+    it('does not exempt an account that has a password besides a provider', async () => {
+      const guard = new UserContextGuard(makeBetterAuthBundle(accountWithout(false), { providers: ['google', 'credential'] }), fakeTokens())
+      await expect(guard.canActivate(contextFor(() => undefined, sessionCookies).context)).rejects.toMatchObject({ code: SECOND_FACTOR_SETUP_REQUIRED_CODE })
+    })
+
+    it('never asks a guest for a second factor, and reads no account for it', async () => {
+      const bundle = makeBetterAuthBundle(vi.fn(), { providers: ['credential'] })
+      const guard = new UserContextGuard(bundle, fakeTokens())
+      await expect(guard.canActivate(contextFor(() => undefined, {}).context)).resolves.toBe(true)
+      const { internalAdapter } = await (bundle.auth as unknown as { $context: Promise<{ internalAdapter: { findAccounts: Mock; findUserById: Mock } }> }).$context
+      expect(internalAdapter.findAccounts).not.toHaveBeenCalled()
+      expect(internalAdapter.findUserById).not.toHaveBeenCalled()
+    })
+
+    describe('an assistant token', () => {
+      const tokenRecord = {
+        userId: 'oauth-user-id',
+        clientId: 'client-1',
+        scopes: ['steuerdaten:read'],
+        expiresAt: new Date(Date.now() + 60_000),
+        revoked: null,
+        client: { clientId: 'client-1', name: 'Claude Assistant', disabled: false },
+      }
+      const tokens = () => fakeTokens({ findOpaqueToken: vi.fn().mockResolvedValue(tokenRecord), hasConsent: vi.fn().mockResolvedValue(true) })
+
+      it('of an account without the factor is refused', async () => {
+        const guard = new UserContextGuard(makeBetterAuthBundle(vi.fn(), { providers: ['credential'], twoFactorEnabled: false }), tokens())
+        const { context } = makeContext({}, { authorization: 'Bearer raw-token' })
+        await expect(guard.canActivate(context)).rejects.toMatchObject({ code: SECOND_FACTOR_SETUP_REQUIRED_CODE })
+      })
+
+      it('of an account with the factor passes', async () => {
+        const guard = new UserContextGuard(makeBetterAuthBundle(vi.fn(), { providers: ['credential'], twoFactorEnabled: true }), tokens())
+        const { context } = makeContext({}, { authorization: 'Bearer raw-token' })
+        await expect(guard.canActivate(context)).resolves.toBe(true)
+      })
+    })
   })
 })

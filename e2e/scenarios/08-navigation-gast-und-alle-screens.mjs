@@ -66,10 +66,11 @@ export async function runScenario08(browser, webOrigin) {
   await page.locator('text=Maximilian Mustermann').waitFor({ state: 'visible', timeout: 10_000 })
 
   await page.locator('[data-testid="profil-sicherheit"]').click()
-  const twoFaButton = page.locator('text=Zwei-Faktor aktivieren')
+  // Every account has its second factor (ADR-0117): the screen shows it as on and offers to remove it, which asks for the password first.
+  const twoFaButton = page.locator('[data-testid="zweifaktor-abschalten"]')
   await twoFaButton.waitFor({ state: 'visible', timeout: 10_000 })
   await twoFaButton.click()
-  await page.locator('text=Passwort bestätigen').waitFor({ state: 'visible', timeout: 10_000 })
+  await page.locator('[data-testid="zweifaktor-abschalten-bestaetigen"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('text=←').first().click()
   await page.locator('text=Maximilian Mustermann').waitFor({ state: 'visible', timeout: 10_000 })
 

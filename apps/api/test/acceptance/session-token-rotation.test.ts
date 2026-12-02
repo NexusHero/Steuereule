@@ -4,7 +4,7 @@
 // real server (real better-auth + Postgres, never `.inject()`): without the hook the sibling session stays
 // live and the current token is unchanged; with it both are handled.
 import { describe, expect, it } from 'vitest'
-import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
+import { baseUrl, prisma, signUp, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'
 
 const ALLOWED_ORIGIN = 'https://allowed.example.com'
 const PASSWORD = 'a-fine-strong-password-1'
@@ -29,11 +29,7 @@ describe('session-token rotation on password change, against the real server', (
     (await fetch(`${baseUrl}/api/auth/get-session`, { headers: { cookie } })).json()
 
   const signInAgain = async (email: string): Promise<string> => {
-    const response = await fetch(`${baseUrl}/api/auth/sign-in/email`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', origin: ALLOWED_ORIGIN },
-      body: JSON.stringify({ email, password: PASSWORD }),
-    })
+    const response = await verifyAndSignIn(email, PASSWORD)
     expect(response.status).toBe(200)
     return response.headers.get('set-cookie')!.split(';')[0]!
   }

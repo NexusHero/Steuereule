@@ -5,7 +5,7 @@
 import { launchBrowser, closeBrowser } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { FLOW_COPY, skipSplash, signUpOutOfBand } from '../harness/flows.mjs'
+import { FLOW_COPY, skipSplash, signUpOutOfBand, completeSecondFactor } from '../harness/flows.mjs'
 import { openPageWatchingForeignRequests } from '../harness/foreign-requests.mjs'
 import { verifyEmailSql } from '../harness/email-hash.mjs'
 
@@ -46,6 +46,7 @@ async function main() {
     await loginEmail.fill(email)
     await loginPassword.fill(TEST_PASSWORD)
     await page.getByRole('button', { name: FLOW_COPY.loginSubmit }).click()
+    await completeSecondFactor(page, email, TEST_PASSWORD, TAG)
     await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
     console.log(`[${TAG}] ✅ Row A — sign-up and sign-in carry email / new-password / current-password`)
 

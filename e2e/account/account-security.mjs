@@ -1,8 +1,9 @@
 // Account and security (#450 Teil 5A): the flows that so far were only opened and cancelled.
 //   Row A — Profil bearbeiten: change, save, reload → the value stays.
-//   Row B — Zwei-Faktor: set up in the Sicherheit screen (TOTP secret read from the screen, code
-//           computed here per RFC 6238), sign in with a wrong code (refused), with the right code
-//           (in), and with a backup code (API).
+//   Row B — Zwei-Faktor ist Pflicht (ADR-0117): the first sign-in meets the setup instead of the app, the API refuses
+//           the account's data meanwhile (403 SECOND_FACTOR_SETUP_REQUIRED), the setup is walked (TOTP secret read
+//           from the screen, code computed here per RFC 6238); then sign in with a wrong code (refused), with the
+//           right code (in), and with a backup code (API).
 //   Row C — Geräte: two browsers signed in; A signs B out → B is out on its next request.
 //   Row D — OAuth consent and connected assistants: a local test client asks for access;
 //           the screen names where the access goes; „Ablehnen“ redirects with access_denied, „Erlauben“ with a code; the token opens the
@@ -19,7 +20,8 @@ import { request as playwrightRequest } from 'playwright-core'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { FLOW_COPY, skipSplash, signUpOutOfBand, submitLogin } from '../harness/flows.mjs'
+import { FLOW_COPY, skipSplash, signUpOutOfBand, submitLogin, submitLoginWithSecondFactor } from '../harness/flows.mjs'
+import { completeSetupInBrowser } from '../harness/second-factor.mjs'
 import { verifyEmailSql, whereEmail } from '../harness/email-hash.mjs'
 
 const AUTH_BUCKET = { windowMs: 10_000, max: 3, shared: true }
@@ -42,13 +44,15 @@ async function apiSignIn(apiOrigin, webOrigin, email) {
   return { api, res, body: await res.json().catch(() => null) }
 }
 
-async function browserSignIn(browser, webOrigin, email, breakpoint = 'l') {
+/** Opens a browser signed in as `email`, second factor included (ADR-0117); `complete: false` stops at the password step. */
+async function browserSignIn(browser, webOrigin, email, breakpoint = 'l', { complete = true } = {}) {
   const ctx = await newContextAtBreakpoint(browser, breakpoint)
   const page = await ctx.newPage()
   guardAgainst429(page, fail, '/api/auth/')
   await skipSplash(page, webOrigin)
   await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-  await submitLogin(page, email, PASSWORD)
+  if (complete) await submitLoginWithSecondFactor(page, email, PASSWORD, TAG)
+  else await submitLogin(page, email, PASSWORD)
   return { ctx, page }
 }
 
@@ -89,11 +93,22 @@ async function main() {
   const { apiOrigin, webOrigin, sql, stop } = await startStack()
   const browser = await launchBrowser()
   try {
-    // Row A — Profil bearbeiten.
     const alice = await account(apiOrigin, webOrigin, sql, 'alice')
     {
-      const { ctx, page } = await browserSignIn(browser, webOrigin, alice)
+      const { ctx, page } = await browserSignIn(browser, webOrigin, alice, 'l', { complete: false })
+      // Row B, first half: a password account without its second factor meets the setup, not the app, and the API
+      // refuses its data until the factor is on.
+      await page.locator('[data-testid="zweifaktor-pflicht"]').waitFor({ state: 'visible', timeout: 15_000 })
+      // The setup is no dead end: whoever does not want to set the factor up now can sign out from it.
+      await page.locator('[data-testid="zweifaktor-pflicht-abmelden"]').waitFor({ state: 'visible', timeout: 15_000 })
+      const refused = await ctx.request.get(`${apiOrigin}/v1/profile`, { headers: { origin: webOrigin } })
+      const refusal = await refused.json().catch(() => null)
+      if (refused.status() !== 403 || refusal?.code !== 'SECOND_FACTOR_SETUP_REQUIRED') {
+        fail(`Row B: an account without its second factor must be refused 403 SECOND_FACTOR_SETUP_REQUIRED, got ${refused.status()} ${JSON.stringify(refusal)}`)
+      }
+      const { uri, backupCodes } = await completeSetupInBrowser(page, alice, PASSWORD, TAG)
       await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
+      // Row A — Profil bearbeiten.
       await page.goto(`${webOrigin}/app/profil`, { waitUntil: 'networkidle' })
       await page.locator('[data-testid="profil-bearbeiten"]').click()
       await page.locator('[data-testid="profil-vorname"]').fill('Ada')
@@ -115,25 +130,14 @@ async function main() {
       if (!name.includes('Ada Lovelace')) fail(`Row A: after a reload the profile must show „Ada Lovelace“, got „${name}“`)
       console.log(`[${TAG}] ✅ Row A — profile edited, saved, still there after a reload`)
 
-      // Row B — Zwei-Faktor einrichten.
+      // Row B, second half: the security screen shows the factor as on, with nothing left to recommend.
       await page.goto(`${webOrigin}/app/profil/sicherheit`, { waitUntil: 'networkidle' })
-      // No TOTP and no passkey yet: the screen recommends one, with both ways to set it up.
-      const recommendation = page.locator('[data-testid="sicherheit-empfehlung-zweiter-faktor"]')
-      await recommendation.waitFor({ state: 'visible', timeout: 10_000 })
-      await page.locator('[data-testid="empfehlung-passkey"]').waitFor({ state: 'visible', timeout: 5_000 })
-      await page.locator('[data-testid="empfehlung-authenticator"]').waitFor({ state: 'visible', timeout: 5_000 })
-      await page.locator('[data-testid="zweifaktor-einrichten"]').click()
-      await page.locator('[data-testid="zweifaktor-passwort"]').fill(PASSWORD)
-      await page.locator('[data-testid="zweifaktor-passwort-weiter"]').click()
-      const uri = await page.locator('[data-testid="zweifaktor-totp-uri"]').innerText({ timeout: 10_000 })
-      const backupCodes = (await page.locator('[data-testid="zweifaktor-backup-codes"]').innerText()).split(/\s+/).filter(Boolean)
-      await page.locator('[data-testid="zweifaktor-code"]').fill(totp(uri))
-      await page.locator('[data-testid="zweifaktor-code-bestaetigen"]').click()
       await page.locator('[data-testid="zweifaktor-abschalten"]').waitFor({ state: 'visible', timeout: 10_000 })
-      if ((await recommendation.count()) > 0) fail('Row B: the second-factor recommendation must disappear once TOTP is on')
+      if ((await page.locator('[data-testid="sicherheit-empfehlung-zweiter-faktor"]').count()) > 0) fail('Row B: the second-factor recommendation must not show once TOTP is on')
       await ctx.close()
 
-      const second = await browserSignIn(browser, webOrigin, alice)
+      // The code prompt is answered by hand below, wrong code first.
+      const second = await browserSignIn(browser, webOrigin, alice, 'l', { complete: false })
       const codeInput = second.page.locator('[data-testid="login-zweifaktor-code"]')
       await codeInput.waitFor({ state: 'visible', timeout: 15_000 })
       const wrong = totp(uri) === '000000' ? '111111' : '000000'
@@ -305,8 +309,11 @@ async function main() {
       console.log(`[${TAG}] ✅ Row E — deleted (${way}); the sign-in fails afterwards`)
     }
 
-    // Row F — password reset by e-mail. The stack's mail sender only logs, so the token the mail
-    // carries is read from the Verification table (identifier `reset-password:<token>`, value = user id).
+    // Row F — password reset by e-mail. The Verification table holds only the SHA-256 of a reset identifier
+    // (`reset-password:<token>`), so the token of the mail cannot be read from it, and this stack's mail sender
+    // only logs. The gate checks that the request left such a hashed row for the account, then stores a token
+    // of its own in the same form and follows the mail link with it. The mailed link itself is followed in
+    // test/acceptance/req-005-password-reset.test.ts.
     {
       const email = await account(apiOrigin, webOrigin, sql, 'reset')
       const NEW_PASSWORD = 'Ganz-Neues-Passwort-2!'
@@ -324,14 +331,21 @@ async function main() {
         fail('Row F: the request must answer with the neutral confirmation')
       }
 
-      let token = ''
-      for (let i = 0; i < 20 && token === ''; i++) {
-        token = sql(
-          `SELECT replace(identifier, 'reset-password:', '') FROM "Verification" WHERE identifier LIKE 'reset-password:%' AND value = (SELECT id FROM "User" WHERE ${whereEmail(email)}) ORDER BY "createdAt" DESC LIMIT 1`,
-        )
-        if (token === '') await page.waitForTimeout(500)
+      const userIdSql = `(SELECT id FROM "User" WHERE ${whereEmail(email)})`
+      let stored = ''
+      for (let i = 0; i < 20 && stored === ''; i++) {
+        stored = sql(`SELECT identifier FROM "Verification" WHERE value = ${userIdSql} AND identifier NOT LIKE 'step-up:%' ORDER BY "createdAt" DESC LIMIT 1`)
+        if (stored === '') await page.waitForTimeout(500)
       }
-      if (token === '') fail('Row F: the request must leave a reset token for the account')
+      if (stored === '') fail('Row F: the request must leave a reset token for the account')
+      // base64url of a SHA-256: 43 characters, and nothing of `reset-password:<token>` readable in it.
+      if (!/^[A-Za-z0-9_-]{43}$/.test(stored)) fail(`Row F: the reset token must be stored hashed, got an identifier of another form (${stored.slice(0, 15)}…)`)
+      const token = randomBytes(18).toString('base64url')
+      const hashed = createHash('sha256').update(`reset-password:${token}`).digest('base64url')
+      sql(
+        `INSERT INTO "Verification" (id, identifier, value, "expiresAt", "createdAt", "updatedAt") ` +
+          `VALUES (gen_random_uuid(), '${hashed}', ${userIdSql}, now() + interval '30 minutes', now(), now())`,
+      )
       const mailLink = `${apiOrigin}/api/auth/reset-password/${token}?callbackURL=${encodeURIComponent(`${webOrigin}/passwort-zuruecksetzen`)}`
 
       await page.goto(mailLink, { waitUntil: 'networkidle' })
@@ -347,7 +361,7 @@ async function main() {
       await page.locator('[data-testid="passwort-reset-erfolg"]').waitFor({ state: 'visible', timeout: 15_000 })
       await page.locator('[data-testid="passwort-reset-zum-login"]').click()
       await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-      await submitLogin(page, email, NEW_PASSWORD)
+      await submitLoginWithSecondFactor(page, email, NEW_PASSWORD, TAG)
       await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
 
       // The old password is gone, and the used link is refused.

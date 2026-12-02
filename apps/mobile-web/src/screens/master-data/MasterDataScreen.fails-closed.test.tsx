@@ -140,7 +140,7 @@ describe('Kopplung failures are said, not only felt (NM-02)', () => {
     server.use(
       http.get('*/v1/stammdaten', () => HttpResponse.json(MARRIED)),
       http.get('*/v1/steuerjahre/:jahr/kopplung', () => HttpResponse.json({ filingType: 'keine' })),
-      http.post('*/v1/steuerjahre/:jahr/kopplung/beitreten/:code', () => HttpResponse.json({ message: 'slow down' }, { status: 429 })),
+      http.post('*/v1/steuerjahre/:jahr/kopplung/beitreten', () => HttpResponse.json({ message: 'slow down' }, { status: 429 })),
     )
     renderScreen()
     fireEvent.change(await screen.findByTestId('kopplung-code'), { target: { value: 'abc' } })

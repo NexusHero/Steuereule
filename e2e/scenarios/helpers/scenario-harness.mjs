@@ -1,4 +1,6 @@
 // Shared Playwright harness for standalone and composite E2E scenarios.
+import { downloadWithStepUp, answerStepUpSecondFactor } from '../../harness/step-up.mjs'
+import { signInWithSecondFactor } from '../../harness/second-factor.mjs'
 import { createRequire } from 'node:module'
 import fs from 'node:fs/promises'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../../harness/browser.mjs'
@@ -6,6 +8,7 @@ import { startStack as bootStack, makeSql } from '../../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../../harness/rate-limit.mjs'
 import { skipSplash } from '../../harness/flows.mjs'
 import { verifyEmailSql, whereEmail } from '../../harness/email-hash.mjs'
+import { estimateProblem } from './estimate-text.mjs'
 
 const require = createRequire(import.meta.url)
 const { PDFDocument } = require('../../../apps/api/node_modules/pdf-lib')
@@ -112,12 +115,8 @@ export async function registerAndOnboard(
 export async function verifyAndSignInAccount(page, { email, password = TEST_PASSWORD, apiOrigin, webOrigin, callerLabel = 'scenario' }) {
   const sql = stackSql ?? makeSql(process.env.DATABASE_URL)
   sql(verifyEmailSql(email))
-  await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', callerLabel)
-  const response = await page.context().request.post(`${apiOrigin}/api/auth/sign-in/email`, {
-    data: { email, password },
-    headers: { origin: webOrigin },
-  })
-  if (!response.ok()) fail(`${callerLabel}: sign-in after verification failed (${response.status()}): ${(await response.text()).slice(0, 200)}`)
+  // The first sign-in moves the guest's data to the account; the account then sets its second factor up (ADR-0117).
+  await signInWithSecondFactor(page.context().request, email, password, callerLabel, { baseUrl: apiOrigin, headers: { origin: webOrigin } })
 }
 
 const TILE_READY_CSS = {
@@ -310,26 +309,15 @@ export async function selectTaxYear(page, year) {
 
 /**
  * Reads the Cockpit estimate ("Voraussichtlich 1.234 – 1.456 € Erstattung", or one value) and checks it
- * against the scenario's independent reference.
+ * against the scenario's independent reference (`contains`) and the amount line exactly as `shown`.
  */
-export async function assertEstimate(page, label, { direction, contains } = {}) {
+export async function assertEstimate(page, label, expectation = {}) {
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 15_000 })
   const locator = page.locator('[data-testid="cockpit-erstattung"]')
   await locator.waitFor({ state: 'visible', timeout: 10_000 })
   // The figure is read once the cockpit has refetched after the last mask, not while it still shows the old one.
   await waitForNetworkQuiet(page)
-  const check = (text) => {
-    const named = direction === undefined ? ['Erstattung', 'Nachzahlung'].some((w) => text.includes(w)) : text.includes(direction)
-    if (!named) return `expected a ${direction ?? 'refund or back-payment'} estimate`
-    const amounts = [...text.matchAll(/\d{1,3}(?:\.\d{3})*/g)].map((m) => Number(m[0].replace(/\./g, '')))
-    if (amounts.length === 0) return 'the estimate names no amount'
-    const from = Math.min(...amounts)
-    const to = Math.max(...amounts)
-    if (contains !== undefined && (contains < from || contains > to)) {
-      return `the hand-calculated ${direction} of ${contains} € is outside the Cockpit's ${from}–${to} €`
-    }
-    return null
-  }
+  const check = (text) => estimateProblem(text, expectation)
   const deadline = Date.now() + 15_000
   let text = await locator.innerText()
   let problem = check(text)
@@ -362,26 +350,15 @@ async function assertRefundLeadsHero(page, label) {
   }
 }
 
-/** Asserts Cockpit estimate direction, minAmount, or exact expectedText. */
-export async function assertCockpitEstimate(page, label, { direction, minAmount, expectedText } = {}) {
+/** Asserts the Cockpit estimate: direction, minAmount, the amount line exactly as `shown`, or a notice (`expectedText`). */
+export async function assertCockpitEstimate(page, label, expectation = {}) {
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 15_000 })
   const locator = page.locator('[data-testid="cockpit-erstattung"]')
   await locator.waitFor({ state: 'visible', timeout: 10_000 })
   // The figure is read once the cockpit has refetched after the last mask, not while it still shows the old one.
   await waitForNetworkQuiet(page)
 
-  const check = (text) => {
-    if (expectedText !== undefined) {
-      return text.includes(expectedText) ? null : `expected estimate to contain "${expectedText}"`
-    }
-    const named = direction === undefined ? ['Erstattung', 'Nachzahlung'].some((w) => text.includes(w)) : text.includes(direction)
-    if (!named) return `expected a ${direction ?? 'refund or back-payment'} estimate`
-    const amounts = [...text.matchAll(/\d{1,3}(?:\.\d{3})*/g)].map((m) => Number(m[0].replace(/\./g, '')))
-    if (amounts.length === 0) return 'the estimate names no amount'
-    const max = Math.max(...amounts)
-    if (minAmount !== undefined && max < minAmount) return `expected amount to be at least ${minAmount} € but got max ${max} €`
-    return null
-  }
+  const check = (text) => estimateProblem(text, expectation)
 
   const deadline = Date.now() + 15_000
   let text = await locator.innerText()
@@ -461,10 +438,7 @@ export async function downloadAndVerifyPdf(page, expectedFields) {
     fail(`downloadAndVerifyPdf: download button is disabled. Screen content:\n${errorCard}`)
   }
 
-  const [download] = await Promise.all([
-    page.waitForEvent('download', { timeout: 20_000 }),
-    downloadButton.click(),
-  ])
+  const download = await downloadWithStepUp(page, downloadButton, { password: TEST_PASSWORD })
 
   const filePath = await download.path()
   const pdfBytes = await fs.readFile(filePath)
@@ -514,12 +488,14 @@ export async function runStandaloneScenario(title, fn) {
  * shows (the session was fresh enough) or the step-up block `stepUpTestId` does; then types the password and confirms,
  * which retries the action, and waits for `doneTestId`.
  */
-export async function confirmStepUpIfAsked(page, { stepUpTestId, doneTestId, password = TEST_PASSWORD, timeout = 10_000 }) {
+export async function confirmStepUpIfAsked(page, { stepUpTestId, doneTestId, email, password = TEST_PASSWORD, timeout = 10_000 }) {
   const done = page.locator(`[data-testid="${doneTestId}"]`)
   const stepUp = page.locator(`[data-testid="${stepUpTestId}"]`)
   await done.or(stepUp).first().waitFor({ state: 'visible', timeout })
   if (await done.isVisible()) return
   await page.locator(`[data-testid="${stepUpTestId}-passwort"]`).fill(password)
   await page.locator(`[data-testid="${stepUpTestId}-bestaetigen"]`).click()
+  // The account has its second factor (ADR-0117): the dialog signs in again in place and asks for the code.
+  await answerStepUpSecondFactor(page, stepUpTestId, email, timeout)
   await done.waitFor({ state: 'visible', timeout })
 }

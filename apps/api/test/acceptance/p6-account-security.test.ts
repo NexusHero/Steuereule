@@ -5,9 +5,11 @@
 //   API-3   a later year of the link shows A nothing of B until B agrees in B's own app.
 //   WEB-22  the session list carries no token; a session is revoked by its id.
 //   H2-17   the consent screen's client lookup creates no guest and does not echo the id.
+import { hashSessionToken } from '../../src/auth/hashed-session-token-adapter.js'
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
-import { BETTER_AUTH_STEP_UP } from '../../src/auth/step-up-policy.js'
+import { baseUrl, prisma, signInAgain, signUp, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'
+import { BETTER_AUTH_STEP_UP, STEP_UP_WINDOW_MS } from '../../src/auth/step-up-policy.js'
 
 const ORIGIN = 'https://allowed.example.com'
 const PASSWORD = 'a-fine-strong-password-1'
@@ -38,7 +40,12 @@ describe('P6 — account and security', () => {
     body: JSON.stringify(body),
   })
   const makeStale = (userId: string) => prisma.session.updateMany({ where: { userId }, data: { createdAt: STALE() } })
-  const verifyPassword = (cookie: string) => fetch(`${baseUrl}/api/auth/verify-password`, json(cookie, { password: PASSWORD }))
+  /** Every account here has a second factor (ADR-0117): the password alone is refused as its step-up. */
+  async function expectPasswordAloneRefused(cookie: string): Promise<void> {
+    const response = await fetch(`${baseUrl}/api/auth/verify-password`, json(cookie, { password: PASSWORD }))
+    expect(response.status).toBe(403)
+    expect(((await response.json()) as { code?: string }).code).toBe('SECOND_FACTOR_REQUIRED')
+  }
 
   it('H2-19: every better-auth endpoint of the step-up rule refuses a stale session', async () => {
     const { cookie, userId } = await signUp('p6-stale-auth@example.com')
@@ -58,21 +65,24 @@ describe('P6 — account and security', () => {
     return (await response.json()) as { userCode: string; deviceCode: string }
   }
 
-  it('API-1: a stale session cannot approve a device; after a step-up the minted session keeps the approver’s clock', async () => {
+  it('API-1: a stale session cannot approve a device; the session minted after signing in again is not fresh and outlives no cap', async () => {
     const { cookie, userId } = await signUp('p6-device@example.com')
-    const approverCreatedAt = new Date(Date.now() - 20 * 24 * 60 * 60 * 1000)
-    await prisma.session.updateMany({ where: { userId }, data: { createdAt: approverCreatedAt } })
+    await prisma.session.updateMany({ where: { userId }, data: { createdAt: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000) } })
     const code = await mintCode()
     await fetch(`${baseUrl}/v1/device/pending?userCode=${code.userCode}`, { headers: { cookie } })
 
     const refused = await fetch(`${baseUrl}/v1/device/approve`, json(cookie, { userCode: code.userCode }))
     expect(refused.status).toBe(400)
     expect(((await refused.json()) as { code?: string }).code).toBe('FRESH_AUTH_REQUIRED')
+    await expectPasswordAloneRefused(cookie)
+    expect((await fetch(`${baseUrl}/v1/device/approve`, json(cookie, { userCode: code.userCode }))).status).toBe(400)
 
-    expect((await verifyPassword(cookie)).status).toBe(200)
-    const approved = await fetch(`${baseUrl}/v1/device/approve`, json(cookie, { userCode: code.userCode }))
+    // The approver signs in again: a fresh session, the only kind that can approve.
+    const approver = await signInAgain('p6-device@example.com')
+    const approved = await fetch(`${baseUrl}/v1/device/approve`, json(approver, { userCode: code.userCode }))
     expect(approved.status).toBe(200)
 
+    const beforeExchange = Date.now()
     const token = await fetch(`${baseUrl}/v1/device/token`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'user-agent': 'Desktop/1.0' },
@@ -81,18 +91,21 @@ describe('P6 — account and security', () => {
     expect(token.status).toBe(200)
     const desktopCookie = token.headers.get('set-cookie')!.split(';')[0]!
     const rawToken = decodeURIComponent(desktopCookie.split('=')[1]!).split('.')[0]!
-    const minted = await prisma.session.findUniqueOrThrow({ where: { token: rawToken } })
-    expect(minted.createdAt.toISOString()).toBe(approverCreatedAt.toISOString())
-    expect(minted.expiresAt.getTime()).toBeLessThanOrEqual(approverCreatedAt.getTime() + 30 * 24 * 60 * 60 * 1000)
+    const minted = await prisma.session.findUniqueOrThrow({ where: { token: hashSessionToken(rawToken) } })
+    // The minted session is a copy, not a sign-in: it starts older than the step-up window (`deviceSessionAnchor`),
+    // however fresh its approver was, and its expiry counts from that start.
+    expect(minted.createdAt.getTime()).toBeLessThanOrEqual(beforeExchange - STEP_UP_WINDOW_MS)
+    expect(minted.createdAt.getTime()).toBeGreaterThan(beforeExchange - STEP_UP_WINDOW_MS - 60_000)
+    expect(minted.expiresAt.getTime()).toBeLessThanOrEqual(minted.createdAt.getTime() + 30 * 24 * 60 * 60 * 1000)
 
-    // The minted session is not fresh: it cannot register a passkey or approve a further device by itself.
+    // So it cannot register a passkey or approve a further device by itself.
     const passkey = await fetch(`${baseUrl}/api/auth/passkey/generate-register-options`, { headers: { cookie: desktopCookie } })
     expect(passkey.status).toBe(403)
   })
 
   it('WEB-22: the session list has no tokens, and a session is revoked by its id', async () => {
     const { cookie } = await signUp('p6-sessions@example.com')
-    const second = await fetch(`${baseUrl}/api/auth/sign-in/email`, json('', { email: 'p6-sessions@example.com', password: PASSWORD }))
+    const second = await verifyAndSignIn('p6-sessions@example.com', PASSWORD)
     const secondCookie = second.headers.get('set-cookie')!.split(';')[0]!
 
     const list = await fetch(`${baseUrl}/api/auth/list-sessions`, { headers: { cookie } })
@@ -113,6 +126,21 @@ describe('P6 — account and security', () => {
     return ((await response.json()) as { invitationCode: string }).invitationCode
   }
 
+  it('audit 2026-12-02: the database holds only the hash of an invitation code, and the code works once from the answer that minted it', async () => {
+    const a = await signUp('p6-hash-a@example.com')
+    const b = await signUp('p6-hash-b@example.com')
+    const code = await invitation(a.cookie, 2025)
+    const row = await prisma.taxYearLink.findFirstOrThrow({ where: { personAUserId: a.userId, taxYear: 2025 } })
+    expect(row.invitationCode).toBeNull()
+    expect(row.invitationCodeHash).toBe(createHash('sha256').update(code).digest('hex'))
+    expect(JSON.stringify(row)).not.toContain(code)
+    // A later read shows the validity, never the code.
+    const read = (await (await fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung`, { headers: { cookie: a.cookie } })).json()) as { invitationCode: string | null; invitationCodeValidUntil: string | null }
+    expect(read.invitationCode).toBeNull()
+    expect(read.invitationCodeValidUntil).not.toBeNull()
+    expect((await fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten`, json(b.cookie, { code }))).status).toBe(200)
+  })
+
   it('API-12/API-8: joining needs a step-up, and of two redeemers of one code exactly one wins', async () => {
     const a = await signUp('p6-a@example.com')
     const b = await signUp('p6-b@example.com')
@@ -120,14 +148,15 @@ describe('P6 — account and security', () => {
     const code = await invitation(a.cookie, 2025)
 
     await makeStale(b.userId)
-    const refused = await fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten/${code}`, json(b.cookie, {}))
+    const refused = await fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten`, json(b.cookie, { code }))
     expect(refused.status).toBe(400)
     expect(((await refused.json()) as { code?: string }).code).toBe('FRESH_AUTH_REQUIRED')
 
-    expect((await verifyPassword(b.cookie)).status).toBe(200)
+    await expectPasswordAloneRefused(b.cookie)
+    const bAgain = await signInAgain('p6-b@example.com')
     const [first, second] = await Promise.all([
-      fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten/${code}`, json(b.cookie, {})),
-      fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten/${code}`, json(c.cookie, {})),
+      fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten`, json(bAgain, { code })),
+      fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten`, json(c.cookie, { code })),
     ])
     expect([first.status, second.status].sort()).toEqual([200, 404])
     const rows = await prisma.taxYearLink.findMany({ where: { personAUserId: a.userId, taxYear: 2025 } })
@@ -140,7 +169,7 @@ describe('P6 — account and security', () => {
     const b = await signUp('p6-year-b@example.com')
     expect((await fetch(`${baseUrl}/v1/profile`, json(b.cookie, { firstName: 'Bea', lastName: 'Beispiel' }, 'PUT'))).status).toBe(200)
     const code = await invitation(a.cookie, 2025)
-    expect((await fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten/${code}`, json(b.cookie, {}))).status).toBe(200)
+    expect((await fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten`, json(b.cookie, { code }))).status).toBe(200)
 
     const next = await fetch(`${baseUrl}/v1/steuerjahre/2026/kopplung`, json(a.cookie, { filingType: 'zusammen' }, 'PUT'))
     expect(next.status).toBe(200)

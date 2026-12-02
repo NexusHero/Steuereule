@@ -134,7 +134,7 @@ import { join } from 'node:path'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429, sampleComputedStyleOverFrames, newReducedMotionContext } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { FLOW_COPY, skipSplash, signUpOutOfBand } from '../harness/flows.mjs'
+import { FLOW_COPY, skipSplash, signUpOutOfBand, completeSecondFactor } from '../harness/flows.mjs'
 import { verifyEmailSql } from '../harness/email-hash.mjs'
 
 // `shared: true`: the sign-up/sign-in bucket is spent by every other script in the `Browser gates`
@@ -298,6 +298,7 @@ async function assertLoginSubmitHonest(page, email, password, { expectHealthy, l
   await page.getByRole('button', { name: COPY.loginSubmit }).click()
 
   if (expectHealthy) {
+    await completeSecondFactor(page, email, password, 'return-visit')
     await page.waitForURL((u) => u.pathname === '/onboarding' || u.pathname === '/app', { timeout: 15_000 }).catch(() => {
       fail(`${label}: real sign-in with valid credentials against a healthy API never navigated off /login within 15s.`)
     })
@@ -391,6 +392,7 @@ async function testSignedInReload(browser, apiOrigin, webOrigin, sql) {
     await page.getByPlaceholder(COPY.loginEmailPlaceholder).fill(email)
     await page.getByPlaceholder(COPY.loginPasswordPlaceholder).fill(TEST_PASSWORD)
     await page.getByRole('button', { name: COPY.loginSubmit }).click()
+    await completeSecondFactor(page, email, TEST_PASSWORD, 'return-visit')
     // ADR-0045: a signed-in account goes straight to the app (no onboarding) — the tab shell is
     // the sign-in marker here.
     await page.waitForURL((u) => u.pathname === '/app', { timeout: 10_000 })

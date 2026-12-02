@@ -5,22 +5,22 @@
 import { randomInt } from 'node:crypto'
 import { request as playwrightRequest } from 'playwright-core'
 import { fail, waitForBucketHeadroom } from './rate-limit.mjs'
-import { skipSplash, signUpOutOfBand, submitLogin } from './flows.mjs'
+import { skipSplash, signUpOutOfBand, submitLoginWithSecondFactor } from './flows.mjs'
 import { verifyEmailSql } from './email-hash.mjs'
+import { signInWithSecondFactor } from './second-factor.mjs'
+import { stepUpViaApi } from './step-up.mjs'
 
 export const PASSWORD = 'Sicheres-Passwort-1!'
 const AUTH_BUCKET = { windowMs: 10_000, max: 3, shared: true }
 
-/** Creates a verified account and returns `{ email, api }` with `api` signed in. */
+/** Creates a verified account with its second factor set up (ADR-0117) and returns `{ email, api }` with `api` signed in. */
 export async function createAccount({ apiOrigin, webOrigin, sql, tag }) {
   const email = `${tag}-${Date.now()}-${randomInt(1000)}@beispiel.de`
   await waitForBucketHeadroom(AUTH_BUCKET, 'sign-up/email', tag)
   await signUpOutOfBand(apiOrigin, webOrigin, email, PASSWORD)
   sql(verifyEmailSql(email))
   const api = await playwrightRequest.newContext({ baseURL: apiOrigin, extraHTTPHeaders: { origin: webOrigin } })
-  await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', tag)
-  const res = await api.post('/api/auth/sign-in/email', { data: { email, password: PASSWORD } })
-  if (!res.ok()) fail(`sign-in failed (${res.status()})`)
+  await signInWithSecondFactor(api, email, PASSWORD, tag)
   return { email, api }
 }
 
@@ -50,11 +50,15 @@ export async function putLstb(api, year, gross, wageTax, social) {
   }
 }
 
-/** Signs the page in through the login form and waits for `/app`. */
-export async function browserLogin(page, webOrigin, email, tag) {
+/**
+ * Signs the page in through the login form and waits for `/app`. The account has its second factor (ADR-0117): when
+ * this process set it up, the code prompt after the password is answered with a code computed from its secret; an
+ * account that has none yet meets the setup and walks it, as a person does.
+ */
+export async function browserLogin(page, webOrigin, email, tag, password = PASSWORD) {
   await skipSplash(page, webOrigin)
   await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', tag)
-  await submitLogin(page, email, PASSWORD)
+  await submitLoginWithSecondFactor(page, email, password, tag)
   await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
 }
 
@@ -70,8 +74,6 @@ export async function until(read, expected, message, timeoutMs = 10_000) {
   fail(`${message}, got ${JSON.stringify(value)}`)
 }
 
-const VERIFY_PASSWORD_BUCKET = { windowMs: 10_000, max: 3, shared: true }
-
 /**
  * Chooses the joint return for `year` as a user of the mask does. A new invitation code lets whoever holds it join
  * the year, so the API asks an older session for the step-up first (400 FRESH_AUTH_REQUIRED, step-up rule
@@ -82,9 +84,7 @@ export async function chooseJointReturn(api, year, password = PASSWORD, tag = 'j
   const choose = () => api.fetch(`/v1/steuerjahre/${year}/kopplung`, { method: 'PUT', data: { filingType: 'zusammen' } })
   let res = await choose()
   if (res.status() === 400 && (await res.json().catch(() => ({}))).code === 'FRESH_AUTH_REQUIRED') {
-    await waitForBucketHeadroom(VERIFY_PASSWORD_BUCKET, 'verify-password', tag)
-    const verified = await api.post('/api/auth/verify-password', { data: { password } })
-    if (!verified.ok()) fail(`the step-up (verify-password) answered ${verified.status()}: ${(await verified.text()).slice(0, 200)}`)
+    await stepUpViaApi(api, password, tag)
     res = await choose()
   }
   if (!res.ok()) fail(`PUT /v1/steuerjahre/${year}/kopplung answered ${res.status()}: ${(await res.text()).slice(0, 200)}`)

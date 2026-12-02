@@ -42,7 +42,9 @@ import { request as playwrightRequest } from 'playwright-core'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429, authoredText } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { FLOW_COPY, skipSplash, submitLogin } from '../harness/flows.mjs'
+import { FLOW_COPY, skipSplash, submitLoginWithSecondFactor } from '../harness/flows.mjs'
+import { signInWithSecondFactor } from '../harness/second-factor.mjs'
+import { answerStepUpSecondFactor } from '../harness/step-up.mjs'
 import { whereEmail, verifyEmailSql } from '../harness/email-hash.mjs'
 import { createAccount, call, PASSWORD } from '../harness/api-account.mjs'
 import { withPageSnapshot } from '../harness/failure-snapshot.mjs'
@@ -180,17 +182,10 @@ const emailVerifiedOf = (sql, email) => sql(`SELECT "emailVerified" FROM "User" 
 /** Dates every session of the account back past the step-up window, as an older session is. */
 const ageSessions = (sql, email) => sql(`UPDATE "Session" SET "createdAt" = now() - interval '10 minutes' WHERE "userId" = (SELECT id FROM "User" WHERE ${whereEmail(email)})`)
 
-async function apiSignIn(apiOrigin, webOrigin, email, password) {
-  const api = await playwrightRequest.newContext({ baseURL: apiOrigin, extraHTTPHeaders: { origin: webOrigin } })
-  await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-  const res = await api.post('/api/auth/sign-in/email', { data: { email, password } })
-  return { api, res }
-}
-
 async function browserSignIn(page, webOrigin, email, password) {
   await skipSplash(page, webOrigin)
   await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-  await submitLogin(page, email, password)
+  await submitLoginWithSecondFactor(page, email, password, TAG)
   await page.waitForURL((u) => u.pathname === '/app', { timeout: 20_000 })
 }
 
@@ -287,7 +282,8 @@ async function guestAndMailLinks(browser, { apiOrigin, webOrigin, sql }) {
     const beforeSignIn = await ctx.request.get(`${apiOrigin}/api/auth/get-session`, { headers: { origin: webOrigin } })
     if ((await beforeSignIn.json().catch(() => null))?.session) fail('Row B: the verification link must not sign in (ADR-0109 §11)')
     await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-    await submitLogin(page, email, PASSWORD)
+    // The account has no second factor yet: the first sign-in meets the setup (ADR-0117) and walks it.
+    await submitLoginWithSecondFactor(page, email, PASSWORD, TAG)
     await page.waitForURL((u) => u.pathname === '/app', { timeout: 20_000 })
     const pending = await page.evaluate(() => window.localStorage.getItem('steuereule.pendingVerification'))
     if (pending !== null) fail(`Row B: the sign-in must clear the pending registration note, found ${pending}`)
@@ -342,7 +338,8 @@ async function signedInAccount(browser, { apiOrigin, webOrigin, sql }) {
     await seeText(page, 'sicherheit-sitzung-erneut', COPY.retry, 'Row D')
     await page.unroute(getSession)
     await byId(page, 'sicherheit-sitzung-erneut').click()
-    await byId(page, 'zweifaktor-einrichten').waitFor({ state: 'visible', timeout: 20_000 })
+    // The account has its second factor (ADR-0117), so the known session shows it as on, with the way to remove it.
+    await byId(page, 'zweifaktor-abschalten').waitFor({ state: 'visible', timeout: 20_000 })
     if ((await byId(page, 'sicherheit-sitzung-unbekannt').count()) !== 0) fail('Row D: after the retry the session must be known')
     // The passkey list fails while the screen loads it: no „Wird geladen …“ for ever, a retry instead.
     await seeText(page, 'passkey-liste-erneut', COPY.retry, 'Row D')
@@ -528,9 +525,11 @@ async function signedInAccount(browser, { apiOrigin, webOrigin, sql }) {
     await expectDisabled(page, 'geraet-freigeben', true, 'Row G (step-up open)')
     await byId(page, 'geraet-freigeben-stepup-passwort').fill(PASSWORD)
     await waitForBucketHeadroom(AUTH_BUCKET, 'verify-password', TAG)
+    // The account has its second factor: the password alone is no step-up, the dialog signs in again with the code
+    // and the approval is repeated.
     const [secondApprove] = await Promise.all([
-      page.waitForResponse((r) => r.url().includes('/v1/device/approve') && r.request().method() === 'POST', { timeout: 15_000 }),
-      byId(page, 'geraet-freigeben-stepup-bestaetigen').click(),
+      page.waitForResponse((r) => r.url().includes('/v1/device/approve') && r.request().method() === 'POST', { timeout: 60_000 }),
+      byId(page, 'geraet-freigeben-stepup-bestaetigen').click().then(() => answerStepUpSecondFactor(page, 'geraet-freigeben-stepup', email)),
     ])
     if (!secondApprove.ok()) fail('Row G: after the password the approval must go through')
     await page.getByText(COPY.deviceApproved, { exact: true }).waitFor({ state: 'visible', timeout: 15_000 })
@@ -550,8 +549,8 @@ async function signedInAccount(browser, { apiOrigin, webOrigin, sql }) {
     await waitForBucketHeadroom(AUTH_BUCKET, 'change-password', TAG)
     await byId(page, 'passwort-aendern-speichern').click()
     await seeText(page, 'passwort-geaendert', COPY.passwordChanged, 'Row H')
-    const withNew = await apiSignIn(apiOrigin, webOrigin, email, NEW_PASSWORD)
-    if (!withNew.res.ok()) fail(`Row H: the new password must sign in, got ${withNew.res.status()}`)
+    const withNew = { api: await playwrightRequest.newContext({ baseURL: apiOrigin, extraHTTPHeaders: { origin: webOrigin } }) }
+    await signInWithSecondFactor(withNew.api, email, NEW_PASSWORD, TAG)
 
     // The session is ended elsewhere: the next request opens the sign-in with the expiry notice. The Profil root
     // shows the tab bar (its sub-screens do not); the Belege tab was not opened since this load, so opening it
@@ -572,8 +571,10 @@ async function signedInAccount(browser, { apiOrigin, webOrigin, sql }) {
     await page.waitForURL((u) => u.pathname === '/login' && u.searchParams.has('expired'), { timeout: 20_000 })
     await seeText(page, 'anmeldung-abgelaufen', COPY.sessionExpired, 'Row H')
     await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-    await submitLogin(page, email, NEW_PASSWORD)
-    await page.waitForURL((u) => u.pathname.startsWith('/app'), { timeout: 20_000 })
+    await submitLoginWithSecondFactor(page, email, NEW_PASSWORD, TAG)
+    // Signed in again, the app returns to the place the session ended at (WEB-24). Waiting for that place, not for
+    // any /app address, also keeps the next navigation from racing the return.
+    await page.waitForURL((u) => u.pathname === '/app/belege', { timeout: 20_000 })
 
     // Signing out from the profile ends the session.
     await page.goto(`${webOrigin}/app/profil`, { waitUntil: 'networkidle' })

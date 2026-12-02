@@ -151,7 +151,7 @@ jobs:
         run: |
           pnpm --filter @steuereule/api openapi:spec
           git diff --exit-code apps/api/openapi.json || {
-            echo "::error::apps/api/openapi.json is stale — run 'pnpm --filter @steuereule/api openapi:spec' and commit the result."
+            echo "::error::apps/api/openapi.json is stale — run scripts/ci/regenerate-api-contract.sh (regenerates it and the api-client) and commit the result."
             exit 1
           }
       # Freshness gate (#242): the checked-in `packages/api-client/src/generated/*` is
@@ -208,7 +208,7 @@ jobs:
           pnpm --filter @steuereule/api-client run generate
           git add --intent-to-add -- packages/api-client/src/generated
           git diff --exit-code -- packages/api-client/src/generated || {
-            echo "::error::packages/api-client/src/generated is stale — run 'pnpm --filter @steuereule/api openapi:spec' then 'pnpm --filter @steuereule/api-client generate' and commit the result."
+            echo "::error::packages/api-client/src/generated is stale — run scripts/ci/regenerate-api-contract.sh (regenerates apps/api/openapi.json and the api-client) and commit the result."
             exit 1
           }
           pnpm --filter @steuereule/api-client typecheck || {
@@ -258,6 +258,39 @@ jobs:
           path: |
             packages/core/reports/mutation/
             packages/tarif/reports/mutation/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # The same gate for what the estimate is built from (the couple's estimate, the flat tax on capital, the domain rules
+  # for provision, church tax, children, pensions, rental and capital income). Its own job and its own baseline
+  # (packages/core/stryker.wide.config.json): one score over everything would let the single estimate fall from its
+  # 93 % as long as the average holds. About 1.600 mutants; ten minutes on four cores when it was measured.
+  mutation-wide:
+    name: 'correctness: mutation testing (core, around the estimate)'
+    needs: validate-compose
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Stryker, core around the estimate (fails below the baseline mutation score)
+        run: pnpm --filter @steuereule/core mutation:wide
+      - name: Every mutated file has mutants in the report
+        run: node scripts/ci/mutation-report-check.mjs core-wide < packages/core/reports/mutation-wide/mutation.json
+      - name: Upload the mutation report
+        if: '!cancelled()'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-report-wide
+          path: packages/core/reports/mutation-wide/
           if-no-files-found: warn
           retention-days: 14
 

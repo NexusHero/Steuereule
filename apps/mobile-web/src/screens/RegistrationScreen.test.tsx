@@ -114,7 +114,7 @@ describe('RegistrierungScreen', () => {
   })
 
   // After sign-up there is no session yet (ADR-0109), so the screen can only advise; the security screen acts.
-  it('recommends the authenticator app for after the first sign-in, at the path the app really has', async () => {
+  it('tells that the authenticator app comes with the first sign-in, and where it is found later', async () => {
     server.use(unverifiedSignUp())
     renderRegistration()
     fillCredentials()
@@ -124,7 +124,7 @@ describe('RegistrierungScreen', () => {
     expect(advice.textContent).toContain('Profil → Sicherheit')
   })
 
-  it('gives the same advice in English', async () => {
+  it('tells the same in English', async () => {
     server.use(unverifiedSignUp())
     renderRegistration({ lng: 'en' })
     fireEvent.change(screen.getByTestId('registrierung-email'), { target: { value: 'neu@beispiel.de' } })

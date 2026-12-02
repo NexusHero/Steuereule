@@ -20,6 +20,8 @@ import { LegalLinks } from '../legal/LegalLinks'
 import { GlassFormPreview } from './GlassFormPreview'
 import { printoutMaskFor, type Mask } from '../../navigation/masks'
 import { loadPrintout, loadPrintoutSummary } from './printoutDownload'
+import { StepUpInline } from '../../auth/StepUpInline'
+import { classifyApiFailure } from '../../net/apiFailure'
 import { checkoutRefusalOf, priceText, usePaymentConfirmation } from '../shared/usePaymentConfirmation'
 
 export interface PrintoutScreenProps {
@@ -41,6 +43,8 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
   const check = usePrintoutControllerCheck(year)
   const checkout = usePrintoutControllerCheckout()
   const [message, setMessage] = useState<{ kind: 'ok' | 'fehler'; text: string } | null>(null)
+  // The printout holds the whole return, so a stale session first confirms itself (audit 2026-12-02); then the download repeats.
+  const [stepUpFor, setStepUpFor] = useState<'vordrucke' | 'bearbeitbar' | 'zusammenfassung' | null>(null)
   const [loading, setLoading] = useState(false)
   const failureMessage = useApiFailureMessage()
   const unlocked = status.data === undefined ? undefined : status.data.data.status === 'freigeschaltet'
@@ -139,6 +143,10 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
     setMessage(null)
     try {
       const result = what === 'zusammenfassung' ? await loadPrintoutSummary(year) : await loadPrintout(year, { editable: what === 'bearbeitbar' })
+      if (!result.ok && result.error && classifyApiFailure(result.error).kind === 'step-up') {
+        setStepUpFor(what)
+        return
+      }
       setMessage(result.ok ? { kind: 'ok', text: t('ausdruck.heruntergeladen') } : { kind: 'fehler', text: failureMessage(result.error, { validation: t('ausdruck.fehler'), unknown: t('ausdruck.fehler') }) })
       if (!result.ok && result.status === 422) void check.refetch()
     } catch (error) {
@@ -310,6 +318,17 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
         </>
       ) : null}
 
+      {stepUpFor ? (
+        <StepUpInline
+          testID="ausdruck-stepup"
+          onConfirmed={() => {
+            const again = stepUpFor
+            setStepUpFor(null)
+            void download(again)
+          }}
+          onCancel={() => setStepUpFor(null)}
+        />
+      ) : null}
       {message ? (
         <Text style={message.kind === 'ok' ? styles.successNote : styles.errorNote} accessibilityLiveRegion="polite" {...(message.kind === 'fehler' ? { accessibilityRole: 'alert' as const } : {})}>
           {message.text}

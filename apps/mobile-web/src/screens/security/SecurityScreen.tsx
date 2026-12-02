@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card, Input, Feld, Pill, useTheme, useBreakpoint } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { useAccountSession } from '../../auth/useAccountSession'
-import { useTwoFactor, type TotpSetup } from '../../auth/useTwoFactor'
+import { useTwoFactor } from '../../auth/useTwoFactor'
 import { usePasskey, type PasskeyInfo } from '../../auth/usePasskey'
 import { isSecondFactorRequired, isStepUpRequired, useStepUp } from '../../auth/useStepUp'
 import { StepUpChoices } from '../../auth/StepUpOptions'
 import { ChangePasswordSection } from './ChangePasswordSection'
-import { QrMark } from '../../marks/QrMark'
+import { TotpEnrollment } from './TotpEnrollment'
 import { makeSecurityStyles } from './styles'
 
 export interface SecurityScreenProps {
@@ -18,8 +18,8 @@ export interface SecurityScreenProps {
 
 type Stage =
   | { readonly kind: 'idle' }
-  | { readonly kind: 'enable-password'; readonly error: string; readonly busy: boolean }
-  | { readonly kind: 'enable-setup'; readonly setup: TotpSetup; readonly error: string; readonly busy: boolean }
+  /** Setting the authenticator up: the password, then the QR code and the first code (`TotpEnrollment`). */
+  | { readonly kind: 'enable' }
   /** `secondFactor`: the server wants the step-up first (an older session); the user signs in again in place. */
   | { readonly kind: 'disable-password'; readonly error: string; readonly busy: boolean; readonly secondFactor?: true }
   /** Adding a passkey needs the password again on an older session (ADR-0106 D2). */
@@ -36,7 +36,6 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
 
   const [stage, setStage] = useState<Stage>({ kind: 'idle' })
   const [password, setPassword] = useState('')
-  const [code, setCode] = useState('')
   const [status, setStatus] = useState<string | null>(null)
   const [passkeys, setPasskeys] = useState<PasskeyInfo[] | null>(null)
   const [passkeyError, setPasskeyError] = useState<string | null>(null)
@@ -141,31 +140,6 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
     await refreshPasskeys()
   }
 
-  async function submitEnablePassword() {
-    if (!password) return
-    setStage((s) => (s.kind === 'enable-password' ? { ...s, busy: true } : s))
-    const result = await twoFactor.enable(password)
-    if (typeof result === 'string') {
-      setStage({ kind: 'enable-password', error: result, busy: false })
-      return
-    }
-    setPassword('')
-    setStage({ kind: 'enable-setup', setup: result, error: '', busy: false })
-  }
-
-  async function submitCode() {
-    if (!code) return
-    setStage((s) => (s.kind === 'enable-setup' ? { ...s, busy: true } : s))
-    const error = await twoFactor.verifyTotp(code)
-    if (error) {
-      setStage((s) => (s.kind === 'enable-setup' ? { ...s, error, busy: false } : s))
-      return
-    }
-    setCode('')
-    setStage({ kind: 'idle' })
-    setStatus(tr('sicherheit.enabled'))
-  }
-
   async function submitDisablePassword() {
     if (!password) return
     setStage((s) => (s.kind === 'disable-password' ? { ...s, busy: true } : s))
@@ -218,7 +192,7 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
               </Text>
               <Text style={styles.sectionBody}>{tr('sicherheit.recommendation.body')}</Text>
               <Text style={styles.sectionBody}>{tr('sicherheit.recommendation.passkeyNote')}</Text>
-              <Button onPress={() => setStage({ kind: 'enable-password', error: '', busy: false })} testID="empfehlung-authenticator">
+              <Button onPress={() => setStage({ kind: 'enable' })} testID="empfehlung-authenticator">
                 {tr('sicherheit.recommendation.authenticator')}
               </Button>
               {offerPasskey ? (
@@ -246,7 +220,7 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
           {stage.kind === 'idle' && !twoFactorEnabled ? (
             <Card style={styles.card}>
               <Text style={styles.sectionBody}>{tr('sicherheit.enable.explainer')}</Text>
-              <Button onPress={() => setStage({ kind: 'enable-password', error: '', busy: false })} testID="zweifaktor-einrichten">{tr('sicherheit.enable.start')}</Button>
+              <Button onPress={() => setStage({ kind: 'enable' })} testID="zweifaktor-einrichten">{tr('sicherheit.enable.start')}</Button>
             </Card>
           ) : null}
 
@@ -259,34 +233,13 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
             </Card>
           ) : null}
 
-          {stage.kind === 'enable-password' ? (
-            <Card style={styles.card}>
-              <Text style={styles.sectionTitle}>{tr('sicherheit.enable.passwordTitle')}</Text>
-              <Feld label={tr('sicherheit.password')} error={stage.error}>
-                <Input type="password" value={password} onChange={setPassword} placeholder="••••••••" autoComplete="current-password" testID="zweifaktor-passwort" onSubmit={() => void submitEnablePassword()} />
-              </Feld>
-              <Button onPress={() => void submitEnablePassword()} disabled={stage.busy || !password} testID="zweifaktor-passwort-weiter">
-                {stage.busy ? tr('sicherheit.busy') : tr('sicherheit.enable.confirm')}
-              </Button>
-            </Card>
-          ) : null}
-
-          {stage.kind === 'enable-setup' ? (
-            <Card style={styles.card}>
-              <Text style={styles.sectionTitle}>{tr('sicherheit.enable.setupTitle')}</Text>
-              <View style={styles.qrRow} testID="zweifaktor-qr-wrapper">
-                <QrMark value={stage.setup.totpURI} size={168} accessibilityLabel={tr('sicherheit.enable.qrLabel')} />
-              </View>
-              <Text style={styles.secret} testID="zweifaktor-totp-uri">{stage.setup.totpURI}</Text>
-              <Text style={styles.sectionBody}>{tr('sicherheit.enable.backupCodes')}</Text>
-              <Text style={styles.codes} testID="zweifaktor-backup-codes">{stage.setup.backupCodes.join('  ')}</Text>
-              <Feld label={tr('sicherheit.enable.codeLabel')} error={stage.error}>
-                <Input type="numeric" value={code} onChange={setCode} placeholder="123456" autoComplete="one-time-code" testID="zweifaktor-code" onSubmit={() => void submitCode()} />
-              </Feld>
-              <Button onPress={() => void submitCode()} disabled={stage.busy || !code} testID="zweifaktor-code-bestaetigen">
-                {stage.busy ? tr('sicherheit.busy') : tr('sicherheit.enable.verify')}
-              </Button>
-            </Card>
+          {stage.kind === 'enable' ? (
+            <TotpEnrollment
+              onEnabled={() => {
+                setStage({ kind: 'idle' })
+                setStatus(tr('sicherheit.enabled'))
+              }}
+            />
           ) : null}
 
           {stage.kind === 'disable-password' ? (

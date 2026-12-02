@@ -24,7 +24,7 @@
 // main. Only the second `it` (the aged list-sessions call) and the fourth (the accepted
 // `/unlink-account` loss, ADR-0027) are regression guards on this PR's own change.
 import { beforeAll, describe, expect, it } from 'vitest'
-import { baseUrl, prisma, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'
+import { baseUrl, prisma, signInAgain, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'
 
 const ALLOWED_ORIGIN = 'https://allowed.example.com'
 
@@ -148,7 +148,8 @@ describe('REQ-014 — device list session freshness (list-sessions must not requ
   // `account.mjs:262`, "Remove `providerId` from every account selector" in the 1.7 upgrade
   // guide). The body below sends that local id, not the provider-side `accountId`.
   // P6 (H2-19): the step-up rule now gates /unlink-account itself, so freshAge: 0 no longer leaves it open: an
-  // aged session is refused with FRESH_AUTH_REQUIRED and passes after a re-entered password.
+  // aged session is refused with FRESH_AUTH_REQUIRED. The account has a second factor (ADR-0117), so a re-entered
+  // password does not lift that; signing in again does.
   it('[regression guard, ADR-0027 + H2-19] /unlink-account on an aged session needs the step-up, then succeeds', async () => {
     const signUp = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
       method: 'POST',
@@ -184,10 +185,10 @@ describe('REQ-014 — device list session freshness (list-sessions must not requ
       where: { user: { email: 'req014-unlink@example.com' } },
     })
 
-    const unlinkRequest = (): Promise<Response> =>
+    const unlinkRequest = (withCookie: string = cookie): Promise<Response> =>
       fetch(`${baseUrl}/api/auth/unlink-account`, {
         method: 'POST',
-        headers: { cookie, 'content-type': 'application/json', ...TRUSTED_ORIGIN_HEADERS },
+        headers: { cookie: withCookie, 'content-type': 'application/json', ...TRUSTED_ORIGIN_HEADERS },
         body: JSON.stringify({ accountId: linkedAccount.id }),
       })
     const refused = await unlinkRequest()
@@ -199,9 +200,11 @@ describe('REQ-014 — device list session freshness (list-sessions must not requ
       headers: { cookie, 'content-type': 'application/json', ...TRUSTED_ORIGIN_HEADERS },
       body: JSON.stringify({ password: 'a-fine-strong-password-1' }),
     })
-    expect(stepUp.status).toBe(200)
+    expect(stepUp.status).toBe(403)
+    expect(((await stepUp.json()) as { code?: string }).code).toBe('SECOND_FACTOR_REQUIRED')
+    expect((await unlinkRequest()).status).toBe(403)
 
-    const unlink = await unlinkRequest()
+    const unlink = await unlinkRequest(await signInAgain('req014-unlink@example.com'))
     expect(unlink.status).toBe(200)
     expect(await unlink.json()).toEqual({ status: true })
   })

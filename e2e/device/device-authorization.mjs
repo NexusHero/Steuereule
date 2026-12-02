@@ -137,6 +137,8 @@ import {
   guardAgainst429,
   probeColourAtPoint,
 } from '../harness/browser.mjs'
+import { createHash } from 'node:crypto'
+import { completeSecondFactor } from '../harness/flows.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
 import { verifyEmailSql } from '../harness/email-hash.mjs'
@@ -331,6 +333,7 @@ async function main() {
     await pageB.getByPlaceholder(COPY.loginPasswordPlaceholder).fill(TEST_PASSWORD)
     await waitForRateLimit(AUTH_BUCKET, 'sign-in/email')
     await pageB.getByRole('button', { name: COPY.loginSubmit }).click()
+    await completeSecondFactor(pageB, email, TEST_PASSWORD, 'device-authorization')
     // ADR-0045 (value-first funnel): a signed-in account goes straight to the app — no
     // onboarding. The tab shell (Profil tab visible) IS the proof of a real sign-in here.
     await pageB.getByRole('tab', { name: COPY.profilTab }).waitFor({ state: 'visible', timeout: 10_000 })
@@ -441,8 +444,12 @@ async function main() {
     const sessionCookie = aCookies.find((c) => c.httpOnly)
     if (!sessionCookie) fail('Post-poll: Context A has no httpOnly session cookie on the API origin.')
     const sessionToken = decodeURIComponent(sessionCookie.value).split('.').slice(0, -1).join('.')
-    const sessionRow = sql(`SELECT "id", "ipAddress", "userAgent" FROM "Session" WHERE token = '${sessionToken.replace(/'/g, "''")}'`)
-    if (!sessionRow) fail(`Post-poll: no Session row found for A's own token.`)
+    // The table holds only the hash of a session token (audit 2026-12-02): the row is found by `sha256:` + SHA-256 of
+    // the token, and a lookup by the raw token finds nothing.
+    const storedToken = `sha256:${createHash('sha256').update(sessionToken).digest('hex')}`
+    if (sql(`SELECT count(*) FROM "Session" WHERE token = '${sessionToken.replace(/'/g, "''")}'`) !== '0') fail('Post-poll: the Session table holds the raw session token.')
+    const sessionRow = sql(`SELECT "id", "ipAddress", "userAgent" FROM "Session" WHERE token = '${storedToken}'`)
+    if (!sessionRow) fail(`Post-poll: no Session row found for the hash of A's own token.`)
     // Address and user agent are ciphertext at rest (ADR-0109), so the row proves only that both are stored
     // encrypted; what they say is read the way the app reads it, from A's own session list.
     const [sessionId, storedIp, storedUserAgent] = sessionRow.split('|')

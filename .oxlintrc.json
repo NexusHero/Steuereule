@@ -47,6 +47,13 @@
     {
       "files": ["apps/mobile-web/src/auth/auth-client.ts"],
       "rules": { "eslint/no-restricted-imports": "off" }
+    },
+    {
+      // Plain .mjs has no type check: a name that was moved away and is still used fails only when the line runs
+      // (the owl gate on 2026-12-02: "isTurn is not defined", after 24 s of a booted stack).
+      "files": ["e2e/**/*.mjs", "scripts/**/*.mjs"],
+      "env": { "node": true, "browser": true, "es2024": true },
+      "rules": { "eslint/no-undef": "error" }
     }
   ]
 }

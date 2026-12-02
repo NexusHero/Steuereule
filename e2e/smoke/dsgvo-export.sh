@@ -21,6 +21,18 @@ curl --fail --silent --show-error -c "$JAR" -b "$JAR" \
   -X POST http://localhost:3000/api/auth/sign-in/email \
   -d '{"email":"ci-smoke-export@example.com","password":"a-fine-strong-password-1"}' \
   > /dev/null
+# Every account has a second factor (ADR-0117), and the export is refused without it: set it up the way a person
+# does (enable with the password, confirm one code). Confirming replaces the session; the jar carries the new one.
+ENABLED=$(curl --fail --silent --show-error -c "$JAR" -b "$JAR" \
+  -H "Content-Type: application/json" -H "Origin: ${CORS_ALLOWED_ORIGINS}" \
+  -X POST http://localhost:3000/api/auth/two-factor/enable \
+  -d '{"password":"a-fine-strong-password-1"}')
+TOTP_SECRET=$(node -e 'process.stdout.write(new URL(JSON.parse(process.argv[1]).totpURI).searchParams.get("secret"))' "$ENABLED")
+curl --fail --silent --show-error -c "$JAR" -b "$JAR" \
+  -H "Content-Type: application/json" -H "Origin: ${CORS_ALLOWED_ORIGINS}" \
+  -X POST http://localhost:3000/api/auth/two-factor/verify-totp \
+  -d "{\"code\":\"$(node e2e/harness/second-factor.mjs "$TOTP_SECRET")\"}" \
+  > /dev/null
 curl --fail --silent --show-error -c "$JAR" -b "$JAR" \
   -H "Content-Type: application/json" -H "Origin: ${CORS_ALLOWED_ORIGINS}" \
   -X PUT http://localhost:3000/v1/profile \

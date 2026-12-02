@@ -10,7 +10,7 @@ function toRecord(row: {
   personBUserId: string
   taxYear: number
   filingType: string
-  invitationCode: string | null
+  invitationCodeHash: string | null
   invitationCodeValidUntil: Date | null
   personBConsentedAt?: Date | null
 }): PartnerCouplingRecord {
@@ -20,7 +20,7 @@ function toRecord(row: {
     personBUserId: row.personBUserId,
     taxYear: row.taxYear,
     filingType: row.filingType as 'einzel' | 'zusammen',
-    invitationCode: row.invitationCode,
+    invitationCodeHash: row.invitationCodeHash,
     invitationCodeValidUntil: row.invitationCodeValidUntil,
     personBConsentedAt: row.personBConsentedAt ?? null,
   }
@@ -50,9 +50,32 @@ export class PrismaLinkRepository implements PartnerCouplingRepository {
     return rows.map(toRecord)
   }
 
-  async findByInvitationCode(code: string): Promise<PartnerCouplingRecord | null> {
+  async listForUserAndYear(userId: string, taxYear: number): Promise<PartnerCouplingRecord[]> {
+    const rows = await this.prisma.taxYearLink.findMany({
+      where: { taxYear, OR: [{ personAUserId: userId }, { personBUserId: userId }] },
+      orderBy: { id: 'asc' },
+    })
+    return rows.map(toRecord)
+  }
+
+  async replaceInvitation(
+    personAUserId: string,
+    taxYear: number,
+    expectedPersonBUserId: string,
+    data: { invitationCodeHash: string | null; invitationCodeValidUntil: Date | null },
+  ): Promise<boolean> {
+    const updated = await this.prisma.taxYearLink.updateMany({
+      where: { personAUserId, taxYear, filingType: 'zusammen', personBUserId: expectedPersonBUserId },
+      data: { invitationCodeHash: data.invitationCodeHash, invitationCodeValidUntil: data.invitationCodeValidUntil },
+    })
+    if (updated.count !== 1) return false
+    await this.prisma.taxDataAccessLog.create({ data: { userId: personAUserId, action: 'WRITE', resource: 'kopplung' } })
+    return true
+  }
+
+  async findByInvitationCodeHash(codeHash: string): Promise<PartnerCouplingRecord | null> {
     const row = await this.prisma.taxYearLink.findUnique({
-      where: { invitationCode: code },
+      where: { invitationCodeHash: codeHash },
     })
     return row ? toRecord(row) : null
   }
@@ -63,7 +86,7 @@ export class PrismaLinkRepository implements PartnerCouplingRepository {
     data: {
       personBUserId: string
       filingType: 'einzel' | 'zusammen'
-      invitationCode?: string | null
+      invitationCodeHash?: string | null
       invitationCodeValidUntil?: Date | null
       personBConsentedAt?: Date | null
     },
@@ -81,14 +104,14 @@ export class PrismaLinkRepository implements PartnerCouplingRepository {
           personBUserId: data.personBUserId,
           taxYear,
           filingType: data.filingType,
-          invitationCode: data.invitationCode ?? null,
+          invitationCodeHash: data.invitationCodeHash ?? null,
           invitationCodeValidUntil: data.invitationCodeValidUntil ?? null,
           personBConsentedAt: data.personBConsentedAt ?? null,
         },
         update: {
           personBUserId: data.personBUserId,
           filingType: data.filingType,
-          ...(data.invitationCode !== undefined && { invitationCode: data.invitationCode }),
+          ...(data.invitationCodeHash !== undefined && { invitationCodeHash: data.invitationCodeHash }),
           ...(data.invitationCodeValidUntil !== undefined && { invitationCodeValidUntil: data.invitationCodeValidUntil }),
           ...(data.personBConsentedAt !== undefined && { personBConsentedAt: data.personBConsentedAt }),
         },
@@ -100,14 +123,14 @@ export class PrismaLinkRepository implements PartnerCouplingRepository {
     return toRecord(row)
   }
 
-  async claimInvitation(code: string, taxYear: number, personBUserId: string, now: Date): Promise<PartnerCouplingRecord | null> {
+  async claimInvitation(codeHash: string, taxYear: number, personBUserId: string, now: Date): Promise<PartnerCouplingRecord | null> {
     return this.prisma.$transaction(async (tx) => {
-      const before = await tx.taxYearLink.findUnique({ where: { invitationCode: code }, select: { id: true, personBUserId: true, taxYear: true } })
+      const before = await tx.taxYearLink.findUnique({ where: { invitationCodeHash: codeHash }, select: { id: true, personBUserId: true, taxYear: true } })
       if (!before || before.taxYear !== taxYear) return null
       // Compare-and-set on the code (API-8): the first redeemer clears it, a concurrent second one matches nothing.
       const claimed = await tx.taxYearLink.updateMany({
-        where: { id: before.id, invitationCode: code, invitationCodeValidUntil: { gt: now } },
-        data: { personBUserId, invitationCode: null, invitationCodeValidUntil: null, personBConsentedAt: now },
+        where: { id: before.id, invitationCodeHash: codeHash, invitationCodeValidUntil: { gt: now } },
+        data: { personBUserId, invitationCodeHash: null, invitationCodeValidUntil: null, personBConsentedAt: now },
       })
       if (claimed.count !== 1) return null
       // What A recorded for B under the shadow id is B's from now on (API-2): no orphaned shadow rows.

@@ -157,6 +157,7 @@ import { chromium } from 'playwright-core'
 import { execSync } from 'node:child_process'
 import { waitForBucketHeadroom } from '../harness/rate-limit.mjs'
 import { verifyEmailSql } from '../harness/email-hash.mjs'
+import { completeSecondFactor } from '../harness/flows.mjs'
 
 const WEB_ORIGIN = requireEnv('WEB_ORIGIN')
 const API_ORIGIN = requireEnv('API_ORIGIN')
@@ -393,6 +394,7 @@ async function signInOnSecondPage(context, signInEmail, password) {
     )
     await page2.getByRole('button', { name: COPY.loginSubmit }).click()
     const response = await signInResponse
+    if (response.ok()) await completeSecondFactor(page2, signInEmail, password, 'visibility-refetch')
     if (!response.ok()) {
       fail(
         `Second-page sign-in (page2, ${signInEmail}) returned ${response.status()} — ` +

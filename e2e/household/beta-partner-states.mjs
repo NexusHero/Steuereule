@@ -37,6 +37,7 @@ import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
 import { PASSWORD, createAccount, call, answer, browserLogin, putLstb } from '../harness/api-account.mjs'
 import { whereEmail } from '../harness/email-hash.mjs'
 import { snapshotPage } from '../harness/failure-snapshot.mjs'
+import { answerStepUpSecondFactor } from '../harness/step-up.mjs'
 
 const TAG = 'beta-partner-states'
 const JOIN_YEAR = 2024
@@ -54,6 +55,9 @@ const COPY = {
   stepUpHeading: 'Bestätige, dass du es bist',
   personBUnchanged: 'Es gibt nichts Neues zu übernehmen.',
   inviteCreate: 'Einladungscode für deinen Partner erstellen',
+  inviteOpen: 'Es ist ein Einladungscode offen (gültig bis ',
+  inviteOpenOnce: 'Aus Sicherheitsgründen wird er nur einmal angezeigt, direkt nach dem Erstellen.',
+  inviteRenew: 'Neuen Einladungscode erstellen (der alte wird ungültig)',
   linkLoadError: 'Die Veranlagungsart konnte nicht geladen werden. Solange wählen und übernehmen wir hier nichts.',
   linkStatusLoadError: 'Ob ihr als Paar verknüpft seid, konnte nicht geladen werden.',
   linkedSince: (year) => `Ihr seid seit ${year} verknüpft.`,
@@ -112,16 +116,8 @@ function ageSessions(sql, email) {
   sql(`UPDATE "Session" SET "createdAt" = now() - interval '10 minutes' WHERE "userId" = (SELECT id FROM "User" WHERE ${whereEmail(email)})`)
 }
 
-/** The step-up grants of the account's sessions ran out, as they do five minutes after the password was entered. */
-function expireStepUpGrants(sql, email) {
-  sql(
-    `UPDATE "Verification" SET "expiresAt" = now() - interval '1 minute' WHERE identifier IN ` +
-      `(SELECT 'step-up:' || id FROM "Session" WHERE "userId" = (SELECT id FROM "User" WHERE ${whereEmail(email)}))`,
-  )
-}
-
 /** The inline step-up as a user meets it: heading, password, confirm; the password check must pass. */
-async function confirmStepUp(page, ids, row) {
+async function confirmStepUp(page, ids, row, email) {
   await expectText(page, ids.block, COPY.stepUpHeading, row)
   await page.locator(tid(ids.password)).fill(PASSWORD)
   await waitForBucketHeadroom(VERIFY_PASSWORD_BUCKET, 'verify-password', TAG)
@@ -129,7 +125,9 @@ async function confirmStepUp(page, ids, row) {
     page.waitForResponse((r) => r.url().endsWith('/api/auth/verify-password') && r.request().method() === 'POST', { timeout: 15_000 }),
     page.locator(tid(ids.confirm)).click(),
   ])
-  if (!response.ok()) fail(`${row}: the step-up password check answered ${response.status()}`)
+  // An account with its second factor (ADR-0117) is answered "second factor required" and signs in again in place.
+  if (!response.ok() && response.status() !== 403) fail(`${row}: the step-up password check answered ${response.status()}`)
+  await answerStepUpSecondFactor(page, ids.block, email)
 }
 
 async function openPage(browser, webOrigin, email) {
@@ -194,14 +192,21 @@ async function main() {
     ageSessions(sql, a.email)
     const createInvite = await expectText(pageA, 'kopplung-einladung-erstellen', COPY.inviteCreate, 'Row 2')
     await createInvite.click()
-    await confirmStepUp(pageA, { block: 'kopplung-einladung-stepup', password: 'kopplung-einladung-stepup-passwort', confirm: 'kopplung-einladung-stepup-bestaetigen' }, 'Row 2')
+    await confirmStepUp(pageA, { block: 'kopplung-einladung-stepup', password: 'kopplung-einladung-stepup-passwort', confirm: 'kopplung-einladung-stepup-bestaetigen' }, 'Row 2', a.email)
     const notice = await authoredText(await expectText(pageA, 'kopplung-code-anzeige', 'Einladungscode für Partner-Account:', 'Row 2'))
     const invitationCode = notice.match(/([0-9A-F]{16})/i)?.[1]
     if (!invitationCode) fail(`Row 2: no invitation code in „${notice}“`)
     const withCode = await call(a.api, 'GET', `/v1/steuerjahre/${JOIN_YEAR}/kopplung`)
-    if (withCode.invitationCode !== invitationCode) fail(`Row 2: the mask shows ${invitationCode}, the API has ${withCode.invitationCode}`)
+    // The server stores only a hash: a read of the link shows the validity and no code (audit 2026-12-02).
+    if (withCode.invitationCode !== null || !withCode.invitationCodeValidUntil) fail(`Row 2: a read must show the validity and no code, got ${JSON.stringify(withCode)}`)
     if ((await pageA.locator(tid('kopplung-einladung-erstellen')).count()) !== 0) fail('Row 2: with a code shown, „Einladungscode erstellen“ must be gone')
-    console.log(`[${TAG}] ✅ Row 2 — kopplung-einladung-erstellen: after the step-up the mask shows the stored code`)
+    // Loaded again, the mask no longer has the code: it says that one is open and offers a new one.
+    await pageA.reload({ waitUntil: 'networkidle' })
+    await expectText(pageA, 'kopplung-einladung-offen', [COPY.inviteOpen, COPY.inviteOpenOnce], 'Row 2')
+    await expectText(pageA, 'kopplung-einladung-neu', COPY.inviteRenew, 'Row 2')
+    if ((await pageA.locator(tid('kopplung-code-anzeige')).count()) !== 0) fail('Row 2: after a reload the code must not be shown again')
+    if ((await authoredText(pageA.locator(tid('kopplung-einladung-offen')))).includes(invitationCode)) fail('Row 2: the note about the open invitation must not carry the code')
+    console.log(`[${TAG}] ✅ Row 2 — kopplung-einladung-erstellen: after the step-up the mask shows the new code once; reloaded, it says one is open (kopplung-einladung-offen) and offers a new one (kopplung-einladung-neu)`)
 
     // --- Row 3 — B joins with the code --------------------------------------------------------------------------
     ageSessions(sql, b.email)
@@ -209,8 +214,8 @@ async function main() {
     await pageB.locator(tid('kopplung-code')).waitFor({ state: 'visible', timeout: 15_000 })
     await pageB.locator(tid('kopplung-code')).fill(invitationCode)
     await pageB.locator(tid('kopplung-beitreten')).click()
-    await confirmStepUp(pageB, { block: 'kopplung-beitreten-stepup', password: 'kopplung-beitreten-stepup-passwort', confirm: 'kopplung-beitreten-stepup-bestaetigen' }, 'Row 3')
-    await expectText(pageB, 'kopplung-zustimmung-gegeben', [COPY.consentGiven(JOIN_YEAR), COPY.consentWithdraw(JOIN_YEAR)], 'Row 3')
+    await confirmStepUp(pageB, { block: 'kopplung-beitreten-stepup', password: 'kopplung-beitreten-stepup-passwort', confirm: 'kopplung-beitreten-stepup-bestaetigen' }, 'Row 3', b.email)
+    await expectText(pageB, 'kopplung-zustimmung-gegeben', [COPY.consentGiven(JOIN_YEAR), COPY.consentWithdraw(JOIN_YEAR)], 'Row 3', b.email)
     const joined = await call(a.api, 'GET', `/v1/steuerjahre/${JOIN_YEAR}/kopplung`)
     if (!joined.personBHasOwnAccount || joined.personBConsentPending !== false || joined.invitationCode !== null) {
       fail(`Row 3: after B joined, A's year should hold B's account with consent and no code, got ${JSON.stringify(joined)}`)
@@ -273,24 +278,25 @@ async function main() {
     console.log(`[${TAG}] ✅ Row 7 — kopplung-beenden-fehler: the refused end is said; the link stays`)
 
     // --- Row 8 — B agrees to the year, behind the step-up ------------------------------------------------------
-    // B's grant from Row 3 is still valid; five minutes later it is not, and agreeing asks again.
-    expireStepUpGrants(sql, b.email)
+    // B's step-up in Row 3 was a new sign-in (second factor, ADR-0117), so B's session is fresh; five minutes later it
+    // is not, and agreeing asks again.
+    ageSessions(sql, b.email)
     await pageB.goto(`${webOrigin}/app/steuerjahr/${CONSENT_YEAR}/stammdaten`, { waitUntil: 'networkidle' })
     await expectText(pageB, 'kopplung-zustimmung', COPY.consentQuestion(CONSENT_YEAR), 'Row 8')
     const agree = await expectText(pageB, 'kopplung-zustimmen', COPY.consentAgree(CONSENT_YEAR), 'Row 8')
     await agree.click()
-    await confirmStepUp(pageB, { block: 'kopplung-zustimmung-stepup', password: 'kopplung-zustimmung-stepup-passwort', confirm: 'kopplung-zustimmung-stepup-bestaetigen' }, 'Row 8')
+    await confirmStepUp(pageB, { block: 'kopplung-zustimmung-stepup', password: 'kopplung-zustimmung-stepup-passwort', confirm: 'kopplung-zustimmung-stepup-bestaetigen' }, 'Row 8', b.email)
     await expectText(pageB, 'kopplung-zustimmung-gegeben', COPY.consentGiven(CONSENT_YEAR), 'Row 8')
     const agreed = await call(a.api, 'GET', `/v1/steuerjahre/${CONSENT_YEAR}/kopplung`)
     if (agreed.personBConsentPending !== false || agreed.personB?.firstName !== 'Sabine') fail(`Row 8: after B agreed, A should see B, got ${JSON.stringify(agreed)}`)
     console.log(`[${TAG}] ✅ Row 8 — kopplung-zustimmung, kopplung-zustimmen, kopplung-zustimmung-stepup: B agrees; A sees B's data`)
 
     // --- Row 9 — B takes the consent back ----------------------------------------------------------------------
-    expireStepUpGrants(sql, b.email)
+    ageSessions(sql, b.email)
     const withdraw = await expectText(pageB, 'kopplung-zustimmung-zuruecknehmen', COPY.consentWithdraw(CONSENT_YEAR), 'Row 9')
     await withdraw.click()
     await pageB.locator(tid('rueckfrage-partnerConsentWithdraw-confirm')).click()
-    await confirmStepUp(pageB, { block: 'kopplung-zustimmung-stepup', password: 'kopplung-zustimmung-stepup-passwort', confirm: 'kopplung-zustimmung-stepup-bestaetigen' }, 'Row 9')
+    await confirmStepUp(pageB, { block: 'kopplung-zustimmung-stepup', password: 'kopplung-zustimmung-stepup-passwort', confirm: 'kopplung-zustimmung-stepup-bestaetigen' }, 'Row 9', b.email)
     await expectText(pageB, 'kopplung-zustimmung', COPY.consentQuestion(CONSENT_YEAR), 'Row 9')
     await gone(pageB, 'kopplung-zustimmung-gegeben', 'Row 9')
     const withdrawn = await call(a.api, 'GET', `/v1/steuerjahre/${CONSENT_YEAR}/kopplung`)

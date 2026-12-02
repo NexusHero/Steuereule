@@ -57,7 +57,7 @@ export async function runScenario07(browser, webOrigin) {
   await page.locator('[data-testid="cockpit-kachel-alleinerziehend"]').waitFor({ state: 'visible', timeout: 10_000 })
   await assertPrintoutOpen(page, 'Scenario 07')
 
-  await assertCockpitEstimate(page, 'Scenario 07', { direction: 'Erstattung' })
+  await assertCockpitEstimate(page, 'Scenario 07', { direction: 'Erstattung', shown: '2.342–2.409 €' })
   console.log('[Scenario 07] PASS: Single parent flow with child and Kindergeld verified.')
 
   await ctx.close()

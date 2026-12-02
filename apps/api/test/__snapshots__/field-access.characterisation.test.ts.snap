@@ -891,13 +891,13 @@ exports[`the field access of every screen, characterised > kopplung 1`] = `
   },
   "afterSamples": {
     "filingType": "zusammen",
-    "invitationCode": "12",
+    "invitationCode": null,
   },
   "edges": [
     "filingType = "einzel" -> true",
     "filingType = "anything" -> true",
-    "invitationCode = "ABC123" -> true",
-    "invitationCode = null -> true",
+    "invitationCode = "ABC123" -> false",
+    "invitationCode = null -> false",
     "unknown = "1" -> false",
   ],
   "empty": {
@@ -910,7 +910,7 @@ exports[`the field access of every screen, characterised > kopplung 1`] = `
   ],
   "samples": [
     "filingType = "zusammen" -> true",
-    "invitationCode = "12" -> true",
+    "invitationCode = "12" -> false",
   ],
   "withInstance": false,
 }

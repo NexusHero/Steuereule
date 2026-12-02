@@ -19,6 +19,7 @@
     "bench": "vitest bench --run",
     "coverage": "vitest run --coverage",
     "mutation": "stryker run",
+    "mutation:wide": "stryker run stryker.wide.config.json",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

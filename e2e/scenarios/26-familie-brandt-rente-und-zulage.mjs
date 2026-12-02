@@ -131,14 +131,16 @@ export async function runScenario26(browser, webOrigin, sql) {
   const owner = await createAccount({ apiOrigin, webOrigin, sql, tag: `${TAG}-e` })
   await call(owner.api, 'PUT', '/v1/stammdaten', { familienstand: 'verheiratet', religion: 'VD', religionConsent: true, plz: '79539' })
   await answer(owner.api, Y, [['job', 'Angestellt'], ['ausland', 'Nein'], ['kinder', 'Nein'], ['familienstand', 'Verheiratet'], ['partner-job', 'Angestellt'], ['partner-ausland', 'Ja, in die Schweiz'], ['partner-de-job', 'Nur in der Schweiz']])
-  await chooseJointReturn(owner.api, Y)
+  const ownerLink = await chooseJointReturn(owner.api, Y)
   for (const [field, value] of [['bruttoarbeitslohn', 52_000], ['lohnsteuer', 8_400], ['sozialversicherung', 10_600]]) {
     await call(owner.api, 'PUT', `/v1/steuerjahre/${Y}/lstb/${field}`, { kind: 'erfasst', value })
   }
-  const code = (await call(owner.api, 'GET', `/v1/steuerjahre/${Y}/kopplung`)).invitationCode
+  // The server keeps only a hash of the code: it comes with the answer that minted it, a later read shows none.
+  const code = ownerLink.invitationCode
+  if ((await call(owner.api, 'GET', `/v1/steuerjahre/${Y}/kopplung`)).invitationCode !== null) fail('Row E: a read of the link must not return the invitation code')
   if (!code) fail('Row E: the joint return should offer an invitation code')
   const spouse = await createAccount({ apiOrigin, webOrigin, sql, tag: `${TAG}-b` })
-  await call(spouse.api, 'POST', `/v1/steuerjahre/${Y}/kopplung/beitreten/${code}`)
+  await call(spouse.api, 'POST', `/v1/steuerjahre/${Y}/kopplung/beitreten`, { code })
   await answer(spouse.api, Y, [['job', 'Angestellt'], ['ausland', 'Ja, in die Schweiz'], ['de-job', 'Nur in der Schweiz'], ['kinder', 'Nein'], ['familienstand', 'Verheiratet'], ['partner-job', 'Angestellt'], ['partner-ausland', 'Nein']])
   await answer(spouse.api, Y, [['ch-wohnsitz', 'Deutschland'], ['ch-nichtrueckkehrtage', '0']])
   for (const [field, value] of [['bruttoarbeitslohn', 20_000], ['lohnsteuer', 2_000], ['sozialversicherung', 4_000]]) {

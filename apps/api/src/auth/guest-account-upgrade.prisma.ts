@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client'
-import type { GenericEndpointContext } from 'better-auth'
+import type { BetterAuthPlugin } from 'better-auth'
+import { createAuthMiddleware } from 'better-auth/api'
 import { Logger } from '@nestjs/common'
 import { withSystemDatabaseAccess } from '../common/database-identity.js'
 import { joinTransaction } from '../prisma/transaction.js'
@@ -150,29 +151,60 @@ async function moveGuestReceipts(prisma: PrismaClient, guestUserId: string, acco
   return leftBehind
 }
 
-export function createGuestAccountUpgradeHook(
+/**
+ * The takeover as a better-auth plugin, listed after every other plugin. It runs in the after-hook of every
+ * endpoint and acts when the request ends with an established session (`ctx.context.newSession`): password,
+ * passkey, social callback, and the second-factor verification alike.
+ *
+ * It is not bound to the session row's creation (`databaseHooks.session.create.after`) on purpose: the two-factor
+ * plugin creates the session on a correct password, then deletes it and asks for the code, and a takeover bound to
+ * the creation moved the data of a guest cookie into an account for someone who knew only the password (audit
+ * 2026-12-02). The two-factor hook, listed before this one, leaves `newSession` null while the challenge is open,
+ * so nothing moves until the second factor is given. A session that does not come through `setSessionCookie`
+ * (the device flow's `/device/token` answers a desktop that holds no guest cookie) takes nothing over, as it did not
+ * carry a guest cookie before either.
+ */
+export function guestAccountUpgradePlugin(
   prisma: PrismaClient,
   files?: ReceiptFileMover,
   onIncomplete: (result: TakeoverResult) => void = reportIncompleteTakeover,
-): (session: { userId: string }, context: GenericEndpointContext | null) => Promise<void> {
-  return async (session, context) => {
-    if (!context) return
+): BetterAuthPlugin {
+  const takeOver = createGuestTakeoverStep(prisma, files, onIncomplete)
+  return {
+    id: 'guest-account-upgrade',
+    hooks: {
+      after: [{ matcher: () => true, handler: createAuthMiddleware(async (ctx) => takeOver(ctx.context.newSession?.user.id, ctx)) }],
+    },
+  }
+}
 
-    const guestToken = context.getCookie(GUEST_SESSION_COOKIE)
+/** The cookie access the takeover needs from an endpoint context. */
+export interface GuestCookieContext {
+  getCookie(name: string): string | null | undefined
+  setCookie(name: string, value: string, options: { maxAge: number; path: string }): void
+}
+
+/** The takeover for the account a request has just established (`undefined`: none, nothing happens). */
+export function createGuestTakeoverStep(
+  prisma: PrismaClient,
+  files: ReceiptFileMover | undefined,
+  onIncomplete: (result: TakeoverResult) => void,
+): (accountUserId: string | undefined, ctx: GuestCookieContext) => Promise<void> {
+  return async (accountUserId, ctx) => {
+    if (!accountUserId) return
+    const guestToken = ctx.getCookie(GUEST_SESSION_COOKIE)
     if (!guestToken) return
-
     const guestUserId = verifyGuestSession(guestToken, resolveGuestSessionSecret())
     if (!guestUserId) return
 
-    const result = await upgradeGuestToAccount(prisma, guestUserId, session.userId, files)
+    const result = await upgradeGuestToAccount(prisma, guestUserId, accountUserId, files)
     if (!result.complete) {
       // The guest cookie stays: the next sign-in runs the takeover again and moves what is left. Until then
       // those receipts are the guest's, row and file, and the guest clock keeps them.
       onIncomplete(result)
       return
     }
-
-    context.setCookie(GUEST_SESSION_COOKIE, '', { maxAge: 0, path: '/' })
+    ctx.setCookie(GUEST_SESSION_COOKIE, '', { maxAge: 0, path: '/' })
   }
 }
 

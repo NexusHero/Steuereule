@@ -29,6 +29,8 @@ export {
   getAccountDeletionControllerDeleteAccountMockHandler,
   getAccountExportControllerExportAccountResponseMock,
   getAccountExportControllerExportAccountMockHandler,
+  getAccountSecondFactorControllerStatusResponseMock,
+  getAccountSecondFactorControllerStatusMockHandler,
   getSteuerEuleAPIMock as getAccountApiMock,
 } from './generated/account.msw'
 export {

@@ -40,6 +40,7 @@
 //       `disable` does. The delete test below sends `{ id }` and no password, and it succeeds —
 //       the plugin's own coverage, recorded here rather than forced with bespoke middleware on
 //       the plugin's route (TOTP's re-auth is proven separately in req-007-totp.test.ts).
+import { hashSessionToken } from '../../src/auth/hashed-session-token-adapter.js'
 import { createHash, generateKeyPairSync, randomBytes, sign as signCrypto } from 'node:crypto'
 import { encodeCBOR } from '@levischuck/tiny-cbor'
 import { describe, expect, it } from 'vitest'
@@ -208,7 +209,7 @@ describe('REQ-007 — WebAuthn passkey (passwordless sign-in), against the real 
       body: JSON.stringify({ email, password: PASSWORD, name: 'Req 007 Passkey' }),
     })
     expect(response.status).toBe(200)
-    const signedIn = await verifyAndSignIn(email, PASSWORD)
+    const signedIn = await verifyAndSignIn(email, PASSWORD, { enrollSecondFactor: false })
     return cookieNamed(signedIn.headers.get('set-cookie'), 'session_token')
   }
 
@@ -342,7 +343,7 @@ describe('REQ-007 — WebAuthn passkey (passwordless sign-in), against the real 
   // the password. Registration now needs a fresh sign-in or a password re-entered within five minutes.
   describe('step-up before registering a passkey (ADR-0106 D2)', () => {
     async function ageSession(cookie: string): Promise<void> {
-      const token = decodeURIComponent(cookie.split('=')[1]!).split('.')[0]!
+      const token = hashSessionToken(decodeURIComponent(cookie.split('=')[1]!).split('.')[0]!)
       await prisma.session.update({ where: { token }, data: { createdAt: new Date(Date.now() - 10 * 60 * 1000) } })
     }
 

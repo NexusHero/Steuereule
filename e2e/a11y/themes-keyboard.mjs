@@ -6,7 +6,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { launchBrowser, closeBrowser, guardAgainst429 } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { skipSplash, submitLogin } from '../harness/flows.mjs'
+import { skipSplash, submitLoginWithSecondFactor } from '../harness/flows.mjs'
 import { PASSWORD, createAccount } from '../harness/api-account.mjs'
 
 const AUTH_BUCKET = { windowMs: 10_000, max: 3, shared: true }
@@ -49,7 +49,7 @@ async function signIn(browser, webOrigin, email, colorScheme) {
   guardAgainst429(page, fail, '/api/auth/')
   await skipSplash(page, webOrigin)
   await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-  await submitLogin(page, email, PASSWORD)
+  await submitLoginWithSecondFactor(page, email, PASSWORD, TAG)
   await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
   return { ctx, page }
 }

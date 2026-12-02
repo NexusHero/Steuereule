@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
+import { hashSessionToken } from '../auth/hashed-session-token-adapter.js'
 import { systemDatabaseClient } from '../common/database-identity.js'
 import type {
   DeviceCodeRepository,
@@ -54,8 +55,10 @@ export class PrismaDeviceCodeRepository implements DeviceCodeRepository {
   }
 
   async anchorSession(sessionToken: string, createdAt: Date, latestExpiry: Date): Promise<void> {
-    const row = await this.prisma.session.findUnique({ where: { token: sessionToken }, select: { id: true, expiresAt: true } })
-    if (!row) return
+    const row = await this.prisma.session.findUnique({ where: { token: hashSessionToken(sessionToken) }, select: { id: true, expiresAt: true } })
+    // The session was minted a moment ago by this very exchange: a miss means the stamp (not fresh, absolute cap) would
+    // be lost silently, so it fails the exchange instead (audit 2026-12-02).
+    if (!row) throw new Error('The device session to anchor was not found.')
     const expiresAt = row.expiresAt.getTime() > latestExpiry.getTime() ? latestExpiry : row.expiresAt
     await this.prisma.session.update({ where: { id: row.id }, data: { createdAt, expiresAt } })
   }

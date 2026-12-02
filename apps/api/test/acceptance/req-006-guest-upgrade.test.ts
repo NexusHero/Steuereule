@@ -128,11 +128,7 @@ describe('REQ-006 — guest -> account upgrade, against the real server', () => 
     // ...who now also carries a stray guest cookie whose OWN profile predates this sign-in.
     const { guestUserId, guestCookie } = await seedGuestWithProfile()
 
-    const signIn = await fetch(`${baseUrl}/api/auth/sign-in/email`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', cookie: guestCookie, ...TRUSTED_ORIGIN_HEADERS },
-      body: JSON.stringify({ email: 'req006-returning@example.com', password: 'a-fine-strong-password-1' }),
-    })
+    const signIn = await verifyAndSignIn('req006-returning@example.com', 'a-fine-strong-password-1', { headers: { cookie: guestCookie } })
     expect(signIn.status).toBe(200)
 
     // The account's own profile is untouched...
@@ -213,11 +209,7 @@ describe('REQ-006 — guest -> account upgrade, against the real server', () => 
       expect(own.status).toBe(200)
 
       const { guestUserId, guestCookie } = await guestAnswers()
-      const signIn = await fetch(`${baseUrl}/api/auth/sign-in/email`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', cookie: guestCookie, ...TRUSTED_ORIGIN_HEADERS },
-        body: JSON.stringify({ email: 'req006-interview-returning@example.com', password: 'a-fine-strong-password-1' }),
-      })
+      const signIn = await verifyAndSignIn('req006-interview-returning@example.com', 'a-fine-strong-password-1', { headers: { cookie: guestCookie } })
       expect(signIn.status).toBe(200)
 
       await expect(prisma.interviewAnswer.count({ where: { userId: user.id } })).resolves.toBe(1)

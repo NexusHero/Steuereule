@@ -25,6 +25,7 @@ import { buildCorsOptions } from './cors/build-cors-options.js'
 import { installMcpBodyLimit } from './mcp/mcp-body-limit.js'
 import { UserContextGuard } from './auth/user-context.guard.js'
 import { registerHelmet } from './security/register-helmet.js'
+import { installNoStoreDefault } from './security/no-store-default.js'
 
 export async function buildApp(): Promise<NestFastifyApplication> {
   const fastifyAdapter = new FastifyAdapter({
@@ -53,6 +54,9 @@ export async function buildApp(): Promise<NestFastifyApplication> {
       void reply.header('x-request-id', request.id)
     }
   })
+
+  // Before the routes exist: tax data is not left in a browser's cache (ASVS 8.2.1).
+  installNoStoreDefault(fastifyAdapter.getInstance())
 
   app.enableCors(buildCorsOptions(process.env))
 

@@ -58,7 +58,7 @@ async function deleteCoupling(tx: TransactionClient, userId: string): Promise<vo
   for (const row of asPersonB) {
     await tx.taxYearLink.update({
       where: { id: row.id },
-      data: { personBUserId: shadowIdOf(row.personAUserId, row.taxYear), invitationCode: null, invitationCodeValidUntil: null },
+      data: { personBUserId: shadowIdOf(row.personAUserId, row.taxYear), invitationCodeHash: null, invitationCodeValidUntil: null },
     })
   }
 }

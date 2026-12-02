@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { fail, leaveStrom, answerBasis, runStandaloneScenario, chooseTopics, fillTopic, waitForStromStep } from './helpers/scenario-harness.mjs'
 import { startPersona } from './helpers/persona-steps.mjs'
 import { deliverFakePaymentEvent, latestFakeCheckoutSession } from '../harness/fake-payment.mjs'
+import { snapshotPage } from '../harness/failure-snapshot.mjs'
 
 const YEAR = 2025
 const API = `**/v1/steuerjahre/${YEAR}/selbststaendig`
@@ -33,7 +34,14 @@ export async function runScenario09b(browser, webOrigin, sql) {
   })
   const byId = (id) => page.locator(`[data-testid="${id}"]`)
   const byPrefix = (prefix) => page.locator(`[data-testid^="${prefix}"]`)
-  const see = (id, timeout = 15_000) => byId(id).waitFor({ state: 'visible', timeout }).catch(() => fail(`[09b] ${id} should be visible`))
+  // A missing element is reported with what the page showed instead (URL, text, screenshot).
+  const see = (id, timeout = 15_000) =>
+    byId(id)
+      .waitFor({ state: 'visible', timeout })
+      .catch(async () => {
+        await snapshotPage(page, 'scenario-09b', id)
+        fail(`[09b] ${id} should be visible`)
+      })
   const gone = async (id) => { if (await byId(id).count()) fail(`[09b] ${id} should not be there`) }
   const go = async (pageSlug) => {
     await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/selbststaendig${pageSlug ? `/${pageSlug}` : ''}`, { waitUntil: 'networkidle' })
@@ -249,18 +257,30 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await byId('anlage-neu').click()
   await see('anlage-formular')
   await byId('anlage-bezeichnung').fill('Laptop')
-  await byId('anlage-konto').fill('0410')
+  await byId('anlage-konto').fill('0490') // SKR03: further business equipment, the account of a computer
   await byId('anlage-datum').fill('15.02.2025')
   await byId('anlage-kosten').fill('1.500,00')
   await byId('anlage-methode-linear').click()
   await see('anlage-nutzungsdauer')
   await page.selectOption('[data-testid="anlage-kategorie"]', 'computer')
   await gone('anlage-nutzungsdauer')
-  await byId('anlage-speichern').click()
+  const [assetSaved] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/selbststaendig/anlagen'), { timeout: 15_000 }),
+    byId('anlage-speichern').click(),
+  ])
+  if (!assetSaved.ok()) fail(`[09b] the asset should be stored, the server answered ${assetSaved.status()}: ${(await assetSaved.text()).slice(0, 300)}`)
   await byPrefix('anlage-abgang-').first().waitFor({ state: 'visible', timeout: 10_000 })
   await byId('anlage-afa-buchen').click()
-  // WEB-37/WEB-38: the action asks first; confirm it.
-  await byId('rueckfrage-depreciationBook-confirm').click()
+  // WEB-37/WEB-38: the action asks first; confirm it. The booking is checked where it happens: a refusal is named
+  // with the server's reason and what it stored for the asset, not found a step later as a form that does not open.
+  const [booked] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/anlagen/abschreibung'), { timeout: 15_000 }),
+    byId('rueckfrage-depreciationBook-confirm').click(),
+  ])
+  if (!booked.ok()) {
+    const stored = await page.request.get(`${apiOrigin}/v1/steuerjahre/${YEAR}/selbststaendig/anlagen`, { headers: { origin: webOrigin } })
+    fail(`[09b] the depreciation should be booked, the server answered ${booked.status()}: ${(await booked.text()).slice(0, 300)}; the register: ${(await stored.text()).slice(0, 600)}`)
+  }
   await byPrefix('anlage-abgang-').first().click()
   await see('anlage-abgang-datum')
   await see('anlage-abgang-erloes')
@@ -288,7 +308,7 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await byId('anlage-formular').waitFor({ state: 'detached', timeout: 10_000 })
   await byId('anlage-neu').click()
   await byId('anlage-bezeichnung').fill('Drucker')
-  await byId('anlage-konto').fill('0410')
+  await byId('anlage-konto').fill('0490') // SKR03: further business equipment, the account of a computer
   await byId('anlage-datum').fill('01.04.2025')
   await byId('anlage-kosten').fill('1.000,00')
   await byId('anlage-methode-linear').click()
@@ -431,6 +451,12 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await see('ebilanz-nicht-uebermittelt')
   await see('ebilanz-datei')
   await see('gobd-export')
+  // The export is the whole book in one file: a session that is not fresh confirms itself first, in place.
+  await page.route(`${API}/export/gobd`, (route) => route.fulfill(json({ statusCode: 400, code: 'FRESH_AUTH_REQUIRED', message: 'Bitte bestätige, dass du es bist.' }, 400)))
+  await byId('gobd-export').click()
+  await see('gobd-stepup')
+  await byId('gobd-stepup-abbrechen').click()
+  await byId('gobd-stepup').waitFor({ state: 'detached', timeout: 15_000 }).catch(() => fail('[09b] gobd-stepup should be gone after „Abbrechen“'))
   await page.route(`${API}/export/gobd`, (route) => route.fulfill(json({ statusCode: 402, code: 'SELF_EMPLOYMENT_NOT_UNLOCKED', message: 'Nicht freigeschaltet.' }, 402)))
   await byId('gobd-export').click()
   await see('export-nicht-freigeschaltet')

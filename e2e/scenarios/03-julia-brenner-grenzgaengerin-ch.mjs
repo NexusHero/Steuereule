@@ -145,7 +145,7 @@ export async function runScenario03(browser, webOrigin, sql, markusSession = nul
 
   await pageMarkus.reload()
   await selectTaxYear2025(pageMarkus)
-  await assertEstimate(pageMarkus, 'Scenario 03', {})
+  await assertEstimate(pageMarkus, 'Scenario 03', { direction: 'Nachzahlung', shown: '60.170,82 €' })
   unlockTaxYearInDb(sql, s.markus.email, s.year)
 
   await pageMarkus.locator('[data-testid="cockpit-ausdruck"]').click()

@@ -1,3 +1,4 @@
+import { RequiresStepUp } from '../auth/requires-step-up.js'
 import { applyDecorators, Body, Controller, Get, HttpCode, Inject, Param, ParseIntPipe, Post, Put, Query, Res, UseGuards } from '@nestjs/common'
 import { ApiBody, ApiOkResponse, ApiParam, ApiQuery, ApiResponse, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger'
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler'
@@ -451,6 +452,7 @@ export class BusinessController {
   }
 
   @Get(':jahr/selbststaendig/export/gobd')
+  @RequiresStepUp('exports-account')
   @AccountThrottle(BUSINESS_EXPORT_THROTTLE)
   @RequiresAccount()
   // The 200 is a zip; the errors stay JSON (no ApiProduces, which would type them as zip too).

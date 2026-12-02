@@ -7,7 +7,7 @@
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { FLOW_COPY, openCockpitTopic, skipSplash, signUpOutOfBand, submitLogin } from '../harness/flows.mjs'
+import { FLOW_COPY, openCockpitTopic, skipSplash, signUpOutOfBand, submitLoginWithSecondFactor } from '../harness/flows.mjs'
 import { verifyEmailSql } from '../harness/email-hash.mjs'
 
 const AUTH_BUCKET = { windowMs: 10_000, max: 3, shared: true }
@@ -46,7 +46,7 @@ async function main() {
 
     await skipSplash(page, webOrigin)
     await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', 'dark-mode')
-    await submitLogin(page, email, TEST_PASSWORD)
+    await submitLoginWithSecondFactor(page, email, TEST_PASSWORD, 'dark-mode')
 
     await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
     await page.locator('[data-testid="cockpit-bescheid"]').waitFor({ state: 'visible', timeout: 10_000 })

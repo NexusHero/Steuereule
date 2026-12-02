@@ -182,6 +182,66 @@
       "reviewed": false,
       "reviewer": "",
       "reviewNote": ""
+    },
+    {
+      "id": "employee-rental-capital",
+      "title": "Employee, single, with a rented flat and a foreign depot",
+      "description": "Gross wage 60.000 €, wage tax 11.000 €, no Soli withheld, social security 12.000 €. Rent 14.400 €, costs 3.200 €, linear AfA 2 % of a building share of 280.000 € (built 1995) = 5.600 €: surplus 5.600 €. Capital income 5.000 € from a foreign broker, nothing withheld: 5.000 − 1.000 Sparer-Pauschbetrag = 4.000 € at 25 % = 1.000 € and 5,5 % Soli on it = 55 €.",
+      "engine": "employee",
+      "input": {"year": 2025, "bruttoarbeitslohn": 60000, "lohnsteuer": 11000, "soliWithheldEur": 0, "sozialversicherung": 12000, "commuterAllowance": 0, "otherIncomeRelatedExpenses": 0, "donations": 0, "selfPaidKvPv": 0, "rentalSurplusEur": 5600, "capital": {"incomeEur": 4000, "withheldEur": 0, "churchTaxWithheldEur": 0}},
+      "norms": ["§ 21 Abs. 1 Satz 1 Nr. 1 EStG", "§ 7 Abs. 4 Satz 1 Nr. 2 Buchst. a EStG", "§ 2 Abs. 3 EStG", "§ 20 Abs. 9 Satz 1 EStG", "§ 32d Abs. 1, Abs. 3 EStG", "§ 2 Abs. 5b EStG", "§ 3 Abs. 3 Satz 2, § 4 Satz 1 SolZG", "§ 32a Abs. 1 EStG"],
+      "result": {"totalIncomeEur": 64370, "taxableIncome": {"from": 53174, "to": 53414}, "tariffTax": {"from": 11835, "to": 11922}, "incomeTax": {"from": 12835, "to": 12922}, "solidaritaetszuschlag": {"from": 55, "to": 55}, "churchTax": null, "anrechnung": 11000, "result": {"from": -1977, "to": -1890}},
+      "reviewed": false,
+      "reviewer": "",
+      "reviewNote": ""
+    },
+    {
+      "id": "employee-2022",
+      "title": "Employee, single, tax year 2022",
+      "description": "Tax year 2022: Grundfreibetrag 10.347 €, Arbeitnehmer-Pauschbetrag 1.200 €. Gross wage 48.000 €, wage tax 7.900 €, no Soli withheld, social security 9.700 €, no commute.",
+      "engine": "employee",
+      "input": {"year": 2022, "bruttoarbeitslohn": 48000, "lohnsteuer": 7900, "soliWithheldEur": 0, "sozialversicherung": 9700, "commuterAllowance": 0, "otherIncomeRelatedExpenses": 0, "donations": 0, "selfPaidKvPv": 0},
+      "norms": ["§ 19 EStG", "§ 9a Satz 1 Nr. 1 Buchst. a EStG (2022: 1.200 €)", "§ 10 Abs. 1 Nr. 2, 3, 3a EStG", "§ 10c EStG", "§ 32a Abs. 1 EStG (2022)", "§§ 3, 4 SolZG (2022: 16.956 €)"],
+      "result": {"totalIncomeEur": 46800, "taxableIncome": {"from": 37743, "to": 37937}, "tariffTax": {"from": 7413, "to": 7478}, "incomeTax": {"from": 7413, "to": 7478}, "solidaritaetszuschlag": {"from": 0, "to": 0}, "churchTax": null, "anrechnung": 7900, "result": {"from": 422, "to": 487}},
+      "reviewed": false,
+      "reviewer": "",
+      "reviewNote": ""
+    },
+    {
+      "id": "employee-high-income-2024",
+      "title": "Employee, single, high income, tax year 2024",
+      "description": "Tax year 2024. Gross wage 250.000 €, wage tax 88.000 €, Soli withheld 4.840 €, social security 17.000 € (contributions end at the Beitragsbemessungsgrenze), no commute. The taxable income lies in the 42 % zone; the Soli is the full 5,5 %.",
+      "engine": "employee",
+      "input": {"year": 2024, "bruttoarbeitslohn": 250000, "lohnsteuer": 88000, "soliWithheldEur": 4840, "sozialversicherung": 17000, "commuterAllowance": 0, "otherIncomeRelatedExpenses": 0, "donations": 0, "selfPaidKvPv": 0},
+      "norms": ["§ 19 EStG", "§ 9a Satz 1 Nr. 1 Buchst. a EStG", "§ 10 Abs. 3, Abs. 4 EStG", "§ 32a Abs. 1 Satz 2 Nr. 4 EStG (2024)", "§ 4 Satz 1 SolZG", "§ 36 Abs. 2 Nr. 2 EStG"],
+      "result": {"totalIncomeEur": 248770, "taxableIncome": {"from": 232924, "to": 233264}, "tariffTax": {"from": 87191, "to": 87334}, "incomeTax": {"from": 87191, "to": 87334}, "solidaritaetszuschlag": {"from": 4795.5, "to": 4803.37}, "churchTax": null, "anrechnung": 88000, "result": {"from": 702.63, "to": 853.5}},
+      "reviewed": false,
+      "reviewer": "",
+      "reviewNote": ""
+    },
+    {
+      "id": "married-one-member-kirchgeld",
+      "title": "Married, only the spouse without income is a church member",
+      "description": "Nordrhein-Westfalen. A: gross 95.000 €, wage tax 17.500 €, no Soli withheld, social security 15.500 €, no church. B: no income, Protestant. B has no own tax, so the church tax on B's share of the joint tax is 0 €; the besonderes Kirchgeld by the table for the joint taxable income is due instead.",
+      "engine": "married",
+      "input": {"year": 2025, "a": {"kind": "employee", "grossWage": 95000, "wageTax": 17500, "socialSecurity": 15500, "commuteAllowance": 0, "selfPaidHealthCare": 0, "soliWithheldEur": 0}, "b": null, "children": 0, "childBenefit": 0, "rentalSurplus": 0, "donations": 0, "churchTax": {"state": "NW", "postalCode": "50667", "a": {"membership": {"kind": "none"}, "withheld": null}, "b": {"membership": {"kind": "member", "church": "EV"}, "withheld": null}}},
+      "norms": ["§ 26b EStG", "§ 32a Abs. 5 EStG", "§ 51a EStG", "besonderes Kirchgeld in glaubensverschiedener Ehe (Kirchensteuerordnungen NRW, Tabelle)"],
+      "result": {"totalIncomeEur": 93770, "taxableIncome": {"from": 79283, "to": 79593}, "tariffTax": {"from": 14412, "to": 14510}, "incomeTax": {"from": 14412, "to": 14510}, "solidaritaetszuschlag": {"from": 0, "to": 0}, "churchTax": {"from": 276, "to": 276}, "childAllowanceUsed": false, "anrechnung": 17500, "result": {"from": 2714, "to": 2812}},
+      "reviewed": false,
+      "reviewer": "",
+      "reviewNote": ""
+    },
+    {
+      "id": "pensioner-rental-2026",
+      "title": "Single pensioner with a rented flat, tax year 2026",
+      "description": "Tax year 2026: Grundfreibetrag 12.348 €. Gross pension 30.000 €, Rentenbeginn 2024 (Besteuerungsanteil 83 %), taxable share 24.900 €, statutory health insurance of pensioners. Rental surplus 4.000 €.",
+      "engine": "pensioner",
+      "input": {"year": 2026, "grossPensionEur": 30000, "taxablePensionEur": 24900, "donations": 0, "selfPaidKvPv": 0, "rentalSurplusEur": 4000},
+      "norms": ["§ 22 Nr. 1 Satz 3 Buchst. a Doppelbuchst. aa EStG", "§ 9a Satz 1 Nr. 3 EStG", "§ 21 EStG", "§ 2 Abs. 3 EStG", "§ 10 Abs. 1 Nr. 3 EStG", "§ 32a Abs. 1 EStG (2026)"],
+      "result": {"totalIncomeEur": 28798, "taxableIncome": {"from": 24862, "to": 25462}, "tariffTax": {"from": 2814, "to": 2973}, "incomeTax": {"from": 2814, "to": 2973}, "solidaritaetszuschlag": {"from": 0, "to": 0}, "churchTax": null, "anrechnung": 0, "result": {"from": -2973, "to": -2814}},
+      "reviewed": false,
+      "reviewer": "",
+      "reviewNote": ""
     }
   ]
 }

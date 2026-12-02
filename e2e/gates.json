@@ -468,7 +468,8 @@
         "node --test e2e/harness/native-postgres.test.mjs",
         "node --test e2e/harness/ports.test.mjs",
         "node --test e2e/scenarios/scenario-groups.test.mjs",
-        "node --test e2e/scenarios/scenario-summary.test.mjs"
+        "node --test e2e/scenarios/scenario-summary.test.mjs",
+        "node --test e2e/scenarios/helpers/estimate-text.test.mjs"
       ]
     }
   ]

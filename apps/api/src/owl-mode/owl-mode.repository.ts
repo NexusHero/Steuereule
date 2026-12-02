@@ -4,14 +4,6 @@ export interface OwlSettingRecord {
   enabledAt: Date | null
 }
 
-export interface OwlCardDismissalRecord {
-  id: string
-  userId: string
-  taxYear: number
-  fingerprint: string
-  createdAt: Date
-}
-
 export const OWL_SETTING_REPOSITORY = Symbol('OWL_SETTING_REPOSITORY')
 export const OWL_CARD_DISMISSAL_REPOSITORY = Symbol('OWL_CARD_DISMISSAL_REPOSITORY')
 

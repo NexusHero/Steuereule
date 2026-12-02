@@ -1,6 +1,6 @@
 {
   "$schema": "../../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
-  "_comment": "Mutation testing of the tariff and the estimate (quality.yml, job 'unit: mutation (core)'). thresholds.break is the measured baseline (93.24 % on 2026-12-01 after the mutant tests; 76.23 % before): raise it when tests kill more mutants, never lower it. The 33 survivors left are equivalent mutants (boundaries where the formula is continuous, guards a later check repeats). inPlace: the sandbox copy would break the tsconfig 'extends' path, and Stryker's tsconfig rewriter needs the TypeScript 5 JS API, which TypeScript 7 no longer has; Stryker restores the mutated files when the run ends.",
+  "_comment": "Mutation testing of the single estimate (quality.yml, job 'correctness: mutation testing (tariff package + core estimate)'). thresholds.break is the measured baseline (94.00 % on 2026-12-02 after the shared steps moved to estimate-parts.ts, 18 survivors; 93.18 % before that; 76.23 % before the mutant tests): raise it when tests kill more mutants, never lower it. The files around the estimate have their own run and baseline in stryker.wide.config.json. inPlace: the sandbox copy would break the tsconfig 'extends' path, and Stryker's tsconfig rewriter needs the TypeScript 5 JS API, which TypeScript 7 no longer has; Stryker restores the mutated files when the run ends.",
   "testRunner": "vitest",
   "vitest": {
     "configFile": "vitest.config.ts"

@@ -24,6 +24,7 @@ import {
 } from './kopplung.faker';
 
 import type {
+  JoinWithCodeDto,
   LinkPersonBDto,
   LinkResponseDto,
   SetLinkDto
@@ -68,8 +69,8 @@ export const getLinkControllerUpdatePersonBMockHandler = (overrideResponse?: Lin
   }, options)
 }
 
-export const getLinkControllerJoinWithCodeMockHandler = (overrideResponse?: LinkResponseDto | ((info: Parameters<HttpResponseResolver<{ jahr: string; code: string }>>[0]) => Promise<LinkResponseDto> | LinkResponseDto), options?: RequestHandlerOptions) => {
-  return http.post<{ jahr: string; code: string }>('*/v1/steuerjahre/:jahr/kopplung/beitreten/:code', async (info: Parameters<HttpResponseResolver<{ jahr: string; code: string }>>[0]) => {
+export const getLinkControllerJoinWithCodeMockHandler = (overrideResponse?: LinkResponseDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }, JoinWithCodeDto>>[0]) => Promise<LinkResponseDto> | LinkResponseDto), options?: RequestHandlerOptions) => {
+  return http.post<{ jahr: string }, JoinWithCodeDto>('*/v1/steuerjahre/:jahr/kopplung/beitreten', async (info: Parameters<HttpResponseResolver<{ jahr: string }, JoinWithCodeDto>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

@@ -24,8 +24,3 @@ export function formatMoneyIn(language: string, amount: number, currency: string
 export function formatDateIn(language: string, date: Date, options?: Intl.DateTimeFormatOptions): string {
   return date.toLocaleDateString(intlLocale(language), options)
 }
-
-/** A time of day in the app language. */
-export function formatTimeIn(language: string, date: Date, options?: Intl.DateTimeFormatOptions): string {
-  return date.toLocaleTimeString(intlLocale(language), options)
-}

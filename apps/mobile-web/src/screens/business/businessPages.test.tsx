@@ -518,6 +518,33 @@ describe('the export', () => {
     expect(screen.getByText('Kette bei Eintrag 2 gebrochen.')).toBeTruthy()
   })
 
+  // Audit 2026-12-02: the GoBD export is the whole book in one file, so a stale session confirms itself first.
+  it('asks a stale session to confirm itself before the GoBD zip, then downloads again', async () => {
+    useBusinessDefaults()
+    server.use(
+      http.get(`${BASE_URL}/verfahrensdokumentation`, () => HttpResponse.json({ values: {}, text: '', missing: [] })),
+      http.get(`${BASE_URL}/e-bilanz`, () => HttpResponse.json({ xbrl: '<x/>', transmitted: false, note: '' })),
+      http.get('http://localhost:3000/api/auth/list-accounts', () => HttpResponse.json([{ providerId: 'credential' }])),
+      http.get('http://localhost:3000/api/auth/passkey/list-user-passkeys', () => HttpResponse.json([])),
+      http.post('http://localhost:3000/api/auth/verify-password', () => HttpResponse.json({ status: true })),
+    )
+    let calls = 0
+    server.use(
+      http.get(`${BASE_URL}/export/gobd`, () => {
+        calls += 1
+        return calls === 1 ? HttpResponse.json({ code: 'FRESH_AUTH_REQUIRED' }, { status: 400 }) : new HttpResponse(new Blob(['zip']), { status: 200, headers: { 'content-type': 'application/zip' } })
+      }),
+    )
+    const create = vi.fn(() => 'blob:x')
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() })
+    renderBusiness('export')
+    fireEvent.click(await screen.findByTestId('gobd-export'))
+    fireEvent.change(await screen.findByTestId('gobd-stepup-passwort'), { target: { value: 'a-fine-strong-password-1' } })
+    fireEvent.click(screen.getByTestId('gobd-stepup-bestaetigen'))
+    await waitFor(() => expect(create).toHaveBeenCalled())
+    expect(calls).toBe(2)
+  })
+
   it('says plainly that the E-Bilanz is not sent, and asks for a missing procedure placeholder', async () => {
     server.use(
       http.get(`${BASE_URL}/verfahrensdokumentation`, () => HttpResponse.json({ values: {}, text: '', missing: ['FIRMA'] })),

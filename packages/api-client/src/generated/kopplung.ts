@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  JoinWithCodeDto,
   LinkPersonBDto,
   LinkResponseDto,
   SetLinkDto
@@ -387,24 +388,23 @@ export type linkControllerJoinWithCodeResponseError = (linkControllerJoinWithCod
   headers: Headers;
 };
 
-export const getLinkControllerJoinWithCodeUrl = (jahr: number,
-    code: string,) => {
+export const getLinkControllerJoinWithCodeUrl = (jahr: number,) => {
 
 
 
 
-  return `/v1/steuerjahre/${jahr}/kopplung/beitreten/${code}`
+  return `/v1/steuerjahre/${jahr}/kopplung/beitreten`
 }
 
 export const linkControllerJoinWithCode = async (jahr: number,
-    code: string, options?: Parameters<typeof httpClient>[1]): Promise<linkControllerJoinWithCodeResponseSuccess> => {
+    joinWithCodeDto: JoinWithCodeDto, options?: Parameters<typeof httpClient>[1]): Promise<linkControllerJoinWithCodeResponseSuccess> => {
 
-  return httpClient<linkControllerJoinWithCodeResponseSuccess>(getLinkControllerJoinWithCodeUrl(jahr,code),
+  return httpClient<linkControllerJoinWithCodeResponseSuccess>(getLinkControllerJoinWithCodeUrl(jahr),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(joinWithCodeDto)
   }
 );}
 
@@ -429,9 +429,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof linkControllerJoinWithCode>>, LinkControllerJoinWithCodeMutationVariables> = (props) => {
-          const {jahr,code} = props ?? {};
+          const {jahr,data} = props ?? {};
 
-          return  linkControllerJoinWithCode(jahr,code,requestOptions)
+          return  linkControllerJoinWithCode(jahr,data,requestOptions)
         }
 
 
@@ -442,9 +442,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type LinkControllerJoinWithCodeMutationResult = NonNullable<Awaited<ReturnType<typeof linkControllerJoinWithCode>>>
-
+    export type LinkControllerJoinWithCodeMutationBody = JoinWithCodeDto
     export type LinkControllerJoinWithCodeMutationError = void
-    export type LinkControllerJoinWithCodeMutationVariables = {jahr: number;code: string}
+    export type LinkControllerJoinWithCodeMutationVariables = {jahr: number;data: JoinWithCodeDto}
 
     export const useLinkControllerJoinWithCode = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof linkControllerJoinWithCode>>, TError,LinkControllerJoinWithCodeMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}

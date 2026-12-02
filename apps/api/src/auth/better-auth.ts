@@ -18,7 +18,8 @@ import { removedAccountRedirect } from './removed-account-link.js'
 import { DEVICE_AUTHORIZATION_DISABLED_PATHS, assertDeviceAuthorizationDisabledPathsComplete } from './device-authorization-paths.js'
 import { deviceSessionCookiePlugin } from './device-session-cookie.js'
 import type { EmailSender } from './email-sender.js'
-import { createGuestAccountUpgradeHook, type ReceiptFileMover } from './guest-account-upgrade.prisma.js'
+import { guestAccountUpgradePlugin, type ReceiptFileMover } from './guest-account-upgrade.prisma.js'
+import { withHashedSessionTokens, type AdapterFactory } from './hashed-session-token-adapter.js'
 import { createResettableRateLimitStorage, type ResettableRateLimitStorage } from './rate-limit-storage.js'
 import { mergeTrustedOrigins } from './trusted-origins.js'
 import { SESSION_IDLE_EXPIRES_IN_SECONDS, SESSION_UPDATE_AGE_SECONDS } from './session-lifetime.js'
@@ -34,6 +35,7 @@ import {
   PASSWORD_RESET_TOKEN_TTL_SECONDS,
   REQUEST_PASSWORD_RESET_PATH,
   RESET_PASSWORD_RULE,
+  VERIFICATION_IDENTIFIER_STORAGE,
   enforcePasswordResetRequest,
   restrictResetLinkToWebApp,
 } from './password-reset.js'
@@ -118,6 +120,8 @@ export interface CreateBetterAuthOptions {
   appleClientId?: string | undefined
   appleClientSecret?: string | undefined
   rateLimitStorage?: ResettableRateLimitStorage
+  /** The row store under better-auth; Postgres through Prisma unless a test brings its own (the session token wrapper applies to either). */
+  databaseAdapter?: AdapterFactory
   /** Called on a sign-in or sign-up: traffic the guest-retention sweep rides on (ADR-0109). */
   onSweepOpportunity?: () => void
   /** Re-encrypts a guest's receipt files for the account at the takeover (API-20). */
@@ -150,6 +154,7 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
     appleClientId,
     appleClientSecret,
     rateLimitStorage,
+    databaseAdapter,
     onSweepOpportunity,
     receiptFiles,
   } = options
@@ -178,7 +183,8 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
   return {
     baseURL: baseUrl,
     secret,
-    database: prismaAdapter(prisma, { provider: 'postgresql' }),
+    // The session token column holds a hash, not the token (hashed-session-token-adapter.ts).
+    database: withHashedSessionTokens(databaseAdapter ?? prismaAdapter(prisma, { provider: 'postgresql' })),
     trustedOrigins: mergeTrustedOrigins(trustedOrigins, webAppUrl),
     emailAndPassword: {
       enabled: true,
@@ -228,6 +234,8 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
       },
     },
     socialProviders,
+    // The reset token is stored hashed; every other identifier as it is (see VERIFICATION_IDENTIFIER_STORAGE).
+    verification: { storeIdentifier: { default: VERIFICATION_IDENTIFIER_STORAGE.default, overrides: { ...VERIFICATION_IDENTIFIER_STORAGE.overrides } } },
     emailVerification: {
       sendOnSignUp: true,
       // An account that exists but was never verified (older ones, ADR-0030) gets a fresh link when it tries
@@ -289,6 +297,8 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
         consentPage: `${webAppUrl}/oauth/consent`,
         loginPage: `${webAppUrl}/login`,
       })),
+      // Last: it must see the session the second factor leaves (or does not leave) behind.
+      guestAccountUpgradePlugin(prisma, receiptFiles),
     ],
     disabledPaths: DEVICE_AUTHORIZATION_DISABLED_PATHS,
     rateLimit: {
@@ -366,9 +376,6 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
         update: { before: async (account) => withoutProviderTokens(account) },
       },
       session: {
-        create: {
-          after: createGuestAccountUpgradeHook(prisma, receiptFiles),
-        },
         update: {
           // Enforce the absolute cap at the better-auth boundary too (ADR-0103 vulnerability 2): clamp every
           // expiry slide to createdAt + cap, so a stolen, actively-used cookie dies on every route, not only

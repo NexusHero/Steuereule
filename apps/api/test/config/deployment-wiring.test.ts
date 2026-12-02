@@ -619,3 +619,21 @@ describe('every variable a deploy step reads is defined in its job', () => {
     })
   }
 })
+
+// The local stores run with credentials and keys that are published in this repository (docker-compose.yml,
+// .env.example). `run-locality.ts` accepts them because "nothing beyond the machine can reach" a local stack; a
+// port published without a host address listens on every interface, the Wi-Fi the laptop is on included.
+describe('the local data stores are published on loopback only', () => {
+  const composeBase = read('docker-compose.yml')
+  const published = [...composeBase.matchAll(/^\s+- '([^'\n]*:\d+)'\s*$/gm)].map((match) => match[1] ?? '')
+
+  it('finds the port mappings of postgres, redis and mailpit', () => {
+    expect(published.length).toBeGreaterThanOrEqual(4)
+    expect(published.some((mapping) => mapping.endsWith(':5432'))).toBe(true)
+    expect(published.some((mapping) => mapping.endsWith(':6379'))).toBe(true)
+  })
+
+  it.each(published)('%s names 127.0.0.1 as its host address', (mapping) => {
+    expect(mapping).toMatch(/^127\.0\.0\.1:/)
+  })
+})

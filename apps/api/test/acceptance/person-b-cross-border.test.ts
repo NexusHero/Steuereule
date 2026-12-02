@@ -35,7 +35,7 @@ describe('Person B’s Swiss figures, recorded by the user', () => {
       body: JSON.stringify({ email, password: 'a-fine-strong-password-1', name: 'Test User' }),
     })
     expect(res.status).toBe(200)
-    const signedIn = await verifyAndSignIn(email, 'a-fine-strong-password-1', { origin: ALLOWED_ORIGIN, server: { baseUrl, prisma } })
+    const signedIn = await verifyAndSignIn(email, 'a-fine-strong-password-1', { origin: ALLOWED_ORIGIN, server: { baseUrl, prisma, app } })
     cookie = signedIn.headers.get('set-cookie')!.split(';')[0]!
     await put('/kopplung', { filingType: 'zusammen' })
     await put('/kopplung/person-b', { firstName: 'Nora', lastName: 'Beispiel' })

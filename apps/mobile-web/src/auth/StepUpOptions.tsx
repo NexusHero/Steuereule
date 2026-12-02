@@ -7,6 +7,7 @@ import { useAuthClient, useOptionalAuthClient } from './AuthClientProvider'
 import { authErrorKey, type AuthErrorLike } from './authErrors'
 import { useSocialSignIn, type SocialProvider } from './useSocialSignIn'
 import { useTwoFactor } from './useTwoFactor'
+import { abandonSessionHold, completeSessionHold, holdSessionForReSignIn, useAccountSession } from './useAccountSession'
 
 /** How this account can prove it is its owner again (WEB-50): a password, a passkey, a provider sign-in. */
 export interface StepUpMethods {
@@ -173,17 +174,32 @@ export interface SecondFactorReSignInProps {
  * without a password (WEB-50): the password, then the code from the authenticator app (or a backup code). The new
  * session is fresh, which the step-up rule accepts. On a device the account trusts, better-auth skips the code
  * and the sign-in alone yields the fresh session.
+ *
+ * Between the password and the code the browser has no session (the challenge replaces the cookie). The session
+ * the person had is held from the password until the new session has been read (`holdSessionForReSignIn`), so the
+ * app neither takes them to the sign-in nor rebuilds the screen under the retried action. Leaving the dialog before
+ * the code ends the hold: whoever gives up mid-way is signed out, and sees it.
  */
 export function SecondFactorReSignIn({ password, onConfirmed, testID = 'stepup-zweiter-faktor' }: SecondFactorReSignInProps) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const client = useAuthClient() as unknown as ReSignInClientSurface
   const twoFactor = useTwoFactor()
+  const { state: sessionState, retry: readSession } = useAccountSession()
   const [challenged, setChallenged] = useState(false)
   const [code, setCode] = useState('')
   const [useBackupCode, setUseBackupCode] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => abandonSessionHold, [])
+
+  /** The new session is there: the hold ends once it has been read, and the action is retried now. */
+  function completed() {
+    completeSessionHold()
+    void readSession()
+    onConfirmed()
+  }
 
   async function signInAgain() {
     setError('')
@@ -193,11 +209,17 @@ export function SecondFactorReSignIn({ password, onConfirmed, testID = 'stepup-z
       const session = await client.$fetch<{ user?: { email?: string } }>('/get-session', { method: 'GET' })
       const email = session.data?.user?.email
       if (email === undefined) return setError(tr('auth.errGeneric'))
+      if (sessionState.status === 'signed-in') holdSessionForReSignIn(sessionState.session)
       const { data, error: failed } = await client.signIn.email({ email, password })
-      if (failed || !data) return setError(tr(`auth.${authErrorKey(failed)}`))
+      if (failed || !data) {
+        // A refused sign-in leaves the session as it was.
+        abandonSessionHold()
+        return setError(tr(`auth.${authErrorKey(failed)}`))
+      }
       if (isTwoFactorChallenge(data)) return setChallenged(true)
-      onConfirmed()
+      completed()
     } catch {
+      abandonSessionHold()
       setError(tr('auth.errGeneric'))
     } finally {
       setBusy(false)
@@ -211,7 +233,7 @@ export function SecondFactorReSignIn({ password, onConfirmed, testID = 'stepup-z
     const failed = useBackupCode ? await twoFactor.verifyBackupCode(code.trim()) : await twoFactor.verifyTotp(code)
     setBusy(false)
     if (failed !== null) return setError(failed)
-    onConfirmed()
+    completed()
   }
 
   if (!challenged) {

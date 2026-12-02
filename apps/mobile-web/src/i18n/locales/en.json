@@ -157,7 +157,7 @@
     "success": {
       "heading": "Check your inbox.",
       "cta": "Continue to onboarding →",
-      "secondFactor": "Our advice for afterwards: once you have signed in for the first time, set up an authenticator app under Profile → Security. Then signing in with your password also asks for a code, and a stolen password alone is not enough to get at your tax data."
+      "secondFactor": "After your first sign-in you set up an authenticator app; every account has one. From then on signing in with your password also asks for a code, and a stolen password alone is not enough to get at your tax data. You can find it later under Profile → Security."
     },
     "legal": {
       "beforeTerms": "By creating an account you accept the ",
@@ -485,6 +485,11 @@
       "passkeyNote": "A passkey is another way to sign in that protects against fake sign-in pages. Signing in with your password stays possible beside it.",
       "passkey": "Set up a passkey",
       "authenticator": "Set up an authenticator app"
+    },
+    "zweiterFaktorPflicht": {
+      "title": "Set up your second factor",
+      "body": "Every account with a password needs a second factor. That keeps your tax data protected even if someone knows your password. It takes about a minute, then you continue where you were.",
+      "signOut": "Sign out instead"
     }
   },
   "bestaetigung": {
@@ -1330,6 +1335,8 @@
     },
     "ohneReligion": "Saved – except the religion: your consent is still missing for it.",
     "kopplung": {
+      "einladungOffen": "An invitation code is open (valid until {{datum}}). For security it is shown only once, right after it is created.",
+      "einladungNeu": "Create a new invitation code (the old one stops working)",
       "codeAbgelaufenNeu": "The invitation code has expired. Choose joint assessment again to get a new one.",
       "codeGueltigBis": " (valid until {{datum}})",
       "codeAnzeige": "Invitation code for your partner's account: {{code}}{{bis}}",

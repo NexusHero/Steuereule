@@ -42,7 +42,7 @@
 <th align="left">Tier</th>
 <th align="left">Tooling</th>
 <th align="left">What it proves</th>
-<th align="left">Size on 2026-11-22</th>
+<th align="left">Size on 2026-12-02</th>
 <th align="left">CI</th>
 </tr>
 </thead>
@@ -50,28 +50,28 @@
 <td align="left">Core</td>
 <td align="left">Vitest</td>
 <td align="left">tax rules, interview rules, the core&#39;s architecture rules</td>
-<td align="left">155 files, 2067 tests</td>
+<td align="left">190 files, 3335 tests</td>
 <td align="left"><em>Quality</em> · <code>test</code></td>
 </tr>
 <tr>
 <td align="left">API without a database</td>
 <td align="left">Vitest with fakes</td>
 <td align="left">services, guards, parsers, the API&#39;s architecture rules</td>
-<td align="left">205 files, 2247 tests</td>
+<td align="left">313 files, 3421 tests</td>
 <td align="left"><em>Quality</em> · <code>test</code></td>
 </tr>
 <tr>
 <td align="left">API with a database</td>
 <td align="left">Vitest against PostgreSQL as a CI service (<a href="adr/0010-ci-postgres-and-boot-smoke.html">ADR-0010</a>)</td>
 <td align="left">encryption, access log, acceptance tests of the requirements</td>
-<td align="left">53 files</td>
+<td align="left">76 files</td>
 <td align="left"><em>Quality</em> · <code>integration</code></td>
 </tr>
 <tr>
 <td align="left">Web app</td>
 <td align="left">Vitest, Testing Library, MSW</td>
 <td align="left">screens and components</td>
-<td align="left">233 files</td>
+<td align="left">332 files</td>
 <td align="left"><em>Quality</em> · <code>test</code></td>
 </tr>
 <tr>
@@ -105,6 +105,41 @@
 </tbody></table></div>
 <p>The figures come from a local test run and from counting the test files. They go out of date; the latest CI run is authoritative.</p>
 <p>Two rules for gates: a gate counts only when it runs in CI against the real thing (<a href="adr/0010-ci-postgres-and-boot-smoke.html">ADR-0010</a>), and every gate must have been made to fail on purpose once (<a href="adr/0021-controls-are-proven-by-breaking-them.html">ADR-0021</a>).</p>
+<h2 id="when-a-test-is-worth-adding">When a test is worth adding</h2>
+<p>A count on 2026-12-01 showed where the tests of the estimate stood: 80 % of the wages in them lay between 40.000 and 85.000 €, none between 120.000 and 280.000 €, and 87 of 136 estimate tests in the core used the year 2025. Another test of that kind finds nothing the others do not. A new test of the calculation has to do one of four things:</p>
+<ol>
+<li>assert an exact amount against a source outside the code: the statute, a BMF program flow chart, a case a tax adviser has checked;</li>
+<li>fill an empty cell of profile × kind of income × tax year;</li>
+<li>kill a mutant that Stryker reports as surviving;</li>
+<li>reproduce a defect that reached <code>main</code>.</li>
+</ol>
+<p>Four test files are built on this:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th align="left">File</th>
+<th align="left">What it holds</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>packages/core/src/engine/estimate-boundaries.test.ts</code></td>
+<td align="left">every profile in every supported year, one euro below and above each limit of the tariff (§ 32a EStG) and of the Solidaritätszuschlag (§ 3, § 4 SolZG); the Grundfreibetrag and the exemption limits stand in the test as literals</td>
+</tr>
+<tr>
+<td align="left"><code>packages/core/src/engine/estimate-relations.property.test.ts</code></td>
+<td align="left">relations over generated figures (fast-check) for all five profiles: more income never lowers the tax, a rental surplus raises the taxable income by its amount, untaxed capital income bears 25 %, tax withheld is credited euro for euro, the splitting tariff is never above the single tariff</td>
+</tr>
+<tr>
+<td align="left"><code>apps/api/test/tax-estimate.completeness.test.ts</code></td>
+<td align="left">every profile × rental and capital income through the service: recorded income changes the estimate by the expected amount, a missing fact makes it <code>offen</code>; a type-level table fails to compile when a new kind of income or part of the tax case has no entry</td>
+</tr>
+<tr>
+<td align="left"><code>e2e/scenarios/helpers/estimate-text.test.mjs</code></td>
+<td align="left">the rule the scenarios use to compare the Cockpit estimate with the amount line they expect</td>
+</tr>
+</tbody></table></div>
+<p>Eleven end-to-end scenarios compare the amount line of the Cockpit estimate exactly (<code>shown</code>). These amounts are what the application showed in CI on 2026-12-02, not figures calculated by hand: they report a change of the calculation behind the screen, they do not prove it right. Scenario 01 also holds a hand-calculated refund that must lie inside the range.</p>
+<p>What is not there yet: whole cases checked by a tax adviser. The 20 reference cases in <code>packages/core/src/engine/__fixtures__</code> are all marked <code>reviewed: false</code>; 17 of them use the year 2025. The kit for the review is <a href="tax/reference-cases.html">tax/reference-cases.html</a>.</p>
 <hr>
 
       </article>

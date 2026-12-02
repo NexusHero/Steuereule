@@ -20,8 +20,6 @@ function loadTemplateBytes(url: URL): Promise<Uint8Array> {
   return pending
 }
 
-export type FieldKind = 'text' | 'euro' | 'euroCent' | 'kreuz'
-
 export interface Field {
   id: string
   formular: string

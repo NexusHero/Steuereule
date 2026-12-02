@@ -6,6 +6,8 @@ import type { BookDto, BusinessProfileDto, ElsterFormEntryDto } from '@steuereul
 import { server } from '../../../test/test-msw-server'
 import { BusinessScreen } from './BusinessScreen'
 import { renderWithQuery } from '../../../test/test-render'
+import { createAppAuthClient } from '../../auth/auth-client'
+import { AuthClientProvider } from '../../auth/AuthClientProvider'
 
 export const YEAR = 2025
 export const BASE_URL = `*/v1/steuerjahre/${YEAR}/selbststaendig`
@@ -62,6 +64,7 @@ export function renderBusiness(
   handlers: { onOpenPage?: (p: string | undefined) => void; onBack?: () => void; onChangePerson?: (p: 'A' | 'B') => void; onChangeBusiness?: (b: number) => void; business?: number; payment?: PaymentReturn } = {},
 ): RenderResult {
   return renderWithQuery(
+    <AuthClientProvider client={createAppAuthClient('http://localhost:3000')}>
     <BusinessScreen
       taxYear={YEAR}
       person="A"
@@ -72,7 +75,8 @@ export function renderBusiness(
       onOpenPage={handlers.onOpenPage ?? (() => {})}
       {...(handlers.onChangePerson ? { onChangePerson: handlers.onChangePerson } : {})}
       {...(handlers.onChangeBusiness ? { onChangeBusiness: handlers.onChangeBusiness } : {})}
-    />,
+    />
+    </AuthClientProvider>,
   )
 }
 

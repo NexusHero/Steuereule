@@ -44,6 +44,16 @@ describe('AssetService (ADR-0101 §16, §22)', () => {
     expect(repository.assets).toEqual([])
   })
 
+  // Scenario 09b in CI, 02.12.2026: a laptop on 0410, which SKR03 does not have, was stored; booking the year's
+  // depreciation then answered "Konto 0410 ist kein Anlagekonto", for this asset and every other one.
+  it('refuses an account that is no asset account of the chart and stores nothing', async () => {
+    const { service, repository } = setup()
+    await expect(service.createAsset('u', YEAR, A1, { ...machine, account: '0410' })).rejects.toMatchObject({ code: 'BUSINESS_RULE', message: expect.stringContaining('Konto 0410 ist kein Anlagekonto') })
+    // 4400 exists in SKR03, as revenue: an account of the chart is not enough.
+    await expect(service.createAsset('u', YEAR, A1, { ...machine, account: '4400' })).rejects.toMatchObject({ code: 'BUSINESS_RULE' })
+    expect(repository.assets).toEqual([])
+  })
+
   it('keeps an asset of an earlier year under its own acquisition year', async () => {
     const { service } = setup()
     const asset = await service.createAsset('u', YEAR, A1, { ...machine, acquisitionDate: '2024-11-15' })

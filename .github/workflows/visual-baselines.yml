@@ -1,0 +1,122 @@
+# Regenerates the Linux visual baselines (e2e/visual/baselines/linux) of a branch and uploads them as an
+# artifact. Run by hand after an intended UI change; nothing is committed or pushed: download the artifact
+# `visual-baselines-linux` and copy its files over e2e/visual/baselines/linux on the branch.
+#
+# The baselines are produced the way the gate produces its screenshots: the same build, the same stack
+# (Chromium on ubuntu-24.04 renders fonts differently from macOS, which is why they are never made locally),
+# and the same script, e2e/visual/visual-regression.mjs, with VISUAL_UPDATE=1.
+# The environment of the job must stay equal to the one of `e2e-gates` in ci.yml.
+name: Visual baselines
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch whose screens become the new baselines
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-baselines-${{ inputs.branch }}
+  cancel-in-progress: true
+
+jobs:
+  baselines:
+    name: 'visual: regenerate the Linux baselines of ${{ inputs.branch }}'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: steuereule
+          POSTGRES_PASSWORD: steuereule
+          POSTGRES_DB: steuereule
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U steuereule -d steuereule"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      GUEST_SESSION_SECRET: ci-cross-origin-smoke-secret
+      PRISMA_FIELD_ENCRYPTION_KEY: k1.aesgcm256.MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      PRISMA_FIELD_ENCRYPTION_HASH_SALT: ci-only-email-hash-salt
+      BETTER_AUTH_SECRET: ci-cross-origin-smoke-better-auth-secret-0123456789
+      API_ORIGIN: http://localhost:3301
+      WEB_ORIGIN: http://localhost:4173
+      BETTER_AUTH_URL: http://localhost:3301
+      PORT: '3301'
+      CORS_ALLOWED_ORIGINS: http://localhost:4173
+      TRUSTED_PROXIES: none
+      WEB_APP_URL: http://localhost:4173
+      PAYMENT_FAKE_PROVIDER: '1'
+      STREET_DATA_PATH: ${{ github.workspace }}/e2e/fixtures/streets.sample.csv
+      EXPO_PUBLIC_API_BASE_URL: http://localhost:3301
+      SELBSTSTAENDIGE_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - uses: ./.github/actions/prepare-database
+        with:
+          drift: 'false'
+      - name: Build the API
+        run: pnpm --filter @steuereule/api build
+      - name: Export the web bundle (EXPO_PUBLIC_* baked in)
+        run: pnpm --filter @steuereule/mobile-web exec expo export --platform web
+      - uses: ./.github/actions/install-chromium
+      - name: Boot the real server (compiled dist/, as in the gate job)
+        working-directory: apps/api
+        run: |
+          node --import tsx dist/main.js > /tmp/steuereule-api-baselines.log 2>&1 &
+          echo $! > /tmp/steuereule-api-baselines.pid
+      - name: Serve the exported web bundle on its own origin
+        run: |
+          node e2e/cross-origin/static-server.mjs --root apps/mobile-web/dist --port 4173 --host localhost \
+            > /tmp/steuereule-web-baselines.log 2>&1 &
+          echo $! > /tmp/steuereule-web-baselines.pid
+      - name: Wait for both origins to answer (poll, no sleep)
+        run: |
+          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors --retry-connrefused \
+            "${API_ORIGIN}/v1/profile"
+          curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors --retry-connrefused \
+            "${WEB_ORIGIN}/"
+      - name: Write the baselines
+        env:
+          VISUAL_UPDATE: '1'
+          VISUAL_OUT: /tmp/visual-regression
+        run: node e2e/visual/visual-regression.mjs
+      # The same list as the gate reads: 9 screens x 375/1280 px x light/dark = 36 files.
+      - name: The 36 baselines exist
+        run: |
+          count="$(find e2e/visual/baselines/linux -name '*.png' | wc -l)"
+          echo "baselines written: ${count}"
+          test "${count}" -eq 36
+      - name: Upload the baselines
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-baselines-linux
+          path: e2e/visual/baselines/linux
+          if-no-files-found: error
+          retention-days: 14
+      - name: API log (on failure)
+        if: failure()
+        run: cat /tmp/steuereule-api-baselines.log || true
+      - name: Web static server log (on failure)
+        if: failure()
+        run: cat /tmp/steuereule-web-baselines.log || true
+      - name: Stop the servers (PID-scoped only — #114, never a blanket process kill)
+        if: always()
+        run: |
+          for pidfile in /tmp/steuereule-api-baselines.pid /tmp/steuereule-web-baselines.pid; do
+            if [ -f "${pidfile}" ]; then
+              kill "$(cat "${pidfile}")" 2>/dev/null || true
+            fi
+          done

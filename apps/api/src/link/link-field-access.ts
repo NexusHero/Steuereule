@@ -21,7 +21,8 @@ export function linkFieldAccess(link: PartnerCouplingRepository, setFilingType?:
       const l = await link.findByUserAndYear(userId, taxYear)
       return {
         filingType: l?.filingType ?? null,
-        invitationCode: l?.invitationCode ?? null,
+        // The code itself is not stored (only its hash), so there is nothing to read back.
+        invitationCode: null,
       }
     },
     async write(userId, taxYear, _instance, field, value) {
@@ -35,15 +36,7 @@ export function linkFieldAccess(link: PartnerCouplingRepository, setFilingType?:
         await link.upsert(userId, taxYear, {
           personBUserId: current?.personBUserId ?? '',
           filingType,
-          invitationCode: current?.invitationCode ?? null,
-        })
-        return true
-      }
-      if (field === 'invitationCode') {
-        await link.upsert(userId, taxYear, {
-          personBUserId: current?.personBUserId ?? '',
-          filingType: current?.filingType ?? 'einzel',
-          invitationCode: value,
+          invitationCodeHash: current?.invitationCodeHash ?? null,
         })
         return true
       }

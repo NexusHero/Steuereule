@@ -48,8 +48,11 @@ describe('employee estimate — values no test pinned before', () => {
     // 30.000 € wage tax carries a Soli above the exemption limit; the result credits wage tax and its Soli.
     const e = spanne(taxEstimateEmployee(employee))
     expect(soli(30_000)).toBeGreaterThan(0)
-    expect(e.result.to).toBe(30_000 - e.incomeTax.from + soli(30_000) - e.solidaritaetszuschlag.from)
-    expect(e.result.from).toBe(30_000 - e.incomeTax.to + soli(30_000) - e.solidaritaetszuschlag.to)
+    // In whole cents: the same sum in floating point comes out as 8354.460000000001.
+    const cents = (eur: number) => Math.round(eur * 100)
+    expect(cents(e.result.to)).toBe(cents(30_000) - cents(e.incomeTax.from) + cents(soli(30_000)) - cents(e.solidaritaetszuschlag.from))
+    expect(cents(e.result.from)).toBe(cents(30_000) - cents(e.incomeTax.to) + cents(soli(30_000)) - cents(e.solidaritaetszuschlag.to))
+    expect(e.result.to).toBe(cents(e.result.to) / 100)
   })
 
   it('progression clause: actual Werbungskosten above the lump sum leave nothing of it for the benefits', () => {

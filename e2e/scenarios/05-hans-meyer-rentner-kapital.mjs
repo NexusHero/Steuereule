@@ -1,4 +1,5 @@
 // Scenario 05: Hans Meyer (Senior / Rentner, Gesetzliche Rente § 22, Kapitalerträge & PDF Printout)
+import { downloadWithStepUp } from '../harness/step-up.mjs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -114,7 +115,7 @@ export async function runScenario05(browser, webOrigin, sql) {
   await page.waitForTimeout(500)
 
   // UX review K3: a pensioner is estimated now — nothing withheld from 24.000 € pension, so a back payment.
-  await assertCockpitEstimate(page, 'Scenario 05', { direction: 'Nachzahlung' })
+  await assertCockpitEstimate(page, 'Scenario 05', { direction: 'Nachzahlung', shown: '727–834 €' })
 
   const masterDataBtn = page.locator('[data-testid="cockpit-stammdaten"]')
   await masterDataBtn.waitFor({ state: 'visible', timeout: 10_000 })
@@ -143,10 +144,7 @@ export async function runScenario05(browser, webOrigin, sql) {
 
   const downloadButton = page.locator('[data-testid="ausdruck-herunterladen-bearbeitbar"]')
   await downloadButton.waitFor({ state: 'visible', timeout: 15_000 })
-  const [download] = await Promise.all([
-    page.waitForEvent('download', { timeout: 20_000 }),
-    downloadButton.click(),
-  ])
+  const download = await downloadWithStepUp(page, downloadButton)
   const filePath = await download.path()
   const pdfBytes = await fs.readFile(filePath)
   const doc = await PDFDocument.load(pdfBytes)

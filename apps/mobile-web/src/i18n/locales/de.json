@@ -157,7 +157,7 @@
     "success": {
       "heading": "Schau in dein Postfach.",
       "cta": "Weiter zum Onboarding →",
-      "secondFactor": "Unser Rat für danach: Richte nach der ersten Anmeldung unter Profil → Sicherheit eine Authenticator-App ein. Dann fragt die Anmeldung mit Passwort zusätzlich nach einem Code, und ein gestohlenes Passwort allein reicht nicht, um an deine Steuerdaten zu kommen."
+      "secondFactor": "Nach der ersten Anmeldung richtest du eine Authenticator-App ein, das gehört zu jedem Konto. Danach fragt die Anmeldung mit Passwort zusätzlich nach einem Code, und ein gestohlenes Passwort allein reicht nicht, um an deine Steuerdaten zu kommen. Du findest sie später unter Profil → Sicherheit."
     },
     "legal": {
       "beforeTerms": "Mit dem Anlegen akzeptierst du die ",
@@ -485,6 +485,11 @@
       "passkeyNote": "Ein Passkey ist ein weiterer Anmeldeweg, der vor gefälschten Anmeldeseiten schützt. Die Anmeldung mit Passwort bleibt daneben möglich.",
       "passkey": "Passkey einrichten",
       "authenticator": "Authenticator-App einrichten"
+    },
+    "zweiterFaktorPflicht": {
+      "title": "Richte deinen zweiten Faktor ein",
+      "body": "Für jedes Konto mit Passwort ist ein zweiter Faktor Pflicht. So bleiben deine Steuerdaten auch dann geschützt, wenn jemand dein Passwort kennt. Das dauert etwa eine Minute, danach geht es dort weiter, wo du warst.",
+      "signOut": "Stattdessen abmelden"
     }
   },
   "bestaetigung": {
@@ -1330,6 +1335,8 @@
     },
     "ohneReligion": "Gespeichert – nur die Religion nicht: Dafür fehlt noch deine Einwilligung.",
     "kopplung": {
+      "einladungOffen": "Es ist ein Einladungscode offen (gültig bis {{datum}}). Aus Sicherheitsgründen wird er nur einmal angezeigt, direkt nach dem Erstellen.",
+      "einladungNeu": "Neuen Einladungscode erstellen (der alte wird ungültig)",
       "codeAbgelaufenNeu": "Der Einladungscode ist abgelaufen — wähle erneut Zusammenveranlagung für einen neuen.",
       "codeGueltigBis": " (gültig bis {{datum}})",
       "codeAnzeige": "Einladungscode für Partner-Account: {{code}}{{bis}}",

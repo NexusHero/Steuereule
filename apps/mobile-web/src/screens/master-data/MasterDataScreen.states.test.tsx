@@ -112,7 +112,7 @@ describe('the partner section', () => {
     server.use(
       http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)),
       http.get('*/v1/steuerjahre/:jahr/kopplung', () => HttpResponse.json(NO_LINK)),
-      http.post('*/v1/steuerjahre/:jahr/kopplung/beitreten/:code', () => HttpResponse.error()),
+      http.post('*/v1/steuerjahre/:jahr/kopplung/beitreten', () => HttpResponse.error()),
     )
     renderScreen()
     fireEvent.change(await screen.findByTestId('kopplung-code'), { target: { value: 'abc123' } })
@@ -125,7 +125,7 @@ describe('the partner section', () => {
     server.use(
       http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)),
       http.get('*/v1/steuerjahre/:jahr/kopplung', () => HttpResponse.json(NO_LINK)),
-      http.post('*/v1/steuerjahre/:jahr/kopplung/beitreten/:code', () => ((posted = true), HttpResponse.json({}))),
+      http.post('*/v1/steuerjahre/:jahr/kopplung/beitreten', () => ((posted = true), HttpResponse.json({}))),
     )
     renderScreen()
     fireEvent.click(await screen.findByTestId('kopplung-beitreten'))

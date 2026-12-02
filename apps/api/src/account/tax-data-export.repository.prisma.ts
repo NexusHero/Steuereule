@@ -35,6 +35,7 @@ const OMITTED_FIELDS = new Set([
   'confirmation',
   // A live partner invitation lets whoever holds the file join the year and reach the person's data.
   'invitationCode',
+  'invitationCodeHash',
 ])
 
 /**

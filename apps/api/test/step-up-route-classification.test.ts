@@ -42,18 +42,22 @@ const SENSITIVE: Readonly<Record<string, { readonly action: SensitiveAction; rea
   },
   'LinkController.withdrawConsent': { action: 'changes-consent' },
   'AccountDeletionController.deleteAccount': { action: 'ends-account', mechanism: 'FreshAuthChecker.assertFreshAuth: fresh session, step-up grant or the password in the body.' },
+  'PrintoutController.printout': { action: 'exports-account' },
+  'PrintoutController.summary': { action: 'exports-account' },
+  'BusinessController.gobd': { action: 'exports-account' },
   'AccountExportController.exportAccount': { action: 'exports-account', mechanism: 'FreshAuthChecker.assertFreshSessionOrStepUp (ADR-0107 L1).' },
 }
 
-/** Controllers none of whose routes is sensitive under the rule, with the reason. */
+/** Controllers whose routes are ordinary under the rule, with the reason; a route named in SENSITIVE is the exception. */
 const ORDINARY_CONTROLLERS: Readonly<Record<string, string>> = {
   AccountVerificationController: 'Reads whether the caller’s own address is confirmed and the deletion floor (ADR-0030).',
+  AccountSecondFactorController: 'Reads whether the caller’s own account has its second factor (ADR-0117); it changes nothing.',
   AddressController: 'Street search.',
   SpeechController: 'Turns text the caller sends into audio (ADR-0115): it reads nothing of the account and changes nothing.',
   AdvisorController: 'The caller’s own conversations; the model providers get text only under the owl consent, which is not access for a third party to the account.',
   AssessmentController: 'The caller’s own Bescheid.',
   AuthCapabilitiesController: 'Static.',
-  BusinessController: 'The caller’s own books. The E-Bilanz goes to the tax office as the caller’s own filing, with a verified address (API-13); no access is created.',
+  BusinessController: 'The caller’s own books, except the GoBD data export, which is the whole book in one download and takes the step-up like the account export (audit 2026-12-02). The E-Bilanz goes to the tax office as the caller’s own filing, with a verified address (API-13); no access is created.',
   CapabilitiesController: 'Static.',
   CapitalController: 'Own mask rows.',
   ChSalaryCertificateController: 'Own mask rows.',
@@ -75,7 +79,7 @@ const ORDINARY_CONTROLLERS: Readonly<Record<string, string>> = {
   OAuthDiscoveryController: 'Static metadata.',
   OwlModeController: 'Owl settings and the personal-data consent: future chat text goes to the named model providers, not to the caller, and nothing outlives the session (API-11 stays with the consent text).',
   PensionController: 'Own mask rows.',
-  PrintoutController: 'Own printout.',
+  PrintoutController: 'Own printout checks and templates; the two PDFs hold the whole return and take the step-up like the account export (audit 2026-12-02).',
   ProfileController: 'Own profile.',
   ReceiptController: 'Own receipts.',
   ReceiptParseController: 'Own receipts.',
@@ -134,7 +138,7 @@ describe('the step-up rule decides every route and every better-auth endpoint', 
     await app.close()
   })
 
-  const ordinary = (r: Route) => ORDINARY_CONTROLLERS[r.controller] !== undefined || (ORDINARY_ROUTES[r.controller]?.handlers.includes(r.key.split('.')[1]!) ?? false)
+  const ordinary = (r: Route) => (ORDINARY_CONTROLLERS[r.controller] !== undefined && SENSITIVE[r.key] === undefined) || (ORDINARY_ROUTES[r.controller]?.handlers.includes(r.key.split('.')[1]!) ?? false)
 
   it('finds the routes of the app', () => {
     expect(routes.length).toBeGreaterThan(180)

@@ -11,6 +11,7 @@ import { request as playwrightRequest } from 'playwright-core'
 import { startStack } from '../harness/stack.mjs'
 import { signUpOutOfBand } from '../harness/flows.mjs'
 import { verifyEmailSql } from '../harness/email-hash.mjs'
+import { signInWithSecondFactor } from '../harness/second-factor.mjs'
 
 const PASSWORD = 'Sicheres-Passwort-1!'
 const YEAR = 2026
@@ -110,7 +111,7 @@ async function main() {
     sql(verifyEmailSql(email))
     const api = await playwrightRequest.newContext({ baseURL: apiOrigin, extraHTTPHeaders: { origin: webOrigin } })
     await sleep(4000)
-    await api.post('/api/auth/sign-in/email', { data: { email, password: PASSWORD } })
+    await signInWithSecondFactor(api, email, PASSWORD, 'chat-coverage')
     if (persona.setup) await persona.setup(api)
 
     const turns = []

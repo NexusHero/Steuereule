@@ -29,7 +29,8 @@ import type {
   AccountVerificationDto,
   DeleteAccountRequestDto,
   DeleteAccountResponseDto,
-  ExportDocumentDto
+  ExportDocumentDto,
+  SecondFactorStatusDto
 } from './account.schemas';
 
 import { httpClient } from '../http-client';
@@ -396,6 +397,117 @@ export function useAccountVerificationControllerVerification<TData = Awaited<Ret
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getAccountVerificationControllerVerificationQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type accountSecondFactorControllerStatusResponse200 = {
+  data: SecondFactorStatusDto
+  status: 200
+}
+
+export type accountSecondFactorControllerStatusResponse403 = {
+  data: void
+  status: 403
+}
+
+export type accountSecondFactorControllerStatusResponseSuccess = (accountSecondFactorControllerStatusResponse200) & {
+  headers: Headers;
+};
+export type accountSecondFactorControllerStatusResponseError = (accountSecondFactorControllerStatusResponse403) & {
+  headers: Headers;
+};
+
+export const getAccountSecondFactorControllerStatusUrl = () => {
+
+
+
+
+  return `/v1/account/second-factor`
+}
+
+export const accountSecondFactorControllerStatus = async ( options?: Parameters<typeof httpClient>[1]): Promise<accountSecondFactorControllerStatusResponseSuccess> => {
+
+  return httpClient<accountSecondFactorControllerStatusResponseSuccess>(getAccountSecondFactorControllerStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAccountSecondFactorControllerStatusQueryKey = () => {
+    return [
+    `/v1/account/second-factor`
+    ] as const;
+    }
+
+
+export const getAccountSecondFactorControllerStatusQueryOptions = <TData = Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAccountSecondFactorControllerStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>> = ({ signal }) => accountSecondFactorControllerStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AccountSecondFactorControllerStatusQueryResult = NonNullable<Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>>
+export type AccountSecondFactorControllerStatusQueryError = void
+
+
+export function useAccountSecondFactorControllerStatus<TData = Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>, TError = void>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>,
+          TError,
+          Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountSecondFactorControllerStatus<TData = Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>,
+          TError,
+          Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountSecondFactorControllerStatus<TData = Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountSecondFactorControllerStatus<TData = Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>, TError = void>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountSecondFactorControllerStatus>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAccountSecondFactorControllerStatusQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

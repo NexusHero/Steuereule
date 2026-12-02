@@ -150,7 +150,7 @@ export async function runScenario02(browser, webOrigin, _sql, { keepOpen = false
 
   await pageMarkus.locator('[data-testid="kopplung-zusammen"]').click()
   // The invitation code grants a third party access: an older session confirms the password first (step-up rule).
-  await confirmStepUpIfAsked(pageMarkus, { stepUpTestId: 'kopplung-einladung-stepup', doneTestId: 'kopplung-code-anzeige', password: s.markus.password })
+  await confirmStepUpIfAsked(pageMarkus, { stepUpTestId: 'kopplung-einladung-stepup', doneTestId: 'kopplung-code-anzeige', email: s.markus.email, password: s.markus.password })
   await saveMasterData(pageMarkus, 'Scenario 02')
 
   await pageMarkus.locator('[data-testid="kopplung-code-anzeige"]').waitFor({ state: 'visible', timeout: 10_000 })

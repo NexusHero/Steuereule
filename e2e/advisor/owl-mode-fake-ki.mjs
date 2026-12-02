@@ -16,8 +16,9 @@
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { skipSplash, submitLogin } from '../harness/flows.mjs'
+import { skipSplash, submitLoginWithSecondFactor } from '../harness/flows.mjs'
 import { PASSWORD, createAccount, call } from '../harness/api-account.mjs'
+import { watchChat as watchChatOf, chatIsFree as chatIsFreeOf, isTurn } from '../harness/chat-idle.mjs'
 
 const AUTH_BUCKET = { windowMs: 10_000, max: 3, shared: true }
 const TAG = 'owl-mode-fake-ki'
@@ -61,21 +62,10 @@ async function signIn(browser, webOrigin, email, breakpoint) {
   guardAgainst429(page, fail, '/api/auth/')
   await skipSplash(page, webOrigin)
   await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-  await submitLogin(page, email, PASSWORD)
+  await submitLoginWithSecondFactor(page, email, PASSWORD, TAG)
   await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
   return { ctx, page }
 }
-
-const isOpeningRead = (request) => request.method() === 'GET' && new URL(request.url()).pathname.endsWith('/advisor/opening')
-const isTurn = (request) => request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/advisor/stream')
-
-/**
- * What the chat of a page is doing, read off its own requests. The owl opens an empty conversation herself when
- * the case changed since her last opening (ADR-0067 §11): the app reads `/advisor/opening` and, when that says
- * `shouldOpen`, starts a turn nobody typed. While any turn streams the send button is the stop button, so a
- * message sent then is not sent. The reads, an announced opening and the running turns tell when the chat is free.
- */
-const chats = new WeakMap()
 
 // The API allows ten turns a minute (`@Throttle` on POST /advisor/stream, advisor.controller.ts). Every turn that
 // leaves any page of this gate is noted here, the owl's own openings included, so `ask` can wait for room instead
@@ -83,6 +73,12 @@ const chats = new WeakMap()
 // that answer fails for a reason that is not its subject. Nothing clears or loosens the limit.
 const TURN_LIMIT = { windowMs: 60_000, max: 10 }
 const turnsSent = []
+const noteTurn = () => turnsSent.push(Date.now())
+const watchChat = (page) => watchChatOf(page, { onTurn: noteTurn })
+const chatIsFree = (page, label) => {
+  watchChat(page)
+  return chatIsFreeOf(page, label)
+}
 async function turnLimitHasRoom(label) {
   const inWindow = () => turnsSent.filter((at) => Date.now() - at < TURN_LIMIT.windowMs)
   const recent = inWindow()
@@ -92,56 +88,6 @@ async function turnLimitHasRoom(label) {
   console.log(`[${TAG}] ${label}: ${recent.length}/${TURN_LIMIT.max} turns in the last minute — waiting ${waitMs}ms rather than sending into the limit.`)
   await new Promise((resolve) => setTimeout(resolve, waitMs))
 }
-function watchChat(page) {
-  let chat = chats.get(page)
-  if (chat) return chat
-  chat = { readingOpening: 0, openingAnnouncedAt: null, turnsRunning: 0 }
-  page.on('request', (request) => {
-    if (isOpeningRead(request)) chat.readingOpening += 1
-    if (isTurn(request)) {
-      turnsSent.push(Date.now())
-      chat.turnsRunning += 1
-      // Any turn settles the announcement: the opening itself, or a message that got in first (the conversation
-      // is then no longer empty and the owl does not open it).
-      chat.openingAnnouncedAt = null
-    }
-  })
-  page.on('response', async (response) => {
-    if (!isOpeningRead(response.request())) return
-    const answer = await response.json().catch(() => null)
-    if (answer?.shouldOpen === true && chat.turnsRunning === 0) chat.openingAnnouncedAt = Date.now()
-    chat.readingOpening -= 1
-  })
-  const ended = (request) => {
-    if (isTurn(request)) chat.turnsRunning -= 1
-    // A read that failed gets no response event; one that got its response was counted down there.
-    if (isOpeningRead(request) && request.failure() !== null) chat.readingOpening -= 1
-  }
-  page.on('requestfinished', ended)
-  page.on('requestfailed', ended)
-  chats.set(page, chat)
-  return chat
-}
-
-/** Waits until the chat has decided about its opening, any opening it announced has run, and no turn is streaming. */
-async function chatIsFree(page, label) {
-  const chat = watchChat(page)
-  const deadline = Date.now() + 30_000
-  let freeSince = null
-  while (Date.now() < deadline) {
-    // The app opens once per conversation: a second read that says `shouldOpen` for a conversation it already
-    // opened starts nothing. An announcement no turn followed within five seconds is such a read.
-    if (chat.openingAnnouncedAt !== null && Date.now() - chat.openingAnnouncedAt > 5_000) chat.openingAnnouncedAt = null
-    const free = chat.readingOpening === 0 && chat.openingAnnouncedAt === null && chat.turnsRunning === 0
-    if (!free) freeSince = null
-    else if (freeSince === null) freeSince = Date.now()
-    // Free for a moment, not for an instant: the read of the opening follows the read of the session.
-    else if (Date.now() - freeSince >= 500) return
-    await page.waitForTimeout(50)
-  }
-  fail(`${label}: the chat did not become free within 30 s (opening being read: ${chat.readingOpening}, opening announced: ${chat.openingAnnouncedAt !== null}, turns streaming: ${chat.turnsRunning})`)
-}
-
 async function openEule(page) {
   watchChat(page)
   await page.getByRole('tab', { name: 'Eule' }).click()

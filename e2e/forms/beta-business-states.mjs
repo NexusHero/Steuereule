@@ -16,7 +16,7 @@
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429, authoredText } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { submitLogin } from '../harness/flows.mjs'
+import { submitLoginWithSecondFactor } from '../harness/flows.mjs'
 import { PASSWORD, createAccount, call, answer, browserLogin } from '../harness/api-account.mjs'
 import { snapshotPage } from '../harness/failure-snapshot.mjs'
 
@@ -226,7 +226,7 @@ async function main() {
     await page.locator(tid('business-anmelden')).click()
     await page.waitForURL((u) => u.pathname === '/login', { timeout: 15_000 }).catch(() => fail(`Account required: „Neu anmelden“ should open the sign-in, the page is at ${page.url()}`))
     await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-    await submitLogin(page, user.email, PASSWORD)
+    await submitLoginWithSecondFactor(page, user.email, PASSWORD, TAG)
     await page
       .waitForURL((u) => u.pathname === `/app/steuerjahr/${YEAR}/selbststaendig/voranmeldungen`, { timeout: 20_000 })
       .catch(() => fail(`Account required: after the sign-in the app should come back to the Voranmeldungen, the page is at ${page.url()}`))

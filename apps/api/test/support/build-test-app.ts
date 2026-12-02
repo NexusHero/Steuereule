@@ -79,9 +79,11 @@ export async function buildTestApp(options?: {
   /**
    * Maps `better-auth.session_token` cookie values to authenticated userIds for `@RequiresAccount()` tests.
    * A plain string is a verified account; pass `{ userId, emailVerified: false }` to exercise the
-   * `@RequiresVerifiedEmail()` gate (ADR-0103) with an unverified one.
+   * `@RequiresVerifiedEmail()` gate (ADR-0103) with an unverified one. An account has the second factor
+   * (ADR-0117) unless `twoFactorEnabled: false` says otherwise; `providers` are its sign-in methods
+   * (default: a password).
    */
-  sessionsByToken?: Readonly<Record<string, string | { userId: string; emailVerified?: boolean }>>
+  sessionsByToken?: Readonly<Record<string, string | { userId: string; emailVerified?: boolean; twoFactorEnabled?: boolean; providers?: readonly string[] }>>
 }): Promise<{
   app: NestFastifyApplication
   repository: FakeProfileRepository
@@ -236,6 +238,19 @@ export async function buildTestApp(options?: {
       enabledSocialProviders: [],
       rateLimitStorage: createResettableRateLimitStorage(),
       auth: {
+        $context: Promise.resolve({
+          internalAdapter: {
+            findAccounts: async (userId: string) => {
+              const entry = Object.values(sessions).find((candidate) => typeof candidate !== 'string' && candidate.userId === userId)
+              const providers = typeof entry === 'object' ? entry.providers ?? ['credential'] : ['credential']
+              return providers.map((providerId) => ({ providerId }))
+            },
+            findUserById: async (userId: string) => {
+              const entry = Object.values(sessions).find((candidate) => typeof candidate !== 'string' && candidate.userId === userId)
+              return { twoFactorEnabled: typeof entry === 'object' ? entry.twoFactorEnabled ?? true : true }
+            },
+          },
+        }),
         api: {
           getSession: async ({ headers }: { headers: Headers }) => {
             const rawCookie = headers.get('cookie') ?? ''
@@ -247,8 +262,9 @@ export async function buildTestApp(options?: {
                 if (entry) {
                   const userId = typeof entry === 'string' ? entry : entry.userId
                   const emailVerified = typeof entry === 'string' ? true : entry.emailVerified ?? true
+                  const twoFactorEnabled = typeof entry === 'string' ? true : entry.twoFactorEnabled ?? true
                   // A session that has just signed in: fresh for the step-up rule, inside the absolute cap.
-                  return { user: { id: userId, emailVerified }, session: { id: `sess-${token}`, createdAt: new Date() } }
+                  return { user: { id: userId, emailVerified, twoFactorEnabled }, session: { id: `sess-${token}`, createdAt: new Date() } }
                 }
               }
             }

@@ -21,9 +21,26 @@ export class FakeLinkRepository implements PartnerCouplingRepository {
     return Promise.resolve([...this.store.values()].filter((r) => r.personAUserId === personAUserId).sort((a, b) => a.taxYear - b.taxYear))
   }
 
-  findByInvitationCode(code: string): Promise<PartnerCouplingRecord | null> {
+  listForUserAndYear(userId: string, taxYear: number): Promise<PartnerCouplingRecord[]> {
+    return Promise.resolve([...this.store.values()].filter((r) => r.taxYear === taxYear && (r.personAUserId === userId || r.personBUserId === userId)))
+  }
+
+  replaceInvitation(
+    personAUserId: string,
+    taxYear: number,
+    expectedPersonBUserId: string,
+    data: { invitationCodeHash: string | null; invitationCodeValidUntil: Date | null },
+  ): Promise<boolean> {
+    const k = key(personAUserId, taxYear)
+    const row = this.store.get(k)
+    if (!row || row.filingType !== 'zusammen' || row.personBUserId !== expectedPersonBUserId) return Promise.resolve(false)
+    this.store.set(k, { ...row, ...data })
+    return Promise.resolve(true)
+  }
+
+  findByInvitationCodeHash(codeHash: string): Promise<PartnerCouplingRecord | null> {
     for (const r of this.store.values()) {
-      if (r.invitationCode === code) return Promise.resolve(r)
+      if (r.invitationCodeHash === codeHash) return Promise.resolve(r)
     }
     return Promise.resolve(null)
   }
@@ -34,7 +51,7 @@ export class FakeLinkRepository implements PartnerCouplingRepository {
     data: {
       personBUserId: string
       filingType: 'einzel' | 'zusammen'
-      invitationCode?: string | null
+      invitationCodeHash?: string | null
       invitationCodeValidUntil?: Date | null
       personBConsentedAt?: Date | null
     },
@@ -48,7 +65,7 @@ export class FakeLinkRepository implements PartnerCouplingRepository {
       personBUserId: data.personBUserId,
       taxYear,
       filingType: data.filingType,
-      invitationCode: data.invitationCode ?? null,
+      invitationCodeHash: data.invitationCodeHash ?? null,
       invitationCodeValidUntil: data.invitationCodeValidUntil ?? null,
       personBConsentedAt: data.personBConsentedAt !== undefined ? data.personBConsentedAt : existing?.personBUserId === data.personBUserId ? (existing.personBConsentedAt ?? null) : null,
     }
@@ -56,10 +73,10 @@ export class FakeLinkRepository implements PartnerCouplingRepository {
     return Promise.resolve(record)
   }
 
-  claimInvitation(code: string, taxYear: number, personBUserId: string, now: Date): Promise<PartnerCouplingRecord | null> {
+  claimInvitation(codeHash: string, taxYear: number, personBUserId: string, now: Date): Promise<PartnerCouplingRecord | null> {
     for (const [k, r] of this.store.entries()) {
-      if (r.invitationCode === code && r.taxYear === taxYear && r.invitationCodeValidUntil !== null && r.invitationCodeValidUntil > now) {
-        const updated = { ...r, personBUserId, invitationCode: null, invitationCodeValidUntil: null, personBConsentedAt: now }
+      if (r.invitationCodeHash === codeHash && r.taxYear === taxYear && r.invitationCodeValidUntil !== null && r.invitationCodeValidUntil > now) {
+        const updated = { ...r, personBUserId, invitationCodeHash: null, invitationCodeValidUntil: null, personBConsentedAt: now }
         this.store.set(k, updated)
         return Promise.resolve(updated)
       }

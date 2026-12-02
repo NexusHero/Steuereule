@@ -4,7 +4,7 @@
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { FLOW_COPY, skipSplash, submitLogin } from '../harness/flows.mjs'
+import { FLOW_COPY, skipSplash, submitLoginWithSecondFactor } from '../harness/flows.mjs'
 import { PASSWORD, createAccount, call } from '../harness/api-account.mjs'
 
 const AUTH_BUCKET = { windowMs: 10_000, max: 3, shared: true }
@@ -58,7 +58,7 @@ const KONTO_WAND_LOGIN = 'Ich hab schon ein Konto'
 
 async function login(page, email) {
   await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-  await submitLogin(page, email, PASSWORD)
+  await submitLoginWithSecondFactor(page, email, PASSWORD, TAG)
 }
 
 const pathOf = (page) => new URL(page.url()).pathname.replace(/\/$/, '') || '/'

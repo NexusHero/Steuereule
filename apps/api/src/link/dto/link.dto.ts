@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { RELIGION_KEYS } from '@steuereule/core'
-import { IsBoolean, IsIn, IsOptional, IsString, MaxLength } from 'class-validator'
+import { IsBoolean, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator'
 import { NoControlCharacters } from '../../common/no-control-characters.validator.js'
 import { IsTaxId } from '../../profile/dto/steuer-id.validators.js'
 
@@ -8,6 +8,22 @@ export class SetLinkDto {
   @ApiProperty({ type: String, enum: ['einzel', 'zusammen'], example: 'zusammen' })
   @IsIn(['einzel', 'zusammen'])
   filingType!: 'einzel' | 'zusammen'
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description: 'With an open invitation: replace it by a new code (the stored one cannot be shown again). Needs the step-up.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  newInvitation?: boolean
+}
+
+export class JoinWithCodeDto {
+  @ApiProperty({ type: String, example: '9F3A0C71B2E4D658', description: 'The invitation code of Person A. It travels in the body: a path ends up in logs and the browser history.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  code!: string
 }
 
 export class LinkPersonBDto {
@@ -66,7 +82,7 @@ export class LinkResponseDto {
   @ApiPropertyOptional({ type: String, nullable: true, example: 'person-b-user-id' })
   personBUserId?: string | null
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: '9F3A0C71B2E4D658' })
+  @ApiPropertyOptional({ type: String, nullable: true, example: '9F3A0C71B2E4D658', description: 'The code, in the answer of the call that minted it and nowhere else: the server stores only its hash.' })
   invitationCode?: string | null
 
   @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true, description: 'After this moment the code no longer links.' })

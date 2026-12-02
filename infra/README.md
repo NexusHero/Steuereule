@@ -191,7 +191,7 @@ backup has expired. Receipt files and `HouseholdPerson.sealed` use the keystore 
 - **Street data is in the image, geo-IP is not (OPS-15).** The API image fetches the pinned street extract
   (ODbL, checksum in `apps/api/scripts/fetch-street-data.ts`) and sets `STREET_DATA_PATH`. No geo-IP source is
   pinned (ADR-0024: its licence must be read by a person first), so the device list shows the region as
-  unknown. To enable it, pick a source, fetch it with `scripts/fetch-geoip-database.ts`, and mount the file
+  unknown. To enable it, pick a source, fetch it with `apps/api/scripts/fetch-geoip-database.ts`, and mount the file
   (for example a Cloud Storage volume) with `GEOIP_DATABASE_PATH`.
 - **Payment on a deployment (OPS-6).** Stripe is required, so the dead end "payment not set up on this
   environment" cannot occur on a deployment; it remains only on a local stack without Stripe.

@@ -14,6 +14,7 @@ import { STEP_UP_GRANT_REPOSITORY } from '../auth/step-up-grant.repository.js'
 import { PrismaStepUpGrantRepository } from '../auth/step-up-grant.repository.prisma.js'
 import { AccountDeletionController } from './account-deletion.controller.js'
 import { AccountExportController } from './account-export.controller.js'
+import { AccountSecondFactorController } from './account-second-factor.controller.js'
 import { AccountVerificationController } from './account-verification.controller.js'
 import { AccountVerificationService } from './account-verification.service.js'
 import { KeystoreModule } from '../keystore/keystore.module.js'
@@ -31,7 +32,7 @@ import { PrismaTaxDataExportRepository } from './tax-data-export.repository.pris
 
 @Module({
   imports: [PrismaModule, AuditModule, ProfileModule, KeystoreModule, HouseholdCoreModule, StorageModule],
-  controllers: [AccountDeletionController, AccountExportController, AccountVerificationController],
+  controllers: [AccountDeletionController, AccountExportController, AccountVerificationController, AccountSecondFactorController],
   providers: [
     GuestRetentionService,
     LifecycleSweepService,

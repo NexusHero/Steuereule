@@ -236,6 +236,102 @@ describe('who becomes Person B (coupling guard)', () => {
   })
 })
 
+// Security audit of 2026-12-02: Person B reaches every row of each Person A she is coupled with
+// (`app_rls.all_year_owners()`), so a caller who could write a coupling row naming herself as Person B of any
+// account would reach that account. The database refuses the row (`app_rls.guard_person_a`).
+describe('who is Person A (coupling guard)', () => {
+  const victim = `rls-v-${run}`
+  const intruder = `rls-x-${run}`
+  const other = `rls-w-${run}`
+  const refusal = /only Person A or a named system path/
+
+  const insertCoupling = (settings: { userId?: string; system?: string }, a: string, b: string, year: number) =>
+    as(settings, (tx) => tx.$executeRaw`INSERT INTO "SteuerjahrKopplung" ("id", "personAUserId", "personBUserId", "steuerjahr", "veranlagungsart", "updatedAt") VALUES (${randomUUID()}, ${a}, ${b}, ${year}, 'zusammen', now())`)
+  const insertHouseholdLink = (settings: { userId?: string; system?: string }, a: string, b: string) =>
+    as(settings, (tx) => tx.$executeRaw`INSERT INTO "PartnerVerknuepfung" ("id", "personANutzerId", "personBNutzerId", "gueltigAb", "updatedAt") VALUES (${randomUUID()}, ${a}, ${b}, 2031, now())`)
+  const victimYears = (tx: Prisma.TransactionClient) =>
+    tx.$queryRaw<{ steuerjahr: number }[]>`SELECT "steuerjahr" FROM "TaxYear" WHERE "userId" = ${victim} ORDER BY "steuerjahr"`.then((rows) => rows.map((row) => row.steuerjahr))
+  const victimProfiles = (tx: Prisma.TransactionClient) =>
+    tx.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM "Profile" WHERE "userId" = ${victim}`.then((rows) => Number(rows[0]!.n))
+
+  beforeAll(async () => {
+    await owner.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('steuereule.system', 'test-fixture', true)`
+      for (const userId of [victim, intruder]) {
+        await tx.$executeRaw`INSERT INTO "Profile" ("id", "userId", "firstName", "lastName", "updatedAt") VALUES (${randomUUID()}, ${userId}, 'x', 'y', now())`
+      }
+      for (const year of [2030, 2031]) {
+        await tx.$executeRaw`INSERT INTO "TaxYear" ("id", "userId", "steuerjahr", "baseEstimate", "openItems", "updatedAt") VALUES (${randomUUID()}, ${victim}, ${year}, 0, 0, now())`
+      }
+    })
+  })
+
+  afterAll(async () => {
+    await owner.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config('steuereule.system', 'test-fixture', true)`
+      await tx.$executeRaw`DELETE FROM "SteuerjahrKopplung" WHERE "personAUserId" IN (${victim}, ${intruder}, ${other}) OR "personBUserId" = ${intruder}`
+      await tx.$executeRaw`DELETE FROM "PartnerVerknuepfung" WHERE "personANutzerId" IN (${victim}, ${intruder}, ${other}) OR "personBNutzerId" = ${intruder}`
+      // The later suites count the profiles of this run: this one leaves none of its own behind.
+      await tx.$executeRaw`DELETE FROM "TaxYear" WHERE "userId" = ${victim}`
+      await tx.$executeRaw`DELETE FROM "Profile" WHERE "userId" IN (${victim}, ${intruder})`
+    })
+  })
+
+  it('a caller cannot couple herself to another account as its Person B, by insert or by moving an own row, and reaches none of its rows', async () => {
+    await expect(insertCoupling({ userId: intruder }, victim, intruder, 2031)).rejects.toThrow(refusal)
+    await expect(insertHouseholdLink({ userId: intruder }, victim, intruder)).rejects.toThrow(refusal)
+    // An upsert whose conflict branch would only touch another column still proposes the row: refused.
+    await expect(
+      as({ userId: intruder }, (tx) => tx.$executeRaw`INSERT INTO "PartnerVerknuepfung" ("id", "personANutzerId", "personBNutzerId", "gueltigAb", "updatedAt") VALUES (${randomUUID()}, ${victim}, ${intruder}, 2031, now()) ON CONFLICT ("personANutzerId") DO UPDATE SET "beendetAb" = 2032`),
+    ).rejects.toThrow(refusal)
+
+    // Her own rows she writes as before: she is their Person A.
+    await expect(insertCoupling({ userId: intruder }, intruder, `spouse_${intruder}_2031`, 2031)).resolves.toBe(1)
+    await expect(insertHouseholdLink({ userId: intruder }, intruder, '')).resolves.toBe(1)
+    await expect(as({ userId: intruder }, (tx) => tx.$executeRaw`UPDATE "SteuerjahrKopplung" SET "veranlagungsart" = 'einzel', "personBUserId" = '' WHERE "personAUserId" = ${intruder} AND "steuerjahr" = 2031`)).resolves.toBe(1)
+    // Moving them to another Person A, with herself as Person B, is the same coupling by another statement.
+    await expect(
+      as({ userId: intruder }, (tx) => tx.$executeRaw`UPDATE "SteuerjahrKopplung" SET "personAUserId" = ${victim}, "personBUserId" = ${intruder} WHERE "personAUserId" = ${intruder} AND "steuerjahr" = 2031`),
+    ).rejects.toThrow(refusal)
+    await expect(
+      as({ userId: intruder }, (tx) => tx.$executeRaw`UPDATE "PartnerVerknuepfung" SET "personANutzerId" = ${victim}, "personBNutzerId" = ${intruder} WHERE "personANutzerId" = ${intruder}`),
+    ).rejects.toThrow(refusal)
+
+    expect(await as({ userId: intruder }, victimYears)).toEqual([])
+    expect(await as({ userId: intruder }, victimProfiles)).toBe(0)
+    const couplingsOfVictim = (tx: Prisma.TransactionClient) =>
+      tx.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM "SteuerjahrKopplung" WHERE "personAUserId" = ${victim}`.then((rows) => Number(rows[0]!.n))
+    expect(await as({ system: 'test-fixture' }, couplingsOfVictim)).toBe(0)
+  })
+
+  it('without an identity nothing is written, and a system path writes for every Person A', async () => {
+    // The guard fires before the policy is checked; either one refuses.
+    await expect(insertCoupling({}, victim, '', 2030)).rejects.toThrow(/row-level security|only Person A or a named system path/)
+    await expect(insertCoupling({ system: 'guest-takeover' }, other, '', 2030)).resolves.toBe(1)
+    await expect(as({ system: 'guest-takeover' }, (tx) => tx.$executeRaw`UPDATE "SteuerjahrKopplung" SET "personAUserId" = ${victim} WHERE "personAUserId" = ${other} AND "steuerjahr" = 2030`)).resolves.toBe(1)
+  })
+
+  it('redeeming an invitation stays possible as its system path; Person B then keeps Person A as she is', async () => {
+    // Person A sets up the joint year herself; the redemption names Person B on A's row as 'partner-invitation'.
+    await expect(insertCoupling({ userId: victim }, victim, `spouse_${victim}_2031`, 2031)).resolves.toBe(1)
+    await expect(
+      as({ system: 'partner-invitation' }, (tx) => tx.$executeRaw`UPDATE "SteuerjahrKopplung" SET "personBUserId" = ${intruder}, "personBZustimmungAm" = now() WHERE "personAUserId" = ${victim} AND "steuerjahr" = 2031`),
+    ).resolves.toBe(1)
+    await expect(insertHouseholdLink({ system: 'partner-invitation' }, victim, intruder)).resolves.toBe(1)
+    // Coupled by the invitation, Person B reaches Person A's years (ADR-0062 decision 7).
+    expect(await as({ userId: intruder }, victimYears)).toEqual([2030, 2031])
+
+    // B withdraws and gives her consent on A's row: Person A stays, so the guard does not apply.
+    await expect(as({ userId: intruder }, (tx) => tx.$executeRaw`UPDATE "SteuerjahrKopplung" SET "personBZustimmungAm" = NULL WHERE "personAUserId" = ${victim} AND "steuerjahr" = 2031`)).resolves.toBe(1)
+    await expect(as({ userId: intruder }, (tx) => tx.$executeRaw`UPDATE "SteuerjahrKopplung" SET "personBZustimmungAm" = now() WHERE "personAUserId" = ${victim} AND "steuerjahr" = 2031`)).resolves.toBe(1)
+    // Person A ends the household link: a plain update of her own row.
+    await expect(as({ userId: victim }, (tx) => tx.$executeRaw`UPDATE "PartnerVerknuepfung" SET "beendetAb" = 2032 WHERE "personANutzerId" = ${victim}`)).resolves.toBe(1)
+    // B cannot hand the coupling on to a third account as its Person A.
+    await expect(as({ userId: intruder }, (tx) => tx.$executeRaw`UPDATE "SteuerjahrKopplung" SET "personAUserId" = ${other} WHERE "personAUserId" = ${victim} AND "steuerjahr" = 2031`)).rejects.toThrow(refusal)
+    await expect(as({ userId: intruder }, (tx) => tx.$executeRaw`UPDATE "PartnerVerknuepfung" SET "personANutzerId" = ${other} WHERE "personANutzerId" = ${victim}`)).rejects.toThrow(refusal)
+  })
+})
+
 describe('erasing the book (erasure grant)', () => {
   const holdId = randomUUID()
   afterAll(async () => {

@@ -26,6 +26,15 @@ describe('E-Bilanz transmission', () => {
     await expect(transmitEBilanz(XBRL, 'senden', elsterTransmissionConfig({ ...READY, ELSTER_CERT_PATH: '/exit-1' }))).resolves.toMatchObject({ status: 'abgelehnt' })
   })
 
+  // Node puts the command line and the sidecar's stderr into the error of a failed run. Neither is for the user:
+  // they name the operator's paths, the Hersteller-ID and whatever the sidecar printed.
+  it('tells the user that the sidecar failed, never its command line or what it printed', async () => {
+    const result = await transmitEBilanz(XBRL, 'senden', elsterTransmissionConfig({ ...READY, ELSTER_CERT_PATH: '/exit-1' }))
+    expect(result).toEqual({ status: 'abgelehnt', messages: ['Die ERiC-Anbindung antwortete nicht (Fehlercode 1).'] })
+    const said = JSON.stringify(result)
+    for (const internal of [CLI, 'fake-eric-cli', '74931', '/exit-1', 'cannot open certificate', '--hersteller-id']) expect(said, internal).not.toContain(internal)
+  })
+
   it('passes the refusal through', async () => {
     await expect(transmitEBilanz(XBRL, 'senden', elsterTransmissionConfig({ ...READY, ELSTER_HERSTELLER_ID: '1' }))).resolves.toEqual({ status: 'abgelehnt', messages: ['Vertrag verletzt'] })
   })
