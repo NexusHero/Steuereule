@@ -1,4 +1,5 @@
 import { BusinessModule } from '../business/business.module.js'
+import { PrepaymentModule } from '../prepayment/prepayment.module.js'
 import { Module } from '@nestjs/common'
 import { PrintoutModule } from '../printout/printout.module.js'
 import { AuditModule } from '../audit/audit.module.js'
@@ -73,6 +74,7 @@ export function createAdvisorRunLog(keys: FieldEncryptionKeySet, env: NodeJS.Pro
     PrismaModule,
     PrintoutModule,
     BusinessModule,
+    PrepaymentModule,
     AuditModule,
     OwlModeModule,
     ConfirmationModule,

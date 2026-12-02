@@ -356,6 +356,21 @@ export interface CaseDigest {
   readonly furtherFacts?: CaseFurtherFacts | undefined
   /** The business of the year (ADR-0101), in figures only; absent without one or with the switch off. */
   readonly business?: CaseBusiness | undefined
+  /** The app's proposal to adjust the prepayments of the running year (§ 37 Abs. 3 EStG, ADR-0118); absent without one. */
+  readonly prepaymentProposal?: CasePrepaymentProposal | undefined
+}
+
+/** What `prepaymentAdjustment` proposes for the running year, in figures only. */
+export interface CasePrepaymentProposal {
+  readonly year: number
+  readonly kind: 'reduce' | 'increase'
+  /** The prepayments of the year as the notice set them, whole euros. */
+  readonly fixedEur: number
+  readonly targetEur: number
+  /** The next due date (ISO). */
+  readonly nextDueDate: string
+  /** The book was projected from the months that are over. */
+  readonly projected: boolean
 }
 
 /** What the owl knows of the book: enough to check a booking draft and to explain the year. */

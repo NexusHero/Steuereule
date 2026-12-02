@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common'
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import { OWN_FIRST_BUSINESS } from '../business/business.repository.js'
 import {
   ENTRY_RULE_CODES,
@@ -20,6 +20,7 @@ import { TRANSACTION_RUNNER, passThroughTransactionRunner, type TransactionRunne
 import { RECEIPT_REPOSITORY, type ReceiptRepository } from '../receipt/receipt.repository.js'
 import { TaxEstimateService, type TaxEstimateStatus } from '../tax-estimate/tax-estimate.service.js'
 import { BusinessService } from '../business/business.service.js'
+import { PrepaymentService } from '../prepayment/prepayment.service.js'
 import { ADVISOR_REPOSITORY, type AdvisorRepository } from './advisor.repository.js'
 import { PersonalDataConsentService } from '../owl-mode/personal-data-consent.service.js'
 import { AdvisorCaseFacts } from './advisor-case-facts.js'
@@ -151,6 +152,8 @@ export class AdvisorCaseDigest {
     @Inject(TaxEstimateService) private readonly taxEstimate: TaxEstimateService,
     /** The book of the self-employed (ADR-0101). */
     @Inject(BusinessService) private readonly business: BusinessService,
+    /** The proposal to adjust the prepayments of the running year (ADR-0118); absent in tests that build the digest without it. */
+    @Optional() @Inject(PrepaymentService) private readonly prepayments?: PrepaymentService,
   ) {}
 
   /** Every name that must not reach a model: the user's, the children's and the spouse's. */
@@ -184,7 +187,19 @@ export class AdvisorCaseDigest {
 
   async buildCaseDigest(userId: string, taxYear: number): Promise<CaseDigest> {
     const withInbox = await this.withReceiptInbox(userId, taxYear, await this.facts.buildCaseDigest(userId, taxYear))
-    return this.withBusiness(userId, taxYear, await this.withPrintoutGaps(userId, taxYear, withInbox))
+    return this.withPrepayments(userId, await this.withBusiness(userId, taxYear, await this.withPrintoutGaps(userId, taxYear, withInbox)))
+  }
+
+  /** The prepayment proposal of the running year (§ 37 Abs. 3 EStG), the same the prepayment page shows; a failing read leaves the digest as it was. */
+  private async withPrepayments(userId: string, digest: CaseDigest): Promise<CaseDigest> {
+    if (!this.prepayments) return digest
+    try {
+      const proposal = await this.prepayments.runningYearProposal(userId)
+      return proposal === null ? digest : { ...digest, prepaymentProposal: proposal }
+    } catch (error) {
+      this.logger.warn(`prepayment proposal for the digest failed: ${error instanceof Error ? error.name : 'unknown'}`)
+      return digest
+    }
   }
 
   /** A short business summary (ADR-0101): profit so far, VAT balance, open bank items, the book's frame. */
