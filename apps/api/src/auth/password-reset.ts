@@ -6,6 +6,15 @@ export const REQUEST_PASSWORD_RESET_PATH = '/request-password-reset'
 export const PASSWORD_RESET_WEB_ROUTE = '/passwort-zuruecksetzen'
 /** A reset link lives half an hour (ADR-0109); better-auth deletes it on use, so it works once. */
 export const PASSWORD_RESET_TOKEN_TTL_SECONDS = 30 * 60
+/**
+ * How better-auth stores the identifiers of its Verification rows. A reset token is a bearer credential and the
+ * request for one needs no sign-in, so whoever reads the table (a backup, a replica, an injection) could ask for a
+ * token for any account and pick it up there: its identifier (`reset-password:<token>`) is stored as a SHA-256
+ * hash, and the token exists only in the mail. The other identifiers stay plain: they hold no secret the holder
+ * could redeem alone (the step-up grant is keyed by the session id), and `PrismaStepUpGrantRepository` reads
+ * them from the table by that key.
+ */
+export const VERIFICATION_IDENTIFIER_STORAGE = { default: 'plain', overrides: { 'reset-password:': 'hashed' } } as const
 /** Requests per target e-mail address: mail bombing through the form is bounded whoever sends it. */
 export const PASSWORD_RESET_EMAIL_LIMIT = { window: 60 * 60, max: 3 } as const
 /** Requests per client address; the per-address default of better-auth (3 a minute) is too loose for an hour. */

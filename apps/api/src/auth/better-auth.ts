@@ -34,6 +34,7 @@ import {
   PASSWORD_RESET_TOKEN_TTL_SECONDS,
   REQUEST_PASSWORD_RESET_PATH,
   RESET_PASSWORD_RULE,
+  VERIFICATION_IDENTIFIER_STORAGE,
   enforcePasswordResetRequest,
   restrictResetLinkToWebApp,
 } from './password-reset.js'
@@ -228,6 +229,8 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
       },
     },
     socialProviders,
+    // The reset token is stored hashed; every other identifier as it is (see VERIFICATION_IDENTIFIER_STORAGE).
+    verification: { storeIdentifier: { default: VERIFICATION_IDENTIFIER_STORAGE.default, overrides: { ...VERIFICATION_IDENTIFIER_STORAGE.overrides } } },
     emailVerification: {
       sendOnSignUp: true,
       // An account that exists but was never verified (older ones, ADR-0030) gets a fresh link when it tries

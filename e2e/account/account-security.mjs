@@ -305,8 +305,11 @@ async function main() {
       console.log(`[${TAG}] ✅ Row E — deleted (${way}); the sign-in fails afterwards`)
     }
 
-    // Row F — password reset by e-mail. The stack's mail sender only logs, so the token the mail
-    // carries is read from the Verification table (identifier `reset-password:<token>`, value = user id).
+    // Row F — password reset by e-mail. The Verification table holds only the SHA-256 of a reset identifier
+    // (`reset-password:<token>`), so the token of the mail cannot be read from it, and this stack's mail sender
+    // only logs. The gate checks that the request left such a hashed row for the account, then stores a token
+    // of its own in the same form and follows the mail link with it. The mailed link itself is followed in
+    // test/acceptance/req-005-password-reset.test.ts.
     {
       const email = await account(apiOrigin, webOrigin, sql, 'reset')
       const NEW_PASSWORD = 'Ganz-Neues-Passwort-2!'
@@ -324,14 +327,21 @@ async function main() {
         fail('Row F: the request must answer with the neutral confirmation')
       }
 
-      let token = ''
-      for (let i = 0; i < 20 && token === ''; i++) {
-        token = sql(
-          `SELECT replace(identifier, 'reset-password:', '') FROM "Verification" WHERE identifier LIKE 'reset-password:%' AND value = (SELECT id FROM "User" WHERE ${whereEmail(email)}) ORDER BY "createdAt" DESC LIMIT 1`,
-        )
-        if (token === '') await page.waitForTimeout(500)
+      const userIdSql = `(SELECT id FROM "User" WHERE ${whereEmail(email)})`
+      let stored = ''
+      for (let i = 0; i < 20 && stored === ''; i++) {
+        stored = sql(`SELECT identifier FROM "Verification" WHERE value = ${userIdSql} AND identifier NOT LIKE 'step-up:%' ORDER BY "createdAt" DESC LIMIT 1`)
+        if (stored === '') await page.waitForTimeout(500)
       }
-      if (token === '') fail('Row F: the request must leave a reset token for the account')
+      if (stored === '') fail('Row F: the request must leave a reset token for the account')
+      // base64url of a SHA-256: 43 characters, and nothing of `reset-password:<token>` readable in it.
+      if (!/^[A-Za-z0-9_-]{43}$/.test(stored)) fail(`Row F: the reset token must be stored hashed, got an identifier of another form (${stored.slice(0, 15)}…)`)
+      const token = randomBytes(18).toString('base64url')
+      const hashed = createHash('sha256').update(`reset-password:${token}`).digest('base64url')
+      sql(
+        `INSERT INTO "Verification" (id, identifier, value, "expiresAt", "createdAt", "updatedAt") ` +
+          `VALUES (gen_random_uuid(), '${hashed}', ${userIdSql}, now() + interval '30 minutes', now(), now())`,
+      )
       const mailLink = `${apiOrigin}/api/auth/reset-password/${token}?callbackURL=${encodeURIComponent(`${webOrigin}/passwort-zuruecksetzen`)}`
 
       await page.goto(mailLink, { waitUntil: 'networkidle' })

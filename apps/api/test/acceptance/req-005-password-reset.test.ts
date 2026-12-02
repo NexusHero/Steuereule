@@ -78,7 +78,9 @@ describe('password reset by e-mail', () => {
     expect(`${landing.origin}${landing.pathname}`).toBe(`${WEB}/passwort-zuruecksetzen`)
     const token = landing.searchParams.get('token')!
     expect(token).toBeTruthy()
-    const stored = await prisma.verification.findFirst({ where: { identifier: `reset-password:${token}` } })
+    // The table holds the SHA-256 of the identifier, never the token itself (VERIFICATION_IDENTIFIER_STORAGE).
+    expect(await prisma.verification.findFirst({ where: { identifier: { contains: token } } })).toBeNull()
+    const stored = await prisma.verification.findFirst({ where: { identifier: createHash('sha256').update(`reset-password:${token}`).digest('base64url') } })
     expect(stored!.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(60 * 60 * 1000)
 
     const reset = await fetch(`${baseUrl}/api/auth/reset-password`, { method: 'POST', headers: HEADERS, body: JSON.stringify({ newPassword: NEW_PASSWORD, token }) })
