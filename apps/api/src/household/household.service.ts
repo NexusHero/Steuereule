@@ -207,8 +207,9 @@ export class HouseholdService {
     return {
       householdUserId: owner,
       persons: views,
+      // The question is asked of the one who may answer it (answerCandidate): Person A.
       candidates: candidates
-        .filter((c) => c.resolution === null && names.has(c.personId) && names.has(c.otherPersonId))
+        .filter((c) => owner === userId && c.resolution === null && names.has(c.personId) && names.has(c.otherPersonId))
         .map((c) => ({ id: c.id, a: { personId: c.personId, ...names.get(c.personId)! }, b: { personId: c.otherPersonId, ...names.get(c.otherPersonId)! } })),
       partnerLink: link ? { validFromYear: link.validFromYear, endedFromYear: link.endedFromYear, ownAccount: link.personBUserId !== '' } : null,
     }
@@ -295,6 +296,8 @@ export class HouseholdService {
   /** „Sind das dieselben?“ — asked once (AC 4). */
   async answerCandidate(userId: string, candidateId: string, same: boolean, taxYear: number): Promise<HouseholdView> {
     const owner = await this.householdOwner(userId, taxYear)
+    // A merge deletes a person with every year's record, also those the linked partner never shared: only Person A may (API-3).
+    if (owner !== userId) throw new ForbiddenError('ONLY_HOUSEHOLD_OWNER_ANSWERS', 'Nur die Person, der der Haushalt gehört, kann diese Frage beantworten.')
     const candidate = (await this.repo.listCandidates(owner)).find((c) => c.id === candidateId)
     if (!candidate) throw new NotFoundError('HOUSEHOLD_CANDIDATE_NOT_FOUND', 'This question does not exist.')
     if (same) {
