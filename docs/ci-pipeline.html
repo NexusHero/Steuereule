@@ -243,13 +243,13 @@ shows no skipped deploy jobs.</p>
 </tr>
 <tr>
 <td><code>correctness: mutation testing (tariff package + core estimate)</code></td>
-<td>Stryker mutates <code>packages/tarif/src/tarif.ts</code> and <code>src/engine/tax-estimate.ts</code>; the job fails when the mutation score falls below the measured baseline in <code>packages/tarif/stryker.config.json</code> or <code>packages/core/stryker.config.json</code> (core: 93 %, measured 93.18 % on 2026-12-02)</td>
+<td>Stryker mutates <code>packages/tarif/src/tarif.ts</code> and <code>src/engine/tax-estimate.ts</code>; the job fails when the mutation score falls below the measured baseline in <code>packages/tarif/stryker.config.json</code> or <code>packages/core/stryker.config.json</code> (core: 93 %, measured 94.00 % on 2026-12-02)</td>
 <td>unit (test strength)</td>
 <td><code>quality.yml</code></td>
 </tr>
 <tr>
 <td><code>correctness: mutation testing (core, around the estimate)</code></td>
-<td>The same gate for the couple's estimate, the flat tax on capital and the domain rules for provision, church tax, children, pensions, rental and capital income, with its own baseline in <code>packages/core/stryker.wide.config.json</code> (79 %, measured 79.43 % on 2026-12-02); not a required check</td>
+<td>The same gate for the couple's estimate, the steps both estimates share (<code>src/engine/estimate-parts.ts</code>), the flat tax on capital and the domain rules for provision, church tax, children, pensions, rental and capital income, with its own baseline in <code>packages/core/stryker.wide.config.json</code> (89 %, measured 90.04 % on 2026-12-02); not a required check</td>
 <td>unit (test strength)</td>
 <td><code>quality.yml</code></td>
 </tr>

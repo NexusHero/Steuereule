@@ -1,6 +1,6 @@
 {
   "$schema": "../../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
-  "_comment": "Mutation testing of what the estimate is built from: the couple's estimate, the flat tax on capital and the domain rules for provision, church tax, children, pensions, rental and capital income (quality.yml, job 'correctness: mutation testing (core, around the estimate)'). thresholds.break is the measured baseline (79.43 % on 2026-12-02: 1247 of 1570 mutants killed; a first run killed 1248), below the single estimate's: raise it when tests kill more mutants, never lower it. The weakest files then: pension.ts 68.70 % (the Ertragsanteil table and the input guards), married-estimate.ts 69.94 % (61 mutants in mergedSpecial and coupleGains that no test runs). inPlace: see stryker.config.json.",
+  "_comment": "Mutation testing of what the estimate is built from: the couple's estimate, the steps both estimates share, the flat tax on capital and the domain rules for provision, church tax, children, pensions, rental and capital income (quality.yml, job 'correctness: mutation testing (core, around the estimate)'). thresholds.break is the measured baseline rounded down with one mutant of room (90.04 % on 2026-12-02: 1419 of 1576 mutants killed; two earlier runs of the same code differed by one mutant): raise it when tests kill more mutants, never lower it. The first measurement that day was 79.43 %; the tests for the Ertragsanteil table and for the couple's special tariffs, church tax and provision closed the difference. The weakest files now: children.ts 86.27 %, church-tax.ts 87.19 %, married-estimate.ts 89.12 %. inPlace: see stryker.config.json.",
   "testRunner": "vitest",
   "vitest": {
     "configFile": "vitest.config.ts"
@@ -33,7 +33,7 @@
   "thresholds": {
     "high": 90,
     "low": 75,
-    "break": 79
+    "break": 89
   },
   "inPlace": true,
   "plugins": [
