@@ -5,6 +5,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   fail,
+  awaitWrite,
+  readStored,
   selectTaxYear2025,
   openTile,
   answerBasis,
@@ -48,8 +50,7 @@ export async function runScenario22(browser, webOrigin) {
   await page.locator('[data-testid="kind-inland-ja"]').click()
   // UX review H3: the married household is known from the interview, so the single-parent questions stay hidden.
   await page.locator('[data-testid="kind-familienkasse"]').fill('Familienkasse Berlin')
-  await page.locator('[data-testid="kind-speichern"]').click()
-  await page.waitForTimeout(400)
+  const savedChild1 = await awaitWrite(page, 'Scenario 22', { method: 'POST', path: /\/steuerjahre\/2025\/kinder$/ }, () => page.locator('[data-testid="kind-speichern"]').click())
 
   // Child 2: Mia via "+ Weiteres Kind"
   await page.locator('[data-testid="kind-neu"]').waitFor({ state: 'visible', timeout: 10_000 })
@@ -64,12 +65,14 @@ export async function runScenario22(browser, webOrigin) {
   await page.locator('[data-testid="kind-inland-ja"]').click()
   // UX review H3: the married household is known from the interview, so the single-parent questions stay hidden.
   await page.locator('[data-testid="kind-familienkasse"]').fill('Familienkasse Berlin')
-  await page.locator('[data-testid="kind-speichern"]').click()
-  await page.waitForTimeout(400)
+  await awaitWrite(page, 'Scenario 22', { method: 'POST', path: /\/steuerjahre\/2025\/kinder$/ }, () => page.locator('[data-testid="kind-speichern"]').click())
 
   await page.locator('[data-testid="kinder-weiter"]').click()
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 10_000 })
-  console.log('[Scenario 22] Verified: ChildrenScreen multi-child creation and chip toggles.')
+  const children = await readStored(page, 'Scenario 22', savedChild1, '/v1/steuerjahre/2025/kinder')
+  const firstNames = children.kinder.map((child) => child.firstName).sort()
+  if (firstNames.join(',') !== 'Lukas,Mia') fail(`[Scenario 22] expected the two children Lukas and Mia stored, got ${JSON.stringify(firstNames)}`)
+  console.log('[Scenario 22] Verified: both children are stored after the chip toggles.')
 
   // --- 2. CapitalScreen: Prompt resolution + Fields & Unklar Toggles ---
   await openCockpitTopic(page, 'kapital')
@@ -100,14 +103,17 @@ export async function runScenario22(browser, webOrigin) {
   await page.locator('[data-testid="objekt-hinzufuegen"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="objekt-hinzufuegen"]').click()
   await page.locator('[data-testid="vermietung-0-mieteinnahmen"]').waitFor({ state: 'visible', timeout: 10_000 })
-  await page.locator('[data-testid="vermietung-0-mieteinnahmen"]').fill('14400')
-  await page.locator('[data-testid="vermietung-0-mieteinnahmen"]').blur()
+  const savedRent = await awaitWrite(page, 'Scenario 22', { method: 'PUT', path: /\/steuerjahre\/2025\/vermietung\/objekte\/[^/]+\/mieteinnahmen$/ }, async () => {
+    await page.locator('[data-testid="vermietung-0-mieteinnahmen"]').fill('14400')
+    await page.locator('[data-testid="vermietung-0-mieteinnahmen"]').blur()
+  })
   await page.locator('[data-testid="vermietung-afa-wie-vorjahr-nein"]').click()
   await page.locator('[data-testid="vermietung-afa-wie-vorjahr-ja"]').click()
-  await page.waitForTimeout(300)
   await page.locator('[data-testid="vermietung-weiter"]').click()
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 10_000 })
-  console.log('[Scenario 22] Verified: RentalScreen object creation and AfA chip toggles.')
+  const rental = await readStored(page, 'Scenario 22', savedRent, '/v1/steuerjahre/2025/vermietung')
+  if (rental.properties.length !== 1) fail(`[Scenario 22] expected one rental object stored, got ${rental.properties.length}`)
+  console.log('[Scenario 22] Verified: the rental object and its rent are stored.')
 
   // --- 3. AssessmentScreen (Bescheidvergleich): Fields, Unlesbar Toggle & Date Frist ---
   await page.locator('[data-testid="cockpit-bescheid"]').waitFor({ state: 'visible', timeout: 10_000 })
@@ -115,19 +121,21 @@ export async function runScenario22(browser, webOrigin) {
 
   await page.locator('text=Dein Steuerbescheid').waitFor({ state: 'visible', timeout: 10_000 })
   const datumInput = page.locator('[data-testid="bescheid-datum"]')
-  await datumInput.fill('15.05.2026')
-  await datumInput.blur()
-  await page.waitForTimeout(400)
+  const savedDate = await awaitWrite(page, 'Scenario 22', { method: 'PUT', path: /\/steuerjahre\/2025\/bescheid\/datum$/ }, async () => {
+    await datumInput.fill('15.05.2026')
+    await datumInput.blur()
+  })
 
   const steuerInput = page.getByLabel(/Festgesetzte Einkommensteuer/i)
-  await steuerInput.fill('14500')
-  await steuerInput.blur()
-  await page.waitForTimeout(400)
+  await awaitWrite(page, 'Scenario 22', { method: 'PUT', path: /\/steuerjahre\/2025\/bescheid\/feld\/[^/]+$/ }, async () => {
+    await steuerInput.fill('14500')
+    await steuerInput.blur()
+  })
 
-  // Click "unlesbar" button on one field and verify active state
-  const unlesbarBtn = page.locator('text=Kann ich nicht lesen').first()
-  await unlesbarBtn.click()
-  await page.waitForTimeout(300)
+  // "Kann ich nicht lesen" on one field is a write of its own.
+  await awaitWrite(page, 'Scenario 22', { method: 'PUT', path: /\/steuerjahre\/2025\/bescheid\/feld\/[^/]+$/ }, () => page.locator('text=Kann ich nicht lesen').first().click())
+  const assessment = await readStored(page, 'Scenario 22', savedDate, '/v1/steuerjahre/2025/bescheid')
+  if (assessment.assessmentDate === null) fail('[Scenario 22] expected the date of the Bescheid stored')
 
   await page.getByLabel('Zurück').click()
   await page.locator('[data-testid="cockpit-erstattung"]').waitFor({ state: 'visible', timeout: 10_000 })
@@ -173,7 +181,7 @@ export async function runScenario22(browser, webOrigin) {
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 10_000 })
   console.log('[Scenario 22] Verified: Sheet close button and Escape auto-save focused inputs.')
 
-  console.log('[Scenario 22] PASS: Detail screens CRUD, chip toggles, Sheet close auto-save, and AssessmentScreen reconciliation verified.')
+  console.log('[Scenario 22] PASS: children, rental object and Bescheid fields stored; closing a sheet saves the focused input.')
 
   await ctx.close()
 }

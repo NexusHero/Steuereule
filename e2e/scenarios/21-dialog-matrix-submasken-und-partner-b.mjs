@@ -4,6 +4,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  fail,
+  awaitWrite,
+  readStored,
   selectTaxYear2025,
   answerBasis,
   chooseTopics,
@@ -65,8 +68,7 @@ export async function runScenario21(browser, webOrigin, sql) {
   await page.locator('[data-testid="personb-steuerid"]').fill('51234567891')
   await page.locator('[data-testid="personb-geburtsdatum"]').fill('10.08.1988')
   await page.locator('[data-testid="personb-beruf"]').fill('Architektin')
-  await page.locator('[data-testid="personb-speichern"]').click()
-  await page.waitForTimeout(400)
+  const savedPartner = await awaitWrite(page, 'Scenario 21', { method: 'PUT', path: /\/steuerjahre\/2025\/kopplung\/person-b$/ }, () => page.locator('[data-testid="personb-speichern"]').click())
   // Persist familienstand=verheiratet so returning from partner sub-screens keeps TaxYearLinkSection visible,
   // while leaving street/iban empty so PrintoutScreen still shows ausdruck-angaben-ergaenzen.
   await saveMasterData(page, 'Scenario 21')
@@ -97,7 +99,9 @@ export async function runScenario21(browser, webOrigin, sql) {
 
   await page.locator('[data-testid="stammdaten-zurueck"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="stammdaten-zurueck"]').click()
-  console.log('[Scenario 21] Verified: Partner B inline LStB & Arbeitsweg sub-screens (Back + Save roundtrips).')
+  const link = await readStored(page, 'Scenario 21', savedPartner, '/v1/steuerjahre/2025/kopplung')
+  if (link.personB?.firstName !== 'Laura') fail(`[Scenario 21] expected Person B "Laura" stored, got ${JSON.stringify(link.personB?.firstName)}`)
+  console.log('[Scenario 21] Verified: Person B is stored; her LStB and Arbeitsweg sub-screens open, go back and are left by their own button.')
 
   // Seed partial records in Children, Capital, and Rental so PrintoutScreen displays all completion sub-screen triggers:
   // 1) Partial Child (missing familienkasse -> triggers ausdruck-kinder-ergaenzen)
@@ -107,8 +111,7 @@ export async function runScenario21(browser, webOrigin, sql) {
   await page.locator('[data-testid="kind-nachname"]').fill('Submaske')
   await page.locator('[data-testid="kind-geburtsdatum"]').fill('12.04.2019')
   await page.locator('[data-testid="kind-steuerid"]').fill('10234567890')
-  await page.locator('[data-testid="kind-speichern"]').click()
-  await page.waitForTimeout(400)
+  await awaitWrite(page, 'Scenario 21', { method: 'POST', path: /\/steuerjahre\/2025\/kinder$/ }, () => page.locator('[data-testid="kind-speichern"]').click())
   await page.locator('[data-testid="kinder-weiter"]').click()
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 10_000 })
 

@@ -189,24 +189,24 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
   // Every row of the book carries its owner, and every read and write names it (business.repository.prisma.ts).
   // The unit tests run on a fake repository, so only this file can show that a second account reaches nothing.
   it('another account sees nothing of a book and cannot dispose of its asset', async () => {
-    const owner = await selfEmployed('req034-owner@example.com')
-    const other = await selfEmployed('req034-other@example.com')
-    expect((await call(owner.cookie, 'POST', '/buchungen', sale)).status).toBe(201)
+    const first = await selfEmployed('req034-owner@example.com')
+    const second = await selfEmployed('req034-other@example.com')
+    expect((await call(first.cookie, 'POST', '/buchungen', sale)).status).toBe(201)
     const laptop = { label: 'Laptop', account: '0490', acquisitionDate: '2025-03-14', acquisitionCostCents: 180_000, method: 'linear', usefulLifeYears: 3 }
-    expect((await call(owner.cookie, 'POST', '/anlagen', laptop)).status).toBe(201)
+    expect((await call(first.cookie, 'POST', '/anlagen', laptop)).status).toBe(201)
     const registerOf = async (cookie: string) => ((await (await call(cookie, 'GET', '/anlagen')).json()) as { register: { rows: { id: string }[] } }).register.rows
-    const [asset] = await registerOf(owner.cookie)
+    const [asset] = await registerOf(first.cookie)
     expect(asset).toBeDefined()
 
-    expect(((await (await call(other.cookie, 'GET', '/buch')).json()) as { entries: unknown[] }).entries).toEqual([])
-    expect(await registerOf(other.cookie)).toEqual([])
-    const disposal = await call(other.cookie, 'POST', `/anlagen/${asset!.id}/abgang`, { date: '2025-06-30' })
+    expect(((await (await call(second.cookie, 'GET', '/buch')).json()) as { entries: unknown[] }).entries).toEqual([])
+    expect(await registerOf(second.cookie)).toEqual([])
+    const disposal = await call(second.cookie, 'POST', `/anlagen/${asset!.id}/abgang`, { date: '2025-06-30' })
     expect(disposal.status).toBe(404)
     expect(((await disposal.json()) as { code?: string }).code).toBe('ASSET_NOT_FOUND')
 
     // The owner's asset is still there and not disposed of.
-    expect((await prisma.fixedAsset.findMany({ where: { userId: owner.userId } })).map((row) => row.disposal)).toEqual([null])
-    expect(await prisma.fixedAsset.count({ where: { userId: other.userId } })).toBe(0)
+    expect((await prisma.fixedAsset.findMany({ where: { userId: first.userId } })).map((row) => row.disposal)).toEqual([null])
+    expect(await prisma.fixedAsset.count({ where: { userId: second.userId } })).toBe(0)
   })
 
   it('the GoBD data export is the whole book in one file: an old session does not get it', async () => {
