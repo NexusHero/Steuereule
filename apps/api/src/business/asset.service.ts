@@ -6,6 +6,7 @@ import {
   type CompanyCarResult,
   USEFUL_LIVES,
   type AssetCategory,
+  anlagespiegel,
   depreciationDrafts,
   disposalDrafts,
   assetRegister,
@@ -75,7 +76,11 @@ export class AssetService {
       vatCorrection: null,
     }
     // The schedule must be computable now, not only at the year's end, and before anything is stored.
-    ledgerCall(() => registerAssetOf({ ...asset, id: 'neu' }, year))
+    const registered = ledgerCall(() => registerAssetOf({ ...asset, id: 'neu' }, year))
+    // So must its place in the book: on an account that is no asset account of the chart the asset would be stored,
+    // and the year's depreciation and the Anlagespiegel of the export would then fail for every asset.
+    const { chart } = await this.context.frame(userId, year, ref)
+    ledgerCall(() => anlagespiegel(chart, [registered], year))
     const record = await this.repository.createAsset(userId, asset)
     await this.audit.append({ userId, action: 'WRITE', resource: 'selbststaendig' })
     return record

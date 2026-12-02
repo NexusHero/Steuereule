@@ -257,7 +257,7 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await byId('anlage-neu').click()
   await see('anlage-formular')
   await byId('anlage-bezeichnung').fill('Laptop')
-  await byId('anlage-konto').fill('0410')
+  await byId('anlage-konto').fill('0490') // SKR03: further business equipment, the account of a computer
   await byId('anlage-datum').fill('15.02.2025')
   await byId('anlage-kosten').fill('1.500,00')
   await byId('anlage-methode-linear').click()
@@ -308,7 +308,7 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await byId('anlage-formular').waitFor({ state: 'detached', timeout: 10_000 })
   await byId('anlage-neu').click()
   await byId('anlage-bezeichnung').fill('Drucker')
-  await byId('anlage-konto').fill('0410')
+  await byId('anlage-konto').fill('0490') // SKR03: further business equipment, the account of a computer
   await byId('anlage-datum').fill('01.04.2025')
   await byId('anlage-kosten').fill('1.000,00')
   await byId('anlage-methode-linear').click()

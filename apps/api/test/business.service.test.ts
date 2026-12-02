@@ -635,7 +635,7 @@ describe('BusinessService (ADR-0101)', () => {
 
   it('adds a computer by its category, without a useful life of its own (09b in CI, 21.11.2026)', async () => {
     const { service, repository } = setup()
-    await service.createAsset('u', 2025, A1, { label: 'Laptop', account: '0410', acquisitionDate: '2025-02-15', acquisitionCostCents: 150_000, method: 'linear', category: 'computer' })
+    await service.createAsset('u', 2025, A1, { label: 'Laptop', account: '0490', acquisitionDate: '2025-02-15', acquisitionCostCents: 150_000, method: 'linear', category: 'computer' })
     const [laptop] = await repository.listAssets('u', A1, 2025)
     expect([laptop?.label, laptop?.usefulLifeYears]).toEqual(['Laptop', 1])
   })
