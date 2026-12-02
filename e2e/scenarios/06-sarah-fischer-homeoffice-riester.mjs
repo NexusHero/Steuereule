@@ -72,7 +72,7 @@ export async function runScenario06(browser, webOrigin) {
   await page.locator('[data-testid="cockpit-kacheln"]').waitFor({ state: 'visible', timeout: 10_000 })
   await assertPrintoutOpen(page, 'Scenario 06')
 
-  await assertCockpitEstimate(page, 'Scenario 06', { direction: 'Erstattung' })
+  await assertCockpitEstimate(page, 'Scenario 06', { direction: 'Erstattung', shown: '2.033–2.127 €' })
   console.log('[Scenario 06] PASS: Remote worker flow with Homeoffice-Pauschale and Riester verified.')
 
   await ctx.close()

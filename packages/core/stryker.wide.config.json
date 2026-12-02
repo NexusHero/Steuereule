@@ -1,0 +1,41 @@
+{
+  "$schema": "../../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "Mutation testing of what the estimate is built from: the couple's estimate, the flat tax on capital and the domain rules for provision, church tax, children, pensions, rental and capital income (quality.yml, job 'correctness: mutation testing (core, around the estimate)'). thresholds.break is the measured baseline (79.43 % on 2026-12-02: 1247 of 1570 mutants killed; a first run killed 1248), below the single estimate's: raise it when tests kill more mutants, never lower it. The weakest files then: pension.ts 68.70 % (the Ertragsanteil table and the input guards), married-estimate.ts 69.94 % (61 mutants in mergedSpecial and coupleGains that no test runs). inPlace: see stryker.config.json.",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.config.ts"
+  },
+  "coverageAnalysis": "perTest",
+  "mutate": [
+    "src/engine/married-estimate.ts",
+    "src/engine/capital-flat-tax.ts",
+    "src/domains/provision.ts",
+    "src/domains/church-tax.ts",
+    "src/domains/children.ts",
+    "src/domains/pension.ts",
+    "src/domains/rental.ts",
+    "src/domains/capital.ts"
+  ],
+  "reporters": [
+    "clear-text",
+    "progress",
+    "html",
+    "json"
+  ],
+  "htmlReporter": {
+    "fileName": "reports/mutation-wide/index.html"
+  },
+  "jsonReporter": {
+    "fileName": "reports/mutation-wide/mutation.json"
+  },
+  "concurrency": 4,
+  "thresholds": {
+    "high": 90,
+    "low": 75,
+    "break": 79
+  },
+  "inPlace": true,
+  "plugins": [
+    "@stryker-mutator/vitest-runner"
+  ]
+}

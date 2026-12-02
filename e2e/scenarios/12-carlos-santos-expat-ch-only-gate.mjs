@@ -27,7 +27,7 @@ export async function runScenario12(browser, webOrigin) {
   await completeLstbSettled(page, { grossWage: '60000', wageTax: '11000', socialSecurity: '12000' })
 
   await pauseStromAtCommute(page)
-  await assertCockpitEstimate(page, 'Scenario 12', { direction: 'Erstattung' })
+  await assertCockpitEstimate(page, 'Scenario 12', { direction: 'Erstattung', shown: '1.076–1.159 €' })
   console.log('[Scenario 12] PASS: CH-Only Gate boundary and continuation flow verified.')
 
   await ctx.close()

@@ -157,7 +157,7 @@ export async function runScenario04(browser, webOrigin, sql) {
   await page.locator('[data-testid="vermietung-weiter"]').click()
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 10_000 })
 
-  await assertEstimate(page, 'Scenario 04', {})
+  await assertEstimate(page, 'Scenario 04', { direction: 'Nachzahlung', shown: '11.846–12.052 €' })
 
   unlockTaxYearInDb(sql, s.email, s.year)
 

@@ -114,7 +114,7 @@ export async function runScenario05(browser, webOrigin, sql) {
   await page.waitForTimeout(500)
 
   // UX review K3: a pensioner is estimated now — nothing withheld from 24.000 € pension, so a back payment.
-  await assertCockpitEstimate(page, 'Scenario 05', { direction: 'Nachzahlung' })
+  await assertCockpitEstimate(page, 'Scenario 05', { direction: 'Nachzahlung', shown: '727–834 €' })
 
   const masterDataBtn = page.locator('[data-testid="cockpit-stammdaten"]')
   await masterDataBtn.waitFor({ state: 'visible', timeout: 10_000 })

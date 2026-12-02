@@ -108,7 +108,7 @@ export async function runScenario01(browser, webOrigin, sql) {
   await saveMasterData(page, 'Scenario 01')
   await page.locator('[data-testid="stammdaten-zurueck"]').click()
 
-  await assertEstimate(page, 'Scenario 01', { direction: 'Erstattung', contains: s1.expectedEstimate.targetRefund })
+  await assertEstimate(page, 'Scenario 01', { direction: 'Erstattung', contains: s1.expectedEstimate.targetRefund, shown: '2.037–2.187 €' })
 
   unlockTaxYearInDb(sql, s1.email, s1.year)
 

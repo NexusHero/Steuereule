@@ -242,8 +242,14 @@ shows no skipped deploy jobs.</p>
 <td><code>quality.yml</code></td>
 </tr>
 <tr>
-<td><code>correctness: mutation testing (core tariff + estimate)</code></td>
-<td>Stryker mutates <code>packages/tarif/src/tarif.ts</code> and <code>src/engine/tax-estimate.ts</code>; the job fails when the mutation score falls below the measured baseline in <code>packages/core/stryker.config.json</code> (93 % on 2026-12-01)</td>
+<td><code>correctness: mutation testing (tariff package + core estimate)</code></td>
+<td>Stryker mutates <code>packages/tarif/src/tarif.ts</code> and <code>src/engine/tax-estimate.ts</code>; the job fails when the mutation score falls below the measured baseline in <code>packages/tarif/stryker.config.json</code> or <code>packages/core/stryker.config.json</code> (core: 93 %, measured 93.18 % on 2026-12-02)</td>
+<td>unit (test strength)</td>
+<td><code>quality.yml</code></td>
+</tr>
+<tr>
+<td><code>correctness: mutation testing (core, around the estimate)</code></td>
+<td>The same gate for the couple's estimate, the flat tax on capital and the domain rules for provision, church tax, children, pensions, rental and capital income, with its own baseline in <code>packages/core/stryker.wide.config.json</code> (79 %, measured 79.43 % on 2026-12-02); not a required check</td>
 <td>unit (test strength)</td>
 <td><code>quality.yml</code></td>
 </tr>
@@ -568,14 +574,14 @@ the web bundle once (<code>e2e: build</code>), then runs one job per group in pa
 without running. <code>node e2e/run-gates.mjs --list</code> shows the gates, <code>--group &lt;g&gt;</code> runs one group against a stack
 that is already up.</p>
 <p>The two required checks that were one job each keep their names as <strong>aggregate jobs</strong> that wait for the parts and
-run <code>if: always()</code>, so a ruleset that pins the name never waits for a job that no longer exists:</p>
+run unless the run was cancelled (<code>if: '!cancelled()'</code>), so a ruleset that pins the name never waits for a job that no longer exists:</p>
 <ul>
 <li><code>e2e: browser gates &amp; a11y (BFSG/WCAG 2.1 AA, headless Chromium)</code> = plan + build + every <code>e2e: gates — &lt;group&gt;</code></li>
 <li><code>e2e: production compose stack + OWASP ZAP DAST (real Docker build)</code> = <code>e2e: production stack smoke</code> +
 <code>e2e: OWASP ZAP DAST (real Docker build)</code></li>
 </ul>
 <p>The set-up shared by the jobs is in <code>.github/actions/</code> (<code>setup-workspace</code>, <code>prepare-database</code>, <code>install-chromium</code>,
-<code>boot-prod-stack</code>); long shell steps live in <code>e2e/smoke/</code>, <code>e2e/prod-deploy/</code>, <code>scripts/ci/</code> and <code>scripts/deploy/</code> (the two deploy steps that run before the checkout stay inline).</p>
+<code>boot-prod-stack</code>); long shell steps live in <code>e2e/smoke/</code>, <code>e2e/prod-deploy/</code>, <code>scripts/ci/</code> and <code>scripts/deploy/</code> (the two deploy steps that run before the checkout stay inline). <code>scripts/ci/regenerate-api-contract.sh</code> regenerates <code>apps/api/openapi.json</code> and the api-client when the freshness gates in <code>quality.yml</code> report them stale.</p>
 <h3 id="control-proofs-a-gate-must-fail-on-its-mutant"><a class="anchor" href="#control-proofs-a-gate-must-fail-on-its-mutant" aria-hidden="true" tabindex="-1">#</a>Control proofs: a gate must fail on its mutant</h3>
 <p><code>e2e/control-proofs.json</code> lists planted regressions, each with the gate that must catch it and the message that gate
 must fail with (ADR-0021). Every entry runs on every pull request as one more job of the gate matrix

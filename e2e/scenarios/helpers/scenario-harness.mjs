@@ -6,6 +6,7 @@ import { startStack as bootStack, makeSql } from '../../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../../harness/rate-limit.mjs'
 import { skipSplash } from '../../harness/flows.mjs'
 import { verifyEmailSql, whereEmail } from '../../harness/email-hash.mjs'
+import { estimateProblem } from './estimate-text.mjs'
 
 const require = createRequire(import.meta.url)
 const { PDFDocument } = require('../../../apps/api/node_modules/pdf-lib')
@@ -310,26 +311,15 @@ export async function selectTaxYear(page, year) {
 
 /**
  * Reads the Cockpit estimate ("Voraussichtlich 1.234 – 1.456 € Erstattung", or one value) and checks it
- * against the scenario's independent reference.
+ * against the scenario's independent reference (`contains`) and the amount line exactly as `shown`.
  */
-export async function assertEstimate(page, label, { direction, contains } = {}) {
+export async function assertEstimate(page, label, expectation = {}) {
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 15_000 })
   const locator = page.locator('[data-testid="cockpit-erstattung"]')
   await locator.waitFor({ state: 'visible', timeout: 10_000 })
   // The figure is read once the cockpit has refetched after the last mask, not while it still shows the old one.
   await waitForNetworkQuiet(page)
-  const check = (text) => {
-    const named = direction === undefined ? ['Erstattung', 'Nachzahlung'].some((w) => text.includes(w)) : text.includes(direction)
-    if (!named) return `expected a ${direction ?? 'refund or back-payment'} estimate`
-    const amounts = [...text.matchAll(/\d{1,3}(?:\.\d{3})*/g)].map((m) => Number(m[0].replace(/\./g, '')))
-    if (amounts.length === 0) return 'the estimate names no amount'
-    const from = Math.min(...amounts)
-    const to = Math.max(...amounts)
-    if (contains !== undefined && (contains < from || contains > to)) {
-      return `the hand-calculated ${direction} of ${contains} € is outside the Cockpit's ${from}–${to} €`
-    }
-    return null
-  }
+  const check = (text) => estimateProblem(text, expectation)
   const deadline = Date.now() + 15_000
   let text = await locator.innerText()
   let problem = check(text)
@@ -362,26 +352,15 @@ async function assertRefundLeadsHero(page, label) {
   }
 }
 
-/** Asserts Cockpit estimate direction, minAmount, or exact expectedText. */
-export async function assertCockpitEstimate(page, label, { direction, minAmount, expectedText } = {}) {
+/** Asserts the Cockpit estimate: direction, minAmount, the amount line exactly as `shown`, or a notice (`expectedText`). */
+export async function assertCockpitEstimate(page, label, expectation = {}) {
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 15_000 })
   const locator = page.locator('[data-testid="cockpit-erstattung"]')
   await locator.waitFor({ state: 'visible', timeout: 10_000 })
   // The figure is read once the cockpit has refetched after the last mask, not while it still shows the old one.
   await waitForNetworkQuiet(page)
 
-  const check = (text) => {
-    if (expectedText !== undefined) {
-      return text.includes(expectedText) ? null : `expected estimate to contain "${expectedText}"`
-    }
-    const named = direction === undefined ? ['Erstattung', 'Nachzahlung'].some((w) => text.includes(w)) : text.includes(direction)
-    if (!named) return `expected a ${direction ?? 'refund or back-payment'} estimate`
-    const amounts = [...text.matchAll(/\d{1,3}(?:\.\d{3})*/g)].map((m) => Number(m[0].replace(/\./g, '')))
-    if (amounts.length === 0) return 'the estimate names no amount'
-    const max = Math.max(...amounts)
-    if (minAmount !== undefined && max < minAmount) return `expected amount to be at least ${minAmount} € but got max ${max} €`
-    return null
-  }
+  const check = (text) => estimateProblem(text, expectation)
 
   const deadline = Date.now() + 15_000
   let text = await locator.innerText()

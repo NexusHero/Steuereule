@@ -21,7 +21,7 @@ export async function runScenario13(browser, webOrigin) {
   await completeLstbSettled(page, { grossWage: '45000', wageTax: '6200', socialSecurity: '9200' })
 
   await pauseStromAtCommute(page)
-  await assertCockpitEstimate(page, 'Scenario 13', { direction: 'Erstattung' })
+  await assertCockpitEstimate(page, 'Scenario 13', { direction: 'Erstattung', shown: '323–379 €' })
   console.log('[Scenario 13] PASS: Widowed taxpayer interview and calculation verified.')
 
   await ctx.close()

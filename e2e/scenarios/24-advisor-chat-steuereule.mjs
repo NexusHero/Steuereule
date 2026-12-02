@@ -37,7 +37,7 @@ export async function runScenario24(browser, webOrigin) {
   await page.locator('[data-testid="cockpit-kacheln"]').waitFor({ state: 'visible', timeout: 10_000 })
   await assertPrintoutOpen(page, 'Scenario 24 baseline')
 
-  await assertCockpitEstimate(page, 'Scenario 24 Baseline', { direction: 'Erstattung' })
+  await assertCockpitEstimate(page, 'Scenario 24 Baseline', { direction: 'Erstattung', shown: '1.536–1.631 €' })
 
   // 2. Navigate to Eule tab & verify the privacy entry in the title bar and the chat as the main surface
   await page.getByRole('tab', { name: 'Eule' }).click()
@@ -197,7 +197,7 @@ export async function runScenario24(browser, webOrigin) {
 
   // Return to Cockpit and verify estimate is still healthy
   await page.getByRole('tab', { name: 'Cockpit' }).click()
-  await assertCockpitEstimate(page, 'Scenario 24 After Advisor Action', { direction: 'Erstattung' })
+  await assertCockpitEstimate(page, 'Scenario 24 After Advisor Action', { direction: 'Erstattung', shown: '1.793–1.887 €' })
 
   console.log('[Scenario 24] PASS: Advisor Chat UI, Law Source Modal, Action Apply/Undo, Two-Paths & StBerG Guardrails verified.')
   await ctx.close()
