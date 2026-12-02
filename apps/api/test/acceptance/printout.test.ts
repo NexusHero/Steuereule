@@ -4,7 +4,7 @@
 import { PDFDocument } from 'pdf-lib'
 import { formPageCount, isSummaryPage, summaryPageCount } from '../support/pdf-pages.js'
 import { describe, expect, it } from 'vitest'
-import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
+import { baseUrl, prisma, signInAgain, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
 
 const ALLOWED_ORIGIN = 'https://allowed.example.com'
 
@@ -187,7 +187,7 @@ describe('Formular-Ausdruck (ADR-0050), against the real server', () => {
   })
 
   // Audit 2026-12-02: the printout holds the whole return, so a stale stolen cookie needs the step-up like the DSGVO export.
-  it('a stale session is refused (400 FRESH_AUTH_REQUIRED) for the printout and its summary, and downloads again after /verify-password', async () => {
+  it('a stale session is refused (400 FRESH_AUTH_REQUIRED) for the printout and its summary; a password alone does not open it, signing in again does', async () => {
     const { cookie, userId } = await signUp('ausdruck-stale@example.com')
     await complete(cookie)
     await pay(userId)
@@ -203,8 +203,12 @@ describe('Formular-Ausdruck (ADR-0050), against the real server', () => {
       headers: { 'content-type': 'application/json', cookie, origin: ALLOWED_ORIGIN },
       body: JSON.stringify({ password: 'a-fine-strong-password-1' }),
     })
-    expect(verify.status).toBe(200)
-    expect((await printout(cookie)).status).toBe(200)
+    // The account has a second factor (ADR-0117): the password alone is no step-up for it.
+    expect(verify.status).toBe(403)
+    expect(((await verify.json()) as { code?: string }).code).toBe('SECOND_FACTOR_REQUIRED')
+    expect((await printout(cookie)).status).toBe(400)
+
+    expect((await printout(await signInAgain('ausdruck-stale@example.com'))).status).toBe(200)
   })
 
   it('a guest session cannot download', async () => {

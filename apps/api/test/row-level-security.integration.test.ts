@@ -271,6 +271,9 @@ describe('who is Person A (coupling guard)', () => {
       await tx.$executeRaw`SELECT set_config('steuereule.system', 'test-fixture', true)`
       await tx.$executeRaw`DELETE FROM "SteuerjahrKopplung" WHERE "personAUserId" IN (${victim}, ${intruder}, ${other}) OR "personBUserId" = ${intruder}`
       await tx.$executeRaw`DELETE FROM "PartnerVerknuepfung" WHERE "personANutzerId" IN (${victim}, ${intruder}, ${other}) OR "personBNutzerId" = ${intruder}`
+      // The later suites count the profiles of this run: this one leaves none of its own behind.
+      await tx.$executeRaw`DELETE FROM "TaxYear" WHERE "userId" = ${victim}`
+      await tx.$executeRaw`DELETE FROM "Profile" WHERE "userId" IN (${victim}, ${intruder})`
     })
   })
 

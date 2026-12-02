@@ -9,7 +9,7 @@
 // a second author to coordinate with before editing either file.
 import { hashSessionToken } from '../../src/auth/hashed-session-token-adapter.js'
 import { describe, expect, it } from 'vitest'
-import { baseUrl, prisma, signUp as signUpAccount, useAcceptanceServer } from '../support/acceptance-server.js'
+import { baseUrl, prisma, signInAgain, signUp as signUpAccount, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'
 
 const ALLOWED_ORIGIN = 'https://allowed.example.com'
 // See req-005/req-009/req-010: Node's fetch() sends Sec-Fetch-Mode by default, so every
@@ -321,7 +321,7 @@ describe('REQ-011 T1 — DELETE /v1/account, against the real server (ADR-0013)'
     expect(response.status).toBe(403)
   })
 
-  it('fresh-auth — a stale session is rejected without a password, and with a wrong one, but succeeds with the right one', async () => {
+  it('fresh-auth — with a second factor a stale session is rejected without a password and with the right one alone; signing in again deletes', async () => {
     const { userId, cookie } = await signUp('req011-fresh-auth@example.com')
     await saveProfile(cookie, '02476291358')
     await makeSessionStale(cookie)
@@ -330,13 +330,44 @@ describe('REQ-011 T1 — DELETE /v1/account, against the real server (ADR-0013)'
     expect(withoutPassword.status).toBe(400)
     expect(await prisma.profile.findUnique({ where: { userId } })).not.toBeNull()
 
+    // The account has a second factor (ADR-0117): the right password alone is no proof for it.
+    const withCorrectPassword = await deleteAccount(cookie, { confirm: true, password: STRONG_PASSWORD })
+    expect(withCorrectPassword.status).toBe(403)
+    expect(((await withCorrectPassword.json()) as { code?: string }).code).toBe('SECOND_FACTOR_REQUIRED')
+    expect(await prisma.profile.findUnique({ where: { userId } })).not.toBeNull()
+
+    const afterSigningInAgain = await deleteAccount(await signInAgain('req011-fresh-auth@example.com', STRONG_PASSWORD), { confirm: true })
+    expect(afterSigningInAgain.status).toBe(200)
+    expect(await prisma.profile.findUnique({ where: { userId } })).toBeNull()
+  })
+
+  // An account from before the rule that has not set its factor up yet may only delete itself (ADR-0117). It has no
+  // second factor to prove itself with, so the password in the request is its proof.
+  it('fresh-auth — without a second factor a stale session is rejected without a password, and with a wrong one, but succeeds with the right one', async () => {
+    const email = 'req011-fresh-auth-no-factor@example.com'
+    const created = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...TRUSTED_ORIGIN_HEADERS },
+      body: JSON.stringify({ email, password: STRONG_PASSWORD, name: 'REQ-011' }),
+    })
+    expect(created.status).toBe(200)
+    const signedIn = await verifyAndSignIn(email, STRONG_PASSWORD, { enrollSecondFactor: false })
+    expect(signedIn.status).toBe(200)
+    const cookie = signedIn.headers.getSetCookie().find((line) => line.includes('session_token='))!.split(';')[0]!
+    const { id: userId } = await prisma.user.findUniqueOrThrow({ where: { email } })
+    await makeSessionStale(cookie)
+
+    const withoutPassword = await deleteAccount(cookie, { confirm: true })
+    expect(withoutPassword.status).toBe(400)
+    expect(await prisma.user.findUnique({ where: { id: userId } })).not.toBeNull()
+
     const withWrongPassword = await deleteAccount(cookie, { confirm: true, password: 'definitely-wrong' })
     expect(withWrongPassword.status).toBe(401)
-    expect(await prisma.profile.findUnique({ where: { userId } })).not.toBeNull()
+    expect(await prisma.user.findUnique({ where: { id: userId } })).not.toBeNull()
 
     const withCorrectPassword = await deleteAccount(cookie, { confirm: true, password: STRONG_PASSWORD })
     expect(withCorrectPassword.status).toBe(200)
-    expect(await prisma.profile.findUnique({ where: { userId } })).toBeNull()
+    expect(await prisma.user.findUnique({ where: { id: userId } })).toBeNull()
   })
 
   it('repeated wrong-password delete attempts trip the throttler limit on the re-verification step', async () => {

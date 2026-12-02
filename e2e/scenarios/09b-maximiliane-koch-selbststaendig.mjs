@@ -431,6 +431,12 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await see('ebilanz-nicht-uebermittelt')
   await see('ebilanz-datei')
   await see('gobd-export')
+  // The export is the whole book in one file: a session that is not fresh confirms itself first, in place.
+  await page.route(`${API}/export/gobd`, (route) => route.fulfill(json({ statusCode: 400, code: 'FRESH_AUTH_REQUIRED', message: 'Bitte bestätige, dass du es bist.' }, 400)))
+  await byId('gobd-export').click()
+  await see('gobd-stepup')
+  await byId('gobd-stepup-abbrechen').click()
+  await byId('gobd-stepup').waitFor({ state: 'detached', timeout: 15_000 }).catch(() => fail('[09b] gobd-stepup should be gone after „Abbrechen“'))
   await page.route(`${API}/export/gobd`, (route) => route.fulfill(json({ statusCode: 402, code: 'SELF_EMPLOYMENT_NOT_UNLOCKED', message: 'Nicht freigeschaltet.' }, 402)))
   await byId('gobd-export').click()
   await see('export-nicht-freigeschaltet')

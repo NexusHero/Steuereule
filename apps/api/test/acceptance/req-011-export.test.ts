@@ -9,7 +9,7 @@
 // job runs, distinct from account-export.integration.test.ts's finer-grained,
 // developer-level Postgres/wiring proofs.
 import { beforeAll, describe, expect, it } from 'vitest'
-import { baseUrl, prisma, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'
+import { baseUrl, prisma, signInAgain, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'
 
 const ALLOWED_ORIGIN = 'https://allowed.example.com'
 const TRUSTED_ORIGIN_HEADERS = { origin: ALLOWED_ORIGIN }
@@ -199,7 +199,7 @@ describe('REQ-011 — DSGVO data export (Art. 15/20), against the real server', 
 
   // Found live in the pentest of 2026-11-23 (ADR-0107 L1): the full DSGVO export had no fresh-auth,
   // asymmetric with account deletion — a stale stolen cookie exfiltrated everything with no re-auth.
-  it('requires fresh auth: a stale session is refused (400), and succeeds again after /verify-password', async () => {
+  it('requires fresh auth: a stale session is refused (400); a password alone does not open it, signing in again does', async () => {
     const { cookie, userId } = await signUpAndSaveProfile('acceptance-freshauth@example.com')
 
     // A freshly signed-up session is still fresh — export works.
@@ -214,14 +214,18 @@ describe('REQ-011 — DSGVO data export (Art. 15/20), against the real server', 
     const staleExport = await fetch(`${baseUrl}/v1/account/export`, { headers: { cookie } })
     expect(staleExport.status).toBe(400)
 
-    // Re-entering the password records a step-up grant for this session (ADR-0106 D2) — export works again.
+    // The account has a second factor (ADR-0117): re-entering the password records no step-up grant for it.
     const verify = await fetch(`${baseUrl}/api/auth/verify-password`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', cookie, ...TRUSTED_ORIGIN_HEADERS },
       body: JSON.stringify({ password: 'a-fine-strong-password-1' }),
     })
-    expect(verify.status).toBe(200)
+    expect(verify.status).toBe(403)
+    expect(((await verify.json()) as { code?: string }).code).toBe('SECOND_FACTOR_REQUIRED')
+    expect((await fetch(`${baseUrl}/v1/account/export`, { headers: { cookie } })).status).toBe(400)
 
-    expect((await fetch(`${baseUrl}/v1/account/export`, { headers: { cookie } })).status).toBe(200)
+    // Signing in again, password and code, ends in a new session, which is fresh.
+    const fresh = await signInAgain('acceptance-freshauth@example.com')
+    expect((await fetch(`${baseUrl}/v1/account/export`, { headers: { cookie: fresh } })).status).toBe(200)
   })
 })

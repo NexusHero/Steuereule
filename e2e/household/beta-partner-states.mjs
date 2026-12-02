@@ -55,6 +55,9 @@ const COPY = {
   stepUpHeading: 'Bestätige, dass du es bist',
   personBUnchanged: 'Es gibt nichts Neues zu übernehmen.',
   inviteCreate: 'Einladungscode für deinen Partner erstellen',
+  inviteOpen: 'Es ist ein Einladungscode offen (gültig bis ',
+  inviteOpenOnce: 'Aus Sicherheitsgründen wird er nur einmal angezeigt, direkt nach dem Erstellen.',
+  inviteRenew: 'Neuen Einladungscode erstellen (der alte wird ungültig)',
   linkLoadError: 'Die Veranlagungsart konnte nicht geladen werden. Solange wählen und übernehmen wir hier nichts.',
   linkStatusLoadError: 'Ob ihr als Paar verknüpft seid, konnte nicht geladen werden.',
   linkedSince: (year) => `Ihr seid seit ${year} verknüpft.`,
@@ -205,7 +208,13 @@ async function main() {
     // The server stores only a hash: a read of the link shows the validity and no code (audit 2026-12-02).
     if (withCode.invitationCode !== null || !withCode.invitationCodeValidUntil) fail(`Row 2: a read must show the validity and no code, got ${JSON.stringify(withCode)}`)
     if ((await pageA.locator(tid('kopplung-einladung-erstellen')).count()) !== 0) fail('Row 2: with a code shown, „Einladungscode erstellen“ must be gone')
-    console.log(`[${TAG}] ✅ Row 2 — kopplung-einladung-erstellen: after the step-up the mask shows the new code once`)
+    // Loaded again, the mask no longer has the code: it says that one is open and offers a new one.
+    await pageA.reload({ waitUntil: 'networkidle' })
+    await expectText(pageA, 'kopplung-einladung-offen', [COPY.inviteOpen, COPY.inviteOpenOnce], 'Row 2')
+    await expectText(pageA, 'kopplung-einladung-neu', COPY.inviteRenew, 'Row 2')
+    if ((await pageA.locator(tid('kopplung-code-anzeige')).count()) !== 0) fail('Row 2: after a reload the code must not be shown again')
+    if ((await authoredText(pageA.locator(tid('kopplung-einladung-offen')))).includes(invitationCode)) fail('Row 2: the note about the open invitation must not carry the code')
+    console.log(`[${TAG}] ✅ Row 2 — kopplung-einladung-erstellen: after the step-up the mask shows the new code once; reloaded, it says one is open (kopplung-einladung-offen) and offers a new one (kopplung-einladung-neu)`)
 
     // --- Row 3 — B joins with the code --------------------------------------------------------------------------
     ageSessions(sql, b.email)

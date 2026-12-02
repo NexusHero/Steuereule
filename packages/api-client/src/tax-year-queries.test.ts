@@ -12,6 +12,7 @@ const YEAR = 2025
  */
 const UNAFFECTED_PATHS = [
   '/v1/account/export',
+  '/v1/account/second-factor',
   '/v1/account/verification',
   '/v1/assistenten',
   '/v1/auth/capabilities',

@@ -169,6 +169,16 @@ async function completeSignIn(
 }
 
 /**
+ * The step-up of an account with a second factor (ADR-0117, `step-up.ts`): a password alone proves nothing for it,
+ * so it signs in again with password and code. That ends in a new session, which is fresh. Returns its cookie.
+ */
+export async function signInAgain(email: string, password = 'a-fine-strong-password-1'): Promise<string> {
+  const response = await verifyAndSignIn(email, password)
+  expect(response.status).toBe(200)
+  return response.headers.get('set-cookie')!.split(';')[0]!
+}
+
+/**
  * Creates a fresh, verified account over real HTTP and returns its session cookie and userId. Node's
  * fetch() sends Sec-Fetch-Mode, so the calls carry the allowed Origin like a real browser.
  */

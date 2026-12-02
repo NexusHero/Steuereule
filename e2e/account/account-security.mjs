@@ -99,6 +99,8 @@ async function main() {
       // Row B, first half: a password account without its second factor meets the setup, not the app, and the API
       // refuses its data until the factor is on.
       await page.locator('[data-testid="zweifaktor-pflicht"]').waitFor({ state: 'visible', timeout: 15_000 })
+      // The setup is no dead end: whoever does not want to set the factor up now can sign out from it.
+      await page.locator('[data-testid="zweifaktor-pflicht-abmelden"]').waitFor({ state: 'visible', timeout: 15_000 })
       const refused = await ctx.request.get(`${apiOrigin}/v1/profile`, { headers: { origin: webOrigin } })
       const refusal = await refused.json().catch(() => null)
       if (refused.status() !== 403 || refusal?.code !== 'SECOND_FACTOR_SETUP_REQUIRED') {
