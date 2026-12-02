@@ -12,8 +12,8 @@ import {
   solidaritySurchargeInCents,
   splittingTariff,
   type ChurchTaxFactor,
-} from './tarif.js'
-import { TAX_YEARS, type IncomeTaxYear } from './tax-years.js'
+} from './tarif'
+import { TAX_YEARS, type IncomeTaxYear } from './tax-years'
 
 export {
   SOLI_RATE,
@@ -30,10 +30,10 @@ export {
   solidaritySurchargeInCents,
   splittingTariff,
   zoneBoundaries,
-} from './tarif.js'
-export type { ChurchTaxFactor } from './tarif.js'
-export { TAX_YEARS } from './tax-years.js'
-export type { IncomeTaxYear, SoliExemptionLimits, TariffCoefficients } from './tax-years.js'
+} from './tarif'
+export type { ChurchTaxFactor } from './tarif'
+export { TAX_YEARS } from './tax-years'
+export type { IncomeTaxYear, SoliExemptionLimits, TariffCoefficients } from './tax-years'
 
 /** The tax years the tariff has been verified for against the BMF calculator. */
 export const SUPPORTED_TAX_YEARS: readonly IncomeTaxYear[] = Object.keys(TAX_YEARS).map(Number) as IncomeTaxYear[]

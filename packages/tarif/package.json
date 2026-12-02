@@ -41,7 +41,7 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/add-js-extensions.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run && pnpm run test:dist",
     "test:dist": "pnpm run build && node --test test/",

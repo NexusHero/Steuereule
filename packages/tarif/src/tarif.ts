@@ -4,7 +4,7 @@ import {
   type IncomeTaxYear,
   type SoliExemptionLimits,
   type TariffCoefficients,
-} from './tax-years.js'
+} from './tax-years'
 
 /** § 4 Satz 1 SolZG: 5,5 % of the assessment basis; Satz 2: at most 11,9 % of what lies above the exemption limit. */
 const SOLI_RATE_PER_MILLE = 55
