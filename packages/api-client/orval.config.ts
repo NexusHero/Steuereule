@@ -266,7 +266,7 @@ export default defineConfig({
       },
     },
   },
-  // #652 (ADR-0118): the notice on income tax prepayments and the proposal to adjust them.
+  // #652 (ADR-0119): the notice on income tax prepayments and the proposal to adjust them.
   vorauszahlungen: {
     input: { target: '../../apps/api/openapi.json', filters: { tags: ['vorauszahlungen'] } },
     output: {

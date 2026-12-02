@@ -11,11 +11,8 @@ export interface PrepaymentNoticeDto {
      * @nullable
      */
   noticeDate: string | null;
-  /**
-     * Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered.
-     * @nullable
-     */
-  amountsEur: number[] | null;
+  /** Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered. */
+  amountsEur: (number | null)[];
 }
 
 /**
@@ -94,7 +91,7 @@ export interface PrepaymentStateDto {
   /** The next due date of § 37 Abs. 1 EStG from today. */
   nextDueDate: string;
   /**
-     * The months of the book projected to twelve (ADR-0118); null without a projection.
+     * The months of the book projected to twelve (ADR-0119); null without a projection.
      * @nullable
      */
   projectedFromMonths: number | null;
@@ -117,8 +114,7 @@ export interface PutPrepaymentNoticeDto {
      * Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered.
      * @minItems 4
      * @maxItems 4
-     * @nullable
      */
-  amountsEur: number[] | null;
+  amountsEur: (number | null)[];
 }
 

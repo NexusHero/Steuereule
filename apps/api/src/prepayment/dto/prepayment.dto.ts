@@ -4,14 +4,14 @@ import { RangeDto } from '../../tax-estimate/dto/tax-estimate.dto.js'
 
 const AMOUNTS = 'Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered.'
 
-/** The PUT body: the notice on prepayments of the year as the user transcribed it (ADR-0118). */
+/** The PUT body: the notice on prepayments of the year as the user transcribed it (ADR-0119). */
 export class PutPrepaymentNoticeDto {
   @ApiProperty({ type: String, nullable: true, example: '2025-11-14', description: 'The date printed on the notice (ISO yyyy-mm-dd), or null.' })
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   noticeDate!: string | null
 
-  @ApiProperty({ type: Number, isArray: true, nullable: true, minItems: 4, maxItems: 4, example: [2500, 2500, 2500, 2500], description: AMOUNTS })
+  @ApiProperty({ type: 'array', items: { type: 'number', nullable: true }, minItems: 4, maxItems: 4, example: [2500, 2500, 2500, 2500], description: AMOUNTS })
   @IsArray()
   @ArrayMinSize(4)
   @ArrayMaxSize(4)
@@ -26,7 +26,7 @@ export class PrepaymentNoticeDto {
   @ApiProperty({ type: String, nullable: true, description: 'The date printed on the notice (ISO yyyy-mm-dd), or null.' })
   noticeDate!: string | null
 
-  @ApiProperty({ type: Number, isArray: true, nullable: true, description: AMOUNTS })
+  @ApiProperty({ type: 'array', items: { type: 'number', nullable: true }, description: AMOUNTS })
   amountsEur!: (number | null)[]
 }
 
@@ -95,7 +95,7 @@ export class PrepaymentStateDto {
   @ApiProperty({ type: String, example: '2026-06-10', description: 'The next due date of § 37 Abs. 1 EStG from today.' })
   nextDueDate!: string
 
-  @ApiProperty({ type: Number, nullable: true, description: 'The months of the book projected to twelve (ADR-0118); null without a projection.' })
+  @ApiProperty({ type: Number, nullable: true, description: 'The months of the book projected to twelve (ADR-0119); null without a projection.' })
   projectedFromMonths!: number | null
 
   @ApiProperty({ type: () => PrepaymentProposalDto })

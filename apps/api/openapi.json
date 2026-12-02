@@ -18140,12 +18140,12 @@
             "description": "The date printed on the notice (ISO yyyy-mm-dd), or null."
           },
           "amountsEur": {
-            "nullable": true,
-            "description": "Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered.",
             "type": "array",
             "items": {
-              "type": "number"
-            }
+              "type": "number",
+              "nullable": true
+            },
+            "description": "Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered."
           }
         },
         "required": [
@@ -18282,7 +18282,7 @@
           "projectedFromMonths": {
             "type": "number",
             "nullable": true,
-            "description": "The months of the book projected to twelve (ADR-0118); null without a projection."
+            "description": "The months of the book projected to twelve (ADR-0119); null without a projection."
           },
           "proposal": {
             "$ref": "#/components/schemas/PrepaymentProposalDto"
@@ -18319,7 +18319,11 @@
             "description": "The date printed on the notice (ISO yyyy-mm-dd), or null."
           },
           "amountsEur": {
-            "nullable": true,
+            "type": "array",
+            "items": {
+              "type": "number",
+              "nullable": true
+            },
             "minItems": 4,
             "maxItems": 4,
             "example": [
@@ -18328,11 +18332,7 @@
               2500,
               2500
             ],
-            "description": "Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered.",
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
+            "description": "Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered."
           }
         },
         "required": [

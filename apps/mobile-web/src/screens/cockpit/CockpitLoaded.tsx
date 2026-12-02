@@ -14,6 +14,7 @@ import { GatedHero, NumericHero } from './CockpitHero'
 import { Refund, RefundHeadline } from './CockpitRefund'
 import { CockpitWorkArea, SecondaryActions } from './CockpitWorkArea'
 import { estimateMissingItems } from './cockpitFormat'
+import { PrepaymentHint } from '../shared/PrepaymentHint'
 import type { CockpitEmptyProps } from './cockpitTypes'
 
 export interface CockpitLoadedProps extends CockpitEmptyProps {
@@ -44,6 +45,10 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
       <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
       <YearNotices year={year} answers={deadlineAnswers} />
       <EuleBannerNotice />
+      {/* § 37 Abs. 3 EStG: only for the running year, whose prepayments can still change (#652). */}
+      {props.isSignedIn && props.onOpenPrepayments && isRunningTaxYear(year) ? (
+        <PrepaymentHint taxYear={year} invite={(estimate?.prepayments ?? 0) > 0} onOpen={props.onOpenPrepayments} />
+      ) : null}
       <ConfirmationNotice annexes={confirmation} taskCount={props.assistantTaskCount} status={status} {...(onOpenConfirmation ? { onOpenConfirmation } : {})} />
       <View style={styles.hero}>
         {refundFirst ? (

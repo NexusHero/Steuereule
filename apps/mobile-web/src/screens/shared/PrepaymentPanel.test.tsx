@@ -1,0 +1,121 @@
+// #652 (§ 37 Abs. 3 EStG, ADR-0119): the page of the income tax prepayments shows the server's proposal,
+// sends the notice the user types, and the cockpit/book hint appears only with a proposal or an invitation.
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import type { PrepaymentStateDto, PutPrepaymentNoticeDto } from '@steuereule/api-client'
+import { noPrepaymentNotice, server } from '../../../test/test-msw-server'
+import { renderWithQuery } from '../../../test/test-render'
+import { PrepaymentPanel } from './PrepaymentPanel'
+import { PrepaymentHint } from './PrepaymentHint'
+
+const ROUTE = '*/v1/steuerjahre/:jahr/vorauszahlungen'
+
+const REDUCE: PrepaymentStateDto = {
+  year: 2026,
+  notice: { noticeDate: '2025-11-14', amountsEur: [2500, 2500, 2500, 2500] },
+  nextDueDate: '2026-06-10',
+  projectedFromMonths: 3,
+  proposal: {
+    kind: 'reduce',
+    fixedEur: 10000,
+    targetEur: 5100,
+    differenceEur: -4900,
+    belowMinimum: false,
+    expectedTax: { from: 4200, to: 5100 },
+    dates: [
+      { date: '2026-03-10', fixedEur: 2500, proposedEur: 2500, open: false },
+      { date: '2026-06-10', fixedEur: 2500, proposedEur: 866, open: true },
+      { date: '2026-09-10', fixedEur: 2500, proposedEur: 866, open: true },
+      { date: '2026-12-10', fixedEur: 2500, proposedEur: 868, open: true },
+    ],
+  },
+  reasons: [{ label: 'Gewinn aus selbständiger Arbeit 2026, hochgerechnet aus den Buchungen Januar bis März', amountEur: 21000 }],
+  letter: 'Antrag auf Herabsetzung der Einkommensteuer-Vorauszahlungen 2026 (§ 37 Abs. 3 EStG)',
+}
+
+function serve(state: PrepaymentStateDto) {
+  server.use(http.get(ROUTE, () => HttpResponse.json(state)))
+}
+
+afterEach(() => server.resetHandlers())
+
+describe('PrepaymentPanel', () => {
+  it('without a notice: an empty form, the next due date and no proposal', async () => {
+    serve(noPrepaymentNotice(2026))
+    renderWithQuery(<PrepaymentPanel taxYear={2026} />)
+    expect((await screen.findByTestId('vorauszahlungen-vorschlag')).textContent).toBe('Noch kein Bescheid eingetragen.')
+    expect(screen.getByTestId('vorauszahlungen-naechster-termin').textContent).toBe('Nächster Termin: 10.03.2026')
+    expect((screen.getByTestId('vorauszahlungen-betrag-1') as HTMLInputElement).value).toBe('')
+    expect(screen.queryByTestId('vorauszahlungen-schreiben')).toBeNull()
+  })
+
+  it('a reduction: the new amount of each open date, the projection and the letter', async () => {
+    serve(REDUCE)
+    renderWithQuery(<PrepaymentPanel taxYear={2026} />)
+    await screen.findByTestId('vorauszahlungen-termine')
+    expect(screen.queryByTestId('vorauszahlungen-termin-2026-03-10')).toBeNull()
+    expect(screen.getByTestId('vorauszahlungen-termin-2026-06-10').textContent).toMatch(/^10\.06\.2026: 866\s€ statt 2\.500\s€$/)
+    expect(screen.getByTestId('vorauszahlungen-termin-2026-12-10').textContent).toMatch(/868\s€/)
+    expect(screen.getByText(/aus 3 Monaten aufs Jahr hochgerechnet/)).toBeTruthy()
+    fireEvent.click(screen.getByTestId('vorauszahlungen-schreiben-umschalten'))
+    expect(screen.getByTestId('vorauszahlungen-schreiben-text').textContent).toContain('Antrag auf Herabsetzung der Einkommensteuer-Vorauszahlungen 2026')
+    expect((screen.getByTestId('vorauszahlungen-betrag-2') as HTMLInputElement).value).toBe('2500')
+  })
+
+  it('names why nothing is proposed while the estimate covers the prepayments', async () => {
+    serve({ ...REDUCE, projectedFromMonths: null, letter: null, proposal: { kind: 'none', reason: 'range-covers', fixedEur: 10000, expectedTax: { from: 8000, to: 12000 } } })
+    renderWithQuery(<PrepaymentPanel taxYear={2026} />)
+    expect((await screen.findByTestId('vorauszahlungen-vorschlag')).textContent).toMatch(/^Die Vorauszahlungen passen zur Schätzung \(8\.000–12\.000\s€\)\. Eine Anpassung ist nicht nötig\.$/)
+  })
+
+  it('sends the notice as typed: the ISO date and whole euros', async () => {
+    serve(noPrepaymentNotice(2026))
+    const bodies: PutPrepaymentNoticeDto[] = []
+    server.use(
+      http.put(ROUTE, async ({ request }) => {
+        bodies.push((await request.json()) as PutPrepaymentNoticeDto)
+        return HttpResponse.json(REDUCE)
+      }),
+    )
+    renderWithQuery(<PrepaymentPanel taxYear={2026} />)
+    fireEvent.change(await screen.findByTestId('vorauszahlungen-datum'), { target: { value: '14.11.2025' } })
+    for (const i of [1, 2, 3, 4]) fireEvent.change(screen.getByTestId(`vorauszahlungen-betrag-${i}`), { target: { value: '2500' } })
+    fireEvent.click(screen.getByTestId('vorauszahlungen-speichern'))
+    await waitFor(() => expect(bodies).toEqual([{ noticeDate: '2025-11-14', amountsEur: [2500, 2500, 2500, 2500] }]))
+    expect((await screen.findByTestId('vorauszahlungen-rueckmeldung')).textContent).toBe('Gespeichert')
+  })
+
+  it('refuses an amount that is not whole euros and sends nothing', async () => {
+    serve(noPrepaymentNotice(2026))
+    const put = vi.fn()
+    server.use(http.put(ROUTE, () => (put(), HttpResponse.json(REDUCE))))
+    renderWithQuery(<PrepaymentPanel taxYear={2026} />)
+    fireEvent.change(await screen.findByTestId('vorauszahlungen-betrag-1'), { target: { value: 'viel' } })
+    fireEvent.click(screen.getByTestId('vorauszahlungen-speichern'))
+    expect((await screen.findByTestId('vorauszahlungen-rueckmeldung')).textContent).toBe('Bitte jeden Betrag in ganzen Euro eintragen, auch 0 €.')
+    expect(put).not.toHaveBeenCalled()
+  })
+})
+
+describe('PrepaymentHint', () => {
+  it('shows the proposal and opens the page', async () => {
+    serve(REDUCE)
+    const onOpen = vi.fn()
+    renderWithQuery(<PrepaymentHint taxYear={2026} invite={false} onOpen={onOpen} />)
+    expect((await screen.findByTestId('vorauszahlungen-hinweis')).textContent).toMatch(/Vorauszahlungen 2026: Herabsetzung um 4\.900\s€ möglich/)
+    fireEvent.click(screen.getByTestId('vorauszahlungen-hinweis-oeffnen'))
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+
+  it('without a notice: invites to enter it only when asked to, else nothing', async () => {
+    serve(noPrepaymentNotice(2026))
+    const { unmount } = renderWithQuery(<PrepaymentHint taxYear={2026} invite onOpen={() => undefined} />)
+    expect((await screen.findByTestId('vorauszahlungen-hinweis-eintragen')).textContent).toBe('Vorauszahlungsbescheid 2026 eintragen')
+    unmount()
+    const { client } = renderWithQuery(<PrepaymentHint taxYear={2026} invite={false} onOpen={() => undefined} />)
+    await waitFor(() => expect(client.getQueryCache().getAll().every((query) => query.state.status === 'success')).toBe(true))
+    expect(screen.queryByTestId('vorauszahlungen-hinweis-eintragen')).toBeNull()
+    expect(screen.queryByTestId('vorauszahlungen-hinweis')).toBeNull()
+  })
+})
