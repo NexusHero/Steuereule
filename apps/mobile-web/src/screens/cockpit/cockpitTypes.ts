@@ -13,6 +13,8 @@ export interface CockpitScreenProps {
   readonly sessionPending?: boolean
   readonly onOpenInterview?: () => void
   readonly onOpenAssessment?: () => void
+  /** The prepayments of the year and the proposal to adjust them (#652). */
+  readonly onOpenPrepayments?: (year: number) => void
   readonly onOpenCapital?: () => void
   readonly onOpenRental?: () => void
   readonly onOpenKinder?: () => void
@@ -70,6 +72,7 @@ export interface CockpitEmptyProps {
   readonly masterData: Next | null
   readonly onOpenInterview: () => void
   readonly onOpenAssessment: () => void
+  readonly onOpenPrepayments?: () => void
   readonly onOpenCapital: () => void
   readonly onOpenRental: () => void
   readonly onOpenKinder?: () => void

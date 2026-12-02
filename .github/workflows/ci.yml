@@ -665,6 +665,9 @@ jobs:
       # #450 D7: the fake payment provider (refused in production, no Stripe keys here), so 09b pays the
       # self-employment tier through the real checkout and webhook (e2e/harness/fake-payment.mjs).
       PAYMENT_FAKE_PROVIDER: '1'
+      # ADR-0119: the day the prepayment proposal counts from (refused in production). Which due dates are open
+      # and how many months of the book are over depend on it; e2e/forms/prepayment-adjustment.mjs needs 1.4.2026.
+      PREPAYMENT_TODAY: '2026-04-01'
     steps:
       # Built here rather than written out in the job env, so no connection string with
       # credentials sits in the workflow; every later step reads it from the environment.
@@ -700,6 +703,8 @@ jobs:
         run: node e2e/forms/beta-business-states.mjs
       - name: Beta ELSTER-help states — price, pending and paid checkout, payment time-out, unconfirmed take-over
         run: node e2e/submission/beta-elster-states.mjs
+      - name: Prepayments (§ 37 Abs. 3 EStG) — a halved profit brings the reduction with the amount of each open date
+        run: node e2e/forms/prepayment-adjustment.mjs
       - name: API log (on failure)
         if: failure()
         run: cat /tmp/steuereule-api-09b.log || true

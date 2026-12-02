@@ -65,6 +65,9 @@
     "freibetrag-erfasst": "see freibetrag-hinweis",
     "freibetrag-auslauf": "see freibetrag-hinweis",
     "freibetrag-zuruecknehmen": "see freibetrag-hinweis",
-    "freibetrag-status": "see freibetrag-hinweis"
+    "freibetrag-status": "see freibetrag-hinweis",
+    "vorauszahlungen-hinweis": "the hint of the running year (#652, ADR-0119): the app takes the running year from the server's real clock (GET /v1/capabilities), while the e2e job fixes only the day of the prepayment proposal (PREPAYMENT_TODAY=2026-04-01), so the 2026 hint is not reachable from next year on; covered by PrepaymentPanel.test.tsx (proposal shown and opens the page, invitation only with invite, nothing otherwise)",
+    "business-vorauszahlungen-hinweis": "see vorauszahlungen-hinweis",
+    "${testID}-eintragen": "the invitation of PrepaymentHint (vorauszahlungen-hinweis-eintragen), see vorauszahlungen-hinweis"
   }
 }

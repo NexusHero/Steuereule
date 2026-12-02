@@ -121,6 +121,8 @@ export default defineConfig({
   // Günstigerprüfung: GET the re-entry state, PUT the Kapitalerträge field, GET the bounded
   // comparison. Same `kapital` OpenAPI tag all three endpoints share.
   kapital: queryClient('kapital', REQUIRED_MOCKS),
+  // #652 (ADR-0119): the notice on income tax prepayments and the proposal to adjust them.
+  vorauszahlungen: queryClient('vorauszahlungen', REQUIRED_MOCKS),
   steuerschaetzung: queryClient('steuerschaetzung', REQUIRED_MOCKS),
   arbeitsweg: queryClient('arbeitsweg', REQUIRED_MOCKS),
   bescheid: queryClient('bescheid', REQUIRED_MOCKS),

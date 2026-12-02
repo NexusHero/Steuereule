@@ -1986,7 +1986,13 @@
     "ladefehler": "Your filing deadline could not be loaded."
   },
   "shared": {
-    "saveFailed": "At least one entry was not saved. Check your connection and enter it again — or tap again to continue anyway."
+    "saveFailed": "At least one entry was not saved. Check your connection and enter it again — or tap again to continue anyway.",
+    "schreiben": {
+      "kopieren": "Copy",
+      "kopiert": "Copied",
+      "datei": "As a text file",
+      "kopierFehler": "Copying did not work. Select the text and copy it by hand."
+    }
   },
   "apiFehler": {
     "sessionExpired": "Your sign-in has expired. Sign in again – you will continue right here.",
@@ -3823,11 +3829,7 @@
   "verlauf": {
     "einspruchEntwurf": {
       "titel": "Objection draft",
-      "hinweis": "A template with the differences from the comparison, in German as the tax office needs it. Add your name, address, tax number and reasons. Whether you object is your decision; this is not legal advice.",
-      "kopieren": "Copy",
-      "kopiert": "Copied",
-      "datei": "As a text file",
-      "kopierFehler": "Copying did not work. Select the text and copy it by hand."
+      "hinweis": "A template with the differences from the comparison, in German as the tax office needs it. Add your name, address, tax number and reasons. Whether you object is your decision; this is not legal advice."
     },
     "titel": "History",
     "eyebrow": "All tax years",
@@ -4509,7 +4511,8 @@
       "firmenwagen": "Company car",
       "voranmeldungen": "VAT advance returns",
       "sondertarife": "Sale of the business & retained profits",
-      "lohn": "Wages"
+      "lohn": "Wages",
+      "est-vorauszahlungen": "Income tax prepayments"
     },
     "profil": {
       "artTitel": "Freelance or trade",
@@ -5396,7 +5399,8 @@
     "PasswordReset": "SteuerEule — New password",
     "OauthConsent": "SteuerEule — Authorisation",
     "standard": "SteuerEule",
-    "TaxClassComparison": "SteuerEule — Tax class calculator"
+    "TaxClassComparison": "SteuerEule — Tax class calculator",
+    "Prepayments": "SteuerEule — Prepayments"
   },
   "steuerklassenRechner": {
     "back": "Back",
@@ -5445,5 +5449,56 @@
     "wechsel": "You change the tax class at the tax office, for example with the application for a change of tax class in ELSTER.",
     "angeben": "Enter your current tax classes",
     "oeffnen": "Compare tax classes"
+  },
+  "vorauszahlungen": {
+    "titel": "Prepayments {{jahr}}",
+    "hilfe": "Enter the notice on prepayments. The app compares it with the estimate of the year and tells you whether an adjustment is worth it (§ 37 Abs. 3 EStG).",
+    "laden": "Loading prepayments …",
+    "zurueck": "Back",
+    "bescheid": {
+      "datum": "Date of the notice on prepayments",
+      "termin": "Due on {{datum}}",
+      "betragHinweis": "For each due date the amount from the notice: income tax with solidarity surcharge and church tax, in whole euros.",
+      "platzhalter": "Amount in €",
+      "speichern": "Save",
+      "gespeichert": "Saved",
+      "speicherFehler": "Saving did not work. Please try again.",
+      "ungueltig": "Please enter every amount in whole euros, 0 € included."
+    },
+    "naechsterTermin": "Next due date: {{datum}}",
+    "kalender": {
+      "titel": "Income tax prepayment",
+      "text": "Prepayment to the tax office due (§ 37 EStG). The amount is on the notice on prepayments."
+    },
+    "vorschlag": {
+      "reduce": "Reduction possible",
+      "increase": "Increase recommended",
+      "textReduce": "By the estimate, {{erwartet}} are due for {{jahr}}; {{festgesetzt}} are set. You can apply to reduce the prepayments to {{ziel}}.",
+      "textIncrease": "By the estimate, {{erwartet}} are due for {{jahr}}; {{festgesetzt}} are set. A voluntary increase to {{ziel}} avoids a large back payment with interest (§ 233a AO).",
+      "unterMindest": "Under 400 € a year the tax office sets no prepayments (§ 37 Abs. 5 EStG).",
+      "termin": "{{datum}}: {{neu}} instead of {{bisher}}",
+      "hochgerechnet_one": "The profit from the book is projected to the year from {{count}} month. For a seasonal business, check the figure.",
+      "hochgerechnet_other": "The profit from the book is projected to the year from {{count}} months. For a seasonal business, check the figure.",
+      "schreibenTitel": "Application to the tax office",
+      "schreibenHinweis": "A template with the app's figures. Add name, address, tax number and proof and send it yourself; the app sends nothing. Whether you apply is your decision; this is not tax advice."
+    },
+    "offen": {
+      "no-notice": "No notice entered yet.",
+      "amounts-missing": "The amount of a due date is still missing.",
+      "estimate-open": "The estimate of the year is still open. As soon as it stands, the app compares.",
+      "church-tax-open": "Church tax is missing for the comparison: say in the master data whether you pay church tax.",
+      "year-just-started": "In January the book has no full month to project from yet. From February the app compares."
+    },
+    "keine": {
+      "range-covers": "The prepayments fit the estimate ({{erwartet}}). No adjustment is needed.",
+      "below-threshold": "The difference to the estimate ({{erwartet}}) is under 400 € a year. An adjustment is not worth it.",
+      "no-date-left": "All due dates of the year have passed. The tax assessment settles the rest."
+    },
+    "hinweis": {
+      "reduce": "Prepayments {{jahr}}: reduction by {{betrag}} possible",
+      "increase": "Prepayments {{jahr}}: increase by {{betrag}} recommended",
+      "oeffnen": "See the proposal",
+      "eintragen": "Enter the notice on prepayments {{jahr}}"
+    }
   }
 }

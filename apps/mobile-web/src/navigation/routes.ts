@@ -27,6 +27,8 @@ export type CockpitStackParamList = {
   FilingTypeComparison: { year: number }
   TaxClassComparison: { year: number }
   Assessment: { year: number }
+  /** The notice on income tax prepayments and the proposal to adjust them (#652). */
+  Prepayments: { year: number }
   Capital: { year: number }
   Rental: { year: number }
   Children: { year: number }

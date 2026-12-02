@@ -237,6 +237,11 @@ const DYNAMIC_FAMILIES: ReadonlyArray<{ readonly pattern: string; readonly built
   { pattern: 'verlauf.teil.*', builtIn: 'screens/history/owlSentences.ts' },
   { pattern: 'verlauf.unterlagen.ergebnis.*', builtIn: 'screens/history/HistoryDocumentsScreen.tsx' },
   { pattern: 'vermietung.felder.*', builtIn: 'screens/rental/RentalScreen.tsx' },
+  { pattern: 'vorauszahlungen.bescheid.*', builtIn: 'screens/shared/PrepaymentPanel.tsx' },
+  { pattern: 'vorauszahlungen.hinweis.*', builtIn: 'screens/shared/PrepaymentHint.tsx' },
+  { pattern: 'vorauszahlungen.keine.*', builtIn: 'screens/shared/PrepaymentPanel.tsx' },
+  { pattern: 'vorauszahlungen.offen.*', builtIn: 'screens/shared/PrepaymentPanel.tsx' },
+  { pattern: 'vorauszahlungen.vorschlag.*', builtIn: 'screens/shared/PrepaymentPanel.tsx' },
 ]
 
 const TEST_FILE = /\.test\.tsx?$|^test-/

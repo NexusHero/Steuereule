@@ -573,6 +573,14 @@ export const VAT_PERIOD_LIMIT_STEPS: YearSteps<{ readonly monthlyAboveEur: numbe
   { from: 2025, value: { monthlyAboveEur: 9_000, exemptUpToEur: 2_000 } },
 ]
 
+/**
+ * § 37 Abs. 5 EStG: income tax prepayments are set only from 400 € in the calendar year and 100 € per due
+ * date; set prepayments are raised only by at least 100 € per due date.
+ */
+export const PREPAYMENT_MINIMUM_STEPS: YearSteps<{ readonly perYearEur: number; readonly perDateEur: number }> = [
+  { from: ALWAYS, value: { perYearEur: 400, perDateEur: 100 } },
+]
+
 /** § 20 Satz 1 Nr. 1 UStG: prior-year turnover limit for Ist-Versteuerung (Wachstumschancengesetz from 2024). */
 export const CASH_ACCOUNTING_LIMIT_STEPS: YearSteps<number> = [
   { from: ALWAYS, value: 600_000 },

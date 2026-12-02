@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { AssessmentScreen } from '../screens/assessment/AssessmentScreen'
+import { PrepaymentScreen } from '../screens/prepayment/PrepaymentScreen'
 import { CapitalScreen } from '../screens/capital/CapitalScreen'
 import { RentalScreen } from '../screens/rental/RentalScreen'
 import { ChildrenScreen } from '../screens/children/ChildrenScreen'
@@ -32,6 +33,17 @@ export function AssessmentRoute({ navigation, route }: Props<'Assessment'>) {
   return (
     <RequiresAccount>
       <AssessmentScreen taxYear={year} onDone={home} onBack={home} />
+    </RequiresAccount>
+  )
+}
+
+export function PrepaymentRoute({ navigation, route }: Props<'Prepayments'>) {
+  const year = useYearGuard(route.params?.year, navigation)
+  if (year === null) return null
+  const back = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('CockpitHome', undefined, { pop: true }))
+  return (
+    <RequiresAccount>
+      <PrepaymentScreen taxYear={year} onBack={back} />
     </RequiresAccount>
   )
 }

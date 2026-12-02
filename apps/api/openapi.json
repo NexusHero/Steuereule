@@ -6666,6 +6666,84 @@
         ]
       }
     },
+    "/v1/steuerjahre/{jahr}/vorauszahlungen": {
+      "get": {
+        "operationId": "PrepaymentController_get",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "description": "The year the prepayments are for.",
+            "schema": {
+              "example": 2026,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The notice on prepayments, the next due date and the proposal to adjust them (§ 37 Abs. 3 EStG).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepaymentStateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Guest session — this endpoint requires a signed-in account."
+          }
+        },
+        "tags": [
+          "vorauszahlungen"
+        ]
+      },
+      "put": {
+        "operationId": "PrepaymentController_put",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "description": "The year the prepayments are for.",
+            "schema": {
+              "example": 2026,
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutPrepaymentNoticeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The stored notice and the proposal over it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrepaymentStateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Guest session — this endpoint requires a signed-in account."
+          }
+        },
+        "tags": [
+          "vorauszahlungen"
+        ]
+      }
+    },
     "/v1/steuerjahre/{jahr}/advisor/models": {
       "get": {
         "operationId": "AdvisorController_listModels",
@@ -18228,6 +18306,215 @@
         },
         "required": [
           "checkoutUrl"
+        ]
+      },
+      "PrepaymentNoticeDto": {
+        "type": "object",
+        "properties": {
+          "noticeDate": {
+            "type": "string",
+            "nullable": true,
+            "description": "The date printed on the notice (ISO yyyy-mm-dd), or null."
+          },
+          "amountsEur": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "nullable": true
+            },
+            "description": "Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered."
+          }
+        },
+        "required": [
+          "noticeDate",
+          "amountsEur"
+        ]
+      },
+      "PrepaymentDateDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "example": "2026-06-10"
+          },
+          "fixedEur": {
+            "type": "number",
+            "description": "Set by the notice, whole euros."
+          },
+          "proposedEur": {
+            "type": "number",
+            "description": "After the proposed adjustment, whole euros."
+          },
+          "open": {
+            "type": "boolean",
+            "description": "False for a due date that has come: its amount stays as set."
+          }
+        },
+        "required": [
+          "date",
+          "fixedEur",
+          "proposedEur",
+          "open"
+        ]
+      },
+      "PrepaymentProposalDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "open",
+              "none",
+              "reduce",
+              "increase"
+            ],
+            "description": "`open`: nothing to compare yet (see reason). `none`: no adjustment (see reason). `reduce` / `increase`: Herabsetzung / Erhöhung (§ 37 Abs. 3 EStG)."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no-notice",
+              "amounts-missing",
+              "estimate-open",
+              "church-tax-open",
+              "year-just-started",
+              "range-covers",
+              "below-threshold",
+              "no-date-left"
+            ],
+            "description": "Why there is no proposal (kinds open and none)."
+          },
+          "fixedEur": {
+            "type": "number",
+            "description": "The prepayments of the year as set, whole euros."
+          },
+          "expectedTax": {
+            "description": "The tax the prepayments should cover, by the estimate (income tax, Soli, church tax after the withheld taxes).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RangeDto"
+              }
+            ]
+          },
+          "targetEur": {
+            "type": "number",
+            "description": "The prepayments of the year after the adjustment, whole euros."
+          },
+          "differenceEur": {
+            "type": "number",
+            "description": "targetEur − fixedEur; negative for a reduction."
+          },
+          "belowMinimum": {
+            "type": "boolean",
+            "description": "Under 400 € a year no prepayments are set (§ 37 Abs. 5 EStG)."
+          },
+          "dates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrepaymentDateDto"
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "PrepaymentReasonDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "amountEur": {
+            "type": "number",
+            "description": "Whole euros."
+          }
+        },
+        "required": [
+          "label",
+          "amountEur"
+        ]
+      },
+      "PrepaymentStateDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "notice": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PrepaymentNoticeDto"
+              }
+            ]
+          },
+          "nextDueDate": {
+            "type": "string",
+            "example": "2026-06-10",
+            "description": "The next due date of § 37 Abs. 1 EStG from today."
+          },
+          "projectedFromMonths": {
+            "type": "number",
+            "nullable": true,
+            "description": "The months of the book projected to twelve (ADR-0119); null without a projection."
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/PrepaymentProposalDto"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrepaymentReasonDto"
+            }
+          },
+          "letter": {
+            "type": "string",
+            "nullable": true,
+            "description": "The application to adjust the prepayments, German, with blanks; null without a proposal."
+          }
+        },
+        "required": [
+          "year",
+          "notice",
+          "nextDueDate",
+          "projectedFromMonths",
+          "proposal",
+          "reasons",
+          "letter"
+        ]
+      },
+      "PutPrepaymentNoticeDto": {
+        "type": "object",
+        "properties": {
+          "noticeDate": {
+            "type": "string",
+            "nullable": true,
+            "example": "2025-11-14",
+            "description": "The date printed on the notice (ISO yyyy-mm-dd), or null."
+          },
+          "amountsEur": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "nullable": true
+            },
+            "minItems": 4,
+            "maxItems": 4,
+            "example": [
+              2500,
+              2500,
+              2500,
+              2500
+            ],
+            "description": "Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered."
+          }
+        },
+        "required": [
+          "noticeDate",
+          "amountsEur"
         ]
       },
       "AdvisorChatModelRefDto": {
