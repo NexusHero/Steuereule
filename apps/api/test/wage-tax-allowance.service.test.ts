@@ -17,7 +17,7 @@ function commuter(workExpensesEur = 8000, overrides: Partial<Extract<PriorYearFi
     specialExpenses: 36,
     churchTax: { kind: 'none' },
     breakdown: {
-      persons: [{ incomeEur: 45000 - workExpensesEur, workExpensesEur, creditedTaxEur: 6000, grossWageEur: 45000 }],
+      persons: [{ workExpensesEur, grossWageEur: 45000 }],
       totalIncomeEur: 45000 - workExpensesEur,
       householdReductionEur: 0,
     },
@@ -126,8 +126,8 @@ describe('WageTaxAllowanceService', () => {
       jointAssessment: true,
       breakdown: {
         persons: [
-          { incomeEur: 37000, workExpensesEur: 8000, creditedTaxEur: 6000, grossWageEur: 45000 },
-          { incomeEur: 28770, workExpensesEur: 1230, creditedTaxEur: 3000, grossWageEur: 30000 },
+          { workExpensesEur: 8000, grossWageEur: 45000 },
+          { workExpensesEur: 1230, grossWageEur: 30000 },
         ],
         totalIncomeEur: 65770,
         householdReductionEur: 0,
@@ -140,7 +140,7 @@ describe('WageTaxAllowanceService', () => {
   })
 
   it('takes a rental loss of the year before as a loss that counts in the new year (§ 37 Abs. 3 Satz 8 EStG)', async () => {
-    figures.set(2025, commuter(1230, { breakdown: { persons: [{ incomeEur: 43770, workExpensesEur: 1230, creditedTaxEur: 6000, grossWageEur: 45000 }], rentalSurplusEur: -3000, totalIncomeEur: 40770, householdReductionEur: 0 } }))
+    figures.set(2025, commuter(1230, { breakdown: { persons: [{ workExpensesEur: 1230, grossWageEur: 45000 }], rentalSurplusEur: -3000, totalIncomeEur: 40770, householdReductionEur: 0 } }))
     expect(await service().get(USER, 2026)).toMatchObject({ state: 'vorschlag', annualEur: 3000, parts: { negativeIncomeEur: 3000 } })
   })
 })
