@@ -11,9 +11,14 @@
 // --url must be an address of this machine: the seeded sessions go nowhere else.
 // --pid additionally samples the API process' CPU and memory (ps). With --max-p95 / --max-error-rate the run
 // exits 1 when the slowest endpoint's p95 or the error rate is above the budget (the nightly pipeline uses both).
+// The users are a closed loop (each waits for its answer, then thinks), so once the server cannot keep up the latency
+// is queueing, not service time: users = throughput * (think + latency). The summary therefore prints the offered rate
+// next to the achieved one, the server's CPU over the load phase only, and the generator's own CPU and event-loop
+// delay, so a saturated server and a starved generator can be told apart from the log alone.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { performance } from 'node:perf_hooks'
+import { availableParallelism, loadavg } from 'node:os'
+import { monitorEventLoopDelay, performance } from 'node:perf_hooks'
 import { assertLocalTarget, readSessionCookies } from './session-cookies.mjs'
 
 const args = process.argv.slice(2)
@@ -58,6 +63,7 @@ const countError = (name, key) => {
 }
 
 const state = { stopped: false }
+const generatorLoop = monitorEventLoopDelay({ resolution: 10 })
 async function virtualUser(index) {
   await sleep(Math.random() * THINK_MAX) // spread the start
   while (!state.stopped) {
@@ -75,6 +81,18 @@ async function virtualUser(index) {
   }
 }
 
+// CPU seconds a process has used so far (user + system), from /proc on Linux; null elsewhere. `ps -o %cpu` is the
+// average over the whole life of the process, boot included, so it understates the load phase; this is read twice.
+const CLOCK_TICKS_PER_SECOND = 100
+function processCpuSeconds(pid) {
+  try {
+    const fields = readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1].split(' ')
+    return (Number(fields[11]) + Number(fields[12])) / CLOCK_TICKS_PER_SECOND
+  } catch {
+    return null
+  }
+}
+
 const samples = { cpu: [], rssMb: [] }
 const sampler = PID
   ? setInterval(() => {
@@ -89,9 +107,15 @@ const sampler = PID
   : null
 
 const startedAt = performance.now()
+const serverCpuBefore = PID ? processCpuSeconds(PID) : null
+const generatorCpuBefore = process.cpuUsage()
+generatorLoop.enable()
 const workers = Array.from({ length: USERS }, (_, index) => virtualUser(index))
 await sleep(SECONDS * 1000)
 state.stopped = true
+const serverCpuAfter = PID ? processCpuSeconds(PID) : null
+const generatorCpu = process.cpuUsage(generatorCpuBefore)
+generatorLoop.disable()
 await Promise.all(workers)
 if (sampler) clearInterval(sampler)
 const duration = (performance.now() - startedAt) / 1000
@@ -111,9 +135,24 @@ const rows = Object.entries(stats).map(([name, { latencies, errors }]) => {
 console.log(`\n=== ${USERS} users, think ${THINK_MIN}-${THINK_MAX} ms, ${duration.toFixed(0)} s ===`)
 console.log(rows.join('\n'))
 console.log(`total=${total} errors=${failed} (${((failed / Math.max(1, total)) * 100).toFixed(2)}%) throughput=${(total / duration).toFixed(0)} req/s`)
+const offered = (USERS * 1000) / ((THINK_MIN + THINK_MAX) / 2)
+const achieved = total / duration
+console.log(`offered ~${offered.toFixed(0)} req/s (users / mean think), achieved ${achieved.toFixed(0)} req/s = ${((achieved / offered) * 100).toFixed(0)} % of offered`)
+if (achieved < offered * 0.9) {
+  console.log('SATURATED: the server did not take the offered rate; the latencies above are queueing in a closed loop, not the cost of one request.')
+}
+const generatorCpuPercent = ((generatorCpu.user + generatorCpu.system) / 1000 / (SECONDS * 1000)) * 100
+console.log(
+  `runner: ${availableParallelism()} cores, load average ${loadavg()
+    .map((value) => value.toFixed(1))
+    .join(' ')}; generator cpu ${generatorCpuPercent.toFixed(0)}% event-loop delay p99 ${(generatorLoop.percentile(99) / 1e6).toFixed(0)} ms max ${(generatorLoop.max / 1e6).toFixed(0)} ms`,
+)
+if (serverCpuBefore !== null && serverCpuAfter !== null) {
+  console.log(`server cpu during the load phase: ${(((serverCpuAfter - serverCpuBefore) / SECONDS) * 100).toFixed(0)}% (100% = one core)`)
+}
 if (PID && samples.cpu.length > 0) {
   const avg = (values) => (values.reduce((sum, n) => sum + n, 0) / values.length).toFixed(0)
-  console.log(`server cpu avg=${avg(samples.cpu)}% max=${Math.max(...samples.cpu).toFixed(0)}%  rss max=${Math.max(...samples.rssMb).toFixed(0)} MB`)
+  console.log(`server cpu (ps, average since process start) avg=${avg(samples.cpu)}% max=${Math.max(...samples.cpu).toFixed(0)}%  rss max=${Math.max(...samples.rssMb).toFixed(0)} MB`)
 }
 
 const errorRate = (failed / Math.max(1, total)) * 100
