@@ -2087,10 +2087,12 @@
       "av-basisrente-betrag": "Contributions to a Basisrente (Rürup) in the year (€, 0 if none)",
       "av-ksk": "Are you insured through the Künstlersozialkasse?",
       "versicherungen": "Do you pay other insurance (liability, accident, disability, term life)?",
-      "versicherungen-betrag": "Contributions for this insurance in the year (€)"
+      "versicherungen-betrag": "Contributions for this insurance in the year (€)",
+      "steuerklassen": "Which tax classes do you have this year?"
     },
     "hints": {
-      "haushalt-gate": "Only labour, machine, and travel costs count, not materials. Paid by bank transfer, not cash."
+      "haushalt-gate": "Only labour, machine, and travel costs count, not materials. Paid by bank transfer, not cash.",
+      "steuerklassen": "The tax classes are on your payslips (ELStAM). III/V, V/III and IV/IV with factor make the tax return mandatory (§ 46 (2) no. 3a EStG). “III/V” means: you in III, your partner in V."
     },
     "options": {
       "Ja": "Yes",
@@ -2112,7 +2114,11 @@
       "weiter": "Understood, continue",
       "Gesetzlich (freiwillig)": "Statutory, voluntary – I pay myself",
       "Privat": "Privately insured",
-      "Ausländisch": "With a foreign health insurer"
+      "Ausländisch": "With a foreign health insurer",
+      "III/V": "III/V (me in III)",
+      "V/III": "V/III (me in V)",
+      "IV/IV": "IV/IV",
+      "IV/IV mit Faktor": "IV/IV with factor"
     }
   },
   "strom": {
@@ -2228,7 +2234,9 @@
       "uebernommen": "Taken into your return",
       "offen": "Still open",
       "abgabe": "Prepare the submission",
-      "cockpit": "To the cockpit"
+      "cockpit": "To the cockpit",
+      "steuerklassenHinweis": "Your tax classes decide whether you have to file a return.",
+      "steuerklassen": "Enter your tax classes"
     }
   },
   "arbeitstage": {
@@ -5391,7 +5399,56 @@
     "PasswordReset": "SteuerEule — New password",
     "OauthConsent": "SteuerEule — Authorisation",
     "standard": "SteuerEule",
+    "TaxClassComparison": "SteuerEule — Tax class calculator",
     "Prepayments": "SteuerEule — Prepayments"
+  },
+  "steuerklassenRechner": {
+    "back": "Back",
+    "heading": "Compare tax classes {{jahr}}",
+    "intro": "The tax class only changes how much wage tax is withheld each month. The tax for the year is the same in every variant: the difference comes back with the tax return as a refund or a back payment. It is a question of timing, not a saving.",
+    "bruttoA": "Your annual gross wage (€)",
+    "bruttoB": "Your partner’s annual gross wage (€)",
+    "placeholder": "e.g. 60.000",
+    "ausLstb": "From your wage tax certificate. You can change the amount.",
+    "ausKopplung": "From your partner’s wage tax certificate. You can change the amount.",
+    "zustimmungFehlt": "Your partner has not yet agreed for {{jahr}} that you see their figures. Enter their annual gross wage yourself.",
+    "ungueltig": "That is not an amount. Write it like “60.000” or “60.000,50”.",
+    "loading": "Comparing the tax classes …",
+    "loadError": {
+      "heading": "That didn’t work.",
+      "message": "The comparison could not be calculated. Check the connection and try again.",
+      "retry": "Try again"
+    },
+    "offen": "Enter both annual gross wages to see all variants.",
+    "jahrOhnePap": "For {{jahr}} the Federal Ministry of Finance has not published a wage tax flowchart in plain text. We therefore compare the tax classes only for {{jahre}}.",
+    "und": "and",
+    "nichtVerheiratet": "The tax class comparison is for married couples and registered partners.",
+    "jahressteuer": "Tax for the year (joint assessment)",
+    "jahressteuerHinweis": "The same in every variant: income tax, solidarity surcharge and church tax as the tax office estimates them for the factor (§ 39f EStG).",
+    "kombination": {
+      "III/V": "III/V – you in III",
+      "V/III": "V/III – you in V",
+      "IV/IV": "IV/IV",
+      "IV/IV-Faktor": "IV/IV with factor"
+    },
+    "aktuell": "Current",
+    "keinFaktor": "No factor possible: with your wages it would not be below 1, so the factor method changes nothing about IV/IV.",
+    "du": "You",
+    "partner": "Partner",
+    "nettoZeile": "{{wer}} net per month (class {{klasse}})",
+    "faktor": "factor {{faktor}}",
+    "nettoOffen": "not calculated (transition zone)",
+    "einbehalten": "Withheld in the year",
+    "mitErklaerung": "With the tax return",
+    "nachzahlung": "Back payment {{betrag}}",
+    "erstattung": "Refund {{betrag}}",
+    "ausgeglichen": "balanced",
+    "pflicht": "Tax return mandatory (§ 46 (2) no. 3a EStG)",
+    "lohnersatz": "Parental allowance, sickness benefit and unemployment benefit I follow the net wage. The tax class can raise or lower these benefits; we do not calculate that here. If you plan such a benefit, get advice before you switch.",
+    "annahmen": "Calculated with statutory health and care insurance, the average additional contribution ({{satz}} %), without children, allowances and church tax. Below 2.000 € a month (transition zone) we show no net.",
+    "wechsel": "You change the tax class at the tax office, for example with the application for a change of tax class in ELSTER.",
+    "angeben": "Enter your current tax classes",
+    "oeffnen": "Compare tax classes"
   },
   "vorauszahlungen": {
     "titel": "Prepayments {{jahr}}",

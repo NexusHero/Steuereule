@@ -52,6 +52,8 @@ export const ADMITTED_ENTRY_IDS: readonly EntryId[] = [
   'vorauszahlungen',
   'haushalt',
   'gesundheit',
+  // The tax classes of a married couple who both earn wages (#651): they decide § 46 Abs. 2 Nr. 3a EStG.
+  'steuerklassen',
 ]
 
 /**

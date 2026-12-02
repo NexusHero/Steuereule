@@ -22,6 +22,8 @@ export * from './generated/rente'
 export * from './generated/rente.schemas'
 export * from './generated/veranlagungsartenvergleich'
 export * from './generated/veranlagungsartenvergleich.schemas'
+export * from './generated/steuerklassenvergleich'
+export * from './generated/steuerklassenvergleich.schemas'
 export * from './generated/kapital'
 export type {
   CapitalFieldDto as KapitalFeldDto,

@@ -28,3 +28,11 @@ test('invalid input throws a RangeError', () => {
   assert.throws(() => calculateIncomeTax({ taxableIncome: -1, year: 2026 }), RangeError)
   assert.deepEqual([...SUPPORTED_TAX_YEARS], [2022, 2023, 2024, 2025, 2026])
 })
+
+test('wage tax: the BMF Lohnsteuerrechner value for class IV, 5.000 € a month, 2026', async () => {
+  const { calculateWageTax, calculateFactor } = await import('../dist/index.js')
+  assert.equal(calculateWageTax({ year: 2026, taxClass: 4, gross: 5000, healthAdditionalRate: 2.9 }).wageTax, 792.58)
+  assert.equal(calculateWageTax({ year: 2026, taxClass: 4, factor: 0.95, gross: 5000, healthAdditionalRate: 2.9 }).wageTax, 752.91)
+  const partner = (annualGross) => ({ annualGross, healthAdditionalRate: 2.9 })
+  assert.equal(calculateFactor({ year: 2026, partnerA: partner(60000), partnerB: partner(25000) }).factor, 0.936)
+})

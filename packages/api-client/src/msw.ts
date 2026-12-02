@@ -94,6 +94,11 @@ export {
   getSteuerEuleAPIMock as getVeranlagungsartenvergleichApiMock,
 } from './generated/veranlagungsartenvergleich.msw'
 export {
+  getTaxClassComparisonControllerGetComparisonResponseMock,
+  getTaxClassComparisonControllerGetComparisonMockHandler,
+  getSteuerEuleAPIMock as getSteuerklassenvergleichApiMock,
+} from './generated/steuerklassenvergleich.msw'
+export {
   getCapitalControllerGetResponseMock,
   getCapitalControllerGetMockHandler,
   getCapitalControllerSetFieldResponseMock,

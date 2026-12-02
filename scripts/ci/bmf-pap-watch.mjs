@@ -46,13 +46,19 @@ export function report({ added, changed, unreachable }) {
       'For a new tax year: add its coefficients to `packages/tarif/src/tax-years.ts` and `packages/core/src/math/tax-parameters.ts`, its',
       'transcription to `__fixtures__/bmf-pap.ts`, the file and its manifest entry to `__fixtures__/bmf-pap-xml/`, and',
       'literal BMF Steuerrechner values to `__fixtures__/bmf-reference.<year>.json`; `pap-xml.test.ts` then compares them.',
+      'For the wage tax: run `node packages/tarif/scripts/generate-wage-tax.mjs`, add the year to `WAGE_TAX_YEARS` in',
+      '`packages/tarif/src/wage-tax/wage-tax.ts` and fetch its values with `node scripts/tax-reference/fetch-bmf-lst.mjs <year>`.',
       '',
     )
   }
   if (changed.length > 0) {
     lines.push('**Changed** (the file the BMF publishes now differs from the copy in the repository):')
     lines.push(...changed.map((c) => `- ${c.name}: Stand ${c.knownStand ?? 'unknown'} in the repository, Stand ${c.stand ?? 'unknown'} now`), '')
-    lines.push('Replace the copy, update its manifest entry, and let `pap-xml.test.ts` say whether a coefficient moved.', '')
+    lines.push(
+      'Replace the copy, update its manifest entry, regenerate the wage tax (`node packages/tarif/scripts/generate-wage-tax.mjs`)',
+      'and refetch its BMF values (`node scripts/tax-reference/fetch-bmf-lst.mjs <year>`); `pap-xml.test.ts` says whether a coefficient moved.',
+      '',
+    )
   }
   if (unreachable.length > 0) lines.push(`Could not be read this time: ${unreachable.join(', ')}`, '')
   return lines.join('\n')

@@ -30,3 +30,10 @@ test('the wide run leaves the single estimate to its own gate and mutates files 
   // Its report must not overwrite the report of the single estimate's run.
   assert.equal(wide.jsonReporter.fileName, 'reports/mutation-wide/mutation.json')
 })
+
+test('the wage tax run leaves the tariff to its own gate and writes its own report (#651)', () => {
+  const wageTax = JSON.parse(readFileSync(new URL('../../packages/tarif/stryker.wage-tax.config.json', import.meta.url), 'utf8'))
+  assert.deepEqual(wageTax.mutate, ['src/wage-tax/wage-tax.ts', 'src/wage-tax/big-decimal.ts'])
+  for (const file of wageTax.mutate) readFileSync(new URL(`../../packages/tarif/${file}`, import.meta.url))
+  assert.equal(wageTax.jsonReporter.fileName, 'reports/mutation-wage-tax/mutation.json')
+})

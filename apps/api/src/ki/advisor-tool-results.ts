@@ -40,6 +40,10 @@ const TEMPLATES: Readonly<Record<string, (payload: Payload) => string>> = {
     if (p.outcome === 'separate' && saving !== null) return `einzeln spart ${amount(saving)}`
     return p.outcome === 'too_close' ? 'zu knapp für eine Aussage' : 'offen: Lohnersatz unbekannt'
   },
+  compare_tax_classes: (p) => {
+    const tax = num(p.annualTaxEur)
+    return tax === null ? 'offen' : `gleiche Jahressteuer ${amount(tax)} in jeder Variante`
+  },
   check_capital_taxation: (p) => {
     const saving = num(p.savingEur)
     if (p.outcome === 'personal' && saving !== null) return `persönlicher Satz spart ${amount(saving)}`

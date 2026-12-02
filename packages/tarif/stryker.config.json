@@ -1,9 +1,9 @@
 {
   "$schema": "../../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
-  "_comment": "Mutation testing of the tariff (quality.yml, job 'correctness: mutation testing'). thresholds.break is the measured baseline (94.48 % on 2026-12-01): raise it when tests kill more mutants, never lower it. The 10 survivors left are equivalent mutants (zone boundaries where the formula is continuous, guards that incomeTax repeats). inPlace: the sandbox copy would break the tsconfig 'extends' path, and Stryker's tsconfig rewriter needs the TypeScript 5 JS API, which TypeScript 7 no longer has.",
+  "_comment": "Mutation testing of the tariff (quality.yml, job 'correctness: mutation testing'). thresholds.break is the measured baseline (94.48 % on 2026-12-01): raise it when tests kill more mutants, never lower it. The 10 survivors left are equivalent mutants (zone boundaries where the formula is continuous, guards that incomeTax repeats). inPlace: the sandbox copy would break the tsconfig 'extends' path, and Stryker's tsconfig rewriter needs the TypeScript 5 JS API, which TypeScript 7 no longer has. The wage tax has its own run and baseline (stryker.wage-tax.config.json); vitest.mutation-tariff.config.ts leaves its tests out of this one. disableTypeChecks: only the mutated file gets Stryker's // @ts-nocheck; pap-generated.test.ts compares the generated PAP files byte for byte, which a header on them would break.",
   "testRunner": "vitest",
   "vitest": {
-    "configFile": "vitest.config.ts"
+    "configFile": "vitest.mutation-tariff.config.ts"
   },
   "coverageAnalysis": "perTest",
   "mutate": [
@@ -30,5 +30,6 @@
   "inPlace": true,
   "plugins": [
     "@stryker-mutator/vitest-runner"
-  ]
+  ],
+  "disableTypeChecks": "src/tarif.ts"
 }

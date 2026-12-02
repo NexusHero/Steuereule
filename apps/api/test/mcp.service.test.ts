@@ -174,6 +174,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
       'renovierung_15_prozent_pruefen',
       'schenkungsteuer_berechnen',
       'spekulationsfrist_pruefen',
+      'steuerklassen_vergleichen',
       'steuerwissen_lesen',
       'veranlagungsarten_vergleichen',
       'vordruck_zeilen',

@@ -10,6 +10,7 @@ export type CatalogEntryParam =
   | 'haushalt'
   | 'gesundheit'
   | 'vorauszahlungen'
+  | 'steuerklassen'
 export type PartnerAreaParam = 'lstb' | 'arbeitsweg' | 'schweiz' | 'rente'
 
 export type CockpitStackParamList = {
@@ -24,6 +25,7 @@ export type CockpitStackParamList = {
   Submission: { year: number }
   Plausibility: { year: number }
   FilingTypeComparison: { year: number }
+  TaxClassComparison: { year: number }
   Assessment: { year: number }
   /** The notice on income tax prepayments and the proposal to adjust them (#652). */
   Prepayments: { year: number }

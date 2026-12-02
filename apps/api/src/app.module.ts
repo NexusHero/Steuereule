@@ -35,6 +35,7 @@ import { ProfileModule } from './profile/profile.module.js'
 import { PensionModule } from './pension/pension.module.js'
 import { MasterDataModule } from './master-data/master-data.module.js'
 import { FilingTypeComparisonModule } from './filing-type-comparison/filing-type-comparison.module.js'
+import { TaxClassComparisonModule } from './tax-class-comparison/tax-class-comparison.module.js'
 import { RentalModule } from './rental/rental.module.js'
 import { BusinessModule } from './business/business.module.js'
 import { BusinessReceiptModule } from './business/business-receipt.module.js'
@@ -88,6 +89,7 @@ import { DomainErrorFilter } from './common/domain-error.filter.js'
     HealthModule,
     CapabilitiesModule,
     FilingTypeComparisonModule,
+    TaxClassComparisonModule,
     RentalModule,
     BusinessModule,
     BusinessReceiptModule,

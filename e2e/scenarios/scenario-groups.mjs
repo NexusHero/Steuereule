@@ -3,7 +3,7 @@
 // slowest group near the slowest of the earlier round-robin shards (run 45802651091: 25 ≈ 145 s, 27 ≈ 90 s,
 // 02+03 ≈ 33 s, the rest 3–39 s), which is why 04 sits with capital rather than with the families.
 export const SCENARIO_GROUPS = {
-  'employees-families': { title: 'employees & families', units: ['01', '06', '07', '13', '14', '16', '25'] },
+  'employees-families': { title: 'employees & families', units: ['01', '06', '07', '13', '14', '16', '25', '28'] },
   'cross-border-ch': { title: 'cross-border CH', units: ['02+03', '12', '15', '18', '27'] },
   'capital-pensions-self-employed': { title: 'capital, pensions & self-employed', units: ['04', '05', '09', '10', '11', '17', '26'] },
   'navigation-dialogs-chat': { title: 'navigation, dialogs & chat', units: ['08', '19', '20', '21', '22', '23', '24'] },

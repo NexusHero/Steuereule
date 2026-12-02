@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
-import { centsFromEuro, euroFromCents, floorShare, floorToUnit, roundHalfUp, roundToCents, type Cents } from './cents'
+import { centsFromEuro, euroFromCents, floorShare, floorToUnit, roundHalfUp, roundToCents, shareHalfUp, type Cents } from './cents'
 
 describe('roundToCents', () => {
   it('drops the float noise of a sum', () => {
@@ -114,5 +114,23 @@ describe('roundHalfUp', () => {
 
   it('rejects a unit that is not a positive whole number of cents', () => {
     expect(() => roundHalfUp(c(1), 0)).toThrow(RangeError)
+  })
+})
+
+describe('shareHalfUp', () => {
+  const c = (v: number) => v as Cents
+  it('a rate of an amount, rounded half up to the cent without float noise', () => {
+    // 5.812,50 € × 1,8 % = 104,625 €: as floats 104,62499…, exactly the half cent that rounds up
+    expect(shareHalfUp(c(581_250), 0.018)).toBe(10_463)
+    // 5.812,50 € × 8,75 % = 508,59375 €
+    expect(shareHalfUp(c(581_250), 0.0875)).toBe(50_859)
+    expect(shareHalfUp(c(0), 0.093)).toBe(0)
+  })
+
+  it('rejects a negative amount, a rate outside 0..1 or one finer than a millionth', () => {
+    expect(() => shareHalfUp(c(-1), 0.1)).toThrow(RangeError)
+    expect(() => shareHalfUp(c(100), -0.1)).toThrow(RangeError)
+    expect(() => shareHalfUp(c(100), 1.5)).toThrow(RangeError)
+    expect(() => shareHalfUp(c(100), 0.000_000_1)).toThrow(RangeError)
   })
 })

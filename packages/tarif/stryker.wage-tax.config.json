@@ -1,0 +1,36 @@
+{
+  "$schema": "../../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "Mutation testing of the wage tax (#651): the public API around the generated BMF pseudocode and the decimal type it runs on (quality.yml, job 'correctness: mutation testing'). Its own baseline, so the tariff's 94.48 % cannot hide behind it or it behind the tariff. thresholds.break is the measured baseline rounded down (98.99 % on 2026-12-02: 283 of 286 mutants killed): raise it when tests kill more mutants, never lower it. The 3 survivors are equivalent: in roundQuotient a zero numerator has returned before the sign test and a zero divisor is refused earlier, and abs(0n) is 0n either way. The generated PAP classes are not mutated: they are the BMF's pseudocode compiled, checked line for line against the XML (pap-generated.test.ts) and to the cent against the BMF calculators. inPlace and disableTypeChecks: see stryker.config.json.",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.mutation-wage-tax.config.ts"
+  },
+  "coverageAnalysis": "perTest",
+  "mutate": [
+    "src/wage-tax/wage-tax.ts",
+    "src/wage-tax/big-decimal.ts"
+  ],
+  "reporters": [
+    "clear-text",
+    "progress",
+    "html",
+    "json"
+  ],
+  "htmlReporter": {
+    "fileName": "reports/mutation-wage-tax/index.html"
+  },
+  "jsonReporter": {
+    "fileName": "reports/mutation-wage-tax/mutation.json"
+  },
+  "concurrency": 4,
+  "thresholds": {
+    "high": 90,
+    "low": 75,
+    "break": 98
+  },
+  "inPlace": true,
+  "plugins": [
+    "@stryker-mutator/vitest-runner"
+  ],
+  "disableTypeChecks": "{src/wage-tax/wage-tax.ts,src/wage-tax/big-decimal.ts}"
+}

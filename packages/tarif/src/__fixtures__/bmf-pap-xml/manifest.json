@@ -1,7 +1,7 @@
 {
   "source": "BMF Steuerrechner, Pseudocodes des Programmablaufplans für den Lohnsteuerabzug (ITZBund), as published",
   "index": "https://www.bmf-steuerrechner.de/interface/pseudocodes.xhtml",
-  "note": "Copied unchanged. The BMF publishes the pseudocode of the current years only; 2022 to 2024 are covered by the PDF transcription in bmf-pap.ts and the BMF Steuerrechner values in bmf-reference.<year>.json. scripts/ci/bmf-pap-watch.mjs reports a new or changed pseudocode.",
+  "note": "Copied unchanged. The BMF publishes the pseudocode of the current years only; for the tariff, 2022 to 2024 are covered by the PDF transcription in bmf-pap.ts and the BMF Steuerrechner values in bmf-reference.<year>.json. The wage tax runs these files, translated by src/wage-tax/pap-compiler.ts (scripts/generate-wage-tax.mjs), and so exists for these years only. scripts/ci/bmf-pap-watch.mjs reports a new or changed pseudocode.",
   "pseudocodes": [
     {
       "name": "Lohnsteuer2025",

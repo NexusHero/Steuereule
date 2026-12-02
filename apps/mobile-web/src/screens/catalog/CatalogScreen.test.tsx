@@ -13,7 +13,7 @@ import { makeTestQueryClient, renderWithQuery } from '../../../test/test-render'
 const TAX_YEAR = 2026
 
 function renderCatalog(
-  entry: 'lebenslagen' | 'einkuenfte' | 'sonderausgaben' | 'alleinerziehend',
+  entry: 'lebenslagen' | 'einkuenfte' | 'sonderausgaben' | 'alleinerziehend' | 'steuerklassen',
   opts: { onDone?: () => void; onBack?: () => void; revisit?: boolean; queryClient?: QueryClient } = {},
 ) {
   const queryClient = opts.queryClient ?? makeTestQueryClient()
@@ -184,6 +184,26 @@ describe('KatalogScreen', () => {
 
     expect(await screen.findByTestId('katalog-option-nebenjob-Minijob')).toBeTruthy()
     expect(onDone).not.toHaveBeenCalled()
+  })
+
+  // #651: the tax classes change with the year (a new job, a change at the Finanzamt); revisited, the one question
+  // opens again with the stored answer replaceable.
+  it('reopens the answered tax class question when revisited, and saves the new combination', async () => {
+    const onDone = vi.fn()
+    const bodies: unknown[] = []
+    const couple = { job: 'Angestellt', familienstand: 'Verheiratet', 'partner-job': 'Angestellt', steuerklassen: 'III/V' }
+    server.use(
+      http.get(`*/v1/steuerjahre/${TAX_YEAR}/interview`, () => HttpResponse.json({ answers: couple, nextStep: { kind: 'done' }, openItems: 0 }, { status: 200 })),
+      http.post(`*/v1/steuerjahre/${TAX_YEAR}/interview/antworten`, async ({ request }) => {
+        bodies.push(await request.json())
+        return HttpResponse.json({ nextStep: { kind: 'done' }, openItems: 0 }, { status: 200 })
+      }),
+    )
+    renderCatalog('steuerklassen', { onDone, revisit: true })
+
+    fireEvent.click(await screen.findByTestId('katalog-option-steuerklassen-V/III'))
+    await waitFor(() => expect(bodies).toEqual([{ questionId: 'steuerklassen', value: 'V/III' }]))
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
   })
 
   it('offers "Betrag später eintragen" on LATER_ALLOWED_STEPS, posts "spaeter", and advances to next step', async () => {

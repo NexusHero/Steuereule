@@ -23,11 +23,13 @@ import {
   PROFESSION_VALUES,
   RENTAL_KIND_VALUES,
   RIESTER_KIND_VALUES,
+  TAX_CLASS_VALUES,
   SIDE_JOB_VALUES,
   type Step,
   type StepId,
   TRAINING_VALUES,
   YES_NO_VALUES,
+  bothSpousesEarnWages,
   paysOwnProvision,
 } from '../domains/answers'
 
@@ -307,6 +309,16 @@ export const QUESTIONS: Readonly<Record<EntryStepId, QuestionDeclaration>> = {
 
   'ch-wohnsitz': { id: 'ch-wohnsitz', kind: 'question', form: { kind: 'enum', values: CH_RESIDENCE_VALUES } },
   'ch-nichtrueckkehrtage': { id: 'ch-nichtrueckkehrtage', kind: 'question', form: { kind: 'integer', min: 0, max: 365 } },
+  /**
+   * The tax classes, only where both spouses earn wages: then III/V and the factor make the return mandatory
+   * (§ 46 Abs. 2 Nr. 3a EStG) and the tax class calculator can mark the current combination (#651).
+   */
+  steuerklassen: {
+    id: 'steuerklassen',
+    kind: 'question',
+    form: { kind: 'enum', values: TAX_CLASS_VALUES },
+    askedWhen: (answers) => bothSpousesEarnWages(answers),
+  },
 }
 
 export type EntryId =
@@ -321,6 +333,7 @@ export type EntryId =
   | 'gesundheit'
   | 'vorauszahlungen'
   | 'berufsprofil'
+  | 'steuerklassen'
 
 export interface CatalogueEntry {
   readonly id: EntryId
@@ -356,6 +369,8 @@ export const ENTRIES: Readonly<Record<EntryId, CatalogueEntry>> = {
   vorauszahlungen: { id: 'vorauszahlungen', steps: ['vorauszahlungen-gate'] },
   /** The occupation group for the owl's profession tips — one question, asked in the Eule tab. */
   berufsprofil: { id: 'berufsprofil', steps: ['beruf'] },
+  /** The couple's tax classes — opened from the household and the tax class calculator, never in the minimal gate. */
+  steuerklassen: { id: 'steuerklassen', steps: ['steuerklassen'] },
 }
 
 function targetId(target: FollowUpTarget): EntryStepId {

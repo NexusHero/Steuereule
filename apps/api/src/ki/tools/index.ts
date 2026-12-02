@@ -5,6 +5,7 @@ import { askClarificationTool } from './ask-clarification.js'
 import { askQuestionsTool } from './ask-questions.js'
 import { checkHoldingPeriodTool } from './check-holding-period.js'
 import { checkRentalRepairsTool } from './check-rental-repairs.js'
+import { compareTaxClassesTool } from './compare-tax-classes.js'
 import { compareTaxPathsTool } from './compare-tax-paths.js'
 import { computeIncomeTaxTool } from './compute-income-tax.js'
 import { deterministicChecksTool } from './deterministic-checks.js'
@@ -47,6 +48,7 @@ const TOOL_HANDLERS = coveringEveryTool([
   lookupTaxKnowledgeTool,
   computeIncomeTaxTool,
   compareTaxPathsTool,
+  compareTaxClassesTool,
   checkHoldingPeriodTool,
   checkRentalRepairsTool,
   deterministicChecksTool,

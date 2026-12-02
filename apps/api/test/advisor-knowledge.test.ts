@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { AIMessage, ToolMessage, type BaseMessage } from '@langchain/core/messages'
 import { describe, expect, it } from 'vitest'
-import { TAX_YEARS, getTaxYearParameters, incomeTax } from '@steuereule/core'
+import { TAX_YEARS, compareTaxClasses, getTaxYearParameters, incomeTax } from '@steuereule/core'
 import { SKILLS_TARGET, parseSkill, renderSkillsModule } from '../scripts/generate-skills.js'
 import { computeIncomeTax } from '../src/ki/advisor-income-tax.js'
 import { ADVISOR_KNOWLEDGE, ADVISOR_KNOWLEDGE_TOPICS } from '../src/ki/skills.generated.js'
@@ -122,6 +122,18 @@ describe('tariff sums from the tax core (#499)', () => {
     expect(Number(clear.separateTotalEur) - Number(clear.jointTotalEur)).toBe(clear.savingEur)
     expect(await callTool('compare_filing_types', { year: 2025, taxableIncomeA: 70000, taxableIncomeB: 10000 })).toMatchObject({ ok: true, outcome: 'open' })
     expect(await callTool('compare_filing_types', { year: 2025, taxableIncomeA: 40000, taxableIncomeB: 40000, wageReplacementEur: 0 })).toMatchObject({ ok: true, savingEur: 0 })
+  })
+
+  it('compares the tax classes with the core of the app’s calculator: one annual tax, only the timing moves (#651)', async () => {
+    const r = await callTool('compare_tax_classes', { year: 2026, annualGrossA: 60000, annualGrossB: 25000 })
+    const core = compareTaxClasses({ year: 2026, partnerA: { annualGross: 60000 }, partnerB: { annualGross: 25000 } })
+    expect(r).toMatchObject({ ok: true, annualTaxEur: core.annualTax.total, factor: core.factor })
+    const variants = r.variants as { combination: string; withheldPerYearEur: number; settlementEur: number; filingMandatory: boolean }[]
+    expect(variants.map((v) => [v.combination, v.filingMandatory])).toEqual([['III/V', true], ['V/III', true], ['IV/IV', false], ['IV/IV-Faktor', true]])
+    for (const v of variants) expect(v.withheldPerYearEur + v.settlementEur).toBeCloseTo(core.annualTax.total, 2)
+    expect((r.notes as string[]).join(' ')).toMatch(/Keine Ersparnis.*Elterngeld/s)
+    expect(await callTool('compare_tax_classes', { year: 2024, annualGrossA: 1, annualGrossB: 1 })).toMatchObject({ ok: false })
+    expect(await callTool('compare_tax_classes', { year: 2026, annualGrossA: 1, annualGrossB: 1, churchTaxRateA: 0.05 })).toMatchObject({ ok: false })
   })
 
   it('checks the flat-rate tax against the personal rate on capital income', async () => {

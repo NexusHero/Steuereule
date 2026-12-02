@@ -1,6 +1,6 @@
 /**
- * The public API of `@steuereule/tarif`: one call for the common case (`calculateIncomeTax`) and the
- * building blocks it is made of, for callers who need a single step. English names with the German
+ * The public API of `@steuereule/tarif`: one call for the common case (`calculateIncomeTax`), the wage tax an
+ * employer withholds (`calculateWageTax`, `calculateFactor`), and the building blocks of the income tax, for callers who need a single step. English names with the German
  * term and the § in the comments, so a reader finds the rule.
  */
 import {
@@ -33,6 +33,18 @@ export {
 } from './tarif'
 export type { ChurchTaxFactor } from './tarif'
 export { TAX_YEARS } from './tax-years'
+export { WAGE_TAX_YEARS, calculateFactor, calculateWageTax, isWageTaxYear } from './wage-tax/wage-tax'
+export type {
+  CareInsurance,
+  FactorInput,
+  FactorPartner,
+  FactorResult,
+  PayPeriod,
+  TaxClass,
+  WageTaxInput,
+  WageTaxResult,
+  WageTaxYear,
+} from './wage-tax/wage-tax'
 export type { IncomeTaxYear, SoliExemptionLimits, TariffCoefficients } from './tax-years'
 
 /** The tax years the tariff has been verified for against the BMF calculator. */

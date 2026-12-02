@@ -606,6 +606,7 @@ exports[`the field access of every screen, characterised > interview 1`] = `
     "riester-einnahmen-vorjahr",
     "ch-wohnsitz",
     "ch-nichtrueckkehrtage",
+    "steuerklassen",
   ],
   "samples": [
     "job = "" -> true",
@@ -674,6 +675,7 @@ exports[`the field access of every screen, characterised > interview 1`] = `
     "riester-einnahmen-vorjahr = "" -> true",
     "ch-wohnsitz = "" -> true",
     "ch-nichtrueckkehrtage = "" -> true",
+    "steuerklassen = "" -> true",
   ],
   "withInstance": false,
 }

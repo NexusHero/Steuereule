@@ -5,6 +5,7 @@ import {
   type IncomeTaxYear,
   type SoliExemptionLimits,
   type TariffCoefficients,
+  type WageTaxYear,
 } from './tarif'
 
 /** § 9 Abs. 1 Satz 3 Nr. 4 EStG: Entfernungspauschale je Arbeitstag. */
@@ -628,3 +629,70 @@ export const RETAINED_PROFIT_RATE_STEPS: YearSteps<number> = [
 
 /** The tax years the Eule talks about today: a bare number among them in a chat message is a year, not an amount. */
 export const CHAT_TAX_YEARS: readonly number[] = [2024, 2025, 2026]
+
+// ---------------------------------------------------------------------------------------------
+// Social insurance: the employee's contributions for the net wage of the tax class calculator (#651).
+// ---------------------------------------------------------------------------------------------
+
+export interface ContributionParameters {
+  /** Beitragssatz allgemeine Rentenversicherung: 18,6 % (Beitragssatzverordnung of the year, § 158 SGB VI). */
+  readonly pensionRate: number
+  /** Arbeitslosenversicherung: 2,6 % (§ 341 Abs. 2 SGB III). */
+  readonly unemploymentRate: number
+  /** Allgemeiner Beitragssatz der Krankenversicherung: 14,6 % (§ 241 SGB V), split in half (§ 249 Abs. 1 SGB V). */
+  readonly healthRate: number
+  /** Employee share of the care insurance: half of 3,6 % (§ 55 Abs. 1 SGB XI as raised by ordinance for 2025). */
+  readonly careEmployeeRate: number
+  /** Employee share in Saxony, where the employer pays 0,5 points less (§ 58 Abs. 3 SGB XI). */
+  readonly careEmployeeRateSaxony: number
+  /** Beitragszuschlag für Kinderlose, paid by the employee alone (§ 55 Abs. 3 SGB XI). */
+  readonly childlessSurcharge: number
+  /** Abschlag per child from the second to the fifth (§ 55 Abs. 3 Satz 4 SGB XI). */
+  readonly childDiscount: number
+  /** Beitragsbemessungsgrenze of the pension and unemployment insurance a year (SV-Rechengrößenverordnung). */
+  readonly pensionCeiling: number
+  /** Beitragsbemessungsgrenze of the health and care insurance a year (SV-Rechengrößenverordnung). */
+  readonly healthCeiling: number
+}
+
+/**
+ * Per year. The rates of RV, AV and PV and both ceilings equal what the BMF's Programmablaufplan of the year uses for
+ * the Vorsorgepauschale (MPARA: RVSATZAN 0,093, AVSATZAN 0,013, PVSATZAN 0,018 / 0,023, BBGRV, BBGKVPV);
+ * social-contributions.test.ts reads them from the PAP pseudocode. The PAP's health rate is the reduced 14,0 %
+ * (§ 243 SGB V) of the Vorsorgepauschale, not the contribution; the 14,6 % stand here from § 241 SGB V.
+ */
+export const CONTRIBUTION_PARAMETERS: Readonly<Record<WageTaxYear, ContributionParameters>> = {
+  2025: {
+    pensionRate: 0.186,
+    unemploymentRate: 0.026,
+    healthRate: 0.146,
+    careEmployeeRate: 0.018,
+    careEmployeeRateSaxony: 0.023,
+    childlessSurcharge: 0.006,
+    childDiscount: 0.0025,
+    pensionCeiling: 96_600,
+    healthCeiling: 66_150,
+  },
+  2026: {
+    pensionRate: 0.186,
+    unemploymentRate: 0.026,
+    healthRate: 0.146,
+    careEmployeeRate: 0.018,
+    careEmployeeRateSaxony: 0.023,
+    childlessSurcharge: 0.006,
+    childDiscount: 0.0025,
+    pensionCeiling: 101_400,
+    healthCeiling: 69_750,
+  },
+}
+
+/**
+ * Durchschnittlicher Zusatzbeitragssatz (§ 242a SGB V) as the Bundesministerium für Gesundheit announced it:
+ * 2,5 % for 2025, 2,9 % for 2026 (Bekanntmachung of 7 November 2025, BAnz AT 10.11.2025 B7). The default where the
+ * health insurer's own rate is not known. (The BMF Lohnsteuerrechner's form defaults to 0,00 %; its reference values
+ * in packages/tarif were fetched with this average.)
+ */
+export const AVERAGE_HEALTH_ADDITIONAL_RATE: Readonly<Record<WageTaxYear, number>> = { 2025: 2.5, 2026: 2.9 }
+
+/** Upper limit of the Übergangsbereich a month (§ 20 Abs. 2 SGB IV). */
+export const TRANSITION_ZONE_UPPER_LIMIT = 2_000
