@@ -3,7 +3,7 @@ import { Pressable, ScrollView, View, Text, type TextStyle, type ViewStyle } fro
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Button, FLOW_CONTENT_MAX_WIDTH, NARROW_CONTENT_MAX_WIDTH, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
-import { formatEuro, formatEuroRange, type Answers } from '@steuereule/core'
+import { formatEuro, type Answers } from '@steuereule/core'
 import {
   useInterviewControllerGetInterview,
   useMasterDataControllerRead,
@@ -16,6 +16,7 @@ import { InlineLoadFailure } from '../shared/InlineLoadFailure'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { useCockpitTileFacts } from '../cockpit/CockpitTiles'
 import type { TileFacts } from '../cockpit/tiles'
+import { resultFigure, type ResultSide } from '../shared/resultFigure'
 import { pathFromAnswers, type FunnelPath } from '../funnel/KontoWandScreen'
 import { LstbScreen } from '../lstb/LstbScreen'
 import { WorkdaysScreen } from '../workdays/WorkdaysScreen'
@@ -270,13 +271,19 @@ function MaskStep({
   }
 }
 
-function refundLine(estimate: TaxEstimateDto | null, tr: (key: string) => string): { readonly label: string; readonly value: string } | null {
+// A result of exactly 0 € keeps the label it has had here („Erstattung“); the cockpit calls it „Ergebnis“.
+const SUMMARY_LABEL = {
+  even: 'strom.fertig.erstattung',
+  refund: 'strom.fertig.erstattung',
+  backPayment: 'strom.fertig.nachzahlung',
+  either: 'strom.fertig.ergebnis',
+} as const satisfies Record<ResultSide, string>
+
+/** The estimate as the summary's hero: the figure the cockpit shows for the same result (`resultFigure`). */
+function refundLine(estimate: TaxEstimateDto | null, tr: TFunction<typeof APP_NS>): { readonly label: string; readonly value: string } | null {
   if (estimate?.kind !== 'spanne' || estimate.result == null) return null
-  const { from, to } = estimate.result
-  const label = from >= 0 ? tr('strom.fertig.erstattung') : to <= 0 ? tr('strom.fertig.nachzahlung') : tr('strom.fertig.ergebnis')
-  const lo = Math.min(Math.abs(from), Math.abs(to))
-  const hi = Math.max(Math.abs(from), Math.abs(to))
-  return { label, value: from === to ? formatEuro(Math.abs(from)) : formatEuroRange(lo, hi) }
+  const { side, value } = resultFigure(estimate.result, tr)
+  return { label: tr(SUMMARY_LABEL[side]), value }
 }
 
 function Summary({
@@ -299,7 +306,7 @@ function Summary({
   const { t: tr } = useTranslation(APP_NS)
   const estimateQuery = useTaxEstimateControllerGet(taxYear)
   const estimate = estimateQuery.data?.data ?? null
-  const refund = refundLine(estimate, (key) => tr(key))
+  const refund = refundLine(estimate, tr)
   const options = useStromOptions()
   const steps = facts === null ? [] : stromSteps(answers, facts, options).filter((s) => s.kind !== 'basis' && s.kind !== 'partner' && s.kind !== 'auswahl' && s.kind !== 'fertig')
   const open = facts === null ? [] : steps.filter((s) => isStepOpen(s, answers, facts, options))

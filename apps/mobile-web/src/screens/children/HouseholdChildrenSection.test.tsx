@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import type { HouseholdPersonDto, HouseholdResponseDto } from '@steuereule/api-client'
+import { useHouseholdControllerGet, type HouseholdPersonDto, type HouseholdResponseDto } from '@steuereule/api-client'
 import { server } from '../../../test/test-msw-server'
 import { HouseholdChildrenSection } from './HouseholdChildrenSection'
 import { confirmAction } from '../../../test/test-confirm'
@@ -31,6 +31,15 @@ const household = (persons: HouseholdPersonDto[], candidates: HouseholdResponseD
   candidates,
   partnerLink: null,
 })
+
+/**
+ * What the household query has loaded, shown next to the section. It observes the same query, so it shows the
+ * household in the render in which the section has it.
+ */
+function LoadedHousehold() {
+  const view = useHouseholdControllerGet(2026, { query: { retry: false } }).data?.data
+  return view ? <span data-testid="haushalt-geladen">{`${view.persons.length} Personen, ${view.candidates.length} Kandidaten`}</span> : null
+}
 
 function renderSection(onChanged = vi.fn(async () => {})) {
   renderWithQuery(<HouseholdChildrenSection taxYear={2026} onChanged={onChanged} />)
@@ -103,8 +112,16 @@ describe('HouseholdChildrenSection (#452 slice 3)', () => {
   })
 
   it('stays out of the way for an empty household', async () => {
-    renderSection()
-    await act(async () => {})
+    server.use(http.get('*/v1/steuerjahre/2026/haushalt', () => HttpResponse.json(household([]))))
+    renderWithQuery(
+      <>
+        <HouseholdChildrenSection taxYear={2026} onChanged={async () => {}} />
+        <LoadedHousehold />
+      </>,
+    )
+    // The section is empty while it loads, too: the absence counts once the empty household is on the screen.
+    expect((await screen.findByTestId('haushalt-geladen')).textContent).toBe('0 Personen, 0 Kandidaten')
     expect(screen.queryByTestId('haushalt-kinder')).toBeNull()
+    expect(screen.queryByTestId('haushalt-ladefehler')).toBeNull()
   })
 })

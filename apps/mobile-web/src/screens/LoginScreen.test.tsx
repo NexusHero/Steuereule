@@ -241,7 +241,10 @@ describe('LoginScreen', () => {
 
   describe('sign-in inside an assistant connection (ADR-0052 §2)', () => {
     const OAUTH_SEARCH = '?response_type=code&client_id=c1&scope=steuerdaten%3Aread&state=s&exp=1&ba_iat=1&ba_param=client_id&ba_param=response_type&ba_param=scope&ba_param=state&ba_param=exp&ba_param=ba_iat&ba_param=ba_param&sig=abc'
-    const CONTINUE = 'http://localhost:8121/oauth/consent?client_id=c1'
+    // Where the server sends the client on. jsdom follows a navigation only within the page (a fragment), so the
+    // consent is this page's address plus one: the tests can then see that the client went there.
+    const CONSENT_FRAGMENT = '#oauth-consent'
+    const continueUrl = () => `${window.location.origin}/login${OAUTH_SEARCH}${CONSENT_FRAGMENT}`
     afterEach(() => window.history.replaceState(null, '', '/'))
 
     it('hands the signed request to the sign-in and continues to the consent instead of the cockpit', async () => {
@@ -250,7 +253,7 @@ describe('LoginScreen', () => {
       server.use(
         http.post(`${BASE_URL}/api/auth/sign-in/email`, async ({ request }) => {
           receivedBody = (await request.json()) as Record<string, unknown>
-          return HttpResponse.json({ redirect: true, url: CONTINUE, token: 'tok_1', user: { id: 'u1', email: 'a@b.de', emailVerified: false, name: '' } })
+          return HttpResponse.json({ redirect: true, url: continueUrl(), token: 'tok_1', user: { id: 'u1', email: 'a@b.de', emailVerified: false, name: '' } })
         }),
       )
       const onDone = vi.fn()
@@ -258,7 +261,8 @@ describe('LoginScreen', () => {
       fillCredentials()
       fireEvent.click(screen.getByText('Einloggen'))
       await waitFor(() => expect(String(receivedBody.oauth_query ?? '')).toContain('sig=abc'))
-      await new Promise((resolve) => setTimeout(resolve, 50))
+      // The answer has arrived and the client is on its way: only now does „not to the cockpit“ say anything.
+      await waitFor(() => expect(window.location.hash).toBe(CONSENT_FRAGMENT))
       expect(onDone).not.toHaveBeenCalled()
       expect(screen.queryByText(/Bitte bestätige noch deine E-Mail/)).toBeNull()
     })
@@ -267,7 +271,7 @@ describe('LoginScreen', () => {
       window.history.replaceState(null, '', `/login${OAUTH_SEARCH}`)
       server.use(
         http.post(`${BASE_URL}/api/auth/sign-in/email`, () => HttpResponse.json({ twoFactorRedirect: true, twoFactorMethods: ['totp'] })),
-        http.post(`${BASE_URL}/api/auth/two-factor/verify-totp`, () => HttpResponse.json({ redirect: true, url: CONTINUE, token: 'tok_1', user: { id: 'u1', email: 'a@b.de', emailVerified: true, name: '' } })),
+        http.post(`${BASE_URL}/api/auth/two-factor/verify-totp`, () => HttpResponse.json({ redirect: true, url: continueUrl(), token: 'tok_1', user: { id: 'u1', email: 'a@b.de', emailVerified: true, name: '' } })),
       )
       const onDone = vi.fn()
       renderLogin({ onDone })
@@ -275,7 +279,7 @@ describe('LoginScreen', () => {
       fireEvent.click(screen.getByText('Einloggen'))
       fireEvent.change(await screen.findByPlaceholderText('123456'), { target: { value: '123456' } })
       fireEvent.click(screen.getByText('Bestätigen'))
-      await new Promise((resolve) => setTimeout(resolve, 100))
+      await waitFor(() => expect(window.location.hash).toBe(CONSENT_FRAGMENT))
       expect(onDone).not.toHaveBeenCalled()
     })
 

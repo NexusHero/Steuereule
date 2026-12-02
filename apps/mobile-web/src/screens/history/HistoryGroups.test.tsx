@@ -124,9 +124,7 @@ describe('HistoryGroupPanel — Vermietung', () => {
     const over = { ...property, propertyKey: 'objekt-2', label: null, acquisitionRelated: { ...property.acquisitionRelated!, exceeds: true, windowOpen: false } }
     show(withGroups({ rental: { properties: [open, over] } }), 'vermietung')
     const t = createAppI18n('de').t
-    const w = property.acquisitionRelated!
     const values = { ende: '01.04.2026', grenze: '37.500 €', bisher: '12.300 €' }
-    expect(w).toBeTruthy()
     expect(text('verlauf-gruppe-objekt-0-grenze').replace(/[\u00a0\u202f]/g, ' ')).toBe(t('verlauf.gruppe.vermietung.grenzeOffen', values).replace(/[\u00a0\u202f]/g, ' '))
     expect(text('verlauf-gruppe-objekt-1-grenze').replace(/[\u00a0\u202f]/g, ' ')).toBe(t('verlauf.gruppe.vermietung.grenzeUeber', values).replace(/[\u00a0\u202f]/g, ' ') + t('verlauf.gruppe.vermietung.ohneDatum', { count: 1 }))
     expect(text('verlauf-gruppe-objekt-1')).toContain(t('verlauf.gruppe.vermietung.objekt', { nummer: 2 }))

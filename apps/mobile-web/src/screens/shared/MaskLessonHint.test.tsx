@@ -1,7 +1,7 @@
 // ADR-0098 §8 „Fürs nächste Mal“ — the lesson of last year's Bescheid shows again at the mask of the
 // next open year (`maskLessons`), only there and only at its field, with no amount for a pending Bescheid.
 import { describe, expect, it } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { renderWithQuery } from '../../../test/test-render'
 import { server } from '../../../test/test-msw-server'
@@ -26,15 +26,20 @@ describe('MaskLessonHint', () => {
     server.use(http.get('*/v1/verlauf', () => HttpResponse.json(HISTORY_RESPONSE)))
     renderHint(
       <>
-        <MaskLessonHint taxYear={2025} screen="commute" field="homeOfficeDays" />
-        <MaskLessonHint taxYear={2026} screen="commute" field="oneWayKm" />
-        <MaskLessonHint taxYear={2026} screen="commute" field="homeOfficeDays" person="B" />
-        <MaskLessonHint taxYear={2026} screen="interview" field="homeOfficeDays" />
+        <div data-testid="other-places">
+          <MaskLessonHint taxYear={2025} screen="commute" field="homeOfficeDays" />
+          <MaskLessonHint taxYear={2026} screen="commute" field="oneWayKm" />
+          <MaskLessonHint taxYear={2026} screen="commute" field="homeOfficeDays" person="B" />
+          <MaskLessonHint taxYear={2026} screen="interview" field="homeOfficeDays" />
+        </div>
+        <div data-testid="own-place">
+          <MaskLessonHint taxYear={2026} screen="commute" field="homeOfficeDays" person="A" />
+        </div>
       </>,
     )
-    await new Promise((r) => setTimeout(r, 50))
-    expect(screen.queryByTestId('maske-lehre-homeOfficeDays')).toBeNull()
-    expect(screen.queryByTestId('maske-lehre-oneWayKm')).toBeNull()
+    // All five read the same Verlauf: once the lesson shows at its own place, the others have it as well.
+    await waitFor(() => expect(screen.getByTestId('own-place').childElementCount).toBe(1))
+    expect(screen.getByTestId('other-places').childElementCount).toBe(0)
   })
 
   it('words a euro lesson by its amounts', async () => {

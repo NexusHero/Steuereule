@@ -35,8 +35,14 @@ describe('„Sprachmodell löschen“ (#451 slice 5)', () => {
   })
 
   it('stays hidden when nothing is stored', async () => {
-    renderSection(engineWith(false))
-    await act(async () => {})
+    const engine = engineWith(false)
+    const isModelCached = vi.spyOn(engine, 'isModelCached')
+    renderSection(engine)
+    // The section is hidden while it does not know yet, too: the absence counts once the engine has answered.
+    expect(isModelCached).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      expect(await isModelCached.mock.results[0]!.value).toBe(false)
+    })
     expect(screen.queryByTestId('profil-sprachmodell')).toBeNull()
   })
 })
