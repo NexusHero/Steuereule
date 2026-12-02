@@ -204,6 +204,12 @@ export {
   getSteuerEuleAPIMock as getAssistentenApiMock,
 } from './generated/assistenten.msw'
 export {
+  getRemindersControllerGetSettingsMockHandler,
+  getRemindersControllerSetReminderMockHandler,
+  getReminderUnsubscribeControllerUnsubscribeMockHandler,
+  getSteuerEuleAPIMock as getErinnerungenApiMock,
+} from './generated/erinnerungen.msw'
+export {
   getHouseholdControllerGetResponseMock,
   getHouseholdControllerAdoptChildrenResponseMock,
   getHouseholdControllerLeaveResponseMock,

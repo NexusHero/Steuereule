@@ -9883,6 +9883,119 @@
         ]
       }
     },
+    "/v1/erinnerungen": {
+      "get": {
+        "operationId": "RemindersController_getSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Which reminders the account receives, per kind and channel.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "erinnerungen"
+        ]
+      }
+    },
+    "/v1/erinnerungen/{kind}/{channel}": {
+      "put": {
+        "operationId": "RemindersController_setReminder",
+        "parameters": [
+          {
+            "name": "channel",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "email"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "objection-deadline",
+                "filing-deadline"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetReminderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReminderSettingsResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "erinnerungen"
+        ]
+      }
+    },
+    "/v1/erinnerungen/abmelden": {
+      "post": {
+        "operationId": "ReminderUnsubscribeController_unsubscribe",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "query",
+            "description": "The token of the link in the reminder e-mail.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The kind whose e-mail reminder is now off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsubscribeResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "erinnerungen"
+        ]
+      }
+    },
     "/mcp/sse": {
       "get": {
         "operationId": "McpController_sse",
@@ -26796,6 +26909,78 @@
         },
         "required": [
           "same"
+        ]
+      },
+      "ReminderSettingDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "objection-deadline",
+              "filing-deadline"
+            ],
+            "example": "objection-deadline"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email"
+            ],
+            "example": "email"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "True while a consent stands (ADR-0118 §4)."
+          }
+        },
+        "required": [
+          "kind",
+          "channel",
+          "enabled"
+        ]
+      },
+      "ReminderSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "description": "Every kind on every channel, in a fixed order; off unless switched on.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReminderSettingDto"
+            }
+          }
+        },
+        "required": [
+          "settings"
+        ]
+      },
+      "SetReminderDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "UnsubscribeResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "objection-deadline",
+              "filing-deadline"
+            ],
+            "description": "The kind whose e-mail reminder is now off."
+          }
+        },
+        "required": [
+          "kind"
         ]
       }
     }

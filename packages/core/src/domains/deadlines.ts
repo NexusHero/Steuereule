@@ -87,7 +87,8 @@ export interface TaxDate {
 /** How far ahead the owl is told about dates. */
 export const TAX_DATES_AHEAD_DAYS = 90
 
-const dayNumber = (iso: string): number => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / 86_400_000
+/** @pure-helper — the UTC day number of an ISO yyyy-mm-dd date, for counting days between two dates. */
+export const dayNumber = (iso: string): number => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / 86_400_000
 
 /**
  * Dates in the coming 90 days that can save or cost the user money, for the tax year in view and

@@ -38,6 +38,7 @@ function setUp() {
     sendPasswordResetEmail: async () => undefined,
     sendExistingAccountNotice: async () => undefined,
     sendUnverifiedAccountWarning: async () => undefined,
+    sendReminder: async () => undefined,
   }
   const options = buildOptions({
     prisma: {} as PrismaClient,

@@ -166,6 +166,7 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
       WEB_ORIGIN: 'https://www.example.org',
       TRUSTED_PROXIES: '169.254.0.0/16,35.191.0.0/16,2600:1901::/48',
       EMAIL_FROM: 'SteuerEule <noreply@example.org>',
+      REMINDER_SCHEDULER_SA: 'steuereule-reminders@project.iam.gserviceaccount.com',
     }
     const expanded = apiEnvFlag.replace(/\$([A-Z_]+)/g, (_match, name: string) => {
       expect(samples, `sample for $${name}`).toHaveProperty(name)
@@ -178,6 +179,7 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
       WEB_APP_URL: samples.WEB_ORIGIN,
       TRUSTED_PROXIES: samples.TRUSTED_PROXIES,
       EMAIL_FROM: samples.EMAIL_FROM,
+      REMINDER_SCHEDULER_SERVICE_ACCOUNT: samples.REMINDER_SCHEDULER_SA,
     })
     // The step refuses a value that holds the separator before gcloud runs.
     const separator = /^\^([^^]+)\^/.exec(apiEnvFlag)?.[1] ?? ''

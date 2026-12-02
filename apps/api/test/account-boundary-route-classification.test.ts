@@ -26,6 +26,8 @@ const OPEN_CONTROLLERS: Readonly<Record<string, string>> = {
   ProfileController: 'The profile of the caller, guest or account (ADR-0045): a guest fills it before signing up and it moves into the account.',
   ReceiptController: 'The receipts of the caller, guest or account (ADR-0045); a guest’s uploads are bounded per address and day (ADR-0109).',
   DeadlinesController: 'Statutory dates computed from the year, no user data.',
+  ReminderRunController: 'Called by Cloud Scheduler, authenticated by the OIDC token of its service account (ADR-0118 §8); answers 404 when not configured.',
+  ReminderUnsubscribeController: 'The one-click unsubscribe from a reminder e-mail (ADR-0118 §7, RFC 8058): authenticated by the signed token, it only turns a reminder off; bounded per address.',
 }
 
 /** Single routes that answer without an account, with the reason. */

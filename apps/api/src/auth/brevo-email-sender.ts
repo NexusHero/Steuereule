@@ -1,5 +1,5 @@
 import { type EmailPurpose, renderEmail } from './email-content.js'
-import type { EmailSender, ExistingAccountNotice, UnverifiedAccountWarning, VerificationEmail } from './email-sender.js'
+import { type EmailSender, type ExistingAccountNotice, listUnsubscribeHeaders, type ReminderEmail, type UnverifiedAccountWarning, type VerificationEmail } from './email-sender.js'
 
 export const BREVO_SEND_URL = 'https://api.brevo.com/v3/smtp/email'
 
@@ -36,8 +36,15 @@ export class BrevoEmailSender implements EmailSender {
     await this.send(email, email.final ? 'unverified-final' : 'unverified-warning')
   }
 
+  async sendReminder({ to, subject, text, html, listUnsubscribe }: ReminderEmail): Promise<void> {
+    await this.post({ to, subject, text, html, headers: listUnsubscribeHeaders(listUnsubscribe) })
+  }
+
   private async send(email: VerificationEmail | ExistingAccountNotice | UnverifiedAccountWarning, purpose: EmailPurpose): Promise<void> {
-    const { subject, text, html } = renderEmail(email, purpose)
+    await this.post({ to: email.to, ...renderEmail(email, purpose) })
+  }
+
+  private async post({ to, subject, text, html, headers }: { to: string; subject: string; text: string; html: string; headers?: Record<string, string> }): Promise<void> {
     const response = await this.fetchImpl(BREVO_SEND_URL, {
       method: 'POST',
       // A hung provider must not hold the sign-up or reset request open (ADR-0109).
@@ -49,10 +56,11 @@ export class BrevoEmailSender implements EmailSender {
       },
       body: JSON.stringify({
         sender: { email: this.config.senderEmail, name: this.config.senderName },
-        to: [{ email: email.to }],
+        to: [{ email: to }],
         subject,
         textContent: text,
         htmlContent: html,
+        ...(headers ? { headers } : {}),
       }),
     })
     if (!response.ok) {

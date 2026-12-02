@@ -119,6 +119,14 @@ describe('navigation linking config (#443 slice 1)', () => {
     expect(paymentReturnOf(leaf(getStateFromPath(base, linking.config))?.params)).toBeUndefined()
   })
 
+  // ADR-0118: the links of a reminder e-mail lead into the app's screen of the deadline, and to the unsubscribe page.
+  it('opens the screens a reminder e-mail links to', () => {
+    expect(leaf(getStateFromPath('/app/steuerjahr/2025/bescheid', linking.config))).toMatchObject({ name: 'Assessment', params: { year: 2025 } })
+    expect(leaf(getStateFromPath('/app/steuerjahr/2025/abgabe', linking.config))).toMatchObject({ name: 'Submission', params: { year: 2025 } })
+    expect(leaf(getStateFromPath('/erinnerungen/abmelden?token=abc.def', linking.config))).toEqual(expect.objectContaining({ name: 'ReminderUnsubscribe', params: { token: 'abc.def' } }))
+    expect(formatDocumentTitle('ReminderUnsubscribe', germanTr)).toBe('SteuerEule — Erinnerung abbestellen')
+  })
+
   it('formats human-readable browser tab titles instead of raw route keys like CockpitHome', () => {
     expect(formatDocumentTitle('CockpitHome', germanTr)).toBe('SteuerEule — Cockpit')
     expect(formatDocumentTitle('CrossBorder', germanTr)).toBe('SteuerEule — Grenzgänger Schweiz')

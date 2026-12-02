@@ -38,6 +38,7 @@ function setUp() {
     },
     sendExistingAccountNotice: async () => undefined,
     sendUnverifiedAccountWarning: async () => undefined,
+    sendReminder: async () => undefined,
   }
   // The reset ends the account's assistant grants through Prisma directly; there are none here.
   const prisma = Object.fromEntries(OAUTH_GRANT_MODELS.map((model) => [model, { deleteMany: async () => ({ count: 0 }) }])) as unknown as PrismaClient

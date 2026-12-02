@@ -77,7 +77,7 @@ jobs:
             GCP_SQL_INSTANCE GCP_KEYSTORE_SQL_INSTANCE GCP_VPC_NETWORK GCP_VPC_SUBNET GCP_PROMOTE_FROM_REGISTRY
             APP_DOMAIN EMAIL_FROM TRUSTED_PROXIES EXPO_PUBLIC_BETREIBER_NAME EXPO_PUBLIC_BETREIBER_ANSCHRIFT
             EXPO_PUBLIC_BETREIBER_EMAIL EXPO_PUBLIC_BETREIBER_VERTRETEN EXPO_PUBLIC_BETREIBER_USTID
-            GCP_VPC_EGRESS GCP_RUN_INGRESS
+            GCP_VPC_EGRESS GCP_RUN_INGRESS GCP_REMINDER_SCHEDULER_SA
         run: |
           names=""
           for name in $DEPLOY_VARIABLES; do
@@ -389,6 +389,9 @@ jobs:
       # infra/gcp/edge.tf, so *.run.app cannot bypass it (OpenTofu output run_ingress).
       RUN_INGRESS: ${{ vars.GCP_RUN_INGRESS }}
       API_SA: ${{ vars.GCP_RUNTIME_SA }}
+      # Optional: the Cloud Scheduler service account of infra/gcp/reminders.tf whose token starts the deadline
+      # reminders (ADR-0118, OpenTofu output reminder_scheduler_service_account); unset = no reminders are sent.
+      REMINDER_SCHEDULER_SA: ${{ vars.GCP_REMINDER_SCHEDULER_SA }}
       # The migrate job runs as its own service account: only it may read MIGRATE_DATABASE_URL, the login that
       # owns the tables (P11). The API's account cannot read that secret.
       MIGRATE_SA: ${{ vars.GCP_MIGRATE_SA }}

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ADR-0118 — Deadline reminders by e-mail, with consent per kind and channel, sent by a scheduled planner — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item is-active" href="index.html" aria-current="page"><span>Decisions</span></a></li><li><a class="nav-item" href="../documents.html"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+    <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Decision · ADR-0118</p>
+        <h1>Deadline reminders by e-mail, with consent per kind and channel, sent by a scheduled planner <span class="status status-ok">Accepted</span></h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#alternatives-considered">Alternatives considered</a></li></ul>
+      </header>
+      <article class="prose">
+<ul>
+<li><strong>Status:</strong> Accepted</li>
+<li><strong>Date:</strong> 2026-12-02</li>
+<li><strong>Deciders:</strong> NexusHero (owner, grilling of 2026-12-02 on #653), Steuereule Engineering</li>
+<li><strong>Applies to:</strong> <code>apps/api/src/reminders/</code>, <code>apps/api/src/auth/email-sender.ts</code>, <code>apps/api/prisma/schema.prisma</code> (<code>ReminderConsent</code>, <code>ReminderDelivery</code>), <code>infra/gcp/reminders.tf</code>, <code>scripts/deploy/deploy-api.sh</code>, <code>apps/mobile-web/src/screens/profile/ProfileRemindersSection.tsx</code>, <code>apps/mobile-web/src/screens/reminders/UnsubscribeScreen.tsx</code></li>
+<li><strong>Builds on:</strong> ADR-0008 (data minimisation, field encryption), ADR-0029 (sweeps on traffic), ADR-0030 (warnings before a system deletion), ADR-0039 (tax-year states), ADR-0053 (Cloud Run); amends ADR-0029 for this one job</li>
+</ul>
+<h2 id="context"><a class="anchor" href="#context" aria-hidden="true" tabindex="-1">#</a>Context</h2>
+<p>The app knows two deadlines that cost money when they pass: the filing deadline of a year (<code>filingDeadlineFor</code>, § 149 Abs. 2 AO) and
+the objection deadline of a Bescheid (<code>appealDeadline</code>, § 355 Abs. 1 AO). It shows both while the app is open, and it offers a calendar
+file (<code>packages/core/src/domains/calendar-entry.ts</code>) that sends nothing and links no account: the calendar app on the device reminds.
+A person who did not import that file and does not open the app learns of the deadline when it has passed.</p>
+<p>Ticket #653 asks for reminders that arrive on their own. That changes what the app does with an account: it starts writing to the
+person without being asked in that moment. The calendar file stays the way to be reminded without telling the app anything; reminders
+are sent only to an account that switched them on, kind by kind and channel by channel.</p>
+<p>The owner settled the first cut on 2026-12-02: two kinds (objection deadline, filing deadline), by e-mail, 7 days and 1 day before,
+fixed. Push to the web app and the mobile app, and further kinds (wage-tax certificate, an expiring § 39a allowance from #650,
+prepayment dates from #652), follow in their own tickets.</p>
+<h2 id="decision"><a class="anchor" href="#decision" aria-hidden="true" tabindex="-1">#</a>Decision</h2>
+<ol>
+<li><strong>Kinds and offsets.</strong> Two kinds: <code>objection-deadline</code> and <code>filing-deadline</code>. Each is sent 7 days and 1 day before the
+deadline. The offsets are constants in the code, not a setting. A new kind is a new value in the closed set and a new source function; nothing else changes.</li>
+<li><strong>Sources are the functions the app shows.</strong> The objection deadline comes from <code>appealDeadline(assessmentDate, today)</code> for a
+Bescheid with a date whose state is <code>eingegangen</code> or <code>geprüft</code>; a lodged objection (<code>einspruch-eingelegt</code>) ends the reminders.
+Without the user's state only nationwide holidays move the day, so the reminded day is never later than the real one. The filing deadline
+comes from <code>filingDeadlineFor(taxYear)</code> for a year the account keeps in the state <code>entwurf</code> or <code>pruefung</code> (ADR-0039): a year
+filed, filed elsewhere or not started gets none. The app does not know whether filing is mandatory, so the message says
+&quot;if you are obliged to file&quot;. There is no second calculation of either day.</li>
+<li><strong>When a reminder is due.</strong> On a day <code>D</code> (Europe/Berlin) with <code>r</code> whole days left to the deadline, the 7-day reminder is
+due while <code>1 &lt; r ≤ 7</code> and the 1-day reminder while <code>0 ≤ r ≤ 1</code>. A run that was missed, or a consent given late, therefore still
+sends the reminder of its window, with the days actually left in the text; a window that has passed is not sent.</li>
+<li><strong>Consent: opt-in per kind and per channel.</strong> <code>ReminderConsent</code> holds one row per account, kind and channel with the time it
+was granted and, after a revocation, the time it was revoked; the row stays as the record of the consent (Art. 7 Abs. 1 DSGVO). No row
+or a revoked row means nothing is sent. Only accounts get reminders, never guests, and e-mail only to a verified address: the profile
+shows the switches disabled with a note until the address is verified. Person B of a joint year gets nothing from Person A's account (#653,
+&quot;not in this ticket&quot;).</li>
+<li><strong>No tax content in a message.</strong> A message names the kind, the tax year, the day of the deadline and the days left, and links into the
+app (objection: <code>/app/steuerjahr/&lt;year&gt;/bescheid</code>; filing: <code>/app/steuerjahr/&lt;year&gt;/abgabe</code>). It carries no amount, no tax ID
+or tax number, no name, no salutation with a name, and nothing from the Bescheid beyond its existence. The renderer's input type has
+no field for any of those, and a contract test renders every kind from an account full of such data and finds none of it in the subject or body.</li>
+<li><strong>Channels behind one port.</strong> <code>ReminderChannel</code> delivers a rendered reminder to one account over one channel. The first adapter
+is e-mail over the existing <code>EmailSender</code> (Brevo in production, SMTP to Mailpit locally), which gains <code>sendReminder</code>. Web push (VAPID)
+and app push (Expo) become further adapters with their own channel value and their own consent rows; the planner does not change.</li>
+<li><strong>One-click unsubscribe.</strong> Every reminder e-mail carries a link and the headers <code>List-Unsubscribe</code> and
+<code>List-Unsubscribe-Post: List-Unsubscribe=One-Click</code> (RFC 8058). The token names the account, the kind and the channel and is an HMAC
+under a key derived from <code>BETTER_AUTH_SECRET</code> (HKDF, own label), so no new secret is needed and the token cannot be forged for another
+account. A <code>POST</code> with the token revokes the consent for that kind on e-mail, without a sign-in. The link in the body opens a page of the web
+app with one button that sends that <code>POST</code>: a mail scanner that fetches the link with <code>GET</code> unsubscribes no one. The page links to the
+profile for the other switches.</li>
+<li><strong>The planner runs on a schedule, idempotent.</strong> A Cloud Scheduler job (<code>infra/gcp/reminders.tf</code>) calls
+<code>POST /internal/reminders/run</code> every hour from 07:00 to 20:00 Europe/Berlin with an OIDC token of its own service account. The API accepts the
+call only when the token is an RS256 JWT signed with one of Google's published keys (checked with <code>node:crypto</code>, no new dependency),
+its issuer is Google, its audience is the run's URL on the API's own origin and its e-mail is the configured, verified service account
+(<code>REMINDER_SCHEDULER_SERVICE_ACCOUNT</code>); without that value the route answers 404. Each run forms the due reminders and, for each, first inserts a row in <code>ReminderDelivery</code>, whose unique index over
+(account, kind, tax year, deadline day, offset, channel) lets one insert win when two instances or two runs race. Only the winner sends.
+A failed send removes its row, so a later run of the day tries again; a sent row is never sent again. Hourly runs within the day are what
+make a missed or cut-short run harmless, not retries of a failed one.</li>
+<li><strong>Retention.</strong> A <code>ReminderDelivery</code> row exists to prevent a second send and to answer &quot;did the reminder go out&quot;. It holds the account
+id, kind, tax year, deadline day, offset, channel and the time sent, no address and no content. The run deletes rows 30 days after their
+deadline day. Consent rows live as long as the account. Deleting the account deletes both; the data export lists the consents.</li>
+</ol>
+<h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
+<ul>
+<li>Reminders arrive on the day they are due without traffic on the API, which the traffic-bound sweeps of ADR-0029 cannot do. ADR-0029 stays
+the rule for cleanup; this job needs a promise of timeliness that cleanup does not.</li>
+<li>One new infrastructure piece: a Cloud Scheduler job and its service account in OpenTofu (<code>enable_reminders</code>, off by default), the
+GitHub variable <code>GCP_REMINDER_SCHEDULER_SA</code> and one environment value on the API (<code>REMINDER_SCHEDULER_SERVICE_ACCOUNT</code>). Without
+them no reminder is sent and nothing else changes.</li>
+<li>An e-mail reveals to whoever reads the inbox that the account has a Bescheid or an unfiled year for a named tax year, and when its deadline
+ends. The owner accepted this in exchange for a message that says what it is about.</li>
+<li>The mail goes from the same sender as the account mails. A reminder is not marketing and not a newsletter (#653 excludes both).</li>
+<li>Adding push is an adapter, a device registration and new consent rows; adding a kind is a source function and a template.</li>
+</ul>
+<h2 id="alternatives-considered"><a class="anchor" href="#alternatives-considered" aria-hidden="true" tabindex="-1">#</a>Alternatives considered</h2>
+<ul>
+<li><strong>Running the planner on traffic (ADR-0029):</strong> rejected by the owner. With the service scaled to zero nothing runs, so the 1-day reminder could
+come late or not at all.</li>
+<li><strong>An in-process timer:</strong> rejected. Cloud Run scales to zero and runs up to ten instances: the timer would not run when it should and
+would run on every instance when it runs.</li>
+<li><strong>Verifying the token with <code>jose</code>:</strong> it is in the dependency tree through better-auth, but naming it in <code>apps/api</code> is a
+new direct dependency; the check is one algorithm (RS256) against one issuer, which <code>node:crypto</code> covers.</li>
+<li><strong>A shared secret in the scheduler's request header:</strong> rejected. It sits in the job's configuration in clear text for anyone who can read
+the job; the OIDC token is minted per call and bound to the service account.</li>
+<li><strong>A generic message without kind or date:</strong> rejected by the owner. It reveals less, but the person cannot tell what is due or how urgent it is.</li>
+<li><strong>One unsubscribe link that ends all reminders:</strong> rejected by the owner, the consent is per kind and so is the way out of it.</li>
+<li><strong>Reminding every year whose filing deadline runs:</strong> rejected by the owner. A year not started in the app is often one the person does not
+have to file; the reminder goes for a year begun and not filed.</li>
+<li><strong>Configurable offsets:</strong> deferred by the owner; fixed at 7 and 1 day for this cut.</li>
+</ul>
+
+      </article>
+      <p class="back"><a href="index.html">All decisions</a></p>
+      <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0117-second-factor-is-mandatory.html"><span class="eyebrow">Previous</span><span>ADR-0117</span></a></nav>
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

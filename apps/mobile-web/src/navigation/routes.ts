@@ -98,6 +98,8 @@ export type RootStackParamList = {
   Confirmation: { year: string }
   PasswordReset: { token?: string | undefined; error?: string | undefined } | undefined
   OauthConsent: { client_id?: string; scope?: string } | undefined
+  /** ADR-0118 §7: the unsubscribe link of a reminder e-mail. */
+  ReminderUnsubscribe: { token?: string | undefined } | undefined
 }
 
 /** The outcome of the payment return trip a route was reached with, read by the shared contract (WEB-1). */

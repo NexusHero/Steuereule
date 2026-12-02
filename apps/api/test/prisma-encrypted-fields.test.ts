@@ -333,6 +333,8 @@ const EXPECTED_CURSORS: Record<string, string> = {
   OwlSetting: 'id',
   OwlCardDismissal: 'id',
   OwlPersonalDataConsent: 'id',
+  ReminderConsent: 'id',
+  ReminderDelivery: 'id',
   YearTakeover: 'id',
   WageTaxAllowanceRecord: 'id',
   OauthClient: 'id',
@@ -423,6 +425,9 @@ describe('encrypted/hashed field set (#325) — derived from SCHEMA_MODEL, not c
       'OwlSetting',
       'Passkey',
       'ReceiptFile',
+      // ADR-0118: the consent's decision and timestamps, and which reminder went out when; no address, no content.
+      'ReminderConsent',
+      'ReminderDelivery',
       'Session',
       'TaxDataAccessLog',
       'TaxYear',

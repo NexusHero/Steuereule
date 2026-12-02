@@ -23,6 +23,7 @@ import {
   OauthConsentRoute,
   OnboardingRoute,
   PasswordResetRoute,
+  ReminderUnsubscribeRoute,
   RegistrationRoute,
   SplashRoute,
 } from './routes/entryRoutes'
@@ -98,6 +99,7 @@ export function RootNavigator() {
         <RootStack.Screen name="Confirmation" component={GatedConfirmationRoute} />
         <RootStack.Screen name="PasswordReset" component={PasswordResetRoute} />
         <RootStack.Screen name="OauthConsent" component={GatedOauthConsentRoute} />
+        <RootStack.Screen name="ReminderUnsubscribe" component={ReminderUnsubscribeRoute} />
       </RootStack.Navigator>
     </NavigationContainer>
   )

@@ -54,7 +54,7 @@ describe("ADR-0027 control proof — better-auth's default freshAge refuses an a
       baseUrl: resolveBetterAuthUrl(),
       trustedOrigins: resolveCorsOrigins(),
       webAppUrl: resolveWebAppUrl(),
-      emailSender: { sendVerificationEmail: vi.fn(), sendPasswordResetEmail: vi.fn(), sendExistingAccountNotice: vi.fn(), sendUnverifiedAccountWarning: vi.fn() },
+      emailSender: { sendVerificationEmail: vi.fn(), sendPasswordResetEmail: vi.fn(), sendExistingAccountNotice: vi.fn(), sendUnverifiedAccountWarning: vi.fn(), sendReminder: vi.fn() },
       rateLimitStorage: createResettableRateLimitStorage(),
     })
     // Guard the premise: the product really sets 0, and the mutant below differs from it in this one key only.

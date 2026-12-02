@@ -344,6 +344,18 @@
       "beschreibung": "The speech model (about {{megabytes}} MB) is stored in this browser. It contains none of your data. After deleting it, it is loaded again on your next dictation, only with your consent.",
       "loeschen": "Delete speech model"
     },
+    "erinnerungen": {
+      "titel": "Deadline reminders",
+      "beschreibung": "By e-mail, 7 days and 1 day before. The e-mail names only the deadline, the tax year and the date.",
+      "einspruchTitel": "Objection deadline",
+      "einspruchBeschreibung": "For tax assessments you entered in SteuerEule and have not objected to yet.",
+      "abgabeTitel": "Filing deadline",
+      "abgabeBeschreibung": "For tax years you started and have not filed yet, in case you are required to file.",
+      "unbestaetigt": "Confirm your e-mail address first, then you can switch reminders on.",
+      "laden": "Loading reminders",
+      "ladefehler": "Your reminders could not be loaded. Please try again later.",
+      "speicherfehler": "The setting was not saved. Please try again."
+    },
     "devices": {
       "heading": "Signed-in devices",
       "loading": "Loading devices …",
@@ -5400,7 +5412,8 @@
     "OauthConsent": "SteuerEule — Authorisation",
     "standard": "SteuerEule",
     "TaxClassComparison": "SteuerEule — Tax class calculator",
-    "Prepayments": "SteuerEule — Prepayments"
+    "Prepayments": "SteuerEule — Prepayments",
+    "ReminderUnsubscribe": "SteuerEule — Unsubscribe from a reminder"
   },
   "steuerklassenRechner": {
     "back": "Back",
@@ -5500,5 +5513,15 @@
       "oeffnen": "See the proposal",
       "eintragen": "Enter the notice on prepayments {{jahr}}"
     }
+  },
+  "erinnerungAbmelden": {
+    "titel": "Unsubscribe from a reminder",
+    "frage": "Do you no longer want to receive this reminder by e-mail?",
+    "bestaetigen": "Unsubscribe",
+    "fertigEinspruch": "You will no longer get reminders of the objection deadline.",
+    "fertigAbgabe": "You will no longer get reminders of the filing deadline.",
+    "ungueltig": "This link is not valid. You can set your reminders in your profile.",
+    "fehler": "That did not work. Please try again later.",
+    "zumProfil": "To the reminders in your profile"
   }
 }

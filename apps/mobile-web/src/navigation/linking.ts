@@ -87,6 +87,7 @@ const rootScreens: Record<keyof RootStackParamList, unknown> = {
   Confirmation: 'app/steuerjahr/:year/bestaetigung',
   PasswordReset: 'passwort-zuruecksetzen',
   OauthConsent: 'oauth/consent',
+  ReminderUnsubscribe: 'erinnerungen/abmelden',
 }
 
 export const linking: LinkingOptions<RootStackParamList> = {
@@ -141,6 +142,7 @@ const ROUTE_TITLE_KEYS: Readonly<Record<string, string>> = {
   Legal: 'dokumentTitel.Legal',
   Device: 'dokumentTitel.Device',
   PasswordReset: 'dokumentTitel.PasswordReset',
+  ReminderUnsubscribe: 'dokumentTitel.ReminderUnsubscribe',
   OauthConsent: 'dokumentTitel.OauthConsent',
 }
 

@@ -163,6 +163,8 @@ export default defineConfig({
   haushalt: queryClient('haushalt', REQUIRED_MOCKS),
   kopplung: queryClient('kopplung', REQUIRED_MOCKS),
   'eulen-modus': queryClient('eulen-modus', REQUIRED_MOCKS),
+  // ADR-0118 — deadline reminders: the consent per kind and channel, and the one-click unsubscribe.
+  erinnerungen: queryClient('erinnerungen', REQUIRED_MOCKS),
   assistenten: queryClient('assistenten', REQUIRED_MOCKS),
   // ADR-0098 — Steuer-Verlauf: GET /v1/verlauf, every year of the account or household with the
   // Bescheid-Abgleich, „Was ansteht“ and the lessons for the masks of the open year.

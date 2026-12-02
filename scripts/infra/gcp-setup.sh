@@ -490,6 +490,9 @@ set_var GCP_KEYSTORE_SQL_INSTANCE "$KEYSTORE_SQL_CONNECTION"
 set_var GCP_VPC_NETWORK "$(tofu_output vpc_network)"
 set_var GCP_VPC_SUBNET "$(tofu_output vpc_subnet)"
 set_var GCP_VPC_EGRESS "$(tofu_output vpc_egress)"
+# The deadline reminders run only once enable_reminders is on (infra/gcp/reminders.tf, ADR-0118).
+reminders_sa="$(tofu_output reminder_scheduler_service_account)"
+[[ -z "$reminders_sa" ]] || set_var GCP_REMINDER_SCHEDULER_SA "$reminders_sa"
 drill_sa="$(tofu_output backup_drill_service_account)"
 [[ -z "$drill_sa" ]] || set_var GCP_BACKUP_DRILL_SA "$drill_sa"
 # Direct ingress until the DNS points at the Cloud Armor load balancer (enable_edge); then set it to the output
