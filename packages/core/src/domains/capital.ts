@@ -156,3 +156,28 @@ export function coupleFlatRateCapital(year: IncomeTaxYear, input: CoupleCapitalI
     churchTaxWithheldEur: input.churchTaxWithheldEur,
   }
 }
+
+/** The capital record of one single person as the Anlage KAP carries it, in whole euros. */
+export type SingleCapitalInput = Omit<CoupleCapitalInput, 'owner'>
+
+export interface SingleCapital {
+  /** Income the return taxes at the flat rate (§ 32d Abs. 1 EStG), after the Sparer-Pauschbetrag of one person. */
+  readonly incomeEur: number
+  /** Kapitalertragsteuer and Soli withheld, credited against the tax (§ 36 Abs. 2 Nr. 2 EStG). */
+  readonly withheldEur: number
+  readonly churchTaxWithheldEur: number
+}
+
+/**
+ * Capital income of a single person: all capital income of the year less the Sparer-Pauschbetrag
+ * (§ 20 Abs. 9 Satz 1 EStG), which counts once, wherever a bank already used it. What the banks withheld
+ * is credited (§ 36 Abs. 2 Nr. 2 EStG).
+ */
+export function singleFlatRateCapital(year: IncomeTaxYear, input: SingleCapitalInput | null): SingleCapital {
+  if (input === null) return { incomeEur: 0, withheldEur: 0, churchTaxWithheldEur: 0 }
+  return {
+    incomeEur: Math.max(0, input.incomeEur - getTaxYearParameters(year).lumpSums.saverSingle),
+    withheldEur: input.capitalGainsTaxWithheldEur + input.soliWithheldEur,
+    churchTaxWithheldEur: input.churchTaxWithheldEur,
+  }
+}

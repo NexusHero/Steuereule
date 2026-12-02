@@ -1,5 +1,5 @@
-import { roundToCents } from '../common/cents'
-import { incomeTax, isSupportedIncomeTaxYear, soliExemptionLimits, solidaritaetszuschlag, type IncomeTaxYear } from '../math/tarif'
+import { euroFromCents, roundToCents, type Cents } from '../common/cents'
+import { incomeTax, isSupportedIncomeTaxYear, soliExemptionLimits, soliOnFlatTax, solidaritaetszuschlag, type IncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { applyHouseholdTaxReduction } from '../domains/household-services'
 import { calculateExtraordinaryBurden, type BurdenChildrenBracket } from '../domains/extraordinary-burdens'
@@ -9,6 +9,8 @@ import type { GermanState } from '../common/postal-codes'
 import type { Range } from '../common/range'
 import { deductibleProvision, type PersonProvision, type ProvisionDeduction } from '../domains/provision'
 import { withSpecialTariffs } from '../domains/business/special-tariffs'
+import type { SingleCapital } from '../domains/capital'
+import { flatTaxOnCapital } from './capital-flat-tax'
 import { afterTradeTaxCredit, businessTotal, creditBasis, creditPerson, lossesOfYear, type BusinessEstimate, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
 
 /** What the estimate needs to know about the church tax of one person. */
@@ -101,7 +103,21 @@ export type TaxEstimate =
     }
   | { readonly kind: 'nicht-moeglich'; readonly reason: 'jahr-ohne-tarif' }
 
-export interface EmployeeEstimateInput {
+/**
+ * Income of a single person beside the wage, pension or profit the estimate is built on. Every single
+ * estimate takes it, so none leaves these Einkunftsarten out.
+ */
+export interface OtherIncomeInput {
+  /**
+   * Einkünfte aus Vermietung und Verpachtung (§ 21 EStG): the surplus of all objects, negative for a loss.
+   * Part of the Summe der Einkünfte (§ 2 Abs. 1 Satz 1 Nr. 6, Abs. 3 EStG).
+   */
+  readonly rentalSurplusEur?: number | undefined
+  /** Capital income taxed with the return at the flat rate (§ 32d Abs. 1 EStG) and what the banks withheld on it. */
+  readonly capital?: SingleCapital | undefined
+}
+
+export interface EmployeeEstimateInput extends OtherIncomeInput {
   readonly year: number
   readonly bruttoarbeitslohn: number
   readonly lohnsteuer: number
@@ -139,7 +155,7 @@ export interface EmployeeEstimateInput {
 }
 
 /** The EUR lines of the Anlage N-Gre (anlageNGreBetraege) plus what the user pays outside the salary. */
-export interface CrossBorderEstimateInput {
+export interface CrossBorderEstimateInput extends OtherIncomeInput {
   readonly year: number
   /**
    * Wages of the same year from a German employer (Lohnsteuerbescheinigung), when the person changed to
@@ -189,7 +205,7 @@ export interface CrossBorderEstimateInput {
 }
 
 /** What a single pensioner's estimate needs (Anlage R, UX review K3). */
-export interface PensionerEstimateInput {
+export interface PensionerEstimateInput extends OtherIncomeInput {
   readonly year: number
   /** Gross annual pension — the statutory health and care insurance of pensioners is measured on it. */
   readonly grossPensionEur: number
@@ -270,6 +286,8 @@ export function taxEstimateEmployee(e: EmployeeEstimateInput): TaxEstimate {
     business: e.business,
     losses: e.losses,
     prepayments: e.prepayments,
+    rentalSurplusEur: e.rentalSurplusEur,
+    capital: e.capital,
   })
 }
 
@@ -310,6 +328,8 @@ export function taxEstimateCrossBorder(e: CrossBorderEstimateInput): TaxEstimate
     business: e.business,
     losses: e.losses,
     prepayments: e.prepayments,
+    rentalSurplusEur: e.rentalSurplusEur,
+    capital: e.capital,
   })
 }
 
@@ -344,6 +364,8 @@ export function taxEstimatePensioner(e: PensionerEstimateInput): TaxEstimate {
     business: e.business,
     losses: e.losses,
     prepayments: e.prepayments,
+    rentalSurplusEur: e.rentalSurplusEur,
+    capital: e.capital,
   })
 }
 
@@ -360,7 +382,7 @@ function withOwnProvision(year: number, basicEur: number, own: { readonly pensio
 }
 
 /** A single self-employed person, with or without a side job (ADR-0101). */
-export interface SelfEmployedEstimateInput {
+export interface SelfEmployedEstimateInput extends OtherIncomeInput {
   readonly year: number
   readonly business: BusinessIncome
   readonly losses?: LossCarry | undefined
@@ -426,6 +448,8 @@ export function taxEstimateSelfEmployed(e: SelfEmployedEstimateInput): TaxEstima
     business: e.business,
     losses: e.losses,
     prepayments: e.prepayments,
+    rentalSurplusEur: e.rentalSurplusEur,
+    capital: e.capital,
   })
 }
 
@@ -453,6 +477,8 @@ function estimate(input: {
   readonly prepayments?: Prepayments | undefined
   /** The income is a wage (not a pension): the breakdown then names the wage and the wage tax of the person. */
   readonly wageIncome?: boolean | undefined
+  readonly rentalSurplusEur?: number | undefined
+  readonly capital?: SingleCapital | undefined
 }): TaxEstimate {
   const params = getTaxYearParameters(input.year)
   const furtherChildren = Math.max(0, Math.floor(input.singleParentChildren ?? 1) - 1)
@@ -460,7 +486,8 @@ function estimate(input: {
     ? params.children.singleParentReliefEur + furtherChildren * params.children.singleParentAdditionalChildEur
     : 0
   const otherIncome = input.einnahmen - input.werbungskosten
-  const sumOfIncome = otherIncome + businessTotal(input.business)
+  const rentalSurplus = input.rentalSurplusEur ?? 0
+  const sumOfIncome = otherIncome + rentalSurplus + businessTotal(input.business)
   // The relief comes off a positive Summe der Einkünfte only, so it never enlarges a loss for § 10d.
   const gdeBeforeLosses = sumOfIncome - Math.min(singleParentRelief, Math.max(0, sumOfIncome))
   const gdeEur = Math.max(0, gdeBeforeLosses)
@@ -477,9 +504,9 @@ function estimate(input: {
           }).deductibleEur,
         )
       : 0
-  // § 10 Abs. 1 Nr. 4 EStG: church tax paid in the year (here: withheld with the wage) is a Sonderausgabe.
-  const church = input.churchTax
-  const churchTaxPaid = church?.membership.kind === 'member' ? (church.withheld ?? 0) : 0
+  // § 10 Abs. 1 Nr. 4 EStG: church tax paid in the year (here: withheld with the wage) is a Sonderausgabe; the
+  // church tax on flat-taxed capital income is not (Halbsatz 2).
+  const churchTaxPaid = input.churchTax?.membership.kind === 'member' ? (input.churchTax.withheld ?? 0) : 0
   const specialExpenses = Math.max(input.specialExpensesLumpSum, input.donations + churchTaxPaid)
   // § 24b is deducted from the Summe der Einkünfte, so it lowers the zvE as well (#450 Teil 6).
   const zve = (provision: number) => Math.max(0, losses.gdeAfterLossesEur - provision - specialExpenses - deductibleBurdenEur)
@@ -489,22 +516,38 @@ function estimate(input: {
   // § 34 and § 34a take their parts out of the tariff (ADR-0101 §22), § 32b sets its rate; without them the tariff is as it was.
   const tariff = withSpecialTariffs((z: number) => incomeTax(z, input.year), input.business?.special, progression)
   // § 35 EStG comes off the tariff tax before § 35a (Rn. 4 of BMF 3.11.2016).
-  const persons = [creditPerson(input.business, [otherIncome])]
+  const persons = [creditPerson(input.business, [otherIncome, rentalSurplus])]
   const credited = { from: afterTradeTaxCredit(persons, tariff(taxableIncome.from)), to: afterTradeTaxCredit(persons, tariff(taxableIncome.to)) }
-  const incomeTaxOwed = {
+  const tariffTaxOwed = {
     from: applyHouseholdTaxReduction(credited.from.taxEur, reductionEur),
     to: applyHouseholdTaxReduction(credited.to.taxEur, reductionEur),
   }
-  const soliRange = { from: soliOn(incomeTaxOwed.from, input.year), to: soliOn(incomeTaxOwed.to, input.year) }
-  const churchTax = church ? estimateChurchTax(input.year, church, taxableIncome, reductionEur) : undefined
+  // § 32d Abs. 1 EStG: capital income the return taxes bears the flat rate on top of the tariff, outside the zvE.
+  const church = input.churchTax
+  const capitalIncome = Math.max(0, input.capital?.incomeEur ?? 0)
+  const capital = flatTaxOnCapital(input.year, [{ amountEur: capitalIncome, membership: church?.membership }], church, church !== undefined && church.membership.kind !== 'unknown')
+  const incomeTaxOwed = { from: tariffTaxOwed.from + capital.incomeTax.from, to: tariffTaxOwed.to + capital.incomeTax.to }
+  // The exemption limit measures the tariff tax alone; the Soli on the flat tax knows none (§ 3 Abs. 3 Satz 2 SolZG).
+  const soliRange = {
+    from: soliOn(tariffTaxOwed.from, input.year) + flatTaxSoli(capital.incomeTax.from),
+    to: soliOn(tariffTaxOwed.to, input.year) + flatTaxSoli(capital.incomeTax.to),
+  }
+  const onIncome = church ? estimateChurchTax(input.year, church, taxableIncome, reductionEur) : undefined
+  // The church tax on the flat-taxed capital income comes on top; what a bank withheld of it is credited.
+  const churchTax: EstimateChurchTax | undefined =
+    onIncome?.kind === 'spanne'
+      ? { ...onIncome, due: { from: onIncome.due.from + capital.churchTax.from, to: onIncome.due.to + capital.churchTax.to }, withheld: onIncome.withheld + (input.capital?.churchTaxWithheldEur ?? 0) }
+      : onIncome
   const churchBalance =
     churchTax?.kind === 'spanne'
       ? { from: churchTax.withheld - churchTax.due.to, to: churchTax.withheld - churchTax.due.from }
       : { from: 0, to: 0 }
+  // § 36 Abs. 2 Nr. 2 EStG: Kapitalertragsteuer and the Soli on it, as the banks withheld them.
+  const capitalWithheld = input.capital?.withheldEur ?? 0
   const prepaid = (input.prepayments?.incomeTaxEur ?? 0) + (input.prepayments?.soliEur ?? 0)
   const withBusiness = input.business !== undefined || input.losses !== undefined || input.prepayments !== undefined
-  // The § 35 credit carries cents; without business facts the result stays exactly as before ADR-0101.
-  const settle = (value: number) => (withBusiness ? roundToCents(value) : value)
+  // The § 35 credit and the Soli on the flat tax carry cents; without either the result stays exactly as before ADR-0101.
+  const settle = (value: number) => (withBusiness || input.capital !== undefined ? roundToCents(value) : value)
   return {
     kind: 'spanne',
     werbungskosten: input.werbungskosten,
@@ -513,18 +556,20 @@ function estimate(input: {
     taxableIncome,
     incomeTax: incomeTaxOwed,
     solidaritaetszuschlag: soliRange,
-    anrechnung: input.anrechnung + (input.prepayments?.incomeTaxEur ?? 0),
+    anrechnung: input.anrechnung + capitalWithheld + (input.prepayments?.incomeTaxEur ?? 0),
     result: {
-      from: settle(input.alreadyPaid(incomeTaxOwed.to) + prepaid - soliRange.to + churchBalance.from),
-      to: settle(input.alreadyPaid(incomeTaxOwed.from) + prepaid - soliRange.from + churchBalance.to),
+      from: settle(input.alreadyPaid(incomeTaxOwed.to) + capitalWithheld + prepaid - soliRange.to + churchBalance.from),
+      to: settle(input.alreadyPaid(incomeTaxOwed.from) + capitalWithheld + prepaid - soliRange.from + churchBalance.to),
     },
     ...(churchTax ? { churchTax } : {}),
     breakdown: {
       persons: [{ incomeEur: otherIncome, workExpensesEur: input.werbungskosten, creditedTaxEur: input.anrechnung, ...(input.wageIncome ? { grossWageEur: input.einnahmen, wageTaxEur: input.anrechnung } : {}), ...(input.soliWithheld ? { soliWithheld: input.soliWithheld } : {}) }],
+      ...(rentalSurplus !== 0 ? { rentalSurplusEur: rentalSurplus } : {}),
       totalIncomeEur: sumOfIncome,
       extraordinaryBurdenEur: deductibleBurdenEur,
       tariffTax: { from: credited.from.taxEur, to: credited.to.taxEur },
-      householdReductionEur: credited.to.taxEur - incomeTaxOwed.to,
+      householdReductionEur: credited.to.taxEur - tariffTaxOwed.to,
+      ...(capital.incomeTax.to > 0 ? { capitalFlatTaxEur: capital.incomeTax.to } : {}),
       ...(progression !== 0 ? { progressionIncomeEur: progression } : {}),
     },
     ...(withBusiness
@@ -574,6 +619,11 @@ export function homeOfficeAllowance(year: number, homeOfficeDays: number): numbe
   if (!isSupportedIncomeTaxYear(year) || !Number.isFinite(homeOfficeDays) || homeOfficeDays <= 0) return 0
   const { dailyRateEur, maxDays, maxAnnualEur } = getTaxYearParameters(year).homeOffice
   return Math.min(Math.min(Math.floor(homeOfficeDays), maxDays) * dailyRateEur, maxAnnualEur)
+}
+
+/** § 3 Abs. 3 Satz 2 SolZG: the Soli on the flat tax of § 32d EStG in euros, 5,5 % without an exemption limit. */
+function flatTaxSoli(flatTaxEur: number): number {
+  return euroFromCents(soliOnFlatTax(flatTaxEur) as Cents)
 }
 
 /** § 3 Abs. 3, § 4 SolZG: the Soli on an income tax amount under the single exemption limit of the year. */
