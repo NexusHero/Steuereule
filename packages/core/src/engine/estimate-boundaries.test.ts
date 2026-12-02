@@ -172,3 +172,24 @@ describe.each(PROFILES)('limits of the tariff — $name', (profile) => {
     })
   })
 })
+
+// The Soli carries cents. The single estimate rounded its result to cents only with a business or capital
+// income; with a plain wage above the Soli limit the result came out as 702.6300000000001.
+describe('the result is an amount in whole cents', () => {
+  it('for a single employee whose Soli carries cents', () => {
+    const estimate = spanne(
+      taxEstimateEmployee({ year: 2024, bruttoarbeitslohn: 250_000, lohnsteuer: 88_000, soliWithheldEur: 4_840, sozialversicherung: 17_000, commuterAllowance: 0, otherIncomeRelatedExpenses: 0, donations: 0, selfPaidKvPv: 0 }),
+    )
+    expect(estimate.solidaritaetszuschlag).toEqual({ from: 4795.5, to: 4803.37 })
+    // Credited 88.000 + 4.840; owed 87.334 + 4.803,37 at one end and 87.191 + 4.795,50 at the other.
+    expect(estimate.result).toEqual({ from: 702.63, to: 853.5 })
+  })
+
+  it.each(PROFILES)('for $name at a high income in every year', (profile) => {
+    for (const year of YEARS) {
+      const { result } = at(profile, year, 250_000 * profile.persons)
+      expect(Number.isInteger(Math.round(result.from * 100)) && Math.round(result.from * 100) / 100 === result.from).toBe(true)
+      expect(Math.round(result.to * 100) / 100).toBe(result.to)
+    }
+  })
+})

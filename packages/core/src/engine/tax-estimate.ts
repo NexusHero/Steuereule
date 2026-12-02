@@ -546,8 +546,8 @@ function estimate(input: {
   const capitalWithheld = input.capital?.withheldEur ?? 0
   const prepaid = (input.prepayments?.incomeTaxEur ?? 0) + (input.prepayments?.soliEur ?? 0)
   const withBusiness = input.business !== undefined || input.losses !== undefined || input.prepayments !== undefined
-  // The § 35 credit and the Soli on the flat tax carry cents; without either the result stays exactly as before ADR-0101.
-  const settle = (value: number) => (withBusiness || input.capital !== undefined ? roundToCents(value) : value)
+  // The Soli, the § 35 credit and the church tax carry cents; their sum is rounded so it is an amount in cents again.
+  const settle = roundToCents
   return {
     kind: 'spanne',
     werbungskosten: input.werbungskosten,
