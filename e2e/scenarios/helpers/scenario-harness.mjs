@@ -1,5 +1,5 @@
 // Shared Playwright harness for standalone and composite E2E scenarios.
-import { downloadWithStepUp } from '../../harness/step-up.mjs'
+import { downloadWithStepUp, answerStepUpSecondFactor } from '../../harness/step-up.mjs'
 import { signInWithSecondFactor } from '../../harness/second-factor.mjs'
 import { createRequire } from 'node:module'
 import fs from 'node:fs/promises'
@@ -488,12 +488,14 @@ export async function runStandaloneScenario(title, fn) {
  * shows (the session was fresh enough) or the step-up block `stepUpTestId` does; then types the password and confirms,
  * which retries the action, and waits for `doneTestId`.
  */
-export async function confirmStepUpIfAsked(page, { stepUpTestId, doneTestId, password = TEST_PASSWORD, timeout = 10_000 }) {
+export async function confirmStepUpIfAsked(page, { stepUpTestId, doneTestId, email, password = TEST_PASSWORD, timeout = 10_000 }) {
   const done = page.locator(`[data-testid="${doneTestId}"]`)
   const stepUp = page.locator(`[data-testid="${stepUpTestId}"]`)
   await done.or(stepUp).first().waitFor({ state: 'visible', timeout })
   if (await done.isVisible()) return
   await page.locator(`[data-testid="${stepUpTestId}-passwort"]`).fill(password)
   await page.locator(`[data-testid="${stepUpTestId}-bestaetigen"]`).click()
+  // The account has its second factor (ADR-0117): the dialog signs in again in place and asks for the code.
+  await answerStepUpSecondFactor(page, stepUpTestId, email, timeout)
   await done.waitFor({ state: 'visible', timeout })
 }

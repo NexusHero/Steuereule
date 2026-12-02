@@ -9,6 +9,7 @@ import { randomBytes, randomInt } from 'node:crypto'
 import { performance } from 'node:perf_hooks'
 import { verifyEmailSql } from '../../e2e/harness/email-hash.mjs'
 import { makeSql } from '../../e2e/harness/stack.mjs'
+import { totpCode } from '../../e2e/harness/second-factor.mjs'
 
 const args = process.argv.slice(2)
 const concurrencyIndex = args.indexOf('--concurrency')
@@ -48,11 +49,11 @@ function verifyAddress(email) {
   makeSql(databaseUrl)(verifyEmailSql(email))
 }
 
-async function post(path, body) {
+async function post(path, body, cookie) {
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(`${BASE_URL}${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: ORIGIN },
+      headers: { 'Content-Type': 'application/json', Origin: ORIGIN, ...(cookie ? { Cookie: cookie } : {}) },
       body: JSON.stringify(body),
     })
     if (res.status === 429 && attempt < 3) {
@@ -73,8 +74,15 @@ async function createAuthenticatedSession() {
   await post('/api/auth/sign-up/email', { email, password: PASSWORD, name: 'Load Tester' })
   verifyAddress(email)
   const res = await post('/api/auth/sign-in/email', { email, password: PASSWORD })
-  const cookie = extractCookieHeader(res)
-  if (!cookie) throw new Error('Auth bootstrap succeeded but returned no session cookie')
+  const signedIn = extractCookieHeader(res)
+  if (!signedIn) throw new Error('Auth bootstrap succeeded but returned no session cookie')
+  // Every account has a second factor (ADR-0117) and the data routes refuse a session without it: set it up the
+  // way a person does. Confirming replaces the session, so the cookie of the confirmation is the one the journey uses.
+  const enabled = await (await post('/api/auth/two-factor/enable', { password: PASSWORD }, signedIn)).json()
+  const secret = new URL(enabled.totpURI).searchParams.get('secret')
+  const confirmed = await post('/api/auth/two-factor/verify-totp', { code: totpCode(secret) }, signedIn)
+  const cookie = extractCookieHeader(confirmed)
+  if (!cookie) throw new Error('Confirming the second factor returned no session cookie')
   return cookie
 }
 

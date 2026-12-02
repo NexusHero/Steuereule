@@ -157,7 +157,7 @@
     "success": {
       "heading": "Check your inbox.",
       "cta": "Continue to onboarding →",
-      "secondFactor": "Our advice for afterwards: once you have signed in for the first time, set up an authenticator app under Profile → Security. Then signing in with your password also asks for a code, and a stolen password alone is not enough to get at your tax data."
+      "secondFactor": "After your first sign-in you set up an authenticator app; every account has one. From then on signing in with your password also asks for a code, and a stolen password alone is not enough to get at your tax data. You can find it later under Profile → Security."
     },
     "legal": {
       "beforeTerms": "By creating an account you accept the ",

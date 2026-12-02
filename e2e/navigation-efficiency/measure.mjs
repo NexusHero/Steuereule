@@ -19,7 +19,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createMeter } from './instrument.mjs'
-import { openCockpitTopic } from '../harness/flows.mjs'
+import { openCockpitTopic, completeSecondFactor } from '../harness/flows.mjs'
 import { verifyEmailSql, whereEmail } from '../harness/email-hash.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -115,6 +115,7 @@ async function login(page, webOrigin, email) {
   await page.getByPlaceholder('du@beispiel.de').fill(email)
   await page.getByPlaceholder('••••••••').fill(PASSWORD)
   await page.getByRole('button', { name: 'Einloggen' }).click()
+  await completeSecondFactor(page, email, PASSWORD, 'navigation')
   await page.waitForURL((u) => u.pathname.startsWith('/app'), { timeout: 15_000 })
   await page.locator('[data-testid="jahr-2025"]').click()
   await page.locator(COCKPIT).first().waitFor({ state: 'visible', timeout: 15_000 })

@@ -24,6 +24,7 @@ import { randomBytes } from 'node:crypto'
 import { chromium } from 'playwright-core'
 import { makeSql } from '../harness/stack.mjs'
 import { verifyEmailSql } from '../harness/email-hash.mjs'
+import { totpCode } from '../harness/second-factor.mjs'
 
 const WEB_ORIGIN = requireEnv('WEB_ORIGIN')
 const API_ORIGIN = requireEnv('API_ORIGIN')
@@ -224,18 +225,41 @@ async function main() {
     })
     console.log('[cross-origin-smoke] first login: cross-origin readable, cookie set')
 
+    // Every account has a second factor (ADR-0117); the profile call at the end is refused without it. Set it up
+    // through the same credentialed path, then answer the challenge at the next sign-in.
+    const enabled = await credentialedFetch(page, {
+      method: 'POST',
+      path: '/api/auth/two-factor/enable',
+      body: { password },
+    })
+    const secret = new URL(JSON.parse(enabled.evalResult.body).totpURI).searchParams.get('secret')
+    await credentialedFetch(page, {
+      method: 'POST',
+      path: '/api/auth/two-factor/verify-totp',
+      body: { code: totpCode(secret) },
+    })
+    console.log('[cross-origin-smoke] second factor set up: cross-origin readable')
+
     await credentialedFetch(page, { method: 'GET', path: '/api/auth/get-session' })
     console.log('[cross-origin-smoke] get-session (post-login): cross-origin readable')
 
     await credentialedFetch(page, { method: 'POST', path: '/api/auth/sign-out' })
     console.log('[cross-origin-smoke] sign-out: cross-origin readable')
 
-    await credentialedFetch(page, {
+    const secondLogin = await credentialedFetch(page, {
       method: 'POST',
       path: '/api/auth/sign-in/email',
       body: { email, password },
     })
-    console.log('[cross-origin-smoke] login: cross-origin readable, cookie set')
+    if (JSON.parse(secondLogin.evalResult.body).twoFactorRedirect !== true) {
+      fail('the second sign-in did not ask for the second factor the account has')
+    }
+    await credentialedFetch(page, {
+      method: 'POST',
+      path: '/api/auth/two-factor/verify-totp',
+      body: { code: totpCode(secret) },
+    })
+    console.log('[cross-origin-smoke] login: cross-origin readable, second factor answered, cookie set')
 
     await credentialedFetch(page, { method: 'GET', path: '/api/auth/get-session' })
     console.log('[cross-origin-smoke] get-session (post-login): cross-origin readable')

@@ -34,6 +34,14 @@ PGPASSWORD="$(env_value POSTGRES_PASSWORD)" psql -h localhost -U "$(env_value PO
 curl --fail --silent --show-error -c "$JAR" -b "$JAR" -H 'Content-Type: application/json' -H "Origin: $WEB" \
   -X POST "$API/api/auth/sign-in/email" \
   -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}" >/dev/null
+# Every account has a second factor (ADR-0117) and the profile route refuses a session without it: set it up the way a
+# person does. Confirming replaces the session, so the jar is written again.
+ENABLED=$(curl --fail --silent --show-error -c "$JAR" -b "$JAR" -H 'Content-Type: application/json' -H "Origin: $WEB" \
+  -X POST "$API/api/auth/two-factor/enable" -d "{\"password\":\"$PASSWORD\"}")
+TOTP_SECRET=$(node -e 'process.stdout.write(new URL(JSON.parse(process.argv[1]).totpURI).searchParams.get("secret"))' "$ENABLED")
+curl --fail --silent --show-error -c "$JAR" -b "$JAR" -H 'Content-Type: application/json' -H "Origin: $WEB" \
+  -X POST "$API/api/auth/two-factor/verify-totp" \
+  -d "{\"code\":\"$(node e2e/harness/second-factor.mjs "$TOTP_SECRET")\"}" >/dev/null
 curl --fail --silent --show-error -b "$JAR" -H 'Content-Type: application/json' -H "Origin: $WEB" \
   -X PUT "$API/v1/profile" \
   -d '{"firstName":"Zap","lastName":"Dast","steuerId":"02476291358","steuernummer":"18181508155"}' >/dev/null

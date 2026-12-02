@@ -3,6 +3,7 @@
 // challenge on every later sign-in. The code is computed from the secret the server handed out, the same way an
 // authenticator app does. Nothing here switches the rule off, and no environment flag exists that would.
 import { createHmac } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
 import { fail, waitForBucketHeadroom } from './rate-limit.mjs'
 
 // better-auth counts every path on its own: 3 requests in a rolling 10 s.
@@ -128,4 +129,15 @@ export async function completeSetupInBrowser(page, email, password, tag, timeout
   await page.locator('[data-testid="zweifaktor-code-bestaetigen"]').click()
   await page.locator('[data-testid="zweifaktor-pflicht"]').waitFor({ state: 'detached', timeout })
   return { uri: otpauthUri, secret, backupCodes }
+}
+
+// `node e2e/harness/second-factor.mjs <secret>` prints the code now, for the curl steps of the workflows that set
+// an account's second factor up from a shell.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const secret = process.argv[2]
+  if (!secret) {
+    console.error('usage: node e2e/harness/second-factor.mjs <base32 secret>')
+    process.exit(2)
+  }
+  console.log(totpCode(secret))
 }

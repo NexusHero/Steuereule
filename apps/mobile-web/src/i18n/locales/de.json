@@ -157,7 +157,7 @@
     "success": {
       "heading": "Schau in dein Postfach.",
       "cta": "Weiter zum Onboarding →",
-      "secondFactor": "Unser Rat für danach: Richte nach der ersten Anmeldung unter Profil → Sicherheit eine Authenticator-App ein. Dann fragt die Anmeldung mit Passwort zusätzlich nach einem Code, und ein gestohlenes Passwort allein reicht nicht, um an deine Steuerdaten zu kommen."
+      "secondFactor": "Nach der ersten Anmeldung richtest du eine Authenticator-App ein, das gehört zu jedem Konto. Danach fragt die Anmeldung mit Passwort zusätzlich nach einem Code, und ein gestohlenes Passwort allein reicht nicht, um an deine Steuerdaten zu kommen. Du findest sie später unter Profil → Sicherheit."
     },
     "legal": {
       "beforeTerms": "Mit dem Anlegen akzeptierst du die ",

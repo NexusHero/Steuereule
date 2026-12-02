@@ -59,6 +59,11 @@ export async function submitLogin(page, email, password) {
  */
 export async function submitLoginWithSecondFactor(page, email, password, tag) {
   await submitLogin(page, email, password)
+  await completeSecondFactor(page, email, password, tag)
+}
+
+/** The step after the sign-in button was clicked by a script that fills the form itself: answers the code prompt or walks the setup. */
+export async function completeSecondFactor(page, email, password, tag) {
   if (hasSecondFactor(email)) await answerCodePromptInBrowser(page, email)
   else await completeSetupInBrowser(page, email, password, tag)
 }

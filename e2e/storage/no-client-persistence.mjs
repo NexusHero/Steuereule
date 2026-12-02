@@ -68,7 +68,7 @@
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { FLOW_COPY, skipSplash, signUpOutOfBand } from '../harness/flows.mjs'
+import { FLOW_COPY, skipSplash, signUpOutOfBand, completeSecondFactor } from '../harness/flows.mjs'
 import { verifyEmailSql } from '../harness/email-hash.mjs'
 
 // `shared: true`: the sign-up/sign-in bucket is spent by every other script in the `Browser gates`
@@ -178,6 +178,7 @@ async function main() {
     await page.getByPlaceholder(COPY.loginEmailPlaceholder).fill(email)
     await page.getByPlaceholder(COPY.loginPasswordPlaceholder).fill(TEST_PASSWORD)
     await page.getByRole('button', { name: COPY.loginSubmit }).click()
+    await completeSecondFactor(page, email, TEST_PASSWORD, 'no-client-persistence')
     await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 }).catch(() => {
       fail('Flow 1: real sign-in for a brand-new account never reached /app within 15s.')
     })

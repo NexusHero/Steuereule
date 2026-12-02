@@ -231,6 +231,17 @@ submit (its own mid-flow storage checkpoint sits exactly there); `return-visit.m
 to get all the way through. `completeOnboarding` is `fillOnboardingThroughSummary` plus that final
 submit — which function a caller calls says where it stops, no parameter threads that through.
 
+## The second factor (`second-factor.mjs`, `step-up.mjs`)
+
+Every account has a second factor (ADR-0117), so every sign-in in a gate answers it. `second-factor.mjs` sets the
+authenticator up the way a person does (enable with the password, confirm one code), keeps the secret of each account
+this process set up, and computes the code from it (RFC 6238, the same way an authenticator app does).
+`submitLoginWithSecondFactor` / `completeSecondFactor` (in `flows.mjs`) and `browserLogin` / `createAccount` (in
+`api-account.mjs`) use it; `step-up.mjs` answers the inline step-up of a download, which asks for the code of such an
+account. A gate that tests a refusal uses `submitLogin` and stops before the code. No flag switches the rule off, and
+none may be added: the server-side guard is the thing under test. From a shell, `node e2e/harness/second-factor.mjs
+<secret>` prints the current code.
+
 ## Not done in this pass
 
 - `ci.yml`'s own remaining steps are **not** rewired to call `stack.mjs`/`browser.mjs` yet (the

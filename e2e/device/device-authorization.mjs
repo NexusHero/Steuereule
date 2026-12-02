@@ -138,6 +138,7 @@ import {
   probeColourAtPoint,
 } from '../harness/browser.mjs'
 import { createHash } from 'node:crypto'
+import { completeSecondFactor } from '../harness/flows.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
 import { verifyEmailSql } from '../harness/email-hash.mjs'
@@ -332,6 +333,7 @@ async function main() {
     await pageB.getByPlaceholder(COPY.loginPasswordPlaceholder).fill(TEST_PASSWORD)
     await waitForRateLimit(AUTH_BUCKET, 'sign-in/email')
     await pageB.getByRole('button', { name: COPY.loginSubmit }).click()
+    await completeSecondFactor(pageB, email, TEST_PASSWORD, 'device-authorization')
     // ADR-0045 (value-first funnel): a signed-in account goes straight to the app — no
     // onboarding. The tab shell (Profil tab visible) IS the proof of a real sign-in here.
     await pageB.getByRole('tab', { name: COPY.profilTab }).waitFor({ state: 'visible', timeout: 10_000 })
