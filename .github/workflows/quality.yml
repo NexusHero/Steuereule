@@ -242,6 +242,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Stryker, tariff package (fails below the baseline mutation score)
         run: pnpm --filter @steuereule/tarif mutation
+      - name: Stryker, wage tax of the tariff package (fails below its own baseline)
+        run: pnpm --filter @steuereule/tarif mutation:wage-tax
       - name: Stryker, core estimate (fails below the baseline mutation score)
         run: pnpm --filter @steuereule/core mutation
       # A renamed file makes Stryker mutate nothing and exit 0; the report must hold mutants for every mutated file.
@@ -249,6 +251,7 @@ jobs:
         run: |
           node --test scripts/ci/mutation-report-check.test.mjs
           node scripts/ci/mutation-report-check.mjs tarif < packages/tarif/reports/mutation/mutation.json
+          node scripts/ci/mutation-report-check.mjs tarif-wage-tax < packages/tarif/reports/mutation-wage-tax/mutation.json
           node scripts/ci/mutation-report-check.mjs core < packages/core/reports/mutation/mutation.json
       - name: Upload the mutation report
         if: '!cancelled()'
@@ -258,6 +261,7 @@ jobs:
           path: |
             packages/core/reports/mutation/
             packages/tarif/reports/mutation/
+            packages/tarif/reports/mutation-wage-tax/
           if-no-files-found: warn
           retention-days: 14
 

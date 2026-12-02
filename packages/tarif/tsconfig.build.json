@@ -2,5 +2,5 @@
   "extends": "./tsconfig.json",
   "compilerOptions": { "noEmit": false, "outDir": "dist", "types": [], "sourceMap": true },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.bench.ts", "src/__fixtures__"]
+  "exclude": ["src/**/*.test.ts", "src/**/*.bench.ts", "src/__fixtures__", "src/wage-tax/pap-compiler.ts"]
 }

@@ -47,7 +47,8 @@
     "test:dist": "pnpm run build && node --test test/",
     "bench": "vitest bench --run",
     "coverage": "vitest run --coverage",
-    "mutation": "stryker run"
+    "mutation": "stryker run",
+    "mutation:wage-tax": "stryker run stryker.wage-tax.config.json"
   },
   "devDependencies": {
     "@stryker-mutator/core": "^10.1.1",
