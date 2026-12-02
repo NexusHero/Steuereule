@@ -2639,6 +2639,25 @@
       "belege_other": "{{count}} documents are waiting for you",
       "belegeHinweis": "Assign them to a tax year so they count."
     },
+    "freibetrag": {
+      "titel": "Wage tax allowance for {{jahr}}",
+      "wirkung": "With an allowance you would have about {{betrag}} more a month from {{monat}}, instead of getting the money back only with the {{folgejahr}} refund.",
+      "spanne": "{{von}} to {{bis}}",
+      "grundlage": "Annual allowance {{betrag}}, computed from what you entered for {{jahr}}.",
+      "jahrEins": "It applies to {{jahr}}.",
+      "jahreZwei": "It applies to {{jahr}} and {{bis}}.",
+      "pflicht": "With the allowance you must file a tax return for every year it applies to (§ 46 Abs. 2 Nr. 4 EStG).",
+      "pflichtUnklar": "Whether the allowance obliges you to file a tax return depends on your wages (§ 46 Abs. 2 Nr. 4 EStG).",
+      "antrag": "You apply for the wage tax reduction at the tax office, on the official form or through ELSTER, by 30 November of the year: by {{bis}}.",
+      "beantragt": "I have applied for the allowance",
+      "gespeichert": "Saved: the app remembers the allowance and reminds you of the return.",
+      "erfasst": "Allowance applied for on {{datum}}, valid until the end of {{bis}}.",
+      "auslauf": "It runs out at the end of {{jahr}}. You can apply again for {{naechstes}} from 1 November.",
+      "zuruecknehmen": "Not applied for",
+      "zurueckgenommen": "The allowance is no longer noted.",
+      "keinFreibetrag": "There is no allowance to apply for this year.",
+      "fehler": "That did not work. Please try again."
+    },
     "abgabeMarke": {
       "titel": "Return filed?",
       "text": "Enter the day you filed. {{jahr}} then counts as filed.",
@@ -5193,6 +5212,11 @@
       "titel": "Take back the consent for {{jahr}}?",
       "text": "From now on your partner no longer sees your details for {{jahr}} and cannot file {{jahr}} jointly with your figures. You can agree again later.",
       "bestaetigen": "Take back consent"
+    },
+    "wageTaxAllowanceForget": {
+      "titel": "Allowance {{jahr}} not applied for?",
+      "text": "The app forgets that you applied for the wage tax allowance for {{jahr}} and no longer counts the duty to file it brings. Nothing changes at the tax office.",
+      "bestaetigen": "Not applied for"
     },
     "submissionWithdraw": {
       "titel": "Withdraw the filing {{jahr}}?",

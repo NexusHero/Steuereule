@@ -126,6 +126,15 @@ export {
   getSteuerEuleAPIMock as getUebernahmeApiMock,
 } from './generated/uebernahme.msw'
 export {
+  getWageTaxAllowanceControllerGetResponseMock,
+  getWageTaxAllowanceControllerGetMockHandler,
+  getWageTaxAllowanceControllerRecordResponseMock,
+  getWageTaxAllowanceControllerRecordMockHandler,
+  getWageTaxAllowanceControllerRemoveResponseMock,
+  getWageTaxAllowanceControllerRemoveMockHandler,
+  getSteuerEuleAPIMock as getLohnsteuerFreibetragApiMock,
+} from './generated/lohnsteuer-freibetrag.msw'
+export {
   getConfirmationControllerGetResponseMock,
   getConfirmationControllerGetMockHandler,
   getConfirmationControllerConfirmAnnexResponseMock,

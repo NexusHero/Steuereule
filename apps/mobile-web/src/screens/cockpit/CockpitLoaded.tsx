@@ -8,6 +8,7 @@ import { isRunningTaxYear } from '../../config/taxYear'
 import { tileRevisitFlag } from './CockpitTiles'
 import { tileById } from './tiles'
 import { makeStyles } from './CockpitScreen.styles'
+import { WageTaxAllowanceNotice } from '../shared/WageTaxAllowanceNotice'
 import { Appbar, ProgressLine, YearNotices } from './CockpitHeader'
 import { ConfirmationNotice, EuleBannerNotice } from './CockpitNotices'
 import { GatedHero, NumericHero } from './CockpitHero'
@@ -25,7 +26,7 @@ export interface CockpitLoadedProps extends CockpitEmptyProps {
 }
 
 export function CockpitLoaded(props: CockpitLoadedProps) {
-  const { summary, year, onYearChange, confirmation, onOpenConfirmation, refresh, isRefreshing, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenPrintout, onOpenOfficialForm, deadlineAnswers, progress, bp } = props
+  const { summary, year, onYearChange, confirmation, onOpenConfirmation, refresh, isRefreshing, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenPrintout, onOpenOfficialForm, deadlineAnswers, deadlineFacts, wageTaxAllowance, progress, bp } = props
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
@@ -43,7 +44,8 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
       testID="screen-container"
     >
       <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
-      <YearNotices year={year} answers={deadlineAnswers} />
+      <YearNotices year={year} answers={deadlineAnswers} facts={deadlineFacts} />
+      <WageTaxAllowanceNotice year={year} allowance={wageTaxAllowance} />
       <EuleBannerNotice />
       {/* § 37 Abs. 3 EStG: only for the running year, whose prepayments can still change (#652). */}
       {props.isSignedIn && props.onOpenPrepayments && isRunningTaxYear(year) ? (

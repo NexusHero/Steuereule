@@ -59,6 +59,21 @@ export * from './generated/fristen'
 export * from './generated/fristen.schemas'
 export * from './generated/uebernahme'
 export * from './generated/uebernahme.schemas'
+export * from './generated/lohnsteuer-freibetrag'
+// RangeDto is the estimate's; only the Freibetrag's own shapes are re-exported here.
+export {
+  WageTaxAllowanceDtoState,
+  WageTaxAllowanceDtoBasis,
+  WageTaxAllowanceDtoMandatoryFiling,
+  RecordedWageTaxAllowanceDtoMandatoryFiling,
+} from './generated/lohnsteuer-freibetrag.schemas'
+export type {
+  WageTaxAllowanceWindowDto,
+  RecordedWageTaxAllowanceDto,
+  WageTaxAllowancePartsDto,
+  WageTaxAllowancePersonDto,
+  WageTaxAllowanceDto,
+} from './generated/lohnsteuer-freibetrag.schemas'
 export * from './generated/bestaetigung'
 export * from './generated/bestaetigung.schemas'
 export * from './generated/freischaltung'

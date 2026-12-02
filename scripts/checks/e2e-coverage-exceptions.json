@@ -55,6 +55,16 @@
     "zweifaktor-einrichten": "the start of the authenticator setup on „Sicherheit“, shown only while TOTP is off; see empfehlung-authenticator. A password account sets its factor up on the mandatory setup instead (zweifaktor-pflicht, covered by account-security.mjs); covered by SecurityScreen.test.tsx",
     "vorauszahlungen-hinweis": "the hint of the running year (#652, ADR-0119): the app takes the running year from the server's real clock (GET /v1/capabilities), while the e2e job fixes only the day of the prepayment proposal (PREPAYMENT_TODAY=2026-04-01), so the 2026 hint is not reachable from next year on; covered by PrepaymentPanel.test.tsx (proposal shown and opens the page, invitation only with invite, nothing otherwise)",
     "business-vorauszahlungen-hinweis": "see vorauszahlungen-hinweis",
-    "${testID}-eintragen": "the invitation of PrepaymentHint (vorauszahlungen-hinweis-eintragen), see vorauszahlungen-hinweis"
+    "${testID}-eintragen": "the invitation of PrepaymentHint (vorauszahlungen-hinweis-eintragen), see vorauszahlungen-hinweis",
+    "freibetrag-hinweis": "#650: the § 39a Freibetrag card shows only for state vorschlag or a recorded application. The API reads the real date (todayInBerlin): from 1 December the target is the next year, which has no tariff parameters yet (jahr-ohne-parameter), and before that the outcome moves with the calendar, so a browser gate cannot reach the card deterministically. Covered by WageTaxAllowanceNotice.test.tsx (suggestion, apply, recorded, take back, expiry, errors), wage-tax-allowance.service.test.ts (states, window, validity) and the core wage-tax-allowance.test.ts. Open gap until the stack has a controllable clock and the Vordruck of § 39a exists, not a reason to keep",
+    "freibetrag-wirkung": "see freibetrag-hinweis",
+    "freibetrag-grundlage": "see freibetrag-hinweis",
+    "freibetrag-pflicht": "see freibetrag-hinweis",
+    "freibetrag-antrag": "see freibetrag-hinweis",
+    "freibetrag-beantragt": "see freibetrag-hinweis",
+    "freibetrag-erfasst": "see freibetrag-hinweis",
+    "freibetrag-auslauf": "see freibetrag-hinweis",
+    "freibetrag-zuruecknehmen": "see freibetrag-hinweis",
+    "freibetrag-status": "see freibetrag-hinweis"
   }
 }

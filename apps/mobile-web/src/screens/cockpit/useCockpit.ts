@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import type { TFunction } from 'i18next'
 import { hapticSelection, type Breakpoint } from '@steuereule/ui'
-import type { Answers } from '@steuereule/core'
+import type { Answers, FilingObligationFacts } from '@steuereule/core'
 import {
   useCockpitControllerGetCockpitSummary,
   useConfirmationControllerGet,
   useInterviewControllerGetInterview,
   useLinkControllerGet,
   useMasterDataControllerRead,
+  useWageTaxAllowanceControllerGet,
   type AnnexConfirmationDto,
   type CockpitSummaryDto,
 } from '@steuereule/api-client'
@@ -82,8 +83,13 @@ export function useCockpit(
   const masterDataValue = masterDataQuery.data?.data ?? null
   const interview = interviewQuery.data?.data ?? null
   const answers = (interview?.answers ?? {}) as Answers
-  // H5: the deadline banner waits for the answers — whether the deadline binds depends on them.
-  const deadlineAnswers = interviewQuery.isPending ? null : answers
+  // #650: a recorded § 39a Freibetrag makes the return mandatory (§ 46 Abs. 2 Nr. 4 EStG); a guest has none.
+  const allowanceQuery = useWageTaxAllowanceControllerGet(year, { query: { enabled: isSignedIn } })
+  const wageTaxAllowance = allowanceQuery.data?.data ?? null
+  // A failed read cannot rule the duty out: the banner then says it is not known, never „freiwillig“.
+  const deadlineFacts: FilingObligationFacts = { wageTaxAllowance: allowanceQuery.isError ? { mandatoryFiling: 'unklar' } : (wageTaxAllowance?.recorded ?? null) }
+  // H5: the deadline banner waits for the answers — whether the deadline binds depends on them — and for the Freibetrag.
+  const deadlineAnswers = interviewQuery.isPending || (isSignedIn && allowanceQuery.isPending) ? null : answers
   const path = interview?.nextStep.kind === 'done' ? pathFromAnswers(interview.answers) : null
   const personas = derivePersonas(answers, masterDataValue)
   const linkQuery = useLinkControllerGet(year, { query: { enabled: isSignedIn && path !== null && personas.has('verheiratet') } })
@@ -192,6 +198,8 @@ export function useCockpit(
     ...(onOpenOfficialForm ? { onOpenOfficialForm: () => onOpenOfficialForm(year) } : {}),
     ...(onOpenOwlMode ? { onOpenOwlMode: () => onOpenOwlMode(year) } : {}),
     deadlineAnswers,
+    deadlineFacts,
+    wageTaxAllowance,
     bp,
   }
 

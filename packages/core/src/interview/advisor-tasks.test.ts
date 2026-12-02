@@ -120,4 +120,23 @@ describe('levers from the entered work-related expenses (§ 9a, § 39a EStG)', (
     const raised = unusedSavingsLevers({ ...DIGEST, prepaymentProposal: { year: 2026, kind: 'increase', fixedEur: 4000, targetEur: 7000, nextDueDate: '2026-09-10', projected: false } })
     expect(raised.find((l) => l.id === 'vorauszahlungen-anpassen')?.label).toContain('Erhöhung der Vorauszahlungen 2026 von 4000 € auf 7000 €')
   })
+
+  // #650: the lever reads the same core rule as the app (wageTaxAllowance), not a rule of its own.
+  it('stays silent at exactly 600 € over the lump sum and speaks one euro above (§ 39a Abs. 2 Satz 4 „nicht übersteigen“)', () => {
+    expect(ids(withWork(null, null, 1830))).not.toContain('freibetrag-39a')
+    expect(ids(withWork(null, null, 1831))).toContain('freibetrag-39a')
+  })
+
+  it('counts donations and health costs towards the 600 € as well, as the law does', () => {
+    const digest = withWork(null, null, 1530) // 300 € over the lump sum
+    expect(ids(digest)).not.toContain('freibetrag-39a')
+    const withDonations: CaseDigest = { ...digest, catalogExpenses: { ...digest.catalogExpenses, donationsEur: 301 } }
+    expect(ids(withDonations)).toContain('freibetrag-39a')
+  })
+
+  it('names the annual Freibetrag the core computes and the duty to file', () => {
+    const lever = unusedSavingsLevers(withWork(null, null, 3230)).find((l) => l.id === 'freibetrag-39a')
+    expect(lever?.label).toContain('2000 €')
+    expect(lever?.label).toContain('§ 46 Abs. 2 Nr. 4')
+  })
 })
