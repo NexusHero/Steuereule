@@ -4,8 +4,7 @@
 // account-lifecycle.integration.test.ts.
 import { describe, expect, it, vi } from 'vitest'
 import type { PrismaClient } from '@prisma/client'
-import type { GenericEndpointContext } from 'better-auth'
-import { createGuestAccountUpgradeHook, upgradeGuestToAccount, type ReceiptFileMover } from '../src/auth/guest-account-upgrade.prisma.js'
+import { createGuestTakeoverStep, upgradeGuestToAccount, type ReceiptFileMover } from '../src/auth/guest-account-upgrade.prisma.js'
 import { signGuestSession } from '../src/auth/guest-session.js'
 import { GUEST_SESSION_COOKIE } from '../src/auth/user-context.guard.js'
 
@@ -101,12 +100,12 @@ describe('guest takeover: receipts', () => {
   })
 })
 
-describe('guest takeover: the sign-in hook', () => {
+describe('guest takeover: the sign-in step', () => {
   const secret = 'guest-takeover-test-secret-0123456789abcdef'
   const context = () => {
     const setCookie = vi.fn()
     const getCookie = (name: string) => (name === GUEST_SESSION_COOKIE ? signGuestSession(GUEST, secret) : undefined)
-    return { setCookie, context: { getCookie, setCookie } as unknown as GenericEndpointContext }
+    return { setCookie, context: { getCookie, setCookie } }
   }
 
   it('keeps the guest cookie and reports it while receipts are left, and clears it once the takeover is complete', async () => {
@@ -115,12 +114,12 @@ describe('guest takeover: the sign-in hook', () => {
       const db = fakeDatabase(twoReceipts())
       const incomplete = vi.fn()
       const first = context()
-      await createGuestAccountUpgradeHook(db.prisma, db.mover(new Set(['r2'])), incomplete)({ userId: ACCOUNT }, first.context)
+      await createGuestTakeoverStep(db.prisma, db.mover(new Set(['r2'])), incomplete)(ACCOUNT, first.context)
       expect(first.setCookie).not.toHaveBeenCalled()
       expect(incomplete).toHaveBeenCalledWith({ complete: false, receiptsLeftBehind: ['r2'] })
 
       const second = context()
-      await createGuestAccountUpgradeHook(db.prisma, db.mover(), incomplete)({ userId: ACCOUNT }, second.context)
+      await createGuestTakeoverStep(db.prisma, db.mover(), incomplete)(ACCOUNT, second.context)
       expect(second.setCookie).toHaveBeenCalledWith(GUEST_SESSION_COOKIE, '', { maxAge: 0, path: '/' })
       expect(incomplete).toHaveBeenCalledTimes(1)
     } finally {

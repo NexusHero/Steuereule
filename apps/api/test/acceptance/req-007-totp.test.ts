@@ -9,7 +9,7 @@
 // `@better-auth/passkey` package requires a better-auth ^1.7 core upgrade — see REQ-007's
 // register row). That half is a documented follow-up, not silently dropped.
 import { hashSessionToken } from '../../src/auth/hashed-session-token-adapter.js'
-import { createHmac } from 'node:crypto'
+import { generateTotp, secretFromTotpUri } from '../support/totp.js'
 import { describe, expect, it } from 'vitest'
 import { baseUrl, prisma, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'
 
@@ -17,48 +17,6 @@ const ALLOWED_ORIGIN = 'https://allowed.example.com'
 
 const PASSWORD = 'a-fine-strong-password-1'
 const TRUSTED_ORIGIN_HEADERS = { origin: ALLOWED_ORIGIN }
-
-/** RFC 6238 TOTP (HMAC-SHA1, base32 secret, 6 digits, 30s period) — the exact algorithm
- *  better-auth's own `createOTP(...).totp()` uses (verified against
- *  `@better-auth/utils/otp`: base32 alphabet "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567", SHA-1,
- *  counter = floor(now/period)). Independent of better-auth so a test cannot confirm a
- *  code against the same code it generated. */
-function generateTotp(secret: string, period = 30, digits = 6): string {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
-  let buffer = 0
-  let bits = 0
-  const bytes: number[] = []
-  for (const c of secret.toUpperCase().replace(/=+$/, '')) {
-    const v = alphabet.indexOf(c)
-    if (v === -1) throw new Error(`invalid base32 char ${c}`)
-    buffer = (buffer << 5) | v
-    bits += 5
-    if (bits >= 8) {
-      bytes.push((buffer >>> (bits - 8)) & 0xff)
-      bits -= 8
-    }
-  }
-  const counter = Math.floor(Date.now() / 1000 / period)
-  const counterBuf = Buffer.alloc(8)
-  counterBuf.writeBigUInt64BE(BigInt(counter))
-  const hmac = createHmac('sha1', Buffer.from(bytes)).update(counterBuf).digest()
-  const offset = (hmac[hmac.length - 1] ?? 0) & 0x0f
-  const code =
-    (((hmac[offset] ?? 0) & 0x7f) << 24) |
-    (((hmac[offset + 1] ?? 0) & 0xff) << 16) |
-    (((hmac[offset + 2] ?? 0) & 0xff) << 8) |
-    ((hmac[offset + 3] ?? 0) & 0xff)
-  const truncated = code % 10 ** digits
-  return truncated.toString().padStart(digits, '0')
-}
-
-/** Extracts the base32 TOTP secret out of an `otpauth://` URI. */
-function secretFromTotpUri(totpURI: string): string {
-  const url = new URL(totpURI)
-  const secret = url.searchParams.get('secret')
-  if (!secret) throw new Error(`no secret in totpURI: ${totpURI}`)
-  return secret
-}
 
 /** Pulls one `name=value` cookie pair out of a (possibly multi-cookie) Set-Cookie header. */
 function cookieNamed(setCookie: string | null, name: string): string {

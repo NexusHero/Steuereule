@@ -304,7 +304,15 @@ That is precisely the failure this amendment exists to prevent: <code>docs/adr/i
 ADRs and the living arc42 document to be <strong>kept in step</strong>, and for one day they were not — the
 register carried the correction while this ADR and the diagram still asserted the unqualified claim.</p>
 
-      </article>
+      <h2 id="amendment-the-takeover-waits-for-the-second-factor"><a class="anchor" href="#amendment-the-takeover-waits-for-the-second-factor" aria-hidden="true" tabindex="-1">#</a>Amendment (2026-12-02): the takeover waits for the second factor</h2>
+<p>The takeover was bound to <code>databaseHooks.session.create.after</code>. better-auth&#39;s two-factor plugin creates the session on a correct password and
+deletes it again to ask for the code, so someone who knew the password but not the second factor, holding a guest cookie of their own, moved their guest data into the
+account (found in the audit of 2026-12-02; <code>test/guest-takeover-second-factor.test.ts</code>). The takeover is now the after-hook of a plugin listed after all others
+(<code>guestAccountUpgradePlugin</code>): it acts when a request ends with an established session (<code>ctx.context.newSession</code>), which the two-factor hook has reset to null while the
+challenge is open. That covers every path that sets the session cookie: password, passkey, a social callback, and the verification of the second factor, where the takeover now runs.
+The device flow&#39;s <code>/device/token</code> answers a desktop that holds no guest cookie and takes nothing over, as before. The database hook is removed, so the one-session-creation slot of
+<a href="0024-qr-device-authorization-endpoints.html">ADR-0024</a> is free.</p>
+</article>
       <p class="back"><a href="index.html">All decisions</a></p>
       <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0011-cors-credentialed-cross-origin.html"><span class="eyebrow">Previous</span><span>ADR-0011</span></a><a class="step step-next" href="0013-dsgvo-export-and-account-deletion.html"><span class="eyebrow">Next</span><span>ADR-0013</span></a></nav>
     </main>

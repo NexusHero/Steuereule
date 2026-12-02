@@ -18,7 +18,7 @@ import { removedAccountRedirect } from './removed-account-link.js'
 import { DEVICE_AUTHORIZATION_DISABLED_PATHS, assertDeviceAuthorizationDisabledPathsComplete } from './device-authorization-paths.js'
 import { deviceSessionCookiePlugin } from './device-session-cookie.js'
 import type { EmailSender } from './email-sender.js'
-import { createGuestAccountUpgradeHook, type ReceiptFileMover } from './guest-account-upgrade.prisma.js'
+import { guestAccountUpgradePlugin, type ReceiptFileMover } from './guest-account-upgrade.prisma.js'
 import { withHashedSessionTokens, type AdapterFactory } from './hashed-session-token-adapter.js'
 import { createResettableRateLimitStorage, type ResettableRateLimitStorage } from './rate-limit-storage.js'
 import { mergeTrustedOrigins } from './trusted-origins.js'
@@ -297,6 +297,8 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
         consentPage: `${webAppUrl}/oauth/consent`,
         loginPage: `${webAppUrl}/login`,
       })),
+      // Last: it must see the session the second factor leaves (or does not leave) behind.
+      guestAccountUpgradePlugin(prisma, receiptFiles),
     ],
     disabledPaths: DEVICE_AUTHORIZATION_DISABLED_PATHS,
     rateLimit: {
@@ -374,9 +376,6 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
         update: { before: async (account) => withoutProviderTokens(account) },
       },
       session: {
-        create: {
-          after: createGuestAccountUpgradeHook(prisma, receiptFiles),
-        },
         update: {
           // Enforce the absolute cap at the better-auth boundary too (ADR-0103 vulnerability 2): clamp every
           // expiry slide to createdAt + cap, so a stolen, actively-used cookie dies on every route, not only
