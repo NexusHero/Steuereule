@@ -86,6 +86,8 @@ describe('resolveSchedulerAuth', () => {
     expect(resolveSchedulerAuth({})).toBeUndefined()
     expect(resolveSchedulerAuth({ REMINDER_SCHEDULER_SERVICE_ACCOUNT: '  ' })).toBeUndefined()
     expect(resolveSchedulerAuth({ REMINDER_SCHEDULER_SERVICE_ACCOUNT: ACCOUNT, BETTER_AUTH_URL: 'https://api.steuereule.example/' })).toEqual({ audience: AUDIENCE, serviceAccount: ACCOUNT })
+    expect(resolveSchedulerAuth({ REMINDER_SCHEDULER_SERVICE_ACCOUNT: ACCOUNT, BETTER_AUTH_URL: 'https://api.steuereule.example///' })?.audience).toBe(AUDIENCE)
+    expect(resolveSchedulerAuth({ REMINDER_SCHEDULER_SERVICE_ACCOUNT: ACCOUNT, BETTER_AUTH_URL: 'https://api.steuereule.example' })?.audience).toBe(AUDIENCE)
   })
 })
 

@@ -28,7 +28,14 @@ export interface SchedulerAuthConfig {
 export function resolveSchedulerAuth(env: NodeJS.ProcessEnv = process.env): SchedulerAuthConfig | undefined {
   const serviceAccount = env.REMINDER_SCHEDULER_SERVICE_ACCOUNT?.trim() ?? ''
   if (serviceAccount === '') return undefined
-  return { audience: `${resolveBetterAuthUrl(env).replace(/\/+$/, '')}${REMINDER_RUN_PATH}`, serviceAccount }
+  return { audience: `${withoutTrailingSlashes(resolveBetterAuthUrl(env))}${REMINDER_RUN_PATH}`, serviceAccount }
+}
+
+/** The URL without the slashes it ends in; a loop, linear in the length (a `/\/+$/` backtracks on a run of slashes). */
+function withoutTrailingSlashes(url: string): string {
+  let end = url.length
+  while (end > 0 && url[end - 1] === '/') end -= 1
+  return url.slice(0, end)
 }
 
 /** The signing keys; `refresh` asks for a new fetch because a key id was not found. */
