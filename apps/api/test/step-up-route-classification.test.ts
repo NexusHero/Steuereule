@@ -60,6 +60,7 @@ const ORDINARY_CONTROLLERS: Readonly<Record<string, string>> = {
   BusinessController: 'The caller’s own books, except the GoBD data export, which is the whole book in one download and takes the step-up like the account export (audit 2026-12-02). The E-Bilanz goes to the tax office as the caller’s own filing, with a verified address (API-13); no access is created.',
   CapabilitiesController: 'Static.',
   CapitalController: 'Own mask rows.',
+  PrepaymentController: 'Own notice row and the proposal over it.',
   ChSalaryCertificateController: 'Own mask rows.',
   ChildrenController: 'The household’s children, which A and a consenting B share (ADR-0062 decision 7).',
   CockpitController: 'Reads the own year.',

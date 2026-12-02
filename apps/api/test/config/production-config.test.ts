@@ -215,6 +215,8 @@ describe('the settings an operator sets by hand are checked at boot, not at firs
     expect(problemsOf({ AI_FAKE_KI: 'true' }).join('\n')).toMatch(/^AI_FAKE_KI: switched on in production/m)
     expect(problemsOf({ PAYMENT_FAKE_PROVIDER: '1' }).join('\n')).toMatch(/^PAYMENT_FAKE_PROVIDER: switched on in production/m)
     expect(problemsOf({ AI_FAKE_KI: 'false', PAYMENT_FAKE_PROVIDER: 'off' })).toEqual([])
+    // A fixed day is no flag: any value of it is refused.
+    expect(problemsOf({ PREPAYMENT_TODAY: '2026-04-01' }).join('\n')).toMatch(/^PREPAYMENT_TODAY: switched on in production/m)
   })
 
   it('refuses a number, switch or choice the reading code would silently replace by its default', () => {

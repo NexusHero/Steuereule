@@ -90,6 +90,9 @@ export type TaxEstimateStatus =
   | { readonly kind: 'offen'; readonly missing: readonly string[] }
   | { readonly kind: 'nicht-moeglich'; readonly reason: string }
 
+/** What the estimate reads from the book of the self-employed. */
+export type BusinessEstimateSource = Pick<BusinessService, 'estimateInput'>
+
 const CH_FOREIGN = 'Ja, in die Schweiz'
 
 /** Ranged refund / back-payment estimate from everything the user has entered for one tax year (product ADR-015). */
@@ -97,8 +100,11 @@ const CH_FOREIGN = 'Ja, in die Schweiz'
 export class TaxEstimateService {
   constructor(
     @Inject(TAX_CASE_READER) private readonly cases: TaxCaseReader,
-    /** The book of the self-employed (ADR-0101); absent in tests that build the estimate without it. */
-    @Optional() @Inject(BusinessService) private readonly business?: BusinessService,
+    /**
+     * The book of the self-employed (ADR-0101); absent in tests that build the estimate without it. Only its
+     * Gewinneinkünfte are read, so the prepayment proposal can hand in the book projected to the year end (ADR-0119).
+     */
+    @Optional() @Inject(BusinessService) private readonly business?: BusinessEstimateSource,
     @Optional() @Inject(AuditService) private readonly audit?: AuditService,
   ) {}
 

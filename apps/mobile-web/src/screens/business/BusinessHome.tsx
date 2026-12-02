@@ -12,11 +12,13 @@ import {
   useLinkControllerGet,
 } from '@steuereule/api-client'
 import { Choice } from './Choice'
+import { isRunningTaxYear } from '../../config/taxYear'
 import { APP_NS } from '../../i18n/resources'
 import { BusinessFrame, BusinessQueryState, Note, ProblemNote, Section } from './BusinessFrame'
 import { personParams, plainEuro, problemOf, type ApiProblem, type Person } from './businessKit'
 import { attempt, queryProblem, useRefreshBusiness, useSingleFlight } from './useBusiness'
 import type { BusinessPage, BusinessPageProps } from './BusinessScreen'
+import { PrepaymentHint } from '../shared/PrepaymentHint'
 
 interface LinkSpec {
   readonly page: BusinessPage
@@ -34,6 +36,7 @@ const LINKS: readonly LinkSpec[] = [
   { page: 'abschluss', show: () => true },
   { page: 'umsatzsteuer', show: () => true },
   { page: 'voranmeldungen', show: () => true },
+  { page: 'est-vorauszahlungen', show: () => true },
   { page: 'gewerbesteuer', show: (f) => f.gewerbe },
   { page: 'verluste', show: () => true },
   { page: 'sondertarife', show: () => true },
@@ -191,6 +194,9 @@ export function BusinessHome({
         {book.isError ? <ProblemNote problem={problemOf(book.error)} testID="business-buch-fehler" /> : null}
         {bank.isError ? <ProblemNote problem={problemOf(bank.error)} testID="business-bank-fehler" /> : null}
       </Section>
+
+      {/* § 37 Abs. 3 EStG: a profit that falls or rises is the usual reason to adjust the prepayments (#652). */}
+      {isRunningTaxYear(taxYear) ? <PrepaymentHint taxYear={taxYear} invite onOpen={() => onOpenPage('est-vorauszahlungen')} testID="business-vorauszahlungen-hinweis" /> : null}
 
       <Section title={tr('business.offen.titel')} testID="business-offen">
         {open.length === 0 ? <Note>{tr('business.offen.nichts')}</Note> : null}

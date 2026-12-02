@@ -19,10 +19,11 @@ import { CompanyCarPage } from './CompanyCarPage'
 import { VatPrepaymentsPage } from './VatPrepaymentsPage'
 import { SpecialTariffsPage } from './SpecialTariffsPage'
 import { PayrollPage } from './PayrollPage'
+import { IncomeTaxPrepaymentsPage } from './IncomeTaxPrepaymentsPage'
 import type { Person } from './businessKit'
 import { BusinessAccountContext, type BusinessAccountActions } from './BusinessFrame'
 
-export const BUSINESS_PAGES = ['profil', 'buch', 'erfassung', 'bank', 'anlagen', 'abschluss', 'umsatzsteuer', 'gewerbesteuer', 'verluste', 'elster', 'export', 'freischalten', 'beruf', 'gewerbedaten', 'beteiligungen', 'firmenwagen', 'voranmeldungen', 'sondertarife', 'lohn'] as const
+export const BUSINESS_PAGES = ['profil', 'buch', 'erfassung', 'bank', 'anlagen', 'abschluss', 'umsatzsteuer', 'gewerbesteuer', 'verluste', 'elster', 'export', 'freischalten', 'beruf', 'gewerbedaten', 'beteiligungen', 'firmenwagen', 'voranmeldungen', 'sondertarife', 'lohn', 'est-vorauszahlungen'] as const
 export type BusinessPage = (typeof BUSINESS_PAGES)[number]
 
 export function isBusinessPage(value: string | undefined): value is BusinessPage {
@@ -109,5 +110,7 @@ function BusinessPageSwitch({ page, onChangePerson, onChangeBusiness, payment, .
       return <SpecialTariffsPage {...props} />
     case 'lohn':
       return <PayrollPage {...props} />
+    case 'est-vorauszahlungen':
+      return <IncomeTaxPrepaymentsPage {...props} />
   }
 }

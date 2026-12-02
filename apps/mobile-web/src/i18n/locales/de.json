@@ -1986,7 +1986,13 @@
     "ladefehler": "Deine Abgabefrist konnte nicht geladen werden."
   },
   "shared": {
-    "saveFailed": "Mindestens eine Eingabe wurde nicht gespeichert. Prüf deine Verbindung und gib sie noch einmal ein – oder tipp noch einmal, um trotzdem weiterzugehen."
+    "saveFailed": "Mindestens eine Eingabe wurde nicht gespeichert. Prüf deine Verbindung und gib sie noch einmal ein – oder tipp noch einmal, um trotzdem weiterzugehen.",
+    "schreiben": {
+      "kopieren": "Kopieren",
+      "kopiert": "Kopiert",
+      "datei": "Als Textdatei",
+      "kopierFehler": "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand."
+    }
   },
   "apiFehler": {
     "sessionExpired": "Deine Anmeldung ist abgelaufen. Melde dich neu an – danach geht es genau hier weiter.",
@@ -3815,11 +3821,7 @@
   "verlauf": {
     "einspruchEntwurf": {
       "titel": "Einspruch-Entwurf",
-      "hinweis": "Ein Muster mit den Abweichungen aus dem Abgleich. Ergänze Name, Anschrift, Steuernummer und Begründung. Ob du Einspruch einlegst, entscheidest du; das ist keine Rechtsberatung.",
-      "kopieren": "Kopieren",
-      "kopiert": "Kopiert",
-      "datei": "Als Textdatei",
-      "kopierFehler": "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand."
+      "hinweis": "Ein Muster mit den Abweichungen aus dem Abgleich. Ergänze Name, Anschrift, Steuernummer und Begründung. Ob du Einspruch einlegst, entscheidest du; das ist keine Rechtsberatung."
     },
     "titel": "Verlauf",
     "eyebrow": "Alle Steuerjahre",
@@ -4501,7 +4503,8 @@
       "firmenwagen": "Firmenwagen",
       "voranmeldungen": "Umsatzsteuer-Voranmeldungen",
       "sondertarife": "Betriebsaufgabe & Thesaurierung",
-      "lohn": "Lohn"
+      "lohn": "Lohn",
+      "est-vorauszahlungen": "Vorauszahlungen zur Einkommensteuer"
     },
     "profil": {
       "artTitel": "Freiberuf oder Gewerbe",
@@ -5387,6 +5390,58 @@
     "Device": "SteuerEule — Gerät verbinden",
     "PasswordReset": "SteuerEule — Neues Passwort",
     "OauthConsent": "SteuerEule — Freigabe",
-    "standard": "SteuerEule"
+    "standard": "SteuerEule",
+    "Prepayments": "SteuerEule — Vorauszahlungen"
+  },
+  "vorauszahlungen": {
+    "titel": "Vorauszahlungen {{jahr}}",
+    "hilfe": "Trag den Bescheid über Vorauszahlungen ein. Die App vergleicht ihn mit der Schätzung des Jahres und sagt dir, ob sich eine Anpassung lohnt (§ 37 Abs. 3 EStG).",
+    "laden": "Vorauszahlungen werden geladen …",
+    "zurueck": "Zurück",
+    "bescheid": {
+      "datum": "Datum des Vorauszahlungsbescheids",
+      "termin": "Fällig am {{datum}}",
+      "betragHinweis": "Je Termin der Betrag aus dem Bescheid: Einkommensteuer mit Solidaritätszuschlag und Kirchensteuer, in ganzen Euro.",
+      "platzhalter": "Betrag in €",
+      "speichern": "Speichern",
+      "gespeichert": "Gespeichert",
+      "speicherFehler": "Speichern hat nicht geklappt. Versuch es noch einmal.",
+      "ungueltig": "Bitte jeden Betrag in ganzen Euro eintragen, auch 0 €."
+    },
+    "naechsterTermin": "Nächster Termin: {{datum}}",
+    "kalender": {
+      "titel": "Einkommensteuer-Vorauszahlung",
+      "text": "Vorauszahlung ans Finanzamt fällig (§ 37 EStG). Der Betrag steht im Vorauszahlungsbescheid."
+    },
+    "vorschlag": {
+      "reduce": "Herabsetzung möglich",
+      "increase": "Erhöhung empfohlen",
+      "textReduce": "Nach der Schätzung fallen für {{jahr}} {{erwartet}} an, festgesetzt sind {{festgesetzt}}. Du kannst beantragen, die Vorauszahlungen auf {{ziel}} herabzusetzen.",
+      "textIncrease": "Nach der Schätzung fallen für {{jahr}} {{erwartet}} an, festgesetzt sind {{festgesetzt}}. Eine freiwillige Erhöhung auf {{ziel}} vermeidet eine hohe Nachzahlung mit Zinsen (§ 233a AO).",
+      "unterMindest": "Unter 400 € im Jahr setzt das Finanzamt keine Vorauszahlungen fest (§ 37 Abs. 5 EStG).",
+      "termin": "{{datum}}: {{neu}} statt {{bisher}}",
+      "hochgerechnet_one": "Der Gewinn aus dem Buch ist aus {{count}} Monat aufs Jahr hochgerechnet. Bei einem Saisongeschäft prüf die Zahl.",
+      "hochgerechnet_other": "Der Gewinn aus dem Buch ist aus {{count}} Monaten aufs Jahr hochgerechnet. Bei einem Saisongeschäft prüf die Zahl.",
+      "schreibenTitel": "Antrag an das Finanzamt",
+      "schreibenHinweis": "Ein Muster mit den Zahlen der App. Ergänze Name, Anschrift, Steuernummer und Nachweise und schick es selbst; die App schickt nichts. Ob du den Antrag stellst, entscheidest du; das ist keine Steuerberatung."
+    },
+    "offen": {
+      "no-notice": "Noch kein Bescheid eingetragen.",
+      "amounts-missing": "Es fehlt noch der Betrag eines Termins.",
+      "estimate-open": "Die Schätzung des Jahres ist noch offen. Sobald sie steht, vergleicht die App.",
+      "church-tax-open": "Für den Vergleich fehlt die Kirchensteuer: Gib in den Stammdaten an, ob du Kirchensteuer zahlst.",
+      "year-just-started": "Im Januar hat das Buch noch keinen vollen Monat zum Hochrechnen. Ab Februar vergleicht die App."
+    },
+    "keine": {
+      "range-covers": "Die Vorauszahlungen passen zur Schätzung ({{erwartet}}). Eine Anpassung ist nicht nötig.",
+      "below-threshold": "Die Abweichung zur Schätzung ({{erwartet}}) liegt unter 400 € im Jahr. Eine Anpassung lohnt nicht.",
+      "no-date-left": "Alle Termine des Jahres sind vorbei. Den Rest regelt der Steuerbescheid."
+    },
+    "hinweis": {
+      "reduce": "Vorauszahlungen {{jahr}}: Herabsetzung um {{betrag}} möglich",
+      "increase": "Vorauszahlungen {{jahr}}: Erhöhung um {{betrag}} empfohlen",
+      "oeffnen": "Vorschlag ansehen",
+      "eintragen": "Vorauszahlungsbescheid {{jahr}} eintragen"
+    }
   }
 }

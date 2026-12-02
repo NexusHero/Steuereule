@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ADR-0119 — Propose adjusting the income tax prepayments — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item is-active" href="index.html" aria-current="page"><span>Decisions</span></a></li><li><a class="nav-item" href="../documents.html"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+    <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Decision · ADR-0119</p>
+        <h1>Propose adjusting the income tax prepayments (§ 37 Abs. 3 EStG) from the estimate of the running year <span class="status status-ok">Accepted</span></h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#limits">Limits</a></li><li><a class="chip" href="#alternatives-considered">Alternatives considered</a></li></ul>
+      </header>
+      <article class="prose">
+<ul>
+<li><strong>Status:</strong> Accepted</li>
+<li><strong>Date:</strong> 2026-12-02</li>
+<li><strong>Deciders:</strong> NexusHero (owner), Steuereule Engineering</li>
+<li><strong>Applies to:</strong> <code>packages/core/src/domains/prepayment-adjustment.ts</code>, <code>packages/core/src/domains/prepayment-adjustment-draft.ts</code>, <code>apps/api/src/prepayment/</code>, <code>apps/mobile-web/src/screens/prepayment/</code>, the savings lever <code>vorauszahlungen-anpassen</code> in <code>packages/core/src/interview/advisor-tasks.ts</code></li>
+<li><strong>Builds on:</strong> ADR-0081 (prepayments credited in the estimate); issue #652</li>
+</ul>
+<h2 id="context"><a class="anchor" href="#context" aria-hidden="true" tabindex="-1">#</a>Context</h2>
+<p>The tax office fixes the income tax prepayments of a year in a notice, from the last assessment. When the income of
+the running year falls (a halved profit) the user pays too much for months; when it rises, a large back payment with
+interest (§ 233a AO) follows the assessment. The user can apply to adjust the prepayments (§ 37 Abs. 3 EStG). The
+estimate already credits the prepayments the user entered (ADR-0081), but nothing compared them with the tax of the year.</p>
+<h2 id="decision"><a class="anchor" href="#decision" aria-hidden="true" tabindex="-1">#</a>Decision</h2>
+<ol>
+<li><strong>The notice is stored per tax year.</strong> Model <code>PrepaymentNotice</code> (table <code>Vorauszahlungsbescheid</code>): the date of the
+notice and the amount of each due date (10.3., 10.6., 10.9., 10.12.), field-encrypted, under row-level security like the other tax tables.
+Reads and writes are logged. <code>GET/PUT /v1/steuerjahre/:jahr/vorauszahlungen</code>.</li>
+<li><strong>The core decides.</strong> <code>prepaymentAdjustment</code> compares the fixed amount of the year with the range of the
+tax the estimate expects (the estimate&#39;s result with the credited prepayments taken out again). It proposes a reduction only when
+even the upper end of the range is at least 400 € below the fixed amount, and an increase only when even the lower end is at least
+400 € above it (§ 37 Abs. 5 EStG). While the range covers the fixed amount, or lies less than 400 € away, there is no proposal.
+A reduction goes to the upper end of the range, an increase to the lower end: the proposal never asks for less than the tax may be,
+nor more than it surely is.</li>
+<li><strong>Only the open dates change.</strong> Dates that are over keep their amount; the rest of the new amount of the year is
+shared equally over the open dates, the remainder on the last. Below 400 € a year the proposal is 0 € (§ 37 Abs. 5 Satz 1 EStG).
+When the paid dates already exceed the new amount, the letter asks for the refund of the difference.</li>
+<li><strong>The book is projected to the year end.</strong> For the proposal (and only there, not in the cockpit estimate) the profit
+booked so far and the trade tax are scaled by 12 ÷ completed months. Page and letter say so (&quot;hochgerechnet aus den Buchungen
+Januar bis …&quot;). In January a book has no completed month; the proposal waits. Gains, retained profits and partnership shares are
+not scaled. The owner chose this over taking the booked profit as it stands.</li>
+<li><strong>The application is a template.</strong> <code>prepaymentAdjustmentDraft</code> writes the German letter with the amounts per
+open date and the figures behind the estimate; name, address, tax office, tax number and evidence stay blanks. The app sends nothing.</li>
+<li><strong>One result, three places.</strong> The page of the tax year, the page in the self-employed book and the owl&#39;s savings
+lever read the same server state; the cockpit of the running year and the book overview show a hint only when there is a proposal,
+or an invitation to enter the notice. The next due date can be added to the calendar; e-mail and push reminders are #653.</li>
+</ol>
+<h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
+<ul>
+<li>No proposal is shown while the estimate is open, an amount of the notice is missing, or church tax applies but is not yet in
+the estimate (the comparison would come out too low); each case is named on the page.</li>
+<li>The proposal of an employee with prepayments (rents, for instance) works the same way, without a projection.</li>
+<li>One more estimate per read of the page: the projection runs its own <code>TaxEstimateService</code> over a projecting business source.</li>
+<li>The proposal depends on the day. The e2e job fixes it with <code>PREPAYMENT_TODAY</code> (an ISO date), which only the prepayment service reads; the API refuses to start with it in production, and <code>checkProductionConfig</code> names it.</li>
+</ul>
+<h2 id="limits"><a class="anchor" href="#limits" aria-hidden="true" tabindex="-1">#</a>Limits</h2>
+<ul>
+<li>A projection is linear. A seasonal business can be far off; the page asks the user to check the figure.</li>
+<li>The notice is stored per account. In a joint assessment the account of person A holds it, while the estimate is the couple&#39;s.</li>
+<li>The exclusions of § 37 Abs. 3 Satz 4 ff. EStG (for instance expenses up to 600 € that do not count for the prepayments) are not
+modelled; the estimate counts them.</li>
+<li>The amounts per due date are taken as one sum of income tax, solidarity surcharge and church tax, as the user types them.</li>
+</ul>
+<h2 id="alternatives-considered"><a class="anchor" href="#alternatives-considered" aria-hidden="true" tabindex="-1">#</a>Alternatives considered</h2>
+<ul>
+<li><strong>Booked profit as it stands:</strong> rejected by the owner; in spring it would propose a reduction to almost nothing.</li>
+<li><strong>The middle of the range as target:</strong> rejected, a reduction to the middle leaves a back payment in half the cases.</li>
+<li><strong>Sending the application through ELSTER:</strong> out of scope; the app prepares, the user decides and sends.</li>
+</ul>
+
+      </article>
+      <p class="back"><a href="index.html">All decisions</a></p>
+      <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0117-second-factor-is-mandatory.html"><span class="eyebrow">Previous</span><span>ADR-0117</span></a></nav>
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

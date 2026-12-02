@@ -34,6 +34,17 @@ export type {
   MostFavourableCheckSourceDto as GuenstigerpruefungHerkunftDto,
   CapitalControllerGetMostFavourableCheckParams,
 } from './generated/kapital.schemas'
+export * from './generated/vorauszahlungen'
+export {
+  PrepaymentProposalDtoKind,
+  PrepaymentProposalDtoReason,
+  type PrepaymentNoticeDto,
+  type PrepaymentDateDto,
+  type PrepaymentProposalDto,
+  type PrepaymentReasonDto,
+  type PrepaymentStateDto,
+  type PutPrepaymentNoticeDto,
+} from './generated/vorauszahlungen.schemas'
 export * from './generated/steuerschaetzung'
 export * from './generated/steuerschaetzung.schemas'
 export * from './generated/arbeitsweg'
