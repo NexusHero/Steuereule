@@ -13,7 +13,7 @@
   <a href="https://demo.steuereule.de"><img src="https://img.shields.io/badge/Live_Demo-Google_Cloud_Run-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white" alt="Live Demo on Google Cloud Run" /></a>
   <a href="https://nexushero.github.io/Steuereule/"><img src="https://img.shields.io/badge/Architecture-arc42_Specification-191B12?style=for-the-badge&labelColor=C9F229&color=191B12" alt="arc42 Architecture" /></a>
   <a href="https://nexushero.github.io/Steuereule/docs/adr/index.html"><img src="https://img.shields.io/badge/Decisions-115_ADRs-191B12?style=for-the-badge&labelColor=C9F229&color=191B12" alt="115 ADRs" /></a>
-  <img src="https://img.shields.io/badge/Tests-680%2B_test_files-1F9D55?style=for-the-badge" alt="More than 680 test files" />
+  <img src="https://img.shields.io/badge/Tests-990%2B_test_files-1F9D55?style=for-the-badge" alt="More than 990 test files" />
   <img src="https://img.shields.io/badge/Tariff-~15M_calls%2Fsec-blue?style=for-the-badge" alt="About 15 million tariff calls per second" />
   <img src="https://img.shields.io/badge/Security-AES--256--GCM_Field_Encryption-1F9D55?style=for-the-badge" alt="Security: AES-256-GCM" />
 </p>
@@ -109,7 +109,7 @@ Traditional tax software presents dense tabular forms without proactive guidance
 ## 🛠️ Engineering Highlights
 
 * **Purely Deterministic Calculation Core ([`packages/core`](packages/core/)):**
-  Financial calculation logic (§ 32a EStG income tax brackets, solidarity surcharge, child allowances, split-tariff formulas) is encapsulated in an isolated, pure-TypeScript engine completely free of UI, database, or I/O dependencies. 155 test files check it against statutory values (count as of 2026-11-22).
+  Financial calculation logic (§ 32a EStG income tax brackets, solidarity surcharge, child allowances, split-tariff formulas) is encapsulated in an isolated, pure-TypeScript engine completely free of UI, database, or I/O dependencies. 190 test files check it against statutory values (count as of 2026-12-02).
 * **Separation of AI & Calculation ([ADR-0038](docs/adr/0038-calculation-core-and-ai-port.html)):**
   Large language models offer advice, summarize legal paragraphs, and propose interview topics, but have zero write access to calculation state. A user must explicitly accept a suggestion before parameters feed into the deterministic core.
 * **Field-Level Encryption:**
@@ -160,9 +160,9 @@ The tariff functions have a Vitest benchmark (`pnpm --filter @steuereule/tarif b
 
 The documentation is HTML pages in the app's design under [`docs/`](docs/index.html), published on GitHub Pages at **[https://nexushero.github.io/Steuereule/](https://nexushero.github.io/Steuereule/)**: the architecture with one page per arc42 chapter, the [data model](https://nexushero.github.io/Steuereule/docs/data-model.html), [backend modules from the inside](https://nexushero.github.io/Steuereule/docs/subsystems.html), the [feature walk-through](https://nexushero.github.io/Steuereule/docs/process/building-a-feature.html), the [capacity and cost model](https://nexushero.github.io/Steuereule/docs/sre/capacity-model.html), every ADR and every other document ([ADR-0116](https://nexushero.github.io/Steuereule/docs/adr/0116-documentation-is-html-pages.html)). Because GitHub renders `.html` files in the repository tree as raw source, browse the published site or open `docs/index.html` locally in a browser.
 
-- **Domain core.** [`@steuereule/core`](packages/core/) holds every tax rule as pure TypeScript with no I/O. It has no runtime dependencies, so a framework import does not even resolve. [`architecture.test.ts`](packages/core/src/architecture.test.ts) pins the allowed import directions between its folders and forbids import cycles between files.
+- **Domain core.** [`@steuereule/core`](packages/core/) holds every tax rule as pure TypeScript with no I/O. Its only runtime dependency is the workspace package `@steuereule/tarif` (the tariff, which has none), so a framework import does not even resolve. [`architecture.test.ts`](packages/core/src/architecture.test.ts) pins the allowed import directions between its folders and forbids import cycles between files.
 - **Application ring.** The services in `apps/api` depend on the core and on *ports*: an interface plus a DI token, such as `ReceiptRepository` / `RECEIPT_REPOSITORY`, `SingleShotModel`, `PaymentProvider` or `EmailSender`.
-- **Adapters.** The database client and each external SDK may be imported only by the files named for it: Prisma in `*.prisma.ts` and `src/prisma/`, LangChain in eight files of `src/ki/`, Stripe in `stripe-payment-provider.ts`. [`apps/api/test/architecture.test.ts`](apps/api/test/architecture.test.ts) fails on any other import, and on any new import between feature modules ([ADR-0102](docs/adr/0102-ports-and-adapters-enforced-by-architecture-tests.html)).
+- **Adapters.** The database client and each external SDK may be imported only by the files named for it: Prisma in `*.prisma.ts` and `src/prisma/`, LangChain in nine files of `src/ki/` and `src/llm/`, Stripe in `stripe-payment-provider.ts`. [`apps/api/test/architecture.test.ts`](apps/api/test/architecture.test.ts) fails on any other import, and on any new import between feature modules ([ADR-0102](docs/adr/0102-ports-and-adapters-enforced-by-architecture-tests.html)).
 - **Why.** The tax rules are tested and fuzzed without a database. Three LLM vendors and a CI fake sit behind one factory. Field encryption sits in the Prisma adapter, so services never see it.
 
 The full write-up is in [`docs/index.html` §4.1](docs/index.html#41-architecture-style-ports--adapters). It covers the rings, the port inventory, what is enforced and how, the known limits, and a recipe for adding a dependency.
@@ -176,11 +176,12 @@ Steuereule is structured as a modular TypeScript monorepo powered by `pnpm` and 
 │   └── api              # NestJS + Fastify REST API (/v1/*), Prisma ORM on PostgreSQL
 ├── packages/
 │   ├── core             # Pure, deterministic German tax calculation engine (§ 32a EStG):
-│   │   ├── math/        # Pure statutory formulas & tax tariffs (§ 32a, Soli)
+│   │   ├── math/        # Tax parameters per year; re-exports the tariff of packages/tarif
 │   │   ├── engine/      # Assessment orchestrators & optimal filing comparison
 │   │   ├── domains/     # Regulatory verticals (cross-border, rental, capital, pension)
 │   │   ├── interview/   # Combinatorial state machine & dynamic quiz guidance
 │   │   └── common/      # Tax ID validators, PII masking, workday calendar
+│   ├── tarif            # Income tax tariff (§ 32a EStG), solidarity surcharge, church tax; no dependencies
 │   ├── ui               # Neobrutalist "Funke" design system component library
 │   ├── tokens           # Style Dictionary tokens (colors, typography, geometry)
 │   └── api-client       # Generated type-safe client SDK (OpenAPI via Orval)
@@ -188,7 +189,7 @@ Steuereule is structured as a modular TypeScript monorepo powered by `pnpm` and 
 ├── infra/               # OpenTofu infrastructure definitions (Google Cloud Run, Cloud SQL)
 └── docs/                # Published architecture site (arc42 chapters, data model, subsystems, SRE, 115 ADRs)
     ├── index.html       # Overview & 12 arc42 chapters (01..12-*.html)
-    ├── data-model.html  # All 59 Prisma models & 195 encrypted columns (verified by data-model-doc.test.ts)
+    ├── data-model.html  # All 59 Prisma models & 194 encrypted columns (verified by data-model-doc.test.ts)
     ├── subsystems.html  # C4 level-3 backend module internals (verified by subsystems-doc.test.ts)
     └── adr/             # 115 Architecture Decision Records (ADRs)
 ```
@@ -250,8 +251,8 @@ The codebase enforces a multi-tiered testing and verification pipeline:
 
 * **Exhaustive State-Machine Fuzzing ([`matrix-fuzzing.test.ts`](packages/core/src/interview/matrix-fuzzing.test.ts)):**
   Traverses all **144 combinatorial gate variations** across user employment, cross-border status, children, and marital configurations. Validates mathematical invariants up to €100,000,000 without numeric exceptions.
-* **Deterministic Unit Tests:** 155 test files with about 2,000 tests in `@steuereule/core`, none of which needs a database (as of 2026-11-22).
-* **Integration Tests:** 53 integration and acceptance test files in `@steuereule/api` run against a real PostgreSQL in CI.
+* **Deterministic Unit Tests:** 190 test files with about 3,300 tests in `@steuereule/core`, none of which needs a database (as of 2026-12-02).
+* **Integration Tests:** 76 integration and acceptance test files in `@steuereule/api` run against a real PostgreSQL in CI.
 * **Architecture Tests:** two tests fail the build when a module imports an SDK it may not, when a new dependency between feature modules appears, or when the core gains an import cycle.
 * **Contract Verification:** Automated verification that runtime API schemas match generated client DTOs.
 * **End-to-End Gates:** Playwright browser automation simulating end-to-end user journeys (guest mode, multi-step interview, tax calculations, PDF export validation).

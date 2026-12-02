@@ -58,7 +58,7 @@ numbersections: true</h2>
 <li><strong>Deterministic core before AI suggestion (<a href="adr/0038-calculation-core-and-ai-port.html">ADR-0038</a>, <a href="adr/0051-owl-ai-mode.html">ADR-0051</a>):</strong>
 The deterministic calculation core in <code>@steuereule/core</code> computes every amount, tariff, splitting advantage, allowance and deadline deterministically and tamper-proof, without exception. The AI assistant („Eulen-Modus“ (&quot;owl mode&quot;)) only suggests, explains, structures and phrases — always with logged origin (<em>provenance</em>), never mutating on its own and never silent on errors.</li>
 <li><strong>E2E automation:</strong>
-Every relevant flow is firmly anchored in the E2E scenario matrix (<code>e2e/scenarios/01-24</code>) as a real browser run on CI and protected against regressions.</li>
+Every relevant flow is firmly anchored in the E2E scenario matrix (<code>e2e/scenarios/</code>, scenarios 01 to 27) as a real browser run on CI and protected against regressions.</li>
 </ol>
 <hr>
 <h2 id="actors-and-personas"><a class="anchor" href="#actors-and-personas" aria-hidden="true" tabindex="-1">#</a>Actors and personas</h2>
@@ -228,7 +228,7 @@ Every relevant flow is firmly anchored in the E2E scenario matrix (<code>e2e/sce
 <td align="left">REQ-014</td>
 <td align="left">ADR-0024</td>
 <td align="left"><strong>Done</strong></td>
-<td align="left"><code>apps/api/test/acceptance/req-014-device-approve-token.test.ts</code></td>
+<td align="left"><code>apps/api/test/acceptance/req-014-device-approve-token.integration.test.ts</code></td>
 </tr>
 <tr>
 <td align="left"><strong>UC-11</strong></td>

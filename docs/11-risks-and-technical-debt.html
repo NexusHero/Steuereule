@@ -95,7 +95,7 @@
 </tr>
 <tr>
 <td align="center">9</td>
-<td align="left"><strong>Per-year tables outside the parameter registry.</strong> Since 2026-11-23 no year comparison remains outside <code>math/tax-parameters.ts</code>; four tables remain in their modules: <code>EARLIER_EMPLOYEE_LUMP_SUMS</code> (<code>domains/assessment.ts</code>), <code>EARLIER_SAVER_ALLOWANCE</code> (<code>domains/history-groups.ts</code>), <code>ROOM_CAP_2022_EUR</code> (<code>domains/business/profit.ts</code>) and the Kirchgeld tables (<code>domains/church-tax.data.ts</code>).</td>
+<td align="left"><strong>Per-year tables outside the parameter registry.</strong> Since 2026-11-23 no year comparison remains outside <code>math/tax-parameters.ts</code>; three tables remain in their modules: <code>EARLIER_EMPLOYEE_LUMP_SUMS</code> (<code>domains/assessment.ts</code>), <code>EARLIER_SAVER_ALLOWANCE</code> (<code>domains/history-groups.ts</code>) and the Kirchgeld tables (<code>domains/church-tax.data.ts</code>). The study cap of <code>domains/business/profit.ts</code> moved into the registry on 2026-12-01 (<code>STUDY_DEDUCTION_STEPS</code>).</td>
 <td align="left">A new tax year can still need a change outside the registry.</td>
 <td align="left">Move them into <code>tax-parameters.ts</code> at the next change of year.</td>
 </tr>
@@ -125,7 +125,7 @@
 </tr>
 <tr>
 <td align="center">14</td>
-<td align="left"><strong>Large screen files in the web app.</strong> The seven largest files in <code>apps/mobile-web/src/screens</code> (915–1,245 lines: <code>GlassFormPreview</code>, <code>OwlModeScreen</code>, <code>CopilotBridgeProvider</code>, <code>CrossBorderScreen</code>, <code>AdvisorChatPanel</code>, <code>ChildrenScreen</code>, <code>CockpitScreen</code>) are now split into a <code>useXyz</code> hook for queries, mutations and derived state, components for the visual sections, and pure helpers with unit tests next to the screen. Thirteen files in <code>screens/</code> are still over 400 lines, the largest <code>receipts/ReceiptsScreen.tsx</code> (742), <code>printout/AcroFormLiveViewer.tsx</code> (692) and <code>workdays/WorkdaysScreen.tsx</code> (642). No check limits the size of a file.</td>
+<td align="left"><strong>Large screen files in the web app.</strong> The seven largest files in <code>apps/mobile-web/src/screens</code> (915–1,245 lines: <code>GlassFormPreview</code>, <code>OwlModeScreen</code>, <code>CopilotBridgeProvider</code>, <code>CrossBorderScreen</code>, <code>AdvisorChatPanel</code>, <code>ChildrenScreen</code>, <code>CockpitScreen</code>) are now split into a <code>useXyz</code> hook for queries, mutations and derived state, components for the visual sections, and pure helpers with unit tests next to the screen. Fourteen files in <code>screens/</code> are still over 400 lines (as of 2026-12-02), the largest <code>receipts/ReceiptsScreen.tsx</code> (745), <code>master-data/MasterDataScreen.tsx</code> (685) and <code>rental/RentalScreen.tsx</code> (659). No check limits the size of a file.</td>
 <td align="left">A large screen mixes fetching, state and layout, so a change to one part means reading all of it, and its logic can only be tested through the rendered screen.</td>
 <td align="left">Split the remaining files the same way when they are next changed; consider a size limit in the lint step.</td>
 </tr>

@@ -10,7 +10,7 @@ import type {
   YearListItemDto,
 } from '@steuereule/api-client'
 import { formatEuro } from '@steuereule/core'
-import { germanDate, joinList, missingPhrases } from './historyFormat'
+import { joinList, missingPhrases } from './historyFormat'
 import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 
 /**
@@ -152,5 +152,3 @@ export function groupTabs(data: Pick<YearHistoryResponseDto, 'prepayments' | 'gr
   return tabs
 }
 
-/** `31.12.2026` for a deadline. */
-export const deadlineDate = (item: YearListItemDto): string => germanDate(item.deadline.endsOn)

@@ -24,7 +24,7 @@ import { suggestSituationTool } from './suggest-situation.js'
 import { withdrawDraftTool } from './withdraw-draft.js'
 import { type ToolHandler } from './tool-call-context.js'
 
-export { createToolCallContext, type ToolCallContext, type ToolHandler, type ToolRoundTurn } from './tool-call-context.js'
+export { createToolCallContext, type ToolHandler, type ToolRoundTurn } from './tool-call-context.js'
 
 type NamesOf<H> = H extends ToolHandler<infer N> ? N : never
 

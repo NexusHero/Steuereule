@@ -20,7 +20,7 @@ import { ChildrenSummaryCard } from './ChildrenSummaryCard'
 import { ChildCard } from './ChildCard'
 import { ChildFormCard } from './ChildFormCard'
 
-export { missingForPrintout, type ChildInput, type ChildItem } from './childrenModel'
+export type { ChildItem } from './childrenModel'
 
 export interface ChildrenScreenProps {
   readonly onDone?: () => void

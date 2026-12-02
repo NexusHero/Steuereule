@@ -361,7 +361,7 @@
 <hr>
 <h3 id="42-double-pii-shield-db-masking--live-free-text-scrubber"><a class="anchor" href="#42-double-pii-shield-db-masking--live-free-text-scrubber" aria-hidden="true" tabindex="-1">#</a>4.2 Double PII shield: DB masking + live free-text scrubber</h3>
 <p>Users trust their tax advisor blindly and often type things in the chat like:<br><em>„Hallo, ich bin Thomas Müller, meine Steuer-ID ist 12 345 678 901 und meine IBAN DE89 3704 0044 0532 0130 00. Kannst du das prüfen?“</em> (&quot;Hello, I&#39;m Thomas Müller, my Steuer-ID is 12 345 678 901 and my IBAN DE89 3704 0044 0532 0130 00. Can you check this?&quot;)</p>
-<p>So that personal identifiers never leave our EU server towards the LLM provider, a <strong>two-stage redaction pipeline (<code>packages/core/src/pii-masking.ts</code>)</strong> applies before every API call:</p>
+<p>So that personal identifiers never leave our EU server towards the LLM provider, a <strong>two-stage redaction pipeline (<code>packages/core/src/common/pii-masking.ts</code>)</strong> applies before every API call:</p>
 <pre><code>+-----------------------------------------------------------------------------------+
 | INCOMING USER MESSAGE + CASE CONTEXT                                              |
 +-----------------------------------------------------------------------------------+
@@ -578,7 +578,7 @@ in der SteuerEule-App. Du sprichst den Mandanten freundlich und auf Augenhöhe m
 <h3 id="61-slice-1-in-app-tax-advisor--complete-practice-desk"><a class="anchor" href="#61-slice-1-in-app-tax-advisor--complete-practice-desk" aria-hidden="true" tabindex="-1">#</a>6.1 Slice 1: in-app tax advisor &amp; complete practice desk</h3>
 <ul>
 <li><strong>Backend (<code>packages/core</code> &amp; <code>apps/api</code>):</strong><ul>
-<li>Extension of <code>packages/core/src/pii-masking.ts</code> with <code>scrubUserMessagePii()</code> (live free-text scrubber incl. replacement of real names from the profile).</li>
+<li>Extension of <code>packages/core/src/common/pii-masking.ts</code> with <code>scrubUserMessagePii()</code> (live free-text scrubber incl. replacement of real names from the profile).</li>
 <li>Prisma migration for <code>AdvisorChatMessage</code> + inclusion in the DSGVO export &amp; account delete.</li>
 <li><code>AdvisorModule</code> with <code>CaseDigest</code> builder, before/after simulator (<code>simulate_tax_delta</code>), SSE streaming controller (<code>/v1/steuerjahre/:jahr/advisor/chat</code>), action-apply &amp; action-undo endpoints as well as a rate-limit/daily-budget guard.</li>
 <li>Deterministic, intelligent <code>DeterministicAdvisorAdapter</code> behind <code>KiPort</code> (analyzes the real <code>CaseDigest</code>, runs intake questions, before/after simulations and the final practice review deterministically; an optional live LLM provider can be switched on via ENV).</li>

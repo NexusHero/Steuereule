@@ -60,7 +60,7 @@
 <tbody><tr>
 <td align="left"><strong>Core</strong></td>
 <td align="left"><code>packages/core/src/{math,common,domains,engine,interview}</code></td>
-<td align="left">itself and <code>node:crypto</code></td>
+<td align="left">itself, the workspace package <code>@steuereule/tarif</code> and <code>node:crypto</code></td>
 <td align="left">npm packages, <code>apps/*</code></td>
 </tr>
 <tr>
@@ -71,14 +71,15 @@
 </tr>
 <tr>
 <td align="left"><strong>Adapters</strong></td>
-<td align="left">driving: <code>*.controller.ts</code>, <code>mcp/</code>; driven: <code>*.prisma.ts</code>, <code>prisma/</code>, the LangChain files in <code>ki/</code> and <code>llm/</code>, <code>unlock/stripe-payment-provider.ts</code>, <code>auth/smtp-email-sender.ts</code>, <code>account/export/pdf-renderer.playwright.ts</code>, <code>receipt/storage/postgres-bytea-storage.adapter.ts</code></td>
+<td align="left">driving: <code>*.controller.ts</code>, <code>mcp/</code>; driven: <code>*.prisma.ts</code>, <code>prisma/</code>, the LangChain files in <code>ki/</code> and <code>llm/</code>, <code>unlock/stripe-payment-provider.ts</code>, <code>auth/smtp-email-sender.ts</code>, <code>account/export/pdf-renderer.playwright.ts</code>, <code>storage/postgres-bytea-storage.adapter.ts</code></td>
 <td align="left">ports, core, their own SDK</td>
 <td align="left">the SDKs of other adapters</td>
 </tr>
 </tbody></table></div>
 <p>The Nest modules (<code>*.module.ts</code>) are the <strong>composition root</strong>. Only there is a port bound to an adapter:</p>
-<pre><code class="language-ts">// apps/api/src/receipt/receipt-storage.module.ts
+<pre><code class="language-ts">// apps/api/src/storage/storage.module.ts
 { provide: STORAGE_PORT, useExisting: PostgresByteaStorageAdapter },
+// apps/api/src/receipt/receipt-storage.module.ts
 { provide: RECEIPT_REPOSITORY, useClass: PrismaReceiptRepository },
 </code></pre>
 <pre><code class="language-ts">// a service sees only the interface
@@ -207,9 +208,9 @@ constructor(@Inject(RECEIPT_REPOSITORY) private readonly receipts: ReceiptReposi
 <td align="left">as above</td>
 </tr>
 <tr>
-<td align="left">The core has no npm dependency.</td>
+<td align="left">The core has no dependency from the npm registry.</td>
 <td align="left">pnpm does not resolve undeclared packages; <code>pnpm -r typecheck</code></td>
-<td align="left"><code>packages/core/package.json</code> has no <code>dependencies</code></td>
+<td align="left"><code>packages/core/package.json</code> lists one dependency, the workspace package <code>@steuereule/tarif</code>, whose <code>package.json</code> has none</td>
 </tr>
 </tbody></table></div>
 <p>Both tests run in the CI job <code>test</code> of the workflow <em>Quality</em>.</p>
@@ -217,9 +218,9 @@ constructor(@Inject(RECEIPT_REPOSITORY) private readonly receipts: ReceiptReposi
 <ul>
 <li><strong>LangChain is in nine files, not behind a port.</strong> The agent loop every model agent runs on is <code>llm/agent/agent-loop.ts</code>. The owl&#39;s advisory turn is written in LangChain types: prompt assembly (<code>ki/advisor-prompt.ts</code>), the tool round (<code>ki/advisor-tool-round.ts</code>, <code>ki/advisor-tools.ts</code>) and the tool context (<code>ki/tools/tool-call-context.ts</code>). Changing the framework would mean rewriting those files. Changing the <em>provider</em> is configuration.</li>
 <li><strong><code>mcp/</code> loads LangChain too</strong>, because it imports <code>TOOL_ARG_SCHEMAS</code> from <code>ki/advisor-tools.ts</code>.</li>
-<li><strong><code>pdf-lib</code> has no port.</strong> Only <code>printout/form-renderer.ts</code> imports it, but services call <code>renderForms</code> directly.</li>
-<li><strong>better-auth is confined to two modules, not one file.</strong> Twelve files in <code>auth/</code> and <code>device/</code> use it, among them the guard for JWT verification.</li>
-<li><strong>Modules are still coupled.</strong> 383 edges; 4 pairs of modules import each other (2026-11-28: <code>advisor ↔ business</code>, <code>advisor ↔ receipt</code>, <code>auth ↔ receipt</code>, <code>business ↔ confirmation</code>; 16 on 2026-11-22). The ratchet prevents growth; removing an edge means rewriting the baseline (§11, finding 4).</li>
+<li><strong><code>pdf-lib</code> has no port.</strong> Only <code>printout/form-renderer.ts</code> and <code>printout/summary-renderer.ts</code> import it, but services call <code>renderForms</code> and <code>renderSummary</code> directly.</li>
+<li><strong>better-auth is confined to two modules, not one file.</strong> Nineteen files in <code>auth/</code> and <code>device/</code> import it (as of 2026-12-02), among them the guard for JWT verification.</li>
+<li><strong>Modules are still coupled.</strong> 378 edges on 2026-12-01; no pair of modules imports each other any more (4 pairs on 2026-11-28: <code>advisor ↔ business</code>, <code>advisor ↔ receipt</code>, <code>auth ↔ receipt</code>, <code>business ↔ confirmation</code>; 16 on 2026-11-22). The ratchet prevents growth; removing an edge means rewriting the baseline (§11, finding 4).</li>
 <li><strong>DI tokens are not type-checked.</strong> A missing binding fails at start-up, a wrong one only in an integration test.</li>
 <li><strong>Imports are found by pattern.</strong> An import path computed at runtime is invisible.</li>
 </ul>
@@ -241,7 +242,7 @@ constructor(@Inject(RECEIPT_REPOSITORY) private readonly receipts: ReceiptReposi
 </tr>
 </thead>
 <tbody><tr>
-<td align="left">The core is testable without infrastructure: 2067 tests in 155 files run without a database (as of 2026-11-22).</td>
+<td align="left">The core is testable without infrastructure: 3335 tests in 190 files run without a database (as of 2026-12-02).</td>
 <td align="left">Four artefacts per external dependency: interface, token, adapter, fake.</td>
 </tr>
 <tr>
