@@ -160,8 +160,10 @@ export async function runScenario23(browser, webOrigin) {
   if (answers2025.ausland !== 'Ja, in die Schweiz' || answers2025.spenden !== 'Ja') {
     fail(`[Scenario 23] 2025 must keep the Swiss path and its donation, got ausland=${answers2025.ausland} spenden=${answers2025.spenden}`)
   }
-  if (answers2026.ausland !== 'Nein' || answers2026.spenden !== undefined) {
-    fail(`[Scenario 23] 2026 must hold only its own answers, got ausland=${answers2026.ausland} spenden=${answers2026.spenden}`)
+  // 2026 answered the donation itself, through „wie im Vorjahr“ above: it holds the amount it took over, and the
+  // year's own answer to the foreign question shows that nothing of 2025's Swiss path leaked into it.
+  if (answers2026.ausland !== 'Nein' || answers2026.spenden !== 'Ja' || Number(answers2026['spenden-betrag']) !== 300) {
+    fail(`[Scenario 23] 2026 must hold only its own answers, got ausland=${answers2026.ausland} spenden=${answers2026.spenden} spenden-betrag=${answers2026['spenden-betrag']}`)
   }
 
   console.log('[Scenario 23] PASS: Guest-to-Account upgrade; 2025 and 2026 each hold their own answers.')
