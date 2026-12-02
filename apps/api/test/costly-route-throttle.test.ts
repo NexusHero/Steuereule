@@ -62,6 +62,7 @@ const CHEAP_CONTROLLERS: Readonly<Record<string, string>> = {
   AuthCapabilitiesController: 'Static.',
   CapabilitiesController: 'Static.',
   CapitalController: 'Mask rows.',
+  PrepaymentController: 'One notice row and the estimate the cockpit computes too.',
   ChSalaryCertificateController: 'Mask rows.',
   ChildrenController: 'Mask rows.',
   CockpitController: 'Reads and sums the year.',

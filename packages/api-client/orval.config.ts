@@ -266,6 +266,22 @@ export default defineConfig({
       },
     },
   },
+  // #652 (ADR-0119): the notice on income tax prepayments and the proposal to adjust them.
+  vorauszahlungen: {
+    input: { target: '../../apps/api/openapi.json', filters: { tags: ['vorauszahlungen'] } },
+    output: {
+      target: './src/generated/vorauszahlungen.ts',
+      mode: 'split',
+      client: 'react-query',
+      httpClient: 'fetch',
+      mock: true,
+      override: {
+        mutator: { path: './src/http-client.ts', name: 'httpClient' },
+        fetch: THROW_ON_ERROR,
+        mock: { required: true },
+      },
+    },
+  },
   steuerschaetzung: {
     input: { target: '../../apps/api/openapi.json', filters: { tags: ['steuerschaetzung'] } },
     output: {

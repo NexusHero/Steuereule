@@ -785,6 +785,32 @@ model Capital {
   @@map("Kapital")
 }
 
+/// One row per (userId, steuerjahr): the notice on income tax prepayments (Vorauszahlungsbescheid, § 37
+/// Abs. 3 EStG) of a year, as the user transcribed it (ADR-0119). The amount of each due date (10.3., 10.6.,
+/// 10.9., 10.12.) is income tax with Soli and church tax, whole euros as a string, null = not entered. The
+/// proposal to adjust the prepayments is recomputed on every read via @steuereule/core
+/// (prepaymentAdjustment), never stored. The amounts are field-encrypted at rest (ADR-0008): they reveal the
+/// tax the office expects, joinable to Profile's Steuer-ID via the same userId.
+model PrepaymentNotice {
+  id              String   @id @default(uuid())
+  /// Scoping key — same trusted userId as Profile.userId (ADR-0007). Never read from the request path/query/body.
+  userId          String
+  /// The year the prepayments are for.
+  taxYear         Int      @map("steuerjahr")
+  /// The date printed on the notice (ISO yyyy-mm-dd), null = not entered. Clear: it carries no amount.
+  noticeDate      String?  @map("bescheiddatum")
+  amountMarch     String?  @map("betragMaerz") /// @encrypted?mode=strict
+  amountJune      String?  @map("betragJuni") /// @encrypted?mode=strict
+  amountSeptember String?  @map("betragSeptember") /// @encrypted?mode=strict
+  amountDecember  String?  @map("betragDezember") /// @encrypted?mode=strict
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([userId, taxYear])
+  @@index([userId])
+  @@map("Vorauszahlungsbescheid")
+}
+
 /// One row per (userId, steuerjahr, id) — ONE Vermietungsobjekt of the guided mask (ticket 10.6,
 /// product ADR-033, Anlage V einfach). Several ganzjährig vermietete objects, each its own
 /// Anlage V, each its own row here (the list nature of Vermietung is the reason this is a

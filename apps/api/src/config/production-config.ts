@@ -420,6 +420,8 @@ export const API_PRODUCTION_SETTINGS: readonly ProductionSetting[] = [
 export interface NonProductionVariable {
   readonly name: string
   readonly production: 'refused' | 'ignored'
+  /** For a refused variable: `on` (the default) refuses a switched-on flag, `set` refuses any value (a fixed date, say). */
+  readonly refusedWhen?: 'on' | 'set'
   readonly reason: string
 }
 
@@ -429,6 +431,7 @@ export const NON_PRODUCTION_VARIABLES: readonly NonProductionVariable[] = [
   { name: 'VITEST', production: 'ignored', reason: 'set by the test runner; keeps main.ts from starting a server and guards the test-fixture database identity' },
   { name: 'AI_FAKE_KI', production: 'refused', reason: 'the scripted chat model of CI and tests; it must never answer a real user (#450 D8)' },
   { name: 'PAYMENT_FAKE_PROVIDER', production: 'refused', reason: 'the payment provider of CI and tests; it would unlock the printout without payment (#450 D7)' },
+  { name: 'PREPAYMENT_TODAY', production: 'refused', refusedWhen: 'set', reason: 'the fixed day the prepayment proposal of the e2e runs counts from; a real user gets today (ADR-0119)' },
 ]
 
 /** The GitHub environment variables deploy.yml reads. Each must be set in the environment it deploys to. */
@@ -651,7 +654,9 @@ export function checkProductionConfig(env: NodeJS.ProcessEnv = process.env): Con
     }
   }
   for (const variable of NON_PRODUCTION_VARIABLES) {
-    if (variable.production === 'refused' && isOn(value(variable.name))) problems.push(`${variable.name}: switched on in production — ${variable.reason}`)
+    const current = value(variable.name)
+    const refused = variable.refusedWhen === 'set' ? current !== undefined && current.trim() !== '' : isOn(current)
+    if (variable.production === 'refused' && refused) problems.push(`${variable.name}: switched on in production — ${variable.reason}`)
   }
   problems.push(...groupProblems(value, deployment, env))
 

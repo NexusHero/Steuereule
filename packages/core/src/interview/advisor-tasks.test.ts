@@ -109,6 +109,18 @@ describe('levers from the entered work-related expenses (§ 9a, § 39a EStG)', (
     expect(ids(withWork(25, 220, null))).not.toContain('freibetrag-39a')
   })
 
+  it('names the prepayment adjustment the app proposes, from the same core (#652)', () => {
+    expect(ids(DIGEST)).not.toContain('vorauszahlungen-anpassen')
+    const lowered = unusedSavingsLevers({ ...DIGEST, prepaymentProposal: { year: 2026, kind: 'reduce', fixedEur: 10000, targetEur: 5100, nextDueDate: '2026-06-10', projected: true } })
+    const lever = lowered.find((l) => l.id === 'vorauszahlungen-anpassen')
+    expect(lever?.state).toBe('unused')
+    expect(lever?.label).toContain('Herabsetzung der Vorauszahlungen 2026 von 10000 € auf 5100 € beantragen (§ 37 Abs. 3 EStG)')
+    expect(lever?.label).toContain('10.06.2026')
+    expect(lever?.label).toContain('hochgerechnet')
+    const raised = unusedSavingsLevers({ ...DIGEST, prepaymentProposal: { year: 2026, kind: 'increase', fixedEur: 4000, targetEur: 7000, nextDueDate: '2026-09-10', projected: false } })
+    expect(raised.find((l) => l.id === 'vorauszahlungen-anpassen')?.label).toContain('Erhöhung der Vorauszahlungen 2026 von 4000 € auf 7000 €')
+  })
+
   // #650: the lever reads the same core rule as the app (wageTaxAllowance), not a rule of its own.
   it('stays silent at exactly 600 € over the lump sum and speaks one euro above (§ 39a Abs. 2 Satz 4 „nicht übersteigen“)', () => {
     expect(ids(withWork(null, null, 1830))).not.toContain('freibetrag-39a')
