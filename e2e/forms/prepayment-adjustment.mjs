@@ -74,6 +74,7 @@ async function main() {
     const response = await saved.catch(() => fail('Saving the notice should reach the server'))
     if (!response.ok()) fail(`Saving the notice answered ${response.status()}: ${(await response.text()).slice(0, 200)}`)
     await visible(page, 'vorauszahlungen-termine', 'The proposal after saving')
+    if ((await textOf(page, 'vorauszahlungen-rueckmeldung')) !== 'Gespeichert') fail(`Saving should be confirmed, reads „${await textOf(page, 'vorauszahlungen-rueckmeldung')}“`)
 
     // --- The server's proposal: a reduction, the paid date kept, the three open dates lowered ------------------
     const state = await call(api, 'GET', PREPAYMENTS)
@@ -98,6 +99,7 @@ async function main() {
     const card = await textOf(page, 'vorauszahlungen-vorschlag')
     if (!card.includes('Herabsetzung möglich')) fail(`The proposal should be headed „Herabsetzung möglich“, reads „${card.slice(0, 200)}“`)
     if (!card.includes('aus 3 Monaten aufs Jahr hochgerechnet')) fail(`The page should say the book is projected from 3 months, reads „${card.slice(0, 400)}“`)
+    await visible(page, 'vorauszahlungen-schreiben', 'The application')
     await page.locator(tid('vorauszahlungen-schreiben-umschalten')).click()
     const letter = await textOf(page, 'vorauszahlungen-schreiben-text')
     for (const part of [
@@ -115,7 +117,8 @@ async function main() {
     await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/selbststaendig`, { waitUntil: 'networkidle' })
     await visible(page, 'business-link-est-vorauszahlungen', 'The book overview')
     await page.locator(tid('business-link-est-vorauszahlungen')).click()
-    await visible(page, 'buch-vorauszahlungen-termine', 'The prepayment page of the book')
+    await visible(page, 'buch-vorauszahlungen', 'The prepayment page of the book')
+    await visible(page, 'buch-vorauszahlungen-termine', 'The proposal on the prepayment page of the book')
     for (const d of open) {
       const shown = await textOf(page, `buch-vorauszahlungen-termin-${d.date}`)
       if (!shown.startsWith(`${dateDe(d.date)}: ${euro(d.proposedEur)}`)) fail(`The book should show ${dateDe(d.date)} with ${euro(d.proposedEur)}, reads „${shown}“`)
