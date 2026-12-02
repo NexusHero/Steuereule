@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { RELIGION_KEYS } from '@steuereule/core'
-import { IsBoolean, IsIn, IsOptional, IsString, MaxLength } from 'class-validator'
+import { IsBoolean, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator'
 import { NoControlCharacters } from '../../common/no-control-characters.validator.js'
 import { IsTaxId } from '../../profile/dto/steuer-id.validators.js'
 
@@ -16,6 +16,14 @@ export class SetLinkDto {
   @IsOptional()
   @IsBoolean()
   newInvitation?: boolean
+}
+
+export class JoinWithCodeDto {
+  @ApiProperty({ type: String, example: '9F3A0C71B2E4D658', description: 'The invitation code of Person A. It travels in the body: a path ends up in logs and the browser history.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  code!: string
 }
 
 export class LinkPersonBDto {

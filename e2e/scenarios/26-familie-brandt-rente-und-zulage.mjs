@@ -140,7 +140,7 @@ export async function runScenario26(browser, webOrigin, sql) {
   if ((await call(owner.api, 'GET', `/v1/steuerjahre/${Y}/kopplung`)).invitationCode !== null) fail('Row E: a read of the link must not return the invitation code')
   if (!code) fail('Row E: the joint return should offer an invitation code')
   const spouse = await createAccount({ apiOrigin, webOrigin, sql, tag: `${TAG}-b` })
-  await call(spouse.api, 'POST', `/v1/steuerjahre/${Y}/kopplung/beitreten/${code}`)
+  await call(spouse.api, 'POST', `/v1/steuerjahre/${Y}/kopplung/beitreten`, { code })
   await answer(spouse.api, Y, [['job', 'Angestellt'], ['ausland', 'Ja, in die Schweiz'], ['de-job', 'Nur in der Schweiz'], ['kinder', 'Nein'], ['familienstand', 'Verheiratet'], ['partner-job', 'Angestellt'], ['partner-ausland', 'Nein']])
   await answer(spouse.api, Y, [['ch-wohnsitz', 'Deutschland'], ['ch-nichtrueckkehrtage', '0']])
   for (const [field, value] of [['bruttoarbeitslohn', 20_000], ['lohnsteuer', 2_000], ['sozialversicherung', 4_000]]) {

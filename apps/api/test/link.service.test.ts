@@ -1,10 +1,12 @@
 import { plainToInstance } from 'class-transformer'
 import { validate } from 'class-validator'
 import { describe, expect, it } from 'vitest'
-import { LinkPersonBDto, SetLinkDto } from '../src/link/dto/link.dto.js'
+import { JoinWithCodeDto, LinkPersonBDto, SetLinkDto } from '../src/link/dto/link.dto.js'
 import { currentDatabaseIdentity, runAsDatabaseUser } from '../src/common/database-identity.js'
 import { LinkService } from '../src/link/link.service.js'
 import { FakeLinkRepository } from './fakes/fake-link.repository.js'
+import { hashInvitationCode } from '../src/link/invitation-code.js'
+import type { PartnerCouplingRecord } from '../src/link/link.repository.js'
 import { FakeProfileRepository } from './fakes/fake-profile.repository.js'
 import { FakeMasterDataRepository } from './fakes/fake-master-data.repository.js'
 
@@ -145,7 +147,7 @@ describe('KopplungService', () => {
     await runAsDatabaseUser('user-b', () => service.joinWithCode('user-b', year, invitationCode!))
     expect(identities).toEqual([
       'findByInvitationCodeHash: partner-invitation',
-      'findByUserAndYear: user-b',
+      'listForUserAndYear: user-b',
       'claimInvitation: partner-invitation',
       'linkPartner: partner-invitation',
       'findByUserAndYear: user-b',
@@ -299,5 +301,66 @@ describe('Person B is saved field by field (WEB-29)', () => {
     // The same rule for every field: null is the user clearing it.
     const cleared = await service.updatePersonB('user-a', year, { geburtsdatum: null, beruf: null, steuerId: null })
     expect(cleared.personB).toMatchObject({ firstName: 'Erika', lastName: 'Muster', steuerId: null, geburtsdatum: null, beruf: null })
+  })
+})
+
+describe('a redeemed code stays redeemed (audit: lost update)', () => {
+  /** A repository whose first read of A's row is followed at once by B's claim: A's request works on a stale row. */
+  class RacingLinkRepository extends FakeLinkRepository {
+    armed: { code: string; redeemer: string } | null = null
+    override async findByUserAndYear(userId: string, taxYear: number): Promise<PartnerCouplingRecord | null> {
+      const row = await super.findByUserAndYear(userId, taxYear)
+      const race = this.armed
+      if (race !== null && row?.personAUserId === userId) {
+        this.armed = null
+        await this.claimInvitation(hashInvitationCode(race.code), taxYear, race.redeemer, new Date())
+      }
+      return row
+    }
+  }
+
+  function racing() {
+    const linkRepo = new RacingLinkRepository()
+    const service = new LinkService(linkRepo, new FakeProfileRepository(), new FakeMasterDataRepository(), new FakeAuditService() as never)
+    return { linkRepo, service }
+  }
+
+  it("A choosing the joint return again while B redeems does not put B's place back or revive the code", async () => {
+    const { linkRepo, service } = racing()
+    const first = await service.set('user-a', year, { filingType: 'zusammen' }, new Date(), STEPPED_UP)
+    linkRepo.armed = { code: first.invitationCode!, redeemer: 'user-b' }
+    await service.set('user-a', year, { filingType: 'zusammen' }, new Date(), STEPPED_UP)
+    const row = await linkRepo.findByUserAndYear('user-a', year)
+    expect(row).toMatchObject({ personBUserId: 'user-b', invitationCodeHash: null, invitationCodeValidUntil: null })
+    await expect(service.joinWithCode('user-c', year, first.invitationCode!)).rejects.toMatchObject({ code: 'INVITATION_CODE_INVALID' })
+  })
+
+  it('a replacement code that loses against the redeemer is refused, and the redeemed place stays', async () => {
+    const { linkRepo, service } = racing()
+    const first = await service.set('user-a', year, { filingType: 'zusammen' }, new Date(), STEPPED_UP)
+    linkRepo.armed = { code: first.invitationCode!, redeemer: 'user-b' }
+    await expect(service.set('user-a', year, { filingType: 'zusammen', newInvitation: true }, new Date(), STEPPED_UP)).rejects.toMatchObject({ code: 'ALREADY_COUPLED' })
+    expect(await linkRepo.findByUserAndYear('user-a', year)).toMatchObject({ personBUserId: 'user-b', invitationCodeHash: null })
+  })
+})
+
+describe('Person B of one return cannot be Person B of another in the same year (audit)', () => {
+  it('refuses to redeem a second code while the caller is already Person B of another account', async () => {
+    const { service } = setup()
+    const one = await service.set('user-a1', year, { filingType: 'zusammen' }, new Date(), STEPPED_UP)
+    const two = await service.set('user-a2', year, { filingType: 'zusammen' }, new Date(), STEPPED_UP)
+    await service.joinWithCode('user-b', year, one.invitationCode!)
+    await expect(service.joinWithCode('user-b', year, two.invitationCode!)).rejects.toMatchObject({ code: 'ALREADY_COUPLED' })
+    // The second code was not spent by the refusal.
+    expect((await service.joinWithCode('user-c', year, two.invitationCode!)).personBHasOwnAccount).toBe(true)
+  })
+})
+
+describe('JoinWithCodeDto: the code travels in the body, never in the path', () => {
+  it('accepts a code and refuses a missing, empty or oversized one', async () => {
+    expect(await validationErrors(JoinWithCodeDto, { code: '9F3A0C71B2E4D658' })).toEqual([])
+    expect(await validationErrors(JoinWithCodeDto, {})).toEqual(['code'])
+    expect(await validationErrors(JoinWithCodeDto, { code: '' })).toEqual(['code'])
+    expect(await validationErrors(JoinWithCodeDto, { code: 'X'.repeat(65) })).toEqual(['code'])
   })
 })

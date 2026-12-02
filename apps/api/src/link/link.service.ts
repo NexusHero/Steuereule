@@ -191,19 +191,25 @@ export class LinkService {
       const keeps = remains && (personBHasOwnAccount(existing) || (invitationValid(existing, now) && !replaces))
       if (!keeps && authorizeInvitation) await authorizeInvitation()
       const minted = !keeps && authorizeInvitation ? newInvitation(now) : null
-      const invitation =
-        remains && personBHasOwnAccount(existing)
-          ? { invitationCodeHash: null, invitationCodeValidUntil: null }
-          : minted !== null
-            ? { invitationCodeHash: minted.invitationCodeHash, invitationCodeValidUntil: minted.invitationCodeValidUntil }
-            : remains && invitationValid(existing, now)
-              ? { invitationCodeHash: existing.invitationCodeHash, invitationCodeValidUntil: existing.invitationCodeValidUntil }
-              : { invitationCodeHash: null, invitationCodeValidUntil: null }
-      await this.repository.upsert(userId, taxYear, {
-        filingType: 'zusammen',
-        personBUserId: remains ? existing.personBUserId : shadowIdOf(userId, taxYear),
-        ...invitation,
-      })
+      if (remains) {
+        // The row exists and was read a moment ago: nothing of it is written back from that read (a redeemer who
+        // joined in between would be replaced by the placeholder and their spent code revived). A new code is the
+        // one change, and it is conditional on the Person B that was read.
+        if (minted !== null) {
+          const replaced = await this.repository.replaceInvitation(userId, taxYear, existing.personBUserId, {
+            invitationCodeHash: minted.invitationCodeHash,
+            invitationCodeValidUntil: minted.invitationCodeValidUntil,
+          })
+          if (!replaced) throw new InvalidInputError('ALREADY_COUPLED', 'This year is already coupled with another account.')
+        }
+      } else {
+        await this.repository.upsert(userId, taxYear, {
+          filingType: 'zusammen',
+          personBUserId: shadowIdOf(userId, taxYear),
+          invitationCodeHash: minted?.invitationCodeHash ?? null,
+          invitationCodeValidUntil: minted?.invitationCodeValidUntil ?? null,
+        })
+      }
       if (!remains) await this.prefillSpouseFromHousehold(userId, taxYear, shadowIdOf(userId, taxYear))
       // The plain code leaves the server in this answer only.
       if (minted !== null) return { ...(await this.get(userId, taxYear)), invitationCode: minted.code }
@@ -302,16 +308,18 @@ export class LinkService {
       throw new InvalidInputError('INVITATION_IS_OWN', 'You cannot couple with your own invitation.')
     }
     // The interview may have set up this user's own joint return already (UX review H3). As long as no
-    // spouse account joined it, it is only a placeholder: joining the partner's return replaces it.
-    const own = await this.repository.findByUserAndYear(userId, taxYear)
-    const ownPlaceholder = own !== null && own.id !== row.id && own.personAUserId === userId
-    if (ownPlaceholder && personBHasOwnAccount(own)) {
+    // spouse account joined it, it is only a placeholder: joining the partner's return replaces it. Any other row of
+    // the year the caller is in (Person B of another account, or Person A with a Person B who has an account) means
+    // the year is coupled already: nobody is Person B twice.
+    const others = (await this.repository.listForUserAndYear(userId, taxYear)).filter((other) => other.id !== row.id)
+    const placeholders = others.filter((other) => other.personAUserId === userId && !personBHasOwnAccount(other))
+    if (others.length > placeholders.length) {
       throw new InvalidInputError('ALREADY_COUPLED', 'This year is already coupled with another account.')
     }
     // One code, one redeemer (API-8): the claim is a compare-and-set; a concurrent second redeemer loses.
     const claimed = await asSystem(() => this.repository.claimInvitation(hashInvitationCode(code), taxYear, userId, now))
     if (!claimed) throw new NotFoundError('INVITATION_CODE_INVALID', 'The invitation code is invalid.')
-    if (ownPlaceholder) await this.repository.delete(userId, taxYear)
+    for (const placeholder of placeholders) await this.repository.delete(placeholder.personAUserId, taxYear)
     await asSystem(async () => this.household?.linkPartner(row.personAUserId, userId, taxYear))
   }
 

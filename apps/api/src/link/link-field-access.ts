@@ -1,5 +1,4 @@
 import type { ScreenAccess } from '../common/screen-access.js'
-import { hashInvitationCode } from './invitation-code.js'
 import type { PartnerCouplingRepository } from './link.repository.js'
 
 export const LINK_ACCESS_FIELDS = ['filingType', 'invitationCode'] as const
@@ -38,14 +37,6 @@ export function linkFieldAccess(link: PartnerCouplingRepository, setFilingType?:
           personBUserId: current?.personBUserId ?? '',
           filingType,
           invitationCodeHash: current?.invitationCodeHash ?? null,
-        })
-        return true
-      }
-      if (field === 'invitationCode') {
-        await link.upsert(userId, taxYear, {
-          personBUserId: current?.personBUserId ?? '',
-          filingType: current?.filingType ?? 'einzel',
-          invitationCodeHash: typeof value === 'string' && value !== '' ? hashInvitationCode(value) : null,
         })
         return true
       }

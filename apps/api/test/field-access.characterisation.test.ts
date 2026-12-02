@@ -1,7 +1,6 @@
 // Characterisation of every screen's read/write adapter behind `fieldAccessFrom`: what each field
 // takes, what it refuses and what a read gives back afterwards. The snapshot pins the behaviour so
 // the adapters can move between files without changing it.
-import { hashInvitationCode } from '../src/link/invitation-code.js'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Screen } from '@steuereule/core'
 import { DomainError } from '../src/common/domain-error.js'
@@ -241,7 +240,7 @@ describe('the field access of every screen, characterised', () => {
     expect(await screen.write(USER, YEAR, foreign.id, 'kinship', '1')).toBe(false)
   })
 
-  it('kopplung sets the Veranlagungsart through the link service when one is given, and stores only the hash of the code', async () => {
+  it('kopplung sets the Veranlagungsart through the link service when one is given, and never stores a code', async () => {
     const calls: unknown[] = []
     const withService = fieldAccessFrom({
       lstb: new FakeLstbRepository(),
@@ -257,8 +256,9 @@ describe('the field access of every screen, characterised', () => {
     expect(await withService.write(USER, YEAR, null, 'filingType', 'anything')).toBe(true)
     expect(calls).toEqual([[USER, YEAR, 'zusammen'], [USER, YEAR, 'einzel']])
     expect(await link.findByUserAndYear(USER, YEAR)).toBeNull()
-    expect(await withService.write(USER, YEAR, null, 'invitationCode', 'ABC123')).toBe(true)
-    expect(await link.findByUserAndYear(USER, YEAR)).toMatchObject({ personBUserId: '', filingType: 'einzel', invitationCodeHash: hashInvitationCode('abc123') })
+    // No path of the confirmation writes a code: an invitation is minted by the link service after the step-up.
+    expect(await withService.write(USER, YEAR, null, 'invitationCode', 'ABC123')).toBe(false)
+    expect(await link.findByUserAndYear(USER, YEAR)).toBeNull()
   })
 
   it('stammdaten stores the religion with the moment of the consent and takes both back together', async () => {

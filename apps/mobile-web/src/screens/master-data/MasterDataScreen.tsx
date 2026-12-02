@@ -409,7 +409,7 @@ function LoadedLinkSection({
     if (cleaned === '') return
     setJoinError(null)
     join.mutate(
-      { jahr: taxYear, code: cleaned },
+      { jahr: taxYear, data: { code: cleaned } },
       {
         onSuccess: () => {
           setCode('')

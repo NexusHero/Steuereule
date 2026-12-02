@@ -14,9 +14,10 @@ import { request as playwrightRequest } from 'playwright-core'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { skipSplash, signUpOutOfBand, submitLogin } from '../harness/flows.mjs'
+import { skipSplash, signUpOutOfBand, submitLoginWithSecondFactor } from '../harness/flows.mjs'
 import { call, chooseJointReturn } from '../harness/api-account.mjs'
 import { verifyEmailSql } from '../harness/email-hash.mjs'
+import { signInWithSecondFactor } from '../harness/second-factor.mjs'
 
 const AUTH_BUCKET = { windowMs: 10_000, max: 3, shared: true }
 const PASSWORD = 'Sicheres-Passwort-1!'
@@ -28,9 +29,7 @@ async function account(apiOrigin, webOrigin, sql, label) {
   await signUpOutOfBand(apiOrigin, webOrigin, email, PASSWORD)
   sql(verifyEmailSql(email))
   const api = await playwrightRequest.newContext({ baseURL: apiOrigin, extraHTTPHeaders: { origin: webOrigin } })
-  await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-  const res = await api.post('/api/auth/sign-in/email', { data: { email, password: PASSWORD } })
-  if (!res.ok()) fail(`${label}: sign-in failed (${res.status()})`)
+  await signInWithSecondFactor(api, email, PASSWORD, TAG)
   return { email, api }
 }
 
@@ -58,7 +57,7 @@ async function main() {
     await call(a.api, 'POST', '/v1/steuerjahre/2025/kinder', { firstName: 'Mila', lastName: 'Weber', geburtsdatum: '2019-05-12', taxId: '86095742719', kinship: '1' })
     await call(a.api, 'POST', '/v1/steuerjahre/2025/kinder', { firstName: 'Jonas', lastName: 'Weber', geburtsdatum: '1999-03-01', kinship: '1' })
     const link2025 = await chooseJointReturn(a.api, 2025, PASSWORD)
-    await call(b.api, 'POST', `/v1/steuerjahre/2025/kopplung/beitreten/${link2025.invitationCode}`)
+    await call(b.api, 'POST', `/v1/steuerjahre/2025/kopplung/beitreten`, { code: link2025.invitationCode })
 
     // Row A — the migration changes no result.
     const before = await snapshot(a.api, 2025)
@@ -120,7 +119,7 @@ async function main() {
     guardAgainst429(page, fail, '/api/auth/')
     await skipSplash(page, webOrigin)
     await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)
-    await submitLogin(page, a.email, PASSWORD)
+    await submitLoginWithSecondFactor(page, a.email, PASSWORD, TAG)
     await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
     await page.goto(`${webOrigin}/app/steuerjahr/2026/kinder`, { waitUntil: 'networkidle' })
     await page.locator('[data-testid="haushalt-kinder"]').waitFor({ state: 'visible', timeout: 15_000 })

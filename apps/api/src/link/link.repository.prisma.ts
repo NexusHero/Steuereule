@@ -50,6 +50,29 @@ export class PrismaLinkRepository implements PartnerCouplingRepository {
     return rows.map(toRecord)
   }
 
+  async listForUserAndYear(userId: string, taxYear: number): Promise<PartnerCouplingRecord[]> {
+    const rows = await this.prisma.taxYearLink.findMany({
+      where: { taxYear, OR: [{ personAUserId: userId }, { personBUserId: userId }] },
+      orderBy: { id: 'asc' },
+    })
+    return rows.map(toRecord)
+  }
+
+  async replaceInvitation(
+    personAUserId: string,
+    taxYear: number,
+    expectedPersonBUserId: string,
+    data: { invitationCodeHash: string | null; invitationCodeValidUntil: Date | null },
+  ): Promise<boolean> {
+    const updated = await this.prisma.taxYearLink.updateMany({
+      where: { personAUserId, taxYear, filingType: 'zusammen', personBUserId: expectedPersonBUserId },
+      data: { invitationCodeHash: data.invitationCodeHash, invitationCodeValidUntil: data.invitationCodeValidUntil },
+    })
+    if (updated.count !== 1) return false
+    await this.prisma.taxDataAccessLog.create({ data: { userId: personAUserId, action: 'WRITE', resource: 'kopplung' } })
+    return true
+  }
+
   async findByInvitationCodeHash(codeHash: string): Promise<PartnerCouplingRecord | null> {
     const row = await this.prisma.taxYearLink.findUnique({
       where: { invitationCodeHash: codeHash },

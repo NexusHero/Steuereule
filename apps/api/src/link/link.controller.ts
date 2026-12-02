@@ -11,7 +11,7 @@ import { UserContextGuard } from '../auth/user-context.guard.js'
 import { accountKeyedTracker, LINK_JOIN_THROTTLE } from '../rate-limit/rate-limit.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
 import { LinkService } from './link.service.js'
-import { LinkPersonBDto, LinkResponseDto, SetLinkDto } from './dto/link.dto.js'
+import { JoinWithCodeDto, LinkPersonBDto, LinkResponseDto, SetLinkDto } from './dto/link.dto.js'
 import { UserWrite } from '../common/user-write.decorator.js'
 
 @ApiTags('kopplung')
@@ -70,7 +70,7 @@ export class LinkController {
     return this.linkService.updatePersonB(userId, year, dto)
   }
 
-  @Post(':jahr/kopplung/beitreten/:code')
+  @Post(':jahr/kopplung/beitreten')
   @UserWrite('kopplung')
   @HttpCode(200)
   @RequiresAccount()
@@ -79,15 +79,15 @@ export class LinkController {
   // Joining shows the joiner's Steuer-ID, birth date and religion to Person A (API-12).
   @RequiresStepUp('exposes-other-person')
   @ApiParam({ name: 'jahr', type: Number, example: 2025 })
-  @ApiParam({ name: 'code', type: String, example: '9F3A0C71B2E4D658' })
+  @ApiBody({ type: JoinWithCodeDto })
   @ApiOkResponse({ type: LinkResponseDto })
   @ApiUnauthorizedResponse({ description: 'Requires account.' })
   joinWithCode(
     @CurrentUser() userId: string,
     @Param('jahr', ParseTaxYearPipe) year: number,
-    @Param('code') code: string,
+    @Body() dto: JoinWithCodeDto,
   ): Promise<LinkResponseDto> {
-    return this.linkService.joinWithCode(userId, year, code)
+    return this.linkService.joinWithCode(userId, year, dto.code)
   }
 
   @Post(':jahr/kopplung/zustimmung')

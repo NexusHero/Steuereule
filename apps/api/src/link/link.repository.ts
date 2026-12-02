@@ -20,7 +20,20 @@ export const PARTNER_COUPLING_REPOSITORY = Symbol('PARTNER_COUPLING_REPOSITORY')
 
 export interface PartnerCouplingRepository {
   findByUserAndYear(userId: string, taxYear: number): Promise<PartnerCouplingRecord | null>
+  /** Every row of this year in which the account is Person A or Person B (an account should be in one at most). */
+  listForUserAndYear(userId: string, taxYear: number): Promise<PartnerCouplingRecord[]>
   findByInvitationCodeHash(codeHash: string): Promise<PartnerCouplingRecord | null>
+  /**
+   * Puts a new invitation (or none) on Person A's joint-return row, only while Person B is still the one the caller
+   * read: a conditional write, so a redeemer who joined in between is neither replaced by the placeholder nor given
+   * back a code. False when the row no longer matches.
+   */
+  replaceInvitation(
+    personAUserId: string,
+    taxYear: number,
+    expectedPersonBUserId: string,
+    data: { invitationCodeHash: string | null; invitationCodeValidUntil: Date | null },
+  ): Promise<boolean>
   /** Every year in which this account is person A — the household migration reads it (ADR-0062). */
   listForPersonA(personAUserId: string): Promise<PartnerCouplingRecord[]>
   upsert(

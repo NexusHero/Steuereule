@@ -241,8 +241,9 @@ describe('StammdatenScreen (ADR-0050)', () => {
       server.use(
         http.get('*/v1/stammdaten', () => HttpResponse.json(MARRIED)),
         http.get('*/v1/steuerjahre/:jahr/kopplung', () => HttpResponse.json({ filingType: 'keine' })),
-        http.post('*/v1/steuerjahre/:jahr/kopplung/beitreten/:code', ({ params }) => {
-          codes.push(`${String(params.jahr)}:${String(params.code)}`)
+        http.post('*/v1/steuerjahre/:jahr/kopplung/beitreten', async ({ params, request }) => {
+          // The code is in the body, never in the path.
+          codes.push(`${String(params.jahr)}:${String(((await request.json()) as { code: string }).code)}`)
           return HttpResponse.json({ code: 'INVITATION_CODE_INVALID', message: 'The invitation code is invalid.' }, { status: 404 })
         }),
       )

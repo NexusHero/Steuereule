@@ -21,6 +21,23 @@ export class FakeLinkRepository implements PartnerCouplingRepository {
     return Promise.resolve([...this.store.values()].filter((r) => r.personAUserId === personAUserId).sort((a, b) => a.taxYear - b.taxYear))
   }
 
+  listForUserAndYear(userId: string, taxYear: number): Promise<PartnerCouplingRecord[]> {
+    return Promise.resolve([...this.store.values()].filter((r) => r.taxYear === taxYear && (r.personAUserId === userId || r.personBUserId === userId)))
+  }
+
+  replaceInvitation(
+    personAUserId: string,
+    taxYear: number,
+    expectedPersonBUserId: string,
+    data: { invitationCodeHash: string | null; invitationCodeValidUntil: Date | null },
+  ): Promise<boolean> {
+    const k = key(personAUserId, taxYear)
+    const row = this.store.get(k)
+    if (!row || row.filingType !== 'zusammen' || row.personBUserId !== expectedPersonBUserId) return Promise.resolve(false)
+    this.store.set(k, { ...row, ...data })
+    return Promise.resolve(true)
+  }
+
   findByInvitationCodeHash(codeHash: string): Promise<PartnerCouplingRecord | null> {
     for (const r of this.store.values()) {
       if (r.invitationCodeHash === codeHash) return Promise.resolve(r)
