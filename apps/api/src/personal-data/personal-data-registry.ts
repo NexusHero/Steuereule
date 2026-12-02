@@ -185,6 +185,17 @@ export const PERSONAL_DATA_REGISTRY: readonly PersonalDataEntry[] = [
   taxTable('OwlSetting', 'Eulen-Modus-Einstellung'),
   taxTable('OwlCardDismissal', 'Eulen-Modus-Kartenverwurf'),
   taxTable('OwlPersonalDataConsent', 'Eulen-Einwilligung Personendaten'),
+  // ADR-0118: the consent to deadline reminders and the log of the reminders sent; neither is tax data under a hold.
+  { model: 'ReminderConsent', personalData: true, tie: 'userId', deletion: rows, export: { kind: 'rows', area: 'Erinnerungen (Einwilligung)' }, takeover: accountRoute('PUT /v1/erinnerungen'), hold: 'none' },
+  {
+    model: 'ReminderDelivery',
+    personalData: true,
+    tie: 'userId',
+    deletion: rows,
+    export: { kind: 'rows', area: 'Erinnerungen (Versand)' },
+    takeover: { kind: 'accountOnly', reason: 'written by the reminder run, for accounts with a consent only' },
+    hold: 'none',
+  },
   // After its messages: they reference the conversation (#481).
   taxTable('AdvisorChatMessage', 'Steuerberater-Chat'),
   taxTable('AdvisorConversation', 'Steuerberater-Chat (Gespräche)'),

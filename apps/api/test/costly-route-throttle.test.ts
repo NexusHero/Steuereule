@@ -76,6 +76,7 @@ const CHEAP_CONTROLLERS: Readonly<Record<string, string>> = {
   OAuthDiscoveryController: 'Static metadata.',
   OwlModeController: 'Owl settings, consents and the rule cards; no model call.',
   PensionController: 'Mask rows.',
+  RemindersController: 'The reminder switches; no model call, no mail is sent by the request.',
   ProfileController: 'Mask rows.',
   RentalController: 'Mask rows.',
   SubmissionController: 'Freezes the filed version; ERiC is not started here.',

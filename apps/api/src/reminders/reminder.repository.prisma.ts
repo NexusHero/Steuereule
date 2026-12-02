@@ -1,0 +1,83 @@
+import { Inject, Injectable } from '@nestjs/common'
+import { isReminderChannel, isReminderKind, type ReminderChannel, type ReminderKind } from '@steuereule/core'
+import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
+import type { ReminderConsentRecord, ReminderDeliveryKey, ReminderRecipient, ReminderRepository } from './reminder.repository.js'
+
+/**
+ * The encrypted client: the run needs `User.email` in clear (ADR-0109 stores it as ciphertext). The consent routes
+ * run as the request's user; the run and the unsubscribe run under the `reminders` system reason (ADR-0118), set by
+ * their callers, so the queries here name no identity of their own.
+ */
+@Injectable()
+export class PrismaReminderRepository implements ReminderRepository {
+  constructor(@Inject(ENCRYPTED_PRISMA) private readonly prisma: EncryptedPrismaClient) {}
+
+  async listConsents(userId: string): Promise<ReminderConsentRecord[]> {
+    const rows = await this.prisma.reminderConsent.findMany({ where: { userId }, select: { kind: true, channel: true, grantedAt: true, revokedAt: true } })
+    return rows.flatMap((row) => (isReminderKind(row.kind) && isReminderChannel(row.channel) ? [{ kind: row.kind, channel: row.channel, grantedAt: row.grantedAt, revokedAt: row.revokedAt }] : []))
+  }
+
+  async grant(userId: string, kind: ReminderKind, channel: ReminderChannel, at: Date): Promise<void> {
+    await this.prisma.reminderConsent.upsert({
+      where: { userId_kind_channel: { userId, kind, channel } },
+      create: { userId, kind, channel, grantedAt: at, revokedAt: null },
+      update: { grantedAt: at, revokedAt: null },
+    })
+  }
+
+  async revoke(userId: string, kind: ReminderKind, channel: ReminderChannel, at: Date): Promise<void> {
+    await this.prisma.reminderConsent.updateMany({ where: { userId, kind, channel, revokedAt: null }, data: { revokedAt: at } })
+  }
+
+  async listRecipients(afterUserId: string | null, limit: number): Promise<ReminderRecipient[]> {
+    const consenting = await this.prisma.reminderConsent.findMany({
+      where: { revokedAt: null, ...(afterUserId === null ? {} : { userId: { gt: afterUserId } }) },
+      distinct: ['userId'],
+      orderBy: { userId: 'asc' },
+      select: { userId: true },
+      take: limit,
+    })
+    const ids = consenting.map((row) => row.userId)
+    if (ids.length === 0) return []
+    // Only accounts with a verified address; a guest has no User row and never appears.
+    const [users, consents, assessments, taxYears] = await Promise.all([
+      this.prisma.user.findMany({ where: { id: { in: ids }, emailVerified: true }, select: { id: true, email: true } }),
+      this.prisma.reminderConsent.findMany({ where: { userId: { in: ids }, revokedAt: null }, select: { userId: true, kind: true, channel: true } }),
+      this.prisma.assessment.findMany({ where: { userId: { in: ids }, assessmentDate: { not: null } }, select: { userId: true, taxYear: true, assessmentDate: true, status: true } }),
+      this.prisma.taxYear.findMany({ where: { userId: { in: ids } }, select: { userId: true, taxYear: true, status: true } }),
+    ])
+    const emailOf = new Map(users.map((user) => [user.id, user.email]))
+    return ids.flatMap((userId) => {
+      const email = emailOf.get(userId)
+      if (email === undefined) return []
+      return [
+        {
+          userId,
+          email,
+          consents: consents.filter((row) => row.userId === userId).flatMap((row) => (isReminderKind(row.kind) && isReminderChannel(row.channel) ? [{ kind: row.kind, channel: row.channel }] : [])),
+          assessments: assessments.filter((row) => row.userId === userId).map(({ taxYear, assessmentDate, status }) => ({ taxYear, assessmentDate, status })),
+          taxYears: taxYears.filter((row) => row.userId === userId).map(({ taxYear, status }) => ({ taxYear, status })),
+        },
+      ]
+    })
+  }
+
+  async claimDelivery(key: ReminderDeliveryKey): Promise<boolean> {
+    // ON CONFLICT DO NOTHING on the unique index: of two racing runs exactly one inserts, without an error that
+    // would abort the transaction the identity setting runs in.
+    const { count } = await this.prisma.reminderDelivery.createMany({ data: [{ ...key }], skipDuplicates: true })
+    return count === 1
+  }
+
+  async markSent(key: ReminderDeliveryKey, at: Date): Promise<void> {
+    await this.prisma.reminderDelivery.updateMany({ where: { ...key }, data: { sentAt: at } })
+  }
+
+  async releaseDelivery(key: ReminderDeliveryKey): Promise<void> {
+    await this.prisma.reminderDelivery.deleteMany({ where: { ...key, sentAt: null } })
+  }
+
+  async deleteDeliveriesBefore(day: string): Promise<number> {
+    return (await this.prisma.reminderDelivery.deleteMany({ where: { deadlineOn: { lt: day } } })).count
+  }
+}

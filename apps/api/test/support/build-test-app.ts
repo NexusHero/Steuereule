@@ -56,6 +56,8 @@ import { FakeLstbRepository } from '../fakes/fake-lstb.repository.js'
 import { FakeMasterDataRepository } from '../fakes/fake-master-data.repository.js'
 import { FakeOwlCardDismissalRepository, FakeOwlSettingRepository } from '../fakes/fake-owl-mode.repository.js'
 import { FakePersonalDataConsentRepository } from '../fakes/fake-personal-data-consent.repository.js'
+import { FakeReminderRepository } from '../fakes/fake-reminder.repository.js'
+import { REMINDER_REPOSITORY } from '../../src/reminders/reminder.repository.js'
 import { PERSONAL_DATA_CONSENT_REPOSITORY } from '../../src/owl-mode/personal-data-consent.repository.js'
 import { FakePdfRenderer } from '../fakes/fake-pdf-renderer.js'
 import { FakeTaxDataExportRepository } from '../fakes/fake-tax-data-export.repository.js'
@@ -122,6 +124,7 @@ export async function buildTestApp(options?: {
   const owlSettingRepository = new FakeOwlSettingRepository()
   const owlCardDismissalRepository = new FakeOwlCardDismissalRepository()
   const personalDataConsentRepository = new FakePersonalDataConsentRepository()
+  const reminderRepository = new FakeReminderRepository()
   const accountIdentityRepository = new FakeAccountIdentityRepository()
   const pdfRenderer = new FakePdfRenderer()
   const taxDataExportRepository = new FakeTaxDataExportRepository()
@@ -211,6 +214,8 @@ export async function buildTestApp(options?: {
     .useValue(owlCardDismissalRepository)
     .overrideProvider(PERSONAL_DATA_CONSENT_REPOSITORY)
     .useValue(personalDataConsentRepository)
+    .overrideProvider(REMINDER_REPOSITORY)
+    .useValue(reminderRepository)
     .overrideProvider(ACCOUNT_IDENTITY_REPOSITORY)
     .useValue(accountIdentityRepository)
     .overrideProvider(PDF_RENDERER)

@@ -79,6 +79,7 @@ const ORDINARY_CONTROLLERS: Readonly<Record<string, string>> = {
   OAuthDiscoveryController: 'Static metadata.',
   OwlModeController: 'Owl settings and the personal-data consent: future chat text goes to the named model providers, not to the caller, and nothing outlives the session (API-11 stays with the consent text).',
   PensionController: 'Own mask rows.',
+  RemindersController: 'The reminder switches of the own account (ADR-0118): they decide whether a deadline reminder goes to the verified address, nothing is handed out.',
   PrintoutController: 'Own printout checks and templates; the two PDFs hold the whole return and take the step-up like the account export (audit 2026-12-02).',
   ProfileController: 'Own profile.',
   ReceiptController: 'Own receipts.',

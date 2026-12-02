@@ -1220,6 +1220,44 @@ model OwlPersonalDataConsent {
   @@map("EulenPersonendatenEinwilligung")
 }
 
+/// ADR-0118 §4: the consent to deadline reminders, one row per account, kind (`objection-deadline`,
+/// `filing-deadline`) and channel (`email`). No row, or a revoked one, means nothing is sent. A revocation (in the
+/// profile or by the one-click unsubscribe) sets `revokedAt` and keeps the row as the record of when consent was
+/// given and taken back (Art. 7 Abs. 1 DSGVO). No personal data in it beyond the decision and its timestamps.
+model ReminderConsent {
+  id        String    @id @default(uuid())
+  userId    String
+  kind      String    @map("art")
+  channel   String    @map("kanal")
+  grantedAt DateTime  @map("erteiltAm")
+  revokedAt DateTime? @map("widerrufenAm")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([userId, kind, channel])
+  @@map("ErinnerungEinwilligung")
+}
+
+/// ADR-0118 §8–9: one row per reminder claimed for sending. The unique index lets exactly one of two racing runs
+/// (two instances, two scheduler calls) claim a reminder; only the claimer sends. A failed send deletes its row so
+/// a later run retries; `sentAt` marks one that went out. No address and no content. The run deletes a row 30 days
+/// after its deadline day (`deadlineOn`, ISO yyyy-mm-dd).
+model ReminderDelivery {
+  id         String    @id @default(uuid())
+  userId     String
+  kind       String    @map("art")
+  taxYear    Int       @map("steuerjahr")
+  deadlineOn String    @map("fristEnde")
+  offsetDays Int       @map("tageVorher")
+  channel    String    @map("kanal")
+  sentAt     DateTime? @map("verschicktAm")
+  createdAt  DateTime  @default(now())
+
+  @@unique([userId, kind, taxYear, deadlineOn, offsetDays, channel])
+  @@index([deadlineOn])
+  @@map("ErinnerungVersand")
+}
+
 /// Dismissed cards in Eulen-Modus (product ADR-041: "Stimmt nicht").
 model OwlCardDismissal {
   id          String   @id @default(uuid())

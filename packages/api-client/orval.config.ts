@@ -528,6 +528,21 @@ export default defineConfig({
       },
     },
   },
+  erinnerungen: {
+    input: { target: '../../apps/api/openapi.json', filters: { tags: ['erinnerungen'] } },
+    output: {
+      target: './src/generated/erinnerungen.ts',
+      mode: 'split',
+      client: 'react-query',
+      httpClient: 'fetch',
+      mock: true,
+      override: {
+        mutator: { path: './src/http-client.ts', name: 'httpClient' },
+        fetch: THROW_ON_ERROR,
+        mock: { required: true },
+      },
+    },
+  },
   assistenten: {
     input: { target: '../../apps/api/openapi.json', filters: { tags: ['assistenten'] } },
     output: {
