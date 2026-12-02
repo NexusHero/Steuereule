@@ -1,0 +1,127 @@
+// Unit tier (ADR-0004): the prepayment proposal (#652, ADR-0118) against a fake notice store and a scripted
+// estimate. The core decides the proposal; these tests pin what the service hands it and what it answers.
+import { beforeEach, describe, expect, it } from 'vitest'
+import { AuditService } from '../src/audit/audit.service.js'
+import { InvalidInputError } from '../src/common/domain-error.js'
+import type { BookProjection } from '../src/business/business-summary.service.js'
+import { PrepaymentService, type PrepaymentEstimate } from '../src/prepayment/prepayment.service.js'
+import type { TaxEstimateStatus } from '../src/tax-estimate/tax-estimate.service.js'
+import { FakeAuditRepository } from './fakes/fake-audit.repository.js'
+import { FakePrepaymentNoticeRepository } from './fakes/fake-prepayment-notice.repository.js'
+
+const USER = 'user-1'
+const YEAR = 2026
+const NOTICE = { noticeDate: '2025-11-14', amountsEur: [2500, 2500, 2500, 2500] as const }
+
+/** An estimate whose result (positive = refund) is the given range; the rest is filler the service does not read. */
+function estimate(result: { from: number; to: number }, extra: Partial<Extract<TaxEstimateStatus, { kind: 'spanne' }>> = {}): TaxEstimateStatus {
+  const range = { from: 0, to: 0 }
+  return {
+    kind: 'spanne',
+    werbungskosten: 0,
+    provision: range,
+    specialExpenses: 0,
+    taxableIncome: range,
+    incomeTax: range,
+    solidaritaetszuschlag: range,
+    anrechnung: 0,
+    result,
+    churchTaxOpen: false,
+    ...extra,
+  }
+}
+
+class ScriptedEstimate implements PrepaymentEstimate {
+  status: TaxEstimateStatus = estimate({ from: -12000, to: -8000 })
+  readonly calls: (BookProjection | null)[] = []
+  estimate(_userId: string, _year: number, projection: BookProjection | null): Promise<TaxEstimateStatus> {
+    this.calls.push(projection)
+    return Promise.resolve(this.status)
+  }
+}
+
+describe('PrepaymentService', () => {
+  let notices: FakePrepaymentNoticeRepository
+  let estimates: ScriptedEstimate
+  let audit: FakeAuditRepository
+  let today: string
+  let service: PrepaymentService
+
+  beforeEach(() => {
+    notices = new FakePrepaymentNoticeRepository()
+    estimates = new ScriptedEstimate()
+    audit = new FakeAuditRepository()
+    today = '2026-04-01'
+    service = new PrepaymentService(notices, estimates, new AuditService(audit), () => today)
+  })
+
+  it('without a notice proposes nothing and names the next due date', async () => {
+    const state = await service.read(USER, YEAR)
+    expect(state).toMatchObject({ notice: null, nextDueDate: '2026-06-10', proposal: { kind: 'open', reason: 'no-notice' }, letter: null })
+  })
+
+  it('a halved profit: proposes the reduction with the amount for each open date, and the letter', async () => {
+    estimates.status = estimate({ from: -5100, to: -4200 }, { business: { selfEmployedEur: 21000, tradeEur: 0 } as never })
+    const state = await service.save(USER, YEAR, NOTICE)
+    expect(state.notice).toEqual({ noticeDate: '2025-11-14', amountsEur: [2500, 2500, 2500, 2500] })
+    expect(state.proposal).toMatchObject({ kind: 'reduce', fixedEur: 10000, targetEur: 5100 })
+    if (state.proposal.kind !== 'reduce') throw new Error('expected a reduction')
+    expect(state.proposal.dates.filter((d) => d.open).map((d) => d.proposedEur)).toEqual([866, 866, 868])
+    expect(state.letter).toContain('Antrag auf Herabsetzung der Einkommensteuer-Vorauszahlungen 2026')
+    expect(state.letter).toMatch(/Gewinn aus selbständiger Arbeit 2026, hochgerechnet aus den Buchungen Januar bis März: 21\.000\s€/)
+  })
+
+  it('takes the prepayments already credited in the estimate out again before it compares', async () => {
+    estimates.status = estimate({ from: 4900, to: 5800 }, { prepayments: 10000 })
+    const state = await service.save(USER, YEAR, NOTICE)
+    expect(state.proposal).toMatchObject({ kind: 'reduce', expectedTax: { from: 4200, to: 5100 } })
+  })
+
+  it('proposes nothing while the range of the estimate covers the prepayments', async () => {
+    estimates.status = estimate({ from: -12000, to: -8000 })
+    const state = await service.save(USER, YEAR, NOTICE)
+    expect(state.proposal).toMatchObject({ kind: 'none', reason: 'range-covers' })
+    expect(state.letter).toBeNull()
+  })
+
+  it('projects the book from the months that are over, and not in January', async () => {
+    await service.save(USER, YEAR, NOTICE)
+    expect(estimates.calls.at(-1)).toEqual({ completedMonths: 3 })
+    today = '2026-01-20'
+    estimates.status = estimate({ from: -5100, to: -4200 }, { business: { selfEmployedEur: 1000, tradeEur: 0 } as never })
+    expect((await service.read(USER, YEAR)).proposal).toEqual({ kind: 'open', reason: 'year-just-started' })
+  })
+
+  it('an employee without a book: the estimate is taken as it is', async () => {
+    today = '2026-01-20'
+    estimates.status = estimate({ from: -5100, to: -4200 })
+    expect((await service.save(USER, YEAR, NOTICE)).proposal.kind).toBe('reduce')
+  })
+
+  it('stays open while the estimate is open, church tax is missing from it, or an amount is not entered', async () => {
+    estimates.status = { kind: 'offen', missing: ['lstb'] }
+    expect((await service.save(USER, YEAR, NOTICE)).proposal).toEqual({ kind: 'open', reason: 'estimate-open' })
+    estimates.status = estimate({ from: -5100, to: -4200 }, { churchTaxOpen: true })
+    expect((await service.read(USER, YEAR)).proposal).toEqual({ kind: 'open', reason: 'church-tax-open' })
+    estimates.status = estimate({ from: -5100, to: -4200 })
+    expect((await service.save(USER, YEAR, { noticeDate: null, amountsEur: [2500, null, 2500, 2500] })).proposal).toEqual({ kind: 'open', reason: 'amounts-missing' })
+  })
+
+  it('rejects amounts that are not whole euros and dates that are not ISO days', async () => {
+    await expect(service.save(USER, YEAR, { noticeDate: null, amountsEur: [2500, -1, 0, 0] })).rejects.toBeInstanceOf(InvalidInputError)
+    await expect(service.save(USER, YEAR, { noticeDate: null, amountsEur: [2500.5, 0, 0, 0] })).rejects.toBeInstanceOf(InvalidInputError)
+    await expect(service.save(USER, YEAR, { noticeDate: '14.11.2025', amountsEur: [0, 0, 0, 0] })).rejects.toBeInstanceOf(InvalidInputError)
+  })
+
+  it('logs each read of the notice', async () => {
+    await service.read(USER, YEAR)
+    expect(audit.all().filter((e) => e.userId === USER && e.action === 'READ' && e.resource === 'vorauszahlungsbescheid')).toHaveLength(1)
+  })
+
+  it('hands the owl the proposal of the running year, and nothing without one', async () => {
+    expect(await service.runningYearProposal(USER)).toBeNull()
+    estimates.status = estimate({ from: -5100, to: -4200 }, { business: { selfEmployedEur: 21000, tradeEur: 0 } as never })
+    await service.save(USER, YEAR, NOTICE)
+    expect(await service.runningYearProposal(USER)).toEqual({ year: 2026, kind: 'reduce', fixedEur: 10000, targetEur: 5100, nextDueDate: '2026-06-10', projected: true })
+  })
+})

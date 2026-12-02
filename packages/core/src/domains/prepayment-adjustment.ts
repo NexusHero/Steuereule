@@ -1,4 +1,4 @@
-import { centsFromEuro, euroFromCents, floorShare, floorToUnit, WHOLE_EURO } from '../common/cents'
+import { centsFromEuro, euroFromCents, floorShare, floorToUnit, roundToCents, WHOLE_EURO } from '../common/cents'
 import type { Range } from '../common/range'
 import { PREPAYMENT_MINIMUM_STEPS, valueForYear } from '../math/tax-parameters'
 
@@ -33,6 +33,27 @@ export function prepaymentDueDates(year: number): readonly [string, string, stri
 export function nextPrepaymentDueDate(today: string): string {
   const year = Number(today.slice(0, 4))
   return [...prepaymentDueDates(year), ...prepaymentDueDates(year + 1)].find((date) => date > today)!
+}
+
+/**
+ * @pure-helper The months of `year` that are over before `today`: 0 in its January (and before it), 12 once
+ * it has ended. The base of the projection of the book (ADR-0118).
+ */
+export function completedMonthsOf(year: number, today: string): number {
+  const todayYear = Number(today.slice(0, 4))
+  if (todayYear < year) return 0
+  if (todayYear > year) return 12
+  return Number(today.slice(5, 7)) - 1
+}
+
+/**
+ * @pure-helper What was booked in the first `completedMonths` months of the year, projected to twelve
+ * (ADR-0118: the profit so far, divided by the months that are over, times twelve). A projection, not a
+ * forecast: a seasonal business is projected wrongly, and the app says it is a projection.
+ */
+export function projectToYearEnd(eur: number, completedMonths: number): number {
+  if (!Number.isInteger(completedMonths) || completedMonths < 1 || completedMonths > 12) throw new RangeError(`projectToYearEnd: 1 to 12 completed months, got ${completedMonths}.`)
+  return roundToCents((eur * 12) / completedMonths)
 }
 
 /** The notice on prepayments (Vorauszahlungsbescheid) of one year, as the user entered it. */

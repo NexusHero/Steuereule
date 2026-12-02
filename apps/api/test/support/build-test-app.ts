@@ -6,6 +6,7 @@
 // drive to exercise the full HTTP contract (validation, guard-derived userId scoping,
 // "persists nothing on 400") without a live Postgres, keeping it in the no-DB unit
 // `test` job (ADR-0004).
+import { todayIso } from '@steuereule/core'
 import fastifyCookie from '@fastify/cookie'
 import fastifyMultipart from '@fastify/multipart'
 import { MULTIPART_LIMITS } from '../../src/common/multipart-limits.js'
@@ -52,6 +53,9 @@ import { FakeCommuteRepository } from '../fakes/fake-commute.repository.js'
 import { FakeInterviewAnswerRepository } from '../fakes/fake-interview-answer.repository.js'
 import { FakeLinkRepository } from '../fakes/fake-link.repository.js'
 import { FakeCapitalRepository } from '../fakes/fake-capital.repository.js'
+import { FakePrepaymentNoticeRepository } from '../fakes/fake-prepayment-notice.repository.js'
+import { PREPAYMENT_NOTICE_REPOSITORY } from '../../src/prepayment/prepayment-notice.repository.js'
+import { PREPAYMENT_CLOCK } from '../../src/prepayment/prepayment.service.js'
 import { FakeLstbRepository } from '../fakes/fake-lstb.repository.js'
 import { FakeMasterDataRepository } from '../fakes/fake-master-data.repository.js'
 import { FakeOwlCardDismissalRepository, FakeOwlSettingRepository } from '../fakes/fake-owl-mode.repository.js'
@@ -84,6 +88,8 @@ export async function buildTestApp(options?: {
    * (default: a password).
    */
   sessionsByToken?: Readonly<Record<string, string | { userId: string; emailVerified?: boolean; twoFactorEnabled?: boolean; providers?: readonly string[] }>>
+  /** The day the prepayment proposal (ADR-0118) takes as today, so its open due dates do not move with the calendar. */
+  prepaymentToday?: string
 }): Promise<{
   app: NestFastifyApplication
   repository: FakeProfileRepository
@@ -101,6 +107,7 @@ export async function buildTestApp(options?: {
   filingVersionRepository: FakeFilingVersionRepository
   submissionRepository: FakeSubmissionRepository
   commuteRepository: FakeCommuteRepository
+  masterDataRepository: FakeMasterDataRepository
 }> {
   const repository = new FakeProfileRepository()
   const taxYearRepository = new FakeTaxYearRepository()
@@ -187,6 +194,10 @@ export async function buildTestApp(options?: {
     .useValue(pensionRepository)
     .overrideProvider(CAPITAL_REPOSITORY)
     .useValue(capitalRepository)
+    .overrideProvider(PREPAYMENT_NOTICE_REPOSITORY)
+    .useValue(new FakePrepaymentNoticeRepository())
+    .overrideProvider(PREPAYMENT_CLOCK)
+    .useValue(options?.prepaymentToday === undefined ? todayIso : () => options.prepaymentToday!)
     .overrideProvider(RENTAL_REPOSITORY)
     .useValue(rentalRepository)
     .overrideProvider(CROSS_BORDER_SALARY_STATEMENT_REPOSITORY)
@@ -313,6 +324,7 @@ export async function buildTestApp(options?: {
     filingVersionRepository,
     submissionRepository,
     commuteRepository,
+    masterDataRepository,
   }
 }
 

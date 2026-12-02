@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import type { BusinessIncome, BookkeepingMode } from '@steuereule/core'
+import { projectToYearEnd, type BusinessIncome, type BookkeepingMode } from '@steuereule/core'
 import { selfEmploymentEnabled } from '../config/self-employment.js'
 import { BUSINESS_REPOSITORY, type BusinessPerson, type BusinessRef, FIRST_BUSINESS, type BusinessRepository } from './business.repository.js'
 import { BusinessContext } from './business-context.js'
@@ -7,6 +7,11 @@ import { BusinessTaxService } from './business-tax.service.js'
 import { VatService } from './vat.service.js'
 import { extraordinaryOf, parseJson, profitOf, round2 } from './business-helpers.js'
 import type { LossFacts, PartnershipShare } from './views.js'
+
+/** The months of the year that are over (1–12): the book is projected from them to twelve (ADR-0118). */
+export interface BookProjection {
+  readonly completedMonths: number
+}
 
 /**
  * What the rest of the app reads from the self-employment path: the Gewinneinkünfte for the estimate,
@@ -24,8 +29,11 @@ export class BusinessSummaryService {
   /**
    * The person's Gewinneinkünfte for the core estimate (ADR-0101): Anlage S, Anlage G, § 35 inputs, summed
    * over all his businesses (§ 22). Each Gewerbebetrieb has its own Messbetrag; § 35 takes them together.
+   * With `projection`, the profit booked in the months that are over and its trade tax are projected to
+   * twelve months (ADR-0118, for the prepayments of the running year); one-off gains and the partnership
+   * shares, which are entered for the whole year, stay as they are.
    */
-  async estimateInput(userId: string, year: number, person: BusinessPerson): Promise<{ business: BusinessIncome; losses: { carriedForwardEur: number; carriedBackEur?: number } } | null> {
+  async estimateInput(userId: string, year: number, person: BusinessPerson, projection?: BookProjection): Promise<{ business: BusinessIncome; losses: { carriedForwardEur: number; carriedBackEur?: number } } | null> {
     if (!selfEmploymentEnabled()) return null
     const businesses = await this.context.businessesOf(userId, year, person)
     if (businesses.length === 0) return null
@@ -35,12 +43,13 @@ export class BusinessSummaryService {
     let tradeWithoutTradeTaxEur = 0
     const gains: { gainEur: number; method: 'fuenftel' | 'ermaessigt' }[] = []
     const retained: { favouredEur: number; taxEur: number; recaptureEur: number }[] = []
+    const projected = (eur: number): number => (projection === undefined || projection.completedMonths >= 12 ? eur : projectToYearEnd(eur, projection.completedMonths))
     for (const { book, ledger, profile } of businesses) {
-      const own = book === null ? 0 : profitOf(ledger, year)
+      const own = book === null ? 0 : projected(profitOf(ledger, year))
       if (profile?.kind === 'gewerbe') tradeEur += own
       else selfEmployedEur += own
       const trade = this.tax.tradeTaxOf(ledger, profile, year)
-      if (trade.status === 'berechnet') tradeTax.push({ baseAmountEur: trade.result.baseAmountEur, tradeTaxEur: trade.result.tradeTaxEur })
+      if (trade.status === 'berechnet') tradeTax.push({ baseAmountEur: projected(trade.result.baseAmountEur), tradeTaxEur: projected(trade.result.tradeTaxEur) })
       // § 16: the gain beside the current profit; a sole trader's bears no trade tax (§ 7 Satz 2 GewStG e contrario, R 7.1 Abs. 3 GewStR).
       const special = this.tax.specialOf(ledger, profile, year, trade.status === 'berechnet' ? trade.result.tradeTaxEur : 0)
       if (special.disposal !== null && special.disposal.taxableGainEur > 0) {

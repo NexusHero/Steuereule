@@ -282,3 +282,10 @@ export {
   getBusinessControllerVatResponseMock,
   getSteuerEuleAPIMock as getSelbststaendigApiMock,
 } from './generated/selbststaendig.msw'
+export {
+  getPrepaymentControllerGetResponseMock,
+  getPrepaymentControllerGetMockHandler,
+  getPrepaymentControllerPutResponseMock,
+  getPrepaymentControllerPutMockHandler,
+  getSteuerEuleAPIMock as getPrepaymentApiMock,
+} from './generated/vorauszahlungen.msw'

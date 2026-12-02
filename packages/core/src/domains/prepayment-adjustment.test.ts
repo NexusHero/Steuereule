@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  completedMonthsOf,
   nextPrepaymentDueDate,
+  projectToYearEnd,
   prepaymentAdjustment,
   prepaymentDueDates,
   prepaymentMinimums,
@@ -98,5 +100,22 @@ describe('whether the app proposes to adjust the prepayments (§ 37 Abs. 3 EStG)
   it('rejects amounts that are not whole non-negative euros', () => {
     expect(() => prepaymentAdjustment({ notice: { ...NOTICE, amountsEur: [2500, -1, 2500, 2500] }, expectedTax: { from: 0, to: 1 }, today: '2026-02-01' })).toThrow()
     expect(() => prepaymentAdjustment({ notice: NOTICE, expectedTax: { from: 5, to: 1 }, today: '2026-02-01' })).toThrow()
+  })
+})
+
+describe('the profit booked so far, projected to the year end (ADR-0118)', () => {
+  it('counts the months of the year that are over before today', () => {
+    expect(completedMonthsOf(2026, '2026-01-31')).toBe(0)
+    expect(completedMonthsOf(2026, '2026-04-01')).toBe(3)
+    expect(completedMonthsOf(2026, '2026-12-02')).toBe(11)
+    expect(completedMonthsOf(2026, '2027-02-01')).toBe(12)
+    expect(completedMonthsOf(2027, '2026-12-02')).toBe(0)
+  })
+
+  it('scales the amount to twelve months, in cents', () => {
+    expect(projectToYearEnd(9000, 3)).toBe(36000)
+    expect(projectToYearEnd(1000, 11)).toBe(1090.91)
+    expect(projectToYearEnd(1000, 12)).toBe(1000)
+    expect(() => projectToYearEnd(1000, 0)).toThrow()
   })
 })

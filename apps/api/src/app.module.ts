@@ -25,6 +25,7 @@ import { HealthModule } from './health/health.module.js'
 import { CapabilitiesModule } from './capabilities/capabilities.module.js'
 import { InterviewModule } from './interview/interview.module.js'
 import { CapitalModule } from './capital/capital.module.js'
+import { PrepaymentModule } from './prepayment/prepayment.module.js'
 import { CommuteModule } from './commute/commute.module.js'
 import { TaxEstimateModule } from './tax-estimate/tax-estimate.module.js'
 import { TaxEstimatePortsModule } from './tax-estimate/tax-estimate-ports.module.js'
@@ -67,6 +68,7 @@ import { DomainErrorFilter } from './common/domain-error.filter.js'
     ChSalaryCertificateModule,
     PensionModule,
     CapitalModule,
+    PrepaymentModule,
     CommuteModule,
     TaxEstimateModule,
     TaxEstimatePortsModule,

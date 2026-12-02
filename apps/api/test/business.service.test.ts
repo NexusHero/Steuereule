@@ -439,6 +439,19 @@ describe('BusinessService (ADR-0101)', () => {
     expect((await service.listBusinesses('u', YEAR, 'A')).map((b) => b.name)).toEqual(['Übersetzungen', 'Onlineshop'])
   })
 
+  it('projects the booked profit and its trade tax to twelve months for the prepayments, not the one-off figures (ADR-0118)', async () => {
+    const { service } = setup()
+    await service.saveProfile('u', YEAR, A1, { confirmedKind: 'gewerbe', smallBusiness: true, multiplierOverride: 400 })
+    await service.quickEntry('u', YEAR, A1, [{ key: 'einnahmen_umsatzsteuerpflichtig', amountCents: 6_000_000 }])
+    const asBooked = (await service.estimateInput('u', YEAR, 'A'))!
+    const projected = (await service.estimateInput('u', YEAR, 'A', { completedMonths: 3 }))!
+    expect(projected.business.tradeEur).toBe((asBooked.business.tradeEur ?? 0) * 4)
+    expect(projected.business.tradeTax?.[0]?.tradeTaxEur).toBe((asBooked.business.tradeTax?.[0]?.tradeTaxEur ?? 0) * 4)
+    expect(projected.losses).toEqual(asBooked.losses)
+    // A finished year is the book as it stands.
+    expect((await service.estimateInput('u', YEAR, 'A', { completedMonths: 12 }))!.business).toEqual(asBooked.business)
+  })
+
   it('removes a further business only while it has no book, never the first', async () => {
     const { service } = setup()
     await service.addBusiness('u', YEAR, 'A', 'Versehen')
