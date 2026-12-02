@@ -329,6 +329,7 @@ const EXPECTED_CURSORS: Record<string, string> = {
   OwlCardDismissal: 'id',
   OwlPersonalDataConsent: 'id',
   YearTakeover: 'id',
+  WageTaxAllowanceRecord: 'id',
   OauthClient: 'id',
   OauthResource: 'id',
   OauthClientResource: 'id',
@@ -424,6 +425,8 @@ describe('encrypted/hashed field set (#325) — derived from SCHEMA_MODEL, not c
       'TwoFactor',
       'Unlock',
       'YearTakeover',
+      // #650: years, the § 46 flag and the application day; no amount is stored.
+      'WageTaxAllowanceRecord',
     ])
 
     const encryptedModels = new Set(EXPECTED_ENCRYPTED_FIELDS.map((f) => f.model))

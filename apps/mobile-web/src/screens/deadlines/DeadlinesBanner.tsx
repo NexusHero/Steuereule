@@ -10,6 +10,7 @@ import {
   toGermanDate,
   voluntaryFilingDeadlineFor,
   type Answers,
+  type FilingObligationFacts,
 } from '@steuereule/core'
 import { useDeadlinesControllerGetDeadlines, type DeadlinesResponseDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
@@ -26,9 +27,11 @@ export interface DeadlinesBannerProps {
   readonly taxYear?: number
   /** The interview answers of the year; `null` while they are not known yet (renders nothing). */
   readonly answers: Answers | null
+  /** What besides the answers decides the duty to file: a recorded § 39a Freibetrag (#650). */
+  readonly facts?: FilingObligationFacts
 }
 
-export function DeadlinesBanner({ taxYear = runningTaxYear(), answers }: DeadlinesBannerProps) {
+export function DeadlinesBanner({ taxYear = runningTaxYear(), answers, facts = {} }: DeadlinesBannerProps) {
   const query = useDeadlinesControllerGetDeadlines(taxYear)
   const { t: tr } = useTranslation(APP_NS)
 
@@ -41,7 +44,7 @@ export function DeadlinesBanner({ taxYear = runningTaxYear(), answers }: Deadlin
   const dto: DeadlinesResponseDto = query.data.data
   if (dto.level === 'keine') return null
 
-  return <Banner dto={dto} taxYear={taxYear} answers={answers} />
+  return <Banner dto={dto} taxYear={taxYear} answers={answers} facts={facts} />
 }
 
 type BannerVariant = 'warnung' | 'abgelaufen' | 'zuschlag' | 'freiwillig' | 'unklar'
@@ -50,21 +53,21 @@ type BannerVariant = 'warnung' | 'abgelaufen' | 'zuschlag' | 'freiwillig' | 'unk
  * Only a mandatory return (Pflichtveranlagung) has a deadline that can cost money; before the
  * 14-month mark of § 152 Abs. 2 AO the surcharge is the tax office's discretion.
  */
-function variantFor(dto: DeadlinesResponseDto, taxYear: number, answers: Answers): BannerVariant {
-  const obligation = filingObligation(answers)
+function variantFor(dto: DeadlinesResponseDto, taxYear: number, answers: Answers, facts: FilingObligationFacts): BannerVariant {
+  const obligation = filingObligation(answers, facts)
   if (obligation !== 'pflicht') return obligation
   if (dto.level !== 'abgelaufen') return 'warnung'
   return isLateFilingSurchargeMandatory(taxYear, dto.today) ? 'zuschlag' : 'abgelaufen'
 }
 
-export function Banner({ dto, taxYear, answers }: { readonly dto: DeadlinesResponseDto; readonly taxYear: number; readonly answers: Answers }) {
+export function Banner({ dto, taxYear, answers, facts = {} }: { readonly dto: DeadlinesResponseDto; readonly taxYear: number; readonly answers: Answers; readonly facts?: FilingObligationFacts }) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
   const frist = formatDate(dto.filingDeadline)
   const mindestsatz = formatEuro(dto.lateFilingSurcharge.minimumRateEur)
   const pflichtAb = formatDate(mandatoryLateFilingSurchargeFrom(taxYear))
-  const variant = variantFor(dto, taxYear, answers)
+  const variant = variantFor(dto, taxYear, answers, facts)
   // A deadline that still lies ahead can go into the user's calendar; one that passed is no appointment.
   const calendarWords = {
     abgabe: { title: tr('fristen.kalenderTitel.abgabe', { jahr: taxYear }), description: tr('fristen.kalenderText.abgabe', { jahr: taxYear }) },

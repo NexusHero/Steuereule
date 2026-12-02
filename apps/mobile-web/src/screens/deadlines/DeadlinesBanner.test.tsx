@@ -8,7 +8,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { I18nextProvider } from 'react-i18next'
 import { ThemeProvider } from '@steuereule/ui'
 import { http, HttpResponse } from 'msw'
-import type { Answers } from '@steuereule/core'
+import type { Answers, FilingObligationFacts } from '@steuereule/core'
 import { createAppI18n } from '../../i18n/app-i18n'
 import { DeadlinesBanner, Banner } from './DeadlinesBanner'
 import { server } from '../../../test/test-msw-server'
@@ -39,12 +39,12 @@ function renderBanner(answers: Answers | null) {
   )
 }
 
-function renderPure(dto: DeadlinesResponseDto, answers: Answers) {
+function renderPure(dto: DeadlinesResponseDto, answers: Answers, facts: FilingObligationFacts = {}) {
   const i18n = createAppI18n('de')
   return render(
     <I18nextProvider i18n={i18n}>
       <ThemeProvider mode="light">
-        <Banner dto={dto} taxYear={TAX_YEAR} answers={answers} />
+        <Banner dto={dto} taxYear={TAX_YEAR} answers={answers} facts={facts} />
       </ThemeProvider>
     </I18nextProvider>,
   )
@@ -159,6 +159,19 @@ describe('Banner (pure presentational)', () => {
     expect(screen.getByTestId('fristen-banner-zuschlag')).toBeTruthy()
     expect(screen.getByText(/um 213 Tage überschritten/)).toBeTruthy()
     expect(screen.getByText(/Seit dem 01\.03\.2027 muss das Finanzamt/)).toBeTruthy()
+  })
+
+  // #650: a recorded Freibetrag of § 39a EStG makes the return mandatory (§ 46 Abs. 2 Nr. 4 EStG), and the
+  // banner says it, even for answers that alone would leave it voluntary.
+  it('pflicht with a recorded Freibetrag: the deadline binds an otherwise voluntary employee', () => {
+    renderPure(WARNING, VOLUNTARY, { wageTaxAllowance: { mandatoryFiling: 'ja' } })
+    expect(screen.getByTestId('fristen-banner-warnung')).toBeTruthy()
+    expect(screen.queryByTestId('fristen-banner-freiwillig')).toBeNull()
+  })
+
+  it('unklar when it is not known whether the Freibetrag obliges', () => {
+    renderPure(WARNING, VOLUNTARY, { wageTaxAllowance: { mandatoryFiling: 'unklar' } })
+    expect(screen.getByTestId('fristen-banner-unklar')).toBeTruthy()
   })
 
   it('freiwillig: calm, four years, no surcharge', () => {

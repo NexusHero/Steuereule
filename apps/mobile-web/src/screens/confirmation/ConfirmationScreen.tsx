@@ -8,6 +8,7 @@ import {
   useConfirmationControllerDecideProposal,
   useConfirmationControllerDecideTask,
   useConfirmationControllerGet,
+  useWageTaxAllowanceControllerGet,
   type AnnexConfirmationDto,
   type AssistantTaskDto,
   type ProvenanceDto,
@@ -15,6 +16,7 @@ import {
   invalidateTaxYear,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
+import { WageTaxAllowanceNotice } from '../shared/WageTaxAllowanceNotice'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
 import { makePrivacyStyles } from '../privacy/styles'
 import { ErrorState, LoadingState } from '../shared/ScreenState'
@@ -58,6 +60,8 @@ export function ConfirmationScreen({ year, onBack, onOpenScreen }: ConfirmationS
   const { t } = useTranslation(APP_NS)
   const queryClient = useQueryClient()
   const overview = useConfirmationControllerGet(year)
+  // #650: where last year's values are taken over, the Freibetrag they support is said too.
+  const wageTaxAllowance = useWageTaxAllowanceControllerGet(year).data?.data ?? null
   const confirm = useConfirmationControllerConfirmAnnex()
   const decide = useConfirmationControllerDecideProposal()
   const decideTask = useConfirmationControllerDecideTask()
@@ -108,6 +112,7 @@ export function ConfirmationScreen({ year, onBack, onOpenScreen }: ConfirmationS
         <Text style={styles.appbarTitle}>{t('bestaetigung.title', { jahr: year })}</Text>
       </View>
 
+      <WageTaxAllowanceNotice year={year} allowance={wageTaxAllowance} />
       {annexes.length > 0 ? (
         <Text style={styles.sectionBody}>{t('bestaetigung.intro')}</Text>
       ) : tasks.length === 0 ? (

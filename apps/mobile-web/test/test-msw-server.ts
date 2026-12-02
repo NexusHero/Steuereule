@@ -24,6 +24,7 @@ import {
   getRentalControllerGetMockHandler,
   getDeadlinesControllerGetDeadlinesMockHandler,
   getTakeoverControllerGetMockHandler,
+  getWageTaxAllowanceControllerGetMockHandler,
   getConfirmationControllerGetMockHandler,
   getChildrenControllerListMockHandler,
   getLinkControllerGetMockHandler,
@@ -36,7 +37,7 @@ import {
   getAccountSecondFactorControllerStatusMockHandler,
 } from '@steuereule/api-client/msw'
 import { SALARY_CERTIFICATE_FIELDS } from '@steuereule/core'
-import type { ProfileResponseDto, AuthCapabilitiesDto, DeviceCodeResponseDto, InterviewStateDto, LstbResponseDto, ChSalaryCertificateResponseDto, PensionResponseDto, KapitalResponseDto, RentalResponseDto, DeadlinesResponseDto, RolloverResponseDto, ConfirmationResponseDto, ChildrenResponseDto, LinkResponseDto, OwlSettingResponseDto, OwlCardsResponseDto, CommuteResponseDto } from '@steuereule/api-client'
+import type { WageTaxAllowanceDto, ProfileResponseDto, AuthCapabilitiesDto, DeviceCodeResponseDto, InterviewStateDto, LstbResponseDto, ChSalaryCertificateResponseDto, PensionResponseDto, KapitalResponseDto, RentalResponseDto, DeadlinesResponseDto, RolloverResponseDto, ConfirmationResponseDto, ChildrenResponseDto, LinkResponseDto, OwlSettingResponseDto, OwlCardsResponseDto, CommuteResponseDto } from '@steuereule/api-client'
 import { receiptInboxHandler } from './test-receipt-inbox'
 
 export const EMPTY_PROFILE_RESPONSE: ProfileResponseDto = {
@@ -195,7 +196,16 @@ export const EMPTY_DEADLINES_RESPONSE: DeadlinesResponseDto = {
  * ruhige Übernahme-Hinweis erscheint nur, wenn welche da sind, gepinnt (nicht der generierte
  * Faker) aus demselben Grund wie die anderen EMPTY_*-Antworten.
  */
-export const EMPTY_TAKEOVER_RESPONSE: RolloverResponseDto = {
+export const NO_WAGE_TAX_ALLOWANCE = (year: number): WageTaxAllowanceDto => ({
+  state: 'keine-grundlage',
+  taxYear: year,
+  basisYear: year - 1,
+  basis: 'vorjahr',
+  window: { from: `${year - 1}-11-01`, to: `${year}-11-30` },
+  recorded: null,
+})
+
+const EMPTY_TAKEOVER_RESPONSE: RolloverResponseDto = {
   markings: [],
 }
 
@@ -340,6 +350,8 @@ export const server = setupServer(
   // ruhige Hinweis erscheint nur, wenn welche da sind); das Bestätigen defaultet auf ein
   // generisches 200 (Tests, die den Fluss prüfen, überschreiben mit `server.use(...)`).
   getTakeoverControllerGetMockHandler(EMPTY_TAKEOVER_RESPONSE),
+  // #650: no figures of the year before, no recorded Freibetrag — the card stays away, the banner unchanged.
+  getWageTaxAllowanceControllerGetMockHandler(({ params }) => NO_WAGE_TAX_ALLOWANCE(Number(params.jahr))),
   getConfirmationControllerGetMockHandler(EMPTY_CONFIRMATION_RESPONSE),
   // Default `POST .../interview/antworten` answer: a generic 200 — InterviewScreen renders the
   // next step from the local graph, not from this response body (#318 task 2's own "the graph
