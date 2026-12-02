@@ -132,9 +132,14 @@ export function keystoreLoginProblems(facts: KeystoreLoginFacts): string[] {
   return problems
 }
 
-function sameServer(a: string, b: string): boolean {
+/**
+ * Whether two connection URLs name the same Postgres server. A Cloud SQL URL names its instance in the `host`
+ * query parameter (a socket directory) and has `localhost` as hostname, so two instances would compare equal by
+ * hostname and port alone, and the keystore login would be looked up on the tax-data instance.
+ */
+export function sameServer(a: string, b: string): boolean {
   const [x, y] = [new URL(a), new URL(b)]
-  return x.hostname === y.hostname && (x.port || '5432') === (y.port || '5432')
+  return x.hostname === y.hostname && (x.port || '5432') === (y.port || '5432') && (x.searchParams.get('host') ?? '') === (y.searchParams.get('host') ?? '')
 }
 
 /**

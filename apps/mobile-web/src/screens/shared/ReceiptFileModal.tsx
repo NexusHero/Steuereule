@@ -16,6 +16,17 @@ type PreviewState =
   | { readonly status: 'error' }
   | { readonly status: 'ready'; readonly objectUrl: string; readonly contentType: string }
 
+/**
+ * The frame of a file that is not an image. A blob URL is a document of the app's own origin, without the
+ * headers the API sends with the file (`attachment`, a sandbox for XML). So everything but a PDF is framed in a
+ * sandbox that allows nothing: no script, no forms, no navigation of the app, an origin of its own. A PDF is
+ * rendered by the browser's viewer, which does not open in a sandboxed frame.
+ */
+function frameSandbox(contentType: string): { sandbox?: string } {
+  const type = contentType.split(';')[0]!.trim().toLowerCase()
+  return type === 'application/pdf' ? {} : { sandbox: '' }
+}
+
 export function ReceiptFileModal({ receiptId, fileName, onClose }: ReceiptFileModalProps) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
@@ -109,6 +120,7 @@ export function ReceiptFileModal({ receiptId, fileName, onClose }: ReceiptFileMo
               <iframe
                 title={displayName}
                 src={state.objectUrl}
+                {...frameSandbox(state.contentType)}
                 style={{ width: '100%', height: 460, border: 'none', borderRadius: t.radius.s }}
               />
               <a

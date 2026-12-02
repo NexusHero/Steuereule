@@ -60,6 +60,17 @@ export function missingForTransmission(config: ElsterTransmissionConfig): string
 const TIMEOUT_MS = 120_000
 const MAX_OUTPUT = 5 * 1024 * 1024
 
+/**
+ * Why a run of the sidecar failed, in words for the user. Node's own error message is never passed on: it holds
+ * the command line (the operator's path, the Hersteller-ID) and everything the sidecar wrote to stderr.
+ */
+function failureOf(error: { readonly code?: string | number | null | undefined; readonly killed?: boolean | undefined; readonly signal?: string | null | undefined }): string {
+  if (error.killed === true || (error.signal !== null && error.signal !== undefined)) return 'Zeitüberschreitung oder abgebrochen'
+  if (typeof error.code === 'number') return `Fehlercode ${error.code}`
+  if (error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') return 'Antwort zu groß'
+  return 'nicht ausführbar'
+}
+
 /** Runs the sidecar; the XBRL goes on stdin, the secrets in the child's environment only. */
 export async function transmitEBilanz(xbrl: string, mode: TransmissionMode, config: ElsterTransmissionConfig = elsterTransmissionConfig()): Promise<TransmissionResult> {
   const missing = missingForTransmission(config)
@@ -75,11 +86,11 @@ export async function transmitEBilanz(xbrl: string, mode: TransmissionMode, conf
       [mode, '--verfahren', 'ElsterBilanz', '--hersteller-id', config.herstellerId!],
       { timeout: TIMEOUT_MS, maxBuffer: MAX_OUTPUT, env: { PATH: process.env.PATH ?? '', ERIC_CERT_PATH: config.certPath!, ERIC_CERT_PIN: config.certPin! } },
       // Only a clean exit counts: `{ ok: true }` after a non-zero exit is no transmission.
-      (error, stdout) => resolve({ stdout: String(stdout), failed: error ? error.message : null }),
+      (error, stdout) => resolve({ stdout: String(stdout), failed: error ? failureOf(error) : null }),
     )
     child.stdin?.end(xbrl)
   })
-  if (output.failed !== null) return { status: 'abgelehnt', messages: [`Die ERiC-Anbindung antwortete nicht: ${output.failed.slice(0, 300)}`] }
+  if (output.failed !== null) return { status: 'abgelehnt', messages: [`Die ERiC-Anbindung antwortete nicht (${output.failed}).`] }
   let parsed: unknown
   try {
     parsed = JSON.parse(output.stdout)

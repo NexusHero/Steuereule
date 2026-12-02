@@ -30,7 +30,8 @@ function keystoreUrl(env) {
 function sameServer(a, b) {
   if (!a || !b) return false
   const [x, y] = [new URL(a), new URL(b)]
-  return x.hostname === y.hostname && (x.port || '5432') === (y.port || '5432')
+  // Cloud SQL names its instance in the `host` query parameter; the hostname is `localhost` for every instance.
+  return x.hostname === y.hostname && (x.port || '5432') === (y.port || '5432') && (x.searchParams.get('host') ?? '') === (y.searchParams.get('host') ?? '')
 }
 
 // A keystore database on the tax-data server (dev/CI/E2E, the local prod stack) is created through the already reachable
