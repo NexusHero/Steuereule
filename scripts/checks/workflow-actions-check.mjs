@@ -57,7 +57,7 @@ function sources(githubDir) {
         .filter((file) => /(^|[\\/])action\.ya?ml$/.test(file))
         .map((file) => join(actionsDir, file))
     : []
-  return [...workflows, ...actions].sort()
+  return [...workflows, ...actions].sort((a, b) => a.localeCompare(b))
 }
 
 export function findViolations(githubDir, policy) {
