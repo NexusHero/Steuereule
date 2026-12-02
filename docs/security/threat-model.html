@@ -150,7 +150,7 @@
 <tr>
 <td align="left"><strong>Flooding the API or running up cost</strong></td>
 <td align="left">Uploads are admitted, not queued, with both per-instance and shared Redis slot holds (<code>UploadAdmission.acquireShared</code>); new guest creation is bounded per IP and globally across all guests in Redis (<code>GUEST_CREATION_TOTAL_LIMIT</code>); model calls have a daily cap across all users; exports, print jobs and receipt parsing have their own limits; request bodies to the auth server are capped (<a href="../adr/0109-security-report-hardening.html">ADR-0109</a>).</td>
-<td align="left">When Redis is unreachable, rate limits degrade with a warning to per-instance memory.</td>
+<td align="left">When Redis is unreachable, rate limits degrade with a warning to per-instance memory; sign-in and password reset refuse instead.</td>
 </tr>
 <tr>
 <td align="left"><strong>A forged payment notice</strong></td>
@@ -284,7 +284,7 @@
 <li><strong>No second factor is required</strong> for an account that holds a tax return.</li>
 <li><strong>Credentials a copy of the database opens.</strong> Session tokens are stored readable (<code>Session.token</code>; better-auth 1.7.27 has no option to hash them): whoever reads the table can use a live session until it expires, within what a session without step-up may do. The invitation code of a joint tax year (<code>TaxYearLink.invitationCode</code>, valid 14 days) is stored readable as well. The token of a password reset is not: its row holds a SHA-256 of the identifier (<code>VERIFICATION_IDENTIFIER_STORAGE</code>, <code>auth/password-reset.ts</code>).</li>
 <li><strong>The printout and the GoBD export need no step-up</strong>; the DSGVO export does (<code>test/step-up-route-classification.test.ts</code> records the classification). A stolen session can fetch the whole return as one PDF.</li>
-<li><strong>The request limits count per instance while Redis is down</strong> (<code>auth/rate-limit-storage.ts</code>, ADR-0107), sign-in and password reset included.</li>
+<li><strong>Other request limits count per instance while Redis is down</strong> (<code>auth/rate-limit-storage.ts</code>, ADR-0107). Sign-in and password reset refuse instead (ADR-0107 amendment 1).</li>
 <li><strong>Answers are kept out of the browser cache by a default, not per route.</strong> A handler that sets no cache policy answers <code>Cache-Control: no-store</code> (<code>security/no-store-default.ts</code>); responses written to the raw socket (event stream, MCP, better-auth) set their own headers.</li>
 <li><strong>No list of allowed hosts on the network.</strong> Outbound traffic to public addresses is not restricted below the code.</li>
 <li><strong>The daily model cap counts turns, not provider requests.</strong> One turn can make several requests: one per tool round, the topic guard, a fallback model, a retry of an empty answer, and up to two SDK retries each. When the counter itself fails, the call is allowed; when Redis is down, the cap is counted per instance.</li>

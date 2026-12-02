@@ -32,6 +32,20 @@ export interface RateLimitStorageOptions {
   onDegraded?: (error: unknown) => void
 }
 
+/**
+ * The limits that guard credentials: a guesser who finds the shared store down must not get a fresh
+ * per-process budget on every instance (audit 2026-12-02, ADR-0107 amendment). Keys are the per-account
+ * keys of the sign-in and reset hooks and better-auth's own `<address><path>` keys for these paths.
+ */
+const FAIL_CLOSED_KEY = /^(sign-in-account:|password-reset-email:)|\/(sign-in\/|request-password-reset$|forget-password$|reset-password$)/
+
+export function isFailClosedKey(key: string): boolean {
+  return FAIL_CLOSED_KEY.test(key)
+}
+
+/** How long a refused caller is told to wait while the shared store is unavailable. */
+const FAIL_CLOSED_RETRY_AFTER_SECONDS = 30
+
 const SWEEP_THRESHOLD = 1_000
 const MAX_STORE_ENTRIES = 10_000
 const REDIS_TIMEOUT_MS = 400
@@ -44,7 +58,7 @@ function makeThrottledDegradedWarning(): (error: unknown) => void {
     if (now - lastWarnedAt < DEGRADED_WARN_INTERVAL_MS) return
     lastWarnedAt = now
     const reason = error instanceof Error ? error.message : String(error)
-    // Not fail-closed on purpose (a Redis blip must not lock everyone out), but never silent either.
+    // Fail-open for most limits on purpose (a Redis blip must not lock everyone out), but never silent either.
     console.warn(`[rate-limit] Redis unavailable — degraded to per-process in-memory limits: ${reason}`)
   }
 }
@@ -196,6 +210,8 @@ export function createResettableRateLimitStorage(
           // Graceful degradation: fall back to the bounded in-memory limiter if Redis is unreachable,
           // but signal it (ADR-0107 H5) — the fallback is per-process and weaker, never a silent drop.
           signalDegraded(error)
+          // Credential limits refuse while the shared store is down; every other limit keeps the fallback.
+          if (isFailClosedKey(key)) return { allowed: false, retryAfter: FAIL_CLOSED_RETRY_AFTER_SECONDS }
         }
       }
       return consumeInMemory(key, rule, amount)
