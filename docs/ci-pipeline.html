@@ -505,7 +505,11 @@ when in doubt, this section is a snapshot.</p>
 </tr>
 </tbody></table></div>
 <p>A workflow that uses a new third-party action needs that action added to the allowlist (Settings, Actions,
-General) by an admin; the run fails with GitHub&#39;s own message until then. Not available on this plan and
+General) by an admin; the run fails at startup with GitHub&#39;s own message until then, and for <code>deploy.yml</code> and
+<code>release.yml</code> that shows only after the merge. The list is kept in <code>.github/allowed-actions.json</code>, in the shape the
+GitHub API takes it, and <code>scripts/checks/workflow-actions-check.mjs</code> (a step of <code>quality.yml</code>) fails a pull request
+whose workflows use an action the file does not admit or one not pinned to a full commit SHA. The check reads the file,
+not the live setting: a new entry goes into both. Not available on this plan and
 therefore off: secret scanning for non-provider patterns and validity checks. Required approving reviews are 0
 while the project has one maintainer.</p>
 <h2 id="how-the-browser-gates-are-split-adr-0112"><a class="anchor" href="#how-the-browser-gates-are-split-adr-0112" aria-hidden="true" tabindex="-1">#</a>How the browser gates are split (ADR-0112)</h2>
