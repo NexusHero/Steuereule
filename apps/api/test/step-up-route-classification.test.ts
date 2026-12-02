@@ -68,6 +68,7 @@ const ORDINARY_CONTROLLERS: Readonly<Record<string, string>> = {
   DeadlinesController: 'Computed dates.',
   FiledElsewhereController: 'One own answer per year.',
   FilingTypeComparisonController: 'Own estimates.',
+  TaxClassComparisonController: 'Own estimates; the spouse’s wage only through the consent filter of the coupling.',
   HealthController: 'Probe.',
   HouseholdController: 'The household; permanent deletion across all years is Person A’s alone (API-3).',
   InterviewController: 'Own answers.',

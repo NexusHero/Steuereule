@@ -136,4 +136,11 @@ describe('VeranlagungsartenvergleichScreen', () => {
     expect(screen.getByText('Nur Verheiratete können zwischen Einzel- und Zusammenveranlagung wählen.')).toBeTruthy()
     expect(screen.queryByTestId('aussage')).toBeNull()
   })
+
+  it('offers the tax class calculator once married, the withholding beside the assessment (#651)', async () => {
+    let opened = 0
+    renderWithQuery(<FilingTypeComparisonScreen taxYear={TAX_YEAR} marriedKnown onOpenTaxClasses={() => (opened += 1)} />)
+    fireEvent.click(await screen.findByTestId('steuerklassen-rechner-oeffnen'))
+    expect(opened).toBe(1)
+  })
 })

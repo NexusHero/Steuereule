@@ -1,4 +1,4 @@
-// Master E2E Runner: executes all 27 scenarios (01–27) sequentially against a shared stack and browser.
+// Master E2E Runner: executes all 28 scenarios (01–28) sequentially against a shared stack and browser.
 // CI runs one scenario group per job (scenario-groups.mjs): `node e2e/scenarios/run-all-scenarios.mjs --group cross-border-ch`
 import { launchBrowser, closeBrowser, startStack, fail } from './helpers/scenario-harness.mjs'
 import { snapshotPage } from '../harness/failure-snapshot.mjs'
@@ -31,6 +31,7 @@ import { runScenario24 } from './24-advisor-chat-steuereule.mjs'
 import { runScenario25 } from './25-familie-sommer-eskalation.mjs'
 import { runScenario26 } from './26-familie-brandt-rente-und-zulage.mjs'
 import { runScenario27 } from './27-echtfall-grenzgaenger-paar.mjs'
+import { runScenario28 } from './28-lang-ehepaar-steuerklassen.mjs'
 
 function parseGroupArg(argv) {
   const idx = argv.indexOf('--group')
@@ -81,6 +82,7 @@ const SCENARIO_UNITS = [
   { id: '26', title: 'Familie Brandt — retired Person B, Kinderzulage, own account for B', name: 'Scenario 26', run: (browser, webOrigin, sql) => runScenario26(browser, webOrigin, sql) },
   // The real case of ADR-0094 through the masks: its target to the cent (API version: apps/api/test/acceptance/echtfaelle/).
   { id: '27', title: 'Real case — cross-border couple with child, 2024 and 2025, to the cent', name: 'Scenario 27', run: (browser, webOrigin) => runScenario27(browser, webOrigin) },
+  { id: '28', title: 'Married couple 60.000 € / 25.000 € — tax class calculator, III/V mandatory', name: 'Scenario 28', run: (browser, webOrigin) => runScenario28(browser, webOrigin) },
 ]
 
 async function main() {

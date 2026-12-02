@@ -27,11 +27,11 @@ const LEER: MasterDataResponseDto = {
   missing: ['geburtsdatum', 'strasse', 'hausnummer', 'plz', 'wohnort', 'religion', 'familienstand', 'iban', 'finanzamt'],
 }
 
-function renderScreen(taxYear?: number) {
+function renderScreen(taxYear?: number, onOpenTaxClasses?: () => void) {
   const queryClient = makeTestQueryClient()
   renderWithQuery(
     <AuthClientProvider client={createAppAuthClient('http://localhost:3000')}>
-      <MasterDataScreen onBack={() => {}} taxYear={taxYear ?? 2026} />
+      <MasterDataScreen onBack={() => {}} taxYear={taxYear ?? 2026} {...(onOpenTaxClasses ? { onOpenTaxClasses } : {})} />
     </AuthClientProvider>,
     { client: queryClient },
   )
@@ -608,6 +608,21 @@ describe('StammdatenScreen small helpers (#452 slice 5)', () => {
     expect(screen.getByTestId('personb-steuerid-hinweis')).toBeTruthy()
     fireEvent.change(field, { target: { value: '86095742719' } })
     expect(screen.queryByTestId('personb-steuerid-hinweis')).toBeNull()
+  })
+
+  it('offers the tax class calculator to a married user, and only to one (#651)', async () => {
+    let opened = 0
+    server.use(http.get('*/v1/stammdaten', () => HttpResponse.json({ ...LEER, familienstand: 'verheiratet' })))
+    renderScreen(2026, () => (opened += 1))
+    fireEvent.click(await screen.findByTestId('steuerklassen-rechner-oeffnen'))
+    expect(opened).toBe(1)
+  })
+
+  it('no tax class calculator for a single user (#651)', async () => {
+    server.use(http.get('*/v1/stammdaten', () => HttpResponse.json({ ...LEER, familienstand: 'ledig' })))
+    renderScreen(2026, () => {})
+    await screen.findByTestId('stammdaten-iban')
+    expect(screen.queryByTestId('steuerklassen-rechner-oeffnen')).toBeNull()
   })
 
   it('shows a lasting spouse link and offers to end it from this year (AC 2)', async () => {

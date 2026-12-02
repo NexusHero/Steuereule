@@ -3,7 +3,7 @@ import { Pressable, ScrollView, View, Text, type TextStyle, type ViewStyle } fro
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Button, FLOW_CONTENT_MAX_WIDTH, NARROW_CONTENT_MAX_WIDTH, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
-import { formatEuro, type Answers } from '@steuereule/core'
+import { bothSpousesEarnWages, formatEuro, type Answers } from '@steuereule/core'
 import {
   useInterviewControllerGetInterview,
   useMasterDataControllerRead,
@@ -53,6 +53,8 @@ export interface StromScreenProps {
   readonly onOpenSubmission: () => void
   /** A guest has answered the basis: the account wall comes next (the masks need an account). */
   readonly onGuestBasisDone: (path: FunnelPath) => void
+  /** Opens the tax class question (#651); without it the summary does not ask for the classes. */
+  readonly onAnswerTaxClasses?: () => void
 }
 
 /** The Strom (ADR-0089): one continuous flow through the return, one address per step. */
@@ -65,7 +67,7 @@ export function StromScreen(props: StromScreenProps) {
   )
 }
 
-function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmission, onGuestBasisDone }: StromScreenProps) {
+function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmission, onGuestBasisDone, onAnswerTaxClasses }: StromScreenProps) {
   const bp = useBreakpoint()
   const t = useTheme()
   const styles = makeStyles(t)
@@ -180,7 +182,7 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
             onSaved={() => goNext()}
           />
         ) : (
-          <Summary taxYear={taxYear} answers={answers} facts={facts} onGo={onGo} onOpenSubmission={onOpenSubmission} onExit={onExit} />
+          <Summary taxYear={taxYear} answers={answers} facts={facts} onGo={onGo} onOpenSubmission={onOpenSubmission} onExit={onExit} onAnswerTaxClasses={onAnswerTaxClasses} />
         )}
       </View>
     </ScrollView>
@@ -293,6 +295,7 @@ function Summary({
   onGo,
   onOpenSubmission,
   onExit,
+  onAnswerTaxClasses,
 }: {
   readonly taxYear: number
   readonly answers: Answers
@@ -300,6 +303,7 @@ function Summary({
   readonly onGo: (step: StromStep) => void
   readonly onOpenSubmission: () => void
   readonly onExit: () => void
+  readonly onAnswerTaxClasses: (() => void) | undefined
 }) {
   const t = useTheme()
   const styles = makeStyles(t)
@@ -312,6 +316,8 @@ function Summary({
   const open = facts === null ? [] : steps.filter((s) => isStepOpen(s, answers, facts, options))
   const taken = steps.filter((s) => !open.includes(s))
   const titleOf = (s: StromStep) => stromStepTitle(s, tr, partnerNameOf(facts, tr))
+  // #651: with both spouses earning wages the classes decide the filing duty (§ 46 Abs. 2 Nr. 3a EStG).
+  const asksTaxClasses = onAnswerTaxClasses !== undefined && bothSpousesEarnWages(answers) && answers.steuerklassen === undefined
 
   return (
     <View>
@@ -346,6 +352,14 @@ function Summary({
               {titleOf(s)}
             </Button>
           ))}
+        </View>
+      ) : null}
+      {asksTaxClasses ? (
+        <View style={styles.list}>
+          <Text style={styles.listTitle}>{tr('strom.fertig.steuerklassenHinweis')}</Text>
+          <Button variant="ghost" onPress={onAnswerTaxClasses} style={styles.openButton} testID="strom-steuerklassen">
+            {tr('strom.fertig.steuerklassen')}
+          </Button>
         </View>
       ) : null}
       <Button onPress={onOpenSubmission} testID="strom-abgabe">

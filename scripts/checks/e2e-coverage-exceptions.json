@@ -52,6 +52,9 @@
     "zweifaktor-abschalten-abbrechen": "PR #617, see zweifaktor-abschalten-stepup",
     "empfehlung-authenticator": "the buttons of the second-factor recommendation on „Sicherheit“: it shows only for an account without TOTP, and since ADR-0117 that is an account that signs in with Google or Apple alone (a password account meets the setup before the app). No browser gate can sign in through a real identity provider; covered by SecurityScreen.recommendation.test.tsx (shown without TOTP, both buttons start their setup)",
     "empfehlung-passkey": "see empfehlung-authenticator",
-    "zweifaktor-einrichten": "the start of the authenticator setup on „Sicherheit“, shown only while TOTP is off; see empfehlung-authenticator. A password account sets its factor up on the mandatory setup instead (zweifaktor-pflicht, covered by account-security.mjs); covered by SecurityScreen.test.tsx"
+    "zweifaktor-einrichten": "the start of the authenticator setup on „Sicherheit“, shown only while TOTP is off; see empfehlung-authenticator. A password account sets its factor up on the mandatory setup instead (zweifaktor-pflicht, covered by account-security.mjs); covered by SecurityScreen.test.tsx",
+    "steuerklassen-angeben": "#651: the calculator's way to the tax class question, shown only while the question is unanswered; scenario 28 answers it from the Strom summary first (strom-steuerklassen), which hides this button. Covered by TaxClassComparisonScreen.test.tsx",
+    "nicht-moeglich": "#651: the calculator for a year without an official BMF pseudocode (before 2025) or an unmarried user; the E2E personas file 2025/2026 as married couples. Covered by TaxClassComparisonScreen.test.tsx and tax-class-comparison.service.test.ts",
+    "zustimmung-fehlt": "#651: shown only when a coupled partner withheld consent to share Person B's data (API-3); scenario 28 has no coupling, so B's wage is typed. Covered by TaxClassComparisonScreen.test.tsx and tax-class-comparison.service.test.ts"
   }
 }

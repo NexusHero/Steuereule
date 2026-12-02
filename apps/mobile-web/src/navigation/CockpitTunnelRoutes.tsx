@@ -8,6 +8,7 @@ import { WorkdaysScreen } from '../screens/workdays/WorkdaysScreen'
 import { PlausibilityScreen } from '../screens/plausibility/PlausibilityScreen'
 import { SubmissionScreen } from '../screens/submission/SubmissionScreen'
 import { FilingTypeComparisonScreen } from '../screens/filing-type-comparison/FilingTypeComparisonScreen'
+import { TaxClassComparisonScreen } from '../screens/tax-class-comparison/TaxClassComparisonScreen'
 import { tileById, type TileDefinition } from '../screens/cockpit/tiles'
 import { useShellState } from './ShellState'
 import { RequiresAccount } from './RequiresAccount'
@@ -23,6 +24,7 @@ const CATALOG_ENTRIES: readonly CatalogEntryParam[] = [
   'haushalt',
   'gesundheit',
   'vorauszahlungen',
+  'steuerklassen',
 ]
 
 type Props<T extends keyof CockpitStackParamList> = NativeStackScreenProps<CockpitStackParamList, T>
@@ -179,6 +181,21 @@ export function FilingTypeComparisonRoute({ navigation, route }: Props<'FilingTy
         taxYear={year}
         onBack={() => navigation.navigate('Plausibility', { year }, { pop: true })}
         onDone={() => navigation.navigate('CockpitHome', undefined, { pop: true })}
+        onOpenTaxClasses={() => navigation.navigate('TaxClassComparison', { year })}
+      />
+    </RequiresAccount>
+  )
+}
+
+export function TaxClassComparisonRoute({ navigation, route }: Props<'TaxClassComparison'>) {
+  const year = useYearGuard(route.params?.year, navigation)
+  if (year === null) return null
+  return (
+    <RequiresAccount>
+      <TaxClassComparisonScreen
+        taxYear={year}
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('CockpitHome', undefined, { pop: true }))}
+        onAnswerTaxClasses={() => navigation.navigate('Catalog', { year, entry: 'steuerklassen' })}
       />
     </RequiresAccount>
   )

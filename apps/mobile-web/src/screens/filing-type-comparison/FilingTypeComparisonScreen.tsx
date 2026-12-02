@@ -24,6 +24,8 @@ export interface FilingTypeComparisonScreenProps {
   readonly embedded?: boolean
   /** The joint return is already recorded for the year: married is a fact here, not a question. */
   readonly marriedKnown?: boolean
+  /** Opens the tax class calculator (#651): the classes decide the withholding, this screen the assessment. */
+  readonly onOpenTaxClasses?: () => void
 }
 
 export function FilingTypeComparisonScreen({
@@ -32,6 +34,7 @@ export function FilingTypeComparisonScreen({
   taxYear = runningTaxYear(),
   embedded = false,
   marriedKnown = false,
+  onOpenTaxClasses,
 }: FilingTypeComparisonScreenProps) {
   const bp = useBreakpoint()
   const t = useTheme()
@@ -122,6 +125,12 @@ export function FilingTypeComparisonScreen({
       ) : null}
 
       {ready && query.isSuccess && query.data.data !== null ? <Result dto={query.data.data} /> : null}
+
+      {married === true && onOpenTaxClasses ? (
+        <Button variant="ghost" onPress={onOpenTaxClasses} style={styles.doneCta} testID="steuerklassen-rechner-oeffnen">
+          {tr('steuerklassenRechner.oeffnen')}
+        </Button>
+      ) : null}
 
       {onDone ? (
         <Button onPress={onDone} style={styles.doneCta} testID="veranlagungsartenvergleich-weiter">

@@ -248,6 +248,22 @@ export default defineConfig({
       },
     },
   },
+  // #651 — the tax class calculator: III/V, V/III, IV/IV and IV/IV with factor for a married couple.
+  'steuerklassenvergleich': {
+    input: { target: '../../apps/api/openapi.json', filters: { tags: ['steuerklassenvergleich'] } },
+    output: {
+      target: './src/generated/steuerklassenvergleich.ts',
+      mode: 'split',
+      client: 'react-query',
+      httpClient: 'fetch',
+      mock: true,
+      override: {
+        mutator: { path: './src/http-client.ts', name: 'httpClient' },
+        fetch: THROW_ON_ERROR,
+        mock: { required: true },
+      },
+    },
+  },
   // REQ-025 (ticket 10.5) — the Kapital guided mask + depot-Einordnung + the § 32d Abs. 6
   // Günstigerprüfung: GET the re-entry state, PUT the Kapitalerträge field, GET the bounded
   // comparison. Same `kapital` OpenAPI tag all three endpoints share.

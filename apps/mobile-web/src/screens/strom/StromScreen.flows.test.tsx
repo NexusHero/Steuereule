@@ -33,6 +33,7 @@ interface Handlers {
   onExit?: () => void
   onOpenSubmission?: () => void
   onGuestBasisDone?: (path: string) => void
+  onAnswerTaxClasses?: () => void
   isSignedIn?: boolean
 }
 
@@ -56,6 +57,7 @@ function renderStrom(slug: string | undefined, h: Handlers = {}, beside: ReactNo
         onExit={h.onExit ?? (() => {})}
         onOpenSubmission={h.onOpenSubmission ?? (() => {})}
         onGuestBasisDone={(h.onGuestBasisDone ?? (() => {})) as never}
+        onAnswerTaxClasses={h.onAnswerTaxClasses}
       />
       {beside}
     </>,
@@ -161,6 +163,29 @@ describe('StromScreen summary', () => {
     expect(onOpenSubmission).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByTestId('strom-cockpit'))
     expect(onExit).toHaveBeenCalledOnce()
+  })
+
+  // #651: when both spouses earn wages the tax classes decide the filing duty (§ 46 Abs. 2 Nr. 3a EStG); until they
+  // are answered the summary asks for them, and leads to the question.
+  it('asks a married couple who both earn wages for their tax classes, until they are answered', async () => {
+    const couple: Answers = { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Verheiratet', 'partner-job': 'Angestellt' }
+    serve(couple)
+    const onAnswerTaxClasses = vi.fn()
+    renderStrom('fertig', { onAnswerTaxClasses })
+    fireEvent.click(await screen.findByTestId('strom-steuerklassen'))
+    expect(onAnswerTaxClasses).toHaveBeenCalledOnce()
+  })
+
+  it('does not ask for the tax classes once they are answered, nor of a single person', async () => {
+    serve({ job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Verheiratet', 'partner-job': 'Angestellt', steuerklassen: 'IV/IV' })
+    const first = renderStrom('fertig', { onAnswerTaxClasses: () => {} })
+    await screen.findByTestId('strom-abgabe')
+    expect(screen.queryByTestId('strom-steuerklassen')).toBeNull()
+    first.unmount()
+    serve(PENSIONER)
+    renderStrom('fertig', { onAnswerTaxClasses: () => {} })
+    await screen.findByTestId('strom-abgabe')
+    expect(screen.queryByTestId('strom-steuerklassen')).toBeNull()
   })
 
   it('says there is no estimate yet when none can be given, and names no figure', async () => {

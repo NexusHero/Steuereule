@@ -2081,10 +2081,12 @@
       "av-basisrente-betrag": "Beiträge zu einer Basisrente (Rürup) im Jahr (€, ggf. 0)",
       "av-ksk": "Bist du über die Künstlersozialkasse versichert?",
       "versicherungen": "Zahlst du weitere Versicherungen (Haftpflicht, Unfall, Berufsunfähigkeit, Risikoleben)?",
-      "versicherungen-betrag": "Beiträge für diese Versicherungen im Jahr (€)"
+      "versicherungen-betrag": "Beiträge für diese Versicherungen im Jahr (€)",
+      "steuerklassen": "Welche Steuerklassen habt ihr in diesem Jahr?"
     },
     "hints": {
-      "haushalt-gate": "Nur Arbeits-, Maschinen- und Fahrtkosten zählen, kein Material. Bezahlt per Überweisung, nicht bar."
+      "haushalt-gate": "Nur Arbeits-, Maschinen- und Fahrtkosten zählen, kein Material. Bezahlt per Überweisung, nicht bar.",
+      "steuerklassen": "Die Steuerklassen stehen auf euren Lohnabrechnungen (ELStAM). III/V, V/III und IV/IV mit Faktor machen die Steuererklärung zur Pflicht (§ 46 Abs. 2 Nr. 3a EStG). „III/V“ heißt: du in III, dein Partner in V."
     },
     "options": {
       "Ja": "Ja",
@@ -2106,7 +2108,11 @@
       "weiter": "Verstanden, weiter",
       "Gesetzlich (freiwillig)": "Gesetzlich, freiwillig – ich zahle selbst",
       "Privat": "Privat versichert",
-      "Ausländisch": "Bei einer ausländischen Krankenkasse"
+      "Ausländisch": "Bei einer ausländischen Krankenkasse",
+      "III/V": "III/V (ich in III)",
+      "V/III": "V/III (ich in V)",
+      "IV/IV": "IV/IV",
+      "IV/IV mit Faktor": "IV/IV mit Faktor"
     }
   },
   "strom": {
@@ -2222,7 +2228,9 @@
       "uebernommen": "In deine Erklärung übernommen",
       "offen": "Noch offen",
       "abgabe": "Abgabe vorbereiten",
-      "cockpit": "Zum Cockpit"
+      "cockpit": "Zum Cockpit",
+      "steuerklassenHinweis": "Eure Steuerklassen entscheiden, ob ihr eine Erklärung abgeben müsst.",
+      "steuerklassen": "Steuerklassen angeben"
     }
   },
   "arbeitstage": {
@@ -5363,6 +5371,55 @@
     "Device": "SteuerEule — Gerät verbinden",
     "PasswordReset": "SteuerEule — Neues Passwort",
     "OauthConsent": "SteuerEule — Freigabe",
-    "standard": "SteuerEule"
+    "standard": "SteuerEule",
+    "TaxClassComparison": "SteuerEule — Steuerklassen-Rechner"
+  },
+  "steuerklassenRechner": {
+    "back": "Zurück",
+    "heading": "Steuerklassen vergleichen {{jahr}}",
+    "intro": "Die Steuerklasse ändert nur, wie viel Lohnsteuer jeden Monat einbehalten wird. Die Steuer fürs Jahr bleibt in jeder Variante gleich: Der Unterschied kommt mit der Steuererklärung als Erstattung oder Nachzahlung zurück. Es ist eine Frage des Zeitpunkts, keine Ersparnis.",
+    "bruttoA": "Dein Jahresbrutto (€)",
+    "bruttoB": "Jahresbrutto deines Partners (€)",
+    "placeholder": "z. B. 60.000",
+    "ausLstb": "Aus deiner Lohnsteuerbescheinigung. Du kannst den Betrag ändern.",
+    "ausKopplung": "Aus der Lohnsteuerbescheinigung deines Partners. Du kannst den Betrag ändern.",
+    "zustimmungFehlt": "Dein Partner hat für {{jahr}} noch nicht zugestimmt, dass du seine Zahlen siehst. Gib sein Jahresbrutto selbst ein.",
+    "ungueltig": "Das ist kein Betrag. Schreib ihn wie „60.000“ oder „60.000,50“.",
+    "loading": "Die Steuerklassen werden verglichen …",
+    "loadError": {
+      "heading": "Das hat nicht geklappt.",
+      "message": "Der Vergleich konnte nicht berechnet werden. Prüf die Verbindung und versuch es noch mal.",
+      "retry": "Noch mal versuchen"
+    },
+    "offen": "Gib beide Jahresbruttolöhne ein, dann siehst du alle Varianten.",
+    "jahrOhnePap": "Für {{jahr}} hat das Bundesfinanzministerium keinen Programmablaufplan für die Lohnsteuer im Klartext veröffentlicht. Wir rechnen die Steuerklassen deshalb nur für {{jahre}}.",
+    "und": "und",
+    "nichtVerheiratet": "Der Steuerklassen-Vergleich gilt für Ehepaare und eingetragene Lebenspartner.",
+    "jahressteuer": "Steuer fürs Jahr (Zusammenveranlagung)",
+    "jahressteuerHinweis": "In jeder Variante gleich: Einkommensteuer, Solidaritätszuschlag und Kirchensteuer, wie das Finanzamt sie für den Faktor schätzt (§ 39f EStG).",
+    "kombination": {
+      "III/V": "III/V – du in III",
+      "V/III": "V/III – du in V",
+      "IV/IV": "IV/IV",
+      "IV/IV-Faktor": "IV/IV mit Faktor"
+    },
+    "aktuell": "Aktuell",
+    "keinFaktor": "Kein Faktor möglich: Bei euren Löhnen wäre er nicht kleiner als 1, das Faktorverfahren ändert dann nichts an IV/IV.",
+    "du": "Du",
+    "partner": "Partner",
+    "nettoZeile": "{{wer}} netto im Monat (Klasse {{klasse}})",
+    "faktor": "Faktor {{faktor}}",
+    "nettoOffen": "nicht berechnet (Übergangsbereich)",
+    "einbehalten": "Einbehalten im Jahr",
+    "mitErklaerung": "Mit der Steuererklärung",
+    "nachzahlung": "Nachzahlung {{betrag}}",
+    "erstattung": "Erstattung {{betrag}}",
+    "ausgeglichen": "ausgeglichen",
+    "pflicht": "Steuererklärung Pflicht (§ 46 Abs. 2 Nr. 3a EStG)",
+    "lohnersatz": "Elterngeld, Krankengeld und Arbeitslosengeld I richten sich nach dem Netto. Die Steuerklasse kann diese Leistungen erhöhen oder senken; das rechnen wir hier nicht. Plant ihr eine solche Leistung, lasst euch vor dem Wechsel beraten.",
+    "annahmen": "Gerechnet mit gesetzlicher Kranken- und Pflegeversicherung, dem durchschnittlichen Zusatzbeitrag ({{satz}} %), ohne Kinder, Freibeträge und Kirchensteuer. Unter 2.000 € im Monat (Übergangsbereich) zeigen wir kein Netto.",
+    "wechsel": "Die Steuerklasse wechselt ihr beim Finanzamt, zum Beispiel mit dem Antrag auf Steuerklassenwechsel in ELSTER.",
+    "angeben": "Eure aktuellen Steuerklassen angeben",
+    "oeffnen": "Steuerklassen vergleichen"
   }
 }

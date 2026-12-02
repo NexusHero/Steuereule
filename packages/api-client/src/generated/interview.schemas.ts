@@ -78,6 +78,7 @@ export const InterviewControllerGetInterviewEintrag = {
   gesundheit: 'gesundheit',
   vorauszahlungen: 'vorauszahlungen',
   berufsprofil: 'berufsprofil',
+  steuerklassen: 'steuerklassen',
 } as const;
 
 export type InterviewControllerPostAnswerParams = {
