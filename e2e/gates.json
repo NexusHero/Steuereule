@@ -291,6 +291,15 @@
       ]
     },
     {
+      "id": "account-reminders",
+      "group": "account-and-session",
+      "name": "Deadline reminders (ADR-0118) — profile switches, save and load failures, unconfirmed address, one-click unsubscribe page",
+      "commands": [
+        "node e2e/account/reminders.mjs"
+      ],
+      "why": "Needs DATABASE_URL (job env) to un-confirm the address, and BETTER_AUTH_SECRET to sign the unsubscribe token the reminder e-mail carries."
+    },
+    {
       "id": "submission-confirmation",
       "group": "tax-flows",
       "name": "Confirmation screen and plausibility step (#450 5B) — proposals accept/dismiss, Anlage confirm, change, continue",
