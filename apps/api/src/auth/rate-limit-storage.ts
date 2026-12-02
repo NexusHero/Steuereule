@@ -37,10 +37,11 @@ export interface RateLimitStorageOptions {
  * per-process budget on every instance (audit 2026-12-02, ADR-0107 amendment). Keys are the per-account
  * keys of the sign-in and reset hooks and better-auth's own `<address><path>` keys for these paths.
  */
-const FAIL_CLOSED_KEY = /^(sign-in-account:|password-reset-email:)|\/(sign-in\/|request-password-reset$|forget-password$|reset-password$)/
+const FAIL_CLOSED_ACCOUNT_KEY = /^(?:sign-in-account|password-reset-email):/
+const FAIL_CLOSED_PATH_KEY = /\/(?:sign-in\/|(?:request-password-reset|forget-password|reset-password)$)/
 
 export function isFailClosedKey(key: string): boolean {
-  return FAIL_CLOSED_KEY.test(key)
+  return FAIL_CLOSED_ACCOUNT_KEY.test(key) || FAIL_CLOSED_PATH_KEY.test(key)
 }
 
 /** How long a refused caller is told to wait while the shared store is unavailable. */
