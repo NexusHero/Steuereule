@@ -10307,7 +10307,8 @@
           "invitationCode": {
             "type": "string",
             "nullable": true,
-            "example": "9F3A0C71B2E4D658"
+            "example": "9F3A0C71B2E4D658",
+            "description": "The code, in the answer of the call that minted it and nowhere else: the server stores only its hash."
           },
           "invitationCodeValidUntil": {
             "type": "string",
@@ -10355,6 +10356,10 @@
               "zusammen"
             ],
             "example": "zusammen"
+          },
+          "newInvitation": {
+            "type": "boolean",
+            "description": "With an open invitation: replace it by a new code (the stored one cannot be shown again). Needs the step-up."
           }
         },
         "required": [

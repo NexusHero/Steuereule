@@ -63,7 +63,10 @@ export interface LinkResponseDto {
   filingType: LinkResponseDtoFilingType;
   /** @nullable */
   personBUserId?: string | null;
-  /** @nullable */
+  /**
+     * The code, in the answer of the call that minted it and nowhere else: the server stores only its hash.
+     * @nullable
+     */
   invitationCode?: string | null;
   /**
      * After this moment the code no longer links.
@@ -92,5 +95,7 @@ export const SetLinkDtoFilingType = {
 
 export interface SetLinkDto {
   filingType: SetLinkDtoFilingType;
+  /** With an open invitation: replace it by a new code (the stored one cannot be shown again). Needs the step-up. */
+  newInvitation?: boolean;
 }
 

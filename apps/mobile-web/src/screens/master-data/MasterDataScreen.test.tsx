@@ -123,7 +123,7 @@ describe('StammdatenScreen (ADR-0050)', () => {
     const JOINT: LinkResponseDto = {
       filingType: 'zusammen',
       personBUserId: 'spouse_user-a_2025',
-      invitationCode: '9F3A0C71B2E4D658',
+      invitationCode: null,
       personBHasOwnAccount: false,
       personB: { firstName: 'Bea', lastName: 'Muster', steuerId: null, geburtsdatum: null, religion: null, beruf: null },
     }
@@ -137,18 +137,42 @@ describe('StammdatenScreen (ADR-0050)', () => {
       expect(await screen.findByTestId('personb-vorname')).toBeTruthy()
     })
 
-    it('names how long the invite code is valid, and when it has expired', async () => {
+    it('shows the invite code once, from the answer that minted it, and not again on a later read', async () => {
+      const minted = { ...JOINT, invitationCode: '9F3A0C71B2E4D658', invitationCodeValidUntil: '2999-01-14T10:00:00.000Z' }
+      const stored = { ...JOINT, invitationCode: null, invitationCodeValidUntil: '2999-01-14T10:00:00.000Z' }
+      let created = false
       server.use(
         http.get('*/v1/stammdaten', () => HttpResponse.json(MARRIED)),
-        http.get('*/v1/steuerjahre/:jahr/kopplung', () =>
-          HttpResponse.json({ ...JOINT, invitationCodeValidUntil: '2999-01-14T10:00:00.000Z' }),
-        ),
+        http.get('*/v1/steuerjahre/:jahr/kopplung', () => HttpResponse.json(created ? stored : { filingType: 'zusammen', personB: JOINT.personB, personBUserId: JOINT.personBUserId, personBHasOwnAccount: false, invitationCode: null, invitationCodeValidUntil: null })),
+        http.put('*/v1/steuerjahre/:jahr/kopplung', () => {
+          created = true
+          return HttpResponse.json(minted)
+        }),
       )
       renderScreen()
+      fireEvent.click(await screen.findByTestId('kopplung-einladung-erstellen'))
       expect(await screen.findByText('Einladungscode für Partner-Account: 9F3A0C71B2E4D658 (gültig bis 14.01.2999)')).toBeTruthy()
     })
 
-    it('says an expired invite code is expired instead of showing it', async () => {
+    it('names an open invitation by its validity only and offers a replacement, never a code', async () => {
+      const bodies: unknown[] = []
+      server.use(
+        http.get('*/v1/stammdaten', () => HttpResponse.json(MARRIED)),
+        http.get('*/v1/steuerjahre/:jahr/kopplung', () => HttpResponse.json({ ...JOINT, invitationCodeValidUntil: '2999-01-14T10:00:00.000Z' })),
+        http.put('*/v1/steuerjahre/:jahr/kopplung', async ({ request }) => {
+          bodies.push(await request.json())
+          return HttpResponse.json({ ...JOINT, invitationCode: 'AAAABBBBCCCCDDDD', invitationCodeValidUntil: '2999-01-14T10:00:00.000Z' })
+        }),
+      )
+      renderScreen()
+      expect((await screen.findByTestId('kopplung-einladung-offen')).textContent).toContain('14.01.2999')
+      expect(screen.queryByTestId('kopplung-code-anzeige')).toBeNull()
+      fireEvent.click(screen.getByTestId('kopplung-einladung-neu'))
+      expect(await screen.findByText(/AAAABBBBCCCCDDDD/)).toBeTruthy()
+      expect(bodies).toEqual([{ filingType: 'zusammen', newInvitation: true }])
+    })
+
+    it('says an expired invitation is expired and offers a new one', async () => {
       server.use(
         http.get('*/v1/stammdaten', () => HttpResponse.json(MARRIED)),
         http.get('*/v1/steuerjahre/:jahr/kopplung', () =>
@@ -157,7 +181,7 @@ describe('StammdatenScreen (ADR-0050)', () => {
       )
       renderScreen()
       expect(await screen.findByText(/Einladungscode ist abgelaufen/)).toBeTruthy()
-      expect(screen.queryByText(/9F3A0C71B2E4D658/)).toBeNull()
+      expect(screen.getByTestId('kopplung-einladung-erstellen')).toBeTruthy()
     })
 
     it("opens the partner's masks while the partner has no own account", async () => {

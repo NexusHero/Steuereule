@@ -891,7 +891,7 @@ exports[`the field access of every screen, characterised > kopplung 1`] = `
   },
   "afterSamples": {
     "filingType": "zusammen",
-    "invitationCode": "12",
+    "invitationCode": null,
   },
   "edges": [
     "filingType = "einzel" -> true",

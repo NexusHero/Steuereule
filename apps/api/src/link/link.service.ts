@@ -1,7 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { HouseholdAccessService, linkActiveIn } from '../household-core/household-access.service.js'
 import { ForbiddenError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
-import { randomBytes } from 'node:crypto'
+import { hashInvitationCode, newInvitationCode } from './invitation-code.js'
 import { withSystemDatabaseAccess } from '../common/database-identity.js'
 import { AuditService } from '../audit/audit.service.js'
 import { PROFILE_REPOSITORY, type ProfileRepository } from '../profile/profile.repository.js'
@@ -30,15 +30,14 @@ export function recordedSpouseUserId(row: PartnerCouplingRecord | null, userId: 
   return row.personBUserId
 }
 
-function newInvitation(now: Date): { invitationCode: string; invitationCodeValidUntil: Date } {
-  return {
-    invitationCode: randomBytes(8).toString('hex').toUpperCase(),
-    invitationCodeValidUntil: new Date(now.getTime() + INVITATION_VALID_MS),
-  }
+/** A fresh invitation: the plain code (handed out once) and what is stored of it. */
+function newInvitation(now: Date): { code: string; invitationCodeHash: string; invitationCodeValidUntil: Date } {
+  const code = newInvitationCode()
+  return { code, invitationCodeHash: hashInvitationCode(code), invitationCodeValidUntil: new Date(now.getTime() + INVITATION_VALID_MS) }
 }
 
 function invitationValid(row: PartnerCouplingRecord, now: Date): boolean {
-  return row.invitationCode !== null && row.invitationCodeValidUntil !== null && row.invitationCodeValidUntil > now
+  return row.invitationCodeHash !== null && row.invitationCodeValidUntil !== null && row.invitationCodeValidUntil > now
 }
 
 function emptyMasterData(): MasterDataRecord {
@@ -95,7 +94,8 @@ export class LinkService {
     return {
       filingType: row.filingType,
       personBUserId: row.personBUserId,
-      invitationCode: row.invitationCode,
+      // Only the call that minted a code returns it (`set`); a stored invitation is shown as its validity alone.
+      invitationCode: null,
       invitationCodeValidUntil: row.invitationCodeValidUntil?.toISOString() ?? null,
       personBHasOwnAccount: personBHasOwnAccount(row),
       personB,
@@ -177,7 +177,7 @@ export class LinkService {
           this.repository.upsert(userId, taxYear, {
             filingType: 'zusammen',
             personBUserId: partner.personBUserId,
-            invitationCode: null,
+            invitationCodeHash: null,
             invitationCodeValidUntil: null,
             personBConsentedAt: null,
           }),
@@ -185,27 +185,33 @@ export class LinkService {
         return this.get(userId, taxYear)
       }
       const remains = existing?.filingType === 'zusammen' && existing.personBUserId !== ''
-      const keeps = remains && (personBHasOwnAccount(existing) || invitationValid(existing, now))
+      // An open invitation is kept, but its code cannot be shown again (only its hash is stored): `newInvitation`
+      // asks for a replacement, which is a new invitation and so takes the step-up like the first one.
+      const replaces = dto.newInvitation === true
+      const keeps = remains && (personBHasOwnAccount(existing) || (invitationValid(existing, now) && !replaces))
       if (!keeps && authorizeInvitation) await authorizeInvitation()
+      const minted = !keeps && authorizeInvitation ? newInvitation(now) : null
       const invitation =
         remains && personBHasOwnAccount(existing)
-          ? { invitationCode: null, invitationCodeValidUntil: null }
-          : remains && invitationValid(existing, now)
-            ? { invitationCode: existing.invitationCode, invitationCodeValidUntil: existing.invitationCodeValidUntil }
-            : authorizeInvitation
-              ? newInvitation(now)
-              : { invitationCode: null, invitationCodeValidUntil: null }
+          ? { invitationCodeHash: null, invitationCodeValidUntil: null }
+          : minted !== null
+            ? { invitationCodeHash: minted.invitationCodeHash, invitationCodeValidUntil: minted.invitationCodeValidUntil }
+            : remains && invitationValid(existing, now)
+              ? { invitationCodeHash: existing.invitationCodeHash, invitationCodeValidUntil: existing.invitationCodeValidUntil }
+              : { invitationCodeHash: null, invitationCodeValidUntil: null }
       await this.repository.upsert(userId, taxYear, {
         filingType: 'zusammen',
         personBUserId: remains ? existing.personBUserId : shadowIdOf(userId, taxYear),
         ...invitation,
       })
       if (!remains) await this.prefillSpouseFromHousehold(userId, taxYear, shadowIdOf(userId, taxYear))
+      // The plain code leaves the server in this answer only.
+      if (minted !== null) return { ...(await this.get(userId, taxYear)), invitationCode: minted.code }
     } else {
       await this.repository.upsert(userId, taxYear, {
         filingType: 'einzel',
         personBUserId: '',
-        invitationCode: null,
+        invitationCodeHash: null,
         invitationCodeValidUntil: null,
         personBConsentedAt: null,
       })
@@ -285,7 +291,7 @@ export class LinkService {
    */
   private async redeemInvitation(userId: string, taxYear: number, code: string, now: Date): Promise<void> {
     const asSystem = <T>(work: () => Promise<T>): Promise<T> => withSystemDatabaseAccess('partner-invitation', work)
-    const row = await asSystem(() => this.repository.findByInvitationCode(code))
+    const row = await asSystem(() => this.repository.findByInvitationCodeHash(hashInvitationCode(code)))
     if (!row || row.taxYear !== taxYear) {
       throw new NotFoundError('INVITATION_CODE_INVALID', 'The invitation code is invalid.')
     }
@@ -303,7 +309,7 @@ export class LinkService {
       throw new InvalidInputError('ALREADY_COUPLED', 'This year is already coupled with another account.')
     }
     // One code, one redeemer (API-8): the claim is a compare-and-set; a concurrent second redeemer loses.
-    const claimed = await asSystem(() => this.repository.claimInvitation(code, taxYear, userId, now))
+    const claimed = await asSystem(() => this.repository.claimInvitation(hashInvitationCode(code), taxYear, userId, now))
     if (!claimed) throw new NotFoundError('INVITATION_CODE_INVALID', 'The invitation code is invalid.')
     if (ownPlaceholder) await this.repository.delete(userId, taxYear)
     await asSystem(async () => this.household?.linkPartner(row.personAUserId, userId, taxYear))

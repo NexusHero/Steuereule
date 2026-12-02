@@ -68,7 +68,7 @@ function readerOf(records: Partial<TaxCaseRecords> = {}): TaxCaseReader {
 }
 
 function coupling(personBUserId: string): PartnerCouplingRecord {
-  return { id: 'c1', personAUserId: A, personBUserId, taxYear: YEAR, filingType: 'zusammen', invitationCode: null, invitationCodeValidUntil: null }
+  return { id: 'c1', personAUserId: A, personBUserId, taxYear: YEAR, filingType: 'zusammen', invitationCodeHash: null, invitationCodeValidUntil: null }
 }
 
 function linkService() {

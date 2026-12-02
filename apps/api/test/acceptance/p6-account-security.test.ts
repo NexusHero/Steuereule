@@ -5,6 +5,7 @@
 //   API-3   a later year of the link shows A nothing of B until B agrees in B's own app.
 //   WEB-22  the session list carries no token; a session is revoked by its id.
 //   H2-17   the consent screen's client lookup creates no guest and does not echo the id.
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
 import { BETTER_AUTH_STEP_UP } from '../../src/auth/step-up-policy.js'
@@ -112,6 +113,21 @@ describe('P6 — account and security', () => {
     expect(response.status).toBe(200)
     return ((await response.json()) as { invitationCode: string }).invitationCode
   }
+
+  it('audit 2026-12-02: the database holds only the hash of an invitation code, and the code works once from the answer that minted it', async () => {
+    const a = await signUp('p6-hash-a@example.com')
+    const b = await signUp('p6-hash-b@example.com')
+    const code = await invitation(a.cookie, 2025)
+    const row = await prisma.taxYearLink.findFirstOrThrow({ where: { personAUserId: a.userId, taxYear: 2025 } })
+    expect(row.invitationCode).toBeNull()
+    expect(row.invitationCodeHash).toBe(createHash('sha256').update(code).digest('hex'))
+    expect(JSON.stringify(row)).not.toContain(code)
+    // A later read shows the validity, never the code.
+    const read = (await (await fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung`, { headers: { cookie: a.cookie } })).json()) as { invitationCode: string | null; invitationCodeValidUntil: string | null }
+    expect(read.invitationCode).toBeNull()
+    expect(read.invitationCodeValidUntil).not.toBeNull()
+    expect((await fetch(`${baseUrl}/v1/steuerjahre/2025/kopplung/beitreten/${code}`, json(b.cookie, {}))).status).toBe(200)
+  })
 
   it('API-12/API-8: joining needs a step-up, and of two redeemers of one code exactly one wins', async () => {
     const a = await signUp('p6-a@example.com')

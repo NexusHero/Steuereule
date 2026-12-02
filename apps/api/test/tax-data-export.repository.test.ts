@@ -106,6 +106,9 @@ describe('toExportEntry', () => {
       invitationCode: '9F3A0C71B2E4D658', invitationCodeValidUntil: new Date('2026-03-01T00:00:00.000Z'),
     })
     expect(JSON.stringify(entry)).not.toContain('9F3A0C71B2E4D658')
+    // The stored hash of a code is as good as a secret to a guesser: not exported either.
+    const hashed = toExportEntry('Steuerjahr-Kopplung', 'TaxYearLink', { id: 'k1', personAUserId: 'a', personBUserId: 'spouse_a_2025', taxYear: 2025, filingType: 'zusammen', invitationCodeHash: 'a'.repeat(64) })
+    expect(JSON.stringify(hashed)).not.toContain('a'.repeat(64))
   })
 
   it('names each figure by its database column, so the download keeps its German keys', () => {

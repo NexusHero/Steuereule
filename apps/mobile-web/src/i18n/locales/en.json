@@ -1330,6 +1330,8 @@
     },
     "ohneReligion": "Saved – except the religion: your consent is still missing for it.",
     "kopplung": {
+      "einladungOffen": "An invitation code is open (valid until {{datum}}). For security it is shown only once, right after it is created.",
+      "einladungNeu": "Create a new invitation code (the old one stops working)",
       "codeAbgelaufenNeu": "The invitation code has expired. Choose joint assessment again to get a new one.",
       "codeGueltigBis": " (valid until {{datum}})",
       "codeAnzeige": "Invitation code for your partner's account: {{code}}{{bis}}",

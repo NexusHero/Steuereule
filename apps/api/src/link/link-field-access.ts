@@ -1,4 +1,5 @@
 import type { ScreenAccess } from '../common/screen-access.js'
+import { hashInvitationCode } from './invitation-code.js'
 import type { PartnerCouplingRepository } from './link.repository.js'
 
 export const LINK_ACCESS_FIELDS = ['filingType', 'invitationCode'] as const
@@ -21,7 +22,8 @@ export function linkFieldAccess(link: PartnerCouplingRepository, setFilingType?:
       const l = await link.findByUserAndYear(userId, taxYear)
       return {
         filingType: l?.filingType ?? null,
-        invitationCode: l?.invitationCode ?? null,
+        // The code itself is not stored (only its hash), so there is nothing to read back.
+        invitationCode: null,
       }
     },
     async write(userId, taxYear, _instance, field, value) {
@@ -35,7 +37,7 @@ export function linkFieldAccess(link: PartnerCouplingRepository, setFilingType?:
         await link.upsert(userId, taxYear, {
           personBUserId: current?.personBUserId ?? '',
           filingType,
-          invitationCode: current?.invitationCode ?? null,
+          invitationCodeHash: current?.invitationCodeHash ?? null,
         })
         return true
       }
@@ -43,7 +45,7 @@ export function linkFieldAccess(link: PartnerCouplingRepository, setFilingType?:
         await link.upsert(userId, taxYear, {
           personBUserId: current?.personBUserId ?? '',
           filingType: current?.filingType ?? 'einzel',
-          invitationCode: value,
+          invitationCodeHash: typeof value === 'string' && value !== '' ? hashInvitationCode(value) : null,
         })
         return true
       }

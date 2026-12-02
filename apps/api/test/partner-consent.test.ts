@@ -13,7 +13,7 @@ const year = (over: Partial<PartnerCouplingRecord>): PartnerCouplingRecord => ({
   personBUserId: 'b',
   taxYear: 2026,
   filingType: 'zusammen',
-  invitationCode: null,
+  invitationCodeHash: null,
   invitationCodeValidUntil: null,
   personBConsentedAt: null,
   ...over,

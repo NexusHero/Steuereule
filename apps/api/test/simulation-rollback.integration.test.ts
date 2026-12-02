@@ -76,7 +76,7 @@ describe('a simulation leaves the database as it was — real Postgres', () => {
   it.each([['zusammen'], ['einzel']])('auswirkung_simulieren on kopplung.filingType = %s changes nothing', async (filingType) => {
     const userId = newUser()
     // A joint return the user has, with her placeholder Person B: „einzel“ on trial must not cut it.
-    if (filingType === 'einzel') await runAsDatabaseUser(userId, () => links.upsert(userId, YEAR, { personBUserId: `spouse_${userId}_${YEAR}`, filingType: 'zusammen', invitationCode: null, invitationCodeValidUntil: null }))
+    if (filingType === 'einzel') await runAsDatabaseUser(userId, () => links.upsert(userId, YEAR, { personBUserId: `spouse_${userId}_${YEAR}`, filingType: 'zusammen', invitationCodeHash: null, invitationCodeValidUntil: null }))
     const before = await snapshot(userId)
 
     await runAsDatabaseUser(userId, () => report.simulate(userId, YEAR, 'kopplung', 'filingType', filingType))

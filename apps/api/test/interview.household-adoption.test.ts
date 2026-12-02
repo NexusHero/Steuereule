@@ -52,7 +52,7 @@ describe('interview answers reach the household (UX review H3)', () => {
   it('never overwrites a Familienstand or Veranlagungsart the user chose', async () => {
     const { service, masterData, links } = setup()
     await masterData.save('u', { ...((await masterData.findByUserId('u')) ?? ({} as never)), familienstand: 'dauernd getrennt' } as never)
-    await links.upsert('u', YEAR, { filingType: 'einzel', personBUserId: '', invitationCode: null, invitationCodeValidUntil: null })
+    await links.upsert('u', YEAR, { filingType: 'einzel', personBUserId: '', invitationCodeHash: null, invitationCodeValidUntil: null })
     await answerUpToMarried(service, 'Verheiratet')
 
     expect((await masterData.findByUserId('u'))?.familienstand).toBe('dauernd getrennt')

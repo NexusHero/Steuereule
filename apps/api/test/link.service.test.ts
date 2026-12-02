@@ -95,7 +95,29 @@ describe('KopplungService', () => {
     const created = new Date('2025-03-01T10:00:00Z')
     const first = await service.set('user-a', year, { filingType: 'zusammen' }, created, STEPPED_UP)
     const again = await service.set('user-a', year, { filingType: 'zusammen' }, new Date('2025-03-05T10:00:00Z'), STEPPED_UP)
-    expect(again.invitationCode).toBe(first.invitationCode)
+    // Kept, but its code was shown once, with the call that minted it: the stored invitation is only its validity.
+    expect(again.invitationCode).toBeNull()
+    expect(again.invitationCodeValidUntil).toBe(first.invitationCodeValidUntil)
+    expect((await service.joinWithCode('user-b', year, first.invitationCode!, new Date('2025-03-06T10:00:00Z'))).personBHasOwnAccount).toBe(true)
+  })
+
+  it('stores no readable code: a read shows only the validity, and a replacement ends the old code', async () => {
+    const { service } = setup()
+    const first = await service.set('user-a', year, { filingType: 'zusammen' }, new Date(), STEPPED_UP)
+    expect(first.invitationCode).toMatch(/^[0-9A-F]{16}$/)
+    expect(await service.get('user-a', year)).toMatchObject({ invitationCode: null, invitationCodeValidUntil: first.invitationCodeValidUntil })
+    const replaced = await service.set('user-a', year, { filingType: 'zusammen', newInvitation: true }, new Date(), STEPPED_UP)
+    expect(replaced.invitationCode).toMatch(/^[0-9A-F]{16}$/)
+    expect(replaced.invitationCode).not.toBe(first.invitationCode)
+    await expect(service.joinWithCode('user-b', year, first.invitationCode!)).rejects.toMatchObject({ code: 'INVITATION_CODE_INVALID' })
+    expect((await service.joinWithCode('user-b', year, ` ${replaced.invitationCode!.toLowerCase()} `)).personBHasOwnAccount).toBe(true)
+  })
+
+  it('a replacement is a new invitation: it needs the step-up', async () => {
+    const { service } = setup()
+    await service.set('user-a', year, { filingType: 'zusammen' }, new Date(), STEPPED_UP)
+    const refused = async (): Promise<void> => Promise.reject(Object.assign(new Error('stale'), { code: 'FRESH_AUTH_REQUIRED' }))
+    await expect(service.set('user-a', year, { filingType: 'zusammen', newInvitation: true }, new Date(), refused)).rejects.toMatchObject({ code: 'FRESH_AUTH_REQUIRED' })
   })
 
   it("redeeming a code reads and claims A's row and links A's household as the system, and nothing else (P11)", async () => {
@@ -122,7 +144,7 @@ describe('KopplungService', () => {
     identities.length = 0
     await runAsDatabaseUser('user-b', () => service.joinWithCode('user-b', year, invitationCode!))
     expect(identities).toEqual([
-      'findByInvitationCode: partner-invitation',
+      'findByInvitationCodeHash: partner-invitation',
       'findByUserAndYear: user-b',
       'claimInvitation: partner-invitation',
       'linkPartner: partner-invitation',
@@ -256,7 +278,9 @@ describe('a new invitation code grants a third party access (step-up rule, grant
     const counting = async (): Promise<void> => void asked++
     const first = await service.set('user-a', year, { filingType: 'zusammen' }, new Date(), counting)
     const again = await service.set('user-a', year, { filingType: 'zusammen' }, new Date(), counting)
-    expect(again.invitationCode).toBe(first.invitationCode)
+    expect(first.invitationCode).not.toBeNull()
+    expect(again.invitationCode).toBeNull()
+    expect(again.invitationCodeValidUntil).toBe(first.invitationCodeValidUntil)
     await service.set('user-a', year, { filingType: 'einzel' }, new Date(), counting)
     expect(asked).toBe(1)
   })

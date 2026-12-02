@@ -313,9 +313,6 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner }: MasterDat
 }
 
 function invitationNotice(code: string, validUntil: string | null, t: Tr): string {
-  if (validUntil !== null && new Date(validUntil) <= new Date()) {
-    return t('stammdaten.kopplung.codeAbgelaufenNeu')
-  }
   const to = validUntil ? t('stammdaten.kopplung.codeGueltigBis', { datum: formatGermanDate(validUntil.slice(0, 10)) }) : ''
   return t('stammdaten.kopplung.codeAnzeige', { code, bis: to })
 }
@@ -369,22 +366,33 @@ function LoadedLinkSection({
   // A new invitation code lets whoever holds it reach this year: on an older session it needs the step-up first.
   const [kindStepUp, setKindStepUp] = useState<'zusammen' | null>(null)
   const confirmSingle = useConfirmAction('singleAssessment')
+  // The server stores only a hash of the code, so the code exists in the answer that minted it and nowhere else:
+  // it stays on this screen until it is left (audit 2026-12-02).
+  const [issued, setIssued] = useState<{ readonly code: string; readonly validUntil: string | null } | null>(null)
+  const [replaceInvitation, setReplaceInvitation] = useState(false)
 
   const filingType = current.filingType
   const personB = current.personB ?? null
+  const validUntil = current.invitationCodeValidUntil ? new Date(current.invitationCodeValidUntil) : null
+  const invitationOpen = validUntil !== null && validUntil > new Date()
+  const invitationExpired = validUntil !== null && !invitationOpen
   const partnerDisplayName = personB?.firstName || t('stammdaten.kopplung.deinPartner')
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: getLinkControllerGetQueryKey(taxYear) })
   }
 
-  const selectKind = (kind: 'zusammen' | 'einzel') => {
+  const selectKind = (kind: 'zusammen' | 'einzel', replace = false) => {
     setKindError(null)
+    setReplaceInvitation(replace)
     setLink.mutate(
-      { jahr: taxYear, data: { filingType: kind } },
+      { jahr: taxYear, data: { filingType: kind, ...(replace ? { newInvitation: true } : {}) } },
       {
-        onSuccess: () => {
+        onSuccess: (response) => {
           setKindStepUp(null)
+          setReplaceInvitation(false)
+          const minted = response.data.invitationCode
+          setIssued(kind === 'zusammen' && minted ? { code: minted, validUntil: response.data.invitationCodeValidUntil ?? null } : null)
           invalidate()
         },
         onError: (error) => {
@@ -451,7 +459,7 @@ function LoadedLinkSection({
             {t('stammdaten.kopplung.einzel')}
           </Chip>
         </View>
-        {kindStepUp ? <StepUpInline testID="kopplung-einladung-stepup" onConfirmed={() => selectKind('zusammen')} onCancel={() => setKindStepUp(null)} /> : null}
+        {kindStepUp ? <StepUpInline testID="kopplung-einladung-stepup" onConfirmed={() => selectKind('zusammen', replaceInvitation)} onCancel={() => setKindStepUp(null)} /> : null}
         {kindError ? (
           <Text style={{ ...theme.type.small, color: theme.color.tinte }} accessibilityRole="alert" testID="kopplung-art-fehler">
             {kindError}
@@ -467,14 +475,30 @@ function LoadedLinkSection({
         </Text>
       ) : filingType === 'zusammen' ? (
         <View>
-          {current.invitationCode ? (
+          {issued ? (
             <Text style={{ ...theme.type.meta, color: theme.color.tinte2, marginBottom: theme.space.s2 }} testID="kopplung-code-anzeige">
-              {invitationNotice(current.invitationCode, current.invitationCodeValidUntil ?? null, t)}
+              {invitationNotice(issued.code, issued.validUntil, t)}
             </Text>
+          ) : invitationOpen ? (
+            <View>
+              <Text style={{ ...theme.type.meta, color: theme.color.tinte2, marginBottom: theme.space.s2 }} testID="kopplung-einladung-offen">
+                {t('stammdaten.kopplung.einladungOffen', { datum: formatGermanDate((current.invitationCodeValidUntil ?? '').slice(0, 10)) })}
+              </Text>
+              {!kindStepUp ? (
+                <Button variant="ghost" onPress={() => selectKind('zusammen', true)} disabled={setLink.isPending} testID="kopplung-einladung-neu">
+                  {t('stammdaten.kopplung.einladungNeu')}
+                </Button>
+              ) : null}
+            </View>
           ) : !kindStepUp ? (
-            <Button variant="ghost" onPress={() => selectKind('zusammen')} disabled={setLink.isPending} testID="kopplung-einladung-erstellen">
-              {t('stammdaten.kopplungStand.einladungErstellen')}
-            </Button>
+            <View>
+              {invitationExpired ? (
+                <Text style={{ ...theme.type.meta, color: theme.color.tinte2, marginBottom: theme.space.s2 }}>{t('stammdaten.kopplung.codeAbgelaufenNeu')}</Text>
+              ) : null}
+              <Button variant="ghost" onPress={() => selectKind('zusammen')} disabled={setLink.isPending} testID="kopplung-einladung-erstellen">
+                {t('stammdaten.kopplungStand.einladungErstellen')}
+              </Button>
+            </View>
           ) : null}
           {/* Keyed by the stored values: the fields start from what is stored and follow it after a save. */}
           <PersonBForm key={JSON.stringify(personB)} taxYear={taxYear} personB={personB} onSaved={invalidate} />

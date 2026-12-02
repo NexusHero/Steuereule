@@ -1330,6 +1330,8 @@
     },
     "ohneReligion": "Gespeichert – nur die Religion nicht: Dafür fehlt noch deine Einwilligung.",
     "kopplung": {
+      "einladungOffen": "Es ist ein Einladungscode offen (gültig bis {{datum}}). Aus Sicherheitsgründen wird er nur einmal angezeigt, direkt nach dem Erstellen.",
+      "einladungNeu": "Neuen Einladungscode erstellen (der alte wird ungültig)",
       "codeAbgelaufenNeu": "Der Einladungscode ist abgelaufen — wähle erneut Zusammenveranlagung für einen neuen.",
       "codeGueltigBis": " (gültig bis {{datum}})",
       "codeAnzeige": "Einladungscode für Partner-Account: {{code}}{{bis}}",

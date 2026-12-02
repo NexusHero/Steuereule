@@ -199,9 +199,10 @@ async function main() {
     const invitationCode = notice.match(/([0-9A-F]{16})/i)?.[1]
     if (!invitationCode) fail(`Row 2: no invitation code in „${notice}“`)
     const withCode = await call(a.api, 'GET', `/v1/steuerjahre/${JOIN_YEAR}/kopplung`)
-    if (withCode.invitationCode !== invitationCode) fail(`Row 2: the mask shows ${invitationCode}, the API has ${withCode.invitationCode}`)
+    // The server stores only a hash: a read of the link shows the validity and no code (audit 2026-12-02).
+    if (withCode.invitationCode !== null || !withCode.invitationCodeValidUntil) fail(`Row 2: a read must show the validity and no code, got ${JSON.stringify(withCode)}`)
     if ((await pageA.locator(tid('kopplung-einladung-erstellen')).count()) !== 0) fail('Row 2: with a code shown, „Einladungscode erstellen“ must be gone')
-    console.log(`[${TAG}] ✅ Row 2 — kopplung-einladung-erstellen: after the step-up the mask shows the stored code`)
+    console.log(`[${TAG}] ✅ Row 2 — kopplung-einladung-erstellen: after the step-up the mask shows the new code once`)
 
     // --- Row 3 — B joins with the code --------------------------------------------------------------------------
     ageSessions(sql, b.email)

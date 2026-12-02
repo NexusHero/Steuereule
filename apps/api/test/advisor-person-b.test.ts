@@ -204,7 +204,8 @@ describe('the owl refuses a draft for Person B where there is none to write for'
     const { kit } = kitWith([stage({ screen: 'commute', field: 'oneWayKm', newValue: '24', label: 'Arbeitsweg Person B', person: 'B' }), new AIMessageChunk({ content: 'Ok.' })])
     await jointReturn(kit)
     const action = metaOf(await collect(kit.service.streamMessage(USER, YEAR, { message: 'Meine Frau fährt 24 km.' }))).action!
-    const link = await kit.linkService.get(USER, YEAR)
+    // The stored invitation shows no code any more: a replacement is minted to hand to B.
+    const link = await kit.linkService.set(USER, YEAR, { filingType: 'zusammen', newInvitation: true }, new Date(), STEPPED_UP)
     await kit.linkService.joinWithCode('user-b', YEAR, link.invitationCode!)
 
     await expect(kit.service.applyAction(USER, YEAR, action.actionId)).rejects.toMatchObject({ code: 'PERSON_B_OWNS_DATA' })
