@@ -86,6 +86,7 @@ const CHEAP_CONTROLLERS: Readonly<Record<string, string>> = {
   SubmissionController: 'Freezes the filed version; ERiC is not started here.',
   TakeoverController: 'Copies last year’s rows.',
   TaxEstimateController: 'The core estimate over the year’s rows.',
+  WageTaxAllowanceController: 'The core estimate of the year before and one row of the § 39a application; no model call.',
   UnlockController: 'Stripe webhook, signed.',
   YearHistoryController: 'Reads the years; no estimate for a year without data (OPS-4).',
 }

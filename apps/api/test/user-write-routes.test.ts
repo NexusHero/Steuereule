@@ -29,6 +29,7 @@ const CONTROLLERS_WITHOUT_MASK_WRITES: Readonly<Record<string, string>> = {
   McpController: 'The user’s assistant, a non-user writer: every entry goes through ConfirmationService.write and decideWriting.',
   TakeoverController: 'The year carry-over is a non-user writer (ADR-0052 amendment 1): it goes through decideWriting.',
   SubmissionController: 'Records that the return was filed; no mask field.',
+  WageTaxAllowanceController: 'Records that the user applied for a § 39a Freibetrag (#650); no mask field.',
   UnlockController: 'Stripe webhook; no mask field.',
   PrintoutController: 'Reads the return and starts a checkout; no mask field.',
   ReceiptController: 'Documents. Taking a document’s values back restores them through ConfirmationService.restoreByAdvisor.',

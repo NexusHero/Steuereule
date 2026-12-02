@@ -180,6 +180,7 @@ export const PERSONAL_DATA_REGISTRY: readonly PersonalDataEntry[] = [
   },
   taxTable('Marking', 'Herkunft und Bestätigung', { kind: 'moveYears' }),
   taxTable('YearTakeover', 'Jahresübernahme'),
+  taxTable('WageTaxAllowanceRecord', 'Lohnsteuer-Freibetrag (§ 39a EStG)'),
   taxTable('MasterData', 'Erklärungs-Stammdaten', { kind: 'moveIfAbsent' }),
   taxTable('Child', 'Kind'),
   taxTable('OwlSetting', 'Eulen-Modus-Einstellung'),

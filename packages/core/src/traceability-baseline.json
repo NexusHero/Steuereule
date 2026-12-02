@@ -114,7 +114,6 @@
   "domains/exchange-rate.ts#exchangeRateSource",
   "domains/exchange-rate.ts#officialMonthlyRate",
   "domains/extraordinary-burdens.ts#extraordinaryBurdenFromAnswers",
-  "domains/filing-obligation.ts#filingObligation",
   "domains/filing-type-comparison.ts#filingTypeComparison",
   "domains/filing-type-comparison.ts#progressionClauseLimit",
   "domains/gift-tax.ts#computeGiftTax",

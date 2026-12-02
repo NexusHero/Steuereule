@@ -50,6 +50,8 @@ export const DESTRUCTIVE_ACTIONS = {
   proposalDiscard: { tone: 'destructive', screen: 'src/screens/confirmation/ConfirmationScreen.tsx', trigger: 'vorschlag-verwerfen-', mutations: ['useConfirmationControllerDecideProposal'] },
   taskDiscard: { tone: 'destructive', screen: 'src/screens/confirmation/ConfirmationScreen.tsx', trigger: 'aufgabe-verwerfen-', mutations: ['useConfirmationControllerDecideTask'] },
   submissionWithdraw: { tone: 'destructive', screen: 'src/screens/cockpit/SubmissionMarker.tsx', trigger: 'cockpit-abgabe-zuruecknehmen', mutations: ['useSubmissionControllerWithdraw'] },
+  // #650: the app forgets the recorded § 39a application, and with it the duty to file it brought.
+  wageTaxAllowanceForget: { tone: 'destructive', screen: 'src/screens/shared/WageTaxAllowanceNotice.tsx', trigger: 'freibetrag-zuruecknehmen', mutations: ['useWageTaxAllowanceControllerRemove'] },
   // NR-19
   noteDelete: {
     tone: 'destructive',

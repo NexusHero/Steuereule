@@ -385,6 +385,22 @@ export default defineConfig({
       },
     },
   },
+  // #650 — the Freibetrag of § 39a EStG: GET the suggestion from the year before, PUT/DELETE the recorded application.
+  'lohnsteuer-freibetrag': {
+    input: { target: '../../apps/api/openapi.json', filters: { tags: ['lohnsteuer-freibetrag'] } },
+    output: {
+      target: './src/generated/lohnsteuer-freibetrag.ts',
+      mode: 'split',
+      client: 'react-query',
+      httpClient: 'fetch',
+      mock: true,
+      override: {
+        mutator: { path: './src/http-client.ts', name: 'httpClient' },
+        fetch: THROW_ON_ERROR,
+        mock: { required: true },
+      },
+    },
+  },
   // REQ-032 (ADR-0052 §6/§7) — Herkunft und Bestätigung: the overview per Anlage, confirming an
   // Anlage, deciding on a proposal.
   bestaetigung: {
