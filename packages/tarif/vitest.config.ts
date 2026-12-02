@@ -9,7 +9,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', ['lcov', { projectRoot: '../..' }]],
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/**/*.bench.ts', 'src/__fixtures__/**'],
+      exclude: ['src/**/*.test.ts', 'src/**/*.bench.ts'],
       thresholds: { lines: 90, functions: 90, branches: 90, statements: 90 },
     },
   },

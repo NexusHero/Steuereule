@@ -115,6 +115,9 @@ jobs:
       # keep every worker on its own core, so a timeout means a slow test, not a crowded runner.
       - name: Test + coverage gates (includes DevMLOps Golden Dataset, Red-Team & PII Fuzzing suites)
         run: pnpm -r --workspace-concurrency=1 test --coverage
+      # The built tariff package as a consumer gets it: plain Node ESM, no bundler (needs `pnpm build`'s dist/).
+      - name: Smoke test of the built tariff package
+        run: pnpm --filter @steuereule/tarif test:dist
       - name: Web server headers (CSP, HSTS, framing) — node tests of e2e/cross-origin/static-server.mjs
         run: node --test e2e/cross-origin/static-server.test.mjs
       - name: Upload the coverage reports for SonarQube Cloud
