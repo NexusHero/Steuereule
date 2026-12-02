@@ -305,7 +305,7 @@ export async function selectTaxYear(page, year) {
   await chip.waitFor({ state: 'visible', timeout: 10_000 })
   await chip.click()
   // A fixed pause passed just as well when the click did nothing; the chip says which year the cockpit is on.
-  await page.locator(`[data-testid="jahr-${year}"][aria-selected="true"]`).waitFor({ state: 'visible', timeout: 10_000 })
+  await page.locator(`[data-testid="jahr-${year}"][aria-pressed="true"]`).waitFor({ state: 'visible', timeout: 10_000 })
 }
 
 /**

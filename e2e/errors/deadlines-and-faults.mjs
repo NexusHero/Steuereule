@@ -84,7 +84,7 @@ async function main() {
       openCockpit(YEAR),
     ])
     await deadlineOfYear.finished()
-    await page.locator(`[data-testid="jahr-${YEAR}"][aria-selected="true"]`).waitFor({ state: 'visible', timeout: 10_000 })
+    await page.locator(`[data-testid="jahr-${YEAR}"][aria-pressed="true"]`).waitFor({ state: 'visible', timeout: 10_000 })
     await page.locator('[data-testid^="fristen-banner-"]').first().waitFor({ state: 'detached', timeout: 10_000 })
     if ((await page.locator('[data-testid^="fristen-banner-"]').count()) !== 0) fail('level "keine" must show no banner at all')
     await page.unroute(/\/v1\/steuerjahre\/\d+\/fristen$/)
