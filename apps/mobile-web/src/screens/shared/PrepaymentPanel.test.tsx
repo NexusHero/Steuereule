@@ -69,12 +69,15 @@ describe('PrepaymentPanel', () => {
     expect((await screen.findByTestId('vorauszahlungen-vorschlag')).textContent).toMatch(/^Die Vorauszahlungen passen zur Schätzung \(8\.000–12\.000\s€\)\. Eine Anpassung ist nicht nötig\.$/)
   })
 
-  it('sends the notice as typed: the ISO date and whole euros', async () => {
-    serve(noPrepaymentNotice(2026))
+  it('sends the notice as typed, says it is saved and shows the proposal of the stored notice', async () => {
+    // The server's state after the save: the read that follows returns the stored notice and its proposal.
+    let stored: PrepaymentStateDto = noPrepaymentNotice(2026)
     const bodies: PutPrepaymentNoticeDto[] = []
     server.use(
+      http.get(ROUTE, () => HttpResponse.json(stored)),
       http.put(ROUTE, async ({ request }) => {
         bodies.push((await request.json()) as PutPrepaymentNoticeDto)
+        stored = REDUCE
         return HttpResponse.json(REDUCE)
       }),
     )
@@ -83,7 +86,9 @@ describe('PrepaymentPanel', () => {
     for (const i of [1, 2, 3, 4]) fireEvent.change(screen.getByTestId(`vorauszahlungen-betrag-${i}`), { target: { value: '2500' } })
     fireEvent.click(screen.getByTestId('vorauszahlungen-speichern'))
     await waitFor(() => expect(bodies).toEqual([{ noticeDate: '2025-11-14', amountsEur: [2500, 2500, 2500, 2500] }]))
-    expect((await screen.findByTestId('vorauszahlungen-rueckmeldung')).textContent).toBe('Gespeichert')
+    await screen.findByTestId('vorauszahlungen-termine')
+    expect(screen.getByTestId('vorauszahlungen-rueckmeldung').textContent).toBe('Gespeichert')
+    expect((screen.getByTestId('vorauszahlungen-betrag-1') as HTMLInputElement).value).toBe('2500')
   })
 
   it('refuses an amount that is not whole euros and sends nothing', async () => {

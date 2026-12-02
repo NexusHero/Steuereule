@@ -43,7 +43,8 @@ export function PrepaymentPanel({ taxYear, testID = 'vorauszahlungen' }: Prepaym
   const state = query.data.data
   return (
     <View style={s.panel} testID={testID}>
-      <NoticeForm key={JSON.stringify(state.notice)} taxYear={taxYear} state={state} testID={testID} />
+      {/* Keyed by the year only: the read after a save must not remount the form and drop its „Gespeichert“. */}
+      <NoticeForm key={taxYear} taxYear={taxYear} state={state} testID={testID} />
       <View style={s.row}>
         <Text style={s.body} testID={`${testID}-naechster-termin`}>
           {tr('vorauszahlungen.naechsterTermin', { datum: dateDe(state.nextDueDate) })}
