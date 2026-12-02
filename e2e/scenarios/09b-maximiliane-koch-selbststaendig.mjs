@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { fail, leaveStrom, answerBasis, runStandaloneScenario, chooseTopics, fillTopic, waitForStromStep } from './helpers/scenario-harness.mjs'
 import { startPersona } from './helpers/persona-steps.mjs'
 import { deliverFakePaymentEvent, latestFakeCheckoutSession } from '../harness/fake-payment.mjs'
+import { snapshotPage } from '../harness/failure-snapshot.mjs'
 
 const YEAR = 2025
 const API = `**/v1/steuerjahre/${YEAR}/selbststaendig`
@@ -33,7 +34,14 @@ export async function runScenario09b(browser, webOrigin, sql) {
   })
   const byId = (id) => page.locator(`[data-testid="${id}"]`)
   const byPrefix = (prefix) => page.locator(`[data-testid^="${prefix}"]`)
-  const see = (id, timeout = 15_000) => byId(id).waitFor({ state: 'visible', timeout }).catch(() => fail(`[09b] ${id} should be visible`))
+  // A missing element is reported with what the page showed instead (URL, text, screenshot).
+  const see = (id, timeout = 15_000) =>
+    byId(id)
+      .waitFor({ state: 'visible', timeout })
+      .catch(async () => {
+        await snapshotPage(page, 'scenario-09b', id)
+        fail(`[09b] ${id} should be visible`)
+      })
   const gone = async (id) => { if (await byId(id).count()) fail(`[09b] ${id} should not be there`) }
   const go = async (pageSlug) => {
     await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/selbststaendig${pageSlug ? `/${pageSlug}` : ''}`, { waitUntil: 'networkidle' })
@@ -256,11 +264,23 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await see('anlage-nutzungsdauer')
   await page.selectOption('[data-testid="anlage-kategorie"]', 'computer')
   await gone('anlage-nutzungsdauer')
-  await byId('anlage-speichern').click()
+  const [assetSaved] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/selbststaendig/anlagen'), { timeout: 15_000 }),
+    byId('anlage-speichern').click(),
+  ])
+  if (!assetSaved.ok()) fail(`[09b] the asset should be stored, the server answered ${assetSaved.status()}: ${(await assetSaved.text()).slice(0, 300)}`)
   await byPrefix('anlage-abgang-').first().waitFor({ state: 'visible', timeout: 10_000 })
   await byId('anlage-afa-buchen').click()
-  // WEB-37/WEB-38: the action asks first; confirm it.
-  await byId('rueckfrage-depreciationBook-confirm').click()
+  // WEB-37/WEB-38: the action asks first; confirm it. The booking is checked where it happens: a refusal is named
+  // with the server's reason and what it stored for the asset, not found a step later as a form that does not open.
+  const [booked] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/anlagen/abschreibung'), { timeout: 15_000 }),
+    byId('rueckfrage-depreciationBook-confirm').click(),
+  ])
+  if (!booked.ok()) {
+    const stored = await page.request.get(`${apiOrigin}/v1/steuerjahre/${YEAR}/selbststaendig/anlagen`, { headers: { origin: webOrigin } })
+    fail(`[09b] the depreciation should be booked, the server answered ${booked.status()}: ${(await booked.text()).slice(0, 300)}; the register: ${(await stored.text()).slice(0, 600)}`)
+  }
   await byPrefix('anlage-abgang-').first().click()
   await see('anlage-abgang-datum')
   await see('anlage-abgang-erloes')
