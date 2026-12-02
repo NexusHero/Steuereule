@@ -15,6 +15,8 @@ import { APP_NS } from '../../i18n/resources'
 import { BusinessFrame, Note, ProblemNote, Section } from './BusinessFrame'
 import { personParams, problemOf, type ApiProblem } from './businessKit'
 import { downloadBusinessFile } from './businessDownload'
+import { StepUpInline } from '../../auth/StepUpInline'
+import { FRESH_AUTH_REQUIRED } from '../../net/apiFailure'
 import { attempt, useRefreshBusiness, useSingleFlight } from './useBusiness'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
 import type { BusinessPageProps } from './BusinessScreen'
@@ -29,6 +31,8 @@ export function ExportPage({ taxYear, person, business = 1, onBack, onOpenPage }
   const bilanz = useBusinessControllerEBilanz(taxYear, params)
   const refresh = useRefreshBusiness(taxYear)
   const [problem, setProblem] = useState<ApiProblem | null>(null)
+  // The GoBD export is the whole book in one file: a stale session first confirms itself (audit 2026-12-02).
+  const [stepUpFor, setStepUpFor] = useState<{ url: string; name: string } | null>(null)
   const [values, setValues] = useState<Readonly<Record<string, string>>>({})
   const transmit = useBusinessControllerTransmitEBilanz()
   const [transmission, setTransmission] = useState<EBilanzTransmissionDto | null>(null)
@@ -46,7 +50,9 @@ export function ExportPage({ taxYear, person, business = 1, onBack, onOpenPage }
   async function download(url: string, name: string) {
     setProblem(null)
     const result = await downloadBusinessFile(url, name)
-    if (!result.ok) setProblem(result.problem)
+    if (result.ok) return
+    if (result.problem.code === FRESH_AUTH_REQUIRED) setStepUpFor({ url, name })
+    else setProblem(result.problem)
   }
 
   async function saveValues() {
@@ -76,6 +82,17 @@ export function ExportPage({ taxYear, person, business = 1, onBack, onOpenPage }
 
       <Section title={tr('business.export.gobd')}>
         <Note>{tr('business.export.gobdText')}</Note>
+        {stepUpFor ? (
+          <StepUpInline
+            testID="gobd-stepup"
+            onConfirmed={() => {
+              const again = stepUpFor
+              setStepUpFor(null)
+              void download(again.url, again.name)
+            }}
+            onCancel={() => setStepUpFor(null)}
+          />
+        ) : null}
         <Button onPress={() => void download(getBusinessControllerGobdUrl(taxYear, params), `datenueberlassung-${taxYear}.zip`)} testID="gobd-export">
           {tr('business.export.gobdKnopf')}
         </Button>

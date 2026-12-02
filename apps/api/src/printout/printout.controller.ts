@@ -1,3 +1,4 @@
+import { RequiresStepUp } from '../auth/requires-step-up.js'
 import { Controller, Get, HttpCode, Inject, Param, Post, Query, Res, UseGuards } from '@nestjs/common'
 import {
   ApiConflictResponse,
@@ -84,6 +85,7 @@ export class PrintoutController {
   }
 
   @Get(':jahr/ausdruck/zusammenfassung')
+  @RequiresStepUp('exports-account')
   @RequiresAccount()
   @AccountThrottle(SYNC_PRINTOUT_THROTTLE)
   @ApiTooManyRequestsResponse({ description: 'Too many printouts for this account.' })
@@ -102,6 +104,7 @@ export class PrintoutController {
   }
 
   @Get(':jahr/ausdruck')
+  @RequiresStepUp('exports-account')
   @RequiresAccount()
   @AccountThrottle(SYNC_PRINTOUT_THROTTLE)
   @ApiTooManyRequestsResponse({ description: 'Too many printouts for this account.' })

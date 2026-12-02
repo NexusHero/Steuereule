@@ -1,6 +1,7 @@
 // Helpers of strom-vs-chat.mjs (manual, costs money): talk to the owl over the API the way the chat
 // screen does, read everything a return stores back, flatten it so equal facts compare equal, read the
 // editable printout's form fields, and diff two households against each other and the fixture.
+import { stepUpViaApi } from '../harness/step-up.mjs'
 import { createRequire } from 'node:module'
 import { whereEmail } from '../harness/email-hash.mjs'
 
@@ -238,7 +239,13 @@ export async function pdfFields(bytes) {
 /** Downloads the editable printout; unlocking is the caller's job (unlockTaxYearInDb). */
 export async function downloadPrintout(api, year) {
   const check = await get(api, `/v1/steuerjahre/${year}/ausdruck/pruefung`)
-  const res = await api.get(`/v1/steuerjahre/${year}/ausdruck?bearbeitbar=true`, { timeout: 120_000 })
+  const url = `/v1/steuerjahre/${year}/ausdruck?bearbeitbar=true`
+  let res = await api.get(url, { timeout: 120_000 })
+  // The printout takes the step-up (audit 2026-12-02): an older session re-enters its password, as the screen does.
+  if (res.status() === 400 && (await res.text()).includes('FRESH_AUTH_REQUIRED')) {
+    await stepUpViaApi(api)
+    res = await api.get(url, { timeout: 120_000 })
+  }
   if (!res.ok()) return { check, error: `HTTP ${res.status()}: ${(await res.text()).slice(0, 400)}` }
   return { check, bytes: await res.body() }
 }

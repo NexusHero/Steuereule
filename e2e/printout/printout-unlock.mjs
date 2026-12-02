@@ -4,6 +4,8 @@
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail } from '../harness/rate-limit.mjs'
+import { whereEmail } from '../harness/email-hash.mjs'
+import { downloadWithStepUp } from '../harness/step-up.mjs'
 import { createAccount, call, answer, putLstb, putPrintableBasics, browserLogin, until } from '../harness/api-account.mjs'
 import { readFile } from 'node:fs/promises'
 import { deliverFakePaymentEvent, latestFakeCheckoutSession } from '../harness/fake-payment.mjs'
@@ -90,20 +92,24 @@ async function main() {
 
     const download = page.locator('[data-testid="ausdruck-herunterladen"]')
     await download.waitFor({ state: 'visible', timeout: 15_000 })
-    const [file] = await Promise.all([page.waitForEvent('download', { timeout: 30_000 }), download.click()])
+    // The printout takes the step-up (audit 2026-12-02): age the session past the window, so the first download
+    // must pass through the real password dialog; the later ones ride on the grant it records.
+    sql(`UPDATE "Session" SET "createdAt" = now() - interval '10 minutes' WHERE "userId" = (SELECT id FROM "User" WHERE ${whereEmail(user.email)})`)
+    const file = await downloadWithStepUp(page, download)
+    if ((await page.locator('[data-testid="ausdruck-stepup"]').count()) !== 0) fail('the step-up block must be gone after the download')
     const bytes = await readFile(await file.path())
     if (file.suggestedFilename() !== `steuererklaerung-${YEAR}.pdf`) fail(`unexpected file name ${file.suggestedFilename()}`)
     if (bytes.subarray(0, 5).toString('latin1') !== '%PDF-' || bytes.length < 20_000) fail(`the download is no printout PDF (${bytes.length} bytes)`)
     console.log(`[${TAG}] ✅ ausdruck-herunterladen — ${file.suggestedFilename()}, ${bytes.length} bytes`)
 
     const editable = page.locator('[data-testid="ausdruck-herunterladen-bearbeitbar"]')
-    const [editableFile] = await Promise.all([page.waitForEvent('download', { timeout: 30_000 }), editable.click()])
+    const editableFile = await downloadWithStepUp(page, editable)
     if (editableFile.suggestedFilename() !== `steuererklaerung-${YEAR}-bearbeitbar.pdf`) fail(`unexpected editable file name ${editableFile.suggestedFilename()}`)
     console.log(`[${TAG}] ✅ ausdruck-herunterladen-bearbeitbar — ${editableFile.suggestedFilename()}`)
 
     // The summary alone: the same pages that lead the printout, without the Vordrucke, so a smaller file.
     const summary = page.locator('[data-testid="ausdruck-herunterladen-zusammenfassung"]')
-    const [summaryFile] = await Promise.all([page.waitForEvent('download', { timeout: 30_000 }), summary.click()])
+    const summaryFile = await downloadWithStepUp(page, summary)
     const summaryBytes = await readFile(await summaryFile.path())
     if (summaryFile.suggestedFilename() !== `steuereule-zusammenfassung-${YEAR}.pdf`) fail(`unexpected summary file name ${summaryFile.suggestedFilename()}`)
     if (summaryBytes.subarray(0, 5).toString('latin1') !== '%PDF-' || summaryBytes.length >= bytes.length) fail(`the summary should be a PDF smaller than the printout (${summaryBytes.length} of ${bytes.length} bytes)`)

@@ -9,6 +9,8 @@ import { manualPaymentClock } from '../../../test/test-payment-clock'
 import { PaymentClockProvider } from '../shared/usePaymentConfirmation'
 import { PrintoutScreen, type PrintoutScreenProps } from './PrintoutScreen'
 import { renderWithQuery } from '../../../test/test-render'
+import { createAppAuthClient } from '../../auth/auth-client'
+import { AuthClientProvider } from '../../auth/AuthClientProvider'
 
 const { download } = vi.hoisted(() => ({ download: vi.fn() }))
 vi.mock('../../lib/browserDownload', () => ({ triggerBrowserDownload: download }))
@@ -173,6 +175,35 @@ describe('AusdruckScreen — download', () => {
     renderScreen()
     fireEvent.click(await screen.findByTestId('ausdruck-herunterladen'))
     expect(await screen.findByText('Heruntergeladen.')).toBeTruthy()
+    expect(download).toHaveBeenCalledWith(expect.any(Blob), 'steuererklaerung-2025.pdf')
+  })
+
+  // Audit 2026-12-02: the printout holds the whole return, so a stale session is asked to confirm itself first.
+  it('asks a stale session to confirm itself, then downloads again', async () => {
+    mock('freigeschaltet')
+    let calls = 0
+    server.use(
+      http.get('*/v1/steuerjahre/2025/ausdruck', () => {
+        calls += 1
+        return calls === 1 ? HttpResponse.json({ code: 'FRESH_AUTH_REQUIRED' }, { status: 400 }) : new HttpResponse(new Uint8Array([37, 80, 68, 70]), { status: 200 })
+      }),
+      http.get('http://localhost:3000/api/auth/list-accounts', () => HttpResponse.json([{ providerId: 'credential' }])),
+      http.get('http://localhost:3000/api/auth/passkey/list-user-passkeys', () => HttpResponse.json([])),
+      http.post('http://localhost:3000/api/auth/verify-password', () => HttpResponse.json({ status: true })),
+    )
+    const h = handlers()
+    renderWithQuery(
+      <AuthClientProvider client={createAppAuthClient('http://localhost:3000')}>
+        <PaymentClockProvider value={manualPaymentClock()}>
+          <PrintoutScreen year={2025} {...h} />
+        </PaymentClockProvider>
+      </AuthClientProvider>,
+    )
+    fireEvent.click(await screen.findByTestId('ausdruck-herunterladen'))
+    fireEvent.change(await screen.findByTestId('ausdruck-stepup-passwort'), { target: { value: 'a-fine-strong-password-1' } })
+    fireEvent.click(screen.getByTestId('ausdruck-stepup-bestaetigen'))
+    expect(await screen.findByText('Heruntergeladen.')).toBeTruthy()
+    expect(calls).toBe(2)
     expect(download).toHaveBeenCalledWith(expect.any(Blob), 'steuererklaerung-2025.pdf')
   })
 

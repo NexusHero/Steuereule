@@ -1,4 +1,5 @@
 // Shared Playwright harness for standalone and composite E2E scenarios.
+import { downloadWithStepUp } from '../../harness/step-up.mjs'
 import { createRequire } from 'node:module'
 import fs from 'node:fs/promises'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../../harness/browser.mjs'
@@ -440,10 +441,7 @@ export async function downloadAndVerifyPdf(page, expectedFields) {
     fail(`downloadAndVerifyPdf: download button is disabled. Screen content:\n${errorCard}`)
   }
 
-  const [download] = await Promise.all([
-    page.waitForEvent('download', { timeout: 20_000 }),
-    downloadButton.click(),
-  ])
+  const download = await downloadWithStepUp(page, downloadButton, { password: TEST_PASSWORD })
 
   const filePath = await download.path()
   const pdfBytes = await fs.readFile(filePath)

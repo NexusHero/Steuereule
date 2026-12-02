@@ -186,6 +186,27 @@ describe('Formular-Ausdruck (ADR-0050), against the real server', () => {
     await prisma.pension.deleteMany({ where: { userId } })
   })
 
+  // Audit 2026-12-02: the printout holds the whole return, so a stale stolen cookie needs the step-up like the DSGVO export.
+  it('a stale session is refused (400 FRESH_AUTH_REQUIRED) for the printout and its summary, and downloads again after /verify-password', async () => {
+    const { cookie, userId } = await signUp('ausdruck-stale@example.com')
+    await complete(cookie)
+    await pay(userId)
+    await prisma.session.updateMany({ where: { userId }, data: { createdAt: new Date(Date.now() - 10 * 60 * 1000) } })
+
+    const stale = await printout(cookie)
+    expect(stale.status).toBe(400)
+    expect(((await stale.json()) as { code?: string }).code).toBe('FRESH_AUTH_REQUIRED')
+    expect((await fetch(`${baseUrl}/v1/steuerjahre/2025/ausdruck/zusammenfassung`, { headers: { cookie } })).status).toBe(400)
+
+    const verify = await fetch(`${baseUrl}/api/auth/verify-password`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie, origin: ALLOWED_ORIGIN },
+      body: JSON.stringify({ password: 'a-fine-strong-password-1' }),
+    })
+    expect(verify.status).toBe(200)
+    expect((await printout(cookie)).status).toBe(200)
+  })
+
   it('a guest session cannot download', async () => {
     expect((await fetch(`${baseUrl}/v1/steuerjahre/2025/ausdruck`)).status).toBe(401)
   })
