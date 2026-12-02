@@ -649,6 +649,53 @@
   {
     "type": "function",
     "function": {
+      "name": "compare_tax_classes",
+      "description": "Vergleicht für Ehegatten, die beide Arbeitslohn haben, die Steuerklassen III/V, V/III, IV/IV und IV/IV mit Faktor (§ 38b, § 39f EStG) mit dem Rechenkern der App: aus dem Jahresbrutto je Ehegatte (A, B) das Netto im Monat, die einbehaltene Lohnsteuer im Jahr und Erstattung oder Nachzahlung (`settlementEur`, über 0 Nachzahlung) gegen die eine Jahressteuer der Zusammenveranlagung (`annualTaxEur`, in jeder Variante gleich). Sag nie, eine Variante spare Steuer: Sie verschiebt nur den Zeitpunkt. Nenne die Pflicht zur Erklärung (`filingMandatory`) und dass Elterngeld, Krankengeld und Arbeitslosengeld I vom Netto abhängen. Nur für die Jahre mit amtlichem Programmablaufplan.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "annualGrossA": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "annualGrossB": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "churchTaxRateA": {
+            "default": 0,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.09
+          },
+          "churchTaxRateB": {
+            "default": 0,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.09
+          }
+        },
+        "required": [
+          "year",
+          "annualGrossA",
+          "annualGrossB",
+          "churchTaxRateA",
+          "churchTaxRateB"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
       "name": "check_capital_taxation",
       "description": "Günstigerprüfung (§ 32d Abs. 6 EStG) mit dem Rechenkern der App: Abgeltungsteuer gegen persönlichen Steuersatz für Kapitalerträge (vor Sparer-Pauschbetrag) bei dem übrigen zu versteuernden Einkommen. `outcome`: `personal` (Antrag in Anlage KAP lohnt, mit `savingEur`), `flat_rate` (lohnt nicht), `too_close`, `open` (Lohnersatz unbekannt).",
       "parameters": {

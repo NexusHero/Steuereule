@@ -2,6 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { ADVISOR_LEGAL_SOURCES, checkPrivateSale, checkRentalRepairs, checkSmallBusiness, computeGiftTax, estimateTradeTax, isChurchTaxFactor, privateSalesExemptionLimit, privateSalesWithinLimit } from '@steuereule/core'
 import type { z } from 'zod'
 import { checkCapitalTaxation, compareFilingTypes, computeIncomeTax } from '../ki/advisor-income-tax.js'
+import { compareTaxClassesForAdvisor } from '../ki/advisor-tax-classes.js'
 import { TOOL_ARG_SCHEMAS } from '../ki/advisor-tools.js'
 import { readLawForOwl, type LawId } from '../ki/law-text.js'
 import { ADVISOR_KNOWLEDGE } from '../ki/skills.generated.js'
@@ -30,6 +31,10 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
   taxableIncomeB: 'Zu versteuerndes Einkommen von Ehegatte B in Euro',
   splitting: 'true: Splittingtarif (Zusammenveranlagung)',
   churchTaxRate: 'Kirchensteuersatz: 0, 0.08 (Bayern, Baden-Württemberg) oder 0.09',
+  annualGrossA: 'Jahresbruttolohn von Ehegatte A in Euro',
+  annualGrossB: 'Jahresbruttolohn von Ehegatte B in Euro',
+  churchTaxRateA: 'Kirchensteuersatz von Ehegatte A: 0, 0.08 oder 0.09',
+  churchTaxRateB: 'Kirchensteuersatz von Ehegatte B: 0, 0.08 oder 0.09',
   extraDeduction: 'Ein zusätzlicher Abzug in Euro, dessen Ersparnis gezeigt wird',
   wageReplacementEur: 'Lohnersatzleistungen in Euro (Progressionsvorbehalt); weglassen, solange unbekannt',
   capitalIncomeEur: 'Kapitalerträge in Euro vor Sparer-Pauschbetrag',
@@ -100,6 +105,17 @@ export function registerAdviceTools(server: McpServer): void {
       if (!isChurchTaxFactor(args.churchTaxRate)) return refused(CHURCH_TAX_ERROR)
       const result = compareFilingTypes({ ...args, churchTaxRate: args.churchTaxRate })
       return result === null ? noTariff(args.year) : json({ ok: true, ...result })
+    },
+  )
+
+  server.tool(
+    'steuerklassen_vergleichen',
+    'Vergleicht für Ehegatten, die beide Arbeitslohn haben, die Steuerklassen III/V, V/III, IV/IV und IV/IV mit Faktor (§ 38b, § 39f EStG) aus dem Jahresbrutto je Ehegatte: Netto im Monat, einbehaltene Lohnsteuer im Jahr und Erstattung oder Nachzahlung (`settlementEur`, über 0 Nachzahlung) gegen die eine Jahressteuer der Zusammenveranlagung (`annualTaxEur`, in jeder Variante gleich: keine Ersparnis, nur ein anderer Zeitpunkt). `filingMandatory`: § 46 Abs. 2 Nr. 3a EStG. Elterngeld, Krankengeld und Arbeitslosengeld I hängen am Netto und sind nicht gerechnet. Nur für die Jahre mit amtlichem Programmablaufplan (2025, 2026).',
+    forAssistant(TOOL_ARG_SCHEMAS.compare_tax_classes.shape),
+    async (args: AdviceArgs<'compare_tax_classes'>) => {
+      if (!isChurchTaxFactor(args.churchTaxRateA) || !isChurchTaxFactor(args.churchTaxRateB)) return refused(CHURCH_TAX_ERROR)
+      const result = compareTaxClassesForAdvisor({ ...args, churchTaxRateA: args.churchTaxRateA, churchTaxRateB: args.churchTaxRateB })
+      return result.ok ? json(result) : refused(`NO_WAGE_TAX_PAP: ${result.error}`, 'Nimm 2025 oder 2026.')
     },
   )
 

@@ -21,6 +21,7 @@ export const TOOL_LABELS: Readonly<Record<string, string>> = {
   lookup_tax_knowledge: 'Schlage im Steuerwissen nach …',
   compute_income_tax: 'Rechne die Einkommensteuer nach Tarif …',
   compare_filing_types: 'Vergleiche Zusammen- und Einzelveranlagung …',
+  compare_tax_classes: 'Vergleiche die Steuerklassen …',
   check_capital_taxation: 'Prüfe Abgeltungsteuer gegen persönlichen Steuersatz …',
   check_holding_period: 'Prüfe die Spekulationsfrist …',
   check_rental_repairs: 'Prüfe die 15-%-Grenze für Renovierungen …',
@@ -57,7 +58,7 @@ export const draftKey = (draft: Pick<AdvisorActionProposal, 'screen' | 'field' |
 /** The euro figures of `read_current_estimate`; naming them in the answer is backed by the app's own estimate. */
 export const ESTIMATE_FIGURE_KEYS = ['fromEur', 'toEur', 'workExpensesEur', 'specialExpensesEur', 'creditedTaxEur', 'prepaymentsEur', 'amountEur'] as const
 
-export const FIGURE_KEYS = new Set(['beforeRefundEur', 'afterRefundEur', 'deltaEur', 'incomeTaxEur', 'soliEur', 'churchTaxEur', 'totalEur', 'savingEur', 'withoutBenefitsEur', 'separateTotalEur', 'jointTotalEur', 'progressionClauseUpToEur', 'flatRateTotalEur', 'personalTotalEur', 'limitEur', 'withinWindowEur', 'roomLeftEur', 'exemptionLimitEur', 'personalAllowanceEur', 'maintenanceAllowanceEur', 'taxableEur', 'totalTaxEur', 'priorTaxEur', 'taxEur', 'tradeTaxEur', 'baseAmountEur', 'incomeTaxCreditEur', 'netBurdenEur', 'priorYearLimitEur', 'currentYearLimitEur', ...ESTIMATE_FIGURE_KEYS])
+export const FIGURE_KEYS = new Set(['beforeRefundEur', 'afterRefundEur', 'deltaEur', 'incomeTaxEur', 'soliEur', 'churchTaxEur', 'totalEur', 'savingEur', 'withoutBenefitsEur', 'separateTotalEur', 'jointTotalEur', 'progressionClauseUpToEur', 'flatRateTotalEur', 'personalTotalEur', 'limitEur', 'withinWindowEur', 'roomLeftEur', 'exemptionLimitEur', 'personalAllowanceEur', 'maintenanceAllowanceEur', 'taxableEur', 'totalTaxEur', 'priorTaxEur', 'taxEur', 'tradeTaxEur', 'baseAmountEur', 'incomeTaxCreditEur', 'netBurdenEur', 'priorYearLimitEur', 'currentYearLimitEur', 'annualTaxEur', 'wageTaxPerMonthAEur', 'wageTaxPerMonthBEur', 'netPerMonthAEur', 'netPerMonthBEur', 'withheldPerYearEur', 'settlementEur', ...ESTIMATE_FIGURE_KEYS])
 
 /** Every euro figure a tool reported in this turn, wherever it sits in the tool's answer. */
 export function computedFiguresOf(messages: readonly BaseMessage[]): number[] {
@@ -235,6 +236,13 @@ export const TOOL_ARG_SCHEMAS = {
     // Left out while unknown: unknown is not the same as none.
     wageReplacementEur: z.number().min(0).max(100_000_000).optional(),
   }),
+  compare_tax_classes: z.object({
+    year: z.number().int(),
+    annualGrossA: z.number().min(0).max(10_000_000),
+    annualGrossB: z.number().min(0).max(10_000_000),
+    churchTaxRateA: z.number().min(0).max(0.09).default(0),
+    churchTaxRateB: z.number().min(0).max(0.09).default(0),
+  }),
   check_capital_taxation: z.object({
     year: z.number().int(),
     capitalIncomeEur: z.number().min(0).max(100_000_000),
@@ -323,6 +331,8 @@ export const TOOL_DESCRIPTIONS: Readonly<Record<ToolName, string>> = {
     'Rechnet mit dem Rechenkern der App die tarifliche Einkommensteuer (§ 32a EStG), Soli und Kirchensteuer für ein zu versteuerndes Einkommen, auf Wunsch mit Splitting; `extraDeduction` zeigt, was ein zusätzlicher Abzug spart. `wageReplacementEur`: steuerfreie Lohnersatzleistungen (Arbeitslosengeld, Elterngeld, Krankengeld, Kurzarbeitergeld …) unter Progressionsvorbehalt (§ 32b EStG); die App wendet den besonderen Steuersatz an und nennt mit `withoutBenefitsEur`, was ohne sie anfiele. Nie im Kopf rechnen.',
   compare_filing_types:
     'Vergleicht für Ehegatten Zusammen- und Einzelveranlagung (§§ 26, 26a EStG) mit dem Rechenkern der App: zu versteuerndes Einkommen je Ehegatte (A, B), Kirchensteuersatz, Lohnersatzleistungen beider zusammen. Lass `wageReplacementEur` weg, solange du nicht weißt, ob es welche gab; dann ist das Ergebnis `open`. `outcome`: `joint` oder `separate` (eindeutig, mit `savingEur`), `too_close` (der Progressionsvorbehalt kann es kippen), `open`.',
+  compare_tax_classes:
+    'Vergleicht für Ehegatten, die beide Arbeitslohn haben, die Steuerklassen III/V, V/III, IV/IV und IV/IV mit Faktor (§ 38b, § 39f EStG) mit dem Rechenkern der App: aus dem Jahresbrutto je Ehegatte (A, B) das Netto im Monat, die einbehaltene Lohnsteuer im Jahr und Erstattung oder Nachzahlung (`settlementEur`, über 0 Nachzahlung) gegen die eine Jahressteuer der Zusammenveranlagung (`annualTaxEur`, in jeder Variante gleich). Sag nie, eine Variante spare Steuer: Sie verschiebt nur den Zeitpunkt. Nenne die Pflicht zur Erklärung (`filingMandatory`) und dass Elterngeld, Krankengeld und Arbeitslosengeld I vom Netto abhängen. Nur für die Jahre mit amtlichem Programmablaufplan.',
   check_capital_taxation:
     'Günstigerprüfung (§ 32d Abs. 6 EStG) mit dem Rechenkern der App: Abgeltungsteuer gegen persönlichen Steuersatz für Kapitalerträge (vor Sparer-Pauschbetrag) bei dem übrigen zu versteuernden Einkommen. `outcome`: `personal` (Antrag in Anlage KAP lohnt, mit `savingEur`), `flat_rate` (lohnt nicht), `too_close`, `open` (Lohnersatz unbekannt).',
   check_holding_period:
