@@ -73,6 +73,11 @@ output "vpc_egress" {
   value       = var.enable_egress_allowlist ? "all-traffic" : "private-ranges-only"
 }
 
+output "reminder_scheduler_service_account" {
+  description = "GitHub environment variable GCP_REMINDER_SCHEDULER_SA: the account whose OIDC token starts the reminder run (ADR-0118). Empty while enable_reminders is false."
+  value       = var.enable_reminders ? google_service_account.reminder_scheduler[0].email : ""
+}
+
 output "backup_drill_service_account" {
   description = "GitHub environment variable GCP_BACKUP_DRILL_SA: the account the Backup drill workflow impersonates. Empty while enable_backup_drill is false."
   value       = var.enable_backup_drill ? google_service_account.backup_drill[0].email : ""

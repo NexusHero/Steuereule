@@ -162,6 +162,12 @@ variable "egress_allowed_fqdns" {
   ]
 }
 
+variable "enable_reminders" {
+  description = "Create the Cloud Scheduler job of the deadline reminders (reminders.tf, ADR-0118) and its service account. Needs app_domain. Off by default; set the GitHub environment variable GCP_REMINDER_SCHEDULER_SA from the output when it is on."
+  type        = bool
+  default     = false
+}
+
 variable "enable_backup_drill" {
   description = "Create the service account of the backup drill (backup-drill.tf), which may restore a backup of this project into a throwaway instance steuereule-drill-*. Off by default; set the GitHub environment variable GCP_BACKUP_DRILL_SA from the output when it is on."
   type        = bool

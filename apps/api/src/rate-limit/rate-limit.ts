@@ -18,6 +18,9 @@ export const DEVICE_TOKEN_THROTTLE = { ttl: 60_000, limit: 60 } as const
 /** The consent screen's client lookup (H2-17): public, so bounded per address. */
 export const OAUTH_CLIENT_INFO_THROTTLE = { ttl: 60_000, limit: 30 } as const
 
+/** The one-click unsubscribe of a reminder (ADR-0118 §7): public, signed by its token; bounded per address. */
+export const REMINDER_UNSUBSCRIBE_THROTTLE = { ttl: 60_000, limit: 20 } as const
+
 /** The DSGVO export reads the whole account and may start Chromium (ADR-0109). */
 export const ACCOUNT_EXPORT_THROTTLE = { ttl: 60 * 60_000, limit: 5 } as const
 

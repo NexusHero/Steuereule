@@ -26,7 +26,9 @@ import type {
 
 import type {
   ReminderSettingsResponseDto,
-  SetReminderDto
+  ReminderUnsubscribeControllerUnsubscribeParams,
+  SetReminderDto,
+  UnsubscribeResponseDto
 } from './erinnerungen.schemas';
 
 import { httpClient } from '../http-client';
@@ -268,5 +270,90 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getRemindersControllerSetReminderMutationOptions(options), queryClient);
+    }
+
+export type reminderUnsubscribeControllerUnsubscribeResponse200 = {
+  data: UnsubscribeResponseDto
+  status: 200
+}
+
+export type reminderUnsubscribeControllerUnsubscribeResponseSuccess = (reminderUnsubscribeControllerUnsubscribeResponse200) & {
+  headers: Headers;
+};
+;
+
+export const getReminderUnsubscribeControllerUnsubscribeUrl = (params: ReminderUnsubscribeControllerUnsubscribeParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/erinnerungen/abmelden?${stringifiedParams}` : `/v1/erinnerungen/abmelden`
+}
+
+export const reminderUnsubscribeControllerUnsubscribe = async (params: ReminderUnsubscribeControllerUnsubscribeParams, options?: Parameters<typeof httpClient>[1]): Promise<reminderUnsubscribeControllerUnsubscribeResponseSuccess> => {
+
+  return httpClient<reminderUnsubscribeControllerUnsubscribeResponseSuccess>(getReminderUnsubscribeControllerUnsubscribeUrl(params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getReminderUnsubscribeControllerUnsubscribeMutationKey = () => ['reminderUnsubscribeControllerUnsubscribe'] as const;
+
+export const getReminderUnsubscribeControllerUnsubscribeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reminderUnsubscribeControllerUnsubscribe>>, TError,ReminderUnsubscribeControllerUnsubscribeMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof reminderUnsubscribeControllerUnsubscribe>>, TError,ReminderUnsubscribeControllerUnsubscribeMutationVariables, TContext> => {
+
+const mutationKey = getReminderUnsubscribeControllerUnsubscribeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reminderUnsubscribeControllerUnsubscribe>>, ReminderUnsubscribeControllerUnsubscribeMutationVariables> = (props) => {
+          const {params} = props ?? {};
+
+          return  reminderUnsubscribeControllerUnsubscribe(params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReminderUnsubscribeControllerUnsubscribeMutationResult = NonNullable<Awaited<ReturnType<typeof reminderUnsubscribeControllerUnsubscribe>>>
+
+    export type ReminderUnsubscribeControllerUnsubscribeMutationError = unknown
+    export type ReminderUnsubscribeControllerUnsubscribeMutationVariables = {params: ReminderUnsubscribeControllerUnsubscribeParams}
+
+    export const useReminderUnsubscribeControllerUnsubscribe = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reminderUnsubscribeControllerUnsubscribe>>, TError,ReminderUnsubscribeControllerUnsubscribeMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reminderUnsubscribeControllerUnsubscribe>>,
+        TError,
+        ReminderUnsubscribeControllerUnsubscribeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReminderUnsubscribeControllerUnsubscribeMutationOptions(options), queryClient);
     }
 

@@ -9710,6 +9710,37 @@
         ]
       }
     },
+    "/v1/erinnerungen/abmelden": {
+      "post": {
+        "operationId": "ReminderUnsubscribeController_unsubscribe",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "query",
+            "description": "The token of the link in the reminder e-mail.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The kind whose e-mail reminder is now off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsubscribeResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "erinnerungen"
+        ]
+      }
+    },
     "/mcp/sse": {
       "get": {
         "operationId": "McpController_sse",
@@ -25983,6 +26014,22 @@
         },
         "required": [
           "enabled"
+        ]
+      },
+      "UnsubscribeResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "objection-deadline",
+              "filing-deadline"
+            ],
+            "description": "The kind whose e-mail reminder is now off."
+          }
+        },
+        "required": [
+          "kind"
         ]
       }
     }

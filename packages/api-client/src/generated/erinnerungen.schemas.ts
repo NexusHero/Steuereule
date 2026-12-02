@@ -36,3 +36,24 @@ export interface SetReminderDto {
   enabled: boolean;
 }
 
+/**
+ * The kind whose e-mail reminder is now off.
+ */
+export type UnsubscribeResponseDtoKind = typeof UnsubscribeResponseDtoKind[keyof typeof UnsubscribeResponseDtoKind];
+
+
+export const UnsubscribeResponseDtoKind = {
+  'objection-deadline': 'objection-deadline',
+  'filing-deadline': 'filing-deadline',
+} as const;
+
+export interface UnsubscribeResponseDto {
+  /** The kind whose e-mail reminder is now off. */
+  kind: UnsubscribeResponseDtoKind;
+}
+
+export type ReminderUnsubscribeControllerUnsubscribeParams = {
+  /** The token of the link in the reminder e-mail. */
+  token: string;
+};
+

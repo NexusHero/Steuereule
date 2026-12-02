@@ -40,7 +40,7 @@
 <li><strong>Status:</strong> Accepted</li>
 <li><strong>Date:</strong> 2026-12-02</li>
 <li><strong>Deciders:</strong> NexusHero (owner, grilling of 2026-12-02 on #653), Steuereule Engineering</li>
-<li><strong>Applies to:</strong> <code>apps/api/src/reminders/</code>, <code>apps/api/src/auth/email-sender.ts</code>, <code>apps/api/prisma/schema.prisma</code> (<code>ReminderConsent</code>, <code>ReminderDelivery</code>), <code>infra/gcp/reminders.tf</code>, <code>apps/mobile-web/src/screens/profile/ProfileRemindersSection.tsx</code>, <code>apps/mobile-web/src/screens/reminders/UnsubscribeScreen.tsx</code></li>
+<li><strong>Applies to:</strong> <code>apps/api/src/reminders/</code>, <code>apps/api/src/auth/email-sender.ts</code>, <code>apps/api/prisma/schema.prisma</code> (<code>ReminderConsent</code>, <code>ReminderDelivery</code>), <code>infra/gcp/reminders.tf</code>, <code>scripts/deploy/deploy-api.sh</code>, <code>apps/mobile-web/src/screens/profile/ProfileRemindersSection.tsx</code>, <code>apps/mobile-web/src/screens/reminders/UnsubscribeScreen.tsx</code></li>
 <li><strong>Builds on:</strong> ADR-0008 (data minimisation, field encryption), ADR-0029 (sweeps on traffic), ADR-0030 (warnings before a system deletion), ADR-0039 (tax-year states), ADR-0053 (Cloud Run); amends ADR-0029 for this one job</li>
 </ul>
 <h2 id="context"><a class="anchor" href="#context" aria-hidden="true" tabindex="-1">#</a>Context</h2>
@@ -87,9 +87,9 @@ app with one button that sends that <code>POST</code>: a mail scanner that fetch
 profile for the other switches.</li>
 <li><strong>The planner runs on a schedule, idempotent.</strong> A Cloud Scheduler job (<code>infra/gcp/reminders.tf</code>) calls
 <code>POST /internal/reminders/run</code> every hour from 07:00 to 20:00 Europe/Berlin with an OIDC token of its own service account. The API accepts the
-call only when the token is signed by Google (the published keys, verified with <code>jose</code>, which better-auth already brings into the tree and
-<code>apps/api</code> now names directly), its audience is the configured one and its e-mail is the configured service account; with either unset the
-route answers 404. Each run forms the due reminders and, for each, first inserts a row in <code>ReminderDelivery</code>, whose unique index over
+call only when the token is an RS256 JWT signed with one of Google's published keys (checked with <code>node:crypto</code>, no new dependency),
+its issuer is Google, its audience is the run's URL on the API's own origin and its e-mail is the configured, verified service account
+(<code>REMINDER_SCHEDULER_SERVICE_ACCOUNT</code>); without that value the route answers 404. Each run forms the due reminders and, for each, first inserts a row in <code>ReminderDelivery</code>, whose unique index over
 (account, kind, tax year, deadline day, offset, channel) lets one insert win when two instances or two runs race. Only the winner sends.
 A failed send removes its row, so a later run of the day tries again; a sent row is never sent again. Hourly runs within the day are what
 make a missed or cut-short run harmless, not retries of a failed one.</li>
@@ -101,8 +101,9 @@ deadline day. Consent rows live as long as the account. Deleting the account del
 <ul>
 <li>Reminders arrive on the day they are due without traffic on the API, which the traffic-bound sweeps of ADR-0029 cannot do. ADR-0029 stays
 the rule for cleanup; this job needs a promise of timeliness that cleanup does not.</li>
-<li>One new infrastructure piece: a Cloud Scheduler job and its service account in OpenTofu, and two environment values on the API
-(<code>REMINDER_SCHEDULER_AUDIENCE</code>, <code>REMINDER_SCHEDULER_SERVICE_ACCOUNT</code>). Without them no reminder is sent and nothing else changes.</li>
+<li>One new infrastructure piece: a Cloud Scheduler job and its service account in OpenTofu (<code>enable_reminders</code>, off by default), the
+GitHub variable <code>GCP_REMINDER_SCHEDULER_SA</code> and one environment value on the API (<code>REMINDER_SCHEDULER_SERVICE_ACCOUNT</code>). Without
+them no reminder is sent and nothing else changes.</li>
 <li>An e-mail reveals to whoever reads the inbox that the account has a Bescheid or an unfiled year for a named tax year, and when its deadline
 ends. The owner accepted this in exchange for a message that says what it is about.</li>
 <li>The mail goes from the same sender as the account mails. A reminder is not marketing and not a newsletter (#653 excludes both).</li>
@@ -114,6 +115,8 @@ ends. The owner accepted this in exchange for a message that says what it is abo
 come late or not at all.</li>
 <li><strong>An in-process timer:</strong> rejected. Cloud Run scales to zero and runs up to ten instances: the timer would not run when it should and
 would run on every instance when it runs.</li>
+<li><strong>Verifying the token with <code>jose</code>:</strong> it is in the dependency tree through better-auth, but naming it in <code>apps/api</code> is a
+new direct dependency; the check is one algorithm (RS256) against one issuer, which <code>node:crypto</code> covers.</li>
 <li><strong>A shared secret in the scheduler's request header:</strong> rejected. It sits in the job's configuration in clear text for anyone who can read
 the job; the OIDC token is minted per call and bound to the service account.</li>
 <li><strong>A generic message without kind or date:</strong> rejected by the owner. It reveals less, but the person cannot tell what is due or how urgent it is.</li>

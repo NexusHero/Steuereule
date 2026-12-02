@@ -272,6 +272,9 @@ export const API_PRODUCTION_SETTINGS: readonly ProductionSetting[] = [
   { name: 'BREVO_API_KEY', source: 'secret-manager', need: 'deployment', format: 'Brevo API key', secret: true },
   { name: 'EMAIL_FROM', source: 'deploy-env', need: 'deployment', format: 'sender address on the authenticated Brevo domain', check: (value) => (isEmailAddress(value) ? undefined : 'not an e-mail address') },
 
+  // ── Reminders (ADR-0118): off until the scheduler's service account is named ─────────────────────────────
+  { name: 'REMINDER_SCHEDULER_SERVICE_ACCOUNT', source: 'deploy-env', need: 'optional', format: 'e-mail of the Cloud Scheduler service account whose OIDC token starts the reminder run (OpenTofu output reminder_scheduler_service_account); unset = no reminders', check: (value) => (isEmailAddress(value) ? undefined : 'not an e-mail address') },
+
   // ── Payment (ADR-0101): all or nothing; required on a deployment, so the last step never dead-ends ──
   { name: 'STRIPE_SECRET_KEY', source: 'secret-manager', need: 'deployment', format: 'sk_test_… / sk_live_… (or a restricted rk_ key)', check: prefixed('sk_test_', 'sk_live_', 'rk_test_', 'rk_live_'), secret: true },
   { name: 'STRIPE_WEBHOOK_SECRET', source: 'secret-manager', need: 'deployment', format: 'whsec_… of the webhook endpoint', check: prefixed('whsec_'), secret: true },
@@ -449,6 +452,7 @@ export const DEPLOY_VARIABLES: readonly DeployVariable[] = [
   { name: 'GCP_VPC_NETWORK', need: 'required', purpose: 'OpenTofu output vpc_network' },
   { name: 'GCP_VPC_SUBNET', need: 'required', purpose: 'OpenTofu output vpc_subnet' },
   { name: 'GCP_VPC_EGRESS', need: 'optional', purpose: 'unset = private-ranges-only; all-traffic (OpenTofu output vpc_egress) while the egress allowlist (infra/gcp/egress.tf) is on' },
+  { name: 'GCP_REMINDER_SCHEDULER_SA', need: 'optional', purpose: 'unset = no deadline reminders; OpenTofu output reminder_scheduler_service_account once the reminder schedule (infra/gcp/reminders.tf) is applied (ADR-0118)' },
   { name: 'GCP_RUN_INGRESS', need: 'optional', purpose: 'unset = all; internal-and-cloud-load-balancing (OpenTofu output run_ingress) once the DNS points at the Cloud Armor load balancer (infra/gcp/edge.tf)' },
   { name: 'GCP_PROMOTE_FROM_REGISTRY', need: 'optional', purpose: 'production only (required there): the staging registry the API image is promoted from, <region>-docker.pkg.dev/<staging project>/steuereule' },
   { name: 'APP_DOMAIN', need: 'required', purpose: 'domain without www; web on www., API on api.' },

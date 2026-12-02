@@ -10,11 +10,14 @@ import {
 } from '@faker-js/faker';
 
 import type {
-  ReminderSettingsResponseDto
+  ReminderSettingsResponseDto,
+  UnsubscribeResponseDto
 } from './erinnerungen.schemas';
 
 
 export const getRemindersControllerGetSettingsResponseMock = (overrideResponse: Partial<Extract<ReminderSettingsResponseDto, object>> = {}): ReminderSettingsResponseDto => ({settings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({kind: faker.helpers.arrayElement(['objection-deadline','filing-deadline'] as const), channel: faker.helpers.arrayElement(['email'] as const), enabled: faker.datatype.boolean()})), ...overrideResponse})
 
 export const getRemindersControllerSetReminderResponseMock = (overrideResponse: Partial<Extract<ReminderSettingsResponseDto, object>> = {}): ReminderSettingsResponseDto => ({settings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({kind: faker.helpers.arrayElement(['objection-deadline','filing-deadline'] as const), channel: faker.helpers.arrayElement(['email'] as const), enabled: faker.datatype.boolean()})), ...overrideResponse})
+
+export const getReminderUnsubscribeControllerUnsubscribeResponseMock = (overrideResponse: Partial<Extract<UnsubscribeResponseDto, object>> = {}): UnsubscribeResponseDto => ({kind: faker.helpers.arrayElement(['objection-deadline','filing-deadline'] as const), ...overrideResponse})
 

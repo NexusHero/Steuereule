@@ -18,7 +18,7 @@
 
 set -e
 
-for value in "$API_ORIGIN" "$WEB_ORIGIN" "$TRUSTED_PROXIES" "$EMAIL_FROM"; do
+for value in "$API_ORIGIN" "$WEB_ORIGIN" "$TRUSTED_PROXIES" "$EMAIL_FROM" "$REMINDER_SCHEDULER_SA"; do
   case "$value" in *'|'*) echo "::error::A deploy value contains '|', the separator of --update-env-vars: $value"; exit 1 ;; esac
 done
 # Production with an existing service: the new revision gets no traffic yet; canary-api.sh tests it on its tag URL,
@@ -32,7 +32,7 @@ gcloud run deploy steuereule-api \
   --service-account "$API_SA" \
   --add-cloudsql-instances "$SQL_INSTANCE,$KEYSTORE_SQL_INSTANCE" \
   --update-secrets "$API_SECRETS" \
-  --update-env-vars "^|^NODE_ENV=production|BETTER_AUTH_URL=$API_ORIGIN|CORS_ALLOWED_ORIGINS=$WEB_ORIGIN|WEB_APP_URL=$WEB_ORIGIN|TRUSTED_PROXIES=$TRUSTED_PROXIES|EMAIL_FROM=$EMAIL_FROM" \
+  --update-env-vars "^|^NODE_ENV=production|BETTER_AUTH_URL=$API_ORIGIN|CORS_ALLOWED_ORIGINS=$WEB_ORIGIN|WEB_APP_URL=$WEB_ORIGIN|TRUSTED_PROXIES=$TRUSTED_PROXIES|EMAIL_FROM=$EMAIL_FROM|REMINDER_SCHEDULER_SERVICE_ACCOUNT=$REMINDER_SCHEDULER_SA" \
   --cpu 1 --memory 2Gi --cpu-boost \
   --no-cpu-throttling --session-affinity \
   --min-instances 0 --max-instances 10 --concurrency 80 --timeout 120 \

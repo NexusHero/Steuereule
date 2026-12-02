@@ -15,16 +15,18 @@ import type {
 } from 'msw';
 
 import {
+  getReminderUnsubscribeControllerUnsubscribeResponseMock,
   getRemindersControllerGetSettingsResponseMock,
   getRemindersControllerSetReminderResponseMock
 } from './erinnerungen.faker';
 
 import type {
   ReminderSettingsResponseDto,
-  SetReminderDto
+  SetReminderDto,
+  UnsubscribeResponseDto
 } from './erinnerungen.schemas';
 
-export { getRemindersControllerGetSettingsResponseMock, getRemindersControllerSetReminderResponseMock } from './erinnerungen.faker';
+export { getRemindersControllerGetSettingsResponseMock, getRemindersControllerSetReminderResponseMock, getReminderUnsubscribeControllerUnsubscribeResponseMock } from './erinnerungen.faker';
 
 
 export const getRemindersControllerGetSettingsMockHandler = (overrideResponse?: ReminderSettingsResponseDto | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ReminderSettingsResponseDto> | ReminderSettingsResponseDto), options?: RequestHandlerOptions) => {
@@ -50,7 +52,20 @@ export const getRemindersControllerSetReminderMockHandler = (overrideResponse?: 
       })
   }, options)
 }
+
+export const getReminderUnsubscribeControllerUnsubscribeMockHandler = (overrideResponse?: UnsubscribeResponseDto | ((info: Parameters<HttpResponseResolver>[0]) => Promise<UnsubscribeResponseDto> | UnsubscribeResponseDto), options?: RequestHandlerOptions) => {
+  return http.post('*/v1/erinnerungen/abmelden', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getReminderUnsubscribeControllerUnsubscribeResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 export const getSteuerEuleAPIMock = () => [
   getRemindersControllerGetSettingsMockHandler(),
-  getRemindersControllerSetReminderMockHandler()
+  getRemindersControllerSetReminderMockHandler(),
+  getReminderUnsubscribeControllerUnsubscribeMockHandler()
 ]

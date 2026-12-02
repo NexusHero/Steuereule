@@ -45,6 +45,10 @@ const COSTLY: Readonly<Record<string, { readonly effect: Effect; readonly limite
   'DeviceController.exchangeToken': { effect: 'abuse' },
   // Public, unauthenticated (H2-17).
   'AssistantsController.getClientInfo': { effect: 'abuse' },
+  // Sends mail (ADR-0118): only the scheduler's OIDC token starts it, hourly, and the delivery log sends each reminder once.
+  'ReminderRunController.run': { effect: 'mail', limiter: 'the OIDC token of the Cloud Scheduler service account; ReminderDelivery unique index (ADR-0118 §8)' },
+  // Public, unauthenticated except for its signed token (ADR-0118 §7).
+  'ReminderUnsubscribeController.unsubscribe': { effect: 'abuse' },
   'McpController.streamable': { effect: 'model', limiter: 'McpRateLimiter: sessions per account and calls per tool (ADR-0052)' },
   'McpController.sse': { effect: 'model', limiter: 'McpRateLimiter: sessions per account and calls per tool (ADR-0052)' },
   'McpController.messages': { effect: 'model', limiter: 'McpRateLimiter: sessions per account and calls per tool (ADR-0052)' },
