@@ -776,3 +776,28 @@ describe('Ticket #443 Slice 5 — haushalt & gesundheit catalogue entries', () =
     ).toEqual({ kind: 'done' })
   })
 })
+
+describe('Steuerklassen — the couple’s tax classes, in their own entry (#651)', () => {
+  const couple: Answers = { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Verheiratet', 'partner-job': 'Angestellt', 'partner-ausland': 'Nein' }
+
+  it('is its own entry, so the minimal gate of a married couple does not grow', () => {
+    expect(entryForStep('steuerklassen')).toBe('steuerklassen')
+    expect(nextStep(couple)).toEqual({ kind: 'done' })
+    expect(remainingSteps(couple)).toBe(0)
+  })
+
+  it('is asked only where both spouses earn wages (§ 46 Abs. 2 Nr. 3a EStG needs both)', () => {
+    expect(nextStepFor(ENTRIES.steuerklassen, couple)).toEqual({ kind: 'question', id: 'steuerklassen' })
+    expect(nextStepFor(ENTRIES.steuerklassen, { ...couple, job: 'Beides' })).toEqual({ kind: 'question', id: 'steuerklassen' })
+    expect(nextStepFor(ENTRIES.steuerklassen, { ...couple, 'partner-job': 'Nicht berufstätig' })).toEqual({ kind: 'done' })
+    expect(nextStepFor(ENTRIES.steuerklassen, { ...couple, job: 'Rente' })).toEqual({ kind: 'done' })
+    expect(nextStepFor(ENTRIES.steuerklassen, { ...couple, familienstand: 'Ledig' })).toEqual({ kind: 'done' })
+    expect(nextStepFor(ENTRIES.steuerklassen, { ...couple, steuerklassen: 'IV/IV' })).toEqual({ kind: 'done' })
+  })
+
+  it('accepts the four combinations only', () => {
+    for (const value of ['III/V', 'V/III', 'IV/IV', 'IV/IV mit Faktor']) expect(isValidAnswer('steuerklassen', value)).toBe(true)
+    expect(isValidAnswer('steuerklassen', 'IV/IV/Faktor')).toBe(false)
+    expect(isValidAnswer('steuerklassen', 'I')).toBe(false)
+  })
+})

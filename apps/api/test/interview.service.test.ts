@@ -255,6 +255,28 @@ describe('InterviewService', () => {
     })
   })
 
+  describe('postAnswer — the tax classes of a couple who both earn wages (#651)', () => {
+    async function married(partnerJob: string): Promise<void> {
+      for (const [questionId, value] of [['job', 'Angestellt'], ['ausland', 'Nein'], ['kinder', 'Nein'], ['familienstand', 'Verheiratet'], ['partner-job', partnerJob]] as const) {
+        await service.postAnswer(USER_ID, TAX_YEAR, { questionId, value })
+      }
+    }
+
+    it('admits „steuerklassen“ once both spouses are employed, and the entry is done after it', async () => {
+      await married('Angestellt')
+      const result = await service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'steuerklassen', value: 'III/V' })
+      expect(result.nextStep).toEqual({ kind: 'done' })
+      await expect(service.getState(USER_ID, TAX_YEAR, 'steuerklassen')).resolves.toMatchObject({ answers: { steuerklassen: 'III/V' } })
+    })
+
+    it('refuses it (409) when the spouse has no wage, and a value outside the four combinations (400)', async () => {
+      await married('Nicht berufstätig')
+      await expect(service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'steuerklassen', value: 'IV/IV' })).rejects.toBeInstanceOf(UnreachableAnswerError)
+      await service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'partner-job', value: 'Angestellt' })
+      await expect(service.postAnswer(USER_ID, TAX_YEAR, { questionId: 'steuerklassen', value: 'II/II' })).rejects.toBeInstanceOf(InvalidAnswerValueError)
+    })
+  })
+
   describe('postAnswer — Segment 2 stays NOT admitted server-side (the allowlist, not `entryForStep`)', () => {
     // `entryForStep` is generic over every entry in core, so WITHOUT the ADMITTED_ENTRY_IDS
     // allowlist a Segment-2 id would slip through on the same endpoint. This pins the actual

@@ -1,4 +1,4 @@
-import type { Answers } from './answers'
+import { bothSpousesEarnWages, type Answers } from './answers'
 
 /**
  * Whether the user must file (Pflichtveranlagung) or may file (Antragsveranlagung).
@@ -11,7 +11,7 @@ export type FilingObligation = 'pflicht' | 'freiwillig' | 'unklar'
 /**
  * Derives the filing obligation from the interview answers. Deliberately coarse: it only says
  * `pflicht` on a reason that is mandatory on its own, and `unklar` where the outcome hinges on
- * figures or details the interview does not ask (amount thresholds, Steuerklassen).
+ * figures or details the interview does not ask (amount thresholds, the spouse's own reasons).
  */
 export function filingObligation(answers: Answers): FilingObligation {
   if (Object.keys(answers).length === 0) return 'unklar'
@@ -40,7 +40,10 @@ function hasMandatoryReason(answers: Answers): boolean {
     answers.abfindung === 'Ja' ||
     // Income tax prepayments were set (§ 37 EStG): the tax office expects a return
     // (§ 149 Abs. 1 Satz 2 AO, § 46 Abs. 2 Nr. 8 EStG does not apply).
-    answers['vorauszahlungen-gate'] === 'Ja'
+    answers['vorauszahlungen-gate'] === 'Ja' ||
+    // Both spouses earn wages and one is taxed in class V, or class IV carries the factor: § 46 Abs. 2 Nr. 3a EStG.
+    // Asked in its own entry (#651); an answer left over after the spouse stopped working no longer counts.
+    (bothSpousesEarnWages(answers) && (answers.steuerklassen === 'III/V' || answers.steuerklassen === 'V/III' || answers.steuerklassen === 'IV/IV mit Faktor'))
   )
 }
 
@@ -49,8 +52,8 @@ function hasUnclearReason(answers: Answers): boolean {
     // Pensions: mandatory only when the taxable share exceeds the basic allowance
     // (§ 25 Abs. 3 EStG, § 56 EStDV) — the interview has no figure for that yet.
     answers.job === 'Rente' ||
-    // Married couples: mandatory with Steuerklasse III/V or IV with factor (§ 46 Abs. 2 Nr. 3a EStG),
-    // or when the partner's figures decide it — the interview does not ask the Steuerklassen.
+    // Married couples: with IV/IV, without an answer on the tax classes, or with a spouse without wages, the
+    // spouse's own figures can still make it mandatory (III/V and the factor are mandatory above).
     answers.familienstand === 'Verheiratet' ||
     // Rental income (§ 46 Abs. 2 Nr. 1 EStG, over 410 €) and capital income from abroad or crypto
     // (§ 32d Abs. 3 EStG) can make it mandatory; German broker income is settled by withholding.
