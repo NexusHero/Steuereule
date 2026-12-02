@@ -5,6 +5,7 @@
 //   API-3   a later year of the link shows A nothing of B until B agrees in B's own app.
 //   WEB-22  the session list carries no token; a session is revoked by its id.
 //   H2-17   the consent screen's client lookup creates no guest and does not echo the id.
+import { hashSessionToken } from '../../src/auth/hashed-session-token-adapter.js'
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
@@ -82,7 +83,7 @@ describe('P6 — account and security', () => {
     expect(token.status).toBe(200)
     const desktopCookie = token.headers.get('set-cookie')!.split(';')[0]!
     const rawToken = decodeURIComponent(desktopCookie.split('=')[1]!).split('.')[0]!
-    const minted = await prisma.session.findUniqueOrThrow({ where: { token: rawToken } })
+    const minted = await prisma.session.findUniqueOrThrow({ where: { token: hashSessionToken(rawToken) } })
     expect(minted.createdAt.toISOString()).toBe(approverCreatedAt.toISOString())
     expect(minted.expiresAt.getTime()).toBeLessThanOrEqual(approverCreatedAt.getTime() + 30 * 24 * 60 * 60 * 1000)
 

@@ -8,6 +8,7 @@
 // WebAuthn passkey is NOT exercised here: better-auth 1.6.24 has no passkey support (the
 // `@better-auth/passkey` package requires a better-auth ^1.7 core upgrade — see REQ-007's
 // register row). That half is a documented follow-up, not silently dropped.
+import { hashSessionToken } from '../../src/auth/hashed-session-token-adapter.js'
 import { createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { baseUrl, prisma, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'
@@ -239,7 +240,7 @@ describe('REQ-007 — TOTP 2FA round trip, against the real server', () => {
   // with the second factor yields a new, fresh session, which the step-up accepts without any grant.
   describe('step-up of an account with 2FA', () => {
     const ageSession = (cookie: string) => {
-      const token = decodeURIComponent(cookie.split('=')[1]!).split('.')[0]!
+      const token = hashSessionToken(decodeURIComponent(cookie.split('=')[1]!).split('.')[0]!)
       return prisma.session.update({ where: { token }, data: { createdAt: new Date(Date.now() - 10 * 60 * 1000) } })
     }
     const grants = () => prisma.verification.count({ where: { identifier: { startsWith: 'step-up:' } } })

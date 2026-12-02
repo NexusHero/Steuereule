@@ -4,6 +4,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import type { Auth } from 'better-auth'
 import { toNodeHandler } from 'better-auth/node'
 import { applyRawCorsHeaders } from '../cors/apply-raw-cors-headers.js'
+import { runInSessionTokenScope } from './hashed-session-token-adapter.js'
 
 export const BETTER_AUTH_PATH_PREFIX = '/api/auth/'
 
@@ -73,7 +74,7 @@ export async function mountBetterAuthHandler(app: NestFastifyApplication, auth: 
       applyRawCorsHeaders(request.headers.origin, reply.raw)
       reply.hijack()
       try {
-        await handler(request.raw, reply.raw)
+        await runInSessionTokenScope(() => handler(request.raw, reply.raw))
       } catch (error) {
         logger.error(`Unhandled error in better-auth request handler: ${String(error)}`, (error as Error)?.stack)
         if (!reply.raw.headersSent) {

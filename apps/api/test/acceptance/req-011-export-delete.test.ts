@@ -7,6 +7,7 @@
 // is why they are split across two files rather than one — keep the split, it maps to
 // the two endpoints. Backend is a single track again (ADR-0015), so there is no longer
 // a second author to coordinate with before editing either file.
+import { hashSessionToken } from '../../src/auth/hashed-session-token-adapter.js'
 import { describe, expect, it } from 'vitest'
 import { baseUrl, prisma, signUp as signUpAccount, useAcceptanceServer } from '../support/acceptance-server.js'
 
@@ -62,7 +63,7 @@ describe('REQ-011 T1 — DELETE /v1/account, against the real server (ADR-0013)'
    *  the test, caught by the real-Postgres integration run before this reached review. */
   async function makeSessionStale(cookie: string): Promise<void> {
     const rawValue = decodeURIComponent(cookie.split('=').slice(1).join('='))
-    const token = rawValue.split('.')[0]!
+    const token = hashSessionToken(rawValue.split('.')[0]!)
     const staleCreatedAt = new Date(Date.now() - 10 * 60 * 1000) // 10 minutes ago
     const { count } = await prisma.session.updateMany({ where: { token }, data: { createdAt: staleCreatedAt } })
     if (count !== 1) {
