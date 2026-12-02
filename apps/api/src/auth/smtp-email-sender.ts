@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createTransport } from 'nodemailer'
 import { type EmailPurpose, renderEmail } from './email-content.js'
-import type { EmailSender, ExistingAccountNotice, UnverifiedAccountWarning, VerificationEmail } from './email-sender.js'
+import { type EmailSender, type ExistingAccountNotice, listUnsubscribeHeaders, type ReminderEmail, type UnverifiedAccountWarning, type VerificationEmail } from './email-sender.js'
 
 export interface SmtpConfig {
   url: string
@@ -12,7 +12,7 @@ export interface SmtpConfig {
 }
 
 export interface SmtpTransport {
-  sendMail(message: { from: { address: string; name: string }; to: string; subject: string; text: string; html: string }): Promise<unknown>
+  sendMail(message: { from: { address: string; name: string }; to: string; subject: string; text: string; html: string; headers?: Record<string, string> }): Promise<unknown>
 }
 
 const LOCAL_SENDER = 'noreply@steuereule.localhost'
@@ -121,6 +121,17 @@ export class SmtpEmailSender implements EmailSender {
 
   async sendUnverifiedAccountWarning(email: UnverifiedAccountWarning): Promise<void> {
     await this.send(email, email.final ? 'unverified-final' : 'unverified-warning')
+  }
+
+  async sendReminder({ to, subject, text, html, listUnsubscribe }: ReminderEmail): Promise<void> {
+    await this.transport.sendMail({
+      from: { address: this.config.senderEmail, name: this.config.senderName },
+      to,
+      subject,
+      text,
+      html,
+      headers: listUnsubscribeHeaders(listUnsubscribe),
+    })
   }
 
   private async send(email: VerificationEmail | ExistingAccountNotice | UnverifiedAccountWarning, purpose: EmailPurpose): Promise<void> {

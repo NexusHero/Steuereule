@@ -179,7 +179,7 @@ describe('better-auth: every endpoint the configured instance serves is decided'
     baseUrl: 'http://localhost:3000',
     webAppUrl: 'http://localhost:8081',
     trustedOrigins: [],
-    emailSender: { sendVerificationEmail: vi.fn(), sendPasswordResetEmail: vi.fn(), sendExistingAccountNotice: vi.fn(), sendUnverifiedAccountWarning: vi.fn() },
+    emailSender: { sendVerificationEmail: vi.fn(), sendPasswordResetEmail: vi.fn(), sendExistingAccountNotice: vi.fn(), sendUnverifiedAccountWarning: vi.fn(), sendReminder: vi.fn() },
     googleClientId: 'g',
     googleClientSecret: 'g',
     appleSignInEnabled: true,

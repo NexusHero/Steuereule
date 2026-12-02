@@ -48,6 +48,29 @@ describe('BrevoEmailSender', () => {
   })
 })
 
+const reminder = {
+  to: 'nutzer@example.de',
+  subject: 'Einspruchsfrist für deinen Steuerbescheid 2025 endet in 7 Tagen',
+  text: 'Hallo, …',
+  html: '<p>Hallo, …</p>',
+  listUnsubscribe: 'https://api.steuereule.de/v1/erinnerungen/abmelden?token=abc.def',
+}
+
+describe('BrevoEmailSender reminder (ADR-0118 §7)', () => {
+  it('sends the rendered reminder with the one-click unsubscribe headers of RFC 8058', async () => {
+    const { calls, impl } = recordingFetch()
+    await new BrevoEmailSender(config, impl).sendReminder(reminder)
+    const body = JSON.parse(String(calls[0]!.init.body))
+    expect(body).toMatchObject({ to: [{ email: 'nutzer@example.de' }], subject: reminder.subject, textContent: reminder.text, htmlContent: reminder.html })
+    expect(body.headers).toEqual({ 'List-Unsubscribe': `<${reminder.listUnsubscribe}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' })
+  })
+
+  it('throws on a rejected delivery, so the planner releases the claim', async () => {
+    const { impl } = recordingFetch(500)
+    await expect(new BrevoEmailSender(config, impl).sendReminder(reminder)).rejects.toThrow(/HTTP 500/)
+  })
+})
+
 describe('BrevoEmailSender existing-account notice', () => {
   it('mails the owner a sign-in link and no token', async () => {
     const { calls, impl } = recordingFetch()

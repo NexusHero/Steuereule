@@ -1,0 +1,64 @@
+import type { DueReminder, ReminderKind } from '@steuereule/core'
+import type { ReminderDispatch } from './reminder-channel.js'
+
+/** A rendered reminder e-mail: subject, text and HTML body, and the one-click URL for List-Unsubscribe. */
+export interface ReminderEmailContent {
+  readonly subject: string
+  readonly text: string
+  readonly html: string
+  readonly listUnsubscribe: string
+}
+
+const germanDay = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`
+
+function when(remainingDays: number): string {
+  if (remainingDays === 0) return 'heute'
+  if (remainingDays === 1) return 'morgen'
+  return `in ${remainingDays} Tagen`
+}
+
+/** The wording of each kind. Only the year, the day and the days left are filled in (ADR-0118 §5). */
+const COPY: Readonly<Record<ReminderKind, (reminder: DueReminder) => { subject: string; lead: string; action: string }>> = {
+  'objection-deadline': (reminder) => ({
+    subject: `Einspruchsfrist für deinen Steuerbescheid ${reminder.taxYear} endet ${when(reminder.remainingDays)}`,
+    lead:
+      `Die Einspruchsfrist für deinen Steuerbescheid ${reminder.taxYear} endet am ${germanDay(reminder.endsOn)} (${when(reminder.remainingDays)}). ` +
+      'Prüfe den Bescheid in SteuerEule, solange ein Einspruch noch möglich ist.',
+    action: 'Zur Bescheidprüfung',
+  }),
+  'filing-deadline': (reminder) => ({
+    subject: `Abgabefrist für deine Steuererklärung ${reminder.taxYear} endet ${when(reminder.remainingDays)}`,
+    lead:
+      `Falls du zur Abgabe verpflichtet bist: Die Abgabefrist für deine Steuererklärung ${reminder.taxYear} endet am ${germanDay(reminder.endsOn)} ` +
+      `(${when(reminder.remainingDays)}). Deine Erklärung in SteuerEule ist noch nicht abgegeben.`,
+    action: 'Zur Abgabe',
+  }),
+}
+
+const WHY = 'Du bekommst diese E-Mail, weil du diese Erinnerung in SteuerEule eingeschaltet hast.'
+const UNSUBSCRIBE = 'Diese Erinnerung abbestellen'
+const SETTINGS = 'Alle Erinnerungen stellst du im Profil ein.'
+
+/**
+ * The reminder e-mail (ADR-0118 §5). It is built from the dispatch alone, which has no field for an amount, a tax ID,
+ * a name or anything else of the account; no salutation with a name.
+ */
+export function renderReminderEmail(dispatch: ReminderDispatch): ReminderEmailContent {
+  const { subject, lead, action } = COPY[dispatch.reminder.kind](dispatch.reminder)
+  const unsubscribeUrl = dispatch.unsubscribe.pageUrl
+  return {
+    subject,
+    text: `Hallo,\n\n${lead}\n\n${action}: ${dispatch.appUrl}\n\nDeine SteuerEule\n\n${WHY}\n${UNSUBSCRIBE}: ${unsubscribeUrl}\n${SETTINGS}`,
+    html:
+      '<p>Hallo,</p>' +
+      `<p>${escapeHtml(lead)}</p>` +
+      `<p><a href="${escapeHtml(dispatch.appUrl)}">${escapeHtml(action)}</a></p>` +
+      '<p>Deine SteuerEule</p>' +
+      `<p style="font-size:12px;color:#666">${escapeHtml(WHY)} <a href="${escapeHtml(unsubscribeUrl)}">${escapeHtml(UNSUBSCRIBE)}</a>. ${escapeHtml(SETTINGS)}</p>`,
+    listUnsubscribe: dispatch.unsubscribe.oneClickUrl,
+  }
+}
+
+function escapeHtml(value: string): string {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+}

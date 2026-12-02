@@ -25,6 +25,23 @@ export interface UnverifiedAccountWarning {
   final: boolean
 }
 
+/**
+ * ADR-0118: a deadline reminder, rendered by the reminders module. `listUnsubscribe` is the one-click URL that goes
+ * into the List-Unsubscribe and List-Unsubscribe-Post headers (RFC 8058), so a mail client can offer it.
+ */
+export interface ReminderEmail {
+  to: string
+  subject: string
+  text: string
+  html: string
+  listUnsubscribe: string
+}
+
+/** The headers of RFC 8058 one-click unsubscribe, the same over every transport. */
+export function listUnsubscribeHeaders(url: string): Record<string, string> {
+  return { 'List-Unsubscribe': `<${url}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
+}
+
 export const EMAIL_SENDER = Symbol('EMAIL_SENDER')
 
 /** The email-delivery seam. */
@@ -33,4 +50,5 @@ export interface EmailSender {
   sendPasswordResetEmail(email: VerificationEmail): Promise<void>
   sendExistingAccountNotice(email: ExistingAccountNotice): Promise<void>
   sendUnverifiedAccountWarning(email: UnverifiedAccountWarning): Promise<void>
+  sendReminder(email: ReminderEmail): Promise<void>
 }

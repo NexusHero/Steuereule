@@ -57,6 +57,24 @@ describe('SmtpEmailSender', () => {
   })
 })
 
+describe('SmtpEmailSender reminder (ADR-0118 §7)', () => {
+  it('sends the rendered reminder with the one-click unsubscribe headers of RFC 8058', async () => {
+    const transport = recordingTransport()
+    const listUnsubscribe = 'https://api.steuereule.localhost/v1/erinnerungen/abmelden?token=abc.def'
+
+    await new SmtpEmailSender(config, transport).sendReminder({ to: 'nutzer@example.de', subject: 'Betreff', text: 'Text', html: '<p>Text</p>', listUnsubscribe })
+
+    expect(transport.sendMail.mock.calls[0]![0]).toEqual({
+      from: { address: 'noreply@steuereule.localhost', name: 'SteuerEule' },
+      to: 'nutzer@example.de',
+      subject: 'Betreff',
+      text: 'Text',
+      html: '<p>Text</p>',
+      headers: { 'List-Unsubscribe': `<${listUnsubscribe}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+    })
+  })
+})
+
 describe('resolveSmtpConfig', () => {
   it('is off unless EMAIL_DELIVERY is smtp', () => {
     const result = resolveSmtpConfig({ SMTP_URL: 'smtps://mailpit:1025' })
