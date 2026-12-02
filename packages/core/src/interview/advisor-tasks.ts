@@ -3,6 +3,9 @@ import type { CaseDigest } from './advisor-types'
 import { homeOfficeAllowance } from '../engine/tax-estimate'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
+import { calculateHouseholdServicesReduction } from '../domains/household-services'
+import { wageTaxAllowance, type WageTaxAllowanceResult } from '../domains/wage-tax-allowance'
+import { furtherWorkExpensesEur } from '../domains/work-expenses'
 
 /**
  * Work the owl does on her own initiative instead of answering one question (#501): the savings
@@ -20,9 +23,8 @@ export interface SavingsLever {
   readonly state: 'unused' | 'unknown'
 }
 
-/** How far apart the employee's expenses and the lump sum must be for a lever (§ 9a, § 39a Abs. 2 EStG). */
+/** How far below the lump sum the employee's expenses must be for the „forgotten items“ lever (§ 9a EStG). */
 export const LUMP_SUM_NEAR_EUR = 300
-export const WAGE_TAX_ALLOWANCE_MIN_EUR = 600
 
 /**
  * The work-related expenses the case states, without any guess: commute only with distance and
@@ -72,8 +74,13 @@ export function unusedSavingsLevers(digest: CaseDigest): readonly SavingsLever[]
   if (expenses !== null && lumpSum !== null && expenses < lumpSum && lumpSum - expenses <= LUMP_SUM_NEAR_EUR) {
     add('pauschale-knapp', `Werbungskosten ${expenses} € knapp unter der Pauschale ${lumpSum} €: nach Vergessenem fragen (Arbeitsmittel, Telefon und Internet, Kontoführung, Gewerkschaft, Bewerbungen)`, 'unknown')
   }
-  if (expenses !== null && lumpSum !== null && expenses - lumpSum > WAGE_TAX_ALLOWANCE_MIN_EUR) {
-    add('freibetrag-39a', `Werbungskosten ${expenses} € liegen mehr als ${WAGE_TAX_ALLOWANCE_MIN_EUR} € über der Pauschale: Lohnsteuer-Freibetrag für das laufende Jahr beantragen (§ 39a EStG)`, 'unknown')
+  const allowance = wageTaxAllowanceFromDigest(digest, expenses)
+  if (allowance?.kind === 'allowance' && allowance.applicationLimit.met) {
+    add(
+      'freibetrag-39a',
+      `Werbungskosten über der Pauschale, Sonderausgaben und Krankheitskosten zusammen ${allowance.applicationLimit.testedEur} €, mehr als die Antragsgrenze von ${allowance.applicationLimit.limitEur} €: Lohnsteuer-Freibetrag von ${allowance.annualEur} € im Jahr beantragen (§ 39a EStG), Geld jeden Monat statt mit dem Bescheid; mit dem Freibetrag ist die Erklärung Pflicht (§ 46 Abs. 2 Nr. 4 EStG)`,
+      'unknown',
+    )
   }
 
   const further = digest.furtherFacts
@@ -86,6 +93,38 @@ export function unusedSavingsLevers(digest: CaseDigest): readonly SavingsLever[]
   add('pflege-behinderung', 'Pflege, Behinderung (Pauschbeträge)', 'unknown')
   add('vorjahre', 'Offene Vorjahre: freiwillige Erklärung bis vier Jahre zurück', 'unknown')
   return levers
+}
+
+/**
+ * The Freibetrag of § 39a EStG the case's figures support, by the same core rule as the app (#650): the
+ * entered Werbungskosten with the further ones of the commute mask, donations and childcare as
+ * Sonderausgaben, health costs as agB and the § 35a reduction (as craftsmen costs, the lower cap, while the
+ * kind is not known). Rental losses and the Behinderten-Pauschbetrag stay out: the digest has no year of
+ * acquisition and no Grad der Behinderung. The months depend on the day of the application, which the owl
+ * asks; the annual amount does not. Null for a year outside the tax parameters.
+ */
+function wageTaxAllowanceFromDigest(digest: CaseDigest, enteredExpenses: number | null): WageTaxAllowanceResult | null {
+  const year = digest.taxYear
+  if (!isSupportedIncomeTaxYear(year)) return null
+  const { catalogExpenses: costs, furtherFacts: further, lstbPersonA } = digest
+  const workExpensesEur = (enteredExpenses ?? 0) + furtherWorkExpensesEur(costs.workExpenses)
+  const wage = lstbPersonA.grossWageEur
+  const lumpSum = getTaxYearParameters(year).lumpSums.employee
+  const health = further?.healthCostsEur ?? null
+  const household = further?.householdServicesEur ?? null
+  const reduction = household === null ? null : calculateHouseholdServicesReduction({ year, minijobEur: 0, servicesEur: 0, craftsmenEur: household })
+  return wageTaxAllowance({
+    year,
+    persons: digest.filingStatus === 'zusammen' ? [{ workExpensesEur }, { workExpensesEur: 0 }] : [{ workExpensesEur }],
+    specialExpensesEur: (costs.donationsEur ?? 0) + (costs.childcareDeductionEur ?? 0),
+    extraordinaryBurdens: health === null || wage === null ? null : { expensesEur: health, gdeEur: Math.max(0, wage - Math.max(workExpensesEur, lumpSum)), childrenBracket: digest.childrenCount >= 3 ? '3+' : digest.childrenCount >= 1 ? '1-2' : '0' },
+    rentalObjects: [],
+    householdServicesReductionEur: reduction?.totalReductionEur ?? 0,
+    childrenWithoutChildBenefit: 0,
+    applicationDate: `${String(year)}-01-01`,
+    wageEur: wage,
+    basis: 'angabe',
+  })
 }
 
 /** What the tax office's notice says against the return, without anything that names a person. */
