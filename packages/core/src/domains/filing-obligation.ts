@@ -1,4 +1,5 @@
 import type { Answers } from './answers'
+import type { WageTaxAllowanceFilingObligation } from './wage-tax-allowance'
 
 /**
  * Whether the user must file (Pflichtveranlagung) or may file (Antragsveranlagung).
@@ -8,15 +9,27 @@ import type { Answers } from './answers'
  */
 export type FilingObligation = 'pflicht' | 'freiwillig' | 'unklar'
 
+/** What else than the answers decides the obligation. */
+export interface FilingObligationFacts {
+  /**
+   * A Freibetrag of § 39a EStG for the year, as `wageTaxAllowance` judges it under § 46 Abs. 2 Nr. 4 EStG
+   * (only Nr. 1 to 3, 5 and 6 with an Arbeitslohn above the threshold oblige); null or absent without one.
+   */
+  readonly wageTaxAllowance?: { readonly mandatoryFiling: WageTaxAllowanceFilingObligation } | null | undefined
+}
+
 /**
- * Derives the filing obligation from the interview answers. Deliberately coarse: it only says
+ * Derives the filing obligation from the interview answers and a Freibetrag of § 39a EStG. Deliberately coarse: it only says
  * `pflicht` on a reason that is mandatory on its own, and `unklar` where the outcome hinges on
  * figures or details the interview does not ask (amount thresholds, Steuerklassen).
  */
-export function filingObligation(answers: Answers): FilingObligation {
+export function filingObligation(answers: Answers, facts: FilingObligationFacts = {}): FilingObligation {
+  const allowance = facts.wageTaxAllowance?.mandatoryFiling
+  // § 46 Abs. 2 Nr. 4 EStG: the Freibetrag decides on its own, whatever the answers say.
+  if (allowance === 'ja') return 'pflicht'
   if (Object.keys(answers).length === 0) return 'unklar'
   if (hasMandatoryReason(answers)) return 'pflicht'
-  if (hasUnclearReason(answers)) return 'unklar'
+  if (allowance === 'unklar' || hasUnclearReason(answers)) return 'unklar'
   return 'freiwillig'
 }
 
