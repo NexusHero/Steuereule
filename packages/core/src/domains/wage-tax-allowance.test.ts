@@ -195,14 +195,14 @@ describe('wageTaxAllowance — filing obligation (§ 46 Abs. 2 Nr. 4 EStG)', () 
 
 describe('wageTaxAllowanceEffect — the annual tariff divided by the months, as a range', () => {
   it('spans the saving over the taxable-income range of the basis, never a midpoint', () => {
-    const effect = wageTaxAllowanceEffect({ year: 2026, allowanceEur: 6770, months: 12, taxableIncome: { from: 38000, to: 42000 }, filing: 'single', churchTaxRate: 0 })
+    const effect = wageTaxAllowanceEffect({ year: 2026, allowanceEur: 6770, months: 12, taxableIncome: { from: 38000, to: 42000 }, filing: 'single', churchTaxRates: [0] })
     expect(effect.annual.from).toBeLessThan(effect.annual.to)
     expect(effect.monthly.from).toBeCloseTo(effect.annual.from / 12, 2)
     expect(effect.monthly.to).toBeCloseTo(effect.annual.to / 12, 2)
   })
 
   it('equals the tariff difference at a single point', () => {
-    const effect = wageTaxAllowanceEffect({ year: 2026, allowanceEur: 1000, months: 10, taxableIncome: { from: 40000, to: 40000 }, filing: 'single', churchTaxRate: 0 })
+    const effect = wageTaxAllowanceEffect({ year: 2026, allowanceEur: 1000, months: 10, taxableIncome: { from: 40000, to: 40000 }, filing: 'single', churchTaxRates: [0] })
     expect(effect.annual.from).toBe(effect.annual.to)
     expect(effect.annual.from).toBeGreaterThan(280)
     expect(effect.annual.from).toBeLessThan(330)
@@ -210,10 +210,12 @@ describe('wageTaxAllowanceEffect — the annual tariff divided by the months, as
   })
 
   it('includes church tax when the rate is given, and is zero without taxable income left', () => {
-    const plain = wageTaxAllowanceEffect({ year: 2026, allowanceEur: 2000, months: 12, taxableIncome: { from: 60000, to: 60000 }, filing: 'single', churchTaxRate: 0 })
-    const church = wageTaxAllowanceEffect({ year: 2026, allowanceEur: 2000, months: 12, taxableIncome: { from: 60000, to: 60000 }, filing: 'single', churchTaxRate: 0.09 })
+    const plain = wageTaxAllowanceEffect({ year: 2026, allowanceEur: 2000, months: 12, taxableIncome: { from: 60000, to: 60000 }, filing: 'single', churchTaxRates: [0] })
+    const church = wageTaxAllowanceEffect({ year: 2026, allowanceEur: 2000, months: 12, taxableIncome: { from: 60000, to: 60000 }, filing: 'single', churchTaxRates: [0.09] })
     expect(church.annual.from).toBeGreaterThan(plain.annual.from)
-    const none = wageTaxAllowanceEffect({ year: 2026, allowanceEur: 2000, months: 12, taxableIncome: { from: 5000, to: 9000 }, filing: 'single', churchTaxRate: 0 })
+    const unknown = wageTaxAllowanceEffect({ year: 2026, allowanceEur: 2000, months: 12, taxableIncome: { from: 60000, to: 60000 }, filing: 'single', churchTaxRates: [0, 0.09] })
+    expect(unknown.annual).toEqual({ from: plain.annual.from, to: church.annual.from })
+    const none = wageTaxAllowanceEffect({ year: 2026, allowanceEur: 2000, months: 12, taxableIncome: { from: 5000, to: 9000 }, filing: 'single', churchTaxRates: [0] })
     expect(none.annual).toEqual({ from: 0, to: 0 })
   })
 })

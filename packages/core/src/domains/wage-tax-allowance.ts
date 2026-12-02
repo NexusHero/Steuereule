@@ -251,20 +251,21 @@ export interface WageTaxAllowanceEffectInput {
   /** The zu versteuerndes Einkommen of the basis as a range; for spouses the joint one. */
   readonly taxableIncome: Range
   readonly filing: FilingStatus
-  readonly churchTaxRate: ChurchTaxFactor
+  /** The church tax rates that may apply: [0] without church tax, [0.08, 0.09] while the state is not known. */
+  readonly churchTaxRates: readonly [ChurchTaxFactor, ...ChurchTaxFactor[]]
 }
 
 /**
  * The effect of the Freibetrag as a range: the annual tariff (§ 32a EStG with Soli and church tax) on the
  * taxable income with and without the Freibetrag, at both ends of the income range, and that difference
- * divided by the months it is spread over. It stands in for the monthly wage tax (PAP), which the core
+ * divided by the months it is spread over; every church tax rate given is one more end. It stands in for the monthly wage tax (PAP), which the core
  * does not compute yet; the same amount otherwise comes back with the refund of the next year.
  */
 export function wageTaxAllowanceEffect(input: WageTaxAllowanceEffectInput): { readonly annual: Range; readonly monthly: Range } {
-  const total = (taxableIncome: number): number =>
-    calculateIncomeTax({ taxableIncome: Math.max(0, taxableIncome), year: input.year, filing: input.filing, churchTaxRate: input.churchTaxRate }).total
-  const saving = (taxableIncome: number): number => roundCents(total(taxableIncome) - total(taxableIncome - input.allowanceEur))
-  const ends = [saving(input.taxableIncome.from), saving(input.taxableIncome.to)]
+  const total = (taxableIncome: number, churchTaxRate: ChurchTaxFactor): number =>
+    calculateIncomeTax({ taxableIncome: Math.max(0, taxableIncome), year: input.year, filing: input.filing, churchTaxRate }).total
+  const saving = (taxableIncome: number, rate: ChurchTaxFactor): number => roundCents(total(taxableIncome, rate) - total(taxableIncome - input.allowanceEur, rate))
+  const ends = input.churchTaxRates.flatMap((rate) => [saving(input.taxableIncome.from, rate), saving(input.taxableIncome.to, rate)])
   const annual = { from: Math.min(...ends), to: Math.max(...ends) }
   const months = Math.max(1, input.months)
   return { annual, monthly: { from: roundCents(annual.from / months), to: roundCents(annual.to / months) } }
