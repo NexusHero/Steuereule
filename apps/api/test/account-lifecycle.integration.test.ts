@@ -12,6 +12,8 @@ import { sweepEndedLegalHolds } from '../src/account/lifecycle-sweeps.prisma.js'
 import { personIds, shadowIdOf } from '../src/common/person-ids.js'
 import { upgradeGuestToAccount } from '../src/auth/guest-account-upgrade.prisma.js'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../src/prisma/encrypted-prisma.provider.js'
+import { RECEIPT_REPOSITORY, type ReceiptRepository } from '../src/receipt/receipt.repository.js'
+import { ReceiptService } from '../src/receipt/receipt.service.js'
 import { STORAGE_PORT, type StoragePort } from '../src/storage/storage.port.js'
 import { SUBMISSION_REPOSITORY, type SubmissionRepository } from '../src/submission/submission.repository.js'
 import { UNLOCK_REPOSITORY, type UnlockRepository } from '../src/unlock/unlock.repository.js'
@@ -234,5 +236,60 @@ describe('account lifecycle — real Postgres (P7)', () => {
     expect(await prisma.taxYearLink.findUnique({ where: { personAUserId_taxYear: { personAUserId: account, taxYear: YEAR } } })).toMatchObject({ personBUserId: shadowIdOf(account, YEAR) })
     expect(await prisma.profile.findUnique({ where: { userId: shadowIdOf(account, YEAR) } })).toMatchObject({ lastName: 'B' })
     expect(await prisma.profile.count({ where: { userId: shadowIdOf(guest, YEAR) } })).toBe(0)
+  })
+
+  // Security audit of 2026-12-02: the stored file (BelegDatei: ciphertext, IV, tag, content key) goes with its
+  // Beleg, on every path. Counted through the fixture client, which sees the rows of every owner.
+  describe('the stored file of a receipt is deleted with it', () => {
+    async function receiptWithFile(userId: string): Promise<string> {
+      const receipt = await prisma.receipt.create({ data: { userId, fileName: 'quittung.pdf' } })
+      await filesOf(userId).put({ userId, receiptId: receipt.id, buffer: Buffer.from('%PDF-1.4 beleg'), mimeType: 'application/pdf' })
+      expect(await prisma.receiptFile.count({ where: { receiptId: receipt.id } })).toBe(1)
+      return receipt.id
+    }
+
+    it('ReceiptService.delete as the owner (DELETE /v1/belege/:id): the row and the file are gone, and no other receipt is touched', async () => {
+      const a = await newAccount()
+      const [deleted, kept] = [await receiptWithFile(a), await receiptWithFile(a)]
+
+      await asDatabaseUser(a, app.get(ReceiptService)).delete(a, deleted)
+
+      expect(await prisma.receipt.count({ where: { id: deleted } })).toBe(0)
+      expect(await prisma.receiptFile.count({ where: { receiptId: deleted } })).toBe(0)
+      expect(await prisma.receiptFile.count({ where: { receiptId: kept } })).toBe(1)
+    })
+
+    it('the row alone, deleted as the owner under row-level security, takes the file with it (foreign key): no file outlives its receipt', async () => {
+      const a = await newAccount()
+      const id = await receiptWithFile(a)
+
+      // Only the row is deleted, as when the delete of the file was skipped or failed after the row went.
+      await expect(asDatabaseUser(a, app.get<ReceiptRepository>(RECEIPT_REPOSITORY)).deleteForUser(a, id)).resolves.toBe(true)
+
+      expect(await prisma.receiptFile.count({ where: { receiptId: id } })).toBe(0)
+      const orphans = await prisma.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM "BelegDatei" f WHERE NOT EXISTS (SELECT 1 FROM "Beleg" b WHERE b."id" = f."belegId")`
+      expect(Number(orphans[0]!.n)).toBe(0)
+    })
+
+    it('account deletion: the receipts, their files and the key that opens them are gone', async () => {
+      const a = await newAccount()
+      const id = await receiptWithFile(a)
+
+      await deletion.deleteAccount(a)
+
+      expect(await prisma.receipt.count({ where: { userId: { in: personIds(a) } } })).toBe(0)
+      expect(await prisma.receiptFile.count({ where: { OR: [{ receiptId: id }, { userId: { in: personIds(a) } }] } })).toBe(0)
+      expect(await filesOf(a).get(a, id)).toBeNull()
+    })
+
+    it('an inactive guest is erased the same way', async () => {
+      const guest = newGuest()
+      const id = await receiptWithFile(guest)
+
+      await deletion.deleteAccount(guest)
+
+      expect(await prisma.receipt.count({ where: { id } })).toBe(0)
+      expect(await prisma.receiptFile.count({ where: { receiptId: id } })).toBe(0)
+    })
   })
 })

@@ -74,6 +74,13 @@ describe('the personal-data registry covers every model', () => {
     expect(tables.indexOf('ledger')).toBeLessThan(tables.indexOf('businessProfile'))
   })
 
+  // A stored file cannot outlive its Beleg, whichever statement removes the row (a single delete, the account
+  // deletion, a compensation after a failed upload): the database deletes it with the row.
+  it('a stored receipt file hangs on its receipt by a cascading foreign key', () => {
+    const relation = SCHEMA_MODEL.datamodel.models.find((model) => model.name === 'ReceiptFile')!.fields.find((field) => field.type === 'Receipt')
+    expect(relation).toMatchObject({ relationFromFields: ['receiptId'], relationOnDelete: 'Cascade', isRequired: true })
+  })
+
   it('every model a deletion step is declared for is one its handler removes, and the handler names no other', () => {
     const declared = new Map<string, string[]>()
     for (const entry of PERSONAL_DATA_REGISTRY) {

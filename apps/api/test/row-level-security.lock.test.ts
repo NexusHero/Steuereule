@@ -157,6 +157,19 @@ describe('row-level security lock: the role model', () => {
     expect(all).toMatch(/BEFORE INSERT OR UPDATE ON "PartnerVerknuepfung"\s+FOR EACH ROW EXECUTE FUNCTION app_rls\.guard_person_b\('personBNutzerId'\)/)
   })
 
+  // Person B reaches every row of her Person A (`all_year_owners()`): who may write a row for a Person A is
+  // decided by the database, on insert and when Person A changes.
+  it('the coupling guard watches who is Person A on both link tables, and lets through the caller or a system path only', () => {
+    const all = migrations.join('\n')
+    expect(all).toMatch(/BEFORE INSERT OR UPDATE ON "SteuerjahrKopplung"\s+FOR EACH ROW EXECUTE FUNCTION app_rls\.guard_person_a\('personAUserId'\)/)
+    expect(all).toMatch(/BEFORE INSERT OR UPDATE ON "PartnerVerknuepfung"\s+FOR EACH ROW EXECUTE FUNCTION app_rls\.guard_person_a\('personANutzerId'\)/)
+    const current = [...all.matchAll(/CREATE OR REPLACE FUNCTION app_rls\.guard_person_a\(\)[\s\S]*?\$fn\$;/g)].map((match) => match[0]).at(-1) ?? ''
+    expect(current).toContain('IF (SELECT app_rls.is_system()) OR new_a = app_rls.user_id() THEN RETURN NEW; END IF;')
+    expect(current).not.toMatch(/SECURITY DEFINER/)
+    expect(all).not.toMatch(/DROP TRIGGER[^;]*person_[ab]_guard/)
+    expect(all).not.toMatch(/DISABLE TRIGGER/)
+  })
+
   it('the append-only exception for re-encryption asks who owns the table, never for a role name', () => {
     const definitions = migrations.flatMap((text) => [...text.matchAll(/CREATE OR REPLACE FUNCTION steuereule_append_only\(\)[\s\S]*?\$\$ LANGUAGE plpgsql;/g)].map((match) => match[0]))
     const current = definitions.at(-1) ?? ''
