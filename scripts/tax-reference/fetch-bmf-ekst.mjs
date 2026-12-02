@@ -128,7 +128,7 @@ if (pointsMode) {
       }
     }
     const fixture = { source, url: FORM, retrieved: new Date().toISOString().slice(0, 10), year, cases }
-    writeFileSync(path.join(OUT_DIR, `bmf-points.${year}.json`), `${JSON.stringify(fixture, null, 2)}\n`)
+    writeFileAtomic(path.join(OUT_DIR, `bmf-points.${year}.json`), `${JSON.stringify(fixture, null, 2)}\n`)
     console.log(`[tax-reference] points ${year}: ${cases.length} values`)
   }
   process.exit(0)

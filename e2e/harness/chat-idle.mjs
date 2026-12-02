@@ -9,7 +9,7 @@
 import { fail } from './rate-limit.mjs'
 
 const isOpeningRead = (request) => request.method() === 'GET' && new URL(request.url()).pathname.endsWith('/advisor/opening')
-const isTurn = (request) => request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/advisor/stream')
+export const isTurn = (request) => request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/advisor/stream')
 
 /**
  * What the chat of a page is doing, read off its own requests. While any turn streams the send button is the stop button, so a

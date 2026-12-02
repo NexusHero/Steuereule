@@ -18,7 +18,7 @@ import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
 import { skipSplash, submitLogin } from '../harness/flows.mjs'
 import { PASSWORD, createAccount, call } from '../harness/api-account.mjs'
-import { watchChat as watchChatOf, chatIsFree as chatIsFreeOf } from '../harness/chat-idle.mjs'
+import { watchChat as watchChatOf, chatIsFree as chatIsFreeOf, isTurn } from '../harness/chat-idle.mjs'
 
 const AUTH_BUCKET = { windowMs: 10_000, max: 3, shared: true }
 const TAG = 'owl-mode-fake-ki'
