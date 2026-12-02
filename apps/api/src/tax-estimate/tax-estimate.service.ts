@@ -33,7 +33,10 @@ import {
   sumProvision,
   deductibleSocialSecurityEur,
   coupleFlatRateCapital,
+  singleFlatRateCapital,
+  type OtherIncomeInput,
   type CoupleCapital,
+  type SingleCapital,
   type IncomeTaxYear,
   type RentalSurplus,
   claimMonths,
@@ -155,9 +158,13 @@ export class TaxEstimateService {
     // § 32b EStG: the benefits are counted, not a reason to give up (UX review K3); the amount is needed though.
     const wageReplacement = wageReplacementFrom(answers)
     if (wageReplacement === null) return { kind: 'offen', missing: ['lohnersatz-betrag'] }
+    // Rental surplus and capital income count for every single estimate below, whatever the main income is.
+    const other = await this.otherIncome(userId, year)
+    if (other.kind === 'offen') return other
+    const otherIncome = other.income
     const ownBusiness = selfEmployed ? await this.businessOf(userId, year) : null
     if (selfEmployed && ownBusiness === null) return { kind: 'offen', missing: ['selbststaendig'] }
-    if (answers.job === 'Rente') return this.pensioner(userId, year, answers, masterData, ownBusiness)
+    if (answers.job === 'Rente') return this.pensioner(userId, year, answers, masterData, ownBusiness, otherIncome)
     // § 37 EStG prepayments go into the core with the business (credited like wage tax, Soli exact).
     const prepaymentsEur = amountAnswer(answers, 'vorauszahlungen')
     const businessInputs = ownBusiness === null ? {} : { business: ownBusiness.business, losses: ownBusiness.losses, ...(prepaymentsEur > 0 ? { prepayments: { incomeTaxEur: prepaymentsEur } } : {}) }
@@ -210,6 +217,7 @@ export class TaxEstimateService {
           taxEstimateSelfEmployed({
             year,
             ...businessInputs,
+            ...otherIncome,
             business: ownBusiness.business,
             ...(wage ? { wage } : {}),
             // The lines as entered: deductibleProvision cuts the 4 % for Krankengeld once, on the KV only (ADR-0101 §22).
@@ -251,6 +259,7 @@ export class TaxEstimateService {
         taxEstimateCrossBorder({
           year,
           ...businessInputs,
+          ...otherIncome,
           ...(germanWage ? { germanWage: { gross: germanWage.bruttoarbeitslohn, wageTax: germanWage.lohnsteuer, ...soliWithheld(lstbRecord), socialSecurity: deductibleSocialSecurity(germanWage.sozialversicherung, lstbRecord) } } : {}),
           wageEur: rows.z23,
           withholdingTaxEur: rows.z25,
@@ -281,6 +290,7 @@ export class TaxEstimateService {
         taxEstimateEmployee({
           year,
           ...businessInputs,
+          ...otherIncome,
           bruttoarbeitslohn: state.bruttoarbeitslohn,
           lohnsteuer: state.lohnsteuer,
           ...soliWithheld(lstbRecord),
@@ -303,6 +313,28 @@ export class TaxEstimateService {
   }
 
   /**
+   * What a single person earns beside the main income: the surplus of the recorded rental objects (§ 21 EStG)
+   * and the capital record above the Sparer-Pauschbetrag (§ 32d Abs. 1, § 20 Abs. 9 Satz 1 EStG). An object
+   * whose AfA cannot be computed leaves the estimate open, as in the couple's estimate: no figure rather than
+   * one that leaves the income out or guesses the AfA.
+   */
+  private async otherIncome(userId: string, year: number): Promise<{ kind: 'ok'; income: OtherIncomeInput } | { kind: 'offen'; missing: string[] }> {
+    // The Sparer-Pauschbetrag exists only for the years of the tax parameters; the core gives no estimate for the others.
+    if (!isSupportedIncomeTaxYear(year)) return { kind: 'ok', income: {} }
+    const { rentals, capital } = await this.cases.read(userId, year, ['rentals', 'capital'])
+    const surpluses = rentals.map((o) => rentalSurplus(o, year))
+    const openRental = [...new Set(surpluses.flatMap((s) => (s.kind === 'unknown' ? [s.missing] : [])))]
+    if (openRental.length > 0) return { kind: 'offen', missing: openRental }
+    return {
+      kind: 'ok',
+      income: {
+        rentalSurplusEur: surpluses.reduce((sum, s) => sum + (s.kind === 'known' ? s.surplusEur : 0), 0),
+        ...(capital === null ? {} : { capital: singleCapital(capital, year) }),
+      },
+    }
+  }
+
+  /**
    * A single pensioner (Anlage R): the taxable share of the recorded pension, KVdR as Vorsorge unless the
    * Sonderausgaben catalogue says privately insured, and nothing withheld (UX review K3).
    */
@@ -312,6 +344,7 @@ export class TaxEstimateService {
     answers: Answers,
     masterData: MasterDataRecord | null,
     ownBusiness: { business: BusinessIncome; losses: LossCarry } | null = null,
+    otherIncome: OtherIncomeInput = {},
   ): Promise<TaxEstimateStatus> {
     const { pension: record } = await this.cases.read(userId, year, ['pension'])
     const data = record ? pensionDataFromRecord(record) : null
@@ -326,6 +359,7 @@ export class TaxEstimateService {
     return withEstimateExtras(
       taxEstimatePensioner({
         year,
+        ...otherIncome,
         grossPensionEur: data.jahresbetrag.value,
         taxablePensionEur: item.amount,
         donations: numbers.donations + childcare,
@@ -665,6 +699,20 @@ function soliWithheld(record: WageTaxCertificateRecord | null): { soliWithheldEu
 
 function hasAnyLstbValue(record: WageTaxCertificateRecord): boolean {
   return record.bruttoarbeitslohn !== null || record.lohnsteuer !== null || record.sozialversicherung !== null
+}
+
+/** The capital record as the core's single capital takes it (§ 32d Abs. 1, § 20 Abs. 9 Satz 1 EStG). */
+export function singleCapital(
+  record: { kapitalertraege: string | null; kapitalertragsteuer: string | null; solidaritaetszuschlag: string | null; kirchensteuer?: string | null },
+  year: IncomeTaxYear,
+): SingleCapital {
+  const amount = (value: string | null | undefined, field: string) => storedWholeEuros(value, `kapital.${field}`)
+  return singleFlatRateCapital(year, {
+    incomeEur: amount(record.kapitalertraege, 'kapitalertraege'),
+    capitalGainsTaxWithheldEur: amount(record.kapitalertragsteuer, 'kapitalertragsteuer'),
+    soliWithheldEur: amount(record.solidaritaetszuschlag, 'solidaritaetszuschlag'),
+    churchTaxWithheldEur: amount(record.kirchensteuer, 'kirchensteuer'),
+  })
 }
 
 /** The capital record as the core's couple capital takes it (§ 32d Abs. 1, § 20 Abs. 9 EStG). */

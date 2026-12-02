@@ -1,16 +1,17 @@
 import { roundToCents } from '../common/cents'
 import { soliWithheldCredit, type SoliWithheld, type SoliWithheldCredit, type TaxEstimate } from './tax-estimate'
 import type { Range } from '../common/range'
-import { churchTaxMixedMarriage, churchTaxOnIncome, churchTaxRate, flatRateTaxWithChurchTax, type ChurchMembership, type ChurchTaxAmount, type EstimateChurchTax } from '../domains/church-tax'
+import { churchTaxMixedMarriage, churchTaxOnIncome, type ChurchMembership, type ChurchTaxAmount, type EstimateChurchTax } from '../domains/church-tax'
 import type { GermanState } from '../common/postal-codes'
 import { incomeTax as basicTariff } from '../math/tarif'
 import { childTaxAllowance } from '../domains/children'
 import { applyHouseholdTaxReduction } from '../domains/household-services'
 import { calculateExtraordinaryBurden, type BurdenChildrenBracket } from '../domains/extraordinary-burdens'
 import { withSpecialTariffs, type SpecialTariffFacts } from '../domains/business/special-tariffs'
-import { capitalFlatTax, isSupportedIncomeTaxYear, type IncomeTaxYear, soliExemptionLimits, soliOnFlatTax, solidaritaetszuschlagInCents, splittingTariff } from '../math/tarif'
+import { isSupportedIncomeTaxYear, type IncomeTaxYear, soliExemptionLimits, soliOnFlatTax, solidaritaetszuschlagInCents, splittingTariff } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { deductibleProvision, type ChildrenProvision, type PersonProvision } from '../domains/provision'
+import { flatTaxOnCapital } from './capital-flat-tax'
 import { afterTradeTaxCredit, businessTotal, creditBasis, creditPerson, lossesOfYear, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
 
 /** One spouse's wage income, as either the German Lohnsteuerbescheinigung or the Swiss Anlage N-Gre gives it. */
@@ -298,7 +299,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   const reducedTariffTaxFor = (z: number) =>
     applyHouseholdTaxReduction(afterCredit(withUsedAllowance(z)).taxEur, reductionEur)
   // § 32d Abs. 1 EStG: capital income not taxed at source bears the flat rate on top of the tariff.
-  const capital = capitalFlatTaxOfCouple(input)
+  const capital = capitalFlatTaxOfCouple(input, year)
   const incomeTaxFor = (z: number) => reducedTariffTaxFor(z) + usedBenefit
   const incomeTax = { from: incomeTaxFor(zve.from) + capital.incomeTax.from, to: incomeTaxFor(zve.to) + capital.incomeTax.to }
 
@@ -385,30 +386,12 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
  * falls by the church tax it carries (Satz 3–5: e / (4 + k)) and that church tax is due on it. Each spouse's
  * part follows its owner (`capitalIncomeOfBEur`); while a membership is unknown the plain 25 % stand.
  */
-function capitalFlatTaxOfCouple(input: MarriedEstimateInput): { readonly incomeTax: Range; readonly churchTax: Range } {
+function capitalFlatTaxOfCouple(input: MarriedEstimateInput, year: IncomeTaxYear): { readonly incomeTax: Range; readonly churchTax: Range } {
   const total = Math.max(0, input.capitalIncomeEur ?? 0)
   const ofB = Math.min(total, Math.max(0, input.capitalIncomeOfBEur ?? 0))
   const church = input.churchTax
   const settled = church !== undefined && church.a.membership.kind !== 'unknown' && church.b.membership.kind !== 'unknown'
-  let plain = 0
-  const incomeTax = { from: 0, to: 0 }
-  const churchTax = { from: 0, to: 0 }
-  for (const [amount, membership] of [[total - ofB, church?.a.membership], [ofB, church?.b.membership]] as const) {
-    if (!settled || membership?.kind !== 'member') {
-      plain += amount
-      continue
-    }
-    // The higher church rate gives the lower income tax and the higher church tax.
-    const rate = churchTaxRate(church.state, membership.church, church.postalCode)
-    const low = flatRateTaxWithChurchTax(Math.floor(amount), rate.from)
-    const high = flatRateTaxWithChurchTax(Math.floor(amount), rate.to)
-    incomeTax.from += high.incomeTax
-    incomeTax.to += low.incomeTax
-    churchTax.from += low.churchTax
-    churchTax.to += high.churchTax
-  }
-  const plainTax = capitalFlatTax(plain, input.year)
-  return { incomeTax: { from: incomeTax.from + plainTax, to: incomeTax.to + plainTax }, churchTax }
+  return flatTaxOnCapital(year, [{ amountEur: total - ofB, membership: church?.a.membership }, { amountEur: ofB, membership: church?.b.membership }], church, settled)
 }
 
 /** Church tax withheld from both spouses' wages (LStB Zeilen 6 + 7); null when a member employee has not entered it. */
