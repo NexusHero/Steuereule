@@ -179,11 +179,28 @@ describe('P6 — account and security', () => {
 
     const asked = (await (await fetch(`${baseUrl}/v1/steuerjahre/2026/kopplung`, { headers: { cookie: b.cookie } })).json()) as { consentRequestedFromMe: boolean }
     expect(asked.consentRequestedFromMe).toBe(true)
-    expect((await fetch(`${baseUrl}/v1/steuerjahre/2026/kopplung/zustimmung`, json(b.cookie, {}))).status).toBe(200)
 
-    const shared = (await (await fetch(`${baseUrl}/v1/steuerjahre/2026/kopplung`, { headers: { cookie: a.cookie } })).json()) as { personB: { firstName: string } | null; personBConsentPending: boolean }
+    // Agreeing shows B's data to another person: an old session does not do, and A still sees nothing.
+    const sharedWithA = async () => (await (await fetch(`${baseUrl}/v1/steuerjahre/2026/kopplung`, { headers: { cookie: a.cookie } })).json()) as { personB: { firstName: string } | null; personBConsentPending: boolean }
+    await makeStale(b.userId)
+    const staleConsent = await fetch(`${baseUrl}/v1/steuerjahre/2026/kopplung/zustimmung`, json(b.cookie, {}))
+    expect(staleConsent.status).toBe(400)
+    expect(((await staleConsent.json()) as { code?: string }).code).toBe('FRESH_AUTH_REQUIRED')
+    expect(await sharedWithA()).toMatchObject({ personB: null, personBConsentPending: true })
+
+    const bAgain = await signInAgain('p6-year-b@example.com')
+    expect((await fetch(`${baseUrl}/v1/steuerjahre/2026/kopplung/zustimmung`, json(bAgain, {}))).status).toBe(200)
+
+    const shared = await sharedWithA()
     expect(shared.personBConsentPending).toBe(false)
     expect(shared.personB?.firstName).toBe('Bea')
+
+    // Taking the agreement back is the same kind of step: an old session leaves it as it is.
+    await makeStale(b.userId)
+    const staleWithdrawal = await fetch(`${baseUrl}/v1/steuerjahre/2026/kopplung/zustimmung`, { method: 'DELETE', headers: { cookie: bAgain, origin: ORIGIN } })
+    expect(staleWithdrawal.status).toBe(400)
+    expect(((await staleWithdrawal.json()) as { code?: string }).code).toBe('FRESH_AUTH_REQUIRED')
+    expect((await sharedWithA()).personB?.firstName).toBe('Bea')
   })
 
   it('H2-17: the client lookup sets no guest cookie, bounds the id and does not echo it', async () => {

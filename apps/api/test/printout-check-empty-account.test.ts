@@ -48,7 +48,12 @@ describe('printout of an account with only a profile', () => {
   it('the check answers with what is missing', async () => {
     const service = await onlyAProfile()
     const check = await service.checkForUser('u1', 2025)
-    expect(check).toBeTruthy()
+    // The profile holds the name and both tax numbers; everything else of the master data is still open.
+    expect(check).toEqual({
+      missing: ['geburtsdatum', 'strasse', 'hausnummer', 'plz', 'wohnort', 'religion', 'familienstand', 'iban', 'finanzamt'],
+      missingChildFields: [],
+      hints: [],
+    })
   })
 
   it('the checkout refuses with a client error, not an unexpected one', async () => {

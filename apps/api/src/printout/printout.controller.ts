@@ -19,6 +19,7 @@ import { Throttle, ThrottlerGuard } from '@nestjs/throttler'
 import type { FastifyReply } from 'fastify'
 import { AccountThrottle, CHECKOUT_THROTTLE, SYNC_PRINTOUT_THROTTLE, accountKeyedTracker } from '../rate-limit/rate-limit.js'
 import { CurrentUser } from '../auth/current-user.decorator.js'
+import { PublicRoute } from '../auth/public-route.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
@@ -72,6 +73,9 @@ export class PrintoutController {
   }
 
   @Get(':jahr/ausdruck/vorlage/:formular')
+  // The same empty form for everyone, answered as publicly cacheable: no guest is created for it, so the answer
+  // carries no session cookie a shared cache could hand to the next caller.
+  @PublicRoute()
   @ApiExcludeEndpoint()
   async template(
     @Param('jahr', ParseTaxYearPipe) year: number,
