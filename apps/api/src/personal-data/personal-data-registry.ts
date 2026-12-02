@@ -164,6 +164,7 @@ export const PERSONAL_DATA_REGISTRY: readonly PersonalDataEntry[] = [
   taxTable('ChSalaryCertificate', 'Lohnausweis (CH)'),
   taxTable('Pension', 'Rente'),
   taxTable('Capital', 'Kapitalerträge'),
+  taxTable('PrepaymentNotice', 'Vorauszahlungsbescheid'),
   taxTable('Commute', 'Arbeitsweg'),
   taxTable('RentalProperty', 'Vermietungsobjekt'),
   taxTable('Assessment', 'Steuerbescheid'),

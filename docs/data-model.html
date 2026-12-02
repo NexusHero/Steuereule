@@ -36,7 +36,7 @@
         <ul class="chips" aria-label="On this page"><li><a class="chip" href="#rules">How the tables hang together</a></li><li><a class="chip" href="#identity">Identity and access</a></li><li><a class="chip" href="#household">Person and household</a></li><li><a class="chip" href="#return">The return of a tax year</a></li><li><a class="chip" href="#receipts">Receipts</a></li><li><a class="chip" href="#owl">The owl and assistants</a></li><li><a class="chip" href="#business">Self-employment</a></li><li><a class="chip" href="#payment">Payment</a></li><li><a class="chip" href="#audit">Audit and retention</a></li><li><a class="chip" href="#keystore">The keystore database</a></li></ul>
       </header>
       <article class="prose">
-<p>The tables of the application database, read from <code>apps/api/prisma/schema.prisma</code> on 2026-11-28: 59 models, 194 encrypted columns. <code>apps/api/test/data-model-doc.test.ts</code> fails when a model or its count of encrypted columns here no longer matches the schema.</p>
+<p>The tables of the application database, read from <code>apps/api/prisma/schema.prisma</code> on 2026-11-28: 60 models, 198 encrypted columns. <code>apps/api/test/data-model-doc.test.ts</code> fails when a model or its count of encrypted columns here no longer matches the schema.</p>
 <p>What a row means is taken from the comment above each model in the schema; that comment is the place to look for detail.</p>
 <h2 id="rules"><a class="anchor" href="#rules" aria-hidden="true" tabindex="-1">#</a>How the tables hang together</h2>
 <ul>
@@ -327,6 +327,14 @@
 <td align="left">One row per (userId, steuerjahr) — the Kapital guided-mask data (ticket 10.5, product ADR-032, Anlage KAP).</td>
 <td align="left">yes</td>
 <td align="left">5 of 11</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>PrepaymentNotice</code><br>table <code>Vorauszahlungsbescheid</code></td>
+<td align="left">One row per (userId, steuerjahr) — the notice on income tax prepayments of a year, the amount of each due date (§ 37 Abs. 3 EStG, ADR-0118).</td>
+<td align="left">yes</td>
+<td align="left">4 of 10</td>
 <td align="left">yes</td>
 <td align="left">—</td>
 </tr>
