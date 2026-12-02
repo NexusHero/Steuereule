@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  PREPAYMENT_ADJUSTMENT_MIN_EUR,
   nextPrepaymentDueDate,
   prepaymentAdjustment,
   prepaymentDueDates,
+  prepaymentMinimums,
   type PrepaymentNotice,
 } from './prepayment-adjustment'
 
@@ -33,7 +33,7 @@ describe('whether the app proposes to adjust the prepayments (§ 37 Abs. 3 EStG)
   })
 
   it('takes 400 € as enough, at either end of the range', () => {
-    expect(PREPAYMENT_ADJUSTMENT_MIN_EUR).toBe(400)
+    expect(prepaymentMinimums(2026)).toEqual({ perYearEur: 400, perDateEur: 100 })
     expect(prepaymentAdjustment({ notice: NOTICE, expectedTax: { from: 9000, to: 9600 }, today: '2026-04-01' }).kind).toBe('reduce')
     expect(prepaymentAdjustment({ notice: NOTICE, expectedTax: { from: 10400, to: 11000 }, today: '2026-04-01' }).kind).toBe('increase')
   })
