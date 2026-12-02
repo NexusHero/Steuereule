@@ -52,6 +52,40 @@ function withoutComments(xml: string): string {
   return out + xml.slice(at)
 }
 
+interface RawTag {
+  readonly index: number
+  readonly end: number
+  readonly closing: boolean
+  readonly name: string
+  readonly inside: string
+}
+
+const TAG_NAME_CHAR = /[A-Za-z]/
+
+/** The tags of the document, left to right, each read in one pass: outside a quoted value only `>` ends a tag. */
+function* tagsOf(source: string): Generator<RawTag> {
+  for (let index = source.indexOf('<'); index !== -1; index = source.indexOf('<', index + 1)) {
+    let at = index + 1
+    const closing = source[at] === '/'
+    if (closing) at++
+    const nameStart = at
+    while (at < source.length && TAG_NAME_CHAR.test(source[at]!)) at++
+    const name = source.slice(nameStart, at)
+    if (name === '') throw new SyntaxError(`malformed tag near "${source.slice(index, index + 20)}"`)
+    const insideStart = at
+    while (at < source.length && source[at] !== '>') {
+      if (source[at] === '"') {
+        at = source.indexOf('"', at + 1)
+        if (at === -1) throw new SyntaxError(`<${name}>: a quoted value is not closed`)
+      }
+      at++
+    }
+    if (at >= source.length) throw new SyntaxError(`<${name}> is not ended by >`)
+    yield { index, end: at + 1, closing, name, inside: source.slice(insideStart, at) }
+    index = at
+  }
+}
+
 const NAME_CHAR = /[A-Za-z_]/
 const SPACE = /\s/
 
@@ -86,14 +120,11 @@ export function parsePapXml(xml: string): XmlNode {
   const source = withoutComments(xml.replace(/^﻿/, ''))
   const root: XmlNode = { tag: '#root', attrs: {}, children: [] }
   const stack: XmlNode[] = [root]
-  // Outside a quoted value nothing but `>` ends the tag; the two alternatives share no character, so the match is linear.
-  const tag = /<(\/?)([A-Za-z]+)((?:[^>"]|"[^"]*")*)>/g
   let last = 0
-  for (const match of source.matchAll(tag)) {
-    const between = source.slice(last, match.index)
+  for (const { index, end, closing, name, inside } of tagsOf(source)) {
+    const between = source.slice(last, index)
     if (between.trim() !== '') throw new SyntaxError(`unexpected text in the PAP: ${between.trim().slice(0, 60)}`)
-    last = match.index + match[0].length
-    const [, closing, name = '', inside = ''] = match
+    last = end
     const body = inside.trimEnd()
     const selfClosing = body.endsWith('/')
     const attributes = selfClosing ? body.slice(0, -1) : body
