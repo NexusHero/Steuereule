@@ -1,6 +1,6 @@
 # Has the BMF published a new or changed Programmablaufplan (PAP) pseudocode? Weekly, and by hand. The BMF Steuerrechner
 # lists the pseudocode of the current years (bmf-steuerrechner.de/interface/pseudocodes.xhtml); the repository keeps
-# copies in packages/core/src/math/__fixtures__/bmf-pap-xml/, against which pap-xml.test.ts checks the tariff of the
+# copies in packages/tarif/src/__fixtures__/bmf-pap-xml/, against which pap-xml.test.ts checks the tariff of the
 # core. A new year or a changed file opens an issue (or comments on the open one) with what to do. The job only reports:
 # changing the core and the fixtures stays a reviewed change. Same pattern as law-watch.yml.
 name: BMF PAP watch (weekly)

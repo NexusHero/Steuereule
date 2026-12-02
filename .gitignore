@@ -68,3 +68,4 @@ Claude outputs/
 # Stryker mutation testing (packages/core/stryker.config.json)
 .stryker-tmp/
 packages/core/reports/
+packages/tarif/reports/

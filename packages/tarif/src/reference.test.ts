@@ -1,13 +1,11 @@
-// #450 Teil 6A/6B: the income tax formula against official BMF values, and structural rules that
-// would have caught the 2023 coefficient error (Zone 2/3 used 2021 values) immediately.
+// The income tax formula against official BMF values, and structural rules that would have caught
+// the 2023 coefficient error (zones 2 and 3 used the 2021 values) immediately.
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { GERMAN_STATES, publicHolidays } from '../common/public-holidays'
-import { TAX_YEARS, incomeTax, progressionClause, progressionClauseTax, soliExemptionLimits, solidaritaetszuschlag, splittingTariff, zoneBoundaries, type IncomeTaxYear } from './tarif'
-import { getTaxYearParameters } from './tax-parameters'
-import { churchTaxOnIncome } from '../domains/church-tax'
+import { incomeTax, progressionClause, progressionClauseTax, soliExemptionLimits, solidaritySurcharge, splittingTariff, zoneBoundaries } from './tarif'
+import { TAX_YEARS, type IncomeTaxYear } from './tax-years'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const YEARS = Object.keys(TAX_YEARS).map(Number) as IncomeTaxYear[]
@@ -61,25 +59,9 @@ describe('6A — tarifliche Einkommensteuer gegen den BMF-Rechner', () => {
     it(`${year}: the Solidaritätszuschlag matches to the cent (Freigrenze and Milderungszone)`, () => {
       const limits = soliExemptionLimits(year)
       const wrong = ref.cases
-        .map((c) => ({ zvE: c.zvE, bmf: c.soli, core: solidaritaetszuschlag(c.incomeTax, c.splitting ? limits.joint : limits.single) }))
+        .map((c) => ({ zvE: c.zvE, bmf: c.soli, core: solidaritySurcharge(c.incomeTax, c.splitting ? limits.joint : limits.single) }))
         .filter((c) => Math.round(c.bmf * 100) !== Math.round(c.core * 100))
       expect(wrong).toEqual([])
-    })
-  }
-})
-
-// 6F: the BMF form has no church tax (only its wage tax calculator does), so the reference is the BMF
-// income tax of the fixture with the officially published rate and Kappung of the Land.
-describe('6F — Kirchensteuer auf die BMF-Einkommensteuer', () => {
-  const ev = { kind: 'member', church: 'EV' } as const
-  for (const year of YEARS) {
-    it(`${year}: Berlin 9 % with the 3 % cap, Bayern 8 % without a cap, rounded down to the euro`, () => {
-      for (const c of fixture(year).cases.filter((x) => !x.splitting)) {
-        const at = (state: 'BE' | 'BY') =>
-          churchTaxOnIncome({ year, membership: ev, state, postalCode: null, basis: { from: c.incomeTax, to: c.incomeTax }, zvE: { from: c.zvE, to: c.zvE } })
-        expect(at('BE'), `${year} BE ${c.zvE}`).toMatchObject({ due: { to: Math.min(Math.floor(c.incomeTax * 0.09), Math.floor(c.zvE * 0.03)) } })
-        expect(at('BY'), `${year} BY ${c.zvE}`).toMatchObject({ due: { to: Math.floor(c.incomeTax * 0.08) } })
-      }
     })
   }
 })
@@ -110,7 +92,7 @@ describe('6A — BMF points cited by the sourced tests', () => {
           bmf: { tax: c.incomeTax, soliCents: Math.round(c.soli * 100) },
           core: {
             tax: c.splitting ? splittingTariff(c.zvE / 2, c.zvE / 2, year) : incomeTax(c.zvE, year),
-            soliCents: Math.round(solidaritaetszuschlag(c.incomeTax, c.splitting ? limits.joint : limits.single) * 100),
+            soliCents: Math.round(solidaritySurcharge(c.incomeTax, c.splitting ? limits.joint : limits.single) * 100),
           },
         }))
         .filter((c) => c.bmf.tax !== c.core.tax || c.bmf.soliCents !== c.core.soliCents)
@@ -203,60 +185,4 @@ describe('6B — Strukturtests des Tarifs', () => {
       }
     })
   }
-})
-
-const federalHolidays = (year: number): ReadonlySet<string> => {
-  const sets = GERMAN_STATES.map((state) => new Set(publicHolidays(year, state)))
-  return new Set([...sets[0]!].filter((day) => sets.every((s) => s.has(day))))
-}
-
-describe('6B — Fristen', () => {
-  for (const year of YEARS) {
-    it(`${year}: no filing deadline falls on a weekend or a nationwide public holiday (§ 108 Abs. 3 AO)`, () => {
-      const { standardFilingDeadline, voluntaryFilingDeadline } = getTaxYearParameters(year).deadlines
-      for (const deadline of [standardFilingDeadline, voluntaryFilingDeadline]) {
-        const day = new Date(`${deadline}T00:00:00Z`).getUTCDay()
-        expect([0, 6], `${year}: ${deadline}`).not.toContain(day)
-        expect(federalHolidays(Number(deadline.slice(0, 4))).has(deadline), `${year}: ${deadline} is a holiday`).toBe(false)
-      }
-    })
-  }
-})
-
-/**
- * 6B — every parameter is used somewhere in the calculation, or listed here with the reason it is
- * not (finds e.g. a § 24b relief that is stored but never applied).
- */
-const UNUSED_ON_PURPOSE: Readonly<Record<string, string>> = {
-  tariff: 'Spiegel von TAX_YEARS; incomeTax() liest die Koeffizienten direkt aus tarif.ts',
-  annualBenefitEur: 'abgeleitet (12 × monthlyBenefitEur); gerechnet wird monatsgenau',
-  childAllowanceOnlyEur: 'Bestandteil von childAllowanceTotalEur, das gerechnet wird',
-  beaAllowanceEur: 'Bestandteil von childAllowanceTotalEur, das gerechnet wird',
-  maxOtherProvisionSingleEur: 'gleich maxOtherProvisionEur (2.800 €), das die Grenzgänger-Schätzung liest',
-  maxOtherProvisionEmployeeEur: 'Vereinfachung: Angestellte rechnen die Vorsorge über den absetzbaren SV-Anteil (91–93 %), ohne Höchstbetrag 1.900 €',
-  churchTaxReductionShare: 'steckt in der exakten Formel des § 32d Abs. 1 Satz 4 EStG, ESt = e / (4 + k) (flatRateTaxWithChurchTax)',
-}
-
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = path.join(dir, entry.name)
-    if (entry.isDirectory()) return entry.name === '__fixtures__' ? [] : sourceFiles(full)
-    return entry.name.endsWith('.ts') && !/\.(test|bench)\.ts$/.test(entry.name) && entry.name !== 'tax-parameters.ts' ? [full] : []
-  })
-}
-
-describe('6B — jeder Parameter wird verwendet', () => {
-  it('every TaxYearParameters field is read outside tax-parameters.ts, or is a documented exception', () => {
-    const roots = [path.join(here, '..'), path.join(here, '../../../../apps/api/src')]
-    const code = roots.flatMap(sourceFiles).map((f) => readFileSync(f, 'utf8')).join('\n')
-    const params = getTaxYearParameters(2025) as unknown as Record<string, unknown>
-    const leafKeys = (obj: Record<string, unknown>): string[] =>
-      Object.entries(obj).flatMap(([key, value]) =>
-        value !== null && typeof value === 'object' && !Array.isArray(value) && key !== 'tariff' && key !== 'soliLimits' && key !== 'rates'
-          ? leafKeys(value as Record<string, unknown>)
-          : [key],
-      )
-    const unused = leafKeys(params).filter((key) => key !== 'year' && !UNUSED_ON_PURPOSE[key] && !new RegExp(`\\.${key}\\b`).test(code))
-    expect(unused).toEqual([])
-  })
 })
