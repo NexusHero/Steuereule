@@ -115,6 +115,9 @@ jobs:
       # keep every worker on its own core, so a timeout means a slow test, not a crowded runner.
       - name: Test + coverage gates (includes DevMLOps Golden Dataset, Red-Team & PII Fuzzing suites)
         run: pnpm -r --workspace-concurrency=1 test --coverage
+      # The built tariff package as a consumer gets it: plain Node ESM, no bundler (needs `pnpm build`'s dist/).
+      - name: Smoke test of the built tariff package
+        run: pnpm --filter @steuereule/tarif test:dist
       - name: Web server headers (CSP, HSTS, framing) — node tests of e2e/cross-origin/static-server.mjs
         run: node --test e2e/cross-origin/static-server.test.mjs
       - name: Upload the coverage reports for SonarQube Cloud
@@ -219,10 +222,10 @@ jobs:
   # SonarQube token and exports it as SONAR_TOKEN. Fork PRs get no OIDC token, so the job is
   # skipped for them instead of failing.
   # Mutation testing (Stryker) of the tariff and the estimate: each surviving mutant is a change to the calculation
-  # no test notices. The job fails when the score drops below thresholds.break in packages/core/stryker.config.json,
+  # no test notices. The job fails when the score drops below thresholds.break in packages/tarif/stryker.config.json and packages/core/stryker.config.json,
   # the measured baseline; that number may only be raised. The HTML report names every surviving mutant.
   mutation:
-    name: 'correctness: mutation testing (core tariff + estimate)'
+    name: 'correctness: mutation testing (tariff package + core estimate)'
     needs: validate-compose
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -237,19 +240,24 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Stryker (fails below the baseline mutation score)
+      - name: Stryker, tariff package (fails below the baseline mutation score)
+        run: pnpm --filter @steuereule/tarif mutation
+      - name: Stryker, core estimate (fails below the baseline mutation score)
         run: pnpm --filter @steuereule/core mutation
       # A renamed file makes Stryker mutate nothing and exit 0; the report must hold mutants for every mutated file.
       - name: Every mutated file has mutants in the report
         run: |
           node --test scripts/ci/mutation-report-check.test.mjs
-          node scripts/ci/mutation-report-check.mjs < packages/core/reports/mutation/mutation.json
+          node scripts/ci/mutation-report-check.mjs tarif < packages/tarif/reports/mutation/mutation.json
+          node scripts/ci/mutation-report-check.mjs core < packages/core/reports/mutation/mutation.json
       - name: Upload the mutation report
         if: '!cancelled()'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mutation-report-core
-          path: packages/core/reports/mutation/
+          name: mutation-report
+          path: |
+            packages/core/reports/mutation/
+            packages/tarif/reports/mutation/
           if-no-files-found: warn
           retention-days: 14
 

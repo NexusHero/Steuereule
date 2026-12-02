@@ -1,12 +1,12 @@
 // The input guards of the tariff functions: mutation testing showed that removing any of them went unnoticed.
 // A guard that is missing lets NaN or a negative amount through into a tax figure.
 import { describe, expect, it } from 'vitest'
-import { capitalFlatTax, incomeTax, kirchensteuer, progressionClauseTax, solidaritaetszuschlag, solidaritaetszuschlagInCents, splittingTariff } from './tarif'
+import { capitalFlatTax, incomeTax, churchTaxAmount, progressionClauseTax, solidaritySurcharge, solidaritySurchargeInCents, splittingTariff } from './tarif'
 
 describe('incomeTax', () => {
   it('names what is wrong with the input', () => {
-    expect(() => incomeTax(Number.NaN, 2025)).toThrow('zvE must be a finite number')
-    expect(() => incomeTax(-1, 2025)).toThrow('zvE must not be negative')
+    expect(() => incomeTax(Number.NaN, 2025)).toThrow('taxableIncome must be a finite number')
+    expect(() => incomeTax(-1, 2025)).toThrow('taxableIncome must not be negative')
     expect(() => incomeTax(50_000, 2021)).toThrow('Unsupported tax year for §32a EStG: 2021')
   })
 })
@@ -14,66 +14,66 @@ describe('incomeTax', () => {
 describe('splittingTariff', () => {
   // Halving would hide it: (10.000 − 1) / 2 is positive, so only the guard catches the negative spouse.
   it('refuses a negative zvE of one spouse even when the joint half is positive', () => {
-    expect(() => splittingTariff(10_000, -1, 2025)).toThrow('zvE must not be negative')
-    expect(() => splittingTariff(-1, 10_000, 2025)).toThrow('zvE must not be negative')
+    expect(() => splittingTariff(10_000, -1, 2025)).toThrow('taxableIncome must not be negative')
+    expect(() => splittingTariff(-1, 10_000, 2025)).toThrow('taxableIncome must not be negative')
   })
 
   it.each([
     [Number.NaN, 0],
     [0, Number.POSITIVE_INFINITY],
   ])('refuses a zvE that is not finite (%s, %s)', (a, b) => {
-    expect(() => splittingTariff(a, b, 2025)).toThrow('zvE must be a finite number')
+    expect(() => splittingTariff(a, b, 2025)).toThrow('taxableIncome must be a finite number')
   })
   it.each([
     [-1, 0],
     [0, -1],
   ])('refuses a negative zvE of either spouse (%s, %s)', (a, b) => {
-    expect(() => splittingTariff(a, b, 2025)).toThrow('zvE must not be negative')
+    expect(() => splittingTariff(a, b, 2025)).toThrow('taxableIncome must not be negative')
   })
   it('refuses a year without a tariff', () => {
     expect(() => splittingTariff(50_000, 0, 2021)).toThrow('Unsupported tax year for §32a EStG: 2021')
   })
 })
 
-describe('solidaritaetszuschlag (euros)', () => {
+describe('solidaritySurcharge (euros)', () => {
   it.each([
     [Number.NaN, 1],
     [1, Number.NaN],
   ])('refuses a basis or limit that is not finite (%s, %s)', (basis, limit) => {
-    expect(() => solidaritaetszuschlag(basis, limit)).toThrow('bemessungsgrundlage and freigrenze must be finite numbers')
+    expect(() => solidaritySurcharge(basis, limit)).toThrow('assessmentBasis and exemptionLimit must be finite numbers')
   })
   it.each([
     [-1, 1],
     [1, -1],
   ])('refuses a negative basis or limit (%s, %s)', (basis, limit) => {
-    expect(() => solidaritaetszuschlag(basis, limit)).toThrow('bemessungsgrundlage and freigrenze must not be negative')
+    expect(() => solidaritySurcharge(basis, limit)).toThrow('assessmentBasis and exemptionLimit must not be negative')
   })
 })
 
 describe('an exemption limit of 0 is valid', () => {
   it('then the Soli is 5,5 % from the first euro', () => {
-    expect(solidaritaetszuschlag(1_000, 0)).toBe(55)
-    expect(solidaritaetszuschlagInCents(1_000, 0)).toBe(5_500)
+    expect(solidaritySurcharge(1_000, 0)).toBe(55)
+    expect(solidaritySurchargeInCents(1_000, 0)).toBe(5_500)
   })
 })
 
-describe('solidaritaetszuschlagInCents', () => {
+describe('solidaritySurchargeInCents', () => {
   it.each([
     [Number.NaN, 1],
     [1, Number.NaN],
     [-1, 1],
     [1, -1],
   ])('refuses a basis or limit that is not a non-negative finite number (%s, %s)', (basis, limit) => {
-    expect(() => solidaritaetszuschlagInCents(basis, limit)).toThrow('bemessungsgrundlage and freigrenze must be non-negative finite numbers')
+    expect(() => solidaritySurchargeInCents(basis, limit)).toThrow('assessmentBasis and exemptionLimit must be non-negative finite numbers')
   })
 })
 
-describe('kirchensteuer', () => {
+describe('churchTaxAmount', () => {
   it.each([Number.NaN, -1])('refuses an income tax that is not a non-negative finite number (%s)', (tax) => {
-    expect(() => kirchensteuer(tax, 0.09)).toThrow('einkommensteuer must be a non-negative finite number')
+    expect(() => churchTaxAmount(tax, 0.09)).toThrow('incomeTaxAmount must be a non-negative finite number')
   })
   it('refuses a rate that is not 0, 8 or 9 %', () => {
-    expect(() => kirchensteuer(1_000, 0.07 as never)).toThrow('faktor must be one of 0, 0.08, 0.09')
+    expect(() => churchTaxAmount(1_000, 0.07 as never)).toThrow('church tax rate must be one of 0, 0.08, 0.09')
   })
 })
 

@@ -16,7 +16,8 @@ test('a renamed file (absent from the report) and a file without mutants are bot
   assert.deepEqual(missingMutants(config, {}), ['src/math/tarif.ts', 'src/engine/tax-estimate.ts'])
 })
 
-test('the shipped configuration names the two files the gate is about', () => {
-  const shipped = JSON.parse(readFileSync(new URL('../../packages/core/stryker.config.json', import.meta.url), 'utf8'))
-  assert.deepEqual(shipped.mutate, ['src/math/tarif.ts', 'src/engine/tax-estimate.ts'])
+test('the shipped configurations name the files the gate is about', () => {
+  const read = (pkg) => JSON.parse(readFileSync(new URL(`../../packages/${pkg}/stryker.config.json`, import.meta.url), 'utf8'))
+  assert.deepEqual(read('tarif').mutate, ['src/tarif.ts'])
+  assert.deepEqual(read('core').mutate, ['src/engine/tax-estimate.ts'])
 })

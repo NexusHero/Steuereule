@@ -45,7 +45,9 @@ RUN pnpm install --prod --frozen-lockfile --ignore-scripts --filter "@steuereule
 
 # Only what the app reads at runtime. The backfills the migrate role runs are TypeScript and import from
 # src/, so the sources go along (read by tsx, like packages/core).
+# packages/tarif is the tariff package the core imports (@steuereule/tarif, also TypeScript source).
 COPY packages/core ./packages/core
+COPY packages/tarif ./packages/tarif
 COPY apps/api/prisma ./apps/api/prisma
 # Prisma 7 reads the CLI's connection, schema and migration paths from this file (generate and migrate deploy).
 COPY apps/api/prisma.config.ts ./apps/api/prisma.config.ts
