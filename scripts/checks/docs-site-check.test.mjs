@@ -93,6 +93,14 @@ test('links: a missing file, a missing fragment on another page and on the same 
   ])
 })
 
+test('links: a query string is ignored when resolving the target, however many question marks it holds', () => {
+  const withQuery = pages()
+  withQuery.set('docs/index.html', page(`<img src="img/logo.svg?v=1?2??3"><a href="adr/0001-x.html?a=b#context">x</a><a href="img/gone.svg?${'?'.repeat(5000)}">y</a>`))
+  const found = linkFindings(withQuery, exists)
+  assert.equal(found.length, 1)
+  assert.match(found[0].message, /^docs\/index\.html:\d+ href="img\/gone\.svg\?+" — docs\/img\/gone\.svg does not exist\.$/)
+})
+
 // ---------------------------------------------------------------------------------- check 2
 
 const NAV = [
