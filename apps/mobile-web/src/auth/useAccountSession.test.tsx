@@ -8,7 +8,7 @@
 // the issue is explicit must keep working; if that rule were ever inverted (checking `error`
 // before `data`), this row is what would catch it, distinctly from the cold-start rows.
 import { describe, it, expect } from 'vitest'
-import { deriveAccountSessionState, withHeldSession, type AccountSession } from './useAccountSession'
+import { deriveAccountSessionState, nextSessionHold, withHeldSession, type AccountSession } from './useAccountSession'
 
 const SESSION = {
   user: { id: 'u1', email: 'anna@example.com', emailVerified: true, name: 'Anna' },
@@ -75,5 +75,33 @@ describe('withHeldSession', () => {
     const other = { ...SESSION, session: { id: 's2' } } as unknown as AccountSession
     expect(withHeldSession({ status: 'signed-in', session: other }, SESSION)).toEqual({ status: 'signed-in', session: other })
     expect(withHeldSession({ status: 'unknown', reason: 'unreachable' }, SESSION)).toEqual({ status: 'unknown', reason: 'unreachable' })
+  })
+})
+
+describe('nextSessionHold', () => {
+  const challenge = { session: SESSION, phase: 'challenge', readSeen: false } as const
+  const completing = { session: SESSION, phase: 'completing', readSeen: false } as const
+
+  it('keeps a hold whose code is still owed, whatever the store shows', () => {
+    expect(nextSessionHold(challenge, { hasSession: false, reading: false })).toBe(challenge)
+    expect(nextSessionHold(challenge, { hasSession: false, reading: true })).toBe(challenge)
+  })
+
+  // Right after the code the store still shows the "no session" it read during the challenge: that is not the answer.
+  it('after the code, waits for a read to start and to settle', () => {
+    expect(nextSessionHold(completing, { hasSession: false, reading: false })).toBe(completing)
+    const reading = nextSessionHold(completing, { hasSession: false, reading: true })
+    expect(reading).toEqual({ ...completing, readSeen: true })
+    expect(nextSessionHold(reading, { hasSession: false, reading: true })).toBe(reading)
+  })
+
+  it('ends once the new session is there, or once a read after the code found none', () => {
+    expect(nextSessionHold(completing, { hasSession: true, reading: false })).toBeNull()
+    expect(nextSessionHold({ ...completing, readSeen: true }, { hasSession: true, reading: false })).toBeNull()
+    expect(nextSessionHold({ ...completing, readSeen: true }, { hasSession: false, reading: false })).toBeNull()
+  })
+
+  it('has nothing to do without a hold', () => {
+    expect(nextSessionHold(null, { hasSession: false, reading: false })).toBeNull()
   })
 })

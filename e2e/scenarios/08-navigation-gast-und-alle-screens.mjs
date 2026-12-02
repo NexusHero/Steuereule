@@ -70,7 +70,7 @@ export async function runScenario08(browser, webOrigin) {
   const twoFaButton = page.locator('[data-testid="zweifaktor-abschalten"]')
   await twoFaButton.waitFor({ state: 'visible', timeout: 10_000 })
   await twoFaButton.click()
-  await page.locator('[data-testid="zweifaktor-abschalten-abbrechen"]').waitFor({ state: 'visible', timeout: 10_000 })
+  await page.locator('[data-testid="zweifaktor-abschalten-bestaetigen"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('text=←').first().click()
   await page.locator('text=Maximilian Mustermann').waitFor({ state: 'visible', timeout: 10_000 })
 

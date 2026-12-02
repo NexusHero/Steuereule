@@ -84,8 +84,12 @@ describe('StepUpInline', () => {
   // (better-auth swaps the cookie for the challenge). The shell read that as "signed out" and opened the sign-in,
   // taking the dialog away before the code could be entered.
   describe('the session while the code is asked for', () => {
+    // Every state the app was shown, in order: a screen is rebuilt on anything but "signed-in" (RequiresAccount, DeviceScreen).
+    let shown: string[] = []
     function Status() {
-      return <Text testID="status">{useAccountSession().state.status}</Text>
+      const { status } = useAccountSession().state
+      shown.push(status)
+      return <Text testID="status">{status}</Text>
     }
     function Screen({ onConfirmed }: { readonly onConfirmed: () => void }) {
       const [open, setOpen] = useState(true)
@@ -99,7 +103,7 @@ describe('StepUpInline', () => {
 
     /** The server as the browser sees it: a session, none during the challenge, a new one after the code. */
     function serverWithChallenge() {
-      const seen = { session: 'first' as 'first' | 'none' | 'second', readsWithoutSession: 0 }
+      const seen = { session: 'first' as 'first' | 'none' | 'second', readsWithoutSession: 0, readsOfSecond: 0 }
       passwordAccount()
       server.use(
         http.post(`${BASE_URL}/api/auth/verify-password`, () => HttpResponse.json({ code: 'SECOND_FACTOR_REQUIRED', message: 'x' }, { status: 403 })),
@@ -108,6 +112,7 @@ describe('StepUpInline', () => {
             seen.readsWithoutSession += 1
             return HttpResponse.json(null)
           }
+          if (seen.session === 'second') seen.readsOfSecond += 1
           return HttpResponse.json({ session: { id: seen.session }, user: { id: 'u1', email: 'kim@beispiel.de', twoFactorEnabled: true } })
         }),
         http.post(`${BASE_URL}/api/auth/sign-in/email`, () => {
@@ -124,6 +129,7 @@ describe('StepUpInline', () => {
 
     async function upToTheCode(seen: { readsWithoutSession: number }) {
       await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('signed-in'))
+      shown = []
       await enterPassword()
       fireEvent.click(await screen.findByTestId(`${ID}-ohne-passwort-zweiter-faktor-anmelden`))
       await screen.findByTestId(`${ID}-ohne-passwort-zweiter-faktor-eingabe`)
@@ -141,7 +147,11 @@ describe('StepUpInline', () => {
       fireEvent.change(screen.getByTestId(`${ID}-ohne-passwort-zweiter-faktor-eingabe`), { target: { value: '123456' } })
       fireEvent.click(screen.getByTestId(`${ID}-ohne-passwort-zweiter-faktor-bestaetigen`))
       await waitFor(() => expect(onConfirmed).toHaveBeenCalledTimes(1))
+      // The new session is read after the code; the hold ends with it, and the app never saw anything else.
+      await waitFor(() => expect(seen.readsOfSecond).toBeGreaterThan(0))
+      await new Promise((resolve) => setTimeout(resolve, 50))
       expect(screen.getByTestId('status').textContent).toBe('signed-in')
+      expect(new Set(shown)).toEqual(new Set(['signed-in']))
     })
 
     it('shows the truth once the dialog is left without the code: signed out', async () => {
