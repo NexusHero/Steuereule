@@ -133,12 +133,12 @@ function runPap(input: WageTaxInput): Pap {
 /** LZZ of the PAP: 1 = year, 2 = month. */
 const PAY_PERIOD: Readonly<Record<PayPeriod, number>> = { year: 1, month: 2 }
 
-function cents(euros: number): BigDecimal {
-  return BigDecimal.valueOf(euros).multiply(BigDecimal.valueOf(100))
+function cents(amount: number): BigDecimal {
+  return BigDecimal.valueOf(amount).multiply(BigDecimal.valueOf(100))
 }
 
-function euros(cents: BigDecimal): number {
-  return cents.divide(BigDecimal.valueOf(100)).toNumber()
+function euros(amount: BigDecimal): number {
+  return amount.divide(BigDecimal.valueOf(100)).toNumber()
 }
 
 /**

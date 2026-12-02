@@ -57,7 +57,7 @@ function renderStrom(slug: string | undefined, h: Handlers = {}, beside: ReactNo
         onExit={h.onExit ?? (() => {})}
         onOpenSubmission={h.onOpenSubmission ?? (() => {})}
         onGuestBasisDone={(h.onGuestBasisDone ?? (() => {})) as never}
-        onAnswerTaxClasses={h.onAnswerTaxClasses}
+        {...(h.onAnswerTaxClasses ? { onAnswerTaxClasses: h.onAnswerTaxClasses } : {})}
       />
       {beside}
     </>,
