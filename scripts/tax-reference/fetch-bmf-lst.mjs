@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fetchAllowed, writeFileAtomic } from '../lib/download.mjs'
 import { htmlText } from '../lib/html-text.mjs'
+import { cookieJar, euro } from '../lib/bmf-form.mjs'
 
 const HOSTS = ['www.bmf-steuerrechner.de']
 const UA = 'steuereule-reference-check/1.0'
@@ -49,22 +50,7 @@ const COUPLES = [
   [150000, 30000],
 ]
 
-const euro = (s) => Number(s.replace(/\./g, '').replace(',', '.'))
 const comma = (n) => n.toFixed(2).replace('.', ',')
-
-function cookieJar() {
-  const jar = new Map()
-  return {
-    header: () => [...jar.entries()].map(([k, v]) => `${k}=${v}`).join('; '),
-    store: (res) => {
-      for (const line of res.headers.getSetCookie?.() ?? []) {
-        const [pair] = line.split(';')
-        const [k, ...v] = pair.split('=')
-        jar.set(k.trim(), v.join('='))
-      }
-    },
-  }
-}
 
 async function ajax(form, jar, viewState, fields, source, event, execute) {
   const body = new URLSearchParams({
