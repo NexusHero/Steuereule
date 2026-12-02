@@ -2641,6 +2641,25 @@
       "belege_other": "{{count}} Belege warten auf dich",
       "belegeHinweis": "Ordne sie einem Steuerjahr zu, dann zählen sie."
     },
+    "freibetrag": {
+      "titel": "Lohnsteuer-Freibetrag für {{jahr}}",
+      "wirkung": "Mit einem Freibetrag hättest du ab {{monat}} etwa {{betrag}} mehr im Monat, statt das Geld erst mit der Erstattung {{folgejahr}} zurückzubekommen.",
+      "spanne": "{{von}} bis {{bis}}",
+      "grundlage": "Jahresfreibetrag {{betrag}}, gerechnet aus deinen Angaben für {{jahr}}.",
+      "jahrEins": "Er gilt für {{jahr}}.",
+      "jahreZwei": "Er gilt für {{jahr}} und {{bis}}.",
+      "pflicht": "Mit dem Freibetrag musst du für jedes Jahr, in dem er gilt, eine Steuererklärung abgeben (§ 46 Abs. 2 Nr. 4 EStG).",
+      "pflichtUnklar": "Ob du mit dem Freibetrag eine Steuererklärung abgeben musst, hängt von deinem Arbeitslohn ab (§ 46 Abs. 2 Nr. 4 EStG).",
+      "antrag": "Den Antrag auf Lohnsteuer-Ermäßigung stellst du beim Finanzamt, auf dem amtlichen Vordruck oder über ELSTER, bis 30.11. des Jahres: bis {{bis}}.",
+      "beantragt": "Ich habe den Freibetrag beantragt",
+      "gespeichert": "Gespeichert: Die App merkt sich den Freibetrag und erinnert dich an die Erklärung.",
+      "erfasst": "Freibetrag beantragt am {{datum}}, gilt bis Ende {{bis}}.",
+      "auslauf": "Er läuft Ende {{jahr}} aus. Für {{naechstes}} kannst du ihn ab dem 1. November neu beantragen.",
+      "zuruecknehmen": "Nicht beantragt",
+      "zurueckgenommen": "Der Freibetrag ist nicht mehr vermerkt.",
+      "keinFreibetrag": "Für dieses Jahr gibt es keinen Freibetrag zu beantragen.",
+      "fehler": "Das hat nicht geklappt. Bitte versuch es noch einmal."
+    },
     "abgabeMarke": {
       "titel": "Erklärung abgegeben?",
       "text": "Trag den Tag der Abgabe ein. {{jahr}} gilt dann als eingereicht.",
@@ -5198,6 +5217,11 @@
       "titel": "Zustimmung für {{jahr}} zurücknehmen?",
       "text": "Dein Partner sieht deine Angaben für {{jahr}} ab sofort nicht mehr und kann {{jahr}} nicht mehr mit deinen Zahlen zusammen abgeben. Du kannst später wieder zustimmen.",
       "bestaetigen": "Zustimmung zurücknehmen"
+    },
+    "wageTaxAllowanceForget": {
+      "titel": "Freibetrag {{jahr}} nicht beantragt?",
+      "text": "Die App vergisst, dass du den Lohnsteuer-Freibetrag für {{jahr}} beantragt hast, und rechnet nicht mehr mit der Pflicht zur Erklärung, die er bringt. Beim Finanzamt ändert das nichts.",
+      "bestaetigen": "Nicht beantragt"
     },
     "submissionWithdraw": {
       "titel": "Abgabe {{jahr}} zurücknehmen?",

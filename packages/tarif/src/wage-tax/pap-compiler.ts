@@ -52,25 +52,58 @@ function withoutComments(xml: string): string {
   return out + xml.slice(at)
 }
 
+const NAME_CHAR = /[A-Za-z_]/
+const SPACE = /\s/
+
+/** The `name="value"` pairs of one tag, read left to right; anything else in the tag is refused. */
+function readAttributes(tag: string, text: string): Record<string, string> {
+  const attrs: Record<string, string> = {}
+  const skipSpace = (from: number) => {
+    let at = from
+    while (at < text.length && SPACE.test(text[at]!)) at++
+    return at
+  }
+  let at = skipSpace(0)
+  while (at < text.length) {
+    if (at > 0 && !SPACE.test(text[at - 1]!)) throw new SyntaxError(`<${tag}>: attributes must be separated by space`)
+    const start = at
+    while (at < text.length && NAME_CHAR.test(text[at]!)) at++
+    const key = text.slice(start, at)
+    at = skipSpace(at)
+    if (key === '' || text[at] !== '=') throw new SyntaxError(`<${tag}>: malformed attribute near "${text.slice(start, start + 20)}"`)
+    at = skipSpace(at + 1)
+    if (text[at] !== '"') throw new SyntaxError(`<${tag}>: the value of ${key} is not quoted`)
+    const end = text.indexOf('"', at + 1)
+    if (end === -1) throw new SyntaxError(`<${tag}>: the value of ${key} is not closed`)
+    attrs[key] = decodeEntities(text.slice(at + 1, end))
+    at = skipSpace(end + 1)
+  }
+  return attrs
+}
+
 /** A parser for the subset of XML the PAP uses: elements with quoted attributes, comments, no text content. */
 export function parsePapXml(xml: string): XmlNode {
   const source = withoutComments(xml.replace(/^﻿/, ''))
   const root: XmlNode = { tag: '#root', attrs: {}, children: [] }
   const stack: XmlNode[] = [root]
-  const tag = /<(\/?)([A-Za-z]+)((?:\s+[A-Za-z_]+\s*=\s*"[^"]*")*)\s*(\/?)>/g
+  // Outside a quoted value nothing but `>` ends the tag; the two alternatives share no character, so the match is linear.
+  const tag = /<(\/?)([A-Za-z]+)((?:[^>"]|"[^"]*")*)>/g
   let last = 0
   for (const match of source.matchAll(tag)) {
     const between = source.slice(last, match.index)
     if (between.trim() !== '') throw new SyntaxError(`unexpected text in the PAP: ${between.trim().slice(0, 60)}`)
     last = match.index + match[0].length
-    const [, closing, name = '', attributes = '', selfClosing] = match
+    const [, closing, name = '', inside = ''] = match
+    const body = inside.trimEnd()
+    const selfClosing = body.endsWith('/')
+    const attributes = selfClosing ? body.slice(0, -1) : body
     if (closing) {
+      if (attributes.trim() !== '') throw new SyntaxError(`</${name}> with attributes`)
       const open = stack.pop()
       if (open?.tag !== name) throw new SyntaxError(`</${name}> closes <${open?.tag ?? 'nothing'}>`)
       continue
     }
-    const attrs: Record<string, string> = {}
-    for (const [, key = '', value = ''] of attributes.matchAll(/([A-Za-z_]+)\s*=\s*"([^"]*)"/g)) attrs[key] = decodeEntities(value)
+    const attrs = readAttributes(name, attributes)
     const node: XmlNode = { tag: name, attrs, children: [] }
     stack.at(-1)!.children.push(node)
     if (!selfClosing) stack.push(node)

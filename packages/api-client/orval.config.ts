@@ -142,6 +142,8 @@ export default defineConfig({
   // REQ-028 (ticket 10.8) — die Jahresübernahme (ADR-021): GET the Kennzeichnungen, POST the
   // copy. Confirming moved to the `bestaetigung` tag (REQ-032).
   uebernahme: queryClient('uebernahme', REQUIRED_MOCKS),
+  // #650 — the Freibetrag of § 39a EStG: GET the suggestion from the year before, PUT/DELETE the recorded application.
+  'lohnsteuer-freibetrag': queryClient('lohnsteuer-freibetrag', REQUIRED_MOCKS),
   // REQ-032 (ADR-0052 §6/§7) — Herkunft und Bestätigung: the overview per Anlage, confirming an
   // Anlage, deciding on a proposal.
   bestaetigung: queryClient('bestaetigung', REQUIRED_MOCKS),

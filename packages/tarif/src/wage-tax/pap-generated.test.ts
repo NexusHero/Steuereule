@@ -56,6 +56,12 @@ describe('PAP compiler — translates the pseudocode language and refuses anythi
     expect(() => parsePapXml('<PAP name="Lohnsteuer2026"><METHODS></PAP>')).toThrow(/closes/)
     expect(() => parsePapXml('<PAP name="x">text</PAP>')).toThrow(/unexpected text/)
     expect(() => parsePapXml('<A/><B/>')).toThrow(/one <PAP>/)
+    // Attributes: spaces around `=` are XML, a `>` inside a value is text; anything else in a tag is refused.
+    expect(parsePapXml('<PAP name = "a>b" ><X v="1"/></PAP>')).toEqual({ tag: 'PAP', attrs: { name: 'a>b' }, children: [{ tag: 'X', attrs: { v: '1' }, children: [] }] })
+    expect(() => parsePapXml('<PAP name="x" junk></PAP>')).toThrow(new SyntaxError('<PAP>: malformed attribute near "junk"'))
+    expect(() => parsePapXml('<PAP name=x></PAP>')).toThrow(new SyntaxError('<PAP>: the value of name is not quoted'))
+    expect(() => parsePapXml('<PAP a="1"b="2"></PAP>')).toThrow(new SyntaxError('<PAP>: attributes must be separated by space'))
+    expect(() => parsePapXml('<PAP name="x"></PAP x="1">')).toThrow(new SyntaxError('</PAP> with attributes'))
     // Comments are dropped whole; one left open is refused, not half-read.
     expect(parsePapXml('<!-- a --><PAP name="x"><!-- b <!-- c --></PAP>')).toEqual({ tag: 'PAP', attrs: { name: 'x' }, children: [] })
     expect(() => parsePapXml('<PAP name="x"><!-- open</PAP>')).toThrow(new SyntaxError('unterminated comment in the PAP'))

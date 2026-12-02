@@ -16,6 +16,7 @@ import { AssessmentModule } from './assessment/assessment.module.js'
 import { UnlockModule } from './unlock/unlock.module.js'
 import { DeadlinesModule } from './deadlines/deadlines.module.js'
 import { TakeoverModule } from './takeover/takeover.module.js'
+import { WageTaxAllowanceModule } from './wage-tax-allowance/wage-tax-allowance.module.js'
 import { ConfirmationModule } from './confirmation/confirmation.module.js'
 import { ChSalaryCertificateModule } from './ch-salary-certificate/ch-salary-certificate.module.js'
 import { CockpitModule } from './cockpit/cockpit.module.js'
@@ -92,6 +93,7 @@ import { DomainErrorFilter } from './common/domain-error.filter.js'
     BusinessReceiptModule,
     DeadlinesModule,
     TakeoverModule,
+    WageTaxAllowanceModule,
     ConfirmationModule,
     UnlockModule,
     MasterDataModule,

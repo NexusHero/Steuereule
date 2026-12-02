@@ -55,6 +55,16 @@
     "zweifaktor-einrichten": "the start of the authenticator setup on „Sicherheit“, shown only while TOTP is off; see empfehlung-authenticator. A password account sets its factor up on the mandatory setup instead (zweifaktor-pflicht, covered by account-security.mjs); covered by SecurityScreen.test.tsx",
     "steuerklassen-angeben": "#651: the calculator's way to the tax class question, shown only while the question is unanswered; scenario 28 answers it from the Strom summary first (strom-steuerklassen), which hides this button. Covered by TaxClassComparisonScreen.test.tsx",
     "nicht-moeglich": "#651: the calculator for a year without an official BMF pseudocode (before 2025) or an unmarried user; the E2E personas file 2025/2026 as married couples. Covered by TaxClassComparisonScreen.test.tsx and tax-class-comparison.service.test.ts",
-    "zustimmung-fehlt": "#651: shown only when a coupled partner withheld consent to share Person B's data (API-3); scenario 28 has no coupling, so B's wage is typed. Covered by TaxClassComparisonScreen.test.tsx and tax-class-comparison.service.test.ts"
+    "zustimmung-fehlt": "#651: shown only when a coupled partner withheld consent to share Person B's data (API-3); scenario 28 has no coupling, so B's wage is typed. Covered by TaxClassComparisonScreen.test.tsx and tax-class-comparison.service.test.ts",
+    "freibetrag-hinweis": "#650: the § 39a Freibetrag card shows only for state vorschlag or a recorded application. The API reads the real date (todayInBerlin): from 1 December the target is the next year, which has no tariff parameters yet (jahr-ohne-parameter), and before that the outcome moves with the calendar, so a browser gate cannot reach the card deterministically. Covered by WageTaxAllowanceNotice.test.tsx (suggestion, apply, recorded, take back, expiry, errors), wage-tax-allowance.service.test.ts (states, window, validity) and the core wage-tax-allowance.test.ts. Open gap until the stack has a controllable clock and the Vordruck of § 39a exists, not a reason to keep",
+    "freibetrag-wirkung": "see freibetrag-hinweis",
+    "freibetrag-grundlage": "see freibetrag-hinweis",
+    "freibetrag-pflicht": "see freibetrag-hinweis",
+    "freibetrag-antrag": "see freibetrag-hinweis",
+    "freibetrag-beantragt": "see freibetrag-hinweis",
+    "freibetrag-erfasst": "see freibetrag-hinweis",
+    "freibetrag-auslauf": "see freibetrag-hinweis",
+    "freibetrag-zuruecknehmen": "see freibetrag-hinweis",
+    "freibetrag-status": "see freibetrag-hinweis"
   }
 }

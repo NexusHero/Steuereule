@@ -1,7 +1,7 @@
 import { ActivityIndicator, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Chip, useTheme } from '@steuereule/ui'
-import type { Answers } from '@steuereule/core'
+import type { Answers, FilingObligationFacts } from '@steuereule/core'
 import { DeadlinesBanner } from '../deadlines/DeadlinesBanner'
 import { APP_NS } from '../../i18n/resources'
 import { isRunningTaxYear, selectableTaxYears, useTaxYearClock } from '../../config/taxYear'
@@ -33,7 +33,7 @@ export function Appbar({ year, onYearChange, isRefreshing }: { readonly year: nu
 }
 
 /** The notices about the year itself: the running year's prepare mode (K2) and the deadline (H5). */
-export function YearNotices({ year, answers }: { readonly year: number; readonly answers: Answers | null }) {
+export function YearNotices({ year, answers, facts }: { readonly year: number; readonly answers: Answers | null; readonly facts?: FilingObligationFacts }) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
@@ -44,7 +44,7 @@ export function YearNotices({ year, answers }: { readonly year: number; readonly
           <Text style={styles.runningYearText}>{tr('cockpit.laufendesJahr', { jahr: year, abgabeAb: year + 1 })}</Text>
         </View>
       ) : null}
-      <DeadlinesBanner taxYear={year} answers={answers} />
+      <DeadlinesBanner taxYear={year} answers={answers} {...(facts ? { facts } : {})} />
     </>
   )
 }

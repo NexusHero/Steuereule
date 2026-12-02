@@ -458,6 +458,73 @@ export const STUDY_DEDUCTION_STEPS: YearSteps<{ readonly lumpSumEur: number | nu
   { from: RULE_CHANGE_YEARS.homeOfficeReform, value: { lumpSumEur: 1260, noOtherWorkplaceCapEur: null } },
 ]
 
+/** § 39a EStG: the amounts of the Lohnsteuer-Ermäßigungsverfahren that are not in the year registry. */
+export interface WageTaxAllowanceParameters {
+  /** § 39a Abs. 2 Satz 4 EStG: Antragsgrenze for Nr. 1 to 3, 8 and 9 — the application is inadmissible up to it. */
+  readonly applicationLimitEur: number
+  /** § 39a Abs. 2 Satz 2 and 3 EStG: the application runs from 1 November of the year before to 30 November (month, day). */
+  readonly windowStart: { readonly month: number; readonly day: number }
+  readonly windowEnd: { readonly month: number; readonly day: number }
+  /** § 39a Abs. 1 Satz 3 EStG: the Freibetrag (without Nr. 4) holds for at most this many calendar years. */
+  readonly validityYears: number
+  /** § 39a Abs. 1 Satz 1 Nr. 5 Buchst. c EStG: the Steuerermäßigung of § 35a counts four times. */
+  readonly taxReductionFactor: number
+}
+
+/**
+ * § 39a EStG as in the current text on gesetze-im-internet.de (checked 2026-12-02): 600 € (Abs. 2 Satz 4),
+ * 1 November to 30 November (Abs. 2 Satz 2, 3), two years (Abs. 1 Satz 3), four times § 35a (Abs. 1 Satz 1
+ * Nr. 5 Buchst. c). One step for the registry years; the law that set the 600 € last is to verify.
+ */
+export const WAGE_TAX_ALLOWANCE_STEPS: YearSteps<WageTaxAllowanceParameters> = [
+  {
+    from: ALWAYS,
+    value: {
+      applicationLimitEur: 600,
+      windowStart: { month: 11, day: 1 },
+      windowEnd: { month: 11, day: 30 },
+      validityYears: 2,
+      taxReductionFactor: 4,
+    },
+  },
+]
+
+/** § 33b Abs. 3 to 4 EStG: Pauschbeträge for Menschen mit Behinderungen and Hinterbliebene. */
+export interface DisabilityLumpSumParameters {
+  /** § 33b Abs. 3 Satz 2 EStG: by Grad der Behinderung (at least the key), ascending. */
+  readonly byDegree: readonly { readonly degree: number; readonly amountEur: number }[]
+  /** § 33b Abs. 3 Satz 3 EStG: hilflos, blind or taubblind, instead of the amount by degree. */
+  readonly helplessEur: number
+  /** § 33b Abs. 4 EStG: Hinterbliebenen-Pauschbetrag. */
+  readonly survivorsEur: number
+}
+
+/**
+ * § 33b Abs. 3 and 4 EStG as in the current text on gesetze-im-internet.de (checked 2026-12-02), in force
+ * since VZ 2021 (Behinderten-Pauschbetragsgesetz; BGBl. reference: source to verify). One step for the
+ * registry years 2022–2026.
+ */
+export const DISABILITY_LUMP_SUM_STEPS: YearSteps<DisabilityLumpSumParameters> = [
+  {
+    from: ALWAYS,
+    value: {
+      byDegree: [
+        { degree: 20, amountEur: 384 },
+        { degree: 30, amountEur: 620 },
+        { degree: 40, amountEur: 860 },
+        { degree: 50, amountEur: 1140 },
+        { degree: 60, amountEur: 1440 },
+        { degree: 70, amountEur: 1780 },
+        { degree: 80, amountEur: 2120 },
+        { degree: 90, amountEur: 2460 },
+        { degree: 100, amountEur: 2840 },
+      ],
+      helplessEur: 7400,
+      survivorsEur: 370,
+    },
+  },
+]
+
 /** § 23 Abs. 3 Satz 5 EStG: Freigrenze for private sales. */
 export const PRIVATE_SALES_EXEMPTION_STEPS: YearSteps<number> = [
   { from: ALWAYS, value: 600 },
