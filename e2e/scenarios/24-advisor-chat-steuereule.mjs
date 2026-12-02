@@ -11,6 +11,7 @@ import {
   assertCockpitEstimate,
   runStandaloneScenario,
 } from './helpers/scenario-harness.mjs'
+import { watchChat, chatIsFree } from '../harness/chat-idle.mjs'
 import { startPersona, completeLstb, completeCommute, assertPrintoutOpen } from './helpers/persona-steps.mjs'
 
 export async function runScenario24(browser, webOrigin) {
@@ -40,6 +41,9 @@ export async function runScenario24(browser, webOrigin) {
   await assertCockpitEstimate(page, 'Scenario 24 Baseline', { direction: 'Erstattung', shown: '1.536–1.631 €' })
 
   // 2. Navigate to Eule tab & verify the privacy entry in the title bar and the chat as the main surface
+  // Watched before the tab opens: the owl may open the empty conversation herself (ADR-0067 §11) some time after
+  // the panel is on screen, and a message typed meanwhile meets a busy composer (e2e/harness/chat-idle.mjs).
+  watchChat(page)
   await page.getByRole('tab', { name: 'Eule' }).click()
   await page.locator('[data-testid="eule-privacy-badge"]').waitFor({ state: 'visible', timeout: 10_000 })
   // The chat is the screen at every width (#476): no tab to switch to, no split to wait for.
@@ -49,6 +53,7 @@ export async function runScenario24(browser, webOrigin) {
   const chatInput = page.locator('[data-testid="advisor-chat-input"]')
   const chatSend = page.locator('[data-testid="advisor-chat-send"]')
 
+  await chatIsFree(page, 'Scenario 24')
   await chatInput.fill('Bitte 400 € Spenden eintragen')
   await chatSend.click()
 
@@ -87,6 +92,7 @@ export async function runScenario24(browser, webOrigin) {
   await appliedBadge.waitFor({ state: 'visible', timeout: 10_000 })
 
   // 4. Turn 2 (Multi-Turn Anamnese via Choice-Chips): Ask about training -> click follow-up choice chip -> apply resulting action
+  await chatIsFree(page, 'Scenario 24')
   await chatInput.fill('Ich hatte dieses Jahr eine berufliche Fortbildung')
   await chatSend.click()
 
@@ -103,6 +109,7 @@ export async function runScenario24(browser, webOrigin) {
   await trainingActionApplyBtn.click()
 
   // 5. Turn 3: Home office with a day count -> exactly those days as one draft, no larger second path (K1)
+  await chatIsFree(page, 'Scenario 24')
   await chatInput.fill('Ich war an 80 Tagen im Homeoffice.')
   await chatSend.click()
 
@@ -113,6 +120,7 @@ export async function runScenario24(browser, webOrigin) {
 
   // 6. Turn 4: a binding legal opinion is still refused with the reference to the StBerG. Tax topics
   //    outside the return are no boundary any more (#499, ADR-0069), the promise of a binding opinion is.
+  await chatIsFree(page, 'Scenario 24')
   await chatInput.fill('Gib mir eine verbindliche Rechtsauskunft zu meiner Umsatzsteuervoranmeldung.')
   await chatSend.click()
 
@@ -127,6 +135,7 @@ export async function runScenario24(browser, webOrigin) {
 
   // 7a. A pending proposal, then „Neu generieren“: the old answer is replaced, its proposal is gone
   //     and was never applied; the turn count stays the same.
+  await chatIsFree(page, 'Scenario 24')
   await chatInput.fill('Bitte 450 € Spenden eintragen')
   await chatSend.click()
   await page.locator('[data-testid="advisor-action-card"]', { hasText: '450' }).first().waitFor({ state: 'visible', timeout: 10_000 })
@@ -145,6 +154,7 @@ export async function runScenario24(browser, webOrigin) {
   // 7b. Edit the latest question: the 450 € proposal is replaced by a 500 € one, nothing applied.
   await page.locator('[data-testid="advisor-message-edit"]').click()
   if ((await chatInput.inputValue()) !== 'Bitte 450 € Spenden eintragen') fail('[Scenario 24] Edit must put the last question into the field')
+  await chatIsFree(page, 'Scenario 24')
   await chatInput.fill('Bitte 500 € Spenden eintragen')
   await chatSend.click()
   await page.locator('[data-testid="advisor-action-card"]', { hasText: '500' }).first().waitFor({ state: 'visible', timeout: 15_000 })

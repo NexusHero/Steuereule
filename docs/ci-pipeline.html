@@ -604,6 +604,17 @@ exactly once; when a refactoring moves the line, <code>e2e: plan</code> fails an
 <td><code>e2e/device/device-authorization.mjs</code></td>
 </tr>
 </tbody></table></div>
+<h3 id="visual-baselines"><a class="anchor" href="#visual-baselines" aria-hidden="true" tabindex="-1">#</a>Visual baselines</h3>
+<p>The visual regression gate (<code>e2e/visual/visual-regression.mjs</code>, group <code>layout</code>) compares 36 screenshots
+with the files in <code>e2e/visual/baselines/linux</code>. Fonts render differently on macOS, so the baselines are made on the CI
+runner, never locally. Commit <code>cf8c2dfa</code> removed the committed set; while the directory is missing the gate records the
+current screenshots into the artifact <code>e2e-reports-layout</code> and passes with a notice, so it compares nothing.
+After an intended UI change, run the workflow <code>visual-baselines.yml</code> by hand (Actions, <em>Visual baselines</em>, input
+<code>branch</code>). It builds that branch, boots the same stack as a gate group and runs the gate script with
+<code>VISUAL_UPDATE=1</code>. It has read-only permissions and neither commits nor pushes: it uploads the artifact
+<code>visual-baselines-linux</code> (14 days). Download it, copy the files into <code>e2e/visual/baselines/linux</code> on the
+branch and commit them with the UI change; review the images before committing, since the workflow writes whatever the branch
+renders.</p>
 <h2 id="the-accessibility-and-dast-caveat"><a class="anchor" href="#the-accessibility-and-dast-caveat" aria-hidden="true" tabindex="-1">#</a>The accessibility and DAST caveat</h2>
 <p>The <strong>a11y (BFSG/WCAG)</strong> gates are the <code>a11y</code> group of the browser gates and no longer share a stack with
 unrelated gates. The <strong>OWASP ZAP DAST</strong> pentest is its own job on the real production containers; the Docker stack

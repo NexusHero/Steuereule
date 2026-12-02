@@ -52,9 +52,12 @@ export async function runScenario06(browser, webOrigin) {
     state: 'visible',
     timeout: 10_000,
   })
-  // The change line (H1, below) compares against the figure the cockpit showed before the edit. The scenario
-  // waits for that figure first: clicking on before the estimate has arrived leaves nothing to compare with.
-  await page.locator('[data-testid="cockpit-erstattung"]').waitFor({ state: 'visible', timeout: 10_000 })
+  // The change line (H1, below) compares against the figure the cockpit showed before the edit: the hero
+  // remembers the first midpoint it renders (screens/cockpit/effectMemory.ts) and only a later, different one
+  // becomes the line. `cockpit-erstattung` is no proof of that figure: until the estimate has a range, the
+  // placeholder text under the hero carries the same test id. `cockpit-erstattung-betrag` exists only in the
+  // hero, i.e. once the range is on screen; clicking on before that leaves nothing to compare with.
+  await page.locator('[data-testid="cockpit-erstattung-betrag"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="cockpit-weiter"]').click()
   await fillTopic(page, 'umzug', { 'umzug-kosten': 1500 })
   await fillTopic(page, 'riester', {})

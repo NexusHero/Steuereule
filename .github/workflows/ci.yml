@@ -602,6 +602,15 @@ jobs:
             "${WEB_ORIGIN}/"
       - name: Run the scenario group ${{ matrix.title }}
         run: node e2e/scenarios/run-all-scenarios.mjs --group "${{ matrix.group }}"
+      # What the open pages showed when a scenario failed (e2e/harness/failure-snapshot.mjs): screenshot, URL, text.
+      - name: Upload what the pages showed (on failure)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-scenario-failures-${{ matrix.group }}
+          path: /tmp/visual-regression/failures
+          if-no-files-found: ignore
+          retention-days: 14
       - name: API log (on failure)
         if: failure()
         run: cat /tmp/steuereule-api-shard.log || true

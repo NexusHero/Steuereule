@@ -1,6 +1,7 @@
 // Master E2E Runner: executes all 27 scenarios (01–27) sequentially against a shared stack and browser.
 // CI runs one scenario group per job (scenario-groups.mjs): `node e2e/scenarios/run-all-scenarios.mjs --group cross-border-ch`
 import { launchBrowser, closeBrowser, startStack, fail } from './helpers/scenario-harness.mjs'
+import { snapshotPage } from '../harness/failure-snapshot.mjs'
 import { groupProblems, SCENARIO_GROUPS, unitsOfGroup } from './scenario-groups.mjs'
 import { writeScenarioSummary } from './scenario-summary.mjs'
 import { runScenario01 } from './01-lena-hoffmann-angestellt.mjs'
@@ -118,6 +119,12 @@ async function main() {
     console.log('='.repeat(80) + '\n')
   } catch (error) {
     if (results.at(-1)?.status === 'running') results.at(-1).status = 'failed'
+    // A timeout names the element that did not come, not what the page showed instead. The scenarios leave their
+    // contexts open on a failure, so every page still open is recorded here: URL, visible text and a screenshot,
+    // in the log and in the artifact of the job.
+    for (const [contextIndex, context] of browser.contexts().entries()) {
+      for (const [pageIndex, page] of context.pages().entries()) await snapshotPage(page, `scenario-${results.at(-1)?.id ?? 'unknown'}`, `context${contextIndex}-page${pageIndex}`)
+    }
     writeScenarioSummary(label, selectedUnits, results)
     fail(`Complete E2E suite failed: ${error.message}\n${error.stack}`)
   } finally {
