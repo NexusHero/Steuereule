@@ -101,6 +101,38 @@ describe('SecondFactorGate', () => {
     await waitFor(() => expect(screen.queryByTestId('zweifaktor-pflicht')).toBeNull())
   })
 
+  it('shows that it is loading while the server has not said yet, and holds the app back until then', async () => {
+    server.use(
+      http.get('*/api/auth/get-session', () => HttpResponse.json(session(false))),
+      // The status never arrives within this test.
+      http.get('*/v1/account/second-factor', () => new Promise<never>(() => {})),
+    )
+    renderGate()
+    expect(await screen.findByText('Wird geladen …')).toBeTruthy()
+    expect(screen.queryByText('die App')).toBeNull()
+    expect(screen.queryByTestId('zweifaktor-pflicht')).toBeNull()
+  })
+
+  it('says when signing out was refused, and stays on the set-up', async () => {
+    let attempts = 0
+    server.use(
+      http.get('*/api/auth/get-session', () => HttpResponse.json(session(false))),
+      status({ required: true, enabled: false }),
+      http.post('*/api/auth/sign-out', () => {
+        attempts += 1
+        return HttpResponse.json({}, { status: 500 })
+      }),
+    )
+    renderGate()
+    fireEvent.click(await screen.findByTestId('zweifaktor-pflicht-abmelden'))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe('Das Abmelden hat nicht geklappt. Prüf die Verbindung und versuch es noch einmal.')
+    expect(attempts).toBe(1)
+    expect(screen.getByTestId('zweifaktor-pflicht').contains(alert)).toBe(true)
+    expect(screen.queryByText('die App')).toBeNull()
+  })
+
   it('lets the person sign out instead', async () => {
     let signedOut = false
     server.use(

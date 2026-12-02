@@ -123,13 +123,12 @@ interface Tier {
   readonly rateAdditional: number
 }
 
+/**
+ * The rates of a year before the tax parameters begin; from 2022 on they come from `getTaxYearParameters`.
+ * 2021: 0,30 € and 0,35 € from the 21st kilometre (§ 9 Abs. 1 Satz 3 Nr. 4 Satz 8 Buchst. a EStG).
+ */
 const TIERS: Readonly<Record<number, Tier>> = {
   2021: { firstKm: 20, rateFirst: 0.3, rateAdditional: 0.35 },
-  2022: { firstKm: 20, rateFirst: 0.3, rateAdditional: 0.38 },
-  2023: { firstKm: 20, rateFirst: 0.3, rateAdditional: 0.38 },
-  2024: { firstKm: 20, rateFirst: 0.3, rateAdditional: 0.38 },
-  2025: { firstKm: 20, rateFirst: 0.3, rateAdditional: 0.38 },
-  2026: { firstKm: 0, rateFirst: 0.38, rateAdditional: 0.38 },
 }
 
 const MAXIMUM_AMOUNT_WITHOUT_CAR = 4500

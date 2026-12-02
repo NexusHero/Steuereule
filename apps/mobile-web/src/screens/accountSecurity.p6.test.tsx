@@ -28,6 +28,24 @@ function wrap(children: ReactNode) {
   )
 }
 
+/**
+ * The app's auth client, noting each plain request once its answer has come back to the caller. A test that
+ * expects a screen to stay empty waits for that note first: before the answer, the screen is empty anyway.
+ */
+function answerRecordingClient() {
+  const real = createAppAuthClient(BASE_URL)
+  const answered: string[] = []
+  const $fetch = async (path: string, options?: Record<string, unknown>) => {
+    try {
+      return await (real.$fetch as (path: string, options?: Record<string, unknown>) => Promise<unknown>)(path, options)
+    } finally {
+      answered.push(path)
+    }
+  }
+  const client = new Proxy(real, { get: (target, property, receiver) => (property === '$fetch' ? $fetch : (Reflect.get(target, property, receiver) as unknown)) })
+  return { client, answered }
+}
+
 beforeEach(() => clearPendingVerification())
 
 describe('WEB-4: after a registration the wall asks to confirm the address', () => {
@@ -96,8 +114,10 @@ describe('WEB-8: sign out and change the password in the app', () => {
 
   it('is not offered to an account without a password', async () => {
     server.use(http.get(`${BASE_URL}/api/auth/list-accounts`, () => HttpResponse.json([{ providerId: 'google' }])))
-    renderWithQuery(wrap(<ChangePasswordSection />))
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    const { client, answered } = answerRecordingClient()
+    renderWithQuery(<AuthClientProvider client={client}>{<ChangePasswordSection />}</AuthClientProvider>)
+    // The section is empty while it does not know yet, too: the absence counts once the accounts have come back.
+    await waitFor(() => expect(answered).toEqual(['/list-accounts']))
     expect(screen.queryByTestId('passwort-aendern')).toBeNull()
   })
 })

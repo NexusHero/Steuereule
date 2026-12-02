@@ -299,12 +299,41 @@ export async function selectTaxYear2025(page) {
   await selectTaxYear(page, 2025)
 }
 
-/** Switches the Cockpit tax year to a given year. */
+/** Switches the Cockpit tax year to a given year and waits until the cockpit shows that year as the chosen one. */
 export async function selectTaxYear(page, year) {
   const chip = page.locator(`[data-testid="jahr-${year}"]`)
   await chip.waitFor({ state: 'visible', timeout: 10_000 })
   await chip.click()
-  await page.waitForTimeout(400)
+  // A fixed pause passed just as well when the click did nothing; the chip says which year the cockpit is on.
+  await page.locator(`[data-testid="jahr-${year}"][aria-pressed="true"]`).waitFor({ state: 'visible', timeout: 10_000 })
+}
+
+/**
+ * Does `action` and returns the server's answer to the write it causes. A save followed by a pause printed
+ * "verified" for a write the server had refused (scenario 09b, test audit 2026-12-02): here a refusal fails
+ * with the server's reason.
+ * @param {{ method: string, path: RegExp }} write the request to wait for, by method and URL path
+ */
+export async function awaitWrite(page, label, write, action) {
+  const [response] = await Promise.all([
+    page.waitForResponse((res) => res.request().method() === write.method && write.path.test(new URL(res.url()).pathname), { timeout: 15_000 }),
+    action(),
+  ])
+  if (!response.ok()) {
+    fail(`[${label}] ${write.method} ${new URL(response.url()).pathname} answered HTTP ${response.status()}: ${(await response.text().catch(() => '')).slice(0, 300)}`)
+  }
+  return response
+}
+
+/**
+ * Reads what the server holds, with the session of the page: the API origin is taken from a response the app
+ * itself received (`from`), so no scenario has to know it.
+ */
+export async function readStored(page, label, from, pathname) {
+  const url = new URL(pathname, new URL(from.url()).origin).href
+  const response = await page.context().request.get(url, { headers: { origin: new URL(page.url()).origin } })
+  if (!response.ok()) fail(`[${label}] GET ${pathname} answered HTTP ${response.status()}`)
+  return response.json()
 }
 
 /**

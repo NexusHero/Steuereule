@@ -88,6 +88,20 @@ describe('migration (ADR-0062 §5, AC 4)', () => {
     expect(after.persons).toHaveLength(2)
     expect(after.candidates).toEqual([])
   })
+
+  it('only Person A answers it: the linked partner can neither merge nor dismiss the question', async () => {
+    await child(2024, 'Mila', '2019-05-12')
+    await child(2025, 'Milla', '2019-05-12')
+    await repo.upsertPartnerLink(A, { personBUserId: B, spousePersonId: null, validFromYear: 2024, endedFromYear: null })
+    const candidateId = (await service.view(A, 2025)).candidates[0]!.id
+    expect((await service.view(B, 2025)).candidates).toEqual([])
+    for (const same of [true, false]) {
+      await expect(service.answerCandidate(B, candidateId, same, 2025)).rejects.toMatchObject({ code: 'ONLY_HOUSEHOLD_OWNER_ANSWERS' })
+    }
+    const view = await service.view(A, 2025)
+    expect(view.persons).toHaveLength(2)
+    expect(view.candidates).toHaveLength(1)
+  })
 })
 
 describe('a new tax year (decision 3, AC 1/3)', () => {

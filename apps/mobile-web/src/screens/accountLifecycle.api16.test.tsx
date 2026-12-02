@@ -34,16 +34,27 @@ describe('the banner of a never-verified account (ADR-0030 §2)', () => {
     expect(onOpenExport).toHaveBeenCalledTimes(1)
   })
 
-  it('is not there for a confirmed address, and asks nothing', () => {
+  it('is not there for a confirmed address, and asks nothing', async () => {
     session.state = signedIn(true)
     const asked = vi.fn()
-    server.use(http.get('*/v1/account/verification', () => {
-      asked()
-      return HttpResponse.json({ emailVerified: true, deletionNotBefore: null })
-    }))
-    renderWithQuery(wrap(<UnverifiedAccountBanner onOpenExport={() => {}} />))
-    expect(screen.queryByTestId('konto-unbestaetigt')).toBeNull()
+    server.use(
+      // An answer that would show the banner: were the account asked about, the banner would be there.
+      http.get('*/v1/account/verification', () => {
+        asked()
+        return HttpResponse.json({ emailVerified: false, deletionNotBefore: '2026-12-01T10:00:00.000Z' })
+      }),
+      http.get('*/v1/test-control', () => HttpResponse.json({ served: true })),
+    )
+    const { client } = renderWithQuery(wrap(<UnverifiedAccountBanner onOpenExport={() => {}} />))
+
+    // The banner is empty while its question is on the way, too. So first: no question is on the way, and a
+    // request sent after the render has been answered, by which time one sent during it would have arrived.
+    expect(client.isFetching()).toBe(0)
+    const control = await fetch('http://localhost:3000/v1/test-control')
+    expect(await control.json()).toEqual({ served: true })
+
     expect(asked).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('konto-unbestaetigt')).toBeNull()
   })
 
   it('reads the date as a Berlin calendar day', () => {

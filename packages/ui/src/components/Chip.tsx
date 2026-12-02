@@ -51,6 +51,8 @@ export function Chip({ variant = 'standard', active = false, onPress, style, chi
     <Pressable
       testID={testID}
       accessibilityRole="button"
+      // react-native-web writes nothing for accessibilityState: the attribute is what a screen reader hears.
+      aria-pressed={active}
       accessibilityState={{ selected: active }}
       onPress={onPress}
       style={({ pressed }) => [

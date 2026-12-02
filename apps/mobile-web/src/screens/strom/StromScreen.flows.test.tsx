@@ -3,7 +3,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
+import type { ReactNode } from 'react'
 import type { Answers } from '@steuereule/core'
+import { useTaxEstimateControllerGet } from '@steuereule/api-client'
 import { server } from '../../../test/test-msw-server'
 import { StromScreen } from './StromScreen'
 import { forgetEffects, rememberEffect } from './stromEffects'
@@ -34,17 +36,29 @@ interface Handlers {
   isSignedIn?: boolean
 }
 
-function renderStrom(slug: string | undefined, h: Handlers = {}) {
+/**
+ * What the estimate query has loaded, shown next to the screen. It observes the same query, so it shows the
+ * estimate's kind in the render in which the summary has it.
+ */
+function LoadedEstimate() {
+  const estimate = useTaxEstimateControllerGet(YEAR).data?.data
+  return estimate ? <span data-testid="schaetzung-geladen">{estimate.kind}</span> : null
+}
+
+function renderStrom(slug: string | undefined, h: Handlers = {}, beside: ReactNode = null) {
   return renderWithQuery(
-    <StromScreen
-      taxYear={YEAR}
-      slug={slug}
-      isSignedIn={h.isSignedIn ?? true}
-      onGo={h.onGo ?? (() => {})}
-      onExit={h.onExit ?? (() => {})}
-      onOpenSubmission={h.onOpenSubmission ?? (() => {})}
-      onGuestBasisDone={(h.onGuestBasisDone ?? (() => {})) as never}
-    />,
+    <>
+      <StromScreen
+        taxYear={YEAR}
+        slug={slug}
+        isSignedIn={h.isSignedIn ?? true}
+        onGo={h.onGo ?? (() => {})}
+        onExit={h.onExit ?? (() => {})}
+        onOpenSubmission={h.onOpenSubmission ?? (() => {})}
+        onGuestBasisDone={(h.onGuestBasisDone ?? (() => {})) as never}
+      />
+      {beside}
+    </>,
   )
 }
 
@@ -140,7 +154,7 @@ describe('StromScreen summary', () => {
     renderStrom('fertig', { onGo, onExit, onOpenSubmission })
 
     const hero = await screen.findByTestId('strom-fertig-erstattung')
-    await waitFor(() => expect(hero.textContent).toContain('400'))
+    await waitFor(() => expect(hero.textContent).toBe('Voraussichtliche Erstattung400–500\u00a0€'))
     expect(screen.getByTestId('strom-uebernommen-rente').textContent).toContain('+')
 
     fireEvent.click(screen.getByTestId('strom-abgabe'))
@@ -149,25 +163,29 @@ describe('StromScreen summary', () => {
     expect(onExit).toHaveBeenCalledOnce()
   })
 
-  it('says there is no estimate yet when none can be given, and shows a back payment as such', async () => {
+  it('says there is no estimate yet when none can be given, and names no figure', async () => {
     serve(PENSIONER)
     server.use(http.get(`*/v1/steuerjahre/${YEAR}/steuerschaetzung`, () => HttpResponse.json({ kind: 'offen', missing: ['x'] }, { status: 200 })))
-    renderStrom('fertig')
-    const hero = await screen.findByTestId('strom-fertig-erstattung')
-    expect(hero.textContent).not.toMatch(/\d/)
+    renderStrom('fertig', {}, <LoadedEstimate />)
+    // The hero says the same while the estimate loads: the open estimate has to be there first.
+    expect((await screen.findByTestId('schaetzung-geladen')).textContent).toBe('offen')
+    expect(screen.getByTestId('strom-fertig-erstattung').textContent).toBe('Die Schätzung kommt, sobald deine Lohnangaben da sind.')
   })
 
+  // The whole statement of the hero, label and figure, as the cockpit's hero words the same result.
   it.each([
-    [{ from: -500, to: -400 }, 'Nachzahlung'],
-    [{ from: -100, to: 300 }, 'Ergebnis'],
-    [{ from: 250, to: 250 }, 'Erstattung'],
-  ])('labels a result of %j', async (result, word) => {
+    ['a refund range', { from: 400, to: 500 }, 'Voraussichtliche Erstattung400–500\u00a0€'],
+    ['a back-payment range, as a back payment', { from: -500, to: -400 }, 'Voraussichtliche Nachzahlung400–500\u00a0€'],
+    ['a range across zero, with both sides named', { from: -100, to: 300 }, 'Voraussichtliches Ergebnis100\u00a0€ Nachzahlung bis 300\u00a0€ Erstattung'],
+    ['a range across zero whose bounds carry cents, in whole euros rounded outward', { from: -100.4, to: 300.2 }, 'Voraussichtliches Ergebnis101\u00a0€ Nachzahlung bis 301\u00a0€ Erstattung'],
+    ['a refund as one figure', { from: 250, to: 250 }, 'Voraussichtliche Erstattung250\u00a0€'],
+    ['a back payment as one figure', { from: -250, to: -250 }, 'Voraussichtliche Nachzahlung250\u00a0€'],
+  ])('shows %s', async (_what, result, text) => {
     serve(PENSIONER)
     server.use(http.get(`*/v1/steuerjahre/${YEAR}/steuerschaetzung`, () => HttpResponse.json({ kind: 'spanne', result, missing: [] }, { status: 200 })))
     renderStrom('fertig')
     const hero = await screen.findByTestId('strom-fertig-erstattung')
-    await waitFor(() => expect(hero.textContent).toMatch(/\d/))
-    expect(hero.textContent).toContain(word)
+    await waitFor(() => expect(hero.textContent).toBe(text))
   })
 
   it('leads from an open step to its page', async () => {

@@ -33,9 +33,10 @@ test('a gate without a known group, a duplicate id, an unknown script and an emp
   assert.match(problems, /group "empty" has no gate/)
 })
 
-test('the gates are the ones the pipeline ran before the split (46 that ran before the split, plus the gate-list check)', () => {
-  // Frozen at the split of the browser-gates job (ADR-0112). Adding a gate raises it on purpose; a drop fails here.
-  assert.equal(loadGates().gates.length, 47)
+test('the number of gates is frozen: adding or dropping one is a decision', () => {
+  // 47 at the split of the browser-gates job (ADR-0112). 46 since the four-personas gate went: it ran scenarios
+  // 01 to 04 a second time with the same arguments as the scenario jobs (test audit 2026-12-02).
+  assert.equal(loadGates().gates.length, 46)
 })
 
 // Reverse direction (#203): a script in e2e/package.json that no CI job runs looks like a gate and is not one

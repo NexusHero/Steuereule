@@ -3,13 +3,17 @@
 // Most estimate tests sit in 2025 at a wage between 40.000 and 85.000 €. A wrong year table, a profile
 // that reads another year's parameters or an off-by-one at a limit does not show there. Here every profile
 // is steered to one euro below and above each limit — with the rental surplus as the lever, which moves the
-// taxable income euro for euro — and the amounts are compared with the statute:
+// taxable income euro for euro. What the amounts are compared with:
 //
-// - § 32a Abs. 1 EStG: the tariff at the taxable income (for a couple § 32a Abs. 5: twice the tax of the half);
-// - § 3 Abs. 3, § 4 SolZG: no Soli up to the exemption limit, then 11,9 % of what exceeds it, at most 5,5 %.
+// - § 32a Abs. 1 EStG (for a couple § 32a Abs. 5: twice the tax of the half): the tariff assertions compare the
+//   estimate with `incomeTax()` of this same package, at the zone limits `zoneBoundaries()` of this package names.
+//   They show that every profile applies the tariff of the right year at the right taxable income; they do not check
+//   the tariff itself against the statute (the tariff is verified against the BMF in packages/tarif).
+// - § 3 Abs. 3, § 4 SolZG: no Soli up to the exemption limit, then 11,9 % of what exceeds it, at most 5,5 %. The Soli
+//   is recomputed here from these rates (`soliByStatute`), on the income tax the estimate returned.
 //
-// The Grundfreibetrag and the Soli exemption limits stand here as literals, not read from the tables of
-// the tariff package: a changed table has to fail this file.
+// Independent of the package are only the Grundfreibetrag and the Soli exemption limits: they stand here as literals,
+// not read from the tables of the tariff package, so a changed table of either has to fail this file.
 import { describe, expect, it } from 'vitest'
 import { incomeTax, zoneBoundaries, type IncomeTaxYear } from '../math/tarif'
 import type { PersonProvision } from '../domains/provision'
@@ -188,7 +192,7 @@ describe('the result is an amount in whole cents', () => {
   it.each(PROFILES)('for $name at a high income in every year', (profile) => {
     for (const year of YEARS) {
       const { result } = at(profile, year, 250_000 * profile.persons)
-      expect(Number.isInteger(Math.round(result.from * 100)) && Math.round(result.from * 100) / 100 === result.from).toBe(true)
+      expect(Math.round(result.from * 100) / 100).toBe(result.from)
       expect(Math.round(result.to * 100) / 100).toBe(result.to)
     }
   })

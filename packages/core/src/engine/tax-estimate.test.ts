@@ -74,8 +74,19 @@ describe('steuerschaetzungGrenzgaenger', () => {
 
     if (estimate.kind !== 'spanne') throw new Error('expected a range')
     expect(estimate.anrechnung).toBe(4334)
-    expect(estimate.result.to).toBeLessThan(0)
-    expect(estimate.result.from).toBeLessThanOrEqual(estimate.result.to)
+    // By hand. Einkünfte: 96.300 − 1.230 (§ 9a Satz 1 Nr. 1 Buchst. a EStG) = 95.070 €. Provision: 9.678 € Altersvorsorge
+    // (§ 10 Abs. 3 EStG, in full from 2023), with the 1.782 € sonstige Vorsorge 11.460 € (below the Höchstbetrag) or
+    // without them. Sonderausgaben-Pauschbetrag 36 € (§ 10c EStG).
+    //   zvE: 95.070 − 11.460 − 36 = 83.574 € up to 95.070 − 9.678 − 36 = 85.356 €.
+    expect(estimate.taxableIncome).toEqual({ from: 83_574, to: 85_356 })
+    // § 32a Abs. 1 Satz 2 Nr. 4 EStG 2025: 0,42 · zvE − 10.911,92, rounded down to the euro.
+    //   83.574 €: 35.101,08 − 10.911,92 = 24.189,16 → 24.189 €; 85.356 €: 35.849,52 − 10.911,92 = 24.937,60 → 24.937 €.
+    expect(estimate.incomeTax).toEqual({ from: 24_189, to: 24_937 })
+    // § 4 Satz 2 SolZG, Freigrenze 19.950 € in 2025 (§ 3 Abs. 3 Satz 1 Nr. 2): 11,9 % of the excess, below 5,5 % of the tax;
+    // fractions of a cent drop (§ 4 Satz 3). (24.189 − 19.950) × 11,9 % = 504,441 → 504,44 €; (24.937 − 19.950) × 11,9 % = 593,453 → 593,45 €.
+    expect(estimate.solidaritaetszuschlag).toEqual({ from: 504.44, to: 593.45 })
+    // Credit 4.334 € against tax and Soli: 4.334 − 24.937 − 593,45 = −21.196,45 €; 4.334 − 24.189 − 504,44 = −20.359,44 €.
+    expect(estimate.result).toEqual({ from: -21_196.45, to: -20_359.44 })
   })
 
   it('deducts Altersvorsorge in full and sonstige Vorsorge only up to the Höchstbetrag (Anlage N-Gre Z. 82/85)', () => {
@@ -122,7 +133,11 @@ describe('steuerschaetzungGrenzgaenger', () => {
       to: base.incomeTax.to - 1200,
     })
     expect(zeroTaxClamped.incomeTax).toEqual({ from: 0, to: 0 })
-    expect(withHealth.taxableIncome.from).toBeLessThan(base.taxableIncome.from)
+    // § 33 Abs. 3 EStG, by the steps of BFH 19.01.2017 – VI R 75/14, by hand. The estimate deducts whole euros.
+    // Single, no children (5 % / 6 % / 7 %), Gesamtbetrag der Einkünfte 45.000 − 1.230 = 43.770 €:
+    //   15.340 × 5 % = 767,00 € + (43.770 − 15.340) × 6 % = 1.705,80 € → zumutbare Belastung 2.472,80 €;
+    //   4.000 − 2.472,80 = 1.527,20 € → 1.527 € off the taxable income.
+    expect(withHealth.taxableIncome).toEqual({ from: base.taxableIncome.from - 1_527, to: base.taxableIncome.to - 1_527 })
     const singleParentWithHealth = taxEstimateEmployee({
       ...EMPLOYED,
       healthExpensesEur: 4000,
@@ -130,11 +145,17 @@ describe('steuerschaetzungGrenzgaenger', () => {
       childrenBracket: '1-2',
     })
     if (singleParentWithHealth.kind !== 'spanne') throw new Error('expected span')
-    // Single-parent § 24b lowers GdE -> lower reasonable burden -> larger § 33 deduction -> lower zvE.
-    expect(singleParentWithHealth.taxableIncome.from).toBeLessThan(withHealth.taxableIncome.from)
-    expect(crossWithHealth.taxableIncome.from).toBeLessThan(
-      (taxEstimateCrossBorder(CROSS_BORDER) as Extract<typeof base, { kind: 'spanne' }>).taxableIncome.from,
-    )
+    // The Entlastungsbetrag of § 24b Abs. 2 EStG (4.260 €) comes off the Summe der Einkünfte (§ 2 Abs. 3 EStG), so it
+    // lowers the Gesamtbetrag der Einkünfte the zumutbare Belastung is measured on: 43.770 − 4.260 = 39.510 €.
+    // One or two children (2 % / 3 % / 4 %): 15.340 × 2 % = 306,80 € + (39.510 − 15.340) × 3 % = 725,10 € → 1.031,90 €;
+    //   4.000 − 1.031,90 = 2.968,10 € → 2.968 €. Off the taxable income: 4.260 + 2.968 = 7.228 €.
+    expect(singleParentWithHealth.taxableIncome).toEqual({ from: base.taxableIncome.from - 7_228, to: base.taxableIncome.to - 7_228 })
+    // Grenzgänger, one or two children, Gesamtbetrag der Einkünfte 96.300 − 1.230 = 95.070 €:
+    //   15.340 × 2 % = 306,80 € + (51.130 − 15.340) × 3 % = 1.073,70 € + (95.070 − 51.130) × 4 % = 1.757,60 € → 3.138,10 €;
+    //   8.000 − 3.138,10 = 4.861,90 € → 4.862 € off the taxable income. The § 35a reduction does not touch it.
+    const crossBase = taxEstimateCrossBorder(CROSS_BORDER)
+    if (crossBase.kind !== 'spanne') throw new Error('expected span')
+    expect(crossWithHealth.taxableIncome).toEqual({ from: crossBase.taxableIncome.from - 4_862, to: crossBase.taxableIncome.to - 4_862 })
   })
 })
 
@@ -251,13 +272,21 @@ describe('Kirchensteuer in the single estimate (#450 Teil 6F)', () => {
   })
 
   it('§ 51a Abs. 2: with children the church tax is measured on the tax after the child allowances', () => {
-    const noKids = taxEstimateEmployee({ ...EMPLOYED, churchTax: berlinEv })
-    const twoKids = taxEstimateEmployee({ ...EMPLOYED, churchTax: { ...berlinEv, children: 2 } })
-    if (noKids.kind !== 'spanne' || twoKids.kind !== 'spanne') throw new Error('expected a range')
-    if (noKids.churchTax?.kind !== 'spanne' || twoKids.churchTax?.kind !== 'spanne') throw new Error('expected church tax')
+    // The civil servant of the BMF values above: zvE 43.030 €, income tax 8.304 €.
+    const twoKids = taxEstimateEmployee({ ...CIVIL_SERVANT, churchTax: { ...berlinEv, children: 2 } })
+    if (twoKids.kind !== 'spanne' || twoKids.churchTax?.kind !== 'spanne') throw new Error('expected a range')
     // The income tax itself is unchanged (Kindergeld), only the church tax basis drops.
-    expect(twoKids.incomeTax).toEqual(noKids.incomeTax)
-    expect(twoKids.churchTax.due.to).toBeLessThan(noKids.churchTax.due.to)
+    expect(twoKids.incomeTax).toEqual({ from: 8_304, to: 8_304 })
+    // § 32 Abs. 6 Satz 1 EStG 2025: 3.336 € + 1.464 € = 4.800 € per child and parent, 9.600 € with the other parent's share
+    // (Satz 2, 3 or transfer, Satz 6). A single person has one or the other, so the basis is a range. By hand with
+    // § 32a Abs. 1 Satz 2 Nr. 3 EStG 2025, (176,64 · z + 2.397) · z + 1.015,13, z = (zvE − 17.443) / 10.000:
+    //   two whole allowances: 43.030 − 19.200 = 23.830 €, z = 0,6387 → (112,8200 + 2.397) · 0,6387 + 1.015,13 = 2.618,15 → 2.618 €;
+    //     9 % = 235,62 → 235 € (whole euros as in the Berlin case above);
+    //   two half allowances: 43.030 − 9.600 = 33.430 €, z = 1,5986 → (282,3767 + 2.397) · 1,5986 + 1.015,13 = 5.298,38 → 5.298 €;
+    //     9 % = 476,82 → 476 €. The Kappung of 3 % of 43.030 € = 1.290,90 € does not bite.
+    expect(twoKids.churchTax.due).toEqual({ from: 235, to: 476 })
+    // 6.100 − 8.304 + (540 − 476) = −2.140 €; 6.100 − 8.304 + (540 − 235) = −1.899 €.
+    expect(twoKids.result).toEqual({ from: -2_140, to: -1_899 })
   })
 })
 

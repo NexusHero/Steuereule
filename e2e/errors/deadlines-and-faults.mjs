@@ -77,7 +77,15 @@ async function main() {
 
     await page.unroute(/\/v1\/steuerjahre\/\d+\/fristen$/)
     await stubDeadline('keine', 200)
-    await openCockpit(YEAR)
+    // The banner is absent while the deadline loads, too: count only once the page has the answer for YEAR. A
+    // banner of the year shown before would still be there then, so its absence is the answer's doing.
+    const [deadlineOfYear] = await Promise.all([
+      page.waitForResponse((res) => res.request().method() === 'GET' && new URL(res.url()).pathname.endsWith(`/v1/steuerjahre/${YEAR}/fristen`), { timeout: 15_000 }),
+      openCockpit(YEAR),
+    ])
+    await deadlineOfYear.finished()
+    await page.locator(`[data-testid="jahr-${YEAR}"][aria-pressed="true"]`).waitFor({ state: 'visible', timeout: 10_000 })
+    await page.locator('[data-testid^="fristen-banner-"]').first().waitFor({ state: 'detached', timeout: 10_000 })
     if ((await page.locator('[data-testid^="fristen-banner-"]').count()) !== 0) fail('level "keine" must show no banner at all')
     await page.unroute(/\/v1\/steuerjahre\/\d+\/fristen$/)
     console.log(`[${TAG}] ✅ no banner when the Abgabefrist is far away`)
@@ -108,12 +116,16 @@ async function main() {
     await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/katalog/lebenslagen`, { waitUntil: 'networkidle' })
     const option = page.locator(`[data-testid="katalog-option-${unanswered}-Nein"]`)
     await option.waitFor({ state: 'visible', timeout: 15_000 })
-    await option.click()
-    await page.locator('[data-testid="katalog-option-' + unanswered + '-Nein"]').waitFor({ state: 'visible', timeout: 5_000 })
-    await page.waitForTimeout(800)
-    const stored = (await call(api, 'GET', `/v1/steuerjahre/${YEAR}/interview`)).answers?.[unanswered]
-    if (stored !== undefined) fail(`a failed POST must not store the answer, got ${stored}`)
-    console.log(`[${TAG}] ✅ interview answer POST 500 — nothing stored, the question stays on screen`)
+    const [refused] = await Promise.all([
+      page.waitForResponse((res) => res.request().method() === 'POST' && new URL(res.url()).pathname.endsWith('/interview/antworten'), { timeout: 10_000 }),
+      option.click(),
+    ])
+    if (refused.status() !== 500) fail(`the stubbed answer POST should have failed with 500, got ${refused.status()}`)
+    // The page says the answer was not saved and gives the question back; the option was there before the click,
+    // so its being visible alone showed nothing.
+    await page.locator('[data-testid="katalog-speichern-fehler"]').waitFor({ state: 'visible', timeout: 10_000 })
+    await option.waitFor({ state: 'visible', timeout: 5_000 })
+    console.log(`[${TAG}] ✅ interview answer POST 500 — the page says so and the question stays on screen`)
     await page.unroute(/\/interview\/antworten$/)
     await option.click()
     await until(async () => (await call(api, 'GET', `/v1/steuerjahre/${YEAR}/interview`)).answers?.[unanswered], 'Nein', 'the retry must store the answer', 15_000)
@@ -123,13 +135,14 @@ async function main() {
     await page.route(/\/v1\/steuerjahre\/\d+\/lstb(\?.*)?$/, (route) => (route.request().method() === 'GET' ? route.fulfill({ status: 500, headers: cors, contentType: 'application/json', body: '{"message":"boom"}' }) : route.continue()))
     await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/lstb`, { waitUntil: 'domcontentloaded' })
     await page.locator('[data-testid="fehler-zustand"]').waitFor({ state: 'visible', timeout: 30_000 })
-    // Unroute only after the click was issued: the app may also refetch on its own (focus), which
-    // would remove the button between the check and the click — either way the mask must come back.
     const retryButton = page.locator('[data-testid="fehler-erneut-versuchen"]')
     await retryButton.waitFor({ state: 'visible', timeout: 10_000 })
     await page.unroute(/\/v1\/steuerjahre\/\d+\/lstb(\?.*)?$/)
-    await retryButton.click({ timeout: 4_000 }).catch(() => {})
+    // The app may refetch on its own when the window takes focus, and then the button is gone before the click
+    // lands: the mask is back either way. What must not pass is a button still shown that could not be pressed.
+    const pressed = await retryButton.click({ timeout: 4_000 }).then(() => true, () => false)
     await page.locator('[data-testid="lstb-bruttoarbeitslohn"]').waitFor({ state: 'visible', timeout: 15_000 })
+    if (!pressed && (await retryButton.count()) !== 0) fail('"Erneut versuchen" could not be pressed although it is still shown')
     console.log(`[${TAG}] ✅ LStB GET 500 — error state, "Erneut versuchen" brings the mask back`)
 
     // --- LStB: the save fails (500, then offline); the typed value stays --------------------------

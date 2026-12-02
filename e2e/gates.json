@@ -238,15 +238,6 @@
       "why": "Salih's task, filed the same day PR #353's fix merged (#349's own class: a genuine transport-level failure on a COLD START must render the honest \"could not check\" state, never LoginScreen to a phone that might genuinely be signed in). Real network-layer `page.route(...).fulfill({status:429})`/`.abort('failed')` interceptions against this job's own real API_ORIGIN/WEB_ORIGIN, not DeviceScreen.test.tsx's already-green MSW suite re-run — this file's own header records the revert-the-fix/watch-it-go-red control proof its claim rests on (ADR-0021 §5). No sign-up/sign-in/device-code call at all (`showDeviceQr={false}` on the embedded LoginScreen), so this step spends no shared rate-limit bucket and its order relative to every other step in this job is unconstrained."
     },
     {
-      "id": "scenarios-four-scenarios",
-      "group": "tax-flows",
-      "name": "S10 Full UI acceptance gate (4 personas, real stack, headless Chromium)",
-      "commands": [
-        "node e2e/scenarios/four-scenarios.mjs"
-      ],
-      "why": "Drives all 4 personas (Lena Hoffmann, Markus Brenner, Julia Brenner, Thomas & Sabine Weber) end-to-end through the real UI (Registration -> Interview -> Form masks -> Cockpit estimate -> Printout check), verifying expected PDF form field values against reference values. Attaches via ATTACH mode exactly like every other step in this job."
-    },
-    {
       "id": "a11y-bfsg-wcag-audit",
       "group": "a11y",
       "name": "BFSG / WCAG 2.1 AA Accessibility Gate (@axe-core/playwright across key screens)",

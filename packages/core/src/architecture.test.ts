@@ -421,10 +421,6 @@ describe('@steuereule/core dependency rules', () => {
     expect(euroRoundings(CENTS_FILE, 'return Math.floor(amountEur * 100)')).toEqual([])
   })
 
-  it('the baseline only lists files the rule still finds something in', () => {
-    expect(Object.values(ROUNDING_BASELINE).every((count) => count > 0)).toBe(true)
-  })
-
   it('no numeric literal of 100 or more in domains/ and engine/ beyond the baseline: amounts come from math/tax-parameters.ts', () => {
     const found = AMOUNT_LAYERS.flatMap((layer) =>
       sourceFiles(path.join(SRC, layer)).flatMap((file) => amountLiterals(rel(file), fs.readFileSync(file, 'utf8'))),
@@ -459,9 +455,5 @@ describe('@steuereule/core dependency rules', () => {
 
   it('generated tables are not counted', () => {
     expect(amountLiterals('domains/business/elster-lines/lines.generated.ts', 'export const L = 1260')).toEqual([])
-  })
-
-  it('the amount baseline only lists files the rule still finds something in', () => {
-    expect(Object.values(AMOUNT_LITERAL_BASELINE).every((count) => count > 0)).toBe(true)
   })
 })

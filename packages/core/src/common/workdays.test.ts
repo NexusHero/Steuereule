@@ -116,6 +116,15 @@ describe('pendlerpauschale (Entfernungspauschale, § 9 Abs. 1 Nr. 4 EStG)', () =
     expect(amount).toBe(2019)
   })
 
+  it('2021, before the tax parameters begin: 0,30 € for the first 20 km, 0,35 € from the 21st', () => {
+    // § 9 Abs. 1 Satz 3 Nr. 4 Satz 8 Buchst. a EStG (version for 2021): 200 days × (20 km × 0,30 € + 10 km × 0,35 €) = 200 × 9,50 € = 1.900 €.
+    expect(commuterAllowance({ oneWayKm: 30, days: 200, year: 2021, withCar: true })).toBe(1900)
+    // Satz 2: without a car at most 4.500 €; 220 days × (20 × 0,30 € + 80 × 0,35 €) = 220 × 34 € = 7.480 € → 4.500 €.
+    expect(commuterAllowance({ oneWayKm: 100, days: 220, year: 2021, withCar: false })).toBe(4500)
+    // No rates for 2020: the 0,35 € began in 2021.
+    expect(() => commuterAllowance({ oneWayKm: 30, days: 200, year: 2020, withCar: true })).toThrow(RangeError)
+  })
+
   it('2026: 0,38 € from the first km', () => {
     const amount = commuterAllowance({ oneWayKm: 30, days: 206, year: 2026, withCar: true })
 

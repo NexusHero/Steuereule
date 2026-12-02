@@ -43,9 +43,22 @@ describe('planHouseholdMerge (#452 decision 5, AC 4)', () => {
     expect(plan.candidates).toEqual([])
   })
 
-  it('is stable when run twice (repeatable migration)', () => {
-    const entries = [entry('a', 'Mila', 'Brenner', '2019-05-12'), entry('b', 'Mila', 'Brenner', '2019-05-12')]
-    expect(planHouseholdMerge(entries)).toEqual(planHouseholdMerge(entries))
+  it('planning again after the plan was applied changes nothing (repeatable migration)', () => {
+    const entries = [
+      entry('2024', 'Mila', 'Brenner', '2019-05-12'),
+      entry('2025', 'Milla', 'Brenner', '2019-05-12'),
+      entry('2026', 'Milla', 'Brenner', '2019-05-12'),
+      entry('2026b', 'Noah', 'Brenner', '2021-01-02'),
+    ]
+    const first = planHouseholdMerge(entries)
+    expect(first.persons.map((p) => p.keys)).toEqual([['2024'], ['2025', '2026'], ['2026b']])
+    // Applied: one record per person, in the order of the plan, the first entry of each group standing for it.
+    const applied = first.persons.map((person) => entries.find((e) => e.key === person.keys[0])!)
+    const second = planHouseholdMerge(applied)
+    // Nothing left to merge, the people in the same order, and the same single question about the same pair.
+    expect(second.persons.map((p) => p.keys)).toEqual([['2024'], ['2025'], ['2026b']])
+    expect(second.candidates).toEqual(first.candidates)
+    expect(second.candidates).toEqual([[0, 1]])
   })
 })
 

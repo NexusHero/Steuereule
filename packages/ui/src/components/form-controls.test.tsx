@@ -113,6 +113,19 @@ describe('Chip', () => {
     expect(onPress).toHaveBeenCalledOnce()
   })
 
+  // A chosen chip was told apart only by its colour and a ✓ hidden from assistive technology: react-native-web
+  // writes no attribute for `accessibilityState`, so a screen reader heard every year chip the same (WCAG 4.1.2).
+  it('says whether it is chosen, as aria-pressed like Option', () => {
+    renderUi(
+      <>
+        <Chip active testID="an">an</Chip>
+        <Chip testID="aus">aus</Chip>
+      </>,
+    )
+    expect((screen.getByTestId('an') as HTMLElement).getAttribute('aria-pressed')).toBe('true')
+    expect((screen.getByTestId('aus') as HTMLElement).getAttribute('aria-pressed')).toBe('false')
+  })
+
   it('renders the pro (nacht) variant', () => {
     renderUi(<Chip variant="pro">pro</Chip>)
     expect(screen.getByText('pro')).toBeTruthy()

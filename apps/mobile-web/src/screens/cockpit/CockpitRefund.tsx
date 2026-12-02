@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { Pressable, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@steuereule/ui'
-import { formatEuro, formatEuroRange } from '@steuereule/core'
+import { formatEuro } from '@steuereule/core'
 import { useTaxEstimateControllerGet, type TaxEstimateDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import type { MissingTarget } from './estimateMissing'
 import { isLongHeroFigure, makeStyles } from './CockpitScreen.styles'
 import { dismissEffect, observeMidpoint, type Effect } from './effectMemory'
 import { effectText, estimateMissingItems, missingItemText, refundText } from './cockpitFormat'
+import { resultFigure, type ResultSide } from '../shared/resultFigure'
 
 interface RefundProps {
   readonly year: number
@@ -61,6 +62,13 @@ export function Refund({ year, hideRange = false, partnerName, onOpenMissing }: 
   )
 }
 
+const HERO_LABEL = {
+  even: 'cockpit.hero.ergebnisLabel',
+  refund: 'cockpit.hero.erstattungLabel',
+  backPayment: 'cockpit.hero.nachzahlungLabel',
+  either: 'cockpit.hero.ergebnisLabel',
+} as const satisfies Record<ResultSide, string>
+
 /**
  * The refund or back payment as the hero's headline (UX review H1), with the effect of the last change
  * underneath: what moved, in which area and form, and by how much.
@@ -76,25 +84,13 @@ export function RefundHeadline({ year, estimate }: { readonly year: number; read
     setEffect(observeMidpoint(year, midpoint))
   }, [year, midpoint])
   if (result === null) return null
+  const { side, value } = resultFigure(result, tr)
   // Exactly 0 € (e.g. a pension below the basic allowance) is neither a refund nor a back payment.
-  const even = result.from === 0 && result.to === 0
-  const label = even
-    ? 'cockpit.hero.ergebnisLabel'
-    : result.from >= 0
-      ? 'cockpit.hero.erstattungLabel'
-      : result.to <= 0
-        ? 'cockpit.hero.nachzahlungLabel'
-        : 'cockpit.hero.ergebnisLabel'
-  const value =
-    result.from === result.to
-      ? formatEuro(Math.abs(result.from))
-      : result.from >= 0 || result.to <= 0
-        ? formatEuroRange(Math.min(Math.abs(result.from), Math.abs(result.to)), Math.max(Math.abs(result.from), Math.abs(result.to)))
-        : // Both bounds of a range in whole euros, rounded outward, like formatEuroRange.
-          tr('cockpit.hero.ergebnisSpanne', { nachzahlung: formatEuro(Math.ceil(Math.abs(result.from))), erstattung: formatEuro(Math.ceil(result.to)) })
+  const even = side === 'even'
+  const label = HERO_LABEL[side]
   // A range on one side of zero has a middle worth one glance: the big figure, marked as approximate,
   // with the range itself right under it. A range from back payment to refund has no such middle.
-  const oneSided = result.from !== result.to && (result.from >= 0 || result.to <= 0)
+  const oneSided = result.from !== result.to && (side === 'refund' || side === 'backPayment')
   const middle = oneSided && midpoint !== null ? tr('cockpit.hero.mitte', { betrag: formatEuro(Math.abs(midpoint)) }) : null
   return (
     // One element reads as the whole statement („Voraussichtliche Erstattung ca. 514 € 483–544 €“) for screen readers and checks.

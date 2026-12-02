@@ -576,7 +576,7 @@ describe('BusinessService (ADR-0101)', () => {
     const A2 = { person: 'A', business: 2 } as const
     expect((await service.bookingTarget('u', YEAR, A2)).smallBusiness).toBe(true)
     // A Kleinunternehmer cannot charge 19 % in the second business either.
-    await expect(service.post('u', YEAR, A2, sale)).rejects.toBeTruthy()
+    await expect(service.post('u', YEAR, A2, sale)).rejects.toMatchObject({ code: 'BOOKING_TAX_KEY_NOT_ALLOWED' })
     await expect(service.post('u', YEAR, { person: 'A', business: 7 }, supplies)).rejects.toMatchObject({ code: 'BUSINESS_UNKNOWN' })
   })
 
@@ -644,7 +644,7 @@ describe('BusinessService (ADR-0101)', () => {
     const { service, repository } = setup()
     const base = { label: 'E-Transporter', account: '0350', acquisitionCostCents: 4_000_000, method: 'elektrofahrzeug' }
     await service.createAsset('u', 2025, A1, { ...base, acquisitionDate: '2025-08-01' })
-    await expect(service.createAsset('u', 2025, A1, { ...base, label: 'zu früh', acquisitionDate: '2025-06-30' })).rejects.toBeDefined()
+    await expect(service.createAsset('u', 2025, A1, { ...base, label: 'zu früh', acquisitionDate: '2025-06-30' })).rejects.toMatchObject({ code: 'BUSINESS_RULE', message: expect.stringContaining('75 % AfA') })
     const stored = await repository.listAssets('u', A1, 2025)
     expect(stored.map((a) => a.label)).toEqual(['E-Transporter'])
   })
@@ -675,7 +675,7 @@ describe('BusinessService (ADR-0101)', () => {
     expect(register.depreciation).toBe(600_000)
     await expect(
       service.createAsset('u', 2025, A1, { label: 'Maschine', account: '0440', acquisitionDate: '2025-03-01', acquisitionCostCents: 1_000_000, method: 'linear', usefulLifeYears: 5, specialDepreciation: { byYear: { '2025': 200_000 }, priorYearProfitEur: 250_000 } }),
-    ).rejects.toBeDefined()
+    ).rejects.toMatchObject({ code: 'BUSINESS_RULE', message: expect.stringContaining('§ 7g Sonder-AfA') })
     await service.saveProfile('u', 2025, A1, { vatPeriodFacts: { exemptFromBookkeeping: true } })
     await service.post('u', 2024, A1, { ...sale, lines: [{ account: '1200', side: 'debit', amount: 119_000_000 }, { account: '8400', side: 'credit', amount: 119_000_000, taxKey: 'ust19' }] })
     expect((await service.vatReturn('u', 2025, A1)).cashAccountingAllowed).toBe(true)

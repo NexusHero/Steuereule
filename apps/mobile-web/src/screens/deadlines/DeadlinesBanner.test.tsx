@@ -4,7 +4,7 @@
 // nothing). The dates come from the server (GET .../fristen) — the client clock plays no role. Whether
 // the deadline binds at all comes from the interview answers (Pflicht- vs. Antragsveranlagung).
 import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { ThemeProvider } from '@steuereule/ui'
 import { http, HttpResponse } from 'msw'
@@ -12,7 +12,7 @@ import type { Answers } from '@steuereule/core'
 import { createAppI18n } from '../../i18n/app-i18n'
 import { DeadlinesBanner, Banner } from './DeadlinesBanner'
 import { server } from '../../../test/test-msw-server'
-import type { DeadlinesResponseDto } from '@steuereule/api-client'
+import { useDeadlinesControllerGetDeadlines, type DeadlinesResponseDto } from '@steuereule/api-client'
 import { renderWithQuery } from '../../../test/test-render'
 
 const TAX_YEAR = 2025
@@ -21,8 +21,22 @@ const DEADLINES_URL = `*/v1/steuerjahre/${TAX_YEAR}/fristen`
 const MANDATORY: Answers = { job: 'Angestellt', ausland: 'Ja, in die Schweiz', kinder: 'Nein', familienstand: 'Ledig' }
 const VOLUNTARY: Answers = { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' }
 
+/**
+ * What the deadline query has loaded, shown next to the banner. It observes the same query, so it shows the
+ * level in the render in which the banner has it: the anchor for a test that the banner then shows nothing.
+ */
+function LoadedLevel() {
+  const query = useDeadlinesControllerGetDeadlines(TAX_YEAR)
+  return query.data ? <span data-testid="fristen-stufe">{query.data.data.level}</span> : null
+}
+
 function renderBanner(answers: Answers | null) {
-  return renderWithQuery(<DeadlinesBanner taxYear={TAX_YEAR} answers={answers} />)
+  return renderWithQuery(
+    <>
+      <DeadlinesBanner taxYear={TAX_YEAR} answers={answers} />
+      <LoadedLevel />
+    </>,
+  )
 }
 
 function renderPure(dto: DeadlinesResponseDto, answers: Answers) {
@@ -60,23 +74,56 @@ const EXPIRED_MANDATORY: DeadlinesResponseDto = { ...EXPIRED, today: '2027-03-01
 
 describe('DeadlinesBanner (wired)', () => {
   it('renders nothing at stufe keine — the honest absence, not a permanent banner', async () => {
+    let served = 0
     server.use(
-      http.get(DEADLINES_URL, () =>
-        HttpResponse.json({ ...WARNING, level: 'keine', remainingDays: 279, today: '2025-10-25' }, { status: 200 }),
-      ),
+      http.get(DEADLINES_URL, () => {
+        served += 1
+        return HttpResponse.json({ ...WARNING, level: 'keine', remainingDays: 279, today: '2025-10-25' }, { status: 200 })
+      }),
     )
     const { container } = renderBanner(MANDATORY)
 
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(container.querySelector('[data-testid^="fristen-banner"]')).toBeNull()
+    // The banner is empty while it loads as well: the absence counts only once the answer is on the screen.
+    await waitFor(() => expect(served).toBe(1))
+    expect((await screen.findByTestId('fristen-stufe')).textContent).toBe('keine')
+    expect(container.querySelector('[data-testid^="fristen-"]:not([data-testid="fristen-stufe"])')).toBeNull()
   })
 
   it('renders nothing while the answers are not known yet', async () => {
-    server.use(http.get(DEADLINES_URL, () => HttpResponse.json(EXPIRED, { status: 200 })))
+    let served = 0
+    server.use(
+      http.get(DEADLINES_URL, () => {
+        served += 1
+        return HttpResponse.json(EXPIRED, { status: 200 })
+      }),
+    )
     const { container } = renderBanner(null)
 
-    await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(container.querySelector('[data-testid^="fristen-banner"]')).toBeNull()
+    await waitFor(() => expect(served).toBe(1))
+    expect((await screen.findByTestId('fristen-stufe')).textContent).toBe('abgelaufen')
+    expect(container.querySelector('[data-testid^="fristen-"]:not([data-testid="fristen-stufe"])')).toBeNull()
+  })
+
+  it('says that the deadline did not load instead of leaving the place empty, and shows it after a retry', async () => {
+    let served = 0
+    server.use(
+      http.get(DEADLINES_URL, () => {
+        served += 1
+        return served === 1 ? HttpResponse.json({}, { status: 500 }) : HttpResponse.json(WARNING, { status: 200 })
+      }),
+    )
+    renderBanner(MANDATORY)
+
+    const failure = await screen.findByTestId('fristen-ladefehler')
+    expect(within(failure).getByRole('alert').textContent).toBe('Deine Abgabefrist konnte nicht geladen werden. Bei uns ist gerade etwas schiefgelaufen. Versuch es gleich noch mal.')
+    expect(screen.queryByTestId('fristen-banner-warnung')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('fristen-ladefehler-erneut'))
+
+    expect(await screen.findByTestId('fristen-banner-warnung')).toBeTruthy()
+    expect(screen.getByText(/Abgabefrist: 31\.07\.2026 \(noch 60 Tage\)/)).toBeTruthy()
+    expect(screen.queryByTestId('fristen-ladefehler')).toBeNull()
+    expect(served).toBe(2)
   })
 
   it('before any answer: the date in one line, never the surcharge alarm', async () => {
