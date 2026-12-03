@@ -55,17 +55,17 @@ ADR-0098 hold: an exact figure only from a Bescheid, an estimate only as a range
 <ol>
 <li><strong>Why the tax rate changed.</strong> Between two consecutive Bescheid years with the same filing type, the change of the
 average tax rate is split into the effect of the tariff, of the income and of the deductions, computed one after the other in this
-fixed order (tariff of the new year on the old taxable income, then the new income, then the new deductions). The parts add up to the
+fixed order (tariff of the new year on the old taxable income, then the new income, then the new deductions). The rate is the history's Steuerquote (tax ÷ gross). What the tariff cannot explain, a Bescheid tax that differs from the tariff on its taxable income (for example through capital income or the Kindergeld offset), is a fourth part „Sonstiges“, shown only when it is not zero; the four parts add up to the
 change exactly; the order is stated in the derivation. Without two Bescheide, or across a change of the filing type, there is no split.</li>
 <li><strong>Real instead of nominal.</strong> Gross and net are also shown in prices of the newest year with a final consumer price
 index (Destatis, table 61111-0001, annual average). Between two Bescheid years the cold progression is shown: the tax of the old taxable
-income raised by the price change under the new tariff, minus the old tax raised by the price change. A year without a final index shows
+income raised by the price change under the new tariff, minus the tariff tax of the old taxable income raised by the price change. Both sides use the tariff, so effects outside the tariff do not count as cold progression. A year without a final index shows
 no real figure.</li>
 <li><strong>The couple's advantage across the years.</strong> The existing comparison per Bescheid year (ADR-0099, <code>coupleComparison</code>)
 becomes a series on „Entwicklung“. No second calculation.</li>
 <li><strong>Money that waited at the tax office.</strong> On the Unterlagen page, under the time to the Bescheid: how many months the
 refund of a year lay with the tax office, counted from the middle of the tax year (wage tax is withheld evenly) to the day of the Bescheid.
-When work expenses made up most of the refund, the hint names the allowance on the wage tax card (§ 39a EStG, ADR of #650).</li>
+When the work expenses above the Arbeitnehmer-Pauschbetrag (per person, § 9a Satz 1 Nr. 1a EStG) saved more than half of the refund and exceed the application limit of 600 € (§ 39a Abs. 2 Satz 4 EStG), the hint names the allowance on the wage tax card (§ 39a EStG, ADR of #650).</li>
 <li><strong>Unusual against the own years.</strong> Before filing, a position (work expenses and their parts, special expenses,
 extraordinary burdens) that is at least twice the median of the same position in up to three earlier years with a value, and at least
 1,000 € above it, gets the note that the tax office often asks here and the receipts should be at hand. It does not judge the value.</li>
@@ -74,7 +74,7 @@ Official aggregate statistics are no data of other users and are allowed: the wo
 <li><strong>Balance over all years, with the owl's effect from now on.</strong> Sums over the years: income tax by Bescheid (exact) and by
 estimate (range) apart, refunds received, back payments. From this decision on, the server records the effect of every owl draft the user
 confirms: when the user confirms, the server computes the effect itself with the same preview as the card (<code>withPreviewedEffects</code>),
-never takes it from the client, and stores year, field, effect in euros and the day, only when the effect is <code>computed</code>. The new table
+never takes it from the client, and stores year, field, the draft it came from, the effect as a range in euros (the change at the lower and at the upper end of the estimate; never a midpoint, ADR-0098 §3) and the day, only when the effect is <code>computed</code>. An undo of the draft removes its row, a re-apply records it again, once. The new table
 is field-encrypted, has row-level security, is in the personal-data registry and goes with export and deletion. The balance names the sum
 „seit &lt;Tag&gt;“ and calls it the estimate at the time of the confirmation; earlier years show no owl value.</li>
 <li><strong>Room left for retirement provisions.</strong> Per year, the basic provisions entered against the cap of § 10 Abs. 3 EStG
@@ -91,7 +91,8 @@ Both are updated by hand: a test fails when the price index has no final year at
 <ul>
 <li>The split of the tax rate depends on the order of the steps; another order gives other parts with the same sum.</li>
 <li>The Destatis statistics lag the tax year by three to four years; the hint names the year it compares with.</li>
-<li>The owl's effect is the estimate at the time of the confirmation; a later change of other answers does not move it.</li>
+<li>The owl's effect is the estimate at the time of the confirmation; a later change of other answers does not move it. Drafts applied together are each previewed alone against the stored return, so their sum can differ from their joint effect.</li>
+<li>The couple series, the balance and the room for provisions explain no single figure of the existing screen; they are cards on „Entwicklung“, next to the figures they are made of.</li>
 <li>No forecast (ADR-0098 §7 still applies).</li>
 </ul>
 <h2 id="alternatives-considered"><a class="anchor" href="#alternatives-considered" aria-hidden="true" tabindex="-1">#</a>Alternatives considered</h2>
