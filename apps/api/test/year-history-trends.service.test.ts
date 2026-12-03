@@ -107,8 +107,8 @@ describe('special expenses and extraordinary burdens of an open year', () => {
     const open = openYear(2025, 64_000, { fahrtweg: 400, homeoffice: 400, arbeitsmittel: 0, sonstiges: 0 })
     const input: YearHistoryInput = { ...open.input, filings: [{ ...open.input.filings[0]!, estimate: { ...open.input.filings[0]!.estimate!, specialExpensesEur: 4_000, extraordinaryBurdensEur: 2_500 } }] }
     const year = gathered(input, 'offen', {})
-    const years = [...[2023, 2024].map((y) => bescheidYear(y, 60_000, 50_000, 1_300, 800, `${y + 1}-05-01`)), year]
-    const trends = await new YearHistoryTrendsService(new FakeOwlEffectRepository(), NO_DATA).build(USER, { years, entries: buildYearHistory(years.map((g) => g.input)), couples: [] })
+    const gatheredYears = [...[2023, 2024].map((y) => bescheidYear(y, 60_000, 50_000, 1_300, 800, `${y + 1}-05-01`)), year]
+    const trends = await new YearHistoryTrendsService(new FakeOwlEffectRepository(), NO_DATA).build(USER, { years: gatheredYears, entries: buildYearHistory(gatheredYears.map((g) => g.input)), couples: [] })
     const found = trends.unusualPositions.find((y) => y.year === 2025)?.positions ?? []
     // Earlier Bescheide state 300 € Sonderausgaben and no extraordinary burdens: 4.000 is far above, 2.500 has nothing to compare with.
     expect(found.map((p) => [p.position, p.value, p.median])).toEqual([['sonderausgaben', 4_000, 300]])
