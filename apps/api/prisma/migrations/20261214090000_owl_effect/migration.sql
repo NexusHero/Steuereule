@@ -1,0 +1,22 @@
+-- The effect of an owl draft the user confirmed (ADR-0120): year, field, the change of the refund by the app's own
+-- estimate at the moment of the confirmation, and the day. The field and the effect are field-encrypted text.
+CREATE TABLE "EulenWirkung" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "steuerjahr" INTEGER NOT NULL,
+    "feldschluessel" TEXT NOT NULL,
+    "wirkungEur" TEXT NOT NULL,
+    "bestaetigtAm" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "EulenWirkung_pkey" PRIMARY KEY ("id")
+);
+
+CREATE INDEX "EulenWirkung_userId_steuerjahr_idx" ON "EulenWirkung"("userId", "steuerjahr");
+
+-- The same owner policy as every per-year table of the person (P11, partner consent per year).
+ALTER TABLE "EulenWirkung" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "EulenWirkung" FORCE ROW LEVEL SECURITY;
+CREATE POLICY p11_owner ON "EulenWirkung" FOR ALL TO PUBLIC
+  USING ("userId" = ANY ((SELECT app_rls.all_year_owners())::text[]) OR ("userId" || ':' || "steuerjahr") = ANY ((SELECT app_rls.agreed_partner_years())::text[]) OR app_rls.is_shadow_of_user("userId") OR (SELECT app_rls.is_system()))
+  WITH CHECK ("userId" = ANY ((SELECT app_rls.all_year_owners())::text[]) OR ("userId" || ':' || "steuerjahr") = ANY ((SELECT app_rls.agreed_partner_years())::text[]) OR app_rls.is_shadow_of_user("userId") OR (SELECT app_rls.is_system()));

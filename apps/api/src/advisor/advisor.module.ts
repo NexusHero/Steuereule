@@ -44,6 +44,9 @@ import { AdvisorTurn } from './advisor-turn.js'
 import { AdvisorCaseFacts } from './advisor-case-facts.js'
 import { draftRecordRegistry } from './advisor-draft-records.js'
 import { AdvisorDrafts, DRAFT_RECORDS } from './advisor-drafts.js'
+import { CONFIRMED_DRAFT_EFFECTS } from './confirmed-draft-effects.js'
+import { OwlEffectRecorder } from './owl-effect-recorder.js'
+import { OwlEffectModule } from '../owl-effect/owl-effect.module.js'
 import { ChildDraftRecords } from '../children/child-draft-records.js'
 import type { DraftRecordSource } from '../common/draft-record-source.js'
 import { RentalDraftRecords } from '../rental/rental-draft-records.js'
@@ -93,6 +96,7 @@ export function createAdvisorRunLog(keys: FieldEncryptionKeySet, env: NodeJS.Pro
     AssessmentModule,
     ReceiptStorageModule,
     UnlockModule,
+    OwlEffectModule,
   ],
   controllers: [AdvisorController],
   providers: [
@@ -122,6 +126,7 @@ export function createAdvisorRunLog(keys: FieldEncryptionKeySet, env: NodeJS.Pro
     AdvisorRunService,
     AdvisorModelsService,
     AdvisorModelCatalog,
+    { provide: CONFIRMED_DRAFT_EFFECTS, useClass: OwlEffectRecorder },
     { provide: ADVISOR_RUN_LOG, inject: [FIELD_ENCRYPTION_KEYS], useFactory: (keys: FieldEncryptionKeySet) => createAdvisorRunLog(keys) },
     {
       provide: ADVISOR_REPOSITORY,

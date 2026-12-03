@@ -1,0 +1,21 @@
+/** What a confirmed owl draft was worth when the user confirmed it (ADR-0120). */
+export interface OwlEffectRecord {
+  readonly userId: string
+  readonly taxYear: number
+  /** The provenance key of the field the draft wrote. */
+  readonly fieldKey: string
+  /** The change of the refund in whole euros by the app's own estimate; positive = more refund. */
+  readonly effectEur: number
+  /** The day of the confirmation, `YYYY-MM-DD`. */
+  readonly confirmedOn: string
+}
+
+export const OWL_EFFECT_REPOSITORY = Symbol('OWL_EFFECT_REPOSITORY')
+
+/** The persistence seam of the owl's recorded effect: append and read, nothing else. */
+export interface OwlEffectRepository {
+  /** Appends the rows; joins the transaction of the confirmation it is called in. */
+  append(records: readonly OwlEffectRecord[]): Promise<void>
+  /** Every row of the user, oldest first. */
+  listForUser(userId: string): Promise<readonly OwlEffectRecord[]>
+}

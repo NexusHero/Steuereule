@@ -1,0 +1,63 @@
+// ADR-0120: when the user confirms an owl draft, the server computes the effect itself with the preview of the
+// card and stores it, and only when it is computed. No value of the client goes in.
+import type { ModuleRef } from '@nestjs/core'
+import type { AdvisorPreviewEffect } from '@steuereule/core'
+import { describe, expect, it } from 'vitest'
+import { OwlEffectRecorder } from '../src/advisor/owl-effect-recorder.js'
+import { buildAdvisorTestKit } from './fakes/advisor-test-kit.js'
+import { FakeOwlEffectRepository } from './fakes/fake-owl-effect.repository.js'
+
+const USER = 'user-owl-effect'
+const YEAR = 2024
+const RULES = { mode: 'deterministic_fallback', provider: 'deterministic' } as const
+
+function setup(preview: { current: AdvisorPreviewEffect | undefined }) {
+  const repository = new FakeOwlEffectRepository()
+  // The recorder asks the digest at call time, as it does in the app (the digest holds the drafts that hold it).
+  const holder: { kit?: ReturnType<typeof buildAdvisorTestKit> } = {}
+  const modules = { get: () => holder.kit!.caseDigest } as unknown as ModuleRef
+  const kit = buildAdvisorTestKit(undefined, undefined, { effects: new OwlEffectRecorder(repository, modules) })
+  holder.kit = kit
+  kit.caseDigest.previewEffectFor = () => (preview.current === undefined ? undefined : async () => preview.current!)
+  return { kit, repository }
+}
+
+const stage = (kit: ReturnType<typeof buildAdvisorTestKit>) =>
+  kit.service.stageReceiptProposal(USER, YEAR, { screen: 'interview', field: 'spenden-betrag', newValue: '300', label: 'Spende', reason: 'Vom Beleg gelesen', sourceId: 'estg-10b', summaryText: 'Spende gelesen.', engine: RULES })
+
+describe('the owl’s effect of a confirmed draft', () => {
+  it('is recomputed on confirmation, not taken from the card, and stored with year, field and day', async () => {
+    const preview = { current: { kind: 'computed', beforeRefundEur: 0, afterRefundEur: 205, deltaEur: 205 } as AdvisorPreviewEffect | undefined }
+    const { kit, repository } = setup(preview)
+    const { action } = await stage(kit)
+    expect(action.deltaEur).toBe(205)
+    // The estimate moved between the card and the confirmation: the stored figure is the one of the confirmation.
+    preview.current = { kind: 'computed', beforeRefundEur: 0, afterRefundEur: 180, deltaEur: 180 }
+    await kit.service.applyAction(USER, YEAR, action.actionId)
+    expect(repository.rows).toEqual([{ userId: USER, taxYear: YEAR, fieldKey: 'interview.spenden-betrag', effectEur: 180, confirmedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }])
+  })
+
+  it('is not stored when the estimate cannot name it', async () => {
+    const preview = { current: { kind: 'computed', beforeRefundEur: 0, afterRefundEur: 10, deltaEur: 10 } as AdvisorPreviewEffect | undefined }
+    const { kit, repository } = setup(preview)
+    const { action } = await stage(kit)
+    preview.current = { kind: 'not-computable', hint: 'später' }
+    await kit.service.applyAction(USER, YEAR, action.actionId)
+    expect(repository.rows).toEqual([])
+  })
+
+  it('is not stored where no preview exists (no transaction behind the digest)', async () => {
+    const preview = { current: undefined as AdvisorPreviewEffect | undefined }
+    const { kit, repository } = setup(preview)
+    const { action } = await stage(kit)
+    await kit.service.applyAction(USER, YEAR, action.actionId)
+    expect(repository.rows).toEqual([])
+  })
+
+  it('is not stored when the confirmation fails', async () => {
+    const preview = { current: { kind: 'computed', beforeRefundEur: 0, afterRefundEur: 10, deltaEur: 10 } as AdvisorPreviewEffect | undefined }
+    const { kit, repository } = setup(preview)
+    await expect(kit.service.applyAction(USER, YEAR, 'does-not-exist')).rejects.toBeDefined()
+    expect(repository.rows).toEqual([])
+  })
+})

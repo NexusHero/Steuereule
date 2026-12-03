@@ -1297,6 +1297,27 @@ model OwlCardDismissal {
   @@map("EulenKartenVerwurf")
 }
 
+/// The effect of an owl draft the user confirmed (ADR-0120): the year, the field, what the app's own estimate said the
+/// draft changes in the refund at the moment of the confirmation (positive = more refund) and the day. The server computes
+/// it with the same preview as the draft's card and writes it only when the effect was computed; one row per confirmed
+/// draft. The balance over all years sums these rows, „seit" the first day.
+model OwlEffect {
+  id          String   @id @default(uuid())
+  /// Scoping key — same trusted userId as Profile.userId (ADR-0007). Never read from the request path/query/body.
+  userId      String
+  taxYear     Int      @map("steuerjahr")
+  /// The field the draft wrote (a provenance key); it names what the user has, so it is encrypted too.
+  fieldKey    String   @map("feldschluessel") /// @encrypted?mode=strict
+  /// The change of the refund in whole euros, as text.
+  effectEur   String   @map("wirkungEur") /// @encrypted?mode=strict
+  /// The day of the confirmation (ISO yyyy-mm-dd). Clear: it carries no amount.
+  confirmedOn String   @map("bestaetigtAm")
+  createdAt   DateTime @default(now())
+
+  @@index([userId, taxYear])
+  @@map("EulenWirkung")
+}
+
 /// A Freibetrag of § 39a EStG the user says they applied for (#650): from which year, until which year it holds
 /// (two calendar years, § 39a Abs. 1 Satz 3), whether it makes the return mandatory (§ 46 Abs. 2 Nr. 4: ja, nein,
 /// unklar) and the day of the application. No amount: the app recomputes it from the year's figures.

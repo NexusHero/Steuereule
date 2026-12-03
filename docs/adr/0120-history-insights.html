@@ -70,10 +70,7 @@ When work expenses made up most of the refund, the hint names the allowance on t
 extraordinary burdens) that is at least twice the median of the same position in up to three earlier years with a value, and at least
 1,000 € above it, gets the note that the tax office often asks here and the receipts should be at hand. It does not judge the value.</li>
 <li><strong>Public statistics, not other users.</strong> ADR-0098 §7 and ADR-0099 exclude a comparison with other users; that stays.
-Official aggregate statistics are no data of other users and are allowed: the work expenses and the special expenses of the user against
-the average of the published class of the Gesamtbetrag der Einkünfte in the newest Lohn- und Einkommensteuerstatistik of Destatis, always
-with the table and its year. Shown only when the user lies below the average, as a hint on items that may be missing. The table is a
-reference file in the core; no user data leaves the server.</li>
+Official aggregate statistics are no data of other users and are allowed: the work expenses of each employed person against the average work expenses of the published class of the gross wage in the newest Lohn- und Einkommensteuerstatistik of Destatis (table 73111-08, the 2022 report published on 10 June 2026), always with the table and its year. Shown only when the person lies below the average, as a hint on items that may be missing. Special expenses are not compared: the published average includes the compulsory social insurance contributions and the lump sum, so a value below it says nothing about forgotten items; the Destatis report does not publish work expenses per class of the Gesamtbetrag der Einkünfte either. The table is a reference file in the core; no user data leaves the server.</li>
 <li><strong>Balance over all years, with the owl's effect from now on.</strong> Sums over the years: income tax by Bescheid (exact) and by
 estimate (range) apart, refunds received, back payments. From this decision on, the server records the effect of every owl draft the user
 confirms: when the user confirms, the server computes the effect itself with the same preview as the card (<code>withPreviewedEffects</code>),

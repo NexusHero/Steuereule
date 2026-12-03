@@ -182,6 +182,8 @@ export const PERSONAL_DATA_REGISTRY: readonly PersonalDataEntry[] = [
   taxTable('Marking', 'Herkunft und Bestätigung', { kind: 'moveYears' }),
   taxTable('YearTakeover', 'Jahresübernahme'),
   taxTable('WageTaxAllowanceRecord', 'Lohnsteuer-Freibetrag (§ 39a EStG)'),
+  // ADR-0120: what a confirmed owl draft was worth when the user confirmed it.
+  taxTable('OwlEffect', 'Eulen-Wirkung (bestätigte Entwürfe)'),
   taxTable('MasterData', 'Erklärungs-Stammdaten', { kind: 'moveIfAbsent' }),
   taxTable('Child', 'Kind'),
   taxTable('OwlSetting', 'Eulen-Modus-Einstellung'),

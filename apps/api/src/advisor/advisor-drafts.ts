@@ -1,5 +1,5 @@
 import { ADVISOR_LEGAL_SOURCES, alternativeKeyOf, draftPersonKey, isNewRecordId, withTwoPathsGroup, provenanceKey, type AdvisorActionProposal, type AdvisorMessageMeta, type AdvisorUndoEntry, type Screen } from '@steuereule/core'
-import { Inject, Injectable } from '@nestjs/common'
+import { Inject, Injectable, Optional } from '@nestjs/common'
 import { AuditService } from '../audit/audit.service.js'
 import { LinkService } from '../link/link.service.js'
 import { PersonalDataConsentService } from '../owl-mode/personal-data-consent.service.js'
@@ -10,6 +10,8 @@ import { ConflictError, InvalidInputError, NotFoundError } from '../common/domai
 import { ADVISOR_REPOSITORY, type AdvisorChatMessageRecord, type AdvisorRepository } from './advisor.repository.js'
 import type { AdvisorActionMutationResponseDto, ApplyBatchActionsDto, ApplyBatchActionsResponseDto } from './dto/advisor-drafts.dto.js'
 import { ResolvedDraft, toPublicAction, toMessageDto } from './advisor-shared.js'
+import { CONFIRMED_DRAFT_EFFECTS, type ConfirmedDraftEffects } from './confirmed-draft-effects.js'
+import type { OwlEffectRecord } from '../owl-effect/owl-effect.repository.js'
 
 /**
  * Creates and removes the rows a draft prepared as new (ADR-0091): a child from its first name and
@@ -39,6 +41,8 @@ export class AdvisorDrafts {
     /** The consent to personal data for the owl (ADR-0091); read on every apply, so a revocation stops drafts at once. */
     @Inject(PersonalDataConsentService) private readonly personalDataConsent: PersonalDataConsentService,
     @Inject(DRAFT_RECORDS) private readonly records: DraftRecords,
+    /** Records what each confirmed draft was worth (ADR-0120); without it nothing is recorded. */
+    @Optional() @Inject(CONFIRMED_DRAFT_EFFECTS) private readonly effects?: ConfirmedDraftEffects,
   ) {}
 
   /** What a draft aims at: the field, and for Person B that it is B's field, not the user's. */
@@ -363,6 +367,7 @@ export class AdvisorDrafts {
     }
 
     const consent = await this.personalDataConsent.hasConsent(userId)
+    const effects = await this.previewConfirmedEffects(userId, taxYear, actionIds)
     return this.transactions.run(async () => {
       const drafts: ResolvedDraft[] = []
       const targetKeys = new Set<string>()
@@ -469,12 +474,29 @@ export class AdvisorDrafts {
         resource: drafts.length === 1 ? 'berater_aktion' : 'berater_batch_aktion',
         source: 'Assistent: SteuerEule',
       })
+      await this.effects?.record(effects)
 
       return {
         actions: appliedActions.map(toPublicAction),
         messages: [...updatedMessages.values()].map(toMessageDto),
       }
     })
+  }
+
+  /**
+   * The effect of the drafts about to be confirmed, computed by the server before the confirming transaction
+   * opens (a preview rolls back its own). A draft that cannot be found or previewed records nothing; the
+   * confirmation reports its own error.
+   */
+  private async previewConfirmedEffects(userId: string, taxYear: number, actionIds: readonly string[]): Promise<readonly OwlEffectRecord[]> {
+    if (this.effects === undefined || this.transactions.isActive()) return []
+    try {
+      const found = await Promise.all(actionIds.map((id) => this.findDraft(userId, taxYear, id)))
+      return await this.effects.preview(userId, taxYear, found.map((draft) => draft.action).filter((action) => action.status === 'pending'))
+    } catch (error) {
+      if (error instanceof ConflictError || error instanceof InvalidInputError || error instanceof NotFoundError) return []
+      throw error
+    }
   }
 
   /** Which new row a draft means: its answer, whose data, the mask and the placeholder („neu:1“). */
