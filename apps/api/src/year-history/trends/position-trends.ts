@@ -77,10 +77,11 @@ export function refundWaitTrends(years: readonly GatheredYear[], entries: readon
 /** The positions of a year as the comparison with the own earlier years reads them. */
 function positionsOf(g: GatheredYear, entry: YearHistoryEntry): Record<string, number | null> {
   const parts = entry.werbungskosten.beide.parts
-  const assessed = g.filings.every((f) => f.facts.assessment !== null) && g.filings.length > 0
-  const sumOf = (position: 'sonderausgaben' | 'aussergewoehnlicheBelastungen'): number | null => {
-    const values = g.filings.map((f) => f.facts.assessment?.[position])
-    return assessed && values.every((v) => v !== undefined) ? values.reduce<number>((total, v) => total + (v ?? 0), 0) : null
+  // A Bescheid's figure, else what the year's estimate counts (one number, not a range); open while any filing lacks it.
+  const sumOf = (position: 'sonderausgaben' | 'aussergewoehnlicheBelastungen', counted: 'specialExpensesEur' | 'extraordinaryBurdensEur'): number | null => {
+    if (g.filings.length === 0) return null
+    const values = g.filings.map((f) => (f.facts.assessment === null ? f.facts.estimate?.[counted] : f.facts.assessment[position]))
+    return values.every((v) => v !== undefined) ? values.reduce<number>((total, v) => total + (v ?? 0), 0) : null
   }
   return {
     fahrtweg: parts?.fahrtweg ?? null,
@@ -88,8 +89,8 @@ function positionsOf(g: GatheredYear, entry: YearHistoryEntry): Record<string, n
     arbeitsmittel: parts?.arbeitsmittel ?? null,
     sonstigeWerbungskosten: parts?.sonstiges ?? null,
     werbungskosten: singleAmountOf(entry.werbungskosten.beide.total),
-    sonderausgaben: sumOf('sonderausgaben'),
-    aussergewoehnlicheBelastungen: sumOf('aussergewoehnlicheBelastungen'),
+    sonderausgaben: sumOf('sonderausgaben', 'specialExpensesEur'),
+    aussergewoehnlicheBelastungen: sumOf('aussergewoehnlicheBelastungen', 'extraordinaryBurdensEur'),
   }
 }
 

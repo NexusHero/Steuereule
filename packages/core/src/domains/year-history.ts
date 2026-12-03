@@ -56,6 +56,10 @@ export interface EstimateFacts {
   readonly result: Range
   readonly incomeTax: Range
   readonly taxableIncome: Range
+  /** Sonderausgaben as the estimate counts them (the lump sum or the entered amounts, whichever is higher): one number, not a range. */
+  readonly specialExpensesEur?: number
+  /** Außergewöhnliche Belastungen after the zumutbare Belastung (§ 33 EStG), as the estimate counts them; absent without its breakdown. */
+  readonly extraordinaryBurdensEur?: number
 }
 
 /**

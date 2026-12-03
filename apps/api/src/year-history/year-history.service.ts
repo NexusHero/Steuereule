@@ -382,7 +382,15 @@ export class YearHistoryService {
   private async estimate(userId: string, year: number): Promise<EstimateFacts | { missing: readonly string[] }> {
     try {
       const state = await this.estimates.getState(userId, year)
-      if (state.kind === 'spanne') return { result: state.result, incomeTax: state.incomeTax, taxableIncome: state.taxableIncome }
+      if (state.kind === 'spanne') {
+        return {
+          result: state.result,
+          incomeTax: state.incomeTax,
+          taxableIncome: state.taxableIncome,
+          specialExpensesEur: state.specialExpenses,
+          ...(state.breakdown === undefined ? {} : { extraordinaryBurdensEur: state.breakdown.extraordinaryBurdenEur }),
+        }
+      }
       return { missing: state.kind === 'offen' ? state.missing : [state.reason] }
     } catch {
       // A year the core keeps no tariff for (an old Eckjahr) has no estimate, which is no error.
