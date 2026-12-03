@@ -61,6 +61,18 @@ async function build(reference: HistoryReferenceData, owl = new FakeOwlEffectRep
   return new YearHistoryTrendsService(owl, reference).build(USER, { years, entries, couples: [] })
 }
 
+describe('the § 39a hint of a joint return', () => {
+  it('takes the excess over the lump sum of each person, not over the couple’s total', async () => {
+    const joint = bescheidYear(2024, 90_000, 70_000, 3_800, 900, '2025-03-01')
+    const input: YearHistoryInput = { ...joint.input, people: { A: { wage: wage(50_000), declaredWorkExpenses: null }, B: { wage: wage(40_000), declaredWorkExpenses: null } } }
+    // A 3.000 and B 800 (positions of the Bescheid), 1.230 € lump sum each: only A is above it, by 1.770 €.
+    const assessment = { ...input.filings[0]!.assessment!, werbungskostenA: 3_000, bruttoarbeitslohnA: 50_000, werbungskostenB: 800, bruttoarbeitslohnB: 40_000 }
+    const year = gathered({ ...input, filings: [{ ...input.filings[0]!, assessment }] }, 'bescheid', { assessmentDate: '2025-03-01' })
+    const trends = await new YearHistoryTrendsService(new FakeOwlEffectRepository(), NO_DATA).build(USER, { years: [year], entries: buildYearHistory([year.input]), couples: [] })
+    expect(trends.refundWaits[0]!.allowanceHint?.excess).toBe(1_770)
+  })
+})
+
 describe('YearHistoryTrendsService', () => {
   it('splits the change of the tax rate between two Bescheid years so that the parts add up to it', async () => {
     const trends = await build(NO_DATA)

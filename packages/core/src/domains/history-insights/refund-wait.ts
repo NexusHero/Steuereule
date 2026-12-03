@@ -1,6 +1,3 @@
-import { tariffFor } from '../../math/tariff-for'
-import { valueForYear, WAGE_TAX_ALLOWANCE_STEPS } from '../../math/tax-parameters'
-
 export interface RefundWait {
   readonly year: number
   /** Whole months from `from` to `to`. */
@@ -22,37 +19,4 @@ export function refundWait(input: { readonly year: number; readonly assessmentDa
   const monthsBetween = (yearTo - input.year) * 12 + (monthTo - 7)
   if (monthsBetween < 0) return null
   return { year: input.year, months: monthsBetween, from: `${input.year}-07-01`, to: input.assessmentDate }
-}
-
-export interface WorkExpenseAllowanceHint {
-  /** The work expenses above the Arbeitnehmer-Pauschbetrag. */
-  readonly excess: number
-  /** The income tax that excess saved, by the tariff on the Bescheid's taxable income. */
-  readonly taxSaved: number
-  /** The excess accounts for more than half of the refund. */
-  readonly mostOfRefund: boolean
-  /** The hint on the Freibetrag on the Lohnsteuerkarte (§ 39a EStG): most of the refund, and above the limit of the application. */
-  readonly suggestAllowance: boolean
-}
-
-/**
- * When work expenses made up most of the refund (ADR-0120): the income tax the work expenses above the
- * Arbeitnehmer-Pauschbetrag (§ 9a Satz 1 Nr. 1 Buchst. a EStG) saved, against the refund. Only that excess can
- * be entered as a Freibetrag (§ 39a Abs. 1 Satz 1 Nr. 1 EStG), and only when it is above the limit of the
- * application (§ 39a Abs. 2 Satz 4 EStG).
- */
-export function workExpenseAllowanceHint(input: {
-  readonly year: number
-  readonly filingType: 'einzel' | 'zusammen'
-  readonly taxableIncome: number
-  readonly workExpenses: number
-  readonly lumpSum: number
-  readonly refund: number
-}): WorkExpenseAllowanceHint {
-  const excess = Math.max(0, input.workExpenses - input.lumpSum)
-  const tariff = tariffFor(input.filingType, input.year)
-  const taxSaved = excess === 0 ? 0 : Math.round(tariff(input.taxableIncome + excess) - tariff(input.taxableIncome))
-  const mostOfRefund = input.refund > 0 && taxSaved * 2 > input.refund
-  const limit = valueForYear(WAGE_TAX_ALLOWANCE_STEPS, input.year).applicationLimitEur
-  return { excess, taxSaved, mostOfRefund, suggestAllowance: mostOfRefund && excess > limit }
 }

@@ -49,7 +49,7 @@ export interface PensionRoomYear {
 const entryOf = (entries: readonly YearHistoryEntry[], year: number): YearHistoryEntry | undefined => entries.find((e) => e.year === year)
 
 /** An amount that is one number: a Bescheid's value, or a declared one (a range of a single number). */
-function pointOf(figure: { readonly tier: string; readonly value?: number; readonly range?: Range }): number | null {
+function singleAmountOf(figure: { readonly tier: string; readonly value?: number; readonly range?: Range }): number | null {
   if (figure.tier === 'bescheid') return figure.value ?? null
   if (figure.tier === 'schaetzung' && figure.range !== undefined && figure.range.from === figure.range.to) return figure.range.from
   return null
@@ -65,12 +65,15 @@ export function refundWaitTrends(years: readonly GatheredYear[], entries: readon
     const wait = refundWait({ year: g.year, assessmentDate, refund: entry.erstattung.amount.value })
     if (wait === null) return []
     const taxableIncome = g.filings.length === 1 ? g.filings[0]!.facts.assessment?.zuVersteuerndesEinkommen : undefined
-    const workExpenses = entry.werbungskosten.beide.total
-    const lumpSum = entry.werbungskosten.beide.pauschbetrag
+    // The Arbeitnehmer-Pauschbetrag is every employee's own: the excess is taken per person.
+    const persons = entry.persons.map((p) => {
+      const own = p === 'A' ? entry.werbungskosten.A : entry.werbungskosten.B
+      return own !== null && own.total.tier === 'bescheid' && own.pauschbetrag !== null ? { workExpenses: own.total.value, lumpSum: own.pauschbetrag } : null
+    })
     const allowanceHint =
-      taxableIncome === undefined || workExpenses.tier !== 'bescheid' || lumpSum === null
+      taxableIncome === undefined || persons.some((p) => p === null)
         ? null
-        : workExpenseAllowanceHint({ year: g.year, filingType: g.input.filingType, taxableIncome, workExpenses: workExpenses.value, lumpSum, refund: entry.erstattung.amount.value })
+        : workExpenseAllowanceHint({ year: g.year, filingType: g.input.filingType, taxableIncome, persons: persons.filter((p) => p !== null), refund: entry.erstattung.amount.value })
     return [{ year: g.year, wait, allowanceHint }]
   })
 }
@@ -88,7 +91,7 @@ function positionsOf(g: GatheredYear, entry: YearHistoryEntry): Record<string, n
     homeoffice: parts?.homeoffice ?? null,
     arbeitsmittel: parts?.arbeitsmittel ?? null,
     sonstigeWerbungskosten: parts?.sonstiges ?? null,
-    werbungskosten: pointOf(entry.werbungskosten.beide.total),
+    werbungskosten: singleAmountOf(entry.werbungskosten.beide.total),
     sonderausgaben: sumOf('sonderausgaben'),
     aussergewoehnlicheBelastungen: sumOf('aussergewoehnlicheBelastungen'),
   }
@@ -118,7 +121,7 @@ export function statisticsYears(years: readonly GatheredYear[], entries: readonl
       const net = person === 'A' ? entry.netto.A : entry.netto.B
       const expenses = person === 'A' ? entry.werbungskosten.A : entry.werbungskosten.B
       const gross = net?.brutto
-      const workExpenses = expenses === null || expenses === undefined ? null : pointOf(expenses.total)
+      const workExpenses = expenses === null || expenses === undefined ? null : singleAmountOf(expenses.total)
       return gross?.tier === 'bescheid' && workExpenses !== null ? [{ person, grossWage: gross.value, workExpenses }] : []
     })
     const statistics = workExpensesAgainstAverages(persons, averages)
