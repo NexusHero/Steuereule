@@ -65,12 +65,13 @@ export const TRENDS: TrendsFixture = {
     refundsReceived: { sum: 1412, years: [2022, 2023, 2024] },
     backPayments: { sum: 0, years: [] },
     yearsWithoutFigures: [2026],
-    owl: { since: '2026-10-05', sumEur: 320, count: 2 },
+    owl: { since: '2026-10-05', sum: { from: 250, to: 390 }, count: 2 },
   },
   pensionRoom: [
-    { year: 2025, open: false, cap: 29344, entered: 4200, room: 25144, whatIf: null },
-    { year: 2026, open: true, cap: 30826, entered: 0, room: 30826, whatIf: { extraEur: 1000, saving: { from: 280, to: 330 } } },
+    { year: 2025, person: null, open: false, cap: 29344, entered: 4200, room: 25144, whatIf: null },
+    { year: 2026, person: null, open: true, cap: 30826, entered: 0, room: 30826, whatIf: { extraEur: 1000, saving: { from: 280, to: 330 } } },
   ],
+  pensionRoomUnavailable: [],
 }
 
 export const HISTORY_WITH_TRENDS: YearHistoryResponseDto = { ...HISTORY_RESPONSE, trends: TRENDS }

@@ -1,8 +1,8 @@
 import type { TFunction } from 'i18next'
 import type { CoupleAdvantagePointDto, RealValueDto, YearTrendsDto } from '@steuereule/api-client'
-import { formatEuro, formatEuroRange } from '@steuereule/core'
+import { formatEuro } from '@steuereule/core'
 import { chartOfColumns, type ChartColumn, type ChartModel } from './historyChartModel'
-import { germanDate, joinList, percent, signedEuro, signedPercent, signedPoints, signedRangeText } from './historyFormat'
+import { germanDate, joinList, percent, rangeText, signedEuro, signedPercent, signedPoints, signedRangeText } from './historyFormat'
 
 /**
  * The insights across the years (ADR-0120) in words, pure so every state is tested without a screen. Each
@@ -62,9 +62,7 @@ export function taxRateWhy(trends: YearTrendsDto, year: number, tr: TFunction): 
 export function realText(value: RealValueDto, tr: TFunction): string | null {
   if (value.tier === 'bescheid') return typeof value.value === 'number' ? formatEuro(round(value.value)) : null
   if (value.range === undefined) return null
-  const lo = round(Math.min(value.range.from, value.range.to))
-  const hi = round(Math.max(value.range.from, value.range.to))
-  return tr('verlauf.einblick.real.schaetzung', { wert: formatEuroRange(lo, hi) })
+  return tr('verlauf.einblick.real.schaetzung', { wert: rangeText(value.range.from, value.range.to) })
 }
 
 /** 2. Gross and net in the prices of the newest year with a final index, and the cold progression between two Bescheid years. */
@@ -182,6 +180,13 @@ export function refundWaitLines(trends: YearTrendsDto, tr: TFunction): RefundWai
     }))
 }
 
+/** The owl's effect as the range it was estimated in; a range whose ends are equal is one amount, never a midpoint. */
+function owlAmount(sum: { readonly from: number; readonly to: number }, tr: TFunction): string {
+  const lo = Math.min(sum.from, sum.to)
+  const hi = Math.max(sum.from, sum.to)
+  return round(lo) === round(hi) ? signedEuro(lo) : tr('verlauf.einblick.bilanz.etwaSpanne', { von: signedEuro(lo), bis: signedEuro(hi) })
+}
+
 export interface BalanceModel {
   readonly lines: readonly InsightRow[]
   /** The owl's effect „seit <Tag>“, labelled as the estimate of the confirmation; null before the first confirmed draft. */
@@ -200,9 +205,7 @@ export function balanceModel(trends: YearTrendsDto, tr: TFunction): BalanceModel
     years(tr('verlauf.einblick.bilanz.festgesetzt'), b.incomeTaxAssessed.years)
   }
   if (b.incomeTaxEstimated !== null) {
-    const lo = round(Math.min(b.incomeTaxEstimated.range.from, b.incomeTaxEstimated.range.to))
-    const hi = round(Math.max(b.incomeTaxEstimated.range.from, b.incomeTaxEstimated.range.to))
-    lines.push({ label: tr('verlauf.einblick.bilanz.geschaetzt'), value: tr('verlauf.einblick.bilanz.spanne', { wert: formatEuroRange(lo, hi) }) })
+    lines.push({ label: tr('verlauf.einblick.bilanz.geschaetzt'), value: tr('verlauf.einblick.bilanz.spanne', { wert: rangeText(b.incomeTaxEstimated.range.from, b.incomeTaxEstimated.range.to) }) })
     years(tr('verlauf.einblick.bilanz.geschaetzt'), b.incomeTaxEstimated.years)
   }
   if (b.refundsReceived.years.length > 0) {
@@ -215,49 +218,62 @@ export function balanceModel(trends: YearTrendsDto, tr: TFunction): BalanceModel
   }
   if (b.yearsWithoutFigures.length > 0) notes.push(tr('verlauf.einblick.bilanz.ohneZahlen', { jahre: joinList(b.yearsWithoutFigures.map(String), tr) }))
   notes.push(tr('verlauf.einblick.bilanz.regel'))
-  const owl = b.owl === null ? null : tr('verlauf.einblick.bilanz.eule', { datum: germanDate(b.owl.since), betrag: signedEuro(b.owl.sumEur), count: b.owl.count })
+  const owl = b.owl === null ? null : tr('verlauf.einblick.bilanz.eule', { datum: germanDate(b.owl.since), betrag: owlAmount(b.owl.sum, tr), count: b.owl.count })
   if (b.owl !== null) notes.push(tr('verlauf.einblick.bilanz.euleHinweis'))
   if (lines.length === 0 && owl === null) return null
   return { lines, owl, derivation: { title: tr('verlauf.einblick.bilanz.wieGerechnet'), rows: [], notes } }
 }
 
 export interface PensionModel {
+  readonly year: number
+  readonly person: 'A' | 'B' | null
   readonly main: Insight
-  /** What 1.000 € more would bring, as a range; only for a year that is still open. */
+  /** What 1.000 € more would bring as a range; only for a year that is still open. */
   readonly whatIf: Insight | null
 }
 
+export interface PensionYear {
+  /** One entry per return of the year: the joint one, or one per person for two single returns. */
+  readonly rooms: readonly PensionModel[]
+  /** A person whose contributions are unknown: one honest line instead of a room (it would be overstated), never a zero. */
+  readonly unavailable: readonly { readonly person: 'A' | 'B' | null; readonly text: string }[]
+}
+
 /** 8. The room under the cap of § 10 Abs. 3 EStG for the basic provisions of a year, and for an open year what 1.000 € more would bring. */
-export function pensionModel(trends: YearTrendsDto, year: number, tr: TFunction): PensionModel | null {
-  const room = trends.pensionRoom.find((p) => p.year === year)
-  if (room === undefined) return null
-  const cap = formatEuro(round(room.cap))
-  // An entry of 0 € may be nothing entered: say so instead of „0 € von …“.
-  const title =
-    room.room <= 0
-      ? tr('verlauf.einblick.rente.voll', { hoechst: cap })
-      : room.entered <= 0
-        ? tr('verlauf.einblick.rente.nochNichts', { hoechst: cap })
-        : tr('verlauf.einblick.rente.zeile', { eingetragen: formatEuro(round(room.entered)), hoechst: cap, frei: formatEuro(round(room.room)) })
-  const main: Insight = {
-    title,
-    rows: [
-      { label: tr('verlauf.einblick.rente.hoechst', { jahr: year }), value: cap },
-      { label: tr('verlauf.einblick.rente.eingetragen'), value: formatEuro(round(room.entered)) },
-      { label: tr('verlauf.einblick.rente.frei'), value: formatEuro(round(Math.max(0, room.room))), sum: true },
-    ],
-    notes: [tr('verlauf.einblick.rente.herleitung')],
-  }
-  const w = room.open ? room.whatIf : null
-  const whatIf: Insight | null =
-    w === null
-      ? null
-      : {
-          title: tr('verlauf.einblick.rente.mehr', { betrag: formatEuro(round(w.extraEur)), spanne: formatEuroRange(round(Math.min(w.saving.from, w.saving.to)), round(Math.max(w.saving.from, w.saving.to))) }),
-          rows: [],
-          notes: [tr('verlauf.einblick.rente.mehrHerleitung')],
-        }
-  return { main, whatIf }
+export function pensionModel(trends: YearTrendsDto, year: number, tr: TFunction): PensionYear | null {
+  const rooms = trends.pensionRoom.filter((p) => p.year === year).map((room): PensionModel => {
+    const cap = formatEuro(round(room.cap))
+    // An entry of 0 € may be nothing entered: say so instead of „0 € von …“.
+    const line =
+      room.room <= 0
+        ? tr('verlauf.einblick.rente.voll', { hoechst: cap })
+        : room.entered <= 0
+          ? tr('verlauf.einblick.rente.nochNichts', { hoechst: cap })
+          : tr('verlauf.einblick.rente.zeile', { eingetragen: formatEuro(round(room.entered)), hoechst: cap, frei: formatEuro(round(room.room)) })
+    const main: Insight = {
+      title: room.person === null ? line : tr('verlauf.einblick.rente.person', { person: tr(`verlauf.person.${room.person}`), zeile: line }),
+      rows: [
+        { label: tr('verlauf.einblick.rente.hoechst', { jahr: year }), value: cap },
+        { label: tr('verlauf.einblick.rente.eingetragen'), value: formatEuro(round(room.entered)) },
+        { label: tr('verlauf.einblick.rente.frei'), value: formatEuro(round(Math.max(0, room.room))), sum: true },
+      ],
+      notes: [tr('verlauf.einblick.rente.herleitung')],
+    }
+    const w = room.open ? room.whatIf : null
+    const whatIf: Insight | null =
+      w === null
+        ? null
+        : {
+            title: tr('verlauf.einblick.rente.mehr', { betrag: formatEuro(round(w.extraEur)), spanne: rangeText(w.saving.from, w.saving.to) }),
+            rows: [],
+            notes: [tr('verlauf.einblick.rente.mehrHerleitung')],
+          }
+    return { year, person: room.person, main, whatIf }
+  })
+  const unavailable = trends.pensionRoomUnavailable
+    .filter((u) => u.year === year)
+    .map((u) => ({ person: u.person, text: u.person === null ? tr('verlauf.einblick.rente.fehltOhneName') : tr('verlauf.einblick.rente.fehlt', { person: tr(`verlauf.person.${u.person}`) }) }))
+  return rooms.length === 0 && unavailable.length === 0 ? null : { rooms, unavailable }
 }
 
 /** The advantage of a point as text: signed euros, a range as a range, and „etwa“ where the Bescheid was split by the app. */

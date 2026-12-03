@@ -98,8 +98,20 @@ function PensionRoomCard({ data, year }: { readonly data: YearHistoryResponseDto
       <Text style={s.cardTitle} accessibilityRole="header">
         {tr('verlauf.einblick.rente.titel', { jahr: year })}
       </Text>
-      <InsightLine insight={model.main} testID={`verlauf-rente-${year}`} />
-      {model.whatIf !== null ? <InsightLine insight={model.whatIf} testID={`verlauf-rente-mehr-${year}`} /> : null}
+      {model.rooms.map((r) => {
+        const id = r.person === null ? `verlauf-rente-${year}` : `verlauf-rente-${year}-${r.person}`
+        return (
+          <View key={r.person ?? 'joint'}>
+            <InsightLine insight={r.main} testID={id} />
+            {r.whatIf !== null ? <InsightLine insight={r.whatIf} testID={`verlauf-rente-mehr-${id.slice('verlauf-rente-'.length)}`} /> : null}
+          </View>
+        )
+      })}
+      {model.unavailable.map((u) => (
+        <Text key={u.person ?? 'joint'} style={s.muted} testID={`verlauf-rente-fehlt-${year}-${u.person ?? 'beide'}`}>
+          {u.text}
+        </Text>
+      ))}
     </View>
   )
 }

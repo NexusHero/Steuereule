@@ -167,7 +167,7 @@ describe('the balance', () => {
       ['Einkommensteuer, geschätzt (Jahre ohne Bescheid)', '12.870–13.000 € (Schätzung)'],
       ['Erstattungen erhalten', '1.412 €'],
     ])
-    expect(plain(b.owl!)).toBe('Seit 05.10.2026: +320 € durch 2 bestätigte Vorschläge der Eule, geschätzt zum Zeitpunkt der Bestätigung.')
+    expect(plain(b.owl!)).toBe('Seit 05.10.2026: etwa +250 € bis +390 € durch 2 bestätigte Vorschläge der Eule, geschätzt zum Zeitpunkt der Bestätigung.')
     expect(b.derivation.notes.join(' ')).toContain('Jahre 2022, 2023 und 2024')
     expect(b.derivation.notes.join(' ')).toContain('Ohne Zahlen: 2026.')
     expect(b.derivation.notes.join(' ')).toContain('nie dazugerechnet')
@@ -181,7 +181,14 @@ describe('the balance', () => {
   })
 
   it('says „einen bestätigten Vorschlag“ for one draft', () => {
-    expect(plain(balanceModel(only({ balance: { ...TRENDS.balance, owl: { since: '2026-10-05', sumEur: 90, count: 1 } } }), tr)!.owl!)).toContain('durch einen bestätigten Vorschlag der Eule')
+    expect(plain(balanceModel(only({ balance: { ...TRENDS.balance, owl: { since: '2026-10-05', sum: { from: 90, to: 140 }, count: 1 } } }), tr)!.owl!)).toContain('durch einen bestätigten Vorschlag der Eule')
+  })
+
+  it('reads a range whose ends are equal as one amount, never a midpoint, and keeps a negative range signed', () => {
+    const owl = (from: number, to: number) => plain(balanceModel(only({ balance: { ...TRENDS.balance, owl: { since: '2026-10-05', sum: { from, to }, count: 2 } } }), tr)!.owl!)
+    expect(owl(320, 320)).toBe('Seit 05.10.2026: +320 € durch 2 bestätigte Vorschläge der Eule, geschätzt zum Zeitpunkt der Bestätigung.')
+    expect(owl(-40, 120)).toContain('etwa −40 € bis +120 €')
+    expect(owl(250, 390)).not.toContain('320')
   })
 
   it('is no card where there is nothing to sum', () => {
@@ -196,24 +203,51 @@ describe('the balance', () => {
 })
 
 describe('room for retirement provisions', () => {
+  const room = (patch: Partial<TrendsFixture['pensionRoom'][number]>): TrendsFixture['pensionRoom'][number] => ({ year: 2025, person: null, open: false, cap: 29344, entered: 29344, room: 0, whatIf: null, ...patch })
+
   it('shows the room under the cap of a closed year and no what-if', () => {
     const p = pensionModel(TRENDS, 2025, tr)!
-    expect(plain(p.main.title)).toBe('4.200 € von höchstens 29.344 € Basisvorsorge eingetragen, 25.144 € sind noch frei')
-    expect(p.main.rows.map((r) => plain(r.value))).toEqual(['29.344 €', '4.200 €', '25.144 €'])
-    expect(p.whatIf).toBeNull()
+    expect(p.rooms).toHaveLength(1)
+    const r = p.rooms[0]!
+    expect(plain(r.main.title)).toBe('4.200 € von höchstens 29.344 € Basisvorsorge eingetragen, 25.144 € sind noch frei')
+    expect(r.main.rows.map((x) => plain(x.value))).toEqual(['29.344 €', '4.200 €', '25.144 €'])
+    expect(r.whatIf).toBeNull()
+    expect(p.unavailable).toEqual([])
   })
 
   it('shows what 1.000 € more would bring as a range for the open year, and does not claim 0 € entered', () => {
-    const p = pensionModel(TRENDS, 2026, tr)!
-    expect(plain(p.main.title)).toBe('Noch keine Basisvorsorge eingetragen: bis zu 30.826 € sind absetzbar')
-    expect(plain(p.whatIf!.title)).toBe('1.000 € mehr würden etwa 280–330 € Steuer sparen')
+    const r = pensionModel(TRENDS, 2026, tr)!.rooms[0]!
+    expect(plain(r.main.title)).toBe('Noch keine Basisvorsorge eingetragen: bis zu 30.826 € sind absetzbar')
+    expect(plain(r.whatIf!.title)).toBe('1.000 € mehr würden etwa 280–330 € Steuer sparen')
   })
 
   it('says so when the cap is used up, and shows nothing for a year without a figure', () => {
-    const full = pensionModel(only({ pensionRoom: [{ year: 2025, open: false, cap: 29344, entered: 29344, room: 0, whatIf: null }] }), 2025, tr)!
+    const full = pensionModel(only({ pensionRoom: [room({})] }), 2025, tr)!.rooms[0]!
     expect(plain(full.main.title)).toBe('Der Höchstbetrag von 29.344 € für die Basisvorsorge ist ausgeschöpft')
     expect(pensionModel(TRENDS, 2024, tr)).toBeNull()
     expect(pensionModel(none, 2025, tr)).toBeNull()
+  })
+
+  it('gives each person of two single returns their own room, labelled', () => {
+    const p = pensionModel(only({ pensionRoom: [room({ person: 'A', entered: 2000, room: 14672, cap: 16672 }), room({ person: 'B', entered: 0, room: 16672, cap: 16672 })] }), 2025, tr)!
+    expect(p.rooms.map((r) => [r.person, plain(r.main.title)])).toEqual([
+      ['A', 'Person A: 2.000 € von höchstens 16.672 € Basisvorsorge eingetragen, 14.672 € sind noch frei'],
+      ['B', 'Person B: Noch keine Basisvorsorge eingetragen: bis zu 16.672 € sind absetzbar'],
+    ])
+  })
+
+  it('shows one honest line instead of a figure where a partner’s contributions are unknown, never a zero', () => {
+    const p = pensionModel(only({ pensionRoomUnavailable: [{ year: 2025, person: 'B', reason: 'partner-unbekannt' }] }), 2025, tr)!
+    expect(p.rooms).toEqual([])
+    expect(p.unavailable).toEqual([{ person: 'B', text: 'Für den Spielraum fehlen die Vorsorgebeiträge von Person B (Lohnsteuerbescheinigung).' }])
+    expect(JSON.stringify(p)).not.toContain('0 €')
+    expect(pensionModel(only({ pensionRoomUnavailable: [{ year: 2025, person: 'B', reason: 'partner-unbekannt' }] }), 2024, tr)).toBeNull()
+  })
+
+  it('can show a person’s room and the other person’s missing line side by side', () => {
+    const p = pensionModel(only({ pensionRoom: [room({ person: 'A', entered: 2000, room: 14672 })], pensionRoomUnavailable: [{ year: 2025, person: 'B', reason: 'partner-unbekannt' }] }), 2025, tr)!
+    expect(p.rooms).toHaveLength(1)
+    expect(p.unavailable).toHaveLength(1)
   })
 })
 

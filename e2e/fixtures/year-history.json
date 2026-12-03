@@ -3396,18 +3396,40 @@
       ],
       "owl": {
         "since": "2026-10-05",
-        "sumEur": 320,
+        "sum": {
+          "from": 250,
+          "to": 390
+        },
         "count": 2
       }
     },
     "pensionRoom": [
+      {
+        "year": 2023,
+        "person": "A",
+        "open": false,
+        "cap": 16672,
+        "entered": 2000,
+        "room": 14672,
+        "whatIf": null
+      },
+      {
+        "year": 2023,
+        "person": "B",
+        "open": false,
+        "cap": 16672,
+        "entered": 0,
+        "room": 16672,
+        "whatIf": null
+      },
       {
         "year": 2025,
         "open": false,
         "cap": 29344,
         "entered": 4200,
         "room": 25144,
-        "whatIf": null
+        "whatIf": null,
+        "person": null
       },
       {
         "year": 2026,
@@ -3421,7 +3443,15 @@
             "from": 280,
             "to": 330
           }
-        }
+        },
+        "person": null
+      }
+    ],
+    "pensionRoomUnavailable": [
+      {
+        "year": 2024,
+        "person": "B",
+        "reason": "partner-unbekannt"
       }
     ]
   }

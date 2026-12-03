@@ -115,7 +115,7 @@ describe('„Entwicklung“ — at the figure', () => {
     expect(balance).toContain('12.870–13.000 € (Schätzung)')
     expect(balance).toContain('Erstattungen erhalten1.412 €')
     expect(balance).not.toContain('Nachzahlungen')
-    expect(text('verlauf-bilanz-eule')).toContain('Seit 05.10.2026: +320 € durch 2 bestätigte Vorschläge der Eule, geschätzt zum Zeitpunkt der Bestätigung.')
+    expect(text('verlauf-bilanz-eule')).toContain('Seit 05.10.2026: etwa +250 € bis +390 € durch 2 bestätigte Vorschläge der Eule, geschätzt zum Zeitpunkt der Bestätigung.')
     fireEvent.click(lineButton('verlauf-bilanz-rechnung'))
     expect(text('verlauf-bilanz-rechnung-herleitung')).toContain('Jahre 2022, 2023 und 2024')
   })
@@ -136,6 +136,22 @@ describe('„Entwicklung“ — at the figure', () => {
     expect(text('verlauf-rente-mehr-2026')).toContain('1.000 € mehr würden etwa 280–330 € Steuer sparen')
     fireEvent.click(screen.getByTestId('verlauf-diagramm-jahr-2024'))
     expect(screen.queryByTestId('verlauf-rente')).toBeNull()
+  })
+
+  it('shows each person’s room for two single returns, and a line instead of a figure where a partner is unknown', async () => {
+    const t = HISTORY_WITH_TRENDS.trends
+    await renderDevelopment({
+      ...HISTORY_WITH_TRENDS,
+      trends: {
+        ...t,
+        pensionRoom: [{ year: 2025, person: 'A', open: false, cap: 16672, entered: 2000, room: 14672, whatIf: null }],
+        pensionRoomUnavailable: [{ year: 2025, person: 'B', reason: 'partner-unbekannt' }],
+      },
+    })
+    fireEvent.click(screen.getByTestId('verlauf-diagramm-jahr-2025'))
+    expect(text('verlauf-rente-2025-A')).toContain('Person A: 2.000 € von höchstens 16.672 €')
+    expect(text('verlauf-rente-fehlt-2025-B')).toBe('Für den Spielraum fehlen die Vorsorgebeiträge von Person B (Lohnsteuerbescheinigung).')
+    expect(screen.queryByTestId('verlauf-rente-2025-B')).toBeNull()
   })
 
   it('shows none of it where the API sends no insights (a fresh account)', async () => {

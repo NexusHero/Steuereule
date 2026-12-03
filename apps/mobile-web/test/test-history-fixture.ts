@@ -299,6 +299,7 @@ export const NO_INSIGHTS: Insights = {
     statistics: [],
     balance: { incomeTaxAssessed: { sum: 0, years: [] }, incomeTaxEstimated: null, refundsReceived: { sum: 0, years: [] }, backPayments: { sum: 0, years: [] }, yearsWithoutFigures: [], owl: null },
     pensionRoom: [],
+    pensionRoomUnavailable: [],
   },
 }
 

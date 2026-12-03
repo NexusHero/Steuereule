@@ -4557,7 +4557,8 @@
         "eule_one": "Since {{datum}}: {{betrag}} from one confirmed owl suggestion, estimated at the time of the confirmation.",
         "eule_other": "Since {{datum}}: {{betrag}} from {{count}} confirmed owl suggestions, estimated at the time of the confirmation.",
         "euleHinweis": "The owl's effect is the estimate when you confirmed the suggestion. Later changes to other answers do not move it. Earlier years have no value.",
-        "wieGerechnet": "How is this worked out?"
+        "wieGerechnet": "How is this worked out?",
+        "etwaSpanne": "about {{von}} to {{bis}}"
       },
       "rente": {
         "titel": "Retirement provisions {{jahr}}",
@@ -4569,7 +4570,10 @@
         "frei": "Still free",
         "herleitung": "The cap applies under § 10 (3) EStG to the persons of the return. Free is what is still missing up to it.",
         "mehr": "{{betrag}} more would save about {{spanne}} in tax",
-        "mehrHerleitung": "The extra amount lowers the taxable income. Worked out with the year's marginal rate over the range of your income, hence a range."
+        "mehrHerleitung": "The extra amount lowers the taxable income. Worked out with the year's marginal rate over the range of your income, hence a range.",
+        "person": "{{person}}: {{zeile}}",
+        "fehlt": "The room cannot be shown: the contributions of {{person}} are missing (wage tax statement).",
+        "fehltOhneName": "The room cannot be shown: contributions are missing (wage tax statement)."
       }
     }
   },

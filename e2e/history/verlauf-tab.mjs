@@ -54,6 +54,7 @@ const EMPTY = {
     statistics: [],
     balance: { incomeTaxAssessed: { sum: 0, years: [] }, incomeTaxEstimated: null, refundsReceived: { sum: 0, years: [] }, backPayments: { sum: 0, years: [] }, yearsWithoutFigures: [], owl: null },
     pensionRoom: [],
+    pensionRoomUnavailable: [],
   },
 }
 
@@ -478,6 +479,13 @@ async function main() {
     await byId('verlauf-diagramm-jahr-2025').click()
     await see('verlauf-statistik-2025-A')
     if (!(await textOf('verlauf-statistik-2025-A')).includes('Im Schnitt deiner Lohnklasse: 1.480 € (Destatis, 2022)')) fail('the class average should name Destatis and its year')
+    await byId('verlauf-diagramm-jahr-2023').click()
+    await see('verlauf-rente-2023-A')
+    if (!(await textOf('verlauf-rente-2023-A')).includes('Person A:') || !(await textOf('verlauf-rente-2023-B')).includes('Person B:')) fail('two single returns should show a room per person')
+    await byId('verlauf-diagramm-jahr-2024').click()
+    await see('verlauf-rente-fehlt-2024-B')
+    if (!(await textOf('verlauf-rente-fehlt-2024-B')).includes('Für den Spielraum fehlen die Vorsorgebeiträge von Person B')) fail('an unknown partner should give one honest line, not a figure')
+    await byId('verlauf-diagramm-jahr-2025').click()
     await see('verlauf-rente')
     await see('verlauf-rente-2025')
     await open('verlauf-rente-2025')
@@ -492,7 +500,7 @@ async function main() {
     await see('verlauf-bilanz')
     if (!(await textOf('verlauf-bilanz')).includes('Einkommensteuer laut Bescheid36.069 €')) fail('the balance should sum the Bescheide exactly')
     await see('verlauf-bilanz-eule')
-    if (!(await textOf('verlauf-bilanz-eule')).includes('Seit 05.10.2026')) fail('the owl’s effect should say „seit“ its first confirmed draft')
+    if (!(await textOf('verlauf-bilanz-eule')).includes('Seit 05.10.2026: etwa +250 € bis +390 €')) fail('the owl’s effect should say „seit“ its first confirmed draft, as a range')
     await open('verlauf-bilanz-rechnung')
 
     // The open year's page: a position the tax office often asks about.
