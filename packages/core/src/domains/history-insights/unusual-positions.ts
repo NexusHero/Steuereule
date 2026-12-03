@@ -1,3 +1,4 @@
+import { median as medianOf } from '../../common/median'
 import { HISTORY_INSIGHT_RULES } from '../../math/tax-parameters'
 
 export interface UnusualPosition {
@@ -6,12 +7,6 @@ export interface UnusualPosition {
   readonly median: number
   /** The earlier years the median was taken over, nearest first. */
   readonly basedOnYears: readonly number[]
-}
-
-const medianOf = (values: readonly number[]): number => {
-  const sorted = [...values].sort((a, b) => a - b)
-  const middle = sorted.length / 2
-  return sorted.length % 2 === 1 ? sorted[(sorted.length - 1) / 2]! : (sorted[middle - 1]! + sorted[middle]!) / 2
 }
 
 /**
@@ -32,7 +27,7 @@ export function unusualPositions(input: {
     if (value === null || value === undefined) return []
     const withValue = earlier.flatMap((y) => (y.positions[position] === null || y.positions[position] === undefined ? [] : [{ year: y.year, value: y.positions[position]! }])).slice(0, earlierYears)
     if (withValue.length === 0) return []
-    const median = medianOf(withValue.map((y) => y.value))
+    const median = medianOf(withValue.map((y) => y.value))!
     if (value < multipleOfMedian * median || value - median < minExcessEur) return []
     return [{ position, value, median, basedOnYears: withValue.map((y) => y.year) }]
   })

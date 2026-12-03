@@ -1,6 +1,7 @@
 import { toPercent } from '../../common/percent'
 import type { Range } from '../../common/range'
-import { incomeTax, isSupportedIncomeTaxYear, splittingTariff } from '../../math/tarif'
+import { isSupportedIncomeTaxYear } from '../../math/tarif'
+import { tariffFor } from '../../math/tariff-for'
 import type { HistoryValue } from '../year-history'
 
 /**
@@ -77,9 +78,9 @@ export function coldProgression(input: {
   const after = finalIndex(cpi, current.year)
   if (before === null || after === null) return { kind: 'none', reason: 'kein-index' }
   if (!isSupportedIncomeTaxYear(previous.year) || !isSupportedIncomeTaxYear(current.year)) return { kind: 'none', reason: 'kein-tarif' }
-  const tariff = (taxableIncome: number, year: number) => (current.filingType === 'zusammen' ? splittingTariff(taxableIncome, 0, year) : incomeTax(taxableIncome, year))
+  const tariffOf = (year: number) => tariffFor(current.filingType, year)
   const growth = after / before
-  const taxAtNewTariff = Math.round(tariff(Math.round(previous.taxableIncome * growth), current.year))
-  const taxRaised = Math.round(tariff(previous.taxableIncome, previous.year) * growth)
+  const taxAtNewTariff = Math.round(tariffOf(current.year)(Math.round(previous.taxableIncome * growth)))
+  const taxRaised = Math.round(tariffOf(previous.year)(previous.taxableIncome) * growth)
   return { kind: 'computed', priceChange: toPercent(growth - 1), taxAtNewTariff, taxRaised, amount: taxAtNewTariff - taxRaised }
 }

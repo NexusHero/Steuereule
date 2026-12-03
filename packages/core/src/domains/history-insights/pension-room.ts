@@ -1,5 +1,6 @@
 import type { Range } from '../../common/range'
-import { incomeTax, isSupportedIncomeTaxYear, splittingTariff } from '../../math/tarif'
+import { isSupportedIncomeTaxYear } from '../../math/tarif'
+import { tariffFor } from '../../math/tariff-for'
 import { getTaxYearParameters, HISTORY_INSIGHT_RULES } from '../../math/tax-parameters'
 
 export type PensionRoom =
@@ -37,7 +38,7 @@ export function pensionRoom(input: {
   if (!input.open || input.taxableIncome === null) return { kind: 'computed', year: input.year, cap, entered: input.entered, room, whatIf: null }
   const extraEur = Math.min(HISTORY_INSIGHT_RULES.pensionWhatIfEur, room)
   const deductible = extraEur * provision.pensionDeductibleShare
-  const tariff = (taxableIncome: number) => (input.filingType === 'zusammen' ? splittingTariff(taxableIncome, 0, input.year) : incomeTax(taxableIncome, input.year))
+  const tariff = tariffFor(input.filingType, input.year)
   const savingAt = (taxableIncome: number) => Math.round(tariff(taxableIncome) - tariff(Math.max(0, taxableIncome - deductible)))
   const ends = [savingAt(input.taxableIncome.from), savingAt(input.taxableIncome.to)]
   return { kind: 'computed', year: input.year, cap, entered: input.entered, room, whatIf: { extraEur, saving: { from: Math.min(...ends), to: Math.max(...ends) } } }

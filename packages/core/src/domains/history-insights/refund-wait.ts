@@ -1,4 +1,4 @@
-import { incomeTax, splittingTariff } from '../../math/tarif'
+import { tariffFor } from '../../math/tariff-for'
 import { valueForYear, WAGE_TAX_ALLOWANCE_STEPS } from '../../math/tax-parameters'
 
 export interface RefundWait {
@@ -50,7 +50,7 @@ export function workExpenseAllowanceHint(input: {
   readonly refund: number
 }): WorkExpenseAllowanceHint {
   const excess = Math.max(0, input.workExpenses - input.lumpSum)
-  const tariff = (taxableIncome: number) => (input.filingType === 'zusammen' ? splittingTariff(taxableIncome, 0, input.year) : incomeTax(taxableIncome, input.year))
+  const tariff = tariffFor(input.filingType, input.year)
   const taxSaved = excess === 0 ? 0 : Math.round(tariff(input.taxableIncome + excess) - tariff(input.taxableIncome))
   const mostOfRefund = input.refund > 0 && taxSaved * 2 > input.refund
   const limit = valueForYear(WAGE_TAX_ALLOWANCE_STEPS, input.year).applicationLimitEur
