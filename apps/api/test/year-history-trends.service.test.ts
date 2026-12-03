@@ -1,0 +1,141 @@
+// Fast, no-DB tier (ADR-0004): the insights across the years (ADR-0120) over gathered years, from the core's
+// own Verlauf. The reference tables are small fixtures, not Destatis' figures.
+import { buildYearHistory, incomeTax, splittingTariff, type AssessmentPositionValues, type ConsumerPriceIndex, type GrossWageClassAverages, type YearHistoryInput } from '@steuereule/core'
+import { describe, expect, it } from 'vitest'
+import type { HistoryReferenceData } from '../src/year-history/history-reference-data.js'
+import { YearHistoryTrendsService } from '../src/year-history/year-history-trends.service.js'
+import type { GatheredYear, YearKind } from '../src/year-history/year-history.service.js'
+import { FakeOwlEffectRepository } from './fakes/fake-owl-effect.repository.js'
+
+const USER = 'user-trends'
+const cpi: ConsumerPriceIndex = { source: 'Fixture', dataYear: 2025, finalThroughYear: 2024, index: { 2023: 100, 2024: 104, 2025: 106 } }
+const averages: GrossWageClassAverages = { source: 'Fixture 99999-01', dataYear: 2022, classes: [{ lowerBoundEur: 0, upperBoundEur: null, averageWorkExpensesEur: 1_800 }] }
+const NO_DATA: HistoryReferenceData = { consumerPriceIndex: null, workExpenseAverages: null }
+
+const wage = (gross: number) => ({ gross, wageTax: 0, solidaritaetszuschlag: 0, churchTax: 0, socialSecurity: 0, source: 'lohnsteuerbescheinigung' as const, exchangeRate: null })
+
+function bescheidYear(year: number, gross: number, zvE: number, work: number, refund: number, assessmentDate: string): GatheredYear {
+  const assessment: AssessmentPositionValues = { werbungskostenA: work, zuVersteuerndesEinkommen: zvE, festgesetzteSteuer: Math.round(splittingTariff(zvE, 0, year)), erstattung: refund, sonderausgaben: 300 }
+  const input: YearHistoryInput = {
+    year,
+    filingType: 'zusammen',
+    eckjahr: false,
+    people: { A: { wage: wage(gross), declaredWorkExpenses: null }, B: null },
+    filings: [{ person: null, estimate: null, assessment, declaredRefund: null, estimateAtSubmission: null }],
+    missing: [],
+  }
+  return gathered(input, 'bescheid', { assessmentDate })
+}
+
+function openYear(year: number, gross: number, parts: { fahrtweg: number; homeoffice: number; arbeitsmittel: number; sonstiges: number }): GatheredYear {
+  const input: YearHistoryInput = {
+    year,
+    filingType: 'zusammen',
+    eckjahr: false,
+    people: { A: { wage: wage(gross), declaredWorkExpenses: parts }, B: null },
+    filings: [{ person: null, estimate: { result: { from: 100, to: 400 }, incomeTax: { from: 9_000, to: 9_500 }, taxableIncome: { from: 50_000, to: 52_000 } }, assessment: null, declaredRefund: null, estimateAtSubmission: null }],
+    missing: [],
+  }
+  return gathered(input, 'offen', {})
+}
+
+function gathered(input: YearHistoryInput, kind: YearKind, extra: { assessmentDate?: string }): GatheredYear {
+  return {
+    year: input.year,
+    status: null,
+    kind,
+    hasData: true,
+    filedElsewhere: null,
+    answers: {},
+    persons: { A: { dataUserId: USER, lstb: null, ch: null }, B: null },
+    input,
+    filings: input.filings.map((facts) => ({ person: facts.person, assessment: extra.assessmentDate === undefined ? null : ({ assessmentDate: extra.assessmentDate } as never), version: null, facts })),
+    declaration: { year: input.year, source: 'answers', positions: {} },
+  }
+}
+
+const years = [bescheidYear(2023, 60_000, 50_000, 1_300, 800, '2024-09-14'), bescheidYear(2024, 63_000, 52_000, 1_400, 650, '2025-03-01'), openYear(2025, 64_000, { fahrtweg: 400, homeoffice: 400, arbeitsmittel: 3_500, sonstiges: 100 })]
+const entries = buildYearHistory(years.map((g) => g.input))
+
+async function build(reference: HistoryReferenceData, owl = new FakeOwlEffectRepository()) {
+  return new YearHistoryTrendsService(owl, reference).build(USER, { years, entries, couples: [] })
+}
+
+describe('YearHistoryTrendsService', () => {
+  it('splits the change of the tax rate between two Bescheid years so that the parts add up to it', async () => {
+    const trends = await build(NO_DATA)
+    expect(trends.taxRate.map((t) => [t.year, t.split.kind])).toEqual([
+      [2023, 'none'],
+      [2024, 'split'],
+    ])
+    const split = trends.taxRate[1]!.split
+    if (split.kind !== 'split') throw new Error('expected a split')
+    expect(Math.round((split.parts.tariff + split.parts.income + split.parts.deductions + split.parts.other) * 100) / 100).toBe(split.change)
+    expect(split.rateFrom).toBe(Math.round((splittingTariff(50_000, 0, 2023) / 60_000) * 10_000) / 100)
+  })
+
+  it('shows no real figures and no cold progression without a price index, and never an invented one', async () => {
+    const trends = await build(NO_DATA)
+    expect(trends.real).toBeNull()
+    expect(trends.coldProgression).toEqual([])
+    expect(trends.statistics).toEqual([])
+  })
+
+  it('shows real figures in the prices of the newest final year and the cold progression with a price index', async () => {
+    const trends = await build({ consumerPriceIndex: cpi, workExpenseAverages: null })
+    expect(trends.real?.referenceYear).toBe(2024)
+    expect(trends.real?.years.find((y) => y.year === 2023)?.brutto).toEqual({ tier: 'bescheid', value: 62_400, referenceYear: 2024 })
+    expect(trends.real?.years.find((y) => y.year === 2025)?.brutto).toBeNull()
+    expect(trends.coldProgression).toHaveLength(1)
+    expect(trends.coldProgression[0]!.result.kind).toBe('computed')
+  })
+
+  it('counts the months a refund waited and has no hint when the work expenses were not most of it', async () => {
+    const trends = await build(NO_DATA)
+    expect(trends.refundWaits.map((w) => [w.year, w.wait.months])).toEqual([
+      [2023, 14],
+      [2024, 8],
+    ])
+    expect(trends.refundWaits.every((w) => !w.allowanceHint?.suggestAllowance)).toBe(true)
+  })
+
+  it('marks a position of the open year that is unusual against the own earlier years, and no other', async () => {
+    const trends = await build(NO_DATA)
+    // The earlier Bescheide state only the sum, so the sum is compared: 4.400 against the median 1.350 of 1.300 and 1.400.
+    expect(trends.unusualPositions).toEqual([{ year: 2025, positions: [{ position: 'werbungskosten', value: 4_400, median: 1_350, basedOnYears: [2024, 2023] }] }])
+  })
+
+  it('reports work expenses below the class average of the gross wage, with the table and its year', async () => {
+    const trends = await build({ consumerPriceIndex: null, workExpenseAverages: averages })
+    expect(trends.statistics.map((s) => s.year)).toEqual([2023, 2024])
+    expect(trends.statistics[0]).toMatchObject({ source: 'Fixture 99999-01', dataYear: 2022, hints: [{ person: 'A', workExpenses: 1_300, average: 1_800 }] })
+  })
+
+  it('adds the owl’s recorded effect to the balance since the first day, and the Bescheide exactly', async () => {
+    const owl = new FakeOwlEffectRepository()
+    await owl.append([
+      { userId: USER, taxYear: 2025, fieldKey: 'a.b', effectEur: 120, confirmedOn: '2026-12-05' },
+      { userId: USER, taxYear: 2025, fieldKey: 'a.c', effectEur: 30, confirmedOn: '2026-12-03' },
+      { userId: 'someone-else', taxYear: 2025, fieldKey: 'a.d', effectEur: 999, confirmedOn: '2026-01-01' },
+    ])
+    const { balance } = await build(NO_DATA, owl)
+    expect(balance.owl).toEqual({ since: '2026-12-03', sumEur: 150, count: 2 })
+    expect(balance.incomeTaxAssessed).toEqual({ sum: Math.round(splittingTariff(50_000, 0, 2023)) + Math.round(splittingTariff(52_000, 0, 2024)), years: [2023, 2024] })
+    expect(balance.incomeTaxEstimated).toEqual({ range: { from: 9_000, to: 9_500 }, years: [2025] })
+    expect(balance.refundsReceived).toEqual({ sum: 1_450, years: [2023, 2024] })
+    expect(incomeTax(1, 2024)).toBeGreaterThanOrEqual(0)
+  })
+
+  it('shows the owl no value before the first confirmed draft', async () => {
+    expect((await build(NO_DATA)).balance.owl).toBeNull()
+  })
+
+  it('shows the room under the cap per year and what 1.000 € more would bring for the open year', async () => {
+    const { pensionRoom } = await build(NO_DATA)
+    expect(pensionRoom.map((p) => [p.year, p.open])).toEqual([[2023, false], [2024, false], [2025, true]])
+    const open = pensionRoom.find((p) => p.year === 2025)!
+    expect(open.whatIf?.extraEur).toBe(1_000)
+    expect(open.whatIf!.saving.from).toBeLessThanOrEqual(open.whatIf!.saving.to)
+    expect(pensionRoom.find((p) => p.year === 2024)?.whatIf).toBeNull()
+  })
+})

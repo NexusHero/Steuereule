@@ -277,7 +277,7 @@ export const HISTORY_DIFFS: YearDiffDto[] = [
 const deadline = (kind: YearDeadlineDto['kind'], endsOn: string, remainingDays: number): YearDeadlineDto => ({ kind, endsOn, remainingDays, running: remainingDays >= 0, endsOnIfMandatory: null })
 const listExtras = (d: YearDeadlineDto) => ({ hasData: true, filedElsewhere: null, withoutAssessment: false, deadline: d })
 
-type Insights = Pick<YearHistoryResponseDto, 'events' | 'recurring' | 'prepayments' | 'repeatedCuts' | 'couples' | 'groups' | 'documents'>
+type Insights = Pick<YearHistoryResponseDto, 'events' | 'recurring' | 'prepayments' | 'repeatedCuts' | 'couples' | 'groups' | 'documents' | 'trends'>
 
 /** ADR-0099: no events, checklist, groups or Unterlagen (a fresh account). */
 export const NO_INSIGHTS: Insights = {
@@ -288,12 +288,25 @@ export const NO_INSIGHTS: Insights = {
   couples: [],
   groups: { crossBorder: null, rental: null, capital: null, pension: null, lossCarryForward: { status: 'notRecorded' } },
   documents: [],
+  // ADR-0120: no insights across the years (a fresh account); the screens that show them come with their own fixture.
+  trends: {
+    taxRate: [],
+    real: null,
+    coldProgression: [],
+    couples: { points: [], unavailable: [] },
+    refundWaits: [],
+    unusualPositions: [],
+    statistics: [],
+    balance: { incomeTaxAssessed: { sum: 0, years: [] }, incomeTaxEstimated: null, refundsReceived: { sum: 0, years: [] }, backPayments: { sum: 0, years: [] }, yearsWithoutFigures: [], owl: null },
+    pensionRoom: [],
+  },
 }
 
 const APPEAL_2022: AppealHistoryEntryDto = { person: 'A', date: '2023-07-03', reason: 'betrag-falsch', outcome: 'teilweise', amount: 140 }
 
 /** ADR-0099 for the mock's household: what the ideas mock shows, from the household's own data. */
 const HOUSEHOLD_INSIGHTS: Insights = {
+  trends: NO_INSIGHTS.trends,
   events: [
     { year: 2023, kind: 'zusammenveranlagung', person: null },
     { year: 2024, kind: 'neuer-arbeitgeber', person: 'A', employers: ['Roche AG'] },

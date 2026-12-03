@@ -1,3 +1,4 @@
+import { YearTrendsDto } from './year-history-trends.dto.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { AssessmentDiffDto, AssessmentLessonDto } from '../../assessment/dto/assessment-diff.dto.js'
 import { RangeDto } from '../../tax-estimate/dto/tax-estimate.dto.js'
@@ -307,4 +308,7 @@ export class YearHistoryResponseDto {
 
   @ApiProperty({ type: [YearDocumentsDto], description: 'Unterlagen (ADR-0099 §9): Bescheide, duration and Einsprüche per year.' })
   documents!: YearDocumentsDto[]
+
+  @ApiProperty({ type: YearTrendsDto, description: 'The insights across the years (ADR-0120).' })
+  trends!: YearTrendsDto
 }

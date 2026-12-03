@@ -12,6 +12,9 @@ import { RentalModule } from '../rental/rental.module.js'
 import { TaxCaseModule } from '../tax-case/tax-case.module.js'
 import { TaxEstimateModule } from '../tax-estimate/tax-estimate.module.js'
 import { FiledElsewhereController, YearHistoryController } from './year-history.controller.js'
+import { OwlEffectModule } from '../owl-effect/owl-effect.module.js'
+import { HISTORY_REFERENCE_DATA, NO_HISTORY_REFERENCE_DATA } from './history-reference-data.js'
+import { YearHistoryTrendsService } from './year-history-trends.service.js'
 import { YearHistoryInsightsService } from './year-history-insights.service.js'
 import { YEAR_HISTORY_REPOSITORY } from './year-history.repository.js'
 import { PrismaYearHistoryRepository } from './year-history.repository.prisma.js'
@@ -32,8 +35,16 @@ import { YearHistoryService } from './year-history.service.js'
     RentalModule,
     ReceiptStorageModule,
     AdvisorModule,
+    OwlEffectModule,
   ],
   controllers: [YearHistoryController, FiledElsewhereController],
-  providers: [YearHistoryService, YearHistoryInsightsService, { provide: YEAR_HISTORY_REPOSITORY, useClass: PrismaYearHistoryRepository }],
+  providers: [
+    YearHistoryService,
+    YearHistoryInsightsService,
+    YearHistoryTrendsService,
+    // The sourced tables (consumer price index, Destatis averages) are wired here once they exist.
+    { provide: HISTORY_REFERENCE_DATA, useValue: NO_HISTORY_REFERENCE_DATA },
+    { provide: YEAR_HISTORY_REPOSITORY, useClass: PrismaYearHistoryRepository },
+  ],
 })
 export class YearHistoryModule {}

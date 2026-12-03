@@ -1,0 +1,159 @@
+import {
+  employeeLumpSum,
+  pensionRoom,
+  provisionFromWageTaxCertificate,
+  refundWait,
+  selfPaidProvisionFromAnswers,
+  unusualPositions,
+  workExpenseAllowanceHint,
+  workExpensesAgainstAverages,
+  type GrossWageClassAverages,
+  type PensionRoom,
+  type PersonWorkExpenses,
+  type RefundWait,
+  type UnusualPosition,
+  type WorkExpenseAllowanceHint,
+  type WorkExpenseStatistics,
+  type Range,
+  type YearHistoryEntry,
+} from '@steuereule/core'
+import { lstbLineValuesFrom } from '../../lstb/lstb-data.js'
+import type { GatheredYear } from '../year-history.service.js'
+
+export interface RefundWaitTrend {
+  readonly year: number
+  readonly wait: RefundWait
+  /** The § 39a hint; null when the Bescheid does not give what it needs. */
+  readonly allowanceHint: WorkExpenseAllowanceHint | null
+}
+
+export interface UnusualYear {
+  readonly year: number
+  readonly positions: readonly UnusualPosition[]
+}
+
+export interface StatisticsYear extends WorkExpenseStatistics {
+  readonly year: number
+}
+
+export interface PensionRoomYear {
+  readonly year: number
+  readonly open: boolean
+  readonly cap: number
+  readonly entered: number
+  /** What is left under the cap. */
+  readonly room: number
+  readonly whatIf: Extract<PensionRoom, { kind: 'computed' }>['whatIf']
+}
+
+const entryOf = (entries: readonly YearHistoryEntry[], year: number): YearHistoryEntry | undefined => entries.find((e) => e.year === year)
+
+/** An amount that is one number: a Bescheid's value, or a declared one (a range of a single number). */
+function pointOf(figure: { readonly tier: string; readonly value?: number; readonly range?: Range }): number | null {
+  if (figure.tier === 'bescheid') return figure.value ?? null
+  if (figure.tier === 'schaetzung' && figure.range !== undefined && figure.range.from === figure.range.to) return figure.range.from
+  return null
+}
+
+/** Months the refund waited at the tax office, per Bescheid year with a refund (ADR-0120). */
+export function refundWaitTrends(years: readonly GatheredYear[], entries: readonly YearHistoryEntry[]): RefundWaitTrend[] {
+  return years.flatMap((g): RefundWaitTrend[] => {
+    const entry = entryOf(entries, g.year)
+    const assessed = g.filings.length > 0 && g.filings.every((f) => f.facts.assessment !== null)
+    if (entry === undefined || !assessed || entry.erstattung.amount.tier !== 'bescheid') return []
+    const assessmentDate = g.filings.find((f) => f.assessment?.assessmentDate)?.assessment?.assessmentDate ?? null
+    const wait = refundWait({ year: g.year, assessmentDate, refund: entry.erstattung.amount.value })
+    if (wait === null) return []
+    const taxableIncome = g.filings.length === 1 ? g.filings[0]!.facts.assessment?.zuVersteuerndesEinkommen : undefined
+    const workExpenses = entry.werbungskosten.beide.total
+    const lumpSum = entry.werbungskosten.beide.pauschbetrag
+    const allowanceHint =
+      taxableIncome === undefined || workExpenses.tier !== 'bescheid' || lumpSum === null
+        ? null
+        : workExpenseAllowanceHint({ year: g.year, filingType: g.input.filingType, taxableIncome, workExpenses: workExpenses.value, lumpSum, refund: entry.erstattung.amount.value })
+    return [{ year: g.year, wait, allowanceHint }]
+  })
+}
+
+/** The positions of a year as the comparison with the own earlier years reads them. */
+function positionsOf(g: GatheredYear, entry: YearHistoryEntry): Record<string, number | null> {
+  const parts = entry.werbungskosten.beide.parts
+  const assessed = g.filings.every((f) => f.facts.assessment !== null) && g.filings.length > 0
+  const sumOf = (position: 'sonderausgaben' | 'aussergewoehnlicheBelastungen'): number | null => {
+    const values = g.filings.map((f) => f.facts.assessment?.[position])
+    return assessed && values.every((v) => v !== undefined) ? values.reduce<number>((total, v) => total + (v ?? 0), 0) : null
+  }
+  return {
+    fahrtweg: parts?.fahrtweg ?? null,
+    homeoffice: parts?.homeoffice ?? null,
+    arbeitsmittel: parts?.arbeitsmittel ?? null,
+    sonstigeWerbungskosten: parts?.sonstiges ?? null,
+    werbungskosten: pointOf(entry.werbungskosten.beide.total),
+    sonderausgaben: sumOf('sonderausgaben'),
+    aussergewoehnlicheBelastungen: sumOf('aussergewoehnlicheBelastungen'),
+  }
+}
+
+/** Positions of the years not yet filed that are unusual against the user's own earlier years (ADR-0120). */
+export function unusualYears(years: readonly GatheredYear[], entries: readonly YearHistoryEntry[]): UnusualYear[] {
+  const known = years.flatMap((g) => {
+    const entry = entryOf(entries, g.year)
+    return g.hasData && entry !== undefined ? [{ g, positions: positionsOf(g, entry) }] : []
+  })
+  return known
+    .filter(({ g }) => g.kind === 'offen')
+    .flatMap(({ g, positions }) => {
+      const found = unusualPositions({ year: g.year, positions, earlierYears: known.filter((k) => k.g.kind !== 'offen').map((k) => ({ year: k.g.year, positions: k.positions })) })
+      return found.length === 0 ? [] : [{ year: g.year, positions: found }]
+    })
+}
+
+/** The work expenses of each employed person against the public average of their gross-wage class (ADR-0120). */
+export function statisticsYears(years: readonly GatheredYear[], entries: readonly YearHistoryEntry[], averages: GrossWageClassAverages | null): StatisticsYear[] {
+  if (averages === null) return []
+  return years.flatMap((g): StatisticsYear[] => {
+    const entry = entryOf(entries, g.year)
+    if (!g.hasData || entry === undefined) return []
+    const persons = entry.persons.flatMap((person): PersonWorkExpenses[] => {
+      const net = person === 'A' ? entry.netto.A : entry.netto.B
+      const expenses = person === 'A' ? entry.werbungskosten.A : entry.werbungskosten.B
+      const gross = net?.brutto
+      const workExpenses = expenses === null || expenses === undefined ? null : pointOf(expenses.total)
+      return gross?.tier === 'bescheid' && workExpenses !== null ? [{ person, grossWage: gross.value, workExpenses }] : []
+    })
+    const statistics = workExpensesAgainstAverages(persons, averages)
+    return statistics === null ? [] : [{ year: g.year, ...statistics }]
+  })
+}
+
+/** The basic provisions entered for the year, or null where the app does not know them all (a Swiss wage, an unread certificate). */
+function enteredPension(g: GatheredYear, persons: readonly ('A' | 'B')[]): number | null {
+  let total = 0
+  for (const person of persons) {
+    const records = g.persons[person]
+    if (records === null) continue
+    if (records.ch !== null) return null
+    if (records.lstb === null) continue
+    const lines = provisionFromWageTaxCertificate(lstbLineValuesFrom(records.lstb))
+    if (lines.kind !== 'known') return null
+    total += lines.provision.pensionOwnEur + lines.provision.pensionEmployerEur
+  }
+  return Math.round(total + selfPaidProvisionFromAnswers(g.answers).pensionOwnEur)
+}
+
+/** What is left under the cap of § 10 Abs. 3 EStG per year, and for the open year what 1.000 € more would bring (ADR-0120). */
+export function pensionRoomYears(years: readonly GatheredYear[]): PensionRoomYear[] {
+  return years.flatMap((g): PensionRoomYear[] => {
+    // Two single returns have a cap each and facts of their own; this reads one filing.
+    if (!g.hasData || g.filings.length !== 1 || employeeLumpSum(g.year) === null) return []
+    const persons: readonly ('A' | 'B')[] = g.input.filingType === 'zusammen' && g.persons.B !== null ? ['A', 'B'] : ['A']
+    const entered = enteredPension(g, persons)
+    if (entered === null) return []
+    const facts = g.filings[0]!.facts
+    const zvE = facts.assessment?.zuVersteuerndesEinkommen
+    const taxableIncome: Range | null = zvE !== undefined ? { from: zvE, to: zvE } : facts.estimate?.taxableIncome ?? null
+    const open = g.kind === 'offen'
+    const room = pensionRoom({ year: g.year, persons: persons.length === 2 ? 2 : 1, entered, open, taxableIncome, filingType: g.input.filingType })
+    return room.kind === 'computed' ? [{ year: g.year, open, cap: room.cap, entered: room.entered, room: room.room, whatIf: room.whatIf }] : []
+  })
+}

@@ -1,0 +1,198 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { RangeDto } from '../../tax-estimate/dto/tax-estimate.dto.js'
+
+// ADR-0120: the insights across the years, an addition of `GET /v1/verlauf`. A union of the core is one flat
+// class here: only the fields of its kind are set, the rest are absent.
+
+export class TaxRatePartsDto {
+  @ApiProperty({ type: Number, description: 'Percentage points: the tariff of the new year on the old taxable income.' }) tariff!: number
+  @ApiProperty({ type: Number, description: 'Percentage points: the new income, with the old deductions.' }) income!: number
+  @ApiProperty({ type: Number, description: 'Percentage points: the new deductions.' }) deductions!: number
+  @ApiProperty({ type: Number, description: 'Percentage points: what the tariff cannot explain (a Bescheid tax that differs from the tariff on its taxable income); 0 when it does.' }) other!: number
+}
+
+export class TaxRateStepDto {
+  @ApiProperty({ enum: ['start', 'tariff', 'income', 'deductions'], description: 'The fixed order of the derivation.' }) step!: 'start' | 'tariff' | 'income' | 'deductions'
+  @ApiProperty({ type: Number, description: 'The tariff-based average rate in % after the step.' }) rate!: number
+}
+
+export class TaxRateSplitDto {
+  @ApiProperty({ enum: ['split', 'none'] }) kind!: 'split' | 'none'
+  @ApiPropertyOptional({ enum: ['kein-vorjahr', 'veranlagungsart-gewechselt', 'jahre-nicht-aufeinanderfolgend', 'kein-einkommen', 'kein-tarif'], description: 'kind `none`: why there is no split.' })
+  reason?: 'kein-vorjahr' | 'veranlagungsart-gewechselt' | 'jahre-nicht-aufeinanderfolgend' | 'kein-einkommen' | 'kein-tarif'
+  @ApiPropertyOptional({ type: Number }) fromYear?: number
+  @ApiPropertyOptional({ type: Number }) toYear?: number
+  @ApiPropertyOptional({ enum: ['einzel', 'zusammen'] }) filingType?: 'einzel' | 'zusammen'
+  @ApiPropertyOptional({ type: Number, description: 'The Bescheid’s average tax rate in %, tax ÷ gross, of the year before.' }) rateFrom?: number
+  @ApiPropertyOptional({ type: Number }) rateTo?: number
+  @ApiPropertyOptional({ type: Number, description: 'rateTo − rateFrom in percentage points; the four parts add up to it exactly.' }) change?: number
+  @ApiPropertyOptional({ type: TaxRatePartsDto }) parts?: TaxRatePartsDto
+  @ApiPropertyOptional({ type: [TaxRateStepDto] }) steps?: TaxRateStepDto[]
+}
+
+export class TaxRateTrendDto {
+  @ApiProperty({ type: Number }) year!: number
+  @ApiProperty({ type: TaxRateSplitDto }) split!: TaxRateSplitDto
+}
+
+export class RealValueDto {
+  @ApiProperty({ enum: ['bescheid', 'schaetzung'], description: 'An exact figure stays exact, an estimate stays a range.' }) tier!: 'bescheid' | 'schaetzung'
+  @ApiPropertyOptional({ type: Number }) value?: number
+  @ApiPropertyOptional({ type: RangeDto }) range?: RangeDto
+  @ApiProperty({ type: Number, description: 'The year whose prices the figure is in.' }) referenceYear!: number
+}
+
+export class RealYearDto {
+  @ApiProperty({ type: Number }) year!: number
+  @ApiProperty({ type: RealValueDto, nullable: true, description: 'Null for an open year or a year without a final index.' }) brutto!: RealValueDto | null
+  @ApiProperty({ type: RealValueDto, nullable: true }) netto!: RealValueDto | null
+}
+
+export class RealFiguresDto {
+  @ApiProperty({ type: String, description: 'Table and publisher of the price index.' }) source!: string
+  @ApiProperty({ type: Number }) dataYear!: number
+  @ApiProperty({ type: Number }) referenceYear!: number
+  @ApiProperty({ type: [RealYearDto] }) years!: RealYearDto[]
+}
+
+export class ColdProgressionDto {
+  @ApiProperty({ enum: ['computed', 'none'] }) kind!: 'computed' | 'none'
+  @ApiPropertyOptional({ enum: ['veranlagungsart-gewechselt', 'jahre-nicht-aufeinanderfolgend', 'kein-index', 'kein-tarif'] }) reason?: 'veranlagungsart-gewechselt' | 'jahre-nicht-aufeinanderfolgend' | 'kein-index' | 'kein-tarif'
+  @ApiPropertyOptional({ type: Number, description: 'The price change between the two years in %.' }) priceChange?: number
+  @ApiPropertyOptional({ type: Number, description: 'The old taxable income raised by the price change, taxed under the new tariff.' }) taxAtNewTariff?: number
+  @ApiPropertyOptional({ type: Number, description: 'The old tax raised by the price change.' }) taxRaised?: number
+  @ApiPropertyOptional({ type: Number, description: 'taxAtNewTariff − taxRaised.' }) amount?: number
+}
+
+export class ColdProgressionTrendDto {
+  @ApiProperty({ type: Number }) year!: number
+  @ApiProperty({ type: ColdProgressionDto }) result!: ColdProgressionDto
+}
+
+export class CoupleAdvantageDto {
+  @ApiProperty({ enum: ['exact', 'range'] }) kind!: 'exact' | 'range'
+  @ApiPropertyOptional({ type: Number }) value?: number
+  @ApiPropertyOptional({ type: RangeDto }) range?: RangeDto
+}
+
+export class CoupleAdvantagePointDto {
+  @ApiProperty({ type: Number }) year!: number
+  @ApiProperty({ enum: ['einzel', 'zusammen'] }) filedAs!: 'einzel' | 'zusammen'
+  @ApiProperty({ type: Boolean }) approximate!: boolean
+  @ApiProperty({ type: CoupleAdvantageDto, description: 'Two single returns minus the joint one; positive: the joint return is cheaper.' }) advantage!: CoupleAdvantageDto
+  @ApiProperty({ enum: ['zusammen', 'einzel', 'gleich', 'offen'] }) better!: 'zusammen' | 'einzel' | 'gleich' | 'offen'
+}
+
+export class CoupleUnavailableDto {
+  @ApiProperty({ type: Number }) year!: number
+  @ApiProperty({ enum: ['unvollstaendig', 'tarif-fehlt'] }) reason!: 'unvollstaendig' | 'tarif-fehlt'
+}
+
+export class CoupleAdvantageSeriesDto {
+  @ApiProperty({ type: [CoupleAdvantagePointDto] }) points!: CoupleAdvantagePointDto[]
+  @ApiProperty({ type: [CoupleUnavailableDto] }) unavailable!: CoupleUnavailableDto[]
+}
+
+export class RefundWaitDto {
+  @ApiProperty({ type: Number }) year!: number
+  @ApiProperty({ type: Number, description: 'Whole months the refund lay with the tax office.' }) months!: number
+  @ApiProperty({ type: String, example: '2023-07-01', description: 'The middle of the tax year.' }) from!: string
+  @ApiProperty({ type: String, example: '2024-09-14', description: 'The day of the Bescheid.' }) to!: string
+}
+
+export class AllowanceHintDto {
+  @ApiProperty({ type: Number, description: 'Work expenses above the Arbeitnehmer-Pauschbetrag.' }) excess!: number
+  @ApiProperty({ type: Number, description: 'The income tax that excess saved.' }) taxSaved!: number
+  @ApiProperty({ type: Boolean, description: 'More than half of the refund.' }) mostOfRefund!: boolean
+  @ApiProperty({ type: Boolean, description: 'Show the hint on the Freibetrag (§ 39a EStG).' }) suggestAllowance!: boolean
+}
+
+export class RefundWaitTrendDto {
+  @ApiProperty({ type: Number }) year!: number
+  @ApiProperty({ type: RefundWaitDto }) wait!: RefundWaitDto
+  @ApiProperty({ type: AllowanceHintDto, nullable: true }) allowanceHint!: AllowanceHintDto | null
+}
+
+export class UnusualPositionDto {
+  @ApiProperty({ type: String, example: 'arbeitsmittel', description: 'A position id of the Bescheid-Abgleich.' }) position!: string
+  @ApiProperty({ type: Number }) value!: number
+  @ApiProperty({ type: Number, description: 'The median of the same position in the earlier years with a value.' }) median!: number
+  @ApiProperty({ type: [Number], description: 'The earlier years the median was taken over.' }) basedOnYears!: number[]
+}
+
+export class UnusualYearDto {
+  @ApiProperty({ type: Number }) year!: number
+  @ApiProperty({ type: [UnusualPositionDto] }) positions!: UnusualPositionDto[]
+}
+
+export class StatisticsClassDto {
+  @ApiProperty({ type: Number }) lowerBoundEur!: number
+  @ApiProperty({ type: Number, nullable: true }) upperBoundEur!: number | null
+}
+
+export class StatisticsHintDto {
+  @ApiProperty({ enum: ['A', 'B'] }) person!: 'A' | 'B'
+  @ApiProperty({ type: Number }) grossWage!: number
+  @ApiProperty({ type: Number }) workExpenses!: number
+  @ApiProperty({ type: Number, description: 'The average work expenses of the class of the person’s gross wage.' }) average!: number
+  @ApiProperty({ type: StatisticsClassDto, name: 'class' }) class!: StatisticsClassDto
+}
+
+export class StatisticsYearDto {
+  @ApiProperty({ type: Number }) year!: number
+  @ApiProperty({ type: String, description: 'Table code and report of the Destatis statistics.' }) source!: string
+  @ApiProperty({ type: Number, description: 'The year of the statistics.' }) dataYear!: number
+  @ApiProperty({ type: [StatisticsHintDto], description: 'Only persons whose work expenses lie below the class average.' }) hints!: StatisticsHintDto[]
+}
+
+export class OwlBalanceDto {
+  @ApiProperty({ type: String, example: '2026-12-03', description: 'The day of the first confirmed owl draft: „seit“.' }) since!: string
+  @ApiProperty({ type: Number, description: 'The sum of the effects as estimated when the user confirmed each draft.' }) sumEur!: number
+  @ApiProperty({ type: Number }) count!: number
+}
+
+export class BalanceSumDto {
+  @ApiProperty({ type: Number }) sum!: number
+  @ApiProperty({ type: [Number] }) years!: number[]
+}
+
+export class BalanceEstimateDto {
+  @ApiProperty({ type: RangeDto }) range!: RangeDto
+  @ApiProperty({ type: [Number] }) years!: number[]
+}
+
+export class TaxBalanceDto {
+  @ApiProperty({ type: BalanceSumDto, description: 'Income tax by Bescheid, exact.' }) incomeTaxAssessed!: BalanceSumDto
+  @ApiProperty({ type: BalanceEstimateDto, nullable: true, description: 'Income tax of the years without a Bescheid, as a range; never added to the exact sum.' }) incomeTaxEstimated!: BalanceEstimateDto | null
+  @ApiProperty({ type: BalanceSumDto }) refundsReceived!: BalanceSumDto
+  @ApiProperty({ type: BalanceSumDto, description: 'Nachzahlungen as a positive sum.' }) backPayments!: BalanceSumDto
+  @ApiProperty({ type: [Number], description: 'Years with neither a Bescheid nor an estimate.' }) yearsWithoutFigures!: number[]
+  @ApiProperty({ type: OwlBalanceDto, nullable: true, description: 'Null before the first confirmed owl draft: earlier years show no owl value.' }) owl!: OwlBalanceDto | null
+}
+
+export class PensionWhatIfDto {
+  @ApiProperty({ type: Number, description: 'The extra amount paid in: 1.000 €, at most the room.' }) extraEur!: number
+  @ApiProperty({ type: RangeDto, description: 'What it would save, a range over the taxable income’s range.' }) saving!: RangeDto
+}
+
+export class PensionRoomDto {
+  @ApiProperty({ type: Number }) year!: number
+  @ApiProperty({ type: Boolean, description: 'The year is still open: the what-if is shown.' }) open!: boolean
+  @ApiProperty({ type: Number, description: 'The cap of § 10 Abs. 3 EStG for the persons of the return.' }) cap!: number
+  @ApiProperty({ type: Number, description: 'The basic provisions entered.' }) entered!: number
+  @ApiProperty({ type: Number, description: 'What is left under the cap.' }) room!: number
+  @ApiProperty({ type: PensionWhatIfDto, nullable: true }) whatIf!: PensionWhatIfDto | null
+}
+
+/** ADR-0120: the insights across the years. */
+export class YearTrendsDto {
+  @ApiProperty({ type: [TaxRateTrendDto], description: 'Why the average tax rate changed, per Bescheid year.' }) taxRate!: TaxRateTrendDto[]
+  @ApiProperty({ type: RealFiguresDto, nullable: true, description: 'Gross and net in the prices of the newest year with a final price index; null while no index is available.' }) real!: RealFiguresDto | null
+  @ApiProperty({ type: [ColdProgressionTrendDto] }) coldProgression!: ColdProgressionTrendDto[]
+  @ApiProperty({ type: CoupleAdvantageSeriesDto }) couples!: CoupleAdvantageSeriesDto
+  @ApiProperty({ type: [RefundWaitTrendDto], description: 'Months a refund waited at the tax office, per Bescheid year.' }) refundWaits!: RefundWaitTrendDto[]
+  @ApiProperty({ type: [UnusualYearDto], description: 'Positions of the open years that are unusual against the own earlier years.' }) unusualPositions!: UnusualYearDto[]
+  @ApiProperty({ type: [StatisticsYearDto], description: 'Work expenses below the public average of the gross-wage class.' }) statistics!: StatisticsYearDto[]
+  @ApiProperty({ type: TaxBalanceDto }) balance!: TaxBalanceDto
+  @ApiProperty({ type: [PensionRoomDto] }) pensionRoom!: PensionRoomDto[]
+}

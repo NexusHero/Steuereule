@@ -39,6 +39,7 @@ import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader
 import { TaxEstimateService } from '../tax-estimate/tax-estimate.service.js'
 import { todaysWorkExpenses, wageFacts } from './person-facts.js'
 import { YearHistoryInsightsService, type YearHistoryInsights } from './year-history-insights.service.js'
+import { YearHistoryTrendsService, type YearHistoryTrends } from './year-history-trends.service.js'
 import { YEAR_HISTORY_REPOSITORY, type HistoryYearRecord, type YearHistoryRepository } from './year-history.repository.js'
 
 /** How a year stands in the list (ADR-0098 §1). */
@@ -145,6 +146,8 @@ export interface MaskLessons {
 
 export interface YearHistory extends YearHistoryInsights {
   readonly today: string
+  /** The insights across the years (ADR-0120). */
+  readonly trends: YearHistoryTrends
   readonly years: readonly YearHistoryEntry[]
   readonly list: readonly YearListItem[]
   readonly openItems: readonly OpenItem[]
@@ -193,6 +196,7 @@ export class YearHistoryService {
     @Inject(TAX_CASE_READER) private readonly cases: TaxCaseReader,
     @Inject(TaxEstimateService) private readonly estimates: TaxEstimateService,
     @Inject(YearHistoryInsightsService) private readonly insights: YearHistoryInsightsService,
+    @Inject(YearHistoryTrendsService) private readonly trends: YearHistoryTrendsService,
     @Optional() @Inject(AuditService) private readonly audit?: AuditService,
   ) {}
 
@@ -240,7 +244,8 @@ export class YearHistoryService {
       }
     })
     const insights = await this.insights.build(userId, { today, years: gathered, diffs, list })
-    return { today, years: history, list, openItems: openItems(gathered, diffs, list, today), diffs, maskLessons: maskLessons(gathered, diffs), ...insights }
+    const trends = await this.trends.build(userId, { years: gathered, entries: history, couples: insights.couples })
+    return { today, trends, years: history, list, openItems: openItems(gathered, diffs, list, today), diffs, maskLessons: maskLessons(gathered, diffs), ...insights }
   }
 
   /**

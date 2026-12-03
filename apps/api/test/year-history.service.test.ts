@@ -10,6 +10,7 @@ import type { FiledElsewhereAnswer, TaxYearStatus } from '@steuereule/core'
 import { ConflictError, InvalidInputError } from '../src/common/domain-error.js'
 import type { HistoryYearRecord, YearHistoryRepository } from '../src/year-history/year-history.repository.js'
 import { YearHistoryInsightsService } from '../src/year-history/year-history-insights.service.js'
+import { emptyYearHistoryTrends } from './fakes/year-history-insights.kit.js'
 import { YearHistoryService } from '../src/year-history/year-history.service.js'
 import { toYearHistoryDto } from '../src/year-history/year-history.mapper.js'
 import { FakeAssessmentRepository } from './fakes/fake-assessment.repository.js'
@@ -132,7 +133,7 @@ function setup() {
   const rental = new FakeRentalRepository()
   const receipts = new FakeReceiptRepository()
   const insights = new YearHistoryInsightsService(children, capital, pension, rental, commute, receipts)
-  const service = new YearHistoryService(yearRepo, assessments, versions, taxCaseReaderOver({ wageTaxCertificate: lstb, salaryStatement: ch, commute, interview, coupling: link }), estimates, insights)
+  const service = new YearHistoryService(yearRepo, assessments, versions, taxCaseReaderOver({ wageTaxCertificate: lstb, salaryStatement: ch, commute, interview, coupling: link }), estimates, insights, emptyYearHistoryTrends())
   return { service, assessments, versions, lstb, interview, children, rental, receipts, yearRepo, link, capital, pension }
 }
 
