@@ -1,6 +1,7 @@
 import { LSTB_OPTIONAL_LINES, LSTB_SOCIAL_LINES, LSTB_SOLI_LINE, WAGE_TAX_CERTIFICATE_FIELDS } from '../domains/lstb'
 import type { PensionType } from '../domains/pension'
 import { ISO_DATE_PATTERN } from '../common/dates'
+import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { provenanceKey, type Screen } from './marking'
 
 /**
@@ -122,4 +123,21 @@ const DAY_MS = 86_400_000
 export function expectedLetterOn(requestedOn: string): string {
   if (!ISO_DATE_PATTERN.test(requestedOn)) throw new RangeError(`expectedLetterOn: "${requestedOn}" is no ISO date`)
   return new Date(Date.parse(`${requestedOn}T00:00:00Z`) + LETTER_DAYS * DAY_MS).toISOString().slice(0, 10)
+}
+
+/** Reports of a year are complete at the end of February of the next (§ 41b Abs. 1 EStG); retrieving starts in February. */
+const FIRST_RETRIEVAL_MONTH = 2
+
+/**
+ * The tax years a retrieval asks for: every year the app calculates that has ended, the year just ended only from
+ * February on, and none the account has filed or closed (`closed`).
+ */
+export function prefillYears(today: string, closed: readonly number[]): number[] {
+  if (!ISO_DATE_PATTERN.test(today)) throw new RangeError(`prefillYears: "${today}" is no ISO date`)
+  const year = Number(today.slice(0, 4))
+  const month = Number(today.slice(5, 7))
+  const latest = month >= FIRST_RETRIEVAL_MONTH ? year - 1 : year - 2
+  const years: number[] = []
+  for (let y = latest; isSupportedIncomeTaxYear(y); y -= 1) if (!closed.includes(y)) years.push(y)
+  return years
 }

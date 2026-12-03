@@ -9996,6 +9996,145 @@
         ]
       }
     },
+    "/v1/belegabruf": {
+      "get": {
+        "operationId": "PrefillController_getState",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrefillStateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "belegabruf"
+        ]
+      },
+      "delete": {
+        "operationId": "PrefillController_end",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndPrefillResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "belegabruf"
+        ],
+        "x-destructive": true
+      }
+    },
+    "/v1/belegabruf/antrag": {
+      "post": {
+        "operationId": "PrefillController_request",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrefillStateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "belegabruf"
+        ]
+      }
+    },
+    "/v1/belegabruf/code": {
+      "put": {
+        "operationId": "PrefillController_enterCode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnterPrefillCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The code was accepted and a first retrieval compared the reports with the masks.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnterPrefillCodeResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "belegabruf"
+        ]
+      }
+    },
+    "/v1/steuerjahre/{jahr}/belegabruf": {
+      "get": {
+        "operationId": "PrefillController_yearReports",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2025,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The reports retrieved for the year, what they fill and where a confirmed value differs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrefillYearResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "belegabruf"
+        ]
+      }
+    },
     "/mcp/sse": {
       "get": {
         "operationId": "McpController_sse",
@@ -20674,7 +20813,8 @@
               "nutzer",
               "uebernahme",
               "assistent",
-              "beleg"
+              "beleg",
+              "finanzamt"
             ],
             "example": "assistent"
           },
@@ -20691,6 +20831,10 @@
             "type": "number",
             "example": 2024,
             "description": "Quelljahr der Jahresübernahme (art = uebernahme)."
+          },
+          "reportId": {
+            "type": "string",
+            "description": "Die Meldung vom Finanzamt, aus der der Wert stammt (art = finanzamt, ADR-0121)."
           }
         },
         "required": [
@@ -26874,12 +27018,18 @@
             "type": "boolean",
             "description": "ADR-0115: this deployment has a voice for the owl. On, the app has answers spoken by the server; off, it reads them with the device's own voice where there is one.",
             "example": false
+          },
+          "belegabruf": {
+            "type": "boolean",
+            "description": "Whether the retrieval of reports from the tax office (Belegabruf, ADR-0121) is set up; off, the app shows nothing of it.",
+            "example": false
           }
         },
         "required": [
           "selbststaendig",
           "runningTaxYear",
-          "eulenStimme"
+          "eulenStimme",
+          "belegabruf"
         ]
       },
       "SpeakDto": {
@@ -27864,6 +28014,232 @@
         },
         "required": [
           "kind"
+        ]
+      },
+      "PrefillStateDto": {
+        "type": "object",
+        "properties": {
+          "verfuegbar": {
+            "type": "boolean",
+            "description": "False: the retrieval is not set up on this server; the app shows nothing of it (ADR-0121 rule 16)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "keiner",
+              "beantragt",
+              "aktiv"
+            ],
+            "description": "keiner: nothing requested; beantragt: the letter with the code is on its way; aktiv: the code was accepted."
+          },
+          "beantragtAm": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-12-03",
+            "description": "ISO date of the request."
+          },
+          "briefErwartetAm": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-12-17",
+            "description": "The day the letter should have arrived; only while beantragt."
+          },
+          "letzterAbrufAm": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "verfuegbar",
+          "status",
+          "beantragtAm",
+          "briefErwartetAm",
+          "letzterAbrufAm"
+        ]
+      },
+      "EnterPrefillCodeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "AB12C-3DE45",
+            "description": "The retrieval code from the letter, or one from Mein ELSTER or other software."
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "RetrievalSummaryDto": {
+        "type": "object",
+        "properties": {
+          "geaenderteMeldungen": {
+            "type": "number",
+            "description": "Reports new or corrected since the last retrieval."
+          },
+          "gefuellt": {
+            "type": "number",
+            "description": "Empty fields filled, unconfirmed, with the origin finanzamt."
+          },
+          "vorgeschlagen": {
+            "type": "number",
+            "description": "Fields that kept their value and got the report as a proposal beside it."
+          }
+        },
+        "required": [
+          "geaenderteMeldungen",
+          "gefuellt",
+          "vorgeschlagen"
+        ]
+      },
+      "EnterPrefillCodeResponseDto": {
+        "type": "object",
+        "properties": {
+          "zustand": {
+            "$ref": "#/components/schemas/PrefillStateDto"
+          },
+          "abruf": {
+            "$ref": "#/components/schemas/RetrievalSummaryDto"
+          }
+        },
+        "required": [
+          "zustand",
+          "abruf"
+        ]
+      },
+      "EndPrefillResponseDto": {
+        "type": "object",
+        "properties": {
+          "widerruf": {
+            "type": "string",
+            "enum": [
+              "widerrufen",
+              "nicht-unterstuetzt"
+            ],
+            "nullable": true,
+            "description": "Whether the authorisation was withdrawn at the tax office; nicht-unterstuetzt: withdraw it in Mein ELSTER. null: there was none."
+          }
+        },
+        "required": [
+          "widerruf"
+        ]
+      },
+      "PrefillReportFieldDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "lstb.bruttoarbeitslohn"
+          },
+          "wert": {
+            "type": "string",
+            "example": "48000"
+          }
+        },
+        "required": [
+          "key",
+          "wert"
+        ]
+      },
+      "PrefillReportDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "art": {
+            "type": "string",
+            "enum": [
+              "lohnsteuerbescheinigung",
+              "rentenbezugsmitteilung",
+              "kranken-pflegeversicherung",
+              "altersvorsorgevertrag",
+              "basisrente"
+            ]
+          },
+          "absender": {
+            "type": "string",
+            "example": "Muster GmbH"
+          },
+          "gemeldetAm": {
+            "type": "string",
+            "example": "2026-02-20"
+          },
+          "version": {
+            "type": "number"
+          },
+          "felder": {
+            "description": "The fields this report fills; empty when it is not taken over.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrefillReportFieldDto"
+            }
+          },
+          "nichtUebernommen": {
+            "type": "string",
+            "enum": [
+              "mehrere-meldungen",
+              "kein-zielfeld"
+            ],
+            "description": "Why the report is shown and not taken over."
+          }
+        },
+        "required": [
+          "id",
+          "art",
+          "absender",
+          "gemeldetAm",
+          "version",
+          "felder"
+        ]
+      },
+      "PrefillDeviationDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "lstb.bruttoarbeitslohn"
+          },
+          "gemeldet": {
+            "type": "string",
+            "description": "What the tax office was told."
+          },
+          "eingetragen": {
+            "type": "string",
+            "description": "What the user confirmed."
+          },
+          "meldungId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "gemeldet",
+          "eingetragen",
+          "meldungId"
+        ]
+      },
+      "PrefillYearResponseDto": {
+        "type": "object",
+        "properties": {
+          "meldungen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrefillReportDto"
+            }
+          },
+          "abweichungen": {
+            "description": "Confirmed values that differ from a report: a notice, never a block (ADR-0121 rule 14).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrefillDeviationDto"
+            }
+          }
+        },
+        "required": [
+          "meldungen",
+          "abweichungen"
         ]
       }
     }

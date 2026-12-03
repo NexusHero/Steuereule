@@ -24,6 +24,10 @@ function provenanceFromColumns({ kind, name, receiptId, lastYear, clientId }: Pr
     case 'beleg':
       if (receiptId === null) break
       return { kind: 'beleg', receiptId }
+    case 'finanzamt':
+      // The report a value came from shares the column of the receipt (ADR-0121): both name the document.
+      if (receiptId === null) break
+      return { kind: 'finanzamt', reportId: receiptId }
   }
   throw new Error(`Kennzeichnung: stored Herkunft "${kind}" is incomplete`)
 }
@@ -32,7 +36,7 @@ function provenanceToColumns(h: Provenance): ProvenanceColumns {
   return {
     kind: h.kind,
     name: h.kind === 'assistent' ? h.name : null,
-    receiptId: h.kind === 'beleg' || (h.kind === 'assistent' && h.receiptId !== undefined) ? (h.receiptId ?? null) : null,
+    receiptId: h.kind === 'finanzamt' ? h.reportId : h.kind === 'beleg' || (h.kind === 'assistent' && h.receiptId !== undefined) ? (h.receiptId ?? null) : null,
     lastYear: h.kind === 'uebernahme' ? h.lastYear : null,
     clientId: h.kind === 'assistent' ? (h.clientId ?? null) : null,
   }

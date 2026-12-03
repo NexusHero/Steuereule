@@ -280,6 +280,9 @@ const EXPECTED_ENCRYPTED_FIELDS: ExpectedEncryptedField[] = [
   // API-19: the desktop's address and browser of a device sign-in, like the session's own.
   { model: 'DeviceCode', field: 'requestIp', encrypt: true, strictDecryption: true },
   { model: 'DeviceCode', field: 'requestUserAgent', encrypt: true, strictDecryption: true },
+  // ADR-0121: the retrieval code and the reports read from the tax office.
+  { model: 'PrefillAuthorization', field: 'code', encrypt: true, strictDecryption: true },
+  { model: 'PrefillReport', field: 'content', encrypt: true, strictDecryption: true },
 ].sort(byModelField)
 
 // prisma-field-encryption's hash annotation (`@encryption:hash(field)`, dist/dmmf.js:79)
@@ -339,6 +342,8 @@ const EXPECTED_CURSORS: Record<string, string> = {
   OwlPersonalDataConsent: 'id',
   ReminderConsent: 'id',
   ReminderDelivery: 'id',
+  PrefillAuthorization: 'id',
+  PrefillReport: 'id',
   YearTakeover: 'id',
   WageTaxAllowanceRecord: 'id',
   OauthClient: 'id',

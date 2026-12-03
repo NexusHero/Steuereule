@@ -981,7 +981,9 @@ model Marking {
   itemKey                String   @map("postenKey")
   /// The Anlage the field is confirmed with (core `anlageVon`), kept for per-Anlage queries.
   annex                  String   @map("anlage")
-  /// Herkunft of the current value: nutzer | uebernahme | assistent | beleg.
+  /// Herkunft of the current value: nutzer | uebernahme | assistent | beleg | finanzamt.
+  /// `herkunftBelegId` names the document the value came from: the receipt (beleg, assistent) or the
+  /// retrieved report (finanzamt, ADR-0121).
   provenanceKind         String   @map("herkunftArt")
   provenanceName         String?  @map("herkunftName")
   provenanceReceiptId    String?  @map("herkunftBelegId")
@@ -1282,6 +1284,44 @@ model ReminderDelivery {
   @@unique([userId, kind, taxYear, deadlineOn, offsetDays, channel])
   @@index([deadlineOn])
   @@map("ErinnerungVersand")
+}
+
+/// ADR-0121: the account's authorisation for the Belegabruf, one row per account. `status` is `beantragt` (the
+/// letter with the code is on its way) or `aktiv` (the code was accepted). The code is the taxpayer's secret for
+/// retrieving their reports: encrypted, never exported, deleted with the row when the retrieval ends.
+model PrefillAuthorization {
+  id              String    @id @default(uuid())
+  userId          String    @unique
+  status          String
+  /// ISO yyyy-mm-dd of the request.
+  requestedOn     String?   @map("beantragtAm")
+  code            String?   @map("abrufcode") /// @encrypted?mode=strict
+  activatedAt     DateTime? @map("aktiviertAm")
+  lastRetrievedAt DateTime? @map("letzterAbrufAm")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("BelegabrufBerechtigung")
+}
+
+/// ADR-0121 rule 10: one report retrieved from the tax office, as read (`content`, the JSON of the core
+/// `TaxOfficeReport`, encrypted); the raw answer of ELSTER is not kept. `externalId` is the report's own id, so a
+/// later retrieval tells a corrected report (higher `version`) from a new one.
+model PrefillReport {
+  id          String   @id @default(uuid())
+  userId      String
+  taxYear     Int      @map("steuerjahr")
+  externalId  String   @map("meldungsId")
+  kind        String   @map("art")
+  version     Int
+  content     String   @map("inhalt") /// @encrypted?mode=strict
+  retrievedAt DateTime @map("abgerufenAm")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, externalId])
+  @@index([userId, taxYear])
+  @@map("BelegabrufMeldung")
 }
 
 /// Dismissed cards in Eulen-Modus (product ADR-041: "Stimmt nicht").

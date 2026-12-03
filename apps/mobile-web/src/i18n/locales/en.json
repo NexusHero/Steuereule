@@ -627,7 +627,8 @@
       "uebernahme": "Carried over from {{vorjahr}}",
       "assistent": "Assistant: {{name}}",
       "assistentBeleg": "Assistant: {{name}}, from a receipt",
-      "beleg": "From a receipt"
+      "beleg": "From a receipt",
+      "finanzamt": "From the tax office"
     },
     "felder": {
       "rentenart": "Type of pension"

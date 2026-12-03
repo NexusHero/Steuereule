@@ -22,4 +22,11 @@ export class AppCapabilitiesDto {
     type: Boolean,
   })
   eulenStimme!: boolean
+
+  @ApiProperty({
+    description: 'Whether the retrieval of reports from the tax office (Belegabruf, ADR-0121) is set up; off, the app shows nothing of it.',
+    example: false,
+    type: Boolean,
+  })
+  belegabruf!: boolean
 }

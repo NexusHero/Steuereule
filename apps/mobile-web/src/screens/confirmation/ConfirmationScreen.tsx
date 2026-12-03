@@ -47,6 +47,8 @@ function provenanceText(tr: Tr, h: ProvenanceDto): string {
       return h.receiptId ? tr('bestaetigung.herkunft.assistentBeleg', { name: h.name }) : tr('bestaetigung.herkunft.assistent', { name: h.name })
     case 'beleg':
       return tr('bestaetigung.herkunft.beleg')
+    case 'finanzamt':
+      return tr('bestaetigung.herkunft.finanzamt')
   }
 }
 

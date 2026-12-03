@@ -79,6 +79,8 @@ function provenanceDto(h: Provenance): ProvenanceDto {
       return h.receiptId === undefined ? { kind: 'assistent', name: h.name } : { kind: 'assistent', name: h.name, receiptId: h.receiptId }
     case 'beleg':
       return { kind: 'beleg', receiptId: h.receiptId }
+    case 'finanzamt':
+      return { kind: 'finanzamt', reportId: h.reportId }
   }
 }
 

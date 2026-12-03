@@ -200,6 +200,17 @@ export const PERSONAL_DATA_REGISTRY: readonly PersonalDataEntry[] = [
     takeover: { kind: 'accountOnly', reason: 'written by the reminder run, for accounts with a consent only' },
     hold: 'none',
   },
+  // ADR-0121: the Belegabruf. Ending it deletes both at once, so neither is held for a filed year.
+  {
+    model: 'PrefillAuthorization',
+    personalData: true,
+    tie: 'userId',
+    deletion: rows,
+    export: { kind: 'rows', area: 'Abruf vom Finanzamt (Berechtigung)' },
+    takeover: accountRoute('PUT /v1/belegabruf/code'),
+    hold: 'none',
+  },
+  { model: 'PrefillReport', personalData: true, tie: 'userId', deletion: rows, export: { kind: 'rows', area: 'Abruf vom Finanzamt (Meldungen)' }, takeover: accountRoute('PUT /v1/belegabruf/code'), hold: 'none' },
   // After its messages: they reference the conversation (#481).
   taxTable('AdvisorChatMessage', 'Steuerberater-Chat'),
   taxTable('AdvisorConversation', 'Steuerberater-Chat (Gespräche)'),

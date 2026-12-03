@@ -5,8 +5,8 @@ import { Type } from 'class-transformer'
 import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator'
 
 export class ProvenanceDto {
-  @ApiProperty({ type: String, enum: ['nutzer', 'uebernahme', 'assistent', 'beleg'], example: 'assistent' })
-  kind!: 'nutzer' | 'uebernahme' | 'assistent' | 'beleg'
+  @ApiProperty({ type: String, enum: ['nutzer', 'uebernahme', 'assistent', 'beleg', 'finanzamt'], example: 'assistent' })
+  kind!: 'nutzer' | 'uebernahme' | 'assistent' | 'beleg' | 'finanzamt'
 
   @ApiPropertyOptional({ type: String, example: 'Claude', description: 'Name des Assistenten (art = assistent).' })
   name?: string
@@ -16,6 +16,9 @@ export class ProvenanceDto {
 
   @ApiPropertyOptional({ type: Number, example: 2024, description: 'Quelljahr der Jahresübernahme (art = uebernahme).' })
   lastYear?: number
+
+  @ApiPropertyOptional({ type: String, description: 'Die Meldung vom Finanzamt, aus der der Wert stammt (art = finanzamt, ADR-0121).' })
+  reportId?: string
 }
 
 export class ProposalDto {

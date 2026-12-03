@@ -627,7 +627,8 @@
       "uebernahme": "Übernahme aus {{vorjahr}}",
       "assistent": "Assistent: {{name}}",
       "assistentBeleg": "Assistent: {{name}}, aus Beleg",
-      "beleg": "Aus Beleg"
+      "beleg": "Aus Beleg",
+      "finanzamt": "Vom Finanzamt"
     },
     "felder": {
       "rentenart": "Rentenart"

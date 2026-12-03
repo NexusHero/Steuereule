@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { expectedLetterOn, prefillPlan, reportDeviations, type TaxOfficeReport } from './prefill'
+import { expectedLetterOn, prefillPlan, prefillYears, reportDeviations, type TaxOfficeReport } from './prefill'
 
 const base = { taxYear: 2025, sender: 'Muster GmbH', reportedOn: '2026-02-20', version: 1 } as const
 
@@ -97,5 +97,17 @@ describe('expectedLetterOn — when the letter with the code should be there', (
 
   it('refuses a date it cannot read', () => {
     expect(() => expectedLetterOn('3.12.2026')).toThrow(RangeError)
+  })
+})
+
+describe('prefillYears — which years are retrieved (ADR-0121 rules 8 and 9)', () => {
+  it('every past year the app calculates, without the ones filed or done', () => {
+    expect(prefillYears('2026-12-03', [])).toEqual([2025, 2024, 2023, 2022])
+    expect(prefillYears('2026-12-03', [2023])).toEqual([2025, 2024, 2022])
+  })
+
+  it('the running year only once its reports can exist, from February of the next year', () => {
+    expect(prefillYears('2027-01-31', [])).not.toContain(2026)
+    expect(prefillYears('2027-02-01', [])).toContain(2026)
   })
 })
