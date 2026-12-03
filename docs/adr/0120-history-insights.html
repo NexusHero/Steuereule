@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ADR-0120 — Insights across the years — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item is-active" href="index.html" aria-current="page"><span>Decisions</span></a></li><li><a class="nav-item" href="../documents.html"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+    <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Decision · ADR-0120</p>
+        <h1>Insights across the years: why the tax rate moved, real figures, unusual positions, public statistics and the owl's effect <span class="status status-ok">Accepted</span></h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#limits">Limits</a></li><li><a class="chip" href="#alternatives-considered">Alternatives considered</a></li></ul>
+      </header>
+      <article class="prose">
+<ul>
+<li><strong>Status:</strong> Accepted</li>
+<li><strong>Date:</strong> 2026-12-03</li>
+<li><strong>Deciders:</strong> NexusHero (owner), Steuereule Engineering</li>
+<li><strong>Applies to:</strong> <code>packages/core/src/domains/history-insights/</code>, <code>apps/api/src/year-history/</code>, <code>apps/api/src/confirmation/confirmation.service.ts</code>, <code>apps/mobile-web/src/screens/history/</code></li>
+<li><strong>Builds on:</strong> ADR-0098 (tax history), ADR-0099 (history hints, life events and groups), ADR-0008 (persistence), ADR-0066 (field catalogue); refines the exclusion of comparisons in ADR-0098 §7 and ADR-0099</li>
+</ul>
+<h2 id="context"><a class="anchor" href="#context" aria-hidden="true" tabindex="-1">#</a>Context</h2>
+<p>The history shows per year gross, net, the work expenses, the refund, the average and the marginal tax rate, and the
+difference to the Bescheid, each with the change against the previous year (ADR-0098, ADR-0099). It shows that a figure moved,
+not why, and it shows nominal euros only. The owner decided eight further insights in a grilling round on 2026-12-03, all in one
+pull request.</p>
+<h2 id="decision"><a class="anchor" href="#decision" aria-hidden="true" tabindex="-1">#</a>Decision</h2>
+<p>Every insight is a pure function in the core, computed per user on request; nothing is stored except the owl's effect (7).
+Each one hangs at the figure it explains and opens its derivation on tap, as the Bescheid comparison does. The three tiers of
+ADR-0098 hold: an exact figure only from a Bescheid, an estimate only as a range, an open year as a gap.</p>
+<ol>
+<li><strong>Why the tax rate changed.</strong> Between two consecutive Bescheid years with the same filing type, the change of the
+average tax rate is split into the effect of the tariff, of the income and of the deductions, computed one after the other in this
+fixed order (tariff of the new year on the old taxable income, then the new income, then the new deductions). The parts add up to the
+change exactly; the order is stated in the derivation. Without two Bescheide, or across a change of the filing type, there is no split.</li>
+<li><strong>Real instead of nominal.</strong> Gross and net are also shown in prices of the newest year with a final consumer price
+index (Destatis, table 61111-0001, annual average). Between two Bescheid years the cold progression is shown: the tax of the old taxable
+income raised by the price change under the new tariff, minus the old tax raised by the price change. A year without a final index shows
+no real figure.</li>
+<li><strong>The couple's advantage across the years.</strong> The existing comparison per Bescheid year (ADR-0099, <code>coupleComparison</code>)
+becomes a series on „Entwicklung“. No second calculation.</li>
+<li><strong>Money that waited at the tax office.</strong> On the Unterlagen page, under the time to the Bescheid: how many months the
+refund of a year lay with the tax office, counted from the middle of the tax year (wage tax is withheld evenly) to the day of the Bescheid.
+When work expenses made up most of the refund, the hint names the allowance on the wage tax card (§ 39a EStG, ADR of #650).</li>
+<li><strong>Unusual against the own years.</strong> Before filing, a position (work expenses and their parts, special expenses,
+extraordinary burdens) that is at least twice the median of the same position in up to three earlier years with a value, and at least
+1,000 € above it, gets the note that the tax office often asks here and the receipts should be at hand. It does not judge the value.</li>
+<li><strong>Public statistics, not other users.</strong> ADR-0098 §7 and ADR-0099 exclude a comparison with other users; that stays.
+Official aggregate statistics are no data of other users and are allowed: the work expenses and the special expenses of the user against
+the average of the published class of the Gesamtbetrag der Einkünfte in the newest Lohn- und Einkommensteuerstatistik of Destatis, always
+with the table and its year. Shown only when the user lies below the average, as a hint on items that may be missing. The table is a
+reference file in the core; no user data leaves the server.</li>
+<li><strong>Balance over all years, with the owl's effect from now on.</strong> Sums over the years: income tax by Bescheid (exact) and by
+estimate (range) apart, refunds received, back payments. From this decision on, the server records the effect of every owl draft the user
+confirms: when the user confirms, the server computes the effect itself with the same preview as the card (<code>withPreviewedEffects</code>),
+never takes it from the client, and stores year, field, effect in euros and the day, only when the effect is <code>computed</code>. The new table
+is field-encrypted, has row-level security, is in the personal-data registry and goes with export and deletion. The balance names the sum
+„seit &lt;Tag&gt;“ and calls it the estimate at the time of the confirmation; earlier years show no owl value.</li>
+<li><strong>Room left for retirement provisions.</strong> Per year, the basic provisions entered against the cap of § 10 Abs. 3 EStG
+(<code>MAX_PENSION_PROVISION_BY_YEAR</code>) and, while the year is open, what 1,000 € more would bring at the year's marginal rate, as a range.</li>
+</ol>
+<h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
+<ul>
+<li>Two reference tables in the core with source and data year: the consumer price index and the Destatis averages per income class.
+Both are updated once a year by hand; a test fails when the newest year of either is more than two years behind the current tax year.</li>
+<li>A new table for the owl's effect, with migration, encryption, row-level security and registry entry (building-a-feature §3).</li>
+<li>The year-history endpoint grows by the insights; the web app reads them through the generated client.</li>
+</ul>
+<h2 id="limits"><a class="anchor" href="#limits" aria-hidden="true" tabindex="-1">#</a>Limits</h2>
+<ul>
+<li>The split of the tax rate depends on the order of the steps; another order gives other parts with the same sum.</li>
+<li>The Destatis statistics lag the tax year by three to four years; the hint names the year it compares with.</li>
+<li>The owl's effect is the estimate at the time of the confirmation; a later change of other answers does not move it.</li>
+<li>No forecast (ADR-0098 §7 still applies).</li>
+</ul>
+<h2 id="alternatives-considered"><a class="anchor" href="#alternatives-considered" aria-hidden="true" tabindex="-1">#</a>Alternatives considered</h2>
+<ul>
+<li><strong>A tab „Einblicke“.</strong> Rejected: an insight away from the figure it explains is read without that figure.</li>
+<li><strong>Splitting the tax rate symmetrically (Shapley).</strong> Rejected for now: the fixed order can be followed by hand, which the derivation needs.</li>
+<li><strong>Counting the owl's effect backwards from the chat history.</strong> Rejected: the effect was never stored, a reconstruction would be a guess.</li>
+</ul>
+      </article>
+      <p class="back"><a href="index.html">All decisions</a></p>
+      <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0119-prepayment-adjustment.html"><span class="eyebrow">Previous</span><span>ADR-0119</span></a></nav>
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>
