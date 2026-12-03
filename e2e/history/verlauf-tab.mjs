@@ -535,6 +535,9 @@ async function main() {
       parseBody = body
       return route.fulfill(json(BESCHEID_READ))
     })
+    // Each section opens its own page: it must not rely on where the section before it ended.
+    await page.goto(`${webOrigin}/app/verlauf`, { waitUntil: 'networkidle' })
+    await see('verlauf-aeltere')
     await byId('verlauf-aeltere').click()
     await see('verlauf-upload')
     const pdf = await renderTextPdf(browser, ['Bescheid für 2020 über Einkommensteuer', 'Festgesetzt werden Einkommensteuer 6.410,00 EUR', 'Erstattung 280,00 EUR'])
