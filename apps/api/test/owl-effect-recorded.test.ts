@@ -1,8 +1,8 @@
 // ADR-0120: when the user confirms an owl draft, the server computes the effect itself with the preview of the
 // card and stores it, and only when it is computed. No value of the client goes in.
-import type { ModuleRef } from '@nestjs/core'
 import type { AdvisorPreviewEffect } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
+import type { AdvisorEffectPreviewer } from '../src/advisor/advisor-effect-previewer.js'
 import { OwlEffectRecorder } from '../src/advisor/owl-effect-recorder.js'
 import { buildAdvisorTestKit } from './fakes/advisor-test-kit.js'
 import { FakeOwlEffectRepository } from './fakes/fake-owl-effect.repository.js'
@@ -13,12 +13,11 @@ const RULES = { mode: 'deterministic_fallback', provider: 'deterministic' } as c
 
 function setup(preview: { current: AdvisorPreviewEffect | undefined }) {
   const repository = new FakeOwlEffectRepository()
-  // The recorder asks the digest at call time, as it does in the app (the digest holds the drafts that hold it).
-  const holder: { kit?: ReturnType<typeof buildAdvisorTestKit> } = {}
-  const modules = { get: () => holder.kit!.caseDigest } as unknown as ModuleRef
-  const kit = buildAdvisorTestKit(undefined, undefined, { effects: new OwlEffectRecorder(repository, modules) })
-  holder.kit = kit
-  kit.caseDigest.previewEffectFor = () => (preview.current === undefined ? undefined : async () => preview.current!)
+  // The previewer of the card, here answering what the test says the estimate says.
+  const previewer = { previewEffectFor: () => (preview.current === undefined ? undefined : async () => preview.current!) } as unknown as AdvisorEffectPreviewer
+  const kit = buildAdvisorTestKit(undefined, undefined, { effects: new OwlEffectRecorder(repository, previewer) })
+  // The card's own preview is the one the staging uses; the same answer, until the test changes it.
+  kit.caseDigest.previewEffectFor = previewer.previewEffectFor.bind(previewer)
   return { kit, repository }
 }
 

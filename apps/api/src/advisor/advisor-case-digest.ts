@@ -3,7 +3,6 @@ import { OWN_FIRST_BUSINESS } from '../business/business.repository.js'
 import {
   ENTRY_RULE_CODES,
   PERSON_B_HANDLE,
-  provenanceKey,
   type AdvisorEstimateLine,
   type AdvisorEstimateReading,
   type AdvisorHousehold,
@@ -16,10 +15,11 @@ import { ConfirmationService } from '../confirmation/confirmation.service.js'
 import { checkPiiFree } from '../ki/ki.adapter.js'
 import { LinkService } from '../link/link.service.js'
 import { PrintoutService } from '../printout/printout.service.js'
-import { TRANSACTION_RUNNER, passThroughTransactionRunner, type TransactionRunner } from '../common/transaction-runner.js'
+import { TRANSACTION_RUNNER, type TransactionRunner } from '../common/transaction-runner.js'
 import { RECEIPT_REPOSITORY, type ReceiptRepository } from '../receipt/receipt.repository.js'
 import { TaxEstimateService, type TaxEstimateStatus } from '../tax-estimate/tax-estimate.service.js'
 import { BusinessService } from '../business/business.service.js'
+import { AdvisorEffectPreviewer, effectFromEstimates } from './advisor-effect-previewer.js'
 import { PrepaymentService } from '../prepayment/prepayment.service.js'
 import { ADVISOR_REPOSITORY, type AdvisorRepository } from './advisor.repository.js'
 import { PersonalDataConsentService } from '../owl-mode/personal-data-consent.service.js'
@@ -34,12 +34,6 @@ export interface PrintoutGaps {
   check(userId: string, taxYear: number): Promise<{ readonly missing: readonly string[] }>
 }
 
-/** Thrown on purpose at the end of an effect preview: the transaction must never commit. */
-class PreviewRollback extends Error {}
-
-const midpoint = (state: Extract<TaxEstimateStatus, { kind: 'spanne' }>): number => Math.round((state.result.from + state.result.to) / 2)
-
-/** Turns the two estimates of a preview into what the draft card says; honest when there is no figure. */
 /** The app's estimate as the owl reads it (`read_current_estimate`): the amounts, never a name or an id. */
 export function estimateReadingFrom(status: TaxEstimateStatus): AdvisorEstimateReading {
   if (status.kind === 'offen') return { kind: 'open', missing: status.missing }
@@ -113,23 +107,6 @@ function estimateLines(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>): 
   ]
 }
 
-export function effectFromEstimates(states: { readonly before: TaxEstimateStatus; readonly after: TaxEstimateStatus } | null): AdvisorPreviewEffect {
-  if (states === null) return { kind: 'not-computable', hint: 'Die Wirkung lässt sich gerade nicht berechnen.' }
-  const { before, after } = states
-  if (before.kind === 'spanne' && after.kind === 'spanne') {
-    const beforeRefundEur = midpoint(before)
-    const afterRefundEur = midpoint(after)
-    return { kind: 'computed', beforeRefundEur, afterRefundEur, deltaEur: afterRefundEur - beforeRefundEur }
-  }
-  if (after.kind === 'spanne') {
-    return { kind: 'not-computable', hint: 'Mit dieser Angabe wird die Schätzung erstmals möglich; einen Unterschied zu vorher gibt es deshalb noch nicht.' }
-  }
-  if (after.kind === 'offen') {
-    return { kind: 'not-computable', hint: 'Wirkung erst berechenbar, wenn die Angaben für die Schätzung vollständig sind (z. B. die Lohnsteuerbescheinigung).' }
-  }
-  return { kind: 'not-computable', hint: 'Für deine Lebenslage gibt es noch keine automatische Schätzung; die Wirkung kann ich deshalb nicht beziffern.' }
-}
-
 /**
  * What the owl knows about the case: the digest of the return with the receipt inbox and the
  * printout's gaps, the household, the record handles, and the app's own estimate and effect preview.
@@ -137,6 +114,7 @@ export function effectFromEstimates(states: { readonly before: TaxEstimateStatus
 @Injectable()
 export class AdvisorCaseDigest {
   private readonly logger = new Logger('AdvisorTurn')
+  private readonly previewer: AdvisorEffectPreviewer
 
   constructor(
     @Inject(ADVISOR_REPOSITORY) private readonly advisorRepo: AdvisorRepository,
@@ -154,7 +132,9 @@ export class AdvisorCaseDigest {
     @Inject(BusinessService) private readonly business: BusinessService,
     /** The proposal to adjust the prepayments of the running year (ADR-0119); absent in tests that build the digest without it. */
     @Optional() @Inject(PrepaymentService) private readonly prepayments?: PrepaymentService,
-  ) {}
+  ) {
+    this.previewer = new AdvisorEffectPreviewer(confirmationService, transactions, personalDataConsent, link, taxEstimate)
+  }
 
   /** Every name that must not reach a model: the user's, the children's and the spouse's. */
   async knownNamesForScrubbing(userId: string, taxYear: number): Promise<string[]> {
@@ -273,37 +253,9 @@ export class AdvisorCaseDigest {
     })
   }
 
-  /**
-   * What a draft would do to the refund, by the app's own estimate: once for the stored return,
-   * once with the draft's fields written — inside a transaction that is always rolled back, so
-   * the preview runs through the very write path „Übernehmen“ uses and leaves nothing behind.
-   * Only offered where a real transaction exists; in-memory setups keep the approximation.
-   */
+  /** What a draft would do to the refund, by the app's own estimate (see `AdvisorEffectPreviewer`). */
   previewEffectFor(userId: string, taxYear: number): ((target: AdvisorPreviewTarget) => Promise<AdvisorPreviewEffect>) | undefined {
-    const estimate = this.taxEstimate
-    if (this.transactions === passThroughTransactionRunner) return undefined
-    return async (target) => {
-      let states: { before: TaxEstimateStatus; after: TaxEstimateStatus } | null = null
-      try {
-        // Person B's fields are written where B's data lives; the estimate is the couple's, read for the user.
-        const dataUserId = await this.drafts.dataUserFor(userId, taxYear, target)
-        const personalDataConsent = await this.personalDataConsent.hasConsent(userId)
-        await this.transactions.run(async () => {
-          const before = await estimate.getState(userId, taxYear)
-          for (const [field, value] of target.values) {
-            await this.confirmationService.writeConfirmedByAdvisor(dataUserId, taxYear, provenanceKey(target.screen, field, target.instance ?? undefined), value, undefined, undefined, { personalDataConsent })
-          }
-          states = { before, after: await estimate.getState(userId, taxYear) }
-          throw new PreviewRollback()
-        })
-      } catch (error) {
-        if (!(error instanceof PreviewRollback)) {
-          this.logger.warn(`effect preview failed for ${target.screen}: ${error instanceof Error ? error.message.slice(0, 200) : String(error)}`)
-          return { kind: 'not-computable', hint: 'Die Wirkung lässt sich gerade nicht berechnen.' }
-        }
-      }
-      return effectFromEstimates(states)
-    }
+    return this.previewer.previewEffectFor(userId, taxYear)
   }
 
   /** The app's own estimate of the year for the owl to read (`read_current_estimate`): figures only. */
@@ -318,3 +270,5 @@ function spouseAliases(firstName: string | null, lastName: string | null): strin
   const full = [first, lastName?.trim() ?? ''].filter((part) => part.length > 0).join(' ')
   return [...new Set([first, full].filter((name) => name.length > 0))]
 }
+
+export { effectFromEstimates }

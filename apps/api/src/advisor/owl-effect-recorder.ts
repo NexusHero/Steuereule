@@ -1,8 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { ModuleRef } from '@nestjs/core'
 import { isNewRecordId, provenanceKey, todayIso, withPreviewedEffect, type AdvisorActionProposal } from '@steuereule/core'
 import { OWL_EFFECT_REPOSITORY, type OwlEffectRecord, type OwlEffectRepository } from '../owl-effect/owl-effect.repository.js'
-import { AdvisorCaseDigest } from './advisor-case-digest.js'
+import { AdvisorEffectPreviewer } from './advisor-effect-previewer.js'
 import type { ConfirmedDraftEffects } from './confirmed-draft-effects.js'
 
 /**
@@ -13,12 +12,12 @@ import type { ConfirmedDraftEffects } from './confirmed-draft-effects.js'
 export class OwlEffectRecorder implements ConfirmedDraftEffects {
   constructor(
     @Inject(OWL_EFFECT_REPOSITORY) private readonly repository: OwlEffectRepository,
-    // The digest holds the drafts that hold this recorder; it is looked up when needed to keep the cycle out of construction.
-    @Inject(ModuleRef) private readonly modules: ModuleRef,
+    /** The preview of the draft's card; it depends on neither the digest nor the drafts, which hold this recorder. */
+    @Inject(AdvisorEffectPreviewer) private readonly previewer: AdvisorEffectPreviewer,
   ) {}
 
   async preview(userId: string, taxYear: number, drafts: readonly AdvisorActionProposal[]): Promise<readonly OwlEffectRecord[]> {
-    const previewEffect = this.modules.get(AdvisorCaseDigest, { strict: false }).previewEffectFor(userId, taxYear)
+    const previewEffect = this.previewer.previewEffectFor(userId, taxYear)
     if (previewEffect === undefined) return []
     const day = todayIso()
     const records: OwlEffectRecord[] = []

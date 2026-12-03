@@ -44,6 +44,12 @@ import { AdvisorTurn } from './advisor-turn.js'
 import { AdvisorCaseFacts } from './advisor-case-facts.js'
 import { draftRecordRegistry } from './advisor-draft-records.js'
 import { AdvisorDrafts, DRAFT_RECORDS } from './advisor-drafts.js'
+import { AdvisorEffectPreviewer } from './advisor-effect-previewer.js'
+import { ConfirmationService } from '../confirmation/confirmation.service.js'
+import { PersonalDataConsentService } from '../owl-mode/personal-data-consent.service.js'
+import { LinkService } from '../link/link.service.js'
+import { TaxEstimateService } from '../tax-estimate/tax-estimate.service.js'
+import { TRANSACTION_RUNNER, type TransactionRunner } from '../common/transaction-runner.js'
 import { CONFIRMED_DRAFT_EFFECTS } from './confirmed-draft-effects.js'
 import { OwlEffectRecorder } from './owl-effect-recorder.js'
 import { OwlEffectModule } from '../owl-effect/owl-effect.module.js'
@@ -126,6 +132,12 @@ export function createAdvisorRunLog(keys: FieldEncryptionKeySet, env: NodeJS.Pro
     AdvisorRunService,
     AdvisorModelsService,
     AdvisorModelCatalog,
+    {
+      provide: AdvisorEffectPreviewer,
+      inject: [ConfirmationService, TRANSACTION_RUNNER, PersonalDataConsentService, LinkService, TaxEstimateService],
+      useFactory: (confirmation: ConfirmationService, transactions: TransactionRunner, consent: PersonalDataConsentService, link: LinkService, estimate: TaxEstimateService) =>
+        new AdvisorEffectPreviewer(confirmation, transactions, consent, link, estimate),
+    },
     { provide: CONFIRMED_DRAFT_EFFECTS, useClass: OwlEffectRecorder },
     { provide: ADVISOR_RUN_LOG, inject: [FIELD_ENCRYPTION_KEYS], useFactory: (keys: FieldEncryptionKeySet) => createAdvisorRunLog(keys) },
     {
