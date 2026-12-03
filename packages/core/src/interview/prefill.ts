@@ -1,0 +1,125 @@
+import { LSTB_OPTIONAL_LINES, LSTB_SOCIAL_LINES, LSTB_SOLI_LINE, WAGE_TAX_CERTIFICATE_FIELDS } from '../domains/lstb'
+import type { PensionType } from '../domains/pension'
+import { ISO_DATE_PATTERN } from '../common/dates'
+import { provenanceKey, type Screen } from './marking'
+
+/**
+ * The reports third parties send to the tax administration, as the Belegabruf returns them (ADR-0121).
+ * The adapter delivers whole euros; how it gets there from the reported format is one of the ADR's open facts.
+ */
+export const TAX_OFFICE_REPORT_KINDS = ['lohnsteuerbescheinigung', 'rentenbezugsmitteilung', 'kranken-pflegeversicherung', 'altersvorsorgevertrag', 'basisrente'] as const
+export type TaxOfficeReportKind = (typeof TAX_OFFICE_REPORT_KINDS)[number]
+
+export const LSTB_REPORT_LINES = [...WAGE_TAX_CERTIFICATE_FIELDS.filter((f) => f !== 'sozialversicherung'), LSTB_SOLI_LINE, ...LSTB_OPTIONAL_LINES, ...LSTB_SOCIAL_LINES] as const
+export type LstbReportLine = (typeof LSTB_REPORT_LINES)[number]
+
+interface ReportBase {
+  readonly id: string
+  readonly taxYear: number
+  readonly sender: string
+  /** ISO date the sender reported. */
+  readonly reportedOn: string
+  /** Raised by the sender with every correction of the same report. */
+  readonly version: number
+}
+
+export type TaxOfficeReport =
+  | (ReportBase & { readonly kind: 'lohnsteuerbescheinigung'; readonly amounts: Readonly<Partial<Record<LstbReportLine, number>>> })
+  | (ReportBase & { readonly kind: 'rentenbezugsmitteilung'; readonly pensionKind: PensionType; readonly annualAmount: number; readonly startYear: number })
+  | (ReportBase & { readonly kind: 'kranken-pflegeversicherung'; readonly basicHealth: number; readonly care: number })
+  | (ReportBase & { readonly kind: 'altersvorsorgevertrag'; readonly contribution: number })
+  | (ReportBase & { readonly kind: 'basisrente'; readonly contribution: number })
+
+export interface PrefillValue {
+  readonly key: string
+  readonly value: string
+  readonly reportId: string
+}
+
+export type NotTakenOverReason = 'mehrere-meldungen' | 'kein-zielfeld'
+
+export interface PrefillPlan {
+  readonly values: readonly PrefillValue[]
+  /** Reports shown on their own page but written into no field. */
+  readonly notTakenOver: readonly { readonly reportId: string; readonly reason: NotTakenOverReason }[]
+}
+
+const isWholeEuros = (n: number) => Number.isSafeInteger(n) && n >= 0
+
+function valuesOf(report: TaxOfficeReport): readonly PrefillValue[] | null {
+  const of = (entries: readonly (readonly [Screen, string, number | string])[]): PrefillValue[] =>
+    entries.flatMap(([screen, field, value]) =>
+      typeof value === 'number' && !isWholeEuros(value) ? [] : [{ key: provenanceKey(screen, field), value: String(value), reportId: report.id }],
+    )
+  switch (report.kind) {
+    case 'lohnsteuerbescheinigung':
+      return of(LSTB_REPORT_LINES.flatMap((line) => (report.amounts[line] === undefined ? [] : [['lstb', line, report.amounts[line]] as const])))
+    case 'rentenbezugsmitteilung':
+      return of([
+        ['rente', 'rentenart', report.pensionKind],
+        ['rente', 'jahresbetrag', report.annualAmount],
+        ['rente', 'rentenbeginnJahr', report.startYear],
+      ])
+    case 'kranken-pflegeversicherung':
+      return of([
+        ['interview', 'kv-pv', 'Ja'],
+        ['interview', 'kv-pv-betrag', report.basicHealth],
+        ['interview', 'pv-betrag', report.care],
+      ])
+    case 'altersvorsorgevertrag':
+      return of([
+        ['interview', 'riester', 'Ja'],
+        ['interview', 'riester-betrag', report.contribution],
+      ])
+    case 'basisrente':
+      // The interview asks for a Basisrente only of someone paying their own provision (`paysOwnProvision`).
+      return null
+  }
+}
+
+/**
+ * The fields the reports of one year fill. Every mask holds one report of a kind, so two reports of the
+ * same kind (two employers, two pensions) are shown and not taken over rather than added up or picked.
+ */
+export function prefillPlan(reports: readonly TaxOfficeReport[], taxYear: number): PrefillPlan {
+  const ofYear = reports.filter((r) => r.taxYear === taxYear)
+  const perKind = new Map<TaxOfficeReportKind, number>()
+  for (const r of ofYear) perKind.set(r.kind, (perKind.get(r.kind) ?? 0) + 1)
+  const values: PrefillValue[] = []
+  const notTakenOver: { reportId: string; reason: NotTakenOverReason }[] = []
+  for (const report of ofYear) {
+    if ((perKind.get(report.kind) ?? 0) > 1) {
+      notTakenOver.push({ reportId: report.id, reason: 'mehrere-meldungen' })
+      continue
+    }
+    const of = valuesOf(report)
+    if (of === null) notTakenOver.push({ reportId: report.id, reason: 'kein-zielfeld' })
+    else values.push(...of)
+  }
+  return { values, notTakenOver }
+}
+
+export interface ReportDeviation {
+  readonly key: string
+  readonly reported: string
+  readonly entered: string
+  readonly reportId: string
+}
+
+/** Confirmed values that differ from what was reported: the tax office compares with its reports. */
+export function reportDeviations(plan: PrefillPlan, current: ReadonlyMap<string, { readonly value: string | null; readonly confirmed: boolean }>): ReportDeviation[] {
+  return plan.values.flatMap((v) => {
+    const field = current.get(v.key)
+    if (field === undefined || !field.confirmed || field.value === null || field.value === v.value) return []
+    return [{ key: v.key, reported: v.value, entered: field.value, reportId: v.reportId }]
+  })
+}
+
+const LETTER_DAYS = 14
+const DAY_MS = 86_400_000
+
+/** The day the letter with the retrieval code should have arrived: two weeks after the request (ADR-0121 rule 11). */
+export function expectedLetterOn(requestedOn: string): string {
+  if (!ISO_DATE_PATTERN.test(requestedOn)) throw new RangeError(`expectedLetterOn: "${requestedOn}" is no ISO date`)
+  return new Date(Date.parse(`${requestedOn}T00:00:00Z`) + LETTER_DAYS * DAY_MS).toISOString().slice(0, 10)
+}

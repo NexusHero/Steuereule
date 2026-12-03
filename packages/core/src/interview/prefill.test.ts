@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest'
+import { expectedLetterOn, prefillPlan, reportDeviations, type TaxOfficeReport } from './prefill'
+
+const base = { taxYear: 2025, sender: 'Muster GmbH', reportedOn: '2026-02-20', version: 1 } as const
+
+const lstb: TaxOfficeReport = {
+  ...base,
+  id: 'l1',
+  kind: 'lohnsteuerbescheinigung',
+  amounts: { bruttoarbeitslohn: 48000, lohnsteuer: 6200, solidaritaetszuschlag: 0, rvArbeitnehmer: 4464, kvArbeitnehmer: 3912 },
+}
+
+describe('prefillPlan — which mask field a report fills (ADR-0121 rule 2)', () => {
+  it('maps the wage-tax certificate onto the LStB mask, line by line', () => {
+    expect(prefillPlan([lstb], 2025)).toEqual({
+      values: [
+        { key: 'lstb.bruttoarbeitslohn', value: '48000', reportId: 'l1' },
+        { key: 'lstb.lohnsteuer', value: '6200', reportId: 'l1' },
+        { key: 'lstb.solidaritaetszuschlag', value: '0', reportId: 'l1' },
+        { key: 'lstb.rvArbeitnehmer', value: '4464', reportId: 'l1' },
+        { key: 'lstb.kvArbeitnehmer', value: '3912', reportId: 'l1' },
+      ],
+      notTakenOver: [],
+    })
+  })
+
+  it('maps the pension report onto the Rente mask', () => {
+    const pension: TaxOfficeReport = { ...base, id: 'r1', kind: 'rentenbezugsmitteilung', pensionKind: 'GesetzlicheRente', annualAmount: 16800, startYear: 2019 }
+    expect(prefillPlan([pension], 2025).values).toEqual([
+      { key: 'rente.rentenart', value: 'GesetzlicheRente', reportId: 'r1' },
+      { key: 'rente.jahresbetrag', value: '16800', reportId: 'r1' },
+      { key: 'rente.rentenbeginnJahr', value: '2019', reportId: 'r1' },
+    ])
+  })
+
+  it('maps health and care insurance and Riester onto the interview, with the question that opens them', () => {
+    const insurance: TaxOfficeReport = { ...base, id: 'k1', kind: 'kranken-pflegeversicherung', basicHealth: 5400, care: 1100 }
+    const riester: TaxOfficeReport = { ...base, id: 'a1', kind: 'altersvorsorgevertrag', contribution: 2100 }
+    expect(prefillPlan([insurance, riester], 2025).values).toEqual([
+      { key: 'interview.kv-pv', value: 'Ja', reportId: 'k1' },
+      { key: 'interview.kv-pv-betrag', value: '5400', reportId: 'k1' },
+      { key: 'interview.pv-betrag', value: '1100', reportId: 'k1' },
+      { key: 'interview.riester', value: 'Ja', reportId: 'a1' },
+      { key: 'interview.riester-betrag', value: '2100', reportId: 'a1' },
+    ])
+  })
+
+  it('takes over nothing of a kind the app holds once, when two reports of it arrive for the year', () => {
+    const second: TaxOfficeReport = { ...lstb, id: 'l2', sender: 'Zweite AG' }
+    expect(prefillPlan([lstb, second], 2025)).toEqual({
+      values: [],
+      notTakenOver: [
+        { reportId: 'l1', reason: 'mehrere-meldungen' },
+        { reportId: 'l2', reason: 'mehrere-meldungen' },
+      ],
+    })
+  })
+
+  it('shows a Basisrente report without taking it over: the interview asks for it only of the self-paying', () => {
+    const basis: TaxOfficeReport = { ...base, id: 'b1', kind: 'basisrente', contribution: 3000 }
+    expect(prefillPlan([basis], 2025)).toEqual({ values: [], notTakenOver: [{ reportId: 'b1', reason: 'kein-zielfeld' }] })
+  })
+
+  it('ignores reports of another year and drops an amount the mask could not hold', () => {
+    const otherYear: TaxOfficeReport = { ...lstb, id: 'l0', taxYear: 2024 }
+    const broken: TaxOfficeReport = { ...lstb, amounts: { bruttoarbeitslohn: -5, lohnsteuer: 12.5, kirchensteuer: 300 } }
+    expect(prefillPlan([otherYear], 2025).values).toEqual([])
+    expect(prefillPlan([broken], 2025).values).toEqual([{ key: 'lstb.kirchensteuer', value: '300', reportId: 'l1' }])
+  })
+})
+
+describe('reportDeviations — the notice of the check before printout (ADR-0121 rule 14)', () => {
+  const plan = prefillPlan([lstb], 2025)
+
+  it('names a confirmed value that differs from the report, with both values', () => {
+    const current = new Map([
+      ['lstb.bruttoarbeitslohn', { value: '47500', confirmed: true }],
+      ['lstb.lohnsteuer', { value: '6200', confirmed: true }],
+    ])
+    expect(reportDeviations(plan, current)).toEqual([{ key: 'lstb.bruttoarbeitslohn', reported: '48000', entered: '47500', reportId: 'l1' }])
+  })
+
+  it('is silent on unconfirmed and empty fields: the comparison in the mask handles those', () => {
+    const current = new Map([
+      ['lstb.bruttoarbeitslohn', { value: '47500', confirmed: false }],
+      ['lstb.lohnsteuer', { value: null, confirmed: true }],
+    ])
+    expect(reportDeviations(plan, current)).toEqual([])
+  })
+})
+
+describe('expectedLetterOn — when the letter with the code should be there', () => {
+  it('is fourteen days after the request', () => {
+    expect(expectedLetterOn('2026-12-03')).toBe('2026-12-17')
+    expect(expectedLetterOn('2026-12-24')).toBe('2027-01-07')
+  })
+
+  it('refuses a date it cannot read', () => {
+    expect(() => expectedLetterOn('3.12.2026')).toThrow(RangeError)
+  })
+})
