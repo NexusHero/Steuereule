@@ -92,6 +92,16 @@ describe('the room under the cap', () => {
   })
 })
 
+describe('the statistics before filing', () => {
+  it('compares an open year without an estimate: the gross is a fact of the LStB, the work expenses are as declared', async () => {
+    const base = openYear(2025, 40_000, { fahrtweg: 300, homeoffice: 200, arbeitsmittel: 100, sonstiges: 0 })
+    const input: YearHistoryInput = { ...base.input, filings: [{ ...base.input.filings[0]!, estimate: null }] }
+    const year = gathered(input, 'offen', {})
+    const { statistics } = await new YearHistoryTrendsService(new FakeOwlEffectRepository(), { consumerPriceIndex: null, workExpenseAverages: averages }).build(USER, { years: [year], entries: buildYearHistory([input]), couples: [] })
+    expect(statistics).toMatchObject([{ year: 2025, hints: [{ person: 'A', grossWage: 40_000, workExpenses: 600, average: 1_800 }] }])
+  })
+})
+
 describe('YearHistoryTrendsService', () => {
   it('splits the change of the tax rate between two Bescheid years so that the parts add up to it', async () => {
     const trends = await build(NO_DATA)

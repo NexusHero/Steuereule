@@ -117,7 +117,9 @@ export function statisticsYears(years: readonly GatheredYear[], entries: readonl
       const net = person === 'A' ? entry.netto.A : entry.netto.B
       const expenses = person === 'A' ? entry.werbungskosten.A : entry.werbungskosten.B
       const gross = net?.brutto
-      const workExpenses = expenses === null || expenses === undefined ? null : singleAmountOf(expenses.total)
+      // The declared parts are facts of the user's own entries even while the year has no estimate (total still open).
+      const declared = expenses?.parts == null ? null : expenses.parts.fahrtweg + expenses.parts.homeoffice + expenses.parts.arbeitsmittel + expenses.parts.sonstiges
+      const workExpenses = expenses === null || expenses === undefined ? null : (singleAmountOf(expenses.total) ?? declared)
       return gross?.tier === 'bescheid' && workExpenses !== null ? [{ person, grossWage: gross.value, workExpenses }] : []
     })
     const statistics = workExpensesAgainstAverages(persons, averages)
