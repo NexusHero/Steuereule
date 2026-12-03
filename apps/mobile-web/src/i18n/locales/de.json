@@ -429,8 +429,8 @@
       "codeLabel": "Abrufcode aus dem Brief",
       "codeSenden": "Code eingeben und abrufen",
       "unterwegs": "Der Brief mit deinem Abrufcode ist unterwegs. Er sollte bis {{datum}} bei dir sein.",
-      "aktiv": "Der Abruf ist eingerichtet.",
-      "aktivSeit": "Der Abruf ist eingerichtet. Zuletzt abgerufen am {{datum}}.",
+      "aktiv": "Der Abruf ist eingerichtet und läuft ab Februar jede Woche.",
+      "aktivSeit": "Der Abruf ist eingerichtet und läuft ab Februar jede Woche. Zuletzt abgerufen am {{datum}}.",
       "beenden": "Abruf beenden",
       "nichtsNeues": "Abgerufen. Es gibt keine neuen Meldungen.",
       "ergebnis": "Abgerufen. {{gefuellt}} Felder gefüllt, {{vorgeschlagen}} Vorschläge neben deinen Werten. Prüfe sie unter „Prüfen & bestätigen“.",
@@ -439,7 +439,9 @@
       "steuerIdFehlt": "Trag zuerst deine Steuer-ID im Profil ein.",
       "codeAbgelehnt": "Das Finanzamt hat den Abrufcode nicht angenommen. Prüfe ihn im Brief.",
       "fehler": "Der Abruf hat nicht geklappt. Versuch es gleich noch einmal.",
-      "codePlatzhalter": "XXXXX-XXXXX"
+      "codePlatzhalter": "XXXXX-XXXXX",
+      "benachrichtigungTitel": "E-Mail bei neuen Meldungen",
+      "benachrichtigungBeschreibung": "Ist der Abruf eingerichtet, fragt SteuerEule ab Februar jede Woche beim Finanzamt nach. Kommt etwas Neues an, bekommst du eine E-Mail, die nur die Steuerjahre nennt, keine Beträge."
     }
   },
   "sicherheit": {
@@ -5670,6 +5672,7 @@
     "fertigAbgabe": "Du bekommst keine Erinnerungen an die Abgabefrist mehr.",
     "ungueltig": "Dieser Link ist ungültig. Deine Erinnerungen stellst du im Profil ein.",
     "fehler": "Das hat nicht geklappt. Versuche es später noch einmal.",
-    "zumProfil": "Zu den Erinnerungen im Profil"
+    "zumProfil": "Zu den Erinnerungen im Profil",
+    "fertigBelegabruf": "Du bekommst keine E-Mails zu neuen Meldungen vom Finanzamt mehr. Der Abruf selbst läuft weiter."
   }
 }

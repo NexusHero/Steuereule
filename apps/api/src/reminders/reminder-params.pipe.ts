@@ -1,5 +1,5 @@
 import { Injectable, type PipeTransform } from '@nestjs/common'
-import { isReminderChannel, isReminderKind, type ReminderChannel, type ReminderKind } from '@steuereule/core'
+import { isReminderChannel, isReminderKind, REMINDER_KINDS, type ReminderChannel, type ReminderKind } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 
 /** A kind from the path, one of the closed set (ADR-0118 §1). */
@@ -7,7 +7,7 @@ import { InvalidInputError } from '../common/domain-error.js'
 export class ParseReminderKindPipe implements PipeTransform<unknown, ReminderKind> {
   transform(value: unknown): ReminderKind {
     if (typeof value === 'string' && isReminderKind(value)) return value
-    throw new InvalidInputError('REMINDER_KIND_UNKNOWN', 'kind must be objection-deadline or filing-deadline.')
+    throw new InvalidInputError('REMINDER_KIND_UNKNOWN', `kind must be one of ${REMINDER_KINDS.join(', ')}.`)
   }
 }
 

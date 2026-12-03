@@ -37,24 +37,33 @@ export class PrismaReminderRepository implements ReminderRepository {
       select: { userId: true },
       take: limit,
     })
-    const ids = consenting.map((row) => row.userId)
+    return this.recipientsFor(consenting.map((row) => row.userId))
+  }
+
+  async findRecipient(userId: string): Promise<ReminderRecipient | null> {
+    return (await this.recipientsFor([userId]))[0] ?? null
+  }
+
+  /** The accounts among `ids` with a verified address, with their standing consents and the facts of the deadlines. */
+  private async recipientsFor(ids: readonly string[]): Promise<ReminderRecipient[]> {
     if (ids.length === 0) return []
     // Only accounts with a verified address; a guest has no User row and never appears.
     const [users, consents, assessments, taxYears] = await Promise.all([
-      this.prisma.user.findMany({ where: { id: { in: ids }, emailVerified: true }, select: { id: true, email: true } }),
-      this.prisma.reminderConsent.findMany({ where: { userId: { in: ids }, revokedAt: null }, select: { userId: true, kind: true, channel: true } }),
-      this.prisma.assessment.findMany({ where: { userId: { in: ids }, assessmentDate: { not: null } }, select: { userId: true, taxYear: true, assessmentDate: true, status: true } }),
-      this.prisma.taxYear.findMany({ where: { userId: { in: ids } }, select: { userId: true, taxYear: true, status: true } }),
+      this.prisma.user.findMany({ where: { id: { in: [...ids] }, emailVerified: true }, select: { id: true, email: true } }),
+      this.prisma.reminderConsent.findMany({ where: { userId: { in: [...ids] }, revokedAt: null }, select: { userId: true, kind: true, channel: true } }),
+      this.prisma.assessment.findMany({ where: { userId: { in: [...ids] }, assessmentDate: { not: null } }, select: { userId: true, taxYear: true, assessmentDate: true, status: true } }),
+      this.prisma.taxYear.findMany({ where: { userId: { in: [...ids] } }, select: { userId: true, taxYear: true, status: true } }),
     ])
     const emailOf = new Map(users.map((user) => [user.id, user.email]))
     return ids.flatMap((userId) => {
       const email = emailOf.get(userId)
-      if (email === undefined) return []
+      const own = consents.filter((row) => row.userId === userId)
+      if (email === undefined || own.length === 0) return []
       return [
         {
           userId,
           email,
-          consents: consents.filter((row) => row.userId === userId).flatMap((row) => (isReminderKind(row.kind) && isReminderChannel(row.channel) ? [{ kind: row.kind, channel: row.channel }] : [])),
+          consents: own.flatMap((row) => (isReminderKind(row.kind) && isReminderChannel(row.channel) ? [{ kind: row.kind, channel: row.channel }] : [])),
           assessments: assessments.filter((row) => row.userId === userId).map(({ taxYear, assessmentDate, status }) => ({ taxYear, assessmentDate, status })),
           taxYears: taxYears.filter((row) => row.userId === userId).map(({ taxYear, status }) => ({ taxYear, status })),
         },

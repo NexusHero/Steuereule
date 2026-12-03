@@ -429,8 +429,8 @@
       "codeLabel": "Retrieval code from the letter",
       "codeSenden": "Enter code and retrieve",
       "unterwegs": "The letter with your retrieval code is on its way. It should reach you by {{datum}}.",
-      "aktiv": "The retrieval is set up.",
-      "aktivSeit": "The retrieval is set up. Last retrieved on {{datum}}.",
+      "aktiv": "The retrieval is set up and runs every week from February.",
+      "aktivSeit": "The retrieval is set up and runs every week from February. Last retrieved on {{datum}}.",
       "beenden": "End retrieval",
       "nichtsNeues": "Retrieved. There are no new reports.",
       "ergebnis": "Retrieved. {{gefuellt}} fields filled, {{vorgeschlagen}} proposals beside your values. Check them under “Review & confirm”.",
@@ -439,7 +439,9 @@
       "steuerIdFehlt": "Enter your tax ID in the profile first.",
       "codeAbgelehnt": "The tax office did not accept the retrieval code. Check it in the letter.",
       "fehler": "The retrieval did not work. Please try again in a moment.",
-      "codePlatzhalter": "XXXXX-XXXXX"
+      "codePlatzhalter": "XXXXX-XXXXX",
+      "benachrichtigungTitel": "E-mail on new reports",
+      "benachrichtigungBeschreibung": "Once the retrieval is set up, SteuerEule asks the tax office every week from February. When something new arrives you get an e-mail that names only the tax years, no amounts."
     }
   },
   "sicherheit": {
@@ -5670,6 +5672,7 @@
     "fertigAbgabe": "You will no longer get reminders of the filing deadline.",
     "ungueltig": "This link is not valid. You can set your reminders in your profile.",
     "fehler": "That did not work. Please try again later.",
-    "zumProfil": "To the reminders in your profile"
+    "zumProfil": "To the reminders in your profile",
+    "fertigBelegabruf": "You no longer get e-mails about new reports from the tax office. The retrieval itself goes on."
   }
 }

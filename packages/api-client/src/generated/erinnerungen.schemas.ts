@@ -11,6 +11,7 @@ export type ReminderSettingDtoKind = typeof ReminderSettingDtoKind[keyof typeof 
 export const ReminderSettingDtoKind = {
   'objection-deadline': 'objection-deadline',
   'filing-deadline': 'filing-deadline',
+  'new-tax-office-reports': 'new-tax-office-reports',
 } as const;
 
 export type ReminderSettingDtoChannel = typeof ReminderSettingDtoChannel[keyof typeof ReminderSettingDtoChannel];
@@ -45,6 +46,7 @@ export type UnsubscribeResponseDtoKind = typeof UnsubscribeResponseDtoKind[keyof
 export const UnsubscribeResponseDtoKind = {
   'objection-deadline': 'objection-deadline',
   'filing-deadline': 'filing-deadline',
+  'new-tax-office-reports': 'new-tax-office-reports',
 } as const;
 
 export interface UnsubscribeResponseDto {

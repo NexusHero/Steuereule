@@ -36,6 +36,13 @@ describe('UnsubscribeScreen (ADR-0118 §7)', () => {
     expect(onOpenProfile).toHaveBeenCalled()
   })
 
+  it('names the notice of new reports when that is what was turned off, and says the retrieval goes on', async () => {
+    recordPosts(() => HttpResponse.json({ kind: 'new-tax-office-reports' }))
+    renderWithQuery(<UnsubscribeScreen token="abc.def" onOpenProfile={() => {}} />)
+    fireEvent.click(screen.getByTestId('erinnerung-abmelden-bestaetigen'))
+    expect((await screen.findByTestId('erinnerung-abmelden-fertig')).textContent).toBe('Du bekommst keine E-Mails zu neuen Meldungen vom Finanzamt mehr. Der Abruf selbst läuft weiter.')
+  })
+
   it('says a link is not valid when the API did not sign it, and when there is none', async () => {
     recordPosts(() => HttpResponse.json({ message: 'invalid' }, { status: 400 }))
     const { unmount } = renderWithQuery(<UnsubscribeScreen token="forged" onOpenProfile={() => {}} />)

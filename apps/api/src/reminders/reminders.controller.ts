@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Put, UseGuards } from '@nestjs/common'
 import { ApiBody, ApiOkResponse, ApiParam, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger'
-import type { ReminderChannel, ReminderKind } from '@steuereule/core'
+import { REMINDER_KINDS, type ReminderChannel, type ReminderKind } from '@steuereule/core'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { ForbidAssistant } from '../auth/forbid-assistant.guard.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
@@ -31,7 +31,7 @@ export class RemindersController {
   @RequiresAccount()
   @RequiresVerifiedEmail()
   @ForbidAssistant()
-  @ApiParam({ name: 'kind', enum: ['objection-deadline', 'filing-deadline'] })
+  @ApiParam({ name: 'kind', enum: REMINDER_KINDS })
   @ApiParam({ name: 'channel', enum: ['email'] })
   @ApiBody({ type: SetReminderDto })
   @ApiOkResponse({ type: ReminderSettingsResponseDto })

@@ -1269,7 +1269,8 @@ model ReminderConsent {
 /// ADR-0118 §8–9: one row per reminder claimed for sending. The unique index lets exactly one of two racing runs
 /// (two instances, two scheduler calls) claim a reminder; only the claimer sends. A failed send deletes its row so
 /// a later run retries; `sentAt` marks one that went out. No address and no content. The run deletes a row 30 days
-/// after its deadline day (`deadlineOn`, ISO yyyy-mm-dd).
+/// after its deadline day (`deadlineOn`, ISO yyyy-mm-dd). A notice without a deadline (ADR-0121, kind
+/// `new-tax-office-reports`) is logged with `offsetDays` 0 under the day it went out, so it goes out once a day.
 model ReminderDelivery {
   id         String    @id @default(uuid())
   userId     String

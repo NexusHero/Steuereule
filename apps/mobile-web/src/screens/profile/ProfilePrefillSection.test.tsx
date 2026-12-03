@@ -132,4 +132,23 @@ describe('ProfilePrefillSection (ADR-0121)', () => {
     expect(await screen.findByTestId('profil-belegabruf-unbestaetigt')).toBeTruthy()
     expect((await screen.findByTestId('profil-belegabruf-anfordern')).getAttribute('aria-disabled')).toBe('true')
   })
+
+  it('switches the e-mail on new reports on with the reminder consent the API records', async () => {
+    session(true)
+    serveState(state('aktiv'))
+    const puts: string[] = []
+    server.use(
+      http.put(`${BASE_URL}/v1/erinnerungen/:kind/:channel`, ({ request }) => {
+        puts.push(new URL(request.url).pathname)
+        return HttpResponse.json({ settings: [{ kind: 'new-tax-office-reports', channel: 'email', enabled: true }] })
+      }),
+    )
+    renderSection()
+    const toggle = await screen.findByRole<HTMLInputElement>('switch', { name: 'E-Mail bei neuen Meldungen' })
+    await waitFor(() => expect(toggle.disabled).toBe(false))
+    expect(toggle.checked).toBe(false)
+    fireEvent.click(toggle)
+    await waitFor(async () => expect((await screen.findByRole<HTMLInputElement>('switch', { name: 'E-Mail bei neuen Meldungen' })).checked).toBe(true))
+    expect(puts).toEqual(['/v1/erinnerungen/new-tax-office-reports/email'])
+  })
 })

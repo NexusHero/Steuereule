@@ -78,7 +78,9 @@ ADR-0111. Person A cannot request or retrieve for B.</li>
 <li><strong>Free of charge.</strong> The retrieval is not behind the paid unlock; payment stays at the printout per tax year (ADR-0050, ADR-0085).</li>
 <li><strong>Retrieved again in the background.</strong> Once authorised, a scheduled job retrieves the reports again, weekly from February
 until the year is filed, for every open tax year. New or changed reports become an owl task and are compared under rule 3; nothing is
-taken over silently.</li>
+taken over silently. The job is a step of the hourly reminder run of ADR-0118 (same scheduler, same token): an account is due
+seven days after its last retrieval, at most 50 accounts per run, and each retrieval runs as its own account; only the list of who is
+due is read on a system path, without the code. A failed retrieval keeps its last date and is due again in the next run.</li>
 <li><strong>Every year the app supports.</strong> Retrieval covers every tax year the app has forms for (today 2022 to 2025), as far back as
 the tax administration still delivers reports (ADR-0022).</li>
 <li><strong>Stored: the read reports, not the raw answer.</strong> Per report the read fields with sender, date and version, field-encrypted,
@@ -87,7 +89,8 @@ Keeping the version lets a later retrieval tell a corrected report from a new on
 <li><strong>Notices: owl task and e-mail.</strong> A new or changed report, and the day the letter should have arrived, become an owl
 task. In addition an e-mail goes out through the reminder channel of ADR-0118 as a new reminder kind with its own opt-in and
 one-click unsubscribe. The e-mail carries no tax content (no amount, sender or tax ID), only that there is something to look at.
-Push joins through the same port with #657.</li>
+Push joins through the same port with #657. The kind is <code>new-tax-office-reports</code>; it is logged in the delivery log
+of ADR-0118 under the day it went out, so an account gets at most one such e-mail a day.</li>
 <li><strong>Ending the retrieval.</strong> When the user ends the retrieval or deletes the account, the stored reports, the code and the
 authorisation state are deleted at once. Where the procedure offers a revocation over ERiC, the app files it; otherwise the app
 explains how to withdraw the authorisation in Mein ELSTER.</li>
@@ -115,7 +118,7 @@ ADR is amended where they change a rule above.</p>
 <li>A returning user gets the reported figures without a scan. A first-time user still scans or types, because the letter takes up to two weeks.</li>
 <li>The app stores reports from the tax administration. They are personal data under the same encryption, export and deletion rules as the rest.</li>
 <li>One more value origin in every mask that takes reported values, and a comparison view where two origins disagree.</li>
-<li>One more scheduled job, beside the reminder planner of ADR-0118, and one more reminder kind.</li>
+<li>No scheduled job of its own: the weekly retrieval runs inside the hourly reminder run of ADR-0118, which now also reaches the Belegabruf. One more reminder kind.</li>
 <li>The feature depends on the software-maker registration and the operator's certificate, which are outside the code. Until then nothing
 of it is visible.</li>
 </ul>

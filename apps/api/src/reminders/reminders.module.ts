@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 import { AuditModule } from '../audit/audit.module.js'
 import { AuthModule } from '../auth/auth.module.js'
 import { resolveBetterAuthSecret } from '../auth/better-auth-env.js'
+import { PrefillModule } from '../prefill/prefill.module.js'
 import { PrismaModule } from '../prisma/prisma.module.js'
 import { EmailReminderChannel } from './email-reminder-channel.js'
 import { REMINDER_CHANNEL_ADAPTERS } from './reminder-channel.js'
@@ -15,9 +16,9 @@ import { RemindersController } from './reminders.controller.js'
 import { resolveSchedulerAuth, SchedulerTokenVerifier } from './scheduler-token.js'
 import { UnsubscribeTokens } from './unsubscribe-token.js'
 
-/** Deadline reminders (ADR-0118): the consent, the scheduled run, the one-click unsubscribe and the channels. */
+/** Deadline reminders (ADR-0118) and the notice of new reports (ADR-0121): the consent, the scheduled run with the weekly Belegabruf, the one-click unsubscribe and the channels. */
 @Module({
-  imports: [PrismaModule, AuditModule, AuthModule],
+  imports: [PrismaModule, AuditModule, AuthModule, PrefillModule],
   controllers: [RemindersController, ReminderUnsubscribeController, ReminderRunController],
   providers: [
     ReminderConsentService,

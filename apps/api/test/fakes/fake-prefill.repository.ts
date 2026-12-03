@@ -1,5 +1,5 @@
 import type { TaxOfficeReport } from '@steuereule/core'
-import type { PrefillAuthorizationRecord, PrefillRepository } from '../../src/prefill/prefill.repository.js'
+import type { ActivePrefillAuthorization, PrefillAuthorizationRecord, PrefillRepository } from '../../src/prefill/prefill.repository.js'
 
 /** In memory, with the semantics of the Prisma adapter: one authorisation per account, a report replaced only by a newer version. */
 export class FakePrefillRepository implements PrefillRepository {
@@ -31,6 +31,14 @@ export class FakePrefillRepository implements PrefillRepository {
 
   closedYears(userId: string): Promise<number[]> {
     return Promise.resolve(this.closed.get(userId) ?? [])
+  }
+
+  listActiveAuthorizations(afterUserId: string | null, limit: number): Promise<ActivePrefillAuthorization[]> {
+    const active = [...this.authorizations.entries()]
+      .filter(([userId, record]) => record.status === 'aktiv' && record.code !== null && (afterUserId === null || userId > afterUserId))
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .slice(0, limit)
+    return Promise.resolve(active.map(([userId, record]) => ({ userId, lastRetrievedAt: record.lastRetrievedAt })))
   }
 
   deleteAll(userId: string): Promise<void> {

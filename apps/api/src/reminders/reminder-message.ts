@@ -1,5 +1,5 @@
-import type { DueReminder, ReminderKind } from '@steuereule/core'
-import type { ReminderDispatch } from './reminder-channel.js'
+import type { DeadlineReminderKind, DueReminder } from '@steuereule/core'
+import type { PrefillNotice, ReminderDispatch, ReminderNotice } from './reminder-channel.js'
 
 /** A rendered reminder e-mail: subject, text and HTML body, and the one-click URL for List-Unsubscribe. */
 export interface ReminderEmailContent {
@@ -18,7 +18,7 @@ function when(remainingDays: number): string {
 }
 
 /** The wording of each kind. Only the year, the day and the days left are filled in (ADR-0118 §5). */
-const COPY: Readonly<Record<ReminderKind, (reminder: DueReminder) => { subject: string; lead: string; action: string }>> = {
+const COPY: Readonly<Record<DeadlineReminderKind, (reminder: DueReminder) => { subject: string; lead: string; action: string }>> = {
   'objection-deadline': (reminder) => ({
     subject: `Einspruchsfrist für deinen Steuerbescheid ${reminder.taxYear} endet ${when(reminder.remainingDays)}`,
     lead:
@@ -35,6 +35,29 @@ const COPY: Readonly<Record<ReminderKind, (reminder: DueReminder) => { subject: 
   }),
 }
 
+/** A list of years as one reads it: „2025“, „2024 und 2025“, „2023, 2024 und 2025“. */
+function yearList(years: readonly number[]): string {
+  const sorted = [...years].sort((a, b) => a - b).map(String)
+  return sorted.length <= 1 ? (sorted[0] ?? '') : `${sorted.slice(0, -1).join(', ')} und ${sorted.at(-1)}`
+}
+
+/**
+ * ADR-0121 rule 11: the notice of new reports names the years and nothing of the reports: no amount, no sender, no
+ * kind. What arrived the person sees in the app.
+ */
+function noticeCopy(notice: PrefillNotice): { subject: string; lead: string; action: string } {
+  const years = yearList(notice.taxYears)
+  return {
+    subject: `Neue Meldungen vom Finanzamt für ${years}`,
+    lead:
+      `Beim wöchentlichen Abruf sind neue oder korrigierte Meldungen vom Finanzamt für ${years} angekommen. ` +
+      'SteuerEule hat sie als Vorschläge eingetragen; nichts ist bestätigt, bis du es unter „Prüfen & bestätigen“ ansiehst.',
+    action: 'Zu „Prüfen & bestätigen“',
+  }
+}
+
+const copyOf = (notice: ReminderNotice) => (notice.kind === 'new-tax-office-reports' ? noticeCopy(notice) : COPY[notice.kind](notice))
+
 const WHY = 'Du bekommst diese E-Mail, weil du diese Erinnerung in SteuerEule eingeschaltet hast.'
 const UNSUBSCRIBE = 'Diese Erinnerung abbestellen'
 const SETTINGS = 'Alle Erinnerungen stellst du im Profil ein.'
@@ -44,7 +67,7 @@ const SETTINGS = 'Alle Erinnerungen stellst du im Profil ein.'
  * a name or anything else of the account; no salutation with a name.
  */
 export function renderReminderEmail(dispatch: ReminderDispatch): ReminderEmailContent {
-  const { subject, lead, action } = COPY[dispatch.reminder.kind](dispatch.reminder)
+  const { subject, lead, action } = copyOf(dispatch.reminder)
   const unsubscribeUrl = dispatch.unsubscribe.pageUrl
   return {
     subject,

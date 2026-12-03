@@ -9929,7 +9929,8 @@
             "schema": {
               "enum": [
                 "objection-deadline",
-                "filing-deadline"
+                "filing-deadline",
+                "new-tax-office-reports"
               ],
               "type": "string"
             }
@@ -27951,7 +27952,8 @@
             "type": "string",
             "enum": [
               "objection-deadline",
-              "filing-deadline"
+              "filing-deadline",
+              "new-tax-office-reports"
             ],
             "example": "objection-deadline"
           },
@@ -28007,7 +28009,8 @@
             "type": "string",
             "enum": [
               "objection-deadline",
-              "filing-deadline"
+              "filing-deadline",
+              "new-tax-office-reports"
             ],
             "description": "The kind whose e-mail reminder is now off."
           }

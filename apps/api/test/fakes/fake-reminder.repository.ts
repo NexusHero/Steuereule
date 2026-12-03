@@ -54,6 +54,10 @@ export class FakeReminderRepository implements ReminderRepository {
     )
   }
 
+  async findRecipient(userId: string): Promise<ReminderRecipient | null> {
+    return (await this.listRecipients(null, Number.MAX_SAFE_INTEGER)).find((recipient) => recipient.userId === userId) ?? null
+  }
+
   claimDelivery(key: ReminderDeliveryKey): Promise<boolean> {
     if (this.deliveries.has(keyOf(key))) return Promise.resolve(false)
     this.deliveries.set(keyOf(key), { key, sentAt: null })

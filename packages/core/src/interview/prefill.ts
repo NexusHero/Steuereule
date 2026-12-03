@@ -141,3 +141,17 @@ export function prefillYears(today: string, closed: readonly number[]): number[]
   for (let y = latest; isSupportedIncomeTaxYear(y); y -= 1) if (!closed.includes(y)) years.push(y)
   return years
 }
+
+/** ADR-0121 rule 8: the days between two background retrievals of one account. */
+export const BACKGROUND_RETRIEVAL_INTERVAL_DAYS = 7
+
+/**
+ * Whether the background retrieval of an account is due on `today` (ISO, Europe/Berlin): weekly, from February,
+ * when the reports of the year just ended can exist (§ 41b EStG), on. Whether there is a year left to retrieve,
+ * one not yet filed, `prefillYears` says.
+ */
+export function backgroundRetrievalDue(today: string, now: Date, lastRetrievedAt: Date | null): boolean {
+  if (!ISO_DATE_PATTERN.test(today)) throw new RangeError(`backgroundRetrievalDue: "${today}" is no ISO date`)
+  if (Number(today.slice(5, 7)) < FIRST_RETRIEVAL_MONTH) return false
+  return lastRetrievedAt === null || now.getTime() - lastRetrievedAt.getTime() >= BACKGROUND_RETRIEVAL_INTERVAL_DAYS * DAY_MS
+}

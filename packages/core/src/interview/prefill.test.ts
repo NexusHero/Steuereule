@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { expectedLetterOn, prefillPlan, prefillYears, reportDeviations, type TaxOfficeReport } from './prefill'
+import { backgroundRetrievalDue, expectedLetterOn, prefillPlan, prefillYears, reportDeviations, type TaxOfficeReport } from './prefill'
 
 const base = { taxYear: 2025, sender: 'Muster GmbH', reportedOn: '2026-02-20', version: 1 } as const
 
@@ -109,5 +109,24 @@ describe('prefillYears — which years are retrieved (ADR-0121 rules 8 and 9)', 
   it('the running year only once its reports can exist, from February of the next year', () => {
     expect(prefillYears('2027-01-31', [])).not.toContain(2026)
     expect(prefillYears('2027-02-01', [])).toContain(2026)
+  })
+})
+
+describe('backgroundRetrievalDue — the weekly retrieval (ADR-0121 rule 8)', () => {
+  const now = new Date('2027-03-10T08:00:00Z')
+
+  it('is due a week after the last retrieval, and for an account never retrieved', () => {
+    expect(backgroundRetrievalDue('2027-03-10', now, new Date('2027-03-03T08:00:00Z'))).toBe(true)
+    expect(backgroundRetrievalDue('2027-03-10', now, new Date('2027-03-03T08:00:01Z'))).toBe(false)
+    expect(backgroundRetrievalDue('2027-03-10', now, null)).toBe(true)
+  })
+
+  it('waits in January: the reports of the year just ended come from February', () => {
+    expect(backgroundRetrievalDue('2027-01-31', new Date('2027-01-31T08:00:00Z'), null)).toBe(false)
+    expect(backgroundRetrievalDue('2027-02-01', new Date('2027-02-01T08:00:00Z'), null)).toBe(true)
+  })
+
+  it('refuses a date it cannot read', () => {
+    expect(() => backgroundRetrievalDue('10.03.2027', now, null)).toThrow(RangeError)
   })
 })

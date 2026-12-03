@@ -98,7 +98,7 @@ describe('the Belegabruf (ADR-0121)', () => {
     it('a second retrieval writes only what changed, so a dismissed proposal stays dismissed', async () => {
       await app.inject({ method: 'PUT', url: '/v1/belegabruf/code', headers: { cookie }, payload: { code: CODE } })
       const service = app.get((await import('../src/prefill/prefill.service.js')).PrefillService)
-      expect(await service.retrieve(USER)).toEqual({ changedReports: 0, filled: 0, proposed: 0 })
+      expect(await service.retrieve(USER)).toEqual({ changedReports: 0, filled: 0, proposed: 0, changedYears: [] })
 
       source.version = 2
       const corrected = await service.retrieve(USER)

@@ -1,6 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common'
-import { expectedLetterOn, prefillPlan, prefillYears, reportDeviations, todayIso, type PrefillPlan, type ReportDeviation, type TaxOfficeReport } from '@steuereule/core'
+import { Inject, Injectable, Logger } from '@nestjs/common'
+import { backgroundRetrievalDue, expectedLetterOn, prefillPlan, prefillYears, reportDeviations, todayIso, type PrefillPlan, type ReportDeviation, type TaxOfficeReport } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
+import { runAsDatabaseUser, withSystemDatabaseAccess } from '../common/database-identity.js'
 import { ConflictError, InvalidInputError, NotFoundError, UnprocessableError } from '../common/domain-error.js'
 import { ConfirmationService } from '../confirmation/confirmation.service.js'
 import { PROFILE_REPOSITORY, type ProfileRepository } from '../profile/profile.repository.js'
@@ -25,7 +26,27 @@ export interface RetrievalSummary {
   readonly filled: number
   /** Fields that kept their value and got the report as a proposal beside it. */
   readonly proposed: number
+  /** The tax years of the new or corrected reports, newest first. */
+  readonly changedYears: readonly number[]
 }
+
+/** One account whose background retrieval found new or corrected reports: the notice goes to it (ADR-0121 rule 11). */
+export interface ChangedRetrieval {
+  readonly userId: string
+  readonly changedYears: readonly number[]
+}
+
+export interface BackgroundRetrievalResult {
+  /** Accounts retrieved in this run. */
+  readonly retrieved: number
+  /** Retrievals that failed; they are due again in the next run. */
+  readonly failed: number
+  readonly changed: readonly ChangedRetrieval[]
+}
+
+/** The most accounts one run retrieves: the hourly run picks up the rest, so the tax office is asked in small steps. */
+export const BACKGROUND_RETRIEVALS_PER_RUN = 50
+const PAGE_SIZE = 200
 
 export interface YearReports {
   readonly reports: readonly TaxOfficeReport[]
@@ -33,7 +54,7 @@ export interface YearReports {
   readonly deviations: readonly ReportDeviation[]
 }
 
-const NOTHING: RetrievalSummary = { changedReports: 0, filled: 0, proposed: 0 }
+const NOTHING: RetrievalSummary = { changedReports: 0, filled: 0, proposed: 0, changedYears: [] }
 
 /**
  * The Belegabruf (ADR-0121): the request for the authorisation, the code, the retrieval and its comparison with the
@@ -42,6 +63,8 @@ const NOTHING: RetrievalSummary = { changedReports: 0, filled: 0, proposed: 0 }
  */
 @Injectable()
 export class PrefillService {
+  private readonly logger = new Logger(PrefillService.name)
+
   constructor(
     @Inject(PREFILL_REPOSITORY) private readonly repository: PrefillRepository,
     @Inject(PREFILL_SOURCE) private readonly source: PrefillSource,
@@ -96,6 +119,7 @@ export class PrefillService {
     const years = prefillYears(todayIso(now), await this.repository.closedYears(userId))
     const reports = await this.source.retrieve(taxId, record.code, years)
     const changed = new Set(await this.repository.storeReports(userId, reports, now))
+    const changedYears = [...new Set(reports.filter((r) => changed.has(r.id)).map((r) => r.taxYear))].sort((a, b) => b - a)
     let filled = 0
     let proposed = 0
     for (const year of years) {
@@ -109,7 +133,43 @@ export class PrefillService {
     }
     await this.repository.saveAuthorization(userId, { ...record, lastRetrievedAt: now })
     await this.audit.append({ userId, action: 'WRITE', resource: 'belegabruf_abruf' })
-    return { changedReports: changed.size, filled, proposed }
+    return { changedReports: changed.size, filled, proposed, changedYears }
+  }
+
+  /**
+   * The background retrieval (ADR-0121 rule 8), a step of the scheduled run: every account whose retrieval is set
+   * up and due, at most `limit`. Which accounts are due is read on the system path, which sees no code and no
+   * report; each retrieval then runs as its own account, as if the person had asked for it. A failed retrieval
+   * keeps its last date, so it is due again in the next run.
+   */
+  async retrieveDue(now: Date = new Date(), limit: number = BACKGROUND_RETRIEVALS_PER_RUN): Promise<BackgroundRetrievalResult> {
+    if (!this.source.available) return { retrieved: 0, failed: 0, changed: [] }
+    const today = todayIso(now)
+    const due: string[] = []
+    let after: string | null = null
+    await withSystemDatabaseAccess('prefill-sweep', async () => {
+      while (due.length < limit) {
+        const page = await this.repository.listActiveAuthorizations(after, PAGE_SIZE)
+        for (const entry of page) if (due.length < limit && backgroundRetrievalDue(today, now, entry.lastRetrievedAt)) due.push(entry.userId)
+        if (page.length < PAGE_SIZE) break
+        after = page.at(-1)!.userId
+      }
+    })
+    let retrieved = 0
+    let failed = 0
+    const changed: ChangedRetrieval[] = []
+    for (const userId of due) {
+      try {
+        const summary = await runAsDatabaseUser(userId, () => this.retrieve(userId, now))
+        retrieved += 1
+        if (summary.changedReports > 0) changed.push({ userId, changedYears: summary.changedYears })
+      } catch (error) {
+        failed += 1
+        // The account is not named: the log says only that one retrieval of the run failed, and why.
+        this.logger.warn(`Background retrieval failed: ${error instanceof Error ? error.name : 'unknown'}`)
+      }
+    }
+    return { retrieved, failed, changed }
   }
 
   async yearReports(userId: string, taxYear: number): Promise<YearReports> {

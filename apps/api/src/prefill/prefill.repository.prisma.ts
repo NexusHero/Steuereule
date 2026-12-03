@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { TAX_OFFICE_REPORT_KINDS, type TaxOfficeReport } from '@steuereule/core'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
-import type { PrefillAuthorizationRecord, PrefillRepository } from './prefill.repository.js'
+import type { ActivePrefillAuthorization, PrefillAuthorizationRecord, PrefillRepository } from './prefill.repository.js'
 
 /** A year still being worked on (ADR-0039); every other state has been filed or settled. */
 const OPEN_YEAR_STATUSES = ['entwurf', 'pruefung']
@@ -48,6 +48,15 @@ export class PrismaPrefillRepository implements PrefillRepository {
   async closedYears(userId: string): Promise<number[]> {
     const rows = await this.prisma.taxYear.findMany({ where: { userId, status: { notIn: OPEN_YEAR_STATUSES } }, select: { taxYear: true } })
     return rows.map((row) => row.taxYear)
+  }
+
+  async listActiveAuthorizations(afterUserId: string | null, limit: number): Promise<ActivePrefillAuthorization[]> {
+    return this.prisma.prefillAuthorization.findMany({
+      where: { status: 'aktiv', code: { not: null }, ...(afterUserId === null ? {} : { userId: { gt: afterUserId } }) },
+      orderBy: { userId: 'asc' },
+      select: { userId: true, lastRetrievedAt: true },
+      take: limit,
+    })
   }
 
   async deleteAll(userId: string): Promise<void> {

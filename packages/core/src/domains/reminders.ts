@@ -2,9 +2,17 @@ import { appealDeadline } from './assessment'
 import { dayNumber, filingDeadlineFor, isSupportedDeadlineYear } from './deadlines'
 import { isTaxYearStatus, type TaxYearStatus } from './tax-year-status'
 
-/** The kinds of reminder (ADR-0118 §1): a closed set, extended by a new value and a new source function. */
-export type ReminderKind = 'objection-deadline' | 'filing-deadline'
-export const REMINDER_KINDS: readonly ReminderKind[] = ['objection-deadline', 'filing-deadline']
+/** The kinds of reminder about a deadline (ADR-0118 §1), each with its source function below. */
+export type DeadlineReminderKind = 'objection-deadline' | 'filing-deadline'
+export const DEADLINE_REMINDER_KINDS: readonly DeadlineReminderKind[] = ['objection-deadline', 'filing-deadline']
+
+/**
+ * The kinds of reminder (ADR-0118 §1): a closed set, extended by a new value. Besides the deadlines, the notice that
+ * the weekly Belegabruf found new or corrected reports (ADR-0121 rule 11); it has no deadline and is sent by the
+ * retrieval, not by the deadline planner.
+ */
+export type ReminderKind = DeadlineReminderKind | 'new-tax-office-reports'
+export const REMINDER_KINDS: readonly ReminderKind[] = ['objection-deadline', 'filing-deadline', 'new-tax-office-reports']
 
 /** The channels a reminder goes out on (ADR-0118 §6). Web and app push follow as further values. */
 export type ReminderChannel = 'email'
@@ -13,6 +21,9 @@ export const REMINDER_CHANNELS: readonly ReminderChannel[] = ['email']
 /** Days before the deadline a reminder is sent, fixed for the first cut (ADR-0118 §1). */
 export type ReminderOffset = 7 | 1
 export const REMINDER_OFFSETS_DAYS: readonly ReminderOffset[] = [7, 1]
+
+/** The offset a notice without a deadline is logged under in the delivery log: one per account, kind and day. */
+export const NOTICE_OFFSET_DAYS = 0
 
 /** @pure-helper — reads a stored kind back: a value outside the set is no kind, not a guess. */
 export function isReminderKind(value: string): value is ReminderKind {
@@ -26,7 +37,7 @@ export function isReminderChannel(value: string): value is ReminderChannel {
 
 /** A deadline a reminder can be about. */
 export interface ReminderDeadline {
-  readonly kind: ReminderKind
+  readonly kind: DeadlineReminderKind
   readonly taxYear: number
   /** The last day, ISO yyyy-mm-dd. */
   readonly endsOn: string

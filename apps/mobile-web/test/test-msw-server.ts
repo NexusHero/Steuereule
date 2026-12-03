@@ -415,6 +415,7 @@ export const server = setupServer(
     settings: [
       { kind: 'objection-deadline', channel: 'email', enabled: false },
       { kind: 'filing-deadline', channel: 'email', enabled: false },
+      { kind: 'new-tax-office-reports', channel: 'email', enabled: false },
     ],
   }),
   // ADR-0121 rule 16 — the Belegabruf stays invisible until a source is set up.

@@ -17,6 +17,7 @@ import { APP_NS } from '../../i18n/resources'
 import { useAccountSession } from '../../auth/useAccountSession'
 import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
+import { PrefillNoticeSwitch } from './PrefillNoticeSwitch'
 
 const date = (iso: string | null | undefined) => (iso ? (toGermanDate(iso.slice(0, 10)) ?? iso) : '')
 
@@ -177,6 +178,8 @@ export function ProfilePrefillSection() {
           </Button>
         </>
       ) : null}
+
+      <PrefillNoticeSwitch verified={verified} />
 
       {result === null ? null : (
         <Text style={styles.description} accessibilityRole="alert" testID="profil-belegabruf-ergebnis">

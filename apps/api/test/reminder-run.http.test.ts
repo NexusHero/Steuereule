@@ -4,9 +4,13 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { filingDeadlineFor } from '@steuereule/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EMAIL_SENDER, type EmailSender } from '../src/auth/email-sender.js'
+import { FakePrefillSource } from '../src/prefill/fake-prefill-source.js'
+import { PREFILL_REPOSITORY } from '../src/prefill/prefill.repository.js'
+import { PROFILE_REPOSITORY } from '../src/profile/profile.repository.js'
 import { REMINDER_REPOSITORY } from '../src/reminders/reminder.repository.js'
 import { ReminderRunService, UNSUBSCRIBE_TOKENS } from '../src/reminders/reminder-run.service.js'
 import type { UnsubscribeTokens } from '../src/reminders/unsubscribe-token.js'
+import type { FakePrefillRepository } from './fakes/fake-prefill.repository.js'
 import type { FakeReminderRepository } from './fakes/fake-reminder.repository.js'
 import { buildTestApp } from './support/build-test-app.js'
 
@@ -49,6 +53,69 @@ describe('the run as the app wires it', () => {
     expect(email.subject).toBe('Abgabefrist für deine Steuererklärung 2025 endet heute')
     expect(email.listUnsubscribe).toMatch(/\/v1\/erinnerungen\/abmelden\?token=/)
     expect(email.text).toMatch(/\/erinnerungen\/abmelden\?token=/)
+  })
+})
+
+describe('the weekly Belegabruf in the run (ADR-0121 rules 8 and 11)', () => {
+  const MARCH = new Date('2027-03-10T09:00:00Z')
+
+  async function setup() {
+    const source = new FakePrefillSource()
+    app = (await buildTestApp({ prefillSource: source })).app
+    await app.get(PROFILE_REPOSITORY).upsert('user-prefill', { firstName: 'Mara', lastName: 'Muster', steuerId: '98765432109', steuernummer: null })
+    const prefill: FakePrefillRepository = app.get(PREFILL_REPOSITORY)
+    await prefill.saveAuthorization('user-prefill', { status: 'aktiv', requestedOn: null, code: 'AB12C-3DE45', activatedAt: new Date('2027-02-01T00:00:00Z'), lastRetrievedAt: new Date('2027-03-01T09:00:00Z') })
+    const reminders: FakeReminderRepository = app.get(REMINDER_REPOSITORY)
+    reminders.accounts.set('user-prefill', { email: 'mara@beispiel.de', emailVerified: true, assessments: [], taxYears: [] })
+    const sendReminder = vi.spyOn(app.get<EmailSender>(EMAIL_SENDER), 'sendReminder').mockResolvedValue()
+    return { source, prefill, reminders, sendReminder }
+  }
+
+  it('retrieves a week after the last retrieval and sends the notice the account switched on, without tax data', async () => {
+    const { prefill, reminders, sendReminder } = await setup()
+    await reminders.grant('user-prefill', 'new-tax-office-reports', 'email', new Date('2027-02-01T00:00:00Z'))
+
+    const result = await app!.get(ReminderRunService).run(MARCH)
+
+    expect(result.prefill).toMatchObject({ retrieved: 1, failed: 0, changed: 1, noticesSent: 1 })
+    expect((await prefill.findAuthorization('user-prefill'))?.lastRetrievedAt).toEqual(MARCH)
+    const [email] = sendReminder.mock.calls[0]!
+    expect(email.to).toBe('mara@beispiel.de')
+    expect(email.subject).toMatch(/^Neue Meldungen vom Finanzamt für /)
+    expect(email.text).not.toMatch(/48000|48\.000|Beispiel|Lohnsteuer/)
+  })
+
+  it('without the consent it retrieves all the same and sends nothing; an hour later it waits for the week', async () => {
+    const { sendReminder } = await setup()
+    expect((await app!.get(ReminderRunService).run(MARCH)).prefill).toMatchObject({ retrieved: 1, noticesSent: 0 })
+    expect((await app!.get(ReminderRunService).run(new Date(MARCH.getTime() + 3_600_000))).prefill).toMatchObject({ retrieved: 0 })
+    expect(sendReminder).not.toHaveBeenCalled()
+  })
+
+  it('a retrieval that finds nothing new sends no notice', async () => {
+    const { reminders, sendReminder } = await setup()
+    await reminders.grant('user-prefill', 'new-tax-office-reports', 'email', new Date('2027-02-01T00:00:00Z'))
+    await app!.get(ReminderRunService).run(MARCH)
+    const later = await app!.get(ReminderRunService).run(new Date('2027-03-17T09:00:00Z'))
+    expect(later.prefill).toMatchObject({ retrieved: 1, changed: 0, noticesSent: 0 })
+    expect(sendReminder).toHaveBeenCalledTimes(1)
+  })
+
+  it('a corrected report is new again, so the next week sends a notice once more', async () => {
+    const { source, reminders, sendReminder } = await setup()
+    await reminders.grant('user-prefill', 'new-tax-office-reports', 'email', new Date('2027-02-01T00:00:00Z'))
+    await app!.get(ReminderRunService).run(MARCH)
+    source.version = 2
+    expect((await app!.get(ReminderRunService).run(new Date('2027-03-17T09:00:00Z'))).prefill).toMatchObject({ changed: 1, noticesSent: 1 })
+    expect(sendReminder).toHaveBeenCalledTimes(2)
+  })
+
+  it('waits in January, and counts a failed retrieval without stopping the run', async () => {
+    const { source } = await setup()
+    expect((await app!.get(ReminderRunService).run(new Date('2027-01-20T09:00:00Z'))).prefill).toMatchObject({ retrieved: 0, failed: 0 })
+    vi.spyOn(source, 'retrieve').mockRejectedValueOnce(new Error('ERiC down'))
+    expect((await app!.get(ReminderRunService).run(MARCH)).prefill).toMatchObject({ retrieved: 0, failed: 1 })
+    expect((await app!.get(ReminderRunService).run(new Date(MARCH.getTime() + 3_600_000))).prefill).toMatchObject({ retrieved: 1, failed: 0 })
   })
 })
 
