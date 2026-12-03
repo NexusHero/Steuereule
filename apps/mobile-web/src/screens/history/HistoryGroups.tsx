@@ -11,6 +11,7 @@ import { buildAmountChart, type ChartModel } from './historyChartModel'
 import { germanDate, joinList, percent, signedEuro, signedPercent } from './historyFormat'
 import type { HistoryGroupTab } from './historyInsights'
 import { historyStyles } from './historyStyles'
+import { LabelValueRows } from './LabelValueRows'
 import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 
 /**
@@ -46,17 +47,6 @@ function Card({ title, sub, children, testID }: { readonly title: string; readon
       </Text>
       {sub ? <Text style={s.sub}>{sub}</Text> : null}
       {children}
-    </View>
-  )
-}
-
-function Line({ label, value, testID }: { readonly label: string; readonly value: string; readonly testID?: string }) {
-  const t = useTheme()
-  const s = makeStyles(t)
-  return (
-    <View style={s.line} testID={testID}>
-      <Text style={s.lineLabel}>{label}</Text>
-      <Text style={s.lineValue}>{value}</Text>
     </View>
   )
 }
@@ -147,12 +137,14 @@ function CrossBorderPanel({ group }: { readonly group: CrossBorderGroupDto }) {
   return (
     <View style={s.section} testID="verlauf-gruppe-schweiz">
       <Card title={tr('verlauf.gruppe.schweiz.kursTitel')} testID="verlauf-gruppe-schweiz-kurs">
-        {group.years.map((y) => (
-          <View key={`${y.year}-${y.person}`} style={s.entry}>
-            <Line label={who(String(y.year), y.person)} value={tr('verlauf.gruppe.schweiz.kursZeile', { kurs: rate(y.rate), chf: whole(y.grossChf), eur: formatEuro(Math.round(y.grossEur)) })} />
-            {y.rateChangePercent !== null ? <Text style={s.muted}>{tr('verlauf.gruppe.schweiz.kursAenderung', { prozent: signedPercent(y.rateChangePercent) })}</Text> : null}
-          </View>
-        ))}
+        <LabelValueRows
+          rows={group.years.map((y) => ({
+            label: who(String(y.year), y.person),
+            value: tr('verlauf.gruppe.schweiz.kursZeile', { kurs: rate(y.rate), chf: whole(y.grossChf), eur: formatEuro(Math.round(y.grossEur)) }),
+            note: y.rateChangePercent !== null ? tr('verlauf.gruppe.schweiz.kursAenderung', { prozent: signedPercent(y.rateChangePercent) }) : undefined,
+          }))}
+          style={s.cardRows}
+        />
       </Card>
       <Card title={qstTitle} testID="verlauf-gruppe-schweiz-quellensteuer">
         <Chart model={buildAmountChart(credited, 'bar')} title={qstTitle} testID="verlauf-gruppe-diagramm" />
@@ -266,14 +258,14 @@ function CapitalPanel({ years }: { readonly years: readonly CapitalYearDto[] }) 
   return (
     <View style={s.section} testID="verlauf-gruppe-kapital">
       <Card title={title} testID="verlauf-gruppe-kapital-pauschbetrag">
-        {years.map((y) => (
-          <View key={y.year} style={s.entry}>
-            <Line label={String(y.year)} value={tr('verlauf.gruppe.kapital.zeile', { genutzt: whole(y.allowanceUsed), grenze: formatEuro(y.allowanceLimit) })} />
-            <Text style={s.muted}>
-              {y.fullyUsed ? tr('verlauf.gruppe.kapital.voll', { betrag: formatEuro(Math.round(y.aboveAllowance)) }) : tr('verlauf.gruppe.kapital.frei', { betrag: formatEuro(Math.round(y.allowanceLimit - y.allowanceUsed)) })}
-            </Text>
-          </View>
-        ))}
+        <LabelValueRows
+          rows={years.map((y) => ({
+            label: String(y.year),
+            value: tr('verlauf.gruppe.kapital.zeile', { genutzt: whole(y.allowanceUsed), grenze: formatEuro(y.allowanceLimit) }),
+            note: y.fullyUsed ? tr('verlauf.gruppe.kapital.voll', { betrag: formatEuro(Math.round(y.aboveAllowance)) }) : tr('verlauf.gruppe.kapital.frei', { betrag: formatEuro(Math.round(y.allowanceLimit - y.allowanceUsed)) }),
+          }))}
+          style={s.cardRows}
+        />
         <Text style={s.muted}>{tr('verlauf.gruppe.kapital.toepfe')}</Text>
       </Card>
       <Card title={tr('verlauf.gruppe.kapital.guenstigerTitel')} testID="verlauf-gruppe-kapital-guenstiger">
@@ -309,13 +301,13 @@ function PensionPanel({ group }: { readonly group: PensionGroupDto }) {
     <View style={s.section} testID="verlauf-gruppe-rente">
       <Card title={title} testID="verlauf-gruppe-rente-jahre">
         {facts.length > 0 ? <Text style={s.body}>{joinList(facts, tr)}</Text> : null}
-        {group.years.map((y) => (
-          <Line
-            key={y.year}
-            label={String(y.year)}
-            value={[y.amount === null ? tr('verlauf.nochOffenKurz') : formatEuro(Math.round(y.amount)), y.taxablePart === null ? null : tr('verlauf.gruppe.rente.zeile', { betrag: formatEuro(Math.round(y.taxablePart)) })].filter(Boolean).join(' · ')}
-          />
-        ))}
+        <LabelValueRows
+          rows={group.years.map((y) => ({
+            label: String(y.year),
+            value: [y.amount === null ? tr('verlauf.nochOffenKurz') : formatEuro(Math.round(y.amount)), y.taxablePart === null ? null : tr('verlauf.gruppe.rente.zeile', { betrag: formatEuro(Math.round(y.taxablePart)) })].filter(Boolean).join(' · '),
+          }))}
+          style={s.cardRows}
+        />
         <Text style={s.owlText}>{tr('verlauf.gruppe.rente.warum')}</Text>
       </Card>
       <GroupTable

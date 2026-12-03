@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { FLOW_CONTENT_MAX_WIDTH, useTheme, type UiTheme } from '@steuereule/ui'
-import { InsightRows } from './InsightRows'
+import { LabelValueRows } from './LabelValueRows'
 import { historyStyles } from './historyStyles'
 import type { Insight } from './historyTrends'
 
@@ -36,7 +36,7 @@ export function InsightLine({ insight, testID, detailTestID }: InsightLineProps)
       </Pressable>
       {open ? (
         <View style={s.derivation} testID={detailTestID ?? `${testID}-herleitung`}>
-          <InsightRows rows={insight.rows} style={s.rows} />
+          <LabelValueRows rows={insight.rows} style={s.rows} />
           {insight.notes.map((n) => (
             <Text key={n} style={s.muted}>
               {n}

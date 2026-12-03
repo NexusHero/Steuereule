@@ -8,7 +8,7 @@ import { HistoryChart } from './HistoryChart'
 import { GroupTable } from './HistoryGroups'
 import { CoupleNote } from './HistoryYearInsights'
 import { InsightLine } from './InsightLine'
-import { InsightRows } from './InsightRows'
+import { LabelValueRows } from './LabelValueRows'
 import { historyStyles } from './historyStyles'
 import { balanceModel, coupleChart, coupleTable, pensionModel } from './historyTrends'
 
@@ -70,7 +70,7 @@ function BalanceCard({ data }: { readonly data: YearHistoryResponseDto }) {
       <Text style={s.cardTitle} accessibilityRole="header">
         {tr('verlauf.einblick.bilanz.titel')}
       </Text>
-      <InsightRows rows={model.lines} style={s.cardRows} />
+      <LabelValueRows rows={model.lines} style={s.cardRows} />
       {model.owl !== null ? (
         <View style={s.owlBox} testID="verlauf-bilanz-eule">
           <Text style={s.owlLabel}>{tr('verlauf.eule.label')}</Text>

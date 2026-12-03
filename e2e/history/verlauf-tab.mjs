@@ -165,7 +165,7 @@ async function main() {
     const see = async (id, timeout = 15_000) => byId(id).waitFor({ state: 'visible', timeout }).catch(() => fail(`${id} should be visible`))
     const textOf = async (id) => (await byId(id).innerText()).replace(/ /g, ' ')
     // A derivation's rows as the list a screen reader hears: each item its label and its value.
-    const rowsOf = async (id) => Promise.all((await byId(id).getByRole('listitem').all()).map(async (row) => (await row.locator(':scope > *').allInnerTexts()).map((cell) => cell.replace(/\u00a0/g, ' '))))
+    const rowsOf = async (id) => Promise.all((await byId(id).getByRole('listitem').all()).map(async (row) => (await row.locator(':scope > :first-child > *').allInnerTexts()).map((cell) => cell.replace(/\u00a0/g, ' '))))
     const hasRow = (rows, label, value) => rows.some(([l, v]) => l === label && v === value)
 
     let history = HISTORY

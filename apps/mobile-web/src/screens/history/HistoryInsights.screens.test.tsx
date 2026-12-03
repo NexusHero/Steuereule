@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { renderWithQuery } from '../../../test/test-render'
+import { plain, rowsOf } from '../../../test/test-rows'
 import { server } from '../../../test/test-msw-server'
 import { HISTORY_NO_TRENDS, HISTORY_WITH_TRENDS } from '../../../test/test-history-trends-fixture'
 import type { YearHistoryResponseDto } from '@steuereule/api-client'
@@ -13,10 +14,7 @@ import { HistoryDevelopmentScreen } from './HistoryDevelopmentScreen'
 import { HistoryDocumentsScreen } from './HistoryDocumentsScreen'
 import { HistoryYearScreen } from './HistoryYearScreen'
 
-const plain = (value: string | null) => (value ?? '').replace(/ /g, ' ')
 const text = (id: string) => plain(screen.getByTestId(id).textContent)
-/** The derivation's rows as the list a screen reader hears, each item its label and its value. */
-const rowsOf = (id: string) => within(screen.getByTestId(id)).getAllByRole('listitem').map((row) => Array.from(row.children, (cell) => plain(cell.textContent)))
 const serve = (body: YearHistoryResponseDto) => server.use(http.get('*/v1/verlauf', () => HttpResponse.json(body)))
 
 function setViewportWidth(width: number) {
