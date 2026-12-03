@@ -147,7 +147,7 @@ export class StatisticsYearDto {
 
 export class OwlBalanceDto {
   @ApiProperty({ type: String, example: '2026-12-03', description: 'The day of the first confirmed owl draft: „seit“.' }) since!: string
-  @ApiProperty({ type: Number, description: 'The sum of the effects as estimated when the user confirmed each draft.' }) sumEur!: number
+  @ApiProperty({ type: RangeDto, description: 'The sum of the effects as estimated when the user confirmed each draft: a range, from the lower and from the upper end of each estimate.' }) sum!: RangeDto
   @ApiProperty({ type: Number }) count!: number
 }
 

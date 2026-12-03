@@ -1310,8 +1310,9 @@ model OwlEffect {
   actionId    String   @map("aktionId")
   /// The field the draft wrote (a provenance key); it names what the user has, so it is encrypted too.
   fieldKey    String   @map("feldschluessel") /// @encrypted?mode=strict
-  /// The change of the refund in whole euros, as text.
-  effectEur   String   @map("wirkungEur") /// @encrypted?mode=strict
+  /// The change of the refund in whole euros, as text: at the lower and at the upper end of the estimate (never one midpoint).
+  effectFromEur String @map("wirkungVonEur") /// @encrypted?mode=strict
+  effectToEur   String @map("wirkungBisEur") /// @encrypted?mode=strict
   /// The day of the confirmation (ISO yyyy-mm-dd). Clear: it carries no amount.
   confirmedOn String   @map("bestaetigtAm")
   createdAt   DateTime @default(now())

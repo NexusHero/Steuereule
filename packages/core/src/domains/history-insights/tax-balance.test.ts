@@ -26,13 +26,13 @@ describe('taxBalance', () => {
   it('has no estimate sum when no year is an estimate', () => {
     expect(taxBalance([{ year: 2022, incomeTax: exact(1), refund: exact(1) }], []).incomeTaxEstimated).toBeNull()
   })
-  it('sums the owl effects since the day of the first one, as an estimate at the time of the confirmation', () => {
+  it('sums the owl effects as a range since the day of the first one, as an estimate at the time of the confirmation', () => {
     const balance = taxBalance([], [
-      { year: 2024, fieldKey: 'pendler.km', effectEur: 120, day: '2026-03-02' },
-      { year: 2024, fieldKey: 'arbeitsmittel.x', effectEur: 45, day: '2026-02-11' },
-      { year: 2025, fieldKey: 'spenden.y', effectEur: -5, day: '2026-04-01' },
+      { year: 2024, fieldKey: 'pendler.km', effectFromEur: 100, effectToEur: 140, day: '2026-03-02' },
+      { year: 2024, fieldKey: 'arbeitsmittel.x', effectFromEur: 45, effectToEur: 45, day: '2026-02-11' },
+      { year: 2025, fieldKey: 'spenden.y', effectFromEur: -5, effectToEur: 10, day: '2026-04-01' },
     ])
-    expect(balance.owl).toEqual({ since: '2026-02-11', sumEur: 160, count: 3 })
+    expect(balance.owl).toEqual({ since: '2026-02-11', sum: { from: 140, to: 195 }, count: 3 })
   })
   it('shows no owl value before the first confirmation', () => {
     expect(taxBalance([], []).owl).toBeNull()

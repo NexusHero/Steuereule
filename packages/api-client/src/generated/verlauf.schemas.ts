@@ -1617,8 +1617,8 @@ export interface BalanceEstimateDto {
 export interface OwlBalanceDto {
   /** The day of the first confirmed owl draft: „seit“. */
   since: string;
-  /** The sum of the effects as estimated when the user confirmed each draft. */
-  sumEur: number;
+  /** The sum of the effects as estimated when the user confirmed each draft: a range, from the lower and from the upper end of each estimate. */
+  sum: RangeDto;
   count: number;
 }
 

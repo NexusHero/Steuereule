@@ -155,12 +155,12 @@ describe('YearHistoryTrendsService', () => {
   it('adds the owl’s recorded effect to the balance since the first day, and the Bescheide exactly', async () => {
     const owl = new FakeOwlEffectRepository()
     await owl.append([
-      { userId: USER, taxYear: 2025, actionId: 'x1', fieldKey: 'a.b', effectEur: 120, confirmedOn: '2026-12-05' },
-      { userId: USER, taxYear: 2025, actionId: 'x2', fieldKey: 'a.c', effectEur: 30, confirmedOn: '2026-12-03' },
-      { userId: 'someone-else', taxYear: 2025, actionId: 'x3', fieldKey: 'a.d', effectEur: 999, confirmedOn: '2026-01-01' },
+      { userId: USER, taxYear: 2025, actionId: 'x1', fieldKey: 'a.b', effectFromEur: 100, effectToEur: 140, confirmedOn: '2026-12-05' },
+      { userId: USER, taxYear: 2025, actionId: 'x2', fieldKey: 'a.c', effectFromEur: 30, effectToEur: 30, confirmedOn: '2026-12-03' },
+      { userId: 'someone-else', taxYear: 2025, actionId: 'x3', fieldKey: 'a.d', effectFromEur: 999, effectToEur: 999, confirmedOn: '2026-01-01' },
     ])
     const { balance } = await build(NO_DATA, owl)
-    expect(balance.owl).toEqual({ since: '2026-12-03', sumEur: 150, count: 2 })
+    expect(balance.owl).toEqual({ since: '2026-12-03', sum: { from: 130, to: 170 }, count: 2 })
     expect(balance.incomeTaxAssessed).toEqual({ sum: Math.round(splittingTariff(50_000, 0, 2023)) + Math.round(splittingTariff(52_000, 0, 2024)), years: [2023, 2024] })
     expect(balance.incomeTaxEstimated).toEqual({ range: { from: 9_000, to: 9_500 }, years: [2025] })
     expect(balance.refundsReceived).toEqual({ sum: 1_450, years: [2023, 2024] })

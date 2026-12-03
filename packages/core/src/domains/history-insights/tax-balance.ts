@@ -12,8 +12,9 @@ export interface BalanceYear {
 export interface OwlEffectEntry {
   readonly year: number
   readonly fieldKey: string
-  /** The change of the refund in euros by the app's own estimate; positive = more refund. */
-  readonly effectEur: number
+  /** The change of the refund in euros by the app's own estimate, at its lower and at its upper end; positive = more refund. */
+  readonly effectFromEur: number
+  readonly effectToEur: number
   /** The day of the confirmation, `YYYY-MM-DD`. */
   readonly day: string
 }
@@ -26,7 +27,7 @@ export interface TaxBalance {
   /** Years with neither a Bescheid nor an estimate: they are in no sum. */
   readonly yearsWithoutFigures: readonly number[]
   /** The owl's effect since the first confirmed draft; null before the first one. */
-  readonly owl: { readonly since: string; readonly sumEur: number; readonly count: number } | null
+  readonly owl: { readonly since: string; readonly sum: Range; readonly count: number } | null
 }
 
 const sum = (values: readonly number[]): number => values.reduce((total, v) => total + v, 0)
@@ -47,6 +48,6 @@ export function taxBalance(years: readonly BalanceYear[], owlEffects: readonly O
     refundsReceived: { sum: sum(refunds.filter((r) => r.value > 0).map((r) => r.value)), years: refunds.filter((r) => r.value > 0).map((r) => r.year) },
     backPayments: { sum: sum(refunds.filter((r) => r.value < 0).map((r) => -r.value)), years: refunds.filter((r) => r.value < 0).map((r) => r.year) },
     yearsWithoutFigures: years.filter((y) => y.incomeTax.tier === 'offen' && y.refund.tier === 'offen').map((y) => y.year),
-    owl: owlEffects.length === 0 ? null : { since: days[0]!, sumEur: sum(owlEffects.map((e) => e.effectEur)), count: owlEffects.length },
+    owl: owlEffects.length === 0 ? null : { since: days[0]!, sum: { from: sum(owlEffects.map((e) => e.effectFromEur)), to: sum(owlEffects.map((e) => e.effectToEur)) }, count: owlEffects.length },
   }
 }

@@ -270,7 +270,8 @@ const EXPECTED_ENCRYPTED_FIELDS: ExpectedEncryptedField[] = [
   { model: 'AssistantTask', field: 'text', encrypt: true, strictDecryption: true },
   // ADR-0120: the field a confirmed draft wrote and the change of the refund it was worth.
   { model: 'OwlEffect', field: 'fieldKey', encrypt: true, strictDecryption: true },
-  { model: 'OwlEffect', field: 'effectEur', encrypt: true, strictDecryption: true },
+  { model: 'OwlEffect', field: 'effectFromEur', encrypt: true, strictDecryption: true },
+  { model: 'OwlEffect', field: 'effectToEur', encrypt: true, strictDecryption: true },
   // ADR-0109: who the customers are. A database leak alone must not say.
   { model: 'User', field: 'name', encrypt: true, strictDecryption: true },
   { model: 'User', field: 'email', encrypt: true, strictDecryption: true },

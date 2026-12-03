@@ -25735,9 +25735,13 @@
             "example": "2026-12-03",
             "description": "The day of the first confirmed owl draft: „seit“."
           },
-          "sumEur": {
-            "type": "number",
-            "description": "The sum of the effects as estimated when the user confirmed each draft."
+          "sum": {
+            "description": "The sum of the effects as estimated when the user confirmed each draft: a range, from the lower and from the upper end of each estimate.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RangeDto"
+              }
+            ]
           },
           "count": {
             "type": "number"
@@ -25745,7 +25749,7 @@
         },
         "required": [
           "since",
-          "sumEur",
+          "sum",
           "count"
         ]
       },

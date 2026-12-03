@@ -30,6 +30,24 @@ export function effectFromEstimates(states: { readonly before: TaxEstimateStatus
 }
 
 
+/** The change of the refund as a range: at the lower ends and at the upper ends of the two estimates, ordered. */
+export type AdvisorEffectRange = { readonly kind: 'computed'; readonly from: number; readonly to: number } | { readonly kind: 'not-computable'; readonly hint: string }
+
+/**
+ * What a draft changes in the refund, without the midpoint of the card: the estimates are ranges, so the change is
+ * one too (ADR-0098 §3). A draft whose card has no figure has no range either.
+ */
+export function effectRangeFromEstimates(states: { readonly before: TaxEstimateStatus; readonly after: TaxEstimateStatus } | null): AdvisorEffectRange {
+  if (states !== null && states.before.kind === 'spanne' && states.after.kind === 'spanne') {
+    const atLower = states.after.result.from - states.before.result.from
+    const atUpper = states.after.result.to - states.before.result.to
+    return { kind: 'computed', from: Math.min(atLower, atUpper), to: Math.max(atLower, atUpper) }
+  }
+  // Where the card has no figure it says why; the range says the same.
+  const card = effectFromEstimates(states)
+  return { kind: 'not-computable', hint: card.kind === 'not-computable' ? card.hint : '' }
+}
+
 /**
  * The effect of a draft on the refund by the app's own estimate: the one preview the draft's card and the
  * recorded effect of a confirmed draft (ADR-0120) both use. It holds no state and depends on neither the digest
@@ -53,6 +71,22 @@ export class AdvisorEffectPreviewer {
    * Only offered where a real transaction exists; in-memory setups keep the approximation.
    */
   previewEffectFor(userId: string, taxYear: number): ((target: AdvisorPreviewTarget) => Promise<AdvisorPreviewEffect>) | undefined {
+    const run = this.previewStatesFor(userId, taxYear)
+    if (run === undefined) return undefined
+    return async (target) => {
+      const states = await run(target)
+      return states === null ? effectFromEstimates(null) : effectFromEstimates(states)
+    }
+  }
+
+  /** The same preview, as the range of the change (ADR-0120): what the recorded effect of a confirmed draft is. */
+  previewEffectRangeFor(userId: string, taxYear: number): ((target: AdvisorPreviewTarget) => Promise<AdvisorEffectRange>) | undefined {
+    const run = this.previewStatesFor(userId, taxYear)
+    if (run === undefined) return undefined
+    return async (target) => effectRangeFromEstimates(await run(target))
+  }
+
+  private previewStatesFor(userId: string, taxYear: number): ((target: AdvisorPreviewTarget) => Promise<{ before: TaxEstimateStatus; after: TaxEstimateStatus } | null>) | undefined {
     const estimate = this.taxEstimate
     if (this.transactions === passThroughTransactionRunner) return undefined
     return async (target) => {
@@ -72,10 +106,10 @@ export class AdvisorEffectPreviewer {
       } catch (error) {
         if (!(error instanceof PreviewRollback)) {
           this.logger.warn(`effect preview failed for ${target.screen}: ${error instanceof Error ? error.message.slice(0, 200) : String(error)}`)
-          return { kind: 'not-computable', hint: 'Die Wirkung lässt sich gerade nicht berechnen.' }
+          return null
         }
       }
-      return effectFromEstimates(states)
+      return states
     }
   }
 }

@@ -1,12 +1,14 @@
 -- The effect of an owl draft the user confirmed (ADR-0120): year, field, the change of the refund by the app's own
--- estimate at the moment of the confirmation, and the day. The field and the effect are field-encrypted text.
+-- estimate at the moment of the confirmation (its lower and its upper end), and the day. The field and both ends
+-- of the effect are field-encrypted text.
 CREATE TABLE "EulenWirkung" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "steuerjahr" INTEGER NOT NULL,
     "aktionId" TEXT NOT NULL,
     "feldschluessel" TEXT NOT NULL,
-    "wirkungEur" TEXT NOT NULL,
+    "wirkungVonEur" TEXT NOT NULL,
+    "wirkungBisEur" TEXT NOT NULL,
     "bestaetigtAm" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
