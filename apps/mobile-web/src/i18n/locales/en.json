@@ -4462,7 +4462,116 @@
       "leer": "No documents yet: once a year is filed or has an assessment, it shows here.",
       "personSuffix": "{{was}} · {{person}}"
     },
-    "zitat": "“{{text}}”"
+    "zitat": "“{{text}}”",
+    "einblick": {
+      "warum": {
+        "titel": "Why? From {{von}} ({{vorjahr}}) to {{bis}} ({{jahr}})",
+        "gewechselt": "{{jahr}}: The filing type changed, so there is no split of the tax rate.",
+        "tarif": "Tariff",
+        "einkommen": "Income",
+        "abzuege": "Deductions",
+        "sonstiges": "Other",
+        "summe": "Change of the tax rate",
+        "reihenfolge": "The parts are worked out one after the other: first the {{jahr}} tariff on the {{vorjahr}} income, then the new income, then the new deductions. Another order would give other parts with the same sum.",
+        "sonstigesHinweis": "Other is what the tariff cannot explain: the tax in the notice differs from the tariff on the taxable income.",
+        "rechenweg": "Steps (tax rate by the tariff): {{weg}}.",
+        "schritt": {
+          "start": "Previous year",
+          "tariff": "Tariff",
+          "income": "Income",
+          "deductions": "Deductions"
+        }
+      },
+      "real": {
+        "titel": "In {{jahr}} prices: {{werte}}",
+        "brutto": "Gross {{wert}}",
+        "netto": "Net {{wert}}",
+        "schaetzung": "{{wert}} (estimate)",
+        "quelle": "Source: {{quelle}}, annual average {{datenjahr}}. The amounts are converted to {{jahr}} prices with the consumer price index; an estimate stays a range."
+      },
+      "kalt": {
+        "titel": "Bracket creep {{vorjahr}} → {{jahr}}: {{betrag}}",
+        "preise": "Prices compared with {{vorjahr}}",
+        "steuerNeu": "Tax on the old income, raised by the prices, under the {{jahr}} tariff",
+        "steuerAlt": "Old tax, raised by the prices",
+        "betrag": "Bracket creep",
+        "erklaerung": "This is the extra tax that arises only because the tariff does not follow prices, although the income buys no more."
+      },
+      "statistik": {
+        "zeile": "On average in your wage class: {{betrag}} (Destatis, {{jahr}})",
+        "person": "{{person}}: {{zeile}}",
+        "lohnklasse": "Your wage class (gross)",
+        "klasse": "{{von}} to {{bis}}",
+        "klasseOffen": "from {{von}}",
+        "deine": "Your work expenses",
+        "schnitt": "Average of the wage class",
+        "quelle": "Source: {{quelle}}, income tax statistics {{datenjahr}} of the Federal Statistical Office.",
+        "hinweis": "This is the average of all employees in this wage class, not data of other users. If you are below it, there may be items you have not entered yet, but there need not be."
+      },
+      "auffaellig": {
+        "zeile": "{{position}}: The tax office often asks about this – keep the receipts ready",
+        "positionSonst": "This position",
+        "wert": "Your value {{jahr}}",
+        "median": "Median of your years {{jahre}}",
+        "hinweis": "We do not judge the amount. It is well above your earlier years, and the tax office tends to ask here."
+      },
+      "wartezeit": {
+        "titel": "How long the refund lay with the tax office",
+        "zeile_one": "{{jahr}}: {{count}} month",
+        "zeile_other": "{{jahr}}: {{count}} months",
+        "unterMonat": "{{jahr}}: less than a month",
+        "von": "Counted from",
+        "bis": "To the notice on",
+        "herleitung": "Counted from the middle of the tax year, because wage tax is withheld evenly over the year, to the day of the notice.",
+        "freibetrag": "Work expenses above the lump sum ({{excess}}) made up most of this refund and saved {{saved}} in tax. With an allowance on the wage tax deduction (§ 39a EStG) this money comes within the year itself.",
+        "zumFreibetrag": "To the allowance"
+      },
+      "paare": {
+        "titel": "Joint or single over the years",
+        "sub": "What two single returns would cost minus the joint one. Plus: joint was cheaper.",
+        "etwa": "about {{wert}}",
+        "veranlagtKopf": "Filed",
+        "vorteilKopf": "Joint advantage",
+        "besserKopf": "Cheaper",
+        "veranlagt": {
+          "einzel": "single",
+          "zusammen": "joint"
+        },
+        "besser": {
+          "zusammen": "joint",
+          "einzel": "single",
+          "gleich": "equal",
+          "offen": "open"
+        }
+      },
+      "bilanz": {
+        "titel": "Balance over all years",
+        "festgesetzt": "Income tax by notice",
+        "geschaetzt": "Income tax, estimated (years without a notice)",
+        "spanne": "{{wert}} (estimate)",
+        "erstattungen": "Refunds received",
+        "nachzahlungen": "Back payments",
+        "jahre": "{{was}}: years {{jahre}}",
+        "ohneZahlen": "Without figures: {{jahre}}.",
+        "regel": "The sum by notice is exact. Estimated years stand apart as a range and are never added.",
+        "eule_one": "Since {{datum}}: {{betrag}} from one confirmed owl suggestion, estimated at the time of the confirmation.",
+        "eule_other": "Since {{datum}}: {{betrag}} from {{count}} confirmed owl suggestions, estimated at the time of the confirmation.",
+        "euleHinweis": "The owl's effect is the estimate when you confirmed the suggestion. Later changes to other answers do not move it. Earlier years have no value.",
+        "wieGerechnet": "How is this worked out?"
+      },
+      "rente": {
+        "titel": "Retirement provisions {{jahr}}",
+        "zeile": "{{eingetragen}} of at most {{hoechst}} basic provisions entered, {{frei}} still free",
+        "nochNichts": "No basic provisions entered yet: up to {{hoechst}} can be deducted",
+        "voll": "The cap of {{hoechst}} for basic provisions is used up",
+        "hoechst": "Cap {{jahr}}",
+        "eingetragen": "Entered",
+        "frei": "Still free",
+        "herleitung": "The cap applies under § 10 (3) EStG to the persons of the return. Free is what is still missing up to it.",
+        "mehr": "{{betrag}} more would save about {{spanne}} in tax",
+        "mehrHerleitung": "The extra amount lowers the taxable income. Worked out with the year's marginal rate over the range of your income, hence a range."
+      }
+    }
   },
   "business": {
     "zurueck": "Back",

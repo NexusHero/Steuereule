@@ -71,7 +71,7 @@ function Chart({ model, title, testID }: { readonly model: ChartModel; readonly 
 }
 
 /** The numbers behind a tab as a table, behind the same toggle as the key figures' table. */
-function GroupTable({ title, heads, rows, testID }: { readonly title: string; readonly heads: readonly string[]; readonly rows: readonly (readonly string[])[]; readonly testID: string }) {
+export function GroupTable({ title, heads, rows, testID }: { readonly title: string; readonly heads: readonly string[]; readonly rows: readonly (readonly string[])[]; readonly testID: string }) {
   const t = useTheme()
   const s = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)

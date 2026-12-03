@@ -77,8 +77,16 @@ function HistoryDevelopmentRoute({ navigation }: Props<'HistoryDevelopment'>) {
 }
 
 function HistoryDocumentsRoute({ navigation }: Props<'HistoryDocuments'>) {
-  const { onRegister, onLogin } = useShellState()
-  return <HistoryDocumentsScreen isGuest={useIsGuest()} onBack={() => navigation.navigate('HistoryHome', undefined, { pop: true })} onRegister={onRegister} onLogin={onLogin} />
+  const { openCockpitScreen, onRegister, onLogin } = useShellState()
+  return (
+    <HistoryDocumentsScreen
+      isGuest={useIsGuest()}
+      onBack={() => navigation.navigate('HistoryHome', undefined, { pop: true })}
+      onRegister={onRegister}
+      onLogin={onLogin}
+      onOpenAllowance={() => openCockpitScreen('CockpitHome')}
+    />
+  )
 }
 
 /** The tab „Verlauf“ (ADR-0098 §1): the timeline, and one tap away a year's page, the development or the Unterlagen (ADR-0099 §9). */

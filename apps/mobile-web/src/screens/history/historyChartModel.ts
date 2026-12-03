@@ -223,6 +223,11 @@ export function buildAmountChart(points: readonly { readonly year: number; reado
     if (style === 'bar') return { year, kind: 'stack', estimated: false, segments: [{ kind: 'steuern', value }], label: thousands(value), line: null }
     return { year, kind: 'refund', value, declared: null, label: signedEuro(value), cutLabel: null }
   })
+  return chartOfColumns(columns)
+}
+
+/** A chart of amounts per year from its finished columns (refund bars, ranges, gaps), on the axis that holds them all. */
+export function chartOfColumns(columns: readonly ChartColumn[]): ChartModel {
   const values = columns.flatMap(extentOf)
   const ticks = niceTicks(Math.min(0, ...values) * 1.12, Math.max(1, ...values) * 1.12)
   return { metric: 'erstattung', unit: 'euro', min: ticks[0] ?? 0, max: ticks[ticks.length - 1] ?? 1, ticks, columns, filingTypeChanges: [] }

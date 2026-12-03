@@ -30,6 +30,8 @@ import { historyStyles } from './historyStyles'
 import { owlSentence } from './owlSentences'
 import { groupTabs, type HistoryGroupTab } from './historyInsights'
 import { HistoryGroupPanel } from './HistoryGroups'
+import { HistoryInsightCards } from './HistoryInsightCards'
+import { RealFigureLine, StatisticsLines, TaxRateWhyLine } from './HistoryTrendLines'
 import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 
 export interface HistoryDevelopmentProps {
@@ -162,6 +164,7 @@ export function HistoryDevelopment({ data, person, onPersonChange, showPersonTog
           {owl}
         </>
       )}
+      {group === null ? <HistoryInsightCards data={data} selectedYear={entry.year} /> : null}
     </View>
   )
 }
@@ -371,6 +374,8 @@ function YearDetail({
           </Text>,
         )
       }
+      // The real figures are the household's (the API has no per person): beside one person's they would be a different sum.
+      if (person === 'beide') rows.push(<RealFigureLine key="real" data={data} year={year} />)
       rows.push(<DeltaLine key="d" delta={net.netto.delta} unit="euro" lowerIsBetter={false} />)
     }
   } else if (metric === 'werbungskosten') {
@@ -404,6 +409,7 @@ function YearDetail({
           )
         }
       }
+      rows.push(<StatisticsLines key="stat" data={data} year={year} people={people} />)
       rows.push(<DeltaLine key="d" delta={w.angesetzt.delta} unit="euro" lowerIsBetter={false} />)
     }
   } else if (metric === 'erstattung') {
@@ -458,6 +464,7 @@ function YearDetail({
           </Text>,
         )
     }
+    rows.push(<TaxRateWhyLine key="warum" data={data} year={year} />)
     rows.push(<DeltaLine key="d" delta={q.effective.delta} unit="percent" lowerIsBetter />)
   }
 

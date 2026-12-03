@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { FLOW_CONTENT_MAX_WIDTH, Button, useTheme, type UiTheme } from '@steuereule/ui'
+import { Button, useTheme, type UiTheme } from '@steuereule/ui'
 import type { RecurringChecklistDto, YearHistoryResponseDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { historyStyles } from './historyStyles'
 import { joinList } from './historyFormat'
+import { InsightLine } from './InsightLine'
 import { coupleCopy, cutsOfYear, recurringLine, repeatedCutSentence, repeatedCutTitle } from './historyInsights'
 import { usePositionLabel } from '../shared/positionLabels'
 
@@ -80,33 +81,7 @@ function RecurringDetail({ line, cut, muted, cutStyle }: { readonly line: string
 
 /** One quiet line under the Abgleich; with a detail it opens on a tap. No coloured box: the Abgleich above carries the colour. */
 function NoteLine({ title, detail, testID, detailTestID }: { readonly title: string; readonly detail: readonly string[]; readonly testID: string; readonly detailTestID?: string | undefined }) {
-  const t = useTheme()
-  const s = makeStyles(t)
-  const [open, setOpen] = useState(false)
-  if (detail.length === 0) {
-    return (
-      <View style={s.line} testID={testID}>
-        <Text style={s.body}>{title}</Text>
-      </View>
-    )
-  }
-  return (
-    <View style={s.line} testID={testID}>
-      <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen((v) => !v)} style={s.lineHead}>
-        <Text style={[s.body, s.lineTitle]}>{title}</Text>
-        <Text style={s.muted}>{open ? '▾' : '▸'}</Text>
-      </Pressable>
-      {open ? (
-        <View style={s.lineDetail} testID={detailTestID}>
-          {detail.map((d) => (
-            <Text key={d} style={s.muted}>
-              {d}
-            </Text>
-          ))}
-        </View>
-      ) : null}
-    </View>
-  )
+  return <InsightLine insight={{ title, rows: [], notes: detail }} testID={testID} detailTestID={detailTestID} />
 }
 
 /** „Zum zweiten Mal gekürzt: Homeoffice-Pauschale“ under the Abgleich of a Bescheid year (ADR-0099 §5); years, amounts and the hint on a tap. */
@@ -161,9 +136,6 @@ function makeStyles(t: UiTheme) {
   const checkMark: TextStyle = { ...t.type.captionStrong, color: t.color.ok }
   const cut: TextStyle = { color: t.color.tinte, fontWeight: t.weight.schwer }
   const itemsPlain: ViewStyle = { gap: t.space.s2 }
-  const line: ViewStyle = { width: '100%', maxWidth: FLOW_CONTENT_MAX_WIDTH, borderTopWidth: 1, borderTopColor: t.color.linieWeich, paddingVertical: t.space.s1 }
   const lineHead: ViewStyle = { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: t.space.s2 }
-  const lineTitle: TextStyle = { flex: 1, minWidth: 0 }
-  const lineDetail: ViewStyle = { gap: 4, paddingBottom: t.space.s2 }
-  return { ...base, items, itemsPlain, item, itemBody, check, checkDone, checkMark, cut, line, lineHead, lineTitle, lineDetail }
+  return { ...base, items, itemsPlain, item, itemBody, check, checkDone, checkMark, cut, lineHead }
 }

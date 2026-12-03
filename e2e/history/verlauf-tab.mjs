@@ -43,6 +43,18 @@ const EMPTY = {
   couples: [],
   groups: NO_GROUPS,
   documents: [],
+  // ADR-0120: no insights across the years.
+  trends: {
+    taxRate: [],
+    real: null,
+    coldProgression: [],
+    couples: { points: [], unavailable: [] },
+    refundWaits: [],
+    unusualPositions: [],
+    statistics: [],
+    balance: { incomeTaxAssessed: { sum: 0, years: [] }, incomeTaxEstimated: null, refundsReceived: { sum: 0, years: [] }, backPayments: { sum: 0, years: [] }, yearsWithoutFigures: [], owl: null },
+    pensionRoom: [],
+  },
 }
 
 /** ADR-0099 §1: the same household without 2022 in the app; it asks „Schon abgegeben?“ once and has no amount. */
@@ -439,6 +451,69 @@ async function main() {
     await byId('verlauf-entwicklung-zurueck').click()
     await atPath('/app/verlauf')
     console.log(`[${TAG}] ✅ Development — /app/verlauf/entwicklung: refund first, person toggle, detail per year, data table, the Abgleich one tap away, back to the tab`)
+
+    // ADR-0120: the insights across the years, each at the figure it explains, its derivation on a tap
+    // (the response's `trends` in `fixtures/year-history.json`, in the shape of the API's DTOs).
+    await page.goto(`${webOrigin}/app/verlauf/entwicklung`, { waitUntil: 'networkidle' })
+    await see('verlauf-karte')
+    const open = async (id) => {
+      await byId(id).getByRole('button').click()
+      if ((await byId(id).getByRole('button').getAttribute('aria-expanded')) !== 'true') fail(`${id} should open its derivation on a tap`)
+    }
+    await byId('verlauf-kennzahl-steuerquote').click()
+    await byId('verlauf-diagramm-jahr-2024').click()
+    await see('verlauf-warum-2024')
+    if (!(await textOf('verlauf-warum-2024')).includes('Warum? Von 13,8 % (2023) auf 13,0 % (2024)')) fail('„Warum?“ should name both quotes')
+    await open('verlauf-warum-2024')
+    const why = await textOf('verlauf-warum-2024-herleitung')
+    if (!(why.indexOf('Tarif−0,4 Pp.') >= 0 && why.indexOf('Tarif') < why.indexOf('Einkommen+0,3 Pp.') && why.indexOf('Einkommen+0,3 Pp.') < why.indexOf('Abzüge−0,6 Pp.') && why.includes('−0,8 Pp.'))) fail(`the split should list tariff, income, deductions in the fixed order with signs, it says ${why}`)
+    await byId('verlauf-kennzahl-netto').click()
+    await byId('verlauf-diagramm-jahr-2024').click()
+    await see('verlauf-real-2024')
+    if (!(await textOf('verlauf-real-2024')).includes('In Preisen von 2025: Brutto 98.600 € · Netto 74.100 €')) fail('the real figures should be in the prices of 2025')
+    await open('verlauf-real-2024')
+    const realLine = await textOf('verlauf-real-2024-herleitung')
+    if (!realLine.includes('Kalte Progression+190 €') || !realLine.includes('Tabelle 61111-0001')) fail(`the derivation should name the cold progression in euros and the source, it says ${realLine}`)
+    await byId('verlauf-kennzahl-werbungskosten').click()
+    await byId('verlauf-diagramm-jahr-2025').click()
+    await see('verlauf-statistik-2025-A')
+    if (!(await textOf('verlauf-statistik-2025-A')).includes('Im Schnitt deiner Lohnklasse: 1.480 € (Destatis, 2022)')) fail('the class average should name Destatis and its year')
+    await see('verlauf-rente')
+    await see('verlauf-rente-2025')
+    await open('verlauf-rente-2025')
+    await byId('verlauf-diagramm-jahr-2026').click()
+    await see('verlauf-rente-mehr-2026')
+    if (!(await textOf('verlauf-rente-mehr-2026')).includes('1.000 € mehr würden etwa 280–330 € Steuer sparen')) fail('what 1.000 € more would bring should be a range')
+    await see('verlauf-paare-serie')
+    await see('verlauf-paare-serie-diagramm')
+    await byId('verlauf-paare-serie-tabelle-umschalten').click()
+    await see('verlauf-paare-serie-tabelle')
+    if (!(await textOf('verlauf-paare-serie-tabelle')).includes('etwa +940–1.180 €')) fail('an approximate year of the couple series should say „etwa“ and stay a range')
+    await see('verlauf-bilanz')
+    if (!(await textOf('verlauf-bilanz')).includes('Einkommensteuer laut Bescheid36.069 €')) fail('the balance should sum the Bescheide exactly')
+    await see('verlauf-bilanz-eule')
+    if (!(await textOf('verlauf-bilanz-eule')).includes('Seit 05.10.2026')) fail('the owl’s effect should say „seit“ its first confirmed draft')
+    await open('verlauf-bilanz-rechnung')
+
+    // The open year's page: a position the tax office often asks about.
+    await page.goto(`${webOrigin}/app/verlauf/2026`, { waitUntil: 'networkidle' })
+    await see('verlauf-auffaellig-2026')
+    await see('verlauf-auffaellig-2026-arbeitsmittelA')
+    if (!(await textOf('verlauf-auffaellig-2026-arbeitsmittelA')).includes('Das Finanzamt fragt hier oft nach – Belege bereithalten')) fail('the unusual position should say the tax office often asks')
+    await open('verlauf-auffaellig-2026-arbeitsmittelA')
+    if (!(await textOf('verlauf-auffaellig-2026-arbeitsmittelA-herleitung')).includes('2.600 €')) fail('the derivation should give the value')
+
+    // „Unterlagen“: how long each refund lay with the tax office, and the way to the Freibetrag.
+    await page.goto(`${webOrigin}/app/verlauf/unterlagen`, { waitUntil: 'networkidle' })
+    await see('verlauf-unterlagen-wartezeit')
+    await see('verlauf-unterlagen-wartezeit-2024')
+    if (!(await textOf('verlauf-unterlagen-wartezeit-2024')).includes('2024: 11 Monate')) fail('the refund wait should count months')
+    await open('verlauf-unterlagen-wartezeit-2024')
+    await see('verlauf-unterlagen-freibetrag-2024')
+    if (await byId('verlauf-unterlagen-freibetrag-2023').count()) fail('only a year the API suggests the allowance for should point to it')
+    await byId('verlauf-unterlagen-freibetrag-link-2024').click()
+    await page.waitForURL((u) => u.pathname === '/app' || u.pathname === '/app/', { timeout: 10_000 }).catch(() => fail('the Freibetrag hint should open the cockpit, where the Freibetrag card is'))
+    console.log(`[${TAG}] ✅ Insights across the years — „Warum?“ at the Steuerquote, real figures and cold progression at Netto, class average at the work expenses, the couple series, the balance with the owl, the room for provisions, the unusual position on the open year, the refund wait with the way to the Freibetrag`)
 
     // The upload entry: the one Beleg pipeline with the kind `steuerbescheid`.
     let parseBody = null

@@ -9,12 +9,15 @@ import { ReceiptFileModal } from '../shared/ReceiptFileModal'
 import { HistoryGate, historyScreenStyles } from './HistoryGate'
 import { historyStyles } from './historyStyles'
 import { germanDate, newestFirst, signedEuro } from './historyFormat'
+import { RefundWaitCard } from './HistoryTrendLines'
 
 export interface HistoryDocumentsScreenProps {
   readonly isGuest: boolean
   readonly onBack: () => void
   readonly onRegister?: (() => void) | undefined
   readonly onLogin?: (() => void) | undefined
+  /** The Freibetrag (§ 39a EStG) lives on the cockpit's card; the refund-wait hint points there. */
+  readonly onOpenAllowance?: (() => void) | undefined
 }
 
 /**
@@ -30,7 +33,7 @@ export function HistoryDocumentsScreen(props: HistoryDocumentsScreenProps) {
   )
 }
 
-function DocumentsLoaded({ data, onBack }: HistoryDocumentsScreenProps & { readonly data: YearHistoryResponseDto }) {
+function DocumentsLoaded({ data, onBack, onOpenAllowance }: HistoryDocumentsScreenProps & { readonly data: YearHistoryResponseDto }) {
   const bp = useBreakpoint()
   const t = useTheme()
   const s = makeStyles(t)
@@ -98,6 +101,8 @@ function DocumentsLoaded({ data, onBack }: HistoryDocumentsScreenProps & { reado
               <Text style={s.muted}>{tr('verlauf.unterlagen.regel')}</Text>
             </View>
           ) : null}
+
+          <RefundWaitCard data={data} onOpenAllowance={onOpenAllowance} />
 
           <View style={s.card} testID="verlauf-unterlagen-einsprueche">
             <Text style={s.cardTitle} accessibilityRole="header">

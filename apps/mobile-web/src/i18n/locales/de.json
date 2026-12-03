@@ -4462,7 +4462,116 @@
       "leer": "Noch keine Unterlagen: Sobald ein Jahr abgegeben ist oder einen Bescheid hat, steht es hier.",
       "personSuffix": "{{was}} · {{person}}"
     },
-    "zitat": "„{{text}}“"
+    "zitat": "„{{text}}“",
+    "einblick": {
+      "warum": {
+        "titel": "Warum? Von {{von}} ({{vorjahr}}) auf {{bis}} ({{jahr}})",
+        "gewechselt": "{{jahr}}: Die Veranlagungsart hat gewechselt, deshalb gibt es keine Aufteilung der Steuerquote.",
+        "tarif": "Tarif",
+        "einkommen": "Einkommen",
+        "abzuege": "Abzüge",
+        "sonstiges": "Sonstiges",
+        "summe": "Änderung der Steuerquote",
+        "reihenfolge": "Die Teile werden nacheinander gerechnet: erst der Tarif {{jahr}} auf das Einkommen von {{vorjahr}}, dann das neue Einkommen, dann die neuen Abzüge. Eine andere Reihenfolge ergäbe andere Teile bei gleicher Summe.",
+        "sonstigesHinweis": "Sonstiges ist, was der Tarif nicht erklärt: Die Steuer im Bescheid weicht vom Tarif auf das zu versteuernde Einkommen ab.",
+        "rechenweg": "Rechenweg (Steuerquote nach dem Tarif): {{weg}}.",
+        "schritt": {
+          "start": "Vorjahr",
+          "tariff": "Tarif",
+          "income": "Einkommen",
+          "deductions": "Abzüge"
+        }
+      },
+      "real": {
+        "titel": "In Preisen von {{jahr}}: {{werte}}",
+        "brutto": "Brutto {{wert}}",
+        "netto": "Netto {{wert}}",
+        "schaetzung": "{{wert}} (Schätzung)",
+        "quelle": "Quelle: {{quelle}}, Jahresdurchschnitt {{datenjahr}}. Die Beträge sind mit dem Verbraucherpreisindex auf die Preise von {{jahr}} umgerechnet; eine Schätzung bleibt eine Spanne."
+      },
+      "kalt": {
+        "titel": "Kalte Progression {{vorjahr}} → {{jahr}}: {{betrag}}",
+        "preise": "Preise gegenüber {{vorjahr}}",
+        "steuerNeu": "Steuer auf das alte Einkommen, um die Preise erhöht, im Tarif {{jahr}}",
+        "steuerAlt": "Alte Steuer, um die Preise erhöht",
+        "betrag": "Kalte Progression",
+        "erklaerung": "Das ist die Mehrsteuer, die nur entsteht, weil der Tarif den Preisen nicht folgt, obwohl das Einkommen nicht mehr kaufen kann."
+      },
+      "statistik": {
+        "zeile": "Im Schnitt deiner Lohnklasse: {{betrag}} (Destatis, {{jahr}})",
+        "person": "{{person}}: {{zeile}}",
+        "lohnklasse": "Deine Lohnklasse (Brutto)",
+        "klasse": "{{von}} bis {{bis}}",
+        "klasseOffen": "ab {{von}}",
+        "deine": "Deine Werbungskosten",
+        "schnitt": "Durchschnitt der Lohnklasse",
+        "quelle": "Quelle: {{quelle}}, Lohn- und Einkommensteuerstatistik {{datenjahr}} des Statistischen Bundesamts.",
+        "hinweis": "Das ist der Durchschnitt aller Arbeitnehmer dieser Lohnklasse, keine Daten anderer Nutzer. Liegst du darunter, kann es Posten geben, die du noch nicht eingetragen hast, muss aber nicht."
+      },
+      "auffaellig": {
+        "zeile": "{{position}}: Das Finanzamt fragt hier oft nach – Belege bereithalten",
+        "positionSonst": "Diese Position",
+        "wert": "Dein Wert {{jahr}}",
+        "median": "Median deiner Jahre {{jahre}}",
+        "hinweis": "Wir bewerten den Betrag nicht. Er liegt deutlich über deinen früheren Jahren, und hier fragt das Finanzamt erfahrungsgemäß nach."
+      },
+      "wartezeit": {
+        "titel": "So lange lag die Erstattung beim Finanzamt",
+        "zeile_one": "{{jahr}}: {{count}} Monat",
+        "zeile_other": "{{jahr}}: {{count}} Monate",
+        "unterMonat": "{{jahr}}: weniger als ein Monat",
+        "von": "Gerechnet ab",
+        "bis": "Bis zum Bescheid am",
+        "herleitung": "Gerechnet ab der Mitte des Steuerjahres, weil die Lohnsteuer gleichmäßig über das Jahr einbehalten wird, bis zum Tag des Bescheids.",
+        "freibetrag": "Werbungskosten über dem Pauschbetrag ({{excess}}) machten den größten Teil dieser Erstattung aus und sparten {{saved}} Steuer. Mit einem Freibetrag beim Lohnsteuerabzug (§ 39a EStG) kommt dieses Geld schon im laufenden Jahr.",
+        "zumFreibetrag": "Zum Freibetrag"
+      },
+      "paare": {
+        "titel": "Zusammen oder einzeln über die Jahre",
+        "sub": "Was zwei Einzelerklärungen minus die gemeinsame kosten würden. Plus: gemeinsam war günstiger.",
+        "etwa": "etwa {{wert}}",
+        "veranlagtKopf": "Veranlagt",
+        "vorteilKopf": "Vorteil gemeinsam",
+        "besserKopf": "Günstiger",
+        "veranlagt": {
+          "einzel": "einzeln",
+          "zusammen": "zusammen"
+        },
+        "besser": {
+          "zusammen": "zusammen",
+          "einzel": "einzeln",
+          "gleich": "gleich",
+          "offen": "offen"
+        }
+      },
+      "bilanz": {
+        "titel": "Bilanz über alle Jahre",
+        "festgesetzt": "Einkommensteuer laut Bescheid",
+        "geschaetzt": "Einkommensteuer, geschätzt (Jahre ohne Bescheid)",
+        "spanne": "{{wert}} (Schätzung)",
+        "erstattungen": "Erstattungen erhalten",
+        "nachzahlungen": "Nachzahlungen",
+        "jahre": "{{was}}: Jahre {{jahre}}",
+        "ohneZahlen": "Ohne Zahlen: {{jahre}}.",
+        "regel": "Die Summe laut Bescheid ist exakt. Geschätzte Jahre stehen getrennt als Spanne und werden nie dazugerechnet.",
+        "eule_one": "Seit {{datum}}: {{betrag}} durch einen bestätigten Vorschlag der Eule, geschätzt zum Zeitpunkt der Bestätigung.",
+        "eule_other": "Seit {{datum}}: {{betrag}} durch {{count}} bestätigte Vorschläge der Eule, geschätzt zum Zeitpunkt der Bestätigung.",
+        "euleHinweis": "Die Wirkung der Eule ist die Schätzung, als du den Vorschlag bestätigt hast. Spätere Änderungen anderer Angaben verschieben sie nicht. Für frühere Jahre gibt es keinen Wert.",
+        "wieGerechnet": "Wie gerechnet?"
+      },
+      "rente": {
+        "titel": "Altersvorsorge {{jahr}}",
+        "zeile": "{{eingetragen}} von höchstens {{hoechst}} Basisvorsorge eingetragen, {{frei}} sind noch frei",
+        "nochNichts": "Noch keine Basisvorsorge eingetragen: bis zu {{hoechst}} sind absetzbar",
+        "voll": "Der Höchstbetrag von {{hoechst}} für die Basisvorsorge ist ausgeschöpft",
+        "hoechst": "Höchstbetrag {{jahr}}",
+        "eingetragen": "Eingetragen",
+        "frei": "Noch frei",
+        "herleitung": "Der Höchstbetrag gilt nach § 10 Abs. 3 EStG für die Personen der Erklärung. Frei ist, was bis dahin noch fehlt.",
+        "mehr": "{{betrag}} mehr würden etwa {{spanne}} Steuer sparen",
+        "mehrHerleitung": "Der Mehrbetrag mindert das zu versteuernde Einkommen. Gerechnet mit dem Grenzsteuersatz des Jahres über die Spanne deines Einkommens, deshalb eine Spanne."
+      }
+    }
   },
   "business": {
     "zurueck": "Zurück",
