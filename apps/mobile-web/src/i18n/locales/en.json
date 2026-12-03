@@ -416,6 +416,30 @@
     "arbeitgeber": {
       "titel": "Employers",
       "leer": "None recorded yet"
+    },
+    "belegabruf": {
+      "titel": "Documents from the tax office",
+      "beschreibung": "Your wage-tax certificate, pension payments and health and care insurance come straight from the tax office instead of being scanned. What arrives waits, unconfirmed, under “Review & confirm”; what you already entered stays. Free of charge.",
+      "unbestaetigt": "Confirm your e-mail address first, then you can set up the retrieval.",
+      "laden": "Loading the retrieval",
+      "ladefehler": "The state of the retrieval could not be loaded.",
+      "erneut": "Try again",
+      "anfordern": "Request a retrieval code",
+      "codeVorhanden": "I already have a retrieval code",
+      "codeLabel": "Retrieval code from the letter",
+      "codeSenden": "Enter code and retrieve",
+      "unterwegs": "The letter with your retrieval code is on its way. It should reach you by {{datum}}.",
+      "aktiv": "The retrieval is set up.",
+      "aktivSeit": "The retrieval is set up. Last retrieved on {{datum}}.",
+      "beenden": "End retrieval",
+      "nichtsNeues": "Retrieved. There are no new reports.",
+      "ergebnis": "Retrieved. {{gefuellt}} fields filled, {{vorgeschlagen}} proposals beside your values. Check them under “Review & confirm”.",
+      "beendetWiderrufen": "The retrieval has ended and the authorisation at the tax office is withdrawn. The reports are deleted.",
+      "beendetMeinElster": "The retrieval has ended and the reports are deleted. Withdraw the authorisation in Mein ELSTER.",
+      "steuerIdFehlt": "Enter your tax ID in the profile first.",
+      "codeAbgelehnt": "The tax office did not accept the retrieval code. Check it in the letter.",
+      "fehler": "The retrieval did not work. Please try again in a moment.",
+      "codePlatzhalter": "XXXXX-XXXXX"
     }
   },
   "sicherheit": {
@@ -2404,7 +2428,12 @@
     },
     "ausdruckOffen_one": "1 detail is still missing for the printout (e.g. address or IBAN).",
     "ausdruckOffen_other": "{{count}} details are still missing for the printout (e.g. address or IBAN).",
-    "ibanHinweis": "An IBAN is missing. A payment needs none; should it become a refund, enter it in “Angaben für die Erklärung”."
+    "ibanHinweis": "An IBAN is missing. A payment needs none; should it become a refund, enter it in “Angaben für die Erklärung”.",
+    "belegabruf": {
+      "titel": "Differences from the tax office's reports",
+      "zeile": "{{feld}}: entered {{eingetragen}}, reported {{gemeldet}}.",
+      "hinweis": "This does not hold up the printout. Check which value is right; the tax office compares with its reports."
+    }
   },
   "cockpit": {
     "appbarTitle": "Tax year",
@@ -5366,6 +5395,11 @@
       "titel": "Disconnect {{name}}?",
       "text": "{{name}} loses access to your tax data at once. To connect again you have to grant access anew.",
       "bestaetigen": "Disconnect"
+    },
+    "prefillEnd": {
+      "titel": "End the retrieval from the tax office?",
+      "text": "Every retrieved report and your retrieval code are deleted. Values already in your masks stay. A new retrieval needs a code again.",
+      "bestaetigen": "End retrieval"
     }
   },
   "zahlung": {

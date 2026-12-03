@@ -21,7 +21,7 @@ import { useConfirmAction } from '../../confirm/useConfirmAction'
 import { makePrivacyStyles } from '../privacy/styles'
 import { ErrorState, LoadingState } from '../shared/ScreenState'
 import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
-import { fieldLabelText, instanceText, valueText } from './confirmationText'
+import { fieldLabelText, instanceText, valueText } from '../shared/confirmationText'
 import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
 
 /** The masks „Einzeln ändern“ can open. A booking has none: its draft is taken or dropped on this screen. */

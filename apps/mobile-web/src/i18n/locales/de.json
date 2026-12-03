@@ -416,6 +416,30 @@
     "arbeitgeber": {
       "titel": "Arbeitgeber",
       "leer": "Noch keiner hinterlegt"
+    },
+    "belegabruf": {
+      "titel": "Belege vom Finanzamt",
+      "beschreibung": "Lohnsteuerbescheinigung, Rentenbezüge und Kranken- und Pflegeversicherung kommen direkt vom Finanzamt, statt gescannt zu werden. Was ankommt, wartet unbestätigt auf „Prüfen & bestätigen“; was du schon eingetragen hast, bleibt stehen. Kostenlos.",
+      "unbestaetigt": "Bestätige zuerst deine E-Mail-Adresse, dann kannst du den Abruf einrichten.",
+      "laden": "Abruf wird geladen",
+      "ladefehler": "Der Stand des Abrufs ließ sich nicht laden.",
+      "erneut": "Erneut versuchen",
+      "anfordern": "Abrufcode anfordern",
+      "codeVorhanden": "Ich habe schon einen Abrufcode",
+      "codeLabel": "Abrufcode aus dem Brief",
+      "codeSenden": "Code eingeben und abrufen",
+      "unterwegs": "Der Brief mit deinem Abrufcode ist unterwegs. Er sollte bis {{datum}} bei dir sein.",
+      "aktiv": "Der Abruf ist eingerichtet.",
+      "aktivSeit": "Der Abruf ist eingerichtet. Zuletzt abgerufen am {{datum}}.",
+      "beenden": "Abruf beenden",
+      "nichtsNeues": "Abgerufen. Es gibt keine neuen Meldungen.",
+      "ergebnis": "Abgerufen. {{gefuellt}} Felder gefüllt, {{vorgeschlagen}} Vorschläge neben deinen Werten. Prüfe sie unter „Prüfen & bestätigen“.",
+      "beendetWiderrufen": "Der Abruf ist beendet und die Berechtigung beim Finanzamt widerrufen. Die Meldungen sind gelöscht.",
+      "beendetMeinElster": "Der Abruf ist beendet und die Meldungen sind gelöscht. Die Berechtigung widerrufst du in Mein ELSTER.",
+      "steuerIdFehlt": "Trag zuerst deine Steuer-ID im Profil ein.",
+      "codeAbgelehnt": "Das Finanzamt hat den Abrufcode nicht angenommen. Prüfe ihn im Brief.",
+      "fehler": "Der Abruf hat nicht geklappt. Versuch es gleich noch einmal.",
+      "codePlatzhalter": "XXXXX-XXXXX"
     }
   },
   "sicherheit": {
@@ -2404,7 +2428,12 @@
     },
     "ausdruckOffen_one": "Für den Ausdruck fehlt noch 1 Angabe (z. B. Adresse oder IBAN).",
     "ausdruckOffen_other": "Für den Ausdruck fehlen noch {{count}} Angaben (z. B. Adresse oder IBAN).",
-    "ibanHinweis": "Eine IBAN fehlt. Für eine Nachzahlung brauchst du keine; ergibt sich doch eine Erstattung, trag sie in „Angaben für die Erklärung“ ein."
+    "ibanHinweis": "Eine IBAN fehlt. Für eine Nachzahlung brauchst du keine; ergibt sich doch eine Erstattung, trag sie in „Angaben für die Erklärung“ ein.",
+    "belegabruf": {
+      "titel": "Abweichungen von den Meldungen des Finanzamts",
+      "zeile": "{{feld}}: eingetragen {{eingetragen}}, gemeldet {{gemeldet}}.",
+      "hinweis": "Das hält den Ausdruck nicht auf. Prüf, welcher Wert stimmt; das Finanzamt vergleicht mit seinen Meldungen."
+    }
   },
   "cockpit": {
     "appbarTitle": "Steuerjahr",
@@ -5366,6 +5395,11 @@
       "titel": "{{name}} trennen?",
       "text": "{{name}} verliert sofort den Zugriff auf deine Steuerdaten. Zum erneuten Verbinden musst du den Zugriff neu freigeben.",
       "bestaetigen": "Trennen"
+    },
+    "prefillEnd": {
+      "titel": "Abruf vom Finanzamt beenden?",
+      "text": "Alle abgerufenen Meldungen und dein Abrufcode werden gelöscht. Werte, die schon in deinen Masken stehen, bleiben. Einen neuen Abruf musst du wieder mit einem Code einrichten.",
+      "bestaetigen": "Abruf beenden"
     }
   },
   "zahlung": {

@@ -7,6 +7,7 @@ import { LoadingState, LoadFailedState } from '../shared/ScreenState'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { usePlausibility } from './usePlausibility'
 import { useBlockingConflictHaptic } from './useBlockingConflictHaptic'
+import { PrefillDeviations } from './PrefillDeviations'
 
 export interface PlausibilityScreenProps {
   readonly onBack?: () => void
@@ -75,6 +76,8 @@ export function PlausibilityScreen({ onBack, onDone, taxYear = runningTaxYear() 
           ))}
         </View>
       ) : null}
+
+      <PrefillDeviations taxYear={taxYear} />
 
       {onDone ? (
         <Button onPress={onDone} style={styles.doneCta} testID="plausibilitaet-weiter">
