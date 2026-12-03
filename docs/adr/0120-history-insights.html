@@ -83,7 +83,7 @@ is field-encrypted, has row-level security, is in the personal-data registry and
 <h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
 <ul>
 <li>Two reference tables in the core with source and data year: the consumer price index and the Destatis averages per income class.
-Both are updated once a year by hand; a test fails when the newest year of either is more than two years behind the current tax year.</li>
+Both are updated by hand: a test fails when the price index has no final year at most one year before the newest supported tax year, or the income tax statistics are more than four years behind it (Destatis publishes them about 3.5 years after the tax year).</li>
 <li>A new table for the owl's effect, with migration, encryption, row-level security and registry entry (building-a-feature §3).</li>
 <li>The year-history endpoint grows by the insights; the web app reads them through the generated client.</li>
 </ul>
