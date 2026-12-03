@@ -405,6 +405,8 @@ jobs:
       # #450 5C / D7: the test unlock (a fake payment provider, only ever outside production and without
       # Stripe keys) so the printout gate can pay and download without Stripe.
       PAYMENT_FAKE_PROVIDER: '1'
+      # ADR-0121: the fake Belegabruf source (only ever outside production) for the Belegabruf gate.
+      BELEGABRUF_FAKE: '1'
       # ADR-0065: a handful of streets so the address search answers in this job (smart inputs gate).
       # Production data is fetched with `streets:fetch`; this fixture never leaves the test jobs.
       STREET_DATA_PATH: ${{ github.workspace }}/e2e/fixtures/streets.sample.csv
@@ -665,6 +667,8 @@ jobs:
       # #450 D7: the fake payment provider (refused in production, no Stripe keys here), so 09b pays the
       # self-employment tier through the real checkout and webhook (e2e/harness/fake-payment.mjs).
       PAYMENT_FAKE_PROVIDER: '1'
+      # ADR-0121: the fake Belegabruf source (only ever outside production) for the Belegabruf gate.
+      BELEGABRUF_FAKE: '1'
       # ADR-0119: the day the prepayment proposal counts from (refused in production). Which due dates are open
       # and how many months of the book are over depend on it; e2e/forms/prepayment-adjustment.mjs needs 1.4.2026.
       PREPAYMENT_TODAY: '2026-04-01'

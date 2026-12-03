@@ -300,6 +300,15 @@
       "why": "Needs DATABASE_URL (job env) to un-confirm the address, and BETTER_AUTH_SECRET to sign the unsubscribe token the reminder e-mail carries."
     },
     {
+      "id": "account-belegabruf",
+      "group": "account-and-session",
+      "name": "Belegabruf (ADR-0121) — request, refused and accepted code, retrieval, notice switch, the check's deviation, ending",
+      "commands": [
+        "node e2e/account/belegabruf.mjs"
+      ],
+      "why": "Needs BELEGABRUF_FAKE=1 (job env; the fake source never runs in production) and DATABASE_URL to un-confirm the address."
+    },
+    {
       "id": "submission-confirmation",
       "group": "tax-flows",
       "name": "Confirmation screen and plausibility step (#450 5B) — proposals accept/dismiss, Anlage confirm, change, continue",
