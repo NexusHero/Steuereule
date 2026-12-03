@@ -4,6 +4,8 @@ import type { UiTheme } from '@steuereule/ui'
 /** The Verlauf's shared pieces (mock: `.karte`, `.pille`, `.eule`, `.detail`), in the Funke tokens. */
 export function historyStyles(t: UiTheme) {
   const card: ViewStyle = { backgroundColor: t.color.karte, borderWidth: t.space.kontur, borderColor: t.color.linie, borderRadius: t.radius.m, padding: t.space.s4, gap: t.space.s3, minWidth: 0 }
+  /** Rows inside a card keep the card's own spacing. */
+  const cardRows: ViewStyle = { gap: t.space.s3 }
   const cardTitle: TextStyle = { ...t.type.subhead, color: t.color.tinte }
   const sub: TextStyle = { ...t.type.small, color: t.color.tinte2 }
   const eyebrow: TextStyle = { ...t.type.meta, color: t.color.tinte2, textTransform: 'uppercase', letterSpacing: 0.08 * t.size.xs }
@@ -43,7 +45,7 @@ export function historyStyles(t: UiTheme) {
   const trendMoved: TextStyle = { color: t.color.tinte }
   const hint: TextStyle = { ...t.type.small, color: t.color.tinte, backgroundColor: t.color.warnWeich, borderRadius: t.radius.s, paddingHorizontal: t.space.s3, paddingVertical: 6 }
   return {
-    card, cardTitle, sub, eyebrow, muted, body, strong, figure, pill, pillBescheid, pillSchaetzung, pillOffen, pillEck, pillLstb, pillAbweichung, owlBox, owlLabel, owlText,
+    card, cardRows, cardTitle, sub, eyebrow, muted, body, strong, figure, pill, pillBescheid, pillSchaetzung, pillOffen, pillEck, pillLstb, pillAbweichung, owlBox, owlLabel, owlText,
     detail, detailHead, detailYear, line, lineSum, lineLabel, lineValue, trend, trendMoved, hint,
   }
 }

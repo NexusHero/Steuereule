@@ -164,8 +164,9 @@ async function main() {
     const byId = (id) => page.locator(`[data-testid="${id}"]`)
     const see = async (id, timeout = 15_000) => byId(id).waitFor({ state: 'visible', timeout }).catch(() => fail(`${id} should be visible`))
     const textOf = async (id) => (await byId(id).innerText()).replace(/ /g, ' ')
-    // A derivation renders each label and its value as separate blocks; collapsed, a row reads „Tarif −0,4 Pp.“.
-    const rowsOf = async (id) => (await textOf(id)).replace(/\s+/g, ' ')
+    // A derivation's rows as the list a screen reader hears: each item its label and its value.
+    const rowsOf = async (id) => Promise.all((await byId(id).getByRole('listitem').all()).map(async (row) => (await row.locator(':scope > *').allInnerTexts()).map((cell) => cell.replace(/\u00a0/g, ' '))))
+    const hasRow = (rows, label, value) => rows.some(([l, v]) => l === label && v === value)
 
     let history = HISTORY
     await page.route('**/v1/verlauf', (route) => route.fulfill(json(history)))
@@ -469,14 +470,15 @@ async function main() {
     if (!(await textOf('verlauf-warum-2024')).includes('Warum? Von 13,8 % (2023) auf 13,0 % (2024)')) fail('„Warum?“ should name both quotes')
     await open('verlauf-warum-2024')
     const why = await rowsOf('verlauf-warum-2024-herleitung')
-    if (!(why.indexOf('Tarif −0,4 Pp.') >= 0 && why.indexOf('Tarif −0,4 Pp.') < why.indexOf('Einkommen +0,3 Pp.') && why.indexOf('Einkommen +0,3 Pp.') < why.indexOf('Abzüge −0,6 Pp.') && why.includes('Änderung der Steuerquote −0,8 Pp.'))) fail(`the split should list tariff, income, deductions in the fixed order with signs, it says ${why}`)
+    const expectedSplit = [['Tarif', '−0,4 Pp.'], ['Einkommen', '+0,3 Pp.'], ['Abzüge', '−0,6 Pp.'], ['Sonstiges', '−0,1 Pp.'], ['Änderung der Steuerquote', '−0,8 Pp.']]
+    if (JSON.stringify(why) !== JSON.stringify(expectedSplit)) fail(`the split should list tariff, income, deductions in the fixed order with signs, it says ${JSON.stringify(why)}`)
     await byId('verlauf-kennzahl-netto').click()
     await byId('verlauf-diagramm-jahr-2024').click()
     await see('verlauf-real-2024')
     if (!(await textOf('verlauf-real-2024')).includes('In Preisen von 2025: Brutto 98.600 € · Netto 74.100 €')) fail('the real figures should be in the prices of 2025')
     await open('verlauf-real-2024')
-    const realLine = await rowsOf('verlauf-real-2024-herleitung')
-    if (!realLine.includes('Kalte Progression +190 €') || !realLine.includes('Tabelle 61111-0001')) fail(`the derivation should name the cold progression in euros and the source, it says ${realLine}`)
+    const realLine = await textOf('verlauf-real-2024-herleitung')
+    if (!hasRow(await rowsOf('verlauf-real-2024-herleitung'), 'Kalte Progression', '+190 €') || !realLine.includes('Tabelle 61111-0001')) fail(`the derivation should name the cold progression in euros and the source, it says ${realLine}`)
     await byId('verlauf-kennzahl-werbungskosten').click()
     await byId('verlauf-diagramm-jahr-2025').click()
     await see('verlauf-statistik-2025-A')
@@ -500,7 +502,7 @@ async function main() {
     await see('verlauf-paare-serie-tabelle')
     if (!(await textOf('verlauf-paare-serie-tabelle')).includes('etwa +940–1.180 €')) fail('an approximate year of the couple series should say „etwa“ and stay a range')
     await see('verlauf-bilanz')
-    if (!(await rowsOf('verlauf-bilanz')).includes('Einkommensteuer laut Bescheid 36.069 €')) fail('the balance should sum the Bescheide exactly')
+    if (!hasRow(await rowsOf('verlauf-bilanz'), 'Einkommensteuer laut Bescheid', '36.069 €')) fail('the balance should sum the Bescheide exactly')
     await see('verlauf-bilanz-eule')
     if (!(await textOf('verlauf-bilanz-eule')).includes('Seit 05.10.2026: etwa +250 € bis +390 €')) fail('the owl’s effect should say „seit“ its first confirmed draft, as a range')
     await open('verlauf-bilanz-rechnung')

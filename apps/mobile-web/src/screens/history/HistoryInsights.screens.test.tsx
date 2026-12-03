@@ -13,7 +13,10 @@ import { HistoryDevelopmentScreen } from './HistoryDevelopmentScreen'
 import { HistoryDocumentsScreen } from './HistoryDocumentsScreen'
 import { HistoryYearScreen } from './HistoryYearScreen'
 
-const text = (id: string) => (screen.getByTestId(id).textContent ?? '').replace(/ /g, ' ')
+const plain = (value: string | null) => (value ?? '').replace(/ /g, ' ')
+const text = (id: string) => plain(screen.getByTestId(id).textContent)
+/** The derivation's rows as the list a screen reader hears, each item its label and its value. */
+const rowsOf = (id: string) => within(screen.getByTestId(id)).getAllByRole('listitem').map((row) => Array.from(row.children, (cell) => plain(cell.textContent)))
 const serve = (body: YearHistoryResponseDto) => server.use(http.get('*/v1/verlauf', () => HttpResponse.json(body)))
 
 function setViewportWidth(width: number) {
@@ -42,12 +45,14 @@ describe('„Entwicklung“ — at the figure', () => {
     expect(lineButton('verlauf-warum-2024').getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(lineButton('verlauf-warum-2024'))
     expect(lineButton('verlauf-warum-2024').getAttribute('aria-expanded')).toBe('true')
-    const derivation = text('verlauf-warum-2024-herleitung')
-    expect(derivation.indexOf('Tarif−0,4 Pp.')).toBeGreaterThan(-1)
-    expect(derivation.indexOf('Tarif')).toBeLessThan(derivation.indexOf('Einkommen+0,3 Pp.'))
-    expect(derivation.indexOf('Einkommen+0,3 Pp.')).toBeLessThan(derivation.indexOf('Abzüge−0,6 Pp.'))
-    expect(derivation).toContain('Änderung der Steuerquote−0,8 Pp.')
-    expect(derivation).toContain('erst der Tarif 2024 auf das Einkommen von 2023')
+    expect(rowsOf('verlauf-warum-2024-herleitung')).toEqual([
+      ['Tarif', '−0,4 Pp.'],
+      ['Einkommen', '+0,3 Pp.'],
+      ['Abzüge', '−0,6 Pp.'],
+      ['Sonstiges', '−0,1 Pp.'],
+      ['Änderung der Steuerquote', '−0,8 Pp.'],
+    ])
+    expect(text('verlauf-warum-2024-herleitung')).toContain('erst der Tarif 2024 auf das Einkommen von 2023')
   })
 
   it('says why there is no split across a change of the filing type, and has no line where there is no split', async () => {
@@ -67,7 +72,7 @@ describe('„Entwicklung“ — at the figure', () => {
     fireEvent.click(lineButton('verlauf-real-2024'))
     const derivation = text('verlauf-real-2024-herleitung')
     expect(derivation).toContain('Quelle: Statistisches Bundesamt, Tabelle 61111-0001')
-    expect(derivation).toContain('Kalte Progression+190 €')
+    expect(rowsOf('verlauf-real-2024-herleitung')).toContainEqual(['Kalte Progression', '+190 €'])
     // A year without a final index has no real figure.
     fireEvent.click(screen.getByTestId('verlauf-diagramm-jahr-2026'))
     expect(screen.queryByTestId('verlauf-real-2026')).toBeNull()
@@ -110,11 +115,12 @@ describe('„Entwicklung“ — at the figure', () => {
 
   it('sums the balance exactly by Bescheid, the estimates apart, and says „seit“ for the owl as an estimate at the confirmation', async () => {
     await renderDevelopment(HISTORY_WITH_TRENDS)
-    const balance = text('verlauf-bilanz')
-    expect(balance).toContain('Einkommensteuer laut Bescheid36.069 €')
-    expect(balance).toContain('12.870–13.000 € (Schätzung)')
-    expect(balance).toContain('Erstattungen erhalten1.412 €')
-    expect(balance).not.toContain('Nachzahlungen')
+    expect(rowsOf('verlauf-bilanz').slice(0, 3)).toEqual([
+      ['Einkommensteuer laut Bescheid', '36.069 €'],
+      ['Einkommensteuer, geschätzt (Jahre ohne Bescheid)', '12.870–13.000 € (Schätzung)'],
+      ['Erstattungen erhalten', '1.412 €'],
+    ])
+    expect(text('verlauf-bilanz')).not.toContain('Nachzahlungen')
     expect(text('verlauf-bilanz-eule')).toContain('Seit 05.10.2026: etwa +250 € bis +390 € durch 2 bestätigte Vorschläge der Eule, geschätzt zum Zeitpunkt der Bestätigung.')
     fireEvent.click(lineButton('verlauf-bilanz-rechnung'))
     expect(text('verlauf-bilanz-rechnung-herleitung')).toContain('Jahre 2022, 2023 und 2024')
@@ -185,9 +191,10 @@ describe('a year’s page', () => {
     await screen.findByTestId('verlauf-jahr-titel')
     expect(text('verlauf-auffaellig-2026-arbeitsmittelA')).toContain('Arbeitsmittel: Das Finanzamt fragt hier oft nach – Belege bereithalten')
     fireEvent.click(lineButton('verlauf-auffaellig-2026-arbeitsmittelA'))
-    const derivation = text('verlauf-auffaellig-2026-arbeitsmittelA-herleitung')
-    expect(derivation).toContain('Dein Wert 20262.600 €')
-    expect(derivation).toContain('Median deiner Jahre 2025, 2024 und 20231.000 €')
+    expect(rowsOf('verlauf-auffaellig-2026-arbeitsmittelA-herleitung')).toEqual([
+      ['Dein Wert 2026', '2.600 €'],
+      ['Median deiner Jahre 2025, 2024 und 2023', '1.000 €'],
+    ])
   })
 
   it('has none on a year without one', async () => {
@@ -213,7 +220,7 @@ describe('„Unterlagen“ — the refund waiting at the tax office', () => {
     expect(text('verlauf-unterlagen-wartezeit-2024')).toContain('2024: 11 Monate')
     expect(text('verlauf-unterlagen-wartezeit-2022')).toContain('weniger als ein Monat')
     fireEvent.click(lineButton('verlauf-unterlagen-wartezeit-2024'))
-    expect(text('verlauf-unterlagen-wartezeit-2024-herleitung')).toContain('Gerechnet ab01.07.2024')
+    expect(rowsOf('verlauf-unterlagen-wartezeit-2024-herleitung')).toContainEqual(['Gerechnet ab', '01.07.2024'])
   })
 
   it('points to the existing Freibetrag where the API suggests it, and only there', async () => {

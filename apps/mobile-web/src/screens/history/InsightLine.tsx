@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { FLOW_CONTENT_MAX_WIDTH, useTheme, type UiTheme } from '@steuereule/ui'
+import { InsightRows } from './InsightRows'
 import { historyStyles } from './historyStyles'
 import type { Insight } from './historyTrends'
 
@@ -35,12 +36,7 @@ export function InsightLine({ insight, testID, detailTestID }: InsightLineProps)
       </Pressable>
       {open ? (
         <View style={s.derivation} testID={detailTestID ?? `${testID}-herleitung`}>
-          {insight.rows.map((r) => (
-            <View key={r.label} style={[s.line, r.sum === true ? s.lineSum : null]}>
-              <Text style={[s.lineLabel, r.sum === true ? s.strong : null]}>{r.label}</Text>
-              <Text style={[s.lineValue, r.sum === true ? s.strong : null]}>{r.value}</Text>
-            </View>
-          ))}
+          <InsightRows rows={insight.rows} style={s.rows} />
           {insight.notes.map((n) => (
             <Text key={n} style={s.muted}>
               {n}
@@ -58,5 +54,6 @@ function makeStyles(t: UiTheme) {
   const head: ViewStyle = { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: t.space.s2 }
   const headTitle: TextStyle = { flex: 1, minWidth: 0 }
   const derivation: ViewStyle = { gap: 4, paddingBottom: t.space.s2 }
-  return { ...base, wrap, head, headTitle, derivation }
+  const rows: ViewStyle = { gap: 4 }
+  return { ...base, wrap, head, headTitle, derivation, rows }
 }
