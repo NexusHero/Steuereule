@@ -41,13 +41,14 @@ export function taxBalance(years: readonly BalanceYear[], owlEffects: readonly O
   const assessed = years.filter((y) => y.incomeTax.tier === 'bescheid')
   const estimated = years.flatMap((y) => (y.incomeTax.tier === 'schaetzung' ? [{ year: y.year, range: y.incomeTax.range }] : []))
   const refunds = years.flatMap((y) => (y.refund.tier === 'bescheid' ? [{ year: y.year, value: y.refund.value }] : []))
-  const days = owlEffects.map((e) => e.day).sort()
+  // ISO days (YYYY-MM-DD) compare as strings in calendar order.
+  const firstDay = owlEffects.reduce<string | null>((first, e) => (first === null || e.day < first ? e.day : first), null)
   return {
     incomeTaxAssessed: { sum: sum(assessed.map((y) => (y.incomeTax.tier === 'bescheid' ? y.incomeTax.value : 0))), years: assessed.map((y) => y.year) },
     incomeTaxEstimated: estimated.length === 0 ? null : { range: { from: sum(estimated.map((y) => y.range.from)), to: sum(estimated.map((y) => y.range.to)) }, years: estimated.map((y) => y.year) },
     refundsReceived: { sum: sum(refunds.filter((r) => r.value > 0).map((r) => r.value)), years: refunds.filter((r) => r.value > 0).map((r) => r.year) },
     backPayments: { sum: sum(refunds.filter((r) => r.value < 0).map((r) => -r.value)), years: refunds.filter((r) => r.value < 0).map((r) => r.year) },
     yearsWithoutFigures: years.filter((y) => y.incomeTax.tier === 'offen' && y.refund.tier === 'offen').map((y) => y.year),
-    owl: owlEffects.length === 0 ? null : { since: days[0]!, sum: { from: sum(owlEffects.map((e) => e.effectFromEur)), to: sum(owlEffects.map((e) => e.effectToEur)) }, count: owlEffects.length },
+    owl: firstDay === null ? null : { since: firstDay, sum: { from: sum(owlEffects.map((e) => e.effectFromEur)), to: sum(owlEffects.map((e) => e.effectToEur)) }, count: owlEffects.length },
   }
 }
