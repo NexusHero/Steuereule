@@ -19,7 +19,7 @@ import { TRANSACTION_RUNNER, type TransactionRunner } from '../common/transactio
 import { RECEIPT_REPOSITORY, type ReceiptRepository } from '../receipt/receipt.repository.js'
 import { TaxEstimateService, type TaxEstimateStatus } from '../tax-estimate/tax-estimate.service.js'
 import { BusinessService } from '../business/business.service.js'
-import { AdvisorEffectPreviewer, effectFromEstimates } from './advisor-effect-previewer.js'
+import { AdvisorEffectPreviewer } from './advisor-effect-previewer.js'
 import { PrepaymentService } from '../prepayment/prepayment.service.js'
 import { ADVISOR_REPOSITORY, type AdvisorRepository } from './advisor.repository.js'
 import { PersonalDataConsentService } from '../owl-mode/personal-data-consent.service.js'
@@ -114,7 +114,6 @@ function estimateLines(status: Extract<TaxEstimateStatus, { kind: 'spanne' }>): 
 @Injectable()
 export class AdvisorCaseDigest {
   private readonly logger = new Logger('AdvisorTurn')
-  private readonly previewer: AdvisorEffectPreviewer
 
   constructor(
     @Inject(ADVISOR_REPOSITORY) private readonly advisorRepo: AdvisorRepository,
@@ -130,11 +129,11 @@ export class AdvisorCaseDigest {
     @Inject(TaxEstimateService) private readonly taxEstimate: TaxEstimateService,
     /** The book of the self-employed (ADR-0101). */
     @Inject(BusinessService) private readonly business: BusinessService,
+    /** The preview of a draft's effect; the same one the recorded effect of a confirmed draft uses (ADR-0120). */
+    @Inject(AdvisorEffectPreviewer) private readonly previewer: AdvisorEffectPreviewer,
     /** The proposal to adjust the prepayments of the running year (ADR-0119); absent in tests that build the digest without it. */
     @Optional() @Inject(PrepaymentService) private readonly prepayments?: PrepaymentService,
-  ) {
-    this.previewer = new AdvisorEffectPreviewer(confirmationService, transactions, personalDataConsent, link, taxEstimate)
-  }
+  ) {}
 
   /** Every name that must not reach a model: the user's, the children's and the spouse's. */
   async knownNamesForScrubbing(userId: string, taxYear: number): Promise<string[]> {
@@ -271,4 +270,3 @@ function spouseAliases(firstName: string | null, lastName: string | null): strin
   return [...new Set([first, full].filter((name) => name.length > 0))]
 }
 
-export { effectFromEstimates }

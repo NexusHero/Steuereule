@@ -38,6 +38,7 @@ import { draftRecordRegistry } from '../../src/advisor/advisor-draft-records.js'
 import { ChildDraftRecords } from '../../src/children/child-draft-records.js'
 import { RentalDraftRecords } from '../../src/rental/rental-draft-records.js'
 import type { ConfirmedDraftEffects } from '../../src/advisor/confirmed-draft-effects.js'
+import { AdvisorEffectPreviewer } from '../../src/advisor/advisor-effect-previewer.js'
 import { AdvisorDrafts } from '../../src/advisor/advisor-drafts.js'
 import { AdvisorTurn } from '../../src/advisor/advisor-turn.js'
 import { InMemoryAdvisorRunLog, type AdvisorRunLog } from '../../src/advisor/run/advisor-run-log.js'
@@ -273,7 +274,7 @@ export function buildAdvisorTestKit(engine?: AdvisorEnginePort, modelConnection?
     const transactions = wiring.transactions ?? passThroughTransactionRunner
     const facts = new AdvisorCaseFacts(capitalRepo, chRepo, childRepo, commuteRepo, confirmationService, interviewRepo, lstbRepo, owlModeService, profileRepo, rentalRepo, pensionRepo)
     const drafts = new AdvisorDrafts(advisorRepo, auditService, confirmationService, transactions, linkService, consent, draftRecordRegistry([new ChildDraftRecords(childRepo), new RentalDraftRecords(rentalRepo)]), wiring.effects)
-    const caseDigest = new AdvisorCaseDigest(advisorRepo, confirmationService, facts, drafts, transactions, consent, linkService, wiring.printout ?? noFormsPrintout, receiptRepo, taxEstimate, business)
+    const caseDigest = new AdvisorCaseDigest(advisorRepo, confirmationService, facts, drafts, transactions, consent, linkService, wiring.printout ?? noFormsPrintout, receiptRepo, taxEstimate, business, new AdvisorEffectPreviewer(confirmationService, transactions, consent, linkService, taxEstimate))
     const advisorEngine = wiring.engine ?? null
     const conversations = new AdvisorConversations(advisorEngine, advisorRepo, auditService, caseDigest)
     const notes = new AdvisorProjectNotes(advisorRepo, caseDigest, auditService)
