@@ -185,6 +185,12 @@ export class PensionRoomDto {
   @ApiProperty({ type: PensionWhatIfDto, nullable: true }) whatIf!: PensionWhatIfDto | null
 }
 
+export class PensionRoomUnavailableDto {
+  @ApiProperty({ type: Number }) year!: number
+  @ApiProperty({ type: String, enum: ['A', 'B'], nullable: true }) person!: 'A' | 'B' | null
+  @ApiProperty({ enum: ['partner-unbekannt'], description: 'The partner’s contributions are not known, so no room is shown: it would be overstated.' }) reason!: 'partner-unbekannt'
+}
+
 /** ADR-0120: the insights across the years. */
 export class YearTrendsDto {
   @ApiProperty({ type: [TaxRateTrendDto], description: 'Why the average tax rate changed, per Bescheid year.' }) taxRate!: TaxRateTrendDto[]
@@ -196,4 +202,5 @@ export class YearTrendsDto {
   @ApiProperty({ type: [StatisticsYearDto], description: 'Work expenses below the public average of the gross-wage class.' }) statistics!: StatisticsYearDto[]
   @ApiProperty({ type: TaxBalanceDto }) balance!: TaxBalanceDto
   @ApiProperty({ type: [PensionRoomDto] }) pensionRoom!: PensionRoomDto[]
+  @ApiProperty({ type: [PensionRoomUnavailableDto], description: 'Years without a room: the partner’s contributions are not known.' }) pensionRoomUnavailable!: PensionRoomUnavailableDto[]
 }

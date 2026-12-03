@@ -32,6 +32,13 @@ export interface UnusualYear {
   readonly positions: readonly UnusualPosition[]
 }
 
+/** A year whose room is not shown because the partner's contributions are not known (ADR-0099: no figure without the year's own facts). */
+export interface PensionRoomUnavailable {
+  readonly year: number
+  readonly person: 'A' | 'B' | null
+  readonly reason: 'partner-unbekannt'
+}
+
 export interface StatisticsYear extends WorkExpenseStatistics {
   readonly year: number
 }
@@ -128,20 +135,26 @@ export function statisticsYears(years: readonly GatheredYear[], entries: readonl
   })
 }
 
-/** The basic provisions entered for the persons of a filing, or null where the app does not know them (a Swiss wage, an unread certificate). */
-function enteredPension(g: GatheredYear, persons: readonly ('A' | 'B')[]): number | null {
+type Entered = { readonly kind: 'known'; readonly eur: number } | { readonly kind: 'unknown'; readonly reason: 'partner-unbekannt' | 'nicht-erfasst' }
+
+/**
+ * The basic provisions entered for the persons of a filing. Person A may have none on a certificate (the answers
+ * hold what A pays alone); the partner's contributions are known only from a certificate with every line, never
+ * counted as 0, since that would overstate the room. A Swiss wage or an unread certificate of A leaves it unknown.
+ */
+function enteredPension(g: GatheredYear, persons: readonly ('A' | 'B')[]): Entered {
   let total = 0
   for (const person of persons) {
     const records = g.persons[person]
-    if (records === null) continue
-    if (records.ch !== null) return null
-    if (records.lstb === null) continue
-    const lines = provisionFromWageTaxCertificate(lstbLineValuesFrom(records.lstb))
-    if (lines.kind !== 'known') return null
+    const lines = records?.lstb == null ? null : provisionFromWageTaxCertificate(lstbLineValuesFrom(records.lstb))
+    if (person === 'B' && lines?.kind !== 'known') return { kind: 'unknown', reason: 'partner-unbekannt' }
+    if (records === null || records.ch !== null) return records === null ? { kind: 'known', eur: total } : { kind: 'unknown', reason: 'nicht-erfasst' }
+    if (lines === null) continue
+    if (lines.kind !== 'known') return { kind: 'unknown', reason: 'nicht-erfasst' }
     total += lines.provision.pensionOwnEur + lines.provision.pensionEmployerEur
   }
   // The answers of the year are person A's.
-  return Math.round(total + (persons.includes('A') ? selfPaidProvisionFromAnswers(g.answers).pensionOwnEur : 0))
+  return { kind: 'known', eur: Math.round(total + (persons.includes('A') ? selfPaidProvisionFromAnswers(g.answers).pensionOwnEur : 0)) }
 }
 
 /**
@@ -149,21 +162,27 @@ function enteredPension(g: GatheredYear, persons: readonly ('A' | 'B')[]): numbe
  * (ADR-0120). Every joint return has the doubled cap (Satz 2), whether or not the app keeps the partner's figures;
  * two single returns have a cap each.
  */
-export function pensionRoomYears(years: readonly GatheredYear[]): PensionRoomYear[] {
-  return years.flatMap((g): PensionRoomYear[] => {
-    if (!g.hasData || employeeLumpSum(g.year) === null) return []
+export function pensionRoomYears(years: readonly GatheredYear[]): { readonly rooms: PensionRoomYear[]; readonly unavailable: PensionRoomUnavailable[] } {
+  const rooms: PensionRoomYear[] = []
+  const unavailable: PensionRoomUnavailable[] = []
+  for (const g of years) {
+    if (!g.hasData || employeeLumpSum(g.year) === null) continue
     const open = g.kind === 'offen'
-    return g.filings.flatMap((filing): PensionRoomYear[] => {
+    for (const filing of g.filings) {
       const joint = g.input.filingType === 'zusammen'
       const persons: readonly ('A' | 'B')[] = joint ? ['A', 'B'] : [filing.person ?? 'A']
       const entered = enteredPension(g, persons)
-      if (entered === null) return []
+      if (entered.kind === 'unknown') {
+        if (entered.reason === 'partner-unbekannt') unavailable.push({ year: g.year, person: filing.person, reason: entered.reason })
+        continue
+      }
       const zvE = filing.facts.assessment?.zuVersteuerndesEinkommen
       const taxableIncome: Range | null = zvE !== undefined ? { from: zvE, to: zvE } : filing.facts.estimate?.taxableIncome ?? null
-      const room = pensionRoom({ year: g.year, persons: joint ? 2 : 1, entered, open, taxableIncome, filingType: g.input.filingType })
-      if (room.kind !== 'computed') return []
+      const room = pensionRoom({ year: g.year, persons: joint ? 2 : 1, entered: entered.eur, open, taxableIncome, filingType: g.input.filingType })
+      if (room.kind !== 'computed') continue
       const { kind: _kind, ...figures } = room
-      return [{ ...figures, open, person: filing.person }]
-    })
-  })
+      rooms.push({ ...figures, open, person: filing.person })
+    }
+  }
+  return { rooms, unavailable }
 }

@@ -25884,6 +25884,34 @@
           "whatIf"
         ]
       },
+      "PensionRoomUnavailableDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "person": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ],
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "partner-unbekannt"
+            ],
+            "description": "The partner’s contributions are not known, so no room is shown: it would be overstated."
+          }
+        },
+        "required": [
+          "year",
+          "person",
+          "reason"
+        ]
+      },
       "YearTrendsDto": {
         "type": "object",
         "properties": {
@@ -25942,6 +25970,13 @@
             "items": {
               "$ref": "#/components/schemas/PensionRoomDto"
             }
+          },
+          "pensionRoomUnavailable": {
+            "description": "Years without a room: the partner’s contributions are not known.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PensionRoomUnavailableDto"
+            }
           }
         },
         "required": [
@@ -25953,7 +25988,8 @@
           "unusualPositions",
           "statistics",
           "balance",
-          "pensionRoom"
+          "pensionRoom",
+          "pensionRoomUnavailable"
         ]
       },
       "YearHistoryResponseDto": {

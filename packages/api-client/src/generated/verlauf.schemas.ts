@@ -1680,6 +1680,35 @@ export interface PensionRoomDto {
   whatIf: PensionWhatIfDto | null;
 }
 
+/**
+ * @nullable
+ */
+export type PensionRoomUnavailableDtoPerson = typeof PensionRoomUnavailableDtoPerson[keyof typeof PensionRoomUnavailableDtoPerson] | null;
+
+
+export const PensionRoomUnavailableDtoPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
+
+/**
+ * The partner’s contributions are not known, so no room is shown: it would be overstated.
+ */
+export type PensionRoomUnavailableDtoReason = typeof PensionRoomUnavailableDtoReason[keyof typeof PensionRoomUnavailableDtoReason];
+
+
+export const PensionRoomUnavailableDtoReason = {
+  'partner-unbekannt': 'partner-unbekannt',
+} as const;
+
+export interface PensionRoomUnavailableDto {
+  year: number;
+  /** @nullable */
+  person: PensionRoomUnavailableDtoPerson;
+  /** The partner’s contributions are not known, so no room is shown: it would be overstated. */
+  reason: PensionRoomUnavailableDtoReason;
+}
+
 export interface YearTrendsDto {
   /** Why the average tax rate changed, per Bescheid year. */
   taxRate: TaxRateTrendDto[];
@@ -1698,6 +1727,8 @@ export interface YearTrendsDto {
   statistics: StatisticsYearDto[];
   balance: TaxBalanceDto;
   pensionRoom: PensionRoomDto[];
+  /** Years without a room: the partner’s contributions are not known. */
+  pensionRoomUnavailable: PensionRoomUnavailableDto[];
 }
 
 export interface YearHistoryResponseDto {

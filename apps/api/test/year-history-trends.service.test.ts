@@ -40,7 +40,11 @@ function openYear(year: number, gross: number, parts: { fahrtweg: number; homeof
   return gathered(input, 'offen', {})
 }
 
-function gathered(input: YearHistoryInput, kind: YearKind, extra: { assessmentDate?: string }): GatheredYear {
+/** An LStB with every Vorsorge line the room under the cap needs: 6.000 € pension (own and employer), the rest of the lines. */
+const KNOWN_LSTB = { rvArbeitnehmer: '3000', rvArbeitgeber: '3000', kvArbeitnehmer: '2000', pvArbeitnehmer: '500', avArbeitnehmer: '400', zuschuesseKvPv: '0' } as never
+
+/** `partner`: whether the partner's LStB is kept (a joint return needs it to know the contributions under the cap). */
+function gathered(input: YearHistoryInput, kind: YearKind, extra: { assessmentDate?: string }, partner: 'known' | 'unknown' = 'known'): GatheredYear {
   return {
     year: input.year,
     status: null,
@@ -48,7 +52,7 @@ function gathered(input: YearHistoryInput, kind: YearKind, extra: { assessmentDa
     hasData: true,
     filedElsewhere: null,
     answers: {},
-    persons: { A: { dataUserId: USER, lstb: null, ch: null }, B: null },
+    persons: { A: { dataUserId: USER, lstb: null, ch: null }, B: partner === 'known' ? { dataUserId: 'partner', lstb: KNOWN_LSTB, ch: null } : null },
     input,
     filings: input.filings.map((facts) => ({ person: facts.person, assessment: extra.assessmentDate === undefined ? null : ({ assessmentDate: extra.assessmentDate } as never), version: null, facts })),
     declaration: { year: input.year, source: 'answers', positions: {} },
@@ -80,13 +84,26 @@ describe('the room under the cap', () => {
 
   it('is doubled for every joint return, also where the partner’s figures are not kept', async () => {
     const { pensionRoom } = await trendsOf(bescheidYear(2024, 63_000, 52_000, 1_400, 650, '2025-03-01'))
-    expect(pensionRoom).toMatchObject([{ person: null, cap: 2 * cap, room: 2 * cap }])
+    expect(pensionRoom).toMatchObject([{ person: null, cap: 2 * cap, entered: 6_000, room: 2 * cap - 6_000 }])
+  })
+
+  it('has no room where the partner’s contributions are not known, instead of counting them as 0', async () => {
+    const base = bescheidYear(2024, 63_000, 52_000, 1_400, 650, '2025-03-01')
+    const { pensionRoom, pensionRoomUnavailable } = await trendsOf(gathered(base.input, 'bescheid', { assessmentDate: '2025-03-01' }, 'unknown'))
+    expect(pensionRoom).toEqual([])
+    expect(pensionRoomUnavailable).toEqual([{ year: 2024, person: null, reason: 'partner-unbekannt' }])
+  })
+
+  it('has no room either where the partner’s certificate lacks the lines of the contributions', async () => {
+    const base = bescheidYear(2024, 63_000, 52_000, 1_400, 650, '2025-03-01')
+    const year = { ...base, persons: { A: base.persons.A, B: { dataUserId: 'partner', lstb: { rvArbeitnehmer: '3000' } as never, ch: null } } }
+    expect((await trendsOf(year)).pensionRoomUnavailable).toEqual([{ year: 2024, person: null, reason: 'partner-unbekannt' }])
   })
 
   it('is one per filing, each with its own cap, for two single returns', async () => {
     const base = bescheidYear(2024, 63_000, 52_000, 1_400, 650, '2025-03-01')
     const input: YearHistoryInput = { ...base.input, filingType: 'einzel', people: { A: base.input.people.A, B: { wage: wage(40_000), declaredWorkExpenses: null } }, filings: [{ ...base.input.filings[0]!, person: 'A' }, { ...base.input.filings[0]!, person: 'B' }] }
-    const year = { ...gathered(input, 'bescheid', { assessmentDate: '2025-03-01' }), persons: { A: { dataUserId: USER, lstb: null, ch: null }, B: { dataUserId: 'b', lstb: null, ch: null } } }
+    const year = { ...gathered(input, 'bescheid', { assessmentDate: '2025-03-01' }), persons: { A: { dataUserId: USER, lstb: null, ch: null }, B: { dataUserId: 'b', lstb: KNOWN_LSTB, ch: null } } }
     const { pensionRoom } = await trendsOf(year)
     expect(pensionRoom).toMatchObject([{ person: 'A', cap }, { person: 'B', cap }])
   })
