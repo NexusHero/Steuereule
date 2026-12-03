@@ -114,9 +114,9 @@ describe('YearHistoryTrendsService', () => {
   it('adds the owl’s recorded effect to the balance since the first day, and the Bescheide exactly', async () => {
     const owl = new FakeOwlEffectRepository()
     await owl.append([
-      { userId: USER, taxYear: 2025, fieldKey: 'a.b', effectEur: 120, confirmedOn: '2026-12-05' },
-      { userId: USER, taxYear: 2025, fieldKey: 'a.c', effectEur: 30, confirmedOn: '2026-12-03' },
-      { userId: 'someone-else', taxYear: 2025, fieldKey: 'a.d', effectEur: 999, confirmedOn: '2026-01-01' },
+      { userId: USER, taxYear: 2025, actionId: 'x1', fieldKey: 'a.b', effectEur: 120, confirmedOn: '2026-12-05' },
+      { userId: USER, taxYear: 2025, actionId: 'x2', fieldKey: 'a.c', effectEur: 30, confirmedOn: '2026-12-03' },
+      { userId: 'someone-else', taxYear: 2025, actionId: 'x3', fieldKey: 'a.d', effectEur: 999, confirmedOn: '2026-01-01' },
     ])
     const { balance } = await build(NO_DATA, owl)
     expect(balance.owl).toEqual({ since: '2026-12-03', sumEur: 150, count: 2 })

@@ -27,10 +27,14 @@ export class OwlEffectRecorder implements ConfirmedDraftEffects {
       if (isNewRecordId(draft.instance)) continue
       const previewed = await withPreviewedEffect(draft, previewEffect)
       if (previewed.effect === 'computed') {
-        records.push({ userId, taxYear, fieldKey: provenanceKey(draft.screen, draft.field, draft.instance ?? undefined), effectEur: Math.round(previewed.deltaEur), confirmedOn: day })
+        records.push({ userId, taxYear, actionId: draft.actionId, fieldKey: provenanceKey(draft.screen, draft.field, draft.instance ?? undefined), effectEur: Math.round(previewed.deltaEur), confirmedOn: day })
       }
     }
     return records
+  }
+
+  async forget(userId: string, actionId: string): Promise<void> {
+    await this.repository.removeForAction(userId, actionId)
   }
 
   async record(effects: readonly OwlEffectRecord[]): Promise<void> {

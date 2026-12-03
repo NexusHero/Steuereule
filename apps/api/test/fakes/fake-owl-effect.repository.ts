@@ -9,6 +9,12 @@ export class FakeOwlEffectRepository implements OwlEffectRepository {
     return Promise.resolve()
   }
 
+  removeForAction(userId: string, actionId: string): Promise<void> {
+    const kept = this.rows.filter((r) => !(r.userId === userId && r.actionId === actionId))
+    this.rows.splice(0, this.rows.length, ...kept)
+    return Promise.resolve()
+  }
+
   listForUser(userId: string): Promise<readonly OwlEffectRecord[]> {
     return Promise.resolve(this.rows.filter((r) => r.userId === userId).sort((a, b) => a.confirmedOn.localeCompare(b.confirmedOn)))
   }

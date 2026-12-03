@@ -1306,6 +1306,8 @@ model OwlEffect {
   /// Scoping key — same trusted userId as Profile.userId (ADR-0007). Never read from the request path/query/body.
   userId      String
   taxYear     Int      @map("steuerjahr")
+  /// The draft this row belongs to: undoing the draft removes the row, a re-apply records it again. Unique per user.
+  actionId    String   @map("aktionId")
   /// The field the draft wrote (a provenance key); it names what the user has, so it is encrypted too.
   fieldKey    String   @map("feldschluessel") /// @encrypted?mode=strict
   /// The change of the refund in whole euros, as text.
@@ -1314,6 +1316,7 @@ model OwlEffect {
   confirmedOn String   @map("bestaetigtAm")
   createdAt   DateTime @default(now())
 
+  @@unique([userId, actionId])
   @@index([userId, taxYear])
   @@map("EulenWirkung")
 }

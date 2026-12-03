@@ -8,12 +8,16 @@ export class PrismaOwlEffectRepository implements OwlEffectRepository {
 
   async append(records: readonly OwlEffectRecord[]): Promise<void> {
     for (const r of records) {
-      await this.prisma.owlEffect.create({ data: { userId: r.userId, taxYear: r.taxYear, fieldKey: r.fieldKey, effectEur: String(r.effectEur), confirmedOn: r.confirmedOn } })
+      await this.prisma.owlEffect.create({ data: { userId: r.userId, taxYear: r.taxYear, actionId: r.actionId, fieldKey: r.fieldKey, effectEur: String(r.effectEur), confirmedOn: r.confirmedOn } })
     }
+  }
+
+  async removeForAction(userId: string, actionId: string): Promise<void> {
+    await this.prisma.owlEffect.deleteMany({ where: { userId, actionId } })
   }
 
   async listForUser(userId: string): Promise<readonly OwlEffectRecord[]> {
     const rows = await this.prisma.owlEffect.findMany({ where: { userId }, orderBy: [{ confirmedOn: 'asc' }, { createdAt: 'asc' }] })
-    return rows.map((row) => ({ userId: row.userId, taxYear: row.taxYear, fieldKey: row.fieldKey, effectEur: Number(row.effectEur), confirmedOn: row.confirmedOn }))
+    return rows.map((row) => ({ userId: row.userId, taxYear: row.taxYear, actionId: row.actionId, fieldKey: row.fieldKey, effectEur: Number(row.effectEur), confirmedOn: row.confirmedOn }))
   }
 }

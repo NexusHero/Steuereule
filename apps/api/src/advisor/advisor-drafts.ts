@@ -492,7 +492,7 @@ export class AdvisorDrafts {
     if (this.effects === undefined || this.transactions.isActive()) return []
     try {
       const found = await Promise.all(actionIds.map((id) => this.findDraft(userId, taxYear, id)))
-      return await this.effects.preview(userId, taxYear, found.map((draft) => draft.action).filter((action) => action.status === 'pending'))
+      return await this.effects.preview(userId, taxYear, found.map((draft) => draft.action).filter((action) => action.status === 'pending' || action.status === 'undone'))
     } catch (error) {
       if (error instanceof ConflictError || error instanceof InvalidInputError || error instanceof NotFoundError) return []
       throw error
@@ -643,6 +643,8 @@ export class AdvisorDrafts {
         resource: 'berater_undo',
         source: 'Assistent: SteuerEule',
       })
+      // The effect belongs to the confirmation: undone with it, recorded again by a re-apply.
+      await this.effects?.forget(userId, actionId)
       return { message: toMessageDto(updatedMessage), action: undone }
     })
   }

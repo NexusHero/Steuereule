@@ -33,15 +33,25 @@ describe('PrismaOwlEffectRepository, real Postgres', () => {
   })
 
   it('keeps the field and the amount encrypted at rest and reads them back', async () => {
-    await asDatabaseUser(USERS[0]!, repository).append([{ userId: USERS[0]!, taxYear: 2024, fieldKey: 'interview.spenden-betrag', effectEur: 205, confirmedOn: '2026-12-03' }])
+    await asDatabaseUser(USERS[0]!, repository).append([{ userId: USERS[0]!, taxYear: 2024, actionId: 'act-1', fieldKey: 'interview.spenden-betrag', effectEur: 205, confirmedOn: '2026-12-03' }])
     const [raw] = await prisma.$queryRawUnsafe<{ feldschluessel: string; wirkungEur: string }[]>(`SELECT "feldschluessel", "wirkungEur" FROM "EulenWirkung" WHERE "userId" = '${USERS[0]}'`)
     expect(raw!.wirkungEur).not.toBe('205')
     expect(raw!.feldschluessel).not.toContain('spenden')
-    expect(await asDatabaseUser(USERS[0]!, repository).listForUser(USERS[0]!)).toEqual([{ userId: USERS[0], taxYear: 2024, fieldKey: 'interview.spenden-betrag', effectEur: 205, confirmedOn: '2026-12-03' }])
+    expect(await asDatabaseUser(USERS[0]!, repository).listForUser(USERS[0]!)).toEqual([{ userId: USERS[0], taxYear: 2024, actionId: 'act-1', fieldKey: 'interview.spenden-betrag', effectEur: 205, confirmedOn: '2026-12-03' }])
   })
 
   it('shows an account nothing of another’s rows', async () => {
-    await asDatabaseUser(USERS[0]!, repository).append([{ userId: USERS[0]!, taxYear: 2024, fieldKey: 'a.b', effectEur: 1, confirmedOn: '2026-12-03' }])
+    await asDatabaseUser(USERS[0]!, repository).append([{ userId: USERS[0]!, taxYear: 2024, actionId: 'act-2', fieldKey: 'a.b', effectEur: 1, confirmedOn: '2026-12-03' }])
     expect(await asDatabaseUser(USERS[1]!, repository).listForUser(USERS[0]!)).toEqual([])
+  })
+
+  it('records a draft once and removes only the own row of an undone draft', async () => {
+    const row = (userId: string) => ({ userId, taxYear: 2024, actionId: 'act-3', fieldKey: 'a.b', effectEur: 5, confirmedOn: '2026-12-03' })
+    await asDatabaseUser(USERS[0]!, repository).append([row(USERS[0]!)])
+    await expect(asDatabaseUser(USERS[0]!, repository).append([row(USERS[0]!)])).rejects.toBeDefined()
+    await asDatabaseUser(USERS[1]!, repository).append([row(USERS[1]!)])
+    await asDatabaseUser(USERS[0]!, repository).removeForAction(USERS[0]!, 'act-3')
+    expect(await asDatabaseUser(USERS[0]!, repository).listForUser(USERS[0]!)).toEqual([])
+    expect(await asDatabaseUser(USERS[1]!, repository).listForUser(USERS[1]!)).toHaveLength(1)
   })
 })

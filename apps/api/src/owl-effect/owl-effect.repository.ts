@@ -2,6 +2,8 @@
 export interface OwlEffectRecord {
   readonly userId: string
   readonly taxYear: number
+  /** The draft (its action id) the effect belongs to. */
+  readonly actionId: string
   /** The provenance key of the field the draft wrote. */
   readonly fieldKey: string
   /** The change of the refund in whole euros by the app's own estimate; positive = more refund. */
@@ -16,6 +18,8 @@ export const OWL_EFFECT_REPOSITORY = Symbol('OWL_EFFECT_REPOSITORY')
 export interface OwlEffectRepository {
   /** Appends the rows; joins the transaction of the confirmation it is called in. */
   append(records: readonly OwlEffectRecord[]): Promise<void>
+  /** Removes the row of one draft, when its confirmation is undone; only the user's own row. */
+  removeForAction(userId: string, actionId: string): Promise<void>
   /** Every row of the user, oldest first. */
   listForUser(userId: string): Promise<readonly OwlEffectRecord[]>
 }

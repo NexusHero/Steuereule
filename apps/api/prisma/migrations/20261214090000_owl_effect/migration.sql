@@ -4,6 +4,7 @@ CREATE TABLE "EulenWirkung" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "steuerjahr" INTEGER NOT NULL,
+    "aktionId" TEXT NOT NULL,
     "feldschluessel" TEXT NOT NULL,
     "wirkungEur" TEXT NOT NULL,
     "bestaetigtAm" TEXT NOT NULL,
@@ -12,6 +13,8 @@ CREATE TABLE "EulenWirkung" (
     CONSTRAINT "EulenWirkung_pkey" PRIMARY KEY ("id")
 );
 
+-- A draft is recorded once: a re-apply of an undone draft finds its row removed, a double apply is refused here.
+CREATE UNIQUE INDEX "EulenWirkung_userId_aktionId_key" ON "EulenWirkung"("userId", "aktionId");
 CREATE INDEX "EulenWirkung_userId_steuerjahr_idx" ON "EulenWirkung"("userId", "steuerjahr");
 
 -- The same owner policy as every per-year table of the person (P11, partner consent per year).

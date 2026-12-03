@@ -33,7 +33,7 @@ describe('the owl’s effect of a confirmed draft', () => {
     // The estimate moved between the card and the confirmation: the stored figure is the one of the confirmation.
     preview.current = { kind: 'computed', beforeRefundEur: 0, afterRefundEur: 180, deltaEur: 180 }
     await kit.service.applyAction(USER, YEAR, action.actionId)
-    expect(repository.rows).toEqual([{ userId: USER, taxYear: YEAR, fieldKey: 'interview.spenden-betrag', effectEur: 180, confirmedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }])
+    expect(repository.rows).toEqual([{ userId: USER, taxYear: YEAR, actionId: expect.any(String), fieldKey: 'interview.spenden-betrag', effectEur: 180, confirmedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }])
   })
 
   it('is not stored when the estimate cannot name it', async () => {
@@ -58,5 +58,29 @@ describe('the owl’s effect of a confirmed draft', () => {
     const { kit, repository } = setup(preview)
     await expect(kit.service.applyAction(USER, YEAR, 'does-not-exist')).rejects.toBeDefined()
     expect(repository.rows).toEqual([])
+  })
+
+  it('is removed when the user undoes the draft, and recorded once again by a re-apply', async () => {
+    const preview = { current: { kind: 'computed', beforeRefundEur: 0, afterRefundEur: 90, deltaEur: 90 } as AdvisorPreviewEffect | undefined }
+    const { kit, repository } = setup(preview)
+    const { action } = await stage(kit)
+    await kit.service.applyAction(USER, YEAR, action.actionId)
+    expect(repository.rows).toHaveLength(1)
+    expect(repository.rows[0]!.actionId).toBe(action.actionId)
+    await kit.service.undoAction(USER, YEAR, action.actionId)
+    expect(repository.rows).toEqual([])
+    preview.current = { kind: 'computed', beforeRefundEur: 0, afterRefundEur: 70, deltaEur: 70 }
+    await kit.service.applyAction(USER, YEAR, action.actionId)
+    expect(repository.rows.map((r) => r.effectEur)).toEqual([70])
+  })
+
+  it('is not touched by another user’s undo', async () => {
+    const preview = { current: { kind: 'computed', beforeRefundEur: 0, afterRefundEur: 90, deltaEur: 90 } as AdvisorPreviewEffect | undefined }
+    const { kit, repository } = setup(preview)
+    const { action } = await stage(kit)
+    await kit.service.applyAction(USER, YEAR, action.actionId)
+    await expect(kit.service.undoAction('someone-else', YEAR, action.actionId)).rejects.toBeDefined()
+    await repository.removeForAction('someone-else', action.actionId)
+    expect(repository.rows).toHaveLength(1)
   })
 })
