@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import type { YearHistoryResponseDto } from '@steuereule/api-client'
+import type { CoupleAdvantagePointDto, RealValueDto, YearTrendsDto } from '@steuereule/api-client'
 import { formatEuro, formatEuroRange } from '@steuereule/core'
 import { chartOfColumns, type ChartColumn, type ChartModel } from './historyChartModel'
 import { germanDate, joinList, percent, signedEuro, signedPercent, signedPoints, signedRangeText } from './historyFormat'
@@ -22,11 +22,6 @@ export interface Insight {
   readonly notes: readonly string[]
 }
 
-// The api-client's index exports the response, not the DTOs of its `trends` block (and this package does not change that
-// index): the block's types are read off the response, so a change of the contract still breaks them here.
-export type YearTrendsDto = YearHistoryResponseDto['trends']
-export type RealValueDto = NonNullable<NonNullable<YearTrendsDto['real']>['years'][number]['brutto']>
-export type CoupleAdvantagePointDto = YearTrendsDto['couples']['points'][number]
 
 const round = Math.round
 
