@@ -25835,13 +25835,22 @@
           "year": {
             "type": "number"
           },
+          "person": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ],
+            "nullable": true,
+            "description": "Whose filing, for two single returns (each has its own cap); null for the joint one."
+          },
           "open": {
             "type": "boolean",
             "description": "The year is still open: the what-if is shown."
           },
           "cap": {
             "type": "number",
-            "description": "The cap of § 10 Abs. 3 EStG for the persons of the return."
+            "description": "The cap of § 10 Abs. 3 EStG: doubled for every joint return (Satz 2)."
           },
           "entered": {
             "type": "number",
@@ -25863,6 +25872,7 @@
         },
         "required": [
           "year",
+          "person",
           "open",
           "cap",
           "entered",

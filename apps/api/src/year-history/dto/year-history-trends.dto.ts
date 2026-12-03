@@ -177,8 +177,9 @@ export class PensionWhatIfDto {
 
 export class PensionRoomDto {
   @ApiProperty({ type: Number }) year!: number
+  @ApiProperty({ type: String, enum: ['A', 'B'], nullable: true, description: 'Whose filing, for two single returns (each has its own cap); null for the joint one.' }) person!: 'A' | 'B' | null
   @ApiProperty({ type: Boolean, description: 'The year is still open: the what-if is shown.' }) open!: boolean
-  @ApiProperty({ type: Number, description: 'The cap of § 10 Abs. 3 EStG for the persons of the return.' }) cap!: number
+  @ApiProperty({ type: Number, description: 'The cap of § 10 Abs. 3 EStG: doubled for every joint return (Satz 2).' }) cap!: number
   @ApiProperty({ type: Number, description: 'The basic provisions entered.' }) entered!: number
   @ApiProperty({ type: Number, description: 'What is left under the cap.' }) room!: number
   @ApiProperty({ type: PensionWhatIfDto, nullable: true }) whatIf!: PensionWhatIfDto | null

@@ -1642,6 +1642,18 @@ export interface TaxBalanceDto {
   owl: OwlBalanceDto | null;
 }
 
+/**
+ * Whose filing, for two single returns (each has its own cap); null for the joint one.
+ * @nullable
+ */
+export type PensionRoomDtoPerson = typeof PensionRoomDtoPerson[keyof typeof PensionRoomDtoPerson] | null;
+
+
+export const PensionRoomDtoPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
+
 export interface PensionWhatIfDto {
   /** The extra amount paid in: 1.000 €, at most the room. */
   extraEur: number;
@@ -1651,9 +1663,14 @@ export interface PensionWhatIfDto {
 
 export interface PensionRoomDto {
   year: number;
+  /**
+     * Whose filing, for two single returns (each has its own cap); null for the joint one.
+     * @nullable
+     */
+  person: PensionRoomDtoPerson;
   /** The year is still open: the what-if is shown. */
   open: boolean;
-  /** The cap of § 10 Abs. 3 EStG for the persons of the return. */
+  /** The cap of § 10 Abs. 3 EStG: doubled for every joint return (Satz 2). */
   cap: number;
   /** The basic provisions entered. */
   entered: number;

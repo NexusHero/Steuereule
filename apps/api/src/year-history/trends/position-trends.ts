@@ -36,14 +36,10 @@ export interface StatisticsYear extends WorkExpenseStatistics {
   readonly year: number
 }
 
-export interface PensionRoomYear {
-  readonly year: number
+/** The core's room of one filing, with the year's openness and whose filing it is (null: the joint one). */
+export type PensionRoomYear = Omit<Extract<PensionRoom, { kind: 'computed' }>, 'kind'> & {
   readonly open: boolean
-  readonly cap: number
-  readonly entered: number
-  /** What is left under the cap. */
-  readonly room: number
-  readonly whatIf: Extract<PensionRoom, { kind: 'computed' }>['whatIf']
+  readonly person: 'A' | 'B' | null
 }
 
 const entryOf = (entries: readonly YearHistoryEntry[], year: number): YearHistoryEntry | undefined => entries.find((e) => e.year === year)
@@ -129,7 +125,7 @@ export function statisticsYears(years: readonly GatheredYear[], entries: readonl
   })
 }
 
-/** The basic provisions entered for the year, or null where the app does not know them all (a Swiss wage, an unread certificate). */
+/** The basic provisions entered for the persons of a filing, or null where the app does not know them (a Swiss wage, an unread certificate). */
 function enteredPension(g: GatheredYear, persons: readonly ('A' | 'B')[]): number | null {
   let total = 0
   for (const person of persons) {
@@ -141,22 +137,30 @@ function enteredPension(g: GatheredYear, persons: readonly ('A' | 'B')[]): numbe
     if (lines.kind !== 'known') return null
     total += lines.provision.pensionOwnEur + lines.provision.pensionEmployerEur
   }
-  return Math.round(total + selfPaidProvisionFromAnswers(g.answers).pensionOwnEur)
+  // The answers of the year are person A's.
+  return Math.round(total + (persons.includes('A') ? selfPaidProvisionFromAnswers(g.answers).pensionOwnEur : 0))
 }
 
-/** What is left under the cap of § 10 Abs. 3 EStG per year, and for the open year what 1.000 € more would bring (ADR-0120). */
+/**
+ * What is left under the cap of § 10 Abs. 3 EStG per filing, and for the open year what 1.000 € more would bring
+ * (ADR-0120). Every joint return has the doubled cap (Satz 2), whether or not the app keeps the partner's figures;
+ * two single returns have a cap each.
+ */
 export function pensionRoomYears(years: readonly GatheredYear[]): PensionRoomYear[] {
   return years.flatMap((g): PensionRoomYear[] => {
-    // Two single returns have a cap each and facts of their own; this reads one filing.
-    if (!g.hasData || g.filings.length !== 1 || employeeLumpSum(g.year) === null) return []
-    const persons: readonly ('A' | 'B')[] = g.input.filingType === 'zusammen' && g.persons.B !== null ? ['A', 'B'] : ['A']
-    const entered = enteredPension(g, persons)
-    if (entered === null) return []
-    const facts = g.filings[0]!.facts
-    const zvE = facts.assessment?.zuVersteuerndesEinkommen
-    const taxableIncome: Range | null = zvE !== undefined ? { from: zvE, to: zvE } : facts.estimate?.taxableIncome ?? null
+    if (!g.hasData || employeeLumpSum(g.year) === null) return []
     const open = g.kind === 'offen'
-    const room = pensionRoom({ year: g.year, persons: persons.length === 2 ? 2 : 1, entered, open, taxableIncome, filingType: g.input.filingType })
-    return room.kind === 'computed' ? [{ year: g.year, open, cap: room.cap, entered: room.entered, room: room.room, whatIf: room.whatIf }] : []
+    return g.filings.flatMap((filing): PensionRoomYear[] => {
+      const joint = g.input.filingType === 'zusammen'
+      const persons: readonly ('A' | 'B')[] = joint ? ['A', 'B'] : [filing.person ?? 'A']
+      const entered = enteredPension(g, persons)
+      if (entered === null) return []
+      const zvE = filing.facts.assessment?.zuVersteuerndesEinkommen
+      const taxableIncome: Range | null = zvE !== undefined ? { from: zvE, to: zvE } : filing.facts.estimate?.taxableIncome ?? null
+      const room = pensionRoom({ year: g.year, persons: joint ? 2 : 1, entered, open, taxableIncome, filingType: g.input.filingType })
+      if (room.kind !== 'computed') return []
+      const { kind: _kind, ...figures } = room
+      return [{ ...figures, open, person: filing.person }]
+    })
   })
 }

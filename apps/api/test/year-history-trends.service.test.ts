@@ -1,6 +1,7 @@
 // Fast, no-DB tier (ADR-0004): the insights across the years (ADR-0120) over gathered years, from the core's
 // own Verlauf. The reference tables are small fixtures, not Destatis' figures.
 import { buildYearHistory, incomeTax, splittingTariff, type AssessmentPositionValues, type ConsumerPriceIndex, type GrossWageClassAverages, type YearHistoryInput } from '@steuereule/core'
+import { getTaxYearParameters } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import type { HistoryReferenceData } from '../src/year-history/history-reference-data.js'
 import { YearHistoryTrendsService } from '../src/year-history/year-history-trends.service.js'
@@ -70,6 +71,24 @@ describe('the § 39a hint of a joint return', () => {
     const year = gathered({ ...input, filings: [{ ...input.filings[0]!, assessment }] }, 'bescheid', { assessmentDate: '2025-03-01' })
     const trends = await new YearHistoryTrendsService(new FakeOwlEffectRepository(), NO_DATA).build(USER, { years: [year], entries: buildYearHistory([year.input]), couples: [] })
     expect(trends.refundWaits[0]!.allowanceHint?.excess).toBe(1_770)
+  })
+})
+
+describe('the room under the cap', () => {
+  const trendsOf = (year: GatheredYear) => new YearHistoryTrendsService(new FakeOwlEffectRepository(), NO_DATA).build(USER, { years: [year], entries: buildYearHistory([year.input]), couples: [] })
+  const cap = getTaxYearParameters(2024).provision.maxPensionProvisionEur
+
+  it('is doubled for every joint return, also where the partner’s figures are not kept', async () => {
+    const { pensionRoom } = await trendsOf(bescheidYear(2024, 63_000, 52_000, 1_400, 650, '2025-03-01'))
+    expect(pensionRoom).toMatchObject([{ person: null, cap: 2 * cap, room: 2 * cap }])
+  })
+
+  it('is one per filing, each with its own cap, for two single returns', async () => {
+    const base = bescheidYear(2024, 63_000, 52_000, 1_400, 650, '2025-03-01')
+    const input: YearHistoryInput = { ...base.input, filingType: 'einzel', people: { A: base.input.people.A, B: { wage: wage(40_000), declaredWorkExpenses: null } }, filings: [{ ...base.input.filings[0]!, person: 'A' }, { ...base.input.filings[0]!, person: 'B' }] }
+    const year = { ...gathered(input, 'bescheid', { assessmentDate: '2025-03-01' }), persons: { A: { dataUserId: USER, lstb: null, ch: null }, B: { dataUserId: 'b', lstb: null, ch: null } } }
+    const { pensionRoom } = await trendsOf(year)
+    expect(pensionRoom).toMatchObject([{ person: 'A', cap }, { person: 'B', cap }])
   })
 })
 
