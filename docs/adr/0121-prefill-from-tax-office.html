@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ADR-0121 — Prefilling from the tax office: the Belegabruf over ERiC, as proposals with their origin — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item is-active" href="index.html" aria-current="page"><span>Decisions</span></a></li><li><a class="nav-item" href="../documents.html"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+        <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Decision · ADR-0121</p>
+        <h1>Prefilling from the tax office: the Belegabruf over ERiC, as proposals with their origin <span class="status status-ok">Accepted</span></h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#open-facts">Open facts</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#alternatives-considered">Alternatives considered</a></li></ul>
+      </header>
+      <article class="prose">
+<ul>
+<li><strong>Status:</strong> Accepted (product decisions); the procedure details in <a href="#open-facts">Open facts</a> are settled by the ELSTER guide before the adapter is wired</li>
+<li><strong>Date:</strong> 2026-12-03</li>
+<li><strong>Deciders:</strong> NexusHero (owner, grilling of 2026-12-03 on #660), Steuereule Engineering</li>
+<li><strong>Applies to:</strong> a new module <code>apps/api/src/prefill/</code>, <code>apps/api/src/business/elster-transmission.ts</code> (the ERiC sidecar contract), <code>packages/core/src/interview/marking.ts</code> (<code>Provenance</code>), <code>apps/api/src/reminders/</code>, <code>apps/api/src/mcp/</code>, the masks of LStB, pension and provision expenses in <code>apps/mobile-web</code></li>
+<li><strong>Builds on:</strong> ADR-0008 (field encryption), ADR-0013 (export and deletion), ADR-0022 (retroactive years), ADR-0050 (paper filing), ADR-0085 (check before payment), ADR-0091 (owl personal data with consent), ADR-0101 §17 (ERiC sidecar), ADR-0111 (the user wins; partner consent per tax year), ADR-0118 (reminders behind one channel port)</li>
+</ul>
+<h2 id="context"><a class="anchor" href="#context" aria-hidden="true" tabindex="-1">#</a>Context</h2>
+<p>Employers, pension payers, health insurers and providers of pension contracts report their figures to the tax administration
+electronically. A taxpayer, or software the taxpayer authorises, can retrieve these reports (Belegabruf, part of the
+vorausgefüllte Steuererklärung, VaSt). Commercial tax software offers this. Steuereule today takes the same figures from a scan of the
+paper certificate (for example the LStB scan) or from the user's input.</p>
+<p>Per the public descriptions available on 2026-12-03 (tax-software help pages and the ELSTER user forum, not the official developer
+guide), the retrieval needs a one-time authorisation: the taxpayer requests it, the tax administration sends a code by post to the
+registered address, which takes about one to two weeks, and the code then stays valid for later years. The official procedure is in the
+developer documentation that comes with the software-maker registration at ELSTER, which the owner is carrying out (decision of
+2026-12-01). ERiC is reached through the sidecar contract of ADR-0101 §17; today it knows only the E-Bilanz.</p>
+<h2 id="decision"><a class="anchor" href="#decision" aria-hidden="true" tabindex="-1">#</a>Decision</h2>
+<ol>
+<li><strong>Verified accounts only.</strong> The retrieval is offered to an account with a verified e-mail address and a stored tax ID
+(REQ-003). A guest sees it as a reason to create an account and cannot start it.</li>
+<li><strong>Scope: every report kind whose values have a field in the app.</strong> At least the wage-tax certificate (LStB), the pension
+report (Rentenbezugsmitteilung), health and long-term care insurance contributions, and Riester and Rürup contributions. The first slice
+fixes the mapping table from report fields to app fields; a report kind or a field without a target is shown read-only on its report
+and not taken over.</li>
+<li><strong>Retrieved values are proposals with their own origin.</strong> <code>Provenance</code> gains the kind <code>finanzamt</code> with the
+report it came from. A retrieved value fills an empty field as an unconfirmed proposal. Where the field already has a value (scanned,
+carried over or typed), the value stays and the retrieved one is offered next to it with both origins; the user chooses. A retrieved
+value never replaces a confirmed one and is never confirmed by the app. This is the rule of ADR-0111 (the user wins) applied to one
+more source.</li>
+<li><strong>Offered early, never blocking.</strong> The app offers the retrieval right after the account is created and as an owl task on the
+cockpit. While the letter is on its way the user carries on with scan or input; when the code is entered and the reports arrive, rule 3
+compares them with what is there.</li>
+<li><strong>Request and code entry in the app, over ERiC.</strong> The app files the request for the authorisation and takes the code from
+the letter. A user who already has a code (from Mein ELSTER or other software) can enter it directly. The code and the authorisation
+state are stored field-encrypted like the tax ID (ADR-0008).</li>
+<li><strong>Person B requests on their own account.</strong> In a joint year, Person B requests the authorisation from their own linked
+account. Their retrieved values flow into the joint return only with B's consent for that tax year, the existing partner coupling of
+ADR-0111. Person A cannot request or retrieve for B.</li>
+<li><strong>Free of charge.</strong> The retrieval is not behind the paid unlock; payment stays at the printout per tax year (ADR-0050, ADR-0085).</li>
+<li><strong>Retrieved again in the background.</strong> Once authorised, a scheduled job retrieves the reports again, weekly from February
+until the year is filed, for every open tax year. New or changed reports become an owl task and are compared under rule 3; nothing is
+taken over silently.</li>
+<li><strong>Every year the app supports.</strong> Retrieval covers every tax year the app has forms for (today 2022 to 2025), as far back as
+the tax administration still delivers reports (ADR-0022).</li>
+<li><strong>Stored: the read reports, not the raw answer.</strong> Per report the read fields with sender, date and version, field-encrypted,
+part of the Art. 15 export and deleted with the account (ADR-0013). The raw answer from ELSTER is discarded after it has been read.
+Keeping the version lets a later retrieval tell a corrected report from a new one.</li>
+<li><strong>Notices: owl task and e-mail.</strong> A new or changed report, and the day the letter should have arrived, become an owl
+task. In addition an e-mail goes out through the reminder channel of ADR-0118 as a new reminder kind with its own opt-in and
+one-click unsubscribe. The e-mail carries no tax content (no amount, sender or tax ID), only that there is something to look at.
+Push joins through the same port with #657.</li>
+<li><strong>Ending the retrieval.</strong> When the user ends the retrieval or deletes the account, the stored reports, the code and the
+authorisation state are deleted at once. Where the procedure offers a revocation over ERiC, the app files it; otherwise the app
+explains how to withdraw the authorisation in Mein ELSTER.</li>
+<li><strong>The owl sees retrieved reports under the existing consent.</strong> The read values follow ADR-0091 like any other personal data.
+The tax ID and the retrieval code are never sent to a model.</li>
+<li><strong>The check before printout names deviations.</strong> The plausibility check (M2) lists every confirmed value that differs from
+the retrieved one, with both values, as a notice. It does not block the printout: a user may deviate on purpose.</li>
+<li><strong>MCP may read reports.</strong> One MCP tool lists the retrieved reports of the account, under the existing tool policies. Requesting,
+entering the code and retrieving stay in the app.</li>
+<li><strong>Off until ERiC is set up.</strong> The retrieval goes behind a port in <code>apps/api/src/prefill/</code>. Until the ERiC package, the
+operator's certificate and the sidecar procedure exist, the switch is off and the feature is invisible in app and website, like the
+E-Bilanz transmission. It is built and tested against a fake adapter that serves synthetic reports.</li>
+</ol>
+<h2 id="open-facts"><a class="anchor" href="#open-facts" aria-hidden="true" tabindex="-1">#</a>Open facts</h2>
+<p>These are not decisions; they are read from the official ELSTER developer documentation before the real adapter is wired, and this
+ADR is amended where they change a rule above.</p>
+<ul>
+<li>The exact request procedure: which data the request carries, how the code is entered, and whether the code expires.</li>
+<li>Whether a revocation can be filed over ERiC (rule 12).</li>
+<li>How many years back reports are delivered (rule 9), and how often a retrieval may run (rule 8).</li>
+<li>The report formats and their fields, which fix the mapping table of rule 2.</li>
+</ul>
+<h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
+<ul>
+<li>A returning user gets the reported figures without a scan. A first-time user still scans or types, because the letter takes up to two weeks.</li>
+<li>The app stores reports from the tax administration. They are personal data under the same encryption, export and deletion rules as the rest.</li>
+<li>One more value origin in every mask that takes reported values, and a comparison view where two origins disagree.</li>
+<li>One more scheduled job, beside the reminder planner of ADR-0118, and one more reminder kind.</li>
+<li>The feature depends on the software-maker registration and the operator's certificate, which are outside the code. Until then nothing
+of it is visible.</li>
+</ul>
+<h2 id="alternatives-considered"><a class="anchor" href="#alternatives-considered" aria-hidden="true" tabindex="-1">#</a>Alternatives considered</h2>
+<ul>
+<li><strong>Guests may retrieve:</strong> rejected by the owner. Official reports would hang on an anonymous session that can be lost during the two-week wait.</li>
+<li><strong>Reports from the tax office win:</strong> rejected by the owner. It overrides deliberate corrections of the user.</li>
+<li><strong>Every value confirmed one by one, also in empty fields:</strong> rejected by the owner as too much work for the user.</li>
+<li><strong>Only a link to Mein ELSTER for the request:</strong> rejected by the owner; the break between the two places loses users.</li>
+<li><strong>Person A requests for both:</strong> rejected by the owner. A would retrieve B's reports without B's consent in the app.</li>
+<li><strong>Retrieval as part of the paid year:</strong> rejected by the owner. The user would pay before seeing the result (ADR-0085).</li>
+<li><strong>Retrieval on demand or once a year only:</strong> rejected by the owner; late corrections by employers or pension payers would go unnoticed.</li>
+<li><strong>Keeping the raw answer:</strong> rejected by the owner. It allows reading again later but keeps more sensitive data than the app needs.</li>
+<li><strong>A "coming soon" notice before ERiC is set up:</strong> rejected by the owner. The registration is not in our hands, so the app would promise without a date.</li>
+<li><strong>Retrieval fully over MCP:</strong> rejected by the owner for this version; agents read reports, they do not start a retrieval.</li>
+</ul>
+
+      </article>
+      <p class="back"><a href="index.html">All decisions</a></p>
+      <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0120-history-insights.html"><span class="eyebrow">Previous</span><span>ADR-0120</span></a></nav>
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>
