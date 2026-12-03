@@ -16,6 +16,7 @@ const UNAFFECTED_PATHS = [
   '/v1/account/verification',
   '/v1/assistenten',
   '/v1/auth/capabilities',
+  '/v1/belegabruf',
   '/v1/capabilities',
   '/v1/device/pending',
   '/v1/erinnerungen',

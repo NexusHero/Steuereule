@@ -5,13 +5,15 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../test/test-msw-server'
 import { renderWithQuery } from '../../../test/test-render'
+import { getLstbControllerGetLstbQueryKey } from '@steuereule/api-client'
 import { createAppAuthClient } from '../../auth/auth-client'
 import { AuthClientProvider } from '../../auth/AuthClientProvider'
 import { ProfilePrefillSection } from './ProfilePrefillSection'
 
 const BASE_URL = 'http://localhost:3000'
 
-const renderSection = () => renderWithQuery(<AuthClientProvider client={createAppAuthClient(BASE_URL)}><ProfilePrefillSection /></AuthClientProvider>)
+const renderSection = () =>
+  renderWithQuery(<AuthClientProvider client={createAppAuthClient(BASE_URL)}><ProfilePrefillSection /></AuthClientProvider>)
 
 function session(emailVerified: boolean) {
   server.use(http.get(`${BASE_URL}/api/auth/get-session`, () => HttpResponse.json({ session: { id: 's1' }, user: { id: 'u1', email: 'kim@beispiel.de', emailVerified } })))
@@ -72,13 +74,17 @@ describe('ProfilePrefillSection (ADR-0121)', () => {
         return HttpResponse.json({ zustand: state('aktiv'), abruf: { geaenderteMeldungen: 2, gefuellt: 7, vorgeschlagen: 1 } })
       }),
     )
-    renderSection()
+    const { client } = renderSection()
+    const lstbKey = getLstbControllerGetLstbQueryKey(2025)
+    client.setQueryData(lstbKey, { data: {}, status: 200 })
     fireEvent.click(await usable('profil-belegabruf-code-vorhanden'))
     fireEvent.change(screen.getByTestId('profil-belegabruf-code'), { target: { value: 'AB12C-3DE45' } })
     fireEvent.click(await usable('profil-belegabruf-code-senden'))
     expect((await screen.findByTestId('profil-belegabruf-ergebnis')).textContent).toContain('7 Felder gefüllt, 1 Vorschläge')
     expect(bodies).toEqual([{ code: 'AB12C-3DE45' }])
     expect((await screen.findByTestId('profil-belegabruf-aktiv')).textContent).toContain('03.12.2026')
+    // The retrieval filled the masks: the year's reads are stale, so the masks show the new values.
+    expect(client.getQueryState(lstbKey)?.isInvalidated).toBe(true)
   })
 
   it('says so when the tax office refuses the code, or the tax ID is missing', async () => {

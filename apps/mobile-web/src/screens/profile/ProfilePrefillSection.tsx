@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { ActivityIndicator, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, Input, useTheme, type UiTheme } from '@steuereule/ui'
-import { toGermanDate } from '@steuereule/core'
+import { prefillYears, todayIso, toGermanDate } from '@steuereule/core'
 import {
   getPrefillControllerGetStateQueryKey,
+  invalidateTaxYear,
   usePrefillControllerEnd,
   usePrefillControllerEnterCode,
   usePrefillControllerGetState,
@@ -92,6 +93,8 @@ export function ProfilePrefillSection() {
           setCode('')
           setShowCode(false)
           void refresh()
+          // The retrieval wrote into the masks of every open year: their reads are stale now.
+          for (const year of prefillYears(todayIso(), [])) void invalidateTaxYear(queryClient, year)
         },
         onError: failed,
       },
