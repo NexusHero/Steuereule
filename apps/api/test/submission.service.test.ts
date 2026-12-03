@@ -8,7 +8,7 @@ import { SubmissionService } from '../src/submission/submission.service.js'
 import { TaxEstimateService } from '../src/tax-estimate/tax-estimate.service.js'
 import type { YearHistoryRepository } from '../src/year-history/year-history.repository.js'
 import { YearHistoryService } from '../src/year-history/year-history.service.js'
-import { emptyYearHistoryInsights } from './fakes/year-history-insights.kit.js'
+import { emptyYearHistoryInsights, emptyYearHistoryTrends } from './fakes/year-history-insights.kit.js'
 import { FakeAssessmentRepository } from './fakes/fake-assessment.repository.js'
 import { FakeAuditRepository } from './fakes/fake-audit.repository.js'
 import { FakeChSalaryCertificateRepository } from './fakes/fake-ch-salary-certificate.repository.js'
@@ -59,7 +59,7 @@ function setup() {
     yearsOf: async (userId) => ((await submissions.yearStatus(userId, YEAR)) === null ? [] : [{ year: YEAR, status: await submissions.yearStatus(userId, YEAR), hasData: true, filedElsewhere: null }]),
     setFiledElsewhere: async () => undefined,
   }
-  const history = new YearHistoryService(yearRepo, assessments, versions, taxCaseReaderOver({ wageTaxCertificate: lstb, salaryStatement: ch, commute: commutes, interview, coupling: link }), estimates, emptyYearHistoryInsights(commutes))
+  const history = new YearHistoryService(yearRepo, assessments, versions, taxCaseReaderOver({ wageTaxCertificate: lstb, salaryStatement: ch, commute: commutes, interview, coupling: link }), estimates, emptyYearHistoryInsights(commutes), emptyYearHistoryTrends())
   return { service, submissions, versions, assessments, audit, commutes, estimates, history, link, lstb, interview, ch }
 }
 

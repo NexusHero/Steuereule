@@ -1,6 +1,6 @@
 // ADR-0066: what the draft card says about the refund, from the two estimates of a preview.
 import { describe, expect, it } from 'vitest'
-import { effectFromEstimates } from '../src/advisor/advisor-case-digest.js'
+import { effectFromEstimates, effectRangeFromEstimates } from '../src/advisor/advisor-effect-previewer.js'
 import type { TaxEstimateStatus } from '../src/tax-estimate/tax-estimate.service.js'
 
 const range = (from: number, to: number): TaxEstimateStatus => ({ kind: 'spanne', result: { from, to } }) as unknown as TaxEstimateStatus
@@ -38,5 +38,24 @@ describe('effectFromEstimates', () => {
 
   it('has no figure when the preview did not run', () => {
     expect(effectFromEstimates(null)).toMatchObject({ kind: 'not-computable' })
+  })
+})
+
+describe('effectRangeFromEstimates', () => {
+  it('is the change at the lower ends and at the upper ends of the two ranges, never their middle', () => {
+    expect(effectRangeFromEstimates({ before: range(1900, 2100), after: range(2000, 2192) })).toEqual({ kind: 'computed', from: 92, to: 100 })
+  })
+
+  it('orders the ends, whichever way the draft moves them', () => {
+    expect(effectRangeFromEstimates({ before: range(1000, 1400), after: range(1300, 1500) })).toEqual({ kind: 'computed', from: 100, to: 300 })
+  })
+
+  it('is a single value where the estimate is one number', () => {
+    expect(effectRangeFromEstimates({ before: range(2000, 2000), after: range(1800, 1800) })).toEqual({ kind: 'computed', from: -200, to: -200 })
+  })
+
+  it('has no range where the card has no figure', () => {
+    expect(effectRangeFromEstimates({ before: open, after: range(2000, 2000) })).toMatchObject({ kind: 'not-computable' })
+    expect(effectRangeFromEstimates(null)).toMatchObject({ kind: 'not-computable' })
   })
 })

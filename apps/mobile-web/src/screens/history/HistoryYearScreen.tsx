@@ -14,6 +14,7 @@ import { germanDate } from './historyFormat'
 import { asksFiledElsewhere } from './historyInsights'
 import { FiledElsewhereQuestion } from './FiledElsewhereQuestion'
 import { CoupleNote, PrepaymentNote, RecurringChecklist, RepeatedCutNotes } from './HistoryYearInsights'
+import { UnusualPositionNotes } from './HistoryTrendLines'
 import { usePositionLabel } from '../shared/positionLabels'
 
 export interface HistoryYearScreenProps {
@@ -118,6 +119,7 @@ function YearLoaded({ data, year, onBack, onOpenYear, onPrepareAppeal, onOpenRec
       <YearBody data={data} item={item} onPrepareAppeal={onPrepareAppeal && selectable ? () => onPrepareAppeal(year) : undefined} />
       <View style={s.notes}>
         <RepeatedCutNotes data={data} year={year} />
+        <UnusualPositionNotes data={data} year={year} />
         {assessed ? <CoupleNote data={data} year={year} /> : null}
         <PrepaymentNote data={data} year={year} />
       </View>

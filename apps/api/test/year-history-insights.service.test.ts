@@ -13,6 +13,7 @@ import { taxCaseReaderOver } from '../src/tax-case/repository-tax-case.reader.js
 import { TaxEstimateService } from '../src/tax-estimate/tax-estimate.service.js'
 import type { HistoryYearRecord, YearHistoryRepository } from '../src/year-history/year-history.repository.js'
 import { YearHistoryInsightsService } from '../src/year-history/year-history-insights.service.js'
+import { emptyYearHistoryTrends } from './fakes/year-history-insights.kit.js'
 import { YearHistoryService } from '../src/year-history/year-history.service.js'
 import { FakeAssessmentRepository } from './fakes/fake-assessment.repository.js'
 import { FakeAuditRepository } from './fakes/fake-audit.repository.js'
@@ -89,6 +90,7 @@ function setup(records: HistoryYearRecord[], drafts: ReceiptDraftRecord[] = []) 
     taxCaseReaderOver({ wageTaxCertificate: lstb, salaryStatement: ch, commute, interview, coupling: link }),
     estimates,
     insights,
+    emptyYearHistoryTrends(),
     new AuditService(auditRepo),
   )
   return { service, assessments, versions, lstb, interview, link, commutes, children, capital, pension, rental, receipts, auditRepo }

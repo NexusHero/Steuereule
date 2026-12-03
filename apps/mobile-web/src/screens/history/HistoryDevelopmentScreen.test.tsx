@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { renderWithQuery } from '../../../test/test-render'
+import { rowsOf } from '../../../test/test-rows'
 import { server } from '../../../test/test-msw-server'
 import { EMPTY_HISTORY_RESPONSE, HISTORY_ALL_GROUPS_RESPONSE, HISTORY_RESPONSE } from '../../../test/test-history-fixture'
 import { HistoryDevelopmentScreen } from './HistoryDevelopmentScreen'
@@ -58,7 +59,7 @@ describe('HistoryDevelopmentScreen — phone', () => {
     await screen.findByTestId('verlauf-detail')
     fireEvent.click(screen.getByTestId('verlauf-diagramm-jahr-2025'))
     expect(text('verlauf-detail')).toContain('2025Schätzung')
-    expect(text('verlauf-detail-erstattung')).toBe('Erstattung geschätzt+1.066–1.196 €')
+    expect(rowsOf('verlauf-detail')).toContainEqual(['Erstattung geschätzt', '+1.066–1.196 €'])
     expect(text('verlauf-detail')).toContain('+257 € bis +387 € zum Vorjahr')
 
     fireEvent.click(screen.getByTestId('verlauf-diagramm-jahr-2023'))
@@ -160,7 +161,7 @@ describe('HistoryDevelopmentScreen — group tabs (ADR-0099 §3, §7)', () => {
     renderDevelopment()
     fireEvent.click(await screen.findByTestId('verlauf-bereich-schweiz'))
     expect(screen.queryByTestId('verlauf-karte')).toBeNull()
-    expect(text('verlauf-gruppe-schweiz-kurs')).toContain('1,065 €/CHF · 49.000 CHF → 52.185 €')
+    expect(rowsOf('verlauf-gruppe-schweiz-kurs')).toContainEqual(['2025', '1,065 €/CHF · 49.000 CHF → 52.185 €'])
     expect(text('verlauf-gruppe-schweiz-kurs')).toContain('Kurs +1,4 % zum Vorjahr')
     expect(text('verlauf-gruppe-schweiz-quellensteuer')).toContain('2025: 2.348 € angerechnet, höchstens 4,5 % vom Bruttolohn (DBA Art. 15a).')
     expect(text('verlauf-gruppe-schweiz-quellensteuer')).toContain('2025: einbehalten 2.600 CHF; mehr als 4,5 % rechnet Deutschland nicht an.')
@@ -203,7 +204,7 @@ describe('HistoryDevelopmentScreen — group tabs (ADR-0099 §3, §7)', () => {
 
     fireEvent.click(screen.getByTestId('verlauf-bereich-rente'))
     expect(text('verlauf-gruppe-rente-jahre')).toContain('Besteuerungsanteil 81,0 % (Rentenbeginn 2021) und Rentenfreibetrag fest 2.944 € seit 2022')
-    expect(text('verlauf-gruppe-rente-jahre')).toContain('19.200 € · steuerpflichtig 16.256 €')
+    expect(rowsOf('verlauf-gruppe-rente-jahre')).toContainEqual(['2025', '19.200 € · steuerpflichtig 16.256 €'])
     expect(text('verlauf-gruppe-rente-jahre')).toContain('der Rentenfreibetrag bleibt seit Rentenbeginn gleich')
     fireEvent.click(screen.getByTestId('verlauf-gruppe-tabelle-umschalten'))
     expect(within(screen.getByTestId('verlauf-gruppe-tabelle')).getAllByRole('row')).toHaveLength(3)

@@ -141,6 +141,10 @@ export type {
   YearHistoryEntryDto,
   YearHistoryResponseDto,
   YearListItemDto,
+  // ADR-0120: the insights across the years.
+  CoupleAdvantagePointDto,
+  RealValueDto,
+  YearTrendsDto,
   YearNetDto,
   YearWorkExpensesDto,
 } from './generated/verlauf.schemas'

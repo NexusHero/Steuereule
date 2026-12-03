@@ -73,7 +73,21 @@ export function figureText(figure: HistoryFigureDto | null | undefined, unit: Fi
   const b = bounds(figure)
   if (b === null) return openText
   if (unit === 'percent') return b.from === b.to ? percent(b.from) : `${formatNumberIn(GERMAN, b.from, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}–${percent(b.to)}`
-  return b.from === b.to ? formatEuro(Math.round(b.from)) : formatEuroRange(Math.round(Math.min(b.from, b.to)), Math.round(Math.max(b.from, b.to)))
+  return b.from === b.to ? formatEuro(Math.round(b.from)) : rangeText(b.from, b.to)
+}
+
+/** A range in whole euros, the lower end first whatever order it came in: `1.066–1.196 €`; equal ends read as one amount. */
+export function rangeText(from: number, to: number): string {
+  return formatEuroRange(Math.round(Math.min(from, to)), Math.round(Math.max(from, to)))
+}
+
+/** A signed range, written with one sign where both ends lie on one side of zero: `+1.066–1.196 €`, as in the mock. */
+export function signedRangeText(from: number, to: number): string {
+  const lo = Math.round(Math.min(from, to))
+  const hi = Math.round(Math.max(from, to))
+  if (lo === hi) return signedEuro(lo)
+  if (lo > 0 || hi < 0) return `${lo > 0 ? '+' : '−'}${formatEuroRange(Math.abs(lo > 0 ? lo : hi), Math.abs(lo > 0 ? hi : lo))}`
+  return `${signedEuro(lo)} – ${signedEuro(hi)}`
 }
 
 /** A refund is signed: `+809 €`; a range with one sign is written once, `+1.066–1.196 €`, as in the mock. */
@@ -81,10 +95,7 @@ export function signedFigureText(figure: HistoryFigureDto | null | undefined, op
   const b = bounds(figure)
   if (b === null) return openText
   if (b.from === b.to) return signedEuro(b.from)
-  const lo = Math.round(Math.min(b.from, b.to))
-  const hi = Math.round(Math.max(b.from, b.to))
-  if (lo > 0 || hi < 0) return `${lo > 0 ? '+' : '−'}${formatEuroRange(Math.abs(lo > 0 ? lo : hi), Math.abs(lo > 0 ? hi : lo))}`
-  return `${signedEuro(lo)} – ${signedEuro(hi)}`
+  return signedRangeText(b.from, b.to)
 }
 
 export type Tone = 'good' | 'bad' | 'neutral'

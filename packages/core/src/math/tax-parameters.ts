@@ -696,3 +696,14 @@ export const AVERAGE_HEALTH_ADDITIONAL_RATE: Readonly<Record<WageTaxYear, number
 
 /** Upper limit of the Übergangsbereich a month (§ 20 Abs. 2 SGB IV). */
 export const TRANSITION_ZONE_UPPER_LIMIT = 2_000
+
+/**
+ * The thresholds of the insights across the years (ADR-0120). They are rules of the app, not of the law, kept
+ * here so that no domain file types an amount in.
+ */
+export const HISTORY_INSIGHT_RULES = {
+  /** A position is unusual when it is at least `multipleOfMedian` times the median of up to `earlierYears` earlier years with a value and `minExcessEur` above it. */
+  unusualPosition: { multipleOfMedian: 2, minExcessEur: 1000, earlierYears: 3 },
+  /** The what-if of the room under the cap for retirement provisions (§ 10 Abs. 3 EStG): this much more paid in. */
+  pensionWhatIfEur: 1000,
+} as const

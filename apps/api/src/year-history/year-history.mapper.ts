@@ -71,8 +71,14 @@ type DeepMutable<T> = T extends readonly (infer U)[] ? DeepMutable<U>[] : T exte
 /** A deep copy through JSON: the insights are plain data (numbers, strings, arrays), and the wire takes them as they are. */
 const plain = <T>(value: T): DeepMutable<T> => JSON.parse(JSON.stringify(value)) as DeepMutable<T>
 
-function insightsDto(h: YearHistory): Pick<YearHistoryResponseDto, 'events' | 'recurring' | 'prepayments' | 'repeatedCuts' | 'couples' | 'groups' | 'documents'> {
+/** The wire carries the core's unions as they are: one object, only the fields of its kind. */
+function trendsDto(h: YearHistory): YearHistoryResponseDto['trends'] {
+  return plain(h.trends)
+}
+
+function insightsDto(h: YearHistory): Pick<YearHistoryResponseDto, 'trends' | 'events' | 'recurring' | 'prepayments' | 'repeatedCuts' | 'couples' | 'groups' | 'documents'> {
   return {
+    trends: trendsDto(h),
     events: plain(h.events),
     recurring: h.recurring === null ? null : plain(h.recurring),
     prepayments: plain(h.prepayments),

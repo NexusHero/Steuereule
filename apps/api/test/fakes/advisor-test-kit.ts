@@ -37,6 +37,8 @@ import { AdvisorCaseFacts } from '../../src/advisor/advisor-case-facts.js'
 import { draftRecordRegistry } from '../../src/advisor/advisor-draft-records.js'
 import { ChildDraftRecords } from '../../src/children/child-draft-records.js'
 import { RentalDraftRecords } from '../../src/rental/rental-draft-records.js'
+import type { ConfirmedDraftEffects } from '../../src/advisor/confirmed-draft-effects.js'
+import { AdvisorEffectPreviewer } from '../../src/advisor/advisor-effect-previewer.js'
 import { AdvisorDrafts } from '../../src/advisor/advisor-drafts.js'
 import { AdvisorTurn } from '../../src/advisor/advisor-turn.js'
 import { InMemoryAdvisorRunLog, type AdvisorRunLog } from '../../src/advisor/run/advisor-run-log.js'
@@ -103,6 +105,8 @@ export interface AdvisorTestKitOptions {
   /** The printout check; the kit's default knows no forms for any year, so the digest carries no printout gaps. */
   readonly printout?: PrintoutGaps | undefined
   readonly runtimeConfig?: AiRuntimeConfigService | undefined
+  /** Records the effect of confirmed drafts (ADR-0120); without it nothing is recorded. */
+  readonly effects?: ConfirmedDraftEffects | undefined
 }
 
 /** The parts of the advisor, each as the app provides it. */
@@ -269,8 +273,8 @@ export function buildAdvisorTestKit(engine?: AdvisorEnginePort, modelConnection?
     const runtimeConfig = wiring.runtimeConfig ?? defaultRuntimeConfig
     const transactions = wiring.transactions ?? passThroughTransactionRunner
     const facts = new AdvisorCaseFacts(capitalRepo, chRepo, childRepo, commuteRepo, confirmationService, interviewRepo, lstbRepo, owlModeService, profileRepo, rentalRepo, pensionRepo)
-    const drafts = new AdvisorDrafts(advisorRepo, auditService, confirmationService, transactions, linkService, consent, draftRecordRegistry([new ChildDraftRecords(childRepo), new RentalDraftRecords(rentalRepo)]))
-    const caseDigest = new AdvisorCaseDigest(advisorRepo, confirmationService, facts, drafts, transactions, consent, linkService, wiring.printout ?? noFormsPrintout, receiptRepo, taxEstimate, business)
+    const drafts = new AdvisorDrafts(advisorRepo, auditService, confirmationService, transactions, linkService, consent, draftRecordRegistry([new ChildDraftRecords(childRepo), new RentalDraftRecords(rentalRepo)]), wiring.effects)
+    const caseDigest = new AdvisorCaseDigest(advisorRepo, confirmationService, facts, drafts, transactions, consent, linkService, wiring.printout ?? noFormsPrintout, receiptRepo, taxEstimate, business, new AdvisorEffectPreviewer(confirmationService, transactions, consent, linkService, taxEstimate))
     const advisorEngine = wiring.engine ?? null
     const conversations = new AdvisorConversations(advisorEngine, advisorRepo, auditService, caseDigest)
     const notes = new AdvisorProjectNotes(advisorRepo, caseDigest, auditService)

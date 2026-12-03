@@ -2,6 +2,8 @@
 // costs measured against the standard model. One list for the API, which sets up the model, and the
 // app, which only offers what the model can do (ADR-0096).
 
+import { median } from '../common/median'
+
 export const ADVISOR_MODEL_PROVIDERS = ['anthropic', 'google-genai', 'openai'] as const
 export type AdvisorModelProvider = (typeof ADVISOR_MODEL_PROVIDERS)[number]
 
@@ -124,13 +126,6 @@ const CACHED_INPUT_SHARE = 0.1
 
 export function profileKey(provider: AdvisorModelProvider, model: string, depth: AdvisorDepth): string {
   return `${provider}:${model}:${depth}`
-}
-
-function median(values: readonly number[]): number | undefined {
-  if (values.length === 0) return undefined
-  const sorted = [...values].sort((a, b) => a - b)
-  const mid = Math.floor(sorted.length / 2)
-  return sorted.length % 2 === 1 ? sorted[mid] : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2
 }
 
 function costUsd(sample: AdvisorUsageSample, price: AdvisorModelPrice): number {

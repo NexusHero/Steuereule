@@ -1312,6 +1312,425 @@ export interface YearDocumentsDto {
   appeals: AppealHistoryEntryDto[];
 }
 
+export type TaxRateSplitDtoKind = typeof TaxRateSplitDtoKind[keyof typeof TaxRateSplitDtoKind];
+
+
+export const TaxRateSplitDtoKind = {
+  split: 'split',
+  none: 'none',
+} as const;
+
+/**
+ * kind `none`: why there is no split.
+ */
+export type TaxRateSplitDtoReason = typeof TaxRateSplitDtoReason[keyof typeof TaxRateSplitDtoReason];
+
+
+export const TaxRateSplitDtoReason = {
+  'kein-vorjahr': 'kein-vorjahr',
+  'veranlagungsart-gewechselt': 'veranlagungsart-gewechselt',
+  'jahre-nicht-aufeinanderfolgend': 'jahre-nicht-aufeinanderfolgend',
+  'kein-einkommen': 'kein-einkommen',
+  'kein-tarif': 'kein-tarif',
+} as const;
+
+export type TaxRateSplitDtoFilingType = typeof TaxRateSplitDtoFilingType[keyof typeof TaxRateSplitDtoFilingType];
+
+
+export const TaxRateSplitDtoFilingType = {
+  einzel: 'einzel',
+  zusammen: 'zusammen',
+} as const;
+
+export interface TaxRatePartsDto {
+  /** Percentage points: the tariff of the new year on the old taxable income. */
+  tariff: number;
+  /** Percentage points: the new income, with the old deductions. */
+  income: number;
+  /** Percentage points: the new deductions. */
+  deductions: number;
+  /** Percentage points: what the tariff cannot explain (a Bescheid tax that differs from the tariff on its taxable income); 0 when it does. */
+  other: number;
+}
+
+/**
+ * The fixed order of the derivation.
+ */
+export type TaxRateStepDtoStep = typeof TaxRateStepDtoStep[keyof typeof TaxRateStepDtoStep];
+
+
+export const TaxRateStepDtoStep = {
+  start: 'start',
+  tariff: 'tariff',
+  income: 'income',
+  deductions: 'deductions',
+} as const;
+
+export interface TaxRateStepDto {
+  /** The fixed order of the derivation. */
+  step: TaxRateStepDtoStep;
+  /** The tariff-based average rate in % after the step. */
+  rate: number;
+}
+
+export interface TaxRateSplitDto {
+  kind: TaxRateSplitDtoKind;
+  /** kind `none`: why there is no split. */
+  reason?: TaxRateSplitDtoReason;
+  fromYear?: number;
+  toYear?: number;
+  filingType?: TaxRateSplitDtoFilingType;
+  /** The Bescheid’s average tax rate in %, tax ÷ gross, of the year before. */
+  rateFrom?: number;
+  rateTo?: number;
+  /** rateTo − rateFrom in percentage points; the four parts add up to it exactly. */
+  change?: number;
+  parts?: TaxRatePartsDto;
+  steps?: TaxRateStepDto[];
+}
+
+export interface TaxRateTrendDto {
+  year: number;
+  split: TaxRateSplitDto;
+}
+
+/**
+ * An exact figure stays exact, an estimate stays a range.
+ */
+export type RealValueDtoTier = typeof RealValueDtoTier[keyof typeof RealValueDtoTier];
+
+
+export const RealValueDtoTier = {
+  bescheid: 'bescheid',
+  schaetzung: 'schaetzung',
+} as const;
+
+export interface RealValueDto {
+  /** An exact figure stays exact, an estimate stays a range. */
+  tier: RealValueDtoTier;
+  value?: number;
+  range?: RangeDto;
+  /** The year whose prices the figure is in. */
+  referenceYear: number;
+}
+
+export interface RealYearDto {
+  year: number;
+  /**
+     * Null for an open year or a year without a final index.
+     * @nullable
+     */
+  brutto: RealValueDto | null;
+  /** @nullable */
+  netto: RealValueDto | null;
+}
+
+export interface RealFiguresDto {
+  /** Table and publisher of the price index. */
+  source: string;
+  dataYear: number;
+  referenceYear: number;
+  years: RealYearDto[];
+}
+
+export type ColdProgressionDtoKind = typeof ColdProgressionDtoKind[keyof typeof ColdProgressionDtoKind];
+
+
+export const ColdProgressionDtoKind = {
+  computed: 'computed',
+  none: 'none',
+} as const;
+
+export type ColdProgressionDtoReason = typeof ColdProgressionDtoReason[keyof typeof ColdProgressionDtoReason];
+
+
+export const ColdProgressionDtoReason = {
+  'veranlagungsart-gewechselt': 'veranlagungsart-gewechselt',
+  'jahre-nicht-aufeinanderfolgend': 'jahre-nicht-aufeinanderfolgend',
+  'kein-index': 'kein-index',
+  'kein-tarif': 'kein-tarif',
+} as const;
+
+export interface ColdProgressionDto {
+  kind: ColdProgressionDtoKind;
+  reason?: ColdProgressionDtoReason;
+  /** The price change between the two years in %. */
+  priceChange?: number;
+  /** The old taxable income raised by the price change, taxed under the new tariff. */
+  taxAtNewTariff?: number;
+  /** The old tax raised by the price change. */
+  taxRaised?: number;
+  /** taxAtNewTariff − taxRaised. */
+  amount?: number;
+}
+
+export interface ColdProgressionTrendDto {
+  year: number;
+  result: ColdProgressionDto;
+}
+
+export type CoupleAdvantagePointDtoFiledAs = typeof CoupleAdvantagePointDtoFiledAs[keyof typeof CoupleAdvantagePointDtoFiledAs];
+
+
+export const CoupleAdvantagePointDtoFiledAs = {
+  einzel: 'einzel',
+  zusammen: 'zusammen',
+} as const;
+
+export type CoupleAdvantageDtoKind = typeof CoupleAdvantageDtoKind[keyof typeof CoupleAdvantageDtoKind];
+
+
+export const CoupleAdvantageDtoKind = {
+  exact: 'exact',
+  range: 'range',
+} as const;
+
+export interface CoupleAdvantageDto {
+  kind: CoupleAdvantageDtoKind;
+  value?: number;
+  range?: RangeDto;
+}
+
+export type CoupleAdvantagePointDtoBetter = typeof CoupleAdvantagePointDtoBetter[keyof typeof CoupleAdvantagePointDtoBetter];
+
+
+export const CoupleAdvantagePointDtoBetter = {
+  zusammen: 'zusammen',
+  einzel: 'einzel',
+  gleich: 'gleich',
+  offen: 'offen',
+} as const;
+
+export interface CoupleAdvantagePointDto {
+  year: number;
+  filedAs: CoupleAdvantagePointDtoFiledAs;
+  approximate: boolean;
+  /** Two single returns minus the joint one; positive: the joint return is cheaper. */
+  advantage: CoupleAdvantageDto;
+  better: CoupleAdvantagePointDtoBetter;
+}
+
+export type CoupleUnavailableDtoReason = typeof CoupleUnavailableDtoReason[keyof typeof CoupleUnavailableDtoReason];
+
+
+export const CoupleUnavailableDtoReason = {
+  unvollstaendig: 'unvollstaendig',
+  'tarif-fehlt': 'tarif-fehlt',
+} as const;
+
+export interface CoupleUnavailableDto {
+  year: number;
+  reason: CoupleUnavailableDtoReason;
+}
+
+export interface CoupleAdvantageSeriesDto {
+  points: CoupleAdvantagePointDto[];
+  unavailable: CoupleUnavailableDto[];
+}
+
+export interface RefundWaitDto {
+  year: number;
+  /** Whole months the refund lay with the tax office. */
+  months: number;
+  /** The middle of the tax year. */
+  from: string;
+  /** The day of the Bescheid. */
+  to: string;
+}
+
+export interface AllowanceHintDto {
+  /** Work expenses above the Arbeitnehmer-Pauschbetrag. */
+  excess: number;
+  /** The income tax that excess saved. */
+  taxSaved: number;
+  /** More than half of the refund. */
+  mostOfRefund: boolean;
+  /** Show the hint on the Freibetrag (§ 39a EStG). */
+  suggestAllowance: boolean;
+}
+
+export interface RefundWaitTrendDto {
+  year: number;
+  wait: RefundWaitDto;
+  /** @nullable */
+  allowanceHint: AllowanceHintDto | null;
+}
+
+export interface UnusualPositionDto {
+  /** A position id of the Bescheid-Abgleich. */
+  position: string;
+  value: number;
+  /** The median of the same position in the earlier years with a value. */
+  median: number;
+  /** The earlier years the median was taken over. */
+  basedOnYears: number[];
+}
+
+export interface UnusualYearDto {
+  year: number;
+  positions: UnusualPositionDto[];
+}
+
+export type StatisticsHintDtoPerson = typeof StatisticsHintDtoPerson[keyof typeof StatisticsHintDtoPerson];
+
+
+export const StatisticsHintDtoPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
+
+export interface StatisticsClassDto {
+  lowerBoundEur: number;
+  /** @nullable */
+  upperBoundEur: number | null;
+}
+
+export interface StatisticsHintDto {
+  person: StatisticsHintDtoPerson;
+  grossWage: number;
+  workExpenses: number;
+  /** The average work expenses of the class of the person’s gross wage. */
+  average: number;
+  class: StatisticsClassDto;
+}
+
+export interface StatisticsYearDto {
+  year: number;
+  /** Table code and report of the Destatis statistics. */
+  source: string;
+  /** The year of the statistics. */
+  dataYear: number;
+  /** Only persons whose work expenses lie below the class average. */
+  hints: StatisticsHintDto[];
+}
+
+export interface BalanceSumDto {
+  sum: number;
+  years: number[];
+}
+
+export interface BalanceEstimateDto {
+  range: RangeDto;
+  years: number[];
+}
+
+export interface OwlBalanceDto {
+  /** The day of the first confirmed owl draft: „seit“. */
+  since: string;
+  /** The sum of the effects as estimated when the user confirmed each draft: a range, from the lower and from the upper end of each estimate. */
+  sum: RangeDto;
+  count: number;
+}
+
+export interface TaxBalanceDto {
+  /** Income tax by Bescheid, exact. */
+  incomeTaxAssessed: BalanceSumDto;
+  /**
+     * Income tax of the years without a Bescheid, as a range; never added to the exact sum.
+     * @nullable
+     */
+  incomeTaxEstimated: BalanceEstimateDto | null;
+  refundsReceived: BalanceSumDto;
+  /** Nachzahlungen as a positive sum. */
+  backPayments: BalanceSumDto;
+  /** Years with neither a Bescheid nor an estimate. */
+  yearsWithoutFigures: number[];
+  /**
+     * Null before the first confirmed owl draft: earlier years show no owl value.
+     * @nullable
+     */
+  owl: OwlBalanceDto | null;
+}
+
+/**
+ * Whose filing, for two single returns (each has its own cap); null for the joint one.
+ * @nullable
+ */
+export type PensionRoomDtoPerson = typeof PensionRoomDtoPerson[keyof typeof PensionRoomDtoPerson] | null;
+
+
+export const PensionRoomDtoPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
+
+export interface PensionWhatIfDto {
+  /** The extra amount paid in: 1.000 €, at most the room. */
+  extraEur: number;
+  /** What it would save, a range over the taxable income’s range. */
+  saving: RangeDto;
+}
+
+export interface PensionRoomDto {
+  year: number;
+  /**
+     * Whose filing, for two single returns (each has its own cap); null for the joint one.
+     * @nullable
+     */
+  person: PensionRoomDtoPerson;
+  /** The year is still open: the what-if is shown. */
+  open: boolean;
+  /** The cap of § 10 Abs. 3 EStG: doubled for every joint return (Satz 2). */
+  cap: number;
+  /** The basic provisions entered. */
+  entered: number;
+  /** What is left under the cap. */
+  room: number;
+  /** @nullable */
+  whatIf: PensionWhatIfDto | null;
+}
+
+/**
+ * @nullable
+ */
+export type PensionRoomUnavailableDtoPerson = typeof PensionRoomUnavailableDtoPerson[keyof typeof PensionRoomUnavailableDtoPerson] | null;
+
+
+export const PensionRoomUnavailableDtoPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
+
+/**
+ * The partner’s contributions are not known, so no room is shown: it would be overstated.
+ */
+export type PensionRoomUnavailableDtoReason = typeof PensionRoomUnavailableDtoReason[keyof typeof PensionRoomUnavailableDtoReason];
+
+
+export const PensionRoomUnavailableDtoReason = {
+  'partner-unbekannt': 'partner-unbekannt',
+} as const;
+
+export interface PensionRoomUnavailableDto {
+  year: number;
+  /** @nullable */
+  person: PensionRoomUnavailableDtoPerson;
+  /** The partner’s contributions are not known, so no room is shown: it would be overstated. */
+  reason: PensionRoomUnavailableDtoReason;
+}
+
+export interface YearTrendsDto {
+  /** Why the average tax rate changed, per Bescheid year. */
+  taxRate: TaxRateTrendDto[];
+  /**
+     * Gross and net in the prices of the newest year with a final price index; null while no index is available.
+     * @nullable
+     */
+  real: RealFiguresDto | null;
+  coldProgression: ColdProgressionTrendDto[];
+  couples: CoupleAdvantageSeriesDto;
+  /** Months a refund waited at the tax office, per Bescheid year. */
+  refundWaits: RefundWaitTrendDto[];
+  /** Positions of the open years that are unusual against the own earlier years. */
+  unusualPositions: UnusualYearDto[];
+  /** Work expenses below the public average of the gross-wage class. */
+  statistics: StatisticsYearDto[];
+  balance: TaxBalanceDto;
+  pensionRoom: PensionRoomDto[];
+  /** Years without a room: the partner’s contributions are not known. */
+  pensionRoomUnavailable: PensionRoomUnavailableDto[];
+}
+
 export interface YearHistoryResponseDto {
   /** The day remaining days are counted from. */
   today: string;
@@ -1345,6 +1764,8 @@ export interface YearHistoryResponseDto {
   groups: HistoryGroupsDto;
   /** Unterlagen (ADR-0099 §9): Bescheide, duration and Einsprüche per year. */
   documents: YearDocumentsDto[];
+  /** The insights across the years (ADR-0120). */
+  trends: YearTrendsDto;
 }
 
 /**

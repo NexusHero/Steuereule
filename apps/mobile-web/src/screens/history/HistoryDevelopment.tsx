@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { isValidElement, useState, type ReactElement, type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { Polyline, Svg } from 'react-native-svg'
 import { useTranslation } from 'react-i18next'
@@ -27,9 +27,12 @@ import {
   type HistoryPerson,
 } from './historyFormat'
 import { historyStyles } from './historyStyles'
+import { LabelValueRows, type LabelValueRow } from './LabelValueRows'
 import { owlSentence } from './owlSentences'
 import { groupTabs, type HistoryGroupTab } from './historyInsights'
 import { HistoryGroupPanel } from './HistoryGroups'
+import { HistoryInsightCards } from './HistoryInsightCards'
+import { RealFigureLine, StatisticsLines, TaxRateWhyLine } from './HistoryTrendLines'
 import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 
 export interface HistoryDevelopmentProps {
@@ -162,6 +165,7 @@ export function HistoryDevelopment({ data, person, onPersonChange, showPersonTog
           {owl}
         </>
       )}
+      {group === null ? <HistoryInsightCards data={data} selectedYear={entry.year} /> : null}
     </View>
   )
 }
@@ -265,15 +269,29 @@ function DeltaLine({ delta, unit, lowerIsBetter, testID }: { readonly delta: His
   )
 }
 
-function Line({ label, value, sum = false, testID }: { readonly label: string; readonly value: string; readonly sum?: boolean; readonly testID?: string }) {
+/** A year's detail in order: figures and the notes between them. */
+type DetailPart = LabelValueRow | ReactElement
+
+/** Consecutive figures are one list (each row one item); a note or a card stands between two lists. */
+function DetailParts({ parts }: { readonly parts: readonly DetailPart[] }) {
   const t = useTheme()
   const s = makeStyles(t)
-  return (
-    <View style={[s.line, sum ? s.lineSum : null]} testID={testID}>
-      <Text style={[s.lineLabel, sum ? s.strong : null]}>{label}</Text>
-      <Text style={[s.lineValue, sum ? s.strong : null]}>{value}</Text>
-    </View>
-  )
+  const out: ReactNode[] = []
+  let run: LabelValueRow[] = []
+  const flush = () => {
+    if (run.length > 0) out.push(<LabelValueRows key={`rows-${out.length}`} rows={run} style={s.detailRows} />)
+    run = []
+  }
+  for (const part of parts) {
+    if (isValidElement(part)) {
+      flush()
+      out.push(part)
+    } else {
+      run.push(part)
+    }
+  }
+  flush()
+  return <>{out}</>
 }
 
 function TierPill({ entry, figure, metric }: { readonly entry: YearHistoryEntryDto; readonly figure: HistoryFigureDto | null | undefined; readonly metric: HistoryMetric }) {
@@ -314,7 +332,7 @@ function YearDetail({
   const year = entry.year
   const who =
     person === 'beide' ? (entry.persons.includes('B') ? tr(entry.filingType === 'zusammen' ? 'verlauf.detail.zusammen' : 'verlauf.detail.einzeln') : tr('verlauf.detail.du')) : tr(`verlauf.person.${person}`)
-  const rows: ReactNode[] = []
+  const rows: DetailPart[] = []
   let figure: HistoryFigureDto | null | undefined
 
   if (entry.tier === 'offen' && metric !== 'netto') {
@@ -349,14 +367,14 @@ function YearDetail({
       }
     } else {
       const minus = (f: HistoryFigureDto) => `− ${figureText(f, 'euro', open)}`
-      rows.push(<Line key="b" label={tr('verlauf.detail.brutto')} value={figureText(net.brutto, 'euro', open)} />)
-      rows.push(<Line key="l" label={tr('verlauf.detail.lohnsteuer')} value={minus(net.lohnsteuer)} />)
-      if ((exactValue(net.solidaritaetszuschlag) ?? 0) > 0) rows.push(<Line key="so" label={tr('verlauf.detail.soli')} value={minus(net.solidaritaetszuschlag)} />)
-      if ((exactValue(net.kirchensteuer) ?? 0) > 0) rows.push(<Line key="k" label={tr('verlauf.detail.kirchensteuer')} value={minus(net.kirchensteuer)} />)
-      rows.push(<Line key="sv" label={tr('verlauf.detail.sozialversicherung')} value={minus(net.sozialversicherung)} />)
-      rows.push(<Line key="n" label={tr('verlauf.detail.netto')} value={figureText(net.netto, 'euro', open)} sum testID="verlauf-detail-netto" />)
+      rows.push({ label: tr('verlauf.detail.brutto'), value: figureText(net.brutto, 'euro', open) })
+      rows.push({ label: tr('verlauf.detail.lohnsteuer'), value: minus(net.lohnsteuer) })
+      if ((exactValue(net.solidaritaetszuschlag) ?? 0) > 0) rows.push({ label: tr('verlauf.detail.soli'), value: minus(net.solidaritaetszuschlag) })
+      if ((exactValue(net.kirchensteuer) ?? 0) > 0) rows.push({ label: tr('verlauf.detail.kirchensteuer'), value: minus(net.kirchensteuer) })
+      rows.push({ label: tr('verlauf.detail.sozialversicherung'), value: minus(net.sozialversicherung) })
+      rows.push({ label: tr('verlauf.detail.netto'), value: figureText(net.netto, 'euro', open), sum: true, testID: 'verlauf-detail-netto' })
       if (person === 'beide' && 'nettoNachErstattung' in net) {
-        rows.push(<Line key="ne" label={tr('verlauf.detail.nettoNachErstattung')} value={figureText(entry.netto.beide.nettoNachErstattung, 'euro', open)} />)
+        rows.push({ label: tr('verlauf.detail.nettoNachErstattung'), value: figureText(entry.netto.beide.nettoNachErstattung, 'euro', open) })
       } else if (entry.filingType === 'zusammen') {
         rows.push(
           <Text key="ne" style={s.muted}>
@@ -371,6 +389,8 @@ function YearDetail({
           </Text>,
         )
       }
+      // The real figures are the household's (the API has no per person): beside one person's they would be a different sum.
+      if (person === 'beide') rows.push(<RealFigureLine key="real" data={data} year={year} />)
       rows.push(<DeltaLine key="d" delta={net.netto.delta} unit="euro" lowerIsBetter={false} />)
     }
   } else if (metric === 'werbungskosten') {
@@ -378,21 +398,21 @@ function YearDetail({
     figure = w?.total
     if (w) {
       if (w.parts) {
-        rows.push(<Line key="f" label={tr('verlauf.teil.fahrtwegName')} value={formatEuro(w.parts.fahrtweg)} />)
-        rows.push(<Line key="h" label={tr('verlauf.teil.homeofficeName')} value={formatEuro(w.parts.homeoffice)} />)
-        rows.push(<Line key="a" label={tr('verlauf.teil.arbeitsmittelName')} value={formatEuro(w.parts.arbeitsmittel)} />)
-        if (w.parts.sonstiges > 0) rows.push(<Line key="o" label={tr('verlauf.teil.sonstigesName')} value={formatEuro(w.parts.sonstiges)} />)
-        rows.push(<Line key="s" label={tr('verlauf.detail.summe')} value={figureText(w.total, 'euro', open)} sum />)
+        rows.push({ label: tr('verlauf.teil.fahrtwegName'), value: formatEuro(w.parts.fahrtweg) })
+        rows.push({ label: tr('verlauf.teil.homeofficeName'), value: formatEuro(w.parts.homeoffice) })
+        rows.push({ label: tr('verlauf.teil.arbeitsmittelName'), value: formatEuro(w.parts.arbeitsmittel) })
+        if (w.parts.sonstiges > 0) rows.push({ label: tr('verlauf.teil.sonstigesName'), value: formatEuro(w.parts.sonstiges) })
+        rows.push({ label: tr('verlauf.detail.summe'), value: figureText(w.total, 'euro', open), sum: true })
       } else {
-        rows.push(<Line key="lb" label={tr('verlauf.detail.lautBescheid')} value={figureText(w.total, 'euro', open)} />)
+        rows.push({ label: tr('verlauf.detail.lautBescheid'), value: figureText(w.total, 'euro', open) })
         rows.push(
           <Text key="ohne" style={s.muted}>
             {tr('verlauf.detail.ohneAufteilung')}
           </Text>,
         )
       }
-      if (w.pauschbetrag !== null) rows.push(<Line key="p" label={tr(person === 'beide' && entry.persons.length > 1 ? 'verlauf.detail.pauschbetragZwei' : 'verlauf.detail.pauschbetrag', { jahr: year })} value={formatEuro(w.pauschbetrag)} />)
-      rows.push(<Line key="an" label={tr('verlauf.detail.angesetzt')} value={figureText(w.angesetzt, 'euro', open)} />)
+      if (w.pauschbetrag !== null) rows.push({ label: tr(person === 'beide' && entry.persons.length > 1 ? 'verlauf.detail.pauschbetragZwei' : 'verlauf.detail.pauschbetrag', { jahr: year }), value: formatEuro(w.pauschbetrag) })
+      rows.push({ label: tr('verlauf.detail.angesetzt'), value: figureText(w.angesetzt, 'euro', open) })
       const people: readonly ('A' | 'B')[] = person === 'beide' ? (entry.persons as ('A' | 'B')[]) : [person]
       for (const p of people) {
         const pw = workFor(entry, p)
@@ -404,18 +424,19 @@ function YearDetail({
           )
         }
       }
+      rows.push(<StatisticsLines key="stat" data={data} year={year} people={people} />)
       rows.push(<DeltaLine key="d" delta={w.angesetzt.delta} unit="euro" lowerIsBetter={false} />)
     }
   } else if (metric === 'erstattung') {
     const r = entry.erstattung
     figure = r.amount
     const assessed = r.amount.tier === 'bescheid'
-    if (assessed && r.declared !== null) rows.push(<Line key="e" label={tr('verlauf.detail.erklaert')} value={signedEuro(r.declared)} />)
-    rows.push(<Line key="a" label={tr(assessed ? 'verlauf.detail.lautBescheid' : 'verlauf.detail.geschaetzt')} value={signedFigureText(r.amount, open)} sum testID="verlauf-detail-erstattung" />)
+    if (assessed && r.declared !== null) rows.push({ label: tr('verlauf.detail.erklaert'), value: signedEuro(r.declared) })
+    rows.push({ label: tr(assessed ? 'verlauf.detail.lautBescheid' : 'verlauf.detail.geschaetzt'), value: signedFigureText(r.amount, open), sum: true, testID: 'verlauf-detail-erstattung' })
     if (assessed && r.declared !== null && r.difference !== null) {
       rows.push(
         r.difference !== 0 ? (
-          <Line key="g" label={tr('verlauf.detail.geaendert')} value={signedEuro(r.difference)} />
+          { label: tr('verlauf.detail.geaendert'), value: signedEuro(r.difference) }
         ) : (
           <Text key="g" style={s.muted}>
             {tr('verlauf.detail.wieErklaert')}
@@ -432,15 +453,15 @@ function YearDetail({
     }
     if (r.estimateBeforeAssessment !== null) {
       const est = r.estimateBeforeAssessment
-      rows.push(<Line key="sv" label={tr('verlauf.detail.schaetzungVorher')} value={`${signedEuro(est.from)} – ${signedEuro(est.to)}`} />)
+      rows.push({ label: tr('verlauf.detail.schaetzungVorher'), value: `${signedEuro(est.from)} – ${signedEuro(est.to)}` })
       const value = exactValue(r.amount)
-      if (value !== null) rows.push(<Line key="tr" label={tr('verlauf.detail.treffer')} value={tr(value >= est.from && value <= est.to ? 'verlauf.detail.innerhalb' : 'verlauf.detail.ausserhalb')} />)
+      if (value !== null) rows.push({ label: tr('verlauf.detail.treffer'), value: tr(value >= est.from && value <= est.to ? 'verlauf.detail.innerhalb' : 'verlauf.detail.ausserhalb') })
     }
     rows.push(<DeltaLine key="d" delta={r.amount.delta} unit="euro" lowerIsBetter={false} />)
   } else {
     const q = entry.steuerquote
     figure = q.effective
-    rows.push(<Line key="est" label={tr(q.incomeTax.tier === 'bescheid' ? 'verlauf.detail.festgesetzteEst' : 'verlauf.detail.estGeschaetzt')} value={figureText(q.incomeTax, 'euro', open)} />)
+    rows.push({ label: tr(q.incomeTax.tier === 'bescheid' ? 'verlauf.detail.festgesetzteEst' : 'verlauf.detail.estGeschaetzt'), value: figureText(q.incomeTax, 'euro', open) })
     if (bounds(q.effective) === null) {
       rows.push(
         <Text key="ohne" style={s.muted}>
@@ -448,9 +469,9 @@ function YearDetail({
         </Text>,
       )
     } else {
-      rows.push(<Line key="q" label={tr('verlauf.detail.quoteEffektiv')} value={figureText(q.effective, 'percent', open)} sum />)
+      rows.push({ label: tr('verlauf.detail.quoteEffektiv'), value: figureText(q.effective, 'percent', open), sum: true })
       const marginal = exactValue(q.marginal)
-      if (marginal !== null) rows.push(<Line key="g" label={tr('verlauf.detail.grenzsteuersatz')} value={percent(marginal)} />)
+      if (marginal !== null) rows.push({ label: tr('verlauf.detail.grenzsteuersatz'), value: percent(marginal) })
       else
         rows.push(
           <Text key="g" style={s.muted}>
@@ -458,6 +479,7 @@ function YearDetail({
           </Text>,
         )
     }
+    rows.push(<TaxRateWhyLine key="warum" data={data} year={year} />)
     rows.push(<DeltaLine key="d" delta={q.effective.delta} unit="percent" lowerIsBetter />)
   }
 
@@ -482,7 +504,7 @@ function YearDetail({
         <TierPill entry={entry} figure={figure} metric={metric} />
       </View>
       <Text style={s.muted}>{who}</Text>
-      {rows}
+      <DetailParts parts={rows} />
       {diffButton}
     </View>
   )

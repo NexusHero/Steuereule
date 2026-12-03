@@ -32,6 +32,11 @@ export function historyStyles(t: UiTheme) {
   const owlLabel: TextStyle = { ...t.type.meta, color: t.color.kiTinte, textTransform: 'uppercase', letterSpacing: 0.08 * t.size.xs, paddingTop: 2 }
   const owlText: TextStyle = { ...t.type.small, color: t.color.kiTinte, flex: 1 }
   const detail: ViewStyle = { borderWidth: t.space.kontur, borderColor: t.color.linie, borderRadius: t.radius.s, padding: t.space.s3, backgroundColor: t.color.grund, gap: 6 }
+  /** Rows keep the spacing of the box they stand in: the card's, the year detail's. */
+  const cardRows: ViewStyle = { gap: card.gap }
+  const detailRows: ViewStyle = { gap: detail.gap }
+  /** A row and its own note stay close, as one entry. */
+  const rowItem: ViewStyle = { gap: 2 }
   const detailHead: ViewStyle = { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: t.space.s2, flexWrap: 'wrap' }
   const detailYear: TextStyle = { ...t.type.itemTitle, color: t.color.tinte }
   const line: ViewStyle = { flexDirection: 'row', justifyContent: 'space-between', gap: t.space.s3 }
@@ -43,7 +48,7 @@ export function historyStyles(t: UiTheme) {
   const trendMoved: TextStyle = { color: t.color.tinte }
   const hint: TextStyle = { ...t.type.small, color: t.color.tinte, backgroundColor: t.color.warnWeich, borderRadius: t.radius.s, paddingHorizontal: t.space.s3, paddingVertical: 6 }
   return {
-    card, cardTitle, sub, eyebrow, muted, body, strong, figure, pill, pillBescheid, pillSchaetzung, pillOffen, pillEck, pillLstb, pillAbweichung, owlBox, owlLabel, owlText,
+    card, cardRows, detailRows, rowItem, cardTitle, sub, eyebrow, muted, body, strong, figure, pill, pillBescheid, pillSchaetzung, pillOffen, pillEck, pillLstb, pillAbweichung, owlBox, owlLabel, owlText,
     detail, detailHead, detailYear, line, lineSum, lineLabel, lineValue, trend, trendMoved, hint,
   }
 }

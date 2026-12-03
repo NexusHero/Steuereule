@@ -25118,6 +25118,880 @@
           "appeals"
         ]
       },
+      "TaxRatePartsDto": {
+        "type": "object",
+        "properties": {
+          "tariff": {
+            "type": "number",
+            "description": "Percentage points: the tariff of the new year on the old taxable income."
+          },
+          "income": {
+            "type": "number",
+            "description": "Percentage points: the new income, with the old deductions."
+          },
+          "deductions": {
+            "type": "number",
+            "description": "Percentage points: the new deductions."
+          },
+          "other": {
+            "type": "number",
+            "description": "Percentage points: what the tariff cannot explain (a Bescheid tax that differs from the tariff on its taxable income); 0 when it does."
+          }
+        },
+        "required": [
+          "tariff",
+          "income",
+          "deductions",
+          "other"
+        ]
+      },
+      "TaxRateStepDto": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "start",
+              "tariff",
+              "income",
+              "deductions"
+            ],
+            "description": "The fixed order of the derivation."
+          },
+          "rate": {
+            "type": "number",
+            "description": "The tariff-based average rate in % after the step."
+          }
+        },
+        "required": [
+          "step",
+          "rate"
+        ]
+      },
+      "TaxRateSplitDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "split",
+              "none"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "kein-vorjahr",
+              "veranlagungsart-gewechselt",
+              "jahre-nicht-aufeinanderfolgend",
+              "kein-einkommen",
+              "kein-tarif"
+            ],
+            "description": "kind `none`: why there is no split."
+          },
+          "fromYear": {
+            "type": "number"
+          },
+          "toYear": {
+            "type": "number"
+          },
+          "filingType": {
+            "type": "string",
+            "enum": [
+              "einzel",
+              "zusammen"
+            ]
+          },
+          "rateFrom": {
+            "type": "number",
+            "description": "The Bescheid’s average tax rate in %, tax ÷ gross, of the year before."
+          },
+          "rateTo": {
+            "type": "number"
+          },
+          "change": {
+            "type": "number",
+            "description": "rateTo − rateFrom in percentage points; the four parts add up to it exactly."
+          },
+          "parts": {
+            "$ref": "#/components/schemas/TaxRatePartsDto"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxRateStepDto"
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "TaxRateTrendDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "split": {
+            "$ref": "#/components/schemas/TaxRateSplitDto"
+          }
+        },
+        "required": [
+          "year",
+          "split"
+        ]
+      },
+      "RealValueDto": {
+        "type": "object",
+        "properties": {
+          "tier": {
+            "type": "string",
+            "enum": [
+              "bescheid",
+              "schaetzung"
+            ],
+            "description": "An exact figure stays exact, an estimate stays a range."
+          },
+          "value": {
+            "type": "number"
+          },
+          "range": {
+            "$ref": "#/components/schemas/RangeDto"
+          },
+          "referenceYear": {
+            "type": "number",
+            "description": "The year whose prices the figure is in."
+          }
+        },
+        "required": [
+          "tier",
+          "referenceYear"
+        ]
+      },
+      "RealYearDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "brutto": {
+            "nullable": true,
+            "description": "Null for an open year or a year without a final index.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealValueDto"
+              }
+            ]
+          },
+          "netto": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealValueDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "year",
+          "brutto",
+          "netto"
+        ]
+      },
+      "RealFiguresDto": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "Table and publisher of the price index."
+          },
+          "dataYear": {
+            "type": "number"
+          },
+          "referenceYear": {
+            "type": "number"
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RealYearDto"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "dataYear",
+          "referenceYear",
+          "years"
+        ]
+      },
+      "ColdProgressionDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "computed",
+              "none"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "veranlagungsart-gewechselt",
+              "jahre-nicht-aufeinanderfolgend",
+              "kein-index",
+              "kein-tarif"
+            ]
+          },
+          "priceChange": {
+            "type": "number",
+            "description": "The price change between the two years in %."
+          },
+          "taxAtNewTariff": {
+            "type": "number",
+            "description": "The old taxable income raised by the price change, taxed under the new tariff."
+          },
+          "taxRaised": {
+            "type": "number",
+            "description": "The old tax raised by the price change."
+          },
+          "amount": {
+            "type": "number",
+            "description": "taxAtNewTariff − taxRaised."
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "ColdProgressionTrendDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "result": {
+            "$ref": "#/components/schemas/ColdProgressionDto"
+          }
+        },
+        "required": [
+          "year",
+          "result"
+        ]
+      },
+      "CoupleAdvantageDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "range"
+            ]
+          },
+          "value": {
+            "type": "number"
+          },
+          "range": {
+            "$ref": "#/components/schemas/RangeDto"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "CoupleAdvantagePointDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "filedAs": {
+            "type": "string",
+            "enum": [
+              "einzel",
+              "zusammen"
+            ]
+          },
+          "approximate": {
+            "type": "boolean"
+          },
+          "advantage": {
+            "description": "Two single returns minus the joint one; positive: the joint return is cheaper.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CoupleAdvantageDto"
+              }
+            ]
+          },
+          "better": {
+            "type": "string",
+            "enum": [
+              "zusammen",
+              "einzel",
+              "gleich",
+              "offen"
+            ]
+          }
+        },
+        "required": [
+          "year",
+          "filedAs",
+          "approximate",
+          "advantage",
+          "better"
+        ]
+      },
+      "CoupleUnavailableDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "unvollstaendig",
+              "tarif-fehlt"
+            ]
+          }
+        },
+        "required": [
+          "year",
+          "reason"
+        ]
+      },
+      "CoupleAdvantageSeriesDto": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoupleAdvantagePointDto"
+            }
+          },
+          "unavailable": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoupleUnavailableDto"
+            }
+          }
+        },
+        "required": [
+          "points",
+          "unavailable"
+        ]
+      },
+      "RefundWaitDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "months": {
+            "type": "number",
+            "description": "Whole months the refund lay with the tax office."
+          },
+          "from": {
+            "type": "string",
+            "example": "2023-07-01",
+            "description": "The middle of the tax year."
+          },
+          "to": {
+            "type": "string",
+            "example": "2024-09-14",
+            "description": "The day of the Bescheid."
+          }
+        },
+        "required": [
+          "year",
+          "months",
+          "from",
+          "to"
+        ]
+      },
+      "AllowanceHintDto": {
+        "type": "object",
+        "properties": {
+          "excess": {
+            "type": "number",
+            "description": "Work expenses above the Arbeitnehmer-Pauschbetrag."
+          },
+          "taxSaved": {
+            "type": "number",
+            "description": "The income tax that excess saved."
+          },
+          "mostOfRefund": {
+            "type": "boolean",
+            "description": "More than half of the refund."
+          },
+          "suggestAllowance": {
+            "type": "boolean",
+            "description": "Show the hint on the Freibetrag (§ 39a EStG)."
+          }
+        },
+        "required": [
+          "excess",
+          "taxSaved",
+          "mostOfRefund",
+          "suggestAllowance"
+        ]
+      },
+      "RefundWaitTrendDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "wait": {
+            "$ref": "#/components/schemas/RefundWaitDto"
+          },
+          "allowanceHint": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AllowanceHintDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "year",
+          "wait",
+          "allowanceHint"
+        ]
+      },
+      "UnusualPositionDto": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "string",
+            "example": "arbeitsmittel",
+            "description": "A position id of the Bescheid-Abgleich."
+          },
+          "value": {
+            "type": "number"
+          },
+          "median": {
+            "type": "number",
+            "description": "The median of the same position in the earlier years with a value."
+          },
+          "basedOnYears": {
+            "description": "The earlier years the median was taken over.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "position",
+          "value",
+          "median",
+          "basedOnYears"
+        ]
+      },
+      "UnusualYearDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnusualPositionDto"
+            }
+          }
+        },
+        "required": [
+          "year",
+          "positions"
+        ]
+      },
+      "StatisticsClassDto": {
+        "type": "object",
+        "properties": {
+          "lowerBoundEur": {
+            "type": "number"
+          },
+          "upperBoundEur": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "lowerBoundEur",
+          "upperBoundEur"
+        ]
+      },
+      "StatisticsHintDto": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ]
+          },
+          "grossWage": {
+            "type": "number"
+          },
+          "workExpenses": {
+            "type": "number"
+          },
+          "average": {
+            "type": "number",
+            "description": "The average work expenses of the class of the person’s gross wage."
+          },
+          "class": {
+            "$ref": "#/components/schemas/StatisticsClassDto"
+          }
+        },
+        "required": [
+          "person",
+          "grossWage",
+          "workExpenses",
+          "average",
+          "class"
+        ]
+      },
+      "StatisticsYearDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "source": {
+            "type": "string",
+            "description": "Table code and report of the Destatis statistics."
+          },
+          "dataYear": {
+            "type": "number",
+            "description": "The year of the statistics."
+          },
+          "hints": {
+            "description": "Only persons whose work expenses lie below the class average.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsHintDto"
+            }
+          }
+        },
+        "required": [
+          "year",
+          "source",
+          "dataYear",
+          "hints"
+        ]
+      },
+      "BalanceSumDto": {
+        "type": "object",
+        "properties": {
+          "sum": {
+            "type": "number"
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "sum",
+          "years"
+        ]
+      },
+      "BalanceEstimateDto": {
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/RangeDto"
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "range",
+          "years"
+        ]
+      },
+      "OwlBalanceDto": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "example": "2026-12-03",
+            "description": "The day of the first confirmed owl draft: „seit“."
+          },
+          "sum": {
+            "description": "The sum of the effects as estimated when the user confirmed each draft: a range, from the lower and from the upper end of each estimate.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RangeDto"
+              }
+            ]
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "since",
+          "sum",
+          "count"
+        ]
+      },
+      "TaxBalanceDto": {
+        "type": "object",
+        "properties": {
+          "incomeTaxAssessed": {
+            "description": "Income tax by Bescheid, exact.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BalanceSumDto"
+              }
+            ]
+          },
+          "incomeTaxEstimated": {
+            "nullable": true,
+            "description": "Income tax of the years without a Bescheid, as a range; never added to the exact sum.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BalanceEstimateDto"
+              }
+            ]
+          },
+          "refundsReceived": {
+            "$ref": "#/components/schemas/BalanceSumDto"
+          },
+          "backPayments": {
+            "description": "Nachzahlungen as a positive sum.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BalanceSumDto"
+              }
+            ]
+          },
+          "yearsWithoutFigures": {
+            "description": "Years with neither a Bescheid nor an estimate.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "owl": {
+            "nullable": true,
+            "description": "Null before the first confirmed owl draft: earlier years show no owl value.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwlBalanceDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "incomeTaxAssessed",
+          "incomeTaxEstimated",
+          "refundsReceived",
+          "backPayments",
+          "yearsWithoutFigures",
+          "owl"
+        ]
+      },
+      "PensionWhatIfDto": {
+        "type": "object",
+        "properties": {
+          "extraEur": {
+            "type": "number",
+            "description": "The extra amount paid in: 1.000 €, at most the room."
+          },
+          "saving": {
+            "description": "What it would save, a range over the taxable income’s range.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RangeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "extraEur",
+          "saving"
+        ]
+      },
+      "PensionRoomDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "person": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ],
+            "nullable": true,
+            "description": "Whose filing, for two single returns (each has its own cap); null for the joint one."
+          },
+          "open": {
+            "type": "boolean",
+            "description": "The year is still open: the what-if is shown."
+          },
+          "cap": {
+            "type": "number",
+            "description": "The cap of § 10 Abs. 3 EStG: doubled for every joint return (Satz 2)."
+          },
+          "entered": {
+            "type": "number",
+            "description": "The basic provisions entered."
+          },
+          "room": {
+            "type": "number",
+            "description": "What is left under the cap."
+          },
+          "whatIf": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PensionWhatIfDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "year",
+          "person",
+          "open",
+          "cap",
+          "entered",
+          "room",
+          "whatIf"
+        ]
+      },
+      "PensionRoomUnavailableDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "person": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ],
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "partner-unbekannt"
+            ],
+            "description": "The partner’s contributions are not known, so no room is shown: it would be overstated."
+          }
+        },
+        "required": [
+          "year",
+          "person",
+          "reason"
+        ]
+      },
+      "YearTrendsDto": {
+        "type": "object",
+        "properties": {
+          "taxRate": {
+            "description": "Why the average tax rate changed, per Bescheid year.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxRateTrendDto"
+            }
+          },
+          "real": {
+            "nullable": true,
+            "description": "Gross and net in the prices of the newest year with a final price index; null while no index is available.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealFiguresDto"
+              }
+            ]
+          },
+          "coldProgression": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ColdProgressionTrendDto"
+            }
+          },
+          "couples": {
+            "$ref": "#/components/schemas/CoupleAdvantageSeriesDto"
+          },
+          "refundWaits": {
+            "description": "Months a refund waited at the tax office, per Bescheid year.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefundWaitTrendDto"
+            }
+          },
+          "unusualPositions": {
+            "description": "Positions of the open years that are unusual against the own earlier years.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnusualYearDto"
+            }
+          },
+          "statistics": {
+            "description": "Work expenses below the public average of the gross-wage class.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatisticsYearDto"
+            }
+          },
+          "balance": {
+            "$ref": "#/components/schemas/TaxBalanceDto"
+          },
+          "pensionRoom": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PensionRoomDto"
+            }
+          },
+          "pensionRoomUnavailable": {
+            "description": "Years without a room: the partner’s contributions are not known.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PensionRoomUnavailableDto"
+            }
+          }
+        },
+        "required": [
+          "taxRate",
+          "real",
+          "coldProgression",
+          "couples",
+          "refundWaits",
+          "unusualPositions",
+          "statistics",
+          "balance",
+          "pensionRoom",
+          "pensionRoomUnavailable"
+        ]
+      },
       "YearHistoryResponseDto": {
         "type": "object",
         "properties": {
@@ -25217,6 +26091,14 @@
             "items": {
               "$ref": "#/components/schemas/YearDocumentsDto"
             }
+          },
+          "trends": {
+            "description": "The insights across the years (ADR-0120).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/YearTrendsDto"
+              }
+            ]
           }
         },
         "required": [
@@ -25232,7 +26114,8 @@
           "repeatedCuts",
           "couples",
           "groups",
-          "documents"
+          "documents",
+          "trends"
         ]
       },
       "PutFiledElsewhereDto": {
