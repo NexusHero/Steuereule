@@ -21,6 +21,7 @@ import type { TransactionRunner } from '../common/transaction-runner.js'
 import type { UploadAdmission } from '../receipt/upload-admission.js'
 import type { YearHistoryRepository } from '../year-history/year-history.repository.js'
 import type { McpReportService } from './mcp-report.service.js'
+import type { PrefillService } from '../prefill/prefill.service.js'
 
 export interface AssistantSessionInfo {
   readonly clientId: string
@@ -69,6 +70,8 @@ export interface McpDeps {
   readonly business?: Pick<BusinessService, 'digest' | 'bookingTarget'> | undefined
   /** The years the account holds anything for (`steuerjahre_auflisten`, MCP-10). */
   readonly years?: Pick<YearHistoryRepository, 'yearsOf'> | undefined
+  /** The reports retrieved from the tax office, read only (ADR-0121 rule 15). */
+  readonly prefill?: Pick<PrefillService, 'available' | 'yearReports'> | undefined
 }
 
 /**
