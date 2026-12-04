@@ -115,14 +115,15 @@ jobs:
         run: node scripts/release/app-stores.mjs
       - if: steps.ready.outputs.build == 'true'
         uses: ./.github/actions/setup-workspace
-      # eas-cli is a release tool only, kept out of the workspace: its transitive packages carry BUSL-1.1, which the
-      # licence gate refuses for the dependencies the app ships. A fixed version, at least a week old like every package.
+      # eas-cli is a release tool only, kept out of the workspace in tools/eas-cli with its own lockfile: some of its
+      # packages carry BUSL-1.1, which the licence gate refuses for what the app ships. The same supply-chain rules as
+      # the workspace (pnpm-workspace.yaml) apply to its install.
       - name: Set up eas-cli
         if: steps.ready.outputs.build == 'true'
-        uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
-        with:
-          eas-version: 27.11.0
-          token: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          pnpm install --dir tools/eas-cli --ignore-workspace --frozen-lockfile \
+            --config.minimum-release-age=10080 --config.trust-policy=no-downgrade --config.block-exotic-subdeps=true
+          echo "$GITHUB_WORKSPACE/tools/eas-cli/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Build both apps on EAS (production profile)
         if: steps.ready.outputs.build == 'true'
         working-directory: apps/mobile-web

@@ -329,9 +329,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-workspace
-      - name: Java 17 for Gradle (preinstalled on the runner)
+      - name: Java 21 for Gradle (preinstalled on the runner; React Native 0.88's Gradle plugin does not resolve on 17)
         if: matrix.platform == 'android'
-        run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+        run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
       - name: Generate and compile the native project
         run: scripts/ci/native-build.sh ${{ matrix.platform }}
 

@@ -1,6 +1,9 @@
 // The page of the PDF engine runs in a web view the tests do not have: its core is a string, run here against a
 // stand-in for pdf.js with the shape of the real API, and the page it builds is checked for what it may not do.
-import { describe, expect, it } from 'vitest'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { ENGINE_CORE, ENGINE_CSP, ENGINE_LIMITS, buildEngineHtml, isEngineAddress } from './engineScript'
 
 type Reply = { id: number; ok: boolean; result?: any; error?: string }
@@ -35,11 +38,24 @@ function fakeLib() {
   return { lib: { getDocument: () => ({ promise: Promise.resolve(doc) }) }, destroyed, rendered }
 }
 
+type CreateEngine = (lib: unknown, post: (m: Reply) => void, doc: unknown) => (m: object) => Promise<void>
+
+// The core is loaded as the module it would be on the page, from a file, so the test runs exactly the string the
+// web view gets without evaluating code from a string.
+let createEngine: CreateEngine
+beforeAll(async () => {
+  // Inside the project (node_modules/.cache, ignored by git) so the test runner may load it.
+  const dir = join(__dirname, '../../../../node_modules/.cache/pdf-engine-test')
+  mkdirSync(dir, { recursive: true })
+  const file = join(dir, `engine-core-${process.pid}.mjs`)
+  writeFileSync(file, `${ENGINE_CORE}\nexport { createEngine }\n`)
+  createEngine = ((await import(/* @vite-ignore */ pathToFileURL(file).href)) as { createEngine: CreateEngine }).createEngine
+})
+
 function startEngine() {
   const { lib, destroyed, rendered } = fakeLib()
   const replies: Reply[] = []
   const canvas = { width: 0, height: 0, getContext: () => ({}), toDataURL: () => 'data:image/png;base64,AAAA' }
-  const createEngine = new Function(`${ENGINE_CORE}; return createEngine`)() as (lib: unknown, post: (m: Reply) => void, doc: unknown) => (m: object) => Promise<void>
   const receive = createEngine(lib, (m) => replies.push(m), { createElement: () => canvas })
   return { receive, replies, destroyed, rendered, canvas }
 }

@@ -1,0 +1,8 @@
+{
+  "name": "steuereule-eas-cli",
+  "private": true,
+  "description": "The EAS command line for the store release only (ADR-0122). Outside the workspace: it is a release tool, not part of what the app ships, and some of its packages carry BUSL-1.1, which the licence gate refuses for the workspace.",
+  "devDependencies": {
+    "eas-cli": "27.11.0"
+  }
+}
