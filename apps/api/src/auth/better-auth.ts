@@ -11,7 +11,7 @@ import { ensureMcpResource, type ResourceAdapter } from './mcp-resource-seed.js'
 import { sweepUnusedClients, type SweepAdapter } from './oauth-client-sweep.js'
 import { betterAuth, type Auth, type BetterAuthOptions } from 'better-auth'
 import { getCookies } from 'better-auth/cookies'
-import { deviceAuthorization, haveIBeenPwned, jwt, twoFactor } from 'better-auth/plugins'
+import { bearer, deviceAuthorization, haveIBeenPwned, jwt, twoFactor } from 'better-auth/plugins'
 import { hibpFailOpenPlugin } from './breach-check.js'
 import { redirectVerificationToWebApp } from './verification-link.js'
 import { removedAccountRedirect } from './removed-account-link.js'
@@ -119,6 +119,8 @@ export interface CreateBetterAuthOptions {
   appleSignInEnabled?: boolean
   appleClientId?: string | undefined
   appleClientSecret?: string | undefined
+  /** The app's bundle id: the audience of the identity token the native Sign in with Apple hands over (APPLE_BUNDLE_ID). */
+  appleBundleIdentifier?: string | undefined
   rateLimitStorage?: ResettableRateLimitStorage
   /** The row store under better-auth; Postgres through Prisma unless a test brings its own (the session token wrapper applies to either). */
   databaseAdapter?: AdapterFactory
@@ -153,6 +155,7 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
     appleSignInEnabled,
     appleClientId,
     appleClientSecret,
+    appleBundleIdentifier,
     rateLimitStorage,
     databaseAdapter,
     onSweepOpportunity,
@@ -170,6 +173,8 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
     socialProviders.apple = {
       clientId: appleClientId,
       clientSecret: appleClientSecret,
+      // The web signs in with the Services ID (clientId); the app's identity token is issued for its bundle id.
+      ...(appleBundleIdentifier ? { appBundleIdentifier: appleBundleIdentifier } : {}),
     }
   }
 
@@ -257,6 +262,10 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
       },
     },
     plugins: [
+      // The native app's session token as `Authorization: Bearer` (ADR-0122 rule 4): the header becomes the session
+      // cookie before any lookup, so it is the same session row. `requireSignature` keeps the token's shape distinct
+      // from an assistant's OAuth token (session-bearer.ts); a sign-in answers with the signed token in `set-auth-token`.
+      bearer({ requireSignature: true }),
       haveIBeenPwned(),
       hibpFailOpenPlugin,
       deviceAuthorizationPlugin,

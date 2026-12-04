@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createBetterAuth, OAUTH_REGISTRATION_RATE_LIMIT } from '../src/auth/better-auth.js'
 import { CLIENT_IP_HEADER } from '../src/auth/client-ip.js'
 import { SESSION_IDLE_EXPIRES_IN_SECONDS, SESSION_UPDATE_AGE_SECONDS } from '../src/auth/session-lifetime.js'
-import { resolveAppleClientId, resolveAppleClientSecret, resolveAppleSignInEnabled, resolveBetterAuthSecret, resolveBetterAuthUrl, resolveGoogleClientId, resolveGoogleClientSecret } from '../src/auth/better-auth-env.js'
+import { resolveAppleBundleId, resolveAppleClientId, resolveAppleClientSecret, resolveAppleSignInEnabled, resolveBetterAuthSecret, resolveBetterAuthUrl, resolveGoogleClientId, resolveGoogleClientSecret } from '../src/auth/better-auth-env.js'
 import type { EmailSender } from '../src/auth/email-sender.js'
 
 function fakeEmailSender(): EmailSender {
@@ -156,6 +156,18 @@ describe('createBetterAuth — enabledSocialProviders', () => {
     expect(bundle.enabledSocialProviders).toEqual(['apple'])
   })
 
+  // ADR-0122: the app signs in with the identity token Apple issues for its bundle id; the web with the Services ID.
+  // Both are configuration only: the bundle id changes the audience, never whether Apple is on.
+  it('takes the app’s bundle id as the audience of the native identity token, and does not light Apple by itself', () => {
+    const on = createBetterAuth({ ...base, appleSignInEnabled: true, appleClientId: 'id', appleClientSecret: 'secret', appleBundleIdentifier: 'de.steuereule.app' })
+    expect(on.enabledSocialProviders).toEqual(['apple'])
+    expect((on.auth.options.socialProviders as { apple?: { appBundleIdentifier?: string } }).apple?.appBundleIdentifier).toBe('de.steuereule.app')
+    const off = createBetterAuth({ ...base, appleSignInEnabled: false, appleClientId: 'id', appleClientSecret: 'secret', appleBundleIdentifier: 'de.steuereule.app' })
+    expect(off.enabledSocialProviders).toEqual([])
+    const noBundle = createBetterAuth({ ...base, appleSignInEnabled: true, appleClientId: 'id', appleClientSecret: 'secret' })
+    expect((noBundle.auth.options.socialProviders as { apple?: { appBundleIdentifier?: string } }).apple?.appBundleIdentifier).toBeUndefined()
+  })
+
   it('keeps Google green alongside a flipped-on Apple', () => {
     const bundle = createBetterAuth({
       ...base,
@@ -166,6 +178,14 @@ describe('createBetterAuth — enabledSocialProviders', () => {
       appleClientSecret: 'asecret',
     })
     expect(bundle.enabledSocialProviders).toEqual(['google', 'apple'])
+  })
+})
+
+describe('resolveAppleBundleId', () => {
+  it('reads APPLE_BUNDLE_ID, and is undefined when unset or blank', () => {
+    expect(resolveAppleBundleId({ APPLE_BUNDLE_ID: ' de.steuereule.app ' })).toBe('de.steuereule.app')
+    expect(resolveAppleBundleId({})).toBeUndefined()
+    expect(resolveAppleBundleId({ APPLE_BUNDLE_ID: '  ' })).toBeUndefined()
   })
 })
 

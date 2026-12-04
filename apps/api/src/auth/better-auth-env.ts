@@ -65,6 +65,15 @@ export function resolveAppleClientId(env: NodeJS.ProcessEnv = process.env): stri
   return id && id.length > 0 ? id : undefined
 }
 
+/**
+ * The iOS app's bundle id (APPLE_BUNDLE_ID), the audience of the identity token native Sign in with Apple returns
+ * (ADR-0122). The same variable names the app to the App Store verifier of the in-app purchase.
+ */
+export function resolveAppleBundleId(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const id = env.APPLE_BUNDLE_ID?.trim()
+  return id && id.length > 0 ? id : undefined
+}
+
 export function resolveAppleClientSecret(env: NodeJS.ProcessEnv = process.env): string | undefined {
   const secret = env.APPLE_CLIENT_SECRET
   return secret && secret.length > 0 ? secret : undefined

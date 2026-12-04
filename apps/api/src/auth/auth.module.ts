@@ -9,7 +9,7 @@ import { PrismaService } from '../prisma/prisma.service.js'
 import { resolveCorsOrigins } from '../cors/resolve-cors-origins.js'
 import { BETTER_AUTH_BUNDLE } from './auth.tokens.js'
 import { createBetterAuth } from './better-auth.js'
-import { resolveAppleClientId, resolveAppleClientSecret, resolveAppleSignInEnabled, resolveBetterAuthSecret, resolveBetterAuthUrl, resolveGoogleClientId, resolveGoogleClientSecret, resolveWebAppUrl } from './better-auth-env.js'
+import { resolveAppleClientId, resolveAppleBundleId, resolveAppleClientSecret, resolveAppleSignInEnabled, resolveBetterAuthSecret, resolveBetterAuthUrl, resolveGoogleClientId, resolveGoogleClientSecret, resolveWebAppUrl } from './better-auth-env.js'
 import { EMAIL_SENDER, type EmailSender } from './email-sender.js'
 import { createEmailSender } from './email-sender.factory.js'
 import { RequiresAccountGuard } from './requires-account.guard.js'
@@ -61,6 +61,7 @@ import { PrismaStepUpGrantRepository } from './step-up-grant.repository.prisma.j
           appleSignInEnabled: resolveAppleSignInEnabled(),
           appleClientId: resolveAppleClientId(),
           appleClientSecret: resolveAppleClientSecret(),
+          appleBundleIdentifier: resolveAppleBundleId(),
         }),
     },
     { provide: BEARER_TOKEN_REPOSITORY, useClass: PrismaBearerTokenRepository },

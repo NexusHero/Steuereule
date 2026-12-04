@@ -104,6 +104,47 @@ describe('REQ-009 — session/token storage model, against the real server', () 
     expect(row).not.toBeNull()
   })
 
+  // ADR-0122 rule 4 / #165: the native app has no cookie jar it controls; it keeps the session token in SecureStore
+  // and sends it as a bearer. Same session row, same guard, same revoke; the cookie path above is unchanged.
+  describe('REQ-009 — the native app signs in with a bearer session token (ADR-0122)', () => {
+    it('sign-in hands out the token, /v1 accepts it as the same account, and a server-side revoke is a 401 on the next use', async () => {
+      const email = 'req009-native@example.com'
+      const signUp = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...TRUSTED_ORIGIN_HEADERS },
+        body: JSON.stringify({ ...SIGNUP_PAYLOAD, email }),
+      })
+      const { user } = (await signUp.json()) as { user: { id: string } }
+      const signIn = await verifyAndSignIn(email, SIGNUP_PAYLOAD.password)
+      const token = signIn.headers.get('set-auth-token')
+      expect(token).toBeTruthy()
+
+      // No cookie, no Origin: what a native client sends.
+      const put = await fetch(`${baseUrl}/v1/profile`, {
+        method: 'PUT',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ firstName: 'Native', lastName: 'Account', steuerId: '02476291358', steuernummer: null }),
+      })
+      expect(put.status).toBe(200)
+      // The account's own row, no guest minted alongside.
+      expect(put.headers.get('set-cookie')).toBeNull()
+      expect(await prisma.profile.findUnique({ where: { userId: user.id } })).not.toBeNull()
+      const read = await fetch(`${baseUrl}/v1/profile`, { headers: { authorization: `Bearer ${token}` } })
+      expect(read.status).toBe(200)
+
+      await prisma.session.deleteMany({ where: { userId: user.id } })
+
+      const afterRevoke = await fetch(`${baseUrl}/v1/profile`, { headers: { authorization: `Bearer ${token}` } })
+      expect(afterRevoke.status).toBe(401)
+      expect(afterRevoke.headers.get('set-cookie')).toBeNull()
+    })
+
+    it('an OAuth assistant token keeps its narrow meaning: refused on /v1 with 403, however it is shaped', async () => {
+      const response = await fetch(`${baseUrl}/v1/profile`, { headers: { authorization: 'Bearer an-opaque-assistant-token' } })
+      expect(response.status).toBe(403)
+    })
+  })
+
   // Nested under its own REQ-002 tag (Musti's #253 precedent, applied here): this `it`
   // proves REQ-002's guest-cookie-mint clause against the real deployed artifact — real
   // `buildApp()`, real socket, real Postgres — it was just sitting untagged in this
