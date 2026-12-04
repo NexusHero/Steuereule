@@ -5699,6 +5699,15 @@
       "setupPrompt": "Turn on the SteuerEule lock",
       "settingTitle": "Lock with Face ID",
       "settingDescription": "After five minutes in the background you unlock with Face ID, fingerprint or the device PIN."
+    },
+    "receiptPicker": {
+      "title": "Add a receipt",
+      "camera": "Take a photo",
+      "library": "Choose from photos",
+      "document": "Choose a file (PDF)",
+      "cameraDenied": "Without access to the camera I cannot take a photo. You can allow it in the device settings or choose a file.",
+      "readFailed": "The file could not be read. Please try again.",
+      "close": "Close"
     }
   }
 }

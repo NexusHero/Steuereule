@@ -5699,6 +5699,15 @@
       "setupPrompt": "Sperre der SteuerEule einschalten",
       "settingTitle": "Sperre mit Face ID",
       "settingDescription": "Nach fünf Minuten im Hintergrund entsperrst du mit Face ID, Fingerabdruck oder der Geräte-PIN."
+    },
+    "receiptPicker": {
+      "title": "Beleg hinzufügen",
+      "camera": "Foto aufnehmen",
+      "library": "Aus Fotos wählen",
+      "document": "Datei wählen (PDF)",
+      "cameraDenied": "Ohne Zugriff auf die Kamera ist kein Foto möglich. Erlaub den Zugriff in den Einstellungen deines Geräts oder wähle eine Datei.",
+      "readFailed": "Die Datei konnte nicht gelesen werden. Versuch es noch einmal.",
+      "close": "Schließen"
     }
   }
 }
