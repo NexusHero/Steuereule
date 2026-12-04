@@ -7,7 +7,7 @@ import { useSocialSignIn, type SocialProvider } from '../../auth/useSocialSignIn
 import { useSocialSignInAvailable } from '../../auth/useSocialSignInAvailable'
 import { GoogleG } from '../../icons/GoogleG'
 import { AppleG } from '../../icons/AppleG'
-import { appleIdentity } from '../../lib/native/appleIdentity'
+import { browserSignIn } from '../../lib/native/browserSignIn'
 import { isNativeApp } from '../../lib/native/platform'
 
 interface SocialSignInSectionProps {
@@ -23,11 +23,11 @@ export function SocialSignInSection({ disabled, onSignedIn, onError, showUnknown
   const styles = makeStyles(t)
   const { signIn, isSubmitting } = useSocialSignIn()
   const native = isNativeApp()
-  // In the app only Apple's own sheet signs in (useSocialSignIn); the redirect providers stay on the web.
+  // In the app both providers sign in (useSocialSignIn): Apple's own sheet on iOS, the system browser session elsewhere.
   const googleServer = useSocialSignInAvailable('google')
   const appleServer = useSocialSignInAvailable('apple')
-  const googleAvailable = native ? 'not-configured' : googleServer
-  const appleAvailable = native && !appleIdentity.isSupported ? 'not-configured' : appleServer
+  const googleAvailable = native && !browserSignIn.isSupported ? 'not-configured' : googleServer
+  const appleAvailable = native && !browserSignIn.isSupported ? 'not-configured' : appleServer
 
   async function handleSignIn(provider: SocialProvider) {
     const error = await signIn(provider)

@@ -3,6 +3,7 @@ import {
   fetchProducts,
   finishTransaction,
   getAvailablePurchases,
+  getTransactionJwsIOS,
   initConnection,
   purchaseErrorListener,
   purchaseUpdatedListener,
@@ -28,14 +29,19 @@ function connect(): Promise<unknown> {
   return open
 }
 
-/** What the API verifies: StoreKit 2's signed transaction (JWS) on iOS, the purchase token on Android. */
-function handleOf(purchase: Purchase): StorePurchaseHandle {
+/** A StoreKit 2 signed transaction is a JWS: three base64url segments. */
+const JWS_SHAPE = /^[\w-]+\.[\w-]+\.[\w-]*$/
+
+/**
+ * What the API verifies: StoreKit 2's signed transaction (JWS) on iOS, the purchase token on Android. expo-iap 6.6
+ * documents `purchaseToken` as "iOS JWS, Android purchaseToken"; on iOS the shape is checked and, should the library
+ * hand something else, the JWS is asked from StoreKit by product, so the API never gets a bare transaction id.
+ */
+async function handleOf(purchase: Purchase): Promise<StorePurchaseHandle> {
   const tagged = purchase as Purchase & { readonly appAccountToken?: string | null; readonly obfuscatedAccountIdAndroid?: string | null }
-  return {
-    transaction: purchase.purchaseToken ?? '',
-    accountToken: tagged.appAccountToken ?? tagged.obfuscatedAccountIdAndroid ?? null,
-    productId: purchase.productId,
-  }
+  let transaction = purchase.purchaseToken ?? ''
+  if (currentNativePlatform() === 'ios' && !JWS_SHAPE.test(transaction)) transaction = (await getTransactionJwsIOS(purchase.productId)) ?? ''
+  return { transaction, accountToken: tagged.appAccountToken ?? tagged.obfuscatedAccountIdAndroid ?? null, productId: purchase.productId }
 }
 
 const rawOf = new WeakMap<StorePurchaseHandle, Purchase>()
@@ -59,9 +65,13 @@ export const storeBilling: StoreBilling = {
       }
       const updated = purchaseUpdatedListener((purchase) => {
         if (purchase.productId !== productId) return
-        const handle = handleOf(purchase)
-        rawOf.set(handle, purchase)
-        done(() => resolve({ status: 'purchased', purchase: handle }))
+        handleOf(purchase).then(
+          (handle) => {
+            rawOf.set(handle, purchase)
+            done(() => resolve({ status: 'purchased', purchase: handle }))
+          },
+          (error: unknown) => done(() => reject(error)),
+        )
       })
       const failed = purchaseErrorListener((error) => {
         if (error.code === CANCELLED_CODE) done(() => resolve({ status: 'cancelled' }))
@@ -87,11 +97,13 @@ export const storeBilling: StoreBilling = {
 
   unfinished: async () => {
     await connect()
-    return (await getAvailablePurchases()).map((purchase) => {
-      const handle = handleOf(purchase)
-      rawOf.set(handle, purchase)
-      return handle
-    })
+    return Promise.all(
+      (await getAvailablePurchases()).map(async (purchase) => {
+        const handle = await handleOf(purchase)
+        rawOf.set(handle, purchase)
+        return handle
+      }),
+    )
   },
 }
 

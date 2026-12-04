@@ -5,6 +5,9 @@ import { useAuthClient } from './AuthClientProvider'
 import { authErrorKey } from './authErrors'
 import { appleIdentity } from '../lib/native/appleIdentity'
 import { isNativeApp } from '../lib/native/platform'
+import { browserSignIn } from '../lib/native/browserSignIn'
+import { NATIVE_SIGN_IN_REDIRECT } from '../lib/native/browserSignInRedirect'
+import { sessionTokenStore } from '../lib/native/sessionTokenStore'
 
 export type SocialProvider = 'google' | 'apple'
 
@@ -40,14 +43,32 @@ export function useSocialSignIn(): SocialSignInResult {
     setIsSubmitting(true)
     try {
       if (isNativeApp()) {
-        // The app has no browser redirect to come back from: Apple's own sheet hands the identity token over,
-        // and the API signs the account in with it (ADR-0122, ADR-0009). Other providers are web-only.
-        if (provider !== 'apple') return tr('auth.errGeneric')
-        const identity = await appleIdentity.request()
-        if (identity.status === 'cancelled') return null
-        if (identity.status !== 'ok') return tr('auth.errGeneric')
-        const { error } = await authClient.signIn.social({ provider, idToken: { token: identity.token } })
-        return error ? tr(`auth.${authErrorKey(error)}`) : null
+        // The app has no page to redirect: Apple's own sheet hands an identity token over on iOS, and every other
+        // provider signs in through the system browser session and comes back to steuereule:// with the session
+        // token (ADR-0122, ADR-0009).
+        if (provider === 'apple' && appleIdentity.isSupported) {
+          const identity = await appleIdentity.request()
+          if (identity.status === 'cancelled') return null
+          if (identity.status !== 'ok') return tr('auth.errGeneric')
+          const { error } = await authClient.signIn.social({ provider, idToken: { token: identity.token } })
+          return error ? tr(`auth.${authErrorKey(error)}`) : null
+        }
+        if (!browserSignIn.isSupported || sessionTokenStore === null) return tr('auth.errGeneric')
+        const { data, error } = await authClient.signIn.social({
+          provider,
+          callbackURL: NATIVE_SIGN_IN_REDIRECT,
+          errorCallbackURL: NATIVE_SIGN_IN_REDIRECT,
+          disableRedirect: true,
+        })
+        if (error) return tr(`auth.${authErrorKey(error)}`)
+        if (!data?.url) return tr('auth.errGeneric')
+        const result = await browserSignIn.run(data.url)
+        if (result.status === 'cancelled') return null
+        if (result.status !== 'ok') return tr('auth.errGeneric')
+        await sessionTokenStore.set(result.token)
+        // The session is read again with the stored token; the screens that watch it move on.
+        authClient.$store.notify('$sessionSignal')
+        return null
       }
       const { error } = await authClient.signIn.social({ provider, ...socialCallbackUrls(returnTo) })
       if (error) return tr(`auth.${authErrorKey(error)}`)

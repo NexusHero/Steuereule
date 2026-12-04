@@ -67,7 +67,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-sqlite',
     'expo-updates',
     'expo-iap',
-    ['expo-build-properties', { ios: { deploymentTarget: '16.0' }, android: { minSdkVersion: 26 } }],
+    ['expo-build-properties', { ios: { deploymentTarget: '16.4' }, android: { minSdkVersion: 26 } }],
     ['expo-local-authentication', { faceIDPermission: 'Mit Face ID entsperrst du die SteuerEule, wenn du die Sperre eingeschaltet hast.' }],
     [
       'expo-image-picker',

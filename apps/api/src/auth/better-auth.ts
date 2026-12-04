@@ -17,6 +17,7 @@ import { redirectVerificationToWebApp } from './verification-link.js'
 import { removedAccountRedirect } from './removed-account-link.js'
 import { DEVICE_AUTHORIZATION_DISABLED_PATHS, assertDeviceAuthorizationDisabledPathsComplete } from './device-authorization-paths.js'
 import { deviceSessionCookiePlugin } from './device-session-cookie.js'
+import { nativeSignInRedirectPlugin } from './native-sign-in-redirect.js'
 import type { EmailSender } from './email-sender.js'
 import { guestAccountUpgradePlugin, type ReceiptFileMover } from './guest-account-upgrade.prisma.js'
 import { withHashedSessionTokens, type AdapterFactory } from './hashed-session-token-adapter.js'
@@ -273,6 +274,7 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
       hibpFailOpenPlugin,
       deviceAuthorizationPlugin,
       deviceSessionCookiePlugin,
+      nativeSignInRedirectPlugin,
       twoFactor({ issuer: 'SteuerEule' }),
       passkey({ rpName: 'SteuerEule' }),
       // Passkey, assistant consent and social linking need a fresh sign-in or a re-entered password (ADR-0106 D2).
