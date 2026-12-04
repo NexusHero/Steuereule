@@ -23,6 +23,7 @@ import { watchForSessionExpiry } from './src/net/sessionExpiry'
 import { warnBeforeUnloadWithUnsavedWork } from './src/navigation/unsavedWork'
 import { bootNativeApp } from './src/lib/native/bootNativeApp'
 import { NativeGates } from './src/lib/native/NativeGates'
+import { BiometricLayer } from './src/lib/native/BiometricLayer'
 import { NativeSessionEffects } from './src/lib/native/NativeSessionEffects'
 
 const i18n = createAppI18n('de')
@@ -57,6 +58,7 @@ export default function App() {
                     <NativeGates>
                       <RootNavigator />
                       <NativeSessionEffects />
+                      <BiometricLayer />
                     </NativeGates>
                   </ThemedShellFrame>
                 </SubmissionGateProvider>

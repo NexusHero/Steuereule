@@ -5685,6 +5685,20 @@
     "offline": {
       "heading": "Keine Verbindung",
       "body": "Die SteuerEule arbeitet nur online. Sobald du wieder verbunden bist, geht es genau hier weiter."
+    },
+    "biometric": {
+      "lockHeading": "SteuerEule ist gesperrt",
+      "lockBody": "Entsperre mit Face ID, Fingerabdruck oder der Geräte-PIN, um weiterzumachen.",
+      "unlock": "Entsperren",
+      "failed": "Das Entsperren hat nicht geklappt. Versuch es noch einmal.",
+      "prompt": "SteuerEule entsperren",
+      "offerHeading": "Mit Face ID absichern?",
+      "offerBody": "Die SteuerEule sperrt sich dann nach fünf Minuten im Hintergrund und fragt beim Öffnen nach Face ID, Fingerabdruck oder der Geräte-PIN. Das schützt deine Anmeldung auf diesem Gerät.",
+      "offerAccept": "Sperre einschalten",
+      "offerDecline": "Nicht jetzt",
+      "setupPrompt": "Sperre der SteuerEule einschalten",
+      "settingTitle": "Sperre mit Face ID",
+      "settingDescription": "Nach fünf Minuten im Hintergrund entsperrst du mit Face ID, Fingerabdruck oder der Geräte-PIN."
     }
   }
 }

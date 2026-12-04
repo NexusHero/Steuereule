@@ -5685,6 +5685,20 @@
     "offline": {
       "heading": "No connection",
       "body": "SteuerEule works online only. As soon as you are connected again, you continue right here."
+    },
+    "biometric": {
+      "lockHeading": "SteuerEule is locked",
+      "lockBody": "Unlock with Face ID, fingerprint or the device PIN to continue.",
+      "unlock": "Unlock",
+      "failed": "Unlocking did not work. Please try again.",
+      "prompt": "Unlock SteuerEule",
+      "offerHeading": "Protect with Face ID?",
+      "offerBody": "SteuerEule then locks after five minutes in the background and asks for Face ID, fingerprint or the device PIN when you open it. This protects your sign-in on this device.",
+      "offerAccept": "Turn the lock on",
+      "offerDecline": "Not now",
+      "setupPrompt": "Turn on the SteuerEule lock",
+      "settingTitle": "Lock with Face ID",
+      "settingDescription": "After five minutes in the background you unlock with Face ID, fingerprint or the device PIN."
     }
   }
 }

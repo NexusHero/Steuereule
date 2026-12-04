@@ -16,7 +16,7 @@ function memoryStorage(initial: Record<string, string> = {}): SessionTokenStorag
   }
 }
 
-function setup(options: { token?: string; response?: Response; beforeSignOut?: () => Promise<void> } = {}) {
+function setup(options: { token?: string; response?: Response; beforeSignOut?: () => Promise<void>; afterSignOut?: () => void } = {}) {
   const storage = memoryStorage(options.token ? { [SESSION_TOKEN_KEY]: options.token } : {})
   const baseFetch = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => options.response ?? new Response('{}', { status: 200 }))
   const onUpdateRequired = vi.fn()
@@ -28,6 +28,7 @@ function setup(options: { token?: string; response?: Response; beforeSignOut?: (
     session: createSessionTokenHolder(storage),
     onUpdateRequired,
     beforeSignOut: options.beforeSignOut,
+    afterSignOut: options.afterSignOut,
   })
   const sent = () => new Headers(baseFetch.mock.calls[0]![1]!.headers)
   return { storage, baseFetch, nativeFetch, onUpdateRequired, sent }
@@ -90,9 +91,18 @@ describe('the native fetch', () => {
   })
 
   it('keeps the token when the sign-out request failed', async () => {
-    const { nativeFetch, storage } = setup({ token: 'tok-123', response: new Response('{}', { status: 500 }) })
+    const afterSignOut = vi.fn()
+    const { nativeFetch, storage } = setup({ token: 'tok-123', response: new Response('{}', { status: 500 }), afterSignOut })
     await nativeFetch(`${API}/api/auth/sign-out`, { method: 'POST' })
     expect(storage.data.get(SESSION_TOKEN_KEY)).toBe('tok-123')
+    expect(afterSignOut).not.toHaveBeenCalled()
+  })
+
+  it('tells the app once the server confirmed the sign-out', async () => {
+    const afterSignOut = vi.fn()
+    const { nativeFetch } = setup({ token: 'tok-123', afterSignOut })
+    await nativeFetch(`${API}/api/auth/sign-out`, { method: 'POST' })
+    expect(afterSignOut).toHaveBeenCalledTimes(1)
   })
 
   it('still signs out when dropping the push device failed', async () => {

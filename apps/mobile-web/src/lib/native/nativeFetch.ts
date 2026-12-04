@@ -18,6 +18,8 @@ export interface NativeFetchDeps {
   readonly onUpdateRequired: () => void
   /** Runs before the sign-out request leaves, while the token still authenticates: drops the push device. */
   readonly beforeSignOut?: (() => Promise<void>) | undefined
+  /** Runs once the server confirmed the sign-out: what belongs to the session on this device is forgotten. */
+  readonly afterSignOut?: (() => void) | undefined
 }
 
 function urlOf(input: RequestInfo | URL): string {
@@ -72,6 +74,7 @@ export function createNativeFetch(deps: NativeFetchDeps): typeof fetch {
     // routes is a wrong password and says nothing about the stored session.
     const sessionGone = response.status === 401 && token !== null && pathname.startsWith(API_PATH_PREFIX)
     if ((isSignOut && response.ok) || sessionGone) await deps.session.clear()
+    if (isSignOut && response.ok) deps.afterSignOut?.()
     if (await isUpdateRequired(response)) deps.onUpdateRequired()
     return response
   }
