@@ -72,8 +72,8 @@ export const storeBilling: StoreBilling = {
         type: 'in-app',
         request: {
           // The intent travels with the purchase: appAccountToken on iOS, obfuscatedAccountId on Android.
-          ios: { sku: productId, appAccountToken: accountToken },
-          android: { skus: [productId], obfuscatedAccountIdAndroid: accountToken },
+          apple: { sku: productId, appAccountToken: accountToken },
+          google: { skus: [productId], obfuscatedAccountId: accountToken },
         },
       }).catch((error: unknown) => done(() => reject(error)))
     })

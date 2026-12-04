@@ -12,7 +12,7 @@ export async function triggerBrowserDownload(blob: Blob, filename: string): Prom
     if (file.exists) file.delete()
     file.create()
     file.write(new Uint8Array(await new Response(blob).arrayBuffer()))
-    if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri, { mimeType: blob.type || undefined })
+    if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri, blob.type ? { mimeType: blob.type } : {})
   } catch {
     // A share the user cancelled, or a device without a share sheet: nothing to report, nothing left behind.
   } finally {
