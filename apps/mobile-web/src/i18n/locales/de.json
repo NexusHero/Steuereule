@@ -5674,5 +5674,17 @@
     "fehler": "Das hat nicht geklappt. Versuche es später noch einmal.",
     "zumProfil": "Zu den Erinnerungen im Profil",
     "fertigBelegabruf": "Du bekommst keine E-Mails zu neuen Meldungen vom Finanzamt mehr. Der Abruf selbst läuft weiter."
+  },
+  "native": {
+    "update": {
+      "heading": "Update nötig",
+      "body": "Diese Version der SteuerEule ist zu alt, um weiter mit dem Server zu sprechen. Bitte lade die neue Version aus dem Store.",
+      "openAppStore": "Im App Store öffnen",
+      "openPlayStore": "Im Play Store öffnen"
+    },
+    "offline": {
+      "heading": "Keine Verbindung",
+      "body": "Die SteuerEule arbeitet nur online. Sobald du wieder verbunden bist, geht es genau hier weiter."
+    }
   }
 }

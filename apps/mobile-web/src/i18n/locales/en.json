@@ -5674,5 +5674,17 @@
     "fehler": "That did not work. Please try again later.",
     "zumProfil": "To the reminders in your profile",
     "fertigBelegabruf": "You no longer get e-mails about new reports from the tax office. The retrieval itself goes on."
+  },
+  "native": {
+    "update": {
+      "heading": "Update required",
+      "body": "This version of SteuerEule is too old to keep talking to the server. Please get the new version from the store.",
+      "openAppStore": "Open in the App Store",
+      "openPlayStore": "Open in Google Play"
+    },
+    "offline": {
+      "heading": "No connection",
+      "body": "SteuerEule works online only. As soon as you are connected again, you continue right here."
+    }
   }
 }
