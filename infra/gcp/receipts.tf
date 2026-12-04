@@ -12,6 +12,9 @@
 # is no second, longer-lived copy of a deleted file. A database restore to a point in time references objects that
 # existed then; an object deleted more than 7 days before the restore is gone, and the API answers 404
 # BELEG_DATEI_NOT_FOUND for it (infra/README.md, Backups).
+# Access is logged by Cloud Audit Logs (google_project_iam_audit_config.storage_data_access below), which Google
+# recommends over the legacy usage logs this rule looks for; those would need a second bucket of their own.
+# nosemgrep: terraform.gcp.security.gcp-cloud-storage-logging.gcp-cloud-storage-logging
 resource "google_storage_bucket" "receipts" {
   # Bucket names are global; the project id makes it unique, like the state bucket of scripts/infra/gcp-setup.sh.
   name     = "${var.project_id}-receipts"
@@ -48,4 +51,19 @@ resource "google_storage_bucket_iam_member" "api_uses_receipts" {
   bucket = google_storage_bucket.receipts.name
   role   = "roles/storage.objectUser"
   member = "serviceAccount:${google_service_account.api_runtime.email}"
+}
+
+# Who read, wrote or deleted which receipt object: Data Access audit logs for Cloud Storage (Art. 32 DSGVO, the
+# question after an incident). The setting is per project and service, so it also covers the OpenTofu state bucket of
+# scripts/infra/gcp-setup.sh, whose accesses are few. The entries name the object key ({userId}/{receiptId}, no
+# content) and stay in the _Default log bucket for its 30 days.
+resource "google_project_iam_audit_config" "storage_data_access" {
+  project = var.project_id
+  service = "storage.googleapis.com"
+  audit_log_config {
+    log_type = "DATA_READ"
+  }
+  audit_log_config {
+    log_type = "DATA_WRITE"
+  }
 }
