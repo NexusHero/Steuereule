@@ -200,6 +200,37 @@ export const PERSONAL_DATA_REGISTRY: readonly PersonalDataEntry[] = [
     takeover: { kind: 'accountOnly', reason: 'written by the reminder run, for accounts with a consent only' },
     hold: 'none',
   },
+  // ADR-0122 rule 11, ADR-0118 amendment 2026-12-04: the push tokens of the account's devices and browsers. A routing
+  // address, not data about the person: the export lists platform and dates, never the token; gone with the account.
+  {
+    model: 'PushDevice',
+    personalData: true,
+    tie: 'userId',
+    deletion: rows,
+    export: { kind: 'rows', area: 'Push-Geräte (App)' },
+    takeover: { kind: 'accountOnly', reason: 'registered by the signed-in app; a guest has no app session' },
+    hold: 'none',
+  },
+  {
+    model: 'WebPushSubscription',
+    personalData: true,
+    tie: 'userId',
+    deletion: rows,
+    export: { kind: 'rows', area: 'Push-Abos (Browser)' },
+    takeover: { kind: 'accountOnly', reason: 'registered by the signed-in browser; a guest cannot switch a reminder on' },
+    hold: 'none',
+  },
+  // ADR-0122 rules 7-8: the purchase the app announced and the store transaction it was bound to (part of the export).
+  // The unlock row it leads to keeps the same transaction id under its own legal hold (§ 147 AO).
+  {
+    model: 'StorePurchaseIntent',
+    personalData: true,
+    tie: 'userId',
+    deletion: rows,
+    export: { kind: 'rows', area: 'Zahlung (Kaufabsicht im Store)' },
+    takeover: { kind: 'accountOnly', reason: 'a guest cannot pay (RequiresAccount)' },
+    hold: 'none',
+  },
   // ADR-0121: the Belegabruf. Ending it deletes both at once, so neither is held for a filed year.
   {
     model: 'PrefillAuthorization',

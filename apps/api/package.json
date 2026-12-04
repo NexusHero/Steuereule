@@ -17,6 +17,7 @@
     "openapi:spec": "tsx scripts/generate-openapi-spec.ts",
     "streets:fetch": "tsx scripts/fetch-street-data.ts",
     "skills:generate": "tsx scripts/generate-skills.ts",
+    "reminders:run": "node --env-file-if-exists=.env --import tsx dist/reminders/run-reminders.cli.js",
     "backfill:identity": "tsx scripts/backfill-identity.ts",
     "rotate:field-key": "tsx scripts/rotate-field-encryption-key.ts",
     "laws:check": "tsx scripts/check-law-changes.ts",

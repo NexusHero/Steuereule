@@ -283,12 +283,21 @@ const EXPECTED_ENCRYPTED_FIELDS: ExpectedEncryptedField[] = [
   // ADR-0121: the retrieval code and the reports read from the tax office.
   { model: 'PrefillAuthorization', field: 'code', encrypt: true, strictDecryption: true },
   { model: 'PrefillReport', field: 'content', encrypt: true, strictDecryption: true },
+  // ADR-0122 / ADR-0118 amendment: the routing addresses of a device and a browser, found by their hash.
+  { model: 'PushDevice', field: 'token', encrypt: true, strictDecryption: true },
+  { model: 'WebPushSubscription', field: 'endpoint', encrypt: true, strictDecryption: true },
+  { model: 'WebPushSubscription', field: 'p256dh', encrypt: true, strictDecryption: true },
+  { model: 'WebPushSubscription', field: 'auth', encrypt: true, strictDecryption: true },
 ].sort(byModelField)
 
 // prisma-field-encryption's hash annotation (`@encryption:hash(field)`, dist/dmmf.js:79)
 // has the same unanchored-regex shape per Musti's #325 ruling. Only the e-mail is hashed
 // (ADR-0109): it must be found by exact match, which random ciphertext cannot do.
-const EXPECTED_HASHED_FIELDS: ExpectedHashedField[] = [{ model: 'User', field: 'email', targetField: 'emailHash', algorithm: 'sha256' }]
+const EXPECTED_HASHED_FIELDS: ExpectedHashedField[] = [
+  { model: 'PushDevice', field: 'token', targetField: 'tokenHash', algorithm: 'sha256' },
+  { model: 'User', field: 'email', targetField: 'emailHash', algorithm: 'sha256' },
+  { model: 'WebPushSubscription', field: 'endpoint', targetField: 'endpointHash', algorithm: 'sha256' },
+]
 
 // `@encryption:cursor` (dist/dmmf.js:14) is the third annotation sharing the same
 // unanchored-substring shape. It doesn't encrypt anything, but it silently redirects
@@ -340,6 +349,9 @@ const EXPECTED_CURSORS: Record<string, string> = {
   OwlSetting: 'id',
   OwlCardDismissal: 'id',
   OwlPersonalDataConsent: 'id',
+  PushDevice: 'id',
+  WebPushSubscription: 'id',
+  StorePurchaseIntent: 'id',
   ReminderConsent: 'id',
   ReminderDelivery: 'id',
   PrefillAuthorization: 'id',
@@ -438,6 +450,8 @@ describe('encrypted/hashed field set (#325) — derived from SCHEMA_MODEL, not c
       // ADR-0118: the consent's decision and timestamps, and which reminder went out when; no address, no content.
       'ReminderConsent',
       'ReminderDelivery',
+      // ADR-0122: the year and tier a store purchase was announced for, and the store's transaction id; no tax data.
+      'StorePurchaseIntent',
       'Session',
       'TaxDataAccessLog',
       'TaxYear',

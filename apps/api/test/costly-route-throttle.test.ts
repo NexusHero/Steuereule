@@ -87,6 +87,8 @@ const CHEAP_CONTROLLERS: Readonly<Record<string, string>> = {
   OwlModeController: 'Owl settings, consents and the rule cards; no model call.',
   PensionController: 'Mask rows.',
   RemindersController: 'The reminder switches; no model call, no mail is sent by the request.',
+  PushDevicesController: 'Registers or removes one push token of the own account; no model call, nothing is sent by the request.',
+  WebPushSubscriptionsController: 'Registers or removes one browser subscription of the own account (the endpoint is checked against the push services, nothing is posted by the request); the public key is static.',
   ProfileController: 'Mask rows.',
   RentalController: 'Mask rows.',
   SubmissionController: 'Freezes the filed version; ERiC is not started here.',

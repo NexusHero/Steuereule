@@ -20,6 +20,17 @@ export interface ReminderRecipient {
   readonly consents: readonly { readonly kind: ReminderKind; readonly channel: ReminderChannel }[]
   readonly assessments: readonly { readonly taxYear: number; readonly assessmentDate: string | null; readonly status: string }[]
   readonly taxYears: readonly { readonly taxYear: number; readonly status: string }[]
+  /**
+   * The year of the latest Vorauszahlungsbescheid the account entered and whether it sets prepayments at all
+   * (an amount above zero); the amounts themselves never leave the repository (ADR-0118 amendment 2026-12-04). Null without one.
+   */
+  readonly prepayment: { readonly taxYear: number; readonly setsPrepayments: boolean } | null
+  /** The wage-tax allowances the account recorded (#650). */
+  readonly wageTaxAllowances: readonly { readonly taxYear: number; readonly validThroughYear: number }[]
+  /** The years with a Lohnsteuerbescheinigung entered: the certificate notice has nothing to say about them. */
+  readonly lstbYears: readonly number[]
+  /** An active Belegabruf authorisation: the notice of new reports covers the certificate then (ADR-0121). */
+  readonly belegabrufActive: boolean
 }
 
 /** The identity of one reminder: the unique index of `ReminderDelivery` (ADR-0118 §8). */

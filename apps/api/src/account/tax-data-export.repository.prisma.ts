@@ -36,6 +36,12 @@ const OMITTED_FIELDS = new Set([
   // A live partner invitation lets whoever holds the file join the year and reach the person's data.
   'invitationCode',
   'invitationCodeHash',
+  // Routing addresses of the push channels (ADR-0122 / ADR-0118 amendment): the export lists platform and dates, not the address.
+  'tokenHash',
+  'endpoint',
+  'endpointHash',
+  'p256dh',
+  'auth',
   // The Belegabruf's retrieval code (ADR-0121): whoever holds it can retrieve the person's reports.
   'code',
 ])

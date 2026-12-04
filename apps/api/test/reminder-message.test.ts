@@ -6,6 +6,7 @@ import type { ReminderDispatch } from '../src/reminders/reminder-channel.js'
 import { renderReminderEmail } from '../src/reminders/reminder-message.js'
 
 const dispatch = (reminder: DueReminder): ReminderDispatch => ({
+  userId: 'user-1',
   to: 'erika.mustermann@beispiel.de',
   reminder,
   appUrl: `https://app.steuereule.example/app/steuerjahr/${reminder.taxYear}/bescheid`,

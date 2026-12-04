@@ -1020,6 +1020,8 @@ model Unlock {
   /// "offen" until the webhook confirms payment, then "bezahlt"; "abgelaufen" when the session closed
   /// unpaid; "erstattet" / "angefochten" after a full refund / an opened dispute. Only "bezahlt" unlocks.
   status                  String    @default("offen")
+  /// The provider's id of the payment: the Stripe checkout session, or for a store purchase (ADR-0122)
+  /// `apple:<transactionId>` / `google:<orderId>`. The column keeps its name; only the value says which.
   stripeCheckoutSessionId String    @unique
   /// Which price was paid (ADR-0101 §21): "standard" or "selbststaendig"; a year with self-employment
   /// needs "selbststaendig", which also covers everything "standard" opens.
@@ -1285,6 +1287,60 @@ model ReminderDelivery {
   @@unique([userId, kind, taxYear, deadlineOn, offsetDays, channel])
   @@index([deadlineOn])
   @@map("ErinnerungVersand")
+}
+
+/// ADR-0122 rule 11: a native app's push token, one row per device. The token is a routing address at Apple or
+/// Google, stored encrypted and found by `tokenHash`; one token belongs to one account at a time (a device that
+/// signs in as someone else takes it over). It is removed on sign-out, when Apple or Google report it invalid, and
+/// with the account. The export lists platform and dates, never the token.
+model PushDevice {
+  id         String   @id @default(uuid())
+  userId     String
+  /// `ios` or `android`.
+  platform   String   @map("plattform")
+  token      String /// @encrypted?mode=strict
+  tokenHash  String?  @unique /// @encryption:hash(token)
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now()) @map("zuletztGesehenAm")
+
+  @@index([userId])
+  @@map("PushGeraet")
+}
+
+/// ADR-0118 amendment 2026-12-04: a browser's web-push subscription (the channel `web-push`), one row per browser.
+/// The endpoint is the push service's address for this browser and, with the two keys, lets whoever holds it send to
+/// it: all three are stored encrypted, the endpoint is found by `endpointHash`. A push service that answers 404 or
+/// 410 ends the subscription (the row is deleted), as does sign-out and the account's deletion. The export lists
+/// the dates only.
+model WebPushSubscription {
+  id           String   @id @default(uuid())
+  userId       String
+  endpoint     String /// @encrypted?mode=strict
+  endpointHash String?  @unique /// @encryption:hash(endpoint)
+  p256dh       String /// @encrypted?mode=strict
+  auth         String /// @encrypted?mode=strict
+  createdAt    DateTime @default(now())
+  lastSeenAt   DateTime @default(now()) @map("zuletztGesehenAm")
+
+  @@index([userId])
+  @@map("WebPushAbo")
+}
+
+/// ADR-0122 rules 7-8: the purchase the app announced before it opened the store sheet. Its id is handed to the store
+/// as the account token (StoreKit 2 `appAccountToken`, Play `obfuscatedAccountId`), so the verified purchase says
+/// which account and year it is for. `transactionRef` binds the intent to the one store transaction that paid it
+/// (`apple:<transactionId>` or `google:<orderId>`, the same value as the unlock row's session id): unique, so a
+/// transaction pays one intent only.
+model StorePurchaseIntent {
+  id             String   @id @default(uuid())
+  userId         String
+  taxYear        Int      @map("steuerjahr")
+  tier           String   @map("stufe")
+  transactionRef String?  @unique @map("transaktion")
+  createdAt      DateTime @default(now())
+
+  @@index([userId, taxYear])
+  @@map("StoreKaufabsicht")
 }
 
 /// ADR-0121: the account's authorisation for the Belegabruf, one row per account. `status` is `beantragt` (the

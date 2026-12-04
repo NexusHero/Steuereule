@@ -32,6 +32,7 @@ const OPEN_CONTROLLERS: Readonly<Record<string, string>> = {
 
 /** Single routes that answer without an account, with the reason. */
 const OPEN_ROUTES: Readonly<Record<string, string>> = {
+  'WebPushSubscriptionsController.publicKey': 'The VAPID public key a browser subscribes with: public by design (RFC 8292), no identity, no guest made.',
   'AccountDeletionController.deleteAccount': 'FreshAuthChecker.assertFreshAuth needs the session of an account; a guest has none and is refused there.',
   'AccountExportController.exportAccount': 'Says 404 to a guest itself, before the step-up a guest could not pass: there is no account to export.',
   'AccountVerificationController.verification': 'Says 404 to a guest itself: there is no account to confirm.',

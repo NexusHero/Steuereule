@@ -62,6 +62,10 @@ import { FakeOwlCardDismissalRepository, FakeOwlSettingRepository } from '../fak
 import { FakePersonalDataConsentRepository } from '../fakes/fake-personal-data-consent.repository.js'
 import { FakeReminderRepository } from '../fakes/fake-reminder.repository.js'
 import { REMINDER_REPOSITORY } from '../../src/reminders/reminder.repository.js'
+import { PUSH_DEVICE_REPOSITORY } from '../../src/reminders/push-device.repository.js'
+import { WEB_PUSH_SUBSCRIPTION_REPOSITORY } from '../../src/reminders/web-push-subscription.repository.js'
+import { WEB_PUSH_TRANSPORT } from '../../src/reminders/web-push-transport.js'
+import { FakePushDeviceRepository, FakeWebPushSubscriptionRepository } from '../fakes/fake-push.repositories.js'
 import { PREFILL_REPOSITORY } from '../../src/prefill/prefill.repository.js'
 import { PREFILL_SOURCE, type PrefillSource } from '../../src/prefill/prefill-source.js'
 import { UnavailablePrefillSource } from '../../src/prefill/unavailable-prefill-source.js'
@@ -95,6 +99,8 @@ export async function buildTestApp(options?: {
    */
   /** The Belegabruf's source (ADR-0121); unavailable unless a test hands one in. */
   prefillSource?: PrefillSource
+  /** The web-push transport of the app; without one the channel is off (null), as unconfigured. */
+  webPushTransport?: import('../../src/reminders/web-push-transport.js').WebPushTransport
   sessionsByToken?: Readonly<Record<string, string | { userId: string; emailVerified?: boolean; twoFactorEnabled?: boolean; providers?: readonly string[] }>>
   /** The day the prepayment proposal (ADR-0119) takes as today, so its open due dates do not move with the calendar. */
   prepaymentToday?: string
@@ -233,6 +239,12 @@ export async function buildTestApp(options?: {
     .useValue(personalDataConsentRepository)
     .overrideProvider(REMINDER_REPOSITORY)
     .useValue(reminderRepository)
+    .overrideProvider(PUSH_DEVICE_REPOSITORY)
+    .useValue(new FakePushDeviceRepository())
+    .overrideProvider(WEB_PUSH_SUBSCRIPTION_REPOSITORY)
+    .useValue(new FakeWebPushSubscriptionRepository())
+    .overrideProvider(WEB_PUSH_TRANSPORT)
+    .useValue(options?.webPushTransport ?? null)
     .overrideProvider(PREFILL_REPOSITORY)
     .useValue(new FakePrefillRepository())
     .overrideProvider(PREFILL_SOURCE)
