@@ -1,4 +1,4 @@
-import { GoogleAccessTokens, type GoogleServiceAccount } from './google-service-account.js'
+import { GoogleAccessTokens, type GoogleServiceAccount } from '../common/google-service-account.js'
 import { PushTransportError, type PushMessage, type PushResult, type PushTransport } from './push-transport.js'
 
 const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging'

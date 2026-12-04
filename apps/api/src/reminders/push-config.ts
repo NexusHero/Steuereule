@@ -1,4 +1,4 @@
-import { parseGoogleServiceAccount } from './google-service-account.js'
+import { parseGoogleServiceAccount } from '../common/google-service-account.js'
 import { ApnsPushTransport } from './apns-push-transport.js'
 import { FcmPushTransport } from './fcm-push-transport.js'
 import type { PushTransports } from './push-transport.js'

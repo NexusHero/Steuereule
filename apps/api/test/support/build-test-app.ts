@@ -6,6 +6,11 @@
 // drive to exercise the full HTTP contract (validation, guard-derived userId scoping,
 // "persists nothing on 400") without a live Postgres, keeping it in the no-DB unit
 // `test` job (ADR-0004).
+import { UNLOCK_REPOSITORY } from '../../src/unlock/unlock.repository.js'
+import { FakeUnlockRepository } from '../fakes/fake-unlock.repository.js'
+import { STORE_INTENT_REPOSITORY } from '../../src/unlock/store-intent.repository.js'
+import { STORE_VERIFIERS, FakeStoreVerifier } from '../../src/unlock/store-verifier.js'
+import { FakeStoreIntentRepository } from '../fakes/fake-store-intent.repository.js'
 import { todayIso } from '@steuereule/core'
 import fastifyCookie from '@fastify/cookie'
 import fastifyMultipart from '@fastify/multipart'
@@ -100,6 +105,8 @@ export async function buildTestApp(options?: {
   /** The Belegabruf's source (ADR-0121); unavailable unless a test hands one in. */
   prefillSource?: PrefillSource
   /** The web-push transport of the app; without one the channel is off (null), as unconfigured. */
+  /** Replaces the Prisma unlock repository; only the in-app-purchase tests need unlock rows. */
+  unlockRepository?: import('../../src/unlock/unlock.repository.js').UnlockRepository
   webPushTransport?: import('../../src/reminders/web-push-transport.js').WebPushTransport
   sessionsByToken?: Readonly<Record<string, string | { userId: string; emailVerified?: boolean; twoFactorEnabled?: boolean; providers?: readonly string[] }>>
   /** The day the prepayment proposal (ADR-0119) takes as today, so its open due dates do not move with the calendar. */
@@ -243,6 +250,12 @@ export async function buildTestApp(options?: {
     .useValue(new FakePushDeviceRepository())
     .overrideProvider(WEB_PUSH_SUBSCRIPTION_REPOSITORY)
     .useValue(new FakeWebPushSubscriptionRepository())
+    .overrideProvider(UNLOCK_REPOSITORY)
+    .useValue(options?.unlockRepository ?? new FakeUnlockRepository())
+    .overrideProvider(STORE_INTENT_REPOSITORY)
+    .useValue(new FakeStoreIntentRepository())
+    .overrideProvider(STORE_VERIFIERS)
+    .useValue({ ios: new FakeStoreVerifier('ios'), android: new FakeStoreVerifier('android') })
     .overrideProvider(WEB_PUSH_TRANSPORT)
     .useValue(options?.webPushTransport ?? null)
     .overrideProvider(PREFILL_REPOSITORY)
@@ -318,6 +331,8 @@ export async function buildTestApp(options?: {
 
   const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter(), {
     logger: false,
+    // As in main.ts: the store and payment notifications are authenticated over their raw bytes.
+    rawBody: true,
   })
 
   await app.register(fastifyCookie)
