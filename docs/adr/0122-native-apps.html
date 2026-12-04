@@ -138,6 +138,13 @@ that cannot take an update.</li>
 <li><strong>Own builds on GitHub macOS runners:</strong> rejected by the owner; every fix would wait for store review.</li>
 <li><strong>Store accounts as a private person:</strong> rejected by the owner; the private name would show as seller.</li>
 </ul>
+<h2 id="implementation-notes"><a class="anchor" href="#implementation-notes" aria-hidden="true" tabindex="-1">#</a>Implementation notes, API (2026-12-04)</h2>
+<ul>
+<li><strong>Session bearer:</strong> better-auth's bearer plugin with <code>requireSignature</code>. A session bearer has the form <code>token.signature</code> (one dot), a JWT assistant token has two and an opaque OAuth token none, so the guard tells them apart by shape. It resolves to the same session as the cookie; the assistant bearer stays limited to the controllers marked <code>@AcceptsAssistantToken</code>. A server-side revoke makes the next call a 401.</li>
+<li><strong>No new dependencies:</strong> the ES256 and RS256 JWTs, APNs over <code>node:http2</code>, the VAPID and aes128gcm web push encryption, the Apple certificate chain check and the Google service-account token exchange use <code>node:crypto</code>, <code>node:http2</code> and <code>fetch</code>. The Apple chain is checked against the pinned Apple Root CA - G3 (SHA-256 fingerprint in the test), without revocation lookups.</li>
+<li><strong>Purchases:</strong> <code>POST /v1/unlock/store-intent</code> returns <code>{intentId, productId}</code>; the app hands <code>intentId</code> to the store as the account token. <code>POST /v1/unlock/store-purchase</code> verifies the store's proof (Apple: signed transaction, then the transaction by id from the App Store Server API; Google: <code>purchases.products.get</code>), binds the transaction to the intent (unique) and sets the same unlock row a paid Stripe session sets, keyed <code>apple:&lt;transactionId&gt;</code> or <code>google:&lt;orderId&gt;</code>. A refund or revoke from Apple's server notification or Google's voided-purchase notification withdraws it like a Stripe refund. Sandbox and license-tester purchases unlock only with <code>STORE_ALLOW_TEST_PURCHASES=true</code>. Transaction references are part of the export and of the deletion.</li>
+<li><strong>Minimum version:</strong> <code>MIN_APP_VERSION</code> answers HTTP 426 <code>{code: "APP_UPDATE_REQUIRED", minVersion}</code> to an app that names an older version in its version header; requests without the header and the health route are exempt.</li>
+</ul>
 
       </article>
       <p class="back"><a href="index.html">All decisions</a></p>

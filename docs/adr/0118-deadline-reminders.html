@@ -125,6 +125,32 @@ the job; the OIDC token is minted per call and bound to the service account.</li
 have to file; the reminder goes for a year begun and not filed.</li>
 <li><strong>Configurable offsets:</strong> deferred by the owner; fixed at 7 and 1 day for this cut.</li>
 </ul>
+<h2 id="amendment-2026-12-04"><a class="anchor" href="#amendment-2026-12-04" aria-hidden="true" tabindex="-1">#</a>Amendment 2026-12-04</h2>
+<p>Owner decision of the grilling of 2026-12-04 on #657, on top of the e-mail channel above and with ADR-0122 (native apps). Nothing above is withdrawn.</p>
+<h3>Channels</h3>
+<ul>
+<li>Three channels now exist: <code>email</code>, <code>push</code> (the native app, APNs on iOS and FCM on Android) and <code>web-push</code> (browser, VAPID). A consent row is per account, kind and channel, so a person switches each kind on or off for each channel separately through the same <code>/v1/erinnerungen</code> endpoints as before.</li>
+<li>The push channels carry a neutral text: no tax year, no kind, no amount (a lock screen is readable by others). The text only says that something is due and opens the app, which shows the details after sign-in. The e-mail keeps its wording.</li>
+<li>A push is sent through a port (<code>PushTransport</code>, <code>WebPushTransport</code>). The real adapters are on only while their environment values are set (<code>APNS_*</code>, <code>FCM_*</code>, <code>VAPID_*</code>); unset, the channel sends nothing. A token or subscription the service reports as gone (APNs 410 or <code>BadDeviceToken</code>, FCM <code>UNREGISTERED</code>, a push service 404 or 410) is deleted.</li>
+<li>Device tokens (<code>PushDevice</code>) and browser subscriptions (<code>WebPushSubscription</code>) are personal data: the token, the endpoint and the keys are field-encrypted, the tables have row-level security, and both are part of the account export and of the account deletion. The export lists the platform and the registration time, not the token, the endpoint or the keys.</li>
+<li><strong>Unsubscribe for push</strong> is the profile switch per kind and channel (<code>PUT /v1/erinnerungen/{kind}/{channel}</code>), and signing out of the app removes the device (<code>DELETE /v1/push-devices</code>, <code>DELETE /v1/web-push-subscriptions</code>). The RFC 8058 link stays the way out of the e-mail.</li>
+</ul>
+<h3>Times and kinds</h3>
+<p>All times are fixed in <code>@steuereule/core</code> (<code>REMINDER_OFFSETS_BY_KIND</code>); none is configurable. Each date comes from the same core function the app shows the date with, so the reminder and the screen cannot disagree.</p>
+<table>
+<thead><tr><th>Kind</th><th>When</th><th>Rule</th></tr></thead>
+<tbody>
+<tr><td><code>objection-deadline</code></td><td>7 and 1 day before</td><td>Unchanged.</td></tr>
+<tr><td><code>filing-deadline</code></td><td>30, 7 and 1 day before</td><td>The 30-day time is new. A year begun in the app and not filed, as before.</td></tr>
+<tr><td><code>prepayment-due</code></td><td>7 days before 10 March, 10 June, 10 September and 10 December</td><td>Only while the latest Einkommensteuerbescheid of the account sets prepayments (§ 37 Abs. 3 EStG). The message names the date, never the amount.</td></tr>
+<tr><td><code>wage-tax-allowance-expiry</code></td><td>30 days before the allowance ends</td><td>For each recorded § 39a allowance with an end date; one reminder per end date.</td></tr>
+<tr><td><code>new-tax-office-reports</code></td><td>When new reports arrive</td><td>Unchanged. With an active Belegabruf authorisation it also covers the wage tax certificate, so no second message is sent.</td></tr>
+<tr><td><code>wage-tax-certificate</code></td><td>One notice on 1 March of the year after the tax year (and the six days after, if a run is missed)</td><td>Only without an active Belegabruf, only for an account with an open tax year of that year and no wage tax certificate entered yet. Text: "Dein Arbeitgeber hat die Lohnsteuerbescheinigung inzwischen gemeldet."</td></tr>
+</tbody>
+</table>
+<p>Idempotency is unchanged: the delivery log's unique key (account, kind, tax year, date, offset, channel) is claimed before a send, so a repeated or concurrent run sends once. A notice without a deadline is logged under offset 0.</p>
+<h3>Operator command</h3>
+<p>The scheduler route <code>POST /internal/reminders/run</code> keeps its OIDC check unchanged. <code>pnpm --filter @steuereule/api reminders:run</code> (in the built image: <code>node --import tsx dist/reminders/run-reminders.cli.js</code>) starts the same service from a shell with the API's environment and prints the counts as JSON. It opens no route and bypasses nothing: whoever can run it already holds the environment, including the database login.</p>
 
       </article>
       <p class="back"><a href="index.html">All decisions</a></p>
