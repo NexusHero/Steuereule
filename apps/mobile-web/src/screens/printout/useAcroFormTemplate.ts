@@ -1,6 +1,5 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
-import { ApiError, getApiClientBaseUrl } from '@steuereule/api-client'
-import { apiFetch } from '../../net/apiFetch'
+import { DEFAULT_ACRO_FORM_LOADER } from './acroFormLoader'
 
 /** One form field of a template page, in PDF user space. */
 export interface AcroAnnotationBox {
@@ -25,6 +24,8 @@ export interface PdfPageProxy {
   getViewport(params: { readonly scale: number }): PdfPageViewport
   render(params: { readonly canvasContext: CanvasRenderingContext2D; readonly viewport: PdfPageViewport }): PdfRenderTask
   getAnnotations(): Promise<readonly AcroAnnotationBox[]>
+  /** The app has no canvas: its PDF engine draws the page and hands back an image address (PNG) of it at `scale`. */
+  renderToImage?(scale: number): Promise<string>
 }
 
 export interface PdfDocumentProxy {
@@ -35,36 +36,6 @@ export interface PdfDocumentProxy {
 /** Loads the empty official template of one Vordruck as a parsed PDF document. A seam for tests. */
 export interface AcroFormPdfLoader {
   loadTemplate(year: number, formular: string): Promise<PdfDocumentProxy>
-}
-
-/**
- * The template endpoint answers with PDF bytes and is not part of the generated client (orval types only
- * the JSON endpoints), so its path is spelled out here, once.
- */
-function templateUrl(year: number, formular: string): string {
-  return `${getApiClientBaseUrl()}/v1/steuerjahre/${year}/ausdruck/vorlage/${formular}`
-}
-
-async function defaultLoadPdfTemplate(year: number, formular: string): Promise<PdfDocumentProxy> {
-  const res = await apiFetch(templateUrl(year, formular), { credentials: 'include' })
-  if (!res.ok) {
-    // NC-12: a refusal is an ApiError, said in the shared wording, never „HTTP 404“.
-    throw new ApiError(res.status, await res.json().catch(() => null), res.headers)
-  }
-  const bytes = new Uint8Array(await res.arrayBuffer())
-  const workerMod = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs')
-  ;(globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = workerMod
-  const pdfMod = await import('pdfjs-dist/legacy/build/pdf.min.mjs')
-  const loadingTask = pdfMod.getDocument({
-    data: bytes,
-    disableAutoFetch: true,
-    isEvalSupported: false,
-  })
-  return (await loadingTask.promise) as PdfDocumentProxy
-}
-
-export const DEFAULT_ACRO_FORM_LOADER: AcroFormPdfLoader = {
-  loadTemplate: defaultLoadPdfTemplate,
 }
 
 export const acroFormTemplateQueryKey = (year: number, formular: string) => ['acro-form-template', year, formular] as const
@@ -92,3 +63,5 @@ export function useAcroFormTemplate(year: number, formular: string, loader: Acro
     structuralSharing: false,
   })
 }
+
+export { DEFAULT_ACRO_FORM_LOADER }

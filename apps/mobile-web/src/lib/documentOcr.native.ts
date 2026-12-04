@@ -7,6 +7,7 @@ import {
   type OcrStage,
 } from './documentOcrCore'
 import { fileUriOf } from './native/fileUris'
+import { readPdfOnDevice, type PdfReaderDeps } from './native/pdfReader'
 import { textRecognition, type TextRecognition } from './native/textRecognition'
 
 export { detectDocumentMimeType, type DocumentOcrResult, type OcrProgress, type OcrStage }
@@ -15,7 +16,7 @@ export interface ExtractDocumentTextOptions {
   readonly mimeType?: string
   readonly fileName?: string
   readonly onProgress?: (progress: OcrProgress) => void
-  readonly deps?: { readonly textRecognition?: TextRecognition; readonly readText?: (uri: string) => Promise<string> }
+  readonly deps?: { readonly textRecognition?: TextRecognition; readonly readText?: (uri: string) => Promise<string>; readonly pdfReader?: PdfReaderDeps }
 }
 
 /**
@@ -23,8 +24,8 @@ export interface ExtractDocumentTextOptions {
  * photo is read by the system's text recognition (Apple Vision, ML Kit) instead of tesseract. Everything stays on
  * the device, and the values it finds stay unconfirmed for the parsers and the user, as on the web.
  *
- * A PDF is not read here yet: the app has no PDF renderer, so a PDF fails with an error the capture turns into
- * its "could not be read" state; the upload of the original is not affected.
+ * A PDF is read by the PDF engine (pdf.js in a web view, `native/pdfReader.ts`): the XML of a ZUGFeRD invoice, else the
+ * text layer, else its pages drawn and recognised like photos.
  */
 export async function extractDocumentTextOnDevice(file: Blob, options: ExtractDocumentTextOptions = {}): Promise<DocumentOcrResult> {
   options.onProgress?.({ stage: 'detecting' })
@@ -43,7 +44,7 @@ export async function extractDocumentTextOnDevice(file: Blob, options: ExtractDo
     return { kind: 'xml', mimeType, text, usedOcrFallback: false, pagesProcessed: 0, einvoice: true }
   }
 
-  if (mimeType === 'application/pdf') throw new Error('Reading a PDF on the device is not available in the app yet.')
+  if (mimeType === 'application/pdf') return readPdfOnDevice(uri, options.onProgress, options.deps?.pdfReader ?? (await import('./native/pdfReaderDevice.native')).devicePdfReaderDeps)
 
   const recognition = options.deps?.textRecognition ?? textRecognition
   if (!recognition.isSupported) throw new Error('This device has no text recognition.')

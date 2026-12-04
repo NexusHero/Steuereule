@@ -1297,7 +1297,8 @@
       "franken": "francs",
       "euro": "euros",
       "zurMaske": "Go to the input field →",
-      "laedt": "Loading the high-resolution AcroForm template …"
+      "laedt": "Loading the high-resolution AcroForm template …",
+      "seiteBild": "Form {{vordruck}}, page {{seite}}"
     }
   },
   "adresssuche": {
@@ -2831,7 +2832,9 @@
       "loading": "Decrypting receipt …",
       "close": "Close",
       "download": "Download",
-      "error": "The original file could not be loaded (it may have been deleted)."
+      "error": "The original file could not be loaded (it may have been deleted).",
+      "pdfError": "The PDF could not be shown.",
+      "seite": "Page {{page}} of {{pages}}"
     },
     "delete": {
       "button": "Delete",
@@ -5733,7 +5736,7 @@
       "close": "Close"
     },
     "formViewer": {
-      "intro": "The form view with tappable fields is not in the app yet. You can open the filled forms as a PDF and read or share them with any PDF app.",
+      "intro": "The forms are shown above with their fields to tap. You can also open the filled forms as a PDF and read or share them with any PDF app.",
       "open": "Open the forms as a PDF",
       "opening": "Creating the PDF …",
       "missing": "Some details are still missing for the PDF. Add them in the tax return masks.",

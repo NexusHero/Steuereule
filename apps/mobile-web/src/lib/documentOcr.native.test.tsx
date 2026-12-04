@@ -31,10 +31,6 @@ describe('reading a document on the native device', () => {
     expect(rec.recognizeLines).not.toHaveBeenCalled()
   })
 
-  it('fails honestly for a PDF, which the app cannot render yet', async () => {
-    await expect(extractDocumentTextOnDevice(photo('a.pdf', 'application/pdf'), { deps: { textRecognition: recognition([]) } })).rejects.toThrow(/PDF/)
-  })
-
   it('fails for an unsupported format and for a file without a device location', async () => {
     await expect(extractDocumentTextOnDevice(photo('a.docx', 'application/msword'))).rejects.toThrow(/Unsupported/)
     await expect(extractDocumentTextOnDevice(new File(['x'], 'a.jpg', { type: 'image/jpeg' }))).rejects.toThrow(/location/)

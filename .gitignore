@@ -77,3 +77,4 @@ apps/mobile-web/play-service-account.json
 *.p8
 *.p12
 *.mobileprovision
+apps/mobile-web/src/lib/native/pdfEngine/pdfjsSources.generated.ts

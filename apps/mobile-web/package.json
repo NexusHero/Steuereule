@@ -4,14 +4,16 @@
   "private": true,
   "main": "index.js",
   "scripts": {
-    "postinstall": "node scripts/ocr-assets.mjs && node scripts/dictation-assets.mjs",
+    "postinstall": "node scripts/ocr-assets.mjs && node scripts/dictation-assets.mjs && node scripts/generate-pdfjs-sources.mjs",
+    "pdfjs:generate": "node scripts/generate-pdfjs-sources.mjs",
+    "eas-build-post-install": "node scripts/generate-pdfjs-sources.mjs",
     "start": "expo start",
     "web": "expo start --web",
     "export:web": "expo export --platform web",
     "test": "vitest run",
     "test:scheduler-delay": "vitest run --config vitest.scheduler-delay.config.ts",
     "coverage": "vitest run --coverage",
-    "typecheck": "tsc --noEmit -p tsconfig.check.json"
+    "typecheck": "pnpm run pdfjs:generate && tsc --noEmit -p tsconfig.check.json"
   },
   "dependencies": {
     "@better-auth/oauth-provider": "1.7.27",
@@ -64,7 +66,6 @@
     "react-i18next": "^15.4.0",
     "react-native": "0.88.1",
     "react-native-marked": "8.3.4",
-    "react-native-pdf-thumbnail": "^2.0.0",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
     "react-native-svg": "15.16.0",
