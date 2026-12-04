@@ -68,7 +68,21 @@ async function main() {
       for (const kind of NEW_KINDS) await expectChecked(page, `profil-erinnerung-${kind}`, true, 'Row A')
       console.log(`[${TAG}] ✅ Row A — the three new kinds start off; what is switched on is recorded and stays on`)
 
-      // Row B — the browser channel: offered for every kind; a refusing browser is told so and nothing is recorded.
+      // Row B — the browser channel. It is offered only where the API has a VAPID key (production-config); the gate
+      // stacks have none, and then the switches must be absent rather than offered and broken. A stack without a key
+      // is asserted as such; the channel itself is then driven with a public key the page is given, which is the one
+      // thing the UI reads from the server (GET /v1/web-push-subscriptions/public-key).
+      const keyUrl = `${stack.apiOrigin}/v1/web-push-subscriptions/public-key`
+      const served = (await call(api, 'GET', '/v1/web-push-subscriptions/public-key')).publicKey
+      if (served === null) {
+        if ((await page.locator('[data-testid$="-web-push"]').count()) !== 0) fail('Row B: without a VAPID key the browser channel must not be offered')
+        console.log(`[${TAG}] ✅ Row B — no VAPID key on this stack: the browser channel is not offered`)
+      }
+      // A well-formed key (uncompressed P-256 point, 65 bytes, base64url) is enough: the permission is refused first.
+      const testKey = Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 7)]).toString('base64url')
+      const cors = { 'access-control-allow-origin': webOrigin, 'access-control-allow-credentials': 'true' }
+      await page.route(keyUrl, (route) => route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ publicKey: served ?? testKey }) }))
+      await page.reload({ waitUntil: 'networkidle' })
       for (const kind of ALL_KINDS) await switchAt(page, `profil-erinnerung-${kind}-web-push`).waitFor({ state: 'attached', timeout: 20_000 })
       await page.addInitScript(() => {
         Object.defineProperty(Notification, 'permission', { get: () => 'denied', configurable: true })
