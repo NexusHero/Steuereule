@@ -5715,6 +5715,15 @@
       "opening": "PDF wird erstellt …",
       "missing": "Für das PDF fehlen noch Angaben. Ergänze sie in den Masken der Steuererklärung.",
       "failed": "Das PDF konnte nicht erstellt werden."
+    },
+    "purchase": {
+      "button": "Im Store freischalten",
+      "purchasing": "Der Kauf läuft …",
+      "pending": "Dein Kauf wartet noch auf Freigabe durch den Store. Sobald er durch ist, schaltet sich das Jahr von selbst frei.",
+      "cancelled": "Der Kauf wurde abgebrochen. Es wurde nichts berechnet.",
+      "failedStore": "Der Store hat den Kauf nicht abgeschlossen. Es wurde nichts berechnet. Versuch es noch einmal.",
+      "failedServer": "Dein Kauf ist beim Store angekommen, aber wir konnten ihn noch nicht bestätigen. Er geht nicht verloren: Beim nächsten Öffnen dieser Seite versuchen wir es erneut.",
+      "confirmed": "Danke, das Jahr {{year}} ist freigeschaltet."
     }
   }
 }

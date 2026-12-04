@@ -5715,6 +5715,15 @@
       "opening": "Creating the PDF …",
       "missing": "Some details are still missing for the PDF. Add them in the tax return masks.",
       "failed": "The PDF could not be created."
+    },
+    "purchase": {
+      "button": "Unlock in the store",
+      "purchasing": "The purchase is running …",
+      "pending": "Your purchase is still waiting for approval by the store. As soon as it goes through, the year unlocks by itself.",
+      "cancelled": "The purchase was cancelled. Nothing was charged.",
+      "failedStore": "The store did not complete the purchase. Nothing was charged. Please try again.",
+      "failedServer": "Your purchase reached the store, but we could not confirm it yet. It is not lost: we try again the next time you open this page.",
+      "confirmed": "Thank you, the year {{year}} is unlocked."
     }
   }
 }
