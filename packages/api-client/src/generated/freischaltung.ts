@@ -6,21 +6,27 @@
  * OpenAPI spec version: 1.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
+  StoreIntentResponseDto,
+  StorePurchaseResponseDto,
   UnlockStatusDto
 } from './freischaltung.schemas';
 
@@ -156,4 +162,204 @@ export function useUnlockControllerStatus<TData = Awaited<ReturnType<typeof unlo
 
 
 
+
+export type unlockControllerStoreIntentResponse200 = {
+  data: StoreIntentResponseDto
+  status: 200
+}
+
+export type unlockControllerStoreIntentResponse401 = {
+  data: void
+  status: 401
+}
+
+export type unlockControllerStoreIntentResponse409 = {
+  data: void
+  status: 409
+}
+
+export type unlockControllerStoreIntentResponse429 = {
+  data: void
+  status: 429
+}
+
+export type unlockControllerStoreIntentResponse503 = {
+  data: void
+  status: 503
+}
+
+export type unlockControllerStoreIntentResponseSuccess = (unlockControllerStoreIntentResponse200) & {
+  headers: Headers;
+};
+export type unlockControllerStoreIntentResponseError = (unlockControllerStoreIntentResponse401 | unlockControllerStoreIntentResponse409 | unlockControllerStoreIntentResponse429 | unlockControllerStoreIntentResponse503) & {
+  headers: Headers;
+};
+
+export const getUnlockControllerStoreIntentUrl = () => {
+
+
+
+
+  return `/v1/unlock/store-intent`
+}
+
+export const unlockControllerStoreIntent = async ( options?: Parameters<typeof httpClient>[1]): Promise<unlockControllerStoreIntentResponseSuccess> => {
+
+  return httpClient<unlockControllerStoreIntentResponseSuccess>(getUnlockControllerStoreIntentUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getUnlockControllerStoreIntentMutationKey = () => ['unlockControllerStoreIntent'] as const;
+
+export const getUnlockControllerStoreIntentMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockControllerStoreIntent>>, TError,void, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof unlockControllerStoreIntent>>, TError,void, TContext> => {
+
+const mutationKey = getUnlockControllerStoreIntentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unlockControllerStoreIntent>>, void> = () => {
+
+
+          return  unlockControllerStoreIntent(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnlockControllerStoreIntentMutationResult = NonNullable<Awaited<ReturnType<typeof unlockControllerStoreIntent>>>
+
+    export type UnlockControllerStoreIntentMutationError = void
+
+
+    export const useUnlockControllerStoreIntent = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockControllerStoreIntent>>, TError,void, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof unlockControllerStoreIntent>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getUnlockControllerStoreIntentMutationOptions(options), queryClient);
+    }
+
+export type unlockControllerStorePurchaseResponse200 = {
+  data: StorePurchaseResponseDto
+  status: 200
+}
+
+export type unlockControllerStorePurchaseResponse401 = {
+  data: void
+  status: 401
+}
+
+export type unlockControllerStorePurchaseResponse409 = {
+  data: void
+  status: 409
+}
+
+export type unlockControllerStorePurchaseResponse422 = {
+  data: void
+  status: 422
+}
+
+export type unlockControllerStorePurchaseResponse503 = {
+  data: void
+  status: 503
+}
+
+export type unlockControllerStorePurchaseResponseSuccess = (unlockControllerStorePurchaseResponse200) & {
+  headers: Headers;
+};
+export type unlockControllerStorePurchaseResponseError = (unlockControllerStorePurchaseResponse401 | unlockControllerStorePurchaseResponse409 | unlockControllerStorePurchaseResponse422 | unlockControllerStorePurchaseResponse503) & {
+  headers: Headers;
+};
+
+export const getUnlockControllerStorePurchaseUrl = () => {
+
+
+
+
+  return `/v1/unlock/store-purchase`
+}
+
+export const unlockControllerStorePurchase = async ( options?: Parameters<typeof httpClient>[1]): Promise<unlockControllerStorePurchaseResponseSuccess> => {
+
+  return httpClient<unlockControllerStorePurchaseResponseSuccess>(getUnlockControllerStorePurchaseUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getUnlockControllerStorePurchaseMutationKey = () => ['unlockControllerStorePurchase'] as const;
+
+export const getUnlockControllerStorePurchaseMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockControllerStorePurchase>>, TError,void, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof unlockControllerStorePurchase>>, TError,void, TContext> => {
+
+const mutationKey = getUnlockControllerStorePurchaseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unlockControllerStorePurchase>>, void> = () => {
+
+
+          return  unlockControllerStorePurchase(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnlockControllerStorePurchaseMutationResult = NonNullable<Awaited<ReturnType<typeof unlockControllerStorePurchase>>>
+
+    export type UnlockControllerStorePurchaseMutationError = void
+
+
+    export const useUnlockControllerStorePurchase = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlockControllerStorePurchase>>, TError,void, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof unlockControllerStorePurchase>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getUnlockControllerStorePurchaseMutationOptions(options), queryClient);
+    }
 

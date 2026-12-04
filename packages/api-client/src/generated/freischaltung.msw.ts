@@ -15,14 +15,18 @@ import type {
 } from 'msw';
 
 import {
-  getUnlockControllerStatusResponseMock
+  getUnlockControllerStatusResponseMock,
+  getUnlockControllerStoreIntentResponseMock,
+  getUnlockControllerStorePurchaseResponseMock
 } from './freischaltung.faker';
 
 import type {
+  StoreIntentResponseDto,
+  StorePurchaseResponseDto,
   UnlockStatusDto
 } from './freischaltung.schemas';
 
-export { getUnlockControllerStatusResponseMock } from './freischaltung.faker';
+export { getUnlockControllerStatusResponseMock, getUnlockControllerStoreIntentResponseMock, getUnlockControllerStorePurchaseResponseMock } from './freischaltung.faker';
 
 
 export const getUnlockControllerStatusMockHandler = (overrideResponse?: UnlockStatusDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => Promise<UnlockStatusDto> | UnlockStatusDto), options?: RequestHandlerOptions) => {
@@ -36,6 +40,32 @@ export const getUnlockControllerStatusMockHandler = (overrideResponse?: UnlockSt
       })
   }, options)
 }
+
+export const getUnlockControllerStoreIntentMockHandler = (overrideResponse?: StoreIntentResponseDto | ((info: Parameters<HttpResponseResolver>[0]) => Promise<StoreIntentResponseDto> | StoreIntentResponseDto), options?: RequestHandlerOptions) => {
+  return http.post('*/v1/unlock/store-intent', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUnlockControllerStoreIntentResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getUnlockControllerStorePurchaseMockHandler = (overrideResponse?: StorePurchaseResponseDto | ((info: Parameters<HttpResponseResolver>[0]) => Promise<StorePurchaseResponseDto> | StorePurchaseResponseDto), options?: RequestHandlerOptions) => {
+  return http.post('*/v1/unlock/store-purchase', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUnlockControllerStorePurchaseResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 export const getSteuerEuleAPIMock = () => [
-  getUnlockControllerStatusMockHandler()
+  getUnlockControllerStatusMockHandler(),
+  getUnlockControllerStoreIntentMockHandler(),
+  getUnlockControllerStorePurchaseMockHandler()
 ]

@@ -10,9 +10,15 @@ import {
 } from '@faker-js/faker';
 
 import type {
+  StoreIntentResponseDto,
+  StorePurchaseResponseDto,
   UnlockStatusDto
 } from './freischaltung.schemas';
 
 
 export const getUnlockControllerStatusResponseMock = (overrideResponse: Partial<Extract<UnlockStatusDto, object>> = {}): UnlockStatusDto => ({status: faker.helpers.arrayElement(['freigeschaltet','offen','nicht-verfuegbar'] as const), tier: faker.helpers.arrayElement(['standard','selbststaendig'] as const), filingPath: faker.helpers.arrayElement(['papier','elster-ausfuellhilfe'] as const), price: {...{amountCents: faker.number.float({fractionDigits: 2}), currency: faker.string.alpha({length: {min: 10, max: 20}})},}, ...overrideResponse})
+
+export const getUnlockControllerStoreIntentResponseMock = (overrideResponse: Partial<Extract<StoreIntentResponseDto, object>> = {}): StoreIntentResponseDto => ({intentId: faker.string.uuid(), productId: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+
+export const getUnlockControllerStorePurchaseResponseMock = (overrideResponse: Partial<Extract<StorePurchaseResponseDto, object>> = {}): StorePurchaseResponseDto => ({status: faker.helpers.arrayElement(['freigeschaltet'] as const), ...overrideResponse})
 
