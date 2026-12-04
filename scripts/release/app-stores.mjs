@@ -7,9 +7,9 @@ import { pathToFileURL } from 'node:url'
 
 /** Credentials per step; the names are GitHub secrets (S) or repository variables (V) of the environment app-stores. */
 export const REQUIRED = Object.freeze({
-  build: ['EXPO_TOKEN'],
-  submitIos: ['EXPO_TOKEN', 'ASC_APP_ID', 'APPLE_TEAM_ID', 'ASC_API_KEY_P8', 'ASC_KEY_ID', 'ASC_ISSUER_ID'],
-  submitAndroid: ['EXPO_TOKEN', 'PLAY_SERVICE_ACCOUNT_JSON'],
+  build: ['EXPO_TOKEN', 'EAS_PROJECT_ID', 'EAS_OWNER'],
+  submitIos: ['EXPO_TOKEN', 'EAS_PROJECT_ID', 'EAS_OWNER', 'ASC_APP_ID', 'APPLE_TEAM_ID', 'ASC_API_KEY_P8', 'ASC_KEY_ID', 'ASC_ISSUER_ID'],
+  submitAndroid: ['EXPO_TOKEN', 'EAS_PROJECT_ID', 'EAS_OWNER', 'PLAY_SERVICE_ACCOUNT_JSON'],
 })
 
 const present = (env, name) => typeof env[name] === 'string' && env[name].trim() !== ''

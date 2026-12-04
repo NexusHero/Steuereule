@@ -8,11 +8,11 @@ const all = Object.fromEntries([...new Set(Object.values(REQUIRED).flat())].map(
 test('without any store credential nothing runs and every missing name is listed', () => {
   const result = readiness({})
   assert.deepEqual([result.build, result.submitIos, result.submitAndroid], [false, false, false])
-  assert.deepEqual(result.missing.submitAndroid, ['EXPO_TOKEN', 'PLAY_SERVICE_ACCOUNT_JSON'])
+  assert.deepEqual(result.missing.submitAndroid, ['EXPO_TOKEN', 'EAS_PROJECT_ID', 'EAS_OWNER', 'PLAY_SERVICE_ACCOUNT_JSON'])
 })
 
-test('the Expo token alone builds both apps but uploads nowhere', () => {
-  const result = readiness({ EXPO_TOKEN: 't' })
+test('the Expo token and project alone build both apps but upload nowhere', () => {
+  const result = readiness({ EXPO_TOKEN: 't', EAS_PROJECT_ID: 'p', EAS_OWNER: 'o' })
   assert.deepEqual([result.build, result.submitIos, result.submitAndroid], [true, false, false])
 })
 

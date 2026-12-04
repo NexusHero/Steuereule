@@ -215,7 +215,9 @@ and the API refuses to start with a value it would otherwise ignore.
   answers a user has read aloud to that provider; it belongs in the privacy notice before it is switched on.
 - Upload and parse limits: `PARSE_DAILY_LIMIT`, `UPLOAD_MAX_IN_FLIGHT`, `GUEST_UPLOAD_BYTES_PER_DAY`,
   `GUEST_UPLOAD_BYTES_PER_DAY_TOTAL`.
-- Sign-in and e-mail: `APPLE_SIGN_IN_ENABLED` (with the secrets `APPLE_CLIENT_ID`, `APPLE_CLIENT_SECRET`),
+- Sign-in and e-mail: `APPLE_SIGN_IN_ENABLED` (with the secrets `APPLE_CLIENT_ID` and either `APPLE_CLIENT_SECRET` or,
+  preferred, `APPLE_SIGN_IN_TEAM_ID`, `APPLE_SIGN_IN_KEY_ID` and the secret `APPLE_SIGN_IN_PRIVATE_KEY`: the API then signs
+  the client secret itself and renews it every 30 days, since Apple accepts a static one for six months at most; both at once is refused),
   `EMAIL_DELIVERY` (`smtp`; unset sends through Brevo), `SMTP_URL` (`smtps` for implicit TLS or `smtp` for
   STARTTLS; the mails carry login links, so the API sends none without TLS and a verified server certificate, on
   every run), `SMTP_CA_CERT` (path to the PEM of a private CA that signed the SMTP server certificate; not needed
@@ -232,6 +234,8 @@ and the API refuses to start with a value it would otherwise ignore.
   `GOOGLE_PLAY_PACKAGE_NAME`, `GOOGLE_PLAY_PUBSUB_SERVICE_ACCOUNT` (secret `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`),
   `STORE_ALLOW_TEST_PURCHASES` (closed beta only). The App Store Server Notification URL is
   `<API origin>/v1/zahlung/apple/notifications`; the Pub/Sub push endpoint is `<API origin>/v1/zahlung/google/notifications`.
+  `scripts/setup/app-stores-wizard.sh` walks the owner through the store accounts and sets all of these, plus the
+  GitHub environment `app-stores` that the release workflow builds and uploads the apps with.
 - Device list: `GEOIP_DATABASE_PATH` (OPS-15, above).
 - Cookies and field keys: `COOKIE_SAME_SITE` (`lax` or `none`; unset: `lax` when API and web app share an
   origin, else `none`), `FIELD_ENCRYPTION_PER_USER` (ADR-0110 stage: `off`, `read` (default) or `write`; see

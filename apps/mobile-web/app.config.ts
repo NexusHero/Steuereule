@@ -10,6 +10,13 @@ const BUNDLE_ID = 'de.steuereule.app'
 
 /** Set by `eas init` once the project exists on Expo; without it the update channel is simply not configured. */
 const easProjectId = process.env['EAS_PROJECT_ID']
+/** The Expo account or organisation that owns the project; CI sets it with the project id. */
+const easOwner = process.env['EAS_OWNER']
+/**
+ * Path of the Firebase config of the Android app. Android receives push through FCM, so the build needs it; EAS
+ * provides it as a file environment variable (scripts/setup/app-stores-wizard.sh). Without it the build has no push.
+ */
+const googleServicesFile = process.env['GOOGLE_SERVICES_JSON']
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -18,9 +25,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   // The store version and the API's minimum version (ADR-0122 rule 12) are compared on this number. CI sets
   // APP_VERSION from the release tag vX.Y.Z; a local build falls back to the package version.
   version: process.env['APP_VERSION'] ?? packageVersion,
+  ...(easOwner !== undefined ? { owner: easOwner } : {}),
   ios: {
     bundleIdentifier: BUNDLE_ID,
     supportsTablet: true,
+    // Sign in with Apple (ADR-0122 rule 6) needs its entitlement in the binary.
+    usesAppleSignIn: true,
     config: { usesNonExemptEncryption: false },
     infoPlist: {
       CFBundleDevelopmentRegion: 'de',
@@ -34,6 +44,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: BUNDLE_ID,
+    ...(googleServicesFile !== undefined ? { googleServicesFile } : {}),
     permissions: ['android.permission.CAMERA', 'android.permission.RECORD_AUDIO', 'android.permission.POST_NOTIFICATIONS', 'android.permission.USE_BIOMETRIC'],
     // Backups would copy the app's key-value preferences to a cloud the user did not choose; the session lives in the keystore.
     allowBackup: false,

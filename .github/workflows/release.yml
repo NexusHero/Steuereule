@@ -98,6 +98,9 @@ jobs:
       built: ${{ steps.ready.outputs.build }}
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      # app.config.ts reads both: the EAS project the builds and updates belong to.
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+      EAS_OWNER: ${{ vars.EAS_OWNER }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Which store steps the configured credentials allow

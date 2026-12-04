@@ -96,8 +96,19 @@ holds an amount or tax data. Device tokens belong to the account: the data expor
 and on sign-out.</li>
 <li><strong>Builds and updates: EAS Build and EAS Update.</strong> Expo's build service builds the binaries; it receives code and no user
 data. JavaScript fixes ship over the air. The API knows a minimum app version and refuses older apps with a request to update.</li>
+<li><strong>Releases: one tag for server and apps.</strong> Publishing a GitHub Release <code>vX.Y.Z</code> (ADR-0113) also builds both
+apps on EAS from the tagged commit. The <code>.ipa</code>, the <code>.aab</code> and a CycloneDX SBOM get build provenance and are attached to the
+release, and EAS Submit uploads the builds to TestFlight and the internal track of Google Play. Going public stays a manual step in
+App Store Connect and the Play Console, with a staged rollout. The over-the-air update of the same release goes out from the tag
+too, never from <code>main</code>. A store credential that is not set skips its step with a notice and does not fail the release; the
+credentials live in the GitHub environment <code>app-stores</code>, which requires the owner's approval.</li>
+<li><strong>The API stays compatible with the app versions in use.</strong> Installed apps update days or weeks after a release, so
+an API change is expand-then-contract: a field or endpoint an app version uses is removed only after <code>MIN_APP_VERSION</code> has
+been raised past every version that uses it.</li>
 <li><strong>The stores show the company as seller.</strong> The owner registers the Apple Developer and Google Play accounts as an organisation
-(which needs a D-U-N-S number), as with the ERiC registration. Claude builds the integration, never the accounts.</li>
+(which needs a D-U-N-S number), as with the ERiC registration. Claude builds the integration, never the accounts;
+<code>scripts/setup/app-stores-wizard.sh</code> walks the owner through every account and key and stores the values where the
+release workflow and the API read them.</li>
 </ol>
 <h2 id="open-facts"><a class="anchor" href="#open-facts" aria-hidden="true" tabindex="-1">#</a>Open facts</h2>
 <p>The following come from Apple's and Google's public guidelines as understood on 2026-12-04 and are rechecked before the slice that relies on them:</p>
