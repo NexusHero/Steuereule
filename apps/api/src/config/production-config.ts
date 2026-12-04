@@ -302,6 +302,25 @@ export const API_PRODUCTION_SETTINGS: readonly ProductionSetting[] = [
   { name: 'APPLE_SIGN_IN_ENABLED', source: 'operator', need: 'optional', format: '"true" switches Apple sign-in on (default off); needs APPLE_CLIENT_ID and APPLE_CLIENT_SECRET', check: (value) => (value === 'true' || value === 'false' ? undefined : 'must be true or false') },
   { name: 'APPLE_CLIENT_ID', source: 'secret-manager', need: 'optional', format: 'Apple Services ID' },
   { name: 'APPLE_CLIENT_SECRET', source: 'secret-manager', need: 'optional', format: 'client secret (JWT) signed with the Apple key', secret: true },
+  // Native apps (ADR-0122). Each channel is off while its values are unset; the secrets are optional secrets.
+  { name: 'APPLE_BUNDLE_ID', source: 'operator', need: 'optional', format: 'bundle id of the iOS app (also the audience of native Sign in with Apple, the APNs topic and the App Store check of purchases)' },
+  { name: 'MIN_APP_VERSION', source: 'operator', need: 'optional', format: 'oldest native app version still served, major.minor.patch; older apps get 426 APP_UPDATE_REQUIRED; unset = no check', check: (value) => (/^\d+\.\d+\.\d+$/.test(value) ? undefined : 'not major.minor.patch') },
+  { name: 'APNS_KEY_ID', source: 'operator', need: 'optional', format: 'key id of the APNs auth key (.p8)' },
+  { name: 'APNS_TEAM_ID', source: 'operator', need: 'optional', format: 'Apple developer team id' },
+  { name: 'APNS_PRIVATE_KEY', source: 'secret-manager', need: 'optional', format: 'PEM of the APNs auth key (.p8); iOS push is off while APNS_KEY_ID, APNS_TEAM_ID, APPLE_BUNDLE_ID and this are not all set', secret: true },
+  { name: 'APNS_SANDBOX', source: 'operator', need: 'optional', format: '"true" talks to the APNs sandbox (development builds)', check: (value) => (value === 'true' || value === 'false' ? undefined : 'must be true or false') },
+  { name: 'FCM_PROJECT_ID', source: 'operator', need: 'optional', format: 'Firebase project id' },
+  { name: 'FCM_SERVICE_ACCOUNT_JSON', source: 'secret-manager', need: 'optional', format: 'service account key (JSON) allowed to send FCM messages; Android push is off while this and FCM_PROJECT_ID are not set', secret: true },
+  { name: 'VAPID_PUBLIC_KEY', source: 'operator', need: 'optional', format: 'public VAPID key (base64url, 65 bytes) of the browser push; web push is off while the three VAPID values are not all set' },
+  { name: 'VAPID_PRIVATE_KEY', source: 'secret-manager', need: 'optional', format: 'private VAPID key (base64url, 32 bytes)', secret: true },
+  { name: 'VAPID_SUBJECT', source: 'operator', need: 'optional', format: 'contact of the VAPID sender, mailto: or https: URL' },
+  { name: 'APPLE_IAP_ISSUER_ID', source: 'operator', need: 'optional', format: 'App Store Connect issuer id of the in-app purchase key' },
+  { name: 'APPLE_IAP_KEY_ID', source: 'operator', need: 'optional', format: 'key id of the In-App Purchase key' },
+  { name: 'APPLE_IAP_PRIVATE_KEY', source: 'secret-manager', need: 'optional', format: 'PEM of the In-App Purchase key (.p8); in-app purchase on iOS is off while the three APPLE_IAP values and APPLE_BUNDLE_ID are not all set', secret: true },
+  { name: 'GOOGLE_PLAY_PACKAGE_NAME', source: 'operator', need: 'optional', format: 'package name of the Android app on Google Play' },
+  { name: 'GOOGLE_PLAY_SERVICE_ACCOUNT_JSON', source: 'secret-manager', need: 'optional', format: 'service account key (JSON) allowed to read purchases of the app; in-app purchase on Android is off while this and GOOGLE_PLAY_PACKAGE_NAME are not set', secret: true },
+  { name: 'GOOGLE_PLAY_PUBSUB_SERVICE_ACCOUNT', source: 'operator', need: 'optional', format: 'e-mail of the service account the Pub/Sub push subscription signs with; without it Google refund notifications are refused', check: (value) => (isEmailAddress(value) ? undefined : 'not an e-mail address') },
+  { name: 'STORE_ALLOW_TEST_PURCHASES', source: 'operator', need: 'optional', format: '"true" lets sandbox and license-tester purchases unlock (closed beta only; default off)', check: (value) => (value === 'true' || value === 'false' ? undefined : 'must be true or false') },
 
   // ── E-mail delivery of the local stack: Mailpit over SMTP instead of Brevo ─────────────────
   {
@@ -433,6 +452,7 @@ export const NON_PRODUCTION_VARIABLES: readonly NonProductionVariable[] = [
   { name: 'VITEST', production: 'ignored', reason: 'set by the test runner; keeps main.ts from starting a server and guards the test-fixture database identity' },
   { name: 'AI_FAKE_KI', production: 'refused', reason: 'the scripted chat model of CI and tests; it must never answer a real user (#450 D8)' },
   { name: 'PAYMENT_FAKE_PROVIDER', production: 'refused', reason: 'the payment provider of CI and tests; it would unlock the printout without payment (#450 D7)' },
+  { name: 'STORE_FAKE_VERIFIER', production: 'refused', reason: 'the fake app stores of development and CI; it would unlock the printout without a purchase (ADR-0122)' },
   { name: 'PREPAYMENT_TODAY', production: 'refused', refusedWhen: 'set', reason: 'the fixed day the prepayment proposal of the e2e runs counts from; a real user gets today (ADR-0119)' },
 ]
 

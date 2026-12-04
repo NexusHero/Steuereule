@@ -86,6 +86,12 @@ locals {
     # Apple sign-in (REQ-008) stays off until APPLE_SIGN_IN_ENABLED is set and both have a value.
     "APPLE_CLIENT_ID",
     "APPLE_CLIENT_SECRET",
+    # Native apps (ADR-0122): each channel stays off until its values (secrets here, ids by hand) are set.
+    "APNS_PRIVATE_KEY",
+    "FCM_SERVICE_ACCOUNT_JSON",
+    "VAPID_PRIVATE_KEY",
+    "APPLE_IAP_PRIVATE_KEY",
+    "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON",
     # The owl answers from the built-in rules until one provider key has a value (ADR-0064).
     "GEMINI_API_KEY",
     "GOOGLE_API_KEY",

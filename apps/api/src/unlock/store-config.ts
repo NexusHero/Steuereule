@@ -1,6 +1,6 @@
 import { parseGoogleServiceAccount } from '../common/google-service-account.js'
 import { resolveBetterAuthUrl } from '../auth/better-auth-env.js'
-import { SchedulerTokenVerifier, withoutTrailingSlashes } from '../reminders/scheduler-token.js'
+import { SchedulerTokenVerifier, withoutTrailingSlashes } from '../auth/scheduler-token.js'
 import { AppleStoreVerifier } from './apple-store-verifier.js'
 import { GoogleStoreVerifier } from './google-store-verifier.js'
 import { FakeStoreVerifier, type StoreVerifiers } from './store-verifier.js'

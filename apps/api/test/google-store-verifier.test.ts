@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { GoogleAccessTokens } from '../src/common/google-service-account.js'
 import { GoogleStoreVerifier } from '../src/unlock/google-store-verifier.js'
 import { StoreUnavailableError, StoreVerificationError } from '../src/unlock/store-verifier.js'
-import type { SchedulerTokenVerifier } from '../src/reminders/scheduler-token.js'
+import type { SchedulerTokenVerifier } from '../src/auth/scheduler-token.js'
 
 const PRODUCT = 'de.steuereule.unlock.standard'
 const config = { packageName: 'de.steuereule.app', account: { clientEmail: 'play@example.iam', privateKey: 'unused', tokenUri: 'https://oauth.example/token' } }

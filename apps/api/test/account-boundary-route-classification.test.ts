@@ -48,6 +48,8 @@ const OPEN_ROUTES: Readonly<Record<string, string>> = {
   'DeviceController.exchangeToken': 'Authenticated by an approved device code; the device has no session until this answers (ADR-0024).',
   'PrintoutController.template': 'The empty official form of a year, the same file for everyone and a public route (no guest is created); the name is checked against the list of forms.',
   'UnlockController.webhook': 'Called by Stripe and authenticated by the signature of the event.',
+  'UnlockController.appleNotifications': 'Called by the App Store and authenticated by the Apple-signed payload (chain to the pinned Apple root).',
+  'UnlockController.googleNotifications': 'Called by Google Pub/Sub and authenticated by its OIDC token (the same check as the scheduler).',
 }
 
 interface Route {

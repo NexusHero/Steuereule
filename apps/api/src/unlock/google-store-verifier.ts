@@ -1,5 +1,5 @@
 import { GoogleAccessTokens, type GoogleServiceAccount } from '../common/google-service-account.js'
-import type { SchedulerTokenVerifier } from '../reminders/scheduler-token.js'
+import type { SchedulerTokenVerifier } from '../auth/scheduler-token.js'
 import { StoreUnavailableError, StoreVerificationError, type StoreNotification, type StoreNotificationReader, type StoreVerifier, type VerifiedStorePurchase } from './store-verifier.js'
 
 export interface GoogleStoreConfig {

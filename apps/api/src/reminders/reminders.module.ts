@@ -24,7 +24,7 @@ import { PrismaWebPushSubscriptionRepository } from './web-push-subscription.rep
 import { WebPushSubscriptionsController } from './web-push-subscriptions.controller.js'
 import { resolveWebPushTransport, WEB_PUSH_TRANSPORT, type WebPushTransport } from './web-push-transport.js'
 import { RemindersController } from './reminders.controller.js'
-import { resolveSchedulerAuth, SchedulerTokenVerifier } from './scheduler-token.js'
+import { resolveSchedulerAuth, SchedulerTokenVerifier } from '../auth/scheduler-token.js'
 import { UnsubscribeTokens } from './unsubscribe-token.js'
 
 /** Deadline reminders (ADR-0118) and the notice of new reports (ADR-0121): the consent, the scheduled run with the weekly Belegabruf, the one-click unsubscribe and the channels. */

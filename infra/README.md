@@ -225,6 +225,13 @@ and the API refuses to start with a value it would otherwise ignore.
   secret `ELSTER_CERT_PIN`).
 - Belegabruf (ADR-0121): `BELEGABRUF_FAKE` serves synthetic reports for development. It is ignored under
   `NODE_ENV=production` and must not be set on a deployment; until the ERiC adapter exists the Belegabruf is off there.
+- Native apps (ADR-0122), each channel off while its values are unset: `APPLE_BUNDLE_ID`, `MIN_APP_VERSION`
+  (older app versions get HTTP 426), iOS push `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_SANDBOX` (secret `APNS_PRIVATE_KEY`),
+  Android push `FCM_PROJECT_ID` (secret `FCM_SERVICE_ACCOUNT_JSON`), browser push `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`
+  (secret `VAPID_PRIVATE_KEY`), in-app purchase `APPLE_IAP_ISSUER_ID`, `APPLE_IAP_KEY_ID` (secret `APPLE_IAP_PRIVATE_KEY`),
+  `GOOGLE_PLAY_PACKAGE_NAME`, `GOOGLE_PLAY_PUBSUB_SERVICE_ACCOUNT` (secret `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`),
+  `STORE_ALLOW_TEST_PURCHASES` (closed beta only). The App Store Server Notification URL is
+  `<API origin>/v1/zahlung/apple/notifications`; the Pub/Sub push endpoint is `<API origin>/v1/zahlung/google/notifications`.
 - Device list: `GEOIP_DATABASE_PATH` (OPS-15, above).
 - Cookies and field keys: `COOKIE_SAME_SITE` (`lax` or `none`; unset: `lax` when API and web app share an
   origin, else `none`), `FIELD_ENCRYPTION_PER_USER` (ADR-0110 stage: `off`, `read` (default) or `write`; see

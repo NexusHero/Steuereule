@@ -207,6 +207,7 @@ const BYPASS_SITES: Readonly<Record<string, readonly string[]>> = {
   'src/household/household.service.ts': ['household-link'],
   'src/device/device-code.repository.prisma.ts': ['device-flow'],
   'src/unlock/unlock.service.ts': ['payment-webhook'],
+  'src/unlock/store-purchase.service.ts': ['payment-webhook', 'store-purchase'],
   'src/prisma/field-key-rotation.ts': ['field-key-rotation'],
   'src/advisor/advisor.repository.prisma.ts': ['model-usage-stats'],
   'src/submission/submission.repository.prisma.ts': ['legal-hold'],

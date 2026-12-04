@@ -1,7 +1,7 @@
 // ADR-0118 §8: the reminder run is accepted only with an OIDC token Google signed for the scheduler's service account.
 import { createSign, generateKeyPairSync, type JsonWebKey } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { googleCertificates, resolveSchedulerAuth, SchedulerTokenVerifier } from '../src/reminders/scheduler-token.js'
+import { googleCertificates, resolveSchedulerAuth, SchedulerTokenVerifier } from '../src/auth/scheduler-token.js'
 
 const AUDIENCE = 'https://api.steuereule.example/internal/reminders/run'
 const ACCOUNT = 'steuereule-reminders@project.iam.gserviceaccount.com'

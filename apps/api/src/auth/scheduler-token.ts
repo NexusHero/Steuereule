@@ -1,5 +1,5 @@
 import { createPublicKey, verify, type JsonWebKey } from 'node:crypto'
-import { resolveBetterAuthUrl } from '../auth/better-auth-env.js'
+import { resolveBetterAuthUrl } from './better-auth-env.js'
 
 /**
  * ADR-0118 §8: the reminder run is started by a Cloud Scheduler job that sends an OIDC ID token of its own service
