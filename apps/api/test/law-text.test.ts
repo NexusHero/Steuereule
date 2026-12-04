@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearLawCache, fetchLawText, lawExcerpt, lawUrl, parseLawPage, readLawForOwl } from '../src/ki/law-text.js'
-import { citedNorms, readLawWatch, watchedNorms } from '../scripts/check-law-changes.js'
+import { compareNorms, citedNorms, lawWatchReport, readLawWatch, sourceUnreachable, UNREACHABLE_IN_A_ROW, watchedNorms } from '../scripts/check-law-changes.js'
 
 // A norm page as gesetze-im-internet.de serves it, cut down to its parts.
 const PAGE = [
@@ -86,5 +86,42 @@ describe('the law watcher (ADR-0069 §33)', () => {
     const watched = Object.keys(readLawWatch().norms)
     const missing = watchedNorms().filter((norm) => !watched.includes(norm))
     expect(missing, 'run pnpm --filter @steuereule/api run laws:check --update').toEqual([])
+  })
+})
+
+describe('the law watcher when the source does not answer', () => {
+  const NORMS = ['EStG § 2', 'EStG § 3', 'EStG § 4', 'EStG § 6', 'EStG § 9', 'AO § 355']
+  const watch = { checkedOn: '2026-11-28', norms: Object.fromEntries(NORMS.map((n) => [n, `fp:${n}`])) }
+  const noWait = () => Promise.resolve()
+  const timeout = () => Promise.reject(new Error('The operation was aborted due to timeout'))
+
+  it('stops after three norms in a row could not be read, and names the rest as not checked', async () => {
+    const read = vi.fn(timeout)
+    const result = await compareNorms(NORMS, watch, read, noWait)
+    expect(read).toHaveBeenCalledTimes(UNREACHABLE_IN_A_ROW)
+    expect(result.unreachable).toHaveLength(UNREACHABLE_IN_A_ROW)
+    expect(result.notChecked).toEqual(['EStG § 6', 'EStG § 9', 'AO § 355'])
+    expect(sourceUnreachable(result)).toBe(true)
+    const report = lawWatchReport(watch, result, '2026-12-04')
+    expect(report).toContain('## Nicht geprüft')
+    expect(report).toContain('beobachtet: 6 Normen')
+  })
+
+  it('reads on after a single page that did not answer, and compares every norm', async () => {
+    let call = 0
+    const read = (url: string) => (++call === 2 ? timeout() : Promise.resolve(url.includes('__9.') ? 'fp:changed' : `fp:${NORMS[call - 1]}`))
+    const result = await compareNorms(NORMS, watch, read, noWait)
+    expect(result.notChecked).toEqual([])
+    expect(result.unreachable).toHaveLength(1)
+    expect(result.changed).toEqual(['EStG § 9 (https://www.gesetze-im-internet.de/estg/__9.html)'])
+    expect(sourceUnreachable(result)).toBe(false)
+  })
+
+  it('a source that stops answering midway is reported, not taken as unreachable', async () => {
+    let call = 0
+    const read = () => (++call <= 2 ? Promise.resolve(`fp:${NORMS[call - 1]}`) : timeout())
+    const result = await compareNorms(NORMS, watch, read, noWait)
+    expect(result.notChecked).toEqual(['AO § 355'])
+    expect(sourceUnreachable(result)).toBe(false)
   })
 })
