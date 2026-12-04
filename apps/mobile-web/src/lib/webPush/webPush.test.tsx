@@ -75,7 +75,7 @@ describe('helpers', () => {
     expect(Array.from(urlBase64ToBytes('-_8'))).toEqual([251, 255])
   })
   it('detects support from the Push API, service workers and notifications', () => {
-    expect(browserSupportsWebPush({ navigator: { serviceWorker: {} as ServiceWorkerContainer }, PushManager: class {}, Notification: class {} } as never)).toBe(true)
+    expect(browserSupportsWebPush({ navigator: { serviceWorker: {} as ServiceWorkerContainer }, PushManager: function PushManager() {}, Notification: function Notification() {} } as never)).toBe(true)
     expect(browserSupportsWebPush({ navigator: {} } as never)).toBe(false)
   })
 })

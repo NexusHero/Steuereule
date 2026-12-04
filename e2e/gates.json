@@ -300,6 +300,15 @@
       "why": "Needs DATABASE_URL (job env) to un-confirm the address, and BETTER_AUTH_SECRET to sign the unsubscribe token the reminder e-mail carries."
     },
     {
+      "id": "account-reminder-channels",
+      "group": "account-and-session",
+      "name": "Reminder kinds and channels (ADR-0118 amendment, ADR-0122) — the three new kinds, the browser push channel and its refused permission",
+      "commands": [
+        "node e2e/account/reminder-channels.mjs"
+      ],
+      "why": "Needs the fake web-push transport the API serves outside production (its public key is what makes the section offer the channel)."
+    },
+    {
       "id": "account-belegabruf",
       "group": "account-and-session",
       "name": "Belegabruf (ADR-0121) — request, refused and accepted code, retrieval, notice switch, the check's deviation, ending",

@@ -140,7 +140,9 @@ describe('destructive mask actions ask first (WEB-37, WEB-38)', () => {
 
   it('an excused mutation is one a screen really calls', () => {
     const screens = FILES.filter((f) => f.path !== REGISTRY_FILE)
-    expect(Object.keys(UNCONFIRMED_DESTRUCTIVE_MUTATIONS).filter((hook) => !screens.some((f) => f.text.includes(hook)))).toEqual([])
+    const patternOf = new Map(OPERATIONS.map((op) => [op.hook, op.pattern]))
+    const called = (hook: string, text: string) => (patternOf.get(hook) ?? new RegExp(`\\b${hook}\\b`)).test(text)
+    expect(Object.keys(UNCONFIRMED_DESTRUCTIVE_MUTATIONS).filter((hook) => !screens.some((f) => called(hook, f.text)))).toEqual([])
   })
 })
 
