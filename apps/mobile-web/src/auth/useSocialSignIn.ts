@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { APP_NS } from '../i18n/resources'
 import { useAuthClient } from './AuthClientProvider'
 import { authErrorKey } from './authErrors'
+import { appleIdentity } from '../lib/native/appleIdentity'
+import { isNativeApp } from '../lib/native/platform'
 
 export type SocialProvider = 'google' | 'apple'
 
@@ -37,6 +39,16 @@ export function useSocialSignIn(): SocialSignInResult {
   async function signIn(provider: SocialProvider, returnTo?: string): Promise<string | null> {
     setIsSubmitting(true)
     try {
+      if (isNativeApp()) {
+        // The app has no browser redirect to come back from: Apple's own sheet hands the identity token over,
+        // and the API signs the account in with it (ADR-0122, ADR-0009). Other providers are web-only.
+        if (provider !== 'apple') return tr('auth.errGeneric')
+        const identity = await appleIdentity.request()
+        if (identity.status === 'cancelled') return null
+        if (identity.status !== 'ok') return tr('auth.errGeneric')
+        const { error } = await authClient.signIn.social({ provider, idToken: { token: identity.token } })
+        return error ? tr(`auth.${authErrorKey(error)}`) : null
+      }
       const { error } = await authClient.signIn.social({ provider, ...socialCallbackUrls(returnTo) })
       if (error) return tr(`auth.${authErrorKey(error)}`)
       return null

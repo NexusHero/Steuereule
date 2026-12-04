@@ -1,4 +1,5 @@
 import type { FunnelPath } from './KontoWandScreen'
+import { preferenceStorage } from '../../lib/preferenceStorage'
 
 /**
  * What the user chose in this browser session must survive leaving the app screen — registration and
@@ -12,11 +13,19 @@ const PENDING_PATH_KEY = 'steuereule.pendingPath'
 const RETURN_TO_KEY = 'steuereule.returnTo'
 const PATHS: readonly FunnelPath[] = ['angestellte', 'ch', 'rente']
 
-function storage(): Storage | null {
+/** Native has no `sessionStorage`: what the user chose lives in memory for the run of the app, which is its session. */
+const runMemory = new Map<string, string>()
+const runStorage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = {
+  getItem: (key) => runMemory.get(key) ?? null,
+  setItem: (key, value) => void runMemory.set(key, value),
+  removeItem: (key) => void runMemory.delete(key),
+}
+
+function storage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null {
   try {
-    return typeof sessionStorage === 'undefined' ? null : sessionStorage
+    return typeof sessionStorage === 'undefined' ? runStorage : sessionStorage
   } catch {
-    return null
+    return null // blocked in a browser: the defaults apply, as before
   }
 }
 
@@ -39,17 +48,9 @@ function write(key: string, value: string | null): void {
   }
 }
 
-function durableStorage(): Storage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage
-  } catch {
-    return null
-  }
-}
-
 function readDurable(key: string): string | null {
   try {
-    return durableStorage()?.getItem(key) ?? null
+    return preferenceStorage.getItem(key)
   } catch {
     return null
   }
@@ -66,7 +67,7 @@ export function rememberedTaxYear(fallback: number, years: readonly number[]): n
 export function rememberTaxYear(year: number): void {
   write(TAX_YEAR_KEY, String(year))
   try {
-    durableStorage()?.setItem(TAX_YEAR_KEY, String(year))
+    preferenceStorage.setItem(TAX_YEAR_KEY, String(year))
   } catch {
     // storage blocked or full — the tab's own memory still holds the year
   }

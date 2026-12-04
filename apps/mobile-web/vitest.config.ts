@@ -108,7 +108,9 @@ export default defineConfig({
       // Test-only modules (setup, MSW server, fixtures, stubs) live in `test/`, outside `src/`, so the
       // coverage `include` above never sees them; only the tests inside `src/` and the generated i18n
       // resources are left out of the measure.
-      exclude: ['src/**/*.test.tsx', 'src/i18n/**'],
+      // `*.native.ts(x)` run only in the iOS/Android app (expo modules, system pickers, the keychain): jsdom cannot
+      // load them. Each is a thin adapter behind a seam whose logic is tested through the web twin or an injected fake.
+      exclude: ['src/**/*.test.tsx', 'src/i18n/**', 'src/**/*.native.ts', 'src/**/*.native.tsx'],
       thresholds: { statements: 90, branches: 90, functions: 90, lines: 90 },
     },
   },

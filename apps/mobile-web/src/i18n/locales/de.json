@@ -4210,7 +4210,6 @@
       "titel": "{{jahr}} oder früher ergänzen",
       "text": "Die Eule liest die Eckwerte aus dem Bescheid. Sie bleiben Entwürfe, bis du sie übernimmst.",
       "cta": "Bescheid hochladen",
-      "nurWeb": "Hochladen geht in dieser Version im Browser.",
       "liest": "Die Eule liest den Bescheid …",
       "ohneJahr": "Das Jahr des Bescheids war nicht lesbar.",
       "jahr": "Bescheid für {{jahr}} erkannt.",
@@ -5677,5 +5676,56 @@
     "fertigVorauszahlung": "Du bekommst keine Erinnerungen an Vorauszahlungstermine mehr.",
     "fertigFreibetrag": "Du bekommst keine Erinnerungen mehr, wenn dein Lohnsteuer-Freibetrag ausläuft.",
     "fertigLohnsteuerbescheinigung": "Du bekommst keine Hinweise mehr zur Lohnsteuerbescheinigung."
+  },
+  "native": {
+    "update": {
+      "heading": "Update nötig",
+      "body": "Diese Version der SteuerEule ist zu alt, um weiter mit dem Server zu sprechen. Bitte lade die neue Version aus dem Store.",
+      "openAppStore": "Im App Store öffnen",
+      "openPlayStore": "Im Play Store öffnen"
+    },
+    "offline": {
+      "heading": "Keine Verbindung",
+      "body": "Die SteuerEule arbeitet nur online. Sobald du wieder verbunden bist, geht es genau hier weiter."
+    },
+    "biometric": {
+      "lockHeading": "SteuerEule ist gesperrt",
+      "lockBody": "Entsperre mit Face ID, Fingerabdruck oder der Geräte-PIN, um weiterzumachen.",
+      "unlock": "Entsperren",
+      "failed": "Das Entsperren hat nicht geklappt. Versuch es noch einmal.",
+      "prompt": "SteuerEule entsperren",
+      "offerHeading": "Mit Face ID absichern?",
+      "offerBody": "Die SteuerEule sperrt sich dann nach fünf Minuten im Hintergrund und fragt beim Öffnen nach Face ID, Fingerabdruck oder der Geräte-PIN. Das schützt deine Anmeldung auf diesem Gerät.",
+      "offerAccept": "Sperre einschalten",
+      "offerDecline": "Nicht jetzt",
+      "setupPrompt": "Sperre der SteuerEule einschalten",
+      "settingTitle": "Sperre mit Face ID",
+      "settingDescription": "Nach fünf Minuten im Hintergrund entsperrst du mit Face ID, Fingerabdruck oder der Geräte-PIN."
+    },
+    "receiptPicker": {
+      "title": "Beleg hinzufügen",
+      "camera": "Foto aufnehmen",
+      "library": "Aus Fotos wählen",
+      "document": "Datei wählen (PDF)",
+      "cameraDenied": "Ohne Zugriff auf die Kamera ist kein Foto möglich. Erlaub den Zugriff in den Einstellungen deines Geräts oder wähle eine Datei.",
+      "readFailed": "Die Datei konnte nicht gelesen werden. Versuch es noch einmal.",
+      "close": "Schließen"
+    },
+    "formViewer": {
+      "intro": "Die Formularansicht mit Feldern zum Antippen gibt es in der App noch nicht. Du kannst die ausgefüllten Vordrucke als PDF öffnen und mit jeder PDF-App lesen oder teilen.",
+      "open": "Vordrucke als PDF öffnen",
+      "opening": "PDF wird erstellt …",
+      "missing": "Für das PDF fehlen noch Angaben. Ergänze sie in den Masken der Steuererklärung.",
+      "failed": "Das PDF konnte nicht erstellt werden."
+    },
+    "purchase": {
+      "button": "Im Store freischalten",
+      "purchasing": "Der Kauf läuft …",
+      "pending": "Dein Kauf wartet noch auf Freigabe durch den Store. Sobald er durch ist, schaltet sich das Jahr von selbst frei.",
+      "cancelled": "Der Kauf wurde abgebrochen. Es wurde nichts berechnet.",
+      "failedStore": "Der Store hat den Kauf nicht abgeschlossen. Es wurde nichts berechnet. Versuch es noch einmal.",
+      "failedServer": "Dein Kauf ist beim Store angekommen, aber wir konnten ihn noch nicht bestätigen. Er geht nicht verloren: Beim nächsten Öffnen dieser Seite versuchen wir es erneut.",
+      "confirmed": "Danke, das Jahr {{year}} ist freigeschaltet."
+    }
   }
 }

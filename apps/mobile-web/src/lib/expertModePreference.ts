@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { preferenceStorage } from './preferenceStorage'
 
 export const EXPERT_MODE_STORAGE_KEY = 'steuereule.expertMode'
 
@@ -7,7 +8,7 @@ const listeners = new Set<() => void>()
 /** Expert mode lets the user edit values directly in the official form view; off unless switched on. */
 export function readExpertMode(): boolean {
   try {
-    return globalThis.localStorage?.getItem(EXPERT_MODE_STORAGE_KEY) === 'true'
+    return preferenceStorage.getItem(EXPERT_MODE_STORAGE_KEY) === 'true'
   } catch {
     return false
   }
@@ -15,7 +16,7 @@ export function readExpertMode(): boolean {
 
 export function writeExpertMode(enabled: boolean): void {
   try {
-    globalThis.localStorage?.setItem(EXPERT_MODE_STORAGE_KEY, String(enabled))
+    preferenceStorage.setItem(EXPERT_MODE_STORAGE_KEY, String(enabled))
   } catch {
     // storage disabled (private mode / CSP / native env): the switch then holds for this run only
     fallback = enabled

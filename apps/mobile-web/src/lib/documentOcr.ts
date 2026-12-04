@@ -1,12 +1,10 @@
 import { recognizePhoto, type GrayImage, type RgbaImage } from './imagePreprocess'
+import { ALLOWED_PDF_MIME, ALLOWED_XML_MIME, INVOICE_ROOT, detectDocumentMimeType, type DocumentOcrResult, type OcrProgress, type OcrStage } from './documentOcrCore'
 
-const ALLOWED_PDF_MIME = 'application/pdf'
-const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp'])
-/** An E-Rechnung as XRechnung file (ADR-0101 §22). */
-const ALLOWED_XML_MIME = 'application/xml'
+export { detectDocumentMimeType, type DocumentOcrResult, type OcrProgress, type OcrStage }
+
 /** The names ZUGFeRD / Factur-X / XRechnung give the XML they embed in a PDF/A-3. */
 const EMBEDDED_INVOICE_NAME = /(factur-x|zugferd|xrechnung)[\w-]*\.xml$/i
-const INVOICE_ROOT = /<(?:[A-Za-z][\w.-]*:)?(Invoice|CreditNote|CrossIndustryInvoice)[\s>]/
 /** A text layer costs nothing to read; a certificate with its supplementary sheets has more than five pages. */
 const MAX_PDF_TEXT_PAGES = 12
 /** A scanned Lohnausweis with its Beiblatt has five pages (real-data run); each page costs seconds of OCR. */
@@ -22,25 +20,6 @@ export function ocrRenderScale(widthPt: number, heightPt: number): number {
   const wanted = OCR_TARGET_DPI / 72
   const area = Math.max(1, widthPt * heightPt)
   return area * wanted * wanted <= MAX_OCR_PIXELS ? wanted : Math.sqrt(MAX_OCR_PIXELS / area)
-}
-
-export type OcrStage = 'detecting' | 'pdf_text' | 'pdf_ocr_render' | 'image_ocr' | 'done'
-
-export interface OcrProgress {
-  readonly stage: OcrStage
-  readonly page?: number
-  readonly totalPages?: number
-  readonly progress?: number
-}
-
-export interface DocumentOcrResult {
-  readonly kind: 'pdf' | 'image' | 'xml'
-  readonly mimeType: string
-  readonly text: string
-  readonly usedOcrFallback: boolean
-  readonly pagesProcessed: number
-  /** `text` is the XML of an E-Rechnung (an XRechnung file or the XML a ZUGFeRD PDF embeds). */
-  readonly einvoice?: boolean
 }
 
 export interface PdfJsLikePage {
@@ -211,65 +190,6 @@ export interface ExtractDocumentTextOptions {
   readonly fileName?: string
   readonly onProgress?: (progress: OcrProgress) => void
   readonly deps?: OcrDependencies
-}
-
-export function detectDocumentMimeType(
-  bytes: Uint8Array,
-  fallbackMimeType?: string,
-  fileName?: string,
-): string | null {
-  if (
-    bytes.length >= 5 &&
-    bytes[0] === 0x25 &&
-    bytes[1] === 0x50 &&
-    bytes[2] === 0x44 &&
-    bytes[3] === 0x46 &&
-    bytes[4] === 0x2d
-  ) {
-    return ALLOWED_PDF_MIME
-  }
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
-    return 'image/jpeg'
-  }
-  if (bytes.length >= 4 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
-    return 'image/png'
-  }
-  if (
-    bytes.length >= 12 &&
-    bytes[0] === 0x52 &&
-    bytes[1] === 0x49 &&
-    bytes[2] === 0x46 &&
-    bytes[3] === 0x46 &&
-    bytes[8] === 0x57 &&
-    bytes[9] === 0x45 &&
-    bytes[10] === 0x42 &&
-    bytes[11] === 0x50
-  ) {
-    return 'image/webp'
-  }
-
-  if (looksLikeInvoiceXml(bytes)) return ALLOWED_XML_MIME
-
-  const normalizedMime = fallbackMimeType?.split(';')[0]?.trim().toLowerCase()
-  if (normalizedMime === ALLOWED_XML_MIME || normalizedMime === 'text/xml') return ALLOWED_XML_MIME
-  if (normalizedMime === ALLOWED_PDF_MIME || (normalizedMime && ALLOWED_IMAGE_MIMES.has(normalizedMime))) {
-    return normalizedMime
-  }
-
-  const lowerName = fileName?.trim().toLowerCase() ?? ''
-  if (lowerName.endsWith('.pdf')) return ALLOWED_PDF_MIME
-  if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) return 'image/jpeg'
-  if (lowerName.endsWith('.png')) return 'image/png'
-  if (lowerName.endsWith('.webp')) return 'image/webp'
-  if (lowerName.endsWith('.xml')) return ALLOWED_XML_MIME
-  return null
-}
-
-/** The first bytes are an XML document whose root is an invoice (no BOM, or a UTF-8 one). */
-function looksLikeInvoiceXml(bytes: Uint8Array): boolean {
-  if (bytes.length === 0) return false
-  const head = new TextDecoder('utf-8').decode(bytes.subarray(0, 4096)).replace(/^\uFEFF/, '').trimStart()
-  return head.startsWith('<') && INVOICE_ROOT.test(head)
 }
 
 /** The XML a ZUGFeRD / Factur-X PDF embeds, when it is an invoice; null otherwise. */

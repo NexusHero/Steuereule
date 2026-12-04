@@ -7,6 +7,8 @@ import { useSocialSignIn, type SocialProvider } from '../../auth/useSocialSignIn
 import { useSocialSignInAvailable } from '../../auth/useSocialSignInAvailable'
 import { GoogleG } from '../../icons/GoogleG'
 import { AppleG } from '../../icons/AppleG'
+import { appleIdentity } from '../../lib/native/appleIdentity'
+import { isNativeApp } from '../../lib/native/platform'
 
 interface SocialSignInSectionProps {
   readonly disabled: boolean
@@ -20,8 +22,12 @@ export function SocialSignInSection({ disabled, onSignedIn, onError, showUnknown
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
   const { signIn, isSubmitting } = useSocialSignIn()
-  const googleAvailable = useSocialSignInAvailable('google')
-  const appleAvailable = useSocialSignInAvailable('apple')
+  const native = isNativeApp()
+  // In the app only Apple's own sheet signs in (useSocialSignIn); the redirect providers stay on the web.
+  const googleServer = useSocialSignInAvailable('google')
+  const appleServer = useSocialSignInAvailable('apple')
+  const googleAvailable = native ? 'not-configured' : googleServer
+  const appleAvailable = native && !appleIdentity.isSupported ? 'not-configured' : appleServer
 
   async function handleSignIn(provider: SocialProvider) {
     const error = await signIn(provider)
@@ -61,7 +67,7 @@ export function SocialSignInSection({ disabled, onSignedIn, onError, showUnknown
     )
   }
 
-  if (googleAvailable === 'not-configured' || showUnknownFallback === true) {
+  if (!native && (googleAvailable === 'not-configured' || showUnknownFallback === true)) {
     return (
       <>
         <View style={styles.socialFallback} accessibilityRole="text">

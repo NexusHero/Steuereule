@@ -21,6 +21,10 @@ import { useDocumentChrome } from './src/lib/useDocumentChrome'
 import { syncHapticsPreferenceFromStorage } from './src/lib/hapticsPreference'
 import { watchForSessionExpiry } from './src/net/sessionExpiry'
 import { warnBeforeUnloadWithUnsavedWork } from './src/navigation/unsavedWork'
+import { bootNativeApp } from './src/lib/native/bootNativeApp'
+import { NativeGates } from './src/lib/native/NativeGates'
+import { BiometricLayer } from './src/lib/native/BiometricLayer'
+import { NativeSessionEffects } from './src/lib/native/NativeSessionEffects'
 
 const i18n = createAppI18n('de')
 const queryClient = new QueryClient({ defaultOptions: APP_QUERY_DEFAULTS })
@@ -28,9 +32,11 @@ followNativeAppFocus()
 syncHapticsPreferenceFromStorage()
 
 const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3000'
+// Before the first request: in the native app this swaps in the fetch with version headers and bearer session.
+const { fetchImpl } = bootNativeApp({ apiBaseUrl })
 configureApiClient({ baseUrl: apiBaseUrl, onApiError: watchForSessionExpiry })
 
-const authClient = createAppAuthClient(apiBaseUrl)
+const authClient = createAppAuthClient(apiBaseUrl, fetchImpl)
 
 export default function App() {
   useEffect(() => {
@@ -49,7 +55,11 @@ export default function App() {
               <AuthClientProvider client={authClient} apiBaseUrl={apiBaseUrl}>
                 <SubmissionGateProvider>
                   <ThemedShellFrame>
-                    <RootNavigator />
+                    <NativeGates>
+                      <RootNavigator />
+                      <NativeSessionEffects />
+                      <BiometricLayer />
+                    </NativeGates>
                   </ThemedShellFrame>
                 </SubmissionGateProvider>
               </AuthClientProvider>
