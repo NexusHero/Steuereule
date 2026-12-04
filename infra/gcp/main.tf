@@ -86,6 +86,8 @@ locals {
     # Apple sign-in (REQ-008) stays off until APPLE_SIGN_IN_ENABLED is set and both have a value.
     "APPLE_CLIENT_ID",
     "APPLE_CLIENT_SECRET",
+    # Alternative to the static APPLE_CLIENT_SECRET: the API signs and renews the client secret from this key.
+    "APPLE_SIGN_IN_PRIVATE_KEY",
     # Native apps (ADR-0122): each channel stays off until its values (secrets here, ids by hand) are set.
     "APNS_PRIVATE_KEY",
     "FCM_SERVICE_ACCOUNT_JSON",

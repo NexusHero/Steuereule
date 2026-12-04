@@ -301,7 +301,10 @@ export const API_PRODUCTION_SETTINGS: readonly ProductionSetting[] = [
   // ── Login providers: Apple (REQ-008) stays off until the switch is on and both values are set ─────────
   { name: 'APPLE_SIGN_IN_ENABLED', source: 'operator', need: 'optional', format: '"true" switches Apple sign-in on (default off); needs APPLE_CLIENT_ID and APPLE_CLIENT_SECRET', check: (value) => (value === 'true' || value === 'false' ? undefined : 'must be true or false') },
   { name: 'APPLE_CLIENT_ID', source: 'secret-manager', need: 'optional', format: 'Apple Services ID' },
-  { name: 'APPLE_CLIENT_SECRET', source: 'secret-manager', need: 'optional', format: 'client secret (JWT) signed with the Apple key', secret: true },
+  { name: 'APPLE_CLIENT_SECRET', source: 'secret-manager', need: 'optional', format: 'static client secret (JWT, Apple accepts it for six months at most); the alternative to APPLE_SIGN_IN_PRIVATE_KEY, never both', secret: true },
+  { name: 'APPLE_SIGN_IN_TEAM_ID', source: 'operator', need: 'optional', format: 'Apple developer team id; with APPLE_SIGN_IN_KEY_ID and APPLE_SIGN_IN_PRIVATE_KEY the API signs and renews the client secret itself' },
+  { name: 'APPLE_SIGN_IN_KEY_ID', source: 'operator', need: 'optional', format: 'key id of the Sign in with Apple key (.p8)' },
+  { name: 'APPLE_SIGN_IN_PRIVATE_KEY', source: 'secret-manager', need: 'optional', format: 'PEM of the Sign in with Apple key (.p8)', secret: true },
   // Native apps (ADR-0122). Each channel is off while its values are unset; the secrets are optional secrets.
   { name: 'APPLE_BUNDLE_ID', source: 'operator', need: 'optional', format: 'bundle id of the iOS app (also the audience of native Sign in with Apple, the APNs topic and the App Store check of purchases)' },
   { name: 'MIN_APP_VERSION', source: 'operator', need: 'optional', format: 'oldest native app version still served, major.minor.patch; older apps get 426 APP_UPDATE_REQUIRED; unset = no check', check: (value) => (/^\d+\.\d+\.\d+$/.test(value) ? undefined : 'not major.minor.patch') },
@@ -616,9 +619,15 @@ function groupProblems(value: KnownValue, deployment: boolean, env: NodeJS.Proce
   const google = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'].filter(set)
   if (google.length === 1) problems.push(`GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET: only ${google[0]} is set — Google login needs both`)
 
-  const apple = ['APPLE_CLIENT_ID', 'APPLE_CLIENT_SECRET']
+  // The client secret is either static (APPLE_CLIENT_SECRET) or generated from the Apple key (APPLE_SIGN_IN_*), never both.
+  const appleKey = ['APPLE_SIGN_IN_TEAM_ID', 'APPLE_SIGN_IN_KEY_ID', 'APPLE_SIGN_IN_PRIVATE_KEY']
+  const appleKeySet = appleKey.filter(set)
+  if (appleKeySet.length > 0 && appleKeySet.length < appleKey.length) problems.push(`${appleKey.filter((name) => !set(name)).join(', ')}: not set, but ${appleKeySet.join(', ')} is — the generated Apple client secret needs all three`)
+  if (appleKeySet.length > 0 && set('APPLE_CLIENT_SECRET')) problems.push('APPLE_CLIENT_SECRET, APPLE_SIGN_IN_PRIVATE_KEY: both set — use the generated client secret or the static one, not both')
+  const apple = ['APPLE_CLIENT_ID', appleKeySet.length > 0 ? 'APPLE_SIGN_IN_PRIVATE_KEY' : 'APPLE_CLIENT_SECRET']
   const appleMissing = apple.filter((name) => !set(name))
-  if (appleMissing.length === 1) problems.push(`${appleMissing[0]}: not set, but the other Apple value is — Apple sign-in needs both`)
+  if (appleKeySet.length === 0 && appleMissing.length === 1) problems.push(`${appleMissing[0]}: not set, but the other Apple value is — Apple sign-in needs both`)
+  if (appleKeySet.length > 0 && !set('APPLE_CLIENT_ID')) problems.push('APPLE_CLIENT_ID: not set, but the Apple key is — the generated client secret names the Services ID')
   if (value('APPLE_SIGN_IN_ENABLED') === 'true' && appleMissing.length === apple.length) {
     problems.push(`${apple.join(', ')}: not set while APPLE_SIGN_IN_ENABLED is true — the Apple button would not appear`)
   }

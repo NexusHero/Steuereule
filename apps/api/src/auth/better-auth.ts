@@ -118,7 +118,7 @@ export interface CreateBetterAuthOptions {
   googleClientSecret?: string | undefined
   appleSignInEnabled?: boolean
   appleClientId?: string | undefined
-  appleClientSecret?: string | undefined
+  appleClientSecret?: string | (() => string) | undefined
   /** The app's bundle id: the audience of the identity token the native Sign in with Apple hands over (APPLE_BUNDLE_ID). */
   appleBundleIdentifier?: string | undefined
   rateLimitStorage?: ResettableRateLimitStorage
@@ -169,10 +169,13 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
       clientSecret: googleClientSecret,
     }
   }
-  if (appleSignInEnabled && appleClientId && appleClientSecret) {
+  if (appleSignInEnabled && appleClientId && appleClientSecret !== undefined) {
     socialProviders.apple = {
       clientId: appleClientId,
-      clientSecret: appleClientSecret,
+      // A getter, so a generated secret is renewed while the process runs (apple-client-secret.ts).
+      get clientSecret() {
+        return typeof appleClientSecret === 'function' ? appleClientSecret() : appleClientSecret
+      },
       // The web signs in with the Services ID (clientId); the app's identity token is issued for its bundle id.
       ...(appleBundleIdentifier ? { appBundleIdentifier: appleBundleIdentifier } : {}),
     }
