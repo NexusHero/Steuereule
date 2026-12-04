@@ -39,13 +39,14 @@ jobs:
       - name: Compare the norms
         id: check
         # Exit 1: a norm changed or is new. Exit 2: only some pages were unreachable (reported, not failed).
+        # Exit 3: the source answered nothing; the check stops after three norms in a row and the issue below says so.
         run: |
           set +e
           pnpm --filter @steuereule/api run laws:check
           code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
           cat "$LAW_WATCH_REPORT" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$code" = "1" ] || [ "$code" = "0" ] || [ "$code" = "2" ]; then exit 0; fi
+          if [ "$code" = "0" ] || [ "$code" = "1" ] || [ "$code" = "2" ] || [ "$code" = "3" ]; then exit 0; fi
           exit "$code"
       - name: Open or update the issue
         if: steps.check.outputs.code == '1'
@@ -58,4 +59,28 @@ jobs:
             gh issue comment "$number" --body-file "$LAW_WATCH_REPORT"
           else
             gh issue create --title "$title" --body-file "$LAW_WATCH_REPORT"
+          fi
+      # A source the runner cannot reach is no failure of this repository: the night stays green, and the gap is kept
+      # visible in one issue, commented each night it lasts and closed the first night the source answers again.
+      - name: Record that the source was not reachable
+        if: steps.check.outputs.code == '3'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Rechtsquellen-Wächter: gesetze-im-internet.de nicht erreichbar"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file "$LAW_WATCH_REPORT"
+          else
+            gh issue create --title "$title" --body-file "$LAW_WATCH_REPORT"
+          fi
+      - name: Close the unreachable issue once the source answers
+        if: steps.check.outputs.code == '0' || steps.check.outputs.code == '1' || steps.check.outputs.code == '2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Rechtsquellen-Wächter: gesetze-im-internet.de nicht erreichbar"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue close "$number" --comment "gesetze-im-internet.de antwortet wieder; der Abgleich lief am $(date -u +%F)."
           fi
