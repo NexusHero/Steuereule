@@ -13,9 +13,8 @@ case "$platform" in
     # When Gradle cannot resolve a plugin it names no reason; --info shows the repository answers. Only those lines
     # are kept, on failure.
     if ! ./gradlew assembleDebug --no-daemon --stacktrace --info > "${RUNNER_TEMP:-/tmp}/gradle.log" 2>&1; then
-      grep -E 'Resource missing|Could not (GET|HEAD|resolve)|status code|Received|Connect|SSL|What went wrong|BUILD FAILED' \
-        "${RUNNER_TEMP:-/tmp}/gradle.log" | head -n 80
-      tail -n 60 "${RUNNER_TEMP:-/tmp}/gradle.log"
+      grep -E 'Resource missing|Could not (GET|HEAD|resolve)|status code|SSL|Connection' "${RUNNER_TEMP:-/tmp}/gradle.log" | head -n 60 || true
+      grep -A 30 'What went wrong' "${RUNNER_TEMP:-/tmp}/gradle.log" | head -n 80 || true
       exit 1
     fi
     tail -n 5 "${RUNNER_TEMP:-/tmp}/gradle.log"
