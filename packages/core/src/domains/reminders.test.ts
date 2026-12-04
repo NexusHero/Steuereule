@@ -14,9 +14,9 @@ import {
 } from './reminders'
 
 describe('reminder kinds, channels and offsets (ADR-0118 §1, §6)', () => {
-  it('has the two kinds of the first cut, e-mail as the one channel, 7 and 1 day before', () => {
+  it('has the two kinds of the first cut, e-mail and push as channels, 7 and 1 day before', () => {
     expect(REMINDER_KINDS).toEqual(['objection-deadline', 'filing-deadline', 'new-tax-office-reports'])
-    expect(REMINDER_CHANNELS).toEqual(['email'])
+    expect(REMINDER_CHANNELS).toEqual(['email', 'push'])
     expect(REMINDER_OFFSETS_DAYS).toEqual([7, 1])
   })
 
@@ -24,6 +24,7 @@ describe('reminder kinds, channels and offsets (ADR-0118 §1, §6)', () => {
     expect(isReminderKind('filing-deadline')).toBe(true)
     expect(isReminderKind('newsletter')).toBe(false)
     expect(isReminderChannel('email')).toBe(true)
+    expect(isReminderChannel('push')).toBe(true)
     expect(isReminderChannel('sms')).toBe(false)
   })
 })

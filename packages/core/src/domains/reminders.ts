@@ -14,9 +14,9 @@ export const DEADLINE_REMINDER_KINDS: readonly DeadlineReminderKind[] = ['object
 export type ReminderKind = DeadlineReminderKind | 'new-tax-office-reports'
 export const REMINDER_KINDS: readonly ReminderKind[] = ['objection-deadline', 'filing-deadline', 'new-tax-office-reports']
 
-/** The channels a reminder goes out on (ADR-0118 §6). Web and app push follow as further values. */
-export type ReminderChannel = 'email'
-export const REMINDER_CHANNELS: readonly ReminderChannel[] = ['email']
+/** The channels a reminder goes out on (ADR-0118 §6): e-mail, and the native apps' push (ADR-0122 rule 11). Web push may follow. */
+export type ReminderChannel = 'email' | 'push'
+export const REMINDER_CHANNELS: readonly ReminderChannel[] = ['email', 'push']
 
 /** Days before the deadline a reminder is sent, fixed for the first cut (ADR-0118 §1). */
 export type ReminderOffset = 7 | 1

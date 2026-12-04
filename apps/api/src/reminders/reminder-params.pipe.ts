@@ -1,5 +1,5 @@
 import { Injectable, type PipeTransform } from '@nestjs/common'
-import { isReminderChannel, isReminderKind, REMINDER_KINDS, type ReminderChannel, type ReminderKind } from '@steuereule/core'
+import { isReminderChannel, isReminderKind, REMINDER_CHANNELS, REMINDER_KINDS, type ReminderChannel, type ReminderKind } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 
 /** A kind from the path, one of the closed set (ADR-0118 §1). */
@@ -16,6 +16,6 @@ export class ParseReminderKindPipe implements PipeTransform<unknown, ReminderKin
 export class ParseReminderChannelPipe implements PipeTransform<unknown, ReminderChannel> {
   transform(value: unknown): ReminderChannel {
     if (typeof value === 'string' && isReminderChannel(value)) return value
-    throw new InvalidInputError('REMINDER_CHANNEL_UNKNOWN', 'channel must be email.')
+    throw new InvalidInputError('REMINDER_CHANNEL_UNKNOWN', `channel must be one of ${REMINDER_CHANNELS.join(', ')}.`)
   }
 }
