@@ -44,7 +44,7 @@ describe('usePushRegistration', () => {
 
   it('survives a failing registration', async () => {
     const f = fixtures()
-    f.manager.register = vi.fn(async () => Promise.reject(new Error('offline')))
+    ;(f.manager as { register: unknown }).register = vi.fn(async () => Promise.reject(new Error('offline')))
     expect(() => renderHook(() => usePushRegistration(true, f.manager, f.system, () => undefined))).not.toThrow()
   })
 })

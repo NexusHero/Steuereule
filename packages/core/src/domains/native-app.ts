@@ -37,7 +37,9 @@ export function isAppVersionBelow(version: string, minimum: string): boolean {
   if (need === null) return false
   if (have === null) return true
   for (let i = 0; i < 3; i++) {
-    if (have[i] !== need[i]) return have[i] < need[i]
+    const a = have[i] ?? 0
+    const b = need[i] ?? 0
+    if (a !== b) return a < b
   }
   return false
 }

@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
-import { Linking, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { Linking, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
+import { ABSOLUTE_FILL } from './layout'
 import { currentNativePlatform, isNativeApp } from './platform'
 import { storeUrlFor } from './storeUrls'
 import { useConnectivity } from './useConnectivity'
@@ -61,7 +62,7 @@ export function OfflineNotice() {
 
 function makeStyles(t: UiTheme) {
   const overlay: ViewStyle = {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
     backgroundColor: t.color.grund,
     alignItems: 'center',
     justifyContent: 'center',

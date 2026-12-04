@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AppState, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { AppState, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
+import { ABSOLUTE_FILL } from './layout'
 import { useAccountSession } from '../../auth/useAccountSession'
 import { biometricAuth, type BiometricAuth } from './biometricAuth'
 import { readBiometricLock, readBiometricOffered, writeBiometricLock, writeBiometricOffered } from './biometricPreference'
@@ -122,7 +123,7 @@ function BiometricOffer({ auth }: { readonly auth: BiometricAuth }) {
 
 function makeStyles(t: UiTheme) {
   const overlay: ViewStyle = {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
     backgroundColor: t.color.grund,
     alignItems: 'center',
     justifyContent: 'center',
@@ -132,7 +133,7 @@ function makeStyles(t: UiTheme) {
   const heading: TextStyle = { ...t.type.title, color: t.color.tinte, textAlign: 'center' }
   const body: TextStyle = { ...t.type.body, color: t.color.tinte2, textAlign: 'center' }
   const error: TextStyle = { ...t.type.body, color: t.color.fehler, textAlign: 'center' }
-  const offerBackdrop: ViewStyle = { ...StyleSheet.absoluteFillObject, justifyContent: 'flex-end', padding: t.space.s4 }
+  const offerBackdrop: ViewStyle = { ...ABSOLUTE_FILL, justifyContent: 'flex-end', padding: t.space.s4 }
   const offerCard: ViewStyle = { padding: t.space.s4, gap: t.space.s3 }
   const offerHeading: TextStyle = { ...t.type.cardTitle, color: t.color.tinte }
   const offerBody: TextStyle = { ...t.type.body, color: t.color.tinte2 }
