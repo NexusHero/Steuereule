@@ -5673,6 +5673,9 @@
     "ungueltig": "Dieser Link ist ungültig. Deine Erinnerungen stellst du im Profil ein.",
     "fehler": "Das hat nicht geklappt. Versuche es später noch einmal.",
     "zumProfil": "Zu den Erinnerungen im Profil",
-    "fertigBelegabruf": "Du bekommst keine E-Mails zu neuen Meldungen vom Finanzamt mehr. Der Abruf selbst läuft weiter."
+    "fertigBelegabruf": "Du bekommst keine E-Mails zu neuen Meldungen vom Finanzamt mehr. Der Abruf selbst läuft weiter.",
+    "fertigVorauszahlung": "Du bekommst keine Erinnerungen an Vorauszahlungstermine mehr.",
+    "fertigFreibetrag": "Du bekommst keine Erinnerungen mehr, wenn dein Lohnsteuer-Freibetrag ausläuft.",
+    "fertigLohnsteuerbescheinigung": "Du bekommst keine Hinweise mehr zur Lohnsteuerbescheinigung."
   }
 }

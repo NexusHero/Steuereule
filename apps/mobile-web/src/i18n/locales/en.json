@@ -5673,6 +5673,9 @@
     "ungueltig": "This link is not valid. You can set your reminders in your profile.",
     "fehler": "That did not work. Please try again later.",
     "zumProfil": "To the reminders in your profile",
-    "fertigBelegabruf": "You no longer get e-mails about new reports from the tax office. The retrieval itself goes on."
+    "fertigBelegabruf": "You no longer get e-mails about new reports from the tax office. The retrieval itself goes on.",
+    "fertigVorauszahlung": "You will no longer get reminders of prepayment dates.",
+    "fertigFreibetrag": "You will no longer get reminders when your wage tax allowance runs out.",
+    "fertigLohnsteuerbescheinigung": "You will no longer get notices about the wage tax certificate."
   }
 }

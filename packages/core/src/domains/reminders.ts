@@ -132,7 +132,7 @@ export function wageTaxAllowanceValidUntil(validThroughYear: number): string {
 }
 
 /**
- * The end of the allowances an account recorded (#650), one reminder per end: a record of each year of a two-year
+ * The end of the allowances an account recorded (#650, § 39a EStG), one reminder per end: a record of each year of a two-year
  * validity names the same end, and the latest record stands for it.
  */
 export function wageTaxAllowanceExpiryDeadlines(records: readonly { readonly taxYear: number; readonly validThroughYear: number }[]): ReminderDeadline[] {
