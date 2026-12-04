@@ -1,6 +1,6 @@
 // ADR-0118 §2, §3, §8, §9: the planner forms the due reminders from the deadlines the app shows, sends each at most
 // once per channel, even when two runs race, and only to an account that switched the kind on.
-import { appealDeadline, filingDeadlineFor } from '@steuereule/core'
+import { appealDeadline, filingDeadlineFor, type ReminderKind } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import type { ReminderChannelAdapter, ReminderDispatch } from '../src/reminders/reminder-channel.js'
 import { ReminderPlanner } from '../src/reminders/reminder-planner.js'
@@ -49,7 +49,7 @@ function setup(accounts: Record<string, Partial<FakeAccount>>) {
   return { repository, channel, planner }
 }
 
-const consent = (repository: FakeReminderRepository, userId: string, kind: 'objection-deadline' | 'filing-deadline') => repository.grant(userId, kind, 'email', new Date('2026-11-01T00:00:00Z'))
+const consent = (repository: FakeReminderRepository, userId: string, kind: ReminderKind) => repository.grant(userId, kind, 'email', new Date('2026-11-01T00:00:00Z'))
 
 describe('ReminderPlanner.run', () => {
   it('sends nothing without a consent, even with a deadline in its window', async () => {
@@ -141,7 +141,7 @@ describe('ReminderPlanner.run', () => {
     await consent(repository, 'a', 'objection-deadline')
     await planner.run(NOW)
     await planner.run(new Date('2026-11-22T11:00:00Z'))
-    expect(channel.sent.map((dispatch) => dispatch.reminder.offsetDays)).toEqual([7, 1])
+    expect(channel.sent.map((dispatch) => ('offsetDays' in dispatch.reminder ? dispatch.reminder.offsetDays : null))).toEqual([7, 1])
   })
 
   it('releases a failed send so a later run of the day tries again', async () => {
@@ -174,5 +174,41 @@ describe('ReminderPlanner.run', () => {
     const result = await planner.run(NOW)
     expect(result.retentionDeleted).toBe(1)
     expect([...repository.deliveries.values()].map((row) => row.key.deadlineOn)).toEqual(['2026-10-17'])
+  })
+})
+
+describe('ReminderPlanner.notifyPrefill (ADR-0121 rule 11)', () => {
+  it('tells an account that switched the notice on which years got new reports, and leads to „Prüfen & bestätigen“', async () => {
+    const { repository, channel, planner } = setup({ a: {} })
+    await consent(repository, 'a', 'new-tax-office-reports')
+    expect(await planner.notifyPrefill([{ userId: 'a', changedYears: [2025, 2024] }], NOW)).toEqual({ sent: 1, alreadyClaimed: 0, failed: 0 })
+    expect(channel.sent).toHaveLength(1)
+    expect(channel.sent[0]).toMatchObject({ to: 'a@beispiel.de', reminder: { kind: 'new-tax-office-reports', taxYears: [2025, 2024] }, appUrl: 'https://app.example/app/steuerjahr/2025/bestaetigung' })
+  })
+
+  it('sends nothing without that consent: a deadline consent is not one, and an unverified address gets nothing', async () => {
+    const { repository, channel, planner } = setup({ a: {}, b: { emailVerified: false } })
+    await consent(repository, 'a', 'filing-deadline')
+    await consent(repository, 'b', 'new-tax-office-reports')
+    await planner.notifyPrefill([{ userId: 'a', changedYears: [2025] }, { userId: 'b', changedYears: [2025] }], NOW)
+    expect(channel.sent).toEqual([])
+  })
+
+  it('sends once a day, even when two runs race, and a failed send is tried again', async () => {
+    const { repository, channel, planner } = setup({ a: {} })
+    await consent(repository, 'a', 'new-tax-office-reports')
+    channel.failNext = 1
+    expect((await planner.notifyPrefill([{ userId: 'a', changedYears: [2025] }], NOW)).failed).toBe(1)
+    await Promise.all([planner.notifyPrefill([{ userId: 'a', changedYears: [2025] }], NOW), planner.notifyPrefill([{ userId: 'a', changedYears: [2025] }], NOW)])
+    expect(channel.sent).toHaveLength(1)
+    await planner.notifyPrefill([{ userId: 'a', changedYears: [2025] }], new Date('2026-11-23T11:00:00Z'))
+    expect(channel.sent).toHaveLength(2)
+  })
+
+  it('the deadline run never sends the notice: it has no deadline', async () => {
+    const { repository, channel, planner } = setup({ a: { taxYears: [{ taxYear: 2025, status: 'entwurf' }] } })
+    await consent(repository, 'a', 'new-tax-office-reports')
+    await planner.run(NOW)
+    expect(channel.sent).toEqual([])
   })
 })

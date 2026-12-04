@@ -4,6 +4,8 @@ export type Provenance =
   /** `clientId` says which connection wrote it; the name is only what the user reads (ADR-0052 amendment 4). */
   | { readonly kind: 'assistent'; readonly name: string; readonly receiptId?: string; readonly clientId?: string }
   | { readonly kind: 'beleg'; readonly receiptId: string }
+  /** A report retrieved from the tax office (Belegabruf, ADR-0121). */
+  | { readonly kind: 'finanzamt'; readonly reportId: string }
 
 export interface Proposal {
   readonly value: string | null
@@ -94,12 +96,21 @@ export interface WriteAttempt {
 export function decideWriting({ key, existing, currentValue, newValue, provenance }: WriteAttempt): WriteDecision {
   if (provenance.kind === 'nutzer') return { kind: 'schreiben', marking: null }
   if (newValue === currentValue) return { kind: 'unveraendert' }
-  const isProtected = existing === null ? currentValue !== null : existing.confirmed
+  const isProtected = provenance.kind === 'finanzamt' ? protectedFromReport(existing, currentValue) : existing === null ? currentValue !== null : existing.confirmed
   if (isProtected) {
     const basis: Marking = existing ?? { key, provenance: { kind: 'nutzer' }, confirmed: true, value: currentValue, proposal: null }
     return { kind: 'vorschlag', marking: { ...basis, proposal: { value: newValue, provenance } } }
   }
   return { kind: 'schreiben', marking: { key, provenance, confirmed: false, proposal: null, value: newValue } }
+}
+
+/**
+ * A report never replaces a value of another origin, confirmed or not (ADR-0121 rule 3): it is offered
+ * beside it. Only its own unconfirmed value gives way, to the corrected report.
+ */
+function protectedFromReport(existing: Marking | null, currentValue: string | null): boolean {
+  if (currentValue === null) return existing?.confirmed ?? false
+  return existing === null || existing.confirmed || existing.provenance.kind !== 'finanzamt'
 }
 
 export function missingConfirmations(markings: readonly Marking[]): string[] {
@@ -131,5 +142,7 @@ export function provenanceText(provenance: Provenance): string {
       return provenance.receiptId === undefined ? `Assistent: ${provenance.name}` : `Assistent: ${provenance.name}, aus Beleg`
     case 'beleg':
       return 'Aus Beleg'
+    case 'finanzamt':
+      return 'Vom Finanzamt'
   }
 }

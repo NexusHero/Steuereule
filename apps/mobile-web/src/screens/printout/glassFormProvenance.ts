@@ -21,6 +21,8 @@ export function formatProvenanceBadge(
         : tr('bestaetigung.herkunft.assistent', { name: provenance.name })
     case 'beleg':
       return tr('bestaetigung.herkunft.beleg')
+    case 'finanzamt':
+      return tr('bestaetigung.herkunft.finanzamt')
   }
 }
 

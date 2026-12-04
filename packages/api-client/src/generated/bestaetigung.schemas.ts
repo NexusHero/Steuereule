@@ -47,6 +47,7 @@ export const ProvenanceDtoKind = {
   uebernahme: 'uebernahme',
   assistent: 'assistent',
   beleg: 'beleg',
+  finanzamt: 'finanzamt',
 } as const;
 
 export interface ProvenanceDto {
@@ -57,6 +58,8 @@ export interface ProvenanceDto {
   receiptId?: string;
   /** Quelljahr der Jahresübernahme (art = uebernahme). */
   lastYear?: number;
+  /** Die Meldung vom Finanzamt, aus der der Wert stammt (art = finanzamt, ADR-0121). */
+  reportId?: string;
 }
 
 export interface ProposalDto {

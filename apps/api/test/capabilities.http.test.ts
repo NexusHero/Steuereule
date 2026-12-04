@@ -23,7 +23,18 @@ describe('GET /v1/capabilities', () => {
     ;({ app } = await buildTestApp())
     const response = await app.inject({ method: 'GET', url: '/v1/capabilities' })
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toEqual({ selbststaendig: true, runningTaxYear: runningTaxYear(), eulenStimme: expect.any(Boolean) })
+    expect(response.json()).toEqual({ selbststaendig: true, runningTaxYear: runningTaxYear(), eulenStimme: expect.any(Boolean), belegabruf: false })
+  })
+
+  it('reports the Belegabruf on only with the synthetic source off a deployment (ADR-0121)', async () => {
+    process.env.BELEGABRUF_FAKE = 'on'
+    try {
+      ;({ app } = await buildTestApp())
+      const response = await app.inject({ method: 'GET', url: '/v1/capabilities' })
+      expect(response.json()).toMatchObject({ belegabruf: true })
+    } finally {
+      delete process.env.BELEGABRUF_FAKE
+    }
   })
 
   it('reports the switch off', async () => {

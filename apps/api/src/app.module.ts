@@ -44,6 +44,7 @@ import { LinkModule } from './link/link.module.js'
 import { HouseholdModule } from './household/household.module.js'
 import { OwlModeModule } from './owl-mode/owl-mode.module.js'
 import { RemindersModule } from './reminders/reminders.module.js'
+import { PrefillModule } from './prefill/prefill.module.js'
 import { SpeechModule } from './speech/speech.module.js'
 import { AdvisorModule } from './advisor/advisor.module.js'
 import { AdvisorPortsModule } from './advisor/advisor-ports.module.js'
@@ -106,6 +107,7 @@ import { DomainErrorFilter } from './common/domain-error.filter.js'
     HouseholdModule,
     OwlModeModule,
     RemindersModule,
+    PrefillModule,
     SpeechModule,
     AdvisorModule,
     McpModule,

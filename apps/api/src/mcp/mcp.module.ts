@@ -46,6 +46,8 @@ import { RENTAL_REPOSITORY } from '../rental/rental.repository.js'
 import { UnlockService } from '../unlock/unlock.service.js'
 import { YEAR_HISTORY_REPOSITORY } from '../year-history/year-history.repository.js'
 import { PrismaYearHistoryRepository } from '../year-history/year-history.repository.prisma.js'
+import { PrefillModule } from '../prefill/prefill.module.js'
+import { PrefillService } from '../prefill/prefill.service.js'
 
 /**
  * Where each collaborator of the tools comes from, by its name in `McpDeps`. A class token is checked against
@@ -73,6 +75,7 @@ export const MCP_DEP_TOKENS: { readonly [K in keyof McpDeps]-?: Type<NonNullable
   tasks: AssistantTaskService,
   business: BusinessService,
   years: YEAR_HISTORY_REPOSITORY,
+  prefill: PrefillService,
 }
 const MCP_DEP_NAMES = Object.keys(MCP_DEP_TOKENS) as (keyof McpDeps)[]
 
@@ -97,6 +100,7 @@ export const mcpDepsProvider: FactoryProvider<McpDeps> = {
     MasterDataModule,
     AuditModule,
     InterviewModule,
+    PrefillModule,
     TaxEstimateModule,
     LinkModule,
     ChildrenModule,

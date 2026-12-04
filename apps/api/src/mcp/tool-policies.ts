@@ -42,6 +42,7 @@ export const TOOL_POLICIES: Readonly<Record<string, ToolPolicy>> = {
   maske_lesen: read('Maske lesen'),
   haushalt_ueberblick: read('Haushalt im Überblick'),
   belege_auflisten: read('Belege auflisten'),
+  meldungen_vom_finanzamt: read('Meldungen vom Finanzamt'),
   maske_eintragen: write('Wert eintragen'),
   maske_eintragen_stapel: write('Mehrere Werte eintragen'),
   maske_felder: read('Felder einer Maske'),

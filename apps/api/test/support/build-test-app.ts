@@ -62,6 +62,10 @@ import { FakeOwlCardDismissalRepository, FakeOwlSettingRepository } from '../fak
 import { FakePersonalDataConsentRepository } from '../fakes/fake-personal-data-consent.repository.js'
 import { FakeReminderRepository } from '../fakes/fake-reminder.repository.js'
 import { REMINDER_REPOSITORY } from '../../src/reminders/reminder.repository.js'
+import { PREFILL_REPOSITORY } from '../../src/prefill/prefill.repository.js'
+import { PREFILL_SOURCE, type PrefillSource } from '../../src/prefill/prefill-source.js'
+import { UnavailablePrefillSource } from '../../src/prefill/unavailable-prefill-source.js'
+import { FakePrefillRepository } from '../fakes/fake-prefill.repository.js'
 import { PERSONAL_DATA_CONSENT_REPOSITORY } from '../../src/owl-mode/personal-data-consent.repository.js'
 import { FakePdfRenderer } from '../fakes/fake-pdf-renderer.js'
 import { FakeTaxDataExportRepository } from '../fakes/fake-tax-data-export.repository.js'
@@ -89,6 +93,8 @@ export async function buildTestApp(options?: {
    * (ADR-0117) unless `twoFactorEnabled: false` says otherwise; `providers` are its sign-in methods
    * (default: a password).
    */
+  /** The Belegabruf's source (ADR-0121); unavailable unless a test hands one in. */
+  prefillSource?: PrefillSource
   sessionsByToken?: Readonly<Record<string, string | { userId: string; emailVerified?: boolean; twoFactorEnabled?: boolean; providers?: readonly string[] }>>
   /** The day the prepayment proposal (ADR-0119) takes as today, so its open due dates do not move with the calendar. */
   prepaymentToday?: string
@@ -227,6 +233,10 @@ export async function buildTestApp(options?: {
     .useValue(personalDataConsentRepository)
     .overrideProvider(REMINDER_REPOSITORY)
     .useValue(reminderRepository)
+    .overrideProvider(PREFILL_REPOSITORY)
+    .useValue(new FakePrefillRepository())
+    .overrideProvider(PREFILL_SOURCE)
+    .useValue(options?.prefillSource ?? new UnavailablePrefillSource())
     .overrideProvider(ACCOUNT_IDENTITY_REPOSITORY)
     .useValue(accountIdentityRepository)
     .overrideProvider(PDF_RENDERER)

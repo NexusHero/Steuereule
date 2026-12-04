@@ -83,6 +83,7 @@ const ORDINARY_CONTROLLERS: Readonly<Record<string, string>> = {
   PensionController: 'Own mask rows.',
   ReminderRunController: 'The scheduled reminder run, called by Cloud Scheduler with its OIDC token; no session.',
   ReminderUnsubscribeController: 'Turns a reminder off with the signed token of the e-mail; it can only take something away, never hand anything out.',
+  PrefillController: 'The Belegabruf of the own account (ADR-0121): the reports go from the tax office to the account that holds the tax ID, nothing is handed to the caller beyond what the masks show; verified e-mail and no assistant.',
   RemindersController: 'The reminder switches of the own account (ADR-0118): they decide whether a deadline reminder goes to the verified address, nothing is handed out.',
   PrintoutController: 'Own printout checks and templates; the two PDFs hold the whole return and take the step-up like the account export (audit 2026-12-02).',
   ProfileController: 'Own profile.',

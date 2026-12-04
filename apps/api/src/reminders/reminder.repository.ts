@@ -1,4 +1,4 @@
-import type { ReminderChannel, ReminderKind, ReminderOffset } from '@steuereule/core'
+import type { NOTICE_OFFSET_DAYS, ReminderChannel, ReminderKind, ReminderOffset } from '@steuereule/core'
 
 export const REMINDER_REPOSITORY = Symbol('REMINDER_REPOSITORY')
 
@@ -29,7 +29,8 @@ export interface ReminderDeliveryKey {
   readonly taxYear: number
   /** ISO yyyy-mm-dd. */
   readonly deadlineOn: string
-  readonly offsetDays: ReminderOffset
+  /** The days before the deadline; `NOTICE_OFFSET_DAYS` for a notice without one, logged under the day it went out. */
+  readonly offsetDays: ReminderOffset | typeof NOTICE_OFFSET_DAYS
   readonly channel: ReminderChannel
 }
 
@@ -41,6 +42,8 @@ export interface ReminderRepository {
   revoke(userId: string, kind: ReminderKind, channel: ReminderChannel, at: Date): Promise<void>
   /** The next page of recipients after `afterUserId` (ordered by id), at most `limit`. */
   listRecipients(afterUserId: string | null, limit: number): Promise<ReminderRecipient[]>
+  /** One account as the run sees it, with its verified address and standing consents; null without either. */
+  findRecipient(userId: string): Promise<ReminderRecipient | null>
   /** Inserts the delivery row; false when another run holds it already (the unique index). */
   claimDelivery(key: ReminderDeliveryKey): Promise<boolean>
   markSent(key: ReminderDeliveryKey, at: Date): Promise<void>

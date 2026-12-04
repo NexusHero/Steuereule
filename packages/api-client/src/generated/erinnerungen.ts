@@ -201,7 +201,7 @@ export type remindersControllerSetReminderResponseError = (remindersControllerSe
   headers: Headers;
 };
 
-export const getRemindersControllerSetReminderUrl = (kind: 'objection-deadline' | 'filing-deadline',
+export const getRemindersControllerSetReminderUrl = (kind: 'objection-deadline' | 'filing-deadline' | 'new-tax-office-reports',
     channel: 'email',) => {
 
 
@@ -210,7 +210,7 @@ export const getRemindersControllerSetReminderUrl = (kind: 'objection-deadline' 
   return `/v1/erinnerungen/${kind}/${channel}`
 }
 
-export const remindersControllerSetReminder = async (kind: 'objection-deadline' | 'filing-deadline',
+export const remindersControllerSetReminder = async (kind: 'objection-deadline' | 'filing-deadline' | 'new-tax-office-reports',
     channel: 'email',
     setReminderDto: SetReminderDto, options?: Parameters<typeof httpClient>[1]): Promise<remindersControllerSetReminderResponseSuccess> => {
 
@@ -259,7 +259,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RemindersControllerSetReminderMutationResult = NonNullable<Awaited<ReturnType<typeof remindersControllerSetReminder>>>
     export type RemindersControllerSetReminderMutationBody = SetReminderDto
     export type RemindersControllerSetReminderMutationError = void
-    export type RemindersControllerSetReminderMutationVariables = {kind: 'objection-deadline' | 'filing-deadline';channel: 'email';data: SetReminderDto}
+    export type RemindersControllerSetReminderMutationVariables = {kind: 'objection-deadline' | 'filing-deadline' | 'new-tax-office-reports';channel: 'email';data: SetReminderDto}
 
     export const useRemindersControllerSetReminder = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof remindersControllerSetReminder>>, TError,RemindersControllerSetReminderMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}

@@ -21,7 +21,7 @@ import { useConfirmAction } from '../../confirm/useConfirmAction'
 import { makePrivacyStyles } from '../privacy/styles'
 import { ErrorState, LoadingState } from '../shared/ScreenState'
 import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
-import { fieldLabelText, instanceText, valueText } from './confirmationText'
+import { fieldLabelText, instanceText, valueText } from '../shared/confirmationText'
 import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
 
 /** The masks „Einzeln ändern“ can open. A booking has none: its draft is taken or dropped on this screen. */
@@ -47,6 +47,8 @@ function provenanceText(tr: Tr, h: ProvenanceDto): string {
       return h.receiptId ? tr('bestaetigung.herkunft.assistentBeleg', { name: h.name }) : tr('bestaetigung.herkunft.assistent', { name: h.name })
     case 'beleg':
       return tr('bestaetigung.herkunft.beleg')
+    case 'finanzamt':
+      return tr('bestaetigung.herkunft.finanzamt')
   }
 }
 

@@ -1,6 +1,6 @@
-import { dueReminder, filingReminderDeadline, objectionReminderDeadline, type ReminderDeadline, type ReminderKind } from '@steuereule/core'
+import { dueReminder, filingReminderDeadline, NOTICE_OFFSET_DAYS, objectionReminderDeadline, type DeadlineReminderKind, type ReminderDeadline } from '@steuereule/core'
 import { todayInBerlin } from '../deadlines/deadlines.service.js'
-import type { ReminderChannelAdapter, ReminderUnsubscribeLinks } from './reminder-channel.js'
+import type { ReminderChannelAdapter, ReminderNotice, ReminderUnsubscribeLinks } from './reminder-channel.js'
 import type { ReminderDeliveryKey, ReminderRecipient, ReminderRepository } from './reminder.repository.js'
 
 /** ADR-0118 §9: a delivery row outlives its deadline day by this many days. */
@@ -24,9 +24,21 @@ export interface ReminderRunResult {
 }
 
 /** Where a reminder of each kind leads: the Bescheidprüfung, or the submission of the year. */
-const APP_PATH: Readonly<Record<ReminderKind, (taxYear: number) => string>> = {
+const APP_PATH: Readonly<Record<DeadlineReminderKind, (taxYear: number) => string>> = {
   'objection-deadline': (taxYear) => `/app/steuerjahr/${taxYear}/bescheid`,
   'filing-deadline': (taxYear) => `/app/steuerjahr/${taxYear}/abgabe`,
+}
+
+/** An account whose weekly Belegabruf found new or corrected reports, with their years, newest first. */
+export interface PrefillNoticeTarget {
+  readonly userId: string
+  readonly changedYears: readonly number[]
+}
+
+export interface PrefillNoticeResult {
+  readonly sent: number
+  readonly alreadyClaimed: number
+  readonly failed: number
 }
 
 function deadlinesOf(recipient: ReminderRecipient): ReminderDeadline[] {
@@ -92,22 +104,47 @@ export class ReminderPlanner {
         const adapter = this.channels.get(consent.channel)
         if (adapter === undefined) continue
         const key: ReminderDeliveryKey = { userId: recipient.userId, kind: due.kind, taxYear: due.taxYear, deadlineOn: due.endsOn, offsetDays: due.offsetDays, channel: consent.channel }
-        if (!(await this.repository.claimDelivery(key))) {
-          outcome.alreadyClaimed += 1
-          continue
-        }
-        try {
-          await adapter.deliver({ to: recipient.email, reminder: due, appUrl: `${this.options.appUrl}${APP_PATH[due.kind](due.taxYear)}`, unsubscribe: this.options.unsubscribe(key) })
-        } catch {
-          // The claim goes back, so the next run of the day tries again; the address is not logged.
-          await this.repository.releaseDelivery(key)
-          outcome.failed += 1
-          continue
-        }
-        await this.repository.markSent(key, now)
-        outcome.sent += 1
+        outcome[await this.send(adapter, key, recipient.email, due, `${this.options.appUrl}${APP_PATH[due.kind](due.taxYear)}`, now)] += 1
       }
     }
     return outcome
+  }
+
+  /**
+   * ADR-0121 rule 11: the notice to each account whose background retrieval found new or corrected reports, on every
+   * channel it switched the notice on. One notice per account and day, logged like a reminder (claimed before it is
+   * sent), so two racing runs send it once.
+   */
+  async notifyPrefill(targets: readonly PrefillNoticeTarget[], now: Date): Promise<PrefillNoticeResult> {
+    const today = todayInBerlin(now)
+    const outcome = { sent: 0, alreadyClaimed: 0, failed: 0 }
+    for (const target of targets) {
+      const newest = target.changedYears[0]
+      if (newest === undefined) continue
+      const recipient = await this.repository.findRecipient(target.userId)
+      if (recipient === null) continue
+      for (const consent of recipient.consents.filter((candidate) => candidate.kind === 'new-tax-office-reports')) {
+        const adapter = this.channels.get(consent.channel)
+        if (adapter === undefined) continue
+        const key: ReminderDeliveryKey = { userId: target.userId, kind: 'new-tax-office-reports', taxYear: newest, deadlineOn: today, offsetDays: NOTICE_OFFSET_DAYS, channel: consent.channel }
+        const notice: ReminderNotice = { kind: 'new-tax-office-reports', taxYears: target.changedYears }
+        outcome[await this.send(adapter, key, recipient.email, notice, `${this.options.appUrl}/app/steuerjahr/${newest}/bestaetigung`, now)] += 1
+      }
+    }
+    return outcome
+  }
+
+  /** Claims, sends and marks one message; a failed send gives its claim back, so a later run tries again. */
+  private async send(adapter: ReminderChannelAdapter, key: ReminderDeliveryKey, to: string, reminder: ReminderNotice, appUrl: string, now: Date): Promise<'sent' | 'alreadyClaimed' | 'failed'> {
+    if (!(await this.repository.claimDelivery(key))) return 'alreadyClaimed'
+    try {
+      await adapter.deliver({ to, reminder, appUrl, unsubscribe: this.options.unsubscribe(key) })
+    } catch {
+      // The address is not logged.
+      await this.repository.releaseDelivery(key)
+      return 'failed'
+    }
+    await this.repository.markSent(key, now)
+    return 'sent'
   }
 }

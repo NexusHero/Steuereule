@@ -17,6 +17,7 @@ export interface UnsubscribeScreenProps {
 const DONE: Readonly<Record<UnsubscribeResponseDto['kind'], string>> = {
   'objection-deadline': 'erinnerungAbmelden.fertigEinspruch',
   'filing-deadline': 'erinnerungAbmelden.fertigAbgabe',
+  'new-tax-office-reports': 'erinnerungAbmelden.fertigBelegabruf',
 }
 
 type Stage = { readonly name: 'ask' } | { readonly name: 'done'; readonly kind: UnsubscribeResponseDto['kind'] } | { readonly name: 'invalid' }

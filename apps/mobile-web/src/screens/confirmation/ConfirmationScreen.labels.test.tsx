@@ -10,7 +10,7 @@ import { createAppI18n } from '../../i18n/app-i18n'
 import { APP_NS } from '../../i18n/resources'
 import { server } from '../../../test/test-msw-server'
 import { ConfirmationScreen } from './ConfirmationScreen'
-import { fieldLabelText, instanceText, valueText } from './confirmationText'
+import { fieldLabelText, instanceText, valueText } from '../shared/confirmationText'
 import { renderWithQuery } from '../../../test/test-render'
 
 const i18n = createAppI18n('de')

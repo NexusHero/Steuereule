@@ -10,6 +10,7 @@ import { ageAtYearEnd, churchTaxLiableFrom, readView, stateOfPostalCode } from '
 function sourceOf(provenance: Provenance | undefined, assistant: AssistantSessionInfo): string {
   if (provenance === undefined || provenance.kind === 'nutzer') return 'nutzer'
   if (provenance.kind === 'assistent') return isOwnProvenance(provenance, assistant) ? 'du' : 'anderer-assistent'
+  if (provenance.kind === 'finanzamt') return 'finanzamt'
   return provenance.kind === 'uebernahme' ? 'jahresuebernahme' : 'beleg'
 }
 
@@ -34,7 +35,7 @@ export function registerReadTools(session: McpSession, deps: McpDeps): void {
 
   server.tool(
     'maske_lesen',
-    'Liest die eingetragenen Werte einer Maske zurück, je Feld mit Stand (bestaetigt, unbestaetigt, vorschlag-offen, leer) und Herkunft (nutzer, du, anderer-assistent, jahresuebernahme, beleg). Beträge und Auswahlwerte im Klartext; Persönliches nur abgeleitet (Alter, Bundesland, kirchensteuerpflichtig) oder als „gesetzt“. Nutze es, um eigene Einträge zu prüfen, bevor du den Nutzer bestätigen lässt.',
+    'Liest die eingetragenen Werte einer Maske zurück, je Feld mit Stand (bestaetigt, unbestaetigt, vorschlag-offen, leer) und Herkunft (nutzer, du, anderer-assistent, jahresuebernahme, beleg, finanzamt). Beträge und Auswahlwerte im Klartext; Persönliches nur abgeleitet (Alter, Bundesland, kirchensteuerpflichtig) oder als „gesetzt“. Nutze es, um eigene Einträge zu prüfen, bevor du den Nutzer bestätigen lässt.',
     {
       taxYear: taxYearArg(),
       screen: screenArg(),

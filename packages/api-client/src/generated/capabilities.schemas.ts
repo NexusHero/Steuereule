@@ -12,5 +12,7 @@ export interface AppCapabilitiesDto {
   runningTaxYear: number;
   /** ADR-0115: this deployment has a voice for the owl. On, the app has answers spoken by the server; off, it reads them with the device's own voice where there is one. */
   eulenStimme: boolean;
+  /** Whether the retrieval of reports from the tax office (Belegabruf, ADR-0121) is set up; off, the app shows nothing of it. */
+  belegabruf: boolean;
 }
 

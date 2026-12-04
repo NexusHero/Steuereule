@@ -36,6 +36,7 @@ import {
   getAssistantsControllerListConnectedMockHandler,
   getAccountSecondFactorControllerStatusMockHandler,
   getRemindersControllerGetSettingsMockHandler,
+  getPrefillControllerGetStateMockHandler,
   getPrepaymentControllerGetMockHandler,
 } from '@steuereule/api-client/msw'
 import { SALARY_CERTIFICATE_FIELDS } from '@steuereule/core'
@@ -376,7 +377,7 @@ export const server = setupServer(
   // suite overrides it with real figures where the numbers are the point.
   getCockpitControllerGetCockpitSummaryMockHandler(null),
   // The self-employment switch off, as the vitest env pins it (ADR-0101 §20); a suite that needs it on overrides.
-  getCapabilitiesControllerGetCapabilitiesMockHandler({ selbststaendig: false, runningTaxYear: 2026, eulenStimme: false }),
+  getCapabilitiesControllerGetCapabilitiesMockHandler({ selbststaendig: false, runningTaxYear: 2026, eulenStimme: false, belegabruf: false }),
   // Ticket 10 (Slice 1) — the Beleg-Posteingang: a fresh guest genuinely has no Belege yet,
   // so the default inbox is the honest empty list. Present by default so shell-level tests
   // that pass through the Belege tab don't each have to stub it; BelegeScreen's own suite
@@ -414,8 +415,11 @@ export const server = setupServer(
     settings: [
       { kind: 'objection-deadline', channel: 'email', enabled: false },
       { kind: 'filing-deadline', channel: 'email', enabled: false },
+      { kind: 'new-tax-office-reports', channel: 'email', enabled: false },
     ],
   }),
+  // ADR-0121 rule 16 — the Belegabruf stays invisible until a source is set up.
+  getPrefillControllerGetStateMockHandler({ verfuegbar: false, status: 'keiner', beantragtAm: null, briefErwartetAm: null, letzterAbrufAm: null }),
   // ADR-0117 — an account is taken to have its second factor; a test of the setup gate says otherwise.
   getAccountSecondFactorControllerStatusMockHandler({ required: true, enabled: true }),
   // #451 slice 3 — the Arbeitstage mask reads the address for the holiday region; a fresh

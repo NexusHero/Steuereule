@@ -96,6 +96,39 @@ describe('entscheideSchreibung — der Nutzer gewinnt (ADR-0052 §7)', () => {
   })
 })
 
+describe('entscheideSchreibung — a report from the tax office (ADR-0121 rule 3)', () => {
+  const FA = { kind: 'finanzamt', reportId: 'm1' } as const
+
+  it('fills an empty field, unconfirmed, with its origin', () => {
+    expect(decideWriting({ key: 'lstb.lohnsteuer', existing: null, currentValue: null, newValue: '5100', provenance: FA })).toEqual({
+      kind: 'schreiben',
+      marking: { key: 'lstb.lohnsteuer', provenance: FA, confirmed: false, proposal: null, value: '5100' },
+    })
+  })
+
+  it('never replaces a value of another origin, even an unconfirmed carry-over: it is offered beside it', () => {
+    const carried = unconfirmed('lstb.lohnsteuer', '4900')
+    expect(decideWriting({ key: 'lstb.lohnsteuer', existing: carried, currentValue: '4900', newValue: '5100', provenance: FA })).toEqual({
+      kind: 'vorschlag',
+      marking: { ...carried, proposal: { value: '5100', provenance: FA } },
+    })
+  })
+
+  it('a corrected report replaces its own unconfirmed value', () => {
+    const own: Marking = { key: 'lstb.lohnsteuer', provenance: FA, confirmed: false, proposal: null, value: '5100' }
+    const corrected = { kind: 'finanzamt', reportId: 'm2' } as const
+    expect(decideWriting({ key: 'lstb.lohnsteuer', existing: own, currentValue: '5100', newValue: '5150', provenance: corrected })).toEqual({
+      kind: 'schreiben',
+      marking: { key: 'lstb.lohnsteuer', provenance: corrected, confirmed: false, proposal: null, value: '5150' },
+    })
+  })
+
+  it('a confirmed value stays; the report becomes a proposal', () => {
+    const own: Marking = { key: 'lstb.lohnsteuer', provenance: FA, confirmed: true, proposal: null, value: '5100' }
+    expect(decideWriting({ key: 'lstb.lohnsteuer', existing: own, currentValue: '5100', newValue: '5150', provenance: FA }).kind).toBe('vorschlag')
+  })
+})
+
 describe('bestaetigeAnlage / fehlendeBestaetigungen — unbestätigt wirkt wie offen', () => {
   const list: Marking[] = [
     unconfirmed('lstb.bruttoarbeitslohn', '50000'),
@@ -153,6 +186,7 @@ describe('herkunftText — der Herkunfts-Chip', () => {
     [CLAUDE, 'Assistent: Claude'],
     [{ kind: 'assistent', name: 'Claude', receiptId: 'b1' } as const, 'Assistent: Claude, aus Beleg'],
     [{ kind: 'beleg', receiptId: 'b1' } as const, 'Aus Beleg'],
+    [{ kind: 'finanzamt', reportId: 'm1' } as const, 'Vom Finanzamt'],
   ])('%j → %s', (provenance, text) => {
     expect(provenanceText(provenance)).toBe(text)
   })

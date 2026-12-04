@@ -12,6 +12,7 @@ const unverifiedCookie = 'better-auth.session_token=tok-unverified'
 const OFF = [
   { kind: 'objection-deadline', channel: 'email', enabled: false },
   { kind: 'filing-deadline', channel: 'email', enabled: false },
+  { kind: 'new-tax-office-reports', channel: 'email', enabled: false },
 ]
 
 describe('GET/PUT /v1/erinnerungen', () => {
@@ -45,7 +46,7 @@ describe('GET/PUT /v1/erinnerungen', () => {
   it('switches one kind on and off again, keeping the record of the consent', async () => {
     const on = await app.inject({ method: 'PUT', url: `${URL}/objection-deadline/email`, headers: { cookie }, payload: { enabled: true } })
     expect(on.statusCode).toBe(200)
-    expect(on.json()).toEqual({ settings: [{ kind: 'objection-deadline', channel: 'email', enabled: true }, OFF[1]] })
+    expect(on.json()).toEqual({ settings: [{ kind: 'objection-deadline', channel: 'email', enabled: true }, ...OFF.slice(1)] })
 
     const off = await app.inject({ method: 'PUT', url: `${URL}/objection-deadline/email`, headers: { cookie }, payload: { enabled: false } })
     expect(off.json()).toEqual({ settings: OFF })

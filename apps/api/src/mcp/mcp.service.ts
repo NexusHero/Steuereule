@@ -17,6 +17,7 @@ import { registerTaskTools } from './tools/task-tools.js'
 import { registerReportTools, registerStatusTools } from './tools/status-tools.js'
 
 export type { AssistantSessionInfo } from './mcp-session.js'
+import { registerPrefillTools } from './tools/prefill-tools.js'
 
 /**
  * Remote MCP server with domain tools for the user's own assistant. The tools live in `tools/`, one
@@ -51,6 +52,7 @@ export class McpService {
     registerTaskTools(session, deps)
     registerBookingTools(session, deps)
     registerComparisonTools(session, deps)
+    registerPrefillTools(session, deps)
 
     return server
   }

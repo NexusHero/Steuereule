@@ -1,8 +1,7 @@
 import { Controller, Headers, HttpCode, Inject, Optional, Post } from '@nestjs/common'
 import { ApiExcludeController } from '@nestjs/swagger'
 import { NotFoundError, UnauthenticatedError } from '../common/domain-error.js'
-import type { ReminderRunResult } from './reminder-planner.js'
-import { ReminderRunService } from './reminder-run.service.js'
+import { ReminderRunService, type ScheduledRunResult } from './reminder-run.service.js'
 import { SchedulerTokenVerifier } from './scheduler-token.js'
 
 export const SCHEDULER_TOKEN_VERIFIER = Symbol('SCHEDULER_TOKEN_VERIFIER')
@@ -22,7 +21,7 @@ export class ReminderRunController {
 
   @Post('run')
   @HttpCode(200)
-  async run(@Headers('authorization') authorization: string | undefined): Promise<ReminderRunResult> {
+  async run(@Headers('authorization') authorization: string | undefined): Promise<ScheduledRunResult> {
     if (!this.verifier) throw new NotFoundError('NOT_FOUND', 'Not found.')
     if (!(await this.verifier.verify(authorization))) throw new UnauthenticatedError('SCHEDULER_TOKEN_INVALID', 'The reminder run needs the scheduler’s token.')
     return this.reminders.run()

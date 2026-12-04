@@ -390,6 +390,8 @@ export const API_PRODUCTION_SETTINGS: readonly ProductionSetting[] = [
   { name: 'ELSTER_CERT_PATH', source: 'operator', need: 'optional', format: "path of the operator's ELSTER certificate", check: existingFile },
   { name: 'ELSTER_CERT_PIN', source: 'secret-manager', need: 'optional', format: 'PIN of the ELSTER certificate', secret: true },
   { name: 'ELSTER_HERSTELLER_ID', source: 'operator', need: 'optional', format: 'Hersteller-ID of the ELSTER registration' },
+  // ADR-0121: synthetic reports for the Belegabruf. Read only when NODE_ENV is not production, so it does nothing here.
+  { name: 'BELEGABRUF_FAKE', source: 'operator', need: 'optional', format: 'on/off switch of the synthetic Belegabruf; ignored under NODE_ENV=production, must not be set on a deployment', check: onOff },
 
   // ── Device list (ADR-0024): the region stays unknown until a geo-IP file is mounted (OPS-15) ──
   {
@@ -608,6 +610,8 @@ function groupProblems(value: KnownValue, deployment: boolean, env: NodeJS.Proce
       problems.push(`${name}: must not be set on a deployment — it would send model requests to a recipient the consent and the privacy text do not name`)
     }
   }
+
+  if (deployment && set('BELEGABRUF_FAKE')) problems.push('BELEGABRUF_FAKE: must not be set on a deployment — synthetic reports are for development only (ADR-0121)')
 
   if (value('EMAIL_DELIVERY') === 'smtp' && !set('SMTP_URL')) problems.push('SMTP_URL: not set while EMAIL_DELIVERY is smtp')
 

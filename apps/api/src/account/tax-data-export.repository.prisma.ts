@@ -36,6 +36,8 @@ const OMITTED_FIELDS = new Set([
   // A live partner invitation lets whoever holds the file join the year and reach the person's data.
   'invitationCode',
   'invitationCodeHash',
+  // The Belegabruf's retrieval code (ADR-0121): whoever holds it can retrieve the person's reports.
+  'code',
 ])
 
 /**

@@ -49,6 +49,10 @@ const COSTLY: Readonly<Record<string, { readonly effect: Effect; readonly limite
   'ReminderRunController.run': { effect: 'mail', limiter: 'the OIDC token of the Cloud Scheduler service account; ReminderDelivery unique index (ADR-0118 §8)' },
   // Public, unauthenticated except for its signed token (ADR-0118 §7).
   'ReminderUnsubscribeController.unsubscribe': { effect: 'abuse' },
+  // Each starts the ERiC procedure of the Belegabruf (ADR-0121); entering the code retrieves at once.
+  'PrefillController.request': { effect: 'eric' },
+  'PrefillController.enterCode': { effect: 'eric' },
+  'PrefillController.end': { effect: 'eric' },
   'McpController.streamable': { effect: 'model', limiter: 'McpRateLimiter: sessions per account and calls per tool (ADR-0052)' },
   'McpController.sse': { effect: 'model', limiter: 'McpRateLimiter: sessions per account and calls per tool (ADR-0052)' },
   'McpController.messages': { effect: 'model', limiter: 'McpRateLimiter: sessions per account and calls per tool (ADR-0052)' },
@@ -95,6 +99,7 @@ const CHEAP_CONTROLLERS: Readonly<Record<string, string>> = {
 
 /** The cheap routes of controllers that also have costly ones, with the reason per controller. */
 const CHEAP_ROUTES: Readonly<Record<string, { readonly why: string; readonly handlers: readonly string[] }>> = {
+  PrefillController: { why: 'The stored state and the stored reports of the Belegabruf; ERiC is not started (ADR-0121).', handlers: ['getState', 'yearReports'] },
   AdvisorController: {
     why: 'Conversations, notes and drafts from the database; `connection` is cached per process for 60 s; no model call.',
     handlers: [

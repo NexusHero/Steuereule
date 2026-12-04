@@ -210,6 +210,14 @@ export {
   getSteuerEuleAPIMock as getErinnerungenApiMock,
 } from './generated/erinnerungen.msw'
 export {
+  getPrefillControllerGetStateMockHandler,
+  getPrefillControllerRequestMockHandler,
+  getPrefillControllerEnterCodeMockHandler,
+  getPrefillControllerEndMockHandler,
+  getPrefillControllerYearReportsMockHandler,
+  getSteuerEuleAPIMock as getBelegabrufApiMock,
+} from './generated/belegabruf.msw'
+export {
   getHouseholdControllerGetResponseMock,
   getHouseholdControllerAdoptChildrenResponseMock,
   getHouseholdControllerLeaveResponseMock,

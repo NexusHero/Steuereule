@@ -212,6 +212,7 @@ const BYPASS_SITES: Readonly<Record<string, readonly string[]>> = {
   'src/submission/submission.repository.prisma.ts': ['legal-hold'],
   'src/unlock/unlock.repository.prisma.ts': ['checkout-session'],
   'src/reminders/reminder-run.service.ts': ['reminders'],
+  'src/prefill/prefill.service.ts': ['prefill-sweep'],
 }
 
 function sourceFiles(dir: string): string[] {

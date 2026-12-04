@@ -24,6 +24,7 @@ const CONTROLLERS_WITHOUT_MASK_WRITES: Readonly<Record<string, string>> = {
   ReminderRunController: 'The scheduled reminder run; writes the delivery log, no mask field.',
   ReminderUnsubscribeController: 'Revokes a reminder consent; no mask field.',
   RemindersController: 'Reminder consents (ADR-0118), no tax fields.',
+  PrefillController: 'The Belegabruf (ADR-0121) writes retrieved reports through ConfirmationService.write as the origin finanzamt, which sets the marking itself; the rest is its own authorisation.',
   SpeechController: 'Speaks a passage of text; writes nothing.',
   ConfirmationController: 'This is the marking path itself: confirming, deciding proposals and tasks.',
   McpController: 'The user’s assistant, a non-user writer: every entry goes through ConfirmationService.write and decideWriting.',

@@ -223,6 +223,8 @@ and the API refuses to start with a value it would otherwise ignore.
 - Self-employment (ADR-0101): `SELBSTSTAENDIGE_ENABLED`, `ELSTER_SUPPLIED_LINES_DIR`,
   `ELSTER_TRANSMISSION_ENABLED`, `ELSTER_ERIC_CLI`, `ELSTER_CERT_PATH`, `ELSTER_HERSTELLER_ID` (the PIN is the
   secret `ELSTER_CERT_PIN`).
+- Belegabruf (ADR-0121): `BELEGABRUF_FAKE` serves synthetic reports for development. It is ignored under
+  `NODE_ENV=production` and must not be set on a deployment; until the ERiC adapter exists the Belegabruf is off there.
 - Device list: `GEOIP_DATABASE_PATH` (OPS-15, above).
 - Cookies and field keys: `COOKIE_SAME_SITE` (`lax` or `none`; unset: `lax` when API and web app share an
   origin, else `none`), `FIELD_ENCRYPTION_PER_USER` (ADR-0110 stage: `off`, `read` (default) or `write`; see
