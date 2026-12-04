@@ -5708,6 +5708,13 @@
       "cameraDenied": "Ohne Zugriff auf die Kamera ist kein Foto möglich. Erlaub den Zugriff in den Einstellungen deines Geräts oder wähle eine Datei.",
       "readFailed": "Die Datei konnte nicht gelesen werden. Versuch es noch einmal.",
       "close": "Schließen"
+    },
+    "formViewer": {
+      "intro": "Die Formularansicht mit Feldern zum Antippen gibt es in der App noch nicht. Du kannst die ausgefüllten Vordrucke als PDF öffnen und mit jeder PDF-App lesen oder teilen.",
+      "open": "Vordrucke als PDF öffnen",
+      "opening": "PDF wird erstellt …",
+      "missing": "Für das PDF fehlen noch Angaben. Ergänze sie in den Masken der Steuererklärung.",
+      "failed": "Das PDF konnte nicht erstellt werden."
     }
   }
 }

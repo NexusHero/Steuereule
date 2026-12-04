@@ -5708,6 +5708,13 @@
       "cameraDenied": "Without access to the camera I cannot take a photo. You can allow it in the device settings or choose a file.",
       "readFailed": "The file could not be read. Please try again.",
       "close": "Close"
+    },
+    "formViewer": {
+      "intro": "The form view with tappable fields is not in the app yet. You can open the filled forms as a PDF and read or share them with any PDF app.",
+      "open": "Open the forms as a PDF",
+      "opening": "Creating the PDF …",
+      "missing": "Some details are still missing for the PDF. Add them in the tax return masks.",
+      "failed": "The PDF could not be created."
     }
   }
 }
