@@ -346,7 +346,7 @@
     },
     "erinnerungen": {
       "titel": "Erinnerungen an Fristen",
-      "beschreibung": "Per E-Mail, 7 Tage und 1 Tag vorher. Die E-Mail nennt nur die Frist, das Steuerjahr und das Datum.",
+      "beschreibung": "Wähle pro Frist, wie du erinnert wirst. Die E-Mail nennt die Frist, das Steuerjahr und das Datum; eine Push-Nachricht sagt nur, dass etwas ansteht.",
       "einspruchTitel": "Einspruchsfrist",
       "einspruchBeschreibung": "Für Bescheide, die du in SteuerEule erfasst hast und noch nicht angefochten hast.",
       "abgabeTitel": "Abgabefrist",
@@ -354,7 +354,28 @@
       "unbestaetigt": "Bestätige zuerst deine E-Mail-Adresse, dann kannst du Erinnerungen einschalten.",
       "laden": "Erinnerungen werden geladen",
       "ladefehler": "Deine Erinnerungen konnten nicht geladen werden. Versuche es später noch einmal.",
-      "speicherfehler": "Die Einstellung wurde nicht gespeichert. Versuche es noch einmal."
+      "speicherfehler": "Die Einstellung wurde nicht gespeichert. Versuche es noch einmal.",
+      "vorauszahlungTitel": "Vorauszahlung",
+      "vorauszahlungBeschreibung": "Vor dem Termin einer Einkommensteuer-Vorauszahlung, die du in SteuerEule erfasst hast.",
+      "freibetragTitel": "Ablauf des Freibetrags",
+      "freibetragBeschreibung": "Bevor ein Lohnsteuer-Freibetrag nach § 39a EStG ausläuft, den du in SteuerEule erfasst hast.",
+      "bescheinigungTitel": "Lohnsteuerbescheinigung",
+      "bescheinigungBeschreibung": "Ein Hinweis, wenn die Lohnsteuerbescheinigung für ein Steuerjahr vorliegen sollte.",
+      "kanal": {
+        "email": "E-Mail",
+        "push": "Push in der App",
+        "web-push": "Push im Browser"
+      },
+      "kanalProblem": {
+        "push": {
+          "denied": "Benachrichtigungen sind für die SteuerEule ausgeschaltet. Erlaub sie in den Einstellungen deines Geräts, dann klappt der Push.",
+          "unsupported": "Auf diesem Gerät ist Push gerade nicht verfügbar."
+        },
+        "web-push": {
+          "denied": "Der Browser blockiert Benachrichtigungen für diese Seite. Erlaub sie in den Seiteneinstellungen des Browsers, dann klappt der Push.",
+          "unsupported": "Dieser Browser kann keine Push-Nachrichten empfangen."
+        }
+      }
     },
     "devices": {
       "heading": "Angemeldete Geräte",

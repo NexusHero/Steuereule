@@ -1,18 +1,20 @@
 import type { NativePlatform } from '@steuereule/core'
-import { apiJsonRequest } from './apiRequest'
+import { pushDevicesControllerRegister, pushDevicesControllerUnregister } from '@steuereule/api-client'
+
+const JSON_HEADERS = { 'content-type': 'application/json' }
 
 /**
  * Push devices of the account (ADR-0122 rule 11, #666). The token is the NATIVE device token (APNs on iOS, FCM
  * on Android), not an Expo push token: the API sends to Apple and Google directly.
  *
- * One small module over `apiJsonRequest`; the generated hooks replace the two calls at integration.
+ * Two calls of the generated client; its request bodies are not typed in the OpenAPI document, so they go in as JSON.
  */
 export async function registerPushDevice(token: string, platform: NativePlatform): Promise<void> {
-  await apiJsonRequest<unknown>('POST', '/v1/push-devices', { token, platform })
+  await pushDevicesControllerRegister({ headers: JSON_HEADERS, body: JSON.stringify({ token, platform }) })
 }
 
 export async function unregisterPushDevice(token: string): Promise<void> {
-  await apiJsonRequest<unknown>('DELETE', '/v1/push-devices', { token })
+  await pushDevicesControllerUnregister({ headers: JSON_HEADERS, body: JSON.stringify({ token }) })
 }
 
 export type PermissionState = 'granted' | 'denied' | 'undetermined'

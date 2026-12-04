@@ -346,7 +346,7 @@
     },
     "erinnerungen": {
       "titel": "Deadline reminders",
-      "beschreibung": "By e-mail, 7 days and 1 day before. The e-mail names only the deadline, the tax year and the date.",
+      "beschreibung": "Choose per deadline how you are reminded. The e-mail names the deadline, the tax year and the date; a push message only says that something is due.",
       "einspruchTitel": "Objection deadline",
       "einspruchBeschreibung": "For tax assessments you entered in SteuerEule and have not objected to yet.",
       "abgabeTitel": "Filing deadline",
@@ -354,7 +354,28 @@
       "unbestaetigt": "Confirm your e-mail address first, then you can switch reminders on.",
       "laden": "Loading reminders",
       "ladefehler": "Your reminders could not be loaded. Please try again later.",
-      "speicherfehler": "The setting was not saved. Please try again."
+      "speicherfehler": "The setting was not saved. Please try again.",
+      "vorauszahlungTitel": "Prepayment",
+      "vorauszahlungBeschreibung": "Before the date of an income tax prepayment you recorded in SteuerEule.",
+      "freibetragTitel": "Allowance expiry",
+      "freibetragBeschreibung": "Before a wage-tax allowance under § 39a EStG that you recorded in SteuerEule runs out.",
+      "bescheinigungTitel": "Wage tax certificate",
+      "bescheinigungBeschreibung": "A notice when the wage tax certificate for a tax year should be available.",
+      "kanal": {
+        "email": "E-mail",
+        "push": "Push in the app",
+        "web-push": "Push in the browser"
+      },
+      "kanalProblem": {
+        "push": {
+          "denied": "Notifications are switched off for SteuerEule. Allow them in your device settings and push will work.",
+          "unsupported": "Push is not available on this device right now."
+        },
+        "web-push": {
+          "denied": "The browser blocks notifications for this site. Allow them in the browser's site settings and push will work.",
+          "unsupported": "This browser cannot receive push messages."
+        }
+      }
     },
     "devices": {
       "heading": "Signed-in devices",

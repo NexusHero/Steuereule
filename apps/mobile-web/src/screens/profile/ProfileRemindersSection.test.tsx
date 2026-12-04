@@ -1,5 +1,5 @@
 // ADR-0118 §4: the reminders are switched per kind in the profile, off until switched on, and only for a confirmed address.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../test/test-msw-server'
@@ -9,6 +9,12 @@ import { AuthClientProvider } from '../../auth/AuthClientProvider'
 import { ProfileRemindersSection } from './ProfileRemindersSection'
 
 const BASE_URL = 'http://localhost:3000'
+
+const webPush = vi.hoisted(() => ({ supported: false, result: 'subscribed' as 'subscribed' | 'denied' | 'unsupported', subscribe: vi.fn() }))
+vi.mock('../../lib/webPush/webPush', () => ({
+  browserSupportsWebPush: () => webPush.supported,
+  webPushManager: { subscribe: (key: string) => (webPush.subscribe(key), Promise.resolve(webPush.result)), unsubscribe: async () => undefined },
+}))
 
 const renderSection = () => renderWithQuery(<AuthClientProvider client={createAppAuthClient(BASE_URL)}><ProfileRemindersSection /></AuthClientProvider>)
 
@@ -38,7 +44,7 @@ describe('ProfileRemindersSection (ADR-0118)', () => {
     renderSection()
     expect((await usableSwitch('Einspruchsfrist')).checked).toBe(false)
     expect((await switchOf('Abgabefrist')).checked).toBe(false)
-    expect(screen.getByTestId('profil-erinnerungen').textContent).toContain('7 Tage und 1 Tag vorher')
+    expect(screen.getByTestId('profil-erinnerungen').textContent).toContain('Wähle pro Frist, wie du erinnert wirst')
     expect(screen.getByTestId('profil-erinnerungen').textContent).toContain('falls du zur Abgabe verpflichtet bist')
   })
 
@@ -81,5 +87,62 @@ describe('ProfileRemindersSection (ADR-0118)', () => {
     renderSection()
     expect(await screen.findByTestId('profil-erinnerungen-ladefehler')).toBeTruthy()
     expect(screen.queryByRole('switch')).toBeNull()
+  })
+
+  it('has rows for the new kinds, on e-mail', async () => {
+    session(true)
+    renderSection()
+    await usableSwitch('Einspruchsfrist')
+    for (const name of ['Vorauszahlung', 'Ablauf des Freibetrags', 'Lohnsteuerbescheinigung']) {
+      expect(await screen.findByRole('switch', { name })).toBeTruthy()
+    }
+  })
+
+  it('offers no push switch in a browser without web push, or without a server key', async () => {
+    session(true)
+    webPush.supported = true
+    server.use(http.get(`${BASE_URL}/v1/web-push-subscriptions/public-key`, () => HttpResponse.json({ publicKey: null })))
+    renderSection()
+    await usableSwitch('Einspruchsfrist')
+    expect(screen.queryByTestId('profil-erinnerung-objection-deadline-web-push')).toBeNull()
+    expect(screen.queryByTestId('profil-erinnerung-objection-deadline-push')).toBeNull()
+    webPush.supported = false
+  })
+
+  it('subscribes the browser, then records the web-push consent', async () => {
+    session(true)
+    webPush.supported = true
+    webPush.result = 'subscribed'
+    const puts: string[] = []
+    server.use(
+      http.get(`${BASE_URL}/v1/web-push-subscriptions/public-key`, () => HttpResponse.json({ publicKey: 'BKEY' })),
+      http.put(`${BASE_URL}/v1/erinnerungen/:kind/:channel`, ({ request }) => {
+        puts.push(new URL(request.url).pathname)
+        return HttpResponse.json({ settings: [{ kind: 'objection-deadline', channel: 'web-push', enabled: true }] })
+      }),
+    )
+    renderSection()
+    await usableSwitch('Einspruchsfrist')
+    fireEvent.click(await screen.findByRole('switch', { name: 'Einspruchsfrist: Push im Browser' }))
+    await waitFor(() => expect(puts).toEqual(['/v1/erinnerungen/objection-deadline/web-push']))
+    expect(webPush.subscribe).toHaveBeenCalledWith('BKEY')
+    webPush.supported = false
+  })
+
+  it('says so and records nothing when the browser permission is denied', async () => {
+    session(true)
+    webPush.supported = true
+    webPush.result = 'denied'
+    let recorded = false
+    server.use(
+      http.get(`${BASE_URL}/v1/web-push-subscriptions/public-key`, () => HttpResponse.json({ publicKey: 'BKEY' })),
+      http.put(`${BASE_URL}/v1/erinnerungen/:kind/:channel`, () => ((recorded = true), HttpResponse.json({ settings: [] }))),
+    )
+    renderSection()
+    await usableSwitch('Einspruchsfrist')
+    fireEvent.click(await screen.findByRole('switch', { name: 'Abgabefrist: Push im Browser' }))
+    expect((await screen.findByTestId('profil-erinnerungen-web-push-denied')).textContent).toContain('blockiert')
+    expect(recorded).toBe(false)
+    webPush.supported = false
   })
 })

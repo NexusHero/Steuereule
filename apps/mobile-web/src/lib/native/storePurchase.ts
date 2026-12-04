@@ -1,5 +1,7 @@
 import { STORE_PRODUCT_IDS, type NativePlatform, type StoreUnlockTier } from '@steuereule/core'
-import { apiJsonRequest } from './apiRequest'
+import { unlockControllerStoreIntent, unlockControllerStorePurchase } from '@steuereule/api-client'
+
+const JSON_HEADERS = { 'content-type': 'application/json' }
 
 /**
  * Buying the unlock in the store (ADR-0122 rule 7, #667): StoreKit 2 on iOS, Play Billing on Android. The app
@@ -44,9 +46,12 @@ export interface StorePurchaseApi {
 }
 
 export const storePurchaseApi: StorePurchaseApi = {
-  requestIntent: (taxYear, tier) => apiJsonRequest<StoreIntent>('POST', '/v1/unlock/store-intent', { taxYear, tier }),
+  requestIntent: async (taxYear, tier) => {
+    const { data } = await unlockControllerStoreIntent({ headers: JSON_HEADERS, body: JSON.stringify({ taxYear, tier }) })
+    return data
+  },
   confirm: async (body) => {
-    await apiJsonRequest<unknown>('POST', '/v1/unlock/store-purchase', body)
+    await unlockControllerStorePurchase({ headers: JSON_HEADERS, body: JSON.stringify(body) })
   },
 }
 
