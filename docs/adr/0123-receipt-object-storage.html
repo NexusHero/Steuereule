@@ -99,7 +99,9 @@ acceptable, and the magic-byte check and AES-GCM need the whole file.</li>
 <h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
 <ul>
 <li>The tax-data database no longer grows with the files; its backups and restores are not affected by them.</li>
-<li>Dev, CI and the E2E stack need a MinIO container; the integration tier also starts fake-gcs-server for the contract test.</li>
+<li>Dev, CI and the E2E stack need a MinIO container; the integration tier also starts fake-gcs-server for the contract test.
+MinIO no longer publishes <code>minio/minio</code> on Docker Hub; the owner chose the community build <code>pgsty/minio</code>, pinned by
+tag and digest. It runs only in dev and CI, never in operation.</li>
 <li>A database restored to a point in time can name an object that was deleted more than 7 days before the restore; the download then
 answers <code>BELEG_DATEI_NOT_FOUND</code>. Within the 7 days the object can be restored from the soft-deleted state.</li>
 <li>A file can outlive its row by up to a day plus the time until the next sweep runs, as ciphertext without the IV and tag needed to open
