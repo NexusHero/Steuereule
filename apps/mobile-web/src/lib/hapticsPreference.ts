@@ -1,10 +1,11 @@
 import { setHapticsEnabled } from '@steuereule/ui'
+import { preferenceStorage } from './preferenceStorage'
 
 export const HAPTICS_STORAGE_KEY = 'steuereule.haptics'
 
 export function readHapticsPreference(): boolean {
   try {
-    const raw = globalThis.localStorage?.getItem(HAPTICS_STORAGE_KEY)
+    const raw = preferenceStorage.getItem(HAPTICS_STORAGE_KEY)
     if (raw === 'false') return false
     if (raw === 'true') return true
     return true
@@ -15,7 +16,7 @@ export function readHapticsPreference(): boolean {
 
 export function writeHapticsPreference(enabled: boolean): void {
   try {
-    globalThis.localStorage?.setItem(HAPTICS_STORAGE_KEY, String(enabled))
+    preferenceStorage.setItem(HAPTICS_STORAGE_KEY, String(enabled))
   } catch {
     // storage disabled (private mode / CSP / native env)
   }

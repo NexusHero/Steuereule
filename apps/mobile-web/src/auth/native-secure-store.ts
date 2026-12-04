@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store'
-import { createSecureStoreSessionTokenStorage, type SessionTokenStorage } from './session-token-storage'
+import { createSecureStoreSessionTokenStorage, SESSION_TOKEN_KEY, type SessionTokenStorage } from './session-token-storage'
 
-export const SESSION_TOKEN_KEY = 'steuereule.session_token'
+export { SESSION_TOKEN_KEY }
 
 export function createNativeSessionTokenStorage(): SessionTokenStorage {
   return createSecureStoreSessionTokenStorage({

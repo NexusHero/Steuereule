@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { type ColorSchemeName } from 'react-native'
 import { type ThemeMode } from '@steuereule/tokens'
+import { preferenceStorage } from './preferenceStorage'
 
 export type AppearancePreference = 'system' | 'light' | 'dark'
 
@@ -8,7 +9,7 @@ export const APPEARANCE_STORAGE_KEY = 'steuereule.appearance'
 
 export function readAppearancePreference(): AppearancePreference {
   try {
-    const raw = globalThis.localStorage?.getItem(APPEARANCE_STORAGE_KEY)
+    const raw = preferenceStorage.getItem(APPEARANCE_STORAGE_KEY)
     if (raw === 'light' || raw === 'dark' || raw === 'system') return raw
     return 'system'
   } catch {
@@ -18,7 +19,7 @@ export function readAppearancePreference(): AppearancePreference {
 
 export function writeAppearancePreference(preference: AppearancePreference): void {
   try {
-    globalThis.localStorage?.setItem(APPEARANCE_STORAGE_KEY, preference)
+    preferenceStorage.setItem(APPEARANCE_STORAGE_KEY, preference)
   } catch {
     // storage disabled (private mode / CSP / native env)
   }
