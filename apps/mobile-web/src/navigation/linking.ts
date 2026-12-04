@@ -91,7 +91,8 @@ const rootScreens: Record<keyof RootStackParamList, unknown> = {
 }
 
 export const linking: LinkingOptions<RootStackParamList> = {
-  prefixes: [],
+  // The app's own scheme (app.json): a notification tap or a link from outside opens a route of the app (ADR-0122).
+  prefixes: ['steuereule://'],
   config: {
     screens: rootScreens,
   } as NonNullable<LinkingOptions<RootStackParamList>['config']>,

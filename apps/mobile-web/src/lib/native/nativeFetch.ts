@@ -42,7 +42,8 @@ async function isUpdateRequired(response: Response): Promise<boolean> {
 /**
  * The one `fetch` of the native app (ADR-0122). Toward the API it
  * - names the app version and platform on every request, which the server's minimum-version rule reads,
- * - sends the session as `Authorization: Bearer` and no cookie (the cookie jar of the OS is not the session),
+ * - sends a signed-in session as `Authorization: Bearer` and no cookie (the cookie jar of the OS is not the
+ *   session); before a sign-in the cookie jar still carries the guest cookie the API hands out,
  * - keeps the token a sign-in hands back and forgets it on sign-out or when the server no longer knows it,
  * - turns the 426 "update required" answer into the blocking update screen.
  * The web build never installs it: there the cookie stays the session.
@@ -63,7 +64,7 @@ export function createNativeFetch(deps: NativeFetchDeps): typeof fetch {
     headers.set(APP_PLATFORM_HEADER, deps.platform)
     if (token !== null) headers.set('authorization', `Bearer ${token}`)
 
-    const response = await deps.baseFetch(input, { ...init, headers, credentials: 'omit' })
+    const response = await deps.baseFetch(input, { ...init, headers, credentials: token === null ? 'include' : 'omit' })
 
     const issued = response.headers.get(SESSION_TOKEN_RESPONSE_HEADER)
     if (issued !== null && issued !== '') await deps.session.set(issued)

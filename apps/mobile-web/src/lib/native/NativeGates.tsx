@@ -3,7 +3,7 @@ import { Linking, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 
 import { useTranslation } from 'react-i18next'
 import { Button, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
-import { currentNativePlatform } from './platform'
+import { currentNativePlatform, isNativeApp } from './platform'
 import { storeUrlFor } from './storeUrls'
 import { useConnectivity } from './useConnectivity'
 import { useUpdateRequired } from './updateRequired'
@@ -13,11 +13,12 @@ import { useUpdateRequired } from './updateRequired'
  * connection. Each is drawn over the app, which stays mounted underneath, so a form the user was in loses
  * nothing when the connection returns. On the web neither can happen and the children render alone.
  */
-export function NativeGates({ children }: { readonly children: ReactNode }) {
+export function NativeGates({ children, native = isNativeApp() }: { readonly children: ReactNode; readonly native?: boolean }) {
   const updateRequired = useUpdateRequired()
   const online = useConnectivity()
+  if (!native) return <>{children}</>
   return (
-    <View style={StyleSheet.absoluteFill}>
+    <View style={{ flex: 1 }}>
       {children}
       {updateRequired ? <UpdateRequiredScreen /> : !online ? <OfflineNotice /> : null}
     </View>

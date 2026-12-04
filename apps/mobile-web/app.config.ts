@@ -2,10 +2,10 @@
 // iOS and Android targets, the permissions and the config plugins of the native modules, and the EAS Update
 // channel. Native projects are generated from it on every build (`expo prebuild`, continuous native generation):
 // `ios/` and `android/` are never committed.
-import { createRequire } from 'node:module'
 import type { ConfigContext, ExpoConfig } from 'expo/config'
 
-const packageVersion = (createRequire(import.meta.url)('./package.json') as { version: string }).version
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const packageVersion = (require('./package.json') as { version: string }).version
 const BUNDLE_ID = 'de.steuereule.app'
 
 /** Set by `eas init` once the project exists on Expo; without it the update channel is simply not configured. */

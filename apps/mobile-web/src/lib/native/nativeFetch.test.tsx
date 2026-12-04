@@ -49,10 +49,11 @@ describe('the native fetch', () => {
     expect(baseFetch.mock.calls[0]![1]!.credentials).toBe('omit')
   })
 
-  it('sends no authorization before a sign-in', async () => {
-    const { nativeFetch, sent } = setup()
+  it('sends no authorization before a sign-in and keeps the guest cookie flowing', async () => {
+    const { nativeFetch, sent, baseFetch } = setup()
     await nativeFetch(`${API}/v1/profile`)
     expect(sent().has('authorization')).toBe(false)
+    expect(baseFetch.mock.calls[0]![1]!.credentials).toBe('include')
   })
 
   it('leaves a request to another host untouched: no token, no version', async () => {

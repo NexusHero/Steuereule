@@ -16,7 +16,7 @@ afterEach(() => {
 describe('the native gates', () => {
   it('shows the app alone while online and up to date', () => {
     renderInApp(
-      <NativeGates>
+      <NativeGates native>
         <Text>app</Text>
       </NativeGates>,
     )
@@ -28,7 +28,7 @@ describe('the native gates', () => {
   it('blocks with a notice when offline and keeps the app mounted underneath', () => {
     connectivity.online = false
     renderInApp(
-      <NativeGates>
+      <NativeGates native>
         <Text>app</Text>
       </NativeGates>,
     )
@@ -39,7 +39,7 @@ describe('the native gates', () => {
 
   it('blocks with "Update nötig" once the API refused the version', () => {
     renderInApp(
-      <NativeGates>
+      <NativeGates native>
         <Text>app</Text>
       </NativeGates>,
     )
@@ -52,11 +52,26 @@ describe('the native gates', () => {
     connectivity.online = false
     reportUpdateRequired()
     renderInApp(
-      <NativeGates>
+      <NativeGates native>
         <Text>app</Text>
       </NativeGates>,
     )
     expect(screen.getByTestId('update-erforderlich')).toBeTruthy()
     expect(screen.queryByTestId('offline-hinweis')).toBeNull()
+  })
+})
+
+describe('in a browser', () => {
+  it('renders the children alone, whatever the gates say', () => {
+    connectivity.online = false
+    reportUpdateRequired()
+    renderInApp(
+      <NativeGates native={false}>
+        <Text>app</Text>
+      </NativeGates>,
+    )
+    expect(screen.getByText('app')).toBeTruthy()
+    expect(screen.queryByTestId('offline-hinweis')).toBeNull()
+    expect(screen.queryByTestId('update-erforderlich')).toBeNull()
   })
 })
