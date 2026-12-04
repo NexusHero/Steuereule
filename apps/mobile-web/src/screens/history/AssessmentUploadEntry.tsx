@@ -43,7 +43,6 @@ export function AssessmentUploadEntry({ openYear, document = 'steuerbescheid', t
   const [key, setKey] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const isWeb = typeof globalThis.document !== 'undefined'
   const entry = key === null ? null : (reader.entries[key] ?? null)
   const notice = entry?.response?.assessmentNotice ?? null
 
@@ -78,13 +77,9 @@ export function AssessmentUploadEntry({ openYear, document = 'steuerbescheid', t
           <Text style={s.title}>{title}</Text>
           <Text style={s.body}>{body}</Text>
         </View>
-        {isWeb ? (
-          <ReceiptPickerButton onFile={(file) => void handleFile(file)} disabled={busy} testID={`${testID}-cta`} inputTestID={`${testID}-datei`}>
-            {busy ? tr('belege.upload.uploading') : cta}
-          </ReceiptPickerButton>
-        ) : (
-          <Text style={s.body}>{tr('verlauf.upload.nurWeb')}</Text>
-        )}
+        <ReceiptPickerButton onFile={(file) => void handleFile(file)} disabled={busy} testID={`${testID}-cta`} inputTestID={`${testID}-datei`}>
+          {busy ? tr('belege.upload.uploading') : cta}
+        </ReceiptPickerButton>
       </View>
       {error !== null ? (
         <Text style={s.error} accessibilityLiveRegion="polite" testID={`${testID}-fehler`}>

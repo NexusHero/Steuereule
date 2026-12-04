@@ -254,7 +254,6 @@ function BescheidPicker({ reader }: { readonly reader: ReceiptReader }) {
   const queryClient = useQueryClient()
   const [checking, setChecking] = useState(false)
   const [checkResult, setCheckResult] = useState<{ readonly kind: 'ok' | 'error'; readonly text: string } | null>(null)
-  const isWeb = typeof document !== 'undefined'
   const failureMessage = useApiFailureMessage()
 
   async function handleBescheidFile(file: File | undefined) {
@@ -285,17 +284,15 @@ function BescheidPicker({ reader }: { readonly reader: ReceiptReader }) {
 
   return (
     <View style={{ gap: t.space.s2, alignItems: 'flex-start' }} testID="belege-bescheid-check-card">
-      {isWeb ? (
-        <ReceiptPickerButton
-          onFile={(file) => void handleBescheidFile(file)}
-          disabled={checking}
-          variant="leise"
-          testID="belege-bescheid-upload-cta"
-          inputTestID="belege-bescheid-file-input"
-        >
-          {checking ? tr('belege.upload.uploading') : tr('belege.bescheid.cta')}
-        </ReceiptPickerButton>
-      ) : null}
+      <ReceiptPickerButton
+        onFile={(file) => void handleBescheidFile(file)}
+        disabled={checking}
+        variant="leise"
+        testID="belege-bescheid-upload-cta"
+        inputTestID="belege-bescheid-file-input"
+      >
+        {checking ? tr('belege.upload.uploading') : tr('belege.bescheid.cta')}
+      </ReceiptPickerButton>
       {checkResult !== null ? (
         <Text
           style={{ ...t.type.small, color: checkResult.kind === 'ok' ? t.color.tinte : t.color.warn }}
@@ -332,7 +329,6 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
   const queryClient = useQueryClient()
   const [uploading, setUploading] = useState(false)
   const [statusMessage, setStatusMessage] = useState<{ readonly kind: 'ok' | 'error'; readonly text: string } | null>(null)
-  const isWeb = typeof document !== 'undefined'
   const uploadYear = useOptionalShellTaxYear() ?? defaultTaxYear()
   const failureMessage = useApiFailureMessage()
 
@@ -364,18 +360,16 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
   return (
     <Card style={s.uploadCard} testID="belege-upload-card">
 
-      {isWeb && (
-        <View style={s.uploadControls}>
-          <ReceiptPickerButton
-            onFile={(file) => void handleFileSelected(file)}
-            disabled={uploading}
-            testID="belege-upload-cta"
-            inputTestID="belege-file-input"
-          >
-            {uploading ? tr('belege.upload.uploading') : tr('belege.upload.cta')}
-          </ReceiptPickerButton>
-        </View>
-      )}
+      <View style={s.uploadControls}>
+        <ReceiptPickerButton
+          onFile={(file) => void handleFileSelected(file)}
+          disabled={uploading}
+          testID="belege-upload-cta"
+          inputTestID="belege-file-input"
+        >
+          {uploading ? tr('belege.upload.uploading') : tr('belege.upload.cta')}
+        </ReceiptPickerButton>
+      </View>
 
       <Text style={s.uploadBody} testID="belege-upload-grenze">{tr('belege.upload.limit')}</Text>
 
@@ -385,7 +379,7 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
         </Text>
       )}
       <BescheidPicker reader={reader} />
-      {isWeb ? <BusinessReceiptUpload taxYear={uploadYear} onlyForSelfEmployed /> : null}
+      <BusinessReceiptUpload taxYear={uploadYear} onlyForSelfEmployed />
     </Card>
   )
 }

@@ -570,7 +570,7 @@ describe('the profession questions', () => {
     expect(await screen.findByText('Das Profil ist gesperrt.')).toBeTruthy()
   })
 
-  it('shows the chosen entries as text where there is no select', async () => {
+  it('offers a sheet picker showing the chosen entries where there is no select (ADR-0122)', async () => {
     useBusinessDefaults({ ...BASE_PROFILE, professionAnswers: { catalogProfession: 'arzt' } })
     useCatalogues()
     const original = Platform.OS
@@ -579,7 +579,8 @@ describe('the profession questions', () => {
       renderBusiness('beruf')
       expect(await screen.findByText('Ärztin/Arzt')).toBeTruthy()
       expect(screen.getByText('Keine')).toBeTruthy()
-      expect(screen.queryByTestId('beruf-katalog')).toBeNull()
+      // A button that opens the list, not the browser's <select>.
+      expect(screen.getByTestId('beruf-katalog').tagName).toBe('BUTTON')
     } finally {
       Object.defineProperty(Platform, 'OS', { value: original, configurable: true })
     }

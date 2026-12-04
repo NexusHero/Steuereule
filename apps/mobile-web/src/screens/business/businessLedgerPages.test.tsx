@@ -339,14 +339,15 @@ describe('the bank', () => {
     expect(await screen.findByText('Bei uns ist gerade etwas schiefgelaufen. Versuch es gleich noch mal.')).toBeTruthy()
   })
 
-  it('says the file import works in the browser when it does not run on the web', async () => {
+  it('offers the files app instead of the browser input in the native app (ADR-0122 rule 9)', async () => {
     server.use(http.get(`${BASE_URL}/bank`, () => HttpResponse.json([])))
     const original = Platform.OS
     Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true })
     try {
       renderBusiness('bank')
-      expect(await screen.findByText('Das Einlesen geht im Browser.')).toBeTruthy()
-      expect(screen.queryByTestId('bank-datei-waehlen')).toBeNull()
+      expect(await screen.findByTestId('bank-datei-waehlen')).toBeTruthy()
+      expect(screen.queryByTestId('bank-datei-input')).toBeNull()
+      expect(screen.queryByText('Das Einlesen geht im Browser.')).toBeNull()
     } finally {
       Object.defineProperty(Platform, 'OS', { value: original, configurable: true })
     }

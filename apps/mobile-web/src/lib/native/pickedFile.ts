@@ -1,6 +1,6 @@
 import { apiFetch } from '../../net/apiFetch'
 import { rememberFileUri } from './fileUris'
-import type { PickedFile } from './receiptSources'
+import { receiptSources, type PickedFile, type ReceiptSources } from './receiptSources'
 
 const FALLBACK_TYPE_BY_EXTENSION: Readonly<Record<string, string>> = {
   pdf: 'application/pdf',
@@ -38,5 +38,27 @@ export async function pickedFileToFile(picked: PickedFile, reader: FileReader = 
   // React Native's FormData uploads a part that carries a `uri` straight from disk (the multipart upload is the
   // same code as on the web); the blob alone would be sent through the bridge as a string.
   Object.defineProperty(file, 'uri', { value: picked.uri, enumerable: true })
+  // Older React Native blobs lack the readers the parsers use (`text`, `arrayBuffer`); they read the file URI instead.
+  if (typeof (file as { text?: unknown }).text !== 'function') {
+    Object.defineProperty(file, 'text', { value: async () => (await apiFetch(picked.uri)).text() })
+  }
+  if (typeof (file as { arrayBuffer?: unknown }).arrayBuffer !== 'function') {
+    Object.defineProperty(file, 'arrayBuffer', { value: async () => (await apiFetch(picked.uri)).arrayBuffer() })
+  }
   return file
+}
+
+/**
+ * Lets the user choose documents of the given types from the files app and returns them as `File`s; an empty list
+ * when they cancel. Used where a screen needs a file that is no receipt (a bank statement).
+ */
+export async function pickDocumentFiles(
+  mimeTypes: readonly string[],
+  multiple: boolean,
+  sources: Pick<ReceiptSources, 'document'> = receiptSources,
+  reader: FileReader = localReader,
+): Promise<File[]> {
+  const result = await sources.document(mimeTypes, multiple)
+  if (result.status !== 'picked') return []
+  return Promise.all(result.files.map((picked) => pickedFileToFile(picked, reader)))
 }
