@@ -167,6 +167,7 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
       TRUSTED_PROXIES: '169.254.0.0/16,35.191.0.0/16,2600:1901::/48',
       EMAIL_FROM: 'SteuerEule <noreply@example.org>',
       REMINDER_SCHEDULER_SA: 'steuereule-reminders@project.iam.gserviceaccount.com',
+      RECEIPT_STORAGE_BUCKET: 'steuereule-staging-1234-receipts',
     }
     const expanded = apiEnvFlag.replace(/\$([A-Z_]+)/g, (_match, name: string) => {
       expect(samples, `sample for $${name}`).toHaveProperty(name)
@@ -180,6 +181,8 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
       TRUSTED_PROXIES: samples.TRUSTED_PROXIES,
       EMAIL_FROM: samples.EMAIL_FROM,
       REMINDER_SCHEDULER_SERVICE_ACCOUNT: samples.REMINDER_SCHEDULER_SA,
+      RECEIPT_STORAGE_DRIVER: 'gcs',
+      RECEIPT_STORAGE_BUCKET: samples.RECEIPT_STORAGE_BUCKET,
     })
     // The step refuses a value that holds the separator before gcloud runs.
     const separator = /^\^([^^]+)\^/.exec(apiEnvFlag)?.[1] ?? ''
@@ -491,6 +494,113 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
       expect(mainTf).toMatch(/resource "google_artifact_registry_repository_iam_member" "image_readers" \{[\s\S]*?roles\/artifactregistry\.reader/)
       expect(variablesTf).toMatch(/variable "image_readers" \{[\s\S]*?default\s+= \[\]/)
       expect(mainTf).toMatch(/tag_prefixes = \["staging-ok-"\]/)
+    })
+  })
+
+  describe('ADR-0123: receipt files live in a private bucket the API alone reaches', () => {
+    const receiptsTf = read('infra/gcp/receipts.tf')
+    const bucket = /resource "google_storage_bucket" "receipts" \{([\s\S]*?)\n\}/.exec(receiptsTf)?.[1] ?? ''
+    const infraTf = readdirSync(repoFile('infra/gcp'))
+      .filter((name) => name.endsWith('.tf'))
+      .map((name) => read(`infra/gcp/${name}`))
+      .join('\n')
+
+    it('OpenTofu: one bucket per project, private, 7 days of soft delete like point-in-time recovery, no versioning', () => {
+      expect(bucket).toMatch(/name\s+= "\$\{var\.project_id\}-receipts"/)
+      expect(bucket).toMatch(/location\s+= var\.region/)
+      expect(bucket).toMatch(/uniform_bucket_level_access = true/)
+      expect(bucket).toMatch(/public_access_prevention\s+= "enforced"/)
+      expect(bucket).toMatch(/force_destroy = false/)
+      expect(bucket).toMatch(/versioning \{\s+enabled = false\s+\}/)
+      expect(bucket).toMatch(/AbortIncompleteMultipartUpload/)
+      // Soft delete and the tax-data instance's point-in-time recovery cover the same window.
+      const softDeleteDays = Number(/retention_duration_seconds = (\d+)/.exec(bucket)?.[1]) / 86_400
+      const pitrDays = Number(/transaction_log_retention_days = (\d+)/.exec(mainTf)?.[1])
+      expect(softDeleteDays).toBe(7)
+      expect(softDeleteDays).toBe(pitrDays)
+      expect(mainTf).toMatch(/"storage\.googleapis\.com",/)
+      expect(variablesTf).toMatch(/variable "egress_allowed_fqdns"[\s\S]*?"storage\.googleapis\.com",[\s\S]*?\n\}/)
+    })
+
+    it('OpenTofu: the API service account alone holds a role on the bucket, objectUser, and nobody holds storage admin', () => {
+      const bindings = [...infraTf.matchAll(/resource "google_storage_bucket_iam_[a-z]+" "[\w]+" \{([\s\S]*?)\n\}/g)].map((match) => match[1] ?? '')
+      expect(bindings).toHaveLength(1)
+      expect(bindings[0]).toMatch(/bucket = google_storage_bucket\.receipts\.name/)
+      expect(bindings[0]).toMatch(/role\s+= "roles\/storage\.objectUser"/)
+      expect(bindings[0]).toMatch(/member = "serviceAccount:\$\{google_service_account\.api_runtime\.email\}"/)
+      expect(infraTf).not.toMatch(/roles\/storage\.(admin|objectAdmin)/)
+    })
+
+    it('the deploy runs the GCS driver on the bucket the wizard takes from the OpenTofu output', () => {
+      const pairs = gcloudEnvPairs(apiEnvFlag)
+      expect(pairs.RECEIPT_STORAGE_DRIVER).toBe('gcs')
+      expect(pairs.RECEIPT_STORAGE_BUCKET).toBe('$RECEIPT_STORAGE_BUCKET')
+      expect(deployYml).toMatch(/^ {6}RECEIPT_STORAGE_BUCKET: \$\{\{ vars\.GCP_RECEIPT_BUCKET \}\}$/m)
+      expect(foldedList(deployYml, 'REQUIRED_VARIABLES')).toContain('GCP_RECEIPT_BUCKET')
+      expect(read('infra/gcp/outputs.tf')).toMatch(/output "receipt_bucket" \{[\s\S]*?value\s+= google_storage_bucket\.receipts\.name/)
+      expect(wizard).toMatch(/set_var GCP_RECEIPT_BUCKET "\$\(tofu_output receipt_bucket\)"/)
+      // No key on Cloud Run: its identity reaches the bucket. The S3 login exists only as optional secrets of the S3 driver.
+      expect(hclList(mainTf, 'required_secrets').filter((name) => name.startsWith('RECEIPT_STORAGE'))).toEqual([])
+      expect(foldedList(deployYml, 'REQUIRED_SECRETS').filter((name) => name.startsWith('RECEIPT_STORAGE'))).toEqual([])
+      expect(apiEnvFlag).not.toMatch(/RECEIPT_STORAGE_S3_/)
+    })
+
+    describe('the local stores', () => {
+      const composeBase = read('docker-compose.yml')
+      const service = (name: string) => new RegExp(`\\n  ${name}:\\n([\\s\\S]*?)(?=\\n  [\\w-]+:\\n|\\nvolumes:)`).exec(composeBase)?.[1] ?? ''
+
+      it('MinIO and its bucket job run pinned images and the login the API defaults to outside production', () => {
+        for (const name of ['minio', 'minio-init', 'fake-gcs']) expect(service(name), name).toMatch(/^ {4}image: [\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}$/m)
+        for (const name of ['minio', 'minio-init']) {
+          expect(service(name), name).toMatch(/MINIO_ROOT_USER: \$\{RECEIPT_STORAGE_S3_ACCESS_KEY_ID:-steuereule\}/)
+          expect(service(name), name).toMatch(/MINIO_ROOT_PASSWORD: \$\{RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY:-steuereule-dev-secret\}/)
+        }
+        expect(service('minio')).toMatch(/healthcheck:/)
+        expect(service('minio-init')).toMatch(/minio:\n\s+condition: service_healthy/)
+        expect(service('minio-init')).toMatch(/RECEIPT_BUCKET: \$\{RECEIPT_STORAGE_BUCKET:-steuereule-receipts\}/)
+        expect(service('minio-init')).toMatch(/mc mb --ignore-existing "local\/\$\$RECEIPT_BUCKET"/)
+        expect(service('minio-init')).toMatch(/mc anonymous set none "local\/\$\$RECEIPT_BUCKET"/)
+        // The emulator is only for the contract test and stays out of a plain `docker compose up`.
+        expect(service('fake-gcs')).toMatch(/profiles: \['contract'\]/)
+        expect(service('fake-gcs')).toMatch(/'-scheme', 'http', '-port', '4443'/)
+      })
+
+      it('the local production-shaped stack uses that MinIO, with driver, bucket and keys from .env', () => {
+        const apiEnv = composeProd.slice(composeProd.indexOf('x-api-env'), composeProd.indexOf('\nservices:'))
+        const api = composeProd.slice(composeProd.indexOf('\n  api:'), composeProd.indexOf('\n  web:'))
+        expect(apiEnv).toMatch(/^ {2}RECEIPT_STORAGE_DRIVER: \$\{RECEIPT_STORAGE_DRIVER\}$/m)
+        expect(apiEnv).toMatch(/^ {2}RECEIPT_STORAGE_BUCKET: \$\{RECEIPT_STORAGE_BUCKET\}$/m)
+        expect(apiEnv).toMatch(/^ {2}RECEIPT_STORAGE_S3_ENDPOINT: http:\/\/minio:9000$/m)
+        expect(apiEnv).toMatch(/^ {2}RECEIPT_STORAGE_S3_ACCESS_KEY_ID: \$\{RECEIPT_STORAGE_S3_ACCESS_KEY_ID\}$/m)
+        expect(apiEnv).toMatch(/^ {2}RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY: \$\{RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY\}$/m)
+        expect(api).toMatch(/minio-init:\n\s+condition: service_completed_successfully/)
+        expect(envExample).toMatch(/^RECEIPT_STORAGE_DRIVER=s3$/m)
+        expect(envExample).toMatch(/^RECEIPT_STORAGE_BUCKET=steuereule-receipts$/m)
+      })
+    })
+
+    it('CI: every job that boots the API or runs its integration tier starts the bucket first', () => {
+      const action = read('.github/actions/start-object-storage/action.yml')
+      expect(action).toMatch(/docker compose -f docker-compose\.yml up -d --wait minio$/m)
+      expect(action).toMatch(/docker compose -f docker-compose\.yml run --rm --no-deps minio-init$/m)
+      const bootsApi = /dist\/main\.js|test:integration|test:live|loadtest-seed/
+      let jobs = 0
+      for (const name of readdirSync(repoFile('.github/workflows')).filter((file) => file.endsWith('.yml'))) {
+        const workflow = read(`.github/workflows/${name}`)
+        for (const job of workflow.slice(workflow.indexOf('\njobs:')).split(/\n(?=  [\w-]+:\n)/).slice(1)) {
+          const first = job.search(bootsApi)
+          if (first === -1) continue
+          jobs += 1
+          const started = job.indexOf('uses: ./.github/actions/start-object-storage')
+          expect(started, `${name} ${job.split('\n')[0]?.trim()}`).toBeGreaterThan(-1)
+          expect(started, `${name} ${job.split('\n')[0]?.trim()} starts the bucket before the API`).toBeLessThan(first)
+        }
+      }
+      expect(jobs).toBeGreaterThanOrEqual(8)
+      const integration = read('.github/workflows/quality.yml').split(/\n(?=  [\w-]+:\n)/).find((job) => job.startsWith('  integration:')) ?? ''
+      expect(integration).toMatch(/CONTRACT_S3_ENDPOINT: http:\/\/localhost:9000/)
+      expect(integration).toMatch(/CONTRACT_GCS_ENDPOINT: http:\/\/localhost:4443/)
+      expect(integration).toMatch(/start-object-storage\n\s+with:\n\s+gcs-emulator: 'true'/)
     })
   })
 

@@ -121,6 +121,17 @@ whether `API_ORIGIN`/`WEB_ORIGIN`/`DATABASE_URL` are already set:
   `e2e/cross-origin/static-server.mjs`, not a second copy of it). `stop()` tears down exactly what
   it started, in reverse order, PID/process-scoped only (never a blanket kill — #114's rule).
 
+**Receipt storage (ADR-0123).** The API keeps receipt files, encrypted, in an S3 bucket. BOOT mode starts the
+`minio` service of `docker-compose.yml` (`up --wait`, its healthcheck) and creates the bucket with the one-shot
+`minio-init`, right after Postgres. Unlike Postgres there is no native fallback (no MinIO on the runner image or in a
+distribution package): when docker cannot start it, BOOT mode stops with a message that says what to do instead of
+booting an API whose uploads would fail. Without docker, set `RECEIPT_STORAGE_S3_ENDPOINT` (and
+`RECEIPT_STORAGE_BUCKET`, `RECEIPT_STORAGE_S3_ACCESS_KEY_ID`, `RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY` where they differ
+from the API's development defaults) to a reachable S3 endpoint whose bucket exists; BOOT mode then only checks that the
+endpoint answers. `E2E_MINIO_PORT` (9000; the console takes the next port) moves MinIO for a second stack booted side
+by side, and the API is given the matching endpoint. The teardown removes the MinIO containers; its named volume goes
+with the Postgres teardown's `docker compose down -v`.
+
 **Ports (#114).** BOOT mode takes its ports from, in order, the `startStack({ apiPort, webPort, apiOrigin,
 webOrigin, databaseUrl })` options, the environment variables `E2E_API_PORT` (3301), `E2E_WEB_PORT` (4173) and
 `E2E_POSTGRES_PORT` (5432), then the defaults. The origins, the API's `PORT`/`BETTER_AUTH_URL`/CORS values and the

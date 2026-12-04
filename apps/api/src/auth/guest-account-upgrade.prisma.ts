@@ -17,8 +17,10 @@ interface MovableTable extends OwnedRowDelegate {
 }
 
 /** Re-encrypts one guest receipt file for the account (the bytes are bound to the owner's key and id, ADR-0059). */
+/** The part of the StoragePort the takeover uses: move into a new object, discard the old one after the commit. */
 export interface ReceiptFileMover {
-  move(fromUserId: string, toUserId: string, receiptId: string): Promise<void>
+  move(fromUserId: string, toUserId: string, receiptId: string): Promise<string | null>
+  discardObjects(objectKeys: readonly string[]): Promise<void>
 }
 
 const table = (tx: TransactionClient, entry: PersonalDataEntry): MovableTable =>
@@ -124,9 +126,10 @@ async function moveGuestTables(prisma: PrismaClient, guestUserId: string, accoun
 
 /**
  * Registry step `receipts` (Receipt and ReceiptFile). The file's bytes are bound to their owner by the key and
- * the AAD (ADR-0059), so they are decrypted under the guest's key and stored again under the account's. That
- * write joins the transaction that moves the receipt's row; only the account's key itself lives in the keystore
- * database, and creating it is harmless when the transaction rolls back.
+ * the AAD (ADR-0059), so they are decrypted under the guest's key and stored again under the account's, into a
+ * new object (ADR-0123 §4). The row that points at it joins the transaction that moves the receipt's row; the
+ * guest's object is removed only after that commit. A rollback leaves the new object without a row, and the
+ * account's key in the keystore database: both harmless, the orphan sweep removes the object.
  */
 async function moveGuestReceipts(prisma: PrismaClient, guestUserId: string, accountUserId: string, files?: ReceiptFileMover): Promise<string[]> {
   const receiptIds = (await prisma.receipt.findMany({ where: { userId: guestUserId }, select: { id: true }, orderBy: { id: 'asc' } })).map((receipt) => receipt.id)
@@ -134,14 +137,16 @@ async function moveGuestReceipts(prisma: PrismaClient, guestUserId: string, acco
   let moved = 0
   for (const receiptId of receiptIds) {
     try {
-      await prisma.$transaction(
+      const replaced = await prisma.$transaction(
         (tx) =>
           joinTransaction(tx, async () => {
-            if (files) await files.move(guestUserId, accountUserId, receiptId)
+            const oldObject = files ? await files.move(guestUserId, accountUserId, receiptId) : null
             await moveOwnedRows(tx.receipt as unknown as OwnedRowDelegate, 'Receipt', { id: receiptId, userId: guestUserId }, accountUserId)
+            return oldObject
           }),
         { timeout: RECEIPT_MOVE_TIMEOUT_MS },
       )
+      if (files && replaced !== null) await files.discardObjects([replaced])
       moved += 1
     } catch {
       leftBehind.push(receiptId)

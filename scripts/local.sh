@@ -90,8 +90,10 @@ cmd_dev() {
   require_docker
   require_pnpm_install
   require_mail_tls
-  info "Postgres, Redis und Postfach starten"
-  "${DEV_STACK[@]}" up -d --wait postgres mailpit redis
+  info "Postgres, Redis, Postfach und Belegspeicher starten"
+  "${DEV_STACK[@]}" up -d --wait postgres mailpit redis minio
+  # Creates the receipt bucket once (ADR-0123); exits non-zero, and stops the script, if it cannot.
+  "${DEV_STACK[@]}" run --rm minio-init
   local pg_port
   pg_port="$("${DEV_STACK[@]}" port postgres 5432 | sed 's/.*://')"
 

@@ -4,6 +4,7 @@ import { LoggingEmailSender } from '../auth/logging-email-sender.js'
 import { resolveWebAppUrl } from '../auth/better-auth-env.js'
 import { GUEST_ACTIVITY_RECORDER, type GuestActivityNotes } from '../guest/guest-retention.js'
 import { ACCOUNT_DELETION_REPOSITORY, type AccountDeletionRepository } from './account-deletion.repository.js'
+import { ORPHAN_OBJECT_SWEEP, type OrphanObjectSweep } from '../storage/orphan-object-sweep.js'
 import { LIFECYCLE_SWEEP_REPOSITORY, type LifecycleSweepRepository } from './lifecycle-sweep.repository.js'
 
 const HOUR_MS = 60 * 60 * 1000
@@ -12,8 +13,8 @@ const DAY_MS = 24 * HOUR_MS
 /**
  * Runs the lifecycle sweeps (P7) the way the guest sweep runs (ADR-0029, ADR-0109): on traffic, never on a
  * timer (Cloud Run scales to zero), each at most once per interval and process, never failing the request.
- * Hourly: ended legal holds and the never-verified accounts (ADR-0030). Daily: ended login records and the
- * access log's retention.
+ * Hourly: ended legal holds, the never-verified accounts (ADR-0030) and the receipt objects no row names any more
+ * (ADR-0123). Daily: ended login records and the access log's retention.
  */
 @Injectable()
 export class LifecycleSweepService implements OnModuleInit {
@@ -26,6 +27,7 @@ export class LifecycleSweepService implements OnModuleInit {
     @Inject(ACCOUNT_DELETION_REPOSITORY) private readonly deletion: AccountDeletionRepository,
     @Inject(EMAIL_SENDER) private readonly email: EmailSender,
     @Inject(GUEST_ACTIVITY_RECORDER) private readonly notes: GuestActivityNotes,
+    @Inject(ORPHAN_OBJECT_SWEEP) private readonly orphanObjects: OrphanObjectSweep,
   ) {}
 
   onModuleInit(): void {
@@ -53,6 +55,8 @@ export class LifecycleSweepService implements OnModuleInit {
           now,
         ),
       )
+      // After the erasures above: an old file whose object they could not remove is found in this same run.
+      await this.step('orphan receipt objects', () => this.orphanObjects.run(now))
     }
     if (now.getTime() - this.lastDaily >= DAY_MS) {
       this.lastDaily = now.getTime()

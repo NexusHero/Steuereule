@@ -1,0 +1,37 @@
+name: Start the receipt object storage
+description: >-
+  Starts the MinIO of docker-compose.yml on localhost:9000 and creates the private bucket steuereule-receipts with
+  its one-shot minio-init service (ADR-0123). A job that boots the API on the runner then needs no
+  RECEIPT_STORAGE_* value: outside production the API defaults to exactly this endpoint, bucket and login
+  (steuereule / steuereule-dev-secret, apps/api/.env.example). Optionally also starts the GCS emulator of the
+  compose profile `contract` on localhost:4443 for the object-store contract test. Needs the checkout. The same
+  compose definitions as the local stack, so CI and a developer's machine run one MinIO setup, not two.
+inputs:
+  gcs-emulator:
+    description: Also start fake-gcs-server (compose profile `contract`) on localhost:4443.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    # GitHub service containers cannot pass a command to an image, and MinIO needs `server /data`; compose can, and
+    # its healthcheck is what --wait waits for.
+    - name: MinIO up and healthy
+      shell: bash
+      run: docker compose -f docker-compose.yml up -d --wait minio
+    # `run` returns the exit code of mc, so a bucket that could not be created fails the step here, not a test later.
+    - name: Receipt bucket exists and is private
+      shell: bash
+      run: docker compose -f docker-compose.yml run --rm --no-deps minio-init
+    - name: GCS emulator up and healthy (contract test)
+      if: inputs.gcs-emulator == 'true'
+      shell: bash
+      run: docker compose -f docker-compose.yml --profile contract up -d --wait fake-gcs
+    - name: Both answer on the runner's loopback
+      shell: bash
+      env:
+        GCS_EMULATOR: ${{ inputs.gcs-emulator }}
+      run: |
+        curl --fail --silent --show-error --output /dev/null http://localhost:9000/minio/health/live
+        if [ "$GCS_EMULATOR" = 'true' ]; then
+          curl --fail --silent --show-error --output /dev/null http://localhost:4443/storage/v1/b
+        fi

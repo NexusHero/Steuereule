@@ -12,13 +12,16 @@
 # workflow and rewritten on every deploy; anything an operator set by hand (AI_KILL_SWITCH, model choice,
 # daily limits) survives. Remove a hand-set value with `gcloud run services update --remove-env-vars`.
 #
+# Receipt files (ADR-0123): the GCS driver with the service account's own identity (Application Default Credentials),
+# in the bucket of infra/gcp/receipts.tf; the service account has roles/storage.objectUser on that bucket only.
+#
 # The list is split on "|" (gcloud's ^|^ syntax): the values hold "," (TRUSTED_PROXIES), ":" and "/" (origins)
 # and "@" (EMAIL_FROM), so none of those can separate them. A value that held a "|" would be cut in two and
 # set a wrong value without an error, so the step refuses it first.
 
 set -e
 
-for value in "$API_ORIGIN" "$WEB_ORIGIN" "$TRUSTED_PROXIES" "$EMAIL_FROM" "$REMINDER_SCHEDULER_SA"; do
+for value in "$API_ORIGIN" "$WEB_ORIGIN" "$TRUSTED_PROXIES" "$EMAIL_FROM" "$REMINDER_SCHEDULER_SA" "$RECEIPT_STORAGE_BUCKET"; do
   case "$value" in *'|'*) echo "::error::A deploy value contains '|', the separator of --update-env-vars: $value"; exit 1 ;; esac
 done
 # Production with an existing service: the new revision gets no traffic yet; canary-api.sh tests it on its tag URL,
@@ -32,7 +35,7 @@ gcloud run deploy steuereule-api \
   --service-account "$API_SA" \
   --add-cloudsql-instances "$SQL_INSTANCE,$KEYSTORE_SQL_INSTANCE" \
   --update-secrets "$API_SECRETS" \
-  --update-env-vars "^|^NODE_ENV=production|BETTER_AUTH_URL=$API_ORIGIN|CORS_ALLOWED_ORIGINS=$WEB_ORIGIN|WEB_APP_URL=$WEB_ORIGIN|TRUSTED_PROXIES=$TRUSTED_PROXIES|EMAIL_FROM=$EMAIL_FROM|REMINDER_SCHEDULER_SERVICE_ACCOUNT=$REMINDER_SCHEDULER_SA" \
+  --update-env-vars "^|^NODE_ENV=production|BETTER_AUTH_URL=$API_ORIGIN|CORS_ALLOWED_ORIGINS=$WEB_ORIGIN|WEB_APP_URL=$WEB_ORIGIN|TRUSTED_PROXIES=$TRUSTED_PROXIES|EMAIL_FROM=$EMAIL_FROM|REMINDER_SCHEDULER_SERVICE_ACCOUNT=$REMINDER_SCHEDULER_SA|RECEIPT_STORAGE_DRIVER=gcs|RECEIPT_STORAGE_BUCKET=$RECEIPT_STORAGE_BUCKET" \
   --cpu 1 --memory 2Gi --cpu-boost \
   --no-cpu-throttling --session-affinity \
   --min-instances 0 --max-instances 10 --concurrency 80 --timeout 120 \

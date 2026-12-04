@@ -14,8 +14,8 @@ import type { SetAssignmentDto } from './dto/set-assignment.dto.js'
 import type { AssignmentDto } from './dto/assignment.dto.js'
 
 /**
- * What one account may store (ADR-0106 D7). Without a bound, one account stored 237 MB in 16 seconds into the
- * database's bytea storage. Several tax years of receipts stay far below it.
+ * What one account may store (ADR-0106 D7). Without a bound, one account stored 237 MB in 16 seconds (then into the
+ * database, now into the receipt bucket, ADR-0123). Several tax years of receipts stay far below it.
  */
 export const MAX_RECEIPT_FILES_PER_ACCOUNT = PRODUCT_LIMITS.receiptFilesPerAccount
 export const MAX_RECEIPT_BYTES_PER_ACCOUNT = PRODUCT_LIMITS.receiptBytesPerAccount

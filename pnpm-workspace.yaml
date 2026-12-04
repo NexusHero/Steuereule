@@ -12,5 +12,9 @@ minimumReleaseAgeExclude:
   - cross-spawn
 # A package whose publish lost its provenance or trusted publisher since the version before is refused.
 trustPolicy: no-downgrade
+trustPolicyExclude:
+  # Published 2026-10-15 without provenance, unlike the releases before it; it was already locked on main when the
+  # check first ran on a lockfile change (#387). Only this version is excused. Drop it with the next Prisma upgrade.
+  - prisma@7.10.1
 # Transitive dependencies come from the registry only, never from a git URL or a tarball.
 blockExoticSubdeps: true

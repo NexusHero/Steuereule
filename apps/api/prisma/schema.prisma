@@ -1745,9 +1745,10 @@ model AdvisorSituation {
   @@map("BeraterSituation")
 }
 
-// AES-256-GCM envelope-encrypted original receipt files (PDF/JPEG/PNG/WebP).
-// Binary cipherBytes/iv/authTag use the per-user DEK from the keystore database (ADR-0059)
-// + AAD (userId:receiptId). contentMac is an HMAC under that DEK, never a plain hash.
+// AES-256-GCM envelope-encrypted original receipt files (PDF/JPEG/PNG/WebP). The ciphertext lives in the
+// object store under objectKey (ADR-0123); this row holds what opens and describes it: iv/authTag of the
+// per-user DEK from the keystore database (ADR-0059) + AAD (userId:receiptId). contentMac is an HMAC under
+// that DEK, never a plain hash.
 model ReceiptFile {
   id          String   @id @default(uuid())
   receiptId   String   @unique @map("belegId")
@@ -1757,7 +1758,8 @@ model ReceiptFile {
   contentMac  String   @map("inhaltsMac")
   iv          Bytes
   authTag     Bytes
-  cipherBytes Bytes    @map("verschluesselteDaten")
+  /// `{userId}/{receiptId}` in the receipt bucket; a guest's file gets a new one when it moves to the account.
+  objectKey   String   @unique @map("objektSchluessel")
   keyVersion  Int      @default(1)
   createdAt   DateTime @default(now())
   receipt     Receipt  @relation(fields: [receiptId], references: [id], onDelete: Cascade)

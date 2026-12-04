@@ -3,9 +3,10 @@ import { systemDatabaseClient } from '../common/database-identity.js'
 import { personIds } from '../common/person-ids.js'
 import { USER_KEY_STORE, type UserKeyStore } from '../keystore/user-key-store.js'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
+import { STORAGE_PORT, type StoragePort } from '../storage/storage.port.js'
 import type { AccountDeletionRepository, DeleteAccountResult } from './account-deletion.repository.js'
 import { KEY_KEEPING_HOLD_RESOURCES, keepsKey } from './key-keeping-holds.prisma.js'
-import { AccountVerifiedMeanwhileError, deleteAccountTransaction, householdPersonsOfDeletion } from './delete-account-transaction.prisma.js'
+import { AccountVerifiedMeanwhileError, deleteAccountTransaction, householdPersonsOfDeletion, type TransactionDeletionResult } from './delete-account-transaction.prisma.js'
 
 @Injectable()
 export class PrismaAccountDeletionRepository implements AccountDeletionRepository {
@@ -14,6 +15,7 @@ export class PrismaAccountDeletionRepository implements AccountDeletionRepositor
   constructor(
     @Inject(ENCRYPTED_PRISMA) prisma: EncryptedPrismaClient,
     @Inject(USER_KEY_STORE) private readonly keys: UserKeyStore,
+    @Inject(STORAGE_PORT) private readonly files: Pick<StoragePort, 'discardObjects'>,
   ) {
     // An erasure crosses rows of other ids (tombstones, both sides of a coupling, held rows): a system path (P11).
     this.prisma = systemDatabaseClient(prisma, 'account-deletion')
@@ -47,14 +49,23 @@ export class PrismaAccountDeletionRepository implements AccountDeletionRepositor
       const persons = await this.prisma.householdPerson.findMany({ where: householdPersonsOfDeletion(userId), select: { id: true } })
       for (const person of persons) await this.keys.destroy(`household-person:${person.id}`)
     }
-    return deleteAccountTransaction(this.prisma, userId, {}, now, knownEmail)
+    return this.releaseObjects(await deleteAccountTransaction(this.prisma, userId, {}, now, knownEmail))
+  }
+
+  /**
+   * The bucket shares no transaction with the rows (ADR-0123): the objects of the receipt files the transaction
+   * deleted go once it has committed. One that fails stays for the orphan sweep, unreadable without its row and key.
+   */
+  private async releaseObjects({ releasedObjectKeys, ...result }: TransactionDeletionResult): Promise<DeleteAccountResult> {
+    await this.files.discardObjects(releasedObjectKeys)
+    return result
   }
 
   async deleteUnverifiedAccount(userId: string): Promise<DeleteAccountResult | null> {
     const persons = await this.prisma.householdPerson.findMany({ where: householdPersonsOfDeletion(userId), select: { id: true } })
     let result: DeleteAccountResult
     try {
-      result = await deleteAccountTransaction(this.prisma, userId, { onlyIfUnverified: true })
+      result = await this.releaseObjects(await deleteAccountTransaction(this.prisma, userId, { onlyIfUnverified: true }))
     } catch (error) {
       if (error instanceof AccountVerifiedMeanwhileError) return null
       throw error

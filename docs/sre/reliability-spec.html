@@ -145,7 +145,7 @@
 </tr>
 <tr>
 <td align="left">Backups</td>
-<td align="left">the application database: a backup every night, point-in-time recovery with 7 days of logs, 7 backups kept. The keystore: 2 backups and 1 day of logs on purpose, so a deleted key does not live on in a backup (<a href="../adr/0059-document-keystore-crypto-shredding.html">ADR-0059</a>)</td>
+<td align="left">the application database: a backup every night, point-in-time recovery with 7 days of logs, 7 backups kept. The keystore: 2 backups and 1 day of logs on purpose, so a deleted key does not live on in a backup (<a href="../adr/0059-document-keystore-crypto-shredding.html">ADR-0059</a>). The encrypted receipt files are not in the database backups: they live in a Cloud Storage bucket whose soft delete keeps a deleted object for 7 days, the same window as point-in-time recovery, with versioning off (ADR-0123, <code>infra/gcp/receipts.tf</code>). After a database restore to an earlier point, a file deleted more than 7 days before the restore is gone; its row remains and the API answers 404 <code>BELEG_DATEI_NOT_FOUND</code></td>
 <td align="left"><code>infra/gcp/main.tf</code></td>
 </tr>
 <tr>

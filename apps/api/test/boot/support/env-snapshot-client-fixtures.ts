@@ -57,6 +57,8 @@ const FIXTURE_ENV_CONTENT = [
   'KEYSTORE_DATABASE_URL=postgresql://robin-284-fixture:robin-284-fixture@127.0.0.1:1/robin-284-fixture-keystore',
   'PRISMA_FIELD_ENCRYPTION_HASH_SALT=robin-284-fixture-email-hash-salt-0123456789',
   'KEYSTORE_MASTER_KEY=robin-284-fixture-keystore-master-key-0123456789',
+  'RECEIPT_STORAGE_DRIVER=s3',
+  'RECEIPT_STORAGE_BUCKET=robin-284-fixture-receipts',
   '',
 ].join('\n')
 

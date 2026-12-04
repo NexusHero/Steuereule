@@ -50,6 +50,8 @@ locals {
     "secretmanager.googleapis.com",
     "servicenetworking.googleapis.com",
     "sqladmin.googleapis.com",
+    # The receipt bucket (receipts.tf, ADR-0123).
+    "storage.googleapis.com",
     "sts.googleapis.com",
   ]
 
@@ -103,6 +105,10 @@ locals {
     "ELSTER_CERT_PIN",
     # PEM of the Memorystore server CA; the API verifies the rediss:// connection with it.
     "REDIS_TLS_CA",
+    # Login of an S3 provider for the receipt files (ADR-0123), read only with RECEIPT_STORAGE_DRIVER=s3. Cloud Run
+    # runs the GCS driver with its own identity, so these stay empty there.
+    "RECEIPT_STORAGE_S3_ACCESS_KEY_ID",
+    "RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY",
   ]
 
   # Row-level security (P11): the login that owns the tables. Only the migrate job reads it; the API connects

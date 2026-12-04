@@ -91,6 +91,9 @@ jobs:
         run: |
           pnpm --filter @steuereule/api prisma:generate
           pnpm --filter @steuereule/api migrate:deploy
+      # The chat scenarios boot the AppModule, whose receipt store needs its bucket (ADR-0123).
+      - uses: ./.github/actions/start-object-storage
+        if: always() && steps.key.outcome == 'success'
       - name: The owl fills the return through the chat
         if: always() && steps.key.outcome == 'success'
         continue-on-error: ${{ env.AI_EVAL_ENFORCE != '1' }}

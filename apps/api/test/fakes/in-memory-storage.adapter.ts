@@ -107,12 +107,19 @@ export class InMemoryStorageAdapter implements StoragePort {
     return this.blobs.delete(this.key(userId, receiptId))
   }
 
-  /** As the Postgres adapter: decrypted and stored again under the new owner, the old owner's copy gone. */
-  async move(fromUserId: string, toUserId: string, receiptId: string): Promise<void> {
+  /**
+   * As the object-storage adapter: decrypted and stored again under the new owner. The old owner's copy stays
+   * until the caller discards the answered key after its commit.
+   */
+  async move(fromUserId: string, toUserId: string, receiptId: string): Promise<string | null> {
     const stored = await this.get(fromUserId, receiptId)
-    if (stored === null) return
+    if (stored === null) return null
     await this.put({ userId: toUserId, receiptId, buffer: stored.buffer, mimeType: stored.meta.mimeType })
-    this.blobs.delete(this.key(fromUserId, receiptId))
+    return this.key(fromUserId, receiptId)
+  }
+
+  async discardObjects(objectKeys: readonly string[]): Promise<void> {
+    for (const key of objectKeys) this.blobs.delete(key)
   }
 
   /** Simulates Art. 17 crypto-shredding: deletes per-user DEK while leaving raw ciphertext blobs intact. */

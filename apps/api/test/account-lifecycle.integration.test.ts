@@ -201,7 +201,7 @@ describe('account lifecycle — real Postgres (P7)', () => {
     const receipt = await prisma.receipt.create({ data: { userId: guest, fileName: 'quittung.pdf' } })
     await filesOf(guest).put({ userId: guest, receiptId: receipt.id, buffer: Buffer.from('%PDF-1.4 beleg'), mimeType: 'application/pdf' })
 
-    const failing = { move: async () => Promise.reject(new Error('keystore unavailable')) }
+    const failing = { move: async () => Promise.reject(new Error('keystore unavailable')), discardObjects: async () => {} }
     await expect(upgradeGuestToAccount(appPrisma as never, guest, account, failing)).resolves.toEqual({ complete: false, receiptsLeftBehind: [receipt.id] })
     expect(await prisma.receipt.findUnique({ where: { id: receipt.id } })).toMatchObject({ userId: guest })
     expect((await filesOf(guest).get(guest, receipt.id))?.buffer.toString()).toBe('%PDF-1.4 beleg')
@@ -217,11 +217,17 @@ describe('account lifecycle — real Postgres (P7)', () => {
     const receipt = await prisma.receipt.create({ data: { userId: guest, fileName: 'quittung.pdf' } })
     await filesOf(guest).put({ userId: guest, receiptId: receipt.id, buffer: Buffer.from('%PDF-1.4 beleg'), mimeType: 'application/pdf' })
 
-    // The real file move, then a failure before the row moves: the transaction takes the file back.
-    const thenFails = { move: async (from: string, to: string, id: string) => (await files.move(from, to, id), Promise.reject(new Error('interrupted'))) }
+    // The real file move, then a failure before the row moves: the transaction takes the row back; the account's new
+    // object has no row and waits for the orphan sweep, the guest's object is not discarded.
+    const discarded: string[] = []
+    const thenFails = {
+      move: async (from: string, to: string, id: string) => (await files.move(from, to, id), Promise.reject(new Error('interrupted'))),
+      discardObjects: async (keys: readonly string[]) => void discarded.push(...keys),
+    }
     await expect(upgradeGuestToAccount(appPrisma as never, guest, account, thenFails)).resolves.toMatchObject({ complete: false })
     expect((await filesOf(guest).get(guest, receipt.id))?.buffer.toString()).toBe('%PDF-1.4 beleg')
     expect(await filesOf(account).get(account, receipt.id)).toBeNull()
+    expect(discarded).toEqual([])
   })
 
   it('API-20: what the guest recorded for Person B moves to the account\'s shadow id of the year', async () => {

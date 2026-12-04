@@ -486,6 +486,8 @@ set_var GCP_MIGRATE_SA "$(tofu_output migrate_service_account)"
 set_var GCP_WEB_SA "$(tofu_output web_runtime_service_account)"
 set_var GCP_SQL_INSTANCE "$SQL_CONNECTION"
 set_var GCP_KEYSTORE_SQL_INSTANCE "$KEYSTORE_SQL_CONNECTION"
+# Bucket of the encrypted receipt files (ADR-0123); the deploy passes it to the API as RECEIPT_STORAGE_BUCKET.
+set_var GCP_RECEIPT_BUCKET "$(tofu_output receipt_bucket)"
 # Cloud SQL and Redis have private addresses only; the deploy joins this network (Direct VPC egress).
 set_var GCP_VPC_NETWORK "$(tofu_output vpc_network)"
 set_var GCP_VPC_SUBNET "$(tofu_output vpc_subnet)"

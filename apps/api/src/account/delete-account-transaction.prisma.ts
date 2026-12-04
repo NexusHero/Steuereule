@@ -103,6 +103,8 @@ interface DeletionRun {
   readonly hooks: DeleteAccountTestHooks
   retain(resource: string, count: number): void
   retainedAnonymisedAuditRows: number
+  /** The objects of the receipt files whose rows this run deleted: removed from the bucket after the commit (ADR-0123). */
+  readonly releasedObjectKeys: string[]
 }
 
 /** The steps of the transaction; `keys` runs before it, in the keystore database (account-deletion.repository.prisma.ts). */
@@ -126,6 +128,19 @@ export const DELETION_STEPS: { readonly [S in TransactionDeletionStep]: Deletion
     models: ['HouseholdMergeCandidate', 'HouseholdPerson', 'PartnerLink'],
     run: async ({ tx, userId, categoryHolds }) => {
       if (!categoryHolds.has('taxData')) await deleteHousehold(tx, userId)
+    },
+  },
+  receiptFiles: {
+    models: ['ReceiptFile'],
+    run: async ({ tx, ids, categoryHolds, retain, releasedObjectKeys }) => {
+      const where = { userId: { in: ids } }
+      if (categoryHolds.has('taxData')) {
+        retain('taxData', await tx.receiptFile.count({ where }))
+        return
+      }
+      const rows = await tx.receiptFile.findMany({ where, select: { objectKey: true } })
+      await tx.receiptFile.deleteMany({ where })
+      releasedObjectKeys.push(...rows.map((row) => row.objectKey))
     },
   },
   deviceCodes: {
@@ -161,6 +176,11 @@ export const DELETION_STEPS: { readonly [S in TransactionDeletionStep]: Deletion
   },
 }
 
+/** The answer of the transaction, plus the objects of the deleted receipt files for the caller to remove after the commit. */
+export interface TransactionDeletionResult extends DeleteAccountResult {
+  readonly releasedObjectKeys: readonly string[]
+}
+
 /**
  * The one deletion truth (ADR-0013 §3, ADR-0030 §3): every store of the registry, in one transaction, in
  * registry order — the generic rows entry by entry, a named step once, where it first appears.
@@ -177,7 +197,7 @@ export async function deleteAccountTransaction(
    * the user's verification tokens are left to expire. Absent: read here, as the keys still exist.
    */
   knownEmail?: string | null,
-): Promise<DeleteAccountResult> {
+): Promise<TransactionDeletionResult> {
   return prisma.$transaction(async (tx) => {
     const ids = personIds(userId, now)
     const [row, activeHolds] = await Promise.all([
@@ -201,6 +221,7 @@ export async function deleteAccountTransaction(
       hooks,
       retain: (resource, count) => retained.set(resource, (retained.get(resource) ?? 0) + count),
       retainedAnonymisedAuditRows: 0,
+      releasedObjectKeys: [],
     }
 
     // Before the first delete: the book's append-only trigger lets deletes through only with it (ADR-0101).
@@ -243,6 +264,7 @@ export async function deleteAccountTransaction(
       retainedAnonymisedAuditRows: run.retainedAnonymisedAuditRows,
       retainedUnderLegalHold: [...retained.values()].reduce((sum, count) => sum + count, 0),
       legalHolds: summarise(activeHolds, retained),
+      releasedObjectKeys: run.releasedObjectKeys,
     }
   })
 }

@@ -144,7 +144,7 @@ variable "enable_egress_allowlist" {
 }
 
 variable "egress_allowed_fqdns" {
-  description = "Hosts the API may reach on port 443 while the egress allowlist is on. Default: what apps/api/src calls (mail, payment, breached-password check, sign-in providers, AI providers, the Cloud SQL Admin API of the built-in connector). Remove the AI providers that are not configured."
+  description = "Hosts the API may reach on port 443 while the egress allowlist is on. Default: what apps/api/src calls (mail, payment, breached-password check, sign-in providers, AI providers, the Cloud SQL Admin API of the built-in connector, Cloud Storage for the receipt files). Remove the AI providers that are not configured."
   type        = list(string)
   default = [
     "api.brevo.com",
@@ -159,6 +159,8 @@ variable "egress_allowed_fqdns" {
     "api.openai.com",
     "api.mistral.ai",
     "sqladmin.googleapis.com",
+    # The receipt bucket (receipts.tf, ADR-0123), through the Cloud Storage JSON API.
+    "storage.googleapis.com",
   ]
 }
 

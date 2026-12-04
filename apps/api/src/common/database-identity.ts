@@ -16,6 +16,7 @@ export const SYSTEM_DATABASE_REASONS = {
   'bearer-token': 'the MCP bearer token check: token, client and consent rows before the user is known',
   'guest-activity': 'the guest retention clock: written by the guard before the request has an identity',
   'lifecycle-sweeps': 'the guest, unverified-account, legal-hold, login-record and access-log sweeps (P7) over every user',
+  'receipt-object-sweep': 'the orphan sweep of the receipt bucket (ADR-0123): which listed object keys a receipt file row of any user still names',
   'account-deletion': 'erasure: tombstones the access log, removes the partner rows of both sides, reads legal holds',
   'guest-takeover': "the guest→account takeover at the first sign-in: moves the guest's rows to the account",
   'partner-invitation': "redeeming a partner invitation: the code is on person A's row, the shadow data moves to B",

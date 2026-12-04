@@ -71,14 +71,14 @@
 </tr>
 <tr>
 <td align="left"><strong>Adapters</strong></td>
-<td align="left">driving: <code>*.controller.ts</code>, <code>mcp/</code>; driven: <code>*.prisma.ts</code>, <code>prisma/</code>, the LangChain files in <code>ki/</code> and <code>llm/</code>, <code>unlock/stripe-payment-provider.ts</code>, <code>auth/smtp-email-sender.ts</code>, <code>account/export/pdf-renderer.playwright.ts</code>, <code>storage/postgres-bytea-storage.adapter.ts</code></td>
+<td align="left">driving: <code>*.controller.ts</code>, <code>mcp/</code>; driven: <code>*.prisma.ts</code>, <code>prisma/</code>, the LangChain files in <code>ki/</code> and <code>llm/</code>, <code>unlock/stripe-payment-provider.ts</code>, <code>auth/smtp-email-sender.ts</code>, <code>account/export/pdf-renderer.playwright.ts</code>, <code>storage/s3-object-store.ts</code>, <code>storage/gcs-object-store.ts</code></td>
 <td align="left">ports, core, their own SDK</td>
 <td align="left">the SDKs of other adapters</td>
 </tr>
 </tbody></table></div>
 <p>The Nest modules (<code>*.module.ts</code>) are the <strong>composition root</strong>. Only there is a port bound to an adapter:</p>
 <pre><code class="language-ts">// apps/api/src/storage/storage.module.ts
-{ provide: STORAGE_PORT, useExisting: PostgresByteaStorageAdapter },
+{ provide: STORAGE_PORT, useExisting: ObjectStorageReceiptAdapter },
 // apps/api/src/receipt/receipt-storage.module.ts
 { provide: RECEIPT_REPOSITORY, useClass: PrismaReceiptRepository },
 </code></pre>
@@ -140,8 +140,14 @@ constructor(@Inject(RECEIPT_REPOSITORY) private readonly receipts: ReceiptReposi
 <tr>
 <td align="left">Receipt files</td>
 <td align="left"><code>StoragePort</code> · <code>STORAGE_PORT</code></td>
-<td align="left"><code>PostgresByteaStorageAdapter</code></td>
+<td align="left"><code>ObjectStorageReceiptAdapter</code></td>
 <td align="left">the in-memory adapter of the receipt tests</td>
+</tr>
+<tr>
+<td align="left">Receipt bucket</td>
+<td align="left"><code>ObjectStore</code> · <code>OBJECT_STORE</code></td>
+<td align="left"><code>S3ObjectStore</code> (MinIO, any S3 provider), <code>GcsObjectStore</code> (Cloud Run)</td>
+<td align="left"><code>InMemoryObjectStore</code>; all three pass one contract test</td>
 </tr>
 <tr>
 <td align="left">PDF of the GDPR export</td>

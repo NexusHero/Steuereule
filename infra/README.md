@@ -3,8 +3,8 @@
 ## Active target: Google Cloud Run + Cloud SQL (ADR-0053)
 
 `infra/gcp/` describes one environment in `europe-west4`: Cloud SQL (Postgres 16, private IP only, a separate
-keystore instance), Memorystore Redis with AUTH and TLS, Artifact Registry, Secret Manager (empty secrets; the
-wizard fills them), service accounts, Workload Identity for GitHub Actions, monitoring alerts with an uptime
+keystore instance), a private Cloud Storage bucket for the encrypted receipt files (`receipts.tf`), Memorystore Redis
+with AUTH and TLS, Artifact Registry, Secret Manager (empty secrets; the wizard fills them), service accounts, Workload Identity for GitHub Actions, monitoring alerts with an uptime
 check, and a budget alert. The Cloud Run services themselves are rolled out by `.github/workflows/deploy.yml`.
 
 What the API needs at runtime is declared once in `apps/api/src/config/production-config.ts`: name, format and
@@ -121,7 +121,7 @@ Stripe account (test mode for staging and the beta); the operator details for th
     Required reviewers.
 13. GitHub environment variables: `GCP_ENVIRONMENT`, `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WIF_PROVIDER`,
     `GCP_DEPLOYER_SA`, `GCP_RUNTIME_SA`, `GCP_MIGRATE_SA`, `GCP_WEB_SA`, `GCP_SQL_INSTANCE`, `GCP_KEYSTORE_SQL_INSTANCE`,
-    `GCP_VPC_NETWORK`, `GCP_VPC_SUBNET`, `APP_DOMAIN`, `EMAIL_FROM`, `TRUSTED_PROXIES` and the operator details, and the
+    `GCP_RECEIPT_BUCKET`, `GCP_VPC_NETWORK`, `GCP_VPC_SUBNET`, `APP_DOMAIN`, `EMAIL_FROM`, `TRUSTED_PROXIES` and the operator details, and the
     optional `GCP_VPC_EGRESS` (unset: `private-ranges-only`) and `GCP_RUN_INGRESS` (unset: `all`; the wizard sets it only
     when it has no value yet, so a later run does not undo the cut-over to the load balancer).
 14. First deploy of staging (`gh workflow run deploy.yml --ref main`, which the wizard offers): builds the three
@@ -229,6 +229,10 @@ and the API refuses to start with a value it would otherwise ignore.
 - Cookies and field keys: `COOKIE_SAME_SITE` (`lax` or `none`; unset: `lax` when API and web app share an
   origin, else `none`), `FIELD_ENCRYPTION_PER_USER` (ADR-0110 stage: `off`, `read` (default) or `write`; see
   "Per-user field keys" below).
+- Receipt files (ADR-0123): `RECEIPT_STORAGE_GCS_PROJECT_ID` (unset: the project Cloud Run runs in). Only for the
+  S3 driver of a self-hosted deployment, unused on Cloud Run: `RECEIPT_STORAGE_S3_ENDPOINT` (unset: AWS),
+  `RECEIPT_STORAGE_S3_REGION` (unset: `eu-central-1`), `RECEIPT_STORAGE_S3_FORCE_PATH_STYLE` (unset: `false`); its
+  login is in the optional secrets `RECEIPT_STORAGE_S3_ACCESS_KEY_ID` and `RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY`.
 
 ### Per-user field keys (ADR-0110)
 
@@ -300,6 +304,35 @@ instances and creating an instance, and, under an IAM condition on the name pref
 into, connecting to, setting a password on and deleting such an instance. Set the GitHub environment variable
 `GCP_BACKUP_DRILL_SA` from the output `backup_drill_service_account` (the wizard does when it has a value). Procedure and what it does
 not cover: [docs/sre/incident-runbook.html#backup-drill](../docs/sre/incident-runbook.html#backup-drill).
+
+### Receipt files in Cloud Storage (`receipts.tf`, ADR-0123)
+
+Receipt files are no longer stored in Cloud SQL. The API encrypts each file per user (ADR-0059) and writes only the
+ciphertext to the bucket `<project id>-receipts`, under the key `{userId}/{receiptId}`; the metadata (name, type,
+size, which receipt it belongs to) stays in the table `BelegDatei`. The keys that decrypt a file stay in the keystore
+instance, so deleting a user's key still makes their files unreadable everywhere, soft-deleted copies included.
+
+- **Bucket:** `europe-west4`, uniform bucket-level access, public access prevention `enforced`, versioning off,
+  `force_destroy = false` (a `tofu destroy` refuses a bucket that still holds files). A lifecycle rule removes the
+  parts of a multipart upload left unfinished for a day.
+- **Access:** only the API's service account (`steuereule-api`) has a role on it, `roles/storage.objectUser` on this
+  bucket: read, write, delete and list objects, nothing on the bucket's settings or IAM policy. It authenticates with
+  its own Cloud Run identity; no key exists. The deploy sets `RECEIPT_STORAGE_DRIVER=gcs` and
+  `RECEIPT_STORAGE_BUCKET` from the GitHub environment variable `GCP_RECEIPT_BUCKET` (output `receipt_bucket`,
+  set by the wizard). No secret is involved.
+- **Egress allowlist:** `storage.googleapis.com` is in `egress_allowed_fqdns`, so the API keeps reaching the bucket
+  once `enable_egress_allowlist` is on.
+- **Backups and restore:** soft delete keeps a deleted or overwritten object for 7 days, the same window as the
+  point-in-time recovery of the tax-data instance (`transaction_log_retention_days = 7`). There are no other copies:
+  Cloud SQL backups do not contain the files, and versioning is off. Restoring the database to an earlier point brings
+  back `BelegDatei` rows whose objects may have been deleted since. Objects deleted at most 7 days before the restore
+  can be restored from soft delete (`gcloud storage objects list gs://<bucket>/<userId>/ --soft-deleted`, then
+  `gcloud storage restore`); for an object deleted earlier the row stays, and the API answers `404
+  BELEG_DATEI_NOT_FOUND` when the file is requested. A file deleted by account deletion should stay deleted:
+  restore only the objects the incident lost.
+- **Locally, in CI and in E2E** the same API code runs the S3 driver against MinIO (`docker-compose.yml`, services
+  `minio` and `minio-init`); CI starts it with `.github/actions/start-object-storage`. The S3 driver also serves a
+  self-hosted deployment with any S3 provider, with its keys in the environment.
 
 ### Signed images and attestations
 

@@ -438,6 +438,12 @@ jobs:
       # #241: no real reverse proxy in front of this job's server — declared
       # explicitly for the same self-documenting reason as the two lines above.
       TRUSTED_PROXIES: none
+      # The object-store contract test (ADR-0123) runs each driver against its emulator and skips a driver whose
+      # endpoint is unset; both are set here, so neither is skipped. MinIO's login is the development default
+      # (steuereule / steuereule-dev-secret). The tests that boot the AppModule use the same MinIO through the
+      # API's non-production defaults (localhost:9000, bucket steuereule-receipts).
+      CONTRACT_S3_ENDPOINT: http://localhost:9000
+      CONTRACT_GCS_ENDPOINT: http://localhost:4443
     steps:
       # Built here rather than written out in the job env, so no connection string with
       # credentials sits in the workflow; every later step reads it from the environment.
@@ -448,6 +454,10 @@ jobs:
           DB_PASSWORD: steuereule
           DB_NAME: steuereule
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Receipt files live in object storage (ADR-0123): MinIO with the bucket, and the GCS emulator for the contract test.
+      - uses: ./.github/actions/start-object-storage
+        with:
+          gcs-emulator: 'true'
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - name: Set up Node

@@ -64,6 +64,11 @@
 <td align="left"><a href="adr/0059-document-keystore-crypto-shredding.html">ADR-0059</a></td>
 </tr>
 <tr>
+<td align="left">Receipt files</td>
+<td align="left">a private Cloud Storage bucket per environment in <code>europe-west4</code> holding only the ciphertext of each receipt file, under <code>{userId}/{receiptId}</code>; the metadata stays in Cloud SQL (table <code>BelegDatei</code>), the files are no longer in the database or its backups. Only the API&#39;s service account may read, write and delete objects (<code>roles/storage.objectUser</code> on the bucket), with its own identity and no stored key. Soft delete keeps a deleted object for 7 days, the window of the database&#39;s point-in-time recovery; after a restore to an earlier point, a file deleted more than 7 days before is gone and the API answers 404 <code>BELEG_DATEI_NOT_FOUND</code>. Locally, in CI and in E2E: MinIO through the S3 driver</td>
+<td align="left"><code>infra/gcp/receipts.tf</code>, ADR-0123</td>
+</tr>
+<tr>
 <td align="left">Redis</td>
 <td align="left">Memorystore with AUTH and TLS, on by default (<code>enable_redis</code>): the owl&#39;s run log across instances and every rate limit</td>
 <td align="left"><a href="adr/0064-owl-chat-answer-runs-and-resumption.html">ADR-0064</a>, <a href="adr/0109-security-report-hardening.html">ADR-0109</a></td>

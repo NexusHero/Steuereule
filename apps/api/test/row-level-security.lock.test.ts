@@ -202,6 +202,7 @@ const BYPASS_SITES: Readonly<Record<string, readonly string[]>> = {
   'src/auth/guest-account-upgrade.prisma.ts': ['guest-takeover'],
   'src/guest/guest-activity.repository.prisma.ts': ['guest-activity'],
   'src/guest/guest-retention.ts': ['lifecycle-sweeps'],
+  'src/storage/orphan-object-sweep.prisma.ts': ['receipt-object-sweep'],
   'src/account/account-deletion.repository.prisma.ts': ['account-deletion'],
   'src/link/link.service.ts': ['linked-partner-year', 'partner-invitation'],
   'src/household/household.service.ts': ['household-link'],

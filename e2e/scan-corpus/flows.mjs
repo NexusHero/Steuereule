@@ -53,9 +53,10 @@ async function main() {
     const card = page.locator('[data-testid^="receipt-preview-"]').first()
     await card.waitFor({ state: 'visible', timeout: 30_000 })
     const inboxId = (await card.getAttribute('data-testid')).replace('receipt-preview-', '')
-    const stored = sql(`SELECT count(*) FROM "BelegDatei" WHERE "belegId" = '${inboxId}' AND length("verschluesselteDaten") > 0`).trim()
+    // The ciphertext lies in the receipt bucket (ADR-0123); the row names its object and keeps IV and tag.
+    const stored = sql(`SELECT count(*) FROM "BelegDatei" WHERE "belegId" = '${inboxId}' AND "objektSchluessel" <> '' AND length("iv") = 12 AND length("authTag") = 16`).trim()
     if (stored !== '1') fail(`the uploaded original must be stored encrypted, found ${stored} file row(s)`)
-    console.log(`[${TAG}] ✅ Belege — the PDF is in the inbox, stored as cipher text`)
+    console.log(`[${TAG}] ✅ Belege — the PDF is in the inbox, stored as cipher text in the bucket`)
 
     // --- Eule chat: attach the LStB, the draft card shows up --------------------------------------
     // The chat works on the tax year chosen in the cockpit; the document is a 2025 one.
