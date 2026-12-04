@@ -1,11 +1,13 @@
 import { ExpoSpeechRecognitionModule, type ExpoSpeechRecognitionResultEvent } from 'expo-speech-recognition'
+import { GERMAN, intlLocale } from '../../i18n/localeFormat'
 import type { DictationEngine } from './engineTypes'
 import type { Recording } from './recorder'
 import { createTranscriptCollector } from './transcriptCollector'
 
 export type { DictationEngine }
 
-const LANGUAGE = 'de-DE'
+/** The dictation is German, as the web model's is (ADR-0061); the locale name comes from the one formatter module. */
+const LANGUAGE = intlLocale(GERMAN)
 const NO_AUDIO = new Float32Array(0)
 
 /**

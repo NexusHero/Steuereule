@@ -92,10 +92,10 @@ function BiometricOffer({ auth }: { readonly auth: BiometricAuth }) {
 
   if (!visible) return null
 
-  function decide(accept: boolean) {
+  function decide(turnOn: boolean) {
     writeBiometricOffered()
     setVisible(false)
-    if (accept) writeBiometricLock(true)
+    if (turnOn) writeBiometricLock(true)
   }
 
   async function accept() {

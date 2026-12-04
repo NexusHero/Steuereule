@@ -4210,7 +4210,6 @@
       "titel": "{{jahr}} oder früher ergänzen",
       "text": "Die Eule liest die Eckwerte aus dem Bescheid. Sie bleiben Entwürfe, bis du sie übernimmst.",
       "cta": "Bescheid hochladen",
-      "nurWeb": "Hochladen geht in dieser Version im Browser.",
       "liest": "Die Eule liest den Bescheid …",
       "ohneJahr": "Das Jahr des Bescheids war nicht lesbar.",
       "jahr": "Bescheid für {{jahr}} erkannt.",

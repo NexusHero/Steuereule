@@ -18,11 +18,14 @@ const DEFERRED_CODE = 'deferred-payment'
 
 let connected: Promise<unknown> | null = null
 function connect(): Promise<unknown> {
-  connected ??= initConnection().catch((error: unknown) => {
-    connected = null
-    throw error
-  })
-  return connected
+  const open =
+    connected ??
+    initConnection().catch((error: unknown) => {
+      connected = null
+      throw error
+    })
+  connected = open
+  return open
 }
 
 /** What the API verifies: StoreKit 2's signed transaction (JWS) on iOS, the purchase token on Android. */

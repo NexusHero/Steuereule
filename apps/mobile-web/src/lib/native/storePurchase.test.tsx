@@ -9,7 +9,7 @@ function setup(over: { outcome?: PurchaseOutcome; platform?: 'ios' | 'android' |
   const billing: StoreBilling = {
     platform: over.platform === undefined ? 'ios' : over.platform,
     productPrice: vi.fn(async () => '34,99 €'),
-    purchase: vi.fn(async () => over.outcome ?? { status: 'purchased', purchase: handle }),
+    purchase: vi.fn(async () => over.outcome ?? ({ status: 'purchased', purchase: handle } as const)),
     finish: vi.fn(async () => void calls.push('finish')),
     unfinished: vi.fn(async () => over.unfinished ?? []),
   }

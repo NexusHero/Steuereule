@@ -68,6 +68,23 @@
     "freibetrag-status": "see freibetrag-hinweis",
     "vorauszahlungen-hinweis": "the hint of the running year (#652, ADR-0119): the app takes the running year from the server's real clock (GET /v1/capabilities), while the e2e job fixes only the day of the prepayment proposal (PREPAYMENT_TODAY=2026-04-01), so the 2026 hint is not reachable from next year on; covered by PrepaymentPanel.test.tsx (proposal shown and opens the page, invitation only with invite, nothing otherwise)",
     "business-vorauszahlungen-hinweis": "see vorauszahlungen-hinweis",
-    "${testID}-eintragen": "the invitation of PrepaymentHint (vorauszahlungen-hinweis-eintragen), see vorauszahlungen-hinweis"
+    "${testID}-eintragen": "the invitation of PrepaymentHint (vorauszahlungen-hinweis-eintragen), see vorauszahlungen-hinweis",
+    "update-erforderlich": "exists only in the native iOS/Android app (ADR-0122); the web build never renders it, so the browser E2E cannot reach it. The blocking \"Update nötig\" screen after a 426 app-update-required answer; covered by NativeGates.test.tsx and nativeFetch.test.tsx (the 426 is recognised by its code).",
+    "update-erforderlich-store": "see update-erforderlich (the store link of that screen)",
+    "offline-hinweis": "exists only in the native iOS/Android app (ADR-0122); the web build never renders it, so the browser E2E cannot reach it. The blocking offline notice (ADR-0122 rule 10); covered by NativeGates.test.tsx. The web build has no connectivity gate.",
+    "biometrie-sperre": "exists only in the native iOS/Android app (ADR-0122); the web build never renders it, so the browser E2E cannot reach it. The biometric lock screen; covered by biometricLock.test.tsx (timing) and useBiometricLock.test.tsx. The system prompt itself needs a device.",
+    "biometrie-sperre-fehler": "see biometrie-sperre",
+    "biometrie-entsperren": "see biometrie-sperre",
+    "biometrie-angebot": "exists only in the native iOS/Android app (ADR-0122); the web build never renders it, so the browser E2E cannot reach it. The one-time offer of the lock after the first sign-in; needs expo-local-authentication on a device.",
+    "biometrie-angebot-annehmen": "see biometrie-angebot",
+    "biometrie-angebot-ablehnen": "see biometrie-angebot",
+    "profil-biometrie": "exists only in the native iOS/Android app (ADR-0122); the web build never renders it, so the browser E2E cannot reach it. The profile switch of the biometric lock, shown only where the device has biometrics; covered by ProfileBiometricSection.test.tsx.",
+    "formular-pdf-karte": "exists only in the native iOS/Android app (ADR-0122); the web build never renders it, so the browser E2E cannot reach it. The native form viewer (AcroFormLiveViewer.native.tsx) that hands the filled forms over as a PDF; covered by AcroFormLiveViewer.native.test.tsx. The web draws the PDF with pdf.js.",
+    "formular-pdf-oeffnen": "see formular-pdf-karte",
+    "formular-pdf-fehler": "see formular-pdf-karte",
+    "store-kauf-status": "exists only in the native iOS/Android app (ADR-0122); the web build never renders it, so the browser E2E cannot reach it. The state line of the in-app purchase (pending, cancelled, failed); shown only while the store sells the unlock. Covered by useStorePurchase.test.tsx and storePurchase.test.tsx. The web sells through Stripe.",
+    "${testID}-kamera": "exists only in the native iOS/Android app (ADR-0122); the web build never renders it, so the browser E2E cannot reach it. The camera entry of the native receipt picker (ReceiptPickerButton.native.tsx); covered by ReceiptPickerButton.native.test.tsx. The web build uses a hidden file input.",
+    "${testID}-fotos": "see ${testID}-kamera (photo library entry)",
+    "${testID}-quelle": "see ${testID}-kamera (the source sheet)"
   }
 }

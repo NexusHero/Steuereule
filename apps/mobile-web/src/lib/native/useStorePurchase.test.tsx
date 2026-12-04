@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { act, waitFor } from '@testing-library/react'
-import { QueryClient } from '@tanstack/react-query'
-import { renderHookWithQuery } from '../../../test/test-render'
+import { makeTestQueryClient, renderHookWithQuery } from '../../../test/test-render'
 import { useStorePurchase } from './useStorePurchase'
 import type { StorePurchaseFlow, StorePurchaseResult } from './storePurchase'
 
@@ -23,7 +22,7 @@ describe('useStorePurchase', () => {
   })
 
   it('reads the unlock state again once the API confirmed the purchase', async () => {
-    const client = new QueryClient()
+    const client = makeTestQueryClient()
     const invalidate = vi.spyOn(client, 'invalidateQueries')
     const { result } = renderHookWithQuery(() => useStorePurchase(2025, 'standard', { flow: flowOf({ kind: 'confirmed' }), native: true }), { client })
     await act(async () => result.current.buy())
@@ -37,7 +36,7 @@ describe('useStorePurchase', () => {
     [{ kind: 'failed', reason: 'store' }, 'failed-store'],
     [{ kind: 'failed', reason: 'server' }, 'failed-server'],
   ] as const)('maps %j to the state "%s" and leaves the unlock alone', async (outcome, expected) => {
-    const client = new QueryClient()
+    const client = makeTestQueryClient()
     const invalidate = vi.spyOn(client, 'invalidateQueries')
     const { result } = renderHookWithQuery(() => useStorePurchase(2025, 'standard', { flow: flowOf(outcome), native: true }), { client })
     await act(async () => result.current.buy())
@@ -57,7 +56,7 @@ describe('useStorePurchase', () => {
   })
 
   it('delivers purchases an earlier run left with the store, then refreshes the unlock', async () => {
-    const client = new QueryClient()
+    const client = makeTestQueryClient()
     const invalidate = vi.spyOn(client, 'invalidateQueries')
     renderHookWithQuery(() => useStorePurchase(2025, 'standard', { flow: flowOf({ kind: 'confirmed' }, 1), native: true }), { client })
     await waitFor(() => expect(invalidate).toHaveBeenCalled())

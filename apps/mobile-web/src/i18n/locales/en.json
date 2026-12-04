@@ -4210,7 +4210,6 @@
       "titel": "Add {{jahr}} or earlier",
       "text": "The Owl reads the key figures from the assessment. They stay drafts until you accept them.",
       "cta": "Upload assessment",
-      "nurWeb": "In this version uploading works in the browser.",
       "liest": "The owl is reading the assessment …",
       "ohneJahr": "The assessment's year could not be read.",
       "jahr": "Assessment for {{jahr}} recognised.",

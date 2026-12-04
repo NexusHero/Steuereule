@@ -20,9 +20,9 @@ export async function apiJsonRequest<T>(method: 'POST' | 'DELETE' | 'GET', path:
   } catch (error) {
     throw new NetworkError(error)
   }
-  const text = response.status === 204 ? '' : await response.text()
+  const text = await response.text()
   const parsed: unknown = text === '' ? null : safeJson(text)
-  if (response.status >= 400) throw new ApiError(response.status, parsed, response.headers)
+  if (!response.ok) throw new ApiError(response.status, parsed, response.headers)
   return parsed as T
 }
 
