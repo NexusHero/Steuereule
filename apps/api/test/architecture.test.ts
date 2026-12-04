@@ -60,7 +60,7 @@ const BOUNDARIES: readonly Boundary[] = [
   },
   {
     name: 'object store SDKs',
-    packages: ['@aws-sdk/', '@google-cloud/storage'],
+    packages: ['@aws-sdk/', '@google-cloud/storage', 'google-auth-library'],
     // One file per SDK, behind the ObjectStore interface (ADR-0123).
     allowedIn: ['storage/s3-object-store.ts', 'storage/gcs-object-store.ts'],
     instead: 'Depend on ObjectStore (storage/object-store.ts) through the OBJECT_STORE token, or on STORAGE_PORT.',

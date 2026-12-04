@@ -1,4 +1,5 @@
 import { Storage, type Bucket } from '@google-cloud/storage'
+import { GoogleAuth, PassThroughClient } from 'google-auth-library'
 import type { ListObjectsOptions, ObjectPage, ObjectStore } from './object-store.js'
 
 export interface GcsObjectStoreConfig {
@@ -24,8 +25,11 @@ export class GcsObjectStore implements ObjectStore {
   constructor(config: GcsObjectStoreConfig) {
     const storage = new Storage({
       ...(config.projectId !== undefined ? { projectId: config.projectId } : {}),
-      // The emulator takes no credentials; the client then skips authentication.
-      ...(config.apiEndpoint !== undefined ? { apiEndpoint: config.apiEndpoint, useAuthWithCustomEndpoint: false } : {}),
+      // The emulator takes no credentials. Version 9 of the client sends every request through its auth client
+      // (useAuthWithCustomEndpoint is no longer honoured), so the emulator gets one that adds none.
+      ...(config.apiEndpoint !== undefined
+        ? { apiEndpoint: config.apiEndpoint, authClient: new GoogleAuth({ authClient: new PassThroughClient(), ...(config.projectId !== undefined ? { projectId: config.projectId } : {}) }) }
+        : {}),
     })
     this.bucket = storage.bucket(config.bucket)
   }
