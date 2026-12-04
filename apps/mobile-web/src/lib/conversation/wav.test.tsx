@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loudnessEnvelope, wavFromSamples } from './wav'
+import { loudnessEnvelope, samplesOfWav, wavFromSamples } from './wav'
 
 describe('an utterance as a WAV file', () => {
   it('writes a 16-bit mono header and the samples, clamped', () => {
@@ -26,5 +26,37 @@ describe('how loud a WAV file is over time', () => {
   it('is empty for anything that is no such file', () => {
     expect(loudnessEnvelope(new ArrayBuffer(10), 50)).toEqual([])
     expect(loudnessEnvelope(new TextEncoder().encode('ID3 this is an mp3, certainly not a wave file, but long enough').buffer as ArrayBuffer, 50)).toEqual([])
+  })
+})
+
+describe('the samples of a WAV file', () => {
+  it('reads back what wavFromSamples wrote, with its rate', () => {
+    const read = samplesOfWav(wavFromSamples(new Float32Array([0, 0.5, -0.5]), 16_000))!
+    expect(read.sampleRate).toBe(16_000)
+    expect(Array.from(read.samples).map((x) => Math.round(x * 100) / 100)).toEqual([0, 0.5, -0.5])
+  })
+
+  it('walks past extra chunks and keeps the first channel of a stereo file', () => {
+    const header = (chunks: number[]) => Uint8Array.from(chunks)
+    const text = (s: string) => Array.from(s, (c) => c.charCodeAt(0))
+    const le32 = (n: number) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >> 24) & 255]
+    const le16 = (n: number) => [n & 255, (n >> 8) & 255]
+    const bytes = header([
+      ...text('RIFF'), ...le32(0), ...text('WAVE'),
+      ...text('LIST'), ...le32(4), 1, 2, 3, 4,
+      ...text('fmt '), ...le32(16), ...le16(1), ...le16(2), ...le32(48_000), ...le32(192_000), ...le16(4), ...le16(16),
+      ...text('data'), ...le32(8), ...le16(16_384), ...le16(0), ...le16(0xc000), ...le16(0),
+    ])
+    const read = samplesOfWav(bytes.buffer)!
+    expect(read.sampleRate).toBe(48_000)
+    expect(Array.from(read.samples)).toEqual([0.5, -0.5])
+  })
+
+  it('says nothing for what is no 16-bit PCM or float WAV, and tolerates a data chunk that announces too much', () => {
+    expect(samplesOfWav(new ArrayBuffer(4))).toBeNull()
+    expect(samplesOfWav(new TextEncoder().encode('RIFF....WAVEjunk').buffer as ArrayBuffer)).toBeNull()
+    const wav = wavFromSamples(new Float32Array([0.25, 0.25, 0.25, 0.25]), 16_000)
+    new DataView(wav).setUint32(40, 9_999, true)
+    expect(samplesOfWav(wav)!.samples).toHaveLength(4)
   })
 })
