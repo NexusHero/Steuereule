@@ -10,6 +10,7 @@
 #              │   e2e-plan ───┘
 #              ├─► e2e-scenarios / e2e-self-employed
 #              └─► prod-stack-smoke + prod-stack-dast ──► prod-deploy-smoke*
+#        native-build (Android on Linux, iOS on macOS; independent of the build job)
 #
 # * aggregate jobs that keep the name of the required check (the ruleset pins check names), see docs/ci-pipeline.html.
 name: Build & E2E
@@ -310,6 +311,30 @@ jobs:
   # ran every gate one after the other (about 40 minutes, and the first red gate hid every gate behind it).
   # Now: plan (the groups come from e2e/gates.json) -> build once -> one job per group on a fresh stack, in
   # parallel -> the aggregate job below, which keeps the old required check name.
+  # The native apps compile (ADR-0122): the Android debug build on Linux, the iOS simulator build on macOS, both
+  # unsigned and without store credentials. The store builds of a release (release.yml) run on EAS from the same
+  # config, so a failure here would fail the release.
+  native-build:
+    name: 'native: ${{ matrix.platform }} build (unsigned)'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: android
+            runner: ubuntu-24.04
+          - platform: ios
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-workspace
+      - name: Java 17 for Gradle (preinstalled on the runner)
+        if: matrix.platform == 'android'
+        run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+      - name: Generate and compile the native project
+        run: scripts/ci/native-build.sh ${{ matrix.platform }}
+
   e2e-plan:
     name: 'e2e: plan (gate groups from e2e/gates.json)'
     runs-on: ubuntu-24.04
