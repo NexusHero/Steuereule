@@ -15,10 +15,15 @@ export interface ApnsConfig {
 /** One HTTP/2 request to APNs; a seam so the transport is tested without a socket. */
 export type ApnsRequest = (host: string, path: string, headers: Record<string, string>, body: string) => Promise<{ status: number; body: string }>
 
+/** Opens the HTTP/2 session to `https://<host>`; a seam so a test can reach a local server instead. */
+export type ApnsConnect = (authority: string) => ClientHttp2Session
+
 /** A new request session each time: reminders are sent hourly in small numbers, a pool would only add state. */
-export const apnsHttp2Request: ApnsRequest = (host, path, headers, body) =>
+export const apnsHttp2RequestVia =
+  (open: ApnsConnect): ApnsRequest =>
+  (host, path, headers, body) =>
   new Promise((resolve, reject) => {
-    const session: ClientHttp2Session = connect(`https://${host}`)
+    const session: ClientHttp2Session = open(`https://${host}`)
     const done = (outcome: () => void) => {
       session.close()
       outcome()
@@ -39,6 +44,8 @@ export const apnsHttp2Request: ApnsRequest = (host, path, headers, body) =>
     request.on('error', (error) => done(() => reject(error)))
     request.end(body)
   })
+
+export const apnsHttp2Request: ApnsRequest = apnsHttp2RequestVia((authority) => connect(authority))
 
 /** Token-based APNs (a .p8 key signs an ES256 JWT, valid up to an hour; renewed after 40 minutes) for the iOS app. */
 export class ApnsPushTransport implements PushTransport {

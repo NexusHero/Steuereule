@@ -2,7 +2,7 @@ import '../config/env-snapshot.js'
 import 'reflect-metadata'
 import { NestFactory } from '@nestjs/core'
 import { AppModule } from '../app.module.js'
-import { ReminderRunService } from './reminder-run.service.js'
+import { runReminders } from './run-reminders.command.js'
 
 /**
  * The operator command of the reminder run (ADR-0118 amendment 2026-12-04, #657): the very `ReminderRunService.run()`
@@ -13,15 +13,7 @@ import { ReminderRunService } from './reminder-run.service.js'
  *   node --import tsx dist/reminders/run-reminders.cli.js          (in the image: working directory /repo/apps/api)
  *   pnpm --filter @steuereule/api reminders:run                     (in a checkout, after the build)
  */
-async function main(): Promise<void> {
-  const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] })
-  try {
-    const result = await app.get(ReminderRunService).run()
-    console.log(JSON.stringify(result))
-  } finally {
-    await app.close()
-  }
-}
+const main = () => runReminders(() => NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] }))
 
 main().catch((error: unknown) => {
   console.error(error)
