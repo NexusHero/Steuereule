@@ -10,7 +10,15 @@ pnpm exec expo prebuild --platform "$platform" --no-install --clean
 case "$platform" in
   android)
     cd android
-    ./gradlew assembleDebug --no-daemon --stacktrace
+    # When Gradle cannot resolve a plugin it names no reason; --info shows the repository answers. Only those lines
+    # are kept, on failure.
+    if ! ./gradlew assembleDebug --no-daemon --stacktrace --info > "${RUNNER_TEMP:-/tmp}/gradle.log" 2>&1; then
+      grep -E 'Resource missing|Could not (GET|HEAD|resolve)|status code|Received|Connect|SSL|What went wrong|BUILD FAILED' \
+        "${RUNNER_TEMP:-/tmp}/gradle.log" | head -n 80
+      tail -n 60 "${RUNNER_TEMP:-/tmp}/gradle.log"
+      exit 1
+    fi
+    tail -n 5 "${RUNNER_TEMP:-/tmp}/gradle.log"
     ;;
   ios)
     cd ios
@@ -18,8 +26,7 @@ case "$platform" in
     workspace="$(find . -maxdepth 1 -name '*.xcworkspace' | head -n1)"
     scheme="$(basename "$workspace" .xcworkspace)"
     xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Debug -sdk iphonesimulator \
-      -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -n 40
-    exit "${PIPESTATUS[0]}"
+      -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet build
     ;;
   *)
     echo "unknown platform $platform" >&2

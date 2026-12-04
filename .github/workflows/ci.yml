@@ -323,7 +323,8 @@ jobs:
           - platform: android
             runner: ubuntu-24.04
           - platform: ios
-            runner: macos-15
+            # Xcode 26 (default 26.6 on this image): Expo SDK 58's modules do not build with the Xcode 16 of macos-15.
+            runner: macos-26
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
