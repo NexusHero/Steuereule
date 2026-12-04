@@ -3,14 +3,14 @@ import { Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
-import { browserDictationEngine, type DictationEngine } from '../../lib/dictation/engine'
+import { deviceDictationEngine, type DictationEngine } from '../../lib/dictation/engine'
 import { DICTATION_MODEL } from '../../lib/dictation/modelLock'
 
 /**
  * „Sprachmodell löschen“ (#451 slice 5, decision 13): the dictation model is the only thing the
  * app keeps in the browser cache. It appears here only while it is actually stored.
  */
-export function ProfileDictationModelSection({ engine = browserDictationEngine }: { readonly engine?: DictationEngine }) {
+export function ProfileDictationModelSection({ engine = deviceDictationEngine }: { readonly engine?: DictationEngine }) {
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)

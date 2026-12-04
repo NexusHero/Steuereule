@@ -2,7 +2,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { AiChip, useTheme } from '@steuereule/ui'
 import { modelCompanyList } from '@steuereule/core'
-import { browserDictationEngine } from '../../lib/dictation/engine'
+import { deviceDictationEngine } from '../../lib/dictation/engine'
 import { SummaryDivider } from './chat/ContextRing'
 import { OwlMark } from '../../marks/OwlMark'
 import { useStickToBottom } from './chat/useStickToBottom'
@@ -41,7 +41,7 @@ export function AdvisorChatPanel({
   context,
   onSummarize,
   onSendMessage,
-  dictationEngine = browserDictationEngine,
+  dictationEngine = deviceDictationEngine,
   onOpenConversation,
   overlay,
   compact = false,
