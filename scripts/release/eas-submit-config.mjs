@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url'
 /** @pure-helper — the eas.json with the production submit profile filled in; a store without its values is left out. */
 export function fillSubmitProfile(easJson, env, paths) {
   const config = structuredClone(easJson)
-  const production = { ...(config.submit?.production ?? {}) }
+  const production = { ...config.submit?.production }
   if (env.ASC_APP_ID && env.APPLE_TEAM_ID && env.ASC_KEY_ID && env.ASC_ISSUER_ID) {
     production.ios = {
       ascAppId: env.ASC_APP_ID,
@@ -20,11 +20,11 @@ export function fillSubmitProfile(easJson, env, paths) {
     delete production.ios
   }
   if (env.PLAY_SERVICE_ACCOUNT_JSON) {
-    production.android = { ...(production.android ?? {}), serviceAccountKeyPath: paths.playKey, track: 'internal', releaseStatus: 'draft' }
+    production.android = { ...production.android, serviceAccountKeyPath: paths.playKey, track: 'internal', releaseStatus: 'draft' }
   } else {
     delete production.android
   }
-  config.submit = { ...(config.submit ?? {}), production }
+  config.submit = { ...config.submit, production }
   return config
 }
 

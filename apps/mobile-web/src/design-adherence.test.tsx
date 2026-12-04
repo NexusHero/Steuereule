@@ -22,7 +22,7 @@ function sourceFiles(dir: string): string[] {
     const path = join(dir, name)
     if (EXCLUDED_DIRS.includes(path)) continue
     if (statSync(path).isDirectory()) out.push(...sourceFiles(path))
-    else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)) out.push(path)
+    else if (/\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) && !/\.generated\.tsx?$/.test(name)) out.push(path)
   }
   return out
 }

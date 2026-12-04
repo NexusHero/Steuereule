@@ -76,7 +76,7 @@ async function main() {
   if (!counts || counts.sent < 1 || counts.failed !== 0) fail(`the reminder run must send at least one mail and fail none, it printed ${run.stdout.slice(0, 300)}`)
 
   const reminder = await pollFor(
-    async () => (await inboxMessagesFor(email)).find((message) => /^Einspruchsfrist für deinen Steuerbescheid /.test(message.Subject)),
+    async () => (await inboxMessagesFor(email)).find((message) => message.Subject.startsWith('Einspruchsfrist für deinen Steuerbescheid ')),
     `no Einspruchsfrist reminder for ${email} reached the inbox`,
   )
   if (!reminder.Subject.includes(String(year))) fail(`the reminder must name the tax year ${year}, its subject is „${reminder.Subject}“`)

@@ -17,7 +17,7 @@ export function execInStack(service, command, { cwd = process.cwd(), run = spawn
 
 /** The last JSON line a command printed (the reminder run prints its counts as one JSON line), or null. */
 export function lastJsonLine(stdout) {
-  for (const line of stdout.trim().split('\n').reverse()) {
+  for (const line of stdout.trim().split('\n').toReversed()) {
     try {
       return JSON.parse(line)
     } catch {
