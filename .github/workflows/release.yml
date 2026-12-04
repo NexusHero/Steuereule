@@ -115,13 +115,21 @@ jobs:
         run: node scripts/release/app-stores.mjs
       - if: steps.ready.outputs.build == 'true'
         uses: ./.github/actions/setup-workspace
+      # eas-cli is a release tool only, kept out of the workspace: its transitive packages carry BUSL-1.1, which the
+      # licence gate refuses for the dependencies the app ships. A fixed version, at least a week old like every package.
+      - name: Set up eas-cli
+        if: steps.ready.outputs.build == 'true'
+        uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
+        with:
+          eas-version: 27.11.0
+          token: ${{ secrets.EXPO_TOKEN }}
       - name: Build both apps on EAS (production profile)
         if: steps.ready.outputs.build == 'true'
         working-directory: apps/mobile-web
         env:
           # The marketing version comes from the tag; EAS counts the build numbers (appVersionSource remote).
           APP_VERSION: ${{ steps.ready.outputs.version }}
-        run: pnpm exec eas build --platform all --profile production --non-interactive --wait --json > "$RUNNER_TEMP/builds.json"
+        run: eas build --platform all --profile production --non-interactive --wait --json > "$RUNNER_TEMP/builds.json"
       - name: Download the .ipa and the .aab
         if: steps.ready.outputs.build == 'true'
         env:
@@ -169,8 +177,8 @@ jobs:
           printf '%s' "$ASC_API_KEY_P8" > "$RUNNER_TEMP/asc.p8"
           printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play.json"
           node ../../scripts/release/eas-submit-config.mjs eas.json "$RUNNER_TEMP/asc.p8" "$RUNNER_TEMP/play.json"
-          if [ "$SUBMIT_IOS" = "true" ]; then pnpm exec eas submit --platform ios --profile production --id "$ios_build_id" --non-interactive --wait; fi
-          if [ "$SUBMIT_ANDROID" = "true" ]; then pnpm exec eas submit --platform android --profile production --id "$android_build_id" --non-interactive --wait; fi
+          if [ "$SUBMIT_IOS" = "true" ]; then eas submit --platform ios --profile production --id "$ios_build_id" --non-interactive --wait; fi
+          if [ "$SUBMIT_ANDROID" = "true" ]; then eas submit --platform android --profile production --id "$android_build_id" --non-interactive --wait; fi
           rm -f "$RUNNER_TEMP/asc.p8" "$RUNNER_TEMP/play.json"
       - name: Over-the-air update for installed apps with the same native code
         if: steps.ready.outputs.build == 'true'
@@ -180,7 +188,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         # The runtime version is the fingerprint of the native code: only binaries built from the same native code
         # take this update; older binaries keep their code until the store version replaces them.
-        run: pnpm exec eas update --channel production --environment production --message "Release $TAG" --non-interactive
+        run: eas update --channel production --environment production --message "Release $TAG" --non-interactive
 
   # Its own job, like the SBOMs: write access to the repository contents is never granted to the job that holds the
   # store credentials.
