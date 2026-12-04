@@ -50,7 +50,7 @@ title {
   FontColor $tinte
   FontSize 16
 }
-package, rectangle, frame, node, database, folder, cloud {
+package, rectangle, frame, node, database, storage, folder, cloud {
   LineColor $linie
   BackgroundColor $karte
 }
