@@ -48,6 +48,7 @@ test('the number of gates is frozen: adding or dropping one is a decision', () =
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
 const NOT_IN_CI = {
+  'prod-deploy-reminder-mail': 'Reminder mail to inbox to Bescheidprüfung (ADR-0118): needs the production compose stack with its Mailpit inbox, which no gate group boots, so it is a step of the prod-stack-smoke job. That step (`node e2e/prod-deploy/reminder-mail.mjs` after run.mjs) is still to be added to .github/workflows/ci.yml, which the branch that built the gate was not allowed to touch; drop this entry with that step.',
   // An empty list is the goal. Each entry needs a reason and is dropped by the test below once CI runs the script.
   'google-auth': 'REQ-008 Google sign-in gate (#203, class b): needs the API booted with the dev-only Google credentials; not yet proven safe to run in a gate group, tracked as a gap in docs/process/script-inventory.html',
 }
