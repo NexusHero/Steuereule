@@ -12,6 +12,7 @@
 // file (Vitest isolates modules per file); they are set once `beforeAll` has run.
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import type { PrismaClient } from '@prisma/client'
+import { APP_PLATFORM_HEADER } from '@steuereule/core'
 import { afterAll, afterEach, beforeAll, expect } from 'vitest'
 import { fixtureClient } from './database-fixture.js'
 import { resetRateLimiters } from './reset-rate-limiters.js'
@@ -71,24 +72,25 @@ function sessionSetCookie(response: Response): string {
  */
 function completedSignIn(response: Response, body: string, earlier: readonly Response[] = []): Response {
   const headers = new Headers({ 'content-type': 'application/json' })
-  headers.append('set-cookie', sessionSetCookie(response))
-  // The bearer plugin hands the signed session token to a client that reads headers (ADR-0122), on the response that
-  // completes the sign-in; a native client takes it from there.
+  // A browser gets the session as a cookie; the native app as the signed token in `set-auth-token`, and never both
+  // (ADR-0122 rule 4, session-token-scope.ts).
   const bearer = response.headers.get('set-auth-token')
   if (bearer !== null) headers.set('set-auth-token', bearer)
+  else headers.append('set-cookie', sessionSetCookie(response))
   for (const step of [...earlier, response]) {
     for (const line of step.headers.getSetCookie()) if (line.startsWith('se_guest_session=')) headers.append('set-cookie', line)
   }
   return new Response(body, { status: response.status, headers })
 }
 
-async function postAuth(target: { readonly baseUrl: string }, path: string, origin: string, cookie: string | undefined, body: unknown, extra: Record<string, string> = {}): Promise<Response> {
+/** `origin` undefined: a native client, which sends no Origin (ADR-0122). */
+async function postAuth(target: { readonly baseUrl: string }, path: string, origin: string | undefined, cookie: string | undefined, body: unknown, extra: Record<string, string> = {}): Promise<Response> {
   // A cookie the caller sends along (a guest's) travels beside the one this call needs.
   const { cookie: extraCookie, ...otherHeaders } = extra
   const cookies = [cookie, extraCookie].filter((value): value is string => value !== undefined && value !== '')
   return fetch(`${target.baseUrl}/api/auth${path}`, {
     method: 'POST',
-    headers: { ...JSON_HEADERS, origin, ...(cookies.length > 0 ? { cookie: cookies.join('; ') } : {}), ...otherHeaders },
+    headers: { ...JSON_HEADERS, ...(origin !== undefined ? { origin } : {}), ...(cookies.length > 0 ? { cookie: cookies.join('; ') } : {}), ...otherHeaders },
     body: JSON.stringify(body),
   })
 }
@@ -122,7 +124,9 @@ export async function enrollSecondFactor(
  * time its factor is set up like the app does, later times the challenge is answered with the stored secret.
  * The returned response carries the session cookie of the completed sign-in. `enrollSecondFactor: false` is for
  * the suites of the factor itself: they get the plain first-factor response of an account without one.
- * Suites that boot their own server pass its `server`.
+ * Suites that boot their own server pass its `server`. `native` signs in as the app does (ADR-0122): its platform
+ * header and no Origin; the completed sign-in then carries the session token in `set-auth-token` and no session
+ * cookie. The account's factor must exist already (a browser sign-in sets it up), as the app only answers it.
  */
 export async function verifyAndSignIn(
   email: string,
@@ -132,18 +136,21 @@ export async function verifyAndSignIn(
     readonly headers?: Record<string, string>
     readonly server?: { readonly baseUrl: string; readonly prisma: PrismaClient; readonly app?: NestFastifyApplication }
     readonly enrollSecondFactor?: boolean
+    readonly native?: 'ios' | 'android'
   } = {},
 ): Promise<Response> {
   const target = options.server ?? { baseUrl, prisma }
-  const origin = options.origin ?? process.env.CORS_ALLOWED_ORIGINS!
+  const origin = options.native !== undefined ? undefined : (options.origin ?? process.env.CORS_ALLOWED_ORIGINS!)
+  const headers = options.native !== undefined ? { ...options.headers, [APP_PLATFORM_HEADER]: options.native } : options.headers
+  if (options.native !== undefined && !secondFactorSecrets.has(email)) throw new Error(`${email}: sign in once in the browser first, the app only answers the second factor`)
   await target.prisma.user.update({ where: { email }, data: { emailVerified: true } })
-  const first = await postAuth(target, '/sign-in/email', origin, undefined, { email, password }, options.headers)
+  const first = await postAuth(target, '/sign-in/email', origin, undefined, { email, password }, headers)
   if (options.enrollSecondFactor === false || first.status !== 200) return first
   // The calls that set the factor up or answer its challenge are the suite's own setup: they must not use up the
   // limiter budget of the two-factor paths (3 per 10 s) that the case then runs on, so the counters start clean.
   const limiterApp = options.server ? options.server.app : app
   try {
-    return await completeSignIn(email, password, options, target, origin, first)
+    return await completeSignIn(email, password, { headers }, target, origin, first)
   } finally {
     if (limiterApp) resetRateLimiters(limiterApp)
   }
@@ -154,7 +161,7 @@ async function completeSignIn(
   password: string,
   options: { readonly headers?: Record<string, string> },
   target: { readonly baseUrl: string },
-  origin: string,
+  origin: string | undefined,
   first: Response,
 ): Promise<Response> {
   const body = await first.text()
@@ -162,7 +169,7 @@ async function completeSignIn(
   if (parsed.twoFactorRedirect !== true) {
     // The first time: this session only exists to set the factor up; the confirmation returns the session to keep.
     const cookie = sessionSetCookie(first).split(';')[0]!
-    return enrollSecondFactor(email, password, cookie, { origin, server: target, earlier: [first] })
+    return enrollSecondFactor(email, password, cookie, { ...(origin !== undefined ? { origin } : {}), server: target, earlier: [first] })
   }
   const secret = secondFactorSecrets.get(email)
   if (!secret) throw new Error(`${email} has a second factor this suite did not set up: sign in with the secret it knows`)

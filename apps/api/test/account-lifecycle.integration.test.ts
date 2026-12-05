@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { AppModule } from '../src/app.module.js'
 import { ACCOUNT_DELETION_REPOSITORY, type AccountDeletionRepository } from '../src/account/account-deletion.repository.js'
 import { sweepEndedLegalHolds } from '../src/account/lifecycle-sweeps.prisma.js'
+import { runAsDatabaseUser } from '../src/common/database-identity.js'
 import { personIds, shadowIdOf } from '../src/common/person-ids.js'
 import { upgradeGuestToAccount } from '../src/auth/guest-account-upgrade.prisma.js'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../src/prisma/encrypted-prisma.provider.js'
@@ -162,7 +163,8 @@ describe('account lifecycle — real Postgres (P7)', () => {
     const ref = `apple:${a}`
     try {
       await webhook().revoke(ref, { kind: 'erstattet' })
-      expect(await asDatabaseUser(a, appPrisma.unlockRevocation).count({ where: { transactionRef: ref } })).toBe(0)
+      // The query is built inside the user's identity, as a request of that user would build it.
+      expect(await runAsDatabaseUser(a, () => appPrisma.unlockRevocation.count({ where: { transactionRef: ref } }))).toBe(0)
       expect(await prisma.unlockRevocation.count({ where: { transactionRef: ref } })).toBe(1)
     } finally {
       await prisma.unlockRevocation.deleteMany({ where: { transactionRef: ref } })
