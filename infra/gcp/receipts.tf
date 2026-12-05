@@ -1,6 +1,6 @@
 # ── Receipt files (ADR-0123) ───────────────────────────────────────────────────────────────────────────────────
 # The API encrypts every receipt file per user (ADR-0059) and stores only the ciphertext here, under the key
-# {userId}/{receiptId}; the metadata stays in the table BelegDatei in Cloud SQL. The bucket holds no plaintext, and
+# {userId}/{receiptId}/{write}, new for every write; the metadata stays in the table BelegDatei in Cloud SQL. The bucket holds no plaintext, and
 # the keys that open it live in the keystore instance (main.tf), whose shorter backups make crypto-shredding reach
 # every copy.
 # The API reaches the bucket with the identity of its Cloud Run service account (Application Default Credentials):
@@ -55,7 +55,7 @@ resource "google_storage_bucket_iam_member" "api_uses_receipts" {
 
 # Who read, wrote or deleted which receipt object: Data Access audit logs for Cloud Storage (Art. 32 DSGVO, the
 # question after an incident). The setting is per project and service, so it also covers the OpenTofu state bucket of
-# scripts/infra/gcp-setup.sh, whose accesses are few. The entries name the object key ({userId}/{receiptId}, no
+# scripts/infra/gcp-setup.sh, whose accesses are few. The entries name the object key ({userId}/{receiptId}/{write}, no
 # content) and stay in the _Default log bucket for its 30 days.
 resource "google_project_iam_audit_config" "storage_data_access" {
   project = var.project_id

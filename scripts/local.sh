@@ -90,8 +90,9 @@ cmd_dev() {
   require_docker
   require_pnpm_install
   require_mail_tls
-  info "Postgres, Redis, Postfach und Belegspeicher starten"
-  "${DEV_STACK[@]}" up -d --wait postgres mailpit redis minio
+  info "Postgres, Redis, Postfach, Belegspeicher und Virenscanner starten"
+  # clamav (ADR-0124) loads its signatures for up to a minute; uploads are refused until it can give a verdict.
+  "${DEV_STACK[@]}" up -d --wait postgres mailpit redis minio clamav
   # Creates the receipt bucket once (ADR-0123); exits non-zero, and stops the script, if it cannot.
   "${DEV_STACK[@]}" run --rm minio-init
   local pg_port

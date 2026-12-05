@@ -1,13 +1,14 @@
-import { Inject, Injectable, Optional } from '@nestjs/common'
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import { ISO_DATE_PATTERN, PRODUCT_LIMITS, assignmentFromData, isReceiptType, receiptFolderOfKind, type ReceiptAssignment, type ReceiptFolder, type ReceiptType } from '@steuereule/core'
 import { DOCUMENT_STAGING, type DocumentStaging } from './document-staging.port.js'
 import type { ReceiptDraftRecord } from './document-staging.port.js'
-import { ConflictError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
+import { ConflictError, InvalidInputError, NotFoundError, UnavailableError, UnprocessableError } from '../common/domain-error.js'
 import { AuditService } from '../audit/audit.service.js'
 import { draftsByReceipt, duplicateDto, filledFieldsOf, originalsByContent, processingOf } from './receipt-state.js'
 import { RECEIPT_REPOSITORY, type ReceiptFacts, type ReceiptRecord, type ReceiptRepository } from './receipt.repository.js'
 import { detectAllowedReceiptMimeType, type AllowedReceiptMimeType } from '../storage/magic-bytes.js'
 import { STORAGE_PORT, type StoragePort, type StoredReceiptMeta } from '../storage/storage.port.js'
+import { MALWARE_SCANNER, type MalwareScanner, type ScanVerdict } from '../malware-scan/malware-scanner.js'
 import type { DeleteReceiptResponseDto, ReceiptCountsDto, ReceiptPageResponseDto, ReceiptProposalDto, ReceiptResponseDto } from './dto/receipt-response.dto.js'
 import type { CreateReceiptDto } from './dto/create-receipt.dto.js'
 import type { SetAssignmentDto } from './dto/set-assignment.dto.js'
@@ -160,10 +161,14 @@ const NOTHING_DERIVED: DerivedReceiptFacts = { drafts: [] }
 /** Application logic for the Beleg-Posteingang: userId-scoped reads/writes, encrypted binary storage, and derived-Zuordnung mapping. */
 @Injectable()
 export class ReceiptService {
+  private readonly logger = new Logger(ReceiptService.name)
+
   constructor(
     @Inject(RECEIPT_REPOSITORY) private readonly repository: ReceiptRepository,
     @Inject(AuditService) private readonly auditService: AuditService,
     @Inject(STORAGE_PORT) private readonly storage: StoragePort,
+    /** Every file is checked before it is stored (ADR-0124). */
+    @Inject(MALWARE_SCANNER) private readonly scanner: MalwareScanner,
     /** The owl drafts carry the Beleg id: its processing state and its filled fields come from them (ADR-0097). */
     @Optional() @Inject(DOCUMENT_STAGING) private readonly staging?: DocumentStaging,
   ) {}
@@ -254,6 +259,8 @@ export class ReceiptService {
     // A direction makes it a business receipt: it is read into a booking draft (ADR-0101 §6).
     const fileAs = kind ?? (direction !== undefined ? ('Geschaeftsbeleg' as const) : undefined)
 
+    await this.refuseMalware(input.buffer)
+
     // Checked before the write to refuse early, and again after it: concurrent uploads may all pass the first
     // check, and the second one, which counts the file just stored, takes back whatever went over the cap.
     const usage = await this.storage.usage(userId)
@@ -277,10 +284,8 @@ export class ReceiptService {
         mimeType,
       })
       const after = await this.storage.usage(userId)
-      if (exceedsReceiptQuota(after.files, after.bytes)) {
-        await this.storage.delete(userId, record.id).catch(() => false)
-        throw receiptQuotaExceeded()
-      }
+      // Over the cap: the catch below removes the file and the Beleg again.
+      if (exceedsReceiptQuota(after.files, after.bytes)) throw receiptQuotaExceeded()
       const repoWithFileMeta = this.repository as ReceiptRepository & {
         setFileMeta?: (ownerId: string, receiptId: string, meta: { mimeType: string; byteLength: number } | null) => void
       }
@@ -292,9 +297,32 @@ export class ReceiptService {
       const original = await this.originalOf(userId, record.id)
       return toReceiptResponse(record, { ...NOTHING_DERIVED, original: original ?? undefined }, storedMeta)
     } catch (error) {
+      // The file first (its row, then its object), then the Beleg: deleting the Beleg alone would remove the file's
+      // row by cascade and leave its object to the orphan sweep (ADR-0123).
+      await this.storage.delete(userId, record.id).catch(() => false)
       await this.repository.deleteForUser(userId, record.id).catch(() => {})
       throw error
     }
+  }
+
+  /**
+   * The malware scan before anything is written (ADR-0124): a file with a finding is refused, and so is every file
+   * while the scanner gives no verdict. The finding is logged by its signature name, never with the file.
+   */
+  private async refuseMalware(buffer: Buffer): Promise<void> {
+    let verdict: ScanVerdict
+    try {
+      verdict = await this.scanner.scan(buffer)
+    } catch (error) {
+      this.logger.warn(`Receipt upload refused, no malware verdict: ${error instanceof Error ? error.message : String(error)}`)
+      throw new UnavailableError(
+        'RECEIPT_SCAN_UNAVAILABLE',
+        'Die Prüfung auf Schadsoftware ist gerade nicht erreichbar. Die Datei wurde nicht gespeichert. Bitte versuche es in einer Minute erneut.',
+      )
+    }
+    if (verdict.clean) return
+    this.logger.warn(`Receipt upload refused: malware signature ${verdict.signature}`)
+    throw new UnprocessableError('RECEIPT_MALWARE_FOUND', 'In der Datei wurde Schadsoftware gefunden. Sie wurde nicht gespeichert.')
   }
 
   /** The older Beleg of the same user with the same file content (ADR-0097 §7), or null. */

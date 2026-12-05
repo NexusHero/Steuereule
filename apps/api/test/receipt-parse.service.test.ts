@@ -21,6 +21,7 @@ import { FakeMarkingRepository } from './fakes/fake-marking.repository.js'
 import { FakeMasterDataRepository } from './fakes/fake-master-data.repository.js'
 import { singleShotFromChatModel } from '../src/llm/langchain-single-shot.adapter.js'
 import { buildAdvisorTestKit } from './fakes/advisor-test-kit.js'
+import { FakeMalwareScanner } from './fakes/fake-malware-scanner.js'
 
 class RecordingVisionModel extends BaseChatModel {
   public calls: BaseMessage[][] = []
@@ -988,7 +989,7 @@ describe('ReceiptParseService — an upload in the chat of a tax year', () => {
     const h = buildTestHarness([], false)
     await h.profileRepo.upsert('user-chat', { firstName: 'Anna', lastName: 'Beispiel' } as never)
     const parse = new ReceiptParseService(h.registry, h.autoStrategy, h.receiptRepo, h.staging)
-    const inbox = new ReceiptService(h.receiptRepo, new AuditService(new FakeAuditRepository()), new InMemoryStorageAdapter(), h.staging)
+    const inbox = new ReceiptService(h.receiptRepo, new AuditService(new FakeAuditRepository()), new InMemoryStorageAdapter(), new FakeMalwareScanner(), h.staging)
     const unassigned = async () => (await inbox.listPage('user-chat', { limit: 1 })).counts.unassigned
     return { h, parse, inbox, unassigned }
   }
