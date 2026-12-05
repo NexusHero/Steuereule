@@ -1,3 +1,4 @@
+import { isAPIError } from 'better-auth/api'
 import { RETENTION } from '@steuereule/core'
 import { createHash } from 'node:crypto'
 import { Inject, Injectable, Optional, type CanActivate, type ExecutionContext } from '@nestjs/common'
@@ -22,6 +23,8 @@ type JwksFetch = Extract<Parameters<typeof verifyJwsAccessToken>[1]['jwksFetch']
 
 export const GUEST_SESSION_COOKIE = 'se_guest_session'
 export const USER_ID_REQUEST_KEY = 'userId'
+/** The better-auth session a signed-in request came with (cookie or the app's bearer); absent for guests and assistant tokens. */
+export const SESSION_ID_REQUEST_KEY = 'sessionId'
 export const USER_ID_KIND_REQUEST_KEY = 'userIdKind'
 export const AUTH_CONTEXT_REQUEST_KEY = 'authContext'
 /** Whether the established identity's email is verified — read by `RequiresVerifiedEmailGuard` (ADR-0103). */
@@ -76,6 +79,7 @@ export type UserIdKind = 'session' | 'guest' | 'bearer'
 
 export type RequestWithUserId = FastifyRequest & {
   [USER_ID_REQUEST_KEY]?: string
+  [SESSION_ID_REQUEST_KEY]?: string
   [USER_ID_KIND_REQUEST_KEY]?: UserIdKind
   [AUTH_CONTEXT_REQUEST_KEY]?: AuthContext
   [EMAIL_VERIFIED_REQUEST_KEY]?: boolean
@@ -282,6 +286,7 @@ export class UserContextGuard implements CanActivate {
     const session = await this.betterAuth.auth.api.getSession({ headers: fromNodeHeaders(request.headers) })
     if (!session || !isSessionWithinAbsoluteCap(session.session?.createdAt)) return
     request[USER_ID_REQUEST_KEY] = session.user.id
+    request[SESSION_ID_REQUEST_KEY] = session.session.id
     request[USER_ID_KIND_REQUEST_KEY] = 'session'
     request[AUTH_CONTEXT_REQUEST_KEY] = { source: 'nutzer' }
     request[EMAIL_VERIFIED_REQUEST_KEY] = session.user.emailVerified === true
@@ -291,13 +296,20 @@ export class UserContextGuard implements CanActivate {
     const cookies = request.cookies as Record<string, string | undefined> | undefined
 
     if (sessionBearer || cookies?.[this.betterAuth.sessionCookieName]) {
-      const session = await this.betterAuth.auth.api.getSession({
-        headers: fromNodeHeaders(request.headers),
+      const headers = fromNodeHeaders(request.headers)
+      // A bearer is the whole of the request's session: a cookie beside it is not read, so a bearer that fails is a
+      // 401 and never the cookie's session (the CSRF guard let the request through for its Authorization header).
+      if (sessionBearer) headers.delete('cookie')
+      // A bearer the server did not sign is refused by better-auth itself (session-token-scope.ts): no session either.
+      const session = await this.betterAuth.auth.api.getSession({ headers }).catch((error: unknown) => {
+        if (sessionBearer && isAPIError(error)) return null
+        throw error
       })
       // Past the absolute cap (ADR-0103) a session is refused like an expired one: the guard falls through
       // to the guest path rather than honouring an indefinitely-renewed cookie.
       if (session && isSessionWithinAbsoluteCap(session.session?.createdAt)) {
         request[USER_ID_REQUEST_KEY] = session.user.id
+        request[SESSION_ID_REQUEST_KEY] = session.session.id
         request[USER_ID_KIND_REQUEST_KEY] = 'session'
         request[AUTH_CONTEXT_REQUEST_KEY] = { source: 'nutzer' }
         request[EMAIL_VERIFIED_REQUEST_KEY] = session.user.emailVerified === true

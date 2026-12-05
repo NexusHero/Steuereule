@@ -49,6 +49,13 @@ export interface WebPushManager {
   readonly subscribe: (publicKey: string) => Promise<WebPushResult>
   /** Drops this browser from the account and ends its subscription. Never throws: sign-out must go on. */
   readonly unsubscribe: () => Promise<void>
+  /**
+   * After a sign-in or at the start of a signed-in app: registers the subscription this browser already has again,
+   * because the server binds a subscription to the session that registered it and drops it when that session ends.
+   * Only with the permission granted and the account's web-push consent on; never asks, never subscribes anew.
+   * Never throws: true when it registered.
+   */
+  readonly restore: (hasConsent: () => Promise<boolean>) => Promise<boolean>
 }
 
 export function createWebPushManager(browser: BrowserPush, api: WebPushApi = webPushApi): WebPushManager {
@@ -71,6 +78,20 @@ export function createWebPushManager(browser: BrowserPush, api: WebPushApi = web
         await browser.unsubscribe()
       } catch {
         // The account's side is dropped at sign-out as well; a browser that fails here keeps no consent.
+      }
+    },
+    async restore(hasConsent) {
+      try {
+        if (!browser.isSupported() || browser.permission() !== 'granted') return false
+        // The consent of the account that is signed in now, not of whoever subscribed this browser before.
+        if (!(await hasConsent())) return false
+        const subscription = await browser.current()
+        if (subscription?.endpoint === undefined) return false
+        await api.register(subscription)
+        return true
+      } catch {
+        // Tried again at the next start; the reminder still goes out by e-mail if that channel is on.
+        return false
       }
     },
   }

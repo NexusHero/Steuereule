@@ -78,7 +78,7 @@
 <td align="left">yes</td>
 <td align="left">2 of 8</td>
 <td align="left">yes</td>
-<td align="left"><code>OauthAccessToken</code>, <code>OauthRefreshToken</code>, <code>User</code></td>
+<td align="left"><code>OauthAccessToken</code>, <code>OauthRefreshToken</code>, <code>PushDevice</code>, <code>User</code>, <code>WebPushSubscription</code></td>
 </tr>
 <tr>
 <td align="left"><code>Account</code></td>
@@ -526,19 +526,19 @@
 </tr>
 <tr>
 <td align="left"><code>PushDevice</code><br>table <code>PushGeraet</code></td>
-<td align="left">The push token of one native app installation, found by its salted hash; removed on sign-out, when Apple or Google call it invalid, and with the account (ADR-0122)</td>
+<td align="left">The push token of one native app installation for one account, found by its salted hash and bound to the session that registered it; removed with that session, when it expired, on sign-out, when Apple or Google call it invalid, and with the account (ADR-0122)</td>
 <td align="left">yes</td>
-<td align="left">1 of 7</td>
+<td align="left">1 of 8</td>
 <td align="left">yes</td>
-<td align="left">—</td>
+<td align="left"><code>Session</code></td>
 </tr>
 <tr>
 <td align="left"><code>WebPushSubscription</code><br>table <code>WebPushAbo</code></td>
-<td align="left">One browser's web-push subscription: endpoint and the two keys, encrypted; removed when the push service ends it, on sign-out and with the account (ADR-0118 amendment)</td>
+<td align="left">One browser's web-push subscription for one account: endpoint and the two keys, encrypted, bound to the registering session; removed with that session, when it expired, when the push service ends it, on sign-out and with the account (ADR-0118 amendment)</td>
 <td align="left">yes</td>
-<td align="left">3 of 8</td>
+<td align="left">3 of 9</td>
 <td align="left">yes</td>
-<td align="left">—</td>
+<td align="left"><code>Session</code></td>
 </tr>
 <tr>
 <td align="left"><code>StorePurchaseIntent</code><br>table <code>StoreKaufabsicht</code></td>
@@ -675,6 +675,14 @@
 <td align="left">Paid unlock of one tax year's Formular-Ausdruck (ADR-0050</td>
 <td align="left">yes</td>
 <td align="left">0 of 12</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>UnlockRevocation</code><br>table <code>FreischaltungWiderruf</code></td>
+<td align="left">A refund or dispute a payment provider reported before the purchase reached us, kept by the transaction id until the unlock row exists (ADR-0122)</td>
+<td align="left">no</td>
+<td align="left">0 of 5</td>
 <td align="left">yes</td>
 <td align="left">—</td>
 </tr>

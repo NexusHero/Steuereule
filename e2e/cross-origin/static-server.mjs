@@ -86,6 +86,48 @@ export function originOf(value) {
   }
 }
 
+
+/** The path the system browser ends an app sign-in on (ADR-0122): a verified App Link / Universal Link of the app. */
+export const APP_SIGN_IN_CALLBACK_PATH = '/app/auth-callback'
+const SHA256_FINGERPRINT = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/
+
+/**
+ * The association of the native app with this host (ADR-0122, App Links and Universal Links): which app may open
+ * the sign-in callback. Built from the deploy's settings, so the web bundle needs no rebuild when a key changes.
+ * Answers null for what is not configured; the host then serves no association and no app opens its links.
+ *  - `appleTeamId`: the Apple Developer Team ID (10 characters), `appId` the bundle id.
+ *  - `androidFingerprints`: SHA-256 fingerprints of the Android signing certificates (upload key and Play app
+ *    signing), `AA:BB:…` as the Play Console shows them, comma-separated.
+ */
+export function appAssociation({ appId, appleTeamId, androidFingerprints } = {}) {
+  const team = typeof appleTeamId === 'string' && /^[A-Z0-9]{10}$/.test(appleTeamId) ? appleTeamId : null
+  const fingerprints = String(androidFingerprints ?? '')
+    .split(',')
+    .map((value) => value.trim().toUpperCase())
+    .filter((value) => SHA256_FINGERPRINT.test(value))
+  if (!appId) return { apple: null, android: null }
+  return {
+    apple: team ? { applinks: { details: [{ appIDs: [`${team}.${appId}`], components: [{ '/': APP_SIGN_IN_CALLBACK_PATH, comment: 'the sign-in of the app' }] }] } } : null,
+    android:
+      fingerprints.length > 0
+        ? [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: appId, sha256_cert_fingerprints: fingerprints } }]
+        : null,
+  }
+}
+
+/**
+ * What a browser shows at the sign-in callback when no app took the link over (the app is not installed, or the
+ * link was opened by hand). Static, no script, nothing loaded from elsewhere; the one-time code in the address is
+ * worth nothing without the verifier the app kept.
+ */
+const APP_SIGN_IN_CALLBACK_PAGE = `<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>SteuerEule – Anmeldung in der App</title></head>
+<body><main><h1>Anmeldung in der App</h1>
+<p>Diese Seite schließt eine Anmeldung in der SteuerEule-App ab. Öffne die App, um weiterzumachen.</p>
+<p>Wolltest du dich im Browser anmelden? Dann starte die Anmeldung auf der Startseite neu.</p></main></body></html>
+`
+
 /**
  * Starts a static file server rooted at `rootDir`, falling back to `index.html` for any
  * path that doesn't resolve to a real file (Expo's web export is a single-page bundle).
@@ -94,6 +136,13 @@ export function originOf(value) {
 export function startStaticServer(rootDir, port, host = '127.0.0.1', options = {}) {
   const baseHeaders = securityHeaders(originOf(options.apiOrigin))
   const fileCache = new Map()
+  const association = appAssociation(options.appLinks)
+  const associationFiles = new Map(
+    [
+      ['/.well-known/apple-app-site-association', association.apple],
+      ['/.well-known/assetlinks.json', association.android],
+    ].filter(([, body]) => body !== null).map(([path, body]) => [path, Buffer.from(JSON.stringify(body))]),
+  )
 
   async function loadAsset(filePath) {
     const cached = fileCache.get(filePath)
@@ -121,6 +170,19 @@ export function startStaticServer(rootDir, port, host = '127.0.0.1', options = {
       // A malformed percent-encoding (`/%E0%A4%A`) is the client's error, not the server's (WEB-21).
       res.writeHead(400, { ...baseHeaders, 'content-type': 'text/plain' })
       res.end('Bad request')
+      return
+    }
+    // The association files: JSON at the exact path, never the SPA fallback (Apple and Google refuse a redirect or
+    // HTML there). Not configured is a 404, so no app opens this host's links.
+    if (decodedPath.startsWith('/.well-known/')) {
+      const body = associationFiles.get(decodedPath)
+      res.writeHead(body ? 200 : 404, { ...baseHeaders, 'content-type': body ? 'application/json' : 'text/plain', 'cache-control': 'public, max-age=3600' })
+      res.end(req.method === 'HEAD' ? undefined : (body ?? 'Not found'))
+      return
+    }
+    if (decodedPath === APP_SIGN_IN_CALLBACK_PATH) {
+      res.writeHead(200, { ...baseHeaders, 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' })
+      res.end(req.method === 'HEAD' ? undefined : APP_SIGN_IN_CALLBACK_PAGE)
       return
     }
     try {
@@ -215,7 +277,14 @@ if (isMain) {
     process.exit(1)
   }
 
-  startStaticServer(root, port, host, { apiOrigin })
+  // The app's identity for its App Links / Universal Links (ADR-0122); the deploy sets them on the web service.
+  const appLinks = {
+    appId: process.env.APP_LINKS_APP_ID || 'de.steuereule.app',
+    appleTeamId: process.env.APP_LINKS_APPLE_TEAM_ID,
+    androidFingerprints: process.env.APP_LINKS_ANDROID_FINGERPRINTS,
+  }
+
+  startStaticServer(root, port, host, { apiOrigin, appLinks })
     .then(() => {
       console.log(`[static-server] serving ${root} at http://${host}:${port}${apiOrigin ? ` (CSP for API ${originOf(apiOrigin)})` : ' (no CSP: API origin unknown)'}`)
     })

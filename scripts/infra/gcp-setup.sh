@@ -525,6 +525,14 @@ set_var EXPO_PUBLIC_BETREIBER_ANSCHRIFT "$EXPO_PUBLIC_BETREIBER_ANSCHRIFT"
 set_var EXPO_PUBLIC_BETREIBER_EMAIL "$EXPO_PUBLIC_BETREIBER_EMAIL"
 [[ -z "$EXPO_PUBLIC_BETREIBER_VERTRETEN" ]] || set_var EXPO_PUBLIC_BETREIBER_VERTRETEN "$EXPO_PUBLIC_BETREIBER_VERTRETEN"
 [[ -z "$EXPO_PUBLIC_BETREIBER_USTID" ]] || set_var EXPO_PUBLIC_BETREIBER_USTID "$EXPO_PUBLIC_BETREIBER_USTID"
+# The native app's sign-in link (ADR-0122): the web host names the app under /.well-known. The values come from
+# scripts/setup/app-stores-wizard.sh (.env.app-stores); before that runs there is no app to name.
+app_stores_value() { [[ -f .env.app-stores ]] && grep -E "^$1=" .env.app-stores | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
+app_links_team="$(app_stores_value APPLE_TEAM_ID || true)"
+app_links_fingerprints="$(app_stores_value APP_LINKS_ANDROID_FINGERPRINTS || true)"
+[[ -z "$app_links_team" ]] || set_var APP_LINKS_APPLE_TEAM_ID "$app_links_team"
+[[ -z "$app_links_fingerprints" ]] || set_var APP_LINKS_ANDROID_FINGERPRINTS "$app_links_fingerprints"
+[[ -n "$app_links_team$app_links_fingerprints" ]] || note "App-Links der App: noch keine Werte, scripts/setup/app-stores-wizard.sh setzt sie später."
 pause
 
 stage "Erster Deploy"

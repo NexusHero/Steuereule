@@ -1,5 +1,5 @@
 import type { PaymentProvider, RevokeReason, SessionOwner } from '../../src/unlock/payment-provider.js'
-import { applyUnlockFact, unlockFactsOf, unlockStatusOf, type UnlockFact } from '../../src/unlock/unlock-lifecycle.js'
+import { applyUnlockFact, isRevokingUnlockFact, NO_UNLOCK_FACTS, revokingFactsOf, unlockFactsOf, unlockStatusOf, type UnlockFact, type UnlockFacts } from '../../src/unlock/unlock-lifecycle.js'
 import type { UnlockRepository, UnlockRowStatus, UnlockTier } from '../../src/unlock/unlock.repository.js'
 
 export interface FakeUnlockRow {
@@ -17,6 +17,8 @@ export interface FakeUnlockRow {
 /** In-memory twin of PrismaUnlockRepository: the same facts and the same status function (`unlock-lifecycle.ts`). */
 export class FakeUnlockRepository implements UnlockRepository {
   rows: FakeUnlockRow[] = []
+  /** `UnlockRevocation`: refunds and disputes of a transaction that had no row yet, by its key. */
+  readonly revocations = new Map<string, UnlockFacts>()
   /** Set to make the next createOpenOnes fail, as a database outage after the Stripe session would. */
   failNextCreate = false
   /** Accounts that exist; a rebuilt row needs its user (the real table has a foreign key). */
@@ -59,12 +61,18 @@ export class FakeUnlockRepository implements UnlockRepository {
 
   private record(sessionId: string, fact: UnlockFact, owner?: SessionOwner, amountCents: number | null = null): void {
     let row = this.rows.find((r) => r.sessionId === sessionId)
+    const kept = this.revocations.get(sessionId) ?? null
     if (!row) {
-      if (!owner || !this.users.has(owner.userId)) return
+      if (!owner || !this.users.has(owner.userId)) {
+        if (isRevokingUnlockFact(fact)) this.revocations.set(sessionId, applyUnlockFact(kept ?? NO_UNLOCK_FACTS, fact))
+        return
+      }
       row = { userId: owner.userId, taxYear: owner.taxYear, sessionId, status: 'offen', tier: owner.tier, amountCents: null }
       this.rows.push(row)
     }
-    const facts = applyUnlockFact(unlockFactsOf({ status: row.status, paidAt: row.paidAt ?? null, refundedAt: row.refundedAt ?? null, disputes: row.disputes ?? {} }), fact)
+    const stored = unlockFactsOf({ status: row.status, paidAt: row.paidAt ?? null, refundedAt: row.refundedAt ?? null, disputes: row.disputes ?? {} })
+    const facts = [...(kept === null ? [] : revokingFactsOf(kept)), fact].reduce(applyUnlockFact, stored)
+    this.revocations.delete(sessionId)
     Object.assign(row, { status: unlockStatusOf(facts), paidAt: facts.paidAt, refundedAt: facts.refundedAt, disputes: facts.disputes })
     if (fact.kind === 'paid' && row.amountCents === null) row.amountCents = amountCents
   }

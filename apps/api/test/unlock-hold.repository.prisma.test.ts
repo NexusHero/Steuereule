@@ -10,7 +10,8 @@ function database(options: { failHoldOnce?: boolean } = {}) {
   const holds: { id: string; resource: string; resourceId: string; holdUntil: Date }[] = []
   let failHold = options.failHoldOnce === true
   const tx = {
-    $queryRaw: async () => [],
+    $executeRaw: async () => 0,
+    unlockRevocation: { findUnique: async () => null },
     user: { findUnique: async () => ({ id: unlock.userId }) },
     unlock: {
       findUnique: async () => ({ ...unlock }),

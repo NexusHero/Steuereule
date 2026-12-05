@@ -4,6 +4,20 @@
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
 
+/**
+ * A link of a push message as a path on this origin, or '/' for anything else. The URL parser decides, not a prefix
+ * check: browsers read a backslash as a slash, so '/\\evil.example' would leave the origin.
+ */
+function sameOriginPath(raw) {
+  if (typeof raw !== 'string' || raw === '') return '/'
+  try {
+    const resolved = new URL(raw, self.location.origin)
+    return resolved.origin === self.location.origin ? resolved.pathname + resolved.search + resolved.hash : '/'
+  } catch {
+    return '/'
+  }
+}
+
 function messageOf(event) {
   try {
     const data = event.data ? event.data.json() : {}
@@ -11,7 +25,7 @@ function messageOf(event) {
       title: typeof data.title === 'string' && data.title !== '' ? data.title : 'SteuerEule',
       body: typeof data.body === 'string' ? data.body : '',
       // Only a path on this origin: a push message cannot send the click anywhere else.
-      url: typeof data.url === 'string' && data.url.startsWith('/') && !data.url.startsWith('//') ? data.url : '/',
+      url: sameOriginPath(data.url),
     }
   } catch {
     return { title: 'SteuerEule', body: '', url: '/' }
@@ -25,7 +39,8 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const target = new URL(event.notification.data?.url ?? '/', self.location.origin).href
+  // Checked again at the click: a notification shown by an older worker carries a link this one never vetted.
+  const target = new URL(sameOriginPath(event.notification.data?.url), self.location.origin).href
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
       const open = windows.find((client) => new URL(client.url).origin === self.location.origin)

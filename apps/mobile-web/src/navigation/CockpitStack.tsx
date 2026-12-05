@@ -10,7 +10,7 @@ import { readPendingVerification } from '../auth/pendingVerification'
 import { useShellState } from './ShellState'
 import { RequiresAccount } from './RequiresAccount'
 import { useYearGuard } from './guards'
-import { guardedStackRoute } from './guardedRoute'
+import { guardedSheetRoute, guardedStackRoute } from './guardedRoute'
 import {
   CatalogRoute,
   CrossBorderRoute,
@@ -170,7 +170,7 @@ export function CockpitStack() {
       <Stack.Screen name="CockpitMasterData" component={CockpitMasterDataRoute} />
       <Stack.Screen name="OfficialForm" component={OfficialFormRoute} />
       <Stack.Screen name="Business" component={BusinessRoute} getId={({ params }) => `${params.year}-${params.page ?? ''}-${params.person ?? 'A'}`} />
-      <Stack.Group screenOptions={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }}>
+      <Stack.Group screenOptions={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }} screenLayout={guardedSheetRoute}>
         <Stack.Screen name="Lstb" component={LstbRoute} />
         <Stack.Screen name="Pension" component={PensionRoute} />
         <Stack.Screen name="CrossBorder" component={CrossBorderRoute} />

@@ -53,7 +53,7 @@ describe('push service worker', () => {
   })
 
   it('falls back to a neutral notification for an empty, broken or foreign message', async () => {
-    for (const payload of [undefined, '{broken', { title: '', body: 5, url: '//evil.example' }, { url: 'https://evil.example' }]) {
+    for (const payload of [undefined, '{broken', { title: '', body: 5, url: '//evil.example' }, { url: 'https://evil.example' }, { url: '/\\evil.example' }, { url: '/\\/evil.example' }, { url: 'javascript:alert(1)' }]) {
       worker.self.registration.showNotification.mockClear()
       const { event, waits } = pushOf(payload, typeof payload === 'string')
       worker.listeners.get('push')!(event)
@@ -68,6 +68,15 @@ describe('push service worker', () => {
     worker.listeners.get('notificationclick')!({ notification: { close, data: url === undefined ? undefined : { url } }, waitUntil: (p: Promise<unknown>) => waits.push(p) })
     return { close, done: Promise.all(waits) }
   }
+
+  it('never leads a click off this origin, even for a link an older worker let through', async () => {
+    worker.self.clients.matchAll.mockResolvedValue([])
+    for (const url of ['/\\evil.example', '//evil.example/x', 'https://evil.example/']) {
+      worker.self.clients.openWindow.mockClear()
+      await click(url).done
+      expect(worker.self.clients.openWindow).toHaveBeenCalledWith(`${ORIGIN}/`)
+    }
+  })
 
   it('opens a window on the link when no window of this origin is open', async () => {
     worker.self.clients.matchAll.mockResolvedValue([{ url: 'https://other.example/' }])

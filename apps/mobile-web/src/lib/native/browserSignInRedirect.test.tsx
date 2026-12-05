@@ -1,20 +1,39 @@
 import { describe, expect, it } from 'vitest'
-import { NATIVE_SIGN_IN_REDIRECT, parseNativeSignInRedirect } from './browserSignInRedirect'
+import { nativeSignInRedirect, parseNativeSignInRedirect } from './browserSignInRedirect'
+
+const CALLBACK = 'https://www.steuereule.example/app/auth-callback'
+
+describe('nativeSignInRedirect', () => {
+  it('is the callback path on the web origin the build names', () => {
+    expect(nativeSignInRedirect('https://www.steuereule.example')).toBe(CALLBACK)
+    expect(nativeSignInRedirect('https://www.steuereule.example/ignored')).toBe(CALLBACK)
+  })
+
+  it('is none without an https origin: only a verified https link belongs to the app alone', () => {
+    expect(nativeSignInRedirect(undefined)).toBeNull()
+    expect(nativeSignInRedirect('')).toBeNull()
+    expect(nativeSignInRedirect('http://localhost:8081')).toBeNull()
+    expect(nativeSignInRedirect('steuereule://')).toBeNull()
+    expect(nativeSignInRedirect('not a url')).toBeNull()
+  })
+})
 
 describe('parseNativeSignInRedirect', () => {
-  it('reads the session token the API put on the redirect to the app', () => {
-    expect(parseNativeSignInRedirect(`${NATIVE_SIGN_IN_REDIRECT}?token=abc.def%2B%3D`)).toEqual({ status: 'ok', token: 'abc.def+=' })
+  it('reads the one-time code the API put on the callback', () => {
+    expect(parseNativeSignInRedirect(`${CALLBACK}?code=abc_DEF-123`, CALLBACK)).toEqual({ status: 'ok', code: 'abc_DEF-123' })
   })
 
   it.each([
-    ['a provider error', `${NATIVE_SIGN_IN_REDIRECT}?error=access_denied`],
-    ['an error next to a token', `${NATIVE_SIGN_IN_REDIRECT}?token=abc&error=x`],
-    ['no token', NATIVE_SIGN_IN_REDIRECT],
-    ['an empty token', `${NATIVE_SIGN_IN_REDIRECT}?token=`],
-    ['another scheme', 'https://evil.example/auth-callback?token=abc'],
-    ['another path of the app', 'steuereule://app/profil?token=abc'],
+    ['a provider error', `${CALLBACK}?error=access_denied`],
+    ['a sign-in the app did not start', `${CALLBACK}?error=native_sign_in_unbound`],
+    ['an error next to a code', `${CALLBACK}?code=abc&error=x`],
+    ['no code', CALLBACK],
+    ['an empty code', `${CALLBACK}?code=`],
+    ['the old custom scheme', 'steuereule://auth-callback?code=abc'],
+    ['another host', 'https://evil.example/app/auth-callback?code=abc'],
+    ['another path on the host', 'https://www.steuereule.example/app/other?code=abc'],
     ['no address at all', 'not a url'],
   ])('is a failure for %s', (_name, url) => {
-    expect(parseNativeSignInRedirect(url)).toEqual({ status: 'failed' })
+    expect(parseNativeSignInRedirect(url, CALLBACK)).toEqual({ status: 'failed' })
   })
 })

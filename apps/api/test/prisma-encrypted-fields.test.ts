@@ -352,6 +352,7 @@ const EXPECTED_CURSORS: Record<string, string> = {
   PushDevice: 'id',
   WebPushSubscription: 'id',
   StorePurchaseIntent: 'id',
+  UnlockRevocation: 'transactionRef',
   ReminderConsent: 'id',
   ReminderDelivery: 'id',
   PrefillAuthorization: 'id',

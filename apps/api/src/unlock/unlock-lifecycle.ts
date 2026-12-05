@@ -75,3 +75,28 @@ function disputesOf(stored: unknown): Readonly<Record<string, DisputeState>> {
   if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) return {}
   return Object.fromEntries(Object.entries(stored).filter((entry): entry is [string, DisputeState] => entry[1] === 'offen' || entry[1] === 'gewonnen'))
 }
+
+/** The facts that withdraw a payment: they may arrive before the payment's own row exists (`UnlockRevocation`). */
+export type RevokingUnlockFact = Extract<UnlockFact, { kind: 'refunded' | 'disputed' | 'dispute-won' }>
+
+export function isRevokingUnlockFact(fact: UnlockFact): fact is RevokingUnlockFact {
+  return fact.kind === 'refunded' || fact.kind === 'disputed' || fact.kind === 'dispute-won'
+}
+
+/** The facts kept for a transaction without an unlock row: a refund and the disputes, never a payment. */
+export function revocationFactsOf(stored: { refundedAt: Date | null; disputes: unknown } | null): UnlockFacts {
+  return stored === null ? NO_UNLOCK_FACTS : { ...NO_UNLOCK_FACTS, refundedAt: stored.refundedAt, disputes: disputesOf(stored.disputes) }
+}
+
+/**
+ * The kept facts as the events they came from, to be applied to the row the purchase creates later. Applied with
+ * `applyUnlockFact`, so the order and the repetition do not matter (the row's status is the one all events give).
+ */
+export function revokingFactsOf(stored: UnlockFacts): RevokingUnlockFact[] {
+  return [
+    ...(stored.refundedAt === null ? [] : [{ kind: 'refunded' as const, at: stored.refundedAt }]),
+    ...Object.entries(stored.disputes).flatMap(([disputeId, state]): RevokingUnlockFact[] =>
+      state === 'gewonnen' ? [{ kind: 'disputed', disputeId }, { kind: 'dispute-won', disputeId }] : [{ kind: 'disputed', disputeId }],
+    ),
+  ]
+}

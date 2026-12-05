@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { useNavigationState } from '@react-navigation/native'
 import { LeaveGuardProvider } from '../screens/shared/leaveGuard'
+import { PresentedLayerCurtains } from '../lib/native/NativeGates'
 import { isSheetRouteName } from './routes'
 import { useRemovalGuard } from './useRemovalGuard'
 
@@ -47,4 +48,22 @@ export function guardedStackRoute({ route, navigation, children }: RouteLayoutPr
       <ActiveStackRoute route={route}>{children}</ActiveStackRoute>
     </GuardedRoute>
   )
+}
+
+/**
+ * The same for the routes a stack presents as a modal (the cockpit sheets). On iOS each is a view controller above
+ * the root view, so the app's lock and gates drawn in the root would stay underneath an open sheet: every presented
+ * route draws them over itself too (ADR-0122 rule 5). `presented-layer-curtains.lock.test.tsx` keeps every modal
+ * group on it.
+ */
+export function guardedSheetRoute(props: RouteLayoutProps): ReactElement {
+  return guardedStackRoute({
+    ...props,
+    children: (
+      <>
+        {props.children}
+        <PresentedLayerCurtains />
+      </>
+    ),
+  })
 }

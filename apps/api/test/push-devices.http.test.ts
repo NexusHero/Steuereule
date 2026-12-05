@@ -42,20 +42,45 @@ describe('POST/DELETE /v1/push-devices', () => {
     expect((await app.inject({ method: 'DELETE', url: '/v1/push-devices', headers: { cookie }, payload: { token: TOKEN } })).statusCode).toBe(204)
   })
 
-  it('a device that signs in as someone else is theirs from then on; the first account cannot remove it for them', async () => {
+  it('binds the device to the session that registered it', async () => {
+    await app.inject({ method: 'POST', url: '/v1/push-devices', headers: { cookie }, payload: { token: TOKEN, platform: 'ios' } })
+    expect(devices.rows).toMatchObject([{ userId: 'user-a', sessionId: 'sess-tok-a', token: TOKEN }])
+    devices.endSession('sess-tok-a')
+    expect(await devices.listForUser('user-a')).toEqual([])
+  })
+
+  it('a device that signs in as someone else never removes the first account’s row; that one ends with its session', async () => {
     await app.inject({ method: 'POST', url: '/v1/push-devices', headers: { cookie }, payload: { token: TOKEN, platform: 'android' } })
     await app.inject({ method: 'POST', url: '/v1/push-devices', headers: { cookie: other }, payload: { token: TOKEN, platform: 'android' } })
-    expect(await devices.listForUser('user-a')).toEqual([])
+    expect(await devices.listForUser('user-a')).toHaveLength(1)
     expect(await devices.listForUser('user-b')).toHaveLength(1)
     await app.inject({ method: 'DELETE', url: '/v1/push-devices', headers: { cookie }, payload: { token: TOKEN } })
+    expect(await devices.listForUser('user-a')).toEqual([])
     expect(await devices.listForUser('user-b')).toHaveLength(1)
   })
 
   it('refuses an unknown platform, an empty or malformed token and extra fields', async () => {
-    for (const payload of [{ token: TOKEN, platform: 'windows' }, { token: '', platform: 'ios' }, { token: 'has space', platform: 'ios' }, { platform: 'ios' }, { token: TOKEN, platform: 'ios', userId: 'x' }]) {
+    const fcm = 'dGVzdC1mY20tdG9rZW4:APA91bH-abc_defghijklmnopqrstuvwxyz0123456789'
+    for (const payload of [
+      { token: TOKEN, platform: 'windows' },
+      { token: '', platform: 'ios' },
+      { token: 'has space', platform: 'ios' },
+      { platform: 'ios' },
+      { token: TOKEN, platform: 'ios', userId: 'x' },
+      // The APNs token goes into a request path: only hex, nothing that could steer it elsewhere.
+      { token: `${TOKEN}/../other`, platform: 'ios' },
+      { token: `${TOKEN}?x=1`, platform: 'ios' },
+      { token: `${TOKEN}#`, platform: 'ios' },
+      { token: TOKEN.slice(0, 32), platform: 'ios' },
+      { token: fcm, platform: 'ios' },
+      { token: `${fcm}/x`, platform: 'android' },
+      { token: `${fcm}.x`, platform: 'android' },
+    ]) {
       expect((await app.inject({ method: 'POST', url: '/v1/push-devices', headers: { cookie }, payload })).statusCode, JSON.stringify(payload)).toBe(400)
     }
     expect(await devices.listForUser('user-a')).toEqual([])
+    expect((await app.inject({ method: 'POST', url: '/v1/push-devices', headers: { cookie }, payload: { token: fcm, platform: 'android' } })).statusCode).toBe(204)
+    expect((await app.inject({ method: 'DELETE', url: '/v1/push-devices', headers: { cookie }, payload: { token: `${TOKEN}/x` } })).statusCode).toBe(400)
   })
 
   it('lets the account switch a kind on the push channel, and listed with the others', async () => {
@@ -95,6 +120,7 @@ describe('/v1/web-push-subscriptions', () => {
     expect((await app.inject({ method: 'POST', url: '/v1/web-push-subscriptions', payload: SUB })).statusCode).toBe(401)
     expect((await app.inject({ method: 'POST', url: '/v1/web-push-subscriptions', headers: { cookie }, payload: SUB })).statusCode).toBe(204)
     expect(await subscriptions.listForUser('user-a')).toEqual([{ endpoint: SUB.endpoint, p256dh: SUB.keys.p256dh, auth: SUB.keys.auth }])
+    expect(subscriptions.rows).toMatchObject([{ sessionId: 'sess-tok-a' }])
     expect((await app.inject({ method: 'DELETE', url: '/v1/web-push-subscriptions', headers: { cookie }, payload: { endpoint: SUB.endpoint } })).statusCode).toBe(204)
     expect(await subscriptions.listForUser('user-a')).toEqual([])
   })

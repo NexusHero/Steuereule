@@ -7,6 +7,7 @@ import { PushTransportError } from '../src/reminders/push-transport.js'
 
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
 const config = { keyId: 'KEY1234567', teamId: 'TEAM123456', bundleId: 'de.steuereule.app', sandbox: false, privateKey: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString() }
+const TOKEN = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90'
 const message = { title: 'SteuerEule', body: 'Es gibt etwas Neues.' }
 
 function recorder(answer: { status: number; body: string } | Error) {
@@ -22,11 +23,11 @@ function recorder(answer: { status: number; body: string } | Error) {
 describe('ApnsPushTransport', () => {
   it('posts the neutral alert to the device with the topic and a signed ES256 token', async () => {
     const { request, calls } = recorder({ status: 200, body: '' })
-    await expect(new ApnsPushTransport(config, request, () => Date.parse('2026-12-04T10:00:00Z')).send('abc123', message)).resolves.toBe('sent')
+    await expect(new ApnsPushTransport(config, request, () => Date.parse('2026-12-04T10:00:00Z')).send(TOKEN, message)).resolves.toBe('sent')
 
     const call = calls[0]!
     expect(call.host).toBe('api.push.apple.com')
-    expect(call.path).toBe('/3/device/abc123')
+    expect(call.path).toBe(`/3/device/${TOKEN}`)
     expect(call.headers).toMatchObject({ 'apns-topic': 'de.steuereule.app', 'apns-push-type': 'alert', 'apns-priority': '10' })
     expect(JSON.parse(call.body)).toEqual({ aps: { alert: { title: 'SteuerEule', body: 'Es gibt etwas Neues.' }, sound: 'default' } })
 
@@ -38,7 +39,7 @@ describe('ApnsPushTransport', () => {
 
   it('uses the sandbox host for development builds', async () => {
     const { request, calls } = recorder({ status: 200, body: '' })
-    await new ApnsPushTransport({ ...config, sandbox: true }, request).send('t', message)
+    await new ApnsPushTransport({ ...config, sandbox: true }, request).send(TOKEN, message)
     expect(calls[0]!.host).toBe('api.sandbox.push.apple.com')
   })
 
@@ -46,14 +47,23 @@ describe('ApnsPushTransport', () => {
     const { request, calls } = recorder({ status: 200, body: '' })
     let now = Date.parse('2026-12-04T10:00:00Z')
     const transport = new ApnsPushTransport(config, request, () => now)
-    await transport.send('t', message)
+    await transport.send(TOKEN, message)
     now += 39 * 60_000
-    await transport.send('t', message)
+    await transport.send(TOKEN, message)
     now += 2 * 60_000
-    await transport.send('t', message)
+    await transport.send(TOKEN, message)
     const [first, second, third] = calls.map((call) => call.headers.authorization)
     expect(second).toBe(first)
     expect(third).not.toBe(first)
+  })
+
+  it('never puts anything but a hex token into the request path: such a token is invalid and APNs is not asked', async () => {
+    const { request, calls } = recorder({ status: 200, body: '' })
+    const transport = new ApnsPushTransport(config, request)
+    for (const token of [`${TOKEN}/../../3/device/other`, `${TOKEN}?x=1`, `${TOKEN}#`, 'abc123', `${TOKEN.slice(0, 63)}g`]) {
+      await expect(transport.send(token, message), token).resolves.toBe('invalid-token')
+    }
+    expect(calls).toEqual([])
   })
 
   it.each([
@@ -62,13 +72,13 @@ describe('ApnsPushTransport', () => {
     [400, '{"reason":"DeviceTokenNotForTopic"}'],
     [410, 'not json'],
   ])('reports a token Apple will never accept as invalid (%i %s)', async (status, body) => {
-    await expect(new ApnsPushTransport(config, recorder({ status, body }).request).send('t', message)).resolves.toBe('invalid-token')
+    await expect(new ApnsPushTransport(config, recorder({ status, body }).request).send(TOKEN, message)).resolves.toBe('invalid-token')
   })
 
   it('throws for a refusal that may pass, naming the reason, and when Apple cannot be reached', async () => {
-    await expect(new ApnsPushTransport(config, recorder({ status: 429, body: '{"reason":"TooManyRequests"}' }).request).send('t', message)).rejects.toThrow('APNs answered 429 TooManyRequests')
-    await expect(new ApnsPushTransport(config, recorder({ status: 500, body: '' }).request).send('t', message)).rejects.toThrow('APNs answered 500')
-    await expect(new ApnsPushTransport(config, recorder(new Error('socket hang up')).request).send('t', message)).rejects.toBeInstanceOf(PushTransportError)
+    await expect(new ApnsPushTransport(config, recorder({ status: 429, body: '{"reason":"TooManyRequests"}' }).request).send(TOKEN, message)).rejects.toThrow('APNs answered 429 TooManyRequests')
+    await expect(new ApnsPushTransport(config, recorder({ status: 500, body: '' }).request).send(TOKEN, message)).rejects.toThrow('APNs answered 500')
+    await expect(new ApnsPushTransport(config, recorder(new Error('socket hang up')).request).send(TOKEN, message)).rejects.toBeInstanceOf(PushTransportError)
   })
 })
 
@@ -112,9 +122,9 @@ describe('the HTTP/2 request to APNs', () => {
     let status = 200
     const { request } = await localApns(() => ({ status, body: status === 200 ? '' : '{"reason":"BadDeviceToken"}' }))
     const transport = new ApnsPushTransport(config, request)
-    await expect(transport.send('abc', message)).resolves.toBe('sent')
+    await expect(transport.send(TOKEN, message)).resolves.toBe('sent')
     status = 400
-    await expect(transport.send('abc', message)).resolves.toBe('invalid-token')
+    await expect(transport.send(TOKEN, message)).resolves.toBe('invalid-token')
   })
 
   it('rejects when the connection fails', async () => {

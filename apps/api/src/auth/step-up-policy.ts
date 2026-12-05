@@ -79,6 +79,8 @@ export const BETTER_AUTH_NO_STEP_UP: Readonly<Record<string, string>> = {
   '/sign-in/email': 'A sign-in: the password is the proof; the new session is fresh by definition.',
   '/sign-in/social': 'A sign-in at the provider; also the re-authentication of an account without a password.',
   '/callback/:id': 'Completes a provider sign-in or a link-social that was itself stepped up.',
+  '/native/sign-in/start': 'Hands the system browser the state cookie of an app sign-in the app just started; one use, five minutes.',
+  '/native/sign-in/exchange': 'Completes an app sign-in: the one-time code with the PKCE verifier only the app holds.',
   '/sign-out': 'Ends the own session.',
   '/get-session': 'Reads the own session.',
   '/verify-email': 'Confirms the address; does not sign in (ADR-0109 §11).',

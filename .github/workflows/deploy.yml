@@ -78,6 +78,7 @@ jobs:
             APP_DOMAIN EMAIL_FROM TRUSTED_PROXIES EXPO_PUBLIC_BETREIBER_NAME EXPO_PUBLIC_BETREIBER_ANSCHRIFT
             EXPO_PUBLIC_BETREIBER_EMAIL EXPO_PUBLIC_BETREIBER_VERTRETEN EXPO_PUBLIC_BETREIBER_USTID
             GCP_VPC_EGRESS GCP_RUN_INGRESS GCP_REMINDER_SCHEDULER_SA GCP_RECEIPT_BUCKET
+            APP_LINKS_APPLE_TEAM_ID APP_LINKS_ANDROID_FINGERPRINTS
         run: |
           names=""
           for name in $DEPLOY_VARIABLES; do
@@ -376,6 +377,10 @@ jobs:
       # load balancer's address must be added (OpenTofu output trusted_proxies), or every user shares one rate-limit
       # bucket (OPS-8, infra/README.md, Edge).
       TRUSTED_PROXIES: ${{ vars.TRUSTED_PROXIES }}
+      # The native app's identity for its App Links / Universal Links (ADR-0122), served by the web host under
+      # /.well-known. Optional: without them no app opens the sign-in callback (scripts/setup/app-stores-wizard.sh).
+      APP_LINKS_APPLE_TEAM_ID: ${{ vars.APP_LINKS_APPLE_TEAM_ID }}
+      APP_LINKS_ANDROID_FINGERPRINTS: ${{ vars.APP_LINKS_ANDROID_FINGERPRINTS }}
       SQL_INSTANCE: ${{ vars.GCP_SQL_INSTANCE }}
       KEYSTORE_SQL_INSTANCE: ${{ vars.GCP_KEYSTORE_SQL_INSTANCE }}
       # Cloud SQL has a private address only (and Redis too): the service and the migrate job join this
@@ -515,6 +520,7 @@ jobs:
             --cpu 1 --memory 512Mi \
             --min-instances 0 --max-instances 10 --concurrency 160 \
             --ingress "$RUN_INGRESS" \
+            --update-env-vars "^|^APP_LINKS_APPLE_TEAM_ID=$APP_LINKS_APPLE_TEAM_ID|APP_LINKS_ANDROID_FINGERPRINTS=$APP_LINKS_ANDROID_FINGERPRINTS" \
             --allow-unauthenticated
 
       - name: Deploy website

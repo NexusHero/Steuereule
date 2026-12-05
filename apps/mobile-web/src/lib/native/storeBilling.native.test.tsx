@@ -110,11 +110,26 @@ describe('storeBilling (native)', () => {
 
   it('keeps an account token the store lost as null', async () => {
     platform.current = 'android'
+    iap.getAvailablePurchases.mockResolvedValueOnce([{ productId: 'year.unlock', purchaseToken: null }])
     const { storeBilling } = await load()
-    const outcome = storeBilling.purchase('year.unlock', 'intent-2')
+    expect(await storeBilling.unfinished()).toEqual([{ transaction: '', accountToken: null, productId: 'year.unlock' }])
+  })
+
+  it('is not settled by an unfinished purchase of the same product tagged with another intent or with none', async () => {
+    const { storeBilling } = await load()
+    const outcome = storeBilling.purchase('year.unlock', 'intent-new')
     await vi.waitFor(() => expect(iap.updated.length).toBe(1))
-    iap.updated[0]!({ productId: 'year.unlock', purchaseToken: null })
-    expect(await outcome).toMatchObject({ purchase: { transaction: '', accountToken: null } })
+    let settled = false
+    void outcome.then(() => (settled = true))
+    iap.updated[0]!({ productId: 'year.unlock', purchaseToken: JWS, appAccountToken: 'intent-old' })
+    iap.updated[0]!({ productId: 'year.unlock', purchaseToken: JWS })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(settled).toBe(false)
+    expect(iap.removed).toEqual([])
+
+    // StoreKit's UUID comes back in upper case.
+    iap.updated[0]!({ productId: 'year.unlock', purchaseToken: JWS, appAccountToken: 'INTENT-NEW' })
+    expect(await outcome).toMatchObject({ status: 'purchased', purchase: { accountToken: 'INTENT-NEW' } })
   })
 
   it('reports a cancelled sheet and a deferred payment as outcomes, any other failure as an error', async () => {
@@ -143,7 +158,7 @@ describe('storeBilling (native)', () => {
     iap.getTransactionJwsIOS.mockRejectedValueOnce(new Error('no jws'))
     const outcome = storeBilling.purchase('year.unlock', 't')
     await vi.waitFor(() => expect(iap.updated.length).toBe(2))
-    iap.updated[1]!({ productId: 'year.unlock', purchaseToken: '123' })
+    iap.updated[1]!({ productId: 'year.unlock', purchaseToken: '123', appAccountToken: 't' })
     await expect(outcome).rejects.toThrow('no jws')
   })
 
@@ -151,7 +166,7 @@ describe('storeBilling (native)', () => {
     const { storeBilling } = await load()
     const outcome = storeBilling.purchase('year.unlock', 'intent-1')
     await vi.waitFor(() => expect(iap.updated.length).toBe(1))
-    const raw = { productId: 'year.unlock', purchaseToken: JWS }
+    const raw = { productId: 'year.unlock', purchaseToken: JWS, appAccountToken: 'intent-1' }
     iap.updated[0]!(raw)
     const result = await outcome
     if (result.status !== 'purchased') throw new Error('expected a purchase')

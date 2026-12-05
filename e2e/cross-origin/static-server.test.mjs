@@ -89,3 +89,52 @@ test('WEB-21: under NODE_ENV=production the server refuses to start without an A
   assert.equal(run.status, 1)
   assert.match(run.stderr, /API origin.*required.*production/i)
 })
+
+const FINGERPRINT = Array.from({ length: 32 }, (_, i) => i.toString(16).padStart(2, '0').toUpperCase()).join(':')
+
+test('the app association files name the app that may open the sign-in callback (ADR-0122)', async () => {
+  const { server, url } = await serve({ apiOrigin: 'https://api.example.org', appLinks: { appId: 'de.steuereule.app', appleTeamId: 'ABCDE12345', androidFingerprints: ` ${FINGERPRINT.toLowerCase()} , not-a-fingerprint` } })
+  try {
+    const apple = await fetch(`${url}/.well-known/apple-app-site-association`)
+    assert.equal(apple.status, 200)
+    assert.equal(apple.headers.get('content-type'), 'application/json')
+    assert.deepEqual(await apple.json(), { applinks: { details: [{ appIDs: ['ABCDE12345.de.steuereule.app'], components: [{ '/': '/app/auth-callback', comment: 'the sign-in of the app' }] }] } })
+
+    const android = await fetch(`${url}/.well-known/assetlinks.json`)
+    assert.equal(android.status, 200)
+    const links = await android.json()
+    assert.equal(links[0].target.package_name, 'de.steuereule.app')
+    assert.deepEqual(links[0].target.sha256_cert_fingerprints, [FINGERPRINT])
+    assert.deepEqual(links[0].relation, ['delegate_permission/common.handle_all_urls'])
+  } finally {
+    server.close()
+  }
+})
+
+test('without the app settings there is no association, and never the SPA page in its place', async () => {
+  const { server, url } = await serve({ apiOrigin: 'https://api.example.org', appLinks: { appId: 'de.steuereule.app', appleTeamId: 'too-short', androidFingerprints: '' } })
+  try {
+    for (const path of ['/.well-known/apple-app-site-association', '/.well-known/assetlinks.json', '/.well-known/other']) {
+      const response = await fetch(`${url}${path}`)
+      assert.equal(response.status, 404, path)
+      assert.doesNotMatch(await response.text(), /<!doctype/i)
+    }
+  } finally {
+    server.close()
+  }
+})
+
+test('the sign-in callback opened in a browser says to open the app, sends no referrer and is not cached', async () => {
+  const { server, url } = await serve({ apiOrigin: 'https://api.example.org' })
+  try {
+    const page = await fetch(`${url}/app/auth-callback?code=abc`)
+    assert.equal(page.status, 200)
+    assert.equal(page.headers.get('referrer-policy'), 'no-referrer')
+    assert.equal(page.headers.get('cache-control'), 'no-store')
+    const body = await page.text()
+    assert.match(body, /Öffne die App/)
+    assert.doesNotMatch(body, /<script/i)
+  } finally {
+    server.close()
+  }
+})

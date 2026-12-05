@@ -8,17 +8,17 @@ export interface PushDeviceRecord {
 }
 
 /**
- * The devices of an account that take pushes (ADR-0122 rule 11). One token is one device is one account: registering
- * a token another account holds takes it over (a phone that signs in as someone else must not keep ringing for the
- * first one).
+ * The devices of an account that take pushes (ADR-0122 rule 11). A row belongs to one account and is bound to the
+ * session that registered it: it ends with that session (sign-out, revocation, expiry). Registering a token touches
+ * only the caller's own row; another account's row of the same token is out of reach and ends with its own session.
  */
 export interface PushDeviceRepository {
-  /** Idempotent: the same token again only refreshes `lastSeenAt` (and the platform). */
-  register(userId: string, token: string, platform: NativePlatform, at: Date): Promise<void>
+  /** Idempotent: the same token again refreshes `lastSeenAt` and the platform and binds the row to `sessionId`. */
+  register(userId: string, sessionId: string, token: string, platform: NativePlatform, at: Date): Promise<void>
   /** Sign-out of this device: removes the account's own row of this token. */
   remove(userId: string, token: string): Promise<void>
-  /** The reminder run's read: every device of the account. */
-  listForUser(userId: string): Promise<PushDeviceRecord[]>
+  /** The reminder run's read: the devices of the account whose session is alive at `now`; the others are removed. */
+  listForUser(userId: string, now: Date): Promise<PushDeviceRecord[]>
   /** The provider reported the token invalid: gone, whichever account held it. */
   removeToken(token: string): Promise<void>
 }

@@ -18,6 +18,17 @@ vi.mock('expo-apple-authentication', () => ({
   signInAsync: expo.signInAsync,
   AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
 }))
+vi.mock('expo-crypto', async () => {
+  const { createHash } = await import('node:crypto')
+  return {
+    CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+    getRandomBytes: (count: number) => Uint8Array.from({ length: count }, (_, i) => i),
+    digest: async (_algorithm: string, data: Uint8Array) => {
+      const digest = createHash('sha256').update(data).digest()
+      return digest.buffer.slice(digest.byteOffset, digest.byteOffset + digest.byteLength)
+    },
+  }
+})
 vi.mock('expo-text-extractor', () => ({ extractTextFromImage: expo.extractTextFromImage, isSupported: true }))
 vi.mock('expo-speech', () => ({ speak: expo.speak, stop: expo.stop, getAvailableVoicesAsync: expo.getAvailableVoicesAsync }))
 vi.mock('expo-sqlite/kv-store', () => ({
@@ -61,11 +72,14 @@ describe('biometricAuth (native)', () => {
 })
 
 describe('appleIdentity (native)', () => {
-  it('is supported on iOS only and hands over the identity token', async () => {
+  it('is supported on iOS only and hands over the identity token with the raw nonce whose SHA-256 Apple got', async () => {
     expect(appleIdentity.isSupported).toBe(true)
     expo.signInAsync.mockResolvedValueOnce({ identityToken: 'jwt' })
-    expect(await appleIdentity.request()).toEqual({ status: 'ok', token: 'jwt' })
-    expect(expo.signInAsync).toHaveBeenCalledWith({ requestedScopes: [0, 1] })
+    const identity = await appleIdentity.request()
+    const raw = Array.from({ length: 32 }, (_, i) => i.toString(16).padStart(2, '0')).join('')
+    expect(identity).toEqual({ status: 'ok', token: 'jwt', nonce: raw })
+    const { createHash } = await import('node:crypto')
+    expect(expo.signInAsync).toHaveBeenCalledWith({ requestedScopes: [0, 1], nonce: createHash('sha256').update(raw).digest('hex') })
   })
 
   it('tells a cancelled sheet from an unavailable sign-in', async () => {
