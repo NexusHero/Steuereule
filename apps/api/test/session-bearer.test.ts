@@ -5,6 +5,7 @@
 import type { PrismaClient } from '@prisma/client'
 import { betterAuth } from 'better-auth'
 import { memoryAdapter } from 'better-auth/adapters/memory'
+import { APP_PLATFORM_HEADER } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import { buildOptions } from '../src/auth/better-auth.js'
 import type { EmailSender } from '../src/auth/email-sender.js'
@@ -38,13 +39,13 @@ function setUp() {
     databaseAdapter: memoryAdapter(db),
   })
   const auth = betterAuth({ ...options, rateLimit: { enabled: false }, plugins: (options.plugins ?? []).filter((plugin) => plugin.id !== 'have-i-been-pwned') })
-  // A native client sends no Origin and no cookie: only the bearer.
-  const call = (path: string, init: { body?: unknown; bearer?: string } = {}): Promise<Response> =>
+  // A native client sends its platform, no Origin and no cookie: only the bearer.
+  const call = (path: string, init: { body?: unknown; bearer?: string; headers?: Record<string, string> } = {}): Promise<Response> =>
     runInSessionTokenScope(() =>
       auth.handler(
         new Request(`${API}/api/auth${path}`, {
           method: init.body === undefined ? 'GET' : 'POST',
-          headers: { 'content-type': 'application/json', ...(init.bearer ? { authorization: `Bearer ${init.bearer}` } : {}) },
+          headers: init.headers ?? { 'content-type': 'application/json', [APP_PLATFORM_HEADER]: 'android', ...(init.bearer ? { authorization: `Bearer ${init.bearer}` } : {}) },
           ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
         }),
       ),
@@ -104,9 +105,44 @@ describe('the session token as a bearer (ADR-0122 rule 4)', () => {
     const kit = setUp()
     const token = await nativeSignIn(kit)
     const bare = decodeURIComponent(token).split('.')[0]!
-    for (const forged of [bare, `${bare}.forgedsignature`, 'not-a-token', `${bare}.${decodeURIComponent(token).split('.')[1]!}x`]) {
+    // Not the shape of a session token: the bearer plugin reads nothing from it.
+    for (const forged of [bare, 'not-a-token']) {
       expect(await (await kit.call('/get-session', { bearer: forged })).json(), forged).toBeNull()
     }
+    // The shape, but not the server's signature: refused, never a fall back to a cookie.
+    for (const forged of [`${bare}.forgedsignature`, `${bare}.${decodeURIComponent(token).split('.')[1]!}x`]) {
+      expect((await kit.call('/get-session', { bearer: forged })).status, forged).toBe(401)
+    }
+  })
+
+  it('a forged bearer beside a valid session cookie opens nothing (#669 review)', async () => {
+    const kit = setUp()
+    const token = decodeURIComponent(await nativeSignIn(kit))
+    const cookie = `better-auth.session_token=${encodeURIComponent(token)}`
+    const bare = token.split('.')[0]!
+    const response = await kit.call('/get-session', { headers: { authorization: `Bearer ${bare}.forgedsignature`, cookie } })
+    expect(response.status).toBe(401)
+  })
+
+  it('hands the token in a header to the app only, and the session cookie to the browser only (#669 review)', async () => {
+    const kit = setUp()
+    expect((await kit.call('/sign-up/email', { body: { email: EMAIL, password: PASSWORD, name: 'Native' } })).status).toBe(200)
+    for (const user of kit.db.user!) user.emailVerified = true
+    const body = { email: EMAIL, password: PASSWORD }
+
+    const app = await kit.call('/sign-in/email', { body: { email: EMAIL, password: PASSWORD } })
+    expect(app.headers.get('set-auth-token')).toBeTruthy()
+    expect(app.headers.getSetCookie().some((line) => line.includes('session_token='))).toBe(false)
+
+    const web = await kit.call('/sign-in/email', { headers: { 'content-type': 'application/json', origin: WEB }, body })
+    expect(web.status).toBe(200)
+    expect(web.headers.get('set-auth-token')).toBeNull()
+    expect(web.headers.get('access-control-expose-headers') ?? '').not.toContain('set-auth-token')
+    expect(web.headers.getSetCookie().some((line) => line.includes('session_token='))).toBe(true)
+
+    // A page's script that claims to be the app still sends its Origin: no token for it.
+    const script = await kit.call('/sign-in/email', { headers: { 'content-type': 'application/json', origin: WEB, [APP_PLATFORM_HEADER]: 'ios' }, body })
+    expect(script.headers.get('set-auth-token')).toBeNull()
   })
 
   it('the bearer helpers read the header and the shape', () => {

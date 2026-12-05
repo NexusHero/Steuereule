@@ -3,7 +3,7 @@ import { NATIVE_SIGN_IN_REDIRECT, parseNativeSignInRedirect, type BrowserSignInR
 
 /**
  * Opens the provider's page in the system's authentication session (ASWebAuthenticationSession on iOS, a Custom Tab on
- * Android) and waits for the redirect to `steuereule://auth-callback`. The session shares the browser's sign-ins and is
+ * Android) and waits for the redirect to `steuereule://auth-callback` with its one-time code. The session shares the browser's sign-ins and is
  * the sanctioned way for a provider page (Google refuses embedded web views).
  */
 export const browserSignIn = {
