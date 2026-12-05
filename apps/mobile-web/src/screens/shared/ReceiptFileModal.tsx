@@ -1,20 +1,15 @@
-import { useEffect, useState } from 'react'
 import { Image, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme, type UiTheme } from '@steuereule/ui'
-import { fetchReceiptFileBlob } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
+import { PdfPagePreview } from './PdfPagePreview'
+import { useReceiptFile } from './useReceiptFile'
 
 export interface ReceiptFileModalProps {
   readonly receiptId: string | null
   readonly fileName?: string | undefined
   readonly onClose: () => void
 }
-
-type PreviewState =
-  | { readonly status: 'loading' }
-  | { readonly status: 'error' }
-  | { readonly status: 'ready'; readonly objectUrl: string; readonly contentType: string }
 
 /**
  * The frame of a file that is not an image. A blob URL is a document of the app's own origin, without the
@@ -31,46 +26,7 @@ export function ReceiptFileModal({ receiptId, fileName, onClose }: ReceiptFileMo
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
-  const [state, setState] = useState<PreviewState>({ status: 'loading' })
-
-  useEffect(() => {
-    if (receiptId === null) {
-      setState({ status: 'loading' })
-      return
-    }
-
-    let cancelled = false
-    let activeObjectUrl: string | null = null
-    setState({ status: 'loading' })
-
-    void fetchReceiptFileBlob(receiptId)
-      .then((res) => {
-        if (cancelled) return
-        if (!res.ok) {
-          setState({ status: 'error' })
-          return
-        }
-        if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
-          setState({ status: 'error' })
-          return
-        }
-        const objectUrl = URL.createObjectURL(res.blob)
-        activeObjectUrl = objectUrl
-        setState({ status: 'ready', objectUrl, contentType: res.mimeType })
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setState({ status: 'error' })
-        }
-      })
-
-    return () => {
-      cancelled = true
-      if (activeObjectUrl !== null && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
-        URL.revokeObjectURL(activeObjectUrl)
-      }
-    }
-  }, [receiptId])
+  const state = useReceiptFile(receiptId)
 
   if (receiptId === null) {
     return null
@@ -103,13 +59,13 @@ export function ReceiptFileModal({ receiptId, fileName, onClose }: ReceiptFileMo
           {state.contentType.toLowerCase().startsWith('image/') ? (
             isWeb ? (
               <img
-                src={state.objectUrl}
+                src={state.uri}
                 alt={displayName}
                 style={{ width: '100%', maxHeight: 460, objectFit: 'contain', borderRadius: t.radius.s }}
               />
             ) : (
               <Image
-                source={{ uri: state.objectUrl }}
+                source={{ uri: state.uri }}
                 accessibilityLabel={displayName}
                 style={styles.nativeImage}
                 resizeMode="contain"
@@ -119,12 +75,12 @@ export function ReceiptFileModal({ receiptId, fileName, onClose }: ReceiptFileMo
             <View style={styles.pdfStack}>
               <iframe
                 title={displayName}
-                src={state.objectUrl}
+                src={state.uri}
                 {...frameSandbox(state.contentType)}
                 style={{ width: '100%', height: 460, border: 'none', borderRadius: t.radius.s }}
               />
               <a
-                href={state.objectUrl}
+                href={state.uri}
                 download={displayName}
                 // adherence-allow: a DOM <a> takes CSS, not a React Native text role.
                 style={{ color: t.color.tinte, fontFamily: t.font.text, fontWeight: 700, fontSize: t.size.s }}
@@ -132,6 +88,8 @@ export function ReceiptFileModal({ receiptId, fileName, onClose }: ReceiptFileMo
                 {tr('belege.preview.download')}
               </a>
             </View>
+          ) : state.bytes !== undefined && state.contentType.split(';')[0]!.trim().toLowerCase() === 'application/pdf' ? (
+            <PdfPagePreview bytes={state.bytes} title={displayName} />
           ) : (
             <Text style={styles.infoText}>{displayName}</Text>
           )}

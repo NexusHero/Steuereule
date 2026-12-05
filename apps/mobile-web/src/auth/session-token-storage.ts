@@ -1,3 +1,6 @@
+/** The one key the session token lives under in the secure store (ADR-0012 §3, ADR-0122). */
+export const SESSION_TOKEN_KEY = 'steuereule.session_token'
+
 export interface SecureStoreLike {
   readonly setItemAsync: (key: string, value: string) => Promise<void>
   readonly getItemAsync: (key: string) => Promise<string | null>

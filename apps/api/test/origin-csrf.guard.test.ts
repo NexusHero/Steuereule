@@ -58,6 +58,11 @@ describe('OriginCsrfGuard', () => {
     }
   })
 
+  it('the native app’s signed session token is exempt like any bearer: it has no ambient cookie to ride on (ADR-0122)', () => {
+    const context = makeContext('POST', { authorization: 'Bearer rawsessiontoken.c2lnbmF0dXJl' })
+    expect(guard.canActivate(context)).toBe(true)
+  })
+
   it('a forged Origin does not get in by wearing a bearer-looking but non-Bearer Authorization header', () => {
     // Only a real `Bearer ` prefix exempts; `Basic`/garbage still faces the Origin check.
     const context = makeContext('POST', { origin: 'https://evil.example.com', authorization: 'Basic abc' })

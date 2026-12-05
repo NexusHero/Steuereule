@@ -90,7 +90,7 @@ move whose row is still being written. The query crosses every user and runs und
 prevention enforced, no object versioning, a soft-delete retention of 7 days (equal to the 7 days of point-in-time recovery of Cloud SQL),
 incomplete multipart uploads discarded after one day. Only the API's service account gets <code>roles/storage.objectUser</code> on it.
 Access is recorded by the Data Access audit logs of Cloud Storage (reads and writes, object key only, 30 days in the default log bucket).</li>
-<li><strong>Existing files are discarded.</strong> The migration <code>20261216090000_receipt_object_storage</code> deletes the rows of
+<li><strong>Existing files are discarded.</strong> The migration <code>20261216100000_receipt_object_storage</code> deletes the rows of
 <code>BelegDatei</code>, drops the ciphertext column and adds <code>objektSchluessel</code>. The Belege stay; their file answers
 <code>BELEG_DATEI_NOT_FOUND</code>.</li>
 <li><strong>Files stay buffered.</strong> Upload and download keep handling a file as one <code>Buffer</code>: at 10 MiB per file this is

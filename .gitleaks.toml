@@ -26,4 +26,12 @@ regexes = [
   # A made-up provider key that apps/api/test/speech.test.ts carried in commit 738141ed; the test has a plain
   # placeholder since, the value stays in that commit.
   '''AIzaSyTestKeyForSpeech000''',
+  # Native apps (ADR-0122), synthetic test values: the private key of the throwaway Apple-shaped test chain
+  # (apps/api/test/fixtures/apple-test-pki.ts, made with openssl for the tests only, trusted by nothing in src) ...
+  '''MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgpl\+rOQ2oimEmnd9B''',
+  # ... a purchase-intent id of the store verifier test, a device token and a browser subscription's auth secret
+  # of the push device test.
+  '''0f9c2a52-7a53-4a56-9b5c-0d3d3a1f7e11''',
+  '''a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90''',
+  '''tBHItJI5svbpez7KI4CCXg''',
 ]

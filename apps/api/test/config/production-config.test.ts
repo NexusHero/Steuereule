@@ -256,6 +256,11 @@ describe('the settings an operator sets by hand are checked at boot, not at firs
   it('values that only work together: Apple sign-in, SMTP delivery, the E-Bilanz transmission', () => {
     expect(problemsOf({ APPLE_CLIENT_ID: 'com.example.signin' }).join()).toMatch(/APPLE_CLIENT_SECRET: not set, but the other Apple value is/)
     expect(problemsOf({ APPLE_SIGN_IN_ENABLED: 'true' }).join()).toMatch(/APPLE_SIGN_IN_ENABLED is true/)
+    const appleKey = { APPLE_SIGN_IN_TEAM_ID: 'T', APPLE_SIGN_IN_KEY_ID: 'K', APPLE_SIGN_IN_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----' }
+    expect(problemsOf({ APPLE_CLIENT_ID: 'com.example.signin', ...appleKey })).toEqual([])
+    expect(problemsOf({ APPLE_CLIENT_ID: 'com.example.signin', ...appleKey, APPLE_CLIENT_SECRET: 'x' }).join()).toMatch(/both set/)
+    expect(problemsOf({ APPLE_CLIENT_ID: 'com.example.signin', APPLE_SIGN_IN_TEAM_ID: 'T' }).join()).toMatch(/APPLE_SIGN_IN_KEY_ID, APPLE_SIGN_IN_PRIVATE_KEY: not set/)
+    expect(problemsOf(appleKey).join()).toMatch(/APPLE_CLIENT_ID: not set, but the Apple key is/)
     expect(problemsOf({ EMAIL_DELIVERY: 'smtp' }).join()).toMatch(/SMTP_URL: not set while EMAIL_DELIVERY is smtp/)
     // A login link travels in the mail: the transport requires TLS with either scheme, so both pass (Sonar S5332).
     expect(problemsOf({ EMAIL_DELIVERY: 'smtp', SMTP_URL: 'smtp://relay.example.de:587' }).join()).not.toMatch(/SMTP_URL/)

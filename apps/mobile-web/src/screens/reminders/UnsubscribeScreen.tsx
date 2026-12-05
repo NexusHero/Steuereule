@@ -18,6 +18,9 @@ const DONE: Readonly<Record<UnsubscribeResponseDto['kind'], string>> = {
   'objection-deadline': 'erinnerungAbmelden.fertigEinspruch',
   'filing-deadline': 'erinnerungAbmelden.fertigAbgabe',
   'new-tax-office-reports': 'erinnerungAbmelden.fertigBelegabruf',
+  'prepayment-due': 'erinnerungAbmelden.fertigVorauszahlung',
+  'wage-tax-allowance-expiry': 'erinnerungAbmelden.fertigFreibetrag',
+  'wage-tax-certificate': 'erinnerungAbmelden.fertigLohnsteuerbescheinigung',
 }
 
 type Stage = { readonly name: 'ask' } | { readonly name: 'done'; readonly kind: UnsubscribeResponseDto['kind'] } | { readonly name: 'invalid' }

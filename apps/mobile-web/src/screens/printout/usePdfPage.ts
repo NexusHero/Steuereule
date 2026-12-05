@@ -1,5 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react'
-import { Platform, type ViewInstance } from 'react-native'
+import { PixelRatio, Platform, type ViewInstance } from 'react-native'
 import type { AcroAnnotationBox, PdfDocumentProxy, PdfPageProxy } from './useAcroFormTemplate'
 
 export interface PdfPageSize {
@@ -19,6 +19,8 @@ export interface PdfPageState {
   readonly annotations: readonly AcroAnnotationBox[]
   /** True while the page is opened or drawn. */
   readonly rendering: boolean
+  /** The page drawn by the app's PDF engine (an image address); null on the web, which draws into the canvas host. */
+  readonly image: string | null
   readonly error: unknown
   /** Opens and draws the page again after a failure. */
   readonly retry: () => void
@@ -48,6 +50,7 @@ export function usePdfPage(
   const [drawing, setDrawing] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [attempt, setAttempt] = useState(0)
+  const [image, setImage] = useState<string | null>(null)
 
   useEffect(() => {
     if (!doc) return
@@ -55,6 +58,7 @@ export function usePdfPage(
     setOpening(true)
     setError(null)
     setPage(null)
+    setImage(null)
     void (async () => {
       try {
         const opened = await doc.getPage(pageNumber)
@@ -76,8 +80,29 @@ export function usePdfPage(
     }
   }, [doc, pageNumber, attempt])
 
+  // The app has no canvas: its engine draws the page into an image, at the density of the screen.
   useEffect(() => {
-    if (!page || Platform.OS !== 'web' || typeof document === 'undefined' || !canvasHost.current) return
+    if (!page?.renderToImage) return
+    let cancelled = false
+    setDrawing(true)
+    page
+      .renderToImage(zoom * Math.min(PixelRatio.get(), 3))
+      .then((drawn) => {
+        if (!cancelled) setImage(drawn)
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err ?? new Error('render'))
+      })
+      .finally(() => {
+        if (!cancelled) setDrawing(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [page, zoom])
+
+  useEffect(() => {
+    if (!page || page.renderToImage || Platform.OS !== 'web' || typeof document === 'undefined' || !canvasHost.current) return
     const host = canvasHost.current as unknown as HTMLElement
     if (typeof host.querySelector !== 'function') return
     let canvas = host.querySelector('canvas')
@@ -121,6 +146,7 @@ export function usePdfPage(
     pageSize,
     annotations,
     rendering: opening || drawing,
+    image,
     error,
     retry: () => setAttempt((n) => n + 1),
   }

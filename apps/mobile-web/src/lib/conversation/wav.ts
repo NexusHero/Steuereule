@@ -49,3 +49,38 @@ export function loudnessEnvelope(wav: ArrayBuffer, stepMs: number): number[] {
   }
   return envelope
 }
+
+/**
+ * The samples of a WAV file (PCM 16-bit or 32-bit float, any channel count: the first channel is kept), with the rate
+ * they were recorded at. The chunks are walked, so a header with extra chunks (LIST, FLLR) does not matter. Null for
+ * anything that is not such a file.
+ */
+export function samplesOfWav(wav: ArrayBuffer): { readonly samples: Float32Array; readonly sampleRate: number } | null {
+  const view = new DataView(wav)
+  if (wav.byteLength < 12 || view.getUint32(0, false) !== 0x52494646 || view.getUint32(8, false) !== 0x57415645) return null
+  let format: { readonly tag: number; readonly channels: number; readonly rate: number; readonly bits: number } | null = null
+  for (let at = 12; at + 8 <= wav.byteLength; ) {
+    const id = view.getUint32(at, false)
+    const size = view.getUint32(at + 4, true)
+    const body = at + 8
+    if (id === 0x666d7420 && body + 16 <= wav.byteLength) {
+      format = { tag: view.getUint16(body, true), channels: Math.max(1, view.getUint16(body + 2, true)), rate: view.getUint32(body + 4, true), bits: view.getUint16(body + 14, true) }
+    } else if (id === 0x64617461 && format !== null) {
+      const bytes = format.bits / 8
+      const frame = bytes * format.channels
+      // A file still being finished may announce more than it holds.
+      const frames = Math.floor(Math.min(size, wav.byteLength - body) / frame)
+      const pcm = format.tag === 1 && format.bits === 16
+      const float = format.tag === 3 && format.bits === 32
+      if (!pcm && !float) return null
+      const samples = new Float32Array(frames)
+      for (let i = 0; i < frames; i += 1) {
+        const offset = body + i * frame
+        samples[i] = pcm ? view.getInt16(offset, true) / 32_768 : view.getFloat32(offset, true)
+      }
+      return { samples, sampleRate: format.rate }
+    }
+    at = body + size + (size % 2)
+  }
+  return null
+}

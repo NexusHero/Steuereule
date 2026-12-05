@@ -32,6 +32,7 @@ const OPEN_CONTROLLERS: Readonly<Record<string, string>> = {
 
 /** Single routes that answer without an account, with the reason. */
 const OPEN_ROUTES: Readonly<Record<string, string>> = {
+  'WebPushSubscriptionsController.publicKey': 'The VAPID public key a browser subscribes with: public by design (RFC 8292), no identity, no guest made.',
   'AccountDeletionController.deleteAccount': 'FreshAuthChecker.assertFreshAuth needs the session of an account; a guest has none and is refused there.',
   'AccountExportController.exportAccount': 'Says 404 to a guest itself, before the step-up a guest could not pass: there is no account to export.',
   'AccountVerificationController.verification': 'Says 404 to a guest itself: there is no account to confirm.',
@@ -47,6 +48,8 @@ const OPEN_ROUTES: Readonly<Record<string, string>> = {
   'DeviceController.exchangeToken': 'Authenticated by an approved device code; the device has no session until this answers (ADR-0024).',
   'PrintoutController.template': 'The empty official form of a year, the same file for everyone and a public route (no guest is created); the name is checked against the list of forms.',
   'UnlockController.webhook': 'Called by Stripe and authenticated by the signature of the event.',
+  'UnlockController.appleNotifications': 'Called by the App Store and authenticated by the Apple-signed payload (chain to the pinned Apple root).',
+  'UnlockController.googleNotifications': 'Called by Google Pub/Sub and authenticated by its OIDC token (the same check as the scheduler).',
 }
 
 interface Route {

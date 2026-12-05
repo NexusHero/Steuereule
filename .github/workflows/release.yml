@@ -78,3 +78,136 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: gh release upload "$TAG" sbom/sbom-release-*.cdx.json --clobber --repo "$GITHUB_REPOSITORY"
+
+  # The native apps of the same release (ADR-0122 rule 12): EAS builds the iOS .ipa and the Android .aab from the
+  # tagged commit, the files get build provenance and an SBOM and are attached to the release, and EAS Submit uploads
+  # them to TestFlight and the internal track of Google Play. Going public stays a manual step in App Store Connect and
+  # the Play Console. A credential that is not set yet skips its step with a notice, never fails the release: the
+  # server deploy above does not wait for the stores. The credentials are set up with scripts/setup/app-stores-wizard.sh.
+  apps:
+    name: 'release: app builds (.ipa, .aab) and store upload'
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    environment: app-stores
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      built: ${{ steps.ready.outputs.build }}
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      # app.config.ts reads both: the EAS project the builds and updates belong to.
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+      EAS_OWNER: ${{ vars.EAS_OWNER }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Which store steps the configured credentials allow
+        id: ready
+        env:
+          ASC_APP_ID: ${{ vars.ASC_APP_ID }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: node scripts/release/app-stores.mjs
+      - if: steps.ready.outputs.build == 'true'
+        uses: ./.github/actions/setup-workspace
+      # eas-cli is a release tool only, kept out of the workspace in tools/eas-cli with its own lockfile: some of its
+      # packages carry BUSL-1.1, which the licence gate refuses for what the app ships. The same supply-chain rules as
+      # the workspace (pnpm-workspace.yaml) apply to its install.
+      - name: Set up eas-cli
+        if: steps.ready.outputs.build == 'true'
+        run: |
+          pnpm install --dir tools/eas-cli --ignore-workspace --frozen-lockfile \
+            --config.minimum-release-age=10080 --config.trust-policy=no-downgrade --config.block-exotic-subdeps=true
+          echo "$GITHUB_WORKSPACE/tools/eas-cli/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Build both apps on EAS (production profile)
+        if: steps.ready.outputs.build == 'true'
+        working-directory: apps/mobile-web
+        env:
+          # The marketing version comes from the tag; EAS counts the build numbers (appVersionSource remote).
+          APP_VERSION: ${{ steps.ready.outputs.version }}
+        run: eas build --platform all --profile production --non-interactive --wait --json > "$RUNNER_TEMP/builds.json"
+      - name: Download the .ipa and the .aab
+        if: steps.ready.outputs.build == 'true'
+        env:
+          VERSION: ${{ steps.ready.outputs.version }}
+        run: |
+          mkdir -p dist-apps
+          node scripts/release/eas-artifacts.mjs "$RUNNER_TEMP/builds.json" "$VERSION" > "$RUNNER_TEMP/artifacts.txt"
+          while read -r platform id url file; do
+            curl --fail --silent --show-error --location --output "dist-apps/$file" "$url"
+            echo "${platform}_build_id=$id" >> "$GITHUB_ENV"
+          done < "$RUNNER_TEMP/artifacts.txt"
+      - name: CycloneDX SBOM of the app (CRA / BSI TR-03183)
+        if: steps.ready.outputs.build == 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: apps/mobile-web
+          format: cyclonedx
+          output: dist-apps/sbom-release-app.cdx.json
+      - name: Build provenance for the app files
+        if: steps.ready.outputs.build == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist-apps/steuereule-*
+      - name: Keep the app files for the release
+        if: steps.ready.outputs.build == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-apps
+          path: dist-apps/
+      - name: Upload to TestFlight and Google Play (internal track)
+        if: steps.ready.outputs.submit_ios == 'true' || steps.ready.outputs.submit_android == 'true'
+        working-directory: apps/mobile-web
+        env:
+          ASC_APP_ID: ${{ vars.ASC_APP_ID }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          SUBMIT_IOS: ${{ steps.ready.outputs.submit_ios }}
+          SUBMIT_ANDROID: ${{ steps.ready.outputs.submit_android }}
+        run: |
+          umask 077
+          printf '%s' "$ASC_API_KEY_P8" > "$RUNNER_TEMP/asc.p8"
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play.json"
+          node ../../scripts/release/eas-submit-config.mjs eas.json "$RUNNER_TEMP/asc.p8" "$RUNNER_TEMP/play.json"
+          if [ "$SUBMIT_IOS" = "true" ]; then eas submit --platform ios --profile production --id "$ios_build_id" --non-interactive --wait; fi
+          if [ "$SUBMIT_ANDROID" = "true" ]; then eas submit --platform android --profile production --id "$android_build_id" --non-interactive --wait; fi
+          rm -f "$RUNNER_TEMP/asc.p8" "$RUNNER_TEMP/play.json"
+      - name: Over-the-air update for installed apps with the same native code
+        if: steps.ready.outputs.build == 'true'
+        working-directory: apps/mobile-web
+        env:
+          APP_VERSION: ${{ steps.ready.outputs.version }}
+          TAG: ${{ github.ref_name }}
+        # The runtime version is the fingerprint of the native code: only binaries built from the same native code
+        # take this update; older binaries keep their code until the store version replaces them.
+        run: eas update --channel production --environment production --message "Release $TAG" --non-interactive
+
+  # Its own job, like the SBOMs: write access to the repository contents is never granted to the job that holds the
+  # store credentials.
+  apps-attach:
+    name: 'release: attach the app files to the release'
+    needs: apps
+    if: needs.apps.outputs.built == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-apps
+          path: dist-apps
+      - name: Attach the .ipa, the .aab and the app SBOM to the release of this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release upload "$TAG" dist-apps/* --clobber --repo "$GITHUB_REPOSITORY"

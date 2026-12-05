@@ -17,16 +17,18 @@ import type {
 import {
   getReminderUnsubscribeControllerUnsubscribeResponseMock,
   getRemindersControllerGetSettingsResponseMock,
-  getRemindersControllerSetReminderResponseMock
+  getRemindersControllerSetReminderResponseMock,
+  getWebPushSubscriptionsControllerPublicKeyResponseMock
 } from './erinnerungen.faker';
 
 import type {
   ReminderSettingsResponseDto,
   SetReminderDto,
-  UnsubscribeResponseDto
+  UnsubscribeResponseDto,
+  WebPushPublicKeyDto
 } from './erinnerungen.schemas';
 
-export { getRemindersControllerGetSettingsResponseMock, getRemindersControllerSetReminderResponseMock, getReminderUnsubscribeControllerUnsubscribeResponseMock } from './erinnerungen.faker';
+export { getRemindersControllerGetSettingsResponseMock, getRemindersControllerSetReminderResponseMock, getWebPushSubscriptionsControllerPublicKeyResponseMock, getReminderUnsubscribeControllerUnsubscribeResponseMock } from './erinnerungen.faker';
 
 
 export const getRemindersControllerGetSettingsMockHandler = (overrideResponse?: ReminderSettingsResponseDto | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ReminderSettingsResponseDto> | ReminderSettingsResponseDto), options?: RequestHandlerOptions) => {
@@ -53,6 +55,58 @@ export const getRemindersControllerSetReminderMockHandler = (overrideResponse?: 
   }, options)
 }
 
+export const getPushDevicesControllerRegisterMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.post('*/v1/push-devices', async (info: Parameters<HttpResponseResolver>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+export const getPushDevicesControllerUnregisterMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete('*/v1/push-devices', async (info: Parameters<HttpResponseResolver>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+export const getWebPushSubscriptionsControllerPublicKeyMockHandler = (overrideResponse?: WebPushPublicKeyDto | ((info: Parameters<HttpResponseResolver>[0]) => Promise<WebPushPublicKeyDto> | WebPushPublicKeyDto), options?: RequestHandlerOptions) => {
+  return http.get('*/v1/web-push-subscriptions/public-key', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getWebPushSubscriptionsControllerPublicKeyResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getWebPushSubscriptionsControllerRegisterMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.post('*/v1/web-push-subscriptions', async (info: Parameters<HttpResponseResolver>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+export const getWebPushSubscriptionsControllerUnregisterMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete('*/v1/web-push-subscriptions', async (info: Parameters<HttpResponseResolver>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
 export const getReminderUnsubscribeControllerUnsubscribeMockHandler = (overrideResponse?: UnsubscribeResponseDto | ((info: Parameters<HttpResponseResolver>[0]) => Promise<UnsubscribeResponseDto> | UnsubscribeResponseDto), options?: RequestHandlerOptions) => {
   return http.post('*/v1/erinnerungen/abmelden', async (info: Parameters<HttpResponseResolver>[0]) => {
 
@@ -67,5 +121,10 @@ export const getReminderUnsubscribeControllerUnsubscribeMockHandler = (overrideR
 export const getSteuerEuleAPIMock = () => [
   getRemindersControllerGetSettingsMockHandler(),
   getRemindersControllerSetReminderMockHandler(),
+  getPushDevicesControllerRegisterMockHandler(),
+  getPushDevicesControllerUnregisterMockHandler(),
+  getWebPushSubscriptionsControllerPublicKeyMockHandler(),
+  getWebPushSubscriptionsControllerRegisterMockHandler(),
+  getWebPushSubscriptionsControllerUnregisterMockHandler(),
   getReminderUnsubscribeControllerUnsubscribeMockHandler()
 ]

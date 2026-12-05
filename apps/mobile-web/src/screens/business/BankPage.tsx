@@ -19,6 +19,10 @@ import { attempt, queryProblem, useRefreshBusiness, useSingleFlight } from './us
 import { useConfirmAction } from '../../confirm/useConfirmAction'
 import { buildMapping, EMPTY_MAPPING, MappingForm, type MappingState } from './BankMapping'
 import type { BusinessPageProps } from './BusinessScreen'
+import { pickDocumentFiles } from '../../lib/native/pickedFile'
+
+/** What the files app offers for a bank statement: CSV, plain text, CAMT.053 XML. */
+const STATEMENT_TYPES = ['text/csv', 'text/comma-separated-values', 'text/plain', 'text/xml', 'application/xml']
 
 type Source = BankImportDtoPreset | 'camt053' | 'eigene'
 const SOURCES: readonly Source[] = ['sparkasse', 'ing', 'dkb', 'commerzbank', 'camt053', 'eigene']
@@ -50,6 +54,11 @@ export function BankPage({ taxYear, person, business = 1, onBack }: BusinessPage
     )
   }
   const open = query.data.data.filter((x) => x.status === 'offen')
+
+  async function pickStatement() {
+    const [file] = await pickDocumentFiles(STATEMENT_TYPES, false).catch(() => [])
+    if (file) await onFile(file)
+  }
 
   async function onFile(file: File) {
     setProblem(null)
@@ -109,7 +118,10 @@ export function BankPage({ taxYear, person, business = 1, onBack }: BusinessPage
             </Button>
           </>
         ) : (
-          <Note>{tr('business.bank.nurWeb')}</Note>
+          // The app picks from the files app (ADR-0122 rule 9); the statement is read like the web's file.
+          <Button onPress={() => void flight.run(pickStatement)} disabled={flight.busy} testID="bank-datei-waehlen">
+            {tr('business.bank.dateiWaehlen')}
+          </Button>
         )}
         {result !== null ? (
           <Text style={{ ...t.type.body, color: t.color.tinte, marginTop: t.space.s2 }} testID="bank-ergebnis">

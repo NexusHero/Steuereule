@@ -11,6 +11,7 @@ import { LegalScreen } from '../../screens/legal/LegalScreen'
 import { operatorFromEnv, LEGAL_PAGES } from '../../screens/legal/texts'
 import { PasswordResetScreen } from '../../screens/PasswordResetScreen'
 import { OauthConsentScreen } from '../../screens/oauth/OauthConsentScreen'
+import { isNativeApp } from '../../lib/native/platform'
 import { UnsubscribeScreen } from '../../screens/reminders/UnsubscribeScreen'
 import { carryAssistantSignIn } from '../../auth/assistant-sign-in'
 import { useAccountSession } from '../../auth/useAccountSession'
@@ -106,7 +107,10 @@ export function PasswordResetRoute({ navigation, route }: NativeStackScreenProps
 }
 
 export function OauthConsentRoute({ route }: NativeStackScreenProps<RootStackParamList, 'OauthConsent'>) {
-  return <OauthConsentScreen clientId={route.params?.client_id} scope={route.params?.scope} />
+  // A browser reads the signed request off its address bar as it is. The app has none: the link that opened it
+  // carried the request, and React Navigation hands its query over as the route's params.
+  const oauthQuery = isNativeApp() && route.params ? new URLSearchParams(route.params as Record<string, string>).toString() : undefined
+  return <OauthConsentScreen clientId={route.params?.client_id} scope={route.params?.scope} oauthQuery={oauthQuery} />
 }
 
 export function ReminderUnsubscribeRoute({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'ReminderUnsubscribe'>) {

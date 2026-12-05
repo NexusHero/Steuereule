@@ -6,6 +6,7 @@ import { APP_NS } from '../../i18n/resources'
 import { makeProfileStyles } from './styles'
 import { ProfileAppearanceSection } from './ProfileAppearanceSection'
 import { ProfileHapticsSection } from './ProfileHapticsSection'
+import { ProfileBiometricSection } from './ProfileBiometricSection'
 import { ProfileExpertModeSection } from './ProfileExpertModeSection'
 import { ProfileDictationModelSection } from './ProfileDictationModelSection'
 import { ProfileRemindersSection } from './ProfileRemindersSection'
@@ -117,6 +118,7 @@ export function ProfileView({ profile, onEdit, justSaved, bp, onOpenPrivacy, onO
       <ProfileAppearanceSection />
 
       <ProfileHapticsSection />
+      <ProfileBiometricSection />
       <ProfileExpertModeSection />
       <ProfileDictationModelSection />
 

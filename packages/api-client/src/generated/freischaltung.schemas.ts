@@ -60,3 +60,25 @@ export interface UnlockStatusDto {
   price?: UnlockPriceDto | null;
 }
 
+export interface StoreIntentResponseDto {
+  /** Hand it to the store as the account token: StoreKit 2 `appAccountToken` (iOS), `obfuscatedAccountId` (Android). */
+  intentId: string;
+  /** The store product to buy. */
+  productId: string;
+}
+
+/**
+ * The year is unlocked, exactly as after a paid Stripe checkout.
+ */
+export type StorePurchaseResponseDtoStatus = typeof StorePurchaseResponseDtoStatus[keyof typeof StorePurchaseResponseDtoStatus];
+
+
+export const StorePurchaseResponseDtoStatus = {
+  freigeschaltet: 'freigeschaltet',
+} as const;
+
+export interface StorePurchaseResponseDto {
+  /** The year is unlocked, exactly as after a paid Stripe checkout. */
+  status: StorePurchaseResponseDtoStatus;
+}
+

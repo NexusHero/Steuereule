@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Platform, Pressable, Text } from 'react-native'
+import { Pressable, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { LEGAL_STATUS_DATE } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
@@ -15,7 +15,7 @@ import type { OwlModeScreenState } from './useOwlModeScreen'
 import { formatLegalDate, situationWith } from './OwlModeHelpers'
 import { ConversationMode } from './conversation/ConversationMode'
 import { hearOnServer } from './conversation/useConversation'
-import { browserMicrophone, canRecord } from '../../lib/conversation/microphone'
+import { canConverseHere, deviceMicrophone } from '../../lib/conversation/microphoneDevice'
 import { useOwlVoice } from '../../lib/readAloud/useOwlVoice'
 
 type OwlModeChatProps = Pick<
@@ -63,10 +63,10 @@ export function OwlModeChat({
     handleInspectMask,
     handleAttachReceipt,
   } = owl
-  // A spoken conversation needs the owl's voice from the server and a browser that can record (ADR-0115).
+  // A spoken conversation needs the owl's voice from the server and a device that can record (ADR-0115).
   const voice = useOwlVoice()
   const [conversationOpen, setConversationOpen] = useState(false)
-  const canConverse = voice !== null && Platform.OS === 'web' && canRecord()
+  const canConverse = voice !== null && canConverseHere()
   const lastAnswer = displayedMessages.filter((message) => message.role === 'assistant').at(-1)
   // The message of the running turn is known before it is stored: its masking shows while the owl still thinks.
   const lastSaid = bridge?.pendingUserMessage ?? displayedMessages.filter((message) => message.role === 'user').at(-1)
@@ -76,7 +76,7 @@ export function OwlModeChat({
       overlay={
         conversationOpen && voice !== null ? (
           <ConversationMode
-            deps={{ microphone: browserMicrophone, hear: hearOnServer, voice, send: (text) => handleSendChat(text, { spoken: true }), stopAnswer: bridge?.stopStreaming, language: i18n.language }}
+            deps={{ microphone: deviceMicrophone, hear: hearOnServer, voice, send: (text) => handleSendChat(text, { spoken: true }), stopAnswer: bridge?.stopStreaming, language: i18n.language }}
             answer={{ text: effectiveSending ? (bridge?.streamedText ?? '') : (lastAnswer?.content ?? ''), running: effectiveSending, answerId: lastAnswer?.id ?? null }}
             said={lastSaid ? { text: lastSaid.content, masked: lastSaid.meta?.masked } : null}
             onClose={() => setConversationOpen(false)}

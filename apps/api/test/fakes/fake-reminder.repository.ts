@@ -10,6 +10,10 @@ export interface FakeAccount {
   readonly emailVerified: boolean
   readonly assessments: ReminderRecipient['assessments']
   readonly taxYears: ReminderRecipient['taxYears']
+  readonly prepayment?: ReminderRecipient['prepayment']
+  readonly wageTaxAllowances?: ReminderRecipient['wageTaxAllowances']
+  readonly lstbYears?: ReminderRecipient['lstbYears']
+  readonly belegabrufActive?: boolean
 }
 
 const keyOf = (key: ReminderDeliveryKey) => [key.userId, key.kind, key.taxYear, key.deadlineOn, key.offsetDays, key.channel].join('|')
@@ -49,7 +53,7 @@ export class FakeReminderRepository implements ReminderRepository {
         const account = this.accounts.get(userId)
         if (account === undefined || !account.emailVerified) return []
         const consents = this.consents.filter((row) => row.userId === userId && row.revokedAt === null).map(({ kind, channel }) => ({ kind, channel }))
-        return [{ userId, email: account.email, consents, assessments: account.assessments, taxYears: account.taxYears }]
+        return [{ userId, email: account.email, consents, assessments: account.assessments, taxYears: account.taxYears, prepayment: account.prepayment ?? null, wageTaxAllowances: account.wageTaxAllowances ?? [], lstbYears: account.lstbYears ?? [], belegabrufActive: account.belegabrufActive ?? false }]
       }),
     )
   }

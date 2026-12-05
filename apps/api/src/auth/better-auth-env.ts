@@ -1,3 +1,4 @@
+import { resolveAppleClientSecretGenerator } from './apple-client-secret.js'
 const DEV_ONLY_FALLBACK_SECRET = 'dev-only-insecure-better-auth-secret-do-not-use-in-production'
 const DEV_ONLY_FALLBACK_URL = 'http://localhost:3000'
 const DEV_ONLY_FALLBACK_WEB_APP_URL = 'http://localhost:8081'
@@ -65,7 +66,19 @@ export function resolveAppleClientId(env: NodeJS.ProcessEnv = process.env): stri
   return id && id.length > 0 ? id : undefined
 }
 
-export function resolveAppleClientSecret(env: NodeJS.ProcessEnv = process.env): string | undefined {
+/**
+ * The iOS app's bundle id (APPLE_BUNDLE_ID), the audience of the identity token native Sign in with Apple returns
+ * (ADR-0122). The same variable names the app to the App Store verifier of the in-app purchase.
+ */
+export function resolveAppleBundleId(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const id = env.APPLE_BUNDLE_ID?.trim()
+  return id && id.length > 0 ? id : undefined
+}
+
+/** The generated client secret when the Apple key is configured (APPLE_SIGN_IN_*), else the static APPLE_CLIENT_SECRET. */
+export function resolveAppleClientSecret(env: NodeJS.ProcessEnv = process.env): string | (() => string) | undefined {
+  const generator = resolveAppleClientSecretGenerator(env)
+  if (generator) return () => generator.current()
   const secret = env.APPLE_CLIENT_SECRET
   return secret && secret.length > 0 ? secret : undefined
 }

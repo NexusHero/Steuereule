@@ -196,6 +196,8 @@ const DYNAMIC_FAMILIES: ReadonlyArray<{ readonly pattern: string; readonly built
   { pattern: 'plausibilitaet.widerspruch.*', builtIn: 'screens/plausibility/PlausibilityScreen.tsx' },
   { pattern: 'profil.assistenten.verbinden.art.*', builtIn: 'screens/profile/AssistantConnectForm.tsx' },
   { pattern: 'profil.devices.loadError.*', builtIn: 'screens/device/DeviceListSection.tsx' },
+  { pattern: 'profil.erinnerungen.kanal.*', builtIn: 'screens/profile/ProfileRemindersSection.tsx' },
+  { pattern: 'profil.erinnerungen.kanalProblem.*.*', builtIn: 'screens/profile/ProfileRemindersSection.tsx' },
   { pattern: 'profil.saveError.network', builtIn: 'screens/onboarding/profileSaveFailure.ts' },
   { pattern: 'profil.saveError.validation', builtIn: 'screens/onboarding/profileSaveFailure.ts' },
   { pattern: 'rente.arten.*', builtIn: 'screens/shared/confirmationText.ts' },

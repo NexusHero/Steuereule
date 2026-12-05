@@ -5,6 +5,7 @@ import { EmailReminderChannel } from '../src/reminders/email-reminder-channel.js
 import type { ReminderDispatch } from '../src/reminders/reminder-channel.js'
 
 const dispatch: ReminderDispatch = {
+  userId: 'user-1',
   to: 'nutzer@beispiel.de',
   reminder: { kind: 'filing-deadline', taxYear: 2025, endsOn: '2026-07-31', offsetDays: 7, remainingDays: 7 },
   appUrl: 'https://app.example/app/steuerjahr/2025/abgabe',

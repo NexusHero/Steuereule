@@ -346,7 +346,7 @@
     },
     "erinnerungen": {
       "titel": "Deadline reminders",
-      "beschreibung": "By e-mail, 7 days and 1 day before. The e-mail names only the deadline, the tax year and the date.",
+      "beschreibung": "Choose per deadline how you are reminded. The e-mail names the deadline, the tax year and the date; a push message only says that something is due.",
       "einspruchTitel": "Objection deadline",
       "einspruchBeschreibung": "For tax assessments you entered in SteuerEule and have not objected to yet.",
       "abgabeTitel": "Filing deadline",
@@ -354,7 +354,28 @@
       "unbestaetigt": "Confirm your e-mail address first, then you can switch reminders on.",
       "laden": "Loading reminders",
       "ladefehler": "Your reminders could not be loaded. Please try again later.",
-      "speicherfehler": "The setting was not saved. Please try again."
+      "speicherfehler": "The setting was not saved. Please try again.",
+      "vorauszahlungTitel": "Prepayment",
+      "vorauszahlungBeschreibung": "Before the date of an income tax prepayment you recorded in SteuerEule.",
+      "freibetragTitel": "Allowance expiry",
+      "freibetragBeschreibung": "Before a wage-tax allowance under § 39a EStG that you recorded in SteuerEule runs out.",
+      "bescheinigungTitel": "Wage tax certificate",
+      "bescheinigungBeschreibung": "A notice when the wage tax certificate for a tax year should be available.",
+      "kanal": {
+        "email": "E-mail",
+        "push": "Push in the app",
+        "web-push": "Push in the browser"
+      },
+      "kanalProblem": {
+        "push": {
+          "denied": "Notifications are switched off for SteuerEule. Allow them in your device settings and push will work.",
+          "unsupported": "Push is not available on this device right now."
+        },
+        "web-push": {
+          "denied": "The browser blocks notifications for this site. Allow them in the browser's site settings and push will work.",
+          "unsupported": "This browser cannot receive push messages."
+        }
+      }
     },
     "devices": {
       "heading": "Signed-in devices",
@@ -1276,7 +1297,8 @@
       "franken": "francs",
       "euro": "euros",
       "zurMaske": "Go to the input field →",
-      "laedt": "Loading the high-resolution AcroForm template …"
+      "laedt": "Loading the high-resolution AcroForm template …",
+      "seiteBild": "Form {{vordruck}}, page {{seite}}"
     }
   },
   "adresssuche": {
@@ -2810,7 +2832,9 @@
       "loading": "Decrypting receipt …",
       "close": "Close",
       "download": "Download",
-      "error": "The original file could not be loaded (it may have been deleted)."
+      "error": "The original file could not be loaded (it may have been deleted).",
+      "pdfError": "The PDF could not be shown.",
+      "seite": "Page {{page}} of {{pages}}"
     },
     "delete": {
       "button": "Delete",
@@ -4210,7 +4234,6 @@
       "titel": "Add {{jahr}} or earlier",
       "text": "The Owl reads the key figures from the assessment. They stay drafts until you accept them.",
       "cta": "Upload assessment",
-      "nurWeb": "In this version uploading works in the browser.",
       "liest": "The owl is reading the assessment …",
       "ohneJahr": "The assessment's year could not be read.",
       "jahr": "Assessment for {{jahr}} recognised.",
@@ -5673,6 +5696,60 @@
     "ungueltig": "This link is not valid. You can set your reminders in your profile.",
     "fehler": "That did not work. Please try again later.",
     "zumProfil": "To the reminders in your profile",
-    "fertigBelegabruf": "You no longer get e-mails about new reports from the tax office. The retrieval itself goes on."
+    "fertigBelegabruf": "You no longer get e-mails about new reports from the tax office. The retrieval itself goes on.",
+    "fertigVorauszahlung": "You will no longer get reminders of prepayment dates.",
+    "fertigFreibetrag": "You will no longer get reminders when your wage tax allowance runs out.",
+    "fertigLohnsteuerbescheinigung": "You will no longer get notices about the wage tax certificate."
+  },
+  "native": {
+    "update": {
+      "heading": "Update required",
+      "body": "This version of SteuerEule is too old to keep talking to the server. Please get the new version from the store.",
+      "openAppStore": "Open in the App Store",
+      "openPlayStore": "Open in Google Play"
+    },
+    "offline": {
+      "heading": "No connection",
+      "body": "SteuerEule works online only. As soon as you are connected again, you continue right here."
+    },
+    "biometric": {
+      "lockHeading": "SteuerEule is locked",
+      "lockBody": "Unlock with Face ID, fingerprint or the device PIN to continue.",
+      "unlock": "Unlock",
+      "failed": "Unlocking did not work. Please try again.",
+      "prompt": "Unlock SteuerEule",
+      "offerHeading": "Protect with Face ID?",
+      "offerBody": "SteuerEule then locks after five minutes in the background and asks for Face ID, fingerprint or the device PIN when you open it. This protects your sign-in on this device.",
+      "offerAccept": "Turn the lock on",
+      "offerDecline": "Not now",
+      "setupPrompt": "Turn on the SteuerEule lock",
+      "settingTitle": "Lock with Face ID",
+      "settingDescription": "After five minutes in the background you unlock with Face ID, fingerprint or the device PIN."
+    },
+    "receiptPicker": {
+      "title": "Add a receipt",
+      "camera": "Take a photo",
+      "library": "Choose from photos",
+      "document": "Choose a file (PDF)",
+      "cameraDenied": "Without access to the camera I cannot take a photo. You can allow it in the device settings or choose a file.",
+      "readFailed": "The file could not be read. Please try again.",
+      "close": "Close"
+    },
+    "formViewer": {
+      "intro": "The forms are shown above with their fields to tap. You can also open the filled forms as a PDF and read or share them with any PDF app.",
+      "open": "Open the forms as a PDF",
+      "opening": "Creating the PDF …",
+      "missing": "Some details are still missing for the PDF. Add them in the tax return masks.",
+      "failed": "The PDF could not be created."
+    },
+    "purchase": {
+      "button": "Unlock in the store",
+      "purchasing": "The purchase is running …",
+      "pending": "Your purchase is still waiting for approval by the store. As soon as it goes through, the year unlocks by itself.",
+      "cancelled": "The purchase was cancelled. Nothing was charged.",
+      "failedStore": "The store did not complete the purchase. Nothing was charged. Please try again.",
+      "failedServer": "Your purchase reached the store, but we could not confirm it yet. It is not lost: we try again the next time you open this page.",
+      "confirmed": "Thank you, the year {{year}} is unlocked."
+    }
   }
 }

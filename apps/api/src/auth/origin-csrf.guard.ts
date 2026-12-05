@@ -25,8 +25,9 @@ export class CrossSiteRequestForbiddenError extends ForbiddenError {
  * On every state-changing request this guard requires, when an `Origin` header is present, that it be one
  * of the configured `trustedOrigins` (the same allowlist better-auth uses — see `mergeTrustedOrigins`).
  *
- * - **Bearer-authenticated requests are exempt** (the MCP/OAuth path, ADR-0052): a bearer token carries no
- *   ambient cookie, so it cannot be driven by a cross-site page and is not subject to CSRF.
+ * - **Bearer-authenticated requests are exempt** (the MCP/OAuth path, ADR-0052, and the native app's session token,
+ *   ADR-0122): a bearer token carries no ambient cookie, so it cannot be driven by a cross-site page and is not
+ *   subject to CSRF. Whether the token is any good is `UserContextGuard`'s decision.
  * - **A request with no `Origin` header is allowed.** A browser attaches `Origin` to every cross-site
  *   state-changing request (fetch/XHR and modern form POSTs alike), so its absence means a non-browser
  *   client — a native app (whose session token is read from SecureStore, ADR-0012 §3) or server-to-server —

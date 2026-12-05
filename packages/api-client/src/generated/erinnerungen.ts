@@ -28,7 +28,8 @@ import type {
   ReminderSettingsResponseDto,
   ReminderUnsubscribeControllerUnsubscribeParams,
   SetReminderDto,
-  UnsubscribeResponseDto
+  UnsubscribeResponseDto,
+  WebPushPublicKeyDto
 } from './erinnerungen.schemas';
 
 import { httpClient } from '../http-client';
@@ -201,8 +202,8 @@ export type remindersControllerSetReminderResponseError = (remindersControllerSe
   headers: Headers;
 };
 
-export const getRemindersControllerSetReminderUrl = (kind: 'objection-deadline' | 'filing-deadline' | 'new-tax-office-reports',
-    channel: 'email',) => {
+export const getRemindersControllerSetReminderUrl = (kind: 'objection-deadline' | 'filing-deadline' | 'prepayment-due' | 'wage-tax-allowance-expiry' | 'new-tax-office-reports' | 'wage-tax-certificate',
+    channel: 'email' | 'push' | 'web-push',) => {
 
 
 
@@ -210,8 +211,8 @@ export const getRemindersControllerSetReminderUrl = (kind: 'objection-deadline' 
   return `/v1/erinnerungen/${kind}/${channel}`
 }
 
-export const remindersControllerSetReminder = async (kind: 'objection-deadline' | 'filing-deadline' | 'new-tax-office-reports',
-    channel: 'email',
+export const remindersControllerSetReminder = async (kind: 'objection-deadline' | 'filing-deadline' | 'prepayment-due' | 'wage-tax-allowance-expiry' | 'new-tax-office-reports' | 'wage-tax-certificate',
+    channel: 'email' | 'push' | 'web-push',
     setReminderDto: SetReminderDto, options?: Parameters<typeof httpClient>[1]): Promise<remindersControllerSetReminderResponseSuccess> => {
 
   return httpClient<remindersControllerSetReminderResponseSuccess>(getRemindersControllerSetReminderUrl(kind,channel),
@@ -259,7 +260,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RemindersControllerSetReminderMutationResult = NonNullable<Awaited<ReturnType<typeof remindersControllerSetReminder>>>
     export type RemindersControllerSetReminderMutationBody = SetReminderDto
     export type RemindersControllerSetReminderMutationError = void
-    export type RemindersControllerSetReminderMutationVariables = {kind: 'objection-deadline' | 'filing-deadline' | 'new-tax-office-reports';channel: 'email';data: SetReminderDto}
+    export type RemindersControllerSetReminderMutationVariables = {kind: 'objection-deadline' | 'filing-deadline' | 'prepayment-due' | 'wage-tax-allowance-expiry' | 'new-tax-office-reports' | 'wage-tax-certificate';channel: 'email' | 'push' | 'web-push';data: SetReminderDto}
 
     export const useRemindersControllerSetReminder = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof remindersControllerSetReminder>>, TError,RemindersControllerSetReminderMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
@@ -270,6 +271,450 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getRemindersControllerSetReminderMutationOptions(options), queryClient);
+    }
+
+export type pushDevicesControllerRegisterResponse204 = {
+  data: void
+  status: 204
+}
+
+export type pushDevicesControllerRegisterResponse401 = {
+  data: void
+  status: 401
+}
+
+export type pushDevicesControllerRegisterResponseSuccess = (pushDevicesControllerRegisterResponse204) & {
+  headers: Headers;
+};
+export type pushDevicesControllerRegisterResponseError = (pushDevicesControllerRegisterResponse401) & {
+  headers: Headers;
+};
+
+export const getPushDevicesControllerRegisterUrl = () => {
+
+
+
+
+  return `/v1/push-devices`
+}
+
+export const pushDevicesControllerRegister = async ( options?: Parameters<typeof httpClient>[1]): Promise<pushDevicesControllerRegisterResponseSuccess> => {
+
+  return httpClient<pushDevicesControllerRegisterResponseSuccess>(getPushDevicesControllerRegisterUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPushDevicesControllerRegisterMutationKey = () => ['pushDevicesControllerRegister'] as const;
+
+export const getPushDevicesControllerRegisterMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pushDevicesControllerRegister>>, TError,void, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof pushDevicesControllerRegister>>, TError,void, TContext> => {
+
+const mutationKey = getPushDevicesControllerRegisterMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pushDevicesControllerRegister>>, void> = () => {
+
+
+          return  pushDevicesControllerRegister(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PushDevicesControllerRegisterMutationResult = NonNullable<Awaited<ReturnType<typeof pushDevicesControllerRegister>>>
+
+    export type PushDevicesControllerRegisterMutationError = void
+
+
+    export const usePushDevicesControllerRegister = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pushDevicesControllerRegister>>, TError,void, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof pushDevicesControllerRegister>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getPushDevicesControllerRegisterMutationOptions(options), queryClient);
+    }
+
+export type pushDevicesControllerUnregisterResponse204 = {
+  data: void
+  status: 204
+}
+
+export type pushDevicesControllerUnregisterResponse401 = {
+  data: void
+  status: 401
+}
+
+export type pushDevicesControllerUnregisterResponseSuccess = (pushDevicesControllerUnregisterResponse204) & {
+  headers: Headers;
+};
+export type pushDevicesControllerUnregisterResponseError = (pushDevicesControllerUnregisterResponse401) & {
+  headers: Headers;
+};
+
+export const getPushDevicesControllerUnregisterUrl = () => {
+
+
+
+
+  return `/v1/push-devices`
+}
+
+export const pushDevicesControllerUnregister = async ( options?: Parameters<typeof httpClient>[1]): Promise<pushDevicesControllerUnregisterResponseSuccess> => {
+
+  return httpClient<pushDevicesControllerUnregisterResponseSuccess>(getPushDevicesControllerUnregisterUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getPushDevicesControllerUnregisterMutationKey = () => ['pushDevicesControllerUnregister'] as const;
+
+export const getPushDevicesControllerUnregisterMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pushDevicesControllerUnregister>>, TError,void, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof pushDevicesControllerUnregister>>, TError,void, TContext> => {
+
+const mutationKey = getPushDevicesControllerUnregisterMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pushDevicesControllerUnregister>>, void> = () => {
+
+
+          return  pushDevicesControllerUnregister(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PushDevicesControllerUnregisterMutationResult = NonNullable<Awaited<ReturnType<typeof pushDevicesControllerUnregister>>>
+
+    export type PushDevicesControllerUnregisterMutationError = void
+
+
+    export const usePushDevicesControllerUnregister = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pushDevicesControllerUnregister>>, TError,void, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof pushDevicesControllerUnregister>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getPushDevicesControllerUnregisterMutationOptions(options), queryClient);
+    }
+
+export type webPushSubscriptionsControllerPublicKeyResponse200 = {
+  data: WebPushPublicKeyDto
+  status: 200
+}
+
+export type webPushSubscriptionsControllerPublicKeyResponseSuccess = (webPushSubscriptionsControllerPublicKeyResponse200) & {
+  headers: Headers;
+};
+;
+
+export const getWebPushSubscriptionsControllerPublicKeyUrl = () => {
+
+
+
+
+  return `/v1/web-push-subscriptions/public-key`
+}
+
+export const webPushSubscriptionsControllerPublicKey = async ( options?: Parameters<typeof httpClient>[1]): Promise<webPushSubscriptionsControllerPublicKeyResponseSuccess> => {
+
+  return httpClient<webPushSubscriptionsControllerPublicKeyResponseSuccess>(getWebPushSubscriptionsControllerPublicKeyUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getWebPushSubscriptionsControllerPublicKeyQueryKey = () => {
+    return [
+    `/v1/web-push-subscriptions/public-key`
+    ] as const;
+    }
+
+
+export const getWebPushSubscriptionsControllerPublicKeyQueryOptions = <TData = Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getWebPushSubscriptionsControllerPublicKeyQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>> = ({ signal }) => webPushSubscriptionsControllerPublicKey({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type WebPushSubscriptionsControllerPublicKeyQueryResult = NonNullable<Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>>
+export type WebPushSubscriptionsControllerPublicKeyQueryError = unknown
+
+
+export function useWebPushSubscriptionsControllerPublicKey<TData = Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>,
+          TError,
+          Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWebPushSubscriptionsControllerPublicKey<TData = Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>,
+          TError,
+          Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWebPushSubscriptionsControllerPublicKey<TData = Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWebPushSubscriptionsControllerPublicKey<TData = Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof webPushSubscriptionsControllerPublicKey>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getWebPushSubscriptionsControllerPublicKeyQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type webPushSubscriptionsControllerRegisterResponse204 = {
+  data: void
+  status: 204
+}
+
+export type webPushSubscriptionsControllerRegisterResponse401 = {
+  data: void
+  status: 401
+}
+
+export type webPushSubscriptionsControllerRegisterResponseSuccess = (webPushSubscriptionsControllerRegisterResponse204) & {
+  headers: Headers;
+};
+export type webPushSubscriptionsControllerRegisterResponseError = (webPushSubscriptionsControllerRegisterResponse401) & {
+  headers: Headers;
+};
+
+export const getWebPushSubscriptionsControllerRegisterUrl = () => {
+
+
+
+
+  return `/v1/web-push-subscriptions`
+}
+
+export const webPushSubscriptionsControllerRegister = async ( options?: Parameters<typeof httpClient>[1]): Promise<webPushSubscriptionsControllerRegisterResponseSuccess> => {
+
+  return httpClient<webPushSubscriptionsControllerRegisterResponseSuccess>(getWebPushSubscriptionsControllerRegisterUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getWebPushSubscriptionsControllerRegisterMutationKey = () => ['webPushSubscriptionsControllerRegister'] as const;
+
+export const getWebPushSubscriptionsControllerRegisterMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof webPushSubscriptionsControllerRegister>>, TError,void, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof webPushSubscriptionsControllerRegister>>, TError,void, TContext> => {
+
+const mutationKey = getWebPushSubscriptionsControllerRegisterMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof webPushSubscriptionsControllerRegister>>, void> = () => {
+
+
+          return  webPushSubscriptionsControllerRegister(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WebPushSubscriptionsControllerRegisterMutationResult = NonNullable<Awaited<ReturnType<typeof webPushSubscriptionsControllerRegister>>>
+
+    export type WebPushSubscriptionsControllerRegisterMutationError = void
+
+
+    export const useWebPushSubscriptionsControllerRegister = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof webPushSubscriptionsControllerRegister>>, TError,void, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof webPushSubscriptionsControllerRegister>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getWebPushSubscriptionsControllerRegisterMutationOptions(options), queryClient);
+    }
+
+export type webPushSubscriptionsControllerUnregisterResponse204 = {
+  data: void
+  status: 204
+}
+
+export type webPushSubscriptionsControllerUnregisterResponse401 = {
+  data: void
+  status: 401
+}
+
+export type webPushSubscriptionsControllerUnregisterResponseSuccess = (webPushSubscriptionsControllerUnregisterResponse204) & {
+  headers: Headers;
+};
+export type webPushSubscriptionsControllerUnregisterResponseError = (webPushSubscriptionsControllerUnregisterResponse401) & {
+  headers: Headers;
+};
+
+export const getWebPushSubscriptionsControllerUnregisterUrl = () => {
+
+
+
+
+  return `/v1/web-push-subscriptions`
+}
+
+export const webPushSubscriptionsControllerUnregister = async ( options?: Parameters<typeof httpClient>[1]): Promise<webPushSubscriptionsControllerUnregisterResponseSuccess> => {
+
+  return httpClient<webPushSubscriptionsControllerUnregisterResponseSuccess>(getWebPushSubscriptionsControllerUnregisterUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getWebPushSubscriptionsControllerUnregisterMutationKey = () => ['webPushSubscriptionsControllerUnregister'] as const;
+
+export const getWebPushSubscriptionsControllerUnregisterMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof webPushSubscriptionsControllerUnregister>>, TError,void, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof webPushSubscriptionsControllerUnregister>>, TError,void, TContext> => {
+
+const mutationKey = getWebPushSubscriptionsControllerUnregisterMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof webPushSubscriptionsControllerUnregister>>, void> = () => {
+
+
+          return  webPushSubscriptionsControllerUnregister(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WebPushSubscriptionsControllerUnregisterMutationResult = NonNullable<Awaited<ReturnType<typeof webPushSubscriptionsControllerUnregister>>>
+
+    export type WebPushSubscriptionsControllerUnregisterMutationError = void
+
+
+    export const useWebPushSubscriptionsControllerUnregister = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof webPushSubscriptionsControllerUnregister>>, TError,void, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof webPushSubscriptionsControllerUnregister>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getWebPushSubscriptionsControllerUnregisterMutationOptions(options), queryClient);
     }
 
 export type reminderUnsubscribeControllerUnsubscribeResponse200 = {

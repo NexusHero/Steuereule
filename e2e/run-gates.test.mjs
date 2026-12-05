@@ -38,7 +38,8 @@ test('the number of gates is frozen: adding or dropping one is a decision', () =
   // 01 to 04 a second time with the same arguments as the scenario jobs (test audit 2026-12-02). 47 since the
   // deadline reminders gate (ADR-0118): the profile switches and the unsubscribe page are new screens of their own.
   // 48 since the Belegabruf gate (ADR-0121): the retrieval needs the fake source, which no other gate turns on.
-  assert.equal(loadGates().gates.length, 48)
+  // 49 since the reminder channels gate (ADR-0122): the new kinds and the browser push channel of the profile.
+  assert.equal(loadGates().gates.length, 49)
 })
 
 // Reverse direction (#203): a script in e2e/package.json that no CI job runs looks like a gate and is not one
@@ -47,6 +48,7 @@ test('the number of gates is frozen: adding or dropping one is a decision', () =
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
 const NOT_IN_CI = {
+  'prod-deploy-reminder-mail': 'Reminder mail to inbox to Bescheidprüfung (ADR-0118): needs the production compose stack with its Mailpit inbox, which no gate group boots, so it is a step of the prod-stack-smoke job. That step (`node e2e/prod-deploy/reminder-mail.mjs` after run.mjs) is still to be added to .github/workflows/ci.yml, which the branch that built the gate was not allowed to touch; drop this entry with that step.',
   // An empty list is the goal. Each entry needs a reason and is dropped by the test below once CI runs the script.
   'google-auth': 'REQ-008 Google sign-in gate (#203, class b): needs the API booted with the dev-only Google credentials; not yet proven safe to run in a gate group, tracked as a gap in docs/process/script-inventory.html',
 }

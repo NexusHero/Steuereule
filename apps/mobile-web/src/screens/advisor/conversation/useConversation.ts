@@ -7,8 +7,9 @@ import { apiFetch } from '../../../net/apiFetch'
 export async function hearOnServer(wav: Blob, language: string): Promise<string> {
   const form = new FormData()
   // The language goes first: the server reads the fields that come before the file.
-  form.set('language', language.toLowerCase().startsWith('en') ? 'en' : 'de')
-  form.set('file', wav, 'aufnahme.wav')
+  form.append('language', language.toLowerCase().startsWith('en') ? 'en' : 'de')
+  // A File, so the part carries a file name in the browser and in the app alike.
+  form.append('file', new File([wav], 'aufnahme.wav', { type: 'audio/wav' }))
   const response = await apiFetch(`${getApiClientBaseUrl()}/v1/eulen-modus/gehoert`, { method: 'POST', credentials: 'include', body: form })
   if (!response.ok) throw new Error('the server could not write down the utterance')
   const body = (await response.json()) as { readonly text?: unknown }

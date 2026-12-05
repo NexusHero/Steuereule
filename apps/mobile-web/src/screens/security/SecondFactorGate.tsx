@@ -10,6 +10,7 @@ import { useAccountSession } from '../../auth/useAccountSession'
 import { LoadingState } from '../shared/ScreenState'
 import { TotpEnrollment } from './TotpEnrollment'
 import { makeSecurityStyles } from './styles'
+import { webPushManager } from '../../lib/webPush/webPush'
 
 /**
  * ADR-0117: a second factor is mandatory for an account that signs in with a password. The API refuses such an
@@ -55,6 +56,8 @@ function SecondFactorSetup({ onEnabled }: { readonly onEnabled: () => void }) {
   async function signOut() {
     setSignOutFailed(false)
     try {
+      // The browser's push subscription ends with the session, while the session can still authorise it.
+      await webPushManager.unsubscribe()
       const { error } = await authClient.signOut()
       if (error) throw new Error('sign-out refused')
       // The gate asks the session again; signed out, it shows its children (the app's own sign-in redirect).

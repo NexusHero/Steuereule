@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ADR-0122 — Native apps for iOS and Android: one codebase, in-app purchase verified by our server, launch with 2.0 — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item is-active" href="index.html" aria-current="page"><span>Decisions</span></a></li><li><a class="nav-item" href="../documents.html"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+        <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Decision · ADR-0122</p>
+        <h1>Native apps for iOS and Android: one codebase, in-app purchase verified by our server, launch with 2.0 <span class="status status-ok">Accepted</span></h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#open-facts">Open facts</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#alternatives-considered">Alternatives considered</a></li></ul>
+      </header>
+      <article class="prose">
+<ul>
+<li><strong>Status:</strong> Accepted (product decisions); the store rules in <a href="#open-facts">Open facts</a> are checked against the current Apple and Google guidelines before the slice that depends on them</li>
+<li><strong>Date:</strong> 2026-12-04</li>
+<li><strong>Deciders:</strong> NexusHero (owner, grilling of 2026-12-04), Steuereule Engineering</li>
+<li><strong>Applies to:</strong> <code>apps/mobile-web</code> (Expo config, the web-only code paths, the session-token seam in <code>src/auth/</code>), <code>apps/api/src/auth/</code> (better-auth, <code>UserContextGuard</code>), <code>apps/api/src/unlock/</code> (the payment-provider port), <code>apps/api/src/reminders/</code>, <code>packages/core/src/domains/reminders.ts</code>, <code>.github/workflows/</code></li>
+<li><strong>Builds on:</strong> ADR-0009 (better-auth, Apple Sign-In built and flagged off), ADR-0012 §3 (session token in SecureStore), ADR-0060 (on-device OCR, native slice reserved), ADR-0061 (dictation, native speech recognition reserved), ADR-0103 (CSRF guard lets a native client through), ADR-0118 (reminders behind one channel port), ADR-0121 (Belegabruf)</li>
+</ul>
+<h2 id="context"><a class="anchor" href="#context" aria-hidden="true" tabindex="-1">#</a>Context</h2>
+<p>Steuereule ships as a web app built with Expo and React Native Web (Expo SDK 58, React Native 0.88). On 2026-12-04 the repository has
+no native target: <code>app.json</code> has no <code>ios</code> or <code>android</code> block, there is no <code>eas.json</code>, and no CI job builds for a device.
+Several features run only in a browser:</p>
+<ul>
+<li>receipt selection through a hidden file input (<code>ReceiptPickerButton.tsx</code>);</li>
+<li>OCR with <code>tesseract.js</code> on a canvas (ADR-0060);</li>
+<li>the form preview with <code>pdfjs-dist</code> (<code>AcroFormLiveViewer.tsx</code>);</li>
+<li>dictation with an ONNX model and <code>getUserMedia</code> (ADR-0061);</li>
+<li>preferences in <code>localStorage</code> and checkout by redirect (<code>window.location.assign</code>).</li>
+</ul>
+<p>The API authenticates <code>/v1</code> by the better-auth session cookie. A bearer token is accepted only on endpoints marked for assistant
+tokens (MCP), although <code>OriginCsrfGuard</code> already lets bearer requests through (ADR-0103). A seam for a secure token store exists
+(<code>session-token-storage.ts</code>, <code>native-secure-store.ts</code>) but is not wired; issue #165 tracks it. Reminders go by e-mail only;
+ADR-0118 plans push as a further channel (#657). Payment is a Stripe Checkout session behind the payment-provider port.</p>
+<h2 id="decision"><a class="anchor" href="#decision" aria-hidden="true" tabindex="-1">#</a>Decision</h2>
+<ol>
+<li><strong>iOS and Android together, phone and tablet.</strong> Both are built from the existing Expo codebase. Tablets get the tablet
+breakpoint the web layout already has.</li>
+<li><strong>Full parity with the web, plus native features.</strong> Every web flow works in the app. The app adds Face ID or fingerprint,
+camera scanning and push.</li>
+<li><strong>Public launch together with 2.0.</strong> The apps go into the stores with ELSTER filing, which depends on the ERiC registration.
+Until then a closed beta (TestFlight, Play internal testing) runs from the first build that can sign in.</li>
+<li><strong>Sign-in: better-auth Expo plugin, token in SecureStore.</strong> The app keeps the session token only in SecureStore, never in
+AsyncStorage (#165, ADR-0012 §3). <code>UserContextGuard</code> accepts the session token as a bearer header on <code>/v1</code>. A server-side
+revoke takes effect on the next request. The MCP assistant token stays a separate kind.</li>
+<li><strong>Face ID is optional.</strong> After the first sign-in the app offers to lock with biometrics. Once on, it locks again after five
+minutes in the background; the device PIN is the fallback. The lock guards the stored token on the device and is no second factor on
+the server (ADR-0117 is unchanged).</li>
+<li><strong>Sign in with Apple on every platform.</strong> The Apple provider from ADR-0009 is switched on for iOS, Android and the web, so one
+account works everywhere. It is the Apple-side answer to the store rule on third-party sign-in, because Google sign-in exists.</li>
+<li><strong>Payment: in-app purchase, verified by our server.</strong> The app sells the unlock through StoreKit 2 and Google Play Billing. The
+API verifies each purchase against the App Store Server API and the Google Play Developer API and then sets the same unlock as a
+Stripe payment. It does so as a further adapter behind the payment-provider port. No third-party purchase service (such as RevenueCat)
+is added, so no further data processor. The web keeps Stripe. An unlock bought on one platform is valid on all of them.</li>
+<li><strong>The same price everywhere.</strong> The store fee comes out of the margin.</li>
+<li><strong>Native replacements for the web-only features.</strong> Everything stays on the device as before:
+<ul>
+<li>camera and document scanner, with OCR through Apple Vision and ML Kit (the native slice of ADR-0060; OCR values stay
+unconfirmed);</li>
+<li>the system speech recognition instead of the ONNX dictation (ADR-0061);</li>
+<li>the native image and document picker;</li>
+<li>the PDF form preview in a WebView;</li>
+<li>preferences in device storage behind the same interface as <code>localStorage</code>.</li>
+</ul></li>
+<li><strong>Strictly online.</strong> Without a connection the app shows a notice and does nothing else; scanning waits too. No tax data and no
+receipt is stored on the device beyond the running session.</li>
+<li><strong>Push as a channel of ADR-0118.</strong> <code>ReminderChannel</code> gains <code>push</code> next to <code>email</code>, with its own consent rows per
+kind. The API sends directly to APNs and FCM, with no push service of Expo in between. The lock-screen text is neutral and never
+holds an amount or tax data. Device tokens belong to the account: the data export lists them, and they are deleted with the account
+and on sign-out.</li>
+<li><strong>Builds and updates: EAS Build and EAS Update.</strong> Expo's build service builds the binaries; it receives code and no user
+data. JavaScript fixes ship over the air. The API knows a minimum app version and refuses older apps with a request to update.</li>
+<li><strong>Releases: one tag for server and apps.</strong> Publishing a GitHub Release <code>vX.Y.Z</code> (ADR-0113) also builds both
+apps on EAS from the tagged commit. The <code>.ipa</code>, the <code>.aab</code> and a CycloneDX SBOM get build provenance and are attached to the
+release, and EAS Submit uploads the builds to TestFlight and the internal track of Google Play. Going public stays a manual step in
+App Store Connect and the Play Console, with a staged rollout. The over-the-air update of the same release goes out from the tag
+too, never from <code>main</code>. A store credential that is not set skips its step with a notice and does not fail the release; the
+credentials live in the GitHub environment <code>app-stores</code>, which requires the owner's approval.</li>
+<li><strong>The API stays compatible with the app versions in use.</strong> Installed apps update days or weeks after a release, so
+an API change is expand-then-contract: a field or endpoint an app version uses is removed only after <code>MIN_APP_VERSION</code> has
+been raised past every version that uses it.</li>
+<li><strong>The stores show the company as seller.</strong> The owner registers the Apple Developer and Google Play accounts as an organisation
+(which needs a D-U-N-S number), as with the ERiC registration. Claude builds the integration, never the accounts;
+<code>scripts/setup/app-stores-wizard.sh</code> walks the owner through every account and key and stores the values where the
+release workflow and the API read them.</li>
+</ol>
+<h2 id="open-facts"><a class="anchor" href="#open-facts" aria-hidden="true" tabindex="-1">#</a>Open facts</h2>
+<p>The following come from Apple's and Google's public guidelines as understood on 2026-12-04 and are rechecked before the slice that relies on them:</p>
+<ul>
+<li>Apple App Review Guidelines 3.1.1 and 3.1.3(b): digital content and services used in the app need in-app purchase; content bought
+elsewhere may be unlocked if it can also be bought in the app.</li>
+<li>Commission: 15&nbsp;% in Apple's Small Business Program and on Google Play for the first USD 1&nbsp;million of yearly revenue, 30&nbsp;% above.</li>
+<li>Apple guideline 5.1.1(v): an app that lets users create an account must let them delete it in the app. The deletion flow of ADR-0013
+must be reachable from the native app.</li>
+<li>Android push needs FCM, a Google service, as transport. It is listed as a processor in the privacy policy; the neutral text of rule 11 keeps tax data out of it.</li>
+</ul>
+<h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
+<ul>
+<li>The web-only code paths each get a native counterpart behind the same component or function; <code>Platform.OS</code> branches that today
+render only a hint on native are replaced.</li>
+<li>The auth guard has a second way in for the same session (cookie on the web, bearer in the app). Both resolve to the same session row,
+so revoke, two-factor state and RLS stay as they are.</li>
+<li>The unlock has three providers (Stripe, App Store, Google Play) and one entitlement. Refunds through a store arrive as server
+notifications and withdraw the unlock like a Stripe refund.</li>
+<li>New data: device tokens for push and store transaction ids. Both are covered by export and deletion (ADR-0013).</li>
+<li>CI gains native builds and a store-submission path; the closed beta needs the store accounts before its first build.</li>
+<li>Over-the-air updates mean that tax-rule fixes reach the app without store review; the minimum version protects against old binaries
+that cannot take an update.</li>
+</ul>
+<h2 id="alternatives-considered"><a class="anchor" href="#alternatives-considered" aria-hidden="true" tabindex="-1">#</a>Alternatives considered</h2>
+<ul>
+<li><strong>iOS first or Android first:</strong> rejected by the owner; the same codebase builds both, and a second track would lag.</li>
+<li><strong>A companion app (scan, deadlines, chat only):</strong> rejected by the owner in favour of full parity.</li>
+<li><strong>Releasing the apps before 2.0:</strong> rejected by the owner; one launch together with ELSTER filing.</li>
+<li><strong>Payment link to Stripe under the EU rules, or free apps without purchase:</strong> rejected by the owner; extra fees and hurdles, or a weaker app.</li>
+<li><strong>RevenueCat:</strong> rejected by the owner; purchase data would go to a further processor outside the EU.</li>
+<li><strong>A higher price in the app:</strong> rejected by the owner.</li>
+<li><strong>Sending the session cookie from the app by hand, or a separate app token:</strong> rejected; brittle, or a second auth path to secure.</li>
+<li><strong>Running the web features in a WebView, or leaving OCR and dictation out:</strong> rejected; slow, or against parity.</li>
+<li><strong>Offline cache of tax data, or receipts queued on the device:</strong> rejected by the owner; strictly online.</li>
+<li><strong>Expo's push service:</strong> rejected by the owner; a further processor between the API and Apple or Google.</li>
+<li><strong>Mandatory biometrics:</strong> rejected by the owner as a hurdle.</li>
+<li><strong>Own builds on GitHub macOS runners:</strong> rejected by the owner; every fix would wait for store review.</li>
+<li><strong>Store accounts as a private person:</strong> rejected by the owner; the private name would show as seller.</li>
+</ul>
+<h2 id="implementation-notes"><a class="anchor" href="#implementation-notes" aria-hidden="true" tabindex="-1">#</a>Implementation notes, API (2026-12-04)</h2>
+<ul>
+<li><strong>Session bearer:</strong> better-auth's bearer plugin with <code>requireSignature</code>. A session bearer has the form <code>token.signature</code> (one dot), a JWT assistant token has two and an opaque OAuth token none, so the guard tells them apart by shape. It resolves to the same session as the cookie; the assistant bearer stays limited to the controllers marked <code>@AcceptsAssistantToken</code>. A server-side revoke makes the next call a 401.</li>
+<li><strong>No new dependencies:</strong> the ES256 and RS256 JWTs, APNs over <code>node:http2</code>, the VAPID and aes128gcm web push encryption, the Apple certificate chain check and the Google service-account token exchange use <code>node:crypto</code>, <code>node:http2</code> and <code>fetch</code>. The Apple chain is checked against the pinned Apple Root CA - G3 (SHA-256 fingerprint in the test), without revocation lookups.</li>
+<li><strong>Purchases:</strong> <code>POST /v1/unlock/store-intent</code> returns <code>{intentId, productId}</code>; the app hands <code>intentId</code> to the store as the account token. <code>POST /v1/unlock/store-purchase</code> verifies the store's proof (Apple: signed transaction, then the transaction by id from the App Store Server API; Google: <code>purchases.products.get</code>), binds the transaction to the intent (unique) and sets the same unlock row a paid Stripe session sets, keyed <code>apple:&lt;transactionId&gt;</code> or <code>google:&lt;orderId&gt;</code>. A refund or revoke from Apple's server notification or Google's voided-purchase notification withdraws it like a Stripe refund. Sandbox and license-tester purchases unlock only with <code>STORE_ALLOW_TEST_PURCHASES=true</code>. Transaction references are part of the export and of the deletion.</li>
+<li><strong>Minimum version:</strong> <code>MIN_APP_VERSION</code> answers HTTP 426 <code>{code: "APP_UPDATE_REQUIRED", minVersion}</code> to an app that names an older version in its version header; requests without the header and the health route are exempt.</li>
+</ul>
+
+      </article>
+      <p class="back"><a href="index.html">All decisions</a></p>
+      <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0121-prefill-from-tax-office.html"><span class="eyebrow">Previous</span><span>ADR-0121</span></a></nav>
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

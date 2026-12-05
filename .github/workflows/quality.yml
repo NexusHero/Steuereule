@@ -657,6 +657,8 @@ jobs:
         run: node --test scripts/release/guard.test.mjs
       - name: Canary decision — promote or roll back from the request counts
         run: node --test scripts/release/canary-decision.test.mjs
+      - name: App-store release — which store steps run, the submit profile from the environment
+        run: node --test scripts/release/app-stores.test.mjs
 
   vordrucke:
     name: 'static: vordrucke (form-field geometry)'

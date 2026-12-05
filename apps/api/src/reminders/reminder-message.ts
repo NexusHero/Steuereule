@@ -1,5 +1,5 @@
 import type { DeadlineReminderKind, DueReminder } from '@steuereule/core'
-import type { PrefillNotice, ReminderDispatch, ReminderNotice } from './reminder-channel.js'
+import type { PrefillNotice, ReminderDispatch, ReminderNotice, WageTaxCertificateNotice } from './reminder-channel.js'
 
 /** A rendered reminder e-mail: subject, text and HTML body, and the one-click URL for List-Unsubscribe. */
 export interface ReminderEmailContent {
@@ -33,6 +33,31 @@ const COPY: Readonly<Record<DeadlineReminderKind, (reminder: DueReminder) => { s
       `(${when(reminder.remainingDays)}). Deine Erklärung in SteuerEule ist noch nicht abgegeben.`,
     action: 'Zur Abgabe',
   }),
+  // The date only, never the amount (ADR-0118 amendment 2026-12-04).
+  'prepayment-due': (reminder) => ({
+    subject: `Vorauszahlung zur Einkommensteuer ${reminder.taxYear} ist ${when(reminder.remainingDays)} fällig`,
+    lead:
+      `Am ${germanDay(reminder.endsOn)} (${when(reminder.remainingDays)}) ist eine Vorauszahlung zur Einkommensteuer ${reminder.taxYear} fällig. ` +
+      'Den Betrag deines Vorauszahlungsbescheids findest du in SteuerEule.',
+    action: 'Zu den Vorauszahlungen',
+  }),
+  'wage-tax-allowance-expiry': (reminder) => ({
+    subject: 'Dein Lohnsteuer-Freibetrag läuft bald aus',
+    lead:
+      `Der Freibetrag, den du eingetragen hast, gilt bis zum ${germanDay(reminder.endsOn)} (${when(reminder.remainingDays)}). ` +
+      'Willst du ihn weiter nutzen, beantrage ihn rechtzeitig neu.',
+    action: 'Zum Freibetrag',
+  }),
+}
+
+function certificateCopy(notice: WageTaxCertificateNotice): { subject: string; lead: string; action: string } {
+  return {
+    subject: `Lohnsteuerbescheinigung ${notice.taxYear}: Dein Arbeitgeber hat sie gemeldet`,
+    lead:
+      `Dein Arbeitgeber hat die Lohnsteuerbescheinigung für ${notice.taxYear} inzwischen gemeldet. ` +
+      'Du findest sie in Mein ELSTER oder auf dem Ausdruck deines Arbeitgebers; trage die Werte in SteuerEule ein.',
+    action: 'Zur Lohnsteuerbescheinigung',
+  }
 }
 
 /** A list of years as one reads it: „2025“, „2024 und 2025“, „2023, 2024 und 2025“. */
@@ -56,7 +81,11 @@ function noticeCopy(notice: PrefillNotice): { subject: string; lead: string; act
   }
 }
 
-const copyOf = (notice: ReminderNotice) => (notice.kind === 'new-tax-office-reports' ? noticeCopy(notice) : COPY[notice.kind](notice))
+function copyOf(notice: ReminderNotice): { subject: string; lead: string; action: string } {
+  if (notice.kind === 'new-tax-office-reports') return noticeCopy(notice)
+  if (notice.kind === 'wage-tax-certificate') return certificateCopy(notice)
+  return COPY[notice.kind](notice)
+}
 
 const WHY = 'Du bekommst diese E-Mail, weil du diese Erinnerung in SteuerEule eingeschaltet hast.'
 const UNSUBSCRIBE = 'Diese Erinnerung abbestellen'

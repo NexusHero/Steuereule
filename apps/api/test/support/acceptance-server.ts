@@ -72,6 +72,10 @@ function sessionSetCookie(response: Response): string {
 function completedSignIn(response: Response, body: string, earlier: readonly Response[] = []): Response {
   const headers = new Headers({ 'content-type': 'application/json' })
   headers.append('set-cookie', sessionSetCookie(response))
+  // The bearer plugin hands the signed session token to a client that reads headers (ADR-0122), on the response that
+  // completes the sign-in; a native client takes it from there.
+  const bearer = response.headers.get('set-auth-token')
+  if (bearer !== null) headers.set('set-auth-token', bearer)
   for (const step of [...earlier, response]) {
     for (const line of step.headers.getSetCookie()) if (line.startsWith('se_guest_session=')) headers.append('set-cookie', line)
   }

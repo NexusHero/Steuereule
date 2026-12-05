@@ -12,9 +12,13 @@ minimumReleaseAgeExclude:
   - cross-spawn
 # A package whose publish lost its provenance or trusted publisher since the version before is refused.
 trustPolicy: no-downgrade
+# Releases that pnpm reads as a trust downgrade but are the genuine ones, each pinned to its exact version (owner
+# decision 2026-12-04). Without them no dependency could be added since the policy came in.
 trustPolicyExclude:
-  # Published 2026-10-15 without provenance, unlike the releases before it; it was already locked on main when the
-  # check first ran on a lockfile change (#387). Only this version is excused. Drop it with the next Prisma upgrade.
+  # The official CVE-2022-25883 backport of 2023-07-10 on the 6.x line, published without provenance while the
+  # 7.5.x releases of the weeks before had it.
+  - semver@6.3.1
+  # In the lockfile since before the policy; published 2026-10-15 without the provenance of 7.10.0.
   - prisma@7.10.1
 # Transitive dependencies come from the registry only, never from a git URL or a tarball.
 blockExoticSubdeps: true

@@ -30,6 +30,8 @@ export const SYSTEM_DATABASE_REASONS = {
   'model-usage-stats': "the owl's model profiles: the usage column (tokens, timings, model) of every user's latest answers, nothing else",
   'prefill-sweep': 'the weekly Belegabruf (ADR-0121): lists which accounts have a retrieval set up and when it last ran; each retrieval then runs as its account',
   'reminders': 'the deadline reminders (ADR-0118): the scheduled run over every account with a consent, and the one-click unsubscribe, which has no session',
+  'push-device-handover': 'registering a push token or web-push subscription another account holds (a device that signs in as someone else): the earlier registration is removed',
+  'store-purchase': 'a verified store purchase (App Store, Google Play) writes its unlock row: unlock rows are never written by a request itself',
   'field-key-rotation': 'rotate:field-key re-encrypts every encrypted column of every user (operator script, never the server)',
   'test-fixture': "the DB test tier only: a suite's own seeding, cleanup and assertions (`test/support/database-fixture.ts`)",
 } as const

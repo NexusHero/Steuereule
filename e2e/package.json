@@ -16,6 +16,7 @@
     "cold-start-session-failure": "node session/cold-start-session-failure.mjs",
     "no-client-persistence": "node storage/no-client-persistence.mjs",
     "prod-deploy-smoke": "node prod-deploy/run.mjs",
+    "prod-deploy-reminder-mail": "node prod-deploy/reminder-mail.mjs",
     "all-scenarios": "node scenarios/run-all-scenarios.mjs",
     "scenario:01": "node scenarios/01-lena-hoffmann-angestellt.mjs",
     "scenario:02": "node scenarios/02-markus-brenner-grenzgaenger-ch.mjs",

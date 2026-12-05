@@ -48,11 +48,15 @@ export class PrismaReminderRepository implements ReminderRepository {
   private async recipientsFor(ids: readonly string[]): Promise<ReminderRecipient[]> {
     if (ids.length === 0) return []
     // Only accounts with a verified address; a guest has no User row and never appears.
-    const [users, consents, assessments, taxYears] = await Promise.all([
+    const [users, consents, assessments, taxYears, prepayments, allowances, lstbs, authorisations] = await Promise.all([
       this.prisma.user.findMany({ where: { id: { in: [...ids] }, emailVerified: true }, select: { id: true, email: true } }),
       this.prisma.reminderConsent.findMany({ where: { userId: { in: [...ids] }, revokedAt: null }, select: { userId: true, kind: true, channel: true } }),
       this.prisma.assessment.findMany({ where: { userId: { in: [...ids] }, assessmentDate: { not: null } }, select: { userId: true, taxYear: true, assessmentDate: true, status: true } }),
       this.prisma.taxYear.findMany({ where: { userId: { in: [...ids] } }, select: { userId: true, taxYear: true, status: true } }),
+      this.prisma.prepaymentNotice.findMany({ where: { userId: { in: [...ids] } }, select: { userId: true, taxYear: true, amountMarch: true, amountJune: true, amountSeptember: true, amountDecember: true } }),
+      this.prisma.wageTaxAllowanceRecord.findMany({ where: { userId: { in: [...ids] } }, select: { userId: true, taxYear: true, validThroughYear: true } }),
+      this.prisma.lstb.findMany({ where: { userId: { in: [...ids] } }, select: { userId: true, taxYear: true } }),
+      this.prisma.prefillAuthorization.findMany({ where: { userId: { in: [...ids] }, status: 'aktiv' }, select: { userId: true } }),
     ])
     const emailOf = new Map(users.map((user) => [user.id, user.email]))
     return ids.flatMap((userId) => {
@@ -66,6 +70,10 @@ export class PrismaReminderRepository implements ReminderRepository {
           consents: own.flatMap((row) => (isReminderKind(row.kind) && isReminderChannel(row.channel) ? [{ kind: row.kind, channel: row.channel }] : [])),
           assessments: assessments.filter((row) => row.userId === userId).map(({ taxYear, assessmentDate, status }) => ({ taxYear, assessmentDate, status })),
           taxYears: taxYears.filter((row) => row.userId === userId).map(({ taxYear, status }) => ({ taxYear, status })),
+          prepayment: latestPrepayment(prepayments.filter((row) => row.userId === userId)),
+          wageTaxAllowances: allowances.filter((row) => row.userId === userId).map(({ taxYear, validThroughYear }) => ({ taxYear, validThroughYear })),
+          lstbYears: lstbs.filter((row) => row.userId === userId).map((row) => row.taxYear),
+          belegabrufActive: authorisations.some((row) => row.userId === userId),
         },
       ]
     })
@@ -89,4 +97,12 @@ export class PrismaReminderRepository implements ReminderRepository {
   async deleteDeliveriesBefore(day: string): Promise<number> {
     return (await this.prisma.reminderDelivery.deleteMany({ where: { deadlineOn: { lt: day } } })).count
   }
+}
+
+/** The latest notice by year, reduced to whether it sets prepayments: an amount above zero. The amounts are not passed on. */
+function latestPrepayment(rows: readonly { taxYear: number; amountMarch: string | null; amountJune: string | null; amountSeptember: string | null; amountDecember: string | null }[]): ReminderRecipient['prepayment'] {
+  const latest = [...rows].sort((a, b) => b.taxYear - a.taxYear)[0]
+  if (latest === undefined) return null
+  const setsPrepayments = [latest.amountMarch, latest.amountJune, latest.amountSeptember, latest.amountDecember].some((amount) => amount !== null && Number(amount) > 0)
+  return { taxYear: latest.taxYear, setsPrepayments }
 }
