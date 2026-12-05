@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ADR-0125 — Evidence level of every tax rule: a register that separates law, BMF values and notices from our own interpretation — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item is-active" href="index.html" aria-current="page"><span>Decisions</span></a></li><li><a class="nav-item" href="../documents.html"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+        <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Decision · ADR-0125</p>
+        <h1>Evidence level of every tax rule: a register that separates law, BMF values and notices from our own interpretation <span class="status status-ok">Accepted</span></h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#alternatives-considered">Alternatives considered</a></li></ul>
+      </header>
+      <article class="prose">
+<ul>
+<li><strong>Status:</strong> Accepted</li>
+<li><strong>Date:</strong> 2026-12-05</li>
+<li><strong>Deciders:</strong> NexusHero (owner), Steuereule Engineering</li>
+<li><strong>Applies to:</strong> <code>packages/core/src/engine/rule-evidence.ts</code> and its guard test</li>
+<li><strong>Builds on:</strong> ADR-0072 (N-Gre, Krankentaggeld), ADR-0090 (real-case findings), ADR-0094 (the estimate calculates like the notice)</li>
+</ul>
+<h2 id="context"><a class="anchor" href="#context" aria-hidden="true" tabindex="-1">#</a>Context</h2>
+<p>The benchmark of 2026-12-05 ran the same household through all four paths and got byte-identical results, so the paths agree with each other. That
+does not say the result is right. The gap to the two real notices is fully explained by two rules: the other half of the NBUV premium as
+Werbungskosten (2024: −112 €, 2025: −286 €) and a Krankentaggeld treated as continued pay (2025: +1,833 €). Neither rule has an independent oracle.
+The tariff is checked against the BMF's own values, the notice conversion against two notices of one couple, but the NBUV reading comes from a form
+instruction that neither the tax office nor the advisor applied, and the advisor classified the Krankentaggeld differently in 2024 and 2025. Rules
+of such different strength were indistinguishable in the code.</p>
+<h2 id="decision"><a class="anchor" href="#decision" aria-hidden="true" tabindex="-1">#</a>Decision</h2>
+<ul>
+<li><strong>A register</strong> (<code>RULE_EVIDENCE</code>) gives each rule an id, a level, its basis in a sentence, the tests or fixtures that pin it and the documents that
+explain it.</li>
+<li><strong>Six levels:</strong> <code>gesetz</code>, <code>bmf-beispiel</code>, <code>bescheid-paritaet</code> (confirmed); <code>rechtsprechung</code>, <code>eigene-auslegung</code>, <code>offen</code>
+(not confirmed). <code>unconfirmedRules(ids)</code> returns what a result rests on that nobody has confirmed.</li>
+<li><strong>An unconfirmed rule must say what would confirm it</strong> (<code>toConfirm</code>): a notice, an advisor statement, an insurer letter.</li>
+<li><strong>A guard test</strong> fails when ids repeat, a level is unknown, a cited file is missing, a rule has no pinning test or document, or an unconfirmed rule has no <code>toConfirm</code>.</li>
+<li><strong>First classification:</strong> the tariff (<code>bmf-beispiel</code>), the notice conversion (<code>bescheid-paritaet</code>, one household), NBUV half as Sonderausgabe
+(<code>gesetz</code>), the other NBUV half (<code>eigene-auslegung</code>), tax-free Krankentaggeld through an insurance (<code>rechtsprechung</code>), the Taggeld source
+as continued pay (<code>offen</code>). Rules without a stated basis are not listed; the register grows rule by rule and never guesses a level.</li>
+</ul>
+<h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
+<ul>
+<li>An own interpretation can no longer pass as settled law; changing a level needs a reason in the diff.</li>
+<li>The register is the work list for 2.0: confirm the unconfirmed rules with a tax advisor, or with notices of other households.</li>
+<li>Nothing changes in the calculation. Showing „our interpretation“ in the app or the owl is a later step; <code>unconfirmedRules</code> is the hook for it.</li>
+<li>Coverage is partial on purpose: only rules whose basis the repository shows are classified.</li>
+</ul>
+<h2 id="alternatives-considered"><a class="anchor" href="#alternatives-considered" aria-hidden="true" tabindex="-1">#</a>Alternatives considered</h2>
+<ul>
+<li><strong>Comments next to the code:</strong> rejected; they cannot be listed, checked or shown to the user.</li>
+<li><strong>Classifying every rule at once:</strong> rejected; a level without a stated basis would be a guess.</li>
+</ul>
+
+      </article>
+      <p class="back"><a href="index.html">All decisions</a></p>
+      <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0124-receipt-malware-scan.html"><span class="eyebrow">Previous</span><span>ADR-0124</span></a></nav>
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>
