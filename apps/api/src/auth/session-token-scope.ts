@@ -16,7 +16,7 @@ export function isSignedSessionToken(token: string, secret: string): boolean {
   const digest = createHmac('sha256', secret).update(value).digest()
   // Compared as text, not decoded: a decoder skips what follows the padding, so `sig=x` would pass for `sig=`.
   const given = Buffer.from(signature)
-  return [digest.toString('base64'), digest.toString('base64').replace(/=+$/, ''), digest.toString('base64url')].some((form) => {
+  return [digest.toString('base64'), digest.toString('base64').replaceAll('=', ''), digest.toString('base64url')].some((form) => {
     const expected = Buffer.from(form)
     return expected.length === given.length && timingSafeEqual(expected, given)
   })

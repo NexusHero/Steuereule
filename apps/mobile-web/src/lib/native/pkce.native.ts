@@ -6,7 +6,7 @@ export interface PkcePair {
   readonly challenge: string
 }
 
-const toBase64Url = (base64: string): string => base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const toBase64Url = (base64: string): string => base64.replace(/\+/g, '-').replace(/\//g, '_').replaceAll('=', '')
 
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = ''
