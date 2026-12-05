@@ -38,6 +38,20 @@ export function isNativeClient(headers: Headers | undefined, method: string | un
 }
 
 /**
+ * The app's requests, as they came in. Their Origin is set by {@link sessionTokenScopePlugin}'s `onRequest`, so the
+ * hooks cannot tell them by a missing Origin any more; they find the request here.
+ */
+const nativeRequests = new WeakSet<Request>()
+
+/**
+ * Could a browser have sent this request? A browser sends `Origin` on every POST and every cross-origin request, and
+ * Fetch Metadata (`Sec-Fetch-Site`) on every request to a secure origin. The app sends neither, and its platform.
+ */
+function isAppRequest(request: Request, sessionCookieName: string): boolean {
+  return !request.headers.has('sec-fetch-site') && isNativeClient(request.headers, request.method, sessionCookieName)
+}
+
+/**
  * Keeps each client to its own form of the session (ADR-0122 rule 4, #669 review):
  * - The signed token in `set-auth-token` goes to the native app only. The bearer plugin adds it to every response that
  *   sets the session cookie, also to the web's sign-ins, where a script injected into the page could read it and get
@@ -51,6 +65,20 @@ export function isNativeClient(headers: Headers | undefined, method: string | un
  */
 export const sessionTokenScopePlugin: BetterAuthPlugin = {
   id: 'session-token-scope',
+  /**
+   * better-auth refuses a request that carries a cookie and no Origin (CSRF). The app has no origin, and the OS cookie
+   * jar does send cookies before it holds a token: the guest cookie, and the `two_factor` cookie of a sign-in that
+   * waits for its code. A request no browser could have sent is no cross-site request, so it gets the API's own
+   * origin, the way better-auth's Expo plugin sets the app's. A browser's request is left as it came.
+   */
+  onRequest: async (request, ctx) => {
+    if (!isAppRequest(request, ctx.authCookies.sessionToken.name)) return
+    const headers = new Headers(request.headers)
+    headers.set('origin', new URL(ctx.baseURL).origin)
+    const marked = new Request(request, { headers })
+    nativeRequests.add(marked)
+    return { request: marked }
+  },
   hooks: {
     before: [
       {
@@ -78,7 +106,8 @@ export const sessionTokenScopePlugin: BetterAuthPlugin = {
           if (!headers) return
           const { sessionToken, sessionData, dontRememberToken } = ctx.context.authCookies
           // The request as the client sent it: the bearer plugin writes the token into the cookie of ctx.headers.
-          if (isNativeClient(ctx.request?.headers ?? ctx.headers, ctx.request?.method ?? ctx.method, sessionToken.name)) {
+          const native = ctx.request !== undefined ? nativeRequests.has(ctx.request) : isNativeClient(ctx.headers, ctx.method, sessionToken.name)
+          if (native) {
             const lines = headers.getSetCookie()
             const session = new Set([sessionToken.name, sessionData.name, dontRememberToken.name])
             if (lines.some((line) => session.has(line.slice(0, line.indexOf('=')).trim()))) {

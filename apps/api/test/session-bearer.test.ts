@@ -64,6 +64,26 @@ async function nativeSignIn(kit: ReturnType<typeof setUp>): Promise<string> {
 }
 
 describe('the session token as a bearer (ADR-0122 rule 4)', () => {
+  it('signs the app in while the OS cookie jar still sends a cookie: it has no Origin to send', async () => {
+    const kit = setUp()
+    expect((await kit.call('/sign-up/email', { body: { email: EMAIL, password: PASSWORD, name: 'Native' } })).status).toBe(200)
+    for (const user of kit.db.user!) user.emailVerified = true
+    const app = { 'content-type': 'application/json', [APP_PLATFORM_HEADER]: 'ios', cookie: 'se_guest_session=guest' }
+    const response = await kit.call('/sign-in/email', { body: { email: EMAIL, password: PASSWORD }, headers: app })
+    expect(response.status).toBe(200)
+    expect(response.headers.get('set-auth-token')).toBeTruthy()
+    // The session is the app's token, not a cookie in the OS cookie store.
+    expect(response.headers.getSetCookie().some((line) => line.includes('session_token='))).toBe(false)
+  })
+
+  it('still refuses a cookie without Origin from a browser, whatever platform it names', async () => {
+    const kit = setUp()
+    const browser = { 'content-type': 'application/json', [APP_PLATFORM_HEADER]: 'ios', cookie: 'se_guest_session=guest', 'sec-fetch-site': 'cross-site' }
+    const response = await kit.call('/sign-in/email', { body: { email: EMAIL, password: PASSWORD }, headers: browser })
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({ code: 'MISSING_OR_NULL_ORIGIN' })
+  })
+
   it('a sign-in hands out a signed token that opens the same session the cookie would', async () => {
     const kit = setUp()
     const token = await nativeSignIn(kit)
