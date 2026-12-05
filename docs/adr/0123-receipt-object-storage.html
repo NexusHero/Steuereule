@@ -42,7 +42,8 @@
 <li><strong>Deciders:</strong> NexusHero (owner, grilling of 2026-12-04 on #387), Steuereule Engineering</li>
 <li><strong>Applies to:</strong> <code>apps/api/src/storage/</code>, <code>apps/api/src/auth/guest-account-upgrade.prisma.ts</code>, <code>apps/api/src/account/delete-account-transaction.prisma.ts</code>, <code>apps/api/src/account/lifecycle-sweep.service.ts</code>, the <code>BelegDatei</code> table, <code>infra/gcp/</code>, <code>docker-compose.yml</code>, CI and the E2E stack</li>
 <li><strong>Builds on:</strong> ADR-0008 (field encryption), ADR-0013 (account deletion), ADR-0029 (sweeps ride on traffic), ADR-0053 (Cloud Run), ADR-0059 (keystore and crypto-shredding), ADR-0106 D7 (receipt quota), ADR-0109 (guest retention)</li>
-<li><strong>Closes:</strong> #387 (file storage for receipts in an EU object store)</li>
+<li><strong>Closes:</strong> #387 (file storage for receipts in an EU object store), together with ADR-0124 (the malware scan before a file is stored)</li>
+<li><strong>Amended:</strong> 2026-12-05 after the review of PR #670: a key of its own for every write, the guest move in two halves, the sweep's position kept in the database</li>
 </ul>
 <h2 id="context"><a class="anchor" href="#context" aria-hidden="true" tabindex="-1">#</a>Context</h2>
 <p>Until this decision the encrypted original files of the Belege were stored as <code>BYTEA</code> in the <code>BelegDatei</code> table of the
@@ -70,10 +71,18 @@ are required in production; the deploy sets them, the bucket name from the OpenT
 they default to the MinIO of <code>docker-compose.yml</code>. A value that does not resolve stops the start; there is no fallback to another
 store. The S3 variables (<code>RECEIPT_STORAGE_S3_*</code>) serve an S3 provider; the dev access keys are refused on a deployment, and the
 emulator endpoint <code>RECEIPT_STORAGE_GCS_API_ENDPOINT</code> is refused in production.</li>
-<li><strong>Object keys and the guest move.</strong> A file lies under <code>{userId}/{receiptId}</code>. When a guest's receipts move to the
-account at the first sign-in (API-20), the file is decrypted under the guest's key, encrypted under the account's and written as a new
-object under the account; the row is switched inside the transaction that moves the receipt row, and the guest's object is removed only
-after that transaction committed.</li>
+<li><strong>Object keys: one per write.</strong> A file lies under <code>{userId}/{receiptId}/{write}</code>, where <code>{write}</code> is a
+random UUID of that write. No write replaces an object: an upload only creates its row, and a second file for the same Beleg is refused by
+the row's unique <code>belegId</code>. So a row can only ever name the ciphertext its IV and tag were made for, also when two writes for one
+Beleg run at once. With a fixed key per Beleg, two takeovers of one guest running at once could overwrite each other's object between
+their row writes, and the row would end up with an IV and tag that do not open the object (found in the review of PR #670).</li>
+<li><strong>The guest move in two halves.</strong> When a guest's receipts move to the account at the first sign-in (API-20), the file is
+decrypted under the guest's key, encrypted under the account's and written as a new object under the account, before any transaction
+(<code>StoragePort.prepareMove</code>): no bucket request holds a database transaction open. Inside the transaction that moves the receipt
+row, <code>commitMove</code> switches the file's row to the new object only if the row still names the object that was read. After the
+commit the object no row names is discarded: the guest's when the switch went through, the prepared one when another takeover running at
+the same time was first. After an error the prepared object is left to the sweep, because the outcome of the commit is not known for
+certain.</li>
 <li><strong>Order of the writes instead of a shared transaction.</strong> Bucket and database cannot commit together. An upload writes the
 object first and then the row; a deletion removes the row first and then the object. A failure in between can leave an object without a
 row, never a row whose object was removed by us. Such an object is unreadable anyway, because IV and tag are in the row.</li>
@@ -83,7 +92,11 @@ exactly those objects after the commit. Rows kept under a <code>taxData</code> l
 before the transaction, as before.</li>
 <li><strong>Orphan sweep.</strong> An hourly step of the lifecycle sweeps (ADR-0029: on traffic, at most once an hour per process) lists the
 bucket, takes the objects older than 24 hours, asks the database which of their keys a row still names, and deletes the rest. It reads up
-to 20 pages of 500 objects per run and continues where the previous run of the process stopped. The 24 hours protect an upload or guest
+to 20 pages of 500 objects per run. Where a run stopped is kept in the table <code>BelegObjektSweep</code>, not in the process: a Cloud
+Run instance that scales to zero would forget it, and every new instance would start at the first key again and never reach the end of a
+large bucket. The stored position is the shortest prefix of the last checked key, at least two characters, that sorts after the previous
+position: the next run checks some keys under that prefix again, and in exchange the table holds no user id. Two instances that run at
+once check the same keys; a second delete of an object is no error. The 24 hours protect an upload or guest
 move whose row is still being written. The query crosses every user and runs under its own system reason
 <code>receipt-object-sweep</code> (P11).</li>
 <li><strong>The bucket on GCP.</strong> One bucket per environment in <code>europe-west4</code>: uniform bucket-level access, public access
@@ -106,7 +119,8 @@ tag and digest. It runs only in dev and CI, never in operation.</li>
 answers <code>BELEG_DATEI_NOT_FOUND</code>. Within the 7 days the object can be restored from the soft-deleted state.</li>
 <li>A file can outlive its row by up to a day plus the time until the next sweep runs, as ciphertext without the IV and tag needed to open
 it. After an account deletion it is also unreadable because the key is destroyed.</li>
-<li>A receipt removed through the database cascade (its Beleg row deleted directly) leaves its object to the sweep.</li>
+<li>A receipt removed through the database cascade (its Beleg row deleted directly) leaves its object to the sweep. The code deletes the
+file before the Beleg on every path it takes, including an upload that fails after its file was stored.</li>
 <li>Two SDKs more in the API's dependencies. The lockfile change made the trust policy of pnpm re-check <code>prisma@7.10.1</code>, published
 without provenance; that one version is excused in <code>pnpm-workspace.yaml</code> until the next Prisma upgrade.</li>
 </ul>
@@ -127,7 +141,7 @@ and the checks of the upload would move out of the API.</li>
 
       </article>
       <p class="back"><a href="index.html">All decisions</a></p>
-      <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0121-prefill-from-tax-office.html"><span class="eyebrow">Previous</span><span>ADR-0121</span></a></nav>
+      <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0121-prefill-from-tax-office.html"><span class="eyebrow">Previous</span><span>ADR-0121</span></a><a class="step step-next" href="0124-receipt-malware-scan.html"><span class="eyebrow">Next</span><span>ADR-0124</span></a></nav>
     </main>
   </div>
   <script src="../assets/site.js"></script>

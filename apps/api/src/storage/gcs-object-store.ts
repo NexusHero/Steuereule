@@ -54,18 +54,21 @@ export class GcsObjectStore implements ObjectStore {
   }
 
   async list(options: ListObjectsOptions): Promise<ObjectPage> {
+    // GCS starts at the offset itself, not after it: one more is asked for, and the offset's own object dropped.
+    const after = options.startAfter
     const [files, next] = await this.bucket.getFiles({
       autoPaginate: false,
-      maxResults: options.pageSize,
-      ...(options.pageToken !== undefined ? { pageToken: options.pageToken } : {}),
+      maxResults: options.pageSize + (after !== undefined ? 1 : 0),
+      ...(after !== undefined ? { startOffset: after } : {}),
     })
-    const pageToken = (next as { pageToken?: string } | null | undefined)?.pageToken
+    const listed = files.filter((file) => file.name !== after)
+    const page = listed.slice(0, options.pageSize)
     return {
-      objects: files.flatMap((file) => {
+      objects: page.flatMap((file) => {
         const updated = file.metadata.updated
         return updated === undefined ? [] : [{ key: file.name, lastModified: new Date(updated) }]
       }),
-      ...(pageToken !== undefined ? { nextPageToken: pageToken } : {}),
+      truncated: listed.length > options.pageSize || (next as { pageToken?: string } | null | undefined)?.pageToken !== undefined,
     }
   }
 }

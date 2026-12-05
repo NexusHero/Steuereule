@@ -20,6 +20,7 @@ const NO_PERSONAL_DATA: Readonly<Record<string, string>> = {
   OauthClientResource: 'which client may ask for which resource; configuration (registry: no personal data)',
   OauthClientAssertion: 'replay guard of client assertions: a JWT id and its expiry (registry: no personal data)',
   Jwks: "better-auth's signing keys, encrypted (registry: no personal data)",
+  ReceiptObjectSweep: 'the start position of the receipt bucket sweep, a few characters of a key (registry: no personal data)',
 }
 
 /**

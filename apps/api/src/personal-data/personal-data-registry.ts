@@ -368,6 +368,15 @@ export const PERSONAL_DATA_REGISTRY: readonly PersonalDataEntry[] = [
     hold: 'none',
   },
   {
+    model: 'ReceiptObjectSweep',
+    personalData: false,
+    tie: 'none',
+    deletion: { kind: 'none', reason: 'where the orphan sweep of the receipt bucket goes on: a few characters of an object key, no user id (ADR-0123)' },
+    export: { kind: 'none', reason: 'no personal data' },
+    takeover: { kind: 'none', reason: 'no personal data' },
+    hold: 'none',
+  },
+  {
     model: 'Jwks',
     personalData: false,
     tie: 'none',

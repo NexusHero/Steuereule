@@ -4,13 +4,21 @@ import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypte
 import { EnvelopeCryptoService } from './envelope-crypto.service.js'
 import type { AllowedReceiptMimeType } from './magic-bytes.js'
 import { OBJECT_STORE, receiptObjectKey, type ObjectStore } from './object-store.js'
-import type { PutReceiptFileInput, StoragePort, StoredContentKey, StoredReceiptMeta, StoredReceiptObject, StoredReceiptUsage } from './storage.port.js'
+import type { PreparedReceiptMove, PutReceiptFileInput, StoragePort, StoredContentKey, StoredReceiptMeta, StoredReceiptObject, StoredReceiptUsage } from './storage.port.js'
 
 /**
  * Prisma types bytes as `Uint8Array<ArrayBuffer>`, which a Node Buffer is at runtime (never shared memory); the
  * cast keeps the 12-byte IV and 16-byte tag from being copied once more.
  */
 const asBytes = (buffer: Buffer): Uint8Array<ArrayBuffer> => buffer as Uint8Array<ArrayBuffer>
+
+interface WrittenObject {
+  readonly objectKey: string
+  readonly keyVersion: number
+  readonly contentMac: string
+  readonly iv: Buffer
+  readonly authTag: Buffer
+}
 
 /**
  * The receipt files in the object store, their rows in the database (ADR-0123). The order of the writes is what
@@ -37,31 +45,34 @@ export class ObjectStorageReceiptAdapter implements StoragePort {
   }
 
   async put(input: PutReceiptFileInput): Promise<StoredReceiptMeta> {
-    const { wrappedDek, keyVersion } = await this.ensureUserKey(input.userId)
-    const encrypted = this.crypto.encryptForUser({
-      userId: input.userId,
-      receiptId: input.receiptId,
-      wrappedDek,
-      keyVersion,
-      plainBytes: input.buffer,
-    })
-    const objectKey = receiptObjectKey(input.userId, input.receiptId)
+    const written = await this.writeObject(input.userId, input.receiptId, input.buffer)
+    // A new row only: a Beleg gets its file once. A second write for the same Beleg fails here and leaves its
+    // object to the orphan sweep; the object the existing row names is untouched.
+    await this.prisma.receiptFile.create({ data: { receiptId: input.receiptId, ...this.rowOf(input.userId, input.mimeType, input.buffer.length, written) } })
+    return { mimeType: input.mimeType, byteLength: input.buffer.length, contentMac: written.contentMac }
+  }
+
+  /** Encrypts the file for its owner and writes it under a key of its own; nothing in the database yet. */
+  private async writeObject(userId: string, receiptId: string, plainBytes: Buffer): Promise<WrittenObject> {
+    const { wrappedDek, keyVersion } = await this.ensureUserKey(userId)
+    const encrypted = this.crypto.encryptForUser({ userId, receiptId, wrappedDek, keyVersion, plainBytes })
+    const objectKey = receiptObjectKey(userId, receiptId)
     await this.objects.put(objectKey, encrypted.cipherBytes)
+    return { objectKey, keyVersion, contentMac: encrypted.contentMac, iv: encrypted.iv, authTag: encrypted.authTag }
+  }
 
-    const row = {
+  private rowOf(userId: string, mimeType: string, byteLength: number, written: WrittenObject) {
+    return {
       // The row belongs to whoever it is encrypted for.
-      userId: input.userId,
-      mimeType: input.mimeType,
-      byteLength: input.buffer.length,
-      contentMac: encrypted.contentMac,
-      iv: asBytes(encrypted.iv),
-      authTag: asBytes(encrypted.authTag),
-      objectKey,
-      keyVersion,
+      userId,
+      mimeType,
+      byteLength,
+      contentMac: written.contentMac,
+      iv: asBytes(written.iv),
+      authTag: asBytes(written.authTag),
+      objectKey: written.objectKey,
+      keyVersion: written.keyVersion,
     }
-    await this.prisma.receiptFile.upsert({ where: { receiptId: input.receiptId }, update: row, create: { receiptId: input.receiptId, ...row } })
-
-    return { mimeType: input.mimeType, byteLength: input.buffer.length, contentMac: encrypted.contentMac }
   }
 
   async usage(userId: string): Promise<StoredReceiptUsage> {
@@ -102,15 +113,24 @@ export class ObjectStorageReceiptAdapter implements StoragePort {
     return this.prisma.receiptFile.findMany({ where: { userId }, select: { receiptId: true, contentMac: true } })
   }
 
-  async move(fromUserId: string, toUserId: string, receiptId: string): Promise<string | null> {
+  async prepareMove(fromUserId: string, toUserId: string, receiptId: string): Promise<PreparedReceiptMove | null> {
     const fileRow = await this.prisma.receiptFile.findFirst({ where: { receiptId, userId: fromUserId }, select: { objectKey: true } })
     if (fileRow === null) return null
     const stored = await this.get(fromUserId, receiptId)
     // The row is there but the file cannot be opened (no key, no object): nothing to carry over; the row moves
     // with the receipt and keeps answering "file missing".
     if (stored === null) return null
-    await this.put({ userId: toUserId, receiptId, buffer: stored.buffer, mimeType: stored.meta.mimeType })
-    return fileRow.objectKey
+    const written = await this.writeObject(toUserId, receiptId, stored.buffer)
+    return { receiptId, fromUserId, fromObjectKey: fileRow.objectKey, toObjectKey: written.objectKey, row: this.rowOf(toUserId, stored.meta.mimeType, stored.buffer.length, written) }
+  }
+
+  async commitMove(prepared: PreparedReceiptMove): Promise<boolean> {
+    // Only the row this move read: one that another takeover switched meanwhile names another object and is left as it is.
+    const { count } = await this.prisma.receiptFile.updateMany({
+      where: { receiptId: prepared.receiptId, userId: prepared.fromUserId, objectKey: prepared.fromObjectKey },
+      data: prepared.row,
+    })
+    return count === 1
   }
 
   async delete(userId: string, receiptId: string): Promise<boolean> {

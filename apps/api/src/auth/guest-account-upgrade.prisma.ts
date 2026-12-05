@@ -9,6 +9,7 @@ import { delegateName, entriesWhere, type PersonalDataEntry } from '../personal-
 import { shadowIdOf } from '../common/person-ids.js'
 import { resolveGuestSessionSecret, verifyGuestSession } from './guest-session.js'
 import { GUEST_SESSION_COOKIE } from './user-context.guard.js'
+import type { PreparedReceiptMove, StoragePort } from '../storage/storage.port.js'
 
 type TransactionClient = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0]
 
@@ -16,12 +17,11 @@ interface MovableTable extends OwnedRowDelegate {
   count(args: { where: Record<string, unknown> }): Promise<number>
 }
 
-/** Re-encrypts one guest receipt file for the account (the bytes are bound to the owner's key and id, ADR-0059). */
-/** The part of the StoragePort the takeover uses: move into a new object, discard the old one after the commit. */
-export interface ReceiptFileMover {
-  move(fromUserId: string, toUserId: string, receiptId: string): Promise<string | null>
-  discardObjects(objectKeys: readonly string[]): Promise<void>
-}
+/**
+ * The part of the StoragePort the takeover uses (ADR-0123 §4): re-encrypt a guest's file for the account into a new
+ * object before the transaction, switch its row inside it, discard the object no row names after the commit.
+ */
+export type ReceiptFileMover = Pick<StoragePort, 'prepareMove' | 'commitMove' | 'discardObjects'>
 
 const table = (tx: TransactionClient, entry: PersonalDataEntry): MovableTable =>
   (tx as unknown as Record<string, MovableTable>)[delegateName(entry.model)]!
@@ -32,9 +32,6 @@ export interface TakeoverResult {
   /** Receipts that stayed with the guest, row and file, because the file could not be stored for the account. */
   readonly receiptsLeftBehind: readonly string[]
 }
-
-/** A file of up to 10 MB is decrypted, encrypted and written in the receipt's transaction. */
-const RECEIPT_MOVE_TIMEOUT_MS = 30_000
 
 /**
  * REQ-006 / API-20: the first confirmed sign-in takes the guest's data into the account. Which tables move,
@@ -127,9 +124,11 @@ async function moveGuestTables(prisma: PrismaClient, guestUserId: string, accoun
 /**
  * Registry step `receipts` (Receipt and ReceiptFile). The file's bytes are bound to their owner by the key and
  * the AAD (ADR-0059), so they are decrypted under the guest's key and stored again under the account's, into a
- * new object (ADR-0123 §4). The row that points at it joins the transaction that moves the receipt's row; the
- * guest's object is removed only after that commit. A rollback leaves the new object without a row, and the
- * account's key in the keystore database: both harmless, the orphan sweep removes the object.
+ * new object, before the transaction (ADR-0123 §4): no bucket request holds a database transaction open. Inside
+ * it the file's row is switched to that object, only if it still names the object that was read, together with
+ * the receipt's row. After the commit the object no row names any more is discarded: the guest's when the switch
+ * went through, the prepared one when another takeover running at the same time was first. A rollback leaves the
+ * prepared object to the orphan sweep and the account's key in the keystore database, both harmless.
  */
 async function moveGuestReceipts(prisma: PrismaClient, guestUserId: string, accountUserId: string, files?: ReceiptFileMover): Promise<string[]> {
   const receiptIds = (await prisma.receipt.findMany({ where: { userId: guestUserId }, select: { id: true }, orderBy: { id: 'asc' } })).map((receipt) => receipt.id)
@@ -137,16 +136,15 @@ async function moveGuestReceipts(prisma: PrismaClient, guestUserId: string, acco
   let moved = 0
   for (const receiptId of receiptIds) {
     try {
-      const replaced = await prisma.$transaction(
-        (tx) =>
-          joinTransaction(tx, async () => {
-            const oldObject = files ? await files.move(guestUserId, accountUserId, receiptId) : null
-            await moveOwnedRows(tx.receipt as unknown as OwnedRowDelegate, 'Receipt', { id: receiptId, userId: guestUserId }, accountUserId)
-            return oldObject
-          }),
-        { timeout: RECEIPT_MOVE_TIMEOUT_MS },
+      const prepared: PreparedReceiptMove | null = files ? await files.prepareMove(guestUserId, accountUserId, receiptId) : null
+      const switched = await prisma.$transaction((tx) =>
+        joinTransaction(tx, async () => {
+          const fileSwitched = files !== undefined && prepared !== null ? await files.commitMove(prepared) : false
+          await moveOwnedRows(tx.receipt as unknown as OwnedRowDelegate, 'Receipt', { id: receiptId, userId: guestUserId }, accountUserId)
+          return fileSwitched
+        }),
       )
-      if (files && replaced !== null) await files.discardObjects([replaced])
+      if (files !== undefined && prepared !== null) await files.discardObjects([switched ? prepared.fromObjectKey : prepared.toObjectKey])
       moved += 1
     } catch {
       leftBehind.push(receiptId)
