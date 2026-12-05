@@ -531,6 +531,25 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
       expect(infraTf).not.toMatch(/roles\/storage\.(admin|objectAdmin)/)
     })
 
+    it('ADR-0124: clamd runs as a sidecar of the API, the same image as compose, reached on the loopback only', () => {
+      const apiDeploy = stepFrom('gcloud run deploy steuereule-api')
+      const api = apiDeploy.slice(apiDeploy.indexOf('--container api'), apiDeploy.indexOf('--container clamav'))
+      const sidecar = apiDeploy.slice(apiDeploy.indexOf('--container clamav'))
+      expect(api).toMatch(/--image "\$API_IMAGE" --port 8080/)
+      // The env vars and secrets belong to the API container, not to the scanner.
+      expect(api).toMatch(/--update-secrets "\$API_SECRETS"/)
+      expect(sidecar).not.toMatch(/--update-secrets|--port/)
+      expect(sidecar).toMatch(/--image "\$CLAMAV_IMAGE"/)
+      expect(sidecar).toMatch(/--startup-probe "tcpSocket\.port=3310,/)
+      const deployImage = /^CLAMAV_IMAGE='docker\.io\/(clamav\/clamav:[^']+@sha256:[0-9a-f]{64})'$/m.exec(read('scripts/deploy/deploy-api.sh'))?.[1]
+      const composeImage = /^ {2}clamav:\n {4}image: (\S+)$/m.exec(read('docker-compose.yml'))?.[1]
+      expect(deployImage).toBeDefined()
+      expect(deployImage).toBe(composeImage)
+      // No clamd host on the deployment: the API's default is the sidecar on 127.0.0.1.
+      expect(apiEnvFlag).not.toMatch(/MALWARE_SCAN_/)
+      expect(variablesTf).toMatch(/variable "egress_allowed_fqdns"[\s\S]*?"database\.clamav\.net",[\s\S]*?\n\}/)
+    })
+
     it('the deploy runs the GCS driver on the bucket the wizard takes from the OpenTofu output', () => {
       const pairs = gcloudEnvPairs(apiEnvFlag)
       expect(pairs.RECEIPT_STORAGE_DRIVER).toBe('gcs')
@@ -574,13 +593,18 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
         expect(apiEnv).toMatch(/^ {2}RECEIPT_STORAGE_S3_ACCESS_KEY_ID: \$\{RECEIPT_STORAGE_S3_ACCESS_KEY_ID\}$/m)
         expect(apiEnv).toMatch(/^ {2}RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY: \$\{RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY\}$/m)
         expect(api).toMatch(/minio-init:\n\s+condition: service_completed_successfully/)
+        // ADR-0124: the scan over the compose network, and the API waits until clamd can give a verdict.
+        expect(apiEnv).toMatch(/^ {2}MALWARE_SCAN_CLAMD_HOST: clamav$/m)
+        expect(api).toMatch(/clamav:\n\s+condition: service_healthy/)
         expect(envExample).toMatch(/^RECEIPT_STORAGE_DRIVER=s3$/m)
         expect(envExample).toMatch(/^RECEIPT_STORAGE_BUCKET=steuereule-receipts$/m)
       })
     })
 
-    it('CI: every job that boots the API or runs its integration tier starts the bucket first', () => {
-      const action = read('.github/actions/start-object-storage/action.yml')
+    it('CI: every job that boots the API or runs its integration tier starts the bucket and clamd first', () => {
+      const action = read('.github/actions/start-receipt-services/action.yml')
+      // ADR-0124: uploads are refused without a verdict, so the job waits until clamd has loaded its signatures.
+      expect(action).toMatch(/docker compose -f docker-compose\.yml up -d --wait clamav$/m)
       expect(action).toMatch(/docker compose -f docker-compose\.yml up -d --wait minio$/m)
       expect(action).toMatch(/docker compose -f docker-compose\.yml run --rm --no-deps minio-init$/m)
       const bootsApi = /dist\/main\.js|test:integration|test:live|loadtest-seed/
@@ -591,16 +615,16 @@ describe('deployment wiring: every production value reaches the runtime (beta P1
           const first = job.search(bootsApi)
           if (first === -1) continue
           jobs += 1
-          const started = job.indexOf('uses: ./.github/actions/start-object-storage')
+          const started = job.indexOf('uses: ./.github/actions/start-receipt-services')
           expect(started, `${name} ${job.split('\n')[0]?.trim()}`).toBeGreaterThan(-1)
-          expect(started, `${name} ${job.split('\n')[0]?.trim()} starts the bucket before the API`).toBeLessThan(first)
+          expect(started, `${name} ${job.split('\n')[0]?.trim()} starts the bucket and clamd before the API`).toBeLessThan(first)
         }
       }
       expect(jobs).toBeGreaterThanOrEqual(8)
       const integration = read('.github/workflows/quality.yml').split(/\n(?=  [\w-]+:\n)/).find((job) => job.startsWith('  integration:')) ?? ''
       expect(integration).toMatch(/CONTRACT_S3_ENDPOINT: http:\/\/localhost:9000/)
       expect(integration).toMatch(/CONTRACT_GCS_ENDPOINT: http:\/\/localhost:4443/)
-      expect(integration).toMatch(/start-object-storage\n\s+with:\n\s+gcs-emulator: 'true'/)
+      expect(integration).toMatch(/start-receipt-services\n\s+with:\n\s+gcs-emulator: 'true'/)
     })
   })
 

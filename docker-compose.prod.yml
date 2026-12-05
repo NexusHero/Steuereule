@@ -75,6 +75,9 @@ x-api-env: &api-env
   RECEIPT_STORAGE_S3_FORCE_PATH_STYLE: 'true'
   RECEIPT_STORAGE_S3_ACCESS_KEY_ID: ${RECEIPT_STORAGE_S3_ACCESS_KEY_ID}
   RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY: ${RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY}
+  # The malware scan (ADR-0124): the clamav service of the base compose file, over the compose network. This stack is
+  # local only; a deployment refuses any clamd host but the loopback, because the file reaches clamd as plaintext.
+  MALWARE_SCAN_CLAMD_HOST: clamav
   # KI-Modell-Schlüssel für Steuerberater-Assistenten (Eulen-Modus, ADR-0066)
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
   GEMINI_API_KEY: ${GEMINI_API_KEY:-}
@@ -121,6 +124,9 @@ services:
       # The receipt bucket exists before the first upload (minio-init of the base file creates it).
       minio-init:
         condition: service_completed_successfully
+      # Uploads are refused while clamd has no verdict; waiting for it keeps the first upload from being one of them.
+      clamav:
+        condition: service_healthy
       mailpit:
         condition: service_started
       redis:

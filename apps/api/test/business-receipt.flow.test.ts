@@ -14,6 +14,7 @@ import { ReceiptService } from '../src/receipt/receipt.service.js'
 import { FakeAuditRepository } from './fakes/fake-audit.repository.js'
 import { FakeReceiptRepository } from './fakes/fake-receipt.repository.js'
 import { InMemoryStorageAdapter } from './fakes/in-memory-storage.adapter.js'
+import { FakeMalwareScanner } from './fakes/fake-malware-scanner.js'
 
 const PDF = Buffer.from('%PDF-1.4\n%âãÏÓ\n1 0 obj\n<<>>\nendobj\n')
 const INVOICE = 'Übersetzungsbüro Muster\nRechnung Nr. RE-2025-7\nRechnungsdatum: 02.04.2025\nÜbersetzung Vertrag\nGesamtbetrag 1.190,00 EUR\nUSt 19 %'
@@ -29,7 +30,7 @@ describe('business receipts through the one Beleg upload (ADR-0101 §6)', () => 
 
   it('the upload stores the direction and files the Beleg as a Geschäftsbeleg', async () => {
     const repository = new FakeReceiptRepository()
-    const service = new ReceiptService(repository, new AuditService(new FakeAuditRepository()), new InMemoryStorageAdapter())
+    const service = new ReceiptService(repository, new AuditService(new FakeAuditRepository()), new InMemoryStorageAdapter(), new FakeMalwareScanner())
     const uploaded = await service.upload('u', { fileName: 'rechnung.pdf', buffer: PDF, direction: 'einnahme' })
     expect(uploaded).toMatchObject({ kind: 'Geschaeftsbeleg', direction: 'einnahme' })
     await expect(service.upload('u', { fileName: 'x.pdf', buffer: PDF, direction: 'seitwaerts' })).rejects.toMatchObject({ code: 'RECEIPT_DIRECTION_INVALID' })
@@ -37,7 +38,7 @@ describe('business receipts through the one Beleg upload (ADR-0101 §6)', () => 
 
   it('the parse of a stored Geschäftsbeleg goes to the business reader with the stored direction', async () => {
     const repository = new FakeReceiptRepository()
-    const service = new ReceiptService(repository, new AuditService(new FakeAuditRepository()), new InMemoryStorageAdapter())
+    const service = new ReceiptService(repository, new AuditService(new FakeAuditRepository()), new InMemoryStorageAdapter(), new FakeMalwareScanner())
     const uploaded = await service.upload('u', { fileName: 'rechnung.pdf', buffer: PDF, direction: 'einnahme' })
     const registry = new DocumentParseRegistry()
     const seen: ParseReceiptDto[] = []

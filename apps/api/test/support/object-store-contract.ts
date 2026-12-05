@@ -40,7 +40,7 @@ export function objectStoreContract(name: string, create: () => ObjectStore | Pr
       await expect(store.delete(key)).resolves.toBeUndefined()
     })
 
-    it('lists every object across pages, each once, with the time it was written', async () => {
+    it('lists every object across pages, each once, in key order, with the time it was written', async () => {
       const store = await create()
       const base = prefix()
       const keys = [`${base}/a`, `${base}/b`, `${base}/c`, `${base}/d`, `${base}/e`]
@@ -48,18 +48,32 @@ export function objectStoreContract(name: string, create: () => ObjectStore | Pr
       for (const key of keys) await store.put(key, Buffer.from(key))
 
       const seen: string[] = []
-      let token: string | undefined
-      do {
-        const page = await store.list({ pageSize: 2, pageToken: token })
+      let after: string | undefined = base
+      for (;;) {
+        const page = await store.list({ pageSize: 2, startAfter: after })
         expect(page.objects.length).toBeLessThanOrEqual(2)
-        for (const object of page.objects) {
-          if (!object.key.startsWith(base)) continue
+        const mine = page.objects.filter((object) => object.key.startsWith(base))
+        for (const object of mine) {
           seen.push(object.key)
           expect(object.lastModified.getTime()).toBeGreaterThan(before)
         }
-        token = page.nextPageToken
-      } while (token !== undefined)
-      expect(seen.sort()).toEqual(keys)
+        const last = page.objects.at(-1)?.key
+        if (!page.truncated || last === undefined || !last.startsWith(base)) break
+        after = last
+      }
+      expect(seen).toEqual(keys)
+      for (const key of keys) await store.delete(key)
+    })
+
+    it('starts after the given position: not at the key itself, but at the keys it is a prefix of', async () => {
+      const store = await create()
+      const base = prefix()
+      // A string prefix, the way the sweep's stored position is one (`ab` before `abc…`). Not `a` beside `a/b`: an
+      // object and a "folder" of the same name cannot both exist in MinIO, and receipt keys never have that shape.
+      const keys = [`${base}/a`, `${base}/ab`, `${base}/b`]
+      for (const key of keys) await store.put(key, Buffer.from(key))
+      const page = await store.list({ pageSize: 10, startAfter: `${base}/a` })
+      expect(page.objects.map((object) => object.key).filter((key) => key.startsWith(base))).toEqual([`${base}/ab`, `${base}/b`])
       for (const key of keys) await store.delete(key)
     })
   })

@@ -7,6 +7,7 @@ import { ReceiptService } from '../src/receipt/receipt.service.js'
 import { FakeAuditRepository } from './fakes/fake-audit.repository.js'
 import { FakeReceiptRepository } from './fakes/fake-receipt.repository.js'
 import { InMemoryStorageAdapter } from './fakes/in-memory-storage.adapter.js'
+import { FakeMalwareScanner } from './fakes/fake-malware-scanner.js'
 
 const USER = 'user-1'
 const OTHER = 'user-2'
@@ -15,7 +16,7 @@ describe('ReceiptService.listPage', () => {
   let service: ReceiptService
 
   beforeEach(() => {
-    service = new ReceiptService(new FakeReceiptRepository(), new AuditService(new FakeAuditRepository()), new InMemoryStorageAdapter())
+    service = new ReceiptService(new FakeReceiptRepository(), new AuditService(new FakeAuditRepository()), new InMemoryStorageAdapter(), new FakeMalwareScanner())
   })
 
   async function upload(fileName: string, extra: { kind?: 'Lohnausweis' | 'Saeule3a' | 'Steuerbescheid' | 'Sonstiges'; zahlungsdatum?: string; userId?: string } = {}) {

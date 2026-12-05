@@ -9,13 +9,13 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { AppModule } from '../src/app.module.js'
 import { ACCOUNT_DELETION_REPOSITORY, type AccountDeletionRepository } from '../src/account/account-deletion.repository.js'
 import { sweepEndedLegalHolds } from '../src/account/lifecycle-sweeps.prisma.js'
-import { runAsDatabaseUser } from '../src/common/database-identity.js'
+import { runAsDatabaseUser, withSystemDatabaseAccess } from '../src/common/database-identity.js'
 import { personIds, shadowIdOf } from '../src/common/person-ids.js'
 import { upgradeGuestToAccount } from '../src/auth/guest-account-upgrade.prisma.js'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../src/prisma/encrypted-prisma.provider.js'
 import { RECEIPT_REPOSITORY, type ReceiptRepository } from '../src/receipt/receipt.repository.js'
 import { ReceiptService } from '../src/receipt/receipt.service.js'
-import { STORAGE_PORT, type StoragePort } from '../src/storage/storage.port.js'
+import { STORAGE_PORT, type PreparedReceiptMove, type StoragePort } from '../src/storage/storage.port.js'
 import { SUBMISSION_REPOSITORY, type SubmissionRepository } from '../src/submission/submission.repository.js'
 import { UNLOCK_REPOSITORY, type UnlockRepository } from '../src/unlock/unlock.repository.js'
 import { asDatabaseUser, asFixture, fixtureClient } from './support/database-fixture.js'
@@ -237,7 +237,7 @@ describe('account lifecycle — real Postgres (P7)', () => {
     const receipt = await prisma.receipt.create({ data: { userId: guest, fileName: 'quittung.pdf' } })
     await filesOf(guest).put({ userId: guest, receiptId: receipt.id, buffer: Buffer.from('%PDF-1.4 beleg'), mimeType: 'application/pdf' })
 
-    const failing = { move: async () => Promise.reject(new Error('keystore unavailable')), discardObjects: async () => {} }
+    const failing = { prepareMove: async () => Promise.reject(new Error('keystore unavailable')), commitMove: async () => false, discardObjects: async () => {} }
     await expect(upgradeGuestToAccount(appPrisma as never, guest, account, failing)).resolves.toEqual({ complete: false, receiptsLeftBehind: [receipt.id] })
     expect(await prisma.receipt.findUnique({ where: { id: receipt.id } })).toMatchObject({ userId: guest })
     expect((await filesOf(guest).get(guest, receipt.id))?.buffer.toString()).toBe('%PDF-1.4 beleg')
@@ -253,17 +253,36 @@ describe('account lifecycle — real Postgres (P7)', () => {
     const receipt = await prisma.receipt.create({ data: { userId: guest, fileName: 'quittung.pdf' } })
     await filesOf(guest).put({ userId: guest, receiptId: receipt.id, buffer: Buffer.from('%PDF-1.4 beleg'), mimeType: 'application/pdf' })
 
-    // The real file move, then a failure before the row moves: the transaction takes the row back; the account's new
-    // object has no row and waits for the orphan sweep, the guest's object is not discarded.
+    // The real file move, then a failure before the receipt row moves: the transaction takes the file row back; the
+    // account's new object has no row and waits for the orphan sweep, the guest's object is not discarded.
     const discarded: string[] = []
     const thenFails = {
-      move: async (from: string, to: string, id: string) => (await files.move(from, to, id), Promise.reject(new Error('interrupted'))),
+      prepareMove: files.prepareMove.bind(files),
+      commitMove: async (prepared: PreparedReceiptMove) => (await files.commitMove(prepared), Promise.reject(new Error('interrupted'))),
       discardObjects: async (keys: readonly string[]) => void discarded.push(...keys),
     }
     await expect(upgradeGuestToAccount(appPrisma as never, guest, account, thenFails)).resolves.toMatchObject({ complete: false })
     expect((await filesOf(guest).get(guest, receipt.id))?.buffer.toString()).toBe('%PDF-1.4 beleg')
     expect(await filesOf(account).get(account, receipt.id)).toBeNull()
     expect(discarded).toEqual([])
+  })
+
+  it('API-20: of two takeovers of one guest file at the same time, the first switch wins and the file stays readable', async () => {
+    const guest = newGuest()
+    const account = await newAccount()
+    const receipt = await prisma.receipt.create({ data: { userId: guest, fileName: 'quittung.pdf' } })
+    await filesOf(guest).put({ userId: guest, receiptId: receipt.id, buffer: Buffer.from('%PDF-1.4 beleg'), mimeType: 'application/pdf' })
+
+    // Both read the guest's file and write their own object before either switches the row (ADR-0123 §4).
+    // The takeover's own system path (P11), as upgradeGuestToAccount runs it.
+    const takeover = <T>(work: () => Promise<T>) => withSystemDatabaseAccess('guest-takeover', work)
+    const first = (await takeover(() => files.prepareMove(guest, account, receipt.id)))!
+    const second = (await takeover(() => files.prepareMove(guest, account, receipt.id)))!
+    expect(first.toObjectKey).not.toBe(second.toObjectKey)
+    await expect(takeover(() => files.commitMove(first))).resolves.toBe(true)
+    await expect(takeover(() => files.commitMove(second))).resolves.toBe(false)
+
+    expect((await filesOf(account).get(account, receipt.id))?.buffer.toString()).toBe('%PDF-1.4 beleg')
   })
 
   it('API-20: what the guest recorded for Person B moves to the account\'s shadow id of the year', async () => {

@@ -375,6 +375,7 @@ const EXPECTED_CURSORS: Record<string, string> = {
   AssistantTask: 'id',
   OwlEffect: 'id',
   ReceiptFile: 'id',
+  ReceiptObjectSweep: 'id',
 }
 
 describe('encrypted/hashed field set (#325) — derived from SCHEMA_MODEL, not comment text', () => {

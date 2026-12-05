@@ -309,6 +309,7 @@
   "receipt -> common",
   "receipt -> ki",
   "receipt -> llm",
+  "receipt -> malware-scan",
   "receipt -> prisma",
   "receipt -> rate-limit",
   "receipt -> storage",

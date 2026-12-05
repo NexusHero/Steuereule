@@ -35,6 +35,7 @@ import type { CommuteRepository } from '../src/commute/commute.repository.js'
 import { taxCaseReaderOver } from '../src/tax-case/repository-tax-case.reader.js'
 import { confirmAsShown } from './support/confirm-as-shown.js'
 import { connectMcpService } from './support/mcp-client.js'
+import { FakeMalwareScanner } from './fakes/fake-malware-scanner.js'
 
 const USER = 'user-mcp-1'
 const YEAR = 2025
@@ -129,7 +130,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
       auditService,
     )
 
-    receiptService = new ReceiptService(receiptRepo, auditService, new InMemoryStorageAdapter())
+    receiptService = new ReceiptService(receiptRepo, auditService, new InMemoryStorageAdapter(), new FakeMalwareScanner())
 
     limiter = new McpRateLimiter()
   })

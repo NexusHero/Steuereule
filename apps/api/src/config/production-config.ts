@@ -74,6 +74,9 @@ const DEV_GOOGLE_CLIENT_SECRET = 'dev-only-google-client-secret'
 const DEV_S3_ACCESS_KEY_ID = 'steuereule'
 const DEV_S3_SECRET_ACCESS_KEY = 'steuereule-dev-secret'
 
+/** LOOPBACK_HOSTS of malware-scan/malware-scan-config.ts (test/malware-scan-config.test.ts keeps the two equal). */
+export const CLAMD_LOOPBACK_HOSTS: readonly string[] = ['localhost', '127.0.0.1', '::1']
+
 const MIN_SECRET_LENGTH = 32
 const FIELD_KEY_PATTERN = /^k1\.aesgcm256\.[A-Za-z0-9+/]{43}=$/
 
@@ -291,6 +294,10 @@ export const API_PRODUCTION_SETTINGS: readonly ProductionSetting[] = [
   { name: 'RECEIPT_STORAGE_S3_FORCE_PATH_STYLE', source: 'operator', need: 'optional', format: '"true" or "false"; unset = false (virtual-hosted style)', check: (value) => (value === 'true' || value === 'false' ? undefined : 'neither "true" nor "false"') },
   { name: 'RECEIPT_STORAGE_S3_ACCESS_KEY_ID', source: 'secret-manager', need: 'optional', format: 'access key of the S3 provider; unset = the SDK credential chain', secret: true, knownDevValues: [DEV_S3_ACCESS_KEY_ID] },
   { name: 'RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY', source: 'secret-manager', need: 'optional', format: 'secret key of the S3 provider, set with the access key', secret: true, knownDevValues: [DEV_S3_SECRET_ACCESS_KEY] },
+  // The malware scan (ADR-0124): clamd as a sidecar of the Cloud Run instance, on the loopback. The file reaches it
+  // as plaintext, so a deployment refuses any other host; the local production stack names its compose service.
+  { name: 'MALWARE_SCAN_CLAMD_HOST', source: 'operator', need: 'optional', format: 'host of clamd; unset = 127.0.0.1 (the sidecar); a deployment accepts only the loopback', check: (value, { deployment }) => (deployment && !CLAMD_LOOPBACK_HOSTS.includes(value) ? 'must be the loopback on a deployment: the file reaches clamd as plaintext' : undefined) },
+  { name: 'MALWARE_SCAN_CLAMD_PORT', source: 'operator', need: 'optional', format: 'TCP port of clamd; unset = 3310', check: (value) => (/^\d{1,5}$/.test(value) && Number(value) >= 1 && Number(value) <= 65535 ? undefined : 'not a TCP port') },
 
   // ── Payment (ADR-0101): all or nothing; required on a deployment, so the last step never dead-ends ──
   { name: 'STRIPE_SECRET_KEY', source: 'secret-manager', need: 'deployment', format: 'sk_test_… / sk_live_… (or a restricted rk_ key)', check: prefixed('sk_test_', 'sk_live_', 'rk_test_', 'rk_live_'), secret: true },

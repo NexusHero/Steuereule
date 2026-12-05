@@ -65,8 +65,13 @@
 </tr>
 <tr>
 <td align="left">Receipt files</td>
-<td align="left">a private Cloud Storage bucket per environment in <code>europe-west4</code> holding only the ciphertext of each receipt file, under <code>{userId}/{receiptId}</code>; the metadata stays in Cloud SQL (table <code>BelegDatei</code>), the files are no longer in the database or its backups. Only the API&#39;s service account may read, write and delete objects (<code>roles/storage.objectUser</code> on the bucket), with its own identity and no stored key. Soft delete keeps a deleted object for 7 days, the window of the database&#39;s point-in-time recovery; after a restore to an earlier point, a file deleted more than 7 days before is gone and the API answers 404 <code>BELEG_DATEI_NOT_FOUND</code>. Locally, in CI and in E2E: MinIO through the S3 driver</td>
+<td align="left">a private Cloud Storage bucket per environment in <code>europe-west4</code> holding only the ciphertext of each receipt file, under <code>{userId}/{receiptId}/{write}</code>, a key of its own for every write; the metadata stays in Cloud SQL (table <code>BelegDatei</code>), the files are no longer in the database or its backups. Only the API&#39;s service account may read, write and delete objects (<code>roles/storage.objectUser</code> on the bucket), with its own identity and no stored key. Soft delete keeps a deleted object for 7 days, the window of the database&#39;s point-in-time recovery; after a restore to an earlier point, a file deleted more than 7 days before is gone and the API answers 404 <code>BELEG_DATEI_NOT_FOUND</code>. Locally, in CI and in E2E: MinIO through the S3 driver</td>
 <td align="left"><code>infra/gcp/receipts.tf</code>, ADR-0123</td>
+</tr>
+<tr>
+<td align="left">Malware scan</td>
+<td align="left">ClamAV&#39;s clamd as a second container (sidecar) of every API instance, 1 CPU and 3 GiB, reached by the API on <code>127.0.0.1:3310</code> only, so a file is scanned as plaintext without leaving the instance. Every upload is scanned before anything is stored; a finding (422) or no verdict (503, e.g. for up to a minute after a cold start while the signatures load) refuses it. freshclam in the sidecar updates the signatures from <code>database.clamav.net</code>. Locally, in CI and in E2E: the <code>clamav</code> service of <code>docker-compose.yml</code>, the same image</td>
+<td align="left"><code>scripts/deploy/deploy-api.sh</code>, <a href="adr/0124-receipt-malware-scan.html">ADR-0124</a></td>
 </tr>
 <tr>
 <td align="left">Redis</td>

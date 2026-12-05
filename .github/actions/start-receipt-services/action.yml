@@ -1,7 +1,8 @@
-name: Start the receipt object storage
+name: Start the receipt services
 description: >-
-  Starts the MinIO of docker-compose.yml on localhost:9000 and creates the private bucket steuereule-receipts with
-  its one-shot minio-init service (ADR-0123). A job that boots the API on the runner then needs no
+  Starts what a receipt upload needs on the runner: ClamAV's clamd of docker-compose.yml on localhost:3310, which
+  scans every uploaded file (ADR-0124), and the MinIO on localhost:9000 with the private bucket steuereule-receipts,
+  created by its one-shot minio-init service (ADR-0123). A job that boots the API on the runner then needs no
   RECEIPT_STORAGE_* value: outside production the API defaults to exactly this endpoint, bucket and login
   (steuereule / steuereule-dev-secret, apps/api/.env.example). Optionally also starts the GCS emulator of the
   compose profile `contract` on localhost:4443 for the object-store contract test. Needs the checkout. The same
@@ -13,6 +14,11 @@ inputs:
 runs:
   using: composite
   steps:
+    # First, as it takes longest: compose starts it in the background and the bucket steps run while clamd loads its
+    # signatures. The API needs no MALWARE_SCAN_* value: it defaults to 127.0.0.1:3310.
+    - name: ClamAV starting
+      shell: bash
+      run: docker compose -f docker-compose.yml up -d clamav
     # GitHub service containers cannot pass a command to an image, and MinIO needs `server /data`; compose can, and
     # its healthcheck is what --wait waits for.
     - name: MinIO up and healthy
@@ -26,7 +32,10 @@ runs:
       if: inputs.gcs-emulator == 'true'
       shell: bash
       run: docker compose -f docker-compose.yml --profile contract up -d --wait fake-gcs
-    - name: Both answer on the runner's loopback
+    - name: ClamAV healthy (signatures loaded)
+      shell: bash
+      run: docker compose -f docker-compose.yml up -d --wait clamav
+    - name: Bucket and emulator answer on the runner's loopback
       shell: bash
       env:
         GCS_EMULATOR: ${{ inputs.gcs-emulator }}

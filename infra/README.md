@@ -179,7 +179,7 @@ backup has expired. Receipt files and `HouseholdPerson.sealed` use the keystore 
 - **The deploy merges, it does not replace (OPS-12).** The API service is updated with `--update-env-vars` and
   `--update-secrets`. The values the workflow sets are rewritten on every deploy; anything set by hand
   (`AI_KILL_SWITCH`, model choice, daily limits) survives. Remove a hand-set value with
-  `gcloud run services update steuereule-api --remove-env-vars NAME`. Moving every runtime value into OpenTofu
+  `gcloud run services update steuereule-api --container api --remove-env-vars NAME`. Moving every runtime value into OpenTofu
   was the alternative; it would mean managing the Cloud Run service in OpenTofu too, which today belongs to the
   workflow.
 - **Redis is required on a deployment (OPS-7).** Without it every rate limit and the daily AI cost cap would count
@@ -201,7 +201,7 @@ backup has expired. Receipt files and `HouseholdPerson.sealed` use the keystore 
 ### Values set by hand
 
 Each of these has a default in code and is set, when needed, with
-`gcloud run services update steuereule-api --update-env-vars NAME=value`; the deploy keeps it (OPS-12). The
+`gcloud run services update steuereule-api --container api --update-env-vars NAME=value`; the deploy keeps it (OPS-12). The
 format and the production rule of each are in `apps/api/src/config/production-config.ts` (source `operator`),
 and the API refuses to start with a value it would otherwise ignore.
 
@@ -252,6 +252,8 @@ and the API refuses to start with a value it would otherwise ignore.
   S3 driver of a self-hosted deployment, unused on Cloud Run: `RECEIPT_STORAGE_S3_ENDPOINT` (unset: AWS),
   `RECEIPT_STORAGE_S3_REGION` (unset: `eu-central-1`), `RECEIPT_STORAGE_S3_FORCE_PATH_STYLE` (unset: `false`); its
   login is in the optional secrets `RECEIPT_STORAGE_S3_ACCESS_KEY_ID` and `RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY`.
+- Malware scan (ADR-0124): `MALWARE_SCAN_CLAMD_HOST` (unset: `127.0.0.1`, the clamav sidecar; a deployment refuses
+  any host but the loopback) and `MALWARE_SCAN_CLAMD_PORT` (unset: `3310`). Neither is needed on Cloud Run.
 
 ### Per-user field keys (ADR-0110)
 
@@ -327,7 +329,7 @@ not cover: [docs/sre/incident-runbook.html#backup-drill](../docs/sre/incident-ru
 ### Receipt files in Cloud Storage (`receipts.tf`, ADR-0123)
 
 Receipt files are no longer stored in Cloud SQL. The API encrypts each file per user (ADR-0059) and writes only the
-ciphertext to the bucket `<project id>-receipts`, under the key `{userId}/{receiptId}`; the metadata (name, type,
+ciphertext to the bucket `<project id>-receipts`, under the key `{userId}/{receiptId}/{write}`, new for every write; the metadata (name, type,
 size, which receipt it belongs to) stays in the table `BelegDatei`. The keys that decrypt a file stay in the keystore
 instance, so deleting a user's key still makes their files unreadable everywhere, soft-deleted copies included.
 
@@ -350,7 +352,7 @@ instance, so deleting a user's key still makes their files unreadable everywhere
   BELEG_DATEI_NOT_FOUND` when the file is requested. A file deleted by account deletion should stay deleted:
   restore only the objects the incident lost.
 - **Locally, in CI and in E2E** the same API code runs the S3 driver against MinIO (`docker-compose.yml`, services
-  `minio` and `minio-init`); CI starts it with `.github/actions/start-object-storage`. The S3 driver also serves a
+  `minio` and `minio-init`); CI starts it with `.github/actions/start-receipt-services`. The S3 driver also serves a
   self-hosted deployment with any S3 provider, with its keys in the environment.
 
 ### Signed images and attestations

@@ -57,6 +57,10 @@
 // without docker sets RECEIPT_STORAGE_S3_ENDPOINT (with RECEIPT_STORAGE_BUCKET and the RECEIPT_STORAGE_S3_* login, if
 // they differ from the API's development defaults) to a reachable S3 endpoint whose bucket exists; BOOT mode then
 // checks that the endpoint answers and starts no MinIO of its own.
+//
+// THE MALWARE SCAN (ADR-0124): every upload is scanned by ClamAV's clamd, and refused while clamd gives no verdict.
+// BOOT mode starts the `clamav` service of docker-compose.yml and waits until its signatures are loaded. A caller
+// without docker points MALWARE_SCAN_CLAMD_HOST (and MALWARE_SCAN_CLAMD_PORT) at a running clamd instead.
 import { execSync, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -75,12 +79,16 @@ const DEFAULTS = {
   // An image pull plus MinIO's start; `docker compose up --wait` returns as soon as the healthcheck passes.
   objectStorageStartTimeoutMs: 180_000,
   objectStorageReachableTimeoutMs: 10_000,
+  // An image pull plus loading the signature database, which takes up to a minute.
+  malwareScannerStartTimeoutMs: 300_000,
 }
 
 const COMPOSE = 'docker compose -f docker-compose.yml -f docker-compose.e2e.yml'
 // The API's development default endpoint is http://localhost:9000; E2E_MINIO_PORT moves the published port for a
 // second stack booted side by side (#114), and the API is then told the endpoint explicitly.
 const DEFAULT_MINIO_PORT = 9000
+// The API's default clamd port on 127.0.0.1 (apps/api/src/malware-scan/malware-scan-config.ts); E2E_CLAMD_PORT moves it.
+const DEFAULT_CLAMD_PORT = 3310
 
 /**
  * Runs a shell command, streaming nothing (captured), throwing with both stdout and stderr on a
@@ -246,6 +254,37 @@ async function startObjectStorage() {
   }
 }
 
+/**
+ * BOOT MODE step 3 — the malware scan (ADR-0124, see this file's header comment). Returns the API environment it
+ * implies and a teardown fn.
+ */
+async function startMalwareScanner() {
+  if (process.env.MALWARE_SCAN_CLAMD_HOST) {
+    console.log(`[stack] Malware scan: clamd at ${process.env.MALWARE_SCAN_CLAMD_HOST}:${process.env.MALWARE_SCAN_CLAMD_PORT ?? DEFAULT_CLAMD_PORT} from MALWARE_SCAN_CLAMD_HOST (none started).`)
+    return { apiEnv: {}, teardown: async () => {} }
+  }
+  const clamdPort = process.env.E2E_CLAMD_PORT ? Number(process.env.E2E_CLAMD_PORT) : DEFAULT_CLAMD_PORT
+  if (!Number.isInteger(clamdPort) || clamdPort < 1 || clamdPort > 65535) {
+    throw new Error(`stack.mjs: E2E_CLAMD_PORT must be a TCP port, got ${JSON.stringify(process.env.E2E_CLAMD_PORT)}.`)
+  }
+  const composeEnv = { ...process.env, CLAMD_PORT: String(clamdPort) }
+  try {
+    run(`${COMPOSE} up -d --wait clamav`, { env: composeEnv, timeout: DEFAULTS.malwareScannerStartTimeoutMs })
+  } catch (dockerError) {
+    throw new Error(
+      'stack.mjs: the malware scanner (docker compose service clamav) could not be started. Every upload is scanned and ' +
+        'refused without a verdict (ADR-0124). Start docker, or set MALWARE_SCAN_CLAMD_HOST (and MALWARE_SCAN_CLAMD_PORT) ' +
+        `to a running clamd. Docker error: ${dockerError.message}`,
+      { cause: dockerError },
+    )
+  }
+  console.log(`[stack] Malware scan up via docker compose (clamd at 127.0.0.1:${clamdPort}, signatures loaded).`)
+  return {
+    apiEnv: clamdPort === DEFAULT_CLAMD_PORT ? {} : { MALWARE_SCAN_CLAMD_PORT: String(clamdPort) },
+    teardown: async () => run(`${COMPOSE} rm --stop --force -v clamav`, { env: composeEnv }),
+  }
+}
+
 function commandSucceeds(command) {
   try {
     execSync(command, { stdio: 'pipe' })
@@ -357,7 +396,9 @@ export async function startStack(options = {}) {
     teardowns.push(await startPostgres(databaseUrl))
     const objectStorage = await startObjectStorage()
     teardowns.push(objectStorage.teardown)
-    teardowns.push(await startApi({ apiOrigin, apiPort: String(apiPort), webOrigin, databaseUrl, env: { ...objectStorage.apiEnv, ...options.apiEnv } }))
+    const malwareScanner = await startMalwareScanner()
+    teardowns.push(malwareScanner.teardown)
+    teardowns.push(await startApi({ apiOrigin, apiPort: String(apiPort), webOrigin, databaseUrl, env: { ...objectStorage.apiEnv, ...malwareScanner.apiEnv, ...options.apiEnv } }))
     teardowns.push(await startWeb({ apiOrigin, webOrigin, webPort }))
   } catch (error) {
     // Tear down whatever DID start before propagating — a failed boot must not leak a Postgres
