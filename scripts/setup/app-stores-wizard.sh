@@ -182,8 +182,9 @@ finish() {
 # ──────────────────────────────────────────────────────────────────────────
 # ──────────────────────────────────────────────────────────────────────────
 # STAGES: the store accounts and keys of the native apps (ADR-0122). Only the owner can do these: the accounts are
-# contracts in the owner's name. Values land in four places:
+# contracts in the owner's name. Values land in five places:
 #   - the GitHub environment "app-stores" (what .github/workflows/release.yml reads to build and upload),
+#   - the deploy environments staging and production (the app's link association the web host serves),
 #   - Secret Manager and the Cloud Run service steuereule-api (what the API reads: push, purchase checks),
 #   - .env.app-stores (ids and public keys only, never a private key; ignored by git), so a re-run offers them as defaults,
 #   - apps/mobile-web/certs/certificate.pem, the public certificate of the update signing key, which the owner commits.
@@ -301,7 +302,8 @@ command -v gcloud >/dev/null || warn "gcloud is missing: server values will be l
 ask GCP_PROJECT "Google Cloud project id of production:"
 ask GCP_REGION "Region of the Cloud Run service steuereule-api (e.g. europe-west3):"
 ask API_ORIGIN "Origin of the API (e.g. https://api.example.de):"
-write_env GCP_PROJECT "$GCP_PROJECT"; write_env GCP_REGION "$GCP_REGION"; write_env API_ORIGIN "$API_ORIGIN"
+ask WEB_ORIGIN "Origin of the web app (e.g. https://www.example.de; the app's eas.json names the same):"
+write_env GCP_PROJECT "$GCP_PROJECT"; write_env GCP_REGION "$GCP_REGION"; write_env API_ORIGIN "$API_ORIGIN"; write_env WEB_ORIGIN "$WEB_ORIGIN"
 pause
 
 stage "D-U-N-S number of the company"
@@ -489,6 +491,20 @@ else
   fi
 fi
 [[ -s "$UPDATE_CERTIFICATE" ]] && step "Commit $UPDATE_CERTIFICATE (it is public) before the next release."
+pause
+
+stage "Verified sign-in link (Universal Links, App Links)"
+say "A provider sign-in returns to $WEB_ORIGIN/app/auth-callback. The web host names the app there, so the system"
+say "opens this app and no other (ADR-0122). It needs the Team ID and the SHA-256 of every Android signing key."
+open_url "https://play.google.com/console"
+step "SteuerEule → Test and release → App integrity → App signing: copy the SHA-256 certificate fingerprint of"
+step "the app signing key and of the upload key (both are AA:BB:… with 32 pairs)."
+ask APP_LINKS_ANDROID_FINGERPRINTS "Both fingerprints, separated by a comma:"
+write_env APP_LINKS_ANDROID_FINGERPRINTS "$APP_LINKS_ANDROID_FINGERPRINTS"
+set_deploy_var APP_LINKS_APPLE_TEAM_ID "$APPLE_TEAM_ID"
+set_deploy_var APP_LINKS_ANDROID_FINGERPRINTS "$APP_LINKS_ANDROID_FINGERPRINTS"
+note "The next deploy serves them. Check: $WEB_ORIGIN/.well-known/apple-app-site-association and"
+note "$WEB_ORIGIN/.well-known/assetlinks.json answer with JSON naming $BUNDLE_ID."
 pause
 
 stage "Web push keys, the GitHub environment, and the server"

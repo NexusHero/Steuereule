@@ -12,7 +12,7 @@ import type { EmailSender } from '../src/auth/email-sender.js'
 import { runInSessionTokenScope } from '../src/auth/hashed-session-token-adapter.js'
 import { createResettableRateLimitStorage } from '../src/auth/rate-limit-storage.js'
 import { bearerTokenOf, isSessionBearerToken } from '../src/auth/session-bearer.js'
-import { mergeTrustedOrigins, NATIVE_APP_SCHEME_ORIGIN } from '../src/auth/trusted-origins.js'
+import { mergeTrustedOrigins } from '../src/auth/trusted-origins.js'
 
 const API = 'http://localhost:3000'
 const WEB = 'http://localhost:8081'
@@ -155,7 +155,7 @@ describe('the session token as a bearer (ADR-0122 rule 4)', () => {
     expect(isSessionBearerToken('.def')).toBe(false)
   })
 
-  it('the app’s URL scheme is a trusted redirect target', () => {
-    expect(mergeTrustedOrigins(['https://a.example'], 'https://web.example/x')).toEqual(['https://a.example', 'https://web.example', NATIVE_APP_SCHEME_ORIGIN])
+  it('trusts the CORS origins and the web app, and no app scheme', () => {
+    expect(mergeTrustedOrigins(['https://a.example'], 'https://web.example/x')).toEqual(['https://a.example', 'https://web.example'])
   })
 })

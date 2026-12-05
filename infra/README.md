@@ -124,6 +124,8 @@ Stripe account (test mode for staging and the beta); the operator details for th
     `GCP_RECEIPT_BUCKET`, `GCP_VPC_NETWORK`, `GCP_VPC_SUBNET`, `APP_DOMAIN`, `EMAIL_FROM`, `TRUSTED_PROXIES` and the operator details, and the
     optional `GCP_VPC_EGRESS` (unset: `private-ranges-only`) and `GCP_RUN_INGRESS` (unset: `all`; the wizard sets it only
     when it has no value yet, so a later run does not undo the cut-over to the load balancer).
+    `APP_LINKS_APPLE_TEAM_ID` and `APP_LINKS_ANDROID_FINGERPRINTS` (optional) name the native app the web host serves
+    under `/.well-known` for its sign-in link; `scripts/setup/app-stores-wizard.sh` sets them (ADR-0122).
 14. First deploy of staging (`gh workflow run deploy.yml --ref main`, which the wizard offers): builds the three
     images, backs up the database, runs the migrate job (hash phase), deploys API and web, smoke-tests them.
     For staging the wizard then offers to set `DEPLOY_STAGING_AUTO=true`. Production has no first-deploy command:

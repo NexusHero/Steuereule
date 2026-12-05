@@ -6,7 +6,7 @@ import { authErrorKey } from './authErrors'
 import { appleIdentity } from '../lib/native/appleIdentity'
 import { isNativeApp } from '../lib/native/platform'
 import { browserSignIn } from '../lib/native/browserSignIn'
-import { NATIVE_SIGN_IN_CHALLENGE_HEADER, NATIVE_SIGN_IN_EXCHANGE_PATH, NATIVE_SIGN_IN_REDIRECT } from '../lib/native/browserSignInRedirect'
+import { NATIVE_SIGN_IN_CHALLENGE_HEADER, NATIVE_SIGN_IN_EXCHANGE_PATH, nativeSignInRedirect } from '../lib/native/browserSignInRedirect'
 import { createPkcePair } from '../lib/native/pkce'
 import { sessionTokenStore } from '../lib/native/sessionTokenStore'
 
@@ -45,8 +45,8 @@ export function useSocialSignIn(): SocialSignInResult {
     try {
       if (isNativeApp()) {
         // The app has no page to redirect: Apple's own sheet hands an identity token over on iOS, and every other
-        // provider signs in through the system browser session, which comes back to steuereule:// with a one-time
-        // code; the code and the PKCE verifier only this app holds are traded for the session token (ADR-0122).
+        // provider signs in through the system browser session, which comes back to the app's verified https link with
+        // a one-time code; the code and the PKCE verifier only this app holds are traded for the session token (ADR-0122).
         if (provider === 'apple' && appleIdentity.isSupported) {
           const identity = await appleIdentity.request()
           if (identity.status === 'cancelled') return null
@@ -54,15 +54,16 @@ export function useSocialSignIn(): SocialSignInResult {
           const { error } = await authClient.signIn.social({ provider, idToken: { token: identity.token, nonce: identity.nonce } })
           return error ? tr(`auth.${authErrorKey(error)}`) : null
         }
-        if (!browserSignIn.isSupported || sessionTokenStore === null) return tr('auth.errGeneric')
+        const redirect = nativeSignInRedirect()
+        if (!browserSignIn.isSupported || sessionTokenStore === null || redirect === null) return tr('auth.errGeneric')
         const pkce = await createPkcePair()
         const { data, error } = await authClient.signIn.social(
-          { provider, callbackURL: NATIVE_SIGN_IN_REDIRECT, errorCallbackURL: NATIVE_SIGN_IN_REDIRECT, disableRedirect: true },
+          { provider, callbackURL: redirect, errorCallbackURL: redirect, disableRedirect: true },
           { headers: { [NATIVE_SIGN_IN_CHALLENGE_HEADER]: pkce.challenge } },
         )
         if (error) return tr(`auth.${authErrorKey(error)}`)
         if (!data?.url) return tr('auth.errGeneric')
-        const result = await browserSignIn.run(data.url)
+        const result = await browserSignIn.run(data.url, redirect)
         if (result.status === 'cancelled') return null
         if (result.status !== 'ok') return tr('auth.errGeneric')
         // The answer carries the session token in `set-auth-token`; the app's fetch keeps it (nativeFetch.ts).

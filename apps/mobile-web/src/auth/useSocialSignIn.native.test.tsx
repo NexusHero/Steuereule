@@ -1,5 +1,5 @@
 // ADR-0122: in the app Sign in with Apple goes through the system sheet and an identity token; Google (and Apple on
-// Android) through the system browser session that returns to steuereule:// with a one-time code, which the app
+// Android) through the system browser session that returns to the app's https callback with a one-time code, which the app
 // trades together with its PKCE verifier.
 import { describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
@@ -25,13 +25,17 @@ vi.mock('../lib/native/appleIdentity', () => ({
 vi.mock('../lib/native/browserSignIn', () => ({
   browserSignIn: {
     isSupported: true,
-    run: async (url: string) => {
-      browser.run(url)
+    run: async (url: string, redirect: string) => {
+      browser.run(url, redirect)
       return browser.result
     },
   },
 }))
 vi.mock('../lib/native/sessionTokenStore', () => ({ sessionTokenStore: holder }))
+vi.mock('../lib/native/browserSignInRedirect', async (original) => ({
+  ...(await original<typeof import('../lib/native/browserSignInRedirect')>()),
+  nativeSignInRedirect: () => 'https://www.steuereule.example/app/auth-callback',
+}))
 vi.mock('../lib/native/pkce', () => ({ createPkcePair: async () => ({ verifier: 'the-verifier', challenge: 'the-challenge' }) }))
 
 function setup() {
@@ -73,10 +77,10 @@ describe('social sign-in in the native app', () => {
     await act(async () => void (error = await hook.result.current.signIn('google')))
     expect(error).toBeNull()
     expect(social).toHaveBeenCalledWith(
-      { provider: 'google', callbackURL: 'steuereule://auth-callback', errorCallbackURL: 'steuereule://auth-callback', disableRedirect: true },
+      { provider: 'google', callbackURL: 'https://www.steuereule.example/app/auth-callback', errorCallbackURL: 'https://www.steuereule.example/app/auth-callback', disableRedirect: true },
       { headers: { 'x-native-sign-in-challenge': 'the-challenge' } },
     )
-    expect(browser.run).toHaveBeenCalledWith('https://accounts.example/authorize?state=1')
+    expect(browser.run).toHaveBeenCalledWith('https://accounts.example/authorize?state=1', 'https://www.steuereule.example/app/auth-callback')
     // The token comes in the answer's header, which the app's fetch keeps; the code alone is worth nothing.
     expect($fetch).toHaveBeenCalledWith('/native/sign-in/exchange', { method: 'POST', body: { code: 'one-time-code', verifier: 'the-verifier' } })
     expect(notify).toHaveBeenCalledWith('$sessionSignal')

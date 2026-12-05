@@ -510,6 +510,8 @@ export const DEPLOY_VARIABLES: readonly DeployVariable[] = [
   { name: 'EXPO_PUBLIC_BETREIBER_EMAIL', need: 'required', purpose: 'operator e-mail address' },
   { name: 'EXPO_PUBLIC_BETREIBER_VERTRETEN', need: 'optional', purpose: 'represented by (companies only)' },
   { name: 'EXPO_PUBLIC_BETREIBER_USTID', need: 'optional', purpose: 'VAT id, if any' },
+  { name: 'APP_LINKS_APPLE_TEAM_ID', need: 'optional', purpose: 'unset = no Universal Link; Apple team ID of the native app, served by the web host in apple-app-site-association (ADR-0122)' },
+  { name: 'APP_LINKS_ANDROID_FINGERPRINTS', need: 'optional', purpose: 'unset = no App Link; SHA-256 of the Play app signing key and the upload key, comma-separated, served in assetlinks.json (ADR-0122)' },
 ]
 
 /** Build args of apps/mobile-web/Dockerfile: Expo inlines EXPO_PUBLIC_* into the bundle at `expo export`. */

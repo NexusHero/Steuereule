@@ -3,7 +3,6 @@ import type { BetterAuthPlugin } from 'better-auth'
 import { addOAuthServerContext, APIError, createAuthEndpoint, createAuthMiddleware, getOAuthState } from 'better-auth/api'
 import { parseSetCookieHeader } from 'better-auth/cookies'
 import * as z from 'zod'
-import { NATIVE_APP_SCHEME_ORIGIN } from './trusted-origins.js'
 
 /**
  * The social sign-in of the native app (ADR-0122 amendment, #669 review): the app starts it, the system browser runs
@@ -12,8 +11,8 @@ import { NATIVE_APP_SCHEME_ORIGIN } from './trusted-origins.js'
  * 1. **PKCE.** The app makes a random verifier and sends its SHA-256 (`challenge`) when it asks for the provider's
  *    address. The challenge rides in better-auth's own OAuth state (server context), so nothing the browser or the
  *    provider sends can change it. The callback hands out a code, never the token, and the code opens the session only
- *    together with the verifier, which never left the app. A second app that registered `steuereule://` and catches
- *    the redirect holds a code it cannot use.
+ *    together with the verifier, which never left the app. An app that caught the redirect would hold a code it cannot
+ *    use.
  * 2. **The state cookie in the right browser.** better-auth binds a sign-in to the browser that started it with a
  *    signed `state` cookie. The app asks for the address with its own `fetch`, so that cookie would land in the app's
  *    cookie jar, not in the system browser that comes back to the callback, and every app sign-in would fail. The
@@ -21,16 +20,21 @@ import { NATIVE_APP_SCHEME_ORIGIN } from './trusted-origins.js'
  * 3. **No session in the browser.** The callback's session cookie is taken out of the browser's response: the session
  *    belongs to the app, and the browser keeps nothing it could be used with later.
  *
- * What PKCE does not cover: an app that starts a sign-in of its own with its own verifier, and gets the person to
- * finish it, ends up with that person's session. Only verified App Links / Universal Links close that (RFC 8252 §8.1).
+ * The redirect goes to the web app's `/app/auth-callback`, a verified link of the app (Universal Link on iOS 17.4+,
+ * App Link on Android; the web host names the app under /.well-known). No other app can register for it, so an app
+ * that starts a sign-in of its own with its own verifier never sees the code of the person who finished it
+ * (RFC 8252 §8.1). A custom scheme (`steuereule://`) is not accepted as a target: any app can claim one.
  */
 
 /** The header the app sends its PKCE challenge in when it asks for the provider's address. */
 export const NATIVE_SIGN_IN_CHALLENGE_HEADER = 'x-native-sign-in-challenge'
 /** The query parameter the callback's redirect to the app carries the one-time code in. */
 export const NATIVE_SIGN_IN_CODE_PARAM = 'code'
-/** The error the redirect carries when a sign-in to the app's scheme was not started by the app (no challenge). */
+/** The error the redirect carries when a sign-in to the app's link was not started by the app (no challenge). */
 export const NATIVE_SIGN_IN_UNBOUND_ERROR = 'native_sign_in_unbound'
+
+/** The path of the app's verified sign-in link on the web app's host; the app and the web server use the same. */
+export const NATIVE_SIGN_IN_CALLBACK_PATH = '/app/auth-callback'
 
 export const NATIVE_SIGN_IN_START_PATH = '/native/sign-in/start'
 export const NATIVE_SIGN_IN_EXCHANGE_PATH = '/native/sign-in/exchange'
@@ -62,8 +66,22 @@ export function challengeOf(verifier: string): string {
   return base64url(sha256(verifier))
 }
 
-function isNativeTarget(url: unknown): boolean {
-  return typeof url === 'string' && url.startsWith(NATIVE_APP_SCHEME_ORIGIN)
+/** The app's sign-in link on the web app's host, as `origin + path`. */
+export function nativeSignInCallback(webAppUrl: string): string {
+  return `${new URL(webAppUrl).origin}${NATIVE_SIGN_IN_CALLBACK_PATH}`
+}
+
+/** Is `url` the app's sign-in link, with any query but nothing else (no other path, no fragment, no credentials)? */
+function isNativeTargetOf(callback: string): (url: unknown) => boolean {
+  return (url) => {
+    if (typeof url !== 'string') return false
+    try {
+      const parsed = new URL(url)
+      return parsed.username === '' && parsed.password === '' && parsed.hash === '' && `${parsed.origin}${parsed.pathname}` === callback
+    } catch {
+      return false
+    }
+  }
 }
 
 /**
@@ -114,122 +132,125 @@ interface CodeRecord {
   readonly sealedToken: string
 }
 
-export const nativeSignInPlugin = {
-  id: 'native-sign-in',
-  endpoints: {
-    nativeSignInStart: createAuthEndpoint(
-      NATIVE_SIGN_IN_START_PATH,
-      { method: 'GET', query: z.object({ handle: z.string().regex(RANDOM_SHAPE) }) },
-      async (ctx) => {
-        const identifier = identifierOf(START_PREFIX, ctx.query.handle)
-        const row = await ctx.context.internalAdapter.findVerificationValue(identifier)
-        // Single use: whoever opens the address first gets the state cookie, a second opening gets nothing.
-        if (row) await ctx.context.internalAdapter.deleteVerificationByIdentifier(identifier)
-        if (!row || new Date(row.expiresAt).getTime() < Date.now()) throw new APIError('BAD_REQUEST', { code: 'NATIVE_SIGN_IN_EXPIRED', message: 'Die Anmeldung ist abgelaufen. Starte sie in der App neu.' })
-        const record = JSON.parse(row.value) as StartRecord
-        ctx.setHeader('set-cookie', record.stateCookie)
-        throw ctx.redirect(record.providerUrl)
-      },
-    ),
-    nativeSignInExchange: createAuthEndpoint(
-      NATIVE_SIGN_IN_EXCHANGE_PATH,
-      { method: 'POST', body: z.object({ code: z.string().regex(RANDOM_SHAPE), verifier: z.string().regex(VERIFIER_SHAPE) }) },
-      async (ctx) => {
-        const identifier = identifierOf(CODE_PREFIX, ctx.body.code)
-        const row = await ctx.context.internalAdapter.findVerificationValue(identifier)
-        // Single use, also when the verifier is wrong: a code is good for one try.
-        if (row) await ctx.context.internalAdapter.deleteVerificationByIdentifier(identifier)
-        const refused = new APIError('UNAUTHORIZED', { code: 'NATIVE_SIGN_IN_CODE_INVALID', message: 'Die Anmeldung konnte nicht abgeschlossen werden. Starte sie in der App neu.' })
-        if (!row || new Date(row.expiresAt).getTime() < Date.now()) throw refused
-        const record = JSON.parse(row.value) as CodeRecord
-        const expected = Buffer.from(record.challenge)
-        const given = Buffer.from(challengeOf(ctx.body.verifier))
-        if (expected.length !== given.length || !timingSafeEqual(expected, given)) throw refused
-        const token = openToken(ctx.body.code, record.sealedToken)
-        if (token === null) throw refused
-        ctx.setHeader(SESSION_TOKEN_RESPONSE_HEADER, token)
-        return ctx.json({ status: true })
-      },
-    ),
-  },
-  hooks: {
-    before: [
-      {
-        // The app asks for the provider's address: its challenge goes into better-auth's state, out of anyone's reach.
-        matcher: (context) => context.path === '/sign-in/social' && isNativeTarget((context.body as { callbackURL?: unknown } | undefined)?.callbackURL),
-        handler: createAuthMiddleware(async (ctx) => {
-          const challenge = ctx.headers?.get(NATIVE_SIGN_IN_CHALLENGE_HEADER) ?? ''
-          if (!CHALLENGE_SHAPE.test(challenge)) {
-            throw new APIError('BAD_REQUEST', { code: 'NATIVE_SIGN_IN_CHALLENGE_REQUIRED', message: 'Die Anmeldung in der App braucht eine aktuelle App-Version.' })
-          }
-          const body = ctx.body as { errorCallbackURL?: unknown }
-          if (body.errorCallbackURL !== undefined && !isNativeTarget(body.errorCallbackURL)) {
-            throw new APIError('BAD_REQUEST', { code: 'NATIVE_SIGN_IN_ERROR_TARGET', message: 'Die Anmeldung in der App kehrt nur in die App zurück.' })
-          }
-          await addOAuthServerContext({ [SERVER_CONTEXT_KEY]: challenge })
-        }),
-      },
-    ],
-    after: [
-      {
-        // The state cookie goes to the system browser, not to the app's cookie jar: the app gets an address of ours
-        // that hands the cookie over and goes on to the provider.
-        matcher: (context) => context.path === '/sign-in/social' && isNativeTarget((context.body as { callbackURL?: unknown } | undefined)?.callbackURL),
-        handler: createAuthMiddleware(async (ctx) => {
-          const returned = ctx.context.returned as { url?: unknown } | undefined
-          const headers = ctx.context.responseHeaders
-          if (typeof returned?.url !== 'string' || !headers) return
-          const stateName = ctx.context.createAuthCookie('state').name
-          const stateCookie = headers.getSetCookie().find((line) => line.startsWith(`${stateName}=`))
-          if (!stateCookie) return
-          withoutCookies(headers, new Set([stateName]))
-          const handle = randomToken()
-          const record: StartRecord = { providerUrl: returned.url, stateCookie }
-          await ctx.context.internalAdapter.createVerificationValue({
-            identifier: identifierOf(START_PREFIX, handle),
-            value: JSON.stringify(record),
-            expiresAt: new Date(Date.now() + START_TTL_MS),
-          })
-          const start = new URL(`${ctx.context.baseURL}${NATIVE_SIGN_IN_START_PATH}`)
-          start.searchParams.set('handle', handle)
-          return ctx.json({ url: start.toString(), redirect: false })
-        }),
-      },
-      {
-        // The provider came back to the browser: the app gets a one-time code, the browser keeps no session.
-        matcher: (context) => context.path?.startsWith('/callback') === true || context.path?.startsWith('/oauth2/callback') === true,
-        handler: createAuthMiddleware(async (ctx) => {
-          const headers = ctx.context.responseHeaders
-          const location = headers?.get('location')
-          if (!headers || !isNativeTarget(location)) return
-          const target = new URL(location as string)
-          const { sessionToken, sessionData, dontRememberToken } = ctx.context.authCookies
-          const sessionCookies = new Set([sessionToken.name, sessionData.name, dontRememberToken.name])
-          const session = parseSetCookieHeader(headers.get('set-cookie') ?? '').get(sessionToken.name)
-          withoutCookies(headers, sessionCookies)
-          if (!session?.value || session['max-age'] === 0) return
-          // parseSetCookieHeader hands the value back decoded: the signed token as the bearer plugin would.
-          const token = session.value
-          const challenge = (await getOAuthState())?.serverContext?.[SERVER_CONTEXT_KEY]
-          if (typeof challenge !== 'string' || !CHALLENGE_SHAPE.test(challenge)) {
-            // A sign-in to the app's scheme the app did not start: the session it made is ended, not handed out.
-            await ctx.context.internalAdapter.deleteSession(token.split('.')[0] ?? '')
-            target.search = ''
-            target.searchParams.set('error', NATIVE_SIGN_IN_UNBOUND_ERROR)
+export function nativeSignInPlugin(webAppUrl: string) {
+  const isNativeTarget = isNativeTargetOf(nativeSignInCallback(webAppUrl))
+  return {
+    id: 'native-sign-in',
+    endpoints: {
+      nativeSignInStart: createAuthEndpoint(
+        NATIVE_SIGN_IN_START_PATH,
+        { method: 'GET', query: z.object({ handle: z.string().regex(RANDOM_SHAPE) }) },
+        async (ctx) => {
+          const identifier = identifierOf(START_PREFIX, ctx.query.handle)
+          const row = await ctx.context.internalAdapter.findVerificationValue(identifier)
+          // Single use: whoever opens the address first gets the state cookie, a second opening gets nothing.
+          if (row) await ctx.context.internalAdapter.deleteVerificationByIdentifier(identifier)
+          if (!row || new Date(row.expiresAt).getTime() < Date.now()) throw new APIError('BAD_REQUEST', { code: 'NATIVE_SIGN_IN_EXPIRED', message: 'Die Anmeldung ist abgelaufen. Starte sie in der App neu.' })
+          const record = JSON.parse(row.value) as StartRecord
+          ctx.setHeader('set-cookie', record.stateCookie)
+          throw ctx.redirect(record.providerUrl)
+        },
+      ),
+      nativeSignInExchange: createAuthEndpoint(
+        NATIVE_SIGN_IN_EXCHANGE_PATH,
+        { method: 'POST', body: z.object({ code: z.string().regex(RANDOM_SHAPE), verifier: z.string().regex(VERIFIER_SHAPE) }) },
+        async (ctx) => {
+          const identifier = identifierOf(CODE_PREFIX, ctx.body.code)
+          const row = await ctx.context.internalAdapter.findVerificationValue(identifier)
+          // Single use, also when the verifier is wrong: a code is good for one try.
+          if (row) await ctx.context.internalAdapter.deleteVerificationByIdentifier(identifier)
+          const refused = new APIError('UNAUTHORIZED', { code: 'NATIVE_SIGN_IN_CODE_INVALID', message: 'Die Anmeldung konnte nicht abgeschlossen werden. Starte sie in der App neu.' })
+          if (!row || new Date(row.expiresAt).getTime() < Date.now()) throw refused
+          const record = JSON.parse(row.value) as CodeRecord
+          const expected = Buffer.from(record.challenge)
+          const given = Buffer.from(challengeOf(ctx.body.verifier))
+          if (expected.length !== given.length || !timingSafeEqual(expected, given)) throw refused
+          const token = openToken(ctx.body.code, record.sealedToken)
+          if (token === null) throw refused
+          ctx.setHeader(SESSION_TOKEN_RESPONSE_HEADER, token)
+          return ctx.json({ status: true })
+        },
+      ),
+    },
+    hooks: {
+      before: [
+        {
+          // The app asks for the provider's address: its challenge goes into better-auth's state, out of anyone's reach.
+          matcher: (context) => context.path === '/sign-in/social' && isNativeTarget((context.body as { callbackURL?: unknown } | undefined)?.callbackURL),
+          handler: createAuthMiddleware(async (ctx) => {
+            const challenge = ctx.headers?.get(NATIVE_SIGN_IN_CHALLENGE_HEADER) ?? ''
+            if (!CHALLENGE_SHAPE.test(challenge)) {
+              throw new APIError('BAD_REQUEST', { code: 'NATIVE_SIGN_IN_CHALLENGE_REQUIRED', message: 'Die Anmeldung in der App braucht eine aktuelle App-Version.' })
+            }
+            const body = ctx.body as { errorCallbackURL?: unknown }
+            if (body.errorCallbackURL !== undefined && !isNativeTarget(body.errorCallbackURL)) {
+              throw new APIError('BAD_REQUEST', { code: 'NATIVE_SIGN_IN_ERROR_TARGET', message: 'Die Anmeldung in der App kehrt nur in die App zurück.' })
+            }
+            await addOAuthServerContext({ [SERVER_CONTEXT_KEY]: challenge })
+          }),
+        },
+      ],
+      after: [
+        {
+          // The state cookie goes to the system browser, not to the app's cookie jar: the app gets an address of ours
+          // that hands the cookie over and goes on to the provider.
+          matcher: (context) => context.path === '/sign-in/social' && isNativeTarget((context.body as { callbackURL?: unknown } | undefined)?.callbackURL),
+          handler: createAuthMiddleware(async (ctx) => {
+            const returned = ctx.context.returned as { url?: unknown } | undefined
+            const headers = ctx.context.responseHeaders
+            if (typeof returned?.url !== 'string' || !headers) return
+            const stateName = ctx.context.createAuthCookie('state').name
+            const stateCookie = headers.getSetCookie().find((line) => line.startsWith(`${stateName}=`))
+            if (!stateCookie) return
+            withoutCookies(headers, new Set([stateName]))
+            const handle = randomToken()
+            const record: StartRecord = { providerUrl: returned.url, stateCookie }
+            await ctx.context.internalAdapter.createVerificationValue({
+              identifier: identifierOf(START_PREFIX, handle),
+              value: JSON.stringify(record),
+              expiresAt: new Date(Date.now() + START_TTL_MS),
+            })
+            const start = new URL(`${ctx.context.baseURL}${NATIVE_SIGN_IN_START_PATH}`)
+            start.searchParams.set('handle', handle)
+            return ctx.json({ url: start.toString(), redirect: false })
+          }),
+        },
+        {
+          // The provider came back to the browser: the app gets a one-time code, the browser keeps no session.
+          matcher: (context) => context.path?.startsWith('/callback') === true || context.path?.startsWith('/oauth2/callback') === true,
+          handler: createAuthMiddleware(async (ctx) => {
+            const headers = ctx.context.responseHeaders
+            const location = headers?.get('location')
+            if (!headers || !isNativeTarget(location)) return
+            const target = new URL(location as string)
+            const { sessionToken, sessionData, dontRememberToken } = ctx.context.authCookies
+            const sessionCookies = new Set([sessionToken.name, sessionData.name, dontRememberToken.name])
+            const session = parseSetCookieHeader(headers.get('set-cookie') ?? '').get(sessionToken.name)
+            withoutCookies(headers, sessionCookies)
+            if (!session?.value || session['max-age'] === 0) return
+            // parseSetCookieHeader hands the value back decoded: the signed token as the bearer plugin would.
+            const token = session.value
+            const challenge = (await getOAuthState())?.serverContext?.[SERVER_CONTEXT_KEY]
+            if (typeof challenge !== 'string' || !CHALLENGE_SHAPE.test(challenge)) {
+              // A sign-in to the app's link the app did not start: the session it made is ended, not handed out.
+              await ctx.context.internalAdapter.deleteSession(token.split('.')[0] ?? '')
+              target.search = ''
+              target.searchParams.set('error', NATIVE_SIGN_IN_UNBOUND_ERROR)
+              ctx.setHeader('location', target.toString())
+              return
+            }
+            const code = randomToken()
+            const record: CodeRecord = { challenge, sealedToken: sealToken(code, token) }
+            await ctx.context.internalAdapter.createVerificationValue({
+              identifier: identifierOf(CODE_PREFIX, code),
+              value: JSON.stringify(record),
+              expiresAt: new Date(Date.now() + CODE_TTL_MS),
+            })
+            target.searchParams.set(NATIVE_SIGN_IN_CODE_PARAM, code)
             ctx.setHeader('location', target.toString())
-            return
-          }
-          const code = randomToken()
-          const record: CodeRecord = { challenge, sealedToken: sealToken(code, token) }
-          await ctx.context.internalAdapter.createVerificationValue({
-            identifier: identifierOf(CODE_PREFIX, code),
-            value: JSON.stringify(record),
-            expiresAt: new Date(Date.now() + CODE_TTL_MS),
-          })
-          target.searchParams.set(NATIVE_SIGN_IN_CODE_PARAM, code)
-          ctx.setHeader('location', target.toString())
-        }),
-      },
-    ],
-  },
-} satisfies BetterAuthPlugin
+          }),
+        },
+      ],
+    },
+  } satisfies BetterAuthPlugin
+}

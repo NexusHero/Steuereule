@@ -26,7 +26,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://api.steuereule.de"
+        "EXPO_PUBLIC_API_BASE_URL": "https://api.steuereule.de",
+        "EXPO_PUBLIC_WEB_ORIGIN": "https://www.steuereule.de"
       },
       "environment": "preview"
     },
@@ -41,7 +42,8 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://api.steuereule.de"
+        "EXPO_PUBLIC_API_BASE_URL": "https://api.steuereule.de",
+        "EXPO_PUBLIC_WEB_ORIGIN": "https://www.steuereule.de"
       },
       "environment": "production"
     }

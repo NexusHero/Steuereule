@@ -279,7 +279,7 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
       deviceAuthorizationPlugin,
       deviceSessionCookiePlugin,
       // The app's social sign-in: PKCE and a one-time code, the state cookie in the system browser (ADR-0122).
-      nativeSignInPlugin,
+      nativeSignInPlugin(webAppUrl),
       twoFactor({ issuer: 'SteuerEule' }),
       passkey({ rpName: 'SteuerEule' }),
       // Passkey, assistant consent and social linking need a fresh sign-in or a re-entered password (ADR-0106 D2).

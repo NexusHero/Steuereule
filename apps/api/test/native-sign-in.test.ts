@@ -23,7 +23,7 @@ import { createResettableRateLimitStorage } from '../src/auth/rate-limit-storage
 
 const API = 'http://localhost:3000'
 const WEB = 'http://localhost:8081'
-const APP_CALLBACK = 'steuereule://auth-callback'
+const APP_CALLBACK = `${WEB}/app/auth-callback`
 
 function unsignedJwt(claims: Record<string, unknown>): string {
   const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url')
@@ -129,7 +129,7 @@ describe('the social sign-in of the native app (ADR-0122)', () => {
     expect(url.startsWith(`${API}/api/auth/native/sign-in/start?handle=`)).toBe(true)
 
     const { redirect, browserCookies } = await browserRuns(kit, url)
-    expect(`${redirect.protocol}//${redirect.host}`).toBe(APP_CALLBACK)
+    expect(`${redirect.origin}${redirect.pathname}`).toBe(APP_CALLBACK)
     expect(redirect.searchParams.has('token')).toBe(false)
     const code = redirect.searchParams.get(NATIVE_SIGN_IN_CODE_PARAM)!
     expect(code).toMatch(/^[A-Za-z0-9_-]{43}$/)
@@ -185,6 +185,22 @@ describe('the social sign-in of the native app (ADR-0122)', () => {
     )
     expect(response.status).toBe(200)
     expect(new URL(((await response.json()) as { url: string }).url).origin).toBe('https://accounts.google.com')
+  })
+
+  it('treats only the exact sign-in link as the app: a custom scheme or a look-alike path is no app target', async () => {
+    const kit = setUp()
+    for (const callbackURL of ['steuereule://auth-callback', `${WEB}/app/auth-callback-x`, `${WEB}/app/auth-callback#x`]) {
+      const response = await kit.handle(
+        new Request(`${API}/api/auth/sign-in/social`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', [APP_PLATFORM_HEADER]: 'ios', [NATIVE_SIGN_IN_CHALLENGE_HEADER]: challengeOf(newVerifier()) },
+          body: JSON.stringify({ provider: 'google', callbackURL, disableRedirect: true }),
+        }),
+      )
+      // Not the app's link: either refused as a redirect target, or a plain web sign-in straight to the provider.
+      if (response.status === 200) expect(new URL(((await response.json()) as { url: string }).url).origin).toBe('https://accounts.google.com')
+      else expect(response.status).toBe(403)
+    }
   })
 
   it('names the error when the redirect to the app comes from a sign-in the app did not start', () => {
