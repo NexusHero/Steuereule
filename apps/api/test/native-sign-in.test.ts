@@ -215,5 +215,8 @@ describe('the sealed session token of a code', () => {
     expect(openToken(code, sealed)).toBe('token.signature')
     expect(openToken(randomBytes(32).toString('base64url'), sealed)).toBeNull()
     expect(openToken(code, 'garbage')).toBeNull()
+    // A shortened tag is refused, not checked at the shorter length.
+    const [iv, tag, body] = sealed.split('.')
+    expect(openToken(code, [iv, Buffer.from(tag!, 'base64url').subarray(0, 4).toString('base64url'), body].join('.'))).toBeNull()
   })
 })

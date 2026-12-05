@@ -34,4 +34,6 @@ regexes = [
   '''0f9c2a52-7a53-4a56-9b5c-0d3d3a1f7e11''',
   '''a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90''',
   '''tBHItJI5svbpez7KI4CCXg''',
+  # The HMAC secret of apps/api/test/session-token-scope.test.ts (#669 review), made up for that test.
+  '''scope-secret-at-least-32-characters-long''',
 ]

@@ -88,22 +88,25 @@ function isNativeTargetOf(callback: string): (url: unknown) => boolean {
  * The session token is kept for the code's two minutes encrypted under a key made from the code itself: the row
  * alone opens nothing, and the code is only in the redirect the app received.
  */
+/** The GCM tag is 16 bytes; it is checked at that length, never at a shorter one the sealed value claims. */
+const GCM_TAG_BYTES = 16
+
 function keyOf(code: string): Buffer {
   return Buffer.from(hkdfSync('sha256', code, Buffer.alloc(0), 'steuereule native sign-in code', 32))
 }
 
 export function sealToken(code: string, token: string): string {
   const iv = randomBytes(12)
-  const cipher = createCipheriv('aes-256-gcm', keyOf(code), iv)
+  const cipher = createCipheriv('aes-256-gcm', keyOf(code), iv, { authTagLength: GCM_TAG_BYTES })
   const sealed = Buffer.concat([cipher.update(token, 'utf8'), cipher.final()])
   return [iv, cipher.getAuthTag(), sealed].map(base64url).join('.')
 }
 
 export function openToken(code: string, sealed: string): string | null {
   const [iv, tag, body] = sealed.split('.').map((part) => Buffer.from(part, 'base64url'))
-  if (!iv || !tag || !body) return null
+  if (!iv || !tag || !body || tag.length !== GCM_TAG_BYTES) return null
   try {
-    const decipher = createDecipheriv('aes-256-gcm', keyOf(code), iv)
+    const decipher = createDecipheriv('aes-256-gcm', keyOf(code), iv, { authTagLength: GCM_TAG_BYTES })
     decipher.setAuthTag(tag)
     return Buffer.concat([decipher.update(body), decipher.final()]).toString('utf8')
   } catch {
