@@ -132,6 +132,12 @@ endpoint answers. `E2E_MINIO_PORT` (9000; the console takes the next port) moves
 by side, and the API is given the matching endpoint. The teardown removes the MinIO containers; its named volume goes
 with the Postgres teardown's `docker compose down -v`.
 
+**Malware scan (ADR-0124).** Every upload is scanned by ClamAV's clamd and refused while clamd gives no verdict.
+BOOT mode starts the `clamav` service of `docker-compose.yml` after the receipt storage and waits (`up --wait`, its
+`clamdcheck.sh` healthcheck) until the signatures are loaded, up to a minute. Without docker, set
+`MALWARE_SCAN_CLAMD_HOST` (and `MALWARE_SCAN_CLAMD_PORT`) to a running clamd; BOOT mode then starts none.
+`E2E_CLAMD_PORT` (3310) moves the published port for a second stack, and the API is given the matching port.
+
 **Ports (#114).** BOOT mode takes its ports from, in order, the `startStack({ apiPort, webPort, apiOrigin,
 webOrigin, databaseUrl })` options, the environment variables `E2E_API_PORT` (3301), `E2E_WEB_PORT` (4173) and
 `E2E_POSTGRES_PORT` (5432), then the defaults. The origins, the API's `PORT`/`BETTER_AUTH_URL`/CORS values and the

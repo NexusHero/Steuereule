@@ -10,17 +10,13 @@ import { Prisma as KeystorePrisma } from '@prisma-keystore/client'
 import { describe, expect, it } from 'vitest'
 import { PERSONAL_DATA_REGISTRY } from '../src/personal-data/personal-data-registry.js'
 import { SYSTEM_DATABASE_REASONS } from '../src/common/database-identity.js'
+import { TABLES_WITHOUT_PERSONAL_DATA } from './support/tables-without-personal-data.js'
 
 const apiRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const migrationsDir = path.join(apiRoot, 'prisma', 'migrations')
 
-/** Tables without a policy, each with the reason. Nothing here may hold data about a person. */
-const NO_PERSONAL_DATA: Readonly<Record<string, string>> = {
-  OauthResource: 'the MCP resource server entries, seeded configuration (registry: no personal data)',
-  OauthClientResource: 'which client may ask for which resource; configuration (registry: no personal data)',
-  OauthClientAssertion: 'replay guard of client assertions: a JWT id and its expiry (registry: no personal data)',
-  Jwks: "better-auth's signing keys, encrypted (registry: no personal data)",
-}
+/** Tables without a policy, each with the reason (shared with row-level-security.integration.test.ts). */
+const NO_PERSONAL_DATA = TABLES_WITHOUT_PERSONAL_DATA
 
 /**
  * The keystore lives in its own database (ADR-0059) with its own login. It is reached only by `KeystoreService`

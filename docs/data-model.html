@@ -417,11 +417,19 @@
 </tr>
 <tr>
 <td align="left"><code>ReceiptFile</code><br>table <code>BelegDatei</code></td>
-<td align="left">The encrypted bytes of one receipt, with nonce, tag and key version; deleted with its receipt.</td>
+<td align="left">The encrypted file of one receipt: where its ciphertext lies in the receipt bucket (object key, ADR-0123), with nonce, tag and key version; deleted with its receipt.</td>
 <td align="left">yes</td>
 <td align="left">0 of 11</td>
 <td align="left">yes</td>
 <td align="left"><code>Receipt</code></td>
+</tr>
+<tr>
+<td align="left"><code>ReceiptObjectSweep</code><br>table <code>BelegObjektSweep</code></td>
+<td align="left">Where the next run of the orphan sweep of the receipt bucket starts: a prefix of two or more characters of an object key, no user id (ADR-0123).</td>
+<td align="left">no</td>
+<td align="left">0 of 3</td>
+<td align="left">no</td>
+<td align="left">—</td>
 </tr>
 </tbody></table></div>
 <h2 id="owl"><a class="anchor" href="#owl" aria-hidden="true" tabindex="-1">#</a>The owl and assistants</h2>

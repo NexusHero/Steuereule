@@ -456,7 +456,7 @@ fi
 say "Values for the API service steuereule-api:"
 for kv in "${SERVER_ENV[@]}"; do note "  ${kv%%=*}"; done
 if (( ${#SERVER_ENV[@]} )) && confirm "Set them on steuereule-api now (starts a new revision)?"; then
-  gcloud run services update steuereule-api --project "$GCP_PROJECT" --region "$GCP_REGION" \
+  gcloud run services update steuereule-api --project "$GCP_PROJECT" --region "$GCP_REGION" --container api \
     --update-env-vars "$(IFS=,; echo "${SERVER_ENV[*]}")" >/dev/null && say "✓ steuereule-api updated"
 else
   SKIPPED+=("Cloud Run env of steuereule-api: ${SERVER_ENV[*]%%=*}")

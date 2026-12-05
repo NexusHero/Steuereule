@@ -1801,6 +1801,16 @@ model AdvisorSituation {
   @@map("BeraterSituation")
 }
 
+/// Where the next run of the orphan sweep of the receipt bucket starts (ADR-0123 §5): a short key prefix, never a
+/// whole object key, so it names no user. One row per sweep; absent position = from the beginning.
+model ReceiptObjectSweep {
+  id          String   @id
+  resumeAfter String?  @map("weiterAb")
+  updatedAt   DateTime @updatedAt
+
+  @@map("BelegObjektSweep")
+}
+
 // AES-256-GCM envelope-encrypted original receipt files (PDF/JPEG/PNG/WebP). The ciphertext lives in the
 // object store under objectKey (ADR-0123); this row holds what opens and describes it: iv/authTag of the
 // per-user DEK from the keystore database (ADR-0059) + AAD (userId:receiptId). contentMac is an HMAC under
@@ -1814,7 +1824,7 @@ model ReceiptFile {
   contentMac  String   @map("inhaltsMac")
   iv          Bytes
   authTag     Bytes
-  /// `{userId}/{receiptId}` in the receipt bucket; a guest's file gets a new one when it moves to the account.
+  /// `{userId}/{receiptId}/{write}` in the receipt bucket, new for every write (ADR-0123 §3): no write replaces an object.
   objectKey   String   @unique @map("objektSchluessel")
   keyVersion  Int      @default(1)
   createdAt   DateTime @default(now())

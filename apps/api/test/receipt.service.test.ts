@@ -8,6 +8,7 @@ import { ReceiptService, MAX_RECEIPT_BYTES_PER_ACCOUNT, MAX_RECEIPT_FILES_PER_AC
 import { FakeAuditRepository } from './fakes/fake-audit.repository.js'
 import { FakeReceiptRepository } from './fakes/fake-receipt.repository.js'
 import { InMemoryStorageAdapter } from './fakes/in-memory-storage.adapter.js'
+import { FakeMalwareScanner } from './fakes/fake-malware-scanner.js'
 
 const USER_ID = 'user-1'
 const PDF_HEADER = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n', 'utf8')
@@ -19,13 +20,15 @@ describe('BelegService', () => {
   let repository: FakeReceiptRepository
   let auditRepository: FakeAuditRepository
   let storage: InMemoryStorageAdapter
+  let scanner: FakeMalwareScanner
   let service: ReceiptService
 
   beforeEach(() => {
     repository = new FakeReceiptRepository()
     auditRepository = new FakeAuditRepository()
     storage = new InMemoryStorageAdapter()
-    service = new ReceiptService(repository, new AuditService(auditRepository), storage)
+    scanner = new FakeMalwareScanner()
+    service = new ReceiptService(repository, new AuditService(auditRepository), storage, scanner)
   })
 
   describe('create — lands UNBOUND (ADR-007)', () => {
@@ -186,6 +189,33 @@ describe('BelegService', () => {
     })
   })
 
+  describe('malware scan before the file is stored (ADR-0124)', () => {
+    it('scans every upload and stores a clean file', async () => {
+      await service.upload('user-m', { buffer: PDF_HEADER, fileName: 'a.pdf' })
+      expect(scanner.scanned).toBe(1)
+      expect(repository.recordCount()).toBe(1)
+    })
+
+    it('refuses a file with a finding, 422, and stores neither the Beleg nor the file', async () => {
+      scanner.verdict = { clean: false, signature: 'Eicar-Signature' }
+      await expect(service.upload('user-m', { buffer: PDF_HEADER, fileName: 'a.pdf' })).rejects.toMatchObject({ code: 'RECEIPT_MALWARE_FOUND', kind: 'unprocessable' })
+      expect(repository.recordCount()).toBe(0)
+      expect(await storage.usage('user-m')).toEqual({ files: 0, bytes: 0 })
+    })
+
+    it('refuses every file while the scanner gives no verdict, 503: nothing is stored unchecked', async () => {
+      scanner.verdict = 'unavailable'
+      await expect(service.upload('user-m', { buffer: PDF_HEADER, fileName: 'a.pdf' })).rejects.toMatchObject({ code: 'RECEIPT_SCAN_UNAVAILABLE', kind: 'unavailable' })
+      expect(repository.recordCount()).toBe(0)
+      expect(await storage.usage('user-m')).toEqual({ files: 0, bytes: 0 })
+    })
+
+    it('does not scan a file the type check already refused', async () => {
+      await expect(service.upload('user-m', { buffer: Buffer.from('<html></html>'), fileName: 'a.pdf' })).rejects.toBeDefined()
+      expect(scanner.scanned).toBe(0)
+    })
+  })
+
   describe('per-account storage quota (ADR-0106 D7)', () => {
     it('refuses an upload once the account holds the maximum number of files, and stores nothing', async () => {
       storage.usage = async () => ({ files: MAX_RECEIPT_FILES_PER_ACCOUNT, bytes: 0 })
@@ -203,6 +233,22 @@ describe('BelegService', () => {
       let calls = 0
       storage.usage = async () => (++calls === 1 ? { files: MAX_RECEIPT_FILES_PER_ACCOUNT - 1, bytes: 0 } : { files: MAX_RECEIPT_FILES_PER_ACCOUNT + 1, bytes: 0 })
       await expect(service.upload('user-q', { buffer: PDF_HEADER, fileName: 'a.pdf' })).rejects.toMatchObject({ code: 'RECEIPT_QUOTA_EXCEEDED' })
+      expect(repository.recordCount()).toBe(0)
+      expect(await storage.listContentKeys('user-q')).toEqual([])
+    })
+
+    it('removes the stored file before the Beleg when a step after the write fails, so no object waits for the sweep', async () => {
+      let calls = 0
+      storage.usage = async () => {
+        calls += 1
+        if (calls === 2) throw new Error('database unavailable')
+        return { files: 0, bytes: 0 }
+      }
+      const removed: string[] = []
+      const remove = storage.delete.bind(storage)
+      storage.delete = async (userId, receiptId) => (removed.push(receiptId), remove(userId, receiptId))
+      await expect(service.upload('user-q', { buffer: PDF_HEADER, fileName: 'a.pdf' })).rejects.toThrow(/database/)
+      expect(removed).toHaveLength(1)
       expect(repository.recordCount()).toBe(0)
       expect(await storage.listContentKeys('user-q')).toEqual([])
     })

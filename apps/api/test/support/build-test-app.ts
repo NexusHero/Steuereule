@@ -87,9 +87,11 @@ import { FakeChSalaryCertificateRepository } from '../fakes/fake-ch-salary-certi
 import { CROSS_BORDER_SALARY_STATEMENT_REPOSITORY } from '../../src/ch-salary-certificate/ch-salary-certificate.repository.js'
 import { RECEIPT_REPOSITORY } from '../../src/receipt/receipt.repository.js'
 import { STORAGE_PORT } from '../../src/storage/storage.port.js'
+import { MALWARE_SCANNER } from '../../src/malware-scan/malware-scanner.js'
 import { USER_KEY_STORE } from '../../src/keystore/user-key-store.js'
 import { FakeReceiptRepository } from '../fakes/fake-receipt.repository.js'
 import { InMemoryStorageAdapter } from '../fakes/in-memory-storage.adapter.js'
+import { FakeMalwareScanner } from '../fakes/fake-malware-scanner.js'
 
 export async function buildTestApp(options?: {
   /** Overrides the default always-succeeding DATABASE_REACHABILITY_CHECK stub — the one
@@ -119,6 +121,8 @@ export async function buildTestApp(options?: {
   receiptRepository: FakeReceiptRepository
   advisorRepository: InMemoryAdvisorRepository
   storageAdapter: InMemoryStorageAdapter
+  /** Clean unless a test says otherwise; the real clamd answers in the integration tier (ADR-0124). */
+  malwareScanner: FakeMalwareScanner
   interviewRepository: FakeInterviewAnswerRepository
   accountIdentityRepository: FakeAccountIdentityRepository
   pdfRenderer: FakePdfRenderer
@@ -136,6 +140,7 @@ export async function buildTestApp(options?: {
   const receiptRepository = new FakeReceiptRepository()
   const advisorRepository = new InMemoryAdvisorRepository()
   const storageAdapter = new InMemoryStorageAdapter()
+  const malwareScanner = new FakeMalwareScanner()
   const interviewRepository = new FakeInterviewAnswerRepository()
   const markingRepository = new FakeMarkingRepository()
   const pensionRepository = new FakePensionRepository()
@@ -206,6 +211,8 @@ export async function buildTestApp(options?: {
     .useValue(advisorRepository)
     .overrideProvider(STORAGE_PORT)
     .useValue(storageAdapter)
+    .overrideProvider(MALWARE_SCANNER)
+    .useValue(malwareScanner)
     .overrideProvider(USER_KEY_STORE)
     .useValue(storageAdapter.keys)
     .overrideProvider(INTERVIEW_ANSWER_REPOSITORY)
@@ -351,6 +358,7 @@ export async function buildTestApp(options?: {
 
   return {
     app,
+    malwareScanner,
     repository,
     taxYearRepository,
     lstbRepository,

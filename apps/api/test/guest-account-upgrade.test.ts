@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { PrismaClient } from '@prisma/client'
 import { createGuestTakeoverStep, upgradeGuestToAccount, type ReceiptFileMover } from '../src/auth/guest-account-upgrade.prisma.js'
 import { signGuestSession } from '../src/auth/guest-session.js'
+import type { PreparedReceiptMove } from '../src/storage/storage.port.js'
 import { GUEST_SESSION_COOKIE } from '../src/auth/user-context.guard.js'
 
 interface State {
@@ -58,13 +59,17 @@ function fakeDatabase(initial: State) {
       },
     },
   )
-  /** Stores the file for its new owner in the same database, as the storage adapter does inside the transaction. */
+  /** As the storage adapter: the new object is written before the transaction, the row switched inside it. */
   const mover = (failing: ReadonlySet<string> = new Set()): ReceiptFileMover => ({
-    move: async (from, to, receiptId) => {
+    prepareMove: async (from, to, receiptId) => {
       if (failing.has(receiptId)) throw new Error('the file cannot be decrypted')
-      if (!(receiptId in state.files)) return null
-      state.files[receiptId] = to
-      return `${from}/${receiptId}`
+      if (state.files[receiptId] !== from) return null
+      return { receiptId, fromUserId: from, fromObjectKey: `${from}/${receiptId}`, toObjectKey: `${to}/${receiptId}`, row: { userId: to } as PreparedReceiptMove['row'] }
+    },
+    commitMove: async (prepared) => {
+      if (state.files[prepared.receiptId] !== prepared.fromUserId) return false
+      state.files[prepared.receiptId] = prepared.row.userId
+      return true
     },
     discardObjects: async (keys) => void discarded.push(...keys),
   })
@@ -96,8 +101,27 @@ describe('guest takeover: receipts', () => {
     const result = await upgradeGuestToAccount(db.prisma, GUEST, ACCOUNT, db.mover())
     expect(result.receiptsLeftBehind).toEqual(['r1'])
     expect(db.state()).toEqual({ receipts: { r1: GUEST, r2: ACCOUNT }, files: { r1: GUEST, r2: ACCOUNT } })
-    // Only the committed move hands back the guest's object; the rolled-back one keeps it.
+    // Only the committed move hands back the guest's object; the rolled-back one keeps it, and its prepared
+    // object is left to the orphan sweep (the commit's outcome is not known for certain after an error).
     expect(db.discarded).toEqual([`${GUEST}/r2`])
+  })
+
+  it('a takeover that finds the file moved by another one at the same time discards its own new object', async () => {
+    const db = fakeDatabase({ receipts: { r1: GUEST }, files: { r1: GUEST } })
+    const racing = db.mover()
+    const mover: ReceiptFileMover = {
+      ...racing,
+      // Between this takeover's preparation and its switch, another one moves the receipt and its file.
+      prepareMove: async (from, to, receiptId) => {
+        const prepared = await racing.prepareMove(from, to, receiptId)
+        db.state().files[receiptId] = to
+        db.state().receipts[receiptId] = to
+        return prepared
+      },
+    }
+    await expect(upgradeGuestToAccount(db.prisma, GUEST, ACCOUNT, mover)).resolves.toEqual({ complete: true, receiptsLeftBehind: [] })
+    expect(db.state()).toEqual({ receipts: { r1: ACCOUNT }, files: { r1: ACCOUNT } })
+    expect(db.discarded).toEqual([`${ACCOUNT}/r1`])
   })
 
   it('running it again moves what was left', async () => {

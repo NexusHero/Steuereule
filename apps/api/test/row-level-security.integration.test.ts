@@ -10,8 +10,10 @@ import { runAsDatabaseUser, withSystemDatabaseAccess } from '../src/common/datab
 import { RUNTIME_DATABASE_ROLE, withRuntimeDatabaseRole } from '../src/config/database-url.js'
 import { transactionAwareClient } from '../src/prisma/transaction.js'
 import { createDatabaseAdapter } from '../src/common/database-adapter.js'
+import { TABLES_WITHOUT_PERSONAL_DATA } from './support/tables-without-personal-data.js'
 
-const NO_PERSONAL_DATA = new Set(['OauthResource', 'OauthClientResource', 'OauthClientAssertion', 'Jwks'])
+// The lock test's list: a table it lets go without a policy is expected without RLS here too.
+const NO_PERSONAL_DATA = new Set(Object.keys(TABLES_WITHOUT_PERSONAL_DATA))
 
 const url = process.env.DATABASE_URL!
 const owner = new PrismaClient({ adapter: createDatabaseAdapter() })

@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 /**
  * A bucket of opaque objects (ADR-0123). It only ever sees ciphertext: what is put here was encrypted under the
  * owner's DEK before (ADR-0059), and the row that opens it lives in the database. Two implementations exist, S3
@@ -10,12 +12,15 @@ export interface ObjectStore {
   get(key: string): Promise<Buffer | null>
   /** Removes the object; removing one that is not there is no error. */
   delete(key: string): Promise<void>
-  /** One page of all objects in key order; `pageToken` continues where the last page ended. */
+  /**
+   * One page of the objects in key order, beginning after `startAfter` (every key that sorts after it, the keys it
+   * is a prefix of included). The next page begins after the last key of this one.
+   */
   list(options: ListObjectsOptions): Promise<ObjectPage>
 }
 
 export interface ListObjectsOptions {
-  readonly pageToken?: string | undefined
+  readonly startAfter?: string | undefined
   readonly pageSize: number
 }
 
@@ -26,13 +31,17 @@ export interface ListedObject {
 
 export interface ObjectPage {
   readonly objects: readonly ListedObject[]
-  /** Absent on the last page. */
-  readonly nextPageToken?: string | undefined
+  /** More objects follow the last one of this page. */
+  readonly truncated: boolean
 }
 
 export const OBJECT_STORE = Symbol('OBJECT_STORE')
 
-/** Where the file of a Beleg lives: under its owner, so a guest's file gets a new key when it moves (ADR-0123 §3). */
-export function receiptObjectKey(userId: string, receiptId: string): string {
-  return `${userId}/${receiptId}`
+/**
+ * Where one write of a Beleg's file lives: under its owner and the Beleg, with a part of its own for every write
+ * (ADR-0123 §3). No write ever replaces an object, so a row can only name an object that holds exactly the
+ * ciphertext its IV and tag were made for, whatever runs at the same time.
+ */
+export function receiptObjectKey(userId: string, receiptId: string, write: string = randomUUID()): string {
+  return `${userId}/${receiptId}/${write}`
 }

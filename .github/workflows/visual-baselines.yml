@@ -68,7 +68,7 @@ jobs:
         with:
           drift: 'false'
       # The receipt bucket the API stores encrypted files in (ADR-0123), on the API's non-production defaults.
-      - uses: ./.github/actions/start-object-storage
+      - uses: ./.github/actions/start-receipt-services
       - name: Build the API
         run: pnpm --filter @steuereule/api build
       - name: Export the web bundle (EXPO_PUBLIC_* baked in)

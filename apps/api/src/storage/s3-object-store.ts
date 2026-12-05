@@ -46,11 +46,11 @@ export class S3ObjectStore implements ObjectStore {
 
   async list(options: ListObjectsOptions): Promise<ObjectPage> {
     const result = await this.client.send(
-      new ListObjectsV2Command({ Bucket: this.config.bucket, MaxKeys: options.pageSize, ...(options.pageToken !== undefined ? { ContinuationToken: options.pageToken } : {}) }),
+      new ListObjectsV2Command({ Bucket: this.config.bucket, MaxKeys: options.pageSize, ...(options.startAfter !== undefined ? { StartAfter: options.startAfter } : {}) }),
     )
     return {
       objects: (result.Contents ?? []).flatMap((object) => (object.Key !== undefined && object.LastModified !== undefined ? [{ key: object.Key, lastModified: object.LastModified }] : [])),
-      ...(result.IsTruncated === true && result.NextContinuationToken !== undefined ? { nextPageToken: result.NextContinuationToken } : {}),
+      truncated: result.IsTruncated === true,
     }
   }
 }

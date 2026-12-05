@@ -63,7 +63,7 @@ services:
       - '127.0.0.1:${MAILPIT_PORT:-8025}:8025'
 
   # Object storage for the encrypted receipt files (ADR-0123). The API encrypts every file per user (ADR-0059) and
-  # stores only the ciphertext, under the key {userId}/{receiptId}, in a private bucket; the metadata stays in the
+  # stores only the ciphertext, under a key of its own per write ({userId}/{receiptId}/{write}), in a private bucket; the metadata stays in the
   # table BelegDatei. Locally, in CI and in the E2E stack this is MinIO behind the API's S3 driver
   # (RECEIPT_STORAGE_DRIVER=s3); Cloud Run uses a GCS bucket (infra/gcp/receipts.tf). Root user and password are the
   # API's development defaults for RECEIPT_STORAGE_S3_ACCESS_KEY_ID / RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY
@@ -109,6 +109,26 @@ services:
       MINIO_ROOT_PASSWORD: ${RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY:-steuereule-dev-secret}
       RECEIPT_BUCKET: ${RECEIPT_STORAGE_BUCKET:-steuereule-receipts}
     restart: 'no'
+
+  # The malware scan of every uploaded receipt file (ADR-0124): ClamAV's daemon, which the API reaches on
+  # 127.0.0.1:3310 by default (apps/api/src/malware-scan/malware-scan-config.ts), as on Cloud Run, where the same image
+  # runs as a sidecar of the API. The file reaches clamd as plaintext, so the port is published on the loopback only.
+  # The image carries a signature database from its build; freshclam stays off here (a fixed image gives every run the
+  # same signatures and spares the ClamAV mirrors the downloads of every CI job). Loading the signatures takes up to a
+  # minute; `docker compose up --wait clamav` waits for clamdcheck.sh. Needs about 1.5 GiB of memory.
+  clamav:
+    image: clamav/clamav:1.5.5-debian@sha256:5d5e5c417136d53eb326985c8cb7b39427e8cd70f1d8d1ab039622d80322e7cf
+    environment:
+      CLAMAV_NO_FRESHCLAMD: 'true'
+      CLAMAV_NO_MILTERD: 'true'
+    ports:
+      - '127.0.0.1:${CLAMD_PORT:-3310}:3310'
+    healthcheck:
+      test: ['CMD', 'clamdcheck.sh']
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
 
   # GCS emulator for the object-store contract test (apps/api/test/object-store.contract.integration.test.ts reads
   # CONTRACT_GCS_ENDPOINT and creates its own buckets). Only in the `contract` profile, because nothing else talks to

@@ -1,6 +1,6 @@
 import { EnvelopeCryptoService } from '../../src/storage/envelope-crypto.service.js'
 import { InMemoryUserKeyStore } from './in-memory-user-key-store.js'
-import type { PutReceiptFileInput, StoragePort, StoredContentKey, StoredReceiptMeta, StoredReceiptObject } from '../../src/storage/storage.port.js'
+import type { PreparedReceiptMove, PutReceiptFileInput, StoragePort, StoredContentKey, StoredReceiptMeta, StoredReceiptObject } from '../../src/storage/storage.port.js'
 
 interface StoredEntry {
   userId: string
@@ -107,19 +107,41 @@ export class InMemoryStorageAdapter implements StoragePort {
     return this.blobs.delete(this.key(userId, receiptId))
   }
 
-  /**
-   * As the object-storage adapter: decrypted and stored again under the new owner. The old owner's copy stays
-   * until the caller discards the answered key after its commit.
-   */
-  async move(fromUserId: string, toUserId: string, receiptId: string): Promise<string | null> {
+  /** Prepared moves whose row was not switched yet, by the key of their new entry. */
+  private readonly prepared = new Map<string, StoredEntry>()
+
+  /** As the object-storage adapter: decrypted and encrypted again for the new owner, nothing switched yet. */
+  async prepareMove(fromUserId: string, toUserId: string, receiptId: string): Promise<PreparedReceiptMove | null> {
     const stored = await this.get(fromUserId, receiptId)
     if (stored === null) return null
-    await this.put({ userId: toUserId, receiptId, buffer: stored.buffer, mimeType: stored.meta.mimeType })
-    return this.key(fromUserId, receiptId)
+    const meta = await this.put({ userId: toUserId, receiptId, buffer: stored.buffer, mimeType: stored.meta.mimeType })
+    const toKey = this.key(toUserId, receiptId)
+    const entry = this.blobs.get(toKey)!
+    // Not the account's until the switch: kept aside like an object no row names yet.
+    this.blobs.delete(toKey)
+    this.prepared.set(toKey, entry)
+    return {
+      receiptId,
+      fromUserId,
+      fromObjectKey: this.key(fromUserId, receiptId),
+      toObjectKey: toKey,
+      row: { userId: toUserId, mimeType: meta.mimeType, byteLength: meta.byteLength, contentMac: meta.contentMac, iv: entry.iv as Uint8Array<ArrayBuffer>, authTag: entry.authTag as Uint8Array<ArrayBuffer>, objectKey: toKey, keyVersion: entry.keyVersion },
+    }
+  }
+
+  async commitMove(prepared: PreparedReceiptMove): Promise<boolean> {
+    const entry = this.prepared.get(prepared.toObjectKey)
+    if (entry === undefined || !this.blobs.has(prepared.fromObjectKey)) return false
+    this.prepared.delete(prepared.toObjectKey)
+    this.blobs.set(prepared.toObjectKey, entry)
+    return true
   }
 
   async discardObjects(objectKeys: readonly string[]): Promise<void> {
-    for (const key of objectKeys) this.blobs.delete(key)
+    for (const key of objectKeys) {
+      this.blobs.delete(key)
+      this.prepared.delete(key)
+    }
   }
 
   /** Simulates Art. 17 crypto-shredding: deletes per-user DEK while leaving raw ciphertext blobs intact. */

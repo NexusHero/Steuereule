@@ -13,6 +13,7 @@ import { FakeLstbRepository } from './fakes/fake-lstb.repository.js'
 import { FakeMarkingRepository } from './fakes/fake-marking.repository.js'
 import { FakeReceiptRepository } from './fakes/fake-receipt.repository.js'
 import { InMemoryStorageAdapter } from './fakes/in-memory-storage.adapter.js'
+import { FakeMalwareScanner } from './fakes/fake-malware-scanner.js'
 
 const USER_ID = 'user-scan'
 const TAX_YEAR = 2025
@@ -47,7 +48,7 @@ describe('LstbScanService.confirm (#444)', () => {
     service = new LstbScanService(
       new LstbService(lstbRepository, audit, new FakeMarkingRepository()),
       advisor,
-      new ReceiptService(receiptRepository, audit, new InMemoryStorageAdapter()),
+      new ReceiptService(receiptRepository, audit, new InMemoryStorageAdapter(), new FakeMalwareScanner()),
       transactions,
     )
   })
@@ -96,7 +97,7 @@ describe('LstbScanService.confirm — the further lines of the scan', () => {
     const audit = new AuditService(new FakeAuditRepository())
     lstbService = new LstbService(lstbRepository, audit, new FakeMarkingRepository())
     const advisor = { markLstbActionsApplied: async () => {} } as unknown as AdvisorDocumentStaging
-    service = new LstbScanService(lstbService, advisor, new ReceiptService(new FakeReceiptRepository(), audit, new InMemoryStorageAdapter()), passThroughTransactionRunner)
+    service = new LstbScanService(lstbService, advisor, new ReceiptService(new FakeReceiptRepository(), audit, new InMemoryStorageAdapter(), new FakeMalwareScanner()), passThroughTransactionRunner)
   })
 
   const LINES = {

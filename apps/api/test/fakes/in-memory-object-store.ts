@@ -20,13 +20,12 @@ export class InMemoryObjectStore implements ObjectStore {
   }
 
   async list(options: ListObjectsOptions): Promise<ObjectPage> {
-    const keys = [...this.objects.keys()].sort()
-    const start = options.pageToken === undefined ? 0 : keys.findIndex((key) => key > options.pageToken!)
-    const page = start === -1 ? [] : keys.slice(start, start + options.pageSize)
-    const last = page[page.length - 1]
+    const after = options.startAfter
+    const keys = [...this.objects.keys()].sort().filter((key) => after === undefined || key > after)
+    const page = keys.slice(0, options.pageSize)
     return {
       objects: page.map((key) => ({ key, lastModified: this.objects.get(key)!.lastModified })),
-      ...(last !== undefined && keys.indexOf(last) < keys.length - 1 ? { nextPageToken: last } : {}),
+      truncated: keys.length > options.pageSize,
     }
   }
 }
