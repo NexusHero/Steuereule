@@ -182,10 +182,11 @@ finish() {
 # ──────────────────────────────────────────────────────────────────────────
 # ──────────────────────────────────────────────────────────────────────────
 # STAGES: the store accounts and keys of the native apps (ADR-0122). Only the owner can do these: the accounts are
-# contracts in the owner's name. Values land in three places:
+# contracts in the owner's name. Values land in four places:
 #   - the GitHub environment "app-stores" (what .github/workflows/release.yml reads to build and upload),
 #   - Secret Manager and the Cloud Run service steuereule-api (what the API reads: push, purchase checks),
-#   - .env.app-stores (ids only, never a key; ignored by git), so a re-run offers them as defaults.
+#   - .env.app-stores (ids and public keys only, never a private key; ignored by git), so a re-run offers them as defaults,
+#   - apps/mobile-web/certs/certificate.pem, the public certificate of the update signing key, which the owner commits.
 # Run from the repository root: scripts/setup/app-stores-wizard.sh. Every stage can be re-run.
 # ──────────────────────────────────────────────────────────────────────────
 
@@ -230,20 +231,63 @@ ask_file() {
   done
 }
 
+# True when the GitHub environment app-stores has the secret (GitHub never returns a secret's value, only its name).
+env_secret_exists() {
+  command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1 \
+    && gh secret list --env "$GH_ENVIRONMENT" --json name --jq '.[].name' 2>/dev/null | grep -qx "$1"
+}
+
 # Server-side values: the secret goes into Secret Manager (main.tf created the secret), the ids onto the service.
 SERVER_ENV=()
-server_secret() {
+# add_server_secret NAME VALUE adds a version of the secret; fails (and records it) when gcloud could not.
+add_server_secret() {
   local name="$1" value="$2"
   if [[ -n "$value" ]] && printf '%s' "$value" | gcloud secrets versions add "$name" --project "$GCP_PROJECT" --data-file=- >/dev/null 2>&1; then
     printf '  %s✓ added%s a version of the secret %s\n' "$GREEN" "$RESET" "$name"
-  else
-    SKIPPED+=("Secret Manager $name (gcloud secrets versions add $name --data-file=-)")
-    warn "skipped secret $name"
+    return 0
   fi
+  SKIPPED+=("Secret Manager $name (gcloud secrets versions add $name --data-file=-)")
+  warn "skipped secret $name"
+  return 1
+}
+server_secret() { add_server_secret "$1" "$2" || true; }
+# True when the secret has an enabled version in Secret Manager.
+server_secret_exists() {
+  command -v gcloud >/dev/null 2>&1 && [[ -n "$(gcloud secrets versions list "$1" --project "$GCP_PROJECT" \
+    --filter='state=ENABLED' --limit=1 --format='value(name)' 2>/dev/null)" ]]
 }
 server_env() { [[ -n "$2" ]] && SERVER_ENV+=("$1=$2"); write_env "$1" "$2"; }
 
-TOTAL_STAGES=18
+# The update signing key pair (expo-updates code signing, ADR-0122). The binaries embed the certificate and accept only
+# updates signed with its private key, which goes to the GitHub environment app-stores and nowhere else: generated in
+# a private temporary directory, read by gh from stdin, removed with the directory. The certificate is written into
+# the repository only after the key was stored, so a certificate is never left without its key.
+UPDATE_CERTIFICATE="apps/mobile-web/certs/certificate.pem"
+UPDATE_KEY_DIR=""
+trap '[[ -n "$UPDATE_KEY_DIR" ]] && rm -rf "$UPDATE_KEY_DIR"' EXIT
+generate_update_signing_key() {
+  UPDATE_KEY_DIR="$(umask 077 && mktemp -d)"
+  if ! (umask 077 && pnpm --filter @steuereule/mobile-web exec expo-updates codesigning:generate \
+      --key-output-directory "$UPDATE_KEY_DIR/keys" --certificate-output-directory "$UPDATE_KEY_DIR/certs" \
+      --certificate-validity-duration-years 10 --certificate-common-name "SteuerEule" >/dev/null); then
+    warn "could not generate the key pair (pnpm install done?); nothing was changed"
+    SKIPPED+=("update signing key: re-run the wizard once pnpm install has run")
+  elif command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1 \
+      && gh secret set EXPO_UPDATES_PRIVATE_KEY --env "$GH_ENVIRONMENT" < "$UPDATE_KEY_DIR/keys/private-key.pem" >/dev/null 2>&1; then
+    WRITTEN_SECRET+=("$GH_ENVIRONMENT/EXPO_UPDATES_PRIVATE_KEY")
+    printf '  %s✓ set%s secret EXPO_UPDATES_PRIVATE_KEY in environment %s\n' "$GREEN" "$RESET" "$GH_ENVIRONMENT"
+    mkdir -p "$(dirname "$UPDATE_CERTIFICATE")"
+    install -m 0644 "$UPDATE_KEY_DIR/certs/certificate.pem" "$UPDATE_CERTIFICATE"
+    printf '  %s✓ wrote%s %s\n' "$GREEN" "$RESET" "$UPDATE_CERTIFICATE"
+  else
+    warn "could not store the private key in GitHub; the pair is discarded and the certificate left unchanged"
+    SKIPPED+=("update signing key: re-run the wizard with gh logged in (admin rights on the repository)")
+  fi
+  rm -rf "$UPDATE_KEY_DIR"
+  UPDATE_KEY_DIR=""
+}
+
+TOTAL_STAGES=19
 
 banner "SteuerEule: store accounts and keys of the native apps"
 
@@ -253,6 +297,7 @@ step "You need: gh (logged in, with admin rights on the repository), gcloud (log
 step "a company that can sign contracts, and a card for the fees (Apple 99 USD a year, Google 25 USD once)."
 command -v gh >/dev/null && gh auth status >/dev/null 2>&1 || warn "gh is not logged in: GitHub values will be listed at the end"
 command -v gcloud >/dev/null || warn "gcloud is missing: server values will be listed at the end"
+[[ -d apps/mobile-web && -f pnpm-workspace.yaml ]] || { warn "run this from the repository root"; exit 1; }
 ask GCP_PROJECT "Google Cloud project id of production:"
 ask GCP_REGION "Region of the Cloud Run service steuereule-api (e.g. europe-west3):"
 ask API_ORIGIN "Origin of the API (e.g. https://api.example.de):"
@@ -428,9 +473,33 @@ ask_secret EXPO_TOKEN "Expo access token:"
 set_env_secret EXPO_TOKEN "$EXPO_TOKEN"
 pause
 
+stage "Signing key of the over-the-air updates"
+say "The apps accept only updates signed with this key, so an Expo token alone cannot push code to them."
+say "The release fails rather than build an app or publish an update without it."
+if [[ -s "$UPDATE_CERTIFICATE" ]] && env_secret_exists EXPO_UPDATES_PRIVATE_KEY; then
+  note "The certificate and the key exist already; keeping them (a new pair would cut installed apps off from"
+  note "updates until the store version built with the new certificate replaces them)."
+else
+  if [[ -s "$UPDATE_CERTIFICATE" ]]; then
+    warn "$UPDATE_CERTIFICATE exists, but the environment $GH_ENVIRONMENT has no EXPO_UPDATES_PRIVATE_KEY"
+    warn "(or gh cannot see it). A new pair replaces it; apps built with the old certificate take no further update."
+    confirm "Generate a new key pair?" && generate_update_signing_key
+  else
+    generate_update_signing_key
+  fi
+fi
+[[ -s "$UPDATE_CERTIFICATE" ]] && step "Commit $UPDATE_CERTIFICATE (it is public) before the next release."
+pause
+
 stage "Web push keys, the GitHub environment, and the server"
-VAPID_PRIVATE_KEY=""; VAPID_PUBLIC_KEY=""
-if [[ -z "$(_existing VAPID_PUBLIC_KEY || true)" ]]; then
+# The public key is kept (and written to .env.app-stores) only together with a private key in Secret Manager: a public
+# key whose private half was never stored would make every browser subscription unusable.
+VAPID_PRIVATE_KEY=""; VAPID_PUBLIC_KEY="$(_existing VAPID_PUBLIC_KEY || true)"
+if [[ -n "$VAPID_PUBLIC_KEY" ]] && server_secret_exists VAPID_PRIVATE_KEY; then
+  note "VAPID keys exist already; keeping them (a new pair would cancel every browser subscription)."
+  server_env VAPID_PUBLIC_KEY "$VAPID_PUBLIC_KEY"
+else
+  [[ -n "$VAPID_PUBLIC_KEY" ]] && warn "$ENV_FILE has a VAPID public key but Secret Manager no private one: generating a new pair."
   # P-256 key pair; the browser takes the public key as an uncompressed point, base64url (RFC 8292).
   read -r VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY < <(node -e '
     const { generateKeyPairSync } = require("node:crypto");
@@ -438,13 +507,14 @@ if [[ -z "$(_existing VAPID_PUBLIC_KEY || true)" ]]; then
     const pub = publicKey.export({ format: "jwk" }), priv = privateKey.export({ format: "jwk" });
     const point = Buffer.concat([Buffer.from([4]), Buffer.from(pub.x, "base64url"), Buffer.from(pub.y, "base64url")]);
     console.log(point.toString("base64url"), priv.d);')
-  server_secret VAPID_PRIVATE_KEY "$VAPID_PRIVATE_KEY"
-else
-  VAPID_PUBLIC_KEY="$(_existing VAPID_PUBLIC_KEY)"
-  note "VAPID keys exist already; keeping them (a new pair would cancel every browser subscription)."
+  if add_server_secret VAPID_PRIVATE_KEY "$VAPID_PRIVATE_KEY"; then
+    server_env VAPID_PUBLIC_KEY "$VAPID_PUBLIC_KEY"
+  else
+    warn "the public key is not saved either; re-run this stage once gcloud can write the secret"
+  fi
+  VAPID_PRIVATE_KEY=""
 fi
 ask VAPID_SUBJECT "Contact for push services (mailto:… of the operator):"
-server_env VAPID_PUBLIC_KEY "$VAPID_PUBLIC_KEY"
 server_env VAPID_SUBJECT "$VAPID_SUBJECT"
 if confirm "Require your approval for every store release (GitHub environment $GH_ENVIRONMENT)?"; then
   REVIEWER_ID="$(gh api user --jq .id)"
@@ -466,4 +536,5 @@ pause
 
 finish
 say "Next: publish a release (tag vX.Y.Z). The run builds both apps, attaches .ipa and .aab and uploads them to"
-say "TestFlight and Google Play (internal) once the first .aab was uploaded by hand (stage 11)."
+say "TestFlight and Google Play (internal) once the first .aab was uploaded by hand (stage 11). Commit"
+say "$UPDATE_CERTIFICATE first: without it the release builds no app and publishes no update."

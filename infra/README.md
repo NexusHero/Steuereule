@@ -235,7 +235,13 @@ and the API refuses to start with a value it would otherwise ignore.
   `STORE_ALLOW_TEST_PURCHASES` (closed beta only). The App Store Server Notification URL is
   `<API origin>/v1/zahlung/apple/notifications`; the Pub/Sub push endpoint is `<API origin>/v1/zahlung/google/notifications`.
   `scripts/setup/app-stores-wizard.sh` walks the owner through the store accounts and sets all of these, plus the
-  GitHub environment `app-stores` that the release workflow builds and uploads the apps with.
+  GitHub environment `app-stores` that the release workflow builds and uploads the apps with. It also generates the
+  key pair that signs the over-the-air updates: the private key goes only to the GitHub secret
+  EXPO_UPDATES_PRIVATE_KEY of `app-stores`, the certificate to `apps/mobile-web/certs/certificate.pem`, which the owner
+  commits. The binaries embed the certificate and accept only signed updates; without the certificate the release
+  builds no app, and without the key it publishes no update. The certificate is valid for 10 years. A new pair cuts
+  installed apps off from updates until the store version built with the new certificate replaces them, so the wizard
+  keeps an existing pair.
 - Device list: `GEOIP_DATABASE_PATH` (OPS-15, above).
 - Cookies and field keys: `COOKIE_SAME_SITE` (`lax` or `none`; unset: `lax` when API and web app share an
   origin, else `none`), `FIELD_ENCRYPTION_PER_USER` (ADR-0110 stage: `off`, `read` (default) or `write`; see
