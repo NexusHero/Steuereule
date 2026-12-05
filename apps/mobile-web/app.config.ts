@@ -2,6 +2,8 @@
 // iOS and Android targets, the permissions and the config plugins of the native modules, and the EAS Update
 // channel. Native projects are generated from it on every build (`expo prebuild`, continuous native generation):
 // `ios/` and `android/` are never committed.
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import type { ConfigContext, ExpoConfig } from 'expo/config'
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -18,7 +20,33 @@ const easOwner = process.env['EAS_OWNER']
  */
 const googleServicesFile = process.env['GOOGLE_SERVICES_JSON']
 
-export default ({ config }: ConfigContext): ExpoConfig => ({
+/**
+ * Certificate of the key that signs the over-the-air updates (expo-updates code signing). It is public and committed;
+ * the private key lives only in the GitHub environment app-stores (scripts/setup/app-stores-wizard.sh). A binary built
+ * with it accepts only updates signed with that key, so a stolen Expo token alone cannot push code to the apps.
+ */
+const UPDATE_CERTIFICATE = './certs/certificate.pem'
+/** The EAS build profiles whose binaries reach testers or users; EAS_BUILD_PROFILE names the profile on the EAS build server. */
+const DISTRIBUTED_PROFILES = new Set(['preview', 'production'])
+
+/**
+ * The code-signing part of `updates`. A distributed binary without the certificate would accept unsigned updates for
+ * as long as it is installed, so its build stops here instead.
+ */
+function updateCodeSigning(projectRoot: string): Pick<NonNullable<ExpoConfig['updates']>, 'codeSigningCertificate' | 'codeSigningMetadata'> {
+  if (existsSync(join(projectRoot, UPDATE_CERTIFICATE))) {
+    return { codeSigningCertificate: UPDATE_CERTIFICATE, codeSigningMetadata: { keyid: 'main', alg: 'rsa-v1_5-sha256' } }
+  }
+  const profile = process.env['EAS_BUILD_PROFILE']
+  if (profile !== undefined && DISTRIBUTED_PROFILES.has(profile)) {
+    throw new Error(
+      `apps/mobile-web/${UPDATE_CERTIFICATE.slice(2)} is missing: a ${profile} build without it would accept unsigned over-the-air updates. Generate it with scripts/setup/app-stores-wizard.sh and commit it.`,
+    )
+  }
+  return {}
+}
+
+export default ({ config, projectRoot }: ConfigContext): ExpoConfig => ({
   ...config,
   name: config.name ?? 'SteuerEule',
   slug: config.slug ?? 'steuereule',
@@ -48,14 +76,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     permissions: ['android.permission.CAMERA', 'android.permission.RECORD_AUDIO', 'android.permission.POST_NOTIFICATIONS', 'android.permission.USE_BIOMETRIC'],
     // Backups would copy the app's key-value preferences to a cloud the user did not choose; the session lives in the keystore.
     allowBackup: false,
+    // expo-screen-capture adds these for its screenshot listener, which the app does not use (it only sets FLAG_SECURE):
+    // without them the Play Console asks for no photo-permission declaration.
+    blockedPermissions: ['android.permission.READ_EXTERNAL_STORAGE', 'android.permission.READ_MEDIA_IMAGES', 'android.permission.DETECT_SCREEN_CAPTURE'],
   },
   // Code-only updates over the air: a fix to the app's JavaScript reaches users without store review. The
   // fingerprint of the native code is the runtime version, so an update never reaches a binary with other native code.
+  // Every update is signed (updateCodeSigning); the release refuses to publish one without the key.
   runtimeVersion: { policy: 'fingerprint' },
   updates: {
     ...(easProjectId !== undefined ? { url: `https://u.expo.dev/${easProjectId}` } : {}),
     checkAutomatically: 'ON_LOAD',
     fallbackToCacheTimeout: 0,
+    ...updateCodeSigning(projectRoot),
   },
   extra: {
     ...config.extra,

@@ -38,10 +38,23 @@ const JWS_SHAPE = /^[\w-]+\.[\w-]+\.[\w-]*$/
  * hand something else, the JWS is asked from StoreKit by product, so the API never gets a bare transaction id.
  */
 async function handleOf(purchase: Purchase): Promise<StorePurchaseHandle> {
-  const tagged = purchase as Purchase & { readonly appAccountToken?: string | null; readonly obfuscatedAccountIdAndroid?: string | null }
   let transaction = purchase.purchaseToken ?? ''
   if (currentNativePlatform() === 'ios' && !JWS_SHAPE.test(transaction)) transaction = (await getTransactionJwsIOS(purchase.productId)) ?? ''
-  return { transaction, accountToken: tagged.appAccountToken ?? tagged.obfuscatedAccountIdAndroid ?? null, productId: purchase.productId }
+  return { transaction, accountToken: accountTokenOf(purchase), productId: purchase.productId }
+}
+
+/** The intent a purchase was tagged with: appAccountToken on iOS, obfuscatedAccountId on Android. */
+function accountTokenOf(purchase: Purchase): string | null {
+  return ('appAccountToken' in purchase ? purchase.appAccountToken : undefined) ?? ('obfuscatedAccountIdAndroid' in purchase ? purchase.obfuscatedAccountIdAndroid : undefined) ?? null
+}
+
+/**
+ * Whether a purchase the store reports is the one this request started. The product alone does not say it: an
+ * unfinished purchase of the same product (an earlier tax year, a sale the app never confirmed) arrives through the
+ * same listener. StoreKit hands the token back as an upper-case UUID, so the comparison ignores case.
+ */
+function isPurchaseOf(purchase: Purchase, productId: string, accountToken: string): boolean {
+  return purchase.productId === productId && accountTokenOf(purchase)?.toLowerCase() === accountToken.toLowerCase()
 }
 
 const rawOf = new WeakMap<StorePurchaseHandle, Purchase>()
@@ -64,7 +77,8 @@ export const storeBilling: StoreBilling = {
         settle()
       }
       const updated = purchaseUpdatedListener((purchase) => {
-        if (purchase.productId !== productId) return
+        // Any other purchase stays with the store; `unfinished` delivers it under its own intent.
+        if (!isPurchaseOf(purchase, productId, accountToken)) return
         handleOf(purchase).then(
           (handle) => {
             rawOf.set(handle, purchase)

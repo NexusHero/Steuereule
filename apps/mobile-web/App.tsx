@@ -23,9 +23,10 @@ import { watchForSessionExpiry } from './src/net/sessionExpiry'
 import { warnBeforeUnloadWithUnsavedWork } from './src/navigation/unsavedWork'
 import { bootNativeApp } from './src/lib/native/bootNativeApp'
 import { NativeGates } from './src/lib/native/NativeGates'
-import { BiometricLayer } from './src/lib/native/BiometricLayer'
+import { BiometricLockProvider, BiometricOffer } from './src/lib/native/BiometricLayer'
 import { PdfEngineHost } from './src/lib/native/pdfEngine/PdfEngineHost'
 import { NativeSessionEffects } from './src/lib/native/NativeSessionEffects'
+import { WebPushSessionEffects } from './src/lib/webPush/WebPushSessionEffects'
 
 const i18n = createAppI18n('de')
 const queryClient = new QueryClient({ defaultOptions: APP_QUERY_DEFAULTS })
@@ -56,12 +57,16 @@ export default function App() {
               <AuthClientProvider client={authClient} apiBaseUrl={apiBaseUrl}>
                 <SubmissionGateProvider>
                   <ThemedShellFrame>
-                    <NativeGates>
-                      <RootNavigator />
-                      <NativeSessionEffects />
-                      <BiometricLayer />
-                      <PdfEngineHost />
-                    </NativeGates>
+                    {/* The lock and the gates are drawn by every layer that can be on top (NativeGates, guardedSheetRoute). */}
+                    <BiometricLockProvider>
+                      <NativeGates>
+                        <RootNavigator />
+                        <NativeSessionEffects />
+                        <WebPushSessionEffects />
+                        <BiometricOffer />
+                        <PdfEngineHost />
+                      </NativeGates>
+                    </BiometricLockProvider>
                   </ThemedShellFrame>
                 </SubmissionGateProvider>
               </AuthClientProvider>

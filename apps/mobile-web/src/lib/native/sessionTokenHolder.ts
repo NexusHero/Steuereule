@@ -11,11 +11,37 @@ export interface SessionTokenHolder {
   readonly clear: () => Promise<void>
 }
 
-export function createSessionTokenHolder(storage: SessionTokenStorage): SessionTokenHolder {
+/**
+ * Whether this is the first run of this installation. The iOS keychain keeps an item across an uninstall, the app's
+ * own storage does not: without this check a reinstalled app would come back signed in, but with the biometric lock
+ * (a preference in the app's storage) gone.
+ */
+export interface InstallationMarker {
+  readonly isFirstRun: () => boolean
+  readonly markInstalled: () => void
+}
+
+export function createSessionTokenHolder(storage: SessionTokenStorage, installation?: InstallationMarker): SessionTokenHolder {
   let loaded = false
   let token: string | null = null
+  let settled: Promise<void> | null = null
+
+  // Before the first read or write: a token left from an earlier installation is dropped, never used.
+  function settleInstallation(): Promise<void> {
+    settled ??= (async () => {
+      if (installation === undefined || !installation.isFirstRun()) return
+      await storage.remove(SESSION_TOKEN_KEY)
+      installation.markInstalled()
+    })().catch((error: unknown) => {
+      settled = null
+      throw error
+    })
+    return settled
+  }
+
   return {
     async get() {
+      await settleInstallation()
       if (!loaded) {
         token = await storage.get(SESSION_TOKEN_KEY)
         loaded = true
@@ -23,11 +49,13 @@ export function createSessionTokenHolder(storage: SessionTokenStorage): SessionT
       return token
     },
     async set(next) {
+      await settleInstallation()
       token = next
       loaded = true
       await storage.set(SESSION_TOKEN_KEY, next)
     },
     async clear() {
+      await settleInstallation()
       token = null
       loaded = true
       await storage.remove(SESSION_TOKEN_KEY)

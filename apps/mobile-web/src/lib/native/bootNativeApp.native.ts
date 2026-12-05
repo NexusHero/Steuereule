@@ -1,6 +1,7 @@
 import * as Application from 'expo-application'
 import Constants from 'expo-constants'
 import type { NativeBootResult } from './bootNativeApp'
+import { guardAppSwitcherSnapshot } from './appSwitcherPrivacy'
 import { forgetBiometricChoice } from './biometricPreference'
 import { createNativeFetch } from './nativeFetch'
 import { currentNativePlatform } from './platform'
@@ -16,6 +17,7 @@ function installedVersion(): string {
 export function bootNativeApp({ apiBaseUrl }: { readonly apiBaseUrl: string }): NativeBootResult {
   const platform = currentNativePlatform()
   if (platform === null || sessionTokenStore === null) return { fetchImpl: undefined }
+  void guardAppSwitcherSnapshot()
 
   const fetchImpl = createNativeFetch({
     baseFetch: globalThis.fetch.bind(globalThis),

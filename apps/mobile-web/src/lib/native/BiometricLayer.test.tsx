@@ -1,17 +1,36 @@
-// The biometric lock layer of the native app (ADR-0122 rule 5): the one-time offer after the first sign-in and the
-// lock screen over a locked app. The system prompt is the BiometricAuth seam, answered here by the test.
+// The biometric lock of the native app (ADR-0122 rule 5): the one-time offer after the first sign-in, and the lock
+// drawn over every layer that can be on top while the app is locked. The system prompt is the BiometricAuth seam,
+// answered here by the test.
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { Pressable, Text } from 'react-native'
 import { renderInApp } from '../../../test/test-render'
-import { BiometricLayer } from './BiometricLayer'
+import { useConfirmAction } from '../../confirm/useConfirmAction'
+import { BiometricLockProvider, BiometricOffer } from './BiometricLayer'
 import type { BiometricAuth } from './biometricAuth'
 import { forgetBiometricChoice, readBiometricLock, readBiometricOffered, writeBiometricLock } from './biometricPreference'
+import { NativeGates, PresentedLayerCurtains } from './NativeGates'
 
 const session = vi.hoisted(() => ({ status: 'signed-in' as 'signed-in' | 'signed-out' }))
 vi.mock('../../auth/useAccountSession', () => ({ useAccountSession: () => ({ state: { status: session.status } }) }))
+vi.mock('./useConnectivity', () => ({ useConnectivity: () => true }))
 
 function authOf(overrides: Partial<BiometricAuth> = {}): BiometricAuth {
   return { isAvailable: vi.fn(async () => true), authenticate: vi.fn(async () => true), ...overrides } as BiometricAuth
+}
+
+/** The app as App.tsx composes it, with a presented sheet above the root, as a native-stack modal route draws it. */
+function LockedApp({ auth, sheet = null }: { readonly auth: BiometricAuth; readonly sheet?: ReactNode }) {
+  return (
+    <BiometricLockProvider auth={auth} native>
+      <NativeGates native>
+        <Text>app</Text>
+        <BiometricOffer auth={auth} native />
+      </NativeGates>
+      {sheet}
+    </BiometricLockProvider>
+  )
 }
 
 beforeEach(() => {
@@ -20,15 +39,20 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-describe('BiometricLayer', () => {
+describe('the biometric offer', () => {
   it('renders nothing outside the native app', () => {
-    const { container } = renderInApp(<BiometricLayer auth={authOf()} native={false} />)
+    const { container } = renderInApp(
+      <BiometricLockProvider auth={authOf()} native={false}>
+        <BiometricOffer auth={authOf()} native={false} />
+        <PresentedLayerCurtains />
+      </BiometricLockProvider>,
+    )
     expect(container.innerHTML).toBe('')
   })
 
   it('offers the lock once after sign-in, and switching it on needs the device to prove it can unlock', async () => {
     const auth = authOf({ authenticate: vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true) })
-    renderInApp(<BiometricLayer auth={auth} native />)
+    renderInApp(<BiometricOffer auth={auth} native />)
     await screen.findByTestId('biometrie-angebot')
 
     fireEvent.click(screen.getByTestId('biometrie-angebot-annehmen'))
@@ -43,7 +67,7 @@ describe('BiometricLayer', () => {
   })
 
   it('remembers a declined offer without turning the lock on', async () => {
-    renderInApp(<BiometricLayer auth={authOf()} native />)
+    renderInApp(<BiometricOffer auth={authOf()} native />)
     fireEvent.click(await screen.findByTestId('biometrie-angebot-ablehnen'))
     await waitFor(() => expect(screen.queryByTestId('biometrie-angebot')).toBeNull())
     expect(readBiometricOffered()).toBe(true)
@@ -52,17 +76,17 @@ describe('BiometricLayer', () => {
 
   it('makes no offer when the device cannot do biometrics, when it was offered before, or when nobody is signed in', async () => {
     const unavailable = authOf({ isAvailable: vi.fn(async () => false) })
-    renderInApp(<BiometricLayer auth={unavailable} native />)
+    renderInApp(<BiometricOffer auth={unavailable} native />)
     await waitFor(() => expect(unavailable.isAvailable).toHaveBeenCalled())
     expect(screen.queryByTestId('biometrie-angebot')).toBeNull()
     cleanup()
 
     const offeredBefore = authOf()
-    renderInApp(<BiometricLayer auth={offeredBefore} native />)
+    renderInApp(<BiometricOffer auth={offeredBefore} native />)
     fireEvent.click(await screen.findByTestId('biometrie-angebot-ablehnen'))
     cleanup()
     const again = authOf()
-    renderInApp(<BiometricLayer auth={again} native />)
+    renderInApp(<BiometricOffer auth={again} native />)
     await act(async () => {})
     expect(again.isAvailable).not.toHaveBeenCalled()
     cleanup()
@@ -70,15 +94,17 @@ describe('BiometricLayer', () => {
     forgetBiometricChoice()
     session.status = 'signed-out'
     const signedOut = authOf()
-    renderInApp(<BiometricLayer auth={signedOut} native />)
+    renderInApp(<BiometricOffer auth={signedOut} native />)
     await act(async () => {})
     expect(signedOut.isAvailable).not.toHaveBeenCalled()
   })
+})
 
+describe('the biometric lock', () => {
   it('starts locked at a cold start with the lock on, asks by itself, and opens once the biometrics pass', async () => {
     writeBiometricLock(true)
     const auth = authOf()
-    renderInApp(<BiometricLayer auth={auth} native />)
+    renderInApp(<LockedApp auth={auth} />)
     await waitFor(() => expect(auth.authenticate).toHaveBeenCalledTimes(1))
     await waitFor(() => expect(screen.queryByTestId('biometrie-sperre')).toBeNull())
   })
@@ -86,12 +112,59 @@ describe('BiometricLayer', () => {
   it('stays locked and says so when the biometrics fail, and tries again on a tap', async () => {
     writeBiometricLock(true)
     const auth = authOf({ authenticate: vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true) })
-    renderInApp(<BiometricLayer auth={auth} native />)
+    renderInApp(<LockedApp auth={auth} />)
     await screen.findByTestId('biometrie-sperre-fehler')
     expect(screen.getByTestId('biometrie-sperre')).toBeTruthy()
 
     fireEvent.click(screen.getByTestId('biometrie-entsperren'))
     await waitFor(() => expect(screen.queryByTestId('biometrie-sperre')).toBeNull())
     expect(auth.authenticate).toHaveBeenCalledTimes(2)
+  })
+
+  it('is drawn over a presented sheet as well as over the root, with one system prompt for both', async () => {
+    writeBiometricLock(true)
+    const auth = authOf({ authenticate: vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true) })
+    renderInApp(
+      <LockedApp
+        auth={auth}
+        sheet={
+          <>
+            <Text>Kapital</Text>
+            <PresentedLayerCurtains />
+          </>
+        }
+      />,
+    )
+    await waitFor(() => expect(screen.getAllByTestId('biometrie-sperre-fehler')).toHaveLength(2))
+    expect(screen.getAllByTestId('biometrie-sperre')).toHaveLength(2)
+    expect(auth.authenticate).toHaveBeenCalledTimes(1)
+
+    // The sheet's curtain is the one on top: unlocking from it opens every layer.
+    fireEvent.click(screen.getAllByTestId('biometrie-entsperren')[1]!)
+    await waitFor(() => expect(screen.queryAllByTestId('biometrie-sperre')).toHaveLength(0))
+    expect(auth.authenticate).toHaveBeenCalledTimes(2)
+  })
+
+  it('sets an open confirmation aside while locked, so nothing is confirmed behind the lock, and asks again after', async () => {
+    const run = vi.fn()
+    function Deleting() {
+      const confirm = useConfirmAction('householdDelete')
+      return (
+        <>
+          <Pressable testID="loeschen" onPress={() => confirm.ask(run)} />
+          {confirm.dialog}
+        </>
+      )
+    }
+    let unlock: (passed: boolean) => void = () => undefined
+    const auth = authOf({ authenticate: vi.fn(() => new Promise<boolean>((resolve) => (unlock = resolve))) })
+    writeBiometricLock(true)
+    renderInApp(<LockedApp auth={auth} sheet={<Deleting />} />)
+    await waitFor(() => expect(auth.authenticate).toHaveBeenCalled())
+    fireEvent.click(screen.getByTestId('loeschen'))
+    expect(screen.queryByTestId('rueckfrage-householdDelete')).toBeNull()
+    await act(async () => unlock(true))
+    expect(await screen.findByTestId('rueckfrage-householdDelete')).toBeTruthy()
+    expect(run).not.toHaveBeenCalled()
   })
 })

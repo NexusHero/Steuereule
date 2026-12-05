@@ -1,13 +1,19 @@
-import type { ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import { Linking, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
+import { LockCurtain } from './BiometricLayer'
 import { ABSOLUTE_FILL } from './layout'
 import { currentNativePlatform, isNativeApp } from './platform'
 import { storeUrlFor } from './storeUrls'
 import { useConnectivity } from './useConnectivity'
 import { useUpdateRequired } from './updateRequired'
+
+type Gate = 'update-required' | 'offline' | null
+
+/** Nothing blocks: in a browser, and anywhere outside `NativeGates`. */
+const GateContext = createContext<Gate>(null)
 
 /**
  * The two states that block the native app (ADR-0122): this version is too old for the API, or there is no
@@ -17,12 +23,31 @@ import { useUpdateRequired } from './updateRequired'
 export function NativeGates({ children, native = isNativeApp() }: { readonly children: ReactNode; readonly native?: boolean }) {
   const updateRequired = useUpdateRequired()
   const online = useConnectivity()
+  const gate: Gate = updateRequired ? 'update-required' : !online ? 'offline' : null
   if (!native) return <>{children}</>
   return (
-    <View style={{ flex: 1 }}>
-      {children}
-      {updateRequired ? <UpdateRequiredScreen /> : !online ? <OfflineNotice /> : null}
-    </View>
+    <GateContext.Provider value={gate}>
+      <View style={{ flex: 1 }}>
+        {children}
+        <PresentedLayerCurtains />
+      </View>
+    </GateContext.Provider>
+  )
+}
+
+/**
+ * What blocks the app, drawn over the layer it is rendered in: the gate, and the biometric lock above it. The root of
+ * the app renders it, and so does every screen the navigation presents above the root (`guardedSheetRoute`): on iOS a
+ * presented screen is a view controller over the root view, so a curtain in the root alone would stay underneath it.
+ * Renders nothing in a browser.
+ */
+export function PresentedLayerCurtains() {
+  const gate = useContext(GateContext)
+  return (
+    <>
+      {gate === 'update-required' ? <UpdateRequiredScreen /> : gate === 'offline' ? <OfflineNotice /> : null}
+      <LockCurtain />
+    </>
   )
 }
 

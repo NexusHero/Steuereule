@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { storeBilling } from './storeBilling'
 import { receiptSources } from './receiptSources'
 import { onDeviceTokenChange, onNotificationOpened, pushDeviceSystem } from './pushSystem'
+import { guardAppSwitcherSnapshot } from './appSwitcherPrivacy'
+import { appleIdentity } from './appleIdentity'
 
 describe('the web twins of the device seams', () => {
   it('sells nothing through a store', async () => {
@@ -26,5 +28,21 @@ describe('the web twins of the device seams', () => {
     expect(await pushDeviceSystem.getDeviceToken()).toBeNull()
     expect(onDeviceTokenChange(() => undefined)()).toBeUndefined()
     expect(onNotificationOpened(() => undefined)()).toBeUndefined()
+  })
+
+  it('has no app switcher snapshot to guard and no Apple sheet', async () => {
+    await expect(guardAppSwitcherSnapshot()).resolves.toBeUndefined()
+    expect(appleIdentity.isSupported).toBe(false)
+    expect(await appleIdentity.request()).toEqual({ status: 'unavailable' })
+  })
+})
+
+describe('the web twin of the PKCE pair', () => {
+  it('makes the same S256 pair as the app, with Web Crypto', async () => {
+    const { createPkcePair } = await import('./pkce')
+    const { createHash } = await import('node:crypto')
+    const { verifier, challenge } = await createPkcePair()
+    expect(verifier).toMatch(/^[A-Za-z0-9_-]{43}$/)
+    expect(challenge).toBe(createHash('sha256').update(verifier).digest('base64url'))
   })
 })
