@@ -110,5 +110,6 @@ probe_printout "after the scan"
 node --test scripts/ci/zap-report-check.test.mjs
 # ZAP's console summary carries the status codes the JSON report lacks: a High alert that only the rate limiter
 # answered (429) is logged as an untested route instead of failing the job.
-node scripts/ci/zap-report-check.mjs "$ZAP_WRK/zap-console.txt" < "$ZAP_WRK/zap-api-authenticated.json"
+jq -n --slurpfile report "$ZAP_WRK/zap-api-authenticated.json" --rawfile console "$ZAP_WRK/zap-console.txt" \
+  '{report: $report[0], console: $console}' | node scripts/ci/zap-report-check.mjs
 echo "Authenticated ZAP scan finished with the session intact; report: $ZAP_WRK/zap-authenticated-report.html"

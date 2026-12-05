@@ -9,8 +9,10 @@
 // could reach. A differential rule (SQL injection 40018 compares a true and a false condition) then only saw the
 // limiter's budget run out between its requests. The job logs such a route as a warning, "not tested". The JSON report
 // has no status codes; ZAP's console summary (zap-api-scan.py's output) lists each alert's responses with theirs, so it
-// is passed as the first argument. Without it every High alert fails the scan, as before.
-// Usage: node scripts/ci/zap-report-check.mjs [zap-console.txt] < zap-api-authenticated.json
+// comes in beside the report. Without it every High alert fails the scan, as before.
+// Usage: node scripts/ci/zap-report-check.mjs < zap-api-authenticated.json
+//    or: jq -n --slurpfile r zap-api-authenticated.json --rawfile c zap-console.txt '{report: $r[0], console: $c}' \
+//          | node scripts/ci/zap-report-check.mjs
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -105,8 +107,10 @@ export function zapFindings(report, statuses = new Map()) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const report = JSON.parse(readFileSync(0, 'utf8'))
-  const statuses = process.argv[2] ? consoleStatuses(readFileSync(process.argv[2], 'utf8')) : new Map()
+  // stdin: the ZAP JSON report, or `{ report, console }` with zap-api-scan.py's console output beside it.
+  const input = JSON.parse(readFileSync(0, 'utf8'))
+  const report = typeof input.console === 'string' ? input.report : input
+  const statuses = typeof input.console === 'string' ? consoleStatuses(input.console) : new Map()
   const untested = rateLimitedHighAlerts(report, statuses)
   for (const route of untested) console.log(`::warning::ZAP signed-in scan: ${route}`)
   const findings = zapFindings(report, statuses)
