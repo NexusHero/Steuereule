@@ -35,6 +35,13 @@ describe('GoogleStoreVerifier', () => {
     await expect(verifierWith({ purchaseState: 2, orderId: 'GPA.4' }).verifier.verifyPurchase('t', PRODUCT)).resolves.toMatchObject({ state: 'revoked' })
   })
 
+  it('reads a purchase with no refundable quantity left as revoked, whatever purchaseState says', async () => {
+    await expect(verifierWith({ purchaseState: 0, orderId: 'GPA.5', quantity: 1, refundableQuantity: 0 }).verifier.verifyPurchase('t', PRODUCT)).resolves.toMatchObject({ state: 'revoked' })
+    await expect(verifierWith({ purchaseState: 0, orderId: 'GPA.6', quantity: 1, refundableQuantity: 1 }).verifier.verifyPurchase('t', PRODUCT)).resolves.toMatchObject({ state: 'purchased' })
+    // Older answers carry no refundableQuantity: purchaseState alone decides.
+    await expect(verifierWith({ purchaseState: 0, orderId: 'GPA.7' }).verifier.verifyPurchase('t', PRODUCT)).resolves.toMatchObject({ state: 'purchased' })
+  })
+
   it('refuses a purchase without an order and an unknown token; an outage is unavailable', async () => {
     await expect(verifierWith({ purchaseState: 0 }).verifier.verifyPurchase('t', PRODUCT)).rejects.toBeInstanceOf(StoreVerificationError)
     await expect(verifierWith(404).verifier.verifyPurchase('t', PRODUCT)).rejects.toBeInstanceOf(StoreVerificationError)

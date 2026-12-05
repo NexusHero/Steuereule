@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from '@steuereule/ui'
 import { APP_NS } from '../i18n/resources'
 import { DESTRUCTIVE_ACTIONS, type DestructiveActionId } from './destructiveActions'
+import { useBiometricLocked } from '../lib/native/BiometricLayer'
 
 interface Pending {
   readonly values: Readonly<Record<string, string | number>>
@@ -26,8 +27,11 @@ export function useConfirmAction(id: DestructiveActionId): ConfirmAction {
   const [pending, setPending] = useState<Pending | null>(null)
   const ask = useCallback((run: () => void, values: Readonly<Record<string, string | number>> = {}) => setPending({ run, values }), [])
   const action = DESTRUCTIVE_ACTIONS[id]
+  // The dialog is a platform modal, above every curtain the app can draw: while the app is locked it is set aside
+  // (still asked), so the lock is on top and nothing can be confirmed behind it (ADR-0122 rule 5).
+  const locked = useBiometricLocked()
   const dialog =
-    pending === null ? null : (
+    pending === null || locked ? null : (
       <ConfirmDialog
         testID={`rueckfrage-${id}`}
         tone={action.tone}

@@ -9,7 +9,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { AppModule } from '../src/app.module.js'
 import { ACCOUNT_DELETION_REPOSITORY, type AccountDeletionRepository } from '../src/account/account-deletion.repository.js'
 import { sweepEndedLegalHolds } from '../src/account/lifecycle-sweeps.prisma.js'
-import { withSystemDatabaseAccess } from '../src/common/database-identity.js'
+import { runAsDatabaseUser, withSystemDatabaseAccess } from '../src/common/database-identity.js'
 import { personIds, shadowIdOf } from '../src/common/person-ids.js'
 import { upgradeGuestToAccount } from '../src/auth/guest-account-upgrade.prisma.js'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../src/prisma/encrypted-prisma.provider.js'
@@ -134,6 +134,41 @@ describe('account lifecycle — real Postgres (P7)', () => {
     const rows = await prisma.unlock.findMany({ where: { userId: a } })
     expect(rows.map((row) => row.status)).toEqual(['erstattet', 'erstattet'])
     expect(await prisma.legalHold.count({ where: { userId: a, resource: 'unlock' } })).toBe(2)
+  })
+
+  it('a store refund that names no account and comes before the purchase is kept, and the purchase then unlocks nothing (ADR-0122 rule 8)', async () => {
+    const a = await newAccount()
+    const ref = `google:GPA.${a}`
+    try {
+      // The notification names only the transaction; there is no row to put it on yet.
+      await webhook().revoke(ref, { kind: 'erstattet' })
+      await webhook().revoke(ref, { kind: 'erstattet' })
+      expect(await prisma.unlock.count({ where: { stripeCheckoutSessionId: ref } })).toBe(0)
+      expect(await prisma.unlockRevocation.count({ where: { transactionRef: ref } })).toBe(1)
+
+      await webhook().markPaid(ref, null, new Date('2026-03-01T10:00:00Z'), { userId: a, taxYear: YEAR, tier: 'standard' })
+      expect(await checkoutOf(a).isPaid(a, YEAR)).toBe(false)
+      expect((await prisma.unlock.findUnique({ where: { stripeCheckoutSessionId: ref } }))?.status).toBe('erstattet')
+      // Moved onto the row: no record of the transaction without its account is left.
+      expect(await prisma.unlockRevocation.count({ where: { transactionRef: ref } })).toBe(0)
+      await webhook().markPaid(ref, null, new Date('2026-03-01T10:05:00Z'), { userId: a, taxYear: YEAR, tier: 'standard' })
+      expect(await checkoutOf(a).isPaid(a, YEAR)).toBe(false)
+    } finally {
+      await prisma.unlockRevocation.deleteMany({ where: { transactionRef: ref } })
+    }
+  })
+
+  it('the kept refunds are reachable by the payment paths only, never by a user', async () => {
+    const a = await newAccount()
+    const ref = `apple:${a}`
+    try {
+      await webhook().revoke(ref, { kind: 'erstattet' })
+      // The query is built inside the user's identity, as a request of that user would build it.
+      expect(await runAsDatabaseUser(a, () => appPrisma.unlockRevocation.count({ where: { transactionRef: ref } }))).toBe(0)
+      expect(await prisma.unlockRevocation.count({ where: { transactionRef: ref } })).toBe(1)
+    } finally {
+      await prisma.unlockRevocation.deleteMany({ where: { transactionRef: ref } })
+    }
   })
 
   it('a redelivered "dispute opened" after a won dispute leaves the year unlocked', async () => {

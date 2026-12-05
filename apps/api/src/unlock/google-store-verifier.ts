@@ -18,6 +18,8 @@ interface ProductPurchase {
   consumptionState?: number
   purchaseType?: number
   orderId?: string
+  /** The quantity not refunded yet; 0 once the purchase was refunded in full. Absent in older answers. */
+  refundableQuantity?: number
   obfuscatedExternalAccountId?: string
 }
 
@@ -66,8 +68,9 @@ export class GoogleStoreVerifier implements StoreVerifier, StoreNotificationRead
       transactionRef: `google:${purchase.orderId}`,
       productId: expectedProductId,
       accountToken: purchase.obfuscatedExternalAccountId?.toLowerCase() ?? null,
-      // 0 purchased, 1 canceled, 2 pending: only a purchased one is money in.
-      state: purchase.purchaseState === 0 ? 'purchased' : 'revoked',
+      // 0 purchased, 1 canceled, 2 pending: only a purchased one is money in. Google does not document that a refund
+      // changes purchaseState; a full refund leaves no refundable quantity, so that is read as withdrawn as well.
+      state: purchase.purchaseState === 0 && purchase.refundableQuantity !== 0 ? 'purchased' : 'revoked',
       // purchaseType 0 is a purchase made with a license-test account.
       test: purchase.purchaseType === 0,
       amountCents: null,

@@ -82,8 +82,14 @@ jobs:
   # The native apps of the same release (ADR-0122 rule 12): EAS builds the iOS .ipa and the Android .aab from the
   # tagged commit, the files get build provenance and an SBOM and are attached to the release, and EAS Submit uploads
   # them to TestFlight and the internal track of Google Play. Going public stays a manual step in App Store Connect and
-  # the Play Console. A credential that is not set yet skips its step with a notice, never fails the release: the
-  # server deploy above does not wait for the stores. The credentials are set up with scripts/setup/app-stores-wizard.sh.
+  # the Play Console, so the builds do not wait for the server deploy; the over-the-air update does (apps-update). A
+  # credential that is not set yet skips its step with a notice, never fails the release: the server deploy above does
+  # not wait for the stores. The update signing key is the exception: once the apps are built, a missing key or
+  # certificate fails the run rather than letting an unsigned binary or update out. The credentials are set up with
+  # scripts/setup/app-stores-wizard.sh.
+  #
+  # EXPO_TOKEN is given only to the steps that call EAS, never to the job: the dependency install, the eas-cli install
+  # and the other actions of the job do not see it.
   apps:
     name: 'release: app builds (.ipa, .aab) and store upload'
     needs: guard
@@ -96,8 +102,8 @@ jobs:
       attestations: write
     outputs:
       built: ${{ steps.ready.outputs.build }}
+      version: ${{ steps.ready.outputs.version }}
     env:
-      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       # app.config.ts reads both: the EAS project the builds and updates belong to.
       EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
       EAS_OWNER: ${{ vars.EAS_OWNER }}
@@ -106,6 +112,7 @@ jobs:
       - name: Which store steps the configured credentials allow
         id: ready
         env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           ASC_APP_ID: ${{ vars.ASC_APP_ID }}
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
           ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
@@ -124,10 +131,20 @@ jobs:
           pnpm install --dir tools/eas-cli --ignore-workspace --frozen-lockfile \
             --config.minimum-release-age=10080 --config.trust-policy=no-downgrade --config.block-exotic-subdeps=true
           echo "$GITHUB_WORKSPACE/tools/eas-cli/node_modules/.bin" >> "$GITHUB_PATH"
+      # app.config.ts embeds the certificate in the binaries, which then accept only updates signed with its key. A
+      # binary without it would accept unsigned updates for as long as it is installed, so the build does not start.
+      - name: The update signing certificate is committed
+        if: steps.ready.outputs.build == 'true'
+        run: |
+          if [ ! -s apps/mobile-web/certs/certificate.pem ]; then
+            echo "::error title=Update signing certificate missing::apps/mobile-web/certs/certificate.pem is not committed; generate it with scripts/setup/app-stores-wizard.sh"
+            exit 1
+          fi
       - name: Build both apps on EAS (production profile)
         if: steps.ready.outputs.build == 'true'
         working-directory: apps/mobile-web
         env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           # The marketing version comes from the tag; EAS counts the build numbers (appVersionSource remote).
           APP_VERSION: ${{ steps.ready.outputs.version }}
         run: eas build --platform all --profile production --non-interactive --wait --json > "$RUNNER_TEMP/builds.json"
@@ -142,19 +159,24 @@ jobs:
             curl --fail --silent --show-error --location --output "dist-apps/$file" "$url"
             echo "${platform}_build_id=$id" >> "$GITHUB_ENV"
           done < "$RUNNER_TEMP/artifacts.txt"
+      # The production dependency tree of the app as pnpm installed it from the lockfile. A trivy scan of apps/mobile-web
+      # finds no lockfile there (the workspace has one, at the root) and lists nothing; a scan of the root lockfile mixes
+      # in the other workspace projects. scripts/release/app-sbom.mjs refuses an empty tree.
       - name: CycloneDX SBOM of the app (CRA / BSI TR-03183)
         if: steps.ready.outputs.build == 'true'
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          scan-type: fs
-          scan-ref: apps/mobile-web
-          format: cyclonedx
-          output: dist-apps/sbom-release-app.cdx.json
+        env:
+          VERSION: ${{ steps.ready.outputs.version }}
+        run: |
+          pnpm --filter @steuereule/mobile-web list --prod --depth Infinity --json > "$RUNNER_TEMP/app-dependencies.json"
+          node scripts/release/app-sbom.mjs "$RUNNER_TEMP/app-dependencies.json" "$VERSION" > dist-apps/sbom-release-app.cdx.json
       - name: Build provenance for the app files
         if: steps.ready.outputs.build == 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist-apps/steuereule-*
+          # The binaries and the SBOM that describes them (ADR-0122 rule 13).
+          subject-path: |
+            dist-apps/steuereule-*
+            dist-apps/sbom-release-app.cdx.json
       - name: Keep the app files for the release
         if: steps.ready.outputs.build == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -165,6 +187,7 @@ jobs:
         if: steps.ready.outputs.submit_ios == 'true' || steps.ready.outputs.submit_android == 'true'
         working-directory: apps/mobile-web
         env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           ASC_APP_ID: ${{ vars.ASC_APP_ID }}
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
           ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
@@ -181,15 +204,57 @@ jobs:
           if [ "$SUBMIT_IOS" = "true" ]; then eas submit --platform ios --profile production --id "$ios_build_id" --non-interactive --wait; fi
           if [ "$SUBMIT_ANDROID" = "true" ]; then eas submit --platform android --profile production --id "$android_build_id" --non-interactive --wait; fi
           rm -f "$RUNNER_TEMP/asc.p8" "$RUNNER_TEMP/play.json"
-      - name: Over-the-air update for installed apps with the same native code
-        if: steps.ready.outputs.build == 'true'
+
+  # The over-the-air update reaches every installed app with the same native code at once, without store review, so it
+  # goes out only after the server of the same release is live: a deploy that was rejected or failed stops it. It is
+  # signed with the key of the certificate the binaries embed; without the key or the certificate it fails, never
+  # publishing an unsigned update.
+  apps-update:
+    name: 'release: over-the-air update of the apps'
+    needs: [apps, deploy]
+    if: needs.apps.outputs.built == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: app-stores
+    permissions:
+      contents: read
+    env:
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+      EAS_OWNER: ${{ vars.EAS_OWNER }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-workspace
+      - name: Set up eas-cli
+        run: |
+          pnpm install --dir tools/eas-cli --ignore-workspace --frozen-lockfile \
+            --config.minimum-release-age=10080 --config.trust-policy=no-downgrade --config.block-exotic-subdeps=true
+          echo "$GITHUB_WORKSPACE/tools/eas-cli/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Signed over-the-air update for installed apps with the same native code
         working-directory: apps/mobile-web
         env:
-          APP_VERSION: ${{ steps.ready.outputs.version }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_UPDATES_PRIVATE_KEY: ${{ secrets.EXPO_UPDATES_PRIVATE_KEY }}
+          APP_VERSION: ${{ needs.apps.outputs.version }}
           TAG: ${{ github.ref_name }}
         # The runtime version is the fingerprint of the native code: only binaries built from the same native code
-        # take this update; older binaries keep their code until the store version replaces them.
-        run: eas update --channel production --environment production --message "Release $TAG" --non-interactive
+        # take this update; older binaries keep their code until the store version replaces them. eas update also
+        # refuses a key that does not belong to the certificate.
+        run: |
+          if [ ! -s certs/certificate.pem ]; then
+            echo "::error title=Update not published::apps/mobile-web/certs/certificate.pem is not committed (scripts/setup/app-stores-wizard.sh)"
+            exit 1
+          fi
+          if [ -z "$EXPO_UPDATES_PRIVATE_KEY" ]; then
+            echo "::error title=Update not published::the secret EXPO_UPDATES_PRIVATE_KEY of the environment app-stores is not set (scripts/setup/app-stores-wizard.sh)"
+            exit 1
+          fi
+          umask 077
+          key="$RUNNER_TEMP/updates-private-key.pem"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$EXPO_UPDATES_PRIVATE_KEY" > "$key"
+          unset EXPO_UPDATES_PRIVATE_KEY
+          eas update --channel production --environment production --message "Release $TAG" --non-interactive \
+            --private-key-path "$key"
 
   # Its own job, like the SBOMs: write access to the repository contents is never granted to the job that holds the
   # store credentials.

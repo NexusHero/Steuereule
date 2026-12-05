@@ -195,11 +195,16 @@ website images are still built per environment. <code>deploy.yml</code> itself r
 &quot;Build &amp; E2E&quot; on main, or by hand) and for the Release workflow; it has no <code>pull_request</code> trigger, so a pull request
 shows no skipped deploy jobs.</p>
 <p>The same release also builds the native apps (ADR-0122). Job <code>release: app builds (.ipa, .aab) and store upload</code> runs in the
-GitHub environment <code>app-stores</code> after the guard. It builds both apps on EAS from the tagged commit, adds build provenance and
-an SBOM, uploads the builds to TestFlight and the internal track of Google Play, and publishes the over-the-air update of the tag.
-A credential that is not set skips its step with a notice (<code>scripts/release/app-stores.mjs</code>). Job
-<code>release: attach the app files to the release</code> attaches the <code>.ipa</code>, the <code>.aab</code> and the SBOM to the release.
-<code>scripts/setup/app-stores-wizard.sh</code> sets up the credentials. Going public stays a manual step in the stores.</p>
+GitHub environment <code>app-stores</code> after the guard, in parallel with the deploy. It builds both apps on EAS from the tagged commit,
+adds build provenance and a CycloneDX SBOM of the app's production dependency tree (<code>scripts/release/app-sbom.mjs</code> from
+<code>pnpm list</code>), and uploads the builds to TestFlight and the internal track of Google Play. A credential that is not set skips its
+step with a notice (<code>scripts/release/app-stores.mjs</code>); once the apps are built, a missing update signing certificate
+(<code>apps/mobile-web/certs/certificate.pem</code>) fails the job, since the binaries would otherwise accept unsigned updates. Job
+<code>release: over-the-air update of the apps</code> needs the app builds and <code>release: deploy to production</code>, so a rejected or
+failed deploy stops it; it signs the update with <code>EXPO_UPDATES_PRIVATE_KEY</code> and fails if the key or the certificate is missing.
+<code>EXPO_TOKEN</code> is set only on the steps that call EAS. Job <code>release: attach the app files to the release</code> attaches the
+<code>.ipa</code>, the <code>.aab</code> and the SBOM to the release. <code>scripts/setup/app-stores-wizard.sh</code> sets up the credentials and
+the update signing key. Going public stays a manual step in the stores.</p>
 <h2 id="categories"><a class="anchor" href="#categories" aria-hidden="true" tabindex="-1">#</a>Categories</h2>
 <h3 id="static--cheap-checks-no-build-no-db-adr-0004-unit-tier"><a class="anchor" href="#static--cheap-checks-no-build-no-db-adr-0004-unit-tier" aria-hidden="true" tabindex="-1">#</a><code>static</code> — cheap checks, no build, no DB (ADR-0004 unit tier)</h3>
 <div class="table"><table>
@@ -346,7 +351,7 @@ A credential that is not set skips its step with a notice (<code>scripts/release
 </tr>
 <tr>
 <td>DAST — folded into <code>e2e: production compose stack + OWASP ZAP DAST</code></td>
-<td>OWASP ZAP Baseline + OpenAPI DAST pentest against the <strong>real production containers</strong>, unauthenticated; the job <code>e2e: OWASP ZAP DAST signed in (real Docker build)</code> scans again as a synthetic test account (<code>scripts/ci/zap-dast-authenticated.sh</code>: session cookie on every request, the session checked before and after the scan). The required check waits for both</td>
+<td>OWASP ZAP Baseline + OpenAPI DAST pentest against the <strong>real production containers</strong>, unauthenticated; the job <code>e2e: OWASP ZAP DAST signed in (real Docker build)</code> scans again as a synthetic test account (<code>scripts/ci/zap-dast-authenticated.sh</code>: session cookie on every request, the session checked before and after the scan; <code>scripts/ci/zap-report-check.mjs</code> fails it on a High alert, an unexplained 5xx or a lost session, and logs a High alert whose every response was a 429 as a rate-limited route the scan did not test). The required check waits for both</td>
 <td><code>ci.yml</code></td>
 </tr>
 </tbody></table></div>

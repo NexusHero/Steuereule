@@ -773,3 +773,70 @@ describe('the local data stores are published on loopback only', () => {
     expect(mapping).toMatch(/^127\.0\.0\.1:/)
   })
 })
+
+describe('ADR-0122: the app release of release.yml', () => {
+  const release = read('.github/workflows/release.yml')
+  /** The text of one job of release.yml, from its key to the next job. */
+  const job = (name: string) => release.split(/\n(?=  [\w-]+:\n)/).find((part) => part.startsWith(`  ${name}:`)) ?? ''
+  const appConfig = read('apps/mobile-web/app.config.ts')
+
+  it('EXPO_TOKEN reaches only the steps that call EAS, never a whole job', () => {
+    for (const name of ['apps', 'apps-update']) {
+      const text = job(name)
+      expect(text.length, name).toBeGreaterThan(0)
+      // A job-level env block sits at four spaces; a step's at ten.
+      expect(text, name).not.toMatch(/^ {4}env:\n(?: {6}.*\n)*? {6}EXPO_TOKEN:/m)
+      for (const step of text.split(/\n(?= {6}- )/).filter((part) => /EXPO_TOKEN:/.test(part))) {
+        expect(step, name).toMatch(/node scripts\/release\/app-stores\.mjs|eas (?:build|submit|update)\b/)
+      }
+    }
+  })
+
+  it('the over-the-air update waits for the production deploy and is signed, or fails', () => {
+    expect(job('apps')).not.toMatch(/eas update/)
+    const update = job('apps-update')
+    expect(update).toMatch(/needs: \[apps, deploy\]/)
+    // No always() or failure(): the implicit success() keeps a rejected or failed deploy from publishing.
+    expect(update).not.toMatch(/always\(\)|failure\(\)|cancelled\(\)|!cancelled/)
+    expect(update).toMatch(/--private-key-path "\$key"/)
+    expect(update).toMatch(/\[ ! -s certs\/certificate\.pem \][\s\S]*?exit 1/)
+    expect(update).toMatch(/\[ -z "\$EXPO_UPDATES_PRIVATE_KEY" \][\s\S]*?exit 1/)
+    expect(update).toMatch(/umask 077/)
+    expect(update).toMatch(/trap 'rm -f "\$key"' EXIT/)
+  })
+
+  it('the binaries embed the update certificate: the build refuses to start without it', () => {
+    const apps = job('apps')
+    const check = apps.indexOf('[ ! -s apps/mobile-web/certs/certificate.pem ]')
+    expect(check).toBeGreaterThan(0)
+    expect(check).toBeLessThan(apps.indexOf('eas build'))
+    expect(appConfig).toMatch(/codeSigningCertificate: UPDATE_CERTIFICATE, codeSigningMetadata: \{ keyid: 'main', alg: 'rsa-v1_5-sha256' \}/)
+    expect(appConfig).toMatch(/const UPDATE_CERTIFICATE = '\.\/certs\/certificate\.pem'/)
+    expect(appConfig).toMatch(/DISTRIBUTED_PROFILES = new Set\(\['preview', 'production'\]\)/)
+    expect(appConfig).toMatch(/\.\.\.updateCodeSigning\(projectRoot\)/)
+  })
+
+  it('the store wizard stores a public key only after its private half was stored', () => {
+    const storeWizard = read('scripts/setup/app-stores-wizard.sh')
+    // VAPID: written to .env.app-stores and the service only when the private key reached Secret Manager; kept on a
+    // re-run only while Secret Manager has the private key.
+    expect(storeWizard).toMatch(/if add_server_secret VAPID_PRIVATE_KEY "\$VAPID_PRIVATE_KEY"; then\n\s+server_env VAPID_PUBLIC_KEY "\$VAPID_PUBLIC_KEY"/)
+    expect(storeWizard).toMatch(/if \[\[ -n "\$VAPID_PUBLIC_KEY" \]\] && server_secret_exists VAPID_PRIVATE_KEY; then/)
+    expect(storeWizard.match(/server_env VAPID_PUBLIC_KEY/g)).toHaveLength(2)
+    // Update signing: the private key goes to GitHub from stdin; the certificate is written only after that succeeded.
+    const generate = storeWizard.slice(storeWizard.indexOf('generate_update_signing_key() {'), storeWizard.indexOf('\n}\n', storeWizard.indexOf('generate_update_signing_key() {')))
+    const upload = generate.indexOf('gh secret set EXPO_UPDATES_PRIVATE_KEY --env "$GH_ENVIRONMENT" < "$UPDATE_KEY_DIR/keys/private-key.pem"')
+    expect(upload).toBeGreaterThan(0)
+    expect(generate.indexOf('"$UPDATE_CERTIFICATE"')).toBeGreaterThan(upload)
+    expect(generate).toMatch(/umask 077/)
+    expect(generate).toMatch(/rm -rf "\$UPDATE_KEY_DIR"/)
+    expect(storeWizard).toMatch(/UPDATE_CERTIFICATE="apps\/mobile-web\/certs\/certificate\.pem"/)
+  })
+
+  it('the app SBOM comes from the app\'s own dependency tree, not a directory without a lockfile', () => {
+    const apps = job('apps')
+    expect(apps).not.toMatch(/scan-ref: apps\/mobile-web/)
+    expect(apps).toMatch(/pnpm --filter @steuereule\/mobile-web list --prod --depth Infinity --json/)
+    expect(apps).toMatch(/node scripts\/release\/app-sbom\.mjs "\$RUNNER_TEMP\/app-dependencies\.json" "\$VERSION" > dist-apps\/sbom-release-app\.cdx\.json/)
+  })
+})

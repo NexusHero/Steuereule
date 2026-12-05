@@ -5,8 +5,8 @@ import { PUSH_TRANSPORTS, type PushTransports } from './push-transport.js'
 import type { ReminderChannelAdapter, ReminderDispatch } from './reminder-channel.js'
 
 /**
- * The push channel of the reminders (ADR-0122 rule 11): every device of the account, over APNs or FCM, with a
- * neutral text. A device whose token the provider calls invalid is deleted. The delivery fails (and its claim is
+ * The push channel of the reminders (ADR-0122 rule 11): every device of the account whose registering session is
+ * still alive, over APNs or FCM, with a neutral text. A device whose token the provider calls invalid is deleted. The delivery fails (and its claim is
  * given back for a later run) only when no device could be reached although some were tried; an account without
  * a device has nothing to deliver to.
  */
@@ -17,13 +17,14 @@ export class PushReminderChannel implements ReminderChannelAdapter {
   constructor(
     @Inject(PUSH_DEVICE_REPOSITORY) private readonly devices: PushDeviceRepository,
     @Inject(PUSH_TRANSPORTS) private readonly transports: PushTransports,
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
   async deliver(dispatch: ReminderDispatch): Promise<void> {
     const message = renderPushMessage(dispatch.reminder)
     let reached = 0
     let failed = 0
-    for (const device of await this.devices.listForUser(dispatch.userId)) {
+    for (const device of await this.devices.listForUser(dispatch.userId, this.now())) {
       const transport = this.transports[device.platform]
       if (transport === undefined) continue
       try {

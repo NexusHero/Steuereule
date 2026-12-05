@@ -168,6 +168,9 @@ model Session {
   user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   oauthAccessTokens  OauthAccessToken[]
   oauthRefreshTokens OauthRefreshToken[]
+  /// Push devices and web-push subscriptions this session registered: they go with it (ADR-0122 rule 11).
+  pushDevices        PushDevice[]
+  webPushSubs        WebPushSubscription[]
 
   @@index([userId])
 }
@@ -1289,40 +1292,54 @@ model ReminderDelivery {
   @@map("ErinnerungVersand")
 }
 
-/// ADR-0122 rule 11: a native app's push token, one row per device. The token is a routing address at Apple or
-/// Google, stored encrypted and found by `tokenHash`; one token belongs to one account at a time (a device that
-/// signs in as someone else takes it over). It is removed on sign-out, when Apple or Google report it invalid, and
-/// with the account. The export lists platform and dates, never the token.
+/// ADR-0122 rule 11: a native app's push token, one row per device and account. The token is a routing address at
+/// Apple or Google, stored encrypted and found by `tokenHash`. Each row is bound to the session that registered it:
+/// revoking or deleting that session (sign-out, "sign out everywhere", REQ-009) deletes the row by cascade, and the
+/// reminder run skips and removes a row whose session expired. A registration never touches another account's row
+/// of the same token. It is also removed when Apple or Google report the token invalid, and with the account. The
+/// export lists platform and dates, never the token.
 model PushDevice {
   id         String   @id @default(uuid())
   userId     String
   /// `ios` or `android`.
   platform   String   @map("plattform")
   token      String /// @encrypted?mode=strict
-  tokenHash  String?  @unique /// @encryption:hash(token)
+  tokenHash  String? /// @encryption:hash(token)
+  /// The session that registered the device. Null only for a row the previous release wrote during the rollout; such
+  /// a row is never served and is removed by the next reminder run.
+  sessionId  String?  @map("sitzungId")
+  session    Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   createdAt  DateTime @default(now())
   lastSeenAt DateTime @default(now()) @map("zuletztGesehenAm")
 
+  @@unique([userId, tokenHash])
   @@index([userId])
+  @@index([sessionId])
   @@map("PushGeraet")
 }
 
-/// ADR-0118 amendment 2026-12-04: a browser's web-push subscription (the channel `web-push`), one row per browser.
-/// The endpoint is the push service's address for this browser and, with the two keys, lets whoever holds it send to
-/// it: all three are stored encrypted, the endpoint is found by `endpointHash`. A push service that answers 404 or
-/// 410 ends the subscription (the row is deleted), as does sign-out and the account's deletion. The export lists
-/// the dates only.
+/// ADR-0118 amendment 2026-12-04: a browser's web-push subscription (the channel `web-push`), one row per browser and
+/// account. The endpoint is the push service's address for this browser and, with the two keys, lets whoever holds it
+/// send to it: all three are stored encrypted, the endpoint is found by `endpointHash`. Bound to the registering
+/// session like a push device (cascade on its deletion, skipped and removed once it expired). A push service that
+/// answers 404 or 410 ends the subscription (the row is deleted), as does sign-out and the account's deletion. The
+/// export lists the dates only.
 model WebPushSubscription {
   id           String   @id @default(uuid())
   userId       String
   endpoint     String /// @encrypted?mode=strict
-  endpointHash String?  @unique /// @encryption:hash(endpoint)
+  endpointHash String? /// @encryption:hash(endpoint)
   p256dh       String /// @encrypted?mode=strict
   auth         String /// @encrypted?mode=strict
+  /// As on PushDevice: the registering session; null only for a row of the previous release.
+  sessionId    String?  @map("sitzungId")
+  session      Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
   lastSeenAt   DateTime @default(now()) @map("zuletztGesehenAm")
 
+  @@unique([userId, endpointHash])
   @@index([userId])
+  @@index([sessionId])
   @@map("WebPushAbo")
 }
 
@@ -1341,6 +1358,23 @@ model StorePurchaseIntent {
 
   @@index([userId, taxYear])
   @@map("StoreKaufabsicht")
+}
+
+/// ADR-0122 rule 8: what a payment provider withdrew before the purchase it belongs to reached us. A store
+/// notification names only the transaction (`google:<orderId>`, `apple:<transactionId>`), not the account; when no
+/// unlock row of that transaction exists yet, the refund or dispute is kept here under the same key, and the unlock
+/// row that the purchase confirmation creates later starts with these facts (so it never unlocks). No account id:
+/// the row cannot be tied to a person on its own.
+model UnlockRevocation {
+  /// The unlock row's key (`Freischaltung.stripeCheckoutSessionId`).
+  transactionRef String    @id @map("transaktion")
+  refundedAt     DateTime? @map("erstattetAm")
+  /// Disputes by the provider's id, "offen" or "gewonnen", as on the unlock row.
+  disputes       Json      @default("{}") @map("anfechtungen")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@map("FreischaltungWiderruf")
 }
 
 /// ADR-0121: the account's authorisation for the Belegabruf, one row per account. `status` is `beantragt` (the

@@ -124,6 +124,8 @@ Stripe account (test mode for staging and the beta); the operator details for th
     `GCP_RECEIPT_BUCKET`, `GCP_VPC_NETWORK`, `GCP_VPC_SUBNET`, `APP_DOMAIN`, `EMAIL_FROM`, `TRUSTED_PROXIES` and the operator details, and the
     optional `GCP_VPC_EGRESS` (unset: `private-ranges-only`) and `GCP_RUN_INGRESS` (unset: `all`; the wizard sets it only
     when it has no value yet, so a later run does not undo the cut-over to the load balancer).
+    `APP_LINKS_APPLE_TEAM_ID` and `APP_LINKS_ANDROID_FINGERPRINTS` (optional) name the native app the web host serves
+    under `/.well-known` for its sign-in link; `scripts/setup/app-stores-wizard.sh` sets them (ADR-0122).
 14. First deploy of staging (`gh workflow run deploy.yml --ref main`, which the wizard offers): builds the three
     images, backs up the database, runs the migrate job (hash phase), deploys API and web, smoke-tests them.
     For staging the wizard then offers to set `DEPLOY_STAGING_AUTO=true`. Production has no first-deploy command:
@@ -235,7 +237,13 @@ and the API refuses to start with a value it would otherwise ignore.
   `STORE_ALLOW_TEST_PURCHASES` (closed beta only). The App Store Server Notification URL is
   `<API origin>/v1/zahlung/apple/notifications`; the Pub/Sub push endpoint is `<API origin>/v1/zahlung/google/notifications`.
   `scripts/setup/app-stores-wizard.sh` walks the owner through the store accounts and sets all of these, plus the
-  GitHub environment `app-stores` that the release workflow builds and uploads the apps with.
+  GitHub environment `app-stores` that the release workflow builds and uploads the apps with. It also generates the
+  key pair that signs the over-the-air updates: the private key goes only to the GitHub secret
+  EXPO_UPDATES_PRIVATE_KEY of `app-stores`, the certificate to `apps/mobile-web/certs/certificate.pem`, which the owner
+  commits. The binaries embed the certificate and accept only signed updates; without the certificate the release
+  builds no app, and without the key it publishes no update. The certificate is valid for 10 years. A new pair cuts
+  installed apps off from updates until the store version built with the new certificate replaces them, so the wizard
+  keeps an existing pair.
 - Device list: `GEOIP_DATABASE_PATH` (OPS-15, above).
 - Cookies and field keys: `COOKIE_SAME_SITE` (`lax` or `none`; unset: `lax` when API and web app share an
   origin, else `none`), `FIELD_ENCRYPTION_PER_USER` (ADR-0110 stage: `off`, `read` (default) or `write`; see

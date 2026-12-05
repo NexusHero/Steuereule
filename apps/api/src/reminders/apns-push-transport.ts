@@ -1,5 +1,6 @@
 import { createSign } from 'node:crypto'
 import { connect, constants, type ClientHttp2Session } from 'node:http2'
+import { isPushTokenOf } from './push-token.js'
 import { PushTransportError, type PushMessage, type PushResult, type PushTransport } from './push-transport.js'
 
 export interface ApnsConfig {
@@ -68,12 +69,15 @@ export class ApnsPushTransport implements PushTransport {
   }
 
   async send(token: string, message: PushMessage): Promise<PushResult> {
+    // The token goes into the request path: anything but an APNs hex token never reaches APNs (a row stored before the
+    // registration checked the shape is dropped like a token Apple refused).
+    if (!isPushTokenOf('ios', token)) return 'invalid-token'
     const host = this.config.sandbox ? 'api.sandbox.push.apple.com' : 'api.push.apple.com'
     let answer: { status: number; body: string }
     try {
       answer = await this.request(
         host,
-        `/3/device/${token}`,
+        `/3/device/${encodeURIComponent(token)}`,
         { authorization: this.authorization(), 'apns-topic': this.config.bundleId, 'apns-push-type': 'alert', 'apns-priority': '10', 'content-type': 'application/json' },
         JSON.stringify({ aps: { alert: { title: message.title, body: message.body }, sound: 'default' } }),
       )

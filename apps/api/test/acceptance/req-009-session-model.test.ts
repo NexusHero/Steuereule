@@ -115,9 +115,14 @@ describe('REQ-009 — session/token storage model, against the real server', () 
         body: JSON.stringify({ ...SIGNUP_PAYLOAD, email }),
       })
       const { user } = (await signUp.json()) as { user: { id: string } }
-      const signIn = await verifyAndSignIn(email, SIGNUP_PAYLOAD.password)
+      // The factor is set up in the browser (ADR-0117); the app signs in with its platform and no Origin.
+      expect((await verifyAndSignIn(email, SIGNUP_PAYLOAD.password)).headers.get('set-auth-token')).toBeNull()
+      const signIn = await verifyAndSignIn(email, SIGNUP_PAYLOAD.password, { native: 'ios' })
+      expect(signIn.status).toBe(200)
       const token = signIn.headers.get('set-auth-token')
       expect(token).toBeTruthy()
+      // The app keeps the token only: no session cookie lands in the OS cookie store.
+      expect(signIn.headers.get('set-cookie')).toBeNull()
 
       // No cookie, no Origin: what a native client sends.
       const put = await fetch(`${baseUrl}/v1/profile`, {

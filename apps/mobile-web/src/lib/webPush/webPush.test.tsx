@@ -79,3 +79,39 @@ describe('helpers', () => {
     expect(browserSupportsWebPush({ navigator: {} } as never)).toBe(false)
   })
 })
+
+describe('restoring the browser subscription after a sign-in', () => {
+  const consent = (on: boolean) => vi.fn(async () => on)
+
+  it('registers the subscription this browser holds again, with the permission granted and the consent on', async () => {
+    const { manager, browser, api } = setup({ permission: 'granted', existing: SUB })
+    expect(await manager.restore(consent(true))).toBe(true)
+    expect(api.register).toHaveBeenCalledWith(SUB)
+    expect(browser.subscribe).not.toHaveBeenCalled()
+    expect(browser.requestPermission).not.toHaveBeenCalled()
+  })
+
+  it('registers nothing without the consent of the account signed in now', async () => {
+    const { manager, api } = setup({ permission: 'granted', existing: SUB })
+    expect(await manager.restore(consent(false))).toBe(false)
+    expect(api.register).not.toHaveBeenCalled()
+  })
+
+  it('never asks, never subscribes anew, and does nothing unsupported', async () => {
+    for (const over of [{ permission: 'default' as const, existing: SUB }, { permission: 'denied' as const, existing: SUB }, { permission: 'granted' as const, existing: null }, { supported: false, permission: 'granted' as const, existing: SUB }]) {
+      const { manager, browser, api } = setup(over)
+      const hasConsent = consent(true)
+      expect(await manager.restore(hasConsent)).toBe(false)
+      expect(browser.requestPermission).not.toHaveBeenCalled()
+      expect(browser.subscribe).not.toHaveBeenCalled()
+      expect(api.register).not.toHaveBeenCalled()
+    }
+  })
+
+  it('never throws when the consent or the registration fails', async () => {
+    const { manager, api } = setup({ permission: 'granted', existing: SUB })
+    expect(await manager.restore(vi.fn(async () => Promise.reject(new Error('offline'))))).toBe(false)
+    api.register.mockRejectedValueOnce(new Error('500'))
+    expect(await manager.restore(consent(true))).toBe(false)
+  })
+})

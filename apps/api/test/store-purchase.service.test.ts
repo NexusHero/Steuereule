@@ -135,9 +135,28 @@ describe('StorePurchaseService', () => {
       await expect(service.purchase('u1', 'ios', intentId, txn('t1', intentId))).rejects.toMatchObject({ code: 'STORE_PURCHASE_REVOKED' })
     })
 
-    it('is idempotent and ignores a transaction it never saw', async () => {
+    it('keeps a refund that arrives before the purchase call, and the purchase then unlocks nothing', async () => {
+      for (const platform of ['android', 'ios'] as const) {
+        const year = platform === 'android' ? 2025 : 2026
+        const { intentId } = await service.startIntent('u1', year, 'standard')
+        await service.processNotification(platform, refund('early'), 'fake-store-signature')
+        await service.processNotification(platform, refund('early'), 'fake-store-signature')
+        expect(unlocks.rows.filter((row) => row.taxYear === year)).toHaveLength(0)
+
+        await expect(service.purchase('u1', platform, intentId, txn('early', intentId))).rejects.toMatchObject({ code: 'STORE_PURCHASE_REVOKED' })
+        await expect(unlock.status('u1', year)).resolves.not.toBe('freigeschaltet')
+        expect(unlocks.rows.find((row) => row.taxYear === year)).toMatchObject({ sessionId: `${platform === 'ios' ? 'apple' : 'google'}:early`, status: 'erstattet' })
+        // Repeating the purchase call does not unlock either.
+        await expect(service.purchase('u1', platform, intentId, txn('early', intentId))).rejects.toMatchObject({ code: 'STORE_PURCHASE_REVOKED' })
+      }
+      expect(unlocks.revocations.size).toBe(0)
+    })
+
+    it('is idempotent, and a refund of a transaction it never saw creates no unlock', async () => {
+      await service.processNotification('ios', refund('unknown'), 'fake-store-signature')
       await service.processNotification('ios', refund('unknown'), 'fake-store-signature')
       expect(unlocks.rows).toHaveLength(0)
+      expect([...unlocks.revocations.keys()]).toEqual(['apple:unknown'])
     })
 
     it('refuses an unsigned notification, an empty body and an unconfigured platform', async () => {

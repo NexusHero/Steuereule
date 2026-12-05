@@ -9,6 +9,7 @@ const boot = vi.hoisted(() => ({
   nativeFetch: vi.fn(),
   unregister: vi.fn(async () => undefined),
   forget: vi.fn(),
+  guardSnapshot: vi.fn(async () => undefined),
 }))
 vi.mock('expo-application', () => ({
   get nativeApplicationVersion() {
@@ -24,6 +25,7 @@ vi.mock('./sessionTokenStore', () => ({
 }))
 vi.mock('./pushManager', () => ({ pushManager: { unregister: boot.unregister } }))
 vi.mock('./biometricPreference', () => ({ forgetBiometricChoice: boot.forget }))
+vi.mock('./appSwitcherPrivacy', () => ({ guardAppSwitcherSnapshot: boot.guardSnapshot }))
 vi.mock('./updateRequired', () => ({ reportUpdateRequired: vi.fn() }))
 vi.mock('./nativeFetch', () => ({
   createNativeFetch: (options: Record<string, unknown>) => {
@@ -40,6 +42,7 @@ beforeEach(() => {
   boot.store = { token: 't' }
   boot.version = '1.2.3'
   boot.created.length = 0
+  boot.guardSnapshot.mockClear()
 })
 afterEach(() => {
   globalThis.fetch = originalFetch
@@ -57,6 +60,11 @@ describe('bootNativeApp (native)', () => {
     expect(boot.forget).toHaveBeenCalled()
   })
 
+  it('keeps the tax data out of the app switcher from the start', () => {
+    bootNativeApp({ apiBaseUrl: 'https://api.example.test' })
+    expect(boot.guardSnapshot).toHaveBeenCalledTimes(1)
+  })
+
   it('falls back to the version of the config when it runs without a binary', () => {
     boot.version = null
     bootNativeApp({ apiBaseUrl: 'https://api.example.test' })
@@ -70,5 +78,6 @@ describe('bootNativeApp (native)', () => {
     boot.store = null
     expect(bootNativeApp({ apiBaseUrl: 'x' })).toEqual({ fetchImpl: undefined })
     expect(globalThis.fetch).toBe(originalFetch)
+    expect(boot.guardSnapshot).not.toHaveBeenCalled()
   })
 })

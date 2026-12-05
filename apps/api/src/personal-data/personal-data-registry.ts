@@ -232,6 +232,18 @@ export const PERSONAL_DATA_REGISTRY: readonly PersonalDataEntry[] = [
     takeover: { kind: 'accountOnly', reason: 'a guest cannot pay (RequiresAccount)' },
     hold: 'none',
   },
+  // ADR-0122 rule 8: a refund or dispute that arrived before its purchase, kept by the store's transaction id alone. No
+  // account id: nothing here ties it to a person. It is moved onto the unlock row (and deleted) once the purchase names
+  // its account; a purchase that never comes leaves only the transaction id and the refund date.
+  {
+    model: 'UnlockRevocation',
+    personalData: false,
+    tie: 'none',
+    deletion: { kind: 'none', reason: 'no account id; deleted when its facts move onto the unlock row of the purchase' },
+    export: { kind: 'none', reason: 'a store transaction id and a refund date without an account; once the account is known the facts are on the unlock row, which is exported' },
+    takeover: { kind: 'none', reason: 'written by the payment paths only, never for a guest' },
+    hold: 'none',
+  },
   // ADR-0121: the Belegabruf. Ending it deletes both at once, so neither is held for a filed year.
   {
     model: 'PrefillAuthorization',
