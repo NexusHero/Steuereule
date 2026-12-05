@@ -177,6 +177,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-workspace
       - uses: ./.github/actions/prepare-database
+      # The receipt bucket the API stores encrypted files in (ADR-0123), on the API's non-production defaults.
+      - uses: ./.github/actions/start-object-storage
       - name: Build the API
         run: pnpm --filter @steuereule/api build
       - uses: ./.github/actions/install-chromium
@@ -447,6 +449,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-workspace
       - uses: ./.github/actions/prepare-database
+      # The receipt bucket the API stores encrypted files in (ADR-0123), on the API's non-production defaults.
+      - uses: ./.github/actions/start-object-storage
         if: matrix.stack
       - name: Download the build
         if: matrix.stack
@@ -607,6 +611,8 @@ jobs:
       - uses: ./.github/actions/prepare-database
         with:
           drift: 'false'
+      # The receipt bucket the API stores encrypted files in (ADR-0123), on the API's non-production defaults.
+      - uses: ./.github/actions/start-object-storage
       - name: Build the API
         run: pnpm --filter @steuereule/api build
       - name: Export the web bundle
@@ -706,6 +712,8 @@ jobs:
       - uses: ./.github/actions/prepare-database
         with:
           drift: 'false'
+      # The receipt bucket the API stores encrypted files in (ADR-0123), on the API's non-production defaults.
+      - uses: ./.github/actions/start-object-storage
       - name: Build the API
         run: pnpm --filter @steuereule/api build
       - name: Export the web bundle

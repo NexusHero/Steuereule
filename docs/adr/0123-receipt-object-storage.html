@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ADR-0123 — Receipt files in an object store: S3 and GCS behind one port, ordered writes and an orphan sweep — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item is-active" href="index.html" aria-current="page"><span>Decisions</span></a></li><li><a class="nav-item" href="../documents.html"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+        <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Decision · ADR-0123</p>
+        <h1>Receipt files in an object store: S3 and GCS behind one port, ordered writes and an orphan sweep <span class="status status-ok">Accepted</span></h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#alternatives-considered">Alternatives considered</a></li></ul>
+      </header>
+      <article class="prose">
+<ul>
+<li><strong>Status:</strong> Accepted</li>
+<li><strong>Date:</strong> 2026-12-04</li>
+<li><strong>Deciders:</strong> NexusHero (owner, grilling of 2026-12-04 on #387), Steuereule Engineering</li>
+<li><strong>Applies to:</strong> <code>apps/api/src/storage/</code>, <code>apps/api/src/auth/guest-account-upgrade.prisma.ts</code>, <code>apps/api/src/account/delete-account-transaction.prisma.ts</code>, <code>apps/api/src/account/lifecycle-sweep.service.ts</code>, the <code>BelegDatei</code> table, <code>infra/gcp/</code>, <code>docker-compose.yml</code>, CI and the E2E stack</li>
+<li><strong>Builds on:</strong> ADR-0008 (field encryption), ADR-0013 (account deletion), ADR-0029 (sweeps ride on traffic), ADR-0053 (Cloud Run), ADR-0059 (keystore and crypto-shredding), ADR-0106 D7 (receipt quota), ADR-0109 (guest retention)</li>
+<li><strong>Closes:</strong> #387 (file storage for receipts in an EU object store)</li>
+</ul>
+<h2 id="context"><a class="anchor" href="#context" aria-hidden="true" tabindex="-1">#</a>Context</h2>
+<p>Until this decision the encrypted original files of the Belege were stored as <code>BYTEA</code> in the <code>BelegDatei</code> table of the
+tax-data database. The quota of ADR-0106 D7 allows up to 2,000 files or 2 GiB per account, and a file is at most 10 MiB. Postgres keeps
+large values out of line (TOAST), so queries that do not select the column do not read it, and the code never selected it for lists.
+The cost lies elsewhere: the database grows with every file, so its backups, point-in-time recovery and restores grow too; storage in a
+managed Postgres costs more per GB than an object store; a download keeps a pooled connection busy while the bytes are read; and deleting
+files leaves work for vacuum and the write-ahead log. Cloud Run, the active deployment target (ADR-0053), is stateless, so a local file
+system is not an option. Nothing is live yet: there are no user files to carry over.</p>
+<h2 id="decision"><a class="anchor" href="#decision" aria-hidden="true" tabindex="-1">#</a>Decision</h2>
+<ol>
+<li><strong>The ciphertext lies in a private bucket, everything else stays in the row.</strong> The API still encrypts every file under
+the owner's DEK with AAD <code>userId:receiptId</code> (ADR-0059) and puts only the ciphertext into the bucket. IV, auth tag, MIME type,
+size, <code>contentMac</code>, key version and the object key stay in <code>BelegDatei</code>. Quota, duplicate detection and the file
+listing remain database queries. Upload and download keep going through the API; there are no presigned URLs, because the API checks
+the magic bytes, encrypts and parses, and the bucket must never see plaintext.</li>
+<li><strong>Two adapters behind one interface.</strong> <code>ObjectStore</code> (<code>storage/object-store.ts</code>) has
+<code>put</code>, <code>get</code>, <code>delete</code> and <code>list</code>. <code>S3ObjectStore</code> uses <code>@aws-sdk/client-s3</code>
+and serves MinIO in dev, CI and E2E, and any S3 provider. <code>GcsObjectStore</code> uses <code>@google-cloud/storage</code> and serves
+Cloud Run, where it authenticates as the service account of the service (Application Default Credentials), so no key is stored. The SDKs
+are imported only by these two files (<code>test/architecture.test.ts</code>). One contract test runs against MinIO, fake-gcs-server and
+the in-memory fake of the unit tests; in CI a missing emulator fails the job instead of skipping it.</li>
+<li><strong>Configuration.</strong> <code>RECEIPT_STORAGE_DRIVER</code> (<code>gcs</code> or <code>s3</code>) and <code>RECEIPT_STORAGE_BUCKET</code>
+are required in production; the deploy sets them, the bucket name from the OpenTofu output <code>receipt_bucket</code>. Outside production
+they default to the MinIO of <code>docker-compose.yml</code>. A value that does not resolve stops the start; there is no fallback to another
+store. The S3 variables (<code>RECEIPT_STORAGE_S3_*</code>) serve an S3 provider; the dev access keys are refused on a deployment, and the
+emulator endpoint <code>RECEIPT_STORAGE_GCS_API_ENDPOINT</code> is refused in production.</li>
+<li><strong>Object keys and the guest move.</strong> A file lies under <code>{userId}/{receiptId}</code>. When a guest's receipts move to the
+account at the first sign-in (API-20), the file is decrypted under the guest's key, encrypted under the account's and written as a new
+object under the account; the row is switched inside the transaction that moves the receipt row, and the guest's object is removed only
+after that transaction committed.</li>
+<li><strong>Order of the writes instead of a shared transaction.</strong> Bucket and database cannot commit together. An upload writes the
+object first and then the row; a deletion removes the row first and then the object. A failure in between can leave an object without a
+row, never a row whose object was removed by us. Such an object is unreadable anyway, because IV and tag are in the row.</li>
+<li><strong>Account deletion.</strong> <code>BelegDatei</code> is deleted by a named step of the deletion transaction
+(<code>receiptFiles</code> in the personal-data registry). The step reads the object keys of the rows it deletes; the repository removes
+exactly those objects after the commit. Rows kept under a <code>taxData</code> legal hold keep their objects. The user's DEK is destroyed
+before the transaction, as before.</li>
+<li><strong>Orphan sweep.</strong> An hourly step of the lifecycle sweeps (ADR-0029: on traffic, at most once an hour per process) lists the
+bucket, takes the objects older than 24 hours, asks the database which of their keys a row still names, and deletes the rest. It reads up
+to 20 pages of 500 objects per run and continues where the previous run of the process stopped. The 24 hours protect an upload or guest
+move whose row is still being written. The query crosses every user and runs under its own system reason
+<code>receipt-object-sweep</code> (P11).</li>
+<li><strong>The bucket on GCP.</strong> One bucket per environment in <code>europe-west4</code>: uniform bucket-level access, public access
+prevention enforced, no object versioning, a soft-delete retention of 7 days (equal to the 7 days of point-in-time recovery of Cloud SQL),
+incomplete multipart uploads discarded after one day. Only the API's service account gets <code>roles/storage.objectUser</code> on it.
+Access is recorded by the Data Access audit logs of Cloud Storage (reads and writes, object key only, 30 days in the default log bucket).</li>
+<li><strong>Existing files are discarded.</strong> The migration <code>20261216100000_receipt_object_storage</code> deletes the rows of
+<code>BelegDatei</code>, drops the ciphertext column and adds <code>objektSchluessel</code>. The Belege stay; their file answers
+<code>BELEG_DATEI_NOT_FOUND</code>.</li>
+<li><strong>Files stay buffered.</strong> Upload and download keep handling a file as one <code>Buffer</code>: at 10 MiB per file this is
+acceptable, and the magic-byte check and AES-GCM need the whole file.</li>
+</ol>
+<h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
+<ul>
+<li>The tax-data database no longer grows with the files; its backups and restores are not affected by them.</li>
+<li>Dev, CI and the E2E stack need a MinIO container; the integration tier also starts fake-gcs-server for the contract test.
+MinIO no longer publishes <code>minio/minio</code> on Docker Hub; the owner chose the community build <code>pgsty/minio</code>, pinned by
+tag and digest. It runs only in dev and CI, never in operation.</li>
+<li>A database restored to a point in time can name an object that was deleted more than 7 days before the restore; the download then
+answers <code>BELEG_DATEI_NOT_FOUND</code>. Within the 7 days the object can be restored from the soft-deleted state.</li>
+<li>A file can outlive its row by up to a day plus the time until the next sweep runs, as ciphertext without the IV and tag needed to open
+it. After an account deletion it is also unreadable because the key is destroyed.</li>
+<li>A receipt removed through the database cascade (its Beleg row deleted directly) leaves its object to the sweep.</li>
+<li>Two SDKs more in the API's dependencies. The lockfile change made the trust policy of pnpm re-check <code>prisma@7.10.1</code>, published
+without provenance; that one version is excused in <code>pnpm-workspace.yaml</code> until the next Prisma upgrade.</li>
+</ul>
+<h2 id="alternatives-considered"><a class="anchor" href="#alternatives-considered" aria-hidden="true" tabindex="-1">#</a>Alternatives considered</h2>
+<ul>
+<li><strong>Keep the files in Postgres:</strong> rejected; see the context.</li>
+<li><strong>Only an S3 adapter, GCS through its S3 interoperability:</strong> rejected by the owner; it needs HMAC keys as a secret on Cloud Run
+where the service identity needs none.</li>
+<li><strong>Presigned URLs for upload and download:</strong> rejected; the bucket would see plaintext, or the client would have to encrypt,
+and the checks of the upload would move out of the API.</li>
+<li><strong>A transition with a read fallback to Postgres:</strong> rejected; there is no live data to carry over, and the owner wanted one change.</li>
+<li><strong>An outbox table for object deletions:</strong> rejected as more moving parts than the ordered writes plus a sweep need.</li>
+<li><strong>No cleanup, relying on crypto-shredding:</strong> rejected; orphaned objects would cost storage and keep data longer than needed.</li>
+<li><strong>A Cloud Run job with Cloud Scheduler for the sweep:</strong> rejected; the existing sweeps ride on traffic and need no extra infrastructure.</li>
+<li><strong>A random object key without the user id:</strong> rejected by the owner in favour of a key per owner.</li>
+<li><strong>Streaming upload and download:</strong> rejected for now; at 10 MiB per file buffering is acceptable.</li>
+</ul>
+
+      </article>
+      <p class="back"><a href="index.html">All decisions</a></p>
+      <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0121-prefill-from-tax-office.html"><span class="eyebrow">Previous</span><span>ADR-0121</span></a></nav>
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

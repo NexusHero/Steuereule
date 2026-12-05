@@ -186,8 +186,12 @@ network and connector enforcement <code>REQUIRED</code>: only a Cloud SQL connec
 the incident log, and update the recovery figures in <a href="reliability-spec.html">the reliability spec</a>.</li>
 </ol>
 <p>Not covered: the keystore instance (kept for 2 days on purpose, ADR-0059), reading encrypted fields with the
-field keys, a point-in-time recovery to a timestamp, and bringing up the services in a fresh project. Each is a
-separate rehearsal.</p>
+field keys, a point-in-time recovery to a timestamp, the receipt files, and bringing up the services in a fresh
+project. Each is a separate rehearsal. The receipt files are not in the Cloud SQL backups: they live in the bucket
+<code>&lt;project id&gt;-receipts</code> (ADR-0123, <code>infra/gcp/receipts.tf</code>), whose soft delete keeps a deleted object
+for 7 days. After a real restore to an earlier point, restore the objects the incident deleted from soft delete
+(<code>gcloud storage objects list gs://&lt;bucket&gt;/&lt;userId&gt;/ --soft-deleted</code>, then <code>gcloud storage restore</code>);
+an object deleted more than 7 days earlier is gone, and the API answers 404 <code>BELEG_DATEI_NOT_FOUND</code> for its row.</p>
 <h2 id="reporting-obligations-cra-article-14"><a class="anchor" href="#reporting-obligations-cra-article-14" aria-hidden="true" tabindex="-1">#</a>Reporting obligations (CRA Article 14)</h2>
 <p>If the Cyber Resilience Act (Regulation (EU) 2024/2847) applies to SteuerEule, Article 14 has applied since
 11 September 2026. Whether it applies to this hosted service is a legal question that is not decided here; until it

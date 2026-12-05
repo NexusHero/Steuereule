@@ -49,6 +49,14 @@
 // As root the fallback drops to the unprivileged `postgres` account for initdb/pg_ctl (#264, see
 // native-postgres.mjs and README.md). The command construction is unit-tested; a full run in a root-uid
 // sandbox with a blocked registry has not been observed yet.
+//
+// THE RECEIPT OBJECT STORAGE (ADR-0123): the API stores encrypted receipt files in an S3 bucket, so BOOT mode starts
+// the `minio` service of docker-compose.yml next to Postgres and creates the bucket with its one-shot `minio-init`.
+// There is no native fallback: unlike Postgres, MinIO is not on the runner image or in a distribution package. When
+// docker cannot start it, BOOT mode stops with a message instead of booting an API whose uploads would fail. A caller
+// without docker sets RECEIPT_STORAGE_S3_ENDPOINT (with RECEIPT_STORAGE_BUCKET and the RECEIPT_STORAGE_S3_* login, if
+// they differ from the API's development defaults) to a reachable S3 endpoint whose bucket exists; BOOT mode then
+// checks that the endpoint answers and starts no MinIO of its own.
 import { execSync, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -64,7 +72,15 @@ const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url))
 
 const DEFAULTS = {
   postgresHealthTimeoutMs: 30_000,
+  // An image pull plus MinIO's start; `docker compose up --wait` returns as soon as the healthcheck passes.
+  objectStorageStartTimeoutMs: 180_000,
+  objectStorageReachableTimeoutMs: 10_000,
 }
+
+const COMPOSE = 'docker compose -f docker-compose.yml -f docker-compose.e2e.yml'
+// The API's development default endpoint is http://localhost:9000; E2E_MINIO_PORT moves the published port for a
+// second stack booted side by side (#114), and the API is then told the endpoint explicitly.
+const DEFAULT_MINIO_PORT = 9000
 
 /**
  * Runs a shell command, streaming nothing (captured), throwing with both stdout and stderr on a
@@ -123,6 +139,16 @@ export function makeSql(databaseUrl) {
   }
 }
 
+/** True when anything answers HTTP at the URL: an S3 endpoint answers an anonymous GET with 403 or 400, not 2xx. */
+async function httpAnswers(url) {
+  try {
+    await fetch(url)
+    return true
+  } catch {
+    return false
+  }
+}
+
 async function pgIsReady(databaseUrl) {
   const url = new URL(databaseUrl)
   try {
@@ -138,10 +164,10 @@ async function startPostgres(databaseUrl) {
   // docker-compose.yml publishes `${POSTGRES_PORT:-5432}`; the database URL's port is the one source of truth (#114).
   const composeEnv = { ...process.env, POSTGRES_PORT: new URL(databaseUrl).port || '5432' }
   try {
-    run('docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d postgres', { env: composeEnv })
+    run(`${COMPOSE} up -d postgres`, { env: composeEnv })
     await waitUntil(() => pgIsReady(databaseUrl), { timeoutMs: DEFAULTS.postgresHealthTimeoutMs, label: 'docker-compose postgres to become ready' })
     console.log('[stack] Postgres up via docker compose.')
-    return async () => run('docker compose -f docker-compose.yml -f docker-compose.e2e.yml down -v', { env: composeEnv })
+    return async () => run(`${COMPOSE} down -v`, { env: composeEnv })
   } catch (dockerError) {
     console.warn(`[stack] docker compose postgres did not become healthy within ${DEFAULTS.postgresHealthTimeoutMs}ms — ` +
       `falling back to a native postgres binary (see this file's header comment). Docker error: ${dockerError.message}`)
@@ -180,6 +206,46 @@ async function startPostgres(databaseUrl) {
   }
 }
 
+/**
+ * BOOT MODE step 2 — the receipt object storage (ADR-0123, see this file's header comment). Returns the API
+ * environment it implies and a teardown fn. No native fallback: without docker it fails with what to do instead.
+ */
+async function startObjectStorage() {
+  const external = process.env.RECEIPT_STORAGE_S3_ENDPOINT
+  if (external) {
+    await waitUntil(() => httpAnswers(external), { timeoutMs: DEFAULTS.objectStorageReachableTimeoutMs, label: `the S3 endpoint RECEIPT_STORAGE_S3_ENDPOINT (${external}) to answer` })
+    console.log(`[stack] Receipt storage: the S3 endpoint ${external} from RECEIPT_STORAGE_S3_ENDPOINT (no MinIO started; its bucket must exist).`)
+    return { apiEnv: {}, teardown: async () => {} }
+  }
+
+  const minioPort = process.env.E2E_MINIO_PORT ? Number(process.env.E2E_MINIO_PORT) : DEFAULT_MINIO_PORT
+  if (!Number.isInteger(minioPort) || minioPort < 1 || minioPort > 65534) {
+    throw new Error(`stack.mjs: E2E_MINIO_PORT must be a TCP port (1-65534; the console takes the next one), got ${JSON.stringify(process.env.E2E_MINIO_PORT)}.`)
+  }
+  const composeEnv = { ...process.env, MINIO_PORT: String(minioPort), MINIO_CONSOLE_PORT: String(minioPort + 1) }
+  const endpoint = `http://localhost:${minioPort}`
+  try {
+    run(`${COMPOSE} up -d --wait minio`, { env: composeEnv, timeout: DEFAULTS.objectStorageStartTimeoutMs })
+    // `run` returns mc's exit code: a bucket that could not be created fails here, not on the first upload.
+    run(`${COMPOSE} run --rm --no-deps minio-init`, { env: composeEnv, timeout: DEFAULTS.objectStorageStartTimeoutMs })
+  } catch (dockerError) {
+    throw new Error(
+      'stack.mjs: the receipt object storage (docker compose services minio and minio-init) could not be started. ' +
+        'The API stores receipt files in an S3 bucket (ADR-0123) and there is no native fallback for it. Start docker, ' +
+        'or set RECEIPT_STORAGE_S3_ENDPOINT (and RECEIPT_STORAGE_BUCKET, RECEIPT_STORAGE_S3_ACCESS_KEY_ID, ' +
+        'RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY if they differ from the API defaults) to a reachable S3 endpoint whose bucket exists. ' +
+        `Docker error: ${dockerError.message}`,
+      { cause: dockerError },
+    )
+  }
+  console.log(`[stack] Receipt storage up via docker compose (MinIO at ${endpoint}, bucket created by minio-init).`)
+  return {
+    apiEnv: { RECEIPT_STORAGE_S3_ENDPOINT: endpoint },
+    // Containers only: the named volume goes with the Postgres teardown's `down -v` of the same compose project.
+    teardown: async () => run(`${COMPOSE} rm --stop --force -v minio minio-init`, { env: composeEnv }),
+  }
+}
+
 function commandSucceeds(command) {
   try {
     execSync(command, { stdio: 'pipe' })
@@ -198,7 +264,7 @@ function resolveBinary(binary) {
   return execSync(`command -v ${binary}`, { stdio: 'pipe', encoding: 'utf8' }).trim()
 }
 
-/** BOOT MODE step 2 — migrate + build + boot the compiled API. Returns a teardown fn. */
+/** BOOT MODE step 3 — migrate + build + boot the compiled API. Returns a teardown fn. */
 async function startApi({ apiOrigin, apiPort, webOrigin, databaseUrl, env }) {
   const apiEnv = {
     // ADR-0101 §20: the self-employment switch is on by default; the booted stack pins the Gewerbe-Gate path
@@ -234,7 +300,7 @@ async function startApi({ apiOrigin, apiPort, webOrigin, databaseUrl, env }) {
   }
 }
 
-/** BOOT MODE step 3 — `expo export --clear` + serve the bundle on its own origin. Returns a
+/** BOOT MODE step 4 — `expo export --clear` + serve the bundle on its own origin. Returns a
  *  teardown fn. `--clear` is load-bearing, not defensive (see the README): Metro caches the
  *  `EXPO_PUBLIC_API_BASE_URL` a prior export baked in, so a second export with a different API
  *  origin and no `--clear` silently ships the STALE origin — a class of bug that looks exactly
@@ -282,14 +348,16 @@ export async function startStack(options = {}) {
     }
   }
 
-  console.log('[stack] BOOT mode — starting Postgres, the API and the exported web bundle from scratch.')
+  console.log('[stack] BOOT mode — starting Postgres, the receipt storage, the API and the exported web bundle from scratch.')
   // Option > E2E_API_PORT / E2E_WEB_PORT / E2E_POSTGRES_PORT > default; origins and database URL follow the ports (#114).
   const { apiOrigin, webOrigin, databaseUrl, apiPort, webPort } = resolveBootConfig(options)
 
   const teardowns = []
   try {
     teardowns.push(await startPostgres(databaseUrl))
-    teardowns.push(await startApi({ apiOrigin, apiPort: String(apiPort), webOrigin, databaseUrl, env: options.apiEnv ?? {} }))
+    const objectStorage = await startObjectStorage()
+    teardowns.push(objectStorage.teardown)
+    teardowns.push(await startApi({ apiOrigin, apiPort: String(apiPort), webOrigin, databaseUrl, env: { ...objectStorage.apiEnv, ...options.apiEnv } }))
     teardowns.push(await startWeb({ apiOrigin, webOrigin, webPort }))
   } catch (error) {
     // Tear down whatever DID start before propagating — a failed boot must not leak a Postgres

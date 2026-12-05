@@ -61,7 +61,7 @@ interface CheckContext {
 
 /**
  * The development fallbacks of the resolvers (auth/better-auth-env.ts, auth/guest-session.ts,
- * keystore/keystore-config.ts, prisma/field-encryption-key.ts), written out here so this module stays free of
+ * keystore/keystore-config.ts, prisma/field-encryption-key.ts, storage/object-store-config.ts), written out here so this module stays free of
  * those modules. test/config/production-config.test.ts asks each resolver for its fallback and proves it is listed.
  */
 const DEV_FIELD_KEY = 'k1.aesgcm256.MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY='
@@ -71,12 +71,19 @@ const DEV_GUEST_SESSION_SECRET = 'dev-only-insecure-guest-session-secret-do-not-
 const DEV_BETTER_AUTH_SECRET = 'dev-only-insecure-better-auth-secret-do-not-use-in-production'
 const DEV_GOOGLE_CLIENT_ID = 'dev-only-google-client-id'
 const DEV_GOOGLE_CLIENT_SECRET = 'dev-only-google-client-secret'
+const DEV_S3_ACCESS_KEY_ID = 'steuereule'
+const DEV_S3_SECRET_ACCESS_KEY = 'steuereule-dev-secret'
 
 const MIN_SECRET_LENGTH = 32
 const FIELD_KEY_PATTERN = /^k1\.aesgcm256\.[A-Za-z0-9+/]{43}=$/
 
 function minLength(value: string): string | undefined {
   return value.length >= MIN_SECRET_LENGTH ? undefined : `shorter than ${MIN_SECRET_LENGTH} characters`
+}
+
+/** The naming rule GCS and S3 share: 3–63 lowercase letters, digits, dots and dashes, a letter or digit at both ends. */
+function bucketName(value: string): string | undefined {
+  return /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(value) ? undefined : 'not a bucket name'
 }
 
 function postgresUrl(value: string): string | undefined {
@@ -274,6 +281,16 @@ export const API_PRODUCTION_SETTINGS: readonly ProductionSetting[] = [
 
   // ── Reminders (ADR-0118): off until the scheduler's service account is named ─────────────────────────────
   { name: 'REMINDER_SCHEDULER_SERVICE_ACCOUNT', source: 'deploy-env', need: 'optional', format: 'e-mail of the Cloud Scheduler service account whose OIDC token starts the reminder run (OpenTofu output reminder_scheduler_service_account); unset = no reminders', check: (value) => (isEmailAddress(value) ? undefined : 'not an e-mail address') },
+  // The receipt bucket (ADR-0123). Cloud Run: GCS with the service's own identity, bucket from the OpenTofu output.
+  { name: 'RECEIPT_STORAGE_DRIVER', source: 'deploy-env', need: 'always', format: '"gcs" on Cloud Run, "s3" for an S3 provider', check: (value) => (value === 'gcs' || value === 's3' ? undefined : 'neither "gcs" nor "s3"') },
+  { name: 'RECEIPT_STORAGE_BUCKET', source: 'deploy-env', need: 'always', format: 'name of the private receipt bucket (OpenTofu output receipt_bucket)', check: bucketName },
+  { name: 'RECEIPT_STORAGE_GCS_PROJECT_ID', source: 'operator', need: 'optional', format: 'GCP project of the bucket; unset = the project Cloud Run runs in' },
+  // Only for an S3 provider (the self-hosted path); unused on Cloud Run.
+  { name: 'RECEIPT_STORAGE_S3_ENDPOINT', source: 'operator', need: 'optional', format: 'https URL of the S3 endpoint; unset = AWS', check: webUrl },
+  { name: 'RECEIPT_STORAGE_S3_REGION', source: 'operator', need: 'optional', format: 'region of the bucket; unset = eu-central-1' },
+  { name: 'RECEIPT_STORAGE_S3_FORCE_PATH_STYLE', source: 'operator', need: 'optional', format: '"true" or "false"; unset = false (virtual-hosted style)', check: (value) => (value === 'true' || value === 'false' ? undefined : 'neither "true" nor "false"') },
+  { name: 'RECEIPT_STORAGE_S3_ACCESS_KEY_ID', source: 'secret-manager', need: 'optional', format: 'access key of the S3 provider; unset = the SDK credential chain', secret: true, knownDevValues: [DEV_S3_ACCESS_KEY_ID] },
+  { name: 'RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY', source: 'secret-manager', need: 'optional', format: 'secret key of the S3 provider, set with the access key', secret: true, knownDevValues: [DEV_S3_SECRET_ACCESS_KEY] },
 
   // ── Payment (ADR-0101): all or nothing; required on a deployment, so the last step never dead-ends ──
   { name: 'STRIPE_SECRET_KEY', source: 'secret-manager', need: 'deployment', format: 'sk_test_… / sk_live_… (or a restricted rk_ key)', check: prefixed('sk_test_', 'sk_live_', 'rk_test_', 'rk_live_'), secret: true },
@@ -456,6 +473,7 @@ export const NON_PRODUCTION_VARIABLES: readonly NonProductionVariable[] = [
   { name: 'AI_FAKE_KI', production: 'refused', reason: 'the scripted chat model of CI and tests; it must never answer a real user (#450 D8)' },
   { name: 'PAYMENT_FAKE_PROVIDER', production: 'refused', reason: 'the payment provider of CI and tests; it would unlock the printout without payment (#450 D7)' },
   { name: 'STORE_FAKE_VERIFIER', production: 'refused', reason: 'the fake app stores of development and CI; it would unlock the printout without a purchase (ADR-0122)' },
+  { name: 'RECEIPT_STORAGE_GCS_API_ENDPOINT', production: 'refused', refusedWhen: 'set', reason: 'the fake-gcs-server emulator of CI; a deployment talks to Google with its own identity (ADR-0123)' },
   { name: 'PREPAYMENT_TODAY', production: 'refused', refusedWhen: 'set', reason: 'the fixed day the prepayment proposal of the e2e runs counts from; a real user gets today (ADR-0119)' },
 ]
 
@@ -480,6 +498,7 @@ export const DEPLOY_VARIABLES: readonly DeployVariable[] = [
   { name: 'GCP_VPC_NETWORK', need: 'required', purpose: 'OpenTofu output vpc_network' },
   { name: 'GCP_VPC_SUBNET', need: 'required', purpose: 'OpenTofu output vpc_subnet' },
   { name: 'GCP_VPC_EGRESS', need: 'optional', purpose: 'unset = private-ranges-only; all-traffic (OpenTofu output vpc_egress) while the egress allowlist (infra/gcp/egress.tf) is on' },
+  { name: 'GCP_RECEIPT_BUCKET', need: 'required', purpose: 'OpenTofu output receipt_bucket: the private receipt bucket (RECEIPT_STORAGE_BUCKET of the API, ADR-0123)' },
   { name: 'GCP_REMINDER_SCHEDULER_SA', need: 'optional', purpose: 'unset = no deadline reminders; OpenTofu output reminder_scheduler_service_account once the reminder schedule (infra/gcp/reminders.tf) is applied (ADR-0118)' },
   { name: 'GCP_RUN_INGRESS', need: 'optional', purpose: 'unset = all; internal-and-cloud-load-balancing (OpenTofu output run_ingress) once the DNS points at the Cloud Armor load balancer (infra/gcp/edge.tf)' },
   { name: 'GCP_PROMOTE_FROM_REGISTRY', need: 'optional', purpose: 'production only (required there): the staging registry the API image is promoted from, <region>-docker.pkg.dev/<staging project>/steuereule' },

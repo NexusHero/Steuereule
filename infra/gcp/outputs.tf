@@ -33,6 +33,11 @@ output "image_registry" {
   value       = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.images.repository_id}"
 }
 
+output "receipt_bucket" {
+  description = "GitHub environment variable GCP_RECEIPT_BUCKET: the bucket of the encrypted receipt files (ADR-0123), RECEIPT_STORAGE_BUCKET of the API."
+  value       = google_storage_bucket.receipts.name
+}
+
 output "keystore_sql_connection_name" {
   value       = google_sql_database_instance.keystore.connection_name
   description = "GitHub repo variable GCP_KEYSTORE_SQL_INSTANCE; also the socket path in KEYSTORE_DATABASE_URL (ADR-0059)."

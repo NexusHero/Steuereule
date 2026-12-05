@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { resolveBetterAuthSecret, resolveGoogleClientId, resolveGoogleClientSecret } from '../../src/auth/better-auth-env.js'
 import { resolveGuestSessionSecret } from '../../src/auth/guest-session.js'
 import { DEV_ONLY_KEYSTORE_SECRET } from '../../src/keystore/keystore-config.js'
+import { DEV_RECEIPT_STORAGE } from '../../src/storage/object-store-config.js'
 import { resolveEmailHashSalt, resolveFieldEncryptionKey } from '../../src/prisma/field-encryption-key.js'
 import {
   API_PRODUCTION_SETTINGS,
@@ -40,6 +41,9 @@ function deployment(overrides: Record<string, string | undefined> = {}): NodeJS.
     STRIPE_PRICE_ID: 'price_standard',
     STRIPE_PRICE_ID_SELBSTSTAENDIG: 'price_self',
     REDIS_URL: 'rediss://:pw@10.0.0.3:6378',
+    // Receipt files on Cloud Run (ADR-0123): the GCS driver with the service's own identity, no key.
+    RECEIPT_STORAGE_DRIVER: 'gcs',
+    RECEIPT_STORAGE_BUCKET: 'steuereule-example-receipts',
     APP_VERSION: '0123456789ab',
     STREET_DATA_PATH: fileURLToPath(import.meta.url),
     ...overrides,
@@ -66,6 +70,10 @@ function localStackFromEnvExample(): NodeJS.ProcessEnv {
     EMAIL_DELIVERY: 'smtp',
     SMTP_URL: 'smtps://mailpit:1025',
     REDIS_URL: 'redis://redis:6379',
+    // The literals of docker-compose.prod.yml next to the RECEIPT_STORAGE_* values of .env.example (ADR-0123).
+    RECEIPT_STORAGE_S3_ENDPOINT: 'http://minio:9000',
+    RECEIPT_STORAGE_S3_REGION: 'eu-central-1',
+    RECEIPT_STORAGE_S3_FORCE_PATH_STYLE: 'true',
   }
 }
 
@@ -120,6 +128,8 @@ describe('production configuration at boot (beta P1)', () => {
       BETTER_AUTH_SECRET: resolveBetterAuthSecret(outsideProduction),
       GOOGLE_CLIENT_ID: resolveGoogleClientId(outsideProduction),
       GOOGLE_CLIENT_SECRET: resolveGoogleClientSecret(outsideProduction),
+      RECEIPT_STORAGE_S3_ACCESS_KEY_ID: DEV_RECEIPT_STORAGE.accessKeyId,
+      RECEIPT_STORAGE_S3_SECRET_ACCESS_KEY: DEV_RECEIPT_STORAGE.secretAccessKey,
     }
     for (const [name, fallback] of Object.entries(fallbacks)) {
       expect(fallback, name).toBeTruthy()

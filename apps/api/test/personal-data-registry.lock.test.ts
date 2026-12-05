@@ -70,7 +70,6 @@ describe('the personal-data registry covers every model', () => {
     expect(tables).toEqual(genericDeletionEntries().map((entry) => entry.model.charAt(0).toLowerCase() + entry.model.slice(1)))
     expect(tables.indexOf('journalLine')).toBeLessThan(tables.indexOf('journalEntry'))
     expect(tables.indexOf('advisorChatMessage')).toBeLessThan(tables.indexOf('advisorConversation'))
-    expect(tables.indexOf('receiptFile')).toBeLessThan(tables.indexOf('receipt'))
     expect(tables.indexOf('ledger')).toBeLessThan(tables.indexOf('businessProfile'))
   })
 
@@ -91,6 +90,12 @@ describe('the personal-data registry covers every model', () => {
     declared.delete('keys')
     const handled = Object.fromEntries(Object.entries(DELETION_STEPS).map(([step, handler]) => [step, [...handler.models].sort()]))
     expect(Object.fromEntries([...declared].map(([step, names]) => [step, names.sort()]))).toEqual(handled)
+  })
+
+  it('the receipt files go before their receipts, so the step sees the objects before the cascade could take the rows', () => {
+    const receiptFiles = PERSONAL_DATA_REGISTRY.findIndex((entry) => entry.deletion.kind === 'step' && entry.deletion.step === 'receiptFiles')
+    expect(receiptFiles).toBeGreaterThanOrEqual(0)
+    expect(receiptFiles).toBeLessThan(PERSONAL_DATA_REGISTRY.findIndex((entry) => entry.model === 'Receipt'))
   })
 
   it('the access log is anonymised before the user row goes, so its cascade cannot take the rows with it', () => {

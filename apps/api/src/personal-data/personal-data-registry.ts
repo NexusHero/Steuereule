@@ -53,7 +53,7 @@ export type DeletionTreatment =
  * transaction (crypto-shredding first, ADR-0059); the others are `DELETION_STEPS` of
  * `account/delete-account-transaction.prisma.ts`.
  */
-export type DeletionStep = 'anonymiseAudit' | 'user' | 'deviceCodes' | 'coupling' | 'household' | 'keys'
+export type DeletionStep = 'anonymiseAudit' | 'user' | 'deviceCodes' | 'coupling' | 'household' | 'receiptFiles' | 'keys'
 
 /** What the DSGVO export (Art. 15/20) shows. */
 export type ExportTreatment =
@@ -152,12 +152,13 @@ export const PERSONAL_DATA_REGISTRY: readonly PersonalDataEntry[] = [
     model: 'ReceiptFile',
     personalData: true,
     tie: 'userId',
-    deletion: rows,
+    // A step, not generic rows: it names the objects whose rows it deleted, removed from the bucket after the commit (ADR-0123).
+    deletion: { kind: 'step', step: 'receiptFiles' },
     // Metadata in the tax data, the original files themselves in their own section (H2-6).
     export: { kind: 'section', section: 'receiptFiles' },
     takeover: { kind: 'step', step: 'receipts' },
     hold: 'taxData',
-    note: 'bytes encrypted under the per-user DEK in the keystore (ADR-0059); AAD binds them to userId',
+    note: 'bytes encrypted under the per-user DEK in the keystore (ADR-0059), in the object store (ADR-0123); AAD binds them to userId',
   },
   taxTable('Receipt', 'Beleg', { kind: 'step', step: 'receipts' }),
   taxTable('Lstb', 'Lohnsteuerbescheinigung'),

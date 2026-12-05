@@ -399,7 +399,7 @@
 </tr>
 <tr>
 <td align="left">Adapters</td>
-<td align="left"><code>PostgresByteaStorageAdapter</code> with <code>EnvelopeCryptoService</code>; a key per user through <code>USER_KEY_STORE</code> (<a href="adr/0059-document-keystore-crypto-shredding.html">ADR-0059</a>)</td>
+<td align="left"><code>ObjectStorageReceiptAdapter</code> with <code>EnvelopeCryptoService</code>; a key per user through <code>USER_KEY_STORE</code> (<a href="adr/0059-document-keystore-crypto-shredding.html">ADR-0059</a>); the ciphertext in the bucket behind <code>OBJECT_STORE</code>: <code>S3ObjectStore</code> or <code>GcsObjectStore</code>, with <code>PrismaOrphanObjectSweep</code> (<a href="adr/0123-receipt-object-storage.html">ADR-0123</a>)</td>
 </tr>
 <tr>
 <td align="left">Tables</td>

@@ -15,6 +15,8 @@ interface State {
 
 function fakeDatabase(initial: State) {
   let state = structuredClone(initial)
+  /** The old objects the takeover handed back for removal, only ever after a committed move. */
+  const discarded: string[] = []
   const failRowUpdateOf = new Set<string>()
   const empty = { count: async () => 0, updateMany: async () => ({ count: 0 }), findMany: async () => [], create: async () => ({}) }
   const receipt = {
@@ -58,12 +60,15 @@ function fakeDatabase(initial: State) {
   )
   /** Stores the file for its new owner in the same database, as the storage adapter does inside the transaction. */
   const mover = (failing: ReadonlySet<string> = new Set()): ReceiptFileMover => ({
-    move: async (_from, to, receiptId) => {
+    move: async (from, to, receiptId) => {
       if (failing.has(receiptId)) throw new Error('the file cannot be decrypted')
-      if (receiptId in state.files) state.files[receiptId] = to
+      if (!(receiptId in state.files)) return null
+      state.files[receiptId] = to
+      return `${from}/${receiptId}`
     },
+    discardObjects: async (keys) => void discarded.push(...keys),
   })
-  return { prisma: client as PrismaClient, mover, failRowUpdateOf, state: () => state }
+  return { prisma: client as PrismaClient, mover, failRowUpdateOf, state: () => state, discarded }
 }
 
 const GUEST = 'guest-1'
@@ -75,6 +80,7 @@ describe('guest takeover: receipts', () => {
     const db = fakeDatabase(twoReceipts())
     await expect(upgradeGuestToAccount(db.prisma, GUEST, ACCOUNT, db.mover())).resolves.toEqual({ complete: true, receiptsLeftBehind: [] })
     expect(db.state()).toEqual({ receipts: { r1: ACCOUNT, r2: ACCOUNT }, files: { r1: ACCOUNT, r2: ACCOUNT } })
+    expect(db.discarded).toEqual([`${GUEST}/r1`, `${GUEST}/r2`])
   })
 
   it('a receipt whose file cannot be stored for the account stays with the guest as a whole, and the takeover says so', async () => {
@@ -90,6 +96,8 @@ describe('guest takeover: receipts', () => {
     const result = await upgradeGuestToAccount(db.prisma, GUEST, ACCOUNT, db.mover())
     expect(result.receiptsLeftBehind).toEqual(['r1'])
     expect(db.state()).toEqual({ receipts: { r1: GUEST, r2: ACCOUNT }, files: { r1: GUEST, r2: ACCOUNT } })
+    // Only the committed move hands back the guest's object; the rolled-back one keeps it.
+    expect(db.discarded).toEqual([`${GUEST}/r2`])
   })
 
   it('running it again moves what was left', async () => {

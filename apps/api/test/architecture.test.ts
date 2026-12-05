@@ -48,7 +48,6 @@ const BOUNDARIES: readonly Boundary[] = [
       'config/assert-database-reachable.ts',
       'health/health.module.ts',
       'health/pooled-database-reachability-check.ts',
-      'storage/postgres-bytea-storage.adapter.ts',
     ],
     instead: 'Depend on a repository port (*.repository.ts) or on TransactionRunner (common/transaction-runner.ts).',
   },
@@ -58,6 +57,13 @@ const BOUNDARIES: readonly Boundary[] = [
     // Modules bind a port to its adapter; better-auth runs the guest upgrade inside its own hook.
     allowedIn: ['*.module.ts', '*.prisma.ts', 'auth/better-auth.ts'],
     instead: 'Import the port next to it; only a *.module.ts names the adapter class.',
+  },
+  {
+    name: 'object store SDKs',
+    packages: ['@aws-sdk/', '@google-cloud/storage', 'google-auth-library'],
+    // One file per SDK, behind the ObjectStore interface (ADR-0123).
+    allowedIn: ['storage/s3-object-store.ts', 'storage/gcs-object-store.ts'],
+    instead: 'Depend on ObjectStore (storage/object-store.ts) through the OBJECT_STORE token, or on STORAGE_PORT.',
   },
   {
     name: 'LangChain',

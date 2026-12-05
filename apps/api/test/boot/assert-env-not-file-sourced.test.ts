@@ -59,6 +59,8 @@ const REST_OF_LOCAL_PRODUCTION_CONFIG = {
   KEYSTORE_DATABASE_URL: 'postgresql://explicit-operator:explicit-operator@127.0.0.1:1/explicit-operator-keystore',
   PRISMA_FIELD_ENCRYPTION_HASH_SALT: 'explicit-operator-email-hash-salt-0123456789',
   KEYSTORE_MASTER_KEY: 'explicit-operator-keystore-master-key-0123456789',
+  RECEIPT_STORAGE_DRIVER: 's3',
+  RECEIPT_STORAGE_BUCKET: 'explicit-operator-receipts',
 }
 
 const REFUSAL_PATTERN = /Refusing to start/
