@@ -2,6 +2,7 @@
 // them in CONTRACT_S3_ENDPOINT and CONTRACT_GCS_ENDPOINT; a driver whose emulator is not named is skipped.
 import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3'
 import { Storage } from '@google-cloud/storage'
+import { GoogleAuth, PassThroughClient } from 'google-auth-library'
 import { randomUUID } from 'node:crypto'
 import { describe, it } from 'vitest'
 import { DEV_RECEIPT_STORAGE } from '../src/storage/object-store-config.js'
@@ -37,7 +38,9 @@ if (gcsEndpoint) {
   const bucket = `contract-${randomUUID()}`
   let created: Promise<unknown> | undefined
   objectStoreContract('GCS (fake-gcs-server)', async () => {
-    created ??= new Storage({ apiEndpoint: gcsEndpoint, projectId: 'contract' }).createBucket(bucket)
+    // The emulator takes no credentials; like the adapter, the setup client sends none.
+    const authClient = new GoogleAuth({ authClient: new PassThroughClient(), projectId: 'contract' })
+    created ??= new Storage({ apiEndpoint: gcsEndpoint, projectId: 'contract', authClient }).createBucket(bucket)
     await created
     return new GcsObjectStore({ bucket, projectId: 'contract', apiEndpoint: gcsEndpoint })
   })
