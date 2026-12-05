@@ -24,6 +24,7 @@ const UNAFFECTED_PATHS = [
   '/v1/eulen-modus/personendaten-einwilligung',
   '/v1/oauth/client-info',
   '/v1/profile',
+  '/v1/web-push-subscriptions/public-key',
 ]
 
 type KeyGetter = (...args: unknown[]) => readonly unknown[]

@@ -6456,6 +6456,72 @@
         ]
       }
     },
+    "/v1/unlock/store-intent": {
+      "post": {
+        "operationId": "UnlockController_storeIntent",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreIntentResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Guest session — paying requires a signed-in account."
+          },
+          "409": {
+            "description": "`ALREADY_PAID`: the year is unlocked already; `STORE_TIER_MISMATCH`: the year needs the other tier."
+          },
+          "429": {
+            "description": "Too many purchase starts for this account."
+          },
+          "503": {
+            "description": "In-app purchase is not configured on this environment."
+          }
+        },
+        "tags": [
+          "freischaltung"
+        ]
+      }
+    },
+    "/v1/unlock/store-purchase": {
+      "post": {
+        "operationId": "UnlockController_storePurchase",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorePurchaseResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Guest session — paying requires a signed-in account."
+          },
+          "409": {
+            "description": "`STORE_TRANSACTION_BOUND`: the transaction belongs to another unlock."
+          },
+          "422": {
+            "description": "`STORE_PURCHASE_INVALID`: the store does not confirm the purchase; `STORE_PURCHASE_REVOKED`; `STORE_TEST_PURCHASE_REFUSED`."
+          },
+          "503": {
+            "description": "The store is not configured or could not be asked; the app tries again."
+          }
+        },
+        "tags": [
+          "freischaltung"
+        ]
+      }
+    },
     "/v1/steuerjahre/{jahr}/ausdruck/pruefung": {
       "get": {
         "operationId": "PrintoutController_check",
@@ -9917,7 +9983,9 @@
             "in": "path",
             "schema": {
               "enum": [
-                "email"
+                "email",
+                "push",
+                "web-push"
               ],
               "type": "string"
             }
@@ -9930,7 +9998,10 @@
               "enum": [
                 "objection-deadline",
                 "filing-deadline",
-                "new-tax-office-reports"
+                "prepayment-due",
+                "wage-tax-allowance-expiry",
+                "new-tax-office-reports",
+                "wage-tax-certificate"
               ],
               "type": "string"
             }
@@ -9956,6 +10027,91 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "erinnerungen"
+        ]
+      }
+    },
+    "/v1/push-devices": {
+      "post": {
+        "operationId": "PushDevicesController_register",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "The device is registered (or already was)."
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "erinnerungen"
+        ]
+      },
+      "delete": {
+        "operationId": "PushDevicesController_unregister",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "The device is removed (also when it was not registered)."
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "erinnerungen"
+        ]
+      }
+    },
+    "/v1/web-push-subscriptions/public-key": {
+      "get": {
+        "operationId": "WebPushSubscriptionsController_publicKey",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebPushPublicKeyDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "erinnerungen"
+        ]
+      }
+    },
+    "/v1/web-push-subscriptions": {
+      "post": {
+        "operationId": "WebPushSubscriptionsController_register",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "The subscription is stored (or already was)."
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "erinnerungen"
+        ]
+      },
+      "delete": {
+        "operationId": "WebPushSubscriptionsController_unregister",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "The subscription is removed (also when it was not stored)."
           },
           "401": {
             "description": "Requires account."
@@ -18390,6 +18546,40 @@
                 "$ref": "#/components/schemas/UnlockPriceDto"
               }
             ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "StoreIntentResponseDto": {
+        "type": "object",
+        "properties": {
+          "intentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Hand it to the store as the account token: StoreKit 2 `appAccountToken` (iOS), `obfuscatedAccountId` (Android)."
+          },
+          "productId": {
+            "type": "string",
+            "example": "de.steuereule.unlock.standard",
+            "description": "The store product to buy."
+          }
+        },
+        "required": [
+          "intentId",
+          "productId"
+        ]
+      },
+      "StorePurchaseResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "freigeschaltet"
+            ],
+            "description": "The year is unlocked, exactly as after a paid Stripe checkout."
           }
         },
         "required": [
@@ -27953,14 +28143,19 @@
             "enum": [
               "objection-deadline",
               "filing-deadline",
-              "new-tax-office-reports"
+              "prepayment-due",
+              "wage-tax-allowance-expiry",
+              "new-tax-office-reports",
+              "wage-tax-certificate"
             ],
             "example": "objection-deadline"
           },
           "channel": {
             "type": "string",
             "enum": [
-              "email"
+              "email",
+              "push",
+              "web-push"
             ],
             "example": "email"
           },
@@ -28002,6 +28197,19 @@
           "enabled"
         ]
       },
+      "WebPushPublicKeyDto": {
+        "type": "object",
+        "properties": {
+          "publicKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "The VAPID public key to subscribe with; null while web push is not configured."
+          }
+        },
+        "required": [
+          "publicKey"
+        ]
+      },
       "UnsubscribeResponseDto": {
         "type": "object",
         "properties": {
@@ -28010,7 +28218,10 @@
             "enum": [
               "objection-deadline",
               "filing-deadline",
-              "new-tax-office-reports"
+              "prepayment-due",
+              "wage-tax-allowance-expiry",
+              "new-tax-office-reports",
+              "wage-tax-certificate"
             ],
             "description": "The kind whose e-mail reminder is now off."
           }

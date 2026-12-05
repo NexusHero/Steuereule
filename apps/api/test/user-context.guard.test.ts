@@ -241,6 +241,69 @@ describe('UserContextGuard', () => {
     })
   })
 
+  // --- ADR-0122 rule 4: the native app's session token as a bearer; the same session as the cookie ---
+  describe('a session token as a bearer (the native app, ADR-0122)', () => {
+    const SIGNED = 'rawsessiontoken123.c2lnbmF0dXJl'
+
+    it('is the same kind of session as the cookie: userId, kind "session", verified flag, no guest cookie', async () => {
+      const getSession = vi.fn().mockResolvedValue({ user: { id: 'native-user', emailVerified: true, twoFactorEnabled: true }, session: {} })
+      const guard = new UserContextGuard(makeBetterAuthBundle(getSession), fakeTokens())
+      const { context, request, setCookie } = makeContext({}, { authorization: `Bearer ${SIGNED}` }, OrdinaryController)
+
+      await expect(guard.canActivate(context)).resolves.toBe(true)
+      expect(request[USER_ID_REQUEST_KEY]).toBe('native-user')
+      expect(request[USER_ID_KIND_REQUEST_KEY]).toBe('session')
+      expect(request[AUTH_CONTEXT_REQUEST_KEY]).toEqual({ source: 'nutzer' })
+      expect(request[EMAIL_VERIFIED_REQUEST_KEY]).toBe(true)
+      expect(setCookie).not.toHaveBeenCalled()
+      // The session lookup gets the Authorization header: better-auth's bearer plugin turns it into the session cookie.
+      expect(getSession.mock.calls[0]![0].headers.get('authorization')).toBe(`Bearer ${SIGNED}`)
+    })
+
+    it('a revoked or expired session token is a 401 SESSION_EXPIRED on the next use, never a guest', async () => {
+      const guard = new UserContextGuard(makeBetterAuthBundle(vi.fn().mockResolvedValue(null)), fakeTokens())
+      const { context, request, setCookie } = makeContext({}, { authorization: `Bearer ${SIGNED}` }, OrdinaryController)
+      await expect(guard.canActivate(context)).rejects.toMatchObject({ code: 'SESSION_EXPIRED', kind: 'unauthenticated' })
+      expect(setCookie).not.toHaveBeenCalled()
+      expect(request[USER_ID_REQUEST_KEY]).toBeUndefined()
+    })
+
+    it('a session past the absolute cap is refused like an expired one', async () => {
+      const createdAt = new Date(Date.now() - SESSION_ABSOLUTE_MAX_AGE_MS - 60_000)
+      const getSession = vi.fn().mockResolvedValue({ user: { id: 'native-user', twoFactorEnabled: true }, session: { createdAt } })
+      const guard = new UserContextGuard(makeBetterAuthBundle(getSession), fakeTokens())
+      const { context } = makeContext({}, { authorization: `Bearer ${SIGNED}` }, OrdinaryController)
+      await expect(guard.canActivate(context)).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })
+    })
+
+    it('still asks for the second factor like the cookie session does', async () => {
+      const getSession = vi.fn().mockResolvedValue({ user: { id: 'native-user', twoFactorEnabled: false }, session: {} })
+      const guard = new UserContextGuard(makeBetterAuthBundle(getSession, { twoFactorEnabled: false }), fakeTokens())
+      const { context } = makeContext({}, { authorization: `Bearer ${SIGNED}` }, OrdinaryController)
+      await expect(guard.canActivate(context)).rejects.toMatchObject({ code: SECOND_FACTOR_SETUP_REQUIRED_CODE })
+    })
+
+    it('the assistant tokens keep their narrow meaning: an OAuth token (opaque or JWT) on an ordinary controller is still refused with 403', async () => {
+      const getSession = vi.fn()
+      const findOpaqueToken = vi.fn()
+      const guard = new UserContextGuard(makeBetterAuthBundle(getSession), fakeTokens({ findOpaqueToken }))
+      for (const token of ['some-opaque-oauth-token', 'header.payload.signature']) {
+        const { context } = makeContext({}, { authorization: `Bearer ${token}` }, OrdinaryController)
+        await expect(guard.canActivate(context)).rejects.toMatchObject({ code: 'ASSISTANT_TOKEN_MCP_ONLY' })
+      }
+      expect(getSession).not.toHaveBeenCalled()
+      expect(findOpaqueToken).not.toHaveBeenCalled()
+    })
+
+    it('a session token is no assistant token: the MCP endpoint does not take it', async () => {
+      const getSession = vi.fn()
+      const guard = new UserContextGuard(makeBetterAuthBundle(getSession), fakeTokens())
+      const { context } = makeContext({}, { authorization: `Bearer ${SIGNED}` }, McpLikeController)
+      await expect(guard.canActivate(context)).rejects.toBeInstanceOf(UnauthenticatedError)
+      expect(getSession).not.toHaveBeenCalled()
+    })
+  })
+
   // --- A public route (H2-17): never a guest; the signed-in user when a valid session comes with it ---
   describe('a public route', () => {
     const publicHandler = () => undefined

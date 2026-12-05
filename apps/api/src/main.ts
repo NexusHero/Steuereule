@@ -13,6 +13,7 @@ import { AppModule } from './app.module.js'
 import { BETTER_AUTH_BUNDLE, type BetterAuthBundle } from './auth/auth.tokens.js'
 import { mountBetterAuthHandler } from './auth/mount-better-auth.js'
 import { installClientIpHeader } from './auth/client-ip.js'
+import { installMinimumAppVersion, resolveMinimumAppVersion } from './app-version/minimum-app-version.js'
 import { validationExceptionFactory } from './common/validation-exception-factory.js'
 import { assertDatabaseMigrated, assertKeystoreMigrated } from './config/assert-database-migrated.js'
 import { assertDatabaseRole } from './config/assert-database-role.js'
@@ -45,6 +46,8 @@ export async function buildApp(): Promise<NestFastifyApplication> {
   // Before every route: better-auth keys its rate limits and session IPs on the address Fastify resolved
   // (ADR-0106 D3/D4), never on a client-supplied X-Forwarded-For.
   installClientIpHeader(fastifyAdapter.getInstance())
+  // Before the routes and the auth mount: an app older than MIN_APP_VERSION is asked to update (ADR-0122 rule 12).
+  installMinimumAppVersion(fastifyAdapter.getInstance(), resolveMinimumAppVersion())
   // Before the routes exist: the MCP message routes take a receipt file as base64 (beta P4, decision 6).
   // The token is checked before a large body is read, with the guard's own decision.
   installMcpBodyLimit(fastifyAdapter.getInstance(), (request) => app.get(UserContextGuard, { strict: false }).refuseBearerBeforeBody(request))

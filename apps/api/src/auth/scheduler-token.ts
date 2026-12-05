@@ -1,5 +1,5 @@
 import { createPublicKey, verify, type JsonWebKey } from 'node:crypto'
-import { resolveBetterAuthUrl } from '../auth/better-auth-env.js'
+import { resolveBetterAuthUrl } from './better-auth-env.js'
 
 /**
  * ADR-0118 §8: the reminder run is started by a Cloud Scheduler job that sends an OIDC ID token of its own service
@@ -32,7 +32,7 @@ export function resolveSchedulerAuth(env: NodeJS.ProcessEnv = process.env): Sche
 }
 
 /** The URL without the slashes it ends in; a loop, linear in the length (a `/\/+$/` backtracks on a run of slashes). */
-function withoutTrailingSlashes(url: string): string {
+export function withoutTrailingSlashes(url: string): string {
   let end = url.length
   while (end > 0 && url[end - 1] === '/') end -= 1
   return url.slice(0, end)

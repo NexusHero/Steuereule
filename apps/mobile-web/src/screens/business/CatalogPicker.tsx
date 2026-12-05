@@ -1,5 +1,6 @@
-import { Platform, Text } from 'react-native'
+import { Platform } from 'react-native'
 import { useTheme } from '@steuereule/ui'
+import { NativeCatalogPicker } from './NativeCatalogPicker'
 
 export interface PickerOption {
   readonly key: string
@@ -27,7 +28,7 @@ export function CatalogPicker({
 }) {
   const t = useTheme()
   if (Platform.OS !== 'web') {
-    return <Text style={{ ...t.type.body, color: t.color.tinte }}>{options.find((o) => o.key === value)?.label ?? emptyLabel}</Text>
+    return <NativeCatalogPicker value={value} options={options} emptyLabel={emptyLabel} accessibilityLabel={accessibilityLabel} onChange={onChange} testID={testID} />
   }
   return (
     <select

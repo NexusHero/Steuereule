@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Native compile check (ADR-0122): generates the native project from app.config.ts (continuous native generation)
+# and compiles it without signing, so a config plugin, a native module or an SDK mismatch fails the pull request
+# instead of the first store release. Usage: scripts/ci/native-build.sh ios|android
+set -euo pipefail
+platform="${1:?ios or android}"
+cd "$(dirname "$0")/../../apps/mobile-web"
+pnpm exec expo prebuild --platform "$platform" --no-install --clean
+
+case "$platform" in
+  android)
+    cd android
+    # When Gradle cannot resolve a plugin it names no reason; --info shows the repository answers. Only those lines
+    # are kept, on failure.
+    if ! ./gradlew assembleDebug --no-daemon --stacktrace --info > "${RUNNER_TEMP:-/tmp}/gradle.log" 2>&1; then
+      grep -E 'Resource missing|Could not (GET|HEAD|resolve)|status code|SSL|Connection' "${RUNNER_TEMP:-/tmp}/gradle.log" | head -n 60 || true
+      grep -A 30 'What went wrong' "${RUNNER_TEMP:-/tmp}/gradle.log" | head -n 80 || true
+      exit 1
+    fi
+    tail -n 5 "${RUNNER_TEMP:-/tmp}/gradle.log"
+    ;;
+  ios)
+    cd ios
+    pod install
+    workspace="$(find . -maxdepth 1 -name '*.xcworkspace' | head -n1)"
+    scheme="$(basename "$workspace" .xcworkspace)"
+    xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Debug -sdk iphonesimulator \
+      -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet build
+    ;;
+  *)
+    echo "unknown platform $platform" >&2
+    exit 2
+    ;;
+esac

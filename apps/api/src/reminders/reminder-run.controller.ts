@@ -2,7 +2,7 @@ import { Controller, Headers, HttpCode, Inject, Optional, Post } from '@nestjs/c
 import { ApiExcludeController } from '@nestjs/swagger'
 import { NotFoundError, UnauthenticatedError } from '../common/domain-error.js'
 import { ReminderRunService, type ScheduledRunResult } from './reminder-run.service.js'
-import { SchedulerTokenVerifier } from './scheduler-token.js'
+import { SchedulerTokenVerifier } from '../auth/scheduler-token.js'
 
 export const SCHEDULER_TOKEN_VERIFIER = Symbol('SCHEDULER_TOKEN_VERIFIER')
 

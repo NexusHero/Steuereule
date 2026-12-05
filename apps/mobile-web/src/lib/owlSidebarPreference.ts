@@ -1,9 +1,11 @@
+import { preferenceStorage } from './preferenceStorage'
+
 export const OWL_SIDEBAR_STORAGE_KEY = 'steuereule.owlSidebar'
 
 /** The owl's sidebar starts open; once the user collapses it, it stays collapsed (#481). */
 export function readOwlSidebarOpen(): boolean {
   try {
-    return globalThis.localStorage?.getItem(OWL_SIDEBAR_STORAGE_KEY) !== 'closed'
+    return preferenceStorage.getItem(OWL_SIDEBAR_STORAGE_KEY) !== 'closed'
   } catch {
     return true
   }
@@ -11,7 +13,7 @@ export function readOwlSidebarOpen(): boolean {
 
 export function writeOwlSidebarOpen(open: boolean): void {
   try {
-    globalThis.localStorage?.setItem(OWL_SIDEBAR_STORAGE_KEY, open ? 'open' : 'closed')
+    preferenceStorage.setItem(OWL_SIDEBAR_STORAGE_KEY, open ? 'open' : 'closed')
   } catch {
     // storage disabled (private mode / CSP / native env)
   }
@@ -31,7 +33,7 @@ const widthKey = (panel: OwlPanel): string => `steuereule.owlWidth.${panel}`
 export function readOwlPanelWidth(panel: OwlPanel): number {
   const { initial, min, max } = OWL_PANEL_WIDTHS[panel]
   try {
-    const stored = Number(globalThis.localStorage?.getItem(widthKey(panel)))
+    const stored = Number(preferenceStorage.getItem(widthKey(panel)))
     return Number.isFinite(stored) && stored >= min && stored <= max ? stored : initial
   } catch {
     return initial
@@ -40,7 +42,7 @@ export function readOwlPanelWidth(panel: OwlPanel): number {
 
 export function writeOwlPanelWidth(panel: OwlPanel, width: number): void {
   try {
-    globalThis.localStorage?.setItem(widthKey(panel), String(Math.round(width)))
+    preferenceStorage.setItem(widthKey(panel), String(Math.round(width)))
   } catch {
     // storage disabled (private mode / CSP / native env)
   }

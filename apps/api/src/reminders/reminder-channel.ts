@@ -6,8 +6,14 @@ export interface PrefillNotice {
   readonly taxYears: readonly number[]
 }
 
-/** What a message is about: a deadline coming up, or reports that arrived. */
-export type ReminderNotice = DueReminder | PrefillNotice
+/** ADR-0118 amendment 2026-12-04: the employer's wage-tax certificate is due for this year (1 March after it). */
+export interface WageTaxCertificateNotice {
+  readonly kind: 'wage-tax-certificate'
+  readonly taxYear: number
+}
+
+/** What a message is about: a deadline coming up, reports that arrived, or the wage-tax certificate being due. */
+export type ReminderNotice = DueReminder | PrefillNotice | WageTaxCertificateNotice
 
 /**
  * What a channel gets to deliver (ADR-0118 §5, §6): the address, the due reminder (kind, tax year, deadline day,
@@ -15,6 +21,8 @@ export type ReminderNotice = DueReminder | PrefillNotice
  * no channel can put one into a message.
  */
 export interface ReminderDispatch {
+  /** The account: the push channels find its devices and subscriptions by it. */
+  readonly userId: string
   readonly to: string
   readonly reminder: ReminderNotice
   /** Where the message leads in the app. */

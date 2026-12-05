@@ -104,7 +104,7 @@ export default defineConfig({
       provider: 'v8',
       // lcov feeds SonarQube Cloud; paths relative to the repo root so Sonar can match them.
       reporter: ['text-summary', ['lcov', { projectRoot: '../..' }]],
-      include: ['src/**/*.{ts,tsx}'],
+      include: ['src/**/*.{ts,tsx}', 'public/push-sw.js'],
       // Test-only modules (setup, MSW server, fixtures, stubs) live in `test/`, outside `src/`, so the
       // coverage `include` above never sees them; only the tests inside `src/` and the generated i18n
       // resources are left out of the measure.

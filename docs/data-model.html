@@ -517,6 +517,30 @@
 <td align="left">—</td>
 </tr>
 <tr>
+<td align="left"><code>PushDevice</code><br>table <code>PushGeraet</code></td>
+<td align="left">The push token of one native app installation, found by its salted hash; removed on sign-out, when Apple or Google call it invalid, and with the account (ADR-0122)</td>
+<td align="left">yes</td>
+<td align="left">1 of 7</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>WebPushSubscription</code><br>table <code>WebPushAbo</code></td>
+<td align="left">One browser's web-push subscription: endpoint and the two keys, encrypted; removed when the push service ends it, on sign-out and with the account (ADR-0118 amendment)</td>
+<td align="left">yes</td>
+<td align="left">3 of 8</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left"><code>StorePurchaseIntent</code><br>table <code>StoreKaufabsicht</code></td>
+<td align="left">The purchase the app announced before the store sheet, and the store transaction it was bound to (ADR-0122)</td>
+<td align="left">yes</td>
+<td align="left">0 of 6</td>
+<td align="left">yes</td>
+<td align="left">—</td>
+</tr>
+<tr>
 <td align="left"><code>PrefillAuthorization</code><br>table <code>BelegabrufBerechtigung</code></td>
 <td align="left">The account's authorisation for the Belegabruf, with the retrieval code (ADR-0121)</td>
 <td align="left">yes</td>

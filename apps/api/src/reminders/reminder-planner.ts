@@ -1,4 +1,4 @@
-import { dueReminder, filingReminderDeadline, NOTICE_OFFSET_DAYS, objectionReminderDeadline, type DeadlineReminderKind, type ReminderDeadline } from '@steuereule/core'
+import { dueReminder, filingReminderDeadline, isWageTaxCertificateNoticeDue, NOTICE_OFFSET_DAYS, objectionReminderDeadline, prepaymentReminderDeadlines, wageTaxAllowanceExpiryDeadlines, wageTaxCertificateNoticeDay, type DeadlineReminderKind, type ReminderDeadline } from '@steuereule/core'
 import { todayInBerlin } from '../deadlines/deadlines.service.js'
 import type { ReminderChannelAdapter, ReminderNotice, ReminderUnsubscribeLinks } from './reminder-channel.js'
 import type { ReminderDeliveryKey, ReminderRecipient, ReminderRepository } from './reminder.repository.js'
@@ -27,6 +27,8 @@ export interface ReminderRunResult {
 const APP_PATH: Readonly<Record<DeadlineReminderKind, (taxYear: number) => string>> = {
   'objection-deadline': (taxYear) => `/app/steuerjahr/${taxYear}/bescheid`,
   'filing-deadline': (taxYear) => `/app/steuerjahr/${taxYear}/abgabe`,
+  'prepayment-due': (taxYear) => `/app/steuerjahr/${taxYear}/vorauszahlungen`,
+  'wage-tax-allowance-expiry': (taxYear) => `/app/steuerjahr/${taxYear}/lstb`,
 }
 
 /** An account whose weekly Belegabruf found new or corrected reports, with their years, newest first. */
@@ -45,6 +47,8 @@ function deadlinesOf(recipient: ReminderRecipient): ReminderDeadline[] {
   return [
     ...recipient.assessments.map((assessment) => objectionReminderDeadline(assessment)),
     ...recipient.taxYears.map((year) => filingReminderDeadline(year)),
+    ...(recipient.prepayment === null ? [] : prepaymentReminderDeadlines(recipient.prepayment)),
+    ...wageTaxAllowanceExpiryDeadlines(recipient.wageTaxAllowances),
   ].filter((deadline): deadline is ReminderDeadline => deadline !== null)
 }
 
@@ -104,10 +108,31 @@ export class ReminderPlanner {
         const adapter = this.channels.get(consent.channel)
         if (adapter === undefined) continue
         const key: ReminderDeliveryKey = { userId: recipient.userId, kind: due.kind, taxYear: due.taxYear, deadlineOn: due.endsOn, offsetDays: due.offsetDays, channel: consent.channel }
-        outcome[await this.send(adapter, key, recipient.email, due, `${this.options.appUrl}${APP_PATH[due.kind](due.taxYear)}`, now)] += 1
+        outcome[await this.send(adapter, key, recipient, due, `${this.options.appUrl}${APP_PATH[due.kind](due.taxYear)}`, now)] += 1
+      }
+    }
+    for (const year of this.certificateYears(recipient, today)) {
+      for (const consent of recipient.consents.filter((candidate) => candidate.kind === 'wage-tax-certificate')) {
+        const adapter = this.channels.get(consent.channel)
+        if (adapter === undefined) continue
+        const key: ReminderDeliveryKey = { userId: recipient.userId, kind: 'wage-tax-certificate', taxYear: year, deadlineOn: wageTaxCertificateNoticeDay(year), offsetDays: NOTICE_OFFSET_DAYS, channel: consent.channel }
+        outcome[await this.send(adapter, key, recipient, { kind: 'wage-tax-certificate', taxYear: year }, `${this.options.appUrl}/app/steuerjahr/${year}/lstb`, now)] += 1
       }
     }
     return outcome
+  }
+
+  /**
+   * ADR-0118 amendment 2026-12-04: the years whose wage-tax certificate notice is due today. With an active Belegabruf
+   * the notice of new reports tells the person when the report arrives; a year whose certificate is entered needs none.
+   * There is no reliable signal that an account has employment income, so the notice goes to accounts with the year
+   * begun in the app and not filed.
+   */
+  private certificateYears(recipient: ReminderRecipient, today: string): number[] {
+    if (recipient.belegabrufActive) return []
+    return recipient.taxYears
+      .filter((year) => filingReminderDeadline(year) !== null && !recipient.lstbYears.includes(year.taxYear) && isWageTaxCertificateNoticeDue(year.taxYear, today))
+      .map((year) => year.taxYear)
   }
 
   /**
@@ -128,17 +153,17 @@ export class ReminderPlanner {
         if (adapter === undefined) continue
         const key: ReminderDeliveryKey = { userId: target.userId, kind: 'new-tax-office-reports', taxYear: newest, deadlineOn: today, offsetDays: NOTICE_OFFSET_DAYS, channel: consent.channel }
         const notice: ReminderNotice = { kind: 'new-tax-office-reports', taxYears: target.changedYears }
-        outcome[await this.send(adapter, key, recipient.email, notice, `${this.options.appUrl}/app/steuerjahr/${newest}/bestaetigung`, now)] += 1
+        outcome[await this.send(adapter, key, recipient, notice, `${this.options.appUrl}/app/steuerjahr/${newest}/bestaetigung`, now)] += 1
       }
     }
     return outcome
   }
 
   /** Claims, sends and marks one message; a failed send gives its claim back, so a later run tries again. */
-  private async send(adapter: ReminderChannelAdapter, key: ReminderDeliveryKey, to: string, reminder: ReminderNotice, appUrl: string, now: Date): Promise<'sent' | 'alreadyClaimed' | 'failed'> {
+  private async send(adapter: ReminderChannelAdapter, key: ReminderDeliveryKey, recipient: ReminderRecipient, reminder: ReminderNotice, appUrl: string, now: Date): Promise<'sent' | 'alreadyClaimed' | 'failed'> {
     if (!(await this.repository.claimDelivery(key))) return 'alreadyClaimed'
     try {
-      await adapter.deliver({ to, reminder, appUrl, unsubscribe: this.options.unsubscribe(key) })
+      await adapter.deliver({ userId: key.userId, to: recipient.email, reminder, appUrl, unsubscribe: this.options.unsubscribe(key) })
     } catch {
       // The address is not logged.
       await this.repository.releaseDelivery(key)

@@ -1,6 +1,7 @@
 // ADR-0118 §4 over real HTTP: the consent to deadline reminders, per kind and channel, off until switched on.
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { REMINDER_CHANNELS, REMINDER_KINDS } from '@steuereule/core'
 import { REMINDER_REPOSITORY } from '../src/reminders/reminder.repository.js'
 import type { FakeReminderRepository } from './fakes/fake-reminder.repository.js'
 import { buildTestApp } from './support/build-test-app.js'
@@ -9,11 +10,7 @@ const URL = '/v1/erinnerungen'
 const cookie = 'better-auth.session_token=tok-reminders'
 const unverifiedCookie = 'better-auth.session_token=tok-unverified'
 
-const OFF = [
-  { kind: 'objection-deadline', channel: 'email', enabled: false },
-  { kind: 'filing-deadline', channel: 'email', enabled: false },
-  { kind: 'new-tax-office-reports', channel: 'email', enabled: false },
-]
+const OFF = REMINDER_KINDS.flatMap((kind) => REMINDER_CHANNELS.map((channel) => ({ kind, channel, enabled: false })))
 
 describe('GET/PUT /v1/erinnerungen', () => {
   let app: NestFastifyApplication
@@ -47,6 +44,7 @@ describe('GET/PUT /v1/erinnerungen', () => {
     const on = await app.inject({ method: 'PUT', url: `${URL}/objection-deadline/email`, headers: { cookie }, payload: { enabled: true } })
     expect(on.statusCode).toBe(200)
     expect(on.json()).toEqual({ settings: [{ kind: 'objection-deadline', channel: 'email', enabled: true }, ...OFF.slice(1)] })
+    expect(OFF).toHaveLength(18)
 
     const off = await app.inject({ method: 'PUT', url: `${URL}/objection-deadline/email`, headers: { cookie }, payload: { enabled: false } })
     expect(off.json()).toEqual({ settings: OFF })

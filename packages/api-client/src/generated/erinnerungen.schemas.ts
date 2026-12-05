@@ -11,7 +11,10 @@ export type ReminderSettingDtoKind = typeof ReminderSettingDtoKind[keyof typeof 
 export const ReminderSettingDtoKind = {
   'objection-deadline': 'objection-deadline',
   'filing-deadline': 'filing-deadline',
+  'prepayment-due': 'prepayment-due',
+  'wage-tax-allowance-expiry': 'wage-tax-allowance-expiry',
   'new-tax-office-reports': 'new-tax-office-reports',
+  'wage-tax-certificate': 'wage-tax-certificate',
 } as const;
 
 export type ReminderSettingDtoChannel = typeof ReminderSettingDtoChannel[keyof typeof ReminderSettingDtoChannel];
@@ -19,6 +22,8 @@ export type ReminderSettingDtoChannel = typeof ReminderSettingDtoChannel[keyof t
 
 export const ReminderSettingDtoChannel = {
   email: 'email',
+  push: 'push',
+  'web-push': 'web-push',
 } as const;
 
 export interface ReminderSettingDto {
@@ -37,6 +42,14 @@ export interface SetReminderDto {
   enabled: boolean;
 }
 
+export interface WebPushPublicKeyDto {
+  /**
+     * The VAPID public key to subscribe with; null while web push is not configured.
+     * @nullable
+     */
+  publicKey: string | null;
+}
+
 /**
  * The kind whose e-mail reminder is now off.
  */
@@ -46,7 +59,10 @@ export type UnsubscribeResponseDtoKind = typeof UnsubscribeResponseDtoKind[keyof
 export const UnsubscribeResponseDtoKind = {
   'objection-deadline': 'objection-deadline',
   'filing-deadline': 'filing-deadline',
+  'prepayment-due': 'prepayment-due',
+  'wage-tax-allowance-expiry': 'wage-tax-allowance-expiry',
   'new-tax-office-reports': 'new-tax-office-reports',
+  'wage-tax-certificate': 'wage-tax-certificate',
 } as const;
 
 export interface UnsubscribeResponseDto {

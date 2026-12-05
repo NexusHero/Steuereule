@@ -79,4 +79,6 @@ export const UNCONFIRMED_DESTRUCTIVE_MUTATIONS: Readonly<Record<string, string>>
   useAdvisorControllerClearConversation: 'The owl settings ask with their own card that names what is lost (advisor.chat.clear.confirmBody).',
   useAdvisorControllerDeleteConversation: 'Called only after the clear confirmation above.',
   useReceiptControllerDelete: 'The receipt inbox asks with its own confirmation (ReceiptsScreen).',
+  usePushDevicesControllerUnregister: 'Not a choice of the person: sign-out (and the profile switch turning push off) drops this device, and it registers again on the next sign-in.',
+  useWebPushSubscriptionsControllerUnregister: 'Not a choice of the person: sign-out drops this browser, and it subscribes again when web push is switched on.',
 }

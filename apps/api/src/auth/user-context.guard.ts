@@ -6,6 +6,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import { ACCEPTS_ASSISTANT_TOKEN } from './accepts-assistant-token.js'
 import { ALLOW_WITHOUT_SECOND_FACTOR, SECOND_FACTOR_SETUP_REQUIRED_CODE, secondFactorStatus } from './second-factor-policy.js'
 import { PUBLIC_ROUTE } from './public-route.js'
+import { bearerTokenOf, isSessionBearerToken } from './session-bearer.js'
 import { BETTER_AUTH_BUNDLE, type BetterAuthBundle } from './auth.tokens.js'
 import { resolveCookieSameSite } from './better-auth.js'
 import { newGuestUserId, resolveGuestSessionSecret, signGuestSession, verifyGuestSession } from './guest-session.js'
@@ -143,13 +144,17 @@ export class UserContextGuard implements CanActivate {
 
     const authHeader = request.headers?.authorization
     const assistantEndpoint = Reflect.getMetadata(ACCEPTS_ASSISTANT_TOKEN, context.getClass()) === true
-    if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+    const bearer = bearerTokenOf(authHeader)
+    // The native app's session token (ADR-0122): not an assistant's token, and never read as one. It is the session
+    // the cookie would carry, resolved below by the same path, so a refused token is a 401, never a guest.
+    const sessionBearer = !assistantEndpoint && bearer !== undefined && isSessionBearerToken(bearer)
+    if (bearer !== undefined && !sessionBearer) {
       // An assistant's token is good for the MCP endpoint only (ADR-0052 amendment 4): on any other
       // controller it would pass for the user and walk around the tools' scopes and read view.
       if (!assistantEndpoint) {
         throw new ForbiddenError('ASSISTANT_TOKEN_MCP_ONLY', 'Ein Assistenten-Token gilt nur am MCP-Endpunkt.')
       }
-      const accepted = await this.withChallenge(request, reply, () => this.acceptBearer(request, authHeader))
+      const accepted = await this.withChallenge(request, reply, () => this.acceptBearer(request, authHeader as string))
       await this.requireSecondFactor(context, request)
       return accepted
     }
@@ -160,7 +165,7 @@ export class UserContextGuard implements CanActivate {
       this.setChallenge(request, reply)
       throw new UnauthenticatedError('ASSISTANT_TOKEN_REQUIRED', 'Der MCP-Endpunkt ist nur für autorisierte KI-Assistenten mit OAuth-Bearer-Token zugänglich.')
     }
-    const accepted = await this.acceptCookieOrGuest(request, reply)
+    const accepted = await this.acceptCookieOrGuest(request, reply, sessionBearer)
     await this.requireSecondFactor(context, request)
     return accepted
   }
@@ -282,10 +287,10 @@ export class UserContextGuard implements CanActivate {
     request[EMAIL_VERIFIED_REQUEST_KEY] = session.user.emailVerified === true
   }
 
-  private async acceptCookieOrGuest(request: RequestWithUserId, reply: FastifyReply): Promise<boolean> {
+  private async acceptCookieOrGuest(request: RequestWithUserId, reply: FastifyReply, sessionBearer = false): Promise<boolean> {
     const cookies = request.cookies as Record<string, string | undefined> | undefined
 
-    if (cookies?.[this.betterAuth.sessionCookieName]) {
+    if (sessionBearer || cookies?.[this.betterAuth.sessionCookieName]) {
       const session = await this.betterAuth.auth.api.getSession({
         headers: fromNodeHeaders(request.headers),
       })
@@ -302,7 +307,7 @@ export class UserContextGuard implements CanActivate {
       // WEB-24: a session that expired, was revoked or is past the absolute cap (ADR-0103) is refused with a
       // 401 the client can act on, instead of letting a signed-in user's next save land in a fresh guest
       // account. The stale cookie is cleared, so the request after this one is an ordinary guest request.
-      void reply.clearCookie(this.betterAuth.sessionCookieName, { path: '/' })
+      if (!sessionBearer) void reply.clearCookie(this.betterAuth.sessionCookieName, { path: '/' })
       throw new UnauthenticatedError(SESSION_EXPIRED_CODE, 'Die Anmeldung ist abgelaufen. Bitte melde dich neu an.')
     }
 

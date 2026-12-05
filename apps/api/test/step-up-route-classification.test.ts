@@ -84,6 +84,8 @@ const ORDINARY_CONTROLLERS: Readonly<Record<string, string>> = {
   ReminderRunController: 'The scheduled reminder run, called by Cloud Scheduler with its OIDC token; no session.',
   ReminderUnsubscribeController: 'Turns a reminder off with the signed token of the e-mail; it can only take something away, never hand anything out.',
   PrefillController: 'The Belegabruf of the own account (ADR-0121): the reports go from the tax office to the account that holds the tax ID, nothing is handed to the caller beyond what the masks show; verified e-mail and no assistant.',
+  PushDevicesController: 'The push token of the own device (ADR-0122 rule 11): it can only ask for neutral reminder pushes the account switched on; nothing is handed out.',
+  WebPushSubscriptionsController: 'The own browser’s push subscription (ADR-0118 amendment): it can only ask for neutral reminder pushes; nothing is handed out.',
   RemindersController: 'The reminder switches of the own account (ADR-0118): they decide whether a deadline reminder goes to the verified address, nothing is handed out.',
   PrintoutController: 'Own printout checks and templates; the two PDFs hold the whole return and take the step-up like the account export (audit 2026-12-02).',
   ProfileController: 'Own profile.',

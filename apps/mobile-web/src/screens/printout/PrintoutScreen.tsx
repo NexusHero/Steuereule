@@ -23,6 +23,8 @@ import { loadPrintout, loadPrintoutSummary } from './printoutDownload'
 import { StepUpInline } from '../../auth/StepUpInline'
 import { classifyApiFailure } from '../../net/apiFailure'
 import { checkoutRefusalOf, priceText, usePaymentConfirmation } from '../shared/usePaymentConfirmation'
+import { StorePurchaseNotice } from '../shared/StorePurchaseNotice'
+import { useStorePurchase } from '../../lib/native/useStorePurchase'
 
 export interface PrintoutScreenProps {
   readonly year: number
@@ -49,6 +51,8 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
   const failureMessage = useApiFailureMessage()
   const unlocked = status.data === undefined ? undefined : status.data.data.status === 'freigeschaltet'
   const { phase, recheck } = usePaymentConfirmation({ outcome: payment, unlocked, refetch: status.refetch })
+  // In the app the store sells the unlock and shows its own price (ADR-0122 rule 7); the web keeps Stripe.
+  const store = useStorePurchase(year, 'standard')
 
   if (isRunningTaxYear(year)) {
     // K2: the running year has no official forms yet — name when filing opens, up front.
@@ -90,7 +94,7 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
   }
 
   const unlock = status.data.data.status
-  const price = priceText(status.data.data.price, i18n.language)
+  const price = store.active ? store.price : priceText(status.data.data.price, i18n.language)
   const missing = check.data.data.missing
   const married = missing.includes('ehegatte')
   const riester = missing.includes('riester')
@@ -128,6 +132,10 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
 
   function pay() {
     setMessage(null)
+    if (store.active) {
+      void store.buy()
+      return
+    }
     checkout.mutate(
       { jahr: year },
       {
@@ -291,9 +299,10 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
 
       {unlock === 'offen' && !personAPrints ? (
         <View style={{ gap: theme.space.s2 }}>
-          <Button onPress={pay} disabled={checkout.isPending || locked || phase === 'confirming'} testID="ausdruck-bezahlen">
-            {t('ausdruck.freischalten')}
+          <Button onPress={pay} disabled={checkout.isPending || locked || phase === 'confirming' || store.state === 'purchasing' || store.state === 'confirmed'} testID="ausdruck-bezahlen">
+            {t(store.active ? 'native.purchase.button' : 'ausdruck.freischalten')}
           </Button>
+          {store.active ? <StorePurchaseNotice state={store.state} year={year} /> : null}
           <Text style={styles.hint} testID="ausdruck-preis">
             {price ? t('zahlung.preis', { preis: price, year }) : t('zahlung.preisUnbekannt')}
           </Text>

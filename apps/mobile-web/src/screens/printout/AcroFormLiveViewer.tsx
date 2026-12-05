@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Pressable, Text, TextInput, View, type TextStyle, type ViewInstance, type ViewStyle } from 'react-native'
+import { Image, Pressable, Text, TextInput, View, type TextStyle, type ViewInstance, type ViewStyle } from 'react-native'
 import type { LiveFormDto, LiveFormInstanceDto } from '@steuereule/api-client'
 import type { Screen } from '@steuereule/core'
 import { useTranslation } from 'react-i18next'
@@ -13,6 +13,7 @@ import type { SaveAcroField } from './useAcroFieldSaver'
 import { DEFAULT_ACRO_FORM_LOADER, useAcroFormTemplate, type AcroFormPdfLoader } from './useAcroFormTemplate'
 import { usePdfPage } from './usePdfPage'
 import { OFFICIAL_VORDRUCKE } from './officialFormNames'
+import { NativeFormShare } from './NativeFormShare'
 
 export interface AcroFormViewerProps {
   readonly year: number
@@ -58,7 +59,7 @@ export function AcroFormLiveViewer({
   const failureMessage = useApiFailureMessage()
   const canvasHostRef = useRef<ViewInstance | null>(null)
   const template = useAcroFormTemplate(year, selectedForm, loader)
-  const { pageNumber, numPages, pageSize, annotations, rendering, error: pageError, retry: retryPage } = usePdfPage(
+  const { pageNumber, numPages, pageSize, annotations, rendering, image, error: pageError, retry: retryPage } = usePdfPage(
     template.data,
     requestedPage,
     zoom,
@@ -338,7 +339,17 @@ export function AcroFormLiveViewer({
             alignSelf: 'center',
           }}
         >
-          <View ref={canvasHostRef} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
+          <View ref={canvasHostRef} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+            {image === null ? null : (
+              <Image
+                source={{ uri: image }}
+                resizeMode="stretch"
+                accessibilityLabel={tr('ausdruck.acroViewer.seiteBild', { vordruck: activeFormMeta.title, seite: pageNumber })}
+                style={{ width: Math.floor(pageSize.width * zoom), height: Math.floor(pageSize.height * zoom) }}
+                testID="acro-seite-bild"
+              />
+            )}
+          </View>
 
           {annotations.map((annot) => {
             const [x1, y1, x2, y2] = annot.rect
@@ -442,6 +453,7 @@ export function AcroFormLiveViewer({
           })}
         </View>
       </View>
+      <NativeFormShare year={year} />
     </Card>
   )
 }

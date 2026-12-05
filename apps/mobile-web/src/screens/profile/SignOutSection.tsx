@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { useAuthClient } from '../../auth/AuthClientProvider'
+import { webPushManager } from '../../lib/webPush/webPush'
 
 /**
  * A sign-out of its own (WEB-8), not only the chip in the device list, which disappears when that list fails to
@@ -20,6 +21,8 @@ export function SignOutSection({ onSignedOut }: { readonly onSignedOut: () => vo
     setBusy(true)
     setFailed(false)
     try {
+      // The browser's push subscription ends with the session, while the session can still authorise it.
+      await webPushManager.unsubscribe()
       const { error } = await authClient.signOut()
       if (error) {
         setFailed(true)

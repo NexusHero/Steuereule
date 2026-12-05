@@ -1,17 +1,10 @@
+import type { DictationEngine } from './engineTypes'
 import { deleteDictationModel, ensureDictationModel, isDictationModelCached } from './modelStore'
-import { startRecording, type Recording } from './recorder'
-import { detectDictationSupport, type DictationSupport } from './support'
+import { startRecording } from './recorder'
+import { detectDictationSupport } from './support'
 import { disposeTranscriber, transcribe } from './transcriber'
 
-/** Everything the mic button needs, behind one seam so the UI can be tested without a browser GPU. */
-export interface DictationEngine {
-  support(): Promise<DictationSupport>
-  isModelCached(): Promise<boolean>
-  downloadModel(onProgress: (loaded: number, total: number) => void): Promise<void>
-  record(): Promise<Recording>
-  transcribe(audio: Float32Array): Promise<string>
-  deleteModel(): Promise<void>
-}
+export type { DictationEngine } from './engineTypes'
 
 export const browserDictationEngine: DictationEngine = {
   support: () => detectDictationSupport(),
@@ -24,3 +17,6 @@ export const browserDictationEngine: DictationEngine = {
     await deleteDictationModel()
   },
 }
+
+/** The dictation the running app uses: the browser's model on the web, the system's speech recognition in the native app (`engine.native.ts`). */
+export const deviceDictationEngine: DictationEngine = browserDictationEngine

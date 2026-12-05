@@ -1,6 +1,6 @@
 import { apiFetch } from '../../net/apiFetch'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, ScrollView, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { ActivityIndicator, Linking, ScrollView, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, Feld, Input, useTheme, type UiTheme } from '@steuereule/ui'
 import { ApiError, useAssistantsControllerGetClientInfo, getApiClientBaseUrl } from '@steuereule/api-client'
@@ -9,6 +9,17 @@ import { APP_NS } from '../../i18n/resources'
 import { SECOND_FACTOR_REQUIRED_CODE, STEP_UP_REQUIRED_CODE } from '../../auth/useStepUp'
 import { StepUpChoices } from '../../auth/StepUpOptions'
 import { consentDestinations } from './consentDestination'
+
+/** The consent redirects to the assistant's address: the browser follows it, the app hands it to the system. */
+function leaveToUrl(url: string): void {
+  if (globalThis.location !== undefined) globalThis.location.assign(url)
+  else void Linking.openURL(url)
+}
+
+/** The origin the consent request names (the CSRF check): the page's own in a browser, the API's in the app, which has no page. */
+function requestOrigin(): string {
+  return globalThis.location?.origin ?? getApiClientBaseUrl()
+}
 
 export interface OauthConsentScreenProps {
   readonly clientId?: string | undefined
@@ -21,7 +32,7 @@ export function OauthConsentScreen({
   clientId: propClientId,
   scope: propScope,
   oauthQuery: propOauthQuery,
-  onNavigate = (url) => window.location.assign(url),
+  onNavigate = leaveToUrl,
 }: OauthConsentScreenProps) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
@@ -104,7 +115,7 @@ export function OauthConsentScreen({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Origin: typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000',
+          Origin: requestOrigin(),
         },
         credentials: 'include',
         body: JSON.stringify({
@@ -159,7 +170,7 @@ export function OauthConsentScreen({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Origin: typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000',
+          Origin: requestOrigin(),
         },
         credentials: 'include',
         body: JSON.stringify({ password }),

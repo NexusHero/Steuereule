@@ -64,6 +64,7 @@ describe('ReminderPlanner.run', () => {
     const result = await planner.run(NOW)
     expect(channel.sent).toEqual([
       {
+        userId: 'a',
         to: 'a@beispiel.de',
         reminder: { kind: 'objection-deadline', taxYear: 2025, endsOn: '2026-11-23', offsetDays: 7, remainingDays: 7 },
         appUrl: 'https://app.example/app/steuerjahr/2025/bescheid',
@@ -210,5 +211,63 @@ describe('ReminderPlanner.notifyPrefill (ADR-0121 rule 11)', () => {
     await consent(repository, 'a', 'new-tax-office-reports')
     await planner.run(NOW)
     expect(channel.sent).toEqual([])
+  })
+})
+
+// ADR-0118 amendment 2026-12-04: the further kinds and the third time of the Abgabefrist, all from the core functions
+// the app shows its dates with.
+describe('ReminderPlanner.run: the kinds of the amendment', () => {
+  const at = (day: string) => new Date(`${day}T10:00:00Z`)
+
+  it('reminds of the Abgabefrist 30, 7 and 1 days ahead, each time once', async () => {
+    const { repository, channel, planner } = setup({ a: { taxYears: [{ taxYear: 2026, status: 'entwurf' }] } })
+    await consent(repository, 'a', 'filing-deadline')
+    const end = filingDeadlineFor(2026)
+    const before = (days: number) => {
+      const day = new Date(`${end}T00:00:00Z`)
+      day.setUTCDate(day.getUTCDate() - days)
+      return day.toISOString().slice(0, 10)
+    }
+    for (const days of [31, 30, 29, 8, 7, 3, 1, 0]) await planner.run(at(before(days)))
+    expect(channel.sent.map((dispatch) => (dispatch.reminder as { offsetDays: number }).offsetDays)).toEqual([30, 7, 1])
+  })
+
+  it('reminds of a prepayment date 7 days ahead only when the notice sets prepayments, and says no amount', async () => {
+    const withPrepayments = setup({ a: { prepayment: { taxYear: 2026, setsPrepayments: true } } })
+    await consent(withPrepayments.repository, 'a', 'prepayment-due')
+    await withPrepayments.planner.run(at('2026-12-03'))
+    expect(withPrepayments.channel.sent).toHaveLength(1)
+    expect(withPrepayments.channel.sent[0]).toMatchObject({ reminder: { kind: 'prepayment-due', endsOn: '2026-12-10', offsetDays: 7 }, appUrl: 'https://app.example/app/steuerjahr/2026/vorauszahlungen' })
+    expect(JSON.stringify(withPrepayments.channel.sent[0])).not.toMatch(/amount|betrag/i)
+
+    const without = setup({ a: { prepayment: { taxYear: 2026, setsPrepayments: false } }, b: {} })
+    await consent(without.repository, 'a', 'prepayment-due')
+    await consent(without.repository, 'b', 'prepayment-due')
+    await without.planner.run(at('2026-12-03'))
+    expect(without.channel.sent).toEqual([])
+  })
+
+  it('reminds 30 days before the end of an allowance, once per end', async () => {
+    const { repository, channel, planner } = setup({ a: { wageTaxAllowances: [{ taxYear: 2026, validThroughYear: 2027 }, { taxYear: 2027, validThroughYear: 2027 }] } })
+    await consent(repository, 'a', 'wage-tax-allowance-expiry')
+    await planner.run(at('2027-12-01'))
+    await planner.run(at('2027-12-01'))
+    expect(channel.sent).toHaveLength(1)
+    expect(channel.sent[0]).toMatchObject({ reminder: { kind: 'wage-tax-allowance-expiry', endsOn: '2027-12-31', offsetDays: 30 } })
+  })
+
+  it('tells on 1 March that the wage-tax certificate is there: not with a Belegabruf, not with the certificate entered, once', async () => {
+    const { repository, channel, planner } = setup({
+      a: { taxYears: [{ taxYear: 2026, status: 'entwurf' }] },
+      b: { taxYears: [{ taxYear: 2026, status: 'entwurf' }], belegabrufActive: true },
+      c: { taxYears: [{ taxYear: 2026, status: 'entwurf' }], lstbYears: [2026] },
+      d: { taxYears: [{ taxYear: 2026, status: 'abgegeben' }] },
+    })
+    for (const id of ['a', 'b', 'c', 'd']) await consent(repository, id, 'wage-tax-certificate')
+    await planner.run(at('2027-02-28'))
+    await planner.run(at('2027-03-01'))
+    await planner.run(at('2027-03-02'))
+    await planner.run(at('2027-03-09'))
+    expect(channel.sent.map((dispatch) => [dispatch.userId, dispatch.reminder])).toEqual([['a', { kind: 'wage-tax-certificate', taxYear: 2026 }]])
   })
 })
