@@ -96,7 +96,8 @@ docker run --rm --network host \
   ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
   zap-api-scan.py -t /zap/wrk/openapi.json -f openapi -O "$API" -P "$ZAP_PORT" -I \
   -r zap-authenticated-report.html -J zap-api-authenticated.json \
-  -z "-config replacer.full_list(0).description=origin -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Origin -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$WEB"
+  -z "-config replacer.full_list(0).description=origin -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Origin -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$WEB" \
+  | tee "$ZAP_WRK/zap-console.txt"
 
 if ! signed_in; then
   echo "::error::The session cookie no longer works after the authenticated scan: some request of the scan ended the session, so the scan did not cover the signed-in surface throughout. Leave that operation out of the scanned description (see the header of this script)."
@@ -107,5 +108,7 @@ probe_printout "after the scan"
 # alert, a 5xx that is not one of the documented "not configured" answers, or signs of a lost session fail the job
 # (scripts/ci/zap-report-check.mjs). The job uploads the report as security-scan-results-zap-authenticated.
 node --test scripts/ci/zap-report-check.test.mjs
-node scripts/ci/zap-report-check.mjs < "$ZAP_WRK/zap-api-authenticated.json"
+# ZAP's console summary carries the status codes the JSON report lacks: a High alert that only the rate limiter
+# answered (429) is logged as an untested route instead of failing the job.
+node scripts/ci/zap-report-check.mjs "$ZAP_WRK/zap-console.txt" < "$ZAP_WRK/zap-api-authenticated.json"
 echo "Authenticated ZAP scan finished with the session intact; report: $ZAP_WRK/zap-authenticated-report.html"

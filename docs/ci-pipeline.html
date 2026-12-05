@@ -351,7 +351,7 @@ the update signing key. Going public stays a manual step in the stores.</p>
 </tr>
 <tr>
 <td>DAST — folded into <code>e2e: production compose stack + OWASP ZAP DAST</code></td>
-<td>OWASP ZAP Baseline + OpenAPI DAST pentest against the <strong>real production containers</strong>, unauthenticated; the job <code>e2e: OWASP ZAP DAST signed in (real Docker build)</code> scans again as a synthetic test account (<code>scripts/ci/zap-dast-authenticated.sh</code>: session cookie on every request, the session checked before and after the scan). The required check waits for both</td>
+<td>OWASP ZAP Baseline + OpenAPI DAST pentest against the <strong>real production containers</strong>, unauthenticated; the job <code>e2e: OWASP ZAP DAST signed in (real Docker build)</code> scans again as a synthetic test account (<code>scripts/ci/zap-dast-authenticated.sh</code>: session cookie on every request, the session checked before and after the scan; <code>scripts/ci/zap-report-check.mjs</code> fails it on a High alert, an unexplained 5xx or a lost session, and logs a High alert whose every response was a 429 as a rate-limited route the scan did not test). The required check waits for both</td>
 <td><code>ci.yml</code></td>
 </tr>
 </tbody></table></div>
