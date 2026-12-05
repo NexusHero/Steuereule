@@ -214,8 +214,6 @@ const BYPASS_SITES: Readonly<Record<string, readonly string[]>> = {
   'src/submission/submission.repository.prisma.ts': ['legal-hold'],
   'src/unlock/unlock.repository.prisma.ts': ['checkout-session'],
   'src/reminders/reminder-run.service.ts': ['reminders'],
-  'src/reminders/push-device.repository.prisma.ts': ['push-device-handover'],
-  'src/reminders/web-push-subscription.repository.prisma.ts': ['push-device-handover'],
   'src/prefill/prefill.service.ts': ['prefill-sweep'],
 }
 
