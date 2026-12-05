@@ -13,12 +13,13 @@
 -- 3. A refund or dispute a store (or Stripe) reports before the purchase reached us is kept by its transaction, so the
 --    unlock row the purchase creates later starts withdrawn.
 
-DELETE FROM "PushGeraet";
-DELETE FROM "WebPushAbo";
-
 -- AlterTable
 ALTER TABLE "PushGeraet" ADD COLUMN "sitzungId" TEXT;
 ALTER TABLE "WebPushAbo" ADD COLUMN "sitzungId" TEXT;
+
+-- The rows without a session: at this point every stored row.
+DELETE FROM "PushGeraet" WHERE "sitzungId" IS NULL;
+DELETE FROM "WebPushAbo" WHERE "sitzungId" IS NULL;
 
 -- AddForeignKey
 ALTER TABLE "PushGeraet" ADD CONSTRAINT "PushGeraet_sitzungId_fkey" FOREIGN KEY ("sitzungId") REFERENCES "Session"("id") ON DELETE CASCADE ON UPDATE CASCADE;

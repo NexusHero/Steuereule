@@ -89,8 +89,8 @@ export function appSbom(list, { version, timestamp, serialNumber, manifest }) {
     },
     components: [...components.values()].sort((a, b) => a['bom-ref'].localeCompare(b['bom-ref'])),
     dependencies: [
-      { ref: root, dependsOn: [...new Set(direct)].sort() },
-      ...[...graph.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([ref, children]) => ({ ref, dependsOn: [...children].sort() })),
+      { ref: root, dependsOn: [...new Set(direct)].sort((a, b) => a.localeCompare(b)) },
+      ...[...graph.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([ref, children]) => ({ ref, dependsOn: [...children].sort((a, b) => a.localeCompare(b)) })),
     ],
   }
 }

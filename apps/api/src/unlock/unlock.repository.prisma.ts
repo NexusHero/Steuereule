@@ -84,7 +84,7 @@ export class PrismaUnlockRepository implements UnlockRepository {
           row = await tx.unlock.create({ data: { userId: owner.userId, taxYear: owner.taxYear, tier: owner.tier, stripeCheckoutSessionId: sessionId } })
         }
         // What arrived before the row existed counts as if it had arrived on the row.
-        const facts = [...revokingFactsOf(revocationFactsOf(kept)), fact].reduce(applyUnlockFact, unlockFactsOf(row))
+        const facts = [...revokingFactsOf(revocationFactsOf(kept)), fact].reduce((applied, next) => applyUnlockFact(applied, next), unlockFactsOf(row))
         await tx.unlock.update({
           where: { id: row.id },
           data: {
