@@ -68,10 +68,12 @@ export function objectStoreContract(name: string, create: () => ObjectStore | Pr
     it('starts after the given position: not at the key itself, but at the keys it is a prefix of', async () => {
       const store = await create()
       const base = prefix()
-      const keys = [`${base}/a`, `${base}/a/b`, `${base}/b`]
+      // A string prefix, the way the sweep's stored position is one (`ab` before `abc…`). Not `a` beside `a/b`: an
+      // object and a "folder" of the same name cannot both exist in MinIO, and receipt keys never have that shape.
+      const keys = [`${base}/a`, `${base}/ab`, `${base}/b`]
       for (const key of keys) await store.put(key, Buffer.from(key))
       const page = await store.list({ pageSize: 10, startAfter: `${base}/a` })
-      expect(page.objects.map((object) => object.key).filter((key) => key.startsWith(base))).toEqual([`${base}/a/b`, `${base}/b`])
+      expect(page.objects.map((object) => object.key).filter((key) => key.startsWith(base))).toEqual([`${base}/ab`, `${base}/b`])
       for (const key of keys) await store.delete(key)
     })
   })
