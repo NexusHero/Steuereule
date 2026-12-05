@@ -36,4 +36,6 @@ regexes = [
   '''tBHItJI5svbpez7KI4CCXg''',
   # The HMAC secret of apps/api/test/session-token-scope.test.ts (#669 review), made up for that test.
   '''scope-secret-at-least-32-characters-long''',
+  # A made-up FCM registration token of apps/api/test/push-devices.http.test.ts (base64 of "test-fcm-token").
+  '''dGVzdC1mY20tdG9rZW4:APA91bH-abc_defghijklmnopqrstuvwxyz0123456789''',
 ]
