@@ -150,7 +150,7 @@ export async function verifyAndSignIn(
   // limiter budget of the two-factor paths (3 per 10 s) that the case then runs on, so the counters start clean.
   const limiterApp = options.server ? options.server.app : app
   try {
-    return await completeSignIn(email, password, { headers }, target, origin, first)
+    return await completeSignIn(email, password, headers !== undefined ? { headers } : {}, target, origin, first)
   } finally {
     if (limiterApp) resetRateLimiters(limiterApp)
   }
