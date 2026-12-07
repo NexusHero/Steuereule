@@ -494,6 +494,23 @@ uses back-channel logout: it holds a bearer token that ends with the grant (§10
 If a client ever needs it, the delivery must go through a fetch that resolves the name once, refuses any
 non-public address and connects to the checked address; that needs a seam in the plugin and a new amendment.</p>
 
+<h2 id="amendment-13-2026-12-07--a-connection-ends-30-days-after-its-sign-in"><a class="anchor" href="#amendment-13-2026-12-07--a-connection-ends-30-days-after-its-sign-in" aria-hidden="true" tabindex="-1">#</a>Amendment 13 (2026-12-07) — A connection ends 30 days after its sign-in</h2>
+<p>A person connects an assistant once: the sign-in on <code>/login</code> asks for the second factor (ADR-0117), the
+consent needs a fresh session (ADR-0106 D2), and after that the assistant calls the tools with its access token and
+renews it with the refresh token without asking the person. The plugin&#39;s refresh tokens slide: each refresh issues
+a new one valid for another 30 days (<code>refreshTokenExpiresIn</code>, default), so a connection in use never ended
+and never met the second factor again.</p>
+<p><strong>Decision.</strong> A refresh is refused with <code>invalid_grant</code> once the sign-in behind the grant is 30 days
+old (<code>auth/assistant-grant-lifetime.ts</code>, a <code>before</code> hook on <code>/oauth2/token</code>). The sign-in time is the
+<code>authTime</code> the plugin stores on the refresh token and carries over on every rotation; it is the creation time of
+the session that consented. The limit is the absolute session cap (ADR-0103), so an assistant connection lives no
+longer than the session it came from could. A refresh token without <code>authTime</code> is refused.</p>
+<p><strong>Consequences.</strong> At most every 30 days the assistant answers a refused refresh by starting the authorization
+again. With a session younger than 30 days in the browser, the plugin reuses the stored consent and the person sees
+nothing; otherwise they sign in with the second factor and confirm again. The access token issued last still works
+for up to 15 minutes. The lookup assumes the plugin&#39;s default token storage (SHA-256, base64url, no prefix), as the
+bearer check in <code>UserContextGuard</code> does.</p>
+
       </article>
       <p class="back"><a href="index.html">All decisions</a></p>
       <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0051-owl-ai-mode.html"><span class="eyebrow">Previous</span><span>ADR-0051</span></a><a class="step step-next" href="0053-beta-hosting-cloud-run.html"><span class="eyebrow">Next</span><span>ADR-0053</span></a></nav>
