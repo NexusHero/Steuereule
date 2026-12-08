@@ -11,6 +11,7 @@ import { LstbScanModule } from './lstb-scan/lstb-scan.module.js'
 import { ChCertificateScanModule } from './ch-certificate-scan/ch-certificate-scan.module.js'
 import { AssessmentScanModule } from './assessment-scan/assessment-scan.module.js'
 import { YearHistoryModule } from './year-history/year-history.module.js'
+import { YearHistoryPortsModule } from './year-history/year-history-ports.module.js'
 import { SubmissionModule } from './submission/submission.module.js'
 import { AssessmentModule } from './assessment/assessment.module.js'
 import { UnlockModule } from './unlock/unlock.module.js'
@@ -43,6 +44,7 @@ import { ChildrenModule } from './children/children.module.js'
 import { LinkModule } from './link/link.module.js'
 import { HouseholdModule } from './household/household.module.js'
 import { OwlModeModule } from './owl-mode/owl-mode.module.js'
+import { ActiveTimeModule } from './active-time/active-time.module.js'
 import { RemindersModule } from './reminders/reminders.module.js'
 import { PrefillModule } from './prefill/prefill.module.js'
 import { SpeechModule } from './speech/speech.module.js'
@@ -82,6 +84,7 @@ import { DomainErrorFilter } from './common/domain-error.filter.js'
     ChCertificateScanModule,
     AssessmentScanModule,
     YearHistoryModule,
+    YearHistoryPortsModule,
     SubmissionModule,
     AssessmentModule,
     AccountModule,
@@ -106,6 +109,7 @@ import { DomainErrorFilter } from './common/domain-error.filter.js'
     LinkModule,
     HouseholdModule,
     OwlModeModule,
+    ActiveTimeModule,
     RemindersModule,
     PrefillModule,
     SpeechModule,

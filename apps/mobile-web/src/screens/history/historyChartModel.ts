@@ -5,9 +5,11 @@ import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 /** One coloured part of a stacked bar. */
 export type SegmentKind = 'netto' | 'steuern' | 'sozialversicherung' | 'fahrtweg' | 'homeoffice' | 'arbeitsmittel' | 'sonstiges' | 'summeLautBescheid'
 
+export type GapReason = 'offen' | 'nichtAblesbar' | 'ohneBescheid' | 'nichtGemessen'
+
 export type ChartColumn =
-  /** `offen`: too few facts; `nichtAblesbar`: the Bescheid (an Eckjahr) does not say. */
-  | { readonly year: number; readonly kind: 'gap'; readonly reason: 'offen' | 'nichtAblesbar' }
+  /** `offen`: too few facts; `nichtAblesbar`: the Bescheid (an Eckjahr) does not say; `ohneBescheid`: an analysis of Bescheid years only (ADR-0126); `nichtGemessen`: no active time for the year. */
+  | { readonly year: number; readonly kind: 'gap'; readonly reason: GapReason }
   | {
       readonly year: number
       readonly kind: 'stack'
@@ -47,6 +49,8 @@ export interface ChartModel {
   readonly columns: readonly ChartColumn[]
   /** Years whose Veranlagungsart differs from the year before (marked as a dashed line). */
   readonly filingTypeChanges: readonly { readonly year: number; readonly filingType: 'einzel' | 'zusammen' }[]
+  /** A thin line over the bars, one point per column (null: none), e.g. the nominal net over the real one (ADR-0126 §3). */
+  readonly overlay?: readonly (number | null)[]
 }
 
 /** The person the metric is shown for: Erstattung and Steuerquote are always the household. */
@@ -227,8 +231,8 @@ export function buildAmountChart(points: readonly { readonly year: number; reado
 }
 
 /** A chart of amounts per year from its finished columns (refund bars, ranges, gaps), on the axis that holds them all. */
-export function chartOfColumns(columns: readonly ChartColumn[]): ChartModel {
-  const values = columns.flatMap(extentOf)
+export function chartOfColumns(columns: readonly ChartColumn[], overlay?: readonly (number | null)[]): ChartModel {
+  const values = [...columns.flatMap(extentOf), ...(overlay ?? []).filter((v): v is number => v !== null)]
   const ticks = niceTicks(Math.min(0, ...values) * 1.12, Math.max(1, ...values) * 1.12)
-  return { metric: 'erstattung', unit: 'euro', min: ticks[0] ?? 0, max: ticks[ticks.length - 1] ?? 1, ticks, columns, filingTypeChanges: [] }
+  return { metric: 'erstattung', unit: 'euro', min: ticks[0] ?? 0, max: ticks[ticks.length - 1] ?? 1, ticks, columns, filingTypeChanges: [], ...(overlay ? { overlay } : {}) }
 }

@@ -292,6 +292,7 @@ export const NO_INSIGHTS: Insights = {
   trends: {
     taxRate: [],
     real: null,
+    analysis: [],
     coldProgression: [],
     couples: { points: [], unavailable: [] },
     refundWaits: [],

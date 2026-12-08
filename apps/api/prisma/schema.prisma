@@ -2126,3 +2126,29 @@ model PayrollRun {
   @@index([userId, taxYear, person, business])
   @@map("Lohnlauf")
 }
+
+/// Active minutes in the app per tax year (ADR-0126 §6): only the sum, no clicks and no times of day. Counted while
+/// tracking is on (ActiveTimeSetting), shown only to the user, deleted with the account or on request.
+model ActiveTime {
+  id        String   @id @default(uuid())
+  /// Scoping key — same trusted userId as Profile.userId (ADR-0007). Never read from the request path/query/body.
+  userId    String
+  taxYear   Int      @map("steuerjahr")
+  minutes   Int      @default(0) @map("minuten")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, taxYear])
+  @@map("AktiveZeit")
+}
+
+/// Whether the active time is counted (ADR-0126 §6). No row means on; the user switches it off in the settings.
+model ActiveTimeSetting {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  tracking  Boolean  @default(true) @map("messen")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("AktiveZeitEinstellung")
+}

@@ -128,13 +128,16 @@ describe('HistoryDevelopmentScreen — group tabs (ADR-0099 §3, §7)', () => {
         .getAllByRole('tab')
         .map((t) => t.getAttribute('data-testid')),
     }))
-  const METRIC_CHIPS = ['verlauf-kennzahl-erstattung', 'verlauf-kennzahl-werbungskosten', 'verlauf-kennzahl-netto', 'verlauf-kennzahl-steuerquote']
+  // ADR-0126 §7: the key figures and the analyses in two groups, „Steuer & Geld“ and „Warum“.
+  const MONEY_CHIPS = ['verlauf-kennzahl-erstattung', 'verlauf-kennzahl-netto', 'verlauf-auswertung-nettoReal', 'verlauf-kennzahl-steuerquote', 'verlauf-auswertung-tausend']
+  const WHY_CHIPS = ['verlauf-kennzahl-werbungskosten', 'verlauf-auswertung-gesenkt', 'verlauf-auswertung-splitting', 'verlauf-auswertung-wechselkurs', 'verlauf-auswertung-proStunde']
 
-  it('offers the four key figures as one row and only the groups the household has as a second row under „Deine Bereiche“', async () => {
+  it('offers the key figures and analyses in two groups and only the areas the household has as a third row under „Deine Bereiche“', async () => {
     renderDevelopment()
     await screen.findByTestId('verlauf-karte')
     expect(chipRows()).toEqual([
-      { label: 'Kennzahl wählen', chips: METRIC_CHIPS },
+      { label: 'Steuer & Geld', chips: MONEY_CHIPS },
+      { label: 'Warum', chips: WHY_CHIPS },
       { label: 'Deine Bereiche', chips: ['verlauf-bereich-schweiz', 'verlauf-bereich-kapital'] },
     ])
     expect(screen.getByText('Deine Bereiche')).toBeTruthy()
@@ -188,7 +191,7 @@ describe('HistoryDevelopmentScreen — group tabs (ADR-0099 §3, §7)', () => {
     server.use(http.get('*/v1/verlauf', () => HttpResponse.json(HISTORY_ALL_GROUPS_RESPONSE)))
     renderDevelopment()
     await screen.findByTestId('verlauf-karte')
-    expect(chipRows().map((r) => r.chips)).toEqual([METRIC_CHIPS, ['verlauf-bereich-vorauszahlungen', 'verlauf-bereich-schweiz', 'verlauf-bereich-vermietung', 'verlauf-bereich-kapital', 'verlauf-bereich-rente']])
+    expect(chipRows().map((r) => r.chips)).toEqual([MONEY_CHIPS, WHY_CHIPS, ['verlauf-bereich-vorauszahlungen', 'verlauf-bereich-schweiz', 'verlauf-bereich-vermietung', 'verlauf-bereich-kapital', 'verlauf-bereich-rente']])
     fireEvent.click(screen.getByTestId('verlauf-bereich-vorauszahlungen'))
     expect(text('verlauf-gruppe-vorauszahlungen-hinweis')).toBe('3 Jahre Nachzahlung in Folge, im Schnitt 2.400 €. Vorauszahlungen anpassen lassen (Antrag beim Finanzamt).')
     expect(text('verlauf-gruppe-vorauszahlungen')).not.toMatch(/zurücklegen|sparen/)
@@ -215,8 +218,8 @@ describe('HistoryDevelopmentScreen — group tabs (ADR-0099 §3, §7)', () => {
     renderDevelopment()
     await screen.findByTestId('verlauf-karte')
     expect(screen.queryAllByTestId(/^verlauf-bereich-/)).toHaveLength(0)
-    // No second row and no eyebrow for it either.
-    expect(screen.getAllByRole('tablist')).toHaveLength(1)
+    // No third row and no eyebrow for it either.
+    expect(screen.getAllByRole('tablist')).toHaveLength(2)
     expect(screen.queryByText('Deine Bereiche')).toBeNull()
   })
 })
@@ -243,7 +246,8 @@ describe('HistoryDevelopmentScreen — tablet and desktop', () => {
     expect(text('verlauf-kpi-erstattung')).toContain('Erstattung 2025 · Wir beide')
     expect(text('verlauf-kpi-erstattung')).toContain('+1.066–1.196 €')
     expect(text('verlauf-kpi-netto')).toContain('Brutto → Netto 2025 · Wir beide')
-    expect(screen.queryByTestId('verlauf-kennzahl-erstattung')).toBeNull()
+    // The tiles pick the four key figures; the chip groups beside them also carry the analyses.
+    expect(screen.getByTestId('verlauf-auswertung-gesenkt')).toBeTruthy()
     fireEvent.click(screen.getByTestId('verlauf-kpi-werbungskosten'))
     expect(text('verlauf-karte-titel')).toBe('Werbungskosten je Jahr')
     fireEvent.click(screen.getByTestId('verlauf-person-A'))

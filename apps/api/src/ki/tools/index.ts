@@ -16,6 +16,7 @@ import { notesTool } from './notes.js'
 import { planStepsTool } from './plan-steps.js'
 import { proposeTwoPathsTool } from './propose-two-paths.js'
 import { readCurrentEstimateTool } from './read-current-estimate.js'
+import { readHistoryAnalysisTool } from './read-history-analysis.js'
 import { readLawTextTool } from './read-law-text.js'
 import { requestPersonalDataConsentTool } from './request-personal-data-consent.js'
 import { simulateTaxDeltaTool } from './simulate-tax-delta.js'
@@ -57,6 +58,7 @@ const TOOL_HANDLERS = coveringEveryTool([
   notesTool,
   requestPersonalDataConsentTool,
   readCurrentEstimateTool,
+  readHistoryAnalysisTool,
   planStepsTool,
   lookupLegalSourceTool,
 ])

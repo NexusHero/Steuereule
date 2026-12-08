@@ -135,7 +135,7 @@ export interface TaxRateFigures {
   readonly incomeTax: HistoryFigure
   /** Income tax ÷ household gross in %, one decimal. */
   readonly effective: HistoryFigure
-  /** Grenzsteuersatz in whole %, from the tariff at the zvE (splitting when joint); null for single returns. */
+  /** Grenzsteuersatz in whole %, from the tariff at the zvE (splitting when joint, the basic tariff for one single return); null for two single returns. */
   readonly marginal: HistoryFigure | null
 }
 
@@ -385,14 +385,16 @@ function marginalRate(zvE: number, year: number, joint: boolean): number {
 }
 
 function rawMarginal(input: YearHistoryInput): HistoryValue | null {
-  if (input.filingType !== 'zusammen') return null
+  // Two single returns have two tariffs at once: one Grenzsteuersatz would be wrong for both (ADR-0126 §1).
+  if (input.filingType !== 'zusammen' && input.filings.length > 1) return null
   if (!isSupportedIncomeTaxYear(input.year)) return open(['tarif'])
+  const joint = input.filingType === 'zusammen'
   const filing = input.filings[0]
   const zvE = filing?.assessment?.zuVersteuerndesEinkommen
-  if (zvE !== undefined) return exact(marginalRate(zvE, input.year, true), 'bescheid')
+  if (zvE !== undefined) return exact(marginalRate(zvE, input.year, joint), 'bescheid')
   if (filing?.estimate) {
-    const lo = marginalRate(filing.estimate.taxableIncome.from, input.year, true)
-    const hi = marginalRate(filing.estimate.taxableIncome.to, input.year, true)
+    const lo = marginalRate(filing.estimate.taxableIncome.from, input.year, joint)
+    const hi = marginalRate(filing.estimate.taxableIncome.to, input.year, joint)
     return estimated({ from: Math.min(lo, hi), to: Math.max(lo, hi) }, 'schaetzung')
   }
   return open(input.missing.length > 0 ? input.missing : ['schaetzung'])

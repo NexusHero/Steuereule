@@ -355,6 +355,8 @@ const EXPECTED_CURSORS: Record<string, string> = {
   UnlockRevocation: 'transactionRef',
   ReminderConsent: 'id',
   ReminderDelivery: 'id',
+  ActiveTime: 'id',
+  ActiveTimeSetting: 'id',
   PrefillAuthorization: 'id',
   PrefillReport: 'id',
   YearTakeover: 'id',
@@ -432,6 +434,9 @@ describe('encrypted/hashed field set (#325) — derived from SCHEMA_MODEL, not c
     // or be consciously reviewed and added here.
     const UNENCRYPTED_METADATA_MODELS = new Set([
       'Account',
+      // ADR-0126: a sum of minutes per tax year and the switch that stops counting; no content, no tax data.
+      'ActiveTime',
+      'ActiveTimeSetting',
       'AdvisorChatSession',
       'DeviceCode',
       // ADR-0109: a guest id and the time of its last write, nothing else.

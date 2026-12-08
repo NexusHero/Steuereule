@@ -36,6 +36,7 @@ import { DATABASE_REACHABILITY_CHECK } from '../../src/health/health.service.js'
 import { PARTNER_COUPLING_REPOSITORY } from '../../src/link/link.repository.js'
 import { MASTER_DATA_REPOSITORY } from '../../src/master-data/master-data.repository.js'
 import { OWL_CARD_DISMISSAL_REPOSITORY, OWL_SETTING_REPOSITORY } from '../../src/owl-mode/owl-mode.repository.js'
+import { ACTIVE_TIME_REPOSITORY } from '../../src/active-time/active-time.repository.js'
 import { ENCRYPTED_PRISMA } from '../../src/prisma/encrypted-prisma.provider.js'
 import { PrismaService } from '../../src/prisma/prisma.service.js'
 import { passThroughTransactionRunner, TRANSACTION_RUNNER } from '../../src/common/transaction-runner.js'
@@ -64,6 +65,7 @@ import { PREPAYMENT_CLOCK } from '../../src/prepayment/prepayment.service.js'
 import { FakeLstbRepository } from '../fakes/fake-lstb.repository.js'
 import { FakeMasterDataRepository } from '../fakes/fake-master-data.repository.js'
 import { FakeOwlCardDismissalRepository, FakeOwlSettingRepository } from '../fakes/fake-owl-mode.repository.js'
+import { FakeActiveTimeRepository } from '../fakes/fake-active-time.repository.js'
 import { FakePersonalDataConsentRepository } from '../fakes/fake-personal-data-consent.repository.js'
 import { FakeReminderRepository } from '../fakes/fake-reminder.repository.js'
 import { REMINDER_REPOSITORY } from '../../src/reminders/reminder.repository.js'
@@ -153,6 +155,7 @@ export async function buildTestApp(options?: {
   const childRepository = new FakeChildRepository()
   const commuteRepository = new FakeCommuteRepository()
   const owlSettingRepository = new FakeOwlSettingRepository()
+  const activeTimeRepository = new FakeActiveTimeRepository()
   const owlCardDismissalRepository = new FakeOwlCardDismissalRepository()
   const personalDataConsentRepository = new FakePersonalDataConsentRepository()
   const reminderRepository = new FakeReminderRepository()
@@ -247,6 +250,8 @@ export async function buildTestApp(options?: {
     .useValue(commuteRepository)
     .overrideProvider(OWL_SETTING_REPOSITORY)
     .useValue(owlSettingRepository)
+    .overrideProvider(ACTIVE_TIME_REPOSITORY)
+    .useValue(activeTimeRepository)
     .overrideProvider(OWL_CARD_DISMISSAL_REPOSITORY)
     .useValue(owlCardDismissalRepository)
     .overrideProvider(PERSONAL_DATA_CONSENT_REPOSITORY)

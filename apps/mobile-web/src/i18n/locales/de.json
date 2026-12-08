@@ -4040,7 +4040,6 @@
       "erstattung": "Erstattung"
     },
     "entwicklung": "Entwicklung über die Jahre",
-    "kennzahlWaehlen": "Kennzahl wählen",
     "kennzahl": {
       "erstattung": {
         "label": "Erstattung",
@@ -4080,7 +4079,9 @@
       "offen": "offen",
       "nichtAblesbar": "n. a.",
       "wechselZusammen": "ab {{jahr}} zusammen veranlagt",
-      "wechselEinzeln": "ab {{jahr}} einzeln veranlagt"
+      "wechselEinzeln": "ab {{jahr}} einzeln veranlagt",
+      "ohneBescheid": "ohne Bescheid",
+      "nichtGemessen": "nicht gemessen"
     },
     "segment": {
       "netto": "Netto",
@@ -4629,6 +4630,102 @@
         "person": "{{person}}: {{zeile}}",
         "fehlt": "Für den Spielraum fehlen die Vorsorgebeiträge von {{person}} (Lohnsteuerbescheinigung).",
         "fehltOhneName": "Für den Spielraum fehlen noch Vorsorgebeiträge (Lohnsteuerbescheinigung)."
+      }
+    },
+    "chipGruppe": {
+      "geld": "Steuer & Geld",
+      "warum": "Warum"
+    },
+    "auswertung": {
+      "nettoReal": {
+        "label": "Netto real",
+        "titel": "Netto in heutigen Preisen",
+        "sub": "Balken: das Netto in Preisen des neuesten Jahres (Verbraucherpreisindex, Destatis). Linie: das Netto, wie es damals war.",
+        "ohneIndex": "Für {{jahr}} gibt es noch keinen Verbraucherpreisindex.",
+        "nominal": "Netto damals",
+        "real": "Netto in Preisen von {{bezug}}"
+      },
+      "tausend": {
+        "label": "1.000 € mehr",
+        "titel": "Was von 1.000 € mehr brutto bleibt",
+        "sub": "Gerechnet mit dem Bescheid: Einkommensteuer, Soli, Kirchensteuer und Sozialabgaben auf 1.000 € mehr Lohn.",
+        "ohneLohn": "Ohne Lohn in diesem Jahr lässt sich das nicht rechnen.",
+        "mehrBrutto": "Mehr brutto",
+        "netto": "Davon netto",
+        "belastung": "{{quote}} gehen an Steuer und Sozialabgaben."
+      },
+      "gesenkt": {
+        "label": "Was gesenkt hat",
+        "titel": "Was die Steuer gesenkt hat",
+        "sub": "Von der Steuer ohne Abzüge zur festgesetzten Steuer, in der Reihenfolge des Gesetzes. Beträge aus dem Bescheid, sonst wie erklärt.",
+        "zweiErklaerungen": "Bei zwei Einzelerklärungen gibt es dafür keinen gemeinsamen Wert.",
+        "ohne": "Steuer ohne Abzüge",
+        "wieErklaert": "{{schritt}} (wie erklärt)",
+        "festgesetzt": "Festgesetzte Steuer",
+        "summe": "Zusammen {{betrag}} weniger Steuer.",
+        "gespart": "Gesenkt um"
+      },
+      "splitting": {
+        "label": "Splitting",
+        "titel": "Zusammen oder einzeln",
+        "sub": "Was die Zusammenveranlagung gegenüber zwei Einzelerklärungen gebracht hat. Plus heißt: zusammen war günstiger.",
+        "keinVergleich": "Für dieses Jahr gibt es keinen Vergleich.",
+        "vorteil": "Vorteil zusammen",
+        "erklaert": "Erklärt",
+        "etwa": "Gerechnet mit Annahmen, deshalb ungefähr."
+      },
+      "wechselkurs": {
+        "label": "Wechselkurs",
+        "titel": "Was der Wechselkurs ausgemacht hat",
+        "sub": "Der Lohn in Franken mit dem Kurs des Vorjahres umgerechnet: so viel Netto mehr oder weniger kam allein aus dem Kurs.",
+        "ohneVorjahr": "Ohne Lohn in Franken in diesem und im Vorjahr lässt sich das nicht rechnen.",
+        "kurs": "Kurs {{jahr}}",
+        "brutto": "Brutto durch den Kurs",
+        "steuer": "Steuer",
+        "netto": "Netto durch den Kurs",
+        "kursKurz": "Kurs"
+      },
+      "proStunde": {
+        "label": "Pro Stunde",
+        "titel": "Ersparnis pro Stunde",
+        "sub": "Was die eingetragenen Abzüge gespart haben, geteilt durch die Zeit, die du in der App gearbeitet hast.",
+        "ersparnis": "Ersparnis",
+        "zeit": "Zeit in der App",
+        "nichtGemessen": "Für {{jahr}} wurde keine Zeit gemessen. Gezählt wird ab jetzt.",
+        "zuKurz": "Für {{jahr}} ist die gemessene Zeit zu kurz für einen Wert.",
+        "proStunde": "Pro Stunde"
+      },
+      "hinweisPerson": "Diese Auswertung gibt es nur je Person; gezeigt wird Person A.",
+      "ohneBescheid": "Für {{jahr}} liegt kein Bescheid vor. Die Auswertungen zeigen nur Jahre mit Bescheid.",
+      "stufeOhne": "ohne Bescheid",
+      "legende": {
+        "real": "Netto real",
+        "nominal": "Netto damals"
+      },
+      "dauer": "{{stunden}} Std. {{minuten}} Min.",
+      "dauerStunden": "{{stunden}} Std.",
+      "dauerMinuten": "{{minuten}} Min.",
+      "schritt": {
+        "pauschbetrag": "Arbeitnehmer-Pauschbetrag",
+        "werbungskosten": "Werbungskosten",
+        "vorsorge": "Vorsorge und Sonderausgaben",
+        "aussergewoehnlich": "Außergewöhnliche Belastungen",
+        "kinderfreibetrag": "Kinderfreibetrag",
+        "splitting": "Splitting",
+        "steuerermaessigung": "Haushaltsnahe Dienste und Handwerker"
+      },
+      "eule": {
+        "keinBescheid": "Sobald ein Bescheid da ist, rechne ich das hier aus.",
+        "proStundeNoch": "Ich messe die Zeit in der App erst ab jetzt. Beim nächsten Bescheid steht hier ein Wert.",
+        "keinWert": "Für die Jahre mit Bescheid fehlt mir dafür noch eine Angabe.",
+        "nettoReal": "{{jahr}} hattet ihr {{netto}} netto. In Preisen von {{bezug}} sind das {{real}}.",
+        "tausend": "{{jahr}} wären von {{brutto}} mehr brutto {{netto}} netto geblieben.",
+        "gesenkt": "{{jahr}} hätte die Steuer ohne Abzüge {{ohne}} betragen, festgesetzt wurden {{fest}}. Am meisten hat {{schritt}} gebracht.",
+        "splittingZusammen": "{{jahr}} war zusammen um {{betrag}} günstiger als einzeln.",
+        "splittingEinzel": "{{jahr}} wäre einzeln um {{betrag}} günstiger gewesen.",
+        "splittingGleich": "{{jahr}} kam zusammen und einzeln auf dasselbe.",
+        "wechselkurs": "{{jahr}} lag der Kurs bei {{kurs}}, im Vorjahr bei {{vorjahr}}. Das hat netto {{effekt}} ausgemacht.",
+        "proStunde": "{{jahr}} haben deine Angaben {{ersparnis}} gespart, das sind {{proStunde}} pro Stunde in der App."
       }
     }
   },
@@ -5425,6 +5522,11 @@
       "titel": "Abruf vom Finanzamt beenden?",
       "text": "Alle abgerufenen Meldungen und dein Abrufcode werden gelöscht. Werte, die schon in deinen Masken stehen, bleiben. Einen neuen Abruf musst du wieder mit einem Code einrichten.",
       "bestaetigen": "Abruf beenden"
+    },
+    "activeTimeDelete": {
+      "titel": "Gemessene Zeit löschen?",
+      "text": "Die Minuten aller Steuerjahre werden gelöscht. Die Ersparnis pro Stunde im Verlauf ist danach leer.",
+      "bestaetigen": "Löschen"
     }
   },
   "zahlung": {
@@ -5751,5 +5853,17 @@
       "failedServer": "Dein Kauf ist beim Store angekommen, aber wir konnten ihn noch nicht bestätigen. Er geht nicht verloren: Beim nächsten Öffnen dieser Seite versuchen wir es erneut.",
       "confirmed": "Danke, das Jahr {{year}} ist freigeschaltet."
     }
+  },
+  "aktiveZeit": {
+    "titel": "Zeit in der App",
+    "text": "Die App zählt die Minuten, in denen du in ihr etwas tust; Pausen über fünf Minuten zählen nicht. Gespeichert wird nur die Summe je Steuerjahr. Daraus rechnet der Verlauf die Ersparnis pro Stunde.",
+    "laden": "Wird geladen …",
+    "an": "Die Zeit wird gezählt.",
+    "aus": "Die Zeit wird nicht gezählt.",
+    "jahr": "{{jahr}}: {{dauer}}",
+    "ausschalten": "Nicht mehr zählen",
+    "einschalten": "Wieder zählen",
+    "loeschen": "Gemessene Zeit löschen",
+    "fehler": "Das hat nicht geklappt. Bitte versuch es noch einmal."
   }
 }

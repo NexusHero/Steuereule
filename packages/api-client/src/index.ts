@@ -101,6 +101,8 @@ export * from './generated/assistenten.schemas'
 export * from './generated/abgabe'
 export * from './generated/abgabe.schemas'
 export * from './generated/verlauf'
+export * from './generated/aktive-zeit'
+export * from './generated/aktive-zeit.schemas'
 // The Abgleich shapes and RangeDto are the Bescheid's and the estimate's; only the Verlauf's own are re-exported here.
 export {
   AssessmentLessonDtoPerson,
@@ -149,6 +151,15 @@ export type {
   YearTrendsDto,
   YearNetDto,
   YearWorkExpensesDto,
+  // ADR-0126: the six analyses of a Bescheid year.
+  ExchangeRateEffectDto,
+  ExtraThousandDto,
+  PersonExchangeRateEffectDto,
+  PersonExtraThousandDto,
+  ReductionStepDto,
+  ReductionWaterfallDto,
+  SavingPerHourDto,
+  YearAnalysisDto,
 } from './generated/verlauf.schemas'
 // ADR-0099: the Verlauf's hints, events, groups and Unterlagen.
 export {
@@ -171,6 +182,10 @@ export {
   RecurringItemDtoStatus,
   RepeatedCutDtoPerson,
   YearDeadlineDtoKind,
+  PersonExchangeRateEffectDtoPerson,
+  PersonExtraThousandDtoPerson,
+  ReductionStepDtoKey,
+  ReductionStepDtoSource,
 } from './generated/verlauf.schemas'
 export type {
   AcquisitionRelatedDto,

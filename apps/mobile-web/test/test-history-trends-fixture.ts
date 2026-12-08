@@ -32,11 +32,34 @@ export const TRENDS: TrendsFixture = {
     dataYear: 2025,
     referenceYear: 2025,
     years: [
-      { year: 2024, brutto: { tier: 'bescheid', value: 98600, referenceYear: 2025 }, netto: { tier: 'bescheid', value: 74100, referenceYear: 2025 } },
-      { year: 2025, brutto: { tier: 'schaetzung', range: { from: 99000, to: 101000 }, referenceYear: 2025 }, netto: null },
-      { year: 2026, brutto: null, netto: null },
+      { year: 2024, brutto: { tier: 'bescheid', value: 98600, referenceYear: 2025 }, netto: { tier: 'bescheid', value: 74100, referenceYear: 2025 }, nettoA: { tier: 'bescheid', value: 44100, referenceYear: 2025 }, nettoB: { tier: 'bescheid', value: 30000, referenceYear: 2025 } },
+      { year: 2025, brutto: { tier: 'schaetzung', range: { from: 99000, to: 101000 }, referenceYear: 2025 }, netto: null, nettoA: null, nettoB: null },
+      { year: 2026, brutto: null, netto: null, nettoA: null, nettoB: null },
     ],
   },
+  // ADR-0126: the analyses exist for Bescheid years only; 2024 is the example household's.
+  analysis: [
+    {
+      year: 2024,
+      extraThousand: [
+        { person: 'A', result: { incomeTaxEur: 300, soliEur: 0, churchTaxEur: 24, socialEur: 205, extraEur: 1000, netEur: 471 } },
+        { person: 'B', result: { incomeTaxEur: 300, soliEur: 0, churchTaxEur: 0, socialEur: 205, extraEur: 1000, netEur: 495 } },
+      ],
+      waterfall: {
+        withoutReductionsEur: 16800,
+        steps: [
+          { key: 'werbungskosten', amountEur: 1300, source: 'bescheid' },
+          { key: 'vorsorge', amountEur: 2100, source: 'bescheid' },
+          { key: 'kinderfreibetrag', amountEur: 400, source: 'erklaerung' },
+          { key: 'steuerermaessigung', amountEur: 710, source: 'bescheid' },
+        ],
+        assessedTaxEur: 12290,
+        enteredSavingEur: 1800,
+      },
+      exchangeRate: [{ person: 'A', rate: 0.9365, previousRate: 0.9622, result: { grossEur: 1500, socialEur: 190, taxEur: 480, netEur: 830 } }],
+      perHour: { activeMinutes: 0, savingEur: 1800, perHourEur: null },
+    },
+  ],
   coldProgression: [
     { year: 2024, result: { kind: 'computed', priceChange: 2.2, taxAtNewTariff: 12480, taxRaised: 12290, amount: 190 } },
     { year: 2023, result: { kind: 'none', reason: 'veranlagungsart-gewechselt' } },

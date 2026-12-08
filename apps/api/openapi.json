@@ -8807,6 +8807,121 @@
         ]
       }
     },
+    "/v1/steuerjahre/{jahr}/aktive-zeit": {
+      "post": {
+        "operationId": "ActiveTimeController_add",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2026,
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddActiveTimeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Counted, or ignored while counting is off."
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "aktive-zeit"
+        ]
+      }
+    },
+    "/v1/aktive-zeit": {
+      "get": {
+        "operationId": "ActiveTimeController_state",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveTimeResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "aktive-zeit"
+        ]
+      },
+      "put": {
+        "operationId": "ActiveTimeController_setTracking",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetActiveTimeTrackingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveTimeResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "aktive-zeit"
+        ]
+      },
+      "delete": {
+        "operationId": "ActiveTimeController_deleteAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Every counted minute is deleted; the switch stays as it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActiveTimeResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "aktive-zeit"
+        ]
+      }
+    },
     "/v1/account": {
       "delete": {
         "operationId": "AccountDeletionController_deleteAccount",
@@ -25628,12 +25743,34 @@
                 "$ref": "#/components/schemas/RealValueDto"
               }
             ]
+          },
+          "nettoA": {
+            "nullable": true,
+            "description": "Person A’s net wage in the reference year’s prices.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealValueDto"
+              }
+            ]
+          },
+          "nettoB": {
+            "nullable": true,
+            "description": "Person B’s; null without a second person.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealValueDto"
+              }
+            ]
           }
         },
         "required": [
           "year",
           "brutto",
-          "netto"
+          "netto",
+          "nettoA",
+          "nettoB"
         ]
       },
       "RealFiguresDto": {
@@ -26247,6 +26384,247 @@
           "reason"
         ]
       },
+      "ExtraThousandDto": {
+        "type": "object",
+        "properties": {
+          "incomeTaxEur": {
+            "type": "number"
+          },
+          "soliEur": {
+            "type": "number"
+          },
+          "churchTaxEur": {
+            "type": "number"
+          },
+          "socialEur": {
+            "type": "number",
+            "description": "Social contributions at the person’s average rate."
+          },
+          "extraEur": {
+            "type": "number",
+            "description": "The extra gross the figure is for (1.000 €)."
+          },
+          "netEur": {
+            "type": "number",
+            "description": "What of the extra gross stays net."
+          }
+        },
+        "required": [
+          "incomeTaxEur",
+          "soliEur",
+          "churchTaxEur",
+          "socialEur",
+          "extraEur",
+          "netEur"
+        ]
+      },
+      "PersonExtraThousandDto": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ]
+          },
+          "result": {
+            "$ref": "#/components/schemas/ExtraThousandDto"
+          }
+        },
+        "required": [
+          "person",
+          "result"
+        ]
+      },
+      "ReductionStepDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "pauschbetrag",
+              "werbungskosten",
+              "vorsorge",
+              "aussergewoehnlich",
+              "kinderfreibetrag",
+              "splitting",
+              "steuerermaessigung"
+            ],
+            "description": "In the order of the law."
+          },
+          "amountEur": {
+            "type": "number",
+            "description": "The tax the step saved, in EUR."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "bescheid",
+              "erklaerung"
+            ],
+            "description": "`erklaerung`: the Bescheid has no line for it, the figure is as declared."
+          }
+        },
+        "required": [
+          "key",
+          "amountEur",
+          "source"
+        ]
+      },
+      "ReductionWaterfallDto": {
+        "type": "object",
+        "properties": {
+          "withoutReductionsEur": {
+            "type": "number",
+            "description": "The tax without any of the steps: the assessed tax plus all steps."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReductionStepDto"
+            }
+          },
+          "assessedTaxEur": {
+            "type": "number",
+            "description": "The Bescheid’s festgesetzte Einkommensteuer."
+          },
+          "enteredSavingEur": {
+            "type": "number",
+            "description": "What the entered items saved (Werbungskosten above the lump sum, Vorsorge, agB, § 35a)."
+          }
+        },
+        "required": [
+          "withoutReductionsEur",
+          "steps",
+          "assessedTaxEur",
+          "enteredSavingEur"
+        ]
+      },
+      "ExchangeRateEffectDto": {
+        "type": "object",
+        "properties": {
+          "grossEur": {
+            "type": "number",
+            "description": "What the change of the rate moved the gross wage in euro by."
+          },
+          "socialEur": {
+            "type": "number"
+          },
+          "taxEur": {
+            "type": "number",
+            "description": "The German tax on that change."
+          },
+          "netEur": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "grossEur",
+          "socialEur",
+          "taxEur",
+          "netEur"
+        ]
+      },
+      "PersonExchangeRateEffectDto": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ]
+          },
+          "rate": {
+            "type": "number",
+            "description": "EUR per CHF this year."
+          },
+          "previousRate": {
+            "type": "number",
+            "description": "EUR per CHF the year before."
+          },
+          "result": {
+            "$ref": "#/components/schemas/ExchangeRateEffectDto"
+          }
+        },
+        "required": [
+          "person",
+          "rate",
+          "previousRate",
+          "result"
+        ]
+      },
+      "SavingPerHourDto": {
+        "type": "object",
+        "properties": {
+          "activeMinutes": {
+            "type": "number",
+            "description": "Active minutes measured for the year; 0 when none were."
+          },
+          "savingEur": {
+            "type": "number"
+          },
+          "perHourEur": {
+            "type": "number",
+            "nullable": true,
+            "description": "Null below 15 measured minutes."
+          }
+        },
+        "required": [
+          "activeMinutes",
+          "savingEur",
+          "perHourEur"
+        ]
+      },
+      "YearAnalysisDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "extraThousand": {
+            "description": "Per person; empty without an exact gross wage and social contributions.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonExtraThousandDto"
+            }
+          },
+          "waterfall": {
+            "nullable": true,
+            "description": "Null for two single returns.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReductionWaterfallDto"
+              }
+            ]
+          },
+          "exchangeRate": {
+            "description": "Per person with a Swiss wage this year and the year before.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonExchangeRateEffectDto"
+            }
+          },
+          "perHour": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SavingPerHourDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "year",
+          "extraThousand",
+          "waterfall",
+          "exchangeRate",
+          "perHour"
+        ]
+      },
       "YearTrendsDto": {
         "type": "object",
         "properties": {
@@ -26312,6 +26690,13 @@
             "items": {
               "$ref": "#/components/schemas/PensionRoomUnavailableDto"
             }
+          },
+          "analysis": {
+            "description": "The six analyses of every Bescheid year (ADR-0126).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearAnalysisDto"
+            }
           }
         },
         "required": [
@@ -26324,7 +26709,8 @@
           "statistics",
           "balance",
           "pensionRoom",
-          "pensionRoomUnavailable"
+          "pensionRoomUnavailable",
+          "analysis"
         ]
       },
       "YearHistoryResponseDto": {
@@ -26497,6 +26883,70 @@
           "status",
           "filedElsewhere",
           "deadline"
+        ]
+      },
+      "AddActiveTimeDto": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5,
+            "example": 1,
+            "description": "Active minutes counted since the last call."
+          }
+        },
+        "required": [
+          "minutes"
+        ]
+      },
+      "ActiveTimeYearDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number",
+            "example": 2026
+          },
+          "minutes": {
+            "type": "number",
+            "example": 95
+          }
+        },
+        "required": [
+          "year",
+          "minutes"
+        ]
+      },
+      "ActiveTimeResponseDto": {
+        "type": "object",
+        "properties": {
+          "tracking": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether active time is counted (ADR-0126 §6)."
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActiveTimeYearDto"
+            }
+          }
+        },
+        "required": [
+          "tracking",
+          "years"
+        ]
+      },
+      "SetActiveTimeTrackingDto": {
+        "type": "object",
+        "properties": {
+          "tracking": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "tracking"
         ]
       },
       "DeleteAccountRequestDto": {

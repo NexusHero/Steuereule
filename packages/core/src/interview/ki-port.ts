@@ -84,6 +84,11 @@ export interface AdvisorTurnRequest extends AgentTurnInput {
    */
   readonly readEstimate?: (() => Promise<AdvisorEstimateReading>) | undefined
   /**
+   * The Verlauf's analyses of the account's Bescheid years (ADR-0126): what more gross brings, what lowered
+   * the tax, the real net, the exchange rate, the splitting advantage, the saving per hour. Figures only.
+   */
+  readonly readHistoryAnalysis?: (() => Promise<AdvisorHistoryAnalysisReading>) | undefined
+  /**
    * The steps of the conversation's last plan that are not done yet. A model that promised to come
    * back to a point may forget it; the prompt reminds it, whichever model answers.
    */
@@ -100,6 +105,31 @@ export interface AdvisorEuroRange {
 export type AdvisorEstimateLine = { readonly label: string } & ({ readonly amountEur: number } | AdvisorEuroRange)
 
 /** The app's current estimate for the year as the owl may read it: amounts only. */
+/** One person's figure of a Bescheid year in the owl's reading of the Verlauf. */
+type ReadingPerson = 'A' | 'B'
+
+/** The analyses of the Bescheid years as the owl reads them (ADR-0126): euro figures and years, no name or id. */
+export interface AdvisorHistoryAnalysisReading {
+  readonly years: ReadonlyArray<{
+    readonly year: number
+    /** What 1.000 € more gross brings net, per person. */
+    readonly extraThousand: ReadonlyArray<{ readonly person: ReadingPerson; readonly extraEur: number; readonly incomeTaxEur: number; readonly soliEur: number; readonly churchTaxEur: number; readonly socialEur: number; readonly netEur: number }>
+    /** What lowered the tax, in the order of the law; `erklaerung` where the Bescheid has no line. */
+    readonly reductions: {
+      readonly withoutReductionsEur: number
+      readonly assessedTaxEur: number
+      readonly steps: ReadonlyArray<{ readonly key: string; readonly amountEur: number; readonly source: 'bescheid' | 'erklaerung' }>
+    } | null
+    /** The household's net in the prices of `referenceYear`. */
+    readonly realNet: { readonly nominalEur: number; readonly realEur: number; readonly referenceYear: number } | null
+    readonly exchangeRate: ReadonlyArray<{ readonly person: ReadingPerson; readonly rate: number; readonly previousRate: number; readonly grossEur: number; readonly socialEur: number; readonly taxEur: number; readonly netEur: number }>
+    /** Joint against single filing: > 0 the joint return is cheaper. A range where a joint Bescheid can be split two ways. */
+    readonly splitting: { readonly better: string; readonly advantageEur?: number; readonly fromEur?: number; readonly toEur?: number } | null
+    /** Null `perHourEur`: less than 15 minutes were measured. */
+    readonly perHour: { readonly activeMinutes: number; readonly savingEur: number; readonly perHourEur: number | null } | null
+  }>
+}
+
 export type AdvisorEstimateReading =
   | {
       readonly kind: 'computed'

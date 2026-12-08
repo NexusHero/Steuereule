@@ -62,7 +62,7 @@ describe('real figures and the cold progression', () => {
   })
 
   it('keeps an estimate a range, labelled, and leaves out a figure without a value', () => {
-    const estimate = only({ real: { ...TRENDS.real!, years: [{ year: 2024, brutto: { tier: 'schaetzung', range: { from: 99000, to: 101000 }, referenceYear: 2025 }, netto: null }] } })
+    const estimate = only({ real: { ...TRENDS.real!, years: [{ year: 2024, brutto: { tier: 'schaetzung', range: { from: 99000, to: 101000 }, referenceYear: 2025 }, netto: null, nettoA: null, nettoB: null }] } })
     const r = realFigures(estimate, 2024, tr)
     expect(plain(r!.title)).toContain('Brutto 99.000–101.000 € (Schätzung)')
     expect(plain(r!.title)).toContain('(Schätzung)')

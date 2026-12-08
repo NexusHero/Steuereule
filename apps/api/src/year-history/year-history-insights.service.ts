@@ -20,10 +20,8 @@ import {
   wageTaxCertificateStatus,
   type AppealOutcome,
   type AppealReason,
-  type AssessmentPositionValues,
   type AssessmentWait,
   type CapitalGroup,
-  type ChurchTaxFactor,
   type CoupleComparison,
   type CrossBorderGroup,
   type LifeEvent,
@@ -38,6 +36,7 @@ import {
   type RentalPropertyYearFacts,
   type RepeatedCut,
 } from '@steuereule/core'
+import { churchTaxFactorOf } from './church-tax.js'
 import { ADVISOR_REPOSITORY, type AdvisorRepository } from '../advisor/advisor.repository.js'
 import { assessedValuesOf, hasAssessedValues } from '../assessment/assessment-positions.js'
 import type { AssessmentRecord } from '../assessment/assessment.repository.js'
@@ -121,14 +120,6 @@ function employersOf(person: GatheredPerson | null): string[] {
 function lifeEventPerson(person: GatheredPerson | null): LifeEventPerson {
   const crossBorder = person?.ch != null && exchangeRateFromRecord(person.ch) !== null
   return { employers: employersOf(person), crossBorder, wage: crossBorder || germanGross(person) > 0 }
-}
-
-/** The church tax rate the Bescheid implies, as the refund model reads it (8 % or 9 %). */
-function churchTaxFactorOf(values: AssessmentPositionValues): ChurchTaxFactor {
-  const tax = values.festgesetzteSteuer ?? 0
-  const church = values.kirchensteuer ?? 0
-  if (tax <= 0 || church <= 0) return 0
-  return church / tax >= 0.085 ? 0.09 : 0.08
 }
 
 /** The progression clause as the year's answers name it; unknown when Lohnersatz was declared without an amount. */

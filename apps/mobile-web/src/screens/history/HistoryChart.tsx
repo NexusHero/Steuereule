@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useTheme, type UiTheme } from '@steuereule/ui'
 import { formatNumber } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
-import type { ChartColumn, ChartModel, SegmentKind } from './historyChartModel'
+import type { ChartColumn, ChartModel, GapReason, SegmentKind } from './historyChartModel'
 import { thousands } from './historyFormat'
 
 export interface HistoryChartProps {
@@ -15,6 +15,14 @@ export interface HistoryChartProps {
   readonly accessibilityLabel: string
   readonly height: number
   readonly testID: string
+}
+
+/** The word a gap shows on the baseline. */
+const GAP_LABEL: Readonly<Record<GapReason, string>> = {
+  offen: 'verlauf.chart.offen',
+  nichtAblesbar: 'verlauf.chart.nichtAblesbar',
+  ohneBescheid: 'verlauf.chart.ohneBescheid',
+  nichtGemessen: 'verlauf.chart.nichtGemessen',
 }
 
 const X0 = 40
@@ -139,8 +147,8 @@ export function HistoryChart({ model, selectedYear, onSelectYear, accessibilityL
   )
 
   // An open year is a quiet word on the baseline, not a shape: an empty box read as a value.
-  function gap(i: number, reason: 'offen' | 'nichtAblesbar'): ReactNode {
-    return label(i, base - 6, tr(reason === 'offen' ? 'verlauf.chart.offen' : 'verlauf.chart.nichtAblesbar'), t.color.tinte2)
+  function gap(i: number, reason: GapReason): ReactNode {
+    return label(i, base - 6, tr(GAP_LABEL[reason]), t.color.tinte2)
   }
 
   function column(c: ChartColumn, i: number): ReactNode {
@@ -244,6 +252,16 @@ export function HistoryChart({ model, selectedYear, onSelectYear, accessibilityL
     })
   }
 
+  // The overlay (ADR-0126 §3): a thin line through the points of consecutive columns, a dot at each point.
+  const overlay = model.overlay ?? []
+  const overlayMarks: ReactNode[] = []
+  overlay.forEach((v, i) => {
+    if (v === null) return
+    const prev = i > 0 ? overlay[i - 1] : null
+    if (prev !== null && prev !== undefined) overlayMarks.push(<Line key={`o${i}`} x1={cx(i - 1)} y1={y(prev)} x2={cx(i)} y2={y(v)} stroke={t.color.tinte} strokeWidth={1.5} />)
+    overlayMarks.push(<Circle key={`op${i}`} cx={cx(i)} cy={y(v)} r={3} fill={t.color.karte} stroke={t.color.tinte} strokeWidth={1.5} />)
+  })
+
   return (
     <View testID={testID}>
       <View onLayout={(e: LayoutChangeEvent) => setWidth(Math.max(240, Math.round(e.nativeEvent.layout.width)))}>
@@ -274,6 +292,8 @@ export function HistoryChart({ model, selectedYear, onSelectYear, accessibilityL
           {model.columns.map((c, i) => (
             <G key={c.year}>{column(c, i)}</G>
           ))}
+          {/* Over the bars: the line is read against them. */}
+          {overlayMarks}
         </Svg>
       </View>
       <View style={[s.years, { paddingLeft: X0, paddingRight: RIGHT }]}>

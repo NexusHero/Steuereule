@@ -48,6 +48,8 @@ import { YEAR_HISTORY_REPOSITORY } from '../year-history/year-history.repository
 import { PrismaYearHistoryRepository } from '../year-history/year-history.repository.prisma.js'
 import { PrefillModule } from '../prefill/prefill.module.js'
 import { PrefillService } from '../prefill/prefill.service.js'
+import { HISTORY_ANALYSIS_READER } from '../advisor/history-analysis.port.js'
+import { YearHistoryPortsModule } from '../year-history/year-history-ports.module.js'
 
 /**
  * Where each collaborator of the tools comes from, by its name in `McpDeps`. A class token is checked against
@@ -76,6 +78,7 @@ export const MCP_DEP_TOKENS: { readonly [K in keyof McpDeps]-?: Type<NonNullable
   business: BusinessService,
   years: YEAR_HISTORY_REPOSITORY,
   prefill: PrefillService,
+  historyAnalysis: HISTORY_ANALYSIS_READER,
 }
 const MCP_DEP_NAMES = Object.keys(MCP_DEP_TOKENS) as (keyof McpDeps)[]
 
@@ -109,6 +112,7 @@ export const mcpDepsProvider: FactoryProvider<McpDeps> = {
     AssistantTaskModule,
     BusinessModule,
     AssessmentModule,
+    YearHistoryPortsModule,
   ],
   controllers: [McpController],
   providers: [

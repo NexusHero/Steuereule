@@ -21,6 +21,9 @@ export interface RealYear {
   readonly year: number
   readonly brutto: RealValue | null
   readonly netto: RealValue | null
+  /** Each person's net wage (ADR-0126 §3); B null without a second person. */
+  readonly nettoA: RealValue | null
+  readonly nettoB: RealValue | null
 }
 
 export interface RealFigures {
@@ -74,7 +77,13 @@ export function realFigures(entries: readonly YearHistoryEntry[], cpi: ConsumerP
     source: cpi.source,
     dataYear: cpi.dataYear,
     referenceYear,
-    years: entries.map((e) => ({ year: e.year, brutto: realValue(e.netto.beide.brutto, e.year, cpi), netto: realValue(e.netto.beide.netto, e.year, cpi) })),
+    years: entries.map((e) => ({
+      year: e.year,
+      brutto: realValue(e.netto.beide.brutto, e.year, cpi),
+      netto: realValue(e.netto.beide.netto, e.year, cpi),
+      nettoA: realValue(e.netto.A.netto, e.year, cpi),
+      nettoB: e.netto.B === null ? null : realValue(e.netto.B.netto, e.year, cpi),
+    })),
   }
 }
 

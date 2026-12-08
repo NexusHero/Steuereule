@@ -190,6 +190,9 @@ export const PERSONAL_DATA_REGISTRY: readonly PersonalDataEntry[] = [
   taxTable('OwlSetting', 'Eulen-Modus-Einstellung'),
   taxTable('OwlCardDismissal', 'Eulen-Modus-Kartenverwurf'),
   taxTable('OwlPersonalDataConsent', 'Eulen-Einwilligung Personendaten'),
+  // ADR-0126 §6: the active minutes per tax year and the switch that turns the counting off; no tax data, no hold.
+  { model: 'ActiveTime', personalData: true, tie: 'userId', deletion: rows, export: { kind: 'rows', area: 'Aktive Zeit je Steuerjahr' }, takeover: accountRoute('POST /v1/steuerjahre/:jahr/aktive-zeit'), hold: 'none' },
+  { model: 'ActiveTimeSetting', personalData: true, tie: 'userId', deletion: rows, export: { kind: 'rows', area: 'Aktive Zeit (Einstellung)' }, takeover: accountRoute('PUT /v1/aktive-zeit'), hold: 'none' },
   // ADR-0118: the consent to deadline reminders and the log of the reminders sent; neither is tax data under a hold.
   { model: 'ReminderConsent', personalData: true, tie: 'userId', deletion: rows, export: { kind: 'rows', area: 'Erinnerungen (Einwilligung)' }, takeover: accountRoute('PUT /v1/erinnerungen'), hold: 'none' },
   {

@@ -20,6 +20,7 @@ process.env.GUEST_SESSION_SECRET = 'user-write-routes-test-secret'
 const CONTROLLERS_WITHOUT_MASK_WRITES: Readonly<Record<string, string>> = {
   BusinessController: 'The book has no marking layer (ADR-0101): bookings are never edited, and a booking draft is decided on „Prüfen & bestätigen“.',
   AdvisorController: 'The owl writes through ConfirmationService (writeConfirmedByAdvisor / restoreByAdvisor), which sets the marking itself; the rest are chats and notes.',
+  ActiveTimeController: 'Minutes in the app and their switch (ADR-0126 §6), no tax fields.',
   OwlModeController: 'Owl settings and consents, no tax fields.',
   ReminderRunController: 'The scheduled reminder run; writes the delivery log, no mask field.',
   ReminderUnsubscribeController: 'Revokes a reminder consent; no mask field.',

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useLinkTo } from '@react-navigation/native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useAccountSession } from '../../auth/useAccountSession'
+import { useActiveTimeCounter } from '../../lib/activeTime/useActiveTimeCounter'
 import { rememberReturnTo } from '../../screens/funnel/sessionMemory'
 import { CopilotBridgeProvider } from '../../screens/advisor/CopilotBridgeProvider'
 import { UnverifiedAccountBanner } from '../../screens/shared/UnverifiedAccountBanner'
@@ -39,6 +40,8 @@ function TabbedShell() {
   const { state: sessionState } = useAccountSession()
   const linkTo = useLinkTo()
   const { taxYear, setTaxYear, focusedTab, switchToTab } = useShellState()
+  // ADR-0126 §6: the active minutes per tax year, for „Ersparnis pro Stunde“ in the Verlauf.
+  const { onActivity } = useActiveTimeCounter(taxYear, sessionState.status === 'signed-in')
 
   return (
     <CopilotBridgeProvider
@@ -48,7 +51,7 @@ function TabbedShell() {
       onSwitchYear={setTaxYear}
       isAuthenticated={sessionState.status === 'signed-in'}
     >
-      <RN.View style={{ flex: 1 }}>
+      <RN.View style={{ flex: 1 }} onTouchStartCapture={RN.Platform.OS === 'web' ? undefined : onActivity}>
         {/* API-16 (ADR-0030): a never-verified account is told on every screen when it will be deleted. */}
         <UnverifiedAccountBanner onOpenExport={() => linkTo('/app/profil/datenschutz')} />
         <AppTabs />

@@ -262,3 +262,20 @@ describe('buildYearHistory — contract', () => {
     }
   })
 })
+
+describe('buildYearHistory — Grenzsteuersatz of one single return (ADR-0126 §1)', () => {
+  it('takes the basic tariff at the Bescheid’s taxable income', () => {
+    const [entry] = buildYearHistory([
+      {
+        year: 2025,
+        filingType: 'einzel',
+        eckjahr: false,
+        people: { A: { wage: null, declaredWorkExpenses: null }, B: null },
+        filings: [{ person: 'A', estimate: null, assessment: { zuVersteuerndesEinkommen: 120_000, festgesetzteSteuer: 37_000 }, declaredRefund: null, estimateAtSubmission: null }],
+        missing: [],
+      },
+    ])
+    // Zone 4 of § 32a EStG 2025: 42 % on the next euro.
+    expect(entry!.steuerquote.marginal).toMatchObject({ tier: 'bescheid', value: 42 })
+  })
+})

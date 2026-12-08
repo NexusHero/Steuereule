@@ -1,3 +1,4 @@
+import type { HistoryAnalysisReader } from '../advisor/history-analysis.port.js'
 import type { Provenance } from '@steuereule/core'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { checkDraftPerson, PERSON_B_HANDLE, type AdvisorHousehold, type Screen } from '@steuereule/core'
@@ -72,6 +73,8 @@ export interface McpDeps {
   readonly years?: Pick<YearHistoryRepository, 'yearsOf'> | undefined
   /** The reports retrieved from the tax office, read only (ADR-0121 rule 15). */
   readonly prefill?: Pick<PrefillService, 'available' | 'yearReports'> | undefined
+  /** The Verlauf's analyses of the Bescheid years (ADR-0126), the same the app shows. */
+  readonly historyAnalysis?: HistoryAnalysisReader | undefined
 }
 
 /**
