@@ -87,7 +87,7 @@ describe('ReturnTransmissionService (ADR-0127)', () => {
       const { service } = build({ transmitter: new UnavailableReturnTransmitter(), records: null })
       expect(service.availability()).toEqual({ available: false, testOnly: false, missing: ['transmitter', 'record-store'] })
       expect(await service.state('u1', 2025)).toEqual({ available: false, testOnly: false, sent: null })
-      await expect(service.check('u1', 2025)).rejects.toMatchObject({ code: 'TRANSMISSION_UNAVAILABLE', kind: 'unavailable' })
+      await expect(service.check('u1', 2025)).rejects.toMatchObject({ code: 'TRANSMISSION_UNAVAILABLE', kind: 'not-found' })
       await expect(service.preview('u1', 2025)).rejects.toMatchObject({ code: 'TRANSMISSION_UNAVAILABLE' })
       await expect(service.send('u1', 2025)).rejects.toMatchObject({ code: 'TRANSMISSION_UNAVAILABLE' })
       await expect(service.protocol('u1', 2025)).rejects.toMatchObject({ code: 'TRANSMISSION_UNAVAILABLE' })

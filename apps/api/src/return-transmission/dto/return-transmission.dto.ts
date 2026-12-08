@@ -9,7 +9,7 @@ export class TransmissionSentDto {
 }
 
 export class TransmissionStateDto {
-  @ApiProperty({ type: Boolean, example: false, description: 'Whether this deployment can file electronically (ADR-0127). Off, the app shows nothing of it and every other route here answers 503.' })
+  @ApiProperty({ type: Boolean, example: false, description: 'Whether this deployment can file electronically (ADR-0127). Off, the app shows nothing of it and every other route here answers 404.' })
   readonly available!: boolean
 
   @ApiProperty({ type: Boolean, example: false, description: 'The deployment can only send test cases the tax administration discards (no Hersteller-ID yet).' })

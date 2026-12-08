@@ -74,7 +74,7 @@ box, a character the form font cannot print) stays in the printout check.</li>
 check, nothing is sent), <code>preview</code> (the return as it would be received, as a PDF) and
 <code>send</code> (transfer ticket and transmission protocol). The module that uses the port owns it
 (ADR-0102). The only adapter in this build is <code>UnavailableReturnTransmitter</code>: every
-operation fails with <code>TRANSMISSION_UNAVAILABLE</code>. There is no fake that pretends to send,
+operation fails with <code>TRANSMISSION_UNAVAILABLE</code> (404). There is no fake that pretends to send,
 not even for development. ERiC is hidden behind the port, so the adapter can be an in-process
 binding, a sidecar like the E-Bilanz one, or a different transmission service without a change to
 the service, the routes or the printout.</li>
@@ -119,7 +119,7 @@ the printout check is.</li>
 <div class="table-scroll"><table>
 <thead><tr><th>Stage</th><th>What exists</th><th>What the app can do</th></tr></thead>
 <tbody>
-<tr><td>Without developer access (today)</td><td>No ERiC package, no certificate, no Hersteller-ID</td><td>Printout as before. The port, the service, the routes and their tests exist; every transmission route answers 503 and <code>elsterAbgabe</code> is false.</td></tr>
+<tr><td>Without developer access (today)</td><td>No ERiC package, no certificate, no Hersteller-ID</td><td>Printout as before. The port, the service, the routes and their tests exist; the transmission routes answer 404 and <code>elsterAbgabe</code> is false.</td></tr>
 <tr><td>With developer access</td><td>The ERiC package and its documentation, supplied by the operator after registering as a software maker</td><td>The adapter can be built: the mapping from field ids to the ELSTER data set per tax year, the official check, the preview. Whether and how test cases can be sent at this stage is an open fact.</td></tr>
 <tr><td>With a Hersteller-ID</td><td>The Hersteller-ID and the operator's certificate in the deployment</td><td>Real returns can be sent. The switch is turned on per deployment after the Product Owner has reviewed test transmissions.</td></tr>
 </tbody></table></div>
@@ -155,7 +155,7 @@ export entries; the tax administration as a recipient in the record of processin
 consent text for sending through the operator; recording a successful send as the year's Abgabe
 (ADR-0098 §8); the screens.</li>
 <li>Five routes exist. Until then the state route answers that the way is not available and the other
-four answer 503, on every deployment. They are in the OpenAPI description; the generated client does
+four answer 404 (not set up means not there, as for the Belegabruf), on every deployment. They are in the OpenAPI description; the generated client does
 not include them yet.</li>
 <li>The architecture baseline has eight new module edges, all from <code>return-transmission</code>
 downwards and one from <code>capabilities</code>.</li>
