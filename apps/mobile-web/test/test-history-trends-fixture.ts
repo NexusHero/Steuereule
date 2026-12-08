@@ -32,18 +32,23 @@ export const TRENDS: TrendsFixture = {
     dataYear: 2025,
     referenceYear: 2025,
     years: [
-      { year: 2024, brutto: { tier: 'bescheid', value: 98600, referenceYear: 2025 }, netto: { tier: 'bescheid', value: 74100, referenceYear: 2025 }, nettoA: { tier: 'bescheid', value: 44100, referenceYear: 2025 }, nettoB: { tier: 'bescheid', value: 30000, referenceYear: 2025 } },
-      { year: 2025, brutto: { tier: 'schaetzung', range: { from: 99000, to: 101000 }, referenceYear: 2025 }, netto: null, nettoA: null, nettoB: null },
-      { year: 2026, brutto: null, netto: null, nettoA: null, nettoB: null },
+      { year: 2024, brutto: { tier: 'bescheid', value: 98600, referenceYear: 2025 }, netto: { tier: 'bescheid', value: 74100, referenceYear: 2025 } },
+      { year: 2025, brutto: { tier: 'schaetzung', range: { from: 99000, to: 101000 }, referenceYear: 2025 }, netto: null },
+      { year: 2026, brutto: null, netto: null },
     ],
   },
   // ADR-0126: the analyses exist for Bescheid years only; 2024 is the example household's.
   analysis: [
     {
       year: 2024,
+      realNet: [
+        { person: 'beide', nominalEur: 61391, realEur: 74100, referenceYear: 2025 },
+        { person: 'A', nominalEur: 34991, realEur: 44100, referenceYear: 2025 },
+        { person: 'B', nominalEur: 26400, realEur: 30000, referenceYear: 2025 },
+      ],
       extraThousand: [
-        { person: 'A', result: { incomeTaxEur: 300, soliEur: 0, churchTaxEur: 24, socialEur: 205, socialBasis: 'grenzen', extraEur: 1000, netEur: 471 } },
-        { person: 'B', result: { incomeTaxEur: 300, soliEur: 0, churchTaxEur: 0, socialEur: 205, socialBasis: 'durchschnitt', extraEur: 1000, netEur: 495 } },
+        { person: 'A', result: { incomeTaxEur: 300, soliEur: 0, churchTaxEur: 24, socialEur: 205, socialBasis: 'grenzen', provisionDeductionEur: 188, extraEur: 1000, netEur: 471 } },
+        { person: 'B', result: { incomeTaxEur: 300, soliEur: 0, churchTaxEur: 0, socialEur: 205, socialBasis: 'durchschnitt', provisionDeductionEur: null, extraEur: 1000, netEur: 495 } },
       ],
       waterfall: {
         withoutReductionsEur: 16800,

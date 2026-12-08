@@ -46,8 +46,6 @@ export class RealYearDto {
   @ApiProperty({ type: Number }) year!: number
   @ApiProperty({ type: RealValueDto, nullable: true, description: 'Null for an open year or a year without a final index.' }) brutto!: RealValueDto | null
   @ApiProperty({ type: RealValueDto, nullable: true }) netto!: RealValueDto | null
-  @ApiProperty({ type: RealValueDto, nullable: true, description: 'Person A’s net wage in the reference year’s prices.' }) nettoA!: RealValueDto | null
-  @ApiProperty({ type: RealValueDto, nullable: true, description: 'Person B’s; null without a second person.' }) nettoB!: RealValueDto | null
 }
 
 export class RealFiguresDto {
@@ -203,6 +201,8 @@ export class ExtraThousandDto {
   @ApiProperty({ type: Number, description: 'Social contributions on the extra gross.' }) socialEur!: number
   @ApiProperty({ enum: ['grenzen', 'durchschnitt'], description: '`grenzen`: with the ceilings of the insurances. `durchschnitt`: at the person’s average rate, because the year’s ceilings are not on record; above a ceiling the real figure is lower.' })
   socialBasis!: 'grenzen' | 'durchschnitt'
+  @ApiProperty({ type: Number, nullable: true, description: 'How much of the extra gross the higher Vorsorgeaufwendungen keep out of the tax (§ 10 EStG); null while the person’s provision lines are not on record, the tax is then on all of it.' })
+  provisionDeductionEur!: number | null
   @ApiProperty({ type: Number, description: 'The extra gross the figure is for (1.000 €).' }) extraEur!: number
   @ApiProperty({ type: Number, description: 'What of the extra gross stays net.' }) netEur!: number
 }
@@ -228,8 +228,8 @@ export class ReductionWaterfallDto {
 
 export class ExchangeRateEffectDto {
   @ApiProperty({ type: Number, description: 'What the change of the rate moved the gross wage in euro by.' }) grossEur!: number
-  @ApiProperty({ type: Number }) socialEur!: number
-  @ApiProperty({ type: Number, description: 'The German tax on that change.' }) taxEur!: number
+  @ApiProperty({ type: Number, description: 'The employee’s contributions of the Lohnausweis, moved by the rate.' }) socialEur!: number
+  @ApiProperty({ type: Number, description: 'The German tax on that change, from the tariff at the Bescheid’s taxable income.' }) taxEur!: number
   @ApiProperty({ type: Number }) netEur!: number
 }
 
@@ -246,8 +246,16 @@ export class SavingPerHourDto {
   @ApiProperty({ type: Number, nullable: true, description: 'Null below 15 measured minutes.' }) perHourEur!: number | null
 }
 
+export class PersonRealNetDto {
+  @ApiProperty({ enum: ['A', 'B', 'beide'], description: '`beide`: the household.' }) person!: 'A' | 'B' | 'beide'
+  @ApiProperty({ type: Number, description: 'The net wage of the year.' }) nominalEur!: number
+  @ApiProperty({ type: Number, description: 'The same net in the prices of `referenceYear`.' }) realEur!: number
+  @ApiProperty({ type: Number }) referenceYear!: number
+}
+
 export class YearAnalysisDto {
   @ApiProperty({ type: Number }) year!: number
+  @ApiProperty({ type: [PersonRealNetDto], description: 'The household’s and each person’s net, nominal and real; empty without a price index or an exact net.' }) realNet!: PersonRealNetDto[]
   @ApiProperty({ type: [PersonExtraThousandDto], description: 'Per person; empty without an exact gross wage and social contributions.' }) extraThousand!: PersonExtraThousandDto[]
   @ApiProperty({ type: ReductionWaterfallDto, nullable: true, description: 'Null when `waterfallMissing` says why.' }) waterfall!: ReductionWaterfallDto | null
   @ApiProperty({ type: String, enum: ['zweiErklaerungen', 'ohneWerte', 'tarifWeichtAb'], nullable: true, description: 'Why there is no waterfall: two single returns, a Bescheid without taxable income and tax, or a tariff that does not give the assessed tax (Progressionsvorbehalt, capital income in the tariff …).' })

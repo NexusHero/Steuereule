@@ -1,13 +1,19 @@
 import {
+  AHV_IV_EMPLOYEE_RATE,
   CONTRIBUTION_PARAMETERS,
+  annexNGreAmounts,
   exchangeRateEffect,
   extraThousand,
   getTaxYearParameters,
+  isSupportedIncomeTaxYear,
   marginalSocial,
-  marginalTaxShare,
+  provisionFromWageTaxCertificate,
+  provisionOnExtraGross,
+  realValue,
   reductionWaterfall,
   savingPerHour,
   tariffExplainsAssessedTax,
+  type ConsumerPriceIndex,
   type CoupleComparison,
   type CrossBorderGroup,
   type ExchangeRateEffect,
@@ -15,13 +21,17 @@ import {
   type HistoryValue,
   type MarginalSocial,
   type NetFigures,
+  type PersonProvision,
+  type ProvisionGrowth,
   type ReductionInput,
   type ReductionWaterfall,
   type StepSource,
   type YearHistoryEntry,
 } from '@steuereule/core'
+import { exchangeRateFromRecord, nGreInputFromRecord } from '../../ch-salary-certificate/salary-certificate-data.js'
+import { lstbLineValuesFrom } from '../../lstb/lstb-data.js'
 import { churchTaxFactorOf } from '../church-tax.js'
-import type { GatheredFiling, GatheredYear } from '../year-history.service.js'
+import type { GatheredFiling, GatheredPerson, GatheredYear } from '../year-history.service.js'
 
 /** „1.000 € mehr brutto“ (ADR-0126 §1): the extra gross the figure is for. */
 export const EXTRA_GROSS_EUR = 1000
@@ -41,6 +51,14 @@ export interface PersonExchangeRateEffect {
   readonly result: ExchangeRateEffect
 }
 
+/** A net wage of the year beside itself in the prices of `referenceYear` (ADR-0126 §3). */
+export interface PersonRealNet {
+  readonly person: Person | 'beide'
+  readonly nominalEur: number
+  readonly realEur: number
+  readonly referenceYear: number
+}
+
 export interface SavingPerHour {
   /** The active minutes the account measured for the year; 0 when none were. */
   readonly activeMinutes: number
@@ -53,6 +71,8 @@ export interface SavingPerHour {
 /** The six analyses of one Bescheid year (ADR-0126); only a Bescheid year has them (§ 7). */
 export interface YearAnalysis {
   readonly year: number
+  /** The household's and each person's net wage, nominal and real; empty without the price index or an exact net. */
+  readonly realNet: readonly PersonRealNet[]
   readonly extraThousand: readonly PersonExtraThousand[]
   readonly waterfall: ReductionWaterfall | null
   /** Why there is no waterfall; null when there is one. */
@@ -83,6 +103,8 @@ export interface AnalysisFacts {
   readonly entries: readonly YearHistoryEntry[]
   readonly couples: readonly CoupleComparison[]
   readonly crossBorder: CrossBorderGroup | null
+  /** The price index the real figures are worked out with; null while none is wired. */
+  readonly consumerPriceIndex: ConsumerPriceIndex | null
   /** Active minutes per tax year. */
   readonly activeMinutes: ReadonlyMap<number, number>
   /** Today's declaration of a year, keyed by year; absent where the estimate had none. */
@@ -122,6 +144,54 @@ function socialOnExtraOf(year: number, person: Person, net: NetFigures | null, c
   })
 }
 
+/**
+ * The provision lines of the person's wage statements of the year: the German certificate's (Zeilen 22–27), the
+ * basic pension lines of a Swiss Lohnausweis, or both added up. Null without a statement or while a German line
+ * the deduction needs is not recorded.
+ */
+function provisionLinesOf(person: GatheredPerson | null): PersonProvision | null {
+  if (person === null) return null
+  const german = person.lstb === null ? null : provisionFromWageTaxCertificate(lstbLineValuesFrom(person.lstb))
+  if (german !== null && german.kind === 'unknown') return null
+  const rate = exchangeRateFromRecord(person.ch)
+  const assessed = person.ch === null || rate === null ? null : annexNGreAmounts(nGreInputFromRecord(person.ch, rate)).assessed
+  const germanLines = german?.provision ?? null
+  if (assessed === null) return germanLines
+  return {
+    pensionOwnEur: (germanLines?.pensionOwnEur ?? 0) + assessed.pensionEmployeeEur,
+    pensionEmployerEur: (germanLines?.pensionEmployerEur ?? 0) + assessed.pensionEmployerEur,
+    healthBasicEur: germanLines?.healthBasicEur ?? 0,
+    healthWithSickPayEur: germanLines?.healthWithSickPayEur ?? 0,
+    careEur: germanLines?.careEur ?? 0,
+    employerSubsidyEur: germanLines?.employerSubsidyEur ?? 0,
+    ...(germanLines?.employerCareSubsidyEur === undefined ? {} : { employerCareSubsidyEur: germanLines.employerCareSubsidyEur }),
+    otherEur: (germanLines?.otherEur ?? 0) + assessed.otherProvisionEur,
+    reducedOtherCap: germanLines?.reducedOtherCap ?? false,
+  }
+}
+
+/**
+ * What the contributions on the extra gross add to the deduction for provision (ADR-0126 §2), from the lines of
+ * everyone in the filing. Null while the person's own lines are not on record.
+ */
+function provisionDeductionOf(g: GatheredYear, people: readonly Person[], person: Person, growth: ProvisionGrowth): number | null {
+  if (!isSupportedIncomeTaxYear(g.year)) return null
+  const known = people.flatMap((p) => {
+    const lines = provisionLinesOf(g.persons[p])
+    return lines === null ? [] : [{ person: p, lines }]
+  })
+  const index = known.findIndex((k) => k.person === person)
+  if (index < 0) return null
+  return provisionOnExtraGross({ year: g.year, extraEur: EXTRA_GROSS_EUR, persons: known.map((k) => k.lines), index, growth })
+}
+
+/** How the person's provision lines grow with the wage: a Swiss wage by AHV and IV, a German one inside the year's ceilings. */
+function provisionGrowthOf(year: number, person: Person, grossEur: number, crossBorder: CrossBorderGroup | null): ProvisionGrowth {
+  if (crossBorder?.years.some((row) => row.year === year && row.person === person)) return { kind: 'swiss', pensionRate: AHV_IV_EMPLOYEE_RATE }
+  const german = hasContributionParameters(year) ? CONTRIBUTION_PARAMETERS[year] : null
+  return { kind: 'german', grossEur, ceilings: german === null ? null : { healthCeiling: german.healthCeiling, pensionCeiling: german.pensionCeiling } }
+}
+
 /** In a single return the Bescheid's one column is person A's, whoever filed it. */
 const columnOf = (filing: GatheredFiling, person: Person): Person => (filing.person === null ? person : 'A')
 
@@ -133,15 +203,19 @@ function extraThousandOf(g: GatheredYear, entry: YearHistoryEntry, crossBorder: 
     const assessed = filing.facts.assessment ?? {}
     const taxableIncome = assessed.zuVersteuerndesEinkommen
     if (taxableIncome === undefined) return []
-    return personsOf(filing, g).flatMap((person) => {
-      const social = socialOnExtraOf(g.year, person, entry.netto[person], crossBorder)
-      if (social === null) return []
+    const people = personsOf(filing, g)
+    return people.flatMap((person) => {
+      const net = entry.netto[person]
+      const social = socialOnExtraOf(g.year, person, net, crossBorder)
+      const grossEur = net === null ? null : exactValue(net.brutto)
+      if (social === null || grossEur === null) return []
       const result = extraThousand({
         year: g.year,
         filingType: filing.person === null ? g.input.filingType : 'einzel',
         taxableIncome,
         churchTaxFactor: churchTaxFactorOf(assessed),
         social,
+        provisionDeductionEur: provisionDeductionOf(g, people, person, provisionGrowthOf(g.year, person, grossEur, crossBorder)),
         extraEur: EXTRA_GROSS_EUR,
       })
       return result === null ? [] : [{ person, result }]
@@ -195,23 +269,46 @@ function waterfallOf(g: GatheredYear, entry: YearHistoryEntry, couples: readonly
   return tariffExplainsAssessedTax(input) ? { waterfall, missing: null } : noWaterfall('tarifWeichtAb')
 }
 
-function exchangeRateOf(year: number, crossBorder: CrossBorderGroup | null, entry: YearHistoryEntry, extra: readonly PersonExtraThousand[]): PersonExchangeRateEffect[] {
+/** The rate's effect for every person with a Swiss wage this year and the year before, at the tariff of the person's filing. */
+function exchangeRateOf(g: GatheredYear, crossBorder: CrossBorderGroup | null): PersonExchangeRateEffect[] {
   if (crossBorder === null) return []
-  return crossBorder.years.flatMap((row) => {
-    if (row.year !== year) return []
-    const previous = crossBorder.years.find((p) => p.year === year - 1 && p.person === row.person)
-    const marginal = extra.find((e) => e.person === row.person)
-    const socialShare = socialShareOf(entry.netto[row.person])
-    if (previous === undefined || marginal === undefined || socialShare === null) return []
-    const result = exchangeRateEffect({
-      grossChf: row.grossChf,
-      // The Swiss contributions at the person's average rate: the Lohnausweis' lines are not split by employer.
-      socialChf: row.grossChf * socialShare,
-      rate: row.rate,
-      previousRate: previous.rate,
-      marginalTaxShare: marginalTaxShare(marginal.result),
+  return g.filings.flatMap((filing) => {
+    const assessed = filing.facts.assessment ?? {}
+    const taxableIncome = assessed.zuVersteuerndesEinkommen
+    if (taxableIncome === undefined) return []
+    return personsOf(filing, g).flatMap((person) => {
+      const row = crossBorder.years.find((r) => r.year === g.year && r.person === person)
+      const previous = crossBorder.years.find((r) => r.year === g.year - 1 && r.person === person)
+      if (row === undefined || previous === undefined) return []
+      const result = exchangeRateEffect({
+        year: g.year,
+        filingType: filing.person === null ? g.input.filingType : 'einzel',
+        taxableIncome,
+        churchTaxFactor: churchTaxFactorOf(assessed),
+        grossChf: row.grossChf,
+        socialChf: row.socialChf,
+        pensionChf: row.pensionChf,
+        rate: row.rate,
+        previousRate: previous.rate,
+      })
+      return result === null ? [] : [{ person, rate: row.rate, previousRate: previous.rate, result }]
     })
-    return [{ person: row.person, rate: row.rate, previousRate: previous.rate, result }]
+  })
+}
+
+/** The exact nets of the year beside themselves in the reference year's prices: one source for both figures (ADR-0126 §3). */
+function realNetOf(entry: YearHistoryEntry, cpi: ConsumerPriceIndex | null): PersonRealNet[] {
+  if (cpi === null) return []
+  const nets: ReadonlyArray<readonly [PersonRealNet['person'], NetFigures | null]> = [
+    ['beide', entry.netto.beide],
+    ['A', entry.netto.A],
+    ['B', entry.netto.B],
+  ]
+  return nets.flatMap(([person, net]) => {
+    const nominalEur = net === null ? null : exactValue(net.netto)
+    const real = net === null ? null : realValue(net.netto, entry.year, cpi)
+    if (nominalEur === null || real === null || real.tier !== 'bescheid') return []
+    return [{ person, nominalEur, realEur: real.value, referenceYear: real.referenceYear }]
   })
 }
 
@@ -233,19 +330,35 @@ export function yearAnalyses(facts: AnalysisFacts): YearAnalysis[] {
       return [
         {
           year: g.year,
+          realNet: realNetOf(entry, facts.consumerPriceIndex),
           extraThousand: extra,
           waterfall,
           waterfallMissing: missing,
-          exchangeRate: exchangeRateOf(g.year, facts.crossBorder, entry, extra),
+          exchangeRate: exchangeRateOf(g, facts.crossBorder),
           perHour: waterfall === null ? null : { activeMinutes: minutes, savingEur: waterfall.enteredSavingEur, perHourEur: savingPerHour(waterfall.enteredSavingEur, minutes) },
         },
       ]
     })
 }
 
-/** The Bescheid years the analyses need today's declaration for: one filing each. */
+/** The Bescheid's lines the waterfall takes from today's declaration when they are missing. */
+const LINES_WITH_FALLBACK = ['vorsorgeaufwand', 'sonderausgaben', 'aussergewoehnlicheBelastungen', 'steuerermaessigung35a'] as const
+
+/**
+ * Whether the year's waterfall needs today's declaration: it can have a waterfall at all (one filing with taxable
+ * income and tax), and either a line is missing on the Bescheid or the household has children, whose allowance
+ * no Bescheid line carries. A Bescheid with all four lines of a household without children needs no estimate.
+ */
+function needsDeclaration(g: GatheredYear): boolean {
+  if (!isAssessedYear(g) || g.filings.length !== 1) return false
+  const assessed = g.filings[0]!.facts.assessment ?? {}
+  if (assessed.zuVersteuerndesEinkommen === undefined || assessed.festgesetzteSteuer === undefined) return false
+  return g.answers.kinder !== 'Nein' || LINES_WITH_FALLBACK.some((line) => assessed[line] === undefined)
+}
+
+/** The Bescheid years the analyses read today's declaration for, with the account that keeps it. */
 export function yearsNeedingDeclaration(years: readonly GatheredYear[]): Array<{ year: number; dataUserId: string }> {
-  return years.filter((g) => isAssessedYear(g) && g.filings.length === 1).map((g) => {
+  return years.filter(needsDeclaration).map((g) => {
     const filing = g.filings[0]!
     const person = filing.person === 'B' ? g.persons.B : g.persons.A
     return { year: g.year, dataUserId: (person ?? g.persons.A).dataUserId }

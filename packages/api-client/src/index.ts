@@ -156,6 +156,7 @@ export type {
   ExtraThousandDto,
   PersonExchangeRateEffectDto,
   PersonExtraThousandDto,
+  PersonRealNetDto,
   ReductionStepDto,
   ReductionWaterfallDto,
   SavingPerHourDto,

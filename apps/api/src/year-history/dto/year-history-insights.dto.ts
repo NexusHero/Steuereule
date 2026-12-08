@@ -183,6 +183,8 @@ export class CrossBorderYearDto {
   @ApiProperty({ type: String, example: '2025', description: '`yyyy` or `yyyy-mm`.' }) period!: string
   @ApiProperty({ type: Number }) grossChf!: number
   @ApiProperty({ type: Number }) grossEur!: number
+  @ApiProperty({ type: Number, description: 'The employee’s contributions of the Lohnausweis (Ziffer 9 and 10).' }) socialChf!: number
+  @ApiProperty({ type: Number, description: 'The part of them deducted as basic pension (N-Gre Zeile 85).' }) pensionChf!: number
   @ApiProperty({ type: Number, nullable: true, example: 1.4, description: 'Change of the rate to the year before in %.' }) rateChangePercent!: number | null
   @ApiProperty({ type: Number }) withholdingTaxChf!: number
   @ApiProperty({ type: Number, description: 'Credited in Germany (N-Gre Zeile 25): at most 4,5 % of the gross wage.' }) creditedEur!: number

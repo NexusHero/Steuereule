@@ -1,4 +1,4 @@
-/** Active minutes per tax year and the switch that turns the counting off (ADR-0126 §6). */
+/** Active minutes per tax year and the user's answer whether they are counted (ADR-0126 §6). */
 export interface ActiveTimeYear {
   readonly year: number
   readonly minutes: number
@@ -7,8 +7,8 @@ export interface ActiveTimeYear {
 export const ACTIVE_TIME_REPOSITORY = Symbol('ACTIVE_TIME_REPOSITORY')
 
 export interface ActiveTimeRepository {
-  /** No row means on. */
-  isTracking(userId: string): Promise<boolean>
+  /** What the user answered to the notice: count or do not count. Null before the answer: nothing is counted yet. */
+  tracking(userId: string): Promise<boolean | null>
   setTracking(userId: string, tracking: boolean): Promise<void>
   /** The latest point in time the account's counted minutes reach to, over all its years; null before the first. */
   countedUntil(userId: string): Promise<Date | null>

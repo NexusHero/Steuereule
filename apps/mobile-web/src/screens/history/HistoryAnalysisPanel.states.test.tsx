@@ -39,8 +39,7 @@ const tableRows = () => {
 beforeEach(() => setWidth(0))
 
 describe('HistoryAnalysisPanel — a Bescheid year without the values', () => {
-  const EMPTY = withAnalysis([{ year: 2024, extraThousand: [], waterfall: null, waterfallMissing: 'zweiErklaerungen', exchangeRate: [], perHour: null }], {
-    real: { ...TRENDS.real!, years: TRENDS.real!.years.map((y) => ({ ...y, netto: null, nettoA: null, nettoB: null })) },
+  const EMPTY = withAnalysis([{ year: 2024, realNet: [], extraThousand: [], waterfall: null, waterfallMissing: 'zweiErklaerungen', exchangeRate: [], perHour: null }], {
     couples: { points: [], unavailable: [] },
   })
   it.each([
@@ -49,12 +48,12 @@ describe('HistoryAnalysisPanel — a Bescheid year without the values', () => {
     ['gesenkt', 'Bei zwei Einzelerklärungen gibt es dafür keinen gemeinsamen Wert.'],
     ['splitting', 'Für dieses Jahr gibt es keinen Vergleich.'],
     ['wechselkurs', 'Ohne Lohn in Franken in diesem und im Vorjahr lässt sich das nicht rechnen.'],
-    ['proStunde', 'Bei zwei Einzelerklärungen gibt es dafür keinen gemeinsamen Wert.'],
+    ['proStunde', 'Bei zwei Einzelerklärungen gibt es keine gemeinsame Ersparnis pro Stunde.'],
   ])('%s says why it has no value, and the owl too', async (chip, detail) => {
     await open(chip, EMPTY)
     expect(text('verlauf-auswertung-detail')).toContain(detail)
     const owl = text('verlauf-eule')
-    expect(chip === 'proStunde' ? owl.includes('Ich messe die Zeit') : owl.includes('fehlt mir dafür noch eine Angabe')).toBe(true)
+    expect(chip === 'proStunde' ? owl.includes('habe ich noch keine Zeit gemessen') : owl.includes('fehlt mir dafür noch eine Angabe')).toBe(true)
     expect(tableRows()).toContainEqual(expect.stringMatching(/^2024–/))
   })
 
@@ -71,7 +70,7 @@ describe('HistoryAnalysisPanel — why a waterfall is missing, and what a figure
     await open('gesenkt', without('tarifWeichtAb'))
     expect(text('verlauf-auswertung-detail')).toContain('Die festgesetzte Steuer ergibt sich in diesem Jahr nicht allein aus dem Tarif')
     fireEvent.click(screen.getByTestId('verlauf-auswertung-proStunde'))
-    expect(text('verlauf-auswertung-detail')).toContain('Eine Aufteilung wäre deshalb falsch.')
+    expect(text('verlauf-auswertung-detail')).toContain('Ohne die Aufteilung der Steuer gibt es keine Ersparnis pro Stunde.')
   })
 
   it('says the Bescheid lacks the values', async () => {

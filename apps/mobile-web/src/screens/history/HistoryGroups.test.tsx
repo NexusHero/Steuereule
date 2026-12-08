@@ -33,6 +33,8 @@ const swiss = (year: number, person: 'A' | 'B' | null, over: object = {}): Cross
   rate: 0.9412,
   period: 'jahresdurchschnitt',
   grossChf: 84000,
+  socialChf: 11000,
+  pensionChf: 7000,
   grossEur: 79061,
   rateChangePercent: null,
   withholdingTaxChf: 3780,

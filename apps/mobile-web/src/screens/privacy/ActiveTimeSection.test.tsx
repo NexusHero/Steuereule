@@ -15,11 +15,11 @@ describe('ActiveTimeSection (ADR-0126)', () => {
     let tracking = true
     let body: unknown = null
     server.use(
-      http.get(URL_PATTERN, () => HttpResponse.json({ tracking, years: [{ year: 2025, minutes: 42 }, { year: 2026, minutes: 135 }] })),
+      http.get(URL_PATTERN, () => HttpResponse.json({ tracking, informed: true, years: [{ year: 2025, minutes: 42 }, { year: 2026, minutes: 135 }] })),
       http.put(URL_PATTERN, async ({ request }) => {
         body = await request.json()
         tracking = false
-        return HttpResponse.json({ tracking: false, years: [] })
+        return HttpResponse.json({ tracking: false, informed: true, years: [] })
       }),
     )
     renderWithQuery(<ActiveTimeSection />)
@@ -36,7 +36,7 @@ describe('ActiveTimeSection (ADR-0126)', () => {
     let years = [{ year: 2026, minutes: 30 }]
     let deleted = false
     server.use(
-      http.get(URL_PATTERN, () => HttpResponse.json({ tracking: true, years })),
+      http.get(URL_PATTERN, () => HttpResponse.json({ tracking: true, informed: true, years })),
       http.delete(URL_PATTERN, () => {
         deleted = true
         years = []
@@ -65,6 +65,24 @@ describe('ActiveTimeSection (ADR-0126)', () => {
     fireEvent.click(await screen.findByTestId('aktive-zeit-umschalten'))
     expect(await screen.findByRole('alert')).toBeTruthy()
     expect(screen.getByText('Die Zeit wird gezählt.')).toBeTruthy()
+  })
+
+  it('says that nothing is counted before the notice is answered, and offers to start', async () => {
+    let body: unknown = null
+    let informed = false
+    server.use(
+      http.get(URL_PATTERN, () => HttpResponse.json({ tracking: informed, informed, years: [] })),
+      http.put(URL_PATTERN, async ({ request }) => {
+        body = await request.json()
+        informed = true
+        return HttpResponse.json({ tracking: true, informed: true, years: [] })
+      }),
+    )
+    renderWithQuery(<ActiveTimeSection />)
+    expect(await screen.findByText('Die Zeit wird noch nicht gezählt: Du hast dich noch nicht entschieden.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Verstanden, zählen' }))
+    await waitFor(() => expect(body).toEqual({ tracking: true }))
+    expect(await screen.findByText('Die Zeit wird gezählt.')).toBeTruthy()
   })
 
   it('offers a retry when the state cannot be loaded', async () => {

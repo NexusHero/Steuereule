@@ -3048,7 +3048,9 @@
           "rateChangePercent": null,
           "withholdingTaxChf": 360,
           "creditedEur": 378,
-          "creditCapped": false
+          "creditCapped": false,
+          "socialChf": 1040,
+          "pensionChf": 640
         },
         {
           "year": 2025,
@@ -3060,7 +3062,9 @@
           "rateChangePercent": 1.4,
           "withholdingTaxChf": 2600,
           "creditedEur": 2348,
-          "creditCapped": true
+          "creditCapped": true,
+          "socialChf": 6370,
+          "pensionChf": 3920
         }
       ],
       "swissShare": [
@@ -3244,24 +3248,12 @@
             "tier": "bescheid",
             "value": 74100,
             "referenceYear": 2025
-          },
-          "nettoA": {
-            "tier": "bescheid",
-            "value": 44100,
-            "referenceYear": 2025
-          },
-          "nettoB": {
-            "tier": "bescheid",
-            "value": 30000,
-            "referenceYear": 2025
           }
         },
         {
           "year": 2026,
           "brutto": null,
-          "netto": null,
-          "nettoA": null,
-          "nettoB": null
+          "netto": null
         }
       ]
     },
@@ -3469,6 +3461,26 @@
     "analysis": [
       {
         "year": 2024,
+        "realNet": [
+          {
+            "person": "beide",
+            "nominalEur": 61391,
+            "realEur": 74100,
+            "referenceYear": 2025
+          },
+          {
+            "person": "A",
+            "nominalEur": 34991,
+            "realEur": 44100,
+            "referenceYear": 2025
+          },
+          {
+            "person": "B",
+            "nominalEur": 26400,
+            "realEur": 30000,
+            "referenceYear": 2025
+          }
+        ],
         "extraThousand": [
           {
             "person": "A",
@@ -3479,7 +3491,8 @@
               "socialEur": 205,
               "socialBasis": "durchschnitt",
               "extraEur": 1000,
-              "netEur": 471
+              "netEur": 471,
+              "provisionDeductionEur": null
             }
           },
           {
@@ -3491,7 +3504,8 @@
               "socialEur": 205,
               "socialBasis": "durchschnitt",
               "extraEur": 1000,
-              "netEur": 495
+              "netEur": 495,
+              "provisionDeductionEur": null
             }
           }
         ],

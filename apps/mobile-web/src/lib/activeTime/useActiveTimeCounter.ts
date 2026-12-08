@@ -9,7 +9,7 @@ const WEB_INPUT_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as co
 
 /**
  * Counts the active minutes for the tax year in view (ADR-0126 §6) while `counting` (a signed-in user on a tab
- * where the return is worked on) and sends them once a minute; only the sum per tax year is stored. Off when the user switched it off in Datenschutz. On the web the
+ * where the return is worked on) and sends them once a minute; only the sum per tax year is stored. Nothing is counted before the user has answered the notice, or after they switched it off in Datenschutz. On the web the
  * inputs are read from the window; native passes the returned `onActivity` to the root view's touch capture.
  */
 export function useActiveTimeCounter(taxYear: number, counting: boolean): { readonly onActivity: () => void } {

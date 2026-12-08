@@ -58,8 +58,13 @@ estimates in these analyses.</li>
 tax at the rate the Bescheid implies. Social contributions on the extra wage respect the ceilings: a German wage pays the person's own
 rate up to the health ceiling, only pension and unemployment insurance up to the pension ceiling, and nothing above it; a Swiss wage pays
 the person's own rate, without the ALV once the wage is over its highest insured wage. The German ceilings are on record for 2025 and
-2026; for another year the person's average rate stands and the figure says so (<code>socialBasis: durchschnitt</code>). That higher
-contributions raise the deductible Vorsorge is not included. Per person; a single return is handled as well as a joint one.</li>
+2026; for another year the person's average rate stands and the figure says so (<code>socialBasis: durchschnitt</code>). Higher
+contributions raise the deductible Vorsorge (§ 10 EStG), so part of the extra wage stays untaxed: the deduction is computed twice with
+the function the declaration uses, once with the person's contribution lines as they are and once with them grown by the extra wage, and
+the tax is taken on 1,000 € less the difference (<code>provisionDeductionEur</code>). A German wage grows each line of the
+Lohnsteuerbescheinigung inside its ceiling, a Swiss wage grows AHV and IV only; the pension fund is left as it is. Limits: insurance paid
+for children is left out on both sides, and without the contribution lines on record the value is null and the view says that the effect
+is not included. Per person; a single return is handled as well as a joint one.</li>
 <li><strong>Net in real terms.</strong> The net of a Bescheid year in prices of the newest year of the Destatis consumer price index
 (table 61111-0001), per person and for the household. Real values are bars, the nominal net is a thin line over them; the household view
 keeps the cold-progression sentence of ADR-0120. The index currently ends with 2025, so 2026 has no real value yet.</li>
@@ -74,26 +79,36 @@ one, and the view says so. It is shown only when the tariff on the Bescheid's ta
 and the year says why instead (<code>waterfallMissing</code>). Amounts come from the Bescheid; a step the Bescheid does not show comes from the
 filing and is marked „wie erklärt“. Two single returns have no joint waterfall.</li>
 <li><strong>Exchange rate.</strong> For a cross-border commuter, the CHF wage converted at the previous year's rate against this year's rate: the
-difference in gross, social contributions, tax and net. Per person, only when the person had a CHF wage in both years.</li>
+difference in gross, social contributions, tax and net. The contributions are the ones on the Lohnausweis (Ziffer 9 and the employee's
+pension-fund contribution), not a flat rate. The tax is the tariff difference between the Bescheid's taxable income and the income the
+year would have had at the previous rate, with Solidaritätszuschlag and church tax; the wage less the AHV/IV contributions moves with
+the rate, which assumes the cap on deductible pension contributions is not reached. Per person, only when the person had a CHF wage in
+both years.</li>
 <li><strong>Saving per hour.</strong> The tax the entered deductions saved (Werbungskosten above the Pauschbetrag, other Sonderausgaben,
 außergewöhnliche Belastungen, § 35a; not the Vorsorge, which comes off the wage statement), divided by the active time in the app for that
 tax year. Active time is measured from now on, in the tabs where the return is worked on (Cockpit, owl, receipts), not in the Verlauf or
 the profile: a minute counts when the user did something; a pause over five minutes does not count. The client sends whole minutes (1 to 5
 per call) once a minute to <code>POST /v1/steuerjahre/:jahr/aktive-zeit</code>. The server keeps the sum per tax year and the point in time the
 counted minutes reach to (<code>AktiveZeit</code>), no pages or inputs; a report counts at most the minutes since that point, and at most five after
-a pause, so two tabs or a faulty client cannot count an hour twice. Counting is on by default, named in the privacy policy, and can be
-switched off and deleted under Profil → Datenschutz (<code>GET/PUT/DELETE /v1/aktive-zeit</code>). Below 15 minutes there is no value.</li>
+a pause, so two tabs or a faulty client cannot count an hour twice. Nothing is counted before the user has answered a notice that says what is counted and what is stored, with the two answers
+„Verstanden, zählen“ and „Nicht zählen“; this holds for accounts that existed before the change as well. The answer is the
+<code>ActiveTimeSetting</code> row: no row means not answered, and the server drops reported minutes until the row says yes
+(<code>informed</code> in <code>GET /v1/aktive-zeit</code>). The notice stands above „Pro Stunde“ in the Verlauf; Profil → Datenschutz shows the open
+decision with the same answer, and there the counting can be switched off and the measured time deleted
+(<code>GET/PUT/DELETE /v1/aktive-zeit</code>); the privacy policy names it. Below 15 minutes there is no value.</li>
 <li><strong>Placement.</strong> The analyses are chips in the existing view, in two groups: „Steuer &amp; Geld“ (Erstattung, Netto, Netto real,
 Steuerquote, 1.000 €) and „Warum“ (Werbungskosten, Was gesenkt hat, Splitting, Wechselkurs, pro Stunde). Netto real, 1.000 € and
 Wechselkurs are per person; the waterfall, Splitting and pro Stunde are the household's. Splitting appears both as a waterfall step and as
-its own chip.</li>
+its own chip. On wide screens the KPI tiles pick the four key figures, so the chips there offer only the analyses.</li>
 <li><strong>Owl and MCP.</strong> Each analysis has one owl sentence on its newest year with a value. The owl reads the values with the tool
 <code>read_history_analysis</code>; MCP clients get the same reading with <code>verlauf_auswerten</code>. The reader is a port owned by the advisor
 module and bound in the composition root (ADR-0102), so advisor and year history stay free of a cycle.</li>
 </ol>
 <h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
 <ul>
-<li>Saving per hour stays empty for 2024 and 2025: no time was measured for them. It fills from the tax years worked on after this change.</li>
+<li>Saving per hour stays empty for 2024 and 2025: no time was measured for them. It fills from the tax years worked on after this change, and only for users who answered the notice with yes; a user who never opens „Pro Stunde“ or the Datenschutz page is not measured.</li>
+<li>The waterfall reads today's declaration only for a Bescheid year that needs it: a line missing on the Bescheid, or children, whose allowance no Bescheid line carries. Other years cost no estimate.</li>
+<li>Real net is computed in one place on the server (<code>realNet</code> per person and household); the cold-progression view reads the same values.</li>
 <li>Real net needs a new index year each year; until Destatis publishes it, the newest year shows no real value.</li>
 <li>The active-time tables are covered by the per-year partner-consent RLS policy, the account export and the account deletion.</li>
 <li>The waterfall's start is derived from its end, so it always adds up; the tariff check is what ties it to the Bescheid. A step the Bescheid does not list is visibly marked as taken from the filing.</li>
@@ -105,6 +120,9 @@ module and bound in the composition root (ADR-0102), so advisor and year history
 <li><strong>Computing the analyses in the app:</strong> rejected; the owl and MCP would compute their own numbers, and they could differ.</li>
 <li><strong>Estimates for years without a Bescheid:</strong> rejected; an analysis of a guess reads like a fact.</li>
 <li><strong>Measuring time with a log of timestamps or sessions:</strong> rejected; the sum per tax year and one point in time are all the figure needs.</li>
+<li><strong>Counting on by default, with the privacy policy as the only notice:</strong> rejected; existing users would be measured without having read anything.</li>
+<li><strong>The notice as a banner in the app shell or the Cockpit:</strong> not done here; it would reach every user, and it changes every screen the visual regression baselines cover.</li>
+<li><strong>A flat marginal rate for the exchange-rate tax:</strong> rejected; the tariff difference is exact and costs nothing more.</li>
 <li><strong>A separate page for the analyses:</strong> rejected; they answer the same question as the key figures, year by year.</li>
 </ul>
 

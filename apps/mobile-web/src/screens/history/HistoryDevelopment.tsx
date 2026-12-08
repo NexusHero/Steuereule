@@ -33,7 +33,9 @@ import { HistoryGroupPanel } from './HistoryGroups'
 import { HistoryInsightCards } from './HistoryInsightCards'
 import { RealFigureLine, StatisticsLines, TaxRateWhyLine } from './HistoryTrendLines'
 import { HistoryAnalysisPanel } from './HistoryAnalysisPanel'
-import { CHIP_GROUPS, viewKey, type AnalysisMetric, type HistoryView } from './historyAnalysis'
+import { ActiveTimeNotice } from '../shared/ActiveTimeNotice'
+import { HistoryChips } from './HistoryChips'
+import type { AnalysisMetric, HistoryView } from './historyAnalysis'
 import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 
 export interface HistoryDevelopmentProps {
@@ -77,20 +79,9 @@ export function HistoryDevelopment({ data, person, onPersonChange, showPersonTog
     setGroup(null)
     setAnalysis(view.analysis)
   }
-  const isActive = (view: HistoryView) => group === null && (view.kind === 'metric' ? analysis === null && view.metric === metric : view.analysis === analysis)
-  // Two groups of chips (ADR-0126 §7): what it came to, and why. Each wraps; nothing hides behind a scroll.
-  const chipGroups = CHIP_GROUPS.map((g) => (
-    <View key={g.id} style={s.chipGroup}>
-      <Text style={s.eyebrow}>{tr(`verlauf.chipGruppe.${g.id}`)}</Text>
-      <View style={[s.chips, s.wrap]} role="tablist" accessibilityLabel={tr(`verlauf.chipGruppe.${g.id}`)}>
-        {g.views.map((view) => {
-          const key = viewKey(view)
-          const label = view.kind === 'metric' ? tr(`verlauf.kennzahl.${view.metric}.label`) : tr(`verlauf.auswertung.${view.analysis}.label`)
-          return <MetricChip key={key} label={label} active={isActive(view)} onPress={() => pickView(view)} testID={view.kind === 'metric' ? `verlauf-kennzahl-${key}` : `verlauf-auswertung-${key}`} />
-        })}
-      </View>
-    </View>
-  ))
+  const active: HistoryView | null = group !== null ? null : analysis !== null ? { kind: 'analysis', analysis } : { kind: 'metric', metric }
+  // Wide screens pick the four key figures on the KPI tiles; the chips then offer only the analyses.
+  const tiles = bp !== 's' && kpiYear(data.years, person) !== null
   const [tableOpen, setTableOpen] = useState(false)
   const who = effectivePerson(metric, person)
   const model = buildChart(data.years, metric, person)
@@ -140,38 +131,16 @@ export function HistoryDevelopment({ data, person, onPersonChange, showPersonTog
   return (
     <View style={s.section}>
       {showPersonToggle ? <PersonToggle person={person} onChange={onPersonChange} /> : null}
-      {bp === 's' ? (
-        <>
-          {/* Key figures and the household's own areas are two different choices, so they are rows of their own; all wrap. */}
-          {chipGroups}
-          {groups.length > 0 ? (
-            <>
-              <Text style={s.eyebrow}>{tr('verlauf.gruppe.mehr')}</Text>
-              <View style={[s.chips, s.wrap]} role="tablist" accessibilityLabel={tr('verlauf.gruppe.mehr')}>
-                {groups.map((g) => (
-                  <MetricChip key={g} label={tr(`verlauf.gruppe.tab.${g}`)} active={group === g} onPress={() => setGroup(group === g ? null : g)} testID={`verlauf-bereich-${g}`} />
-                ))}
-              </View>
-            </>
-          ) : null}
-        </>
-      ) : (
-        <>
-          <Kpis data={data} metric={group === null && analysis === null ? metric : null} person={person} onPick={pickMetric} />
-          {chipGroups}
-          {groups.length > 0 ? (
-            <View style={[s.chips, s.wrap]} role="tablist" accessibilityLabel={tr('verlauf.gruppe.mehr')}>
-              {groups.map((g) => (
-                <MetricChip key={g} label={tr(`verlauf.gruppe.tab.${g}`)} active={group === g} onPress={() => setGroup(group === g ? null : g)} testID={`verlauf-bereich-${g}`} />
-              ))}
-            </View>
-          ) : null}
-        </>
-      )}
+      {tiles ? <Kpis data={data} metric={group === null && analysis === null ? metric : null} person={person} onPick={pickMetric} /> : null}
+      <HistoryChips active={active} onPick={pickView} keyFigures={!tiles} areas={groups} area={group} onPickArea={setGroup} areaHeading={bp === 's'} />
       {group !== null ? (
         <HistoryGroupPanel data={data} tab={group} />
       ) : analysis !== null ? (
-        <HistoryAnalysisPanel data={data} analysis={analysis} person={person} selectedYear={entry.year} onSelectYear={onSelectYear} />
+        <>
+          {/* The saving per hour needs the counted time: its notice stands here until it is answered. */}
+          {analysis === 'proStunde' ? <ActiveTimeNotice /> : null}
+          <HistoryAnalysisPanel data={data} analysis={analysis} person={person} selectedYear={entry.year} onSelectYear={onSelectYear} />
+        </>
       ) : bp === 'l' ? (
         <View style={s.raster}>
           <View style={s.rasterMain}>{chartCard}</View>
@@ -189,16 +158,6 @@ export function HistoryDevelopment({ data, person, onPersonChange, showPersonTog
       )}
       {group === null ? <HistoryInsightCards data={data} selectedYear={entry.year} /> : null}
     </View>
-  )
-}
-
-function MetricChip({ label, active, onPress, testID }: { readonly label: string; readonly active: boolean; readonly onPress: () => void; readonly testID: string }) {
-  const t = useTheme()
-  const s = makeStyles(t)
-  return (
-    <Pressable role="tab" aria-selected={active} accessibilityState={{ selected: active }} onPress={onPress} style={[s.chip, active ? s.chipActive : null]} testID={testID}>
-      <Text style={[s.chipText, active ? s.chipTextActive : null]}>{label}</Text>
-    </Pressable>
   )
 }
 
@@ -592,14 +551,7 @@ function DataTable({ entries, metric, person }: { readonly entries: readonly Yea
 function makeStyles(t: UiTheme) {
   const base = historyStyles(t)
   const section: ViewStyle = { gap: t.space.s3 }
-  const chips: ViewStyle = { flexDirection: 'row', gap: 6, paddingVertical: 2 }
-  const chipGroup: ViewStyle = { gap: 4 }
-  const chip: ViewStyle = { borderWidth: t.space.kontur, borderColor: controlLine(t), backgroundColor: t.color.karte, borderRadius: t.radius.pille, paddingHorizontal: t.space.s3, paddingVertical: 6, minHeight: 44, justifyContent: 'center' }
-  const chipActive: ViewStyle = { backgroundColor: t.color.funke, ...t.shadow.hartS }
-  const chipText: TextStyle = { ...t.type.label, color: t.color.tinte }
-  const chipTextActive: TextStyle = { color: t.color.nacht }
   const kpis: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s3 }
-  const wrap: ViewStyle = { flexWrap: 'wrap' }
   const kpi: ViewStyle = { flexGrow: 1, flexBasis: 180, backgroundColor: t.color.karte, borderWidth: t.space.kontur, borderColor: t.color.linie, borderRadius: t.radius.m, paddingHorizontal: t.space.s3, paddingVertical: t.space.s3, gap: 4 }
   const kpiActive: ViewStyle = { backgroundColor: t.color.funkeWeich, ...t.shadow.hart }
   const kpiValue: TextStyle = { ...t.type.subhead, color: t.color.tinte, fontVariant: ['tabular-nums'] }
@@ -624,7 +576,7 @@ function makeStyles(t: UiTheme) {
   const counterBad: TextStyle = { backgroundColor: t.color.warnWeich, color: t.color.tinte, borderWidth: t.space.kontur, borderColor: t.color.warn }
   const counterOk: TextStyle = { backgroundColor: t.color.ok }
   return {
-    ...base, section, chips, chipGroup, wrap, chip, chipActive, chipText, chipTextActive, kpis, kpi, kpiActive, kpiValue, raster, rasterMain, rasterSide, legend, legendItem, legendText, swatch,
+    ...base, section, kpis, kpi, kpiActive, kpiValue, raster, rasterMain, rasterSide, legend, legendItem, legendText, swatch,
     swatchLine, tiers, tableToggle, link, dataRow, dataCell, dataHead, openDiff, openDiffLabel, counter, counterBad, counterOk,
   }
 }

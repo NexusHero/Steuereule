@@ -2144,7 +2144,7 @@ model ActiveTime {
   @@map("AktiveZeit")
 }
 
-/// Whether the active time is counted (ADR-0126 §6). No row means on; the user switches it off in the settings.
+/// The user's answer whether the active time is counted (ADR-0126 §6). No row: the notice is not answered yet and nothing is counted.
 model ActiveTimeSetting {
   id        String   @id @default(uuid())
   userId    String   @unique

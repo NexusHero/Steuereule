@@ -131,7 +131,7 @@ describe('personal data in the tool round (ADR-0091)', () => {
   })
 
   it('reads the Verlauf’s analyses for the owl (ADR-0126), and names no figure where there are none', async () => {
-    const reading = { years: [{ year: 2024, extraThousand: [{ person: 'A' as const, extraEur: 1000, incomeTaxEur: 420, soliEur: 23, churchTaxEur: 0, socialEur: 200, socialBasis: 'grenzen' as const, netEur: 357 }], reductions: null, reductionsMissing: 'zweiErklaerungen', realNet: null, exchangeRate: [], splitting: null, perHour: null }] }
+    const reading = { years: [{ year: 2024, extraThousand: [{ person: 'A' as const, extraEur: 1000, incomeTaxEur: 420, soliEur: 23, churchTaxEur: 0, socialEur: 200, socialBasis: 'grenzen' as const, provisionDeductionEur: 190, netEur: 357 }], reductions: null, reductionsMissing: 'zweiErklaerungen', realNet: null, exchangeRate: [], splitting: null, perHour: null }] }
     const read = await round([{ name: 'read_history_analysis', args: {} }], { readHistoryAnalysis: async () => reading })
     expect(JSON.parse(String(read.messages[0]!.content))).toEqual({ ok: true, ...reading })
     const none = await round([{ name: 'read_history_analysis', args: {} }])

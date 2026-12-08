@@ -6,9 +6,9 @@ import type { ActiveTimeRepository, ActiveTimeYear } from './active-time.reposit
 export class PrismaActiveTimeRepository implements ActiveTimeRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  async isTracking(userId: string): Promise<boolean> {
+  async tracking(userId: string): Promise<boolean | null> {
     const row = await this.prisma.activeTimeSetting.findUnique({ where: { userId } })
-    return row?.tracking ?? true
+    return row?.tracking ?? null
   }
 
   async setTracking(userId: string, tracking: boolean): Promise<void> {

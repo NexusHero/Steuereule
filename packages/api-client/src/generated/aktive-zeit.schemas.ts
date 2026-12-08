@@ -20,8 +20,10 @@ export interface ActiveTimeYearDto {
 }
 
 export interface ActiveTimeResponseDto {
-  /** Whether active time is counted (ADR-0126 §6). */
+  /** Whether active time is counted (ADR-0126 §6): only after the user read the notice and did not object. */
   tracking: boolean;
+  /** Whether the user has answered the notice about the counting. Before the answer nothing is counted and the app shows the notice. */
+  informed: boolean;
   years: ActiveTimeYearDto[];
 }
 

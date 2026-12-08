@@ -1,6 +1,8 @@
 import { dailyBenefitAmountField, type DailyBenefitSource } from './daily-benefit'
 
-const AHV_IV = 0.0505
+/** The employee's AHV and IV contributions as a share of the wage; they have no ceiling and count as basic pension. */
+export const AHV_IV_EMPLOYEE_RATE = 0.0505
+const AHV_IV = AHV_IV_EMPLOYEE_RATE
 const EO = 0.0025
 const ALV = 0.011
 const ALV_MAX_AMOUNT_CHF = 148200

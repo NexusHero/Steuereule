@@ -2,7 +2,7 @@
 // wire of the example household: only 2024 has a Bescheid, so only 2024 carries values; every other year is a
 // gap that says why. Each analysis has its detail rows, its data table and the owl's one sentence.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { renderWithQuery } from '../../../test/test-render'
 import { server } from '../../../test/test-msw-server'
@@ -44,6 +44,32 @@ describe('HistoryAnalysisPanel', () => {
     expect(text('verlauf-eule')).toContain('2024 hätte die Steuer ohne Abzüge 16.800 € betragen, festgesetzt wurden 12.290 €. Am meisten hat Vorsorge gebracht.')
   })
 
+  it('says what part of 1.000 € more stays tax-free through the higher contributions, or that this is not counted', async () => {
+    await open('tausend')
+    expect(text('verlauf-auswertung-detail')).toContain('Davon bleiben 188 € steuerfrei, weil die höheren Beiträge als Vorsorgeaufwendungen abziehbar sind.')
+    fireEvent.click(screen.getByTestId('verlauf-person-B'))
+    expect(text('verlauf-auswertung-detail')).toContain('Das ist hier nicht eingerechnet, weil die Beitragszeilen der Lohnbescheinigung fehlen.')
+  })
+
+  it('asks before any time is counted: the notice stands above „Pro Stunde“ until it is answered', async () => {
+    let informed = false
+    const answers: unknown[] = []
+    server.use(
+      http.get('*/v1/aktive-zeit', () => HttpResponse.json({ tracking: informed, informed, years: [] })),
+      http.put('*/v1/aktive-zeit', async ({ request }) => {
+        answers.push(await request.json())
+        informed = true
+        return HttpResponse.json({ tracking: true, informed: true, years: [] })
+      }),
+    )
+    await open('gesenkt')
+    expect(screen.queryByTestId('aktive-zeit-hinweis')).toBeNull()
+    fireEvent.click(screen.getByTestId('verlauf-auswertung-proStunde'))
+    fireEvent.click(await screen.findByTestId('aktive-zeit-hinweis-zaehlen'))
+    await waitFor(() => expect(screen.queryByTestId('aktive-zeit-hinweis')).toBeNull())
+    expect(answers).toEqual([{ tracking: true }])
+  })
+
   it('says a year without a Bescheid has no value', async () => {
     await open('gesenkt')
     fireEvent.click(screen.getByTestId('verlauf-diagramm-jahr-2025'))
@@ -83,7 +109,7 @@ describe('HistoryAnalysisPanel', () => {
   it('says the time is not measured yet for a year before the counter', async () => {
     await open('proStunde')
     expect(text('verlauf-auswertung-detail')).toContain('Für 2024 wurde keine Zeit gemessen.')
-    expect(text('verlauf-eule')).toContain('Ich messe die Zeit in der App erst ab jetzt.')
+    expect(text('verlauf-eule')).toContain('Für die Jahre mit Bescheid habe ich noch keine Zeit gemessen.')
   })
 
   it('shows the saving per hour once time was measured', async () => {

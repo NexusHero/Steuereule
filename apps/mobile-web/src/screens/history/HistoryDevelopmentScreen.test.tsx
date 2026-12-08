@@ -8,7 +8,7 @@ import { http, HttpResponse } from 'msw'
 import { renderWithQuery } from '../../../test/test-render'
 import { rowsOf } from '../../../test/test-rows'
 import { server } from '../../../test/test-msw-server'
-import { EMPTY_HISTORY_RESPONSE, HISTORY_ALL_GROUPS_RESPONSE, HISTORY_RESPONSE } from '../../../test/test-history-fixture'
+import { EMPTY_HISTORY_RESPONSE, HISTORY_ALL_GROUPS_RESPONSE, HISTORY_NO_FIGURES_RESPONSE, HISTORY_RESPONSE } from '../../../test/test-history-fixture'
 import { HistoryDevelopmentScreen } from './HistoryDevelopmentScreen'
 
 const text = (id: string) => (screen.getByTestId(id).textContent ?? '').replace(/ /g, ' ')
@@ -246,12 +246,21 @@ describe('HistoryDevelopmentScreen — tablet and desktop', () => {
     expect(text('verlauf-kpi-erstattung')).toContain('Erstattung 2025 · Wir beide')
     expect(text('verlauf-kpi-erstattung')).toContain('+1.066–1.196 €')
     expect(text('verlauf-kpi-netto')).toContain('Brutto → Netto 2025 · Wir beide')
-    // The tiles pick the four key figures; the chip groups beside them also carry the analyses.
+    // The tiles pick the four key figures, so the chips offer only the analyses: no figure is offered twice.
     expect(screen.getByTestId('verlauf-auswertung-gesenkt')).toBeTruthy()
+    expect(screen.queryByTestId('verlauf-kennzahl-erstattung')).toBeNull()
+    expect(screen.queryByTestId('verlauf-kennzahl-werbungskosten')).toBeNull()
     fireEvent.click(screen.getByTestId('verlauf-kpi-werbungskosten'))
     expect(text('verlauf-karte-titel')).toBe('Werbungskosten je Jahr')
     fireEvent.click(screen.getByTestId('verlauf-person-A'))
     expect(text('verlauf-karte-titel')).toBe('Werbungskosten je Jahr · Person A')
+  })
+
+  it('keeps the key-figure chips when no year has a value for a tile', async () => {
+    server.use(http.get('*/v1/verlauf', () => HttpResponse.json(HISTORY_NO_FIGURES_RESPONSE)))
+    renderDevelopment()
+    expect(await screen.findByTestId('verlauf-kennzahl-erstattung')).toBeTruthy()
+    expect(screen.queryByTestId('verlauf-kpi-erstattung')).toBeNull()
   })
 
   it('offers the group tabs under the KPI tiles and switches back by a tile', async () => {

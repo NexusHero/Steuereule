@@ -43,9 +43,9 @@ export interface TrendsContext {
 export class YearHistoryTrendsService {
   constructor(
     @Inject(OWL_EFFECT_REPOSITORY) private readonly owlEffects: OwlEffectRepository,
+    @Inject(ACTIVE_TIME_REPOSITORY) private readonly activeTime: ActiveTimeRepository,
+    @Inject(TaxEstimateService) private readonly estimates: TaxEstimateService,
     @Optional() @Inject(HISTORY_REFERENCE_DATA) private readonly reference: HistoryReferenceData = NO_HISTORY_REFERENCE_DATA,
-    @Optional() @Inject(ACTIVE_TIME_REPOSITORY) private readonly activeTime?: ActiveTimeRepository,
-    @Optional() @Inject(TaxEstimateService) private readonly estimates?: TaxEstimateService,
   ) {}
 
   async build(userId: string, context: TrendsContext): Promise<YearHistoryTrends> {
@@ -54,7 +54,7 @@ export class YearHistoryTrendsService {
     const pension = pensionRoomYears(years)
     const [effects, activeYears, declared] = await Promise.all([
       this.owlEffects.listForUser(userId),
-      this.activeTime?.listForUser(userId) ?? Promise.resolve([]),
+      this.activeTime.listForUser(userId),
       this.declaredExtras(years),
     ])
     return {
@@ -76,6 +76,7 @@ export class YearHistoryTrendsService {
         entries,
         couples,
         crossBorder: context.crossBorder ?? null,
+        consumerPriceIndex: cpi,
         activeMinutes: new Map(activeYears.map((a) => [a.year, a.minutes])),
         declared,
       }),
@@ -84,16 +85,15 @@ export class YearHistoryTrendsService {
 
   /**
    * What today's declaration of a Bescheid year adds where the Bescheid has no line (Kinderfreibetrag, and the
-   * Vorsorge, agB and § 35a a Bescheid entered by hand may lack): the Cockpit's estimate, read once per year.
+   * Vorsorge, agB and § 35a a Bescheid entered by hand may lack): the Cockpit's estimate, read once per year
+   * that needs it (see yearsNeedingDeclaration).
    */
   private async declaredExtras(years: readonly GatheredYear[]): Promise<Map<number, DeclaredExtras>> {
     const out = new Map<number, DeclaredExtras>()
-    if (this.estimates === undefined) return out
-    const estimates = this.estimates
     await Promise.all(
       yearsNeedingDeclaration(years).map(async ({ year, dataUserId }) => {
         try {
-          const state = await estimates.getState(dataUserId, year)
+          const state = await this.estimates.getState(dataUserId, year)
           if (state.kind !== 'spanne') return
           const breakdown = state.breakdown
           const child = breakdown?.childAllowance

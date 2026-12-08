@@ -1052,6 +1052,10 @@ export interface CrossBorderYearDto {
   period: string;
   grossChf: number;
   grossEur: number;
+  /** The employee’s contributions of the Lohnausweis (Ziffer 9 and 10). */
+  socialChf: number;
+  /** The part of them deducted as basic pension (N-Gre Zeile 85). */
+  pensionChf: number;
   /**
      * Change of the rate to the year before in %.
      * @nullable
@@ -1423,16 +1427,6 @@ export interface RealYearDto {
   brutto: RealValueDto | null;
   /** @nullable */
   netto: RealValueDto | null;
-  /**
-     * Person A’s net wage in the reference year’s prices.
-     * @nullable
-     */
-  nettoA: RealValueDto | null;
-  /**
-     * Person B’s; null without a second person.
-     * @nullable
-     */
-  nettoB: RealValueDto | null;
 }
 
 export interface RealFiguresDto {
@@ -1719,6 +1713,28 @@ export interface PensionRoomUnavailableDto {
   reason: PensionRoomUnavailableDtoReason;
 }
 
+/**
+ * `beide`: the household.
+ */
+export type PersonRealNetDtoPerson = typeof PersonRealNetDtoPerson[keyof typeof PersonRealNetDtoPerson];
+
+
+export const PersonRealNetDtoPerson = {
+  A: 'A',
+  B: 'B',
+  beide: 'beide',
+} as const;
+
+export interface PersonRealNetDto {
+  /** `beide`: the household. */
+  person: PersonRealNetDtoPerson;
+  /** The net wage of the year. */
+  nominalEur: number;
+  /** The same net in the prices of `referenceYear`. */
+  realEur: number;
+  referenceYear: number;
+}
+
 export type PersonExtraThousandDtoPerson = typeof PersonExtraThousandDtoPerson[keyof typeof PersonExtraThousandDtoPerson];
 
 
@@ -1746,6 +1762,11 @@ export interface ExtraThousandDto {
   socialEur: number;
   /** `grenzen`: with the ceilings of the insurances. `durchschnitt`: at the person’s average rate, because the year’s ceilings are not on record; above a ceiling the real figure is lower. */
   socialBasis: ExtraThousandDtoSocialBasis;
+  /**
+     * How much of the extra gross the higher Vorsorgeaufwendungen keep out of the tax (§ 10 EStG); null while the person’s provision lines are not on record, the tax is then on all of it.
+     * @nullable
+     */
+  provisionDeductionEur: number | null;
   /** The extra gross the figure is for (1.000 €). */
   extraEur: number;
   /** What of the extra gross stays net. */
@@ -1828,8 +1849,9 @@ export const PersonExchangeRateEffectDtoPerson = {
 export interface ExchangeRateEffectDto {
   /** What the change of the rate moved the gross wage in euro by. */
   grossEur: number;
+  /** The employee’s contributions of the Lohnausweis, moved by the rate. */
   socialEur: number;
-  /** The German tax on that change. */
+  /** The German tax on that change, from the tariff at the Bescheid’s taxable income. */
   taxEur: number;
   netEur: number;
 }
@@ -1856,6 +1878,8 @@ export interface SavingPerHourDto {
 
 export interface YearAnalysisDto {
   year: number;
+  /** The household’s and each person’s net, nominal and real; empty without a price index or an exact net. */
+  realNet: PersonRealNetDto[];
   /** Per person; empty without an exact gross wage and social contributions. */
   extraThousand: PersonExtraThousandDto[];
   /**

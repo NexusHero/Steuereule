@@ -8833,7 +8833,7 @@
         },
         "responses": {
           "204": {
-            "description": "Counted, or ignored while counting is off."
+            "description": "Counted, or ignored while the user has not answered the notice or switched the counting off."
           },
           "401": {
             "description": "Requires account."
@@ -24974,6 +24974,14 @@
           "grossEur": {
             "type": "number"
           },
+          "socialChf": {
+            "type": "number",
+            "description": "The employee’s contributions of the Lohnausweis (Ziffer 9 and 10)."
+          },
+          "pensionChf": {
+            "type": "number",
+            "description": "The part of them deducted as basic pension (N-Gre Zeile 85)."
+          },
           "rateChangePercent": {
             "type": "number",
             "nullable": true,
@@ -24999,6 +25007,8 @@
           "period",
           "grossChf",
           "grossEur",
+          "socialChf",
+          "pensionChf",
           "rateChangePercent",
           "withholdingTaxChf",
           "creditedEur",
@@ -25743,34 +25753,12 @@
                 "$ref": "#/components/schemas/RealValueDto"
               }
             ]
-          },
-          "nettoA": {
-            "nullable": true,
-            "description": "Person A’s net wage in the reference year’s prices.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RealValueDto"
-              }
-            ]
-          },
-          "nettoB": {
-            "nullable": true,
-            "description": "Person B’s; null without a second person.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RealValueDto"
-              }
-            ]
           }
         },
         "required": [
           "year",
           "brutto",
-          "netto",
-          "nettoA",
-          "nettoB"
+          "netto"
         ]
       },
       "RealFiguresDto": {
@@ -26384,6 +26372,37 @@
           "reason"
         ]
       },
+      "PersonRealNetDto": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "beide"
+            ],
+            "description": "`beide`: the household."
+          },
+          "nominalEur": {
+            "type": "number",
+            "description": "The net wage of the year."
+          },
+          "realEur": {
+            "type": "number",
+            "description": "The same net in the prices of `referenceYear`."
+          },
+          "referenceYear": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "person",
+          "nominalEur",
+          "realEur",
+          "referenceYear"
+        ]
+      },
       "ExtraThousandDto": {
         "type": "object",
         "properties": {
@@ -26408,6 +26427,11 @@
             ],
             "description": "`grenzen`: with the ceilings of the insurances. `durchschnitt`: at the person’s average rate, because the year’s ceilings are not on record; above a ceiling the real figure is lower."
           },
+          "provisionDeductionEur": {
+            "type": "number",
+            "nullable": true,
+            "description": "How much of the extra gross the higher Vorsorgeaufwendungen keep out of the tax (§ 10 EStG); null while the person’s provision lines are not on record, the tax is then on all of it."
+          },
           "extraEur": {
             "type": "number",
             "description": "The extra gross the figure is for (1.000 €)."
@@ -26423,6 +26447,7 @@
           "churchTaxEur",
           "socialEur",
           "socialBasis",
+          "provisionDeductionEur",
           "extraEur",
           "netEur"
         ]
@@ -26519,11 +26544,12 @@
             "description": "What the change of the rate moved the gross wage in euro by."
           },
           "socialEur": {
-            "type": "number"
+            "type": "number",
+            "description": "The employee’s contributions of the Lohnausweis, moved by the rate."
           },
           "taxEur": {
             "type": "number",
-            "description": "The German tax on that change."
+            "description": "The German tax on that change, from the tariff at the Bescheid’s taxable income."
           },
           "netEur": {
             "type": "number"
@@ -26593,6 +26619,13 @@
           "year": {
             "type": "number"
           },
+          "realNet": {
+            "description": "The household’s and each person’s net, nominal and real; empty without a price index or an exact net.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonRealNetDto"
+            }
+          },
           "extraThousand": {
             "description": "Per person; empty without an exact gross wage and social contributions.",
             "type": "array",
@@ -26639,6 +26672,7 @@
         },
         "required": [
           "year",
+          "realNet",
           "extraThousand",
           "waterfall",
           "waterfallMissing",
@@ -26944,7 +26978,12 @@
           "tracking": {
             "type": "boolean",
             "example": true,
-            "description": "Whether active time is counted (ADR-0126 §6)."
+            "description": "Whether active time is counted (ADR-0126 §6): only after the user read the notice and did not object."
+          },
+          "informed": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether the user has answered the notice about the counting. Before the answer nothing is counted and the app shows the notice."
           },
           "years": {
             "type": "array",
@@ -26955,6 +26994,7 @@
         },
         "required": [
           "tracking",
+          "informed",
           "years"
         ]
       },

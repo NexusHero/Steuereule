@@ -11,8 +11,8 @@ import { durationText } from '../../lib/activeTime/duration'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
 
 /**
- * Datenschutz section: the measured time in the app (ADR-0126 §6). On by default; it shows the minutes per tax
- * year, switches the counting off and on, and deletes what was measured.
+ * Datenschutz section: the measured time in the app (ADR-0126 §6). It shows whether the time is counted (not
+ * before the user answered the notice), the minutes per tax year, the switch, and deletes what was measured.
  */
 export function ActiveTimeSection() {
   const { t: tr } = useTranslation(APP_NS)
@@ -54,7 +54,8 @@ export function ActiveTimeSection() {
   const loaded = state.data?.data ?? null
   const tracking = loaded?.tracking === true
   const years = [...(loaded?.years ?? [])].sort((a, b) => b.year - a.year)
-  const stateText = loaded === null ? tr('aktiveZeit.laden') : tracking ? tr('aktiveZeit.an') : tr('aktiveZeit.aus')
+  // Before the user has answered the notice nothing is counted; the section says so and offers to start.
+  const stateText = loaded === null ? tr('aktiveZeit.laden') : !loaded.informed ? tr('aktiveZeit.offen') : tracking ? tr('aktiveZeit.an') : tr('aktiveZeit.aus')
   const busy = setTracking.isPending || deleteAll.isPending
 
   return (
@@ -77,7 +78,7 @@ export function ActiveTimeSection() {
       {loaded !== null ? (
         <>
           <Button variant="ghost" onPress={() => void run(() => setTracking.mutateAsync({ data: { tracking: !tracking } }))} disabled={busy} testID="aktive-zeit-umschalten">
-            {tracking ? tr('aktiveZeit.ausschalten') : tr('aktiveZeit.einschalten')}
+            {tracking ? tr('aktiveZeit.ausschalten') : loaded.informed ? tr('aktiveZeit.einschalten') : tr('aktiveZeit.hinweis.zaehlen')}
           </Button>
           {years.length > 0 ? (
             <Button variant="ghost" onPress={() => confirmDelete.ask(() => void run(() => deleteAll.mutateAsync()))} disabled={busy} testID="aktive-zeit-loeschen">

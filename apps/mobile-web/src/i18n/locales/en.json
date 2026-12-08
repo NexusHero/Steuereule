@@ -4648,12 +4648,14 @@
       "tausend": {
         "label": "€1,000 more",
         "titel": "What is left of €1,000 more gross",
-        "sub": "Worked out with the assessment: income tax, solidarity surcharge and church tax on €1,000 more pay; social contributions with the contribution ceilings. That higher contributions lower the tax a little is not included.",
+        "sub": "Worked out with the assessment: income tax, solidarity surcharge and church tax on €1,000 more pay; social contributions with the contribution ceilings. Higher contributions are deductible as provision; that is included where the contribution lines are on record.",
         "ohneLohn": "Without pay in this year this cannot be worked out.",
         "mehrBrutto": "More gross",
         "netto": "Of which net",
         "belastung": "{{quote}} go to tax and social contributions.",
-        "durchschnitt": "Social contributions worked out at your average rate, because this year's contribution ceilings are missing. If your pay is above a ceiling, more stays net."
+        "durchschnitt": "Social contributions worked out at your average rate, because this year's contribution ceilings are missing. If your pay is above a ceiling, more stays net.",
+        "vorsorge": "Of this, {{betrag}} stay untaxed, because the higher contributions are deductible as provision.",
+        "vorsorgeOffen": "Higher contributions lower the tax further. That is not included here, because the contribution lines of the wage statement are missing."
       },
       "gesenkt": {
         "label": "What lowered it",
@@ -4694,9 +4696,14 @@
         "sub": "What your entered deductions saved, divided by the time you worked on the return. Provision from the wage statement does not count.",
         "ersparnis": "Saving",
         "zeit": "Time in the app",
-        "nichtGemessen": "No time was measured for {{jahr}}. Counting starts now.",
+        "nichtGemessen": "No time was measured for {{jahr}}.",
         "zuKurz": "The measured time for {{jahr}} is too short for a value.",
-        "proStunde": "Per hour"
+        "proStunde": "Per hour",
+        "ohne": {
+          "tarifWeichtAb": "This year the assessed tax does not follow from the tariff alone, for example because of the progression clause or capital income. Without the breakdown of the tax there is no saving per hour.",
+          "ohneWerte": "The assessment lacks the taxable income or the assessed tax. Without them there is no saving per hour.",
+          "zweiErklaerungen": "With two single returns there is no joint saving per hour."
+        }
       },
       "hinweisPerson": "This analysis exists only per person; Person A is shown.",
       "ohneBescheid": "There is no assessment for {{jahr}}. The analyses only show years with an assessment.",
@@ -4720,7 +4727,7 @@
       },
       "eule": {
         "keinBescheid": "As soon as an assessment is here, I work this out.",
-        "proStundeNoch": "I only measure the time in the app from now on. With the next assessment there is a value here.",
+        "proStundeNoch": "I have not measured any time for the years with an assessment yet. Once I count and the next assessment is here, this shows a value.",
         "keinWert": "For the years with an assessment I still miss a figure for this.",
         "nettoReal": "In {{jahr}} you had {{netto}} net. In prices of {{bezug}} that is {{real}}.",
         "tausend": "In {{jahr}}, of {{brutto}} more gross {{netto}} would have stayed net.",
@@ -5868,6 +5875,13 @@
     "ausschalten": "Stop counting",
     "einschalten": "Count again",
     "loeschen": "Delete measured time",
-    "fehler": "That did not work. Please try again."
+    "fehler": "That did not work. Please try again.",
+    "offen": "The time is not counted yet: you have not decided.",
+    "hinweis": {
+      "titel": "May the app count your working time?",
+      "text": "For the “saving per hour” the app counts the minutes in which you work on your return (cockpit, owl, receipts). Only the sum per tax year and the point in time up to which it last counted are stored, no pages and no inputs. You can switch it off at any time under “Profile → Privacy” and delete the measured time.",
+      "zaehlen": "Understood, count",
+      "nicht": "Do not count"
+    }
   }
 }

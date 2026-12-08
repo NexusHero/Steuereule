@@ -1,5 +1,6 @@
 import { isSupportedIncomeTaxYear, soliExemptionLimits, solidaritaetszuschlag } from '../../math/tarif'
 import { tariffFor } from '../../math/tariff-for'
+import { deductibleProvision, type PersonProvision } from '../provision'
 
 /**
  * Six further figures of the Verlauf for Bescheid years (ADR-0126). Every one is arithmetic over the tariff of
@@ -21,6 +22,11 @@ export interface ExtraThousandInput {
   readonly churchTaxFactor: number
   /** The contributions on the extra gross and how they were worked out (see marginalSocial). */
   readonly social: MarginalSocial
+  /**
+   * What the higher contributions add to the deductible Vorsorgeaufwendungen (see provisionOnExtraGross): that
+   * part of the extra gross is not taxed. Null when the person's provision lines are not on record.
+   */
+  readonly provisionDeductionEur: number | null
   /** The extra gross wage looked at: the Verlauf shows 1,000 € (a presentation choice, not a tax amount). */
   readonly extraEur: number
 }
@@ -32,6 +38,8 @@ export interface ExtraThousand {
   readonly socialEur: number
   /** `grenzen`: with the ceilings of the insurances; `durchschnitt`: the person's average rate, ceilings unknown. */
   readonly socialBasis: SocialBasis
+  /** How much of the extra gross the higher Vorsorgeaufwendungen keep out of the tax; null when not known, the tax is then on all of it. */
+  readonly provisionDeductionEur: number | null
   readonly extraEur: number
   /** What is left of the extra gross. */
   readonly netEur: number
@@ -84,30 +92,94 @@ export function marginalSocial(input: MarginalSocialInput): MarginalSocial {
   return { eur: Math.round(extra * average), basis: 'durchschnitt' }
 }
 
-/**
- * More gross wage at the Bescheid's taxable income: income tax and Solidaritätszuschlag from the tariff
- * (§ 32a EStG, SolZG § 3/§ 4), church tax at its rate, social contributions as marginalSocial worked them out. Null for
- * a year without a tariff.
- */
-export function extraThousand(input: ExtraThousandInput): ExtraThousand | null {
-  if (!isSupportedIncomeTaxYear(input.year)) return null
-  const tariff = tariffFor(input.filingType, input.year)
-  const limits = soliExemptionLimits(input.year)
-  const limit = input.filingType === 'zusammen' ? limits.joint : limits.single
-  const base = Math.max(0, input.taxableIncome)
-  const before = tariff(base)
-  const extra = Math.max(0, input.extraEur)
-  const after = tariff(base + extra)
-  const incomeTaxEur = Math.round(after - before)
-  const soliEur = Math.round(solidaritaetszuschlag(after, limit) - solidaritaetszuschlag(before, limit))
-  const churchTaxEur = Math.round(incomeTaxEur * input.churchTaxFactor)
-  const socialEur = Math.max(0, input.social.eur)
-  return { incomeTaxEur, soliEur, churchTaxEur, socialEur, socialBasis: input.social.basis, extraEur: extra, netEur: extra - incomeTaxEur - soliEur - churchTaxEur - socialEur }
+/** How a person's provision lines grow with more gross wage. */
+export type ProvisionGrowth =
+  /** German wage: each line at the person's own rate inside its ceiling; without ceilings on record every line grows with the wage. */
+  | { readonly kind: 'german'; readonly grossEur: number; readonly ceilings: { readonly healthCeiling: number; readonly pensionCeiling: number } | null }
+  /** Swiss wage: AHV and IV have no ceiling and count as basic pension; the pension fund's and the other lines are left as they are. */
+  | { readonly kind: 'swiss'; readonly pensionRate: number }
+
+export interface ProvisionOnExtraInput {
+  readonly year: number
+  readonly extraEur: number
+  /** The provision lines of everyone in the filing whose lines are on record. */
+  readonly persons: readonly PersonProvision[]
+  /** Which of `persons` earns the extra gross. */
+  readonly index: number
+  readonly growth: ProvisionGrowth
 }
 
-/** @pure-helper the tax part of an ExtraThousand as a fraction of the extra gross, no rule of its own */
-export function marginalTaxShare(extra: ExtraThousand): number {
-  return extra.extraEur <= 0 ? 0 : (extra.incomeTaxEur + extra.soliEur + extra.churchTaxEur) / extra.extraEur
+/** The person's lines with the extra gross wage on top. */
+function grownProvision(lines: PersonProvision, extra: number, growth: ProvisionGrowth): PersonProvision {
+  if (growth.kind === 'swiss') {
+    const more = extra * growth.pensionRate
+    return { ...lines, pensionOwnEur: lines.pensionOwnEur + more, pensionEmployerEur: lines.pensionEmployerEur + more }
+  }
+  const { grossEur, ceilings } = growth
+  const factor = (ceiling: number): number => {
+    const base = Math.min(grossEur, ceiling)
+    return base <= 0 ? 0 : overlap(grossEur, extra, 0, ceiling) / base
+  }
+  const pension = 1 + factor(ceilings?.pensionCeiling ?? Number.POSITIVE_INFINITY)
+  const health = 1 + factor(ceilings?.healthCeiling ?? Number.POSITIVE_INFINITY)
+  return {
+    ...lines,
+    pensionOwnEur: lines.pensionOwnEur * pension,
+    pensionEmployerEur: lines.pensionEmployerEur * pension,
+    // The unemployment insurance shares the pension's ceiling (§ 341 Abs. 4 SGB III).
+    otherEur: lines.otherEur * pension,
+    healthBasicEur: lines.healthBasicEur * health,
+    healthWithSickPayEur: lines.healthWithSickPayEur * health,
+    careEur: lines.careEur * health,
+    employerSubsidyEur: lines.employerSubsidyEur * health,
+    ...(lines.employerCareSubsidyEur === undefined ? {} : { employerCareSubsidyEur: lines.employerCareSubsidyEur * health }),
+  }
+}
+
+/**
+ * What more gross wage adds to the deduction for provision (ADR-0126 §2): the deduction of § 10 EStG with the
+ * person's lines grown, less the deduction as it is. Insurance paid for children is left out on both sides.
+ * @pure-helper a difference of two deductibleProvision results, no rule of its own
+ */
+export function provisionOnExtraGross(input: ProvisionOnExtraInput): number {
+  const lines = input.persons[input.index]
+  if (lines === undefined) return 0
+  const grown = input.persons.map((p, i) => (i === input.index ? grownProvision(lines, Math.max(0, input.extraEur), input.growth) : p))
+  return Math.max(0, deductibleProvision(input.year, grown).totalEur - deductibleProvision(input.year, input.persons).totalEur)
+}
+
+interface TaxChange {
+  readonly incomeTaxEur: number
+  readonly soliEur: number
+  readonly churchTaxEur: number
+}
+
+/** Income tax, Solidaritätszuschlag and church tax between two taxable incomes of the same filing (§ 32a EStG, SolZG § 3/§ 4). */
+function taxBetween(year: number, filingType: FilingType, fromIncome: number, toIncome: number, churchTaxFactor: number): TaxChange | null {
+  if (!isSupportedIncomeTaxYear(year)) return null
+  const tariff = tariffFor(filingType, year)
+  const limits = soliExemptionLimits(year)
+  const limit = filingType === 'zusammen' ? limits.joint : limits.single
+  const before = tariff(Math.max(0, fromIncome))
+  const after = tariff(Math.max(0, toIncome))
+  const incomeTaxEur = Math.round(after - before)
+  return { incomeTaxEur, soliEur: Math.round(solidaritaetszuschlag(after, limit) - solidaritaetszuschlag(before, limit)), churchTaxEur: Math.round(incomeTaxEur * churchTaxFactor) }
+}
+
+/**
+ * More gross wage at the Bescheid's taxable income: income tax and Solidaritätszuschlag from the tariff
+ * (§ 32a EStG, SolZG § 3/§ 4), church tax at its rate, social contributions as marginalSocial worked them out.
+ * The part of the extra gross the higher Vorsorgeaufwendungen take off is not taxed. Null for a year without a
+ * tariff.
+ */
+export function extraThousand(input: ExtraThousandInput): ExtraThousand | null {
+  const extra = Math.max(0, input.extraEur)
+  const base = Math.max(0, input.taxableIncome)
+  const taxed = Math.max(0, extra - (input.provisionDeductionEur ?? 0))
+  const tax = taxBetween(input.year, input.filingType, base, base + taxed, input.churchTaxFactor)
+  if (tax === null) return null
+  const socialEur = Math.max(0, input.social.eur)
+  return { ...tax, socialEur, socialBasis: input.social.basis, provisionDeductionEur: input.provisionDeductionEur, extraEur: extra, netEur: extra - tax.incomeTaxEur - tax.soliEur - tax.churchTaxEur - socialEur }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -224,13 +296,19 @@ export function reductionWaterfall(input: ReductionInput): ReductionWaterfall | 
 // ---------------------------------------------------------------------------------------------
 
 export interface ExchangeRateEffectInput {
+  readonly year: number
+  readonly filingType: FilingType
+  /** The Bescheid's zu versteuerndes Einkommen, at this year's rate. */
+  readonly taxableIncome: number
+  readonly churchTaxFactor: number
   readonly grossChf: number
+  /** The employee's contributions of the Lohnausweis (Ziffer 9 and 10). */
   readonly socialChf: number
+  /** The part of them that is deducted as basic pension (Anlage N-Gre Zeile 85). */
+  readonly pensionChf: number
   /** EUR per CHF this year and the year before. */
   readonly rate: number
   readonly previousRate: number
-  /** Income tax, Soli and church tax on one more euro of gross, as a fraction (see marginalTaxShare). */
-  readonly marginalTaxShare: number
 }
 
 export interface ExchangeRateEffect {
@@ -243,16 +321,21 @@ export interface ExchangeRateEffect {
 }
 
 /**
- * What the year's rate did against last year's rate (ADR-0126 §4): the Swiss wage and its contributions in euro
- * at the two rates, the German tax on the difference at the marginal rate. The Quellensteuer is credited in euro
- * at the same rate, so it does not change the net effect.
- * @pure-helper a currency conversion with the marginal rate, no rule of its own
+ * What the year's rate did against last year's rate (ADR-0126 §5): the Swiss wage and its contributions in euro
+ * at the two rates, and the German tax between the Bescheid's taxable income and the income the year would have
+ * had at last year's rate (the wage less the basic pension contributions, both moved by the rate). The
+ * Quellensteuer is credited in euro at the same rate, so it does not change the net effect. Null for a year
+ * without a tariff.
+ * @pure-helper a currency conversion and a tariff difference, no rule of its own
  */
-export function exchangeRateEffect(input: ExchangeRateEffectInput): ExchangeRateEffect {
+export function exchangeRateEffect(input: ExchangeRateEffectInput): ExchangeRateEffect | null {
   const delta = input.rate - input.previousRate
   const grossEur = Math.round(input.grossChf * delta)
   const socialEur = Math.round(input.socialChf * delta)
-  const taxEur = Math.round(grossEur * input.marginalTaxShare)
+  const taxableChange = (input.grossChf - input.pensionChf) * delta
+  const tax = taxBetween(input.year, input.filingType, input.taxableIncome - taxableChange, input.taxableIncome, input.churchTaxFactor)
+  if (tax === null) return null
+  const taxEur = tax.incomeTaxEur + tax.soliEur + tax.churchTaxEur
   return { grossEur, socialEur, taxEur, netEur: grossEur - socialEur - taxEur }
 }
 

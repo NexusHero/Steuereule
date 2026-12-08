@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { splittingTariff } from '../../math/tarif'
-import { exchangeRateEffect, extraThousand, marginalSocial, marginalTaxShare, reductionWaterfall, savingPerHour, tariffExplainsAssessedTax, type ReductionInput } from './year-analysis'
+import { incomeTax, splittingTariff } from '../../math/tarif'
+import type { PersonProvision } from '../provision'
+import { exchangeRateEffect, extraThousand, marginalSocial, provisionOnExtraGross, reductionWaterfall, savingPerHour, tariffExplainsAssessedTax, type ReductionInput } from './year-analysis'
 
 describe('extraThousand (ADR-0126 §1)', () => {
   it('takes income tax at the splitting tariff, church tax at its rate and the person’s social rate', () => {
-    const r = extraThousand({ year: 2025, filingType: 'zusammen', taxableIncome: 100_000, churchTaxFactor: 0.09, social: { eur: 130, basis: 'grenzen' }, extraEur: 1000 })!
+    const r = extraThousand({ year: 2025, filingType: 'zusammen', taxableIncome: 100_000, churchTaxFactor: 0.09, social: { eur: 130, basis: 'grenzen' }, provisionDeductionEur: null, extraEur: 1000 })!
     // The splitting tariff at 100,000 € sits in zone 3 of § 32a EStG 2025: about 35.5 % at the margin.
     expect(r.incomeTaxEur).toBe(Math.round(splittingTariff(101_000, 0, 2025) - splittingTariff(100_000, 0, 2025)))
     expect(r.incomeTaxEur).toBeGreaterThan(350)
@@ -14,18 +15,61 @@ describe('extraThousand (ADR-0126 §1)', () => {
     expect(r.socialEur).toBe(130)
     expect(r.socialBasis).toBe('grenzen')
     expect(r.netEur).toBe(1000 - r.incomeTaxEur - r.churchTaxEur - 130)
-    expect(marginalTaxShare(r)).toBeCloseTo((r.incomeTaxEur + r.churchTaxEur) / 1000, 5)
   })
 
   it('charges the Solidaritätszuschlag above the exemption limit and uses the basic tariff for a single return', () => {
-    const r = extraThousand({ year: 2025, filingType: 'einzel', taxableIncome: 120_000, churchTaxFactor: 0, social: { eur: 0, basis: 'durchschnitt' }, extraEur: 1000 })!
+    const r = extraThousand({ year: 2025, filingType: 'einzel', taxableIncome: 120_000, churchTaxFactor: 0, social: { eur: 0, basis: 'durchschnitt' }, provisionDeductionEur: null, extraEur: 1000 })!
     expect(r.incomeTaxEur).toBe(420)
     expect(r.soliEur).toBeGreaterThan(0)
     expect(r.churchTaxEur).toBe(0)
   })
 
   it('has nothing for a year without a tariff', () => {
-    expect(extraThousand({ year: 2019, filingType: 'einzel', taxableIncome: 50_000, churchTaxFactor: 0, social: { eur: 0, basis: 'durchschnitt' }, extraEur: 1000 })).toBeNull()
+    expect(extraThousand({ year: 2019, filingType: 'einzel', taxableIncome: 50_000, churchTaxFactor: 0, social: { eur: 0, basis: 'durchschnitt' }, provisionDeductionEur: null, extraEur: 1000 })).toBeNull()
+  })
+
+  it('does not tax the part the higher Vorsorgeaufwendungen take off', () => {
+    const base = { year: 2025, filingType: 'einzel' as const, taxableIncome: 50_000, churchTaxFactor: 0, social: { eur: 200, basis: 'grenzen' as const }, extraEur: 1000 }
+    const r = extraThousand({ ...base, provisionDeductionEur: 190 })!
+    expect(r.incomeTaxEur).toBe(Math.round(incomeTax(50_810, 2025) - incomeTax(50_000, 2025)))
+    expect(r.incomeTaxEur).toBeLessThan(extraThousand({ ...base, provisionDeductionEur: null })!.incomeTaxEur)
+    expect(r.provisionDeductionEur).toBe(190)
+    expect(r.netEur).toBe(1000 - r.incomeTaxEur - r.soliEur - 200)
+  })
+})
+
+describe('provisionOnExtraGross (ADR-0126 §2)', () => {
+  /** A statutory employee: RV 9.3 %, KV 8 %, PV 1.8 %, AV 1.3 % of the wage up to the ceilings. */
+  const lines = (gross: number): PersonProvision => {
+    const pension = Math.min(gross, 96_600)
+    const health = Math.min(gross, 66_150)
+    return { pensionOwnEur: pension * 0.093, pensionEmployerEur: pension * 0.093, healthBasicEur: health * 0.08, healthWithSickPayEur: health * 0.08, careEur: health * 0.018, employerSubsidyEur: 0, otherEur: pension * 0.013, reducedOtherCap: true }
+  }
+  const ceilings = { healthCeiling: 66_150, pensionCeiling: 96_600 }
+  const on = (gross: number, withCeilings: typeof ceilings | null = ceilings) => provisionOnExtraGross({ year: 2025, extraEur: 1000, persons: [lines(gross)], index: 0, growth: { kind: 'german', grossEur: gross, ceilings: withCeilings } })
+
+  it('adds the pension share, health less the Krankengeld cut and care below both ceilings', () => {
+    // 93 € pension, 80 € health less 4 %, 18 € care; the unemployment insurance finds no room under the cap.
+    expect(Math.abs(on(60_000) - (93 + 80 * 0.96 + 18))).toBeLessThanOrEqual(1)
+  })
+
+  it('adds only the pension share between the ceilings and nothing above them', () => {
+    expect(Math.abs(on(80_000) - 93)).toBeLessThanOrEqual(1)
+    expect(on(120_000)).toBe(0)
+  })
+
+  it('lets every line grow with the wage when the year has no ceilings on record', () => {
+    expect(on(120_000, null)).toBeGreaterThan(0)
+  })
+
+  it('counts AHV and IV of a Swiss wage as basic pension and leaves the other lines', () => {
+    const swiss: PersonProvision = { pensionOwnEur: 9_000, pensionEmployerEur: 9_000, healthBasicEur: 4_000, healthWithSickPayEur: 0, careEur: 0, employerSubsidyEur: 0, otherEur: 1_500, reducedOtherCap: false }
+    const more = provisionOnExtraGross({ year: 2025, extraEur: 1000, persons: [swiss, lines(40_000)], index: 0, growth: { kind: 'swiss', pensionRate: 0.0505 } })
+    expect(Math.abs(more - 50.5)).toBeLessThanOrEqual(1)
+  })
+
+  it('is nothing without the person’s lines', () => {
+    expect(provisionOnExtraGross({ year: 2025, extraEur: 1000, persons: [], index: 0, growth: { kind: 'swiss', pensionRate: 0.0505 } })).toBe(0)
   })
 })
 
@@ -127,13 +171,29 @@ describe('tariffExplainsAssessedTax (ADR-0126 §4)', () => {
   })
 })
 
-describe('exchangeRateEffect (ADR-0126 §4)', () => {
-  it('moves gross and contributions by the rate and taxes the difference at the margin', () => {
-    expect(exchangeRateEffect({ grossChf: 100_000, socialChf: 13_000, rate: 1.065, previousRate: 1.045, marginalTaxShare: 0.4 })).toEqual({ grossEur: 2000, socialEur: 260, taxEur: 800, netEur: 940 })
+describe('exchangeRateEffect (ADR-0126 §5)', () => {
+  const rateYear = { year: 2025, filingType: 'einzel' as const, taxableIncome: 50_000, churchTaxFactor: 0, grossChf: 100_000, socialChf: 13_000, pensionChf: 8_000 }
+
+  it('moves gross and contributions by the rate and takes the tax from the tariff, not a marginal rate', () => {
+    const r = exchangeRateEffect({ ...rateYear, rate: 1.065, previousRate: 1.045 })!
+    // 92,000 CHF of the wage are taxed (the basic pension contributions are deducted): 1,840 € more at this rate.
+    const tax = Math.round(incomeTax(50_000, 2025) - incomeTax(50_000 - 1_840, 2025))
+    expect(r).toEqual({ grossEur: 2000, socialEur: 260, taxEur: tax, netEur: 2000 - 260 - tax })
   })
 
   it('is negative when the franc fell', () => {
-    expect(exchangeRateEffect({ grossChf: 50_000, socialChf: 0, rate: 1.0, previousRate: 1.02, marginalTaxShare: 0.3 }).netEur).toBe(-700)
+    const r = exchangeRateEffect({ ...rateYear, socialChf: 0, pensionChf: 0, grossChf: 50_000, rate: 1.0, previousRate: 1.02 })!
+    expect(r.grossEur).toBe(-1000)
+    expect(r.taxEur).toBe(Math.round(incomeTax(50_000, 2025) - incomeTax(51_000, 2025)))
+    expect(r.netEur).toBe(-1000 - r.taxEur)
+  })
+
+  it('adds the Solidaritätszuschlag above its limit, church tax at its rate, and has nothing for a year without a tariff', () => {
+    expect(exchangeRateEffect({ ...rateYear, taxableIncome: 120_000, rate: 1.065, previousRate: 1.045 })!.taxEur).toBeGreaterThan(Math.round(incomeTax(120_000, 2025) - incomeTax(120_000 - 1_840, 2025)))
+    const plain = exchangeRateEffect({ ...rateYear, rate: 1.065, previousRate: 1.045 })!
+    const church = exchangeRateEffect({ ...rateYear, churchTaxFactor: 0.09, rate: 1.065, previousRate: 1.045 })!
+    expect(church.taxEur).toBe(plain.taxEur + Math.round(plain.taxEur * 0.09))
+    expect(exchangeRateEffect({ ...rateYear, year: 2019, rate: 1.065, previousRate: 1.045 })).toBeNull()
   })
 })
 

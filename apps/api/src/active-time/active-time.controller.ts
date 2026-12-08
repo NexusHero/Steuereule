@@ -21,7 +21,7 @@ export class ActiveTimeController {
   @ForbidAssistant()
   @ApiParam({ name: 'jahr', type: Number, example: 2026 })
   @ApiBody({ type: AddActiveTimeDto })
-  @ApiNoContentResponse({ description: 'Counted, or ignored while counting is off.' })
+  @ApiNoContentResponse({ description: 'Counted, or ignored while the user has not answered the notice or switched the counting off.' })
   @ApiUnauthorizedResponse({ description: 'Requires account.' })
   async add(@CurrentUser() userId: string, @Param('jahr', ParseTaxYearPipe) year: number, @Body() dto: AddActiveTimeDto): Promise<void> {
     await this.service.add(userId, year, dto.minutes)

@@ -1,18 +1,17 @@
 import type { ActiveTimeRepository, ActiveTimeYear } from '../../src/active-time/active-time.repository.js'
 
-/** In-memory active time (ADR-0126 §6): minutes per user and year, the switch per user, on by default. */
+/** In-memory active time (ADR-0126 §6): minutes per user and year, and the user's answer to the notice. */
 export class FakeActiveTimeRepository implements ActiveTimeRepository {
   private readonly minutes = new Map<string, Map<number, number>>()
-  private readonly off = new Set<string>()
+  private readonly answers = new Map<string, boolean>()
   private readonly until = new Map<string, Date>()
 
-  async isTracking(userId: string): Promise<boolean> {
-    return !this.off.has(userId)
+  async tracking(userId: string): Promise<boolean | null> {
+    return this.answers.get(userId) ?? null
   }
 
   async setTracking(userId: string, tracking: boolean): Promise<void> {
-    if (tracking) this.off.delete(userId)
-    else this.off.add(userId)
+    this.answers.set(userId, tracking)
   }
 
   async countedUntil(userId: string): Promise<Date | null> {

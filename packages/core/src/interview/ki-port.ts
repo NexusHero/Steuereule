@@ -113,7 +113,7 @@ export interface AdvisorHistoryAnalysisReading {
   readonly years: ReadonlyArray<{
     readonly year: number
     /** What 1.000 € more gross brings net, per person. */
-    readonly extraThousand: ReadonlyArray<{ readonly person: ReadingPerson; readonly extraEur: number; readonly incomeTaxEur: number; readonly soliEur: number; readonly churchTaxEur: number; readonly socialEur: number; readonly socialBasis: 'grenzen' | 'durchschnitt'; readonly netEur: number }>
+    readonly extraThousand: ReadonlyArray<{ readonly person: ReadingPerson; readonly extraEur: number; readonly incomeTaxEur: number; readonly soliEur: number; readonly churchTaxEur: number; readonly socialEur: number; readonly socialBasis: 'grenzen' | 'durchschnitt'; readonly provisionDeductionEur: number | null; readonly netEur: number }>
     /** What lowered the tax, in the order of the law; `erklaerung` where the Bescheid has no line. Null when `reductionsMissing` says why. */
     readonly reductions: {
       readonly withoutReductionsEur: number

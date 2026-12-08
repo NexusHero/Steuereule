@@ -4648,12 +4648,14 @@
       "tausend": {
         "label": "1.000 € mehr",
         "titel": "Was von 1.000 € mehr brutto bleibt",
-        "sub": "Gerechnet mit dem Bescheid: Einkommensteuer, Soli und Kirchensteuer auf 1.000 € mehr Lohn; Sozialabgaben mit den Beitragsbemessungsgrenzen. Dass höhere Beiträge die Steuer etwas senken, ist nicht eingerechnet.",
+        "sub": "Gerechnet mit dem Bescheid: Einkommensteuer, Soli und Kirchensteuer auf 1.000 € mehr Lohn; Sozialabgaben mit den Beitragsbemessungsgrenzen. Höhere Beiträge sind als Vorsorgeaufwendungen abziehbar; das ist eingerechnet, wo die Beitragszeilen vorliegen.",
         "ohneLohn": "Ohne Lohn in diesem Jahr lässt sich das nicht rechnen.",
         "mehrBrutto": "Mehr brutto",
         "netto": "Davon netto",
         "belastung": "{{quote}} gehen an Steuer und Sozialabgaben.",
-        "durchschnitt": "Sozialabgaben mit deinem Durchschnittssatz gerechnet, weil die Beitragsbemessungsgrenzen dieses Jahres fehlen. Liegt dein Lohn über einer Grenze, bleibt mehr netto."
+        "durchschnitt": "Sozialabgaben mit deinem Durchschnittssatz gerechnet, weil die Beitragsbemessungsgrenzen dieses Jahres fehlen. Liegt dein Lohn über einer Grenze, bleibt mehr netto.",
+        "vorsorge": "Davon bleiben {{betrag}} steuerfrei, weil die höheren Beiträge als Vorsorgeaufwendungen abziehbar sind.",
+        "vorsorgeOffen": "Höhere Beiträge senken die Steuer zusätzlich. Das ist hier nicht eingerechnet, weil die Beitragszeilen der Lohnbescheinigung fehlen."
       },
       "gesenkt": {
         "label": "Was gesenkt hat",
@@ -4694,9 +4696,14 @@
         "sub": "Was deine eingetragenen Abzüge gespart haben, geteilt durch die Zeit, die du an der Erklärung gearbeitet hast. Die Vorsorge aus der Lohnbescheinigung zählt nicht mit.",
         "ersparnis": "Ersparnis",
         "zeit": "Zeit in der App",
-        "nichtGemessen": "Für {{jahr}} wurde keine Zeit gemessen. Gezählt wird ab jetzt.",
+        "nichtGemessen": "Für {{jahr}} wurde keine Zeit gemessen.",
         "zuKurz": "Für {{jahr}} ist die gemessene Zeit zu kurz für einen Wert.",
-        "proStunde": "Pro Stunde"
+        "proStunde": "Pro Stunde",
+        "ohne": {
+          "tarifWeichtAb": "Die festgesetzte Steuer ergibt sich in diesem Jahr nicht allein aus dem Tarif, etwa wegen Progressionsvorbehalt oder Kapitalerträgen. Ohne die Aufteilung der Steuer gibt es keine Ersparnis pro Stunde.",
+          "ohneWerte": "Im Bescheid fehlen das zu versteuernde Einkommen oder die festgesetzte Steuer. Ohne sie gibt es keine Ersparnis pro Stunde.",
+          "zweiErklaerungen": "Bei zwei Einzelerklärungen gibt es keine gemeinsame Ersparnis pro Stunde."
+        }
       },
       "hinweisPerson": "Diese Auswertung gibt es nur je Person; gezeigt wird Person A.",
       "ohneBescheid": "Für {{jahr}} liegt kein Bescheid vor. Die Auswertungen zeigen nur Jahre mit Bescheid.",
@@ -4720,7 +4727,7 @@
       },
       "eule": {
         "keinBescheid": "Sobald ein Bescheid da ist, rechne ich das hier aus.",
-        "proStundeNoch": "Ich messe die Zeit in der App erst ab jetzt. Beim nächsten Bescheid steht hier ein Wert.",
+        "proStundeNoch": "Für die Jahre mit Bescheid habe ich noch keine Zeit gemessen. Sobald ich zähle und der nächste Bescheid da ist, steht hier ein Wert.",
         "keinWert": "Für die Jahre mit Bescheid fehlt mir dafür noch eine Angabe.",
         "nettoReal": "{{jahr}} hattet ihr {{netto}} netto. In Preisen von {{bezug}} sind das {{real}}.",
         "tausend": "{{jahr}} wären von {{brutto}} mehr brutto {{netto}} netto geblieben.",
@@ -5868,6 +5875,13 @@
     "ausschalten": "Nicht mehr zählen",
     "einschalten": "Wieder zählen",
     "loeschen": "Gemessene Zeit löschen",
-    "fehler": "Das hat nicht geklappt. Bitte versuch es noch einmal."
+    "fehler": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
+    "offen": "Die Zeit wird noch nicht gezählt: Du hast dich noch nicht entschieden.",
+    "hinweis": {
+      "titel": "Darf die App deine Arbeitszeit zählen?",
+      "text": "Für die „Ersparnis pro Stunde“ zählt die App die Minuten, in denen du an deiner Erklärung arbeitest (Cockpit, Eule, Belege). Gespeichert werden nur die Summe je Steuerjahr und der Zeitpunkt, bis zu dem zuletzt gezählt wurde, keine Seiten und keine Eingaben. Du kannst das jederzeit unter „Profil → Datenschutz“ abschalten und die gemessene Zeit löschen.",
+      "zaehlen": "Verstanden, zählen",
+      "nicht": "Nicht zählen"
+    }
   }
 }
