@@ -4,6 +4,7 @@ import { prefillFakeEnabled } from '../config/prefill.js'
 import { selfEmploymentEnabled } from '../config/self-employment.js'
 import { AppCapabilitiesDto } from './dto/app-capabilities.dto.js'
 import { runningTaxYear } from '../common/tax-year.js'
+import { ReturnTransmissionService } from '../return-transmission/return-transmission.service.js'
 import { SpeechService } from '../speech/speech.service.js'
 
 /**
@@ -13,11 +14,20 @@ import { SpeechService } from '../speech/speech.service.js'
 @ApiTags('capabilities')
 @Controller('v1/capabilities')
 export class CapabilitiesController {
-  constructor(@Inject(SpeechService) private readonly speech: Pick<SpeechService, 'available'>) {}
+  constructor(
+    @Inject(SpeechService) private readonly speech: Pick<SpeechService, 'available'>,
+    @Inject(ReturnTransmissionService) private readonly transmission: Pick<ReturnTransmissionService, 'availability'>,
+  ) {}
 
   @Get()
   @ApiOkResponse({ type: AppCapabilitiesDto, description: 'The switches of this deployment; reachable without a session.' })
   getCapabilities(): AppCapabilitiesDto {
-    return { selbststaendig: selfEmploymentEnabled(), runningTaxYear: runningTaxYear(), eulenStimme: this.speech.available, belegabruf: prefillFakeEnabled() }
+    return {
+      selbststaendig: selfEmploymentEnabled(),
+      runningTaxYear: runningTaxYear(),
+      eulenStimme: this.speech.available,
+      belegabruf: prefillFakeEnabled(),
+      elsterAbgabe: this.transmission.availability().available,
+    }
   }
 }

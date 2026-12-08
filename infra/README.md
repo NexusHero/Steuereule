@@ -227,6 +227,8 @@ and the API refuses to start with a value it would otherwise ignore.
 - Self-employment (ADR-0101): `SELBSTSTAENDIGE_ENABLED`, `ELSTER_SUPPLIED_LINES_DIR`,
   `ELSTER_TRANSMISSION_ENABLED`, `ELSTER_ERIC_CLI`, `ELSTER_CERT_PATH`, `ELSTER_HERSTELLER_ID` (the PIN is the
   secret `ELSTER_CERT_PIN`).
+- Electronic filing of the income tax return (ADR-0127): `ELSTER_EST_TRANSMISSION_ENABLED`, off by default. On
+  alone offers nothing: this build has no ERiC adapter, so the app keeps filing on paper.
 - Belegabruf (ADR-0121): `BELEGABRUF_FAKE` serves synthetic reports for development. It is ignored under
   `NODE_ENV=production` and must not be set on a deployment; until the ERiC adapter exists the Belegabruf is off there.
 - Native apps (ADR-0122), each channel off while its values are unset: `APPLE_BUNDLE_ID`, `MIN_APP_VERSION`

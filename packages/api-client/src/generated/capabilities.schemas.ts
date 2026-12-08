@@ -14,5 +14,7 @@ export interface AppCapabilitiesDto {
   eulenStimme: boolean;
   /** Whether the retrieval of reports from the tax office (Belegabruf, ADR-0121) is set up; off, the app shows nothing of it. */
   belegabruf: boolean;
+  /** Whether the return can be filed electronically through ELSTER (ADR-0127), beside the printout; off, the app shows nothing of it. */
+  elsterAbgabe: boolean;
 }
 

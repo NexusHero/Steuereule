@@ -23,7 +23,7 @@ describe('GET /v1/capabilities', () => {
     ;({ app } = await buildTestApp())
     const response = await app.inject({ method: 'GET', url: '/v1/capabilities' })
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toEqual({ selbststaendig: true, runningTaxYear: runningTaxYear(), eulenStimme: expect.any(Boolean), belegabruf: false })
+    expect(response.json()).toEqual({ selbststaendig: true, runningTaxYear: runningTaxYear(), eulenStimme: expect.any(Boolean), belegabruf: false, elsterAbgabe: false })
   })
 
   it('reports the Belegabruf on only with the synthetic source off a deployment (ADR-0121)', async () => {
@@ -34,6 +34,17 @@ describe('GET /v1/capabilities', () => {
       expect(response.json()).toMatchObject({ belegabruf: true })
     } finally {
       delete process.env.BELEGABRUF_FAKE
+    }
+  })
+
+  it('ADR-0127: the electronic filing stays off even with its switch on, while no ERiC adapter is bound', async () => {
+    process.env.ELSTER_EST_TRANSMISSION_ENABLED = 'on'
+    try {
+      ;({ app } = await buildTestApp())
+      const response = await app.inject({ method: 'GET', url: '/v1/capabilities' })
+      expect(response.json()).toMatchObject({ elsterAbgabe: false })
+    } finally {
+      delete process.env.ELSTER_EST_TRANSMISSION_ENABLED
     }
   })
 

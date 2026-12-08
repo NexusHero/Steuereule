@@ -436,6 +436,7 @@ export const API_PRODUCTION_SETTINGS: readonly ProductionSetting[] = [
   { name: 'ELSTER_CERT_PATH', source: 'operator', need: 'optional', format: "path of the operator's ELSTER certificate", check: existingFile },
   { name: 'ELSTER_CERT_PIN', source: 'secret-manager', need: 'optional', format: 'PIN of the ELSTER certificate', secret: true },
   { name: 'ELSTER_HERSTELLER_ID', source: 'operator', need: 'optional', format: 'Hersteller-ID of the ELSTER registration' },
+  { name: 'ELSTER_EST_TRANSMISSION_ENABLED', source: 'operator', need: 'optional', format: 'on/off switch of the electronic filing of the income tax return (ADR-0127, default off); on offers nothing until the ERiC adapter exists', check: onOff },
   // ADR-0121: synthetic reports for the Belegabruf. Read only when NODE_ENV is not production, so it does nothing here.
   { name: 'BELEGABRUF_FAKE', source: 'operator', need: 'optional', format: 'on/off switch of the synthetic Belegabruf; ignored under NODE_ENV=production, must not be set on a deployment', check: onOff },
 

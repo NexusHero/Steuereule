@@ -29,4 +29,11 @@ export class AppCapabilitiesDto {
     type: Boolean,
   })
   belegabruf!: boolean
+
+  @ApiProperty({
+    description: 'Whether the return can be filed electronically through ELSTER (ADR-0127), beside the printout; off, the app shows nothing of it.',
+    example: false,
+    type: Boolean,
+  })
+  elsterAbgabe!: boolean
 }
