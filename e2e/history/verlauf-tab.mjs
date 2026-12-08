@@ -400,7 +400,7 @@ async function main() {
     if (!/471\s€/.test(await textOf('verlauf-auswertung-summe'))) fail('1.000 € more gross should show what stays net for Person A')
     if (!(await textOf('verlauf-auswertung-detail')).includes('Durchschnittssatz')) fail('contributions at the average rate should say so')
     // ADR-0126 §6: nothing is counted before the notice is answered, so minutes sent before the answer are dropped.
-    const early = await api.fetch(`/v1/steuerjahre/${YEAR}/aktive-zeit`, { method: 'POST', data: { minutes: 7 } })
+    const early = await api.fetch(`/v1/steuerjahre/${YEAR}/aktive-zeit`, { method: 'POST', data: { minutes: 5 } })
     if (early.status() !== 204) fail(`sending active time before the answer answered ${early.status()}`)
     await byId('verlauf-auswertung-proStunde').click()
     if (!(await textOf('verlauf-auswertung-detail')).includes('Für 2024 wurde keine Zeit gemessen.')) fail('a year before the counter should say that no time was measured')

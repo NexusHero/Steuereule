@@ -11,9 +11,9 @@ case "$platform" in
   android)
     cd android
     # When Gradle cannot resolve a plugin it names no reason; --info shows the repository answers. Only those lines
-    # are kept, on failure.
+    # are printed on failure; CI keeps the whole log as the artifact android-gradle-log.
     if ! ./gradlew assembleDebug --no-daemon --stacktrace --info > "${RUNNER_TEMP:-/tmp}/gradle.log" 2>&1; then
-      grep -E 'Resource missing|Could not (GET|HEAD|resolve)|status code|SSL|Connection' "${RUNNER_TEMP:-/tmp}/gradle.log" | head -n 60 || true
+      grep -E 'Resource missing|Could not (GET|HEAD|resolve)|Failed to get resource|status code|SSL|Connection|Connect to|timed out|Repository .* is disabled' "${RUNNER_TEMP:-/tmp}/gradle.log" | head -n 60 || true
       grep -A 30 'What went wrong' "${RUNNER_TEMP:-/tmp}/gradle.log" | head -n 80 || true
       exit 1
     fi

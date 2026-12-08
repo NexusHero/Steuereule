@@ -335,8 +335,28 @@ jobs:
       - name: Java 21 for Gradle (preinstalled on the runner; React Native 0.88's Gradle plugin does not resolve on 17)
         if: matrix.platform == 'android'
         run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      # Gradle's plugins and libraries come from the cache once a run has resolved them, so the build does not
+      # depend on the Gradle Plugin Portal, Maven Central and Google answering on every run. The versions follow
+      # from the lockfile (React Native, Expo and their Gradle plugins); a new lockfile starts from the newest
+      # cache and downloads only what changed.
+      - name: Cache Gradle's distribution, plugins and libraries
+        if: matrix.platform == 'android'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-android-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: gradle-android-${{ runner.os }}-
       - name: Generate and compile the native project
         run: scripts/ci/native-build.sh ${{ matrix.platform }}
+      - name: Keep the full Gradle log of a failed build
+        if: failure() && matrix.platform == 'android'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-gradle-log
+          path: ${{ runner.temp }}/gradle.log
+          retention-days: 14
 
   e2e-plan:
     name: 'e2e: plan (gate groups from e2e/gates.json)'
