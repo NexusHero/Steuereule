@@ -27,9 +27,11 @@ describe('rule evidence register (ADR-0125)', () => {
     for (const r of RULE_EVIDENCE) if (!isConfirmedLevel(r.level)) expect(r.toConfirm, r.id).toBeTruthy()
   })
 
-  it('flags the NBU other half and the Taggeld source as unconfirmed', () => {
+  it('flags the Taggeld source as unconfirmed, and counts the NBU other half as an administrative instruction', () => {
     const ids = unconfirmedRules(RULE_EVIDENCE.map((r) => r.id)).map((r) => r.id)
-    expect(ids).toEqual(expect.arrayContaining(['nbuv-other-half-work-expenses', 'taggeld-source-employer-pay']))
+    expect(ids).toContain('taggeld-source-employer-pay')
+    expect(ids).not.toContain('nbuv-other-half-work-expenses')
+    expect(ruleEvidenceById('nbuv-other-half-work-expenses')?.level).toBe('verwaltungsanweisung')
     expect(ruleEvidenceById('tariff-32a')?.level).toBe('bmf-beispiel')
     expect(ruleEvidenceById('nope')).toBeUndefined()
   })

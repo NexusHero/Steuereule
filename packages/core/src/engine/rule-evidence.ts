@@ -7,16 +7,17 @@
  * Levels, strongest first:
  * - `gesetz`: the statute (or the form's own text) says it, and a test pins it.
  * - `bmf-beispiel`: reproduces official BMF values (programme flow chart, worked examples).
+ * - `verwaltungsanweisung`: the tax administration prescribes it in writing (official ELSTER guide, BMF letter).
  * - `bescheid-paritaet`: rebuilt to the euro from a real assessment notice (one household, one tax office).
  * - `rechtsprechung`: follows a court decision, not yet confirmed by a tax office for this case.
  * - `eigene-auslegung`: our reading of an instruction; neither a notice nor an advisor confirmed it.
  * - `offen`: contested; notice and advisor treat it differently across years.
  */
-export const RULE_EVIDENCE_LEVELS = ['gesetz', 'bmf-beispiel', 'bescheid-paritaet', 'rechtsprechung', 'eigene-auslegung', 'offen'] as const
+export const RULE_EVIDENCE_LEVELS = ['gesetz', 'bmf-beispiel', 'verwaltungsanweisung', 'bescheid-paritaet', 'rechtsprechung', 'eigene-auslegung', 'offen'] as const
 export type RuleEvidenceLevel = (typeof RULE_EVIDENCE_LEVELS)[number]
 
 /** Levels that a tax office or the legislator has confirmed; everything else is flagged to the user. */
-const CONFIRMED_LEVELS: readonly RuleEvidenceLevel[] = ['gesetz', 'bmf-beispiel', 'bescheid-paritaet']
+const CONFIRMED_LEVELS: readonly RuleEvidenceLevel[] = ['gesetz', 'bmf-beispiel', 'verwaltungsanweisung', 'bescheid-paritaet']
 
 export interface RuleEvidence {
   readonly id: string
@@ -60,12 +61,11 @@ export const RULE_EVIDENCE: readonly RuleEvidence[] = [
   },
   {
     id: 'nbuv-other-half-work-expenses',
-    rule: 'The other half of the NBUV premium as Werbungskosten (N-Gre Zeilen 57/58, Kz 380), because a Nichtberufsunfall includes the commute',
-    level: 'eigene-auslegung',
-    basis: 'Read from the form instruction for lines 97/98; neither the tax office nor the advisor applied it in 2024 or 2025. It lowers the estimate by about 112 € (2024) and 286 € (2025) against the notice.',
+    rule: 'The other half of the NBUV premium as Werbungskosten (N-Gre Zeilen 57/58, sum Zeile 59, Kz 380), because a Nichtberufsunfall includes the commute',
+    level: 'verwaltungsanweisung',
+    basis: 'Literal in the official guide to Anlage N-Gre (2022 to 2025, Zeilen 97 bis 98) and based on BMF 28.10.2009 Tz. 1.3; a tax office applied it in FG Baden-Württemberg 3 K 3139/19. The household\'s own tax office and advisor did not apply it in 2024 or 2025, without a stated reason.',
     pinnedBy: ['packages/core/src/domains/n-gre.test.ts'],
-    documentedIn: ['docs/adr/0090-real-case-findings-stream.html'],
-    toConfirm: 'A written statement of a tax advisor or tax office for this rule, or a notice that applies it.',
+    documentedIn: ['docs/research/grenzgaenger-switzerland/04-nbu-werbungskosten.html', 'docs/adr/0090-real-case-findings-stream.html'],
   },
   {
     id: 'krankentaggeld-insurance-tax-free',
