@@ -3244,12 +3244,24 @@
             "tier": "bescheid",
             "value": 74100,
             "referenceYear": 2025
+          },
+          "nettoA": {
+            "tier": "bescheid",
+            "value": 44100,
+            "referenceYear": 2025
+          },
+          "nettoB": {
+            "tier": "bescheid",
+            "value": 30000,
+            "referenceYear": 2025
           }
         },
         {
           "year": 2026,
           "brutto": null,
-          "netto": null
+          "netto": null,
+          "nettoA": null,
+          "nettoB": null
         }
       ]
     },
@@ -3452,6 +3464,71 @@
         "year": 2024,
         "person": "B",
         "reason": "partner-unbekannt"
+      }
+    ],
+    "analysis": [
+      {
+        "year": 2024,
+        "extraThousand": [
+          {
+            "person": "A",
+            "result": {
+              "incomeTaxEur": 300,
+              "soliEur": 0,
+              "churchTaxEur": 24,
+              "socialEur": 205,
+              "socialBasis": "durchschnitt",
+              "extraEur": 1000,
+              "netEur": 471
+            }
+          },
+          {
+            "person": "B",
+            "result": {
+              "incomeTaxEur": 300,
+              "soliEur": 0,
+              "churchTaxEur": 0,
+              "socialEur": 205,
+              "socialBasis": "durchschnitt",
+              "extraEur": 1000,
+              "netEur": 495
+            }
+          }
+        ],
+        "waterfall": {
+          "withoutReductionsEur": 16800,
+          "steps": [
+            {
+              "key": "werbungskosten",
+              "amountEur": 1300,
+              "source": "bescheid"
+            },
+            {
+              "key": "vorsorge",
+              "amountEur": 2100,
+              "source": "bescheid"
+            },
+            {
+              "key": "kinderfreibetrag",
+              "amountEur": 400,
+              "source": "erklaerung"
+            },
+            {
+              "key": "steuerermaessigung",
+              "amountEur": 710,
+              "source": "bescheid"
+            }
+          ],
+          "assessedTaxEur": 12290,
+          "enteredSavingEur": 2010
+        },
+        "waterfallMissing": null,
+        "exchangeRate": [],
+        "perHour": {
+          "activeMinutes": 0,
+          "savingEur": 2010,
+          "perHourEur": null
+        }
       }
     ]
   }

@@ -200,7 +200,9 @@ export class ExtraThousandDto {
   @ApiProperty({ type: Number }) incomeTaxEur!: number
   @ApiProperty({ type: Number }) soliEur!: number
   @ApiProperty({ type: Number }) churchTaxEur!: number
-  @ApiProperty({ type: Number, description: 'Social contributions at the person’s average rate.' }) socialEur!: number
+  @ApiProperty({ type: Number, description: 'Social contributions on the extra gross.' }) socialEur!: number
+  @ApiProperty({ enum: ['grenzen', 'durchschnitt'], description: '`grenzen`: with the ceilings of the insurances. `durchschnitt`: at the person’s average rate, because the year’s ceilings are not on record; above a ceiling the real figure is lower.' })
+  socialBasis!: 'grenzen' | 'durchschnitt'
   @ApiProperty({ type: Number, description: 'The extra gross the figure is for (1.000 €).' }) extraEur!: number
   @ApiProperty({ type: Number, description: 'What of the extra gross stays net.' }) netEur!: number
 }
@@ -211,8 +213,8 @@ export class PersonExtraThousandDto {
 }
 
 export class ReductionStepDto {
-  @ApiProperty({ enum: ['pauschbetrag', 'werbungskosten', 'vorsorge', 'aussergewoehnlich', 'kinderfreibetrag', 'splitting', 'steuerermaessigung'], description: 'In the order of the law.' })
-  key!: 'pauschbetrag' | 'werbungskosten' | 'vorsorge' | 'aussergewoehnlich' | 'kinderfreibetrag' | 'splitting' | 'steuerermaessigung'
+  @ApiProperty({ enum: ['pauschbetrag', 'werbungskosten', 'vorsorge', 'sonderausgaben', 'aussergewoehnlich', 'kinderfreibetrag', 'splitting', 'steuerermaessigung'], description: 'In the order of the law.' })
+  key!: 'pauschbetrag' | 'werbungskosten' | 'vorsorge' | 'sonderausgaben' | 'aussergewoehnlich' | 'kinderfreibetrag' | 'splitting' | 'steuerermaessigung'
   @ApiProperty({ type: Number, description: 'The tax the step saved, in EUR.' }) amountEur!: number
   @ApiProperty({ enum: ['bescheid', 'erklaerung'], description: '`erklaerung`: the Bescheid has no line for it, the figure is as declared.' }) source!: 'bescheid' | 'erklaerung'
 }
@@ -221,7 +223,7 @@ export class ReductionWaterfallDto {
   @ApiProperty({ type: Number, description: 'The tax without any of the steps: the assessed tax plus all steps.' }) withoutReductionsEur!: number
   @ApiProperty({ type: [ReductionStepDto] }) steps!: ReductionStepDto[]
   @ApiProperty({ type: Number, description: 'The Bescheid’s festgesetzte Einkommensteuer.' }) assessedTaxEur!: number
-  @ApiProperty({ type: Number, description: 'What the entered items saved (Werbungskosten above the lump sum, Vorsorge, agB, § 35a).' }) enteredSavingEur!: number
+  @ApiProperty({ type: Number, description: 'What the entered items saved (Werbungskosten above the lump sum, other Sonderausgaben, agB, § 35a).' }) enteredSavingEur!: number
 }
 
 export class ExchangeRateEffectDto {
@@ -247,7 +249,9 @@ export class SavingPerHourDto {
 export class YearAnalysisDto {
   @ApiProperty({ type: Number }) year!: number
   @ApiProperty({ type: [PersonExtraThousandDto], description: 'Per person; empty without an exact gross wage and social contributions.' }) extraThousand!: PersonExtraThousandDto[]
-  @ApiProperty({ type: ReductionWaterfallDto, nullable: true, description: 'Null for two single returns.' }) waterfall!: ReductionWaterfallDto | null
+  @ApiProperty({ type: ReductionWaterfallDto, nullable: true, description: 'Null when `waterfallMissing` says why.' }) waterfall!: ReductionWaterfallDto | null
+  @ApiProperty({ type: String, enum: ['zweiErklaerungen', 'ohneWerte', 'tarifWeichtAb'], nullable: true, description: 'Why there is no waterfall: two single returns, a Bescheid without taxable income and tax, or a tariff that does not give the assessed tax (Progressionsvorbehalt, capital income in the tariff …).' })
+  waterfallMissing!: 'zweiErklaerungen' | 'ohneWerte' | 'tarifWeichtAb' | null
   @ApiProperty({ type: [PersonExchangeRateEffectDto], description: 'Per person with a Swiss wage this year and the year before.' }) exchangeRate!: PersonExchangeRateEffectDto[]
   @ApiProperty({ type: SavingPerHourDto, nullable: true }) perHour!: SavingPerHourDto | null
 }

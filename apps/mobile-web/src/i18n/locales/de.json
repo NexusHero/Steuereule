@@ -4648,22 +4648,25 @@
       "tausend": {
         "label": "1.000 € mehr",
         "titel": "Was von 1.000 € mehr brutto bleibt",
-        "sub": "Gerechnet mit dem Bescheid: Einkommensteuer, Soli, Kirchensteuer und Sozialabgaben auf 1.000 € mehr Lohn.",
+        "sub": "Gerechnet mit dem Bescheid: Einkommensteuer, Soli und Kirchensteuer auf 1.000 € mehr Lohn; Sozialabgaben mit den Beitragsbemessungsgrenzen. Dass höhere Beiträge die Steuer etwas senken, ist nicht eingerechnet.",
         "ohneLohn": "Ohne Lohn in diesem Jahr lässt sich das nicht rechnen.",
         "mehrBrutto": "Mehr brutto",
         "netto": "Davon netto",
-        "belastung": "{{quote}} gehen an Steuer und Sozialabgaben."
+        "belastung": "{{quote}} gehen an Steuer und Sozialabgaben.",
+        "durchschnitt": "Sozialabgaben mit deinem Durchschnittssatz gerechnet, weil die Beitragsbemessungsgrenzen dieses Jahres fehlen. Liegt dein Lohn über einer Grenze, bleibt mehr netto."
       },
       "gesenkt": {
         "label": "Was gesenkt hat",
         "titel": "Was die Steuer gesenkt hat",
-        "sub": "Von der Steuer ohne Abzüge zur festgesetzten Steuer, in der Reihenfolge des Gesetzes. Beträge aus dem Bescheid, sonst wie erklärt.",
+        "sub": "Von der Steuer ohne Abzüge zur festgesetzten Steuer, in der Reihenfolge des Gesetzes. Die Reihenfolge zählt: Ein früherer Abzug wirkt wegen der Progression stärker als ein späterer. Beträge aus dem Bescheid, sonst wie erklärt.",
         "zweiErklaerungen": "Bei zwei Einzelerklärungen gibt es dafür keinen gemeinsamen Wert.",
         "ohne": "Steuer ohne Abzüge",
         "wieErklaert": "{{schritt}} (wie erklärt)",
         "festgesetzt": "Festgesetzte Steuer",
         "summe": "Zusammen {{betrag}} weniger Steuer.",
-        "gespart": "Gesenkt um"
+        "gespart": "Gesenkt um",
+        "tarifWeichtAb": "Die festgesetzte Steuer ergibt sich in diesem Jahr nicht allein aus dem Tarif, etwa wegen Progressionsvorbehalt oder Kapitalerträgen. Eine Aufteilung wäre deshalb falsch.",
+        "ohneWerte": "Im Bescheid fehlen das zu versteuernde Einkommen oder die festgesetzte Steuer."
       },
       "splitting": {
         "label": "Splitting",
@@ -4688,7 +4691,7 @@
       "proStunde": {
         "label": "Pro Stunde",
         "titel": "Ersparnis pro Stunde",
-        "sub": "Was die eingetragenen Abzüge gespart haben, geteilt durch die Zeit, die du in der App gearbeitet hast.",
+        "sub": "Was deine eingetragenen Abzüge gespart haben, geteilt durch die Zeit, die du an der Erklärung gearbeitet hast. Die Vorsorge aus der Lohnbescheinigung zählt nicht mit.",
         "ersparnis": "Ersparnis",
         "zeit": "Zeit in der App",
         "nichtGemessen": "Für {{jahr}} wurde keine Zeit gemessen. Gezählt wird ab jetzt.",
@@ -4708,11 +4711,12 @@
       "schritt": {
         "pauschbetrag": "Arbeitnehmer-Pauschbetrag",
         "werbungskosten": "Werbungskosten",
-        "vorsorge": "Vorsorge und Sonderausgaben",
+        "vorsorge": "Vorsorge",
         "aussergewoehnlich": "Außergewöhnliche Belastungen",
         "kinderfreibetrag": "Kinderfreibetrag",
         "splitting": "Splitting",
-        "steuerermaessigung": "Haushaltsnahe Dienste und Handwerker"
+        "steuerermaessigung": "Haushaltsnahe Dienste und Handwerker",
+        "sonderausgaben": "Übrige Sonderausgaben"
       },
       "eule": {
         "keinBescheid": "Sobald ein Bescheid da ist, rechne ich das hier aus.",
@@ -5856,7 +5860,7 @@
   },
   "aktiveZeit": {
     "titel": "Zeit in der App",
-    "text": "Die App zählt die Minuten, in denen du in ihr etwas tust; Pausen über fünf Minuten zählen nicht. Gespeichert wird nur die Summe je Steuerjahr. Daraus rechnet der Verlauf die Ersparnis pro Stunde.",
+    "text": "Die App zählt die Minuten, in denen du an deiner Erklärung arbeitest (Cockpit, Eule, Belege); Pausen über fünf Minuten zählen nicht. Gespeichert werden die Summe je Steuerjahr und der Zeitpunkt, bis zu dem zuletzt gezählt wurde. Daraus rechnet der Verlauf die Ersparnis pro Stunde.",
     "laden": "Wird geladen …",
     "an": "Die Zeit wird gezählt.",
     "aus": "Die Zeit wird nicht gezählt.",

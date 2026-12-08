@@ -4,6 +4,7 @@ import { useLinkTo } from '@react-navigation/native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useAccountSession } from '../../auth/useAccountSession'
 import { useActiveTimeCounter } from '../../lib/activeTime/useActiveTimeCounter'
+import { isWorkTab } from '../../lib/activeTime/workTabs'
 import { rememberReturnTo } from '../../screens/funnel/sessionMemory'
 import { CopilotBridgeProvider } from '../../screens/advisor/CopilotBridgeProvider'
 import { UnverifiedAccountBanner } from '../../screens/shared/UnverifiedAccountBanner'
@@ -40,8 +41,9 @@ function TabbedShell() {
   const { state: sessionState } = useAccountSession()
   const linkTo = useLinkTo()
   const { taxYear, setTaxYear, focusedTab, switchToTab } = useShellState()
-  // ADR-0126 §6: the active minutes per tax year, for „Ersparnis pro Stunde“ in the Verlauf.
-  const { onActivity } = useActiveTimeCounter(taxYear, sessionState.status === 'signed-in')
+  // ADR-0126 §6: the active minutes per tax year, for „Ersparnis pro Stunde“ in the Verlauf. Only work on the
+  // return counts: reading the Verlauf or changing the profile saves no tax.
+  const { onActivity } = useActiveTimeCounter(taxYear, sessionState.status === 'signed-in' && isWorkTab(focusedTab))
 
   return (
     <CopilotBridgeProvider

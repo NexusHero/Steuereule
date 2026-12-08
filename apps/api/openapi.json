@@ -26398,7 +26398,15 @@
           },
           "socialEur": {
             "type": "number",
-            "description": "Social contributions at the person’s average rate."
+            "description": "Social contributions on the extra gross."
+          },
+          "socialBasis": {
+            "type": "string",
+            "enum": [
+              "grenzen",
+              "durchschnitt"
+            ],
+            "description": "`grenzen`: with the ceilings of the insurances. `durchschnitt`: at the person’s average rate, because the year’s ceilings are not on record; above a ceiling the real figure is lower."
           },
           "extraEur": {
             "type": "number",
@@ -26414,6 +26422,7 @@
           "soliEur",
           "churchTaxEur",
           "socialEur",
+          "socialBasis",
           "extraEur",
           "netEur"
         ]
@@ -26446,6 +26455,7 @@
               "pauschbetrag",
               "werbungskosten",
               "vorsorge",
+              "sonderausgaben",
               "aussergewoehnlich",
               "kinderfreibetrag",
               "splitting",
@@ -26491,7 +26501,7 @@
           },
           "enteredSavingEur": {
             "type": "number",
-            "description": "What the entered items saved (Werbungskosten above the lump sum, Vorsorge, agB, § 35a)."
+            "description": "What the entered items saved (Werbungskosten above the lump sum, other Sonderausgaben, agB, § 35a)."
           }
         },
         "required": [
@@ -26592,13 +26602,23 @@
           },
           "waterfall": {
             "nullable": true,
-            "description": "Null for two single returns.",
+            "description": "Null when `waterfallMissing` says why.",
             "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ReductionWaterfallDto"
               }
             ]
+          },
+          "waterfallMissing": {
+            "type": "string",
+            "enum": [
+              "zweiErklaerungen",
+              "ohneWerte",
+              "tarifWeichtAb"
+            ],
+            "nullable": true,
+            "description": "Why there is no waterfall: two single returns, a Bescheid without taxable income and tax, or a tariff that does not give the assessed tax (Progressionsvorbehalt, capital income in the tariff …)."
           },
           "exchangeRate": {
             "description": "Per person with a Swiss wage this year and the year before.",
@@ -26621,6 +26641,7 @@
           "year",
           "extraThousand",
           "waterfall",
+          "waterfallMissing",
           "exchangeRate",
           "perHour"
         ]

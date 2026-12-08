@@ -47,6 +47,7 @@ const EMPTY = {
   trends: {
     taxRate: [],
     real: null,
+    analysis: [],
     coldProgression: [],
     couples: { points: [], unavailable: [] },
     refundWaits: [],
@@ -381,6 +382,49 @@ async function main() {
     await byId('verlauf-bereich-rente').click()
     await see('verlauf-gruppe-rente')
     await see('verlauf-gruppe-rente-jahre')
+
+    // ADR-0126: the analyses of a Bescheid year as chips beside the key figures, in the two groups.
+    await page.goto(`${webOrigin}/app/verlauf/entwicklung`, { waitUntil: 'networkidle' })
+    await byId('verlauf-auswertung-gesenkt').click()
+    await see('verlauf-auswertung-karte')
+    if ((await textOf('verlauf-karte-titel')) !== 'Was die Steuer gesenkt hat') fail('the chip should open the waterfall')
+    await byId('verlauf-diagramm-jahr-2024').click()
+    for (const id of ['verlauf-auswertung-detail', 'verlauf-wasserfall', 'verlauf-wasserfall-werbungskosten', 'verlauf-wasserfall-kinderfreibetrag']) await see(id)
+    if (!(await textOf('verlauf-wasserfall-kinderfreibetrag')).includes('(wie erklärt)')) fail('a step the Bescheid does not show should be marked „wie erklärt“')
+    if (!/Festgesetzte Steuer\s*12\.290\s€/.test(await textOf('verlauf-wasserfall'))) fail('the waterfall should end at the assessed tax')
+    await byId('verlauf-diagramm-jahr-2025').click()
+    if (!(await textOf('verlauf-auswertung-detail')).includes('Für 2025 liegt kein Bescheid vor.')) fail('a year without a Bescheid should say that it has no analysis')
+    await byId('verlauf-auswertung-tausend').click()
+    await byId('verlauf-diagramm-jahr-2024').click()
+    await see('verlauf-hinweis-person')
+    if (!/471\s€/.test(await textOf('verlauf-auswertung-summe'))) fail('1.000 € more gross should show what stays net for Person A')
+    if (!(await textOf('verlauf-auswertung-detail')).includes('Durchschnittssatz')) fail('contributions at the average rate should say so')
+    await byId('verlauf-auswertung-proStunde').click()
+    if (!(await textOf('verlauf-auswertung-detail')).includes('Für 2024 wurde keine Zeit gemessen.')) fail('a year before the counter should say that no time was measured')
+    await byId('verlauf-kennzahl-erstattung').click()
+    await see('verlauf-karte')
+    console.log(`[${TAG}] ✅ Auswertungen — the waterfall with „wie erklärt“, the year without a Bescheid, 1.000 € more for Person A, pro Stunde without measured time, back to the key figure`)
+
+    // ADR-0126 §6: the measured time in Datenschutz, against the real server: minutes per year, off and on, delete.
+    const counted = await api.fetch(`/v1/steuerjahre/${YEAR}/aktive-zeit`, { method: 'POST', data: { minutes: 3 } })
+    if (counted.status() !== 204) fail(`counting active time answered ${counted.status()}`)
+    await page.goto(`${webOrigin}/app/profil/datenschutz`, { waitUntil: 'networkidle' })
+    await see('aktive-zeit')
+    if ((await textOf('aktive-zeit-stand')) !== 'Die Zeit wird gezählt.') fail('the counting should be on by default')
+    if (!(await textOf(`aktive-zeit-${YEAR}`)).includes('3 Min.')) fail('the section should show the minutes of the tax year')
+    await byId('aktive-zeit-umschalten').click()
+    await until(async () => textOf('aktive-zeit-stand'), 'Die Zeit wird nicht gezählt.', 'the switch should turn the counting off')
+    await byId('aktive-zeit-umschalten').click()
+    await until(async () => textOf('aktive-zeit-stand'), 'Die Zeit wird gezählt.', 'the switch should turn the counting on again')
+    await byId('aktive-zeit-loeschen').click()
+    await byId('rueckfrage-activeTimeDelete-confirm').click()
+    await byId(`aktive-zeit-${YEAR}`).waitFor({ state: 'detached', timeout: 15_000 }).catch(() => fail('deleting should remove the measured minutes'))
+    await page.route('**/v1/aktive-zeit', (route) => route.fulfill(json({ message: 'e2e' }, 500)))
+    await page.goto(`${webOrigin}/app/profil/datenschutz`, { waitUntil: 'networkidle' })
+    await see('aktive-zeit-ladefehler', 40_000)
+    await page.unroute('**/v1/aktive-zeit')
+    console.log(`[${TAG}] ✅ Zeit in der App — minutes per tax year, off and on, delete after the confirmation, the load failure with a retry`)
+
     await page.goto(`${webOrigin}/app/verlauf/2024`, { waitUntil: 'networkidle' })
     await see('verlauf-vorauszahlung-2024')
     if ((await textOf('verlauf-vorauszahlung-2024')).trim() !== 'Vorauszahlungen anpassen lassen (Antrag beim Finanzamt).') fail('a year with a Nachzahlung should carry the prepayment hint as one plain line')

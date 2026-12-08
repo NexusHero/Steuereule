@@ -2135,6 +2135,8 @@ model ActiveTime {
   userId    String
   taxYear   Int      @map("steuerjahr")
   minutes   Int      @default(0) @map("minuten")
+  /// The point in time the account's counted minutes reach to: a report never counts past the present.
+  countedUntil DateTime? @map("gezaehltBis")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

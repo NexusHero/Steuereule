@@ -4648,22 +4648,25 @@
       "tausend": {
         "label": "€1,000 more",
         "titel": "What is left of €1,000 more gross",
-        "sub": "Worked out with the assessment: income tax, solidarity surcharge, church tax and social contributions on €1,000 more pay.",
+        "sub": "Worked out with the assessment: income tax, solidarity surcharge and church tax on €1,000 more pay; social contributions with the contribution ceilings. That higher contributions lower the tax a little is not included.",
         "ohneLohn": "Without pay in this year this cannot be worked out.",
         "mehrBrutto": "More gross",
         "netto": "Of which net",
-        "belastung": "{{quote}} go to tax and social contributions."
+        "belastung": "{{quote}} go to tax and social contributions.",
+        "durchschnitt": "Social contributions worked out at your average rate, because this year's contribution ceilings are missing. If your pay is above a ceiling, more stays net."
       },
       "gesenkt": {
         "label": "What lowered it",
         "titel": "What lowered the tax",
-        "sub": "From the tax without deductions to the assessed tax, in the order of the law. Amounts from the assessment, otherwise as filed.",
+        "sub": "From the tax without deductions to the assessed tax, in the order of the law. The order matters: because of progression an earlier deduction weighs more than a later one. Amounts from the assessment, otherwise as filed.",
         "zweiErklaerungen": "With two single returns there is no joint value for this.",
         "ohne": "Tax without deductions",
         "wieErklaert": "{{schritt}} (as filed)",
         "festgesetzt": "Assessed tax",
         "summe": "Together {{betrag}} less tax.",
-        "gespart": "Lowered by"
+        "gespart": "Lowered by",
+        "tarifWeichtAb": "This year the assessed tax does not follow from the tariff alone, for example because of the progression clause or capital income. A breakdown would be wrong.",
+        "ohneWerte": "The assessment lacks the taxable income or the assessed tax."
       },
       "splitting": {
         "label": "Splitting",
@@ -4688,7 +4691,7 @@
       "proStunde": {
         "label": "Per hour",
         "titel": "Saving per hour",
-        "sub": "What the entered deductions saved, divided by the time you worked in the app.",
+        "sub": "What your entered deductions saved, divided by the time you worked on the return. Provision from the wage statement does not count.",
         "ersparnis": "Saving",
         "zeit": "Time in the app",
         "nichtGemessen": "No time was measured for {{jahr}}. Counting starts now.",
@@ -4708,11 +4711,12 @@
       "schritt": {
         "pauschbetrag": "Employee lump sum",
         "werbungskosten": "Work-related expenses",
-        "vorsorge": "Provision and special expenses",
+        "vorsorge": "Provision",
         "aussergewoehnlich": "Extraordinary burdens",
         "kinderfreibetrag": "Child allowance",
         "splitting": "Splitting",
-        "steuerermaessigung": "Household services and tradespeople"
+        "steuerermaessigung": "Household services and tradespeople",
+        "sonderausgaben": "Other special expenses"
       },
       "eule": {
         "keinBescheid": "As soon as an assessment is here, I work this out.",
@@ -5856,7 +5860,7 @@
   },
   "aktiveZeit": {
     "titel": "Time in the app",
-    "text": "The app counts the minutes in which you do something in it; pauses over five minutes do not count. Only the sum per tax year is stored. The history uses it for the saving per hour.",
+    "text": "The app counts the minutes in which you work on your return (cockpit, owl, receipts); pauses over five minutes do not count. The sum per tax year and the point in time up to which it last counted are stored. The history uses it for the saving per hour.",
     "laden": "Loading …",
     "an": "The time is counted.",
     "aus": "The time is not counted.",

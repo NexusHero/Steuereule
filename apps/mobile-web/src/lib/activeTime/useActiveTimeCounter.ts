@@ -8,13 +8,13 @@ export const REPORT_INTERVAL_MS = 60_000
 const WEB_INPUT_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const
 
 /**
- * Counts the active minutes of a signed-in user for the tax year in view (ADR-0126 §6) and sends them once a
- * minute; only the sum per tax year is stored. Off when the user switched it off in Datenschutz. On the web the
+ * Counts the active minutes for the tax year in view (ADR-0126 §6) while `counting` (a signed-in user on a tab
+ * where the return is worked on) and sends them once a minute; only the sum per tax year is stored. Off when the user switched it off in Datenschutz. On the web the
  * inputs are read from the window; native passes the returned `onActivity` to the root view's touch capture.
  */
-export function useActiveTimeCounter(taxYear: number, signedIn: boolean): { readonly onActivity: () => void } {
-  const state = useActiveTimeControllerState({ query: { enabled: signedIn } })
-  const tracking = signedIn && state.data?.data.tracking === true
+export function useActiveTimeCounter(taxYear: number, counting: boolean): { readonly onActivity: () => void } {
+  const state = useActiveTimeControllerState({ query: { enabled: counting } })
+  const tracking = counting && state.data?.data.tracking === true
   const meter = useRef(new ActiveTimeMeter())
 
   const report = useCallback(

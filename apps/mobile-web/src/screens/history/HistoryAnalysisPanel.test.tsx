@@ -41,7 +41,7 @@ describe('HistoryAnalysisPanel', () => {
     expect(text('verlauf-wasserfall-kinderfreibetrag')).toContain('Kinderfreibetrag (wie erklärt)')
     expect(wf).toContain('Festgesetzte Steuer12.290 €')
     expect(wf).toContain('Zusammen 4.510 € weniger Steuer.')
-    expect(text('verlauf-eule')).toContain('2024 hätte die Steuer ohne Abzüge 16.800 € betragen, festgesetzt wurden 12.290 €. Am meisten hat Vorsorge und Sonderausgaben gebracht.')
+    expect(text('verlauf-eule')).toContain('2024 hätte die Steuer ohne Abzüge 16.800 € betragen, festgesetzt wurden 12.290 €. Am meisten hat Vorsorge gebracht.')
   })
 
   it('says a year without a Bescheid has no value', async () => {

@@ -13,10 +13,12 @@ const NO_DATA = { consumerPriceIndex: null, workExpenseAverages: null }
 
 const wage = (gross: number, socialSecurity: number) => ({ gross, wageTax: 0, solidaritaetszuschlag: 0, churchTax: 0, socialSecurity, source: 'lohnsteuerbescheinigung' as const, exchangeRate: null })
 
-function year(y: number, opts: { filingType?: 'einzel' | 'zusammen'; assessment?: AssessmentPositionValues | null; kind?: YearKind; twoSingle?: boolean } = {}): GatheredYear {
+/** A Bescheid whose tariff tax on 50,000 € is the assessed tax. */
+const ASSESSED = (y: number, taxOffset = 0): AssessmentPositionValues => ({ zuVersteuerndesEinkommen: 50_000, festgesetzteSteuer: Math.round(splittingTariff(50_000, 0, y)) + taxOffset, werbungskostenA: 2_000, werbungskostenB: 800, vorsorgeaufwand: 6_000 })
+
+function year(y: number, opts: { filingType?: 'einzel' | 'zusammen'; assessment?: AssessmentPositionValues | null; kind?: YearKind; twoSingle?: boolean; wages?: { A: ReturnType<typeof wage>; B: ReturnType<typeof wage> } } = {}): GatheredYear {
   const filingType = opts.filingType ?? 'zusammen'
-  const zvE = 50_000
-  const assessment = opts.assessment === undefined ? { zuVersteuerndesEinkommen: zvE, festgesetzteSteuer: Math.round(splittingTariff(zvE, 0, y)), werbungskostenA: 2_000, werbungskostenB: 800, vorsorgeaufwand: 6_000 } : opts.assessment
+  const assessment = opts.assessment === undefined ? ASSESSED(y) : opts.assessment
   const filings = opts.twoSingle
     ? (['A', 'B'] as const).map((person) => ({ person, estimate: null, assessment, declaredRefund: null, estimateAtSubmission: null }))
     : [{ person: null, estimate: null, assessment, declaredRefund: null, estimateAtSubmission: null }]
@@ -24,7 +26,7 @@ function year(y: number, opts: { filingType?: 'einzel' | 'zusammen'; assessment?
     year: y,
     filingType,
     eckjahr: false,
-    people: { A: { wage: wage(60_000, 12_000), declaredWorkExpenses: null }, B: { wage: wage(20_000, 4_000), declaredWorkExpenses: null } },
+    people: { A: { wage: opts.wages?.A ?? wage(60_000, 12_000), declaredWorkExpenses: null }, B: { wage: opts.wages?.B ?? wage(20_000, 4_000), declaredWorkExpenses: null } },
     filings,
     missing: [],
   }
@@ -71,6 +73,25 @@ describe('1.000 € mehr brutto', () => {
     ])
   })
 
+  it('uses the average rate and says so for a year without ceilings on record', () => {
+    expect(analyse([year(2024)])[0]!.extraThousand.map((e) => e.result.socialBasis)).toEqual(['durchschnitt', 'durchschnitt'])
+  })
+
+  it('charges a German wage above the pension ceiling nothing, and only RV and AV between the ceilings', () => {
+    const [a] = analyse([year(2025, { wages: { A: wage(120_000, 16_000), B: wage(80_000, 14_000) } })])
+    expect(a!.extraThousand.map((e) => [e.person, e.result.socialEur, e.result.socialBasis])).toEqual([
+      ['A', 0, 'grenzen'],
+      ['B', 106, 'grenzen'],
+    ])
+  })
+
+  it('charges a Swiss wage over the ALV’s highest insured wage its own rate without the ALV', () => {
+    const swiss = { year: 2025, person: 'A' as const, rate: 1.05, period: '2025-12', grossChf: 200_000, grossEur: 210_000, rateChangePercent: null, withholdingTaxChf: 0, creditedEur: 0, creditCapped: false }
+    const [a] = analyse([year(2025, { wages: { A: wage(210_000, 25_200), B: wage(20_000, 4_000) } })], { crossBorder: { years: [swiss], swissShare: [] } })
+    // 12 % on average, less the ALV's 1.1 % of 148,200 CHF spread over 200,000 CHF.
+    expect(a!.extraThousand[0]!.result).toMatchObject({ socialEur: Math.round(1000 * (0.12 - (0.011 * 148_200) / 200_000)), socialBasis: 'grenzen' })
+  })
+
   it('takes the basic tariff for each person of two single returns', () => {
     const [a] = analyse([year(2024, { filingType: 'einzel', twoSingle: true })])
     const tax = Math.round(incomeTax(50_000 + EXTRA_GROSS_EUR, 2024) - incomeTax(50_000, 2024))
@@ -92,15 +113,33 @@ describe('Was die Steuer gesenkt hat', () => {
   })
 
   it('takes the Kinderfreibetrag and a missing § 35a from today’s declaration, marked as declared', () => {
-    const declared = new Map([[2024, { provisionEur: null, extraordinaryEur: null, childAllowance: { allowanceEur: 9_600, childBenefitEur: 500 }, householdReductionEur: 300 }]])
-    const [a] = analyse([year(2024)], { declared })
+    const declared = new Map([[2024, { provisionEur: null, specialExpensesEur: null, extraordinaryEur: null, childAllowance: { allowanceEur: 9_600, childBenefitEur: 500 }, householdReductionEur: 300 }]])
+    // The assessed tax carries the Kindergeld added back and § 35a taken off.
+    const [a] = analyse([year(2024, { assessment: ASSESSED(2024, 500 - 300) })], { declared })
     const steps = a!.waterfall!.steps
     expect(steps.find((s) => s.key === 'kinderfreibetrag')?.source).toBe('erklaerung')
     expect(steps.find((s) => s.key === 'steuerermaessigung')).toEqual({ key: 'steuerermaessigung', amountEur: 300, source: 'erklaerung' })
   })
 
-  it('has no waterfall for two single returns', () => {
-    expect(analyse([year(2024, { filingType: 'einzel', twoSingle: true })])[0]!.waterfall).toBeNull()
+  it('has no waterfall for two single returns, and says why', () => {
+    expect(analyse([year(2024, { filingType: 'einzel', twoSingle: true })])[0]).toMatchObject({ waterfall: null, waterfallMissing: 'zweiErklaerungen', perHour: null })
+    expect(analyse([year(2024)])[0]!.waterfallMissing).toBeNull()
+  })
+
+  it('has no waterfall when the tariff does not give the assessed tax (Progressionsvorbehalt, capital income)', () => {
+    expect(analyse([year(2024, { assessment: ASSESSED(2024, 900) })])[0]).toMatchObject({ waterfall: null, waterfallMissing: 'tarifWeichtAb', perHour: null })
+  })
+
+  it('has no waterfall for a Bescheid without taxable income and tax', () => {
+    expect(analyse([year(2024, { assessment: { werbungskostenA: 2_000 } })])[0]).toMatchObject({ waterfall: null, waterfallMissing: 'ohneWerte' })
+  })
+
+  it('keeps the other Sonderausgaben apart from the Vorsorge: only they count as entered', () => {
+    const [a] = analyse([year(2024, { assessment: { ...ASSESSED(2024), sonderausgaben: 1_200 } })])
+    const w = a!.waterfall!
+    expect(w.steps.map((s) => s.key)).toEqual(['pauschbetrag', 'werbungskosten', 'vorsorge', 'sonderausgaben'])
+    const entered = w.steps.filter((s) => s.key === 'werbungskosten' || s.key === 'sonderausgaben').reduce((sum, s) => sum + s.amountEur, 0)
+    expect(w.enteredSavingEur).toBe(entered)
   })
 })
 
@@ -136,7 +175,7 @@ describe('the trends service', () => {
     const estimates = {
       getState: async () => ({ kind: 'spanne', provision: { from: 0, to: 0 }, specialExpenses: 0, breakdown: { childAllowance: { allowanceEur: 9_600, childBenefitEur: 500, used: true }, extraordinaryBurdenEur: 0, householdReductionEur: 0 } }),
     } as unknown as TaxEstimateService
-    const years = [year(2024)]
+    const years = [year(2024, { assessment: ASSESSED(2024, 500) })]
     const trends = await new YearHistoryTrendsService(new FakeOwlEffectRepository(), NO_DATA, activeTime, estimates).build(USER, { years, entries: buildYearHistory(years.map((g) => g.input)), couples: [] })
     expect(trends.analysis[0]!.perHour?.activeMinutes).toBe(60)
     expect(trends.analysis[0]!.waterfall!.steps.some((s) => s.key === 'kinderfreibetrag')).toBe(true)

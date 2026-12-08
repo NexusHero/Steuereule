@@ -4,6 +4,7 @@ import type { ActiveTimeRepository, ActiveTimeYear } from '../../src/active-time
 export class FakeActiveTimeRepository implements ActiveTimeRepository {
   private readonly minutes = new Map<string, Map<number, number>>()
   private readonly off = new Set<string>()
+  private readonly until = new Map<string, Date>()
 
   async isTracking(userId: string): Promise<boolean> {
     return !this.off.has(userId)
@@ -14,7 +15,12 @@ export class FakeActiveTimeRepository implements ActiveTimeRepository {
     else this.off.add(userId)
   }
 
-  async add(userId: string, year: number, minutes: number): Promise<void> {
+  async countedUntil(userId: string): Promise<Date | null> {
+    return this.until.get(userId) ?? null
+  }
+
+  async add(userId: string, year: number, minutes: number, countedUntil: Date): Promise<void> {
+    this.until.set(userId, countedUntil)
     const years = this.minutes.get(userId) ?? new Map<number, number>()
     years.set(year, (years.get(year) ?? 0) + minutes)
     this.minutes.set(userId, years)
@@ -26,5 +32,6 @@ export class FakeActiveTimeRepository implements ActiveTimeRepository {
 
   async deleteAll(userId: string): Promise<void> {
     this.minutes.delete(userId)
+    this.until.delete(userId)
   }
 }

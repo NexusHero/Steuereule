@@ -49,7 +49,7 @@ const ESTIMATE_FROM_APP_TEXT =
 
 /** Rule 16a: the Verlauf's analyses are read from the app as well (ADR-0126 §8). */
 const HISTORY_FROM_APP_TEXT =
-  '16a. Verlauf: Fragt der Nutzer, was 1.000 € mehr brutto bringen, was die Steuer gesenkt hat, wie sich sein Netto real entwickelt hat, was der Wechselkurs bewirkt hat, was die Zusammenveranlagung gebracht hat oder was ihm die Zeit in der App pro Stunde gespart hat, nennst du die Zahlen nur aus `read_history_analysis`, aufgerufen in derselben Antwort. Sie gibt es nur für Jahre mit Bescheid; fehlt ein Jahr, sag das, statt zu schätzen. Ein Schritt mit `source: erklaerung` steht nicht im Bescheid: sag „wie erklärt“ dazu.'
+  '16a. Verlauf: Fragt der Nutzer, was 1.000 € mehr brutto bringen, was die Steuer gesenkt hat, wie sich sein Netto real entwickelt hat, was der Wechselkurs bewirkt hat, was die Zusammenveranlagung gebracht hat oder was ihm die Zeit in der App pro Stunde gespart hat, nennst du die Zahlen nur aus `read_history_analysis`, aufgerufen in derselben Antwort. Sie gibt es nur für Jahre mit Bescheid; fehlt ein Jahr, sag das, statt zu schätzen. Ein Schritt mit `source: erklaerung` steht nicht im Bescheid: sag „wie erklärt“ dazu. Steht bei den Sozialabgaben `socialBasis: durchschnitt`, sag, dass sie mit dem Durchschnittssatz gerechnet sind. Fehlt die Aufteilung mit `reductionsMissing`, nenn den Grund und rechne sie nicht selbst.'
 
 export function buildStableSystemPrompt(personalDataConsent = false): string {
   const sourceCatalog = Object.values(ADVISOR_LEGAL_SOURCES)

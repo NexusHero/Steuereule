@@ -6,6 +6,7 @@ CREATE TABLE "AktiveZeit" (
     "userId" TEXT NOT NULL,
     "steuerjahr" INTEGER NOT NULL,
     "minuten" INTEGER NOT NULL DEFAULT 0,
+    "gezaehltBis" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 

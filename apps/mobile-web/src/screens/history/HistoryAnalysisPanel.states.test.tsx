@@ -39,7 +39,7 @@ const tableRows = () => {
 beforeEach(() => setWidth(0))
 
 describe('HistoryAnalysisPanel — a Bescheid year without the values', () => {
-  const EMPTY = withAnalysis([{ year: 2024, extraThousand: [], waterfall: null, exchangeRate: [], perHour: null }], {
+  const EMPTY = withAnalysis([{ year: 2024, extraThousand: [], waterfall: null, waterfallMissing: 'zweiErklaerungen', exchangeRate: [], perHour: null }], {
     real: { ...TRENDS.real!, years: TRENDS.real!.years.map((y) => ({ ...y, netto: null, nettoA: null, nettoB: null })) },
     couples: { points: [], unavailable: [] },
   })
@@ -61,6 +61,36 @@ describe('HistoryAnalysisPanel — a Bescheid year without the values', () => {
   it('says the analyses wait for a Bescheid when there is none', async () => {
     await open('gesenkt', withAnalysis([]))
     expect(text('verlauf-eule')).toContain('Sobald ein Bescheid da ist, rechne ich das hier aus.')
+  })
+})
+
+describe('HistoryAnalysisPanel — why a waterfall is missing, and what a figure rests on', () => {
+  const without = (waterfallMissing: 'tarifWeichtAb' | 'ohneWerte') => withAnalysis([{ ...BASE, waterfall: null, waterfallMissing, perHour: null }])
+
+  it('says the tariff does not give the assessed tax, for the waterfall and the saving per hour', async () => {
+    await open('gesenkt', without('tarifWeichtAb'))
+    expect(text('verlauf-auswertung-detail')).toContain('Die festgesetzte Steuer ergibt sich in diesem Jahr nicht allein aus dem Tarif')
+    fireEvent.click(screen.getByTestId('verlauf-auswertung-proStunde'))
+    expect(text('verlauf-auswertung-detail')).toContain('Eine Aufteilung wäre deshalb falsch.')
+  })
+
+  it('says the Bescheid lacks the values', async () => {
+    await open('gesenkt', without('ohneWerte'))
+    expect(text('verlauf-auswertung-detail')).toContain('Im Bescheid fehlen das zu versteuernde Einkommen oder die festgesetzte Steuer.')
+  })
+
+  it('says when the contributions are the average rate, and not when the ceilings were used', async () => {
+    await open('tausend', HISTORY_WITH_TRENDS)
+    expect(text('verlauf-auswertung-detail')).not.toContain('Durchschnittssatz')
+    fireEvent.click(screen.getByTestId('verlauf-person-B'))
+    expect(text('verlauf-auswertung-detail')).toContain('Sozialabgaben mit deinem Durchschnittssatz gerechnet')
+  })
+
+  it('names the other Sonderausgaben as a step of their own', async () => {
+    const waterfall = { ...BASE.waterfall!, steps: [...BASE.waterfall!.steps, { key: 'sonderausgaben' as const, amountEur: 90, source: 'bescheid' as const }] }
+    await open('gesenkt', withAnalysis([{ ...BASE, waterfall }]))
+    expect(text('verlauf-wasserfall-sonderausgaben')).toContain('Übrige Sonderausgaben')
+    expect(text('verlauf-wasserfall-vorsorge')).toContain('Vorsorge')
   })
 })
 

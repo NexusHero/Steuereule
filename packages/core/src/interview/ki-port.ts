@@ -113,13 +113,15 @@ export interface AdvisorHistoryAnalysisReading {
   readonly years: ReadonlyArray<{
     readonly year: number
     /** What 1.000 € more gross brings net, per person. */
-    readonly extraThousand: ReadonlyArray<{ readonly person: ReadingPerson; readonly extraEur: number; readonly incomeTaxEur: number; readonly soliEur: number; readonly churchTaxEur: number; readonly socialEur: number; readonly netEur: number }>
-    /** What lowered the tax, in the order of the law; `erklaerung` where the Bescheid has no line. */
+    readonly extraThousand: ReadonlyArray<{ readonly person: ReadingPerson; readonly extraEur: number; readonly incomeTaxEur: number; readonly soliEur: number; readonly churchTaxEur: number; readonly socialEur: number; readonly socialBasis: 'grenzen' | 'durchschnitt'; readonly netEur: number }>
+    /** What lowered the tax, in the order of the law; `erklaerung` where the Bescheid has no line. Null when `reductionsMissing` says why. */
     readonly reductions: {
       readonly withoutReductionsEur: number
       readonly assessedTaxEur: number
       readonly steps: ReadonlyArray<{ readonly key: string; readonly amountEur: number; readonly source: 'bescheid' | 'erklaerung' }>
     } | null
+    /** `zweiErklaerungen`, `ohneWerte`, or `tarifWeichtAb` (the tariff does not give the assessed tax); null with reductions. */
+    readonly reductionsMissing: string | null
     /** The household's net in the prices of `referenceYear`. */
     readonly realNet: { readonly nominalEur: number; readonly realEur: number; readonly referenceYear: number } | null
     readonly exchangeRate: ReadonlyArray<{ readonly person: ReadingPerson; readonly rate: number; readonly previousRate: number; readonly grossEur: number; readonly socialEur: number; readonly taxEur: number; readonly netEur: number }>

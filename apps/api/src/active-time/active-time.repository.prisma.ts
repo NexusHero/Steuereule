@@ -15,11 +15,16 @@ export class PrismaActiveTimeRepository implements ActiveTimeRepository {
     await this.prisma.activeTimeSetting.upsert({ where: { userId }, create: { userId, tracking }, update: { tracking } })
   }
 
-  async add(userId: string, year: number, minutes: number): Promise<void> {
+  async countedUntil(userId: string): Promise<Date | null> {
+    const latest = await this.prisma.activeTime.aggregate({ where: { userId }, _max: { countedUntil: true } })
+    return latest._max.countedUntil
+  }
+
+  async add(userId: string, year: number, minutes: number, countedUntil: Date): Promise<void> {
     await this.prisma.activeTime.upsert({
       where: { userId_taxYear: { userId, taxYear: year } },
-      create: { userId, taxYear: year, minutes },
-      update: { minutes: { increment: minutes } },
+      create: { userId, taxYear: year, minutes, countedUntil },
+      update: { minutes: { increment: minutes }, countedUntil },
     })
   }
 

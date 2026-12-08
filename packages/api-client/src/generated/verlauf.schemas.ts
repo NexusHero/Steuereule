@@ -1727,12 +1727,25 @@ export const PersonExtraThousandDtoPerson = {
   B: 'B',
 } as const;
 
+/**
+ * `grenzen`: with the ceilings of the insurances. `durchschnitt`: at the person’s average rate, because the year’s ceilings are not on record; above a ceiling the real figure is lower.
+ */
+export type ExtraThousandDtoSocialBasis = typeof ExtraThousandDtoSocialBasis[keyof typeof ExtraThousandDtoSocialBasis];
+
+
+export const ExtraThousandDtoSocialBasis = {
+  grenzen: 'grenzen',
+  durchschnitt: 'durchschnitt',
+} as const;
+
 export interface ExtraThousandDto {
   incomeTaxEur: number;
   soliEur: number;
   churchTaxEur: number;
-  /** Social contributions at the person’s average rate. */
+  /** Social contributions on the extra gross. */
   socialEur: number;
+  /** `grenzen`: with the ceilings of the insurances. `durchschnitt`: at the person’s average rate, because the year’s ceilings are not on record; above a ceiling the real figure is lower. */
+  socialBasis: ExtraThousandDtoSocialBasis;
   /** The extra gross the figure is for (1.000 €). */
   extraEur: number;
   /** What of the extra gross stays net. */
@@ -1754,6 +1767,7 @@ export const ReductionStepDtoKey = {
   pauschbetrag: 'pauschbetrag',
   werbungskosten: 'werbungskosten',
   vorsorge: 'vorsorge',
+  sonderausgaben: 'sonderausgaben',
   aussergewoehnlich: 'aussergewoehnlich',
   kinderfreibetrag: 'kinderfreibetrag',
   splitting: 'splitting',
@@ -1786,9 +1800,22 @@ export interface ReductionWaterfallDto {
   steps: ReductionStepDto[];
   /** The Bescheid’s festgesetzte Einkommensteuer. */
   assessedTaxEur: number;
-  /** What the entered items saved (Werbungskosten above the lump sum, Vorsorge, agB, § 35a). */
+  /** What the entered items saved (Werbungskosten above the lump sum, other Sonderausgaben, agB, § 35a). */
   enteredSavingEur: number;
 }
+
+/**
+ * Why there is no waterfall: two single returns, a Bescheid without taxable income and tax, or a tariff that does not give the assessed tax (Progressionsvorbehalt, capital income in the tariff …).
+ * @nullable
+ */
+export type YearAnalysisDtoWaterfallMissing = typeof YearAnalysisDtoWaterfallMissing[keyof typeof YearAnalysisDtoWaterfallMissing] | null;
+
+
+export const YearAnalysisDtoWaterfallMissing = {
+  zweiErklaerungen: 'zweiErklaerungen',
+  ohneWerte: 'ohneWerte',
+  tarifWeichtAb: 'tarifWeichtAb',
+} as const;
 
 export type PersonExchangeRateEffectDtoPerson = typeof PersonExchangeRateEffectDtoPerson[keyof typeof PersonExchangeRateEffectDtoPerson];
 
@@ -1832,10 +1859,15 @@ export interface YearAnalysisDto {
   /** Per person; empty without an exact gross wage and social contributions. */
   extraThousand: PersonExtraThousandDto[];
   /**
-     * Null for two single returns.
+     * Null when `waterfallMissing` says why.
      * @nullable
      */
   waterfall: ReductionWaterfallDto | null;
+  /**
+     * Why there is no waterfall: two single returns, a Bescheid without taxable income and tax, or a tariff that does not give the assessed tax (Progressionsvorbehalt, capital income in the tariff …).
+     * @nullable
+     */
+  waterfallMissing: YearAnalysisDtoWaterfallMissing;
   /** Per person with a Swiss wage this year and the year before. */
   exchangeRate: PersonExchangeRateEffectDto[];
   /** @nullable */

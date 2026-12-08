@@ -120,7 +120,7 @@ describe('verlauf_auswerten over MCP (ADR-0126 §8)', () => {
 
   it('returns the Verlauf’s analyses with the read scope, and audits the call', async () => {
     const audited: string[] = []
-    const reading = { years: [{ year: 2024, extraThousand: [], reductions: null, realNet: null, exchangeRate: [], splitting: { better: 'zusammen', advantageEur: 1500 }, perHour: null }] }
+    const reading = { years: [{ year: 2024, extraThousand: [], reductions: null, reductionsMissing: 'zweiErklaerungen', realNet: null, exchangeRate: [], splitting: { better: 'zusammen', advantageEur: 1500 }, perHour: null }] }
     const historyAnalysis = { read: vi.fn(async () => reading) }
     const deps = { historyAnalysis, audit: { append: async (e: { resource: string }) => void audited.push(e.resource) } }
     const { client } = await connectMcpTools(registerComparisonTools, { userId: 'u', assistant: { clientId: 'c', clientName: 'Claude', scopes: ['steuerdaten:read'] }, deps: deps as never })

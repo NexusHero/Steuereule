@@ -99,7 +99,8 @@ export class YearHistoryTrendsService {
           const child = breakdown?.childAllowance
           out.set(year, {
             // The lower end of the range: the step claims no more than the estimate is sure of.
-            provisionEur: state.provision.from + state.specialExpenses,
+            provisionEur: state.provision.from,
+            specialExpensesEur: state.specialExpenses,
             extraordinaryEur: breakdown?.extraordinaryBurdenEur ?? null,
             childAllowance: child?.used === true ? { allowanceEur: child.allowanceEur, childBenefitEur: child.childBenefitEur } : null,
             householdReductionEur: breakdown?.householdReductionEur ?? null,

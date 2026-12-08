@@ -22,6 +22,7 @@ import {
   realNetOf,
   reductionTotal,
   stepLabel,
+  waterfallMissingText,
   type AnalysisMetric,
 } from './historyAnalysis'
 import { durationText } from '../../lib/activeTime/duration'
@@ -175,10 +176,12 @@ function detailRows(data: YearHistoryResponseDto, entry: YearHistoryEntryDto, an
         { label: tr('verlauf.detail.sozialversicherung'), value: minus(extra.socialEur) },
         { label: tr('verlauf.auswertung.tausend.netto'), value: formatEuro(extra.netEur), sum: true, testID: 'verlauf-auswertung-summe' },
         note('belastung', tr('verlauf.auswertung.tausend.belastung', { quote: marginalBurden(extra) })),
+        // Without the year's ceilings the contributions are the average rate: the figure says so.
+        ...(extra.socialBasis === 'durchschnitt' ? [note('durchschnitt', tr('verlauf.auswertung.tausend.durchschnitt'))] : []),
       ]
     }
     case 'gesenkt':
-      return a.waterfall === null ? [note('zwei', tr('verlauf.auswertung.gesenkt.zweiErklaerungen'))] : [<Waterfall key="wf" waterfall={a.waterfall} />]
+      return a.waterfall === null ? [note('ohne', waterfallMissingText(a, tr))] : [<Waterfall key="wf" waterfall={a.waterfall} />]
     case 'splitting': {
       const point = coupleOf(data, year)
       if (point === null) return [note('keinPaar', tr('verlauf.auswertung.splitting.keinVergleich'))]
@@ -203,7 +206,7 @@ function detailRows(data: YearHistoryResponseDto, entry: YearHistoryEntryDto, an
     }
     case 'proStunde': {
       const perHour = a.perHour
-      if (perHour === null) return [note('zwei', tr('verlauf.auswertung.gesenkt.zweiErklaerungen'))]
+      if (perHour === null) return [note('ohne', waterfallMissingText(a, tr))]
       const rows: DetailPart[] = [
         { label: tr('verlauf.auswertung.proStunde.ersparnis'), value: formatEuro(perHour.savingEur) },
         { label: tr('verlauf.auswertung.proStunde.zeit'), value: perHour.activeMinutes === 0 ? '–' : durationText(perHour.activeMinutes, tr) },

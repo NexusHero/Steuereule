@@ -134,6 +134,18 @@ export function buildAnalysisChart(data: YearHistoryResponseDto, analysis: Analy
 /** `0,9365` for an exchange rate. */
 export const rateText = (rate: number): string => formatNumberIn(GERMAN, rate, { maximumFractionDigits: 4 })
 
+/** Why a Bescheid year has no waterfall, and with it no saving per hour (ADR-0126 §4). */
+export function waterfallMissingText(a: YearAnalysisDto, tr: TFunction): string {
+  switch (a.waterfallMissing) {
+    case 'tarifWeichtAb':
+      return tr('verlauf.auswertung.gesenkt.tarifWeichtAb')
+    case 'ohneWerte':
+      return tr('verlauf.auswertung.gesenkt.ohneWerte')
+    default:
+      return tr('verlauf.auswertung.gesenkt.zweiErklaerungen')
+  }
+}
+
 /** The step's name in the waterfall. */
 export function stepLabel(step: ReductionStepDto, tr: TFunction): string {
   switch (step.key) {
@@ -143,6 +155,8 @@ export function stepLabel(step: ReductionStepDto, tr: TFunction): string {
       return tr('verlauf.auswertung.schritt.werbungskosten')
     case 'vorsorge':
       return tr('verlauf.auswertung.schritt.vorsorge')
+    case 'sonderausgaben':
+      return tr('verlauf.auswertung.schritt.sonderausgaben')
     case 'aussergewoehnlich':
       return tr('verlauf.auswertung.schritt.aussergewoehnlich')
     case 'kinderfreibetrag':

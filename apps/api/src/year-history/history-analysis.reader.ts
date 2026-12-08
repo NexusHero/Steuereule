@@ -27,6 +27,7 @@ export function readingYearOf(a: YearAnalysis, history: YearHistory): ReadingYea
     year: a.year,
     extraThousand: a.extraThousand.map(({ person, result }) => ({ person, ...result })),
     reductions: a.waterfall === null ? null : { withoutReductionsEur: a.waterfall.withoutReductionsEur, assessedTaxEur: a.waterfall.assessedTaxEur, steps: a.waterfall.steps.map((s) => ({ ...s })) },
+    reductionsMissing: a.waterfallMissing,
     realNet: realNetOf(a.year, history, history.trends.real),
     exchangeRate: a.exchangeRate.map(({ person, rate, previousRate, result }) => ({ person, rate, previousRate, ...result })),
     splitting: splittingOf(a.year, history.trends.couples),

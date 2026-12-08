@@ -59,7 +59,7 @@ describe('useActiveTimeCounter', () => {
     expect(total(reports, '2025')).toBe(0)
   })
 
-  it('counts nothing when the user switched it off or is not signed in', async () => {
+  it('counts nothing when the user switched it off, is not signed in or is not on a work tab', async () => {
     const reports = recordReports()
     server.use(http.get('*/v1/aktive-zeit', () => HttpResponse.json({ tracking: false, years: [] })))
     const off = renderHookWithQuery(() => useActiveTimeCounter(2026, true))
