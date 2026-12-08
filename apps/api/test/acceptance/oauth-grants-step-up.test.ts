@@ -2,6 +2,8 @@
 // Before: any session cookie could consent without re-authentication, and the refresh token kept minting
 // access tokens after the victim changed the password. Now consent needs a fresh sign-in or a re-entered
 // password, and a password change ends every assistant connection of the account.
+// An assistant connection also ends 30 days after the sign-in that granted it, however often it is refreshed:
+// that sign-in carried the second factor (ADR-0117), the refresh does not (ADR-0052 amendment 13).
 // Real Postgres, real HTTP against `buildApp()`.
 import { createHash, randomBytes } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
@@ -121,5 +123,31 @@ describe('assistant connections and step-up (ADR-0106 D2/D5)', () => {
     expect(after.status).toBeGreaterThanOrEqual(400)
     expect(await prisma.oauthConsent.count({ where: { userId } })).toBe(0)
     expect(await prisma.oauthRefreshToken.count({ where: { userId } })).toBe(0)
+  })
+
+  it('refuses a refresh 30 days after the sign-in that granted the connection, and keeps it before', async () => {
+    const { cookie, userId } = await signUp('oauth-grant-lifetime@example.com')
+    const { clientId, refreshToken } = await connect(cookie)
+    const day = 24 * 60 * 60 * 1000
+
+    await prisma.oauthRefreshToken.updateMany({ where: { userId }, data: { authTime: new Date(Date.now() - 29 * day) } })
+    const young = await fetch(`${baseUrl}/api/auth/oauth2/token`, form({ grant_type: 'refresh_token', refresh_token: refreshToken, client_id: clientId, resource: resource() }))
+    expect(young.status).toBe(200)
+    const rotated = ((await young.json()) as { refresh_token: string }).refresh_token
+
+    // The rotated token carries the same sign-in time: rotating does not move the limit.
+    await prisma.oauthRefreshToken.updateMany({ where: { userId }, data: { authTime: new Date(Date.now() - 31 * day) } })
+    const old = await fetch(`${baseUrl}/api/auth/oauth2/token`, form({ grant_type: 'refresh_token', refresh_token: rotated, client_id: clientId, resource: resource() }))
+    expect(old.status).toBe(400)
+    expect(((await old.json()) as { error?: string }).error).toBe('invalid_grant')
+  })
+
+  it('refuses a refresh whose grant carries no sign-in time', async () => {
+    const { cookie, userId } = await signUp('oauth-grant-no-auth-time@example.com')
+    const { clientId, refreshToken } = await connect(cookie)
+    await prisma.oauthRefreshToken.updateMany({ where: { userId }, data: { authTime: null } })
+    const response = await fetch(`${baseUrl}/api/auth/oauth2/token`, form({ grant_type: 'refresh_token', refresh_token: refreshToken, client_id: clientId, resource: resource() }))
+    expect(response.status).toBe(400)
+    expect(((await response.json()) as { error?: string }).error).toBe('invalid_grant')
   })
 })

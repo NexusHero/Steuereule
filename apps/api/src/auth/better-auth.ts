@@ -32,6 +32,7 @@ import { withoutProviderTokens } from './provider-tokens.js'
 import { sessionListRedactionPlugin } from './session-list-redaction.js'
 import { CLIENT_IP_HEADER } from './client-ip.js'
 import { revokeOauthGrantsOnPasswordChangePlugin, stepUpPlugin } from './step-up.js'
+import { assistantGrantLifetimePlugin } from './assistant-grant-lifetime.js'
 import { enforceAccountSignInLimit, enforceVerifyPasswordAccountLimit } from './account-sign-in-limit.js'
 import {
   PASSWORD_RESET_ADDRESS_RULE,
@@ -100,7 +101,7 @@ export function resolveCookieSameSite(
 }
 
 /**
- * Self-registration of an MCP client (ADR-0052 amendment 7). A hosted assistant such as Claude.ai registers
+ * Self-registration of an MCP client (ADR-0052 amendment 13). A hosted assistant such as Claude.ai registers
  * from its own servers, so all its users share a few addresses: the limit is per address, not per person,
  * and must let a crowd of them in. A registration grants nothing, and one nobody approved is swept after a
  * week, so the limit only keeps the table from being flooded.
@@ -285,6 +286,8 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
       // Passkey, assistant consent and social linking need a fresh sign-in or a re-entered password (ADR-0106 D2).
       stepUpPlugin,
       revokeOauthGrantsOnPasswordChangePlugin,
+      // An assistant connection ends 30 days after the sign-in that granted it, however often it refreshes (ADR-0052 amendment 13).
+      assistantGrantLifetimePlugin,
       // The device list gets no session tokens (WEB-22).
       sessionListRedactionPlugin,
       // The private key is stored encrypted under BETTER_AUTH_SECRET (the default): a database read alone no
