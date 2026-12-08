@@ -59,6 +59,7 @@ const ORDINARY_CONTROLLERS: Readonly<Record<string, string>> = {
   SpeechController: 'Turns text the caller sends into audio (ADR-0115): it reads nothing of the account and changes nothing.',
   AdvisorController: 'The caller’s own conversations; the model providers get text only under the owl consent, which is not access for a third party to the account.',
   AssessmentController: 'The caller’s own Bescheid.',
+  NoticeRetrievalController: 'Retrieves the own Bescheid for the tax ID of the own profile into the own account (ADR-0128); nothing is handed to the caller beyond what the Bescheidprüfung shows.',
   AuthCapabilitiesController: 'Static.',
   BusinessController: 'The caller’s own books, except the GoBD data export, which is the whole book in one download and takes the step-up like the account export (audit 2026-12-02). The E-Bilanz goes to the tax office as the caller’s own filing, with a verified address (API-13); no access is created.',
   CapabilitiesController: 'Static.',

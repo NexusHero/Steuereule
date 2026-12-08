@@ -26,6 +26,8 @@ import type {
 
 import type {
   AssessmentResponseDto,
+  NoticeRetrievalResultDto,
+  NoticeRetrievalStateDto,
   PutAssessmentFieldDto,
   SetAppealDto,
   SetAppealOutcomeDto,
@@ -588,5 +590,216 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getAssessmentControllerSetAppealOutcomeMutationOptions(options), queryClient);
+    }
+
+export type noticeRetrievalControllerStateResponse200 = {
+  data: NoticeRetrievalStateDto
+  status: 200
+}
+
+export type noticeRetrievalControllerStateResponse401 = {
+  data: void
+  status: 401
+}
+
+export type noticeRetrievalControllerStateResponseSuccess = (noticeRetrievalControllerStateResponse200) & {
+  headers: Headers;
+};
+export type noticeRetrievalControllerStateResponseError = (noticeRetrievalControllerStateResponse401) & {
+  headers: Headers;
+};
+
+export const getNoticeRetrievalControllerStateUrl = (jahr: number,) => {
+
+
+
+
+  return `/v1/steuerjahre/${jahr}/bescheid/abholung`
+}
+
+export const noticeRetrievalControllerState = async (jahr: number, options?: Parameters<typeof httpClient>[1]): Promise<noticeRetrievalControllerStateResponseSuccess> => {
+
+  return httpClient<noticeRetrievalControllerStateResponseSuccess>(getNoticeRetrievalControllerStateUrl(jahr),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getNoticeRetrievalControllerStateQueryKey = (jahr: number,) => {
+    return [
+    `/v1/steuerjahre/${jahr}/bescheid/abholung`
+    ] as const;
+    }
+
+
+export const getNoticeRetrievalControllerStateQueryOptions = <TData = Awaited<ReturnType<typeof noticeRetrievalControllerState>>, TError = void>(jahr: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof noticeRetrievalControllerState>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getNoticeRetrievalControllerStateQueryKey(jahr);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof noticeRetrievalControllerState>>> = ({ signal }) => noticeRetrievalControllerState(jahr, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: jahr !== null && jahr !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof noticeRetrievalControllerState>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type NoticeRetrievalControllerStateQueryResult = NonNullable<Awaited<ReturnType<typeof noticeRetrievalControllerState>>>
+export type NoticeRetrievalControllerStateQueryError = void
+
+
+export function useNoticeRetrievalControllerState<TData = Awaited<ReturnType<typeof noticeRetrievalControllerState>>, TError = void>(
+ jahr: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof noticeRetrievalControllerState>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof noticeRetrievalControllerState>>,
+          TError,
+          Awaited<ReturnType<typeof noticeRetrievalControllerState>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useNoticeRetrievalControllerState<TData = Awaited<ReturnType<typeof noticeRetrievalControllerState>>, TError = void>(
+ jahr: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof noticeRetrievalControllerState>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof noticeRetrievalControllerState>>,
+          TError,
+          Awaited<ReturnType<typeof noticeRetrievalControllerState>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useNoticeRetrievalControllerState<TData = Awaited<ReturnType<typeof noticeRetrievalControllerState>>, TError = void>(
+ jahr: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof noticeRetrievalControllerState>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useNoticeRetrievalControllerState<TData = Awaited<ReturnType<typeof noticeRetrievalControllerState>>, TError = void>(
+ jahr: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof noticeRetrievalControllerState>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getNoticeRetrievalControllerStateQueryOptions(jahr,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type noticeRetrievalControllerRetrieveResponse200 = {
+  data: NoticeRetrievalResultDto
+  status: 200
+}
+
+export type noticeRetrievalControllerRetrieveResponse401 = {
+  data: void
+  status: 401
+}
+
+export type noticeRetrievalControllerRetrieveResponse422 = {
+  data: void
+  status: 422
+}
+
+export type noticeRetrievalControllerRetrieveResponse429 = {
+  data: void
+  status: 429
+}
+
+export type noticeRetrievalControllerRetrieveResponse503 = {
+  data: void
+  status: 503
+}
+
+export type noticeRetrievalControllerRetrieveResponseSuccess = (noticeRetrievalControllerRetrieveResponse200) & {
+  headers: Headers;
+};
+export type noticeRetrievalControllerRetrieveResponseError = (noticeRetrievalControllerRetrieveResponse401 | noticeRetrievalControllerRetrieveResponse422 | noticeRetrievalControllerRetrieveResponse429 | noticeRetrievalControllerRetrieveResponse503) & {
+  headers: Headers;
+};
+
+export const getNoticeRetrievalControllerRetrieveUrl = (jahr: number,) => {
+
+
+
+
+  return `/v1/steuerjahre/${jahr}/bescheid/abholung`
+}
+
+export const noticeRetrievalControllerRetrieve = async (jahr: number, options?: Parameters<typeof httpClient>[1]): Promise<noticeRetrievalControllerRetrieveResponseSuccess> => {
+
+  return httpClient<noticeRetrievalControllerRetrieveResponseSuccess>(getNoticeRetrievalControllerRetrieveUrl(jahr),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getNoticeRetrievalControllerRetrieveMutationKey = () => ['noticeRetrievalControllerRetrieve'] as const;
+
+export const getNoticeRetrievalControllerRetrieveMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof noticeRetrievalControllerRetrieve>>, TError,NoticeRetrievalControllerRetrieveMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof noticeRetrievalControllerRetrieve>>, TError,NoticeRetrievalControllerRetrieveMutationVariables, TContext> => {
+
+const mutationKey = getNoticeRetrievalControllerRetrieveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof noticeRetrievalControllerRetrieve>>, NoticeRetrievalControllerRetrieveMutationVariables> = (props) => {
+          const {jahr} = props ?? {};
+
+          return  noticeRetrievalControllerRetrieve(jahr,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type NoticeRetrievalControllerRetrieveMutationResult = NonNullable<Awaited<ReturnType<typeof noticeRetrievalControllerRetrieve>>>
+
+    export type NoticeRetrievalControllerRetrieveMutationError = void
+    export type NoticeRetrievalControllerRetrieveMutationVariables = {jahr: number}
+
+    export const useNoticeRetrievalControllerRetrieve = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof noticeRetrievalControllerRetrieve>>, TError,NoticeRetrievalControllerRetrieveMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof noticeRetrievalControllerRetrieve>>,
+        TError,
+        NoticeRetrievalControllerRetrieveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getNoticeRetrievalControllerRetrieveMutationOptions(options), queryClient);
     }
 

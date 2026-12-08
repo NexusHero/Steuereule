@@ -36,6 +36,7 @@ const CONTROLLERS_WITHOUT_MASK_WRITES: Readonly<Record<string, string>> = {
   WageTaxAllowanceController: 'Records that the user applied for a § 39a Freibetrag (#650); no mask field.',
   UnlockController: 'Stripe webhook; no mask field.',
   PrintoutController: 'Reads the return and starts a checkout; no mask field.',
+  NoticeRetrievalController: 'The Bescheid retrieved from the tax administration (ADR-0128) is a non-user writer: every value goes through ConfirmationService.write as the origin finanzamt, which sets the marking itself.',
   ReturnTransmissionController: 'Reads the filled return and transmits it (ADR-0127); no mask field.',
   ReceiptController: 'Documents. Taking a document’s values back restores them through ConfirmationService.restoreByAdvisor.',
   ReceiptParseController: 'Reading a document prepares owl drafts; moving it restores and applies through ConfirmationService.',

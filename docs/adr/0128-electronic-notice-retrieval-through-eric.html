@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ADR-0128 — Electronic retrieval of the Steuerbescheid through ERiC — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item is-active" href="index.html" aria-current="page"><span>Decisions</span></a></li><li><a class="nav-item" href="../documents.html"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+        <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Decision · ADR-0128</p>
+        <h1>Electronic retrieval of the Steuerbescheid through ERiC <span class="status status-ok">Accepted</span></h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#open-facts">Open facts, to confirm against the ERiC documentation</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#alternatives-considered">Alternatives considered</a></li></ul>
+      </header>
+      <article class="prose">
+<ul>
+<li><strong>Status:</strong> Accepted (the port, the switch and the placeholder source; the ERiC adapter is not built)</li>
+<li><strong>Date:</strong> 2026-12-08</li>
+<li><strong>Deciders:</strong> NexusHero (Product Owner), SteuerEule Engineering</li>
+<li><strong>Applies to:</strong> <code>apps/api/src/notice-retrieval/</code>, <code>apps/api/src/config/notice-retrieval.ts</code></li>
+<li><strong>Builds on:</strong> ADR-0098 §8 (Bescheid and its comparison with the filed return), ADR-0111 (the user wins), ADR-0121 (Belegabruf, origin <code>finanzamt</code>), ADR-0127 (electronic filing through ERiC), ADR-0102 (ports and adapters)</li>
+</ul>
+<h2 id="context"><a class="anchor" href="#context" aria-hidden="true" tabindex="-1">#</a>Context</h2>
+<p>The Bescheid of a year reaches the app in two ways today: the user types its figures or scans the
+letter. Both feed the same record, and the comparison with the filed return (ADR-0098 §8) runs on it.
+ADR-0127 prepared the electronic filing through ERiC, the library of the tax administration. The
+Product Owner asked what else can be prepared for the time the ERiC package is there. Of the
+candidates, the retrieval of the Bescheid has the largest use for the user and a target that already
+exists. Two others were set aside: official checks of tax number, tax ID and IBAN (the app checks
+these itself) and the official list of tax offices (the app has its own, tested list). The Belegabruf
+(ADR-0121) and the E-Bilanz (ADR-0101 §22) are already built up to the same edge.</p>
+<h2 id="decision"><a class="anchor" href="#decision" aria-hidden="true" tabindex="-1">#</a>Decision</h2>
+<ol>
+<li><strong>A third way into the same Bescheid.</strong> A retrieved Bescheid is written into the record
+the app already keeps. There is no second store of notices and no second comparison; typing and
+scanning stay.</li>
+<li><strong>A port, and behind it a source that says it is not there.</strong>
+<code>NoticeSource.retrieve(taxId, taxYear)</code> returns the assessed amounts by position, the date
+and the Erläuterungen, or nothing while the tax administration has no Bescheid to hand out. The
+module <code>notice-retrieval</code> owns the port (ADR-0102). The only source in this build is
+<code>UnavailableNoticeSource</code>, which fails with <code>NOTICE_RETRIEVAL_UNAVAILABLE</code>. No
+source makes a Bescheid up, not even for development. ERiC stays behind the port and can be
+exchanged.</li>
+<li><strong>Off by default, and invisible while off.</strong> The switch
+<code>ELSTER_NOTICE_RETRIEVAL_ENABLED</code> is off unless set. The retrieval is offered only with
+the switch on and a source that is there; <code>GET /v1/steuerjahre/:jahr/bescheid/abholung</code>
+says so, and while it says no the app shows nothing of it. In this build it says no whatever the
+switch says.</li>
+<li><strong>The user wins.</strong> Every retrieved value goes through the confirmation path as the
+origin <code>finanzamt</code>, the same origin and the same rule as the reports of the Belegabruf
+(ADR-0121 rule 3, ADR-0111). An open field is filled, unconfirmed and marked "Vom Finanzamt". A
+field that holds a value keeps it, and the retrieved value is offered beside it as a proposal on
+"Prüfen &amp; bestätigen". Nothing the user entered is overwritten.</li>
+<li><strong>On the user's request.</strong> <code>POST /v1/steuerjahre/:jahr/bescheid/abholung</code>
+retrieves once. There is no background run and no notification in this decision; both can follow as
+a second step, shaped like the background retrieval of the Belegabruf.</li>
+<li><strong>Only what the Bescheid can hold.</strong> An amount that is not whole euros or outside the
+range of its position is left out, not rounded. A date that is not an ISO date is left out.</li>
+<li><strong>Protection.</strong> A signed-in account is required; the retrieval is throttled per account
+with the ERiC limit and audited. It asks with the tax ID of the caller's own profile and writes into
+the caller's own account.</li>
+</ol>
+<h2 id="open-facts"><a class="anchor" href="#open-facts" aria-hidden="true" tabindex="-1">#</a>Open facts, to confirm against the ERiC documentation</h2>
+<p>These points are not verified. They are read off the ERiC documentation once the package is there,
+and this decision is amended with what it says.</p>
+<ul>
+<li>Whether the data of a Bescheid can be retrieved only for a return that was filed electronically by
+the same sender, with the retrieval requested at the time of filing. If so, the retrieval depends on
+ADR-0127 being in use for that year, and the send must carry that request.</li>
+<li>With which certificate the retrieval is made, and whether the operator's certificate of ADR-0127
+is sufficient.</li>
+<li>Which figures the data carries and how they map to the positions of ADR-0098 §8. The legacy
+figure <code>einnahmen</code> has no position of its own and is not filled by the port as defined.</li>
+<li>Whether the data states the date of the Bescheid, from which the appeal period is computed, and
+whether it includes the Erläuterungen.</li>
+<li>How long after the assessment the data stays retrievable, and whether a changed Bescheid replaces
+the first one.</li>
+</ul>
+<h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
+<ul>
+<li>Two routes exist. Until the adapter is there the state route answers that the retrieval is not
+available and the retrieval answers 503, on every deployment.</li>
+<li>The typed and the scanned Bescheid behave as before; their code is unchanged.</li>
+<li>A retrieved value that fills an open field is unconfirmed until the user confirms it, like every
+value of the origin <code>finanzamt</code>.</li>
+<li>With the adapter come: the mapping from the retrieved data to the positions, the button in the
+Bescheidprüfung, and the tax administration as a source in the record of processing and the DPIA. The generated
+client already holds the two routes.</li>
+<li>The architecture baseline has seven new module edges, all from <code>notice-retrieval</code>
+downwards.</li>
+</ul>
+<h2 id="alternatives-considered"><a class="anchor" href="#alternatives-considered" aria-hidden="true" tabindex="-1">#</a>Alternatives considered</h2>
+<ul>
+<li><strong>Put the retrieval into the Bescheid module.</strong> Rejected: the confirmation module
+already imports the Bescheid module, so the Bescheid module cannot use the confirmation path
+without a cycle. A module of its own above both, like the Belegabruf, avoids it.</li>
+<li><strong>Write the retrieved values directly and overwrite what was entered.</strong> Rejected by the
+Product Owner: the user wins, as for every other source.</li>
+<li><strong>Retrieve automatically in the background.</strong> Deferred by the Product Owner to a second
+step.</li>
+<li><strong>Prepare the official input checks and the official list of tax offices as well.</strong> Set
+aside: the app has both already, and ports whose shape is guessed without the documentation would
+have to be rebuilt.</li>
+</ul>
+
+      </article>
+      <p class="back"><a href="index.html">All decisions</a></p>
+      <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0127-electronic-filing-through-eric.html"><span class="eyebrow">Previous</span><span>ADR-0127</span></a></nav>
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

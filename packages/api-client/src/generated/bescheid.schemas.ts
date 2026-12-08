@@ -454,3 +454,28 @@ export interface SetAppealOutcomeDto {
   amount?: number | null;
 }
 
+export interface NoticeRetrievalStateDto {
+  /** Whether this deployment can retrieve the Steuerbescheid electronically (ADR-0128). Off, the app shows nothing of it and the retrieval answers 503. */
+  available: boolean;
+}
+
+/**
+ * `nicht-vorhanden`: the tax administration has no Bescheid of the year to hand out yet.
+ */
+export type NoticeRetrievalResultDtoStatus = typeof NoticeRetrievalResultDtoStatus[keyof typeof NoticeRetrievalResultDtoStatus];
+
+
+export const NoticeRetrievalResultDtoStatus = {
+  abgeholt: 'abgeholt',
+  'nicht-vorhanden': 'nicht-vorhanden',
+} as const;
+
+export interface NoticeRetrievalResultDto {
+  /** `nicht-vorhanden`: the tax administration has no Bescheid of the year to hand out yet. */
+  status: NoticeRetrievalResultDtoStatus;
+  /** Fields of the Bescheid that were open and now hold the retrieved value, unconfirmed, with the origin „Vom Finanzamt“. */
+  filled?: string[];
+  /** Fields that kept their value; the retrieved one is a proposal on „Prüfen & bestätigen“ (ADR-0111). */
+  proposed?: string[];
+}
+

@@ -5,6 +5,7 @@ import { ThrottlerModule } from '@nestjs/throttler'
 import { AccountModule } from './account/account.module.js'
 import { AssistantsModule } from './assistenten/assistenten.module.js'
 import { PrintoutModule } from './printout/printout.module.js'
+import { NoticeRetrievalModule } from './notice-retrieval/notice-retrieval.module.js'
 import { ReturnTransmissionModule } from './return-transmission/return-transmission.module.js'
 import { AuthModule } from './auth/auth.module.js'
 import { ReceiptModule } from './receipt/receipt.module.js'
@@ -107,6 +108,7 @@ import { DomainErrorFilter } from './common/domain-error.filter.js'
     MasterDataModule,
     PrintoutModule,
     ReturnTransmissionModule,
+    NoticeRetrievalModule,
     ChildrenModule,
     LinkModule,
     HouseholdModule,
