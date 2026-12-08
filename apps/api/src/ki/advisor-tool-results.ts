@@ -83,6 +83,10 @@ const TEMPLATES: Readonly<Record<string, (payload: Payload) => string>> = {
     const word = to < 0 ? 'Nachzahlung' : 'Erstattung'
     return from === to ? `${amount(from)} ${word}` : `${amount(from)} bis ${amount(to)} ${word}`
   },
+  read_history_analysis: (p) => {
+    const years = Array.isArray(p.years) ? p.years.length : 0
+    return years === 0 ? 'kein Jahr mit Bescheid' : plural(years, 'Jahr mit Bescheid', 'Jahre mit Bescheid')
+  },
   mark_interview_area: (p) => (p.status === 'not_applicable' ? 'trifft nicht zu' : p.status === 'open' ? 'wieder offen' : 'erledigt'),
 }
 

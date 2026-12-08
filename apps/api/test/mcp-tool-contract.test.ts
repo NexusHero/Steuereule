@@ -53,6 +53,7 @@ function everyDep(stand: (name: keyof McpDeps) => never, audit: AuditService): R
     business: stand('business'),
     years: stand('years'),
     prefill: stand('prefill'),
+    historyAnalysis: stand('historyAnalysis'),
   }
 }
 

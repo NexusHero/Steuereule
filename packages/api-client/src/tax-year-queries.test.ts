@@ -14,6 +14,8 @@ const UNAFFECTED_PATHS = [
   '/v1/account/export',
   '/v1/account/second-factor',
   '/v1/account/verification',
+  // ADR-0126 §6: minutes in the app, not tax data; the Verlauf reads them on its next fetch.
+  '/v1/aktive-zeit',
   '/v1/assistenten',
   '/v1/auth/capabilities',
   '/v1/belegabruf',

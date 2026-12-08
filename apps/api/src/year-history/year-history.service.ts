@@ -244,7 +244,7 @@ export class YearHistoryService {
       }
     })
     const insights = await this.insights.build(userId, { today, years: gathered, diffs, list })
-    const trends = await this.trends.build(userId, { years: gathered, entries: history, couples: insights.couples })
+    const trends = await this.trends.build(userId, { years: gathered, entries: history, couples: insights.couples, crossBorder: insights.groups.crossBorder })
     return { today, trends, years: history, list, openItems: openItems(gathered, diffs, list, today), diffs, maskLessons: maskLessons(gathered, diffs), ...insights }
   }
 

@@ -79,6 +79,7 @@ const ORDINARY_CONTROLLERS: Readonly<Record<string, string>> = {
   MasterDataController: 'Own master data.',
   McpController: 'An assistant acting inside a consent that was itself stepped up (/oauth2/consent); it creates no session, credential or link.',
   OAuthDiscoveryController: 'Static metadata.',
+  ActiveTimeController: 'The minutes of the own account in the app and their switch (ADR-0126 §6): nothing is handed out beyond a sum per year.',
   OwlModeController: 'Owl settings and the personal-data consent: future chat text goes to the named model providers, not to the caller, and nothing outlives the session (API-11 stays with the consent text).',
   PensionController: 'Own mask rows.',
   ReminderRunController: 'The scheduled reminder run, called by Cloud Scheduler with its OIDC token; no session.',

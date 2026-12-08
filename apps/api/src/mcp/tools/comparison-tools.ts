@@ -4,13 +4,24 @@ import { json } from '../tool-results.js'
 
 /**
  * Comparisons from the case itself (#548): joint against separate assessment from the recorded figures of
- * both persons, and this year beside the year before. Figures and names of masks and fields only.
+ * both persons, this year beside the year before, and the Verlauf's analyses of the Bescheid years (ADR-0126).
+ * Figures and names of masks and fields only.
  */
 export function registerComparisonTools(session: McpSession, deps: McpDeps): void {
   const { server, userId } = session
   const report = deps.report
-  if (!report) return
 
+  const history = deps.historyAnalysis
+  if (history) {
+    server.tool(
+      'verlauf_auswerten',
+      'Liest die Auswertungen des Verlaufs für jedes Jahr mit Bescheid, dieselben Zahlen wie in der App (ADR-0126): was 1.000 € mehr brutto je Person netto bringen (`extraThousand`; `socialBasis: durchschnitt` = Sozialabgaben mit dem Durchschnittssatz, weil die Beitragsbemessungsgrenzen des Jahres fehlen, oberhalb einer Grenze ist es weniger; `provisionDeductionEur` = so viel vom Mehrbrutto bleibt steuerfrei, weil die höheren Beiträge als Vorsorgeaufwendungen abziehbar sind, `null` = nicht eingerechnet), was die Steuer gesenkt hat in der Reihenfolge des Gesetzes (`reductions`; `source: erklaerung` = steht nicht im Bescheid, wie erklärt; die Schritte sind eine Aufteilung in dieser Reihenfolge, ein früherer wirkt wegen der Progression stärker; `reductionsMissing: tarifWeichtAb` = der Tarif ergibt die festgesetzte Steuer nicht, etwa wegen Progressionsvorbehalt, deshalb keine Aufteilung), das Netto in Preisen von `referenceYear` (`realNet`), was der Wechselkurs gegenüber dem Vorjahreskurs netto bewirkt hat (`exchangeRate`), den Vorteil der Zusammenveranlagung (`splitting`) und die Ersparnis der eingetragenen Abzüge (ohne Vorsorge aus der Lohnbescheinigung) pro Stunde aktiver Zeit in der App (`perHour`). Jahre ohne Bescheid fehlen. Nur Zahlen, keine Namen.',
+      {},
+      async () => json(await history.read(userId)),
+    )
+  }
+
+  if (!report) return
   server.tool(
     'veranlagung_vergleichen',
     'Vergleicht Zusammen- und Einzelveranlagung aus den erfassten Zahlen beider Personen (Schätzung der App), ohne dass du ein Einkommen des Partners angibst: beide Steuerbeträge, die Differenz und ob das Ergebnis eindeutig ist, oder warum kein Vergleich möglich ist (z. B. keine Person B). Nicht verwechseln: veranlagungsarten_vergleichen rechnet mit frei angegebenen Einkommen, dieses Werkzeug mit den erfassten Daten des Nutzers.',

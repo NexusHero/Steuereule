@@ -1,9 +1,12 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
-import { coupleAdvantageSeries, taxBalance, type CoupleAdvantageSeries, type CoupleComparison, type TaxBalance, type YearHistoryEntry } from '@steuereule/core'
+import { coupleAdvantageSeries, taxBalance, type CoupleAdvantageSeries, type CoupleComparison, type CrossBorderGroup, type TaxBalance, type YearHistoryEntry } from '@steuereule/core'
+import { ACTIVE_TIME_REPOSITORY, type ActiveTimeRepository } from '../active-time/active-time.repository.js'
 import { OWL_EFFECT_REPOSITORY, type OwlEffectRepository } from '../owl-effect/owl-effect.repository.js'
+import { TaxEstimateService } from '../tax-estimate/tax-estimate.service.js'
 import { HISTORY_REFERENCE_DATA, NO_HISTORY_REFERENCE_DATA, type HistoryReferenceData } from './history-reference-data.js'
 import { pensionRoomYears, refundWaitTrends, statisticsYears, unusualYears, type PensionRoomUnavailable, type PensionRoomYear, type RefundWaitTrend, type StatisticsYear, type UnusualYear } from './trends/position-trends.js'
 import { coldProgressionTrends, realFigures, taxRateTrends, type ColdProgressionTrend, type RealFigures, type TaxRateTrend } from './trends/tax-rate-trends.js'
+import { yearAnalyses, yearsNeedingDeclaration, type DeclaredExtras, type YearAnalysis } from './trends/year-analysis-trends.js'
 import type { GatheredYear } from './year-history.service.js'
 
 /** The insights across the years (ADR-0120): every one a pure function of the core over the facts the Verlauf gathered. */
@@ -20,12 +23,16 @@ export interface YearHistoryTrends {
   readonly pensionRoom: readonly PensionRoomYear[]
   /** Years without a room: the partner's contributions are not known. */
   readonly pensionRoomUnavailable: readonly PensionRoomUnavailable[]
+  /** The six analyses of every Bescheid year (ADR-0126). */
+  readonly analysis: readonly YearAnalysis[]
 }
 
 export interface TrendsContext {
   readonly years: readonly GatheredYear[]
   readonly entries: readonly YearHistoryEntry[]
   readonly couples: readonly CoupleComparison[]
+  /** The Swiss wages of the years, for the exchange-rate effect; null without any. */
+  readonly crossBorder?: CrossBorderGroup | null
 }
 
 /**
@@ -36,6 +43,8 @@ export interface TrendsContext {
 export class YearHistoryTrendsService {
   constructor(
     @Inject(OWL_EFFECT_REPOSITORY) private readonly owlEffects: OwlEffectRepository,
+    @Inject(ACTIVE_TIME_REPOSITORY) private readonly activeTime: ActiveTimeRepository,
+    @Inject(TaxEstimateService) private readonly estimates: TaxEstimateService,
     @Optional() @Inject(HISTORY_REFERENCE_DATA) private readonly reference: HistoryReferenceData = NO_HISTORY_REFERENCE_DATA,
   ) {}
 
@@ -43,7 +52,11 @@ export class YearHistoryTrendsService {
     const { years, entries, couples } = context
     const cpi = this.reference.consumerPriceIndex
     const pension = pensionRoomYears(years)
-    const effects = await this.owlEffects.listForUser(userId)
+    const [effects, activeYears, declared] = await Promise.all([
+      this.owlEffects.listForUser(userId),
+      this.activeTime.listForUser(userId),
+      this.declaredExtras(years),
+    ])
     return {
       taxRate: taxRateTrends(years, entries),
       real: realFigures(entries, cpi),
@@ -58,6 +71,45 @@ export class YearHistoryTrendsService {
       ),
       pensionRoom: pension.rooms,
       pensionRoomUnavailable: pension.unavailable,
+      analysis: yearAnalyses({
+        years,
+        entries,
+        couples,
+        crossBorder: context.crossBorder ?? null,
+        consumerPriceIndex: cpi,
+        activeMinutes: new Map(activeYears.map((a) => [a.year, a.minutes])),
+        declared,
+      }),
     }
+  }
+
+  /**
+   * What today's declaration of a Bescheid year adds where the Bescheid has no line (Kinderfreibetrag, and the
+   * Vorsorge, agB and § 35a a Bescheid entered by hand may lack): the Cockpit's estimate, read once per year
+   * that needs it (see yearsNeedingDeclaration).
+   */
+  private async declaredExtras(years: readonly GatheredYear[]): Promise<Map<number, DeclaredExtras>> {
+    const out = new Map<number, DeclaredExtras>()
+    await Promise.all(
+      yearsNeedingDeclaration(years).map(async ({ year, dataUserId }) => {
+        try {
+          const state = await this.estimates.getState(dataUserId, year)
+          if (state.kind !== 'spanne') return
+          const breakdown = state.breakdown
+          const child = breakdown?.childAllowance
+          out.set(year, {
+            // The lower end of the range: the step claims no more than the estimate is sure of.
+            provisionEur: state.provision.from,
+            specialExpensesEur: state.specialExpenses,
+            extraordinaryEur: breakdown?.extraordinaryBurdenEur ?? null,
+            childAllowance: child?.used === true ? { allowanceEur: child.allowanceEur, childBenefitEur: child.childBenefitEur } : null,
+            householdReductionEur: breakdown?.householdReductionEur ?? null,
+          })
+        } catch {
+          // A year without a tariff has no estimate; its waterfall takes what the Bescheid has.
+        }
+      }),
+    )
+    return out
   }
 }

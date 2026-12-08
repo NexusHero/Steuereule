@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest'
 import type { HistoryReferenceData } from '../src/year-history/history-reference-data.js'
 import { YearHistoryTrendsService } from '../src/year-history/year-history-trends.service.js'
 import type { GatheredYear, YearKind } from '../src/year-history/year-history.service.js'
+import { FakeActiveTimeRepository } from './fakes/fake-active-time.repository.js'
 import { FakeOwlEffectRepository } from './fakes/fake-owl-effect.repository.js'
+import { NO_TAX_ESTIMATE } from './fakes/no-tax-estimate.js'
 
 const USER = 'user-trends'
 const cpi: ConsumerPriceIndex = { source: 'Fixture', dataYear: 2025, finalThroughYear: 2024, index: { 2023: 100, 2024: 104, 2025: 106 } }
@@ -63,7 +65,7 @@ const years = [bescheidYear(2023, 60_000, 50_000, 1_300, 800, '2024-09-14'), bes
 const entries = buildYearHistory(years.map((g) => g.input))
 
 async function build(reference: HistoryReferenceData, owl = new FakeOwlEffectRepository()) {
-  return new YearHistoryTrendsService(owl, reference).build(USER, { years, entries, couples: [] })
+  return new YearHistoryTrendsService(owl, new FakeActiveTimeRepository(), NO_TAX_ESTIMATE, reference).build(USER, { years, entries, couples: [] })
 }
 
 describe('the § 39a hint of a joint return', () => {
@@ -73,13 +75,13 @@ describe('the § 39a hint of a joint return', () => {
     // A 3.000 and B 800 (positions of the Bescheid), 1.230 € lump sum each: only A is above it, by 1.770 €.
     const assessment = { ...input.filings[0]!.assessment!, werbungskostenA: 3_000, bruttoarbeitslohnA: 50_000, werbungskostenB: 800, bruttoarbeitslohnB: 40_000 }
     const year = gathered({ ...input, filings: [{ ...input.filings[0]!, assessment }] }, 'bescheid', { assessmentDate: '2025-03-01' })
-    const trends = await new YearHistoryTrendsService(new FakeOwlEffectRepository(), NO_DATA).build(USER, { years: [year], entries: buildYearHistory([year.input]), couples: [] })
+    const trends = await new YearHistoryTrendsService(new FakeOwlEffectRepository(), new FakeActiveTimeRepository(), NO_TAX_ESTIMATE, NO_DATA).build(USER, { years: [year], entries: buildYearHistory([year.input]), couples: [] })
     expect(trends.refundWaits[0]!.allowanceHint?.excess).toBe(1_770)
   })
 })
 
 describe('the room under the cap', () => {
-  const trendsOf = (year: GatheredYear) => new YearHistoryTrendsService(new FakeOwlEffectRepository(), NO_DATA).build(USER, { years: [year], entries: buildYearHistory([year.input]), couples: [] })
+  const trendsOf = (year: GatheredYear) => new YearHistoryTrendsService(new FakeOwlEffectRepository(), new FakeActiveTimeRepository(), NO_TAX_ESTIMATE, NO_DATA).build(USER, { years: [year], entries: buildYearHistory([year.input]), couples: [] })
   const cap = getTaxYearParameters(2024).provision.maxPensionProvisionEur
 
   it('is doubled for every joint return, also where the partner’s figures are not kept', async () => {
@@ -114,7 +116,7 @@ describe('the statistics before filing', () => {
     const base = openYear(2025, 40_000, { fahrtweg: 300, homeoffice: 200, arbeitsmittel: 100, sonstiges: 0 })
     const input: YearHistoryInput = { ...base.input, filings: [{ ...base.input.filings[0]!, estimate: null }] }
     const year = gathered(input, 'offen', {})
-    const { statistics } = await new YearHistoryTrendsService(new FakeOwlEffectRepository(), { consumerPriceIndex: null, workExpenseAverages: averages }).build(USER, { years: [year], entries: buildYearHistory([input]), couples: [] })
+    const { statistics } = await new YearHistoryTrendsService(new FakeOwlEffectRepository(), new FakeActiveTimeRepository(), NO_TAX_ESTIMATE, { consumerPriceIndex: null, workExpenseAverages: averages }).build(USER, { years: [year], entries: buildYearHistory([input]), couples: [] })
     expect(statistics).toMatchObject([{ year: 2025, hints: [{ person: 'A', grossWage: 40_000, workExpenses: 600, average: 1_800 }] }])
   })
 })
@@ -125,7 +127,7 @@ describe('special expenses and extraordinary burdens of an open year', () => {
     const input: YearHistoryInput = { ...open.input, filings: [{ ...open.input.filings[0]!, estimate: { ...open.input.filings[0]!.estimate!, specialExpensesEur: 4_000, extraordinaryBurdensEur: 2_500 } }] }
     const year = gathered(input, 'offen', {})
     const gatheredYears = [...[2023, 2024].map((y) => bescheidYear(y, 60_000, 50_000, 1_300, 800, `${y + 1}-05-01`)), year]
-    const trends = await new YearHistoryTrendsService(new FakeOwlEffectRepository(), NO_DATA).build(USER, { years: gatheredYears, entries: buildYearHistory(gatheredYears.map((g) => g.input)), couples: [] })
+    const trends = await new YearHistoryTrendsService(new FakeOwlEffectRepository(), new FakeActiveTimeRepository(), NO_TAX_ESTIMATE, NO_DATA).build(USER, { years: gatheredYears, entries: buildYearHistory(gatheredYears.map((g) => g.input)), couples: [] })
     const found = trends.unusualPositions.find((y) => y.year === 2025)?.positions ?? []
     // Earlier Bescheide state 300 € Sonderausgaben and no extraordinary burdens: 4.000 is far above, 2.500 has nothing to compare with.
     expect(found.map((p) => [p.position, p.value, p.median])).toEqual([['sonderausgaben', 4_000, 300]])

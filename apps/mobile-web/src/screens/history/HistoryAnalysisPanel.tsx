@@ -1,0 +1,262 @@
+import { useState, type ReactElement } from 'react'
+import { Pressable, ScrollView, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { useTranslation } from 'react-i18next'
+import { useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
+import type { ReductionWaterfallDto, YearHistoryEntryDto, YearHistoryResponseDto } from '@steuereule/api-client'
+import { formatEuro } from '@steuereule/core'
+import { APP_NS } from '../../i18n/resources'
+import { HistoryChart, SegmentSwatch } from './HistoryChart'
+import { LabelValueRows, type LabelValueRow } from './LabelValueRows'
+import { RealFigureLine } from './HistoryTrendLines'
+import { analysisDetail, analysisLegend, analysisPerson, analysisSentence, analysisTable, buildAnalysisChart, hasAnalysis, reductionTotal, stepLabel, type AnalysisMetric, type DetailPart } from './historyAnalysis'
+import type { HistoryPerson } from './historyFormat'
+import { historyStyles } from './historyStyles'
+
+export interface HistoryAnalysisPanelProps {
+  readonly data: YearHistoryResponseDto
+  readonly analysis: AnalysisMetric
+  readonly person: HistoryPerson
+  readonly selectedYear: number
+  readonly onSelectYear: (year: number) => void
+}
+
+/** One of the six analyses of the Bescheid years (ADR-0126): the chart over the years, the picked year, the owl's sentence. */
+export function HistoryAnalysisPanel({ data, analysis, person, selectedYear, onSelectYear }: HistoryAnalysisPanelProps) {
+  const bp = useBreakpoint()
+  const t = useTheme()
+  const s = makeStyles(t)
+  const { t: tr } = useTranslation(APP_NS)
+  const [tableOpen, setTableOpen] = useState(false)
+  const who = analysisPerson(analysis, person)
+  const twoPeople = data.years.some((y) => y.persons.includes('B'))
+  const model = buildAnalysisChart(data, analysis, person)
+  const years = data.years
+  const entry = years.find((y) => y.year === selectedYear) ?? years[years.length - 1]!
+  const range = `${years[0]!.year}–${years[years.length - 1]!.year}`
+  const title = `${tr(`verlauf.auswertung.${analysis}.titel`)}${who === 'beide' || !twoPeople ? '' : ` · ${tr(`verlauf.person.${who}`)}`}`
+
+  const chartCard = (
+    <View style={s.card} testID="verlauf-auswertung-karte">
+      <Text style={s.cardTitle} accessibilityRole="header" testID="verlauf-karte-titel">
+        {title}
+      </Text>
+      <Text style={s.sub}>{tr(`verlauf.auswertung.${analysis}.sub`)}</Text>
+      {person === 'beide' && who !== 'beide' && twoPeople ? (
+        <Text style={s.hint} testID="verlauf-hinweis-person">
+          {tr('verlauf.auswertung.hinweisPerson')}
+        </Text>
+      ) : null}
+      {person !== 'beide' && who === 'beide' ? (
+        <Text style={s.hint} testID="verlauf-hinweis-haushalt">
+          {tr('verlauf.hinweisHaushalt')}
+        </Text>
+      ) : null}
+      <HistoryChart
+        model={model}
+        selectedYear={entry.year}
+        onSelectYear={onSelectYear}
+        accessibilityLabel={tr('verlauf.chart.a11y', { titel: title, zeitraum: range })}
+        height={bp === 's' ? 230 : 260}
+        testID="verlauf-diagramm"
+      />
+      <AnalysisLegend analysis={analysis} />
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: tableOpen }} onPress={() => setTableOpen((v) => !v)} style={s.tableToggle} testID="verlauf-datentabelle-umschalten">
+        <Text style={s.link}>{tableOpen ? `▾ ${tr('verlauf.datentabelle.zu')}` : `▸ ${tr('verlauf.datentabelle.auf')}`}</Text>
+      </Pressable>
+      {tableOpen ? <AnalysisTable data={data} analysis={analysis} person={who} /> : null}
+    </View>
+  )
+  const detail = <AnalysisDetail data={data} entry={entry} analysis={analysis} person={who} />
+  const owl = (
+    <View style={s.owlBox} testID="verlauf-eule">
+      <Text style={s.owlLabel}>{tr('verlauf.eule.label')}</Text>
+      <Text style={s.owlText}>{analysisSentence(data, analysis, person, tr)}</Text>
+    </View>
+  )
+  if (bp !== 'l') {
+    return (
+      <>
+        {chartCard}
+        {detail}
+        {owl}
+      </>
+    )
+  }
+  return (
+    <View style={s.raster}>
+      <View style={s.rasterMain}>{chartCard}</View>
+      <View style={s.rasterSide}>
+        {detail}
+        {owl}
+      </View>
+    </View>
+  )
+}
+
+function AnalysisLegend({ analysis }: { readonly analysis: AnalysisMetric }) {
+  const t = useTheme()
+  const s = makeStyles(t)
+  const { t: tr } = useTranslation(APP_NS)
+  const legend = analysisLegend(analysis)
+  if (legend === 'keine') return null
+  if (legend === 'segmente') {
+    return (
+      <View style={s.legend}>
+        {(['netto', 'steuern', 'sozialversicherung'] as const).map((k) => (
+          <View key={k} style={s.legendItem}>
+            <SegmentSwatch kind={k} />
+            <Text style={s.legendText}>{tr(`verlauf.segment.${k}`)}</Text>
+          </View>
+        ))}
+      </View>
+    )
+  }
+  return (
+    <View style={s.legend}>
+      <View style={s.legendItem}>
+        <SegmentSwatch kind="netto" />
+        <Text style={s.legendText}>{tr('verlauf.auswertung.legende.real')}</Text>
+      </View>
+      <View style={s.legendItem}>
+        <View style={s.legendLine} />
+        <Text style={s.legendText}>{tr('verlauf.auswertung.legende.nominal')}</Text>
+      </View>
+    </View>
+  )
+}
+
+/** The picked year: consecutive figures are one list, a note or a built view stands between two lists. */
+function AnalysisDetail({ data, entry, analysis, person }: { readonly data: YearHistoryResponseDto; readonly entry: YearHistoryEntryDto; readonly analysis: AnalysisMetric; readonly person: HistoryPerson }) {
+  const t = useTheme()
+  const s = makeStyles(t)
+  const { t: tr } = useTranslation(APP_NS)
+  const assessed = hasAnalysis(data, entry.year)
+  const out: ReactElement[] = []
+  let run: LabelValueRow[] = []
+  const flush = () => {
+    if (run.length > 0) out.push(<LabelValueRows key={`rows-${out.length}`} rows={run} style={s.detailRows} />)
+    run = []
+  }
+  const built = (part: Exclude<DetailPart, { kind: 'row' }>): ReactElement => {
+    if (part.kind === 'waterfall') return <Waterfall key="wasserfall" waterfall={part.waterfall} />
+    if (part.kind === 'coldProgression') return <RealFigureLine key="kalt" data={data} year={part.year} />
+    return (
+      <Text key={part.key} style={s.muted}>
+        {part.text}
+      </Text>
+    )
+  }
+  for (const part of analysisDetail(data, entry, analysis, person, tr)) {
+    if (part.kind === 'row') {
+      run.push(part.row)
+    } else {
+      flush()
+      out.push(built(part))
+    }
+  }
+  flush()
+  return (
+    <View style={s.detail} testID="verlauf-auswertung-detail">
+      <View style={s.detailHead}>
+        <Text style={s.detailYear}>{entry.year}</Text>
+        <Text style={[s.pill, assessed ? s.pillBescheid : s.pillOffen]}>{tr(assessed ? 'verlauf.stufe.bescheid' : 'verlauf.auswertung.stufeOhne')}</Text>
+      </View>
+      {out}
+    </View>
+  )
+}
+
+/**
+ * What lowered the tax, as a waterfall in the order of the law (ADR-0126 §2): from the tax without any step down to
+ * the assessed tax, each step a bar of its share. A step the Bescheid has no line for says „wie erklärt“.
+ */
+function Waterfall({ waterfall }: { readonly waterfall: ReductionWaterfallDto }) {
+  const t = useTheme()
+  const s = makeStyles(t)
+  const { t: tr } = useTranslation(APP_NS)
+  const start = Math.max(waterfall.withoutReductionsEur, 1)
+  let remaining = waterfall.withoutReductionsEur
+  const width = (n: number) => `${Math.max(0, Math.min(100, (n / start) * 100))}%` as const
+  return (
+    <View role="list" style={s.waterfall} testID="verlauf-wasserfall">
+      <WaterfallRow label={tr('verlauf.auswertung.gesenkt.ohne')} value={formatEuro(waterfall.withoutReductionsEur)} bar={{ left: '0%', width: '100%' }} strong />
+      {waterfall.steps.map((step) => {
+        remaining -= step.amountEur
+        const label = step.source === 'erklaerung' ? tr('verlauf.auswertung.gesenkt.wieErklaert', { schritt: stepLabel(step, tr) }) : stepLabel(step, tr)
+        return <WaterfallRow key={step.key} label={label} value={`− ${formatEuro(step.amountEur)}`} bar={{ left: width(remaining), width: width(step.amountEur) }} step testID={`verlauf-wasserfall-${step.key}`} />
+      })}
+      <WaterfallRow label={tr('verlauf.auswertung.gesenkt.festgesetzt')} value={formatEuro(waterfall.assessedTaxEur)} bar={{ left: '0%', width: width(waterfall.assessedTaxEur) }} strong />
+      <Text style={s.muted}>{tr('verlauf.auswertung.gesenkt.summe', { betrag: formatEuro(reductionTotal(waterfall.steps)) })}</Text>
+    </View>
+  )
+}
+
+function WaterfallRow({ label, value, bar, strong = false, step = false, testID }: { readonly label: string; readonly value: string; readonly bar: { readonly left: `${number}%`; readonly width: `${number}%` }; readonly strong?: boolean; readonly step?: boolean; readonly testID?: string }) {
+  const t = useTheme()
+  const s = makeStyles(t)
+  return (
+    <View role="listitem" style={s.waterfallRow} testID={testID}>
+      <View style={s.line}>
+        <Text style={[s.lineLabel, strong ? s.strong : null]}>{label}</Text>
+        <Text style={[s.lineValue, strong ? s.strong : null]}>{value}</Text>
+      </View>
+      <View style={s.track} aria-hidden>
+        <View style={[s.bar, step ? s.barStep : s.barTotal, { left: bar.left, width: bar.width }]} />
+      </View>
+    </View>
+  )
+}
+
+/** The numbers behind the chart (ADR-0098 Umsetzung 3): every chart has one. */
+function AnalysisTable({ data, analysis, person }: { readonly data: YearHistoryResponseDto; readonly analysis: AnalysisMetric; readonly person: HistoryPerson }) {
+  const t = useTheme()
+  const s = makeStyles(t)
+  const { t: tr } = useTranslation(APP_NS)
+  const { heads, rows } = analysisTable(data, analysis, person, tr)
+  return (
+    <ScrollView horizontal>
+      <View role="table" accessibilityLabel={tr('verlauf.datentabelle.a11y', { titel: tr(`verlauf.auswertung.${analysis}.titel`) })} testID="verlauf-datentabelle">
+        <View role="row" style={s.dataRow}>
+          {heads.map((h) => (
+            <Text key={h} role="columnheader" style={[s.dataCell, s.dataHead]}>
+              {h}
+            </Text>
+          ))}
+        </View>
+        {rows.map((r) => (
+          <View key={r[0]} role="row" style={s.dataRow}>
+            {r.map((c, i) => (
+              <Text key={heads[i]} role={i === 0 ? 'rowheader' : 'cell'} style={s.dataCell}>
+                {c}
+              </Text>
+            ))}
+          </View>
+        ))}
+      </View>
+    </ScrollView>
+  )
+}
+
+function makeStyles(t: UiTheme) {
+  const base = historyStyles(t)
+  const raster: ViewStyle = { flexDirection: 'row', gap: t.space.s4, alignItems: 'flex-start' }
+  const rasterMain: ViewStyle = { flex: 1, minWidth: 0 }
+  const rasterSide: ViewStyle = { width: 300, gap: t.space.s3 }
+  const legend: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.s3, rowGap: 4 }
+  const legendItem: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 5 }
+  const legendText: TextStyle = { ...t.type.caption, color: t.color.tinte2 }
+  const legendLine: ViewStyle = { width: 14, height: 0, borderTopWidth: 2, borderTopColor: t.color.tinte }
+  const tableToggle: ViewStyle = { minHeight: 36, justifyContent: 'center', alignSelf: 'flex-start' }
+  const link: TextStyle = { ...t.type.small, color: t.color.kiTinte }
+  const dataRow: ViewStyle = { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: t.color.linieWeich }
+  const dataCell: TextStyle = { ...t.type.meta, color: t.color.tinte, width: 112, paddingHorizontal: t.space.s2, paddingVertical: 6, fontVariant: ['tabular-nums'] }
+  const dataHead: TextStyle = { color: t.color.tinte2, fontWeight: t.weight.schwer }
+  const waterfall: ViewStyle = { gap: t.space.s2 }
+  const waterfallRow: ViewStyle = { gap: 4 }
+  const track: ViewStyle = { height: 8, borderRadius: 4, backgroundColor: t.color.linieWeich, overflow: 'hidden' }
+  const bar: ViewStyle = { position: 'absolute', top: 0, bottom: 0, borderRadius: 4 }
+  // What stays with the household is lime (Graphit); the tax is ink.
+  const barStep: ViewStyle = { backgroundColor: t.color.funke, borderWidth: 1, borderColor: t.color.tinte2 }
+  const barTotal: ViewStyle = { backgroundColor: t.color.tinte2 }
+  return { ...base, raster, rasterMain, rasterSide, legend, legendItem, legendText, legendLine, tableToggle, link, dataRow, dataCell, dataHead, waterfall, waterfallRow, track, bar, barStep, barTotal }
+}

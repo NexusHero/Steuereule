@@ -33,6 +33,10 @@ export interface CrossBorderYear {
   readonly period: string
   readonly grossChf: number
   readonly grossEur: number
+  /** The employee's contributions of the Lohnausweis: Ziffer 9 (AHV, IV, EO, ALV, NBU) and Ziffer 10 (pension fund). */
+  readonly socialChf: number
+  /** The part of them deducted as basic pension: AHV, IV and the BVG-Obligatorium (N-Gre Zeile 85). */
+  readonly pensionChf: number
   /** The change of the rate to the year before in %: what the euro figure moved by the rate alone. */
   readonly rateChangePercent: number | null
   readonly withholdingTaxChf: number
@@ -67,6 +71,8 @@ export function crossBorderGroup(years: readonly CrossBorderYearFacts[]): CrossB
         period: s.period,
         grossChf: amounts.chf.z23,
         grossEur,
+        socialChf: s.nGre.ahvContributionsChf + (s.nGre.pkArbeitnehmerGesamtChf ?? s.nGre.pkArbeitnehmerChf),
+        pensionChf: amounts.chf.z85,
         rateChangePercent: previous === undefined ? null : round1((s.nGre.rate / previous.rate - 1) * 100),
         withholdingTaxChf: s.nGre.withholdingTaxChf,
         creditedEur: Math.round(amounts.eur.z25),

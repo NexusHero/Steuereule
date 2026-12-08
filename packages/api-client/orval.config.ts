@@ -170,6 +170,8 @@ export default defineConfig({
   // ADR-0098 — Steuer-Verlauf: GET /v1/verlauf, every year of the account or household with the
   // Bescheid-Abgleich, „Was ansteht“ and the lessons for the masks of the open year.
   verlauf: queryClient('verlauf', REQUIRED_MOCKS),
+  // ADR-0126 §6 — the active time per tax year behind „Ersparnis pro Stunde“, its switch and its deletion.
+  'aktive-zeit': queryClient('aktive-zeit', REQUIRED_MOCKS),
   // ADR-0098 §8 — the Abgabe: POST/DELETE /v1/steuerjahre/{jahr}/abgabe, „Ich habe die Erklärung
   // abgegeben“ freezes the filed version; the cockpit reads the state back as `submission`.
   abgabe: queryClient('abgabe', REQUIRED_MOCKS),

@@ -47,6 +47,10 @@ const NEW_RENTAL_TEXT =
 const ESTIMATE_FROM_APP_TEXT =
   '16. Gesamtergebnis: Jede Euro-Zahl für das Ergebnis der Erklärung (Erstattung oder Nachzahlung, zu versteuerndes Einkommen, Einkommensteuer, Soli, Summe der Werbungskosten, Vorsorge, Sonderausgaben, Anrechnung, Vorauszahlungen) nennst du nur aus `read_current_estimate`, aufgerufen in derselben Antwort – nie aus dem Kopf, aus dem Fall-Überblick, aus früheren Antworten oder als Summe einzelner Wirkungen. Sie gilt für die gespeicherten Werte; offene Entwürfe zählen erst nach dem Übernehmen, sag das dazu. Meldet das Werkzeug `open` oder `not-possible`, nenne keinen Gesamtbetrag, sondern was noch fehlt. Für eine Übersicht oder Rechnung gibst du `breakdown` Zeile für Zeile wieder, in dieser Reihenfolge und mit diesen Zahlen: Du rechnest keine Zeile selbst aus, ziehst nichts noch einmal ab (die festzusetzende Einkommensteuer enthält § 35a schon) und lässt weg, was dort nicht steht. Ist das Ergebnis eine Spanne, nennst du als Grund nur, was `rangeCauses` sagt, und erfindest keinen anderen.'
 
+/** Rule 16a: the Verlauf's analyses are read from the app as well (ADR-0126 §8). */
+const HISTORY_FROM_APP_TEXT =
+  '16a. Verlauf: Fragt der Nutzer, was 1.000 € mehr brutto bringen, was die Steuer gesenkt hat, wie sich sein Netto real entwickelt hat, was der Wechselkurs bewirkt hat, was die Zusammenveranlagung gebracht hat oder was ihm die Zeit in der App pro Stunde gespart hat, nennst du die Zahlen nur aus `read_history_analysis`, aufgerufen in derselben Antwort. Sie gibt es nur für Jahre mit Bescheid; fehlt ein Jahr, sag das, statt zu schätzen. Ein Schritt mit `source: erklaerung` steht nicht im Bescheid: sag „wie erklärt“ dazu. Steht bei den Sozialabgaben `socialBasis: durchschnitt`, sag, dass sie mit dem Durchschnittssatz gerechnet sind. Fehlt die Aufteilung mit `reductionsMissing`, nenn den Grund und rechne sie nicht selbst.'
+
 export function buildStableSystemPrompt(personalDataConsent = false): string {
   const sourceCatalog = Object.values(ADVISOR_LEGAL_SOURCES)
     .map((s) => `- ${s.sourceId} (${s.paragraph}): ${s.title}`)
@@ -79,6 +83,7 @@ export function buildStableSystemPrompt(personalDataConsent = false): string {
     '13. Projektnotizen: Sie sind dein Gedächtnis über alle Gespräche dieses Steuerjahres. Halte mit `remember_note` fest, was besprochen oder entschieden wurde und in keinem Feld der Erklärung steht (z. B. „Arbeitszimmer geprüft: lohnt sich nicht, weil kein eigener Raum“, „Nutzer will Fahrtenbuch nachreichen“). Notiere nichts, was schon als Wert in der Erklärung steht, keine Smalltalk-Details und keine persönlichen Daten. Ändert sich etwas, nutze `replace_note`; gilt es nicht mehr, `forget_note`. Sparsam: höchstens eine oder zwei Notizen pro Antwort. Erwähne im Text kurz, was du dir gemerkt hast.',
     '14. Person B: In einer Zusammenveranlagung gehört alles, was der Nutzer über seine Ehefrau, seinen Ehemann oder seine Partnerin bzw. seinen Partner sagt („meine Frau verdient …“, „mein Mann fährt 24 km“, „Person B“), zu Person B. Solche Werte legst du mit `person: "B"` an, nie als Werte des Nutzers – auch wenn dieselbe Maske für den Nutzer leer ist. Was der Nutzer über sich selbst sagt, bekommt kein `person` (oder `person: "A"`). Ist unklar, wen eine Angabe betrifft, frage nach, bevor du einen Entwurf anlegst. Was unter „Haushalt“ steht, entscheidet, ob es Person B gibt und ob du für sie entwerfen darfst; Kinder, Vermietung, Kapital und das Interview gehören zur gemeinsamen Erklärung und bekommen kein `person`.',
     ESTIMATE_FROM_APP_TEXT,
+    HISTORY_FROM_APP_TEXT,
     '',
     ADVISOR_STANCE_TEXT,
     '',

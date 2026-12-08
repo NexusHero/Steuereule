@@ -37,6 +37,7 @@ export const TOOL_LABELS: Readonly<Record<string, string>> = {
   mark_interview_area: 'Hake einen Bereich des Interviews ab …',
   request_personal_data_consent: 'Bitte um die Einwilligung für persönliche Daten …',
   read_current_estimate: 'Lese die aktuelle Schätzung der App …',
+  read_history_analysis: 'Lese die Auswertungen im Verlauf …',
 }
 
 export interface RejectedDraft {
@@ -58,7 +59,10 @@ export const draftKey = (draft: Pick<AdvisorActionProposal, 'screen' | 'field' |
 /** The euro figures of `read_current_estimate`; naming them in the answer is backed by the app's own estimate. */
 export const ESTIMATE_FIGURE_KEYS = ['fromEur', 'toEur', 'workExpensesEur', 'specialExpensesEur', 'creditedTaxEur', 'prepaymentsEur', 'amountEur'] as const
 
-export const FIGURE_KEYS = new Set(['beforeRefundEur', 'afterRefundEur', 'deltaEur', 'incomeTaxEur', 'soliEur', 'churchTaxEur', 'totalEur', 'savingEur', 'withoutBenefitsEur', 'separateTotalEur', 'jointTotalEur', 'progressionClauseUpToEur', 'flatRateTotalEur', 'personalTotalEur', 'limitEur', 'withinWindowEur', 'roomLeftEur', 'exemptionLimitEur', 'personalAllowanceEur', 'maintenanceAllowanceEur', 'taxableEur', 'totalTaxEur', 'priorTaxEur', 'taxEur', 'tradeTaxEur', 'baseAmountEur', 'incomeTaxCreditEur', 'netBurdenEur', 'priorYearLimitEur', 'currentYearLimitEur', 'annualTaxEur', 'wageTaxPerMonthAEur', 'wageTaxPerMonthBEur', 'netPerMonthAEur', 'netPerMonthBEur', 'withheldPerYearEur', 'settlementEur', ...ESTIMATE_FIGURE_KEYS])
+/** The euro figures of `read_history_analysis` (ADR-0126) not already named above. */
+export const HISTORY_ANALYSIS_FIGURE_KEYS = ['extraEur', 'socialEur', 'netEur', 'grossEur', 'withoutReductionsEur', 'assessedTaxEur', 'nominalEur', 'realEur', 'advantageEur', 'perHourEur'] as const
+
+export const FIGURE_KEYS = new Set(['beforeRefundEur', 'afterRefundEur', 'deltaEur', 'incomeTaxEur', 'soliEur', 'churchTaxEur', 'totalEur', 'savingEur', 'withoutBenefitsEur', 'separateTotalEur', 'jointTotalEur', 'progressionClauseUpToEur', 'flatRateTotalEur', 'personalTotalEur', 'limitEur', 'withinWindowEur', 'roomLeftEur', 'exemptionLimitEur', 'personalAllowanceEur', 'maintenanceAllowanceEur', 'taxableEur', 'totalTaxEur', 'priorTaxEur', 'taxEur', 'tradeTaxEur', 'baseAmountEur', 'incomeTaxCreditEur', 'netBurdenEur', 'priorYearLimitEur', 'currentYearLimitEur', 'annualTaxEur', 'wageTaxPerMonthAEur', 'wageTaxPerMonthBEur', 'netPerMonthAEur', 'netPerMonthBEur', 'withheldPerYearEur', 'settlementEur', ...HISTORY_ANALYSIS_FIGURE_KEYS, ...ESTIMATE_FIGURE_KEYS])
 
 /** Every euro figure a tool reported in this turn, wherever it sits in the tool's answer. */
 export function computedFiguresOf(messages: readonly BaseMessage[]): number[] {
@@ -305,6 +309,7 @@ export const TOOL_ARG_SCHEMAS = {
   mark_interview_area: z.object({ area: z.enum(INTERVIEW_AREA_IDS as [string, ...string[]]), status: z.enum(INTERVIEW_AREA_STATUSES) }),
   request_personal_data_consent: z.object({}),
   read_current_estimate: z.object({}),
+  read_history_analysis: z.object({}),
 } as const
 
 export type ToolName = keyof typeof TOOL_ARG_SCHEMAS
@@ -360,6 +365,8 @@ export const TOOL_DESCRIPTIONS: Readonly<Record<ToolName, string>> = {
     'Lässt die App unter deiner Antwort die Einwilligung für persönliche Daten anzeigen („Erlauben“ / „Nicht erlauben“). Rufe es IMMER auf, wenn du ohne Einwilligung auf sie verweist: der Nutzer nennt Name, Geburtsdatum, Anschrift, Steuer-ID, IBAN, Religion, ein Kind oder Partnerin/Partner, oder du brauchst solche Angaben (z. B. um ein Kind oder Person B anzulegen). Ohne diesen Aufruf darfst du nicht sagen, dass die App die Einwilligung zeigt. Die Einwilligung gibt nur der Nutzer über die Karte; ein „Ja“ im Chat reicht nicht.',
   read_current_estimate:
     'Liest die aktuelle Schätzung der App für das Steuerjahr aus den gespeicherten Werten: Erstattung oder Nachzahlung (`result`, positiv = Erstattung), Werbungskosten, Vorsorgeaufwand, Sonderausgaben, zu versteuerndes Einkommen, Einkommensteuer, Solidaritätszuschlag, Anrechnung (Lohnsteuer, Quellensteuer) und Vorauszahlungen. `breakdown` ist die fertige Rechnung Zeile für Zeile, zum Zitieren. `kind: open` nennt, was für eine Schätzung noch fehlt. Offene Entwürfe zählen erst mit, wenn der Nutzer sie übernommen hat. Schreibt nichts.',
+  read_history_analysis:
+    'Liest die Auswertungen des Verlaufs für jedes Jahr mit Bescheid: was 1.000 € mehr brutto netto bringen (je Person, `extraThousand`; `socialBasis: durchschnitt` = Sozialabgaben mit dem Durchschnittssatz, weil die Beitragsbemessungsgrenzen des Jahres fehlen, oberhalb einer Grenze ist es weniger; `provisionDeductionEur` = so viel vom Mehrbrutto bleibt steuerfrei, weil die höheren Beiträge als Vorsorgeaufwendungen abziehbar sind, `null` = nicht eingerechnet), was die Steuer gesenkt hat in der Reihenfolge des Gesetzes (`reductions`, `source: erklaerung` = steht nicht im Bescheid, wie erklärt; die Schritte sind eine Aufteilung in dieser Reihenfolge, ein früherer wirkt wegen der Progression stärker; `reductionsMissing: tarifWeichtAb` = der Tarif ergibt die festgesetzte Steuer nicht, etwa wegen Progressionsvorbehalt, deshalb keine Aufteilung), das Netto in Preisen von `referenceYear` (`realNet`), was der Wechselkurs gegenüber dem Vorjahreskurs netto bewirkt hat (`exchangeRate`), den Vorteil der Zusammenveranlagung (`splitting`) und die Ersparnis der eingetragenen Abzüge (ohne Vorsorge aus der Lohnbescheinigung) pro Stunde aktiver Zeit in der App (`perHour`; `perHourEur: null` = unter 15 Minuten gemessen). Jahre ohne Bescheid fehlen. Nenne diese Zahlen nur aus diesem Werkzeug. Schreibt nichts.',
 }
 
 /** JSON Schema keywords at least one provider's function-calling API rejects outright. */

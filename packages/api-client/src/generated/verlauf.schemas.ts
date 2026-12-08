@@ -1052,6 +1052,10 @@ export interface CrossBorderYearDto {
   period: string;
   grossChf: number;
   grossEur: number;
+  /** The employee’s contributions of the Lohnausweis (Ziffer 9 and 10). */
+  socialChf: number;
+  /** The part of them deducted as basic pension (N-Gre Zeile 85). */
+  pensionChf: number;
   /**
      * Change of the rate to the year before in %.
      * @nullable
@@ -1709,6 +1713,191 @@ export interface PensionRoomUnavailableDto {
   reason: PensionRoomUnavailableDtoReason;
 }
 
+/**
+ * `beide`: the household.
+ */
+export type PersonRealNetDtoPerson = typeof PersonRealNetDtoPerson[keyof typeof PersonRealNetDtoPerson];
+
+
+export const PersonRealNetDtoPerson = {
+  A: 'A',
+  B: 'B',
+  beide: 'beide',
+} as const;
+
+export interface PersonRealNetDto {
+  /** `beide`: the household. */
+  person: PersonRealNetDtoPerson;
+  /** The net wage of the year. */
+  nominalEur: number;
+  /** The same net in the prices of `referenceYear`. */
+  realEur: number;
+  referenceYear: number;
+}
+
+export type PersonExtraThousandDtoPerson = typeof PersonExtraThousandDtoPerson[keyof typeof PersonExtraThousandDtoPerson];
+
+
+export const PersonExtraThousandDtoPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
+
+/**
+ * `grenzen`: with the ceilings of the insurances. `durchschnitt`: at the person’s average rate, because the year’s ceilings are not on record; above a ceiling the real figure is lower.
+ */
+export type ExtraThousandDtoSocialBasis = typeof ExtraThousandDtoSocialBasis[keyof typeof ExtraThousandDtoSocialBasis];
+
+
+export const ExtraThousandDtoSocialBasis = {
+  grenzen: 'grenzen',
+  durchschnitt: 'durchschnitt',
+} as const;
+
+export interface ExtraThousandDto {
+  incomeTaxEur: number;
+  soliEur: number;
+  churchTaxEur: number;
+  /** Social contributions on the extra gross. */
+  socialEur: number;
+  /** `grenzen`: with the ceilings of the insurances. `durchschnitt`: at the person’s average rate, because the year’s ceilings are not on record; above a ceiling the real figure is lower. */
+  socialBasis: ExtraThousandDtoSocialBasis;
+  /**
+     * How much of the extra gross the higher Vorsorgeaufwendungen keep out of the tax (§ 10 EStG); null while the person’s provision lines are not on record, the tax is then on all of it.
+     * @nullable
+     */
+  provisionDeductionEur: number | null;
+  /** The extra gross the figure is for (1.000 €). */
+  extraEur: number;
+  /** What of the extra gross stays net. */
+  netEur: number;
+}
+
+export interface PersonExtraThousandDto {
+  person: PersonExtraThousandDtoPerson;
+  result: ExtraThousandDto;
+}
+
+/**
+ * In the order of the law.
+ */
+export type ReductionStepDtoKey = typeof ReductionStepDtoKey[keyof typeof ReductionStepDtoKey];
+
+
+export const ReductionStepDtoKey = {
+  pauschbetrag: 'pauschbetrag',
+  werbungskosten: 'werbungskosten',
+  vorsorge: 'vorsorge',
+  sonderausgaben: 'sonderausgaben',
+  aussergewoehnlich: 'aussergewoehnlich',
+  kinderfreibetrag: 'kinderfreibetrag',
+  splitting: 'splitting',
+  steuerermaessigung: 'steuerermaessigung',
+} as const;
+
+/**
+ * `erklaerung`: the Bescheid has no line for it, the figure is as declared.
+ */
+export type ReductionStepDtoSource = typeof ReductionStepDtoSource[keyof typeof ReductionStepDtoSource];
+
+
+export const ReductionStepDtoSource = {
+  bescheid: 'bescheid',
+  erklaerung: 'erklaerung',
+} as const;
+
+export interface ReductionStepDto {
+  /** In the order of the law. */
+  key: ReductionStepDtoKey;
+  /** The tax the step saved, in EUR. */
+  amountEur: number;
+  /** `erklaerung`: the Bescheid has no line for it, the figure is as declared. */
+  source: ReductionStepDtoSource;
+}
+
+export interface ReductionWaterfallDto {
+  /** The tax without any of the steps: the assessed tax plus all steps. */
+  withoutReductionsEur: number;
+  steps: ReductionStepDto[];
+  /** The Bescheid’s festgesetzte Einkommensteuer. */
+  assessedTaxEur: number;
+  /** What the entered items saved (Werbungskosten above the lump sum, other Sonderausgaben, agB, § 35a). */
+  enteredSavingEur: number;
+}
+
+/**
+ * Why there is no waterfall: two single returns, a Bescheid without taxable income and tax, or a tariff that does not give the assessed tax (Progressionsvorbehalt, capital income in the tariff …).
+ * @nullable
+ */
+export type YearAnalysisDtoWaterfallMissing = typeof YearAnalysisDtoWaterfallMissing[keyof typeof YearAnalysisDtoWaterfallMissing] | null;
+
+
+export const YearAnalysisDtoWaterfallMissing = {
+  zweiErklaerungen: 'zweiErklaerungen',
+  ohneWerte: 'ohneWerte',
+  tarifWeichtAb: 'tarifWeichtAb',
+} as const;
+
+export type PersonExchangeRateEffectDtoPerson = typeof PersonExchangeRateEffectDtoPerson[keyof typeof PersonExchangeRateEffectDtoPerson];
+
+
+export const PersonExchangeRateEffectDtoPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
+
+export interface ExchangeRateEffectDto {
+  /** What the change of the rate moved the gross wage in euro by. */
+  grossEur: number;
+  /** The employee’s contributions of the Lohnausweis, moved by the rate. */
+  socialEur: number;
+  /** The German tax on that change, from the tariff at the Bescheid’s taxable income. */
+  taxEur: number;
+  netEur: number;
+}
+
+export interface PersonExchangeRateEffectDto {
+  person: PersonExchangeRateEffectDtoPerson;
+  /** EUR per CHF this year. */
+  rate: number;
+  /** EUR per CHF the year before. */
+  previousRate: number;
+  result: ExchangeRateEffectDto;
+}
+
+export interface SavingPerHourDto {
+  /** Active minutes measured for the year; 0 when none were. */
+  activeMinutes: number;
+  savingEur: number;
+  /**
+     * Null below 15 measured minutes.
+     * @nullable
+     */
+  perHourEur: number | null;
+}
+
+export interface YearAnalysisDto {
+  year: number;
+  /** The household’s and each person’s net, nominal and real; empty without a price index or an exact net. */
+  realNet: PersonRealNetDto[];
+  /** Per person; empty without an exact gross wage and social contributions. */
+  extraThousand: PersonExtraThousandDto[];
+  /**
+     * Null when `waterfallMissing` says why.
+     * @nullable
+     */
+  waterfall: ReductionWaterfallDto | null;
+  /**
+     * Why there is no waterfall: two single returns, a Bescheid without taxable income and tax, or a tariff that does not give the assessed tax (Progressionsvorbehalt, capital income in the tariff …).
+     * @nullable
+     */
+  waterfallMissing: YearAnalysisDtoWaterfallMissing;
+  /** Per person with a Swiss wage this year and the year before. */
+  exchangeRate: PersonExchangeRateEffectDto[];
+  /** @nullable */
+  perHour: SavingPerHourDto | null;
+}
+
 export interface YearTrendsDto {
   /** Why the average tax rate changed, per Bescheid year. */
   taxRate: TaxRateTrendDto[];
@@ -1729,6 +1918,8 @@ export interface YearTrendsDto {
   pensionRoom: PensionRoomDto[];
   /** Years without a room: the partner’s contributions are not known. */
   pensionRoomUnavailable: PensionRoomUnavailableDto[];
+  /** The six analyses of every Bescheid year (ADR-0126). */
+  analysis: YearAnalysisDto[];
 }
 
 export interface YearHistoryResponseDto {

@@ -292,6 +292,7 @@ export const NO_INSIGHTS: Insights = {
   trends: {
     taxRate: [],
     real: null,
+    analysis: [],
     coldProgression: [],
     couples: { points: [], unavailable: [] },
     refundWaits: [],
@@ -358,8 +359,8 @@ const HOUSEHOLD_INSIGHTS: Insights = {
   groups: {
     crossBorder: {
       years: [
-        { year: 2024, person: 'A', rate: 1.05, period: '2024', grossChf: 8000, grossEur: 8400, rateChangePercent: null, withholdingTaxChf: 360, creditedEur: 378, creditCapped: false },
-        { year: 2025, person: 'A', rate: 1.065, period: '2025', grossChf: 49000, grossEur: 52185, rateChangePercent: 1.4, withholdingTaxChf: 2600, creditedEur: 2348, creditCapped: true },
+        { year: 2024, person: 'A', rate: 1.05, period: '2024', grossChf: 8000, grossEur: 8400, socialChf: 1000, pensionChf: 600, rateChangePercent: null, withholdingTaxChf: 360, creditedEur: 378, creditCapped: false },
+        { year: 2025, person: 'A', rate: 1.065, period: '2025', grossChf: 49000, grossEur: 52185, socialChf: 6400, pensionChf: 4100, rateChangePercent: 1.4, withholdingTaxChf: 2600, creditedEur: 2348, creditCapped: true },
       ],
       swissShare: [
         { year: 2024, percent: 18 },
@@ -432,6 +433,16 @@ const GAP_2022: YearListItemDto = {
   filedElsewhere: { answer: null, answeredOn: null, askAgainFrom: null, ask: true },
   withoutAssessment: false,
   deadline: { kind: 'abgabe-moeglich-bis', endsOn: '2026-12-31', remainingDays: 43, running: true, endsOnIfMandatory: null },
+}
+
+const openWork = <W extends YearHistoryEntryDto['werbungskosten']['B']>(w: W): W => (w ? { ...w, angesetzt: open(), total: open() } : w)
+const NO_FIGURES_YEAR = year({ year: 2025, filingType: 'einzel', tier: 'offen', missing: ['erklaerung'] })
+
+/** One open year without a single key figure: wide screens then have no KPI tile to show. */
+export const HISTORY_NO_FIGURES_RESPONSE: YearHistoryResponseDto = {
+  ...HISTORY_RESPONSE,
+  years: [{ ...NO_FIGURES_YEAR, werbungskosten: { beide: openWork(NO_FIGURES_YEAR.werbungskosten.beide), A: openWork(NO_FIGURES_YEAR.werbungskosten.A), B: openWork(NO_FIGURES_YEAR.werbungskosten.B) } }],
+  list: [],
 }
 
 export const HISTORY_GAP_RESPONSE: YearHistoryResponseDto = {

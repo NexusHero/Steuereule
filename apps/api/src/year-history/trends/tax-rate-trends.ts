@@ -74,7 +74,11 @@ export function realFigures(entries: readonly YearHistoryEntry[], cpi: ConsumerP
     source: cpi.source,
     dataYear: cpi.dataYear,
     referenceYear,
-    years: entries.map((e) => ({ year: e.year, brutto: realValue(e.netto.beide.brutto, e.year, cpi), netto: realValue(e.netto.beide.netto, e.year, cpi) })),
+    years: entries.map((e) => ({
+      year: e.year,
+      brutto: realValue(e.netto.beide.brutto, e.year, cpi),
+      netto: realValue(e.netto.beide.netto, e.year, cpi),
+    })),
   }
 }
 

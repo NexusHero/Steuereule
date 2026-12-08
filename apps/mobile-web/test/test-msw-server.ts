@@ -265,6 +265,9 @@ export const server = setupServer(
     const body = (await request.json()) as { granted: boolean }
     return HttpResponse.json({ granted: body.granted, version: '1', grantedAt: body.granted ? '2026-11-14T10:00:00.000Z' : null }, { status: 200 })
   }),
+  // ADR-0126 §6 — the active time: counted by default, nothing measured yet; a report is accepted.
+  http.get('*/v1/aktive-zeit', () => HttpResponse.json({ tracking: true, informed: true, years: [] }, { status: 200 })),
+  http.post('*/v1/steuerjahre/:jahr/aktive-zeit', () => new HttpResponse(null, { status: 204 })),
   http.get('*/v1/stammdaten', () => HttpResponse.json({ missing: [] }, { status: 200 })),
   http.get('*/v1/steuerjahre/:jahr/arbeitsweg', () => HttpResponse.json(EMPTY_COMMUTE_RESPONSE, { status: 200 })),
   // What the printout would fill: nothing by default, so the structured preview names the masks' figures.

@@ -84,6 +84,7 @@ const CHEAP_CONTROLLERS: Readonly<Record<string, string>> = {
   LstbScanController: 'Confirms a scan already read through ReceiptParseController.',
   MasterDataController: 'Mask rows.',
   OAuthDiscoveryController: 'Static metadata.',
+  ActiveTimeController: 'One upsert per minute of use at most, five minutes per call; no model call.',
   OwlModeController: 'Owl settings, consents and the rule cards; no model call.',
   PensionController: 'Mask rows.',
   RemindersController: 'The reminder switches; no model call, no mail is sent by the request.',

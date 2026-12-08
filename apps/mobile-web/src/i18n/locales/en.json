@@ -4040,7 +4040,6 @@
       "erstattung": "Refund"
     },
     "entwicklung": "Development over the years",
-    "kennzahlWaehlen": "Choose a key figure",
     "kennzahl": {
       "erstattung": {
         "label": "Refund",
@@ -4080,7 +4079,9 @@
       "offen": "open",
       "nichtAblesbar": "n/a",
       "wechselZusammen": "joint from {{jahr}}",
-      "wechselEinzeln": "separate from {{jahr}}"
+      "wechselEinzeln": "separate from {{jahr}}",
+      "ohneBescheid": "no assessment",
+      "nichtGemessen": "not measured"
     },
     "segment": {
       "netto": "Net",
@@ -4629,6 +4630,113 @@
         "person": "{{person}}: {{zeile}}",
         "fehlt": "The room cannot be shown: the contributions of {{person}} are missing (wage tax statement).",
         "fehltOhneName": "The room cannot be shown: contributions are missing (wage tax statement)."
+      }
+    },
+    "chipGruppe": {
+      "geld": "Tax & money",
+      "warum": "Why"
+    },
+    "auswertung": {
+      "nettoReal": {
+        "label": "Real net",
+        "titel": "Net in today's prices",
+        "sub": "Bars: the net in prices of the newest year (consumer price index, Destatis). Line: the net as it was then.",
+        "ohneIndex": "There is no consumer price index for {{jahr}} yet.",
+        "nominal": "Net then",
+        "real": "Net in prices of {{bezug}}"
+      },
+      "tausend": {
+        "label": "€1,000 more",
+        "titel": "What is left of €1,000 more gross",
+        "sub": "Worked out with the assessment: income tax, solidarity surcharge and church tax on €1,000 more pay; social contributions with the contribution ceilings. Higher contributions are deductible as provision; that is included where the contribution lines are on record.",
+        "ohneLohn": "Without pay in this year this cannot be worked out.",
+        "mehrBrutto": "More gross",
+        "netto": "Of which net",
+        "belastung": "{{quote}} go to tax and social contributions.",
+        "durchschnitt": "Social contributions worked out at your average rate, because this year's contribution ceilings are missing. If your pay is above a ceiling, more stays net.",
+        "vorsorge": "Of this, {{betrag}} stay untaxed, because the higher contributions are deductible as provision.",
+        "vorsorgeOffen": "Higher contributions lower the tax further. That is not included here, because the contribution lines of the wage statement are missing."
+      },
+      "gesenkt": {
+        "label": "What lowered it",
+        "titel": "What lowered the tax",
+        "sub": "From the tax without deductions to the assessed tax, in the order of the law. The order matters: because of progression an earlier deduction weighs more than a later one. Amounts from the assessment, otherwise as filed.",
+        "zweiErklaerungen": "With two single returns there is no joint value for this.",
+        "ohne": "Tax without deductions",
+        "wieErklaert": "{{schritt}} (as filed)",
+        "festgesetzt": "Assessed tax",
+        "summe": "Together {{betrag}} less tax.",
+        "gespart": "Lowered by",
+        "tarifWeichtAb": "This year the assessed tax does not follow from the tariff alone, for example because of the progression clause or capital income. A breakdown would be wrong.",
+        "ohneWerte": "The assessment lacks the taxable income or the assessed tax."
+      },
+      "splitting": {
+        "label": "Splitting",
+        "titel": "Joint or single",
+        "sub": "What joint assessment brought compared with two single returns. Plus means joint was cheaper.",
+        "keinVergleich": "There is no comparison for this year.",
+        "vorteil": "Joint advantage",
+        "erklaert": "Filed",
+        "etwa": "Worked out with assumptions, so approximate."
+      },
+      "wechselkurs": {
+        "label": "Exchange rate",
+        "titel": "What the exchange rate made up",
+        "sub": "The pay in francs converted at the previous year's rate: this much more or less net came from the rate alone.",
+        "ohneVorjahr": "Without pay in francs in this and the previous year this cannot be worked out.",
+        "kurs": "Rate {{jahr}}",
+        "brutto": "Gross from the rate",
+        "steuer": "Tax",
+        "netto": "Net from the rate",
+        "kursKurz": "Rate"
+      },
+      "proStunde": {
+        "label": "Per hour",
+        "titel": "Saving per hour",
+        "sub": "What your entered deductions saved, divided by the time you worked on the return. Provision from the wage statement does not count.",
+        "ersparnis": "Saving",
+        "zeit": "Time in the app",
+        "nichtGemessen": "No time was measured for {{jahr}}.",
+        "zuKurz": "The measured time for {{jahr}} is too short for a value.",
+        "proStunde": "Per hour",
+        "ohne": {
+          "tarifWeichtAb": "This year the assessed tax does not follow from the tariff alone, for example because of the progression clause or capital income. Without the breakdown of the tax there is no saving per hour.",
+          "ohneWerte": "The assessment lacks the taxable income or the assessed tax. Without them there is no saving per hour.",
+          "zweiErklaerungen": "With two single returns there is no joint saving per hour."
+        }
+      },
+      "hinweisPerson": "This analysis exists only per person; Person A is shown.",
+      "ohneBescheid": "There is no assessment for {{jahr}}. The analyses only show years with an assessment.",
+      "stufeOhne": "no assessment",
+      "legende": {
+        "real": "Real net",
+        "nominal": "Net then"
+      },
+      "dauer": "{{stunden}} h {{minuten}} min",
+      "dauerStunden": "{{stunden}} h",
+      "dauerMinuten": "{{minuten}} min",
+      "schritt": {
+        "pauschbetrag": "Employee lump sum",
+        "werbungskosten": "Work-related expenses",
+        "vorsorge": "Provision",
+        "aussergewoehnlich": "Extraordinary burdens",
+        "kinderfreibetrag": "Child allowance",
+        "splitting": "Splitting",
+        "steuerermaessigung": "Household services and tradespeople",
+        "sonderausgaben": "Other special expenses"
+      },
+      "eule": {
+        "keinBescheid": "As soon as an assessment is here, I work this out.",
+        "proStundeNoch": "I have not measured any time for the years with an assessment yet. Once I count and the next assessment is here, this shows a value.",
+        "keinWert": "For the years with an assessment I still miss a figure for this.",
+        "nettoReal": "In {{jahr}} you had {{netto}} net. In prices of {{bezug}} that is {{real}}.",
+        "tausend": "In {{jahr}}, of {{brutto}} more gross {{netto}} would have stayed net.",
+        "gesenkt": "In {{jahr}} the tax without deductions would have been {{ohne}}; {{fest}} was assessed. {{schritt}} brought the most.",
+        "splittingZusammen": "In {{jahr}} joint was {{betrag}} cheaper than single.",
+        "splittingEinzel": "In {{jahr}} single would have been {{betrag}} cheaper.",
+        "splittingGleich": "In {{jahr}} joint and single came to the same.",
+        "wechselkurs": "In {{jahr}} the rate was {{kurs}}, the year before {{vorjahr}}. That made {{effekt}} net.",
+        "proStunde": "In {{jahr}} your entries saved {{ersparnis}}, that is {{proStunde}} per hour in the app."
       }
     }
   },
@@ -5425,6 +5533,11 @@
       "titel": "End the retrieval from the tax office?",
       "text": "Every retrieved report and your retrieval code are deleted. Values already in your masks stay. A new retrieval needs a code again.",
       "bestaetigen": "End retrieval"
+    },
+    "activeTimeDelete": {
+      "titel": "Delete measured time?",
+      "text": "The minutes of every tax year are deleted. The saving per hour in the history is empty afterwards.",
+      "bestaetigen": "Delete"
     }
   },
   "zahlung": {
@@ -5750,6 +5863,25 @@
       "failedStore": "The store did not complete the purchase. Nothing was charged. Please try again.",
       "failedServer": "Your purchase reached the store, but we could not confirm it yet. It is not lost: we try again the next time you open this page.",
       "confirmed": "Thank you, the year {{year}} is unlocked."
+    }
+  },
+  "aktiveZeit": {
+    "titel": "Time in the app",
+    "text": "The app counts the minutes in which you work on your return (cockpit, owl, receipts); pauses over five minutes do not count. The sum per tax year and the point in time up to which it last counted are stored. The history uses it for the saving per hour.",
+    "laden": "Loading …",
+    "an": "The time is counted.",
+    "aus": "The time is not counted.",
+    "jahr": "{{jahr}}: {{dauer}}",
+    "ausschalten": "Stop counting",
+    "einschalten": "Count again",
+    "loeschen": "Delete measured time",
+    "fehler": "That did not work. Please try again.",
+    "offen": "The time is not counted yet: you have not decided.",
+    "hinweis": {
+      "titel": "May the app count your working time?",
+      "text": "For the “saving per hour” the app counts the minutes in which you work on your return (cockpit, owl, receipts). Only the sum per tax year and the point in time up to which it last counted are stored, no pages and no inputs. You can switch it off at any time under “Profile → Privacy” and delete the measured time.",
+      "zaehlen": "Understood, count",
+      "nicht": "Do not count"
     }
   }
 }
