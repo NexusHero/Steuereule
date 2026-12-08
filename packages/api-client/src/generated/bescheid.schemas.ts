@@ -455,7 +455,7 @@ export interface SetAppealOutcomeDto {
 }
 
 export interface NoticeRetrievalStateDto {
-  /** Whether this deployment can retrieve the Steuerbescheid electronically (ADR-0128). Off, the app shows nothing of it and the retrieval answers 503. */
+  /** Whether this deployment can retrieve the Steuerbescheid electronically (ADR-0128). Off, the app shows nothing of it and the retrieval answers 404. */
   available: boolean;
 }
 

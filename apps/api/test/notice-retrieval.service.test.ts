@@ -55,7 +55,7 @@ describe('NoticeRetrievalService (ADR-0128)', () => {
     delete process.env.ELSTER_NOTICE_RETRIEVAL_ENABLED
     const { service, asked } = build()
     expect(service.available).toBe(false)
-    await expect(service.retrieve('u1', 2025)).rejects.toMatchObject({ code: 'NOTICE_RETRIEVAL_UNAVAILABLE', kind: 'unavailable' })
+    await expect(service.retrieve('u1', 2025)).rejects.toMatchObject({ code: 'NOTICE_RETRIEVAL_UNAVAILABLE', kind: 'not-found' })
     expect(asked).toEqual([])
   })
 

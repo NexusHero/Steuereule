@@ -713,6 +713,11 @@ export type noticeRetrievalControllerRetrieveResponse401 = {
   status: 401
 }
 
+export type noticeRetrievalControllerRetrieveResponse404 = {
+  data: void
+  status: 404
+}
+
 export type noticeRetrievalControllerRetrieveResponse422 = {
   data: void
   status: 422
@@ -723,15 +728,10 @@ export type noticeRetrievalControllerRetrieveResponse429 = {
   status: 429
 }
 
-export type noticeRetrievalControllerRetrieveResponse503 = {
-  data: void
-  status: 503
-}
-
 export type noticeRetrievalControllerRetrieveResponseSuccess = (noticeRetrievalControllerRetrieveResponse200) & {
   headers: Headers;
 };
-export type noticeRetrievalControllerRetrieveResponseError = (noticeRetrievalControllerRetrieveResponse401 | noticeRetrievalControllerRetrieveResponse422 | noticeRetrievalControllerRetrieveResponse429 | noticeRetrievalControllerRetrieveResponse503) & {
+export type noticeRetrievalControllerRetrieveResponseError = (noticeRetrievalControllerRetrieveResponse401 | noticeRetrievalControllerRetrieveResponse404 | noticeRetrievalControllerRetrieveResponse422 | noticeRetrievalControllerRetrieveResponse429) & {
   headers: Headers;
 };
 

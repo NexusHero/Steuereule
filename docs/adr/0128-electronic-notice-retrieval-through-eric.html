@@ -61,7 +61,7 @@ scanning stay.</li>
 <code>NoticeSource.retrieve(taxId, taxYear)</code> returns the assessed amounts by position, the date
 and the Erläuterungen, or nothing while the tax administration has no Bescheid to hand out. The
 module <code>notice-retrieval</code> owns the port (ADR-0102). The only source in this build is
-<code>UnavailableNoticeSource</code>, which fails with <code>NOTICE_RETRIEVAL_UNAVAILABLE</code>. No
+<code>UnavailableNoticeSource</code>, which fails with <code>NOTICE_RETRIEVAL_UNAVAILABLE</code> (404). No
 source makes a Bescheid up, not even for development. ERiC stays behind the port and can be
 exchanged.</li>
 <li><strong>Off by default, and invisible while off.</strong> The switch
@@ -102,7 +102,7 @@ the first one.</li>
 <h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
 <ul>
 <li>Two routes exist. Until the adapter is there the state route answers that the retrieval is not
-available and the retrieval answers 503, on every deployment.</li>
+available and the retrieval answers 404 (not set up means not there), on every deployment.</li>
 <li>The typed and the scanned Bescheid behave as before; their code is unchanged.</li>
 <li>A retrieved value that fills an open field is unconfirmed until the user confirms it, like every
 value of the origin <code>finanzamt</code>.</li>

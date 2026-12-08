@@ -1,5 +1,5 @@
 import { Controller, Get, HttpCode, Inject, Param, Post, UseGuards } from '@nestjs/common'
-import { ApiOkResponse, ApiParam, ApiServiceUnavailableResponse, ApiTags, ApiTooManyRequestsResponse, ApiUnauthorizedResponse, ApiUnprocessableEntityResponse } from '@nestjs/swagger'
+import { ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiTags, ApiTooManyRequestsResponse, ApiUnauthorizedResponse, ApiUnprocessableEntityResponse } from '@nestjs/swagger'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
@@ -33,7 +33,7 @@ export class NoticeRetrievalController {
   @ApiParam({ name: 'jahr', type: Number, example: 2025 })
   @ApiOkResponse({ type: NoticeRetrievalResultDto, description: 'Retrieves the Bescheid of the year and fills what is open in the Bescheid the app keeps; an entered value stays and gets the retrieved one as a proposal.' })
   @ApiUnprocessableEntityResponse({ description: '`TAX_ID_MISSING`: the profile has no tax ID to ask with.' })
-  @ApiServiceUnavailableResponse({ description: 'The retrieval is not set up on this deployment (ADR-0128).' })
+  @ApiNotFoundResponse({ description: '`NOTICE_RETRIEVAL_UNAVAILABLE`: the retrieval is not set up on this deployment (ADR-0128).' })
   @ApiTooManyRequestsResponse({ description: 'Too many retrievals for this account.' })
   @ApiUnauthorizedResponse({ description: GUEST })
   retrieve(@CurrentUser() userId: string, @Param('jahr', ParseTaxYearPipe) year: number): Promise<NoticeRetrievalResultDto> {

@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger'
 
 export class NoticeRetrievalStateDto {
-  @ApiProperty({ type: Boolean, example: false, description: 'Whether this deployment can retrieve the Steuerbescheid electronically (ADR-0128). Off, the app shows nothing of it and the retrieval answers 503.' })
+  @ApiProperty({ type: Boolean, example: false, description: 'Whether this deployment can retrieve the Steuerbescheid electronically (ADR-0128). Off, the app shows nothing of it and the retrieval answers 404.' })
   readonly available!: boolean
 }
 

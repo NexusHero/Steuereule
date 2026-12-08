@@ -10077,14 +10077,14 @@
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
           },
+          "404": {
+            "description": "`NOTICE_RETRIEVAL_UNAVAILABLE`: the retrieval is not set up on this deployment (ADR-0128)."
+          },
           "422": {
             "description": "`TAX_ID_MISSING`: the profile has no tax ID to ask with."
           },
           "429": {
             "description": "Too many retrievals for this account."
-          },
-          "503": {
-            "description": "The retrieval is not set up on this deployment (ADR-0128)."
           }
         },
         "tags": [
@@ -28876,7 +28876,7 @@
           "available": {
             "type": "boolean",
             "example": false,
-            "description": "Whether this deployment can retrieve the Steuerbescheid electronically (ADR-0128). Off, the app shows nothing of it and the retrieval answers 503."
+            "description": "Whether this deployment can retrieve the Steuerbescheid electronically (ADR-0128). Off, the app shows nothing of it and the retrieval answers 404."
           }
         },
         "required": [
