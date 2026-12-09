@@ -86,7 +86,9 @@ export async function runScenario20(browser, webOrigin) {
 
   await openTile(page, 'einkuenfte')
   await page.locator('[data-testid="katalog-option-einkuenfte-Nein"]').waitFor({ state: 'visible', timeout: 10_000 })
-  await page.getByLabel('Zurück').click()
+  // On a catalog's first question there is no step to go back to: the sheet's „Schließen“ is the one way out (design audit #682).
+  if (await page.getByLabel('Zurück').count()) throw new Error('the first question of a sheet should offer no second way out beside „Schließen“')
+  await page.locator('[data-testid="sheet-schliessen"]').click()
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 10_000 })
   await page.locator('[data-testid="cockpit-kacheln"]').waitFor({ state: 'visible', timeout: 10_000 })
   await openTile(page, 'einkuenfte')

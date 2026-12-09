@@ -386,6 +386,14 @@ describe('the master data and the partner', () => {
     await at('CockpitMasterData')
   })
 
+  it('the partner sheet’s „Schließen“ returns to the master data it came from, as the mask’s own back did (#682)', async () => {
+    await open('/app/steuerjahr/2025/stammdaten')
+    press('masterdata', 'onRecordPartner', 'lstb', 'Sabine')
+    await at('Partner', { area: 'lstb' })
+    fireEvent.click(await screen.findByTestId('sheet-schliessen'))
+    await at('CockpitMasterData')
+  })
+
   it('opens the tax class calculator from the master data (#651)', async () => {
     await open('/app/steuerjahr/2025/stammdaten')
     press('masterdata', 'onOpenTaxClasses')
