@@ -707,3 +707,14 @@ export const HISTORY_INSIGHT_RULES = {
   /** The what-if of the room under the cap for retirement provisions (§ 10 Abs. 3 EStG): this much more paid in. */
   pensionWhatIfEur: 1000,
 } as const
+
+/**
+ * The fixed figures of the levers of a running year (ADR-0129). They are rules of the app, not of the law:
+ * the preview shows an example with them.
+ */
+export const YEAR_END_LEVER_RULES = {
+  /** The donation the preview prices as an example. */
+  donationExampleEur: 100,
+  /** How far below the Arbeitnehmer-Pauschbetrag the work expenses may be for the hint that little is missing. */
+  lumpSumNearEur: 300,
+} as const

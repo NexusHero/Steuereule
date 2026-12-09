@@ -18,6 +18,7 @@ import { proposeTwoPathsTool } from './propose-two-paths.js'
 import { readCurrentEstimateTool } from './read-current-estimate.js'
 import { readHistoryAnalysisTool } from './read-history-analysis.js'
 import { readLawTextTool } from './read-law-text.js'
+import { readYearPreviewTool } from './read-year-preview.js'
 import { requestPersonalDataConsentTool } from './request-personal-data-consent.js'
 import { simulateTaxDeltaTool } from './simulate-tax-delta.js'
 import { stageFieldDraftTool } from './stage-field-draft.js'
@@ -59,6 +60,7 @@ const TOOL_HANDLERS = coveringEveryTool([
   requestPersonalDataConsentTool,
   readCurrentEstimateTool,
   readHistoryAnalysisTool,
+  readYearPreviewTool,
   planStepsTool,
   lookupLegalSourceTool,
 ])

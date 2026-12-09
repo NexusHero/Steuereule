@@ -382,6 +382,14 @@
       ]
     },
     {
+      "id": "preview-year-preview",
+      "group": "tax-flows",
+      "name": "Preview of the running tax year (ADR-0129) — last year stands in, cockpit hint, levers until 31.12., nothing written, honest states",
+      "commands": [
+        "node e2e/preview/year-preview.mjs"
+      ]
+    },
+    {
       "id": "history-verlauf-tab",
       "group": "tax-flows",
       "name": "Verlauf tab (ADR-0098) — what is due, the years, the Bescheid-Abgleich, four key figures, upload entry, mask lessons, the Abgabe",

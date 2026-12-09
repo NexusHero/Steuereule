@@ -566,6 +566,12 @@ reading of &quot;real&quot;:</p>
 <td><code>green (acceptance)</code></td>
 <td>real <code>buildApp()</code> + a real socket + a real dependency</td>
 </tr>
+<tr id="REQ-035">
+<td>REQ-035</td>
+<td>Given a signed-in account holder in the running tax year, when they open the preview, then the server runs the estimate of that year with the previous year standing in for every part the running year has no record of (the interview answer by answer, the running year's answer winning), names each part that stood in, writes nothing into the running year and never stands in a Kopplung or another person's case; the result is the estimate's range or says what is missing, never a single figure; any other year answers 422; the levers (retirement provisions, § 35a, the Arbeitnehmer-Pauschbetrag, a donation) state room and an example and are left out when their input is unknown; the cockpit of the running year points at the preview only when it adds something, and a failed load shows no figure. <em>Traces to: engineering ADR-0129.</em></td>
+<td><code>packages/core/src/domains/year-end-levers.test.ts</code> (core pur) · <code>apps/api/test/year-preview.service.test.ts</code> (unit) · <code>apps/mobile-web/src/screens/preview/YearPreviewScreen.test.tsx</code> (MSW) · <code>e2e/preview/year-preview.mjs</code> (browser gate, real API)</td>
+<td>green (unit + browser gate)</td>
+</tr>
 </tbody></table></div>
 <p><code>Done</code> (line 7–8 above) binds to the <strong>acceptance</strong> tier. Applied consistently below to REQ-002,
 REQ-003, REQ-004, and REQ-010 — the four rows this and the prior reconciliation touched.</p>

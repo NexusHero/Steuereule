@@ -830,6 +830,18 @@ function commuteOpen(): { kind: 'offen'; missing: string[] } {
  * The Werbungskosten the commute screen holds (Entfernungspauschale, Homeoffice-Pauschale, Arbeitsmittel and
  * the rest); null when the Entfernungspauschale cannot be priced.
  */
+/**
+ * The work expenses an employee entered, before the Arbeitnehmer-Pauschbetrag is compared with them: ways to
+ * work, home office, further work expenses, relocation and training. Null when the stored ways to work cannot
+ * be priced. The preview of the running year reads it for the hint on the lump sum (ADR-0129).
+ */
+export function enteredEmployeeWorkExpenses(year: number, path: CommuteInputs | null, answers: Answers): number | null {
+  const allowance = workExpensesAllowance(year, path)
+  if (allowance === null) return null
+  const numbers = employeeFromAnswers(answers)
+  return allowance + numbers.relocationCosts + numbers.trainingCosts
+}
+
 function workExpensesAllowance(year: number, path: CommuteInputs | null): number | null {
   const commute = commuterAllowanceFrom(year, path)
   return commute === null ? null : commute + homeOfficeAllowanceFrom(year, path) + furtherWorkExpensesEur(path)

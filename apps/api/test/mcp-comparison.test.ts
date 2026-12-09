@@ -132,3 +132,35 @@ describe('verlauf_auswerten over MCP (ADR-0126 §8)', () => {
     expect(text(await blind.callTool({ name: 'verlauf_auswerten', arguments: {} }))).toContain('steuerdaten:read')
   })
 })
+
+describe('vorschau_lesen over MCP (ADR-0129)', () => {
+  const text = (res: unknown) => (res as { content: { text: string }[] }).content[0]!.text
+  const reading = {
+    taxYear: 2026,
+    asOf: '2026-12-09',
+    deadline: '2026-12-31',
+    basedOnYear: 2025,
+    standIns: ['wageTaxCertificate'],
+    estimate: { kind: 'spanne' as const, result: { from: 310, to: 540 }, incomeTax: { from: 9100, to: 9330 }, taxableIncome: { from: 47200, to: 47900 }, jointAssessment: false },
+    levers: [{ id: 'spende' as const, exampleEur: 100, saving: { from: 28, to: 34 } }],
+  }
+
+  it('returns the preview unchanged with the read scope, and audits the call', async () => {
+    const audited: string[] = []
+    const yearPreview = { read: vi.fn(async () => reading) }
+    const deps = { yearPreview, audit: { append: async (e: { resource: string }) => void audited.push(e.resource) } }
+    const { client } = await connectMcpTools(registerComparisonTools, { userId: 'u', assistant: { clientId: 'c', clientName: 'Claude', scopes: ['steuerdaten:read'] }, deps: deps as never })
+    expect(JSON.parse(text(await client.callTool({ name: 'vorschau_lesen', arguments: {} })))).toEqual(reading)
+    expect(yearPreview.read).toHaveBeenCalledWith('u')
+    expect(audited).toEqual(['vorschau_lesen'])
+
+    const blind = (await connectMcpTools(registerComparisonTools, { userId: 'u', assistant: { clientId: 'c', clientName: 'Claude', scopes: [] }, deps: deps as never })).client
+    expect(text(await blind.callTool({ name: 'vorschau_lesen', arguments: {} }))).toContain('steuerdaten:read')
+    expect(yearPreview.read).toHaveBeenCalledTimes(1)
+  })
+
+  it('is not offered without the reader', async () => {
+    const { client } = await connectMcpTools(registerComparisonTools, { userId: 'u', assistant: { clientId: 'c', clientName: 'Claude', scopes: ['steuerdaten:read'] }, deps: { historyAnalysis: { read: async () => ({ years: [] }) }, audit: { append: async () => {} } } as never })
+    expect((await client.listTools()).tools.map((tool) => tool.name)).toEqual(['verlauf_auswerten'])
+  })
+})

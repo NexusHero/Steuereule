@@ -96,7 +96,7 @@ export function householdServicesFromAnswers(answers: Answers, year: number): Ho
 }
 
 /** The § 35a amounts behind the „Ja“ of the gate; „später“, „Nein“ or nothing count as 0. */
-function householdAmountsFromAnswers(answers: Answers): { servicesEur: number; craftsmenEur: number; minijobEur: number } {
+export function householdAmountsFromAnswers(answers: Answers): { servicesEur: number; craftsmenEur: number; minijobEur: number } {
   if (answers['haushalt-gate'] !== 'Ja') return { servicesEur: 0, craftsmenEur: 0, minijobEur: 0 }
   return {
     servicesEur: amountFromAnswer(answers['haushalt-dienstleistung-betrag']) ?? 0,

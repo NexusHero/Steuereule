@@ -50,6 +50,8 @@ import { PrefillModule } from '../prefill/prefill.module.js'
 import { PrefillService } from '../prefill/prefill.service.js'
 import { HISTORY_ANALYSIS_READER } from '../advisor/history-analysis.port.js'
 import { YearHistoryPortsModule } from '../year-history/year-history-ports.module.js'
+import { YEAR_PREVIEW_READER } from '../advisor/year-preview.port.js'
+import { YearPreviewPortsModule } from '../year-preview/year-preview-ports.module.js'
 
 /**
  * Where each collaborator of the tools comes from, by its name in `McpDeps`. A class token is checked against
@@ -79,6 +81,7 @@ export const MCP_DEP_TOKENS: { readonly [K in keyof McpDeps]-?: Type<NonNullable
   years: YEAR_HISTORY_REPOSITORY,
   prefill: PrefillService,
   historyAnalysis: HISTORY_ANALYSIS_READER,
+  yearPreview: YEAR_PREVIEW_READER,
 }
 const MCP_DEP_NAMES = Object.keys(MCP_DEP_TOKENS) as (keyof McpDeps)[]
 
@@ -113,6 +116,7 @@ export const mcpDepsProvider: FactoryProvider<McpDeps> = {
     BusinessModule,
     AssessmentModule,
     YearHistoryPortsModule,
+    YearPreviewPortsModule,
   ],
   controllers: [McpController],
   providers: [

@@ -38,6 +38,7 @@ export const TOOL_LABELS: Readonly<Record<string, string>> = {
   request_personal_data_consent: 'Bitte um die Einwilligung für persönliche Daten …',
   read_current_estimate: 'Lese die aktuelle Schätzung der App …',
   read_history_analysis: 'Lese die Auswertungen im Verlauf …',
+  read_year_preview: 'Lese die Vorschau des laufenden Jahres …',
 }
 
 export interface RejectedDraft {
@@ -62,7 +63,13 @@ export const ESTIMATE_FIGURE_KEYS = ['fromEur', 'toEur', 'workExpensesEur', 'spe
 /** The euro figures of `read_history_analysis` (ADR-0126) not already named above. */
 export const HISTORY_ANALYSIS_FIGURE_KEYS = ['extraEur', 'socialEur', 'netEur', 'grossEur', 'withoutReductionsEur', 'assessedTaxEur', 'nominalEur', 'realEur', 'advantageEur', 'perHourEur'] as const
 
-export const FIGURE_KEYS = new Set(['beforeRefundEur', 'afterRefundEur', 'deltaEur', 'incomeTaxEur', 'soliEur', 'churchTaxEur', 'totalEur', 'savingEur', 'withoutBenefitsEur', 'separateTotalEur', 'jointTotalEur', 'progressionClauseUpToEur', 'flatRateTotalEur', 'personalTotalEur', 'limitEur', 'withinWindowEur', 'roomLeftEur', 'exemptionLimitEur', 'personalAllowanceEur', 'maintenanceAllowanceEur', 'taxableEur', 'totalTaxEur', 'priorTaxEur', 'taxEur', 'tradeTaxEur', 'baseAmountEur', 'incomeTaxCreditEur', 'netBurdenEur', 'priorYearLimitEur', 'currentYearLimitEur', 'annualTaxEur', 'wageTaxPerMonthAEur', 'wageTaxPerMonthBEur', 'netPerMonthAEur', 'netPerMonthBEur', 'withheldPerYearEur', 'settlementEur', ...HISTORY_ANALYSIS_FIGURE_KEYS, ...ESTIMATE_FIGURE_KEYS])
+/**
+ * The euro figures of `read_year_preview` (ADR-0129) not already named above. Its ranges reach the owl as
+ * `fromEur` and `toEur`, like every other range.
+ */
+export const YEAR_PREVIEW_FIGURE_KEYS = ['capEur', 'enteredEur', 'roomEur', 'extraEur', 'reductionEur', 'spendForRoomEur', 'lumpSumEur', 'expensesEur', 'gapEur', 'exampleEur'] as const
+
+export const FIGURE_KEYS = new Set(['beforeRefundEur', 'afterRefundEur', 'deltaEur', 'incomeTaxEur', 'soliEur', 'churchTaxEur', 'totalEur', 'savingEur', 'withoutBenefitsEur', 'separateTotalEur', 'jointTotalEur', 'progressionClauseUpToEur', 'flatRateTotalEur', 'personalTotalEur', 'limitEur', 'withinWindowEur', 'roomLeftEur', 'exemptionLimitEur', 'personalAllowanceEur', 'maintenanceAllowanceEur', 'taxableEur', 'totalTaxEur', 'priorTaxEur', 'taxEur', 'tradeTaxEur', 'baseAmountEur', 'incomeTaxCreditEur', 'netBurdenEur', 'priorYearLimitEur', 'currentYearLimitEur', 'annualTaxEur', 'wageTaxPerMonthAEur', 'wageTaxPerMonthBEur', 'netPerMonthAEur', 'netPerMonthBEur', 'withheldPerYearEur', 'settlementEur', ...HISTORY_ANALYSIS_FIGURE_KEYS, ...YEAR_PREVIEW_FIGURE_KEYS, ...ESTIMATE_FIGURE_KEYS])
 
 /** Every euro figure a tool reported in this turn, wherever it sits in the tool's answer. */
 export function computedFiguresOf(messages: readonly BaseMessage[]): number[] {
@@ -310,6 +317,7 @@ export const TOOL_ARG_SCHEMAS = {
   request_personal_data_consent: z.object({}),
   read_current_estimate: z.object({}),
   read_history_analysis: z.object({}),
+  read_year_preview: z.object({}),
 } as const
 
 export type ToolName = keyof typeof TOOL_ARG_SCHEMAS
@@ -367,6 +375,8 @@ export const TOOL_DESCRIPTIONS: Readonly<Record<ToolName, string>> = {
     'Liest die aktuelle Schätzung der App für das Steuerjahr aus den gespeicherten Werten: Erstattung oder Nachzahlung (`result`, positiv = Erstattung), Werbungskosten, Vorsorgeaufwand, Sonderausgaben, zu versteuerndes Einkommen, Einkommensteuer, Solidaritätszuschlag, Anrechnung (Lohnsteuer, Quellensteuer) und Vorauszahlungen. `breakdown` ist die fertige Rechnung Zeile für Zeile, zum Zitieren. `kind: open` nennt, was für eine Schätzung noch fehlt. Offene Entwürfe zählen erst mit, wenn der Nutzer sie übernommen hat. Schreibt nichts.',
   read_history_analysis:
     'Liest die Auswertungen des Verlaufs für jedes Jahr mit Bescheid: was 1.000 € mehr brutto netto bringen (je Person, `extraThousand`; `socialBasis: durchschnitt` = Sozialabgaben mit dem Durchschnittssatz, weil die Beitragsbemessungsgrenzen des Jahres fehlen, oberhalb einer Grenze ist es weniger; `provisionDeductionEur` = so viel vom Mehrbrutto bleibt steuerfrei, weil die höheren Beiträge als Vorsorgeaufwendungen abziehbar sind, `null` = nicht eingerechnet), was die Steuer gesenkt hat in der Reihenfolge des Gesetzes (`reductions`, `source: erklaerung` = steht nicht im Bescheid, wie erklärt; die Schritte sind eine Aufteilung in dieser Reihenfolge, ein früherer wirkt wegen der Progression stärker; `reductionsMissing: tarifWeichtAb` = der Tarif ergibt die festgesetzte Steuer nicht, etwa wegen Progressionsvorbehalt, deshalb keine Aufteilung), das Netto in Preisen von `referenceYear` (`realNet`), was der Wechselkurs gegenüber dem Vorjahreskurs netto bewirkt hat (`exchangeRate`), den Vorteil der Zusammenveranlagung (`splitting`) und die Ersparnis der eingetragenen Abzüge (ohne Vorsorge aus der Lohnbescheinigung) pro Stunde aktiver Zeit in der App (`perHour`; `perHourEur: null` = unter 15 Minuten gemessen). Jahre ohne Bescheid fehlen. Nenne diese Zahlen nur aus diesem Werkzeug. Schreibt nichts.',
+  read_year_preview:
+    'Liest die Vorschau des laufenden Steuerjahres (`taxYear`), dieselben Zahlen wie in der App: die Schätzung zum Stand `asOf`, wobei für Teile, die im laufenden Jahr noch leer sind, die Werte des Vorjahres `basedOnYear` einspringen (`standIns` nennt diese Teile: wageTaxCertificate = Lohnsteuerbescheinigung, salaryStatement = Schweizer Lohnausweis, commute = Arbeitsweg, pension = Rente, capital = Kapitalerträge, rentals = Vermietung, children = Kinder, interviewRows = Antworten des Interviews; leer = das laufende Jahr steht für sich). `estimate.kind: spanne` trägt `result` (Erstattung oder Nachzahlung als Spanne `fromEur` bis `toEur`, positiv = Erstattung), `incomeTax` und `taxableIncome`; `offen` nennt in `missing`, was fehlt, `nicht-moeglich` in `reason`, warum es keine Schätzung gibt. `levers` nennt, was bis `deadline` die Steuer noch senkt, jeweils als Spielraum und Beispiel: `altersvorsorge` (Höchstbetrag `capEur`, eingetragen `enteredEur`, frei `roomEur`, `extraEur` mehr spart `saving`), `haushalt` (§ 35a, je `services` und `craftsmen`: schon erreichte Ermäßigung `reductionEur`, noch frei `roomEur`, dafür nötige Arbeitskosten `spendForRoomEur`), `pauschale` (Werbungskosten `expensesEur` liegen `gapEur` unter dem Pauschbetrag `lumpSumEur`), `spende` (eine Spende von `exampleEur` spart `saving`). Ersparnisse ohne Soli und Kirchensteuer. Nenne diese Zahlen nur aus diesem Werkzeug. Schreibt nichts.',
 }
 
 /** JSON Schema keywords at least one provider's function-calling API rejects outright. */

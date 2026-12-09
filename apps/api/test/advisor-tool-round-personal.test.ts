@@ -3,6 +3,7 @@ import { AIMessage, type BaseMessage } from '@langchain/core/messages'
 import { type AdvisorTurnRequest, type CaseDigest } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import { AdvisorGraphState, runToolRound } from '../src/ki/advisor-tool-round.js'
+import { computedFiguresOf } from '../src/ki/advisor-tools.js'
 
 const digest: CaseDigest = {
   taxYear: 2025,
@@ -137,6 +138,35 @@ describe('personal data in the tool round (ADR-0091)', () => {
     const none = await round([{ name: 'read_history_analysis', args: {} }])
     expect(JSON.parse(String(none.messages[0]!.content))).toMatchObject({ ok: false })
     const broken = await round([{ name: 'read_history_analysis', args: {} }], { readHistoryAnalysis: async () => Promise.reject(new Error('db')) })
+    expect(JSON.parse(String(broken.messages[0]!.content))).toMatchObject({ ok: false })
+  })
+
+  it('reads the preview of the running year for the owl (ADR-0129), and names no figure where there is none', async () => {
+    const reading = {
+      taxYear: 2026,
+      asOf: '2026-12-09',
+      deadline: '2026-12-31',
+      basedOnYear: 2025,
+      standIns: ['wageTaxCertificate', 'commute'],
+      estimate: { kind: 'spanne' as const, result: { from: 310, to: 540 }, incomeTax: { from: 9100, to: 9330 }, taxableIncome: { from: 47200, to: 47900 }, jointAssessment: false },
+      levers: [{ id: 'pauschale' as const, lumpSumEur: 1230, expensesEur: 1100, gapEur: 130 }, { id: 'spende' as const, exampleEur: 100, saving: { from: 28, to: 34 } }],
+    }
+    const read = await round([{ name: 'read_year_preview', args: {} }], { readYearPreview: async () => reading })
+    // Every range reaches the owl as fromEur/toEur; nothing else changes.
+    expect(JSON.parse(String(read.messages[0]!.content))).toEqual({
+      ok: true,
+      ...reading,
+      estimate: { kind: 'spanne', result: { fromEur: 310, toEur: 540 }, incomeTax: { fromEur: 9100, toEur: 9330 }, taxableIncome: { fromEur: 47200, toEur: 47900 }, jointAssessment: false },
+      levers: [reading.levers[0], { id: 'spende', exampleEur: 100, saving: { fromEur: 28, toEur: 34 } }],
+    })
+    // The answer check accepts the range and the levers as worked out by the app.
+    expect(computedFiguresOf(read.messages)).toEqual(expect.arrayContaining([310, 540, 130, 100, 28, 34]))
+    const open = { ...reading, estimate: { kind: 'offen' as const, missing: ['lstb'] }, levers: [] }
+    const unfinished = await round([{ name: 'read_year_preview', args: {} }], { readYearPreview: async () => open })
+    expect(JSON.parse(String(unfinished.messages[0]!.content))).toEqual({ ok: true, ...open })
+    const none = await round([{ name: 'read_year_preview', args: {} }])
+    expect(JSON.parse(String(none.messages[0]!.content))).toMatchObject({ ok: false })
+    const broken = await round([{ name: 'read_year_preview', args: {} }], { readYearPreview: async () => Promise.reject(new Error('db')) })
     expect(JSON.parse(String(broken.messages[0]!.content))).toMatchObject({ ok: false })
   })
 })

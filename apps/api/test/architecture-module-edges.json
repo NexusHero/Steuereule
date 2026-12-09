@@ -254,6 +254,7 @@
   "mcp -> tax-estimate",
   "mcp -> unlock",
   "mcp -> year-history",
+  "mcp -> year-preview",
   "notice-retrieval -> audit",
   "notice-retrieval -> auth",
   "notice-retrieval -> common",
@@ -439,5 +440,14 @@
   "year-history -> receipt",
   "year-history -> rental",
   "year-history -> tax-case",
-  "year-history -> tax-estimate"
+  "year-history -> tax-estimate",
+  "year-preview -> advisor",
+  "year-preview -> audit",
+  "year-preview -> auth",
+  "year-preview -> business",
+  "year-preview -> common",
+  "year-preview -> interview",
+  "year-preview -> lstb",
+  "year-preview -> tax-case",
+  "year-preview -> tax-estimate"
 ]

@@ -15,6 +15,8 @@ export interface CockpitScreenProps {
   readonly onOpenAssessment?: () => void
   /** The prepayments of the year and the proposal to adjust them (#652). */
   readonly onOpenPrepayments?: (year: number) => void
+  /** The preview of the running year (ADR-0129). */
+  readonly onOpenYearPreview?: (year: number) => void
   readonly onOpenCapital?: () => void
   readonly onOpenRental?: () => void
   readonly onOpenKinder?: () => void
@@ -73,6 +75,7 @@ export interface CockpitEmptyProps {
   readonly onOpenInterview: () => void
   readonly onOpenAssessment: () => void
   readonly onOpenPrepayments?: () => void
+  readonly onOpenYearPreview?: () => void
   readonly onOpenCapital: () => void
   readonly onOpenRental: () => void
   readonly onOpenKinder?: () => void

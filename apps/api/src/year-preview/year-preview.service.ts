@@ -1,0 +1,106 @@
+import { Inject, Injectable, Optional } from '@nestjs/common'
+import { provisionFromWageTaxCertificate, selfPaidProvisionFromAnswers, householdAmountsFromAnswers, yearEndLevers, type Range, type YearEndLever } from '@steuereule/core'
+import { AuditService } from '../audit/audit.service.js'
+import { BusinessService } from '../business/business.service.js'
+import { UnprocessableError } from '../common/domain-error.js'
+import { appendReadAudit, jointPartnerOf } from '../common/read-audit.js'
+import { answersFrom } from '../interview/answers.js'
+import { lstbLineValuesFrom } from '../lstb/lstb-data.js'
+import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader.js'
+import { enteredEmployeeWorkExpenses, TaxEstimateService, type BusinessEstimateSource, type TaxEstimateStatus } from '../tax-estimate/tax-estimate.service.js'
+import { StandInTaxCaseReader, type StandInPart } from './stand-in-tax-case.reader.js'
+
+/** Today in Berlin as an ISO date; a token so tests fix the day. */
+export const YEAR_PREVIEW_TODAY = Symbol('YEAR_PREVIEW_TODAY')
+
+/** The estimate of the preview: the figures of the estimate the app shows elsewhere, or why there is none. */
+export type PreviewEstimate =
+  | { readonly kind: 'spanne'; readonly result: Range; readonly incomeTax: Range; readonly taxableIncome: Range; readonly jointAssessment: boolean }
+  | { readonly kind: 'offen'; readonly missing: readonly string[] }
+  | { readonly kind: 'nicht-moeglich'; readonly reason: string }
+
+export interface YearPreview {
+  readonly taxYear: number
+  /** The day the preview is of, ISO. */
+  readonly asOf: string
+  /** The last day on which something still counts for the year, ISO. */
+  readonly deadline: string
+  /** The year that stands in where the running year is empty. */
+  readonly basedOnYear: number
+  /** The parts of the case that took a value from `basedOnYear`; empty when the running year stands on its own. */
+  readonly standIns: readonly StandInPart[]
+  readonly estimate: PreviewEstimate
+  /** What still lowers the tax until the deadline; empty without an estimate. */
+  readonly levers: readonly YearEndLever[]
+}
+
+/**
+ * The preview of the running tax year (ADR-0129): the estimate the app computes for any year, run on the
+ * running year with the previous year standing in where the running year is empty, and what still lowers
+ * the tax until 31 December. It computes on demand and stores nothing; the previous year's values are read,
+ * never written into the running year.
+ */
+@Injectable()
+export class YearPreviewService {
+  constructor(
+    @Inject(TAX_CASE_READER) private readonly cases: TaxCaseReader,
+    @Inject(YEAR_PREVIEW_TODAY) private readonly today: () => string,
+    @Optional() @Inject(BusinessService) private readonly business?: BusinessEstimateSource,
+    @Optional() @Inject(AuditService) private readonly audit?: AuditService,
+  ) {}
+
+  /** The running tax year by the preview's clock. */
+  runningYear(): number {
+    return Number(this.today().slice(0, 4))
+  }
+
+  /** The preview as the user reads it, with its READ row. */
+  async readForUser(userId: string, year: number): Promise<YearPreview> {
+    const preview = await this.preview(userId, year)
+    const { coupling } = await this.cases.read(userId, year, ['coupling'])
+    await appendReadAudit(this.audit, userId, 'vorschau', [jointPartnerOf(coupling, userId)])
+    return preview
+  }
+
+  /** The computation; the owl and MCP read it inside their own audited reads. */
+  async preview(userId: string, year: number): Promise<YearPreview> {
+    const today = this.today()
+    if (year !== Number(today.slice(0, 4))) {
+      throw new UnprocessableError('PREVIEW_ONLY_RUNNING_YEAR', `Eine Vorschau gibt es nur für das laufende Steuerjahr, nicht für ${year}.`)
+    }
+    const reader = new StandInTaxCaseReader(this.cases, userId, year)
+    const status = await new TaxEstimateService(reader, this.business).getState(userId, year)
+    const levers = status.kind === 'spanne' ? await this.levers(reader, userId, year, status) : []
+    return { taxYear: year, asOf: today, deadline: `${year}-12-31`, basedOnYear: year - 1, standIns: reader.used, estimate: estimateOf(status), levers }
+  }
+
+  /**
+   * The levers from the same case the estimate read. A joint return gets the donation only: the room for
+   * provisions, § 35a and the lump sum need both spouses' figures, and a room computed from one of them
+   * would be too large.
+   */
+  private async levers(reader: TaxCaseReader, userId: string, year: number, status: Extract<TaxEstimateStatus, { kind: 'spanne' }>): Promise<YearEndLever[]> {
+    const joint = status.jointAssessment === true
+    const figures = { year, filingType: joint ? ('zusammen' as const) : ('einzel' as const), taxableIncome: status.taxableIncome, incomeTax: status.incomeTax, specialExpensesEur: status.specialExpenses }
+    if (joint) return yearEndLevers({ ...figures, pensionEnteredEur: null, household: null, workExpensesEur: null })
+
+    const { interviewRows, wageTaxCertificate, commute } = await reader.read(userId, year, ['interviewRows', 'wageTaxCertificate', 'commute'])
+    const answers = answersFrom(interviewRows)
+    // A German wage with every Vorsorge line: only then is it known what is paid into the pension already.
+    const germanEmployee = answers.job === 'Angestellt' && answers.ausland !== 'Ja, in die Schweiz'
+    const lines = germanEmployee && wageTaxCertificate !== null ? provisionFromWageTaxCertificate(lstbLineValuesFrom(wageTaxCertificate)) : null
+    const pensionEnteredEur = lines?.kind === 'known' ? Math.round(lines.provision.pensionOwnEur + lines.provision.pensionEmployerEur + selfPaidProvisionFromAnswers(answers).pensionOwnEur) : null
+    const { servicesEur, craftsmenEur } = householdAmountsFromAnswers(answers)
+    return yearEndLevers({
+      ...figures,
+      pensionEnteredEur,
+      household: { servicesEur, craftsmenEur },
+      workExpensesEur: germanEmployee ? enteredEmployeeWorkExpenses(year, commute, answers) : null,
+    })
+  }
+}
+
+function estimateOf(status: TaxEstimateStatus): PreviewEstimate {
+  if (status.kind !== 'spanne') return status
+  return { kind: 'spanne', result: status.result, incomeTax: status.incomeTax, taxableIncome: status.taxableIncome, jointAssessment: status.jointAssessment === true }
+}

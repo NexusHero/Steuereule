@@ -1,0 +1,41 @@
+import { Text, type TextStyle } from 'react-native'
+import { useTranslation } from 'react-i18next'
+import { Button, Card, useTheme } from '@steuereule/ui'
+import { useYearPreviewControllerGet } from '@steuereule/api-client'
+import { APP_NS } from '../../i18n/resources'
+import { resultFigure } from './resultFigure'
+
+export interface YearPreviewHintProps {
+  readonly taxYear: number
+  readonly onOpen: () => void
+  readonly testID?: string
+}
+
+/**
+ * The hint in the cockpit of the running year (ADR-0129): only when the preview has something the cockpit
+ * does not show already — a figure that rests on last year's values, or something that still lowers the
+ * tax before the year ends. Nothing otherwise, and nothing while the preview has no estimate.
+ */
+export function YearPreviewHint({ taxYear, onOpen, testID = 'vorschau-hinweis' }: YearPreviewHintProps) {
+  const t = useTheme()
+  const { t: tr } = useTranslation(APP_NS)
+  const query = useYearPreviewControllerGet(taxYear)
+  const preview = query.data?.data
+  if (preview === undefined || preview.estimate.kind !== 'spanne' || preview.estimate.result === undefined) return null
+  const fromLastYear = preview.standIns.length > 0
+  if (!fromLastYear && preview.levers.length === 0) return null
+  const text: TextStyle = { ...t.type.bodyStrong, color: t.color.tinte }
+  const figure = resultFigure(preview.estimate.result, tr)
+  return (
+    <Card variant="default" testID={testID}>
+      <Text style={text}>
+        {fromLastYear
+          ? tr(`vorschau.hinweis.mitVorjahr.${figure.side}`, { jahr: taxYear, vorjahr: preview.basedOnYear, betrag: figure.value })
+          : tr('vorschau.hinweis.hebel', { jahr: taxYear, count: preview.levers.length })}
+      </Text>
+      <Button variant="ghost" onPress={onOpen} testID={`${testID}-oeffnen`}>
+        {tr('vorschau.hinweis.oeffnen')}
+      </Button>
+    </Card>
+  )
+}

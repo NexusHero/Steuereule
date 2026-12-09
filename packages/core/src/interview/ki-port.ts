@@ -1,3 +1,5 @@
+import type { Range } from '../common/range'
+import type { YearEndLever } from '../domains/year-end-levers'
 import type { AgentEnginePort, AgentHistoryEntry, AgentStreamEvent, AgentTurnInput, AgentTurnTimings, AgentTurnUsage } from '../common/agent-run'
 import type { Item, Source } from '../domains/calculation'
 import type { IncomeType } from '../domains/income-types'
@@ -89,6 +91,11 @@ export interface AdvisorTurnRequest extends AgentTurnInput {
    */
   readonly readHistoryAnalysis?: (() => Promise<AdvisorHistoryAnalysisReading>) | undefined
   /**
+   * The preview of the running tax year (ADR-0129): the estimate as of today with the previous year standing
+   * in where the running year is empty, and what still lowers the tax until 31 December. Figures only.
+   */
+  readonly readYearPreview?: (() => Promise<AdvisorYearPreviewReading>) | undefined
+  /**
    * The steps of the conversation's last plan that are not done yet. A model that promised to come
    * back to a point may forget it; the prompt reminds it, whichever model answers.
    */
@@ -130,6 +137,29 @@ export interface AdvisorHistoryAnalysisReading {
     /** Null `perHourEur`: less than 15 minutes were measured. */
     readonly perHour: { readonly activeMinutes: number; readonly savingEur: number; readonly perHourEur: number | null } | null
   }>
+}
+
+/**
+ * The preview of the running tax year as the owl and MCP read it (ADR-0129): the values the app shows,
+ * computed on the server. Euro figures, dates and names of parts of the case, no name or id.
+ */
+export interface AdvisorYearPreviewReading {
+  readonly taxYear: number
+  /** The day the preview is of, ISO. */
+  readonly asOf: string
+  /** The last day on which something still counts for the year, ISO. */
+  readonly deadline: string
+  /** The year that stands in where the running year is empty. */
+  readonly basedOnYear: number
+  /** The parts of the case that took a value from `basedOnYear`; empty when the running year stands on its own. */
+  readonly standIns: readonly string[]
+  /** `result`: positive = refund, negative = back payment. Without `spanne` there is no figure, only what is missing. */
+  readonly estimate:
+    | { readonly kind: 'spanne'; readonly result: Range; readonly incomeTax: Range; readonly taxableIncome: Range; readonly jointAssessment: boolean }
+    | { readonly kind: 'offen'; readonly missing: readonly string[] }
+    | { readonly kind: 'nicht-moeglich'; readonly reason: string }
+  /** Room and an example each; empty without an estimate. */
+  readonly levers: readonly YearEndLever[]
 }
 
 export type AdvisorEstimateReading =

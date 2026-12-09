@@ -1236,5 +1236,17 @@
         "additionalProperties": false
       }
     }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "read_year_preview",
+      "description": "Liest die Vorschau des laufenden Steuerjahres (`taxYear`), dieselben Zahlen wie in der App: die Schätzung zum Stand `asOf`, wobei für Teile, die im laufenden Jahr noch leer sind, die Werte des Vorjahres `basedOnYear` einspringen (`standIns` nennt diese Teile: wageTaxCertificate = Lohnsteuerbescheinigung, salaryStatement = Schweizer Lohnausweis, commute = Arbeitsweg, pension = Rente, capital = Kapitalerträge, rentals = Vermietung, children = Kinder, interviewRows = Antworten des Interviews; leer = das laufende Jahr steht für sich). `estimate.kind: spanne` trägt `result` (Erstattung oder Nachzahlung als Spanne `fromEur` bis `toEur`, positiv = Erstattung), `incomeTax` und `taxableIncome`; `offen` nennt in `missing`, was fehlt, `nicht-moeglich` in `reason`, warum es keine Schätzung gibt. `levers` nennt, was bis `deadline` die Steuer noch senkt, jeweils als Spielraum und Beispiel: `altersvorsorge` (Höchstbetrag `capEur`, eingetragen `enteredEur`, frei `roomEur`, `extraEur` mehr spart `saving`), `haushalt` (§ 35a, je `services` und `craftsmen`: schon erreichte Ermäßigung `reductionEur`, noch frei `roomEur`, dafür nötige Arbeitskosten `spendForRoomEur`), `pauschale` (Werbungskosten `expensesEur` liegen `gapEur` unter dem Pauschbetrag `lumpSumEur`), `spende` (eine Spende von `exampleEur` spart `saving`). Ersparnisse ohne Soli und Kirchensteuer. Nenne diese Zahlen nur aus diesem Werkzeug. Schreibt nichts.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
   }
 ]

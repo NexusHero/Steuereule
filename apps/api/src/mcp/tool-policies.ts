@@ -79,6 +79,7 @@ export const TOOL_POLICIES: Readonly<Record<string, ToolPolicy>> = {
   veranlagung_vergleichen: read('Veranlagungsarten aus den erfassten Zahlen vergleichen'),
   vorjahr_vergleichen: read('Mit dem Vorjahr vergleichen'),
   verlauf_auswerten: read('Auswertungen des Verlaufs'),
+  vorschau_lesen: read('Vorschau des laufenden Jahres'),
 }
 
 /** The tool annotations a client shows (MCP-10): whether a call changes or removes something. */

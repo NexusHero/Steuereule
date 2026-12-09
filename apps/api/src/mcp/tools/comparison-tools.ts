@@ -4,7 +4,8 @@ import { json } from '../tool-results.js'
 
 /**
  * Comparisons from the case itself (#548): joint against separate assessment from the recorded figures of
- * both persons, this year beside the year before, and the Verlauf's analyses of the Bescheid years (ADR-0126).
+ * both persons, this year beside the year before, the Verlauf's analyses of the Bescheid years (ADR-0126)
+ * and the preview of the running year (ADR-0129).
  * Figures and names of masks and fields only.
  */
 export function registerComparisonTools(session: McpSession, deps: McpDeps): void {
@@ -18,6 +19,16 @@ export function registerComparisonTools(session: McpSession, deps: McpDeps): voi
       'Liest die Auswertungen des Verlaufs für jedes Jahr mit Bescheid, dieselben Zahlen wie in der App (ADR-0126): was 1.000 € mehr brutto je Person netto bringen (`extraThousand`; `socialBasis: durchschnitt` = Sozialabgaben mit dem Durchschnittssatz, weil die Beitragsbemessungsgrenzen des Jahres fehlen, oberhalb einer Grenze ist es weniger; `provisionDeductionEur` = so viel vom Mehrbrutto bleibt steuerfrei, weil die höheren Beiträge als Vorsorgeaufwendungen abziehbar sind, `null` = nicht eingerechnet), was die Steuer gesenkt hat in der Reihenfolge des Gesetzes (`reductions`; `source: erklaerung` = steht nicht im Bescheid, wie erklärt; die Schritte sind eine Aufteilung in dieser Reihenfolge, ein früherer wirkt wegen der Progression stärker; `reductionsMissing: tarifWeichtAb` = der Tarif ergibt die festgesetzte Steuer nicht, etwa wegen Progressionsvorbehalt, deshalb keine Aufteilung), das Netto in Preisen von `referenceYear` (`realNet`), was der Wechselkurs gegenüber dem Vorjahreskurs netto bewirkt hat (`exchangeRate`), den Vorteil der Zusammenveranlagung (`splitting`) und die Ersparnis der eingetragenen Abzüge (ohne Vorsorge aus der Lohnbescheinigung) pro Stunde aktiver Zeit in der App (`perHour`). Jahre ohne Bescheid fehlen. Nur Zahlen, keine Namen.',
       {},
       async () => json(await history.read(userId)),
+    )
+  }
+
+  const preview = deps.yearPreview
+  if (preview) {
+    server.tool(
+      'vorschau_lesen',
+      'Liest die Vorschau des laufenden Steuerjahres (`taxYear`), dieselben Zahlen wie in der App (ADR-0129): die Schätzung zum Stand `asOf`, wobei für Teile, die im laufenden Jahr noch leer sind, die Werte des Vorjahres `basedOnYear` einspringen (`standIns` nennt diese Teile, leer = das laufende Jahr steht für sich; nichts davon wird ins laufende Jahr geschrieben). `estimate.kind: spanne` trägt `result` (Erstattung oder Nachzahlung als Spanne `from` bis `to`, positiv = Erstattung), `incomeTax` und `taxableIncome`; `offen` nennt in `missing`, was fehlt, `nicht-moeglich` in `reason`, warum es keine Schätzung gibt. `levers` nennt, was bis `deadline` die Steuer noch senkt, jeweils als Spielraum und Beispiel, nie als Empfehlung: `altersvorsorge` (Höchstbetrag `capEur`, eingetragen `enteredEur`, frei `roomEur`, `extraEur` mehr spart `saving`), `haushalt` (§ 35a, je `services` und `craftsmen`: schon erreichte Ermäßigung `reductionEur`, noch frei `roomEur`, dafür nötige Arbeitskosten `spendForRoomEur`), `pauschale` (Werbungskosten `expensesEur` liegen `gapEur` unter dem Pauschbetrag `lumpSumEur`), `spende` (eine Spende von `exampleEur` spart `saving`). Ersparnisse ohne Soli und Kirchensteuer. Es ist eine Vorschau: nenne sie so und gib das Ergebnis als Spanne wieder. Nur Zahlen, keine Namen.',
+      {},
+      async () => json(await preview.read(userId)),
     )
   }
 

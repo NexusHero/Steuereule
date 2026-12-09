@@ -2,7 +2,7 @@ import { commuterAllowanceFrom } from './advisor-simulation'
 import type { CaseDigest } from './advisor-types'
 import { homeOfficeAllowance } from '../engine/tax-estimate'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
-import { getTaxYearParameters } from '../math/tax-parameters'
+import { getTaxYearParameters, YEAR_END_LEVER_RULES } from '../math/tax-parameters'
 import { calculateHouseholdServicesReduction } from '../domains/household-services'
 import { wageTaxAllowance, type WageTaxAllowanceResult } from '../domains/wage-tax-allowance'
 import { furtherWorkExpensesEur } from '../domains/work-expenses'
@@ -24,7 +24,7 @@ export interface SavingsLever {
 }
 
 /** How far below the lump sum the employee's expenses must be for the „forgotten items“ lever (§ 9a EStG). */
-export const LUMP_SUM_NEAR_EUR = 300
+export const LUMP_SUM_NEAR_EUR = YEAR_END_LEVER_RULES.lumpSumNearEur
 
 /**
  * The work-related expenses the case states, without any guess: commute only with distance and
