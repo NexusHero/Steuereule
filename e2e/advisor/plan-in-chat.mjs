@@ -39,10 +39,11 @@ async function stepText(page, n) {
   return page.locator(`[data-testid="advisor-plan-step-${n}"]`).innerText()
 }
 
-async function waitForStep(page, n, glyph, label) {
+/** The step's status is a line icon (design audit #682); its accessibility label names it: „<text>: <status>“. */
+async function waitForStep(page, n, status, label) {
   await page
-    .waitForFunction(([i, g]) => document.querySelector(`[data-testid="advisor-plan-step-${i}"]`)?.textContent?.includes(g), [n, glyph], { timeout: 5_000 })
-    .catch(async () => fail(`${label}: step ${n} should show ${glyph}, shows "${await stepText(page, n).catch(() => '(missing)')}"`))
+    .waitForFunction(([i, st]) => document.querySelector(`[data-testid="advisor-plan-step-${i}"]`)?.getAttribute('aria-label')?.endsWith(`: ${st}`), [n, status], { timeout: 5_000 })
+    .catch(async () => fail(`${label}: step ${n} should be ${status}, shows "${await stepText(page, n).catch(() => '(missing)')}"`))
 }
 
 async function main() {
@@ -83,12 +84,12 @@ async function main() {
 
     await push(page, 'status', { text: 'Eule prüft deine Akte & Paragraphen …' })
     await push(page, 'plan', { steps: [{ text: 'Arbeitsweg prüfen', status: 'laeuft' }, { text: 'Spenden prüfen', status: 'offen' }] })
-    await waitForStep(page, 1, '◐', 'Row A')
-    await waitForStep(page, 2, '○', 'Row A')
+    await waitForStep(page, 1, 'läuft', 'Row A')
+    await waitForStep(page, 2, 'offen', 'Row A')
     await push(page, 'plan', { steps: [{ text: 'Arbeitsweg prüfen', status: 'erledigt' }, { text: 'Spenden prüfen', status: 'laeuft' }] })
-    await waitForStep(page, 1, '✓', 'Row A')
-    await waitForStep(page, 2, '◐', 'Row A')
-    console.log(`[${TAG}] ✅ Row A — the chip sends forgotten_check; ○ → ◐ → ✓ change live`)
+    await waitForStep(page, 1, 'erledigt', 'Row A')
+    await waitForStep(page, 2, 'läuft', 'Row A')
+    console.log(`[${TAG}] ✅ Row A — the chip sends forgotten_check; offen → läuft → erledigt change live`)
 
     // Row B — after the answer the checklist collapses to „2 Schritte erledigt ▸“ and expands (AC 11).
     await push(page, 'plan', { steps: [{ text: 'Arbeitsweg prüfen', status: 'erledigt' }, { text: 'Spenden prüfen', status: 'erledigt' }] })
@@ -114,7 +115,7 @@ async function main() {
     if (!summary.includes('2 Schritte erledigt') || !summary.includes('▸')) fail(`Row B: expected „2 Schritte erledigt ▸“, got "${summary}"`)
     if ((await page.locator('[data-testid="advisor-plan-step-1"]').count()) !== 0) fail('Row B: a finished plan starts collapsed')
     await toggle.click()
-    await waitForStep(page, 2, '✓', 'Row B')
+    await waitForStep(page, 2, 'erledigt', 'Row B')
     console.log(`[${TAG}] ✅ Row B — finished plan collapses to „2 Schritte erledigt ▸“ above the answer and expands`)
 
     // Row C — Stop in the middle of a plan: finished steps stay, the running one is aborted (AC 14).
@@ -126,12 +127,12 @@ async function main() {
     await input.press('Enter')
     await page.waitForFunction(() => window.__kiStub.bodies.length === 2, null, { timeout: 10_000 })
     await push(page, 'plan', { steps: [{ text: 'Arbeitsweg prüfen', status: 'erledigt' }, { text: 'Riester prüfen', status: 'laeuft' }] })
-    await waitForStep(page, 2, '◐', 'Row C')
+    await waitForStep(page, 2, 'läuft', 'Row C')
     await page.locator('[data-testid="advisor-chat-stop"]').click()
     await page.locator('[data-testid="advisor-message-aborted"]').waitFor({ state: 'visible', timeout: 5_000 })
-    await waitForStep(page, 1, '✓', 'Row C')
+    await waitForStep(page, 1, 'erledigt', 'Row C')
     await waitForStep(page, 2, 'abgebrochen', 'Row C')
-    console.log(`[${TAG}] ✅ Row C — Stop mid-plan keeps ✓ steps and marks the running one „abgebrochen“`)
+    console.log(`[${TAG}] ✅ Row C — Stop mid-plan keeps the done steps and marks the running one „abgebrochen“`)
 
     // Row D — nothing above wrote to the file (AC 13).
     const planWrites = writes.slice(writesBefore)

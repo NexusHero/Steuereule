@@ -93,6 +93,7 @@ export function attentionGrew(seen: { readonly mask: string | null; readonly dra
 
 /** What the side panels may take: the chat keeps its minimum, whatever was dragged or remembered. */
 export function owlPanelWidths(input: {
+  /** The width the page has for the chat and its panels: the window less the app navigation. */
   readonly windowWidth: number
   readonly sidebarWidth: number
   readonly workbenchWidth: number

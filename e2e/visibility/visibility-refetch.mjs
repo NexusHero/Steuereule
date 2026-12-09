@@ -190,7 +190,7 @@ const COPY = {
   registrierungSuccessHeading: 'Schau in dein Postfach.',
   loginSubmit: 'Einloggen',
   verifyHeading: 'Bitte bestätige noch deine E-Mail.',
-  verifiedHeading: 'E-Mail bestätigt ✓',
+  verifiedHeading: 'E-Mail bestätigt',
 }
 
 function requireEnv(name) {

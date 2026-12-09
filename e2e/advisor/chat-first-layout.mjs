@@ -145,7 +145,10 @@ async function main() {
     if (!viewport || (await chatWidth()) < viewport.width * 0.6) fail(`Row A: beside the sidebar the chat should still be the main area, is ${await chatWidth()}px of ${viewport?.width}px`)
     await byId(page, 'eule-conversations-btn').click()
     await gone(page, 'eule-project-sidebar', 'Row A')
-    if ((await chatWidth()) < viewport.width * 0.9) fail(`Row A: with the sidebar collapsed the chat should own the window, is ${await chatWidth()}px of ${viewport.width}px`)
+    // The app's navigation keeps one width on every tab (design audit #682); the chat owns the rest of the window.
+    const navWidth = (await byId(page, 'app-seitennavigation').boundingBox())?.width ?? 0
+    const room = viewport.width - navWidth
+    if ((await chatWidth()) < room * 0.9) fail(`Row A: with the sidebar collapsed the chat should own the window beside the navigation, is ${await chatWidth()}px of ${room}px`)
     await page.reload({ waitUntil: 'networkidle' })
     await see(page, 'eule-chat-main', 'Row A', 20_000)
     if ((await byId(page, 'eule-project-sidebar').count()) !== 0) fail('Row A: a collapsed sidebar should stay collapsed after a reload')
@@ -369,6 +372,8 @@ async function main() {
     console.log(`[${TAG}] ✅ Row R — the list is resized by dragging its line, and the width is remembered`)
 
     // Row I — the context ring in the composer: says how full the conversation is; too short to summarise.
+    // Beside the ring the share stands as a figure too, not only as an arc (design audit #682).
+    if (!/^\d+ %$/.test((await textOf(page, 'advisor-context-figure')).trim())) fail('Row I: the ring should show its share as a figure')
     await byId(page, 'advisor-context-ring').click()
     await see(page, 'advisor-context-popover', 'Row I')
     if (!/\d %/.test(await textOf(page, 'advisor-context-percent'))) fail('Row I: the ring should name how full the context is')

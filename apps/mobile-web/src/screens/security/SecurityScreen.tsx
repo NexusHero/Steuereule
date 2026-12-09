@@ -162,7 +162,7 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <View style={styles.appbar}>
-        <BackButton accessibilityLabel={tr('sicherheit.back')} onPress={onBack} />
+        <BackButton accessibilityLabel={tr('sicherheit.back')} onPress={onBack} testID="sicherheit-zurueck" />
         <Text style={styles.appbarTitle}>{tr('sicherheit.title')}</Text>
       </View>
 

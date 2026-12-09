@@ -205,7 +205,7 @@ function Appbar({ tr, onBack }: { readonly tr: (key: string) => string; readonly
   const styles = makePrivacyStyles(t)
   return (
     <View style={styles.appbar}>
-      <BackButton accessibilityLabel={tr('datenschutz.back')} onPress={onBack} />
+      <BackButton accessibilityLabel={tr('datenschutz.back')} onPress={onBack} testID="datenschutz-zurueck" />
       <Text style={styles.appbarTitle}>{tr('datenschutz.title')}</Text>
       <Pill>{tr('datenschutz.badge')}</Pill>
     </View>

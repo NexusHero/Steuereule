@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@steuereule/ui'
@@ -214,7 +215,10 @@ export function OwlModeScreenView({
   // What the panels may take: the chat keeps its minimum, whatever was dragged or remembered.
   const showSidebar = Boolean(wide && sidebarOpen && conversations && onSelectConversation)
   const showWorkbench = panelOpen && wide
-  const { sidebarMax, sidebarShown, workbenchMax, workbenchShown } = owlPanelWidths({ windowWidth, sidebarWidth, workbenchWidth, showSidebar, showWorkbench })
+  // The panels share the room the page really has: beside the app's navigation, which keeps one width on every
+  // tab (design audit #682), that is less than the window. Until the first layout the window stands in.
+  const [bodyWidth, setBodyWidth] = useState<number | null>(null)
+  const { sidebarMax, sidebarShown, workbenchMax, workbenchShown } = owlPanelWidths({ windowWidth: bodyWidth ?? windowWidth, sidebarWidth, workbenchWidth, showSidebar, showWorkbench })
 
   return (
     <View style={styles.root} testID="eulen-modus-screen">
@@ -242,7 +246,7 @@ export function OwlModeScreenView({
         compact={bp === 's'}
       />
 
-      <View style={styles.body}>
+      <View style={styles.body} onLayout={(e) => setBodyWidth(e.nativeEvent.layout.width)}>
         {showSidebar ? (
           <>
             <ScrollView style={[styles.projectSidebar, { flexBasis: sidebarShown }]} contentContainerStyle={styles.projectSidebarContent} testID="eule-project-sidebar">
