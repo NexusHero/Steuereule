@@ -1,4 +1,5 @@
 import type { HistoryAnalysisReader } from '../advisor/history-analysis.port.js'
+import type { YearPreviewReader } from '../advisor/year-preview.port.js'
 import type { Provenance } from '@steuereule/core'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { checkDraftPerson, PERSON_B_HANDLE, type AdvisorHousehold, type Screen } from '@steuereule/core'
@@ -75,6 +76,8 @@ export interface McpDeps {
   readonly prefill?: Pick<PrefillService, 'available' | 'yearReports'> | undefined
   /** The Verlauf's analyses of the Bescheid years (ADR-0126), the same the app shows. */
   readonly historyAnalysis?: HistoryAnalysisReader | undefined
+  /** The preview of the running tax year (ADR-0129), the same the app shows. */
+  readonly yearPreview?: YearPreviewReader | undefined
 }
 
 /**

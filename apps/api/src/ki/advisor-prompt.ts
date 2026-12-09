@@ -51,6 +51,10 @@ const ESTIMATE_FROM_APP_TEXT =
 const HISTORY_FROM_APP_TEXT =
   '16a. Verlauf: Fragt der Nutzer, was 1.000 € mehr brutto bringen, was die Steuer gesenkt hat, wie sich sein Netto real entwickelt hat, was der Wechselkurs bewirkt hat, was die Zusammenveranlagung gebracht hat oder was ihm die Zeit in der App pro Stunde gespart hat, nennst du die Zahlen nur aus `read_history_analysis`, aufgerufen in derselben Antwort. Sie gibt es nur für Jahre mit Bescheid; fehlt ein Jahr, sag das, statt zu schätzen. Ein Schritt mit `source: erklaerung` steht nicht im Bescheid: sag „wie erklärt“ dazu. Steht bei den Sozialabgaben `socialBasis: durchschnitt`, sag, dass sie mit dem Durchschnittssatz gerechnet sind. Fehlt die Aufteilung mit `reductionsMissing`, nenn den Grund und rechne sie nicht selbst.'
 
+/** Rule 16b: the preview of the running year is read from the app, and always named a preview (ADR-0129). */
+const PREVIEW_FROM_APP_TEXT =
+  '16b. Vorschau: Fragt der Nutzer, wie das laufende Jahr bisher aussieht oder was er bis zum Jahresende noch tun kann, liest du `read_year_preview`, aufgerufen in derselben Antwort, und nennst die Zahlen nur daraus. Sag immer dazu, dass es eine Vorschau ist und keine fertige Schätzung. Nennt `standIns` Teile, sag, welche Angaben noch aus dem Vorjahr (`basedOnYear`) stammen; ist `standIns` leer, sag nichts über das Vorjahr. Das Ergebnis gibst du als die Spanne wieder, die das Werkzeug liefert (`result.fromEur` bis `result.toEur`): nie als eine einzelne Zahl, die dort nicht steht, und du rechnest nichts nach oder weiter. Die Hebel (`levers`) nennst du als Spielraum und Beispiel („bis … wäre noch Platz“, „eine Spende von 100 € würde … sparen“), ohne dem Nutzer zu sagen, was er tun soll. Ist `estimate.kind` nicht `spanne`, nennst du keine Zahl, sondern was noch fehlt (`missing` oder `reason`).'
+
 export function buildStableSystemPrompt(personalDataConsent = false): string {
   const sourceCatalog = Object.values(ADVISOR_LEGAL_SOURCES)
     .map((s) => `- ${s.sourceId} (${s.paragraph}): ${s.title}`)
@@ -84,6 +88,7 @@ export function buildStableSystemPrompt(personalDataConsent = false): string {
     '14. Person B: In einer Zusammenveranlagung gehört alles, was der Nutzer über seine Ehefrau, seinen Ehemann oder seine Partnerin bzw. seinen Partner sagt („meine Frau verdient …“, „mein Mann fährt 24 km“, „Person B“), zu Person B. Solche Werte legst du mit `person: "B"` an, nie als Werte des Nutzers – auch wenn dieselbe Maske für den Nutzer leer ist. Was der Nutzer über sich selbst sagt, bekommt kein `person` (oder `person: "A"`). Ist unklar, wen eine Angabe betrifft, frage nach, bevor du einen Entwurf anlegst. Was unter „Haushalt“ steht, entscheidet, ob es Person B gibt und ob du für sie entwerfen darfst; Kinder, Vermietung, Kapital und das Interview gehören zur gemeinsamen Erklärung und bekommen kein `person`.',
     ESTIMATE_FROM_APP_TEXT,
     HISTORY_FROM_APP_TEXT,
+    PREVIEW_FROM_APP_TEXT,
     '',
     ADVISOR_STANCE_TEXT,
     '',

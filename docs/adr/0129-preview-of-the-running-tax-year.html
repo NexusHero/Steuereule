@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ADR-0129 — Preview of the running tax year: last year stands in, levers until 31 December — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item is-active" href="index.html" aria-current="page"><span>Decisions</span></a></li><li><a class="nav-item" href="../documents.html"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+        <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Decision · ADR-0129</p>
+        <h1>Preview of the running tax year: last year stands in, levers until 31 December <span class="status status-ok">Accepted</span></h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#limits">Limits of the first version</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#alternatives-considered">Alternatives considered</a></li></ul>
+      </header>
+      <article class="prose">
+<ul>
+<li><strong>Status:</strong> Accepted</li>
+<li><strong>Date:</strong> 2026-12-09</li>
+<li><strong>Deciders:</strong> NexusHero (Product Owner), SteuerEule Engineering</li>
+<li><strong>Applies to:</strong> <code>packages/core/src/domains/year-end-levers.ts</code>, <code>apps/api/src/year-preview/</code>, <code>apps/api/src/advisor/year-preview.port.ts</code>, the owl tool <code>read_year_preview</code>, the MCP tool <code>vorschau_lesen</code>, <code>apps/mobile-web/src/screens/preview/</code>, <code>apps/mobile-web/src/screens/shared/YearPreviewHint.tsx</code></li>
+<li><strong>Builds on:</strong> product ADR-015 (the estimate is a range), ADR-0098 (history across the years; no forecasts in the Verlauf), ADR-0102 (ports and adapters), ADR-0119 (a projection is shown only where the page says so), ADR-0120 (room under the cap for retirement provisions), ADR-0126 (app, owl and MCP read the same server-side values)</li>
+</ul>
+<h2 id="context"><a class="anchor" href="#context" aria-hidden="true" tabindex="-1">#</a>Context</h2>
+<p>The app is used once a year: after the year is over, to file its return. During the year it shows
+little, because the running year has few entries of its own; the Lohnsteuerbescheinigung, for one,
+exists only after the year ends. What can still lower the tax of a year has to happen before
+31 December, when the app has not been opened for that year yet.</p>
+<p>The Product Owner chose, as the feature of version 2.0, a preview of the running year: what the
+year looks like as of today, and what can still be done before it ends. Three choices were made in
+the design round: where the running year has nothing, the previous year stands in; the first
+version shows four levers (retirement provisions, § 35a, the Arbeitnehmer-Pauschbetrag, a donation);
+the preview is reached from the cockpit and is read by the owl and by MCP clients as well.</p>
+<p>ADR-0098 keeps forecasts out of the Verlauf, and ADR-0126 rejected estimates in its analyses
+because an analysis of a guess reads like a fact. The preview is therefore not part of the Verlauf.
+It is a page of its own that says on its face what it is.</p>
+<h2 id="decision"><a class="anchor" href="#decision" aria-hidden="true" tabindex="-1">#</a>Decision</h2>
+<ol>
+<li><p><strong>The preview is the estimate, run on the running year.</strong>
+<code>YearPreviewService</code> runs <code>TaxEstimateService.getState</code> for the running year
+with the law of that year. It adds no second calculation: every rule of the estimate (who gets one,
+what leaves it open, the range) applies unchanged.</p></li>
+<li><p><strong>The previous year stands in where the running year is empty.</strong> The estimate
+reads its case through <code>StandInTaxCaseReader</code>. A part of the running year that has a
+record reads as stored. A part without one reads as the previous year's: Lohnsteuerbescheinigung,
+Swiss Lohnausweis, ways to work, pension, capital, rentals, children. The interview is merged answer
+by answer, because a year is answered step by step: an answer of the running year wins, an
+unanswered question reads as last year's answer.</p></li>
+<li><p><strong>Nothing is written.</strong> The stand-in is a read. The running year's own records
+and its own estimate stay as they are; the takeover of ADR-0049, which copies values as unconfirmed
+markings, is a different, explicit step. Once the running year has a value, the preview uses it.</p></li>
+<li><p><strong>The Kopplung never stands in.</strong> Person B agrees to a joint return per year.
+Without a Kopplung of the running year the preview computes as that year stands, and a married
+person sees what is missing instead of a figure. The stand-in also touches only the caller's own
+running year: the spouse's case and every other year read as stored.</p></li>
+<li><p><strong>The preview says what it rests on.</strong> The answer names the day it is of, the
+year that stands in and every part that took a value from it (<code>standIns</code>). The page lists
+those parts and says that none of it is saved. The figure is the estimate's range, labelled as an
+estimate; where the estimate is open or not possible, the page says so and shows no figure.</p></li>
+<li><p><strong>Only the running year.</strong> <code>GET /v1/steuerjahre/:jahr/vorschau</code> answers
+422 (<code>PREVIEW_ONLY_RUNNING_YEAR</code>) for any other year. The running year is the server's,
+by the date in Berlin.</p></li>
+<li><p><strong>Levers state room and an example, not advice.</strong>
+<code>yearEndLevers</code> in the core returns, in a fixed order and each only when it has something
+to say:</p>
+<ul>
+<li><em>Altersvorsorge</em> (§ 10 Abs. 3 EStG): what is left under the cap, and what 1.000 € more
+would save, as a range over the range of the taxable income. It reuses <code>pensionRoom</code> of
+ADR-0120.</li>
+<li><em>Haushalt</em> (§ 35a Abs. 2 and 3 EStG): what is left of the reduction for household services
+and for craftsmen, and the labour costs that would use it in full. Absent when no income tax is due,
+since § 35a cannot lower a tax of 0.</li>
+<li><em>Pauschale</em> (§ 9a Satz 1 Nr. 1 Buchst. a EStG): shown when the work expenses entered are
+at most 300 € below the Arbeitnehmer-Pauschbetrag, with the gap.</li>
+<li><em>Spende</em> (§ 10b EStG): what a donation of 100 € would save. When no more than the
+Sonderausgaben-Pauschbetrag is deducted, the amount entered is unknown, so the low end of the range
+counts only the part of the example above the lump sum.</li>
+</ul>
+<p>Every saving is income tax by the tariff of the year (the splitting tariff for a joint return),
+without Solidaritätszuschlag and church tax, and the page says so. The two fixed figures (100 €,
+300 €) are in <code>YEAR_END_LEVER_RULES</code>.</p></li>
+<li><p><strong>Unknown is not zero.</strong> A lever whose input is not known is left out. The room
+for retirement provisions needs a German Lohnsteuerbescheinigung with every Vorsorge line; without
+it there is no such lever, because counting the missing contributions as 0 would overstate the room.</p></li>
+<li><p><strong>One reading for the app, the owl and MCP.</strong> The values are computed on the
+server. The advisor owns the port <code>YEAR_PREVIEW_READER</code>; the owl reads it with
+<code>read_year_preview</code>, MCP clients with <code>vorschau_lesen</code>. Neither recomputes.</p></li>
+<li><p><strong>Placement.</strong> The cockpit of the running year shows a hint, in the loaded and in
+the empty cockpit, only when the preview adds something to it: a figure that rests on last year's
+values, or at least one lever. The hint opens the page <code>/app/steuerjahr/:year/vorschau</code>.
+Computed on demand; no table, no stored result.</p></li>
+</ol>
+<h2 id="limits"><a class="anchor" href="#limits" aria-hidden="true" tabindex="-1">#</a>Limits of the first version</h2>
+<ul>
+<li><strong>Joint returns get the donation only.</strong> The room for provisions, § 35a and the lump
+sum need both spouses' figures. The preview computes them from the caller's case alone, so for a
+joint return they are left out and the page says why.</li>
+<li><strong>Cross-border commuters and pensioners get no room for provisions and no hint on the lump
+sum.</strong> Both are computed for an employee with a German wage only. § 35a and the donation are
+shown for them.</li>
+<li><strong>Last year's figures are taken as they are.</strong> A wage is not projected from the
+months that are over, and a change of job or salary shows only once the running year has its own
+entry. A stand-in of the Swiss Lohnausweis carries last year's exchange rate.</li>
+<li><strong>A merged interview can combine answers of two years.</strong> A gate answered „Nein“ in
+the running year switches its amounts off, also those of last year. The reverse (a gate of the
+running year answered „Ja“ with last year's amount) is intended: it is the stand-in.</li>
+<li><strong>The donation ignores the cap of § 10b Abs. 1 EStG.</strong> The example is 100 €; the
+cap of 20 % of the Gesamtbetrag der Einkünfte is not checked.</li>
+<li><strong>The parameters of 2026 carry "source to verify" notes in the core.</strong> The preview
+inherits them from the estimate.</li>
+</ul>
+<h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
+<ul>
+<li>The estimate service is unchanged except for one exported function,
+<code>enteredEmployeeWorkExpenses</code>, which names the work expenses an employee entered before
+the lump sum is compared with them. The preview reads it for the lever on the lump sum.</li>
+<li>A preview costs the queries of two estimates at most: each part of the previous year is read
+once per request, however often the estimate asks for it.</li>
+<li>The read through the route is audited as <code>vorschau</code>, with the spouse of a joint return
+named, like the estimate. The MCP tool is audited by the tool gate, like every MCP read. The owl's read
+writes no row of its own, like its reading of the Verlauf's analyses (ADR-0126).</li>
+<li>The owl receives every range as <code>fromEur</code> and <code>toEur</code>, the names its other
+tools use, because its answer check knows a figure by its key. The values are the route's.</li>
+<li>Tests: <code>packages/core/src/domains/year-end-levers.test.ts</code>,
+<code>apps/api/test/year-preview.service.test.ts</code>,
+<code>apps/mobile-web/src/screens/preview/YearPreviewScreen.test.tsx</code>, and the browser gate
+<code>e2e/preview/year-preview.mjs</code>, which runs against the real API with the server's running
+year.</li>
+</ul>
+<h2 id="alternatives-considered"><a class="anchor" href="#alternatives-considered" aria-hidden="true" tabindex="-1">#</a>Alternatives considered</h2>
+<ul>
+<li><strong>Only the running year's own entries.</strong> Rejected by the Product Owner: until the
+Lohnsteuerbescheinigung exists the preview would be open for most accounts.</li>
+<li><strong>Projecting the wage from a monthly gross the user types.</strong> Not in the first
+version: it needs a new input and a rule for bonuses and changes during the year.</li>
+<li><strong>Writing last year's values into the running year.</strong> Rejected: that is the takeover
+of ADR-0049, which the user starts. A preview that writes would fill the year with values nobody
+confirmed.</li>
+<li><strong>Showing the preview as the newest year of the Verlauf.</strong> Rejected: ADR-0098 keeps
+forecasts out of the Verlauf, and its three levels (Bescheid, estimate, open) describe years with
+their own data.</li>
+<li><strong>Computing the levers in the app.</strong> Rejected, as in ADR-0126: the owl and MCP
+would compute their own numbers, and they could differ.</li>
+<li><strong>Recommendations ("pay 2.000 € into a Basisrente").</strong> Rejected: the app states
+room and an example. Whether to use it is the user's decision, and the answer depends on things the
+app does not know.</li>
+</ul>
+
+      </article>
+      <p class="back"><a href="index.html">All decisions</a></p>
+      <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0128-electronic-notice-retrieval-through-eric.html"><span class="eyebrow">Previous</span><span>ADR-0128</span></a></nav>
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

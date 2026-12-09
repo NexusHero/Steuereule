@@ -16,6 +16,7 @@ import { AdvisorCaseDigest } from '../advisor-case-digest.js'
 import { AdvisorProjectNotes } from '../advisor-project-notes.js'
 import type { PreparedAdvisorTurn } from '../advisor-shared.js'
 import { HISTORY_ANALYSIS_READER, type HistoryAnalysisReader } from '../history-analysis.port.js'
+import { YEAR_PREVIEW_READER, type YearPreviewReader } from '../year-preview.port.js'
 import { TurnBudget } from './turn-budget.js'
 
 /** What the model engine is asked with: the case, the history, the situation and every reader a tool may call. */
@@ -29,6 +30,7 @@ export class TurnContextBuilder {
     @Inject(CHILD_REPOSITORY) private readonly childRepo: ChildRepository,
     @Inject(TurnBudget) private readonly budget: TurnBudget,
     @Optional() @Inject(HISTORY_ANALYSIS_READER) private readonly historyAnalysis?: HistoryAnalysisReader,
+    @Optional() @Inject(YEAR_PREVIEW_READER) private readonly yearPreview?: YearPreviewReader,
   ) {}
 
   async request(userId: string, taxYear: number, turn: PreparedAdvisorTurn, digest: CaseDigest, history: readonly AdvisorHistoryEntry[], signal: AbortSignal | undefined): Promise<AdvisorTurnRequest> {
@@ -57,6 +59,7 @@ export class TurnContextBuilder {
       previewEffect: this.caseDigest.previewEffectFor(userId, taxYear),
       readEstimate: this.caseDigest.estimateReaderFor(userId, taxYear),
       ...(this.historyAnalysis ? { readHistoryAnalysis: () => this.historyAnalysis!.read(userId) } : {}),
+      ...(this.yearPreview ? { readYearPreview: () => this.yearPreview!.read(userId) } : {}),
       notes: buildNoteHandles(await this.advisorRepo.listNotes(userId, taxYear)),
       ...(turn.chatChoice ? { chatChoice: turn.chatChoice } : {}),
       ...(dto.depth ? { depth: dto.depth } : {}),

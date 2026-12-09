@@ -253,6 +253,7 @@ export {
   getSubmissionControllerWithdrawMockHandler,
   getSteuerEuleAPIMock as getAbgabeApiMock,
 } from './generated/abgabe.msw'
+export { getYearPreviewControllerGetResponseMock, getYearPreviewControllerGetMockHandler } from './generated/vorschau.msw'
 export {
   getAssessmentControllerSetAppealOutcomeResponseMock,
   getAssessmentControllerSetAppealOutcomeMockHandler,

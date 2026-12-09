@@ -5699,7 +5699,8 @@
     "standard": "SteuerEule",
     "TaxClassComparison": "SteuerEule — Steuerklassen-Rechner",
     "Prepayments": "SteuerEule — Vorauszahlungen",
-    "ReminderUnsubscribe": "SteuerEule — Erinnerung abbestellen"
+    "ReminderUnsubscribe": "SteuerEule — Erinnerung abbestellen",
+    "YearPreview": "SteuerEule — Vorschau"
   },
   "steuerklassenRechner": {
     "back": "Zurück",
@@ -5882,6 +5883,73 @@
       "text": "Für die „Ersparnis pro Stunde“ zählt die App die Minuten, in denen du an deiner Erklärung arbeitest (Cockpit, Eule, Belege). Gespeichert werden nur die Summe je Steuerjahr und der Zeitpunkt, bis zu dem zuletzt gezählt wurde, keine Seiten und keine Eingaben. Du kannst das jederzeit unter „Profil → Datenschutz“ abschalten und die gemessene Zeit löschen.",
       "zaehlen": "Verstanden, zählen",
       "nicht": "Nicht zählen"
+    }
+  },
+  "vorschau": {
+    "laden": "Vorschau wird geladen …",
+    "zurueck": "Zurück zum Cockpit",
+    "titel": "Vorschau {{jahr}}",
+    "hilfe": "Stand {{datum}}: So sähe {{jahr}} aus, wenn sich bis Jahresende nichts mehr ändert.",
+    "ergebnis": {
+      "refund": "Voraussichtliche Erstattung",
+      "backPayment": "Voraussichtliche Nachzahlung",
+      "either": "Voraussichtliches Ergebnis",
+      "even": "Voraussichtliches Ergebnis",
+      "schaetzung": "Das ist eine Schätzung als Spanne, kein Bescheid."
+    },
+    "offen_one": "Für eine Vorschau fehlt noch 1 Angabe. Trag sie im Cockpit für {{jahr}} ein.",
+    "offen_other": "Für eine Vorschau fehlen noch {{count}} Angaben. Trag sie im Cockpit für {{jahr}} ein.",
+    "nichtMoeglich": "Für deinen Fall rechnet die App noch keine Schätzung, deshalb gibt es auch keine Vorschau.",
+    "grundlage": {
+      "titel": "Womit die Vorschau rechnet",
+      "eigen": "Nur mit deinen Angaben für {{jahr}}.",
+      "vorjahr": "Mit deinen Angaben für {{jahr}}. Wo für {{jahr}} noch nichts steht, mit dem Wert aus {{vorjahr}}:",
+      "nichtGespeichert": "Davon wird nichts in {{jahr}} gespeichert. Sobald du für {{jahr}} etwas einträgst, rechnet die Vorschau damit."
+    },
+    "teil": {
+      "wageTaxCertificate": "Lohnsteuerbescheinigung",
+      "salaryStatement": "Schweizer Lohnausweis",
+      "commute": "Arbeitstage und Arbeitsweg",
+      "pension": "Rente",
+      "capital": "Kapitalerträge",
+      "rentals": "Vermietung",
+      "children": "Kinder",
+      "interviewRows": "Antworten aus dem Interview"
+    },
+    "hebel": {
+      "titel": "Bis {{datum}} noch möglich",
+      "keine": "Gerade sehen wir nichts, das deine Steuer bis Jahresende noch senkt.",
+      "gemeinsam": "Bei einer gemeinsamen Erklärung zeigen wir hier bisher nur die Spende. Für die anderen Punkte bräuchten wir die Zahlen von euch beiden.",
+      "ohneZuschlaege": "Ersparnisse sind Einkommensteuer, ohne Solidaritätszuschlag und Kirchensteuer.",
+      "altersvorsorge": {
+        "titel": "Altersvorsorge",
+        "text": "Unter dem Höchstbetrag von {{hoechst}} sind noch {{frei}} frei. {{extra}} mehr in Basisrente, gesetzliche Rente oder Versorgungswerk sparen etwa {{ersparnis}}."
+      },
+      "haushalt": {
+        "titel": "Handwerker und Haushalt",
+        "handwerker": "Handwerker: noch {{frei}} Steuerermäßigung frei, das sind bis zu {{ausgabe}} Arbeitskosten.",
+        "dienste": "Haushaltsnahe Dienste: noch {{frei}} Steuerermäßigung frei, das sind bis zu {{ausgabe}} Arbeitskosten.",
+        "bedingung": "Es zählt, was du bis {{datum}} überweist. Barzahlungen zählen nicht."
+      },
+      "pauschale": {
+        "titel": "Werbungskosten",
+        "text": "Dir fehlen {{luecke}} bis zum Pauschbetrag von {{pauschale}}. Erst was darüber liegt, senkt deine Steuer."
+      },
+      "spende": {
+        "titel": "Spende",
+        "text": "Eine Spende von {{betrag}} spart etwa {{ersparnis}}."
+      }
+    },
+    "hinweis": {
+      "mitVorjahr": {
+        "refund": "Vorschau {{jahr}} mit Werten aus {{vorjahr}}: voraussichtlich {{betrag}} Erstattung",
+        "backPayment": "Vorschau {{jahr}} mit Werten aus {{vorjahr}}: voraussichtlich {{betrag}} Nachzahlung",
+        "either": "Vorschau {{jahr}} mit Werten aus {{vorjahr}}: {{betrag}}",
+        "even": "Vorschau {{jahr}} mit Werten aus {{vorjahr}}: voraussichtlich {{betrag}}"
+      },
+      "hebel_one": "{{jahr}}: 1 Punkt kann deine Steuer bis Jahresende noch senken.",
+      "hebel_other": "{{jahr}}: {{count}} Punkte können deine Steuer bis Jahresende noch senken.",
+      "oeffnen": "Vorschau ansehen"
     }
   }
 }

@@ -10092,6 +10092,43 @@
         ]
       }
     },
+    "/v1/steuerjahre/{jahr}/vorschau": {
+      "get": {
+        "operationId": "YearPreviewController_get",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2026,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The estimate of the running year as of today, with the previous year standing in where the running year is empty, and what still lowers the tax until 31 December.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearPreviewDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "422": {
+            "description": "`PREVIEW_ONLY_RUNNING_YEAR`: the year is not the running tax year."
+          }
+        },
+        "tags": [
+          "vorschau"
+        ]
+      }
+    },
     "/v1/steuerjahre/{jahr}/haushalt": {
       "get": {
         "operationId": "HouseholdController_get",
@@ -28922,6 +28959,207 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "PreviewEstimateDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "spanne",
+              "offen",
+              "nicht-moeglich"
+            ],
+            "description": "`offen`: something is missing, named in `missing`; `nicht-moeglich`: the app has no estimate for this case, see `reason`."
+          },
+          "result": {
+            "description": "Positive = Erstattung, negative = Nachzahlung.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RangeDto"
+              }
+            ]
+          },
+          "incomeTax": {
+            "$ref": "#/components/schemas/RangeDto"
+          },
+          "taxableIncome": {
+            "$ref": "#/components/schemas/RangeDto"
+          },
+          "jointAssessment": {
+            "type": "boolean",
+            "description": "The preview is of a joint return."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "HouseholdRoomDto": {
+        "type": "object",
+        "properties": {
+          "reductionEur": {
+            "type": "number",
+            "description": "The reduction of the tax the entered amounts already give."
+          },
+          "roomEur": {
+            "type": "number",
+            "description": "The reduction still free under the cap."
+          },
+          "spendForRoomEur": {
+            "type": "number",
+            "description": "What has to be spent on labour to use the room in full."
+          }
+        },
+        "required": [
+          "reductionEur",
+          "roomEur",
+          "spendForRoomEur"
+        ]
+      },
+      "YearEndLeverDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "altersvorsorge",
+              "haushalt",
+              "pauschale",
+              "spende"
+            ]
+          },
+          "capEur": {
+            "type": "number",
+            "description": "`altersvorsorge`: the cap of § 10 Abs. 3 EStG."
+          },
+          "enteredEur": {
+            "type": "number",
+            "description": "`altersvorsorge`: the basic provisions entered."
+          },
+          "roomEur": {
+            "type": "number",
+            "description": "`altersvorsorge`: what is left under the cap."
+          },
+          "extraEur": {
+            "type": "number",
+            "description": "`altersvorsorge`: the further payment the saving is priced for."
+          },
+          "saving": {
+            "description": "`altersvorsorge`, `spende`: the income tax the example saves, without Soli and church tax.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RangeDto"
+              }
+            ]
+          },
+          "services": {
+            "description": "`haushalt`: § 35a Abs. 2 EStG.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HouseholdRoomDto"
+              }
+            ]
+          },
+          "craftsmen": {
+            "description": "`haushalt`: § 35a Abs. 3 EStG.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HouseholdRoomDto"
+              }
+            ]
+          },
+          "lumpSumEur": {
+            "type": "number",
+            "description": "`pauschale`: the Arbeitnehmer-Pauschbetrag of the year."
+          },
+          "expensesEur": {
+            "type": "number",
+            "description": "`pauschale`: the work expenses entered."
+          },
+          "gapEur": {
+            "type": "number",
+            "description": "`pauschale`: what is missing to the lump sum."
+          },
+          "exampleEur": {
+            "type": "number",
+            "description": "`spende`: the donation the saving is priced for."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "YearPreviewDto": {
+        "type": "object",
+        "properties": {
+          "taxYear": {
+            "type": "number",
+            "example": 2026
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-09",
+            "description": "The day the preview is of."
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-31",
+            "description": "The last day on which something still counts for the year."
+          },
+          "basedOnYear": {
+            "type": "number",
+            "example": 2025,
+            "description": "The year that stands in where the running year is empty."
+          },
+          "standIns": {
+            "type": "array",
+            "description": "The parts of the case that took a value from `basedOnYear`. Nothing of them is written into the running year.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "wageTaxCertificate",
+                "salaryStatement",
+                "commute",
+                "pension",
+                "capital",
+                "rentals",
+                "children",
+                "interviewRows"
+              ]
+            }
+          },
+          "estimate": {
+            "$ref": "#/components/schemas/PreviewEstimateDto"
+          },
+          "levers": {
+            "description": "What still lowers the tax until the deadline; empty without an estimate.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearEndLeverDto"
+            }
+          }
+        },
+        "required": [
+          "taxYear",
+          "asOf",
+          "deadline",
+          "basedOnYear",
+          "standIns",
+          "estimate",
+          "levers"
         ]
       },
       "HouseholdPersonDto": {

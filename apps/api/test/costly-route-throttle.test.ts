@@ -103,6 +103,7 @@ const CHEAP_CONTROLLERS: Readonly<Record<string, string>> = {
   TaxEstimateController: 'The core estimate over the year’s rows.',
   WageTaxAllowanceController: 'The core estimate of the year before and one row of the § 39a application; no model call.',
   UnlockController: 'Stripe webhook, signed.',
+  YearPreviewController: 'The core estimate over the rows of the running year and the one before (ADR-0129).',
   YearHistoryController: 'Reads the years; no estimate for a year without data (OPS-4).',
 }
 

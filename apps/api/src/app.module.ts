@@ -57,6 +57,8 @@ import { BETTER_AUTH_BUNDLE, type BetterAuthBundle } from './auth/auth.tokens.js
 import { SharedThrottlerStorage } from './rate-limit/shared-throttler-storage.js'
 import { UnexpectedErrorFilter } from './common/unexpected-error.filter.js'
 import { DomainErrorFilter } from './common/domain-error.filter.js'
+import { YearPreviewModule } from './year-preview/year-preview.module.js'
+import { YearPreviewPortsModule } from './year-preview/year-preview-ports.module.js'
 
 @Module({
   imports: [
@@ -109,6 +111,8 @@ import { DomainErrorFilter } from './common/domain-error.filter.js'
     PrintoutModule,
     ReturnTransmissionModule,
     NoticeRetrievalModule,
+    YearPreviewModule,
+    YearPreviewPortsModule,
     ChildrenModule,
     LinkModule,
     HouseholdModule,

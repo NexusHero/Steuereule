@@ -38,9 +38,10 @@ import {
   getRemindersControllerGetSettingsMockHandler,
   getPrefillControllerGetStateMockHandler,
   getPrepaymentControllerGetMockHandler,
+  getYearPreviewControllerGetMockHandler,
 } from '@steuereule/api-client/msw'
 import { SALARY_CERTIFICATE_FIELDS } from '@steuereule/core'
-import type { WageTaxAllowanceDto, ProfileResponseDto, AuthCapabilitiesDto, DeviceCodeResponseDto, InterviewStateDto, LstbResponseDto, ChSalaryCertificateResponseDto, PensionResponseDto, KapitalResponseDto, RentalResponseDto, DeadlinesResponseDto, RolloverResponseDto, ConfirmationResponseDto, ChildrenResponseDto, LinkResponseDto, OwlSettingResponseDto, OwlCardsResponseDto, CommuteResponseDto, PrepaymentStateDto } from '@steuereule/api-client'
+import type { WageTaxAllowanceDto, ProfileResponseDto, AuthCapabilitiesDto, DeviceCodeResponseDto, InterviewStateDto, LstbResponseDto, ChSalaryCertificateResponseDto, PensionResponseDto, KapitalResponseDto, RentalResponseDto, DeadlinesResponseDto, RolloverResponseDto, ConfirmationResponseDto, ChildrenResponseDto, LinkResponseDto, OwlSettingResponseDto, OwlCardsResponseDto, CommuteResponseDto, PrepaymentStateDto, YearPreviewDto } from '@steuereule/api-client'
 import { receiptInboxHandler } from './test-receipt-inbox'
 
 export const EMPTY_PROFILE_RESPONSE: ProfileResponseDto = {
@@ -249,6 +250,11 @@ export function noPrepaymentNotice(year: number): PrepaymentStateDto {
   return { year, notice: null, nextDueDate: `${year}-03-10`, projectedFromMonths: null, proposal: { kind: 'open', reason: 'no-notice' }, reasons: [], letter: null }
 }
 
+/** ADR-0129: a running year without a case in either year. The preview has no estimate, so the cockpit shows no hint. */
+export function noYearPreview(year: number): YearPreviewDto {
+  return { taxYear: year, asOf: `${year}-12-09`, deadline: `${year}-12-31`, basedOnYear: year - 1, standIns: [], estimate: { kind: 'offen', missing: ['bruttoarbeitslohn'] }, levers: [] }
+}
+
 export const server = setupServer(
   getProfileControllerGetProfileMockHandler(EMPTY_PROFILE_RESPONSE),
   getProfileControllerPutProfileMockHandler(),
@@ -359,6 +365,8 @@ export const server = setupServer(
   getDeadlinesControllerGetDeadlinesMockHandler(EMPTY_DEADLINES_RESPONSE),
   // #652: no notice of income tax prepayments entered, so the cockpit and the book show no hint.
   getPrepaymentControllerGetMockHandler(({ params }) => noPrepaymentNotice(Number(params.jahr))),
+  // ADR-0129: no preview to show, so the cockpit of the running year stays as it was.
+  getYearPreviewControllerGetMockHandler(({ params }) => noYearPreview(Number(params.jahr))),
   // Ticket 10.8 (ADR-021) — die Jahresübernahme: leer by default (keine Kennzeichnungen — der
   // ruhige Hinweis erscheint nur, wenn welche da sind); das Bestätigen defaultet auf ein
   // generisches 200 (Tests, die den Fluss prüfen, überschreiben mit `server.use(...)`).

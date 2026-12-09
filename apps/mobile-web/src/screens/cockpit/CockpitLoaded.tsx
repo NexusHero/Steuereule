@@ -16,6 +16,7 @@ import { Refund, RefundHeadline } from './CockpitRefund'
 import { CockpitWorkArea, SecondaryActions } from './CockpitWorkArea'
 import { estimateMissingItems } from './cockpitFormat'
 import { PrepaymentHint } from '../shared/PrepaymentHint'
+import { YearPreviewHint } from '../shared/YearPreviewHint'
 import type { CockpitEmptyProps } from './cockpitTypes'
 
 export interface CockpitLoadedProps extends CockpitEmptyProps {
@@ -51,6 +52,8 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
       {props.isSignedIn && props.onOpenPrepayments && isRunningTaxYear(year) ? (
         <PrepaymentHint taxYear={year} invite={(estimate?.prepayments ?? 0) > 0} onOpen={props.onOpenPrepayments} />
       ) : null}
+      {/* ADR-0129: the preview exists for the running year only, while something can still change. */}
+      {props.isSignedIn && props.onOpenYearPreview && isRunningTaxYear(year) ? <YearPreviewHint taxYear={year} onOpen={props.onOpenYearPreview} /> : null}
       <ConfirmationNotice annexes={confirmation} taskCount={props.assistantTaskCount} status={status} {...(onOpenConfirmation ? { onOpenConfirmation } : {})} />
       <View style={styles.hero}>
         {refundFirst ? (

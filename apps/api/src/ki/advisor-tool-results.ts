@@ -87,6 +87,15 @@ const TEMPLATES: Readonly<Record<string, (payload: Payload) => string>> = {
     const years = Array.isArray(p.years) ? p.years.length : 0
     return years === 0 ? 'kein Jahr mit Bescheid' : plural(years, 'Jahr mit Bescheid', 'Jahre mit Bescheid')
   },
+  read_year_preview: (p) => {
+    const estimate = (p.estimate ?? {}) as Payload
+    const result = (estimate.result ?? {}) as Payload
+    const from = num(result.fromEur)
+    const to = num(result.toEur)
+    if (estimate.kind !== 'spanne' || from === null || to === null) return 'noch nicht berechenbar'
+    const word = to < 0 ? 'Nachzahlung' : 'Erstattung'
+    return from === to ? `Vorschau: ${amount(from)} ${word}` : `Vorschau: ${amount(from)} bis ${amount(to)} ${word}`
+  },
   mark_interview_area: (p) => (p.status === 'not_applicable' ? 'trifft nicht zu' : p.status === 'open' ? 'wieder offen' : 'erledigt'),
 }
 

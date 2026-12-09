@@ -5699,7 +5699,8 @@
     "standard": "SteuerEule",
     "TaxClassComparison": "SteuerEule — Tax class calculator",
     "Prepayments": "SteuerEule — Prepayments",
-    "ReminderUnsubscribe": "SteuerEule — Unsubscribe from a reminder"
+    "ReminderUnsubscribe": "SteuerEule — Unsubscribe from a reminder",
+    "YearPreview": "SteuerEule — Preview"
   },
   "steuerklassenRechner": {
     "back": "Back",
@@ -5882,6 +5883,73 @@
       "text": "For the “saving per hour” the app counts the minutes in which you work on your return (cockpit, owl, receipts). Only the sum per tax year and the point in time up to which it last counted are stored, no pages and no inputs. You can switch it off at any time under “Profile → Privacy” and delete the measured time.",
       "zaehlen": "Understood, count",
       "nicht": "Do not count"
+    }
+  },
+  "vorschau": {
+    "laden": "Loading the preview …",
+    "zurueck": "Back to the cockpit",
+    "titel": "Preview {{jahr}}",
+    "hilfe": "As of {{datum}}: this is how {{jahr}} would look if nothing changed before the year ends.",
+    "ergebnis": {
+      "refund": "Expected refund",
+      "backPayment": "Expected back payment",
+      "either": "Expected result",
+      "even": "Expected result",
+      "schaetzung": "This is an estimate shown as a range, not an assessment notice."
+    },
+    "offen_one": "1 detail is still missing for a preview. Enter it in the cockpit for {{jahr}}.",
+    "offen_other": "{{count}} details are still missing for a preview. Enter them in the cockpit for {{jahr}}.",
+    "nichtMoeglich": "The app does not compute an estimate for your case yet, so there is no preview either.",
+    "grundlage": {
+      "titel": "What the preview is based on",
+      "eigen": "Only on what you entered for {{jahr}}.",
+      "vorjahr": "On what you entered for {{jahr}}. Where {{jahr}} has nothing yet, on the value from {{vorjahr}}:",
+      "nichtGespeichert": "None of this is saved into {{jahr}}. As soon as you enter something for {{jahr}}, the preview uses it."
+    },
+    "teil": {
+      "wageTaxCertificate": "Wage tax certificate",
+      "salaryStatement": "Swiss salary certificate",
+      "commute": "Workdays and commute",
+      "pension": "Pension",
+      "capital": "Capital income",
+      "rentals": "Rental",
+      "children": "Children",
+      "interviewRows": "Answers from the interview"
+    },
+    "hebel": {
+      "titel": "Still possible until {{datum}}",
+      "keine": "Right now we see nothing that still lowers your tax before the year ends.",
+      "gemeinsam": "For a joint return we only show the donation here so far. The other points would need the figures of both of you.",
+      "ohneZuschlaege": "Savings are income tax, without solidarity surcharge and church tax.",
+      "altersvorsorge": {
+        "titel": "Retirement provision",
+        "text": "{{frei}} is still free under the cap of {{hoechst}}. Paying {{extra}} more into a Basisrente, the statutory pension or a Versorgungswerk saves about {{ersparnis}}."
+      },
+      "haushalt": {
+        "titel": "Craftsmen and household",
+        "handwerker": "Craftsmen: {{frei}} of the tax reduction is still free, that is up to {{ausgabe}} of labour costs.",
+        "dienste": "Household services: {{frei}} of the tax reduction is still free, that is up to {{ausgabe}} of labour costs.",
+        "bedingung": "What you transfer by {{datum}} counts. Cash payments do not."
+      },
+      "pauschale": {
+        "titel": "Work expenses",
+        "text": "You are {{luecke}} short of the lump sum of {{pauschale}}. Only what goes beyond it lowers your tax."
+      },
+      "spende": {
+        "titel": "Donation",
+        "text": "A donation of {{betrag}} saves about {{ersparnis}}."
+      }
+    },
+    "hinweis": {
+      "mitVorjahr": {
+        "refund": "Preview {{jahr}} with values from {{vorjahr}}: expected refund of {{betrag}}",
+        "backPayment": "Preview {{jahr}} with values from {{vorjahr}}: expected back payment of {{betrag}}",
+        "either": "Preview {{jahr}} with values from {{vorjahr}}: {{betrag}}",
+        "even": "Preview {{jahr}} with values from {{vorjahr}}: expected {{betrag}}"
+      },
+      "hebel_one": "{{jahr}}: 1 point can still lower your tax before the year ends.",
+      "hebel_other": "{{jahr}}: {{count}} points can still lower your tax before the year ends.",
+      "oeffnen": "Open the preview"
     }
   }
 }

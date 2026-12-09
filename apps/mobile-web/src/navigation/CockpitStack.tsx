@@ -26,6 +26,7 @@ import {
 import {
   AssessmentRoute,
   PrepaymentRoute,
+  YearPreviewRoute,
   BusinessRoute,
   CapitalRoute,
   ChildrenRoute,
@@ -65,6 +66,7 @@ function CockpitHomeRoute({ navigation }: Props<'CockpitHome'>) {
       onOpenStrom={(step) => navigation.navigate('Strom', { year: taxYear, step: slugOf(step) })}
       onOpenAssessment={() => navigation.navigate('Assessment', { year: taxYear })}
       onOpenPrepayments={(year) => navigation.navigate('Prepayments', { year })}
+      onOpenYearPreview={(year) => navigation.navigate('YearPreview', { year })}
       onOpenCapital={() => navigation.navigate('Capital', { year: taxYear })}
       onOpenRental={() => navigation.navigate('Rental', { year: taxYear })}
       onOpenKinder={() => navigation.navigate('Children', { year: taxYear })}
@@ -167,6 +169,7 @@ export function CockpitStack() {
       <Stack.Screen name="TaxClassComparison" component={TaxClassComparisonRoute} />
       <Stack.Screen name="Assessment" component={AssessmentRoute} />
       <Stack.Screen name="Prepayments" component={PrepaymentRoute} />
+      <Stack.Screen name="YearPreview" component={YearPreviewRoute} />
       <Stack.Screen name="CockpitMasterData" component={CockpitMasterDataRoute} />
       <Stack.Screen name="OfficialForm" component={OfficialFormRoute} />
       <Stack.Screen name="Business" component={BusinessRoute} getId={({ params }) => `${params.year}-${params.page ?? ''}-${params.person ?? 'A'}`} />

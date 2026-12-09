@@ -4,6 +4,8 @@ import { Button, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './CockpitScreen.styles'
 import { WageTaxAllowanceNotice } from '../shared/WageTaxAllowanceNotice'
+import { YearPreviewHint } from '../shared/YearPreviewHint'
+import { isRunningTaxYear } from '../../config/taxYear'
 import { Appbar, ProgressLine, YearNotices } from './CockpitHeader'
 import { EuleBannerNotice } from './CockpitNotices'
 import { CockpitWorkArea, SecondaryActions } from './CockpitWorkArea'
@@ -24,6 +26,8 @@ export function CockpitEmpty(props: CockpitEmptyProps) {
       <YearNotices year={year} answers={deadlineAnswers} facts={deadlineFacts} />
       <WageTaxAllowanceNotice year={year} allowance={wageTaxAllowance} />
       <EuleBannerNotice />
+      {/* ADR-0129: a running year with nothing entered yet is where last year's values say the most. */}
+      {props.isSignedIn && props.onOpenYearPreview && isRunningTaxYear(year) ? <YearPreviewHint taxYear={year} onOpen={props.onOpenYearPreview} /> : null}
       <View style={styles.emptyBlock}>
         <Text style={styles.heading}>{tr('cockpit.empty.heading')}</Text>
         <ProgressLine progress={progress} />

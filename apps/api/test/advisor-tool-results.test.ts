@@ -66,6 +66,8 @@ describe('toolResultLine', () => {
     expect(toolResultLine('read_current_estimate', { ok: true, estimate })).toBe('4.110 € bis 3.920 € Nachzahlung')
     expect(toolResultLine('read_current_estimate', { ok: true, estimate: { kind: 'computed', result: { fromEur: 950, toEur: 950 } } })).toBe('950 € Erstattung')
     expect(toolResultLine('read_current_estimate', { ok: true, estimate: { kind: 'open', missing: ['lstb'] } })).toBe('noch nicht berechenbar')
+    expect(toolResultLine('read_year_preview', { ok: true, estimate: { kind: 'spanne', result: { fromEur: 310, toEur: 540 } } })).toBe('Vorschau: 310 € bis 540 € Erstattung')
+    expect(toolResultLine('read_year_preview', { ok: true, estimate: { kind: 'offen', missing: ['lstb'] } })).toBe('noch nicht berechenbar')
     expect(toolResultLine('request_personal_data_consent', { ok: true, shown: true })).toBe('Karte folgt unter der Antwort')
     expect(toolResultLine('request_personal_data_consent', { ok: true, alreadyGranted: true })).toBe('liegt schon vor')
   })
