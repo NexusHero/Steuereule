@@ -91,7 +91,7 @@ async function main() {
     await waitForStep(page, 2, 'läuft', 'Row A')
     console.log(`[${TAG}] ✅ Row A — the chip sends forgotten_check; offen → läuft → erledigt change live`)
 
-    // Row B — after the answer the checklist collapses to „2 Schritte erledigt ▸“ and expands (AC 11).
+    // Row B — after the answer the checklist collapses to „2 Schritte erledigt“ (a chevron, aria-expanded=false) and expands (AC 11).
     await push(page, 'plan', { steps: [{ text: 'Arbeitsweg prüfen', status: 'erledigt' }, { text: 'Spenden prüfen', status: 'erledigt' }] })
     await push(page, 'token', { text: 'Bei den Spenden fehlt noch eine Bescheinigung.' })
     await page.locator('[data-testid="advisor-streaming-message"]').waitFor({ state: 'visible', timeout: 5_000 })
@@ -112,11 +112,12 @@ async function main() {
     const toggle = page.locator('[data-testid="advisor-plan-toggle"]')
     await toggle.waitFor({ state: 'visible', timeout: 10_000 })
     const summary = await toggle.innerText()
-    if (!summary.includes('2 Schritte erledigt') || !summary.includes('▸')) fail(`Row B: expected „2 Schritte erledigt ▸“, got "${summary}"`)
+    if (!summary.includes('2 Schritte erledigt')) fail(`Row B: expected „2 Schritte erledigt“, got "${summary}"`)
+    if ((await toggle.getAttribute('aria-expanded')) !== 'false') fail('Row B: the collapsed summary should say it is folded (aria-expanded=false)')
     if ((await page.locator('[data-testid="advisor-plan-step-1"]').count()) !== 0) fail('Row B: a finished plan starts collapsed')
     await toggle.click()
     await waitForStep(page, 2, 'erledigt', 'Row B')
-    console.log(`[${TAG}] ✅ Row B — finished plan collapses to „2 Schritte erledigt ▸“ above the answer and expands`)
+    console.log(`[${TAG}] ✅ Row B — finished plan collapses to „2 Schritte erledigt“ above the answer and expands`)
 
     // Row C — Stop in the middle of a plan: finished steps stay, the running one is aborted (AC 14).
     // The session stub stays: removing it while the post-answer re-read is in flight can leave that

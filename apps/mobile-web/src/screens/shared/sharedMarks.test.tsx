@@ -110,6 +110,15 @@ describe('BackButton (design audit #682): one way out of a sheet', () => {
     expect(screen.queryByTestId('zurueck')).toBeNull()
   })
 
+  it('a step back to the previous question stays inside a sheet, whose close does not do that', () => {
+    inTheme(
+      <InsideSheetContext.Provider value>
+        <BackButton accessibilityLabel="Zurück" onPress={() => undefined} stepsBack testID="schritt-zurueck" />
+      </InsideSheetContext.Provider>,
+    )
+    expect(screen.getByTestId('schritt-zurueck')).toBeTruthy()
+  })
+
   it('renders without a testID', () => {
     inTheme(<BackButton accessibilityLabel="Zurück" onPress={() => undefined} />)
     expect(screen.getByLabelText('Zurück')).toBeTruthy()

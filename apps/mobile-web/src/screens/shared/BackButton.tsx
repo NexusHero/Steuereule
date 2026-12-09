@@ -6,6 +6,11 @@ import { StrokeIcon } from '../../icons/StrokeIcon'
 interface BackButtonProps {
   readonly accessibilityLabel: string
   readonly onPress: () => void
+  /**
+   * True when it goes to the previous question of the same mask, not out of it. The sheet's „Schließen“ does
+   * not do that, so such a button stays inside a sheet too.
+   */
+  readonly stepsBack?: boolean
   readonly testID?: string
 }
 
@@ -15,10 +20,10 @@ interface BackButtonProps {
  */
 export const InsideSheetContext = createContext(false)
 
-export function BackButton({ accessibilityLabel, onPress, testID }: BackButtonProps) {
+export function BackButton({ accessibilityLabel, onPress, stepsBack = false, testID }: BackButtonProps) {
   const t = useTheme()
   const insideSheet = useContext(InsideSheetContext)
-  if (insideSheet) return null
+  if (insideSheet && !stepsBack) return null
   return (
     <Pressable
       accessibilityRole="button"
