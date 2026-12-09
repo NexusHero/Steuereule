@@ -1,7 +1,7 @@
 import { Path, Svg } from 'react-native-svg'
 
 /**
- * The owl screen's line icons: one 24-unit grid, round caps, drawn in the current ink. A name
+ * The app's line icons: one 24-unit grid, round caps, drawn in the current ink. A name
  * picks the paths, so a screen never ships its own copy of a glyph.
  */
 export const STROKE_ICON_PATHS = {
@@ -14,6 +14,9 @@ export const STROKE_ICON_PATHS = {
   close: ['M6 6l12 12', 'M18 6L6 18'],
   chevronDown: ['M6 9l6 6 6-6'],
   chevronRight: ['M9 6l6 6-6 6'],
+  chevronUp: ['M6 15l6-6 6 6'],
+  arrowLeft: ['M19 12H5', 'M11 6l-6 6 6 6'],
+  alert: ['M12 7v6', 'M12 17h.01'],
   pencil: ['M4 20h4L19 9l-4-4L4 16z'],
   document: ['M7 3h7l5 5v13H7z', 'M14 3v5h5'],
   calculator: ['M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'M9 7h6', 'M9 12h1', 'M14 12h1', 'M9 16h1', 'M14 16h1'],

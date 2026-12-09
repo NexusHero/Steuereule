@@ -7,6 +7,8 @@ import { APP_NS } from '../../i18n/resources'
 import type { PartnerAreaParam } from '../../navigation/routes'
 import { hasGermanJobToo, tileById, type TileStatus } from './tiles'
 import { tileStyles } from './tileStyles'
+import { StatusMark, TILE_COLUMNS } from './CockpitStatusMark'
+import { EvenGrid } from '../shared/EvenGrid'
 
 export interface CockpitPartnerSectionProps {
   readonly year: number
@@ -89,7 +91,7 @@ export function CockpitPartnerSection({ year, partnerName, enabled, crossBorder 
       <Text style={styles.heading} testID="cockpit-bereich-partner">
         {tr('cockpit.bereich.partner', { name: partnerName })}
       </Text>
-      <View style={styles.grid}>
+      <EvenGrid columns={TILE_COLUMNS}>
         {items.map((item) => {
           const isDone = !item.failed && item.status === 'erledigt' && !openAreas?.has(item.area)
           return (
@@ -104,9 +106,7 @@ export function CockpitPartnerSection({ year, partnerName, enabled, crossBorder 
                 <View style={styles.tileHeaderRow}>
                   <Text style={[styles.title, isDone ? styles.titleDone : null]}>{tr(item.titleKey)}</Text>
                   <View style={isDone ? styles.statusPillDone : styles.statusPillOpen}>
-                    <Text style={isDone ? styles.statusDone : styles.statusOpen} accessible={false} importantForAccessibility="no">
-                      {isDone ? '✓' : '!'}
-                    </Text>
+                    <StatusMark status={isDone ? 'erledigt' : 'offen'} color={(isDone ? styles.statusDone : styles.statusOpen).color} />
                     <Text style={isDone ? styles.statusDone : styles.statusOpen} testID={`${item.testId}-status`}>
                       {tr(item.failed ? 'cockpit.kachel.status.fehler' : isDone ? 'cockpit.kachel.status.erledigt' : 'cockpit.kachel.status.offen')}
                     </Text>
@@ -119,7 +119,7 @@ export function CockpitPartnerSection({ year, partnerName, enabled, crossBorder 
             </Pressable>
           )
         })}
-      </View>
+      </EvenGrid>
     </View>
   )
 }

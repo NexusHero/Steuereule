@@ -5,6 +5,7 @@ import { Sheet } from '@steuereule/ui'
 import { APP_NS } from '../i18n/resources'
 import { blurActiveInput } from '../lib/blurActiveInput'
 import type { CockpitStackParamList } from './routes'
+import { InsideSheetContext } from '../screens/shared/BackButton'
 
 export interface CockpitSheetProps {
   readonly navigation: NativeStackNavigationProp<CockpitStackParamList>
@@ -29,7 +30,7 @@ export function CockpitSheet({ navigation, children }: CockpitSheetProps) {
   return (
     // Every cockpit sheet holds a mask (LStB, Kapital, Kinder …): a reading column, not a wide panel.
     <Sheet onClose={close} closeLabel={tr('sheet.schliessen')} width="flow">
-      {children}
+      <InsideSheetContext.Provider value>{children}</InsideSheetContext.Provider>
     </Sheet>
   )
 }

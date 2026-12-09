@@ -49,6 +49,7 @@ export function OwlModeProjectPanel({
         activeYear={taxYear}
         projects={projects}
         answeringIds={bridge?.answeringConversationIds}
+        settledIds={bridge?.settledConversationIds}
         onSelectInYear={(year, id) => {
           onSelectConversationInYear?.(year, id)
           afterSwitch()

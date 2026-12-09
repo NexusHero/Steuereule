@@ -218,7 +218,7 @@ describe('GlassFormPreview („Glas-Erklärung“)', () => {
     async function edit(label: RegExp, inputLabel: RegExp, value: string) {
       fireEvent.click(await screen.findByLabelText(label))
       fireEvent.change(await screen.findByLabelText(inputLabel), { target: { value } })
-      fireEvent.click(screen.getByText('✓ Direkt speichern'))
+      fireEvent.click(screen.getByText('Direkt speichern'))
     }
     const editKz110 = (value: string) => edit(/Anlage N · Zeile 6 \(Kz 110 Bruttoarbeitslohn\): 64000/, /Direkteingabe Anlage N · Zeile 6/, value)
 
@@ -359,7 +359,7 @@ describe('GlassFormPreview („Glas-Erklärung“)', () => {
       expect(puts).toEqual([])
 
       fireEvent.change(screen.getByLabelText(/Direkteingabe Hauptvordruck ESt 1 A · plz/), { target: { value: '79540' } })
-      fireEvent.click(screen.getByText('✓ Direkt speichern'))
+      fireEvent.click(screen.getByText('Direkt speichern'))
 
       expect(await screen.findByText('Gespeichert.')).toBeTruthy()
       expect(puts[0]).toMatchObject({ plz: '79540', strasse: 'Rheinweg', wohnort: 'Lörrach', religion: 'VD', religionConsent: true, iban: 'DE89370400440532013000' })
@@ -387,7 +387,7 @@ describe('GlassFormPreview („Glas-Erklärung“)', () => {
       expect(await screen.findByText(/darf nicht leer sein/)).toBeTruthy()
 
       fireEvent.change(screen.getByLabelText(/Direkteingabe Anlage Kind · vorname/), { target: { value: 'Benno' } })
-      fireEvent.click(screen.getByText('✓ Direkt speichern'))
+      fireEvent.click(screen.getByText('Direkt speichern'))
 
       expect(await screen.findByText('Gespeichert.')).toBeTruthy()
       expect(puts).toEqual([{ url: '/v1/steuerjahre/2025/kinder/kind-2', body: { firstName: 'Benno' } }])

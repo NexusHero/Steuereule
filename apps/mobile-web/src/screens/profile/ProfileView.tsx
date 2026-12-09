@@ -1,6 +1,7 @@
 import { ScrollView, View, Text, Pressable } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Card, Chip, useTheme, type Breakpoint } from '@steuereule/ui'
+import { Card, Chip, TAB_ICON_PATHS, inkOnFunke, useTheme, type Breakpoint } from '@steuereule/ui'
+import { TabIcon } from '../../icons/TabIcon'
 import { Icon } from '../../icons/Icon'
 import { APP_NS } from '../../i18n/resources'
 import { makeProfileStyles } from './styles'
@@ -39,16 +40,16 @@ export function ProfileView({ profile, onEdit, justSaved, bp, onOpenPrivacy, onO
   const { state: sessionState } = useAccountSession()
   const fullName = `${profile.firstName} ${profile.lastName}`.trim()
   const initialSource = profile.firstName.trim() || profile.lastName.trim()
-  const initial = initialSource ? initialSource[0]?.toUpperCase() : '?'
+  const initial = initialSource ? initialSource[0]?.toUpperCase() : null
 
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
-      <Text style={styles.heading}>{tr('profil.cardLabel')}</Text>
+      <Text style={styles.heading} accessibilityRole="header">{tr('profil.heading')}</Text>
 
       <Card style={styles.summaryCard}>
         <View style={styles.summaryRow}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initial}</Text>
+            {initial !== null ? <Text style={styles.avatarText}>{initial}</Text> : <TabIcon path={TAB_ICON_PATHS.profil} color={inkOnFunke(t)} />}
           </View>
           <View style={styles.summaryTextCol}>
             <Text style={styles.name} testID="profil-name">{fullName || tr('profil.namePlaceholder')}</Text>
@@ -64,11 +65,12 @@ export function ProfileView({ profile, onEdit, justSaved, bp, onOpenPrivacy, onO
         </Text>
       ) : null}
 
+      {/* No employer yet is nothing to show: the card appears with the first one from a Lohnsteuerbescheinigung (#682). */}
+      {employers.length === 0 ? null : (
       <Card style={styles.datenCard} testID="profil-wissensnetz-card">
         <View style={{ padding: t.space.s3, gap: t.space.s2 }}>
           <Text style={{ ...t.type.emphasis, color: t.color.tinte }}>{tr('profil.arbeitgeber.titel')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2 }}>
-            {employers.length === 0 ? <Text style={{ ...t.type.caption, color: t.color.tinte2 }}>{tr('profil.arbeitgeber.leer')}</Text> : null}
             {employers.map((emp) => (
               <View
                 key={emp.id}
@@ -88,6 +90,7 @@ export function ProfileView({ profile, onEdit, justSaved, bp, onOpenPrivacy, onO
           </View>
         </View>
       </Card>
+      )}
 
       {onOpenMasterData ? (
         <Card style={styles.datenCard}>

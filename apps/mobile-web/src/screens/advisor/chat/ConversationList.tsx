@@ -51,6 +51,8 @@ export interface ConversationListProps {
   readonly onSelectInYear?: ((taxYear: number, id: string) => void) | undefined
   /** The conversations this device is following an answer in; they answer side by side. */
   readonly answeringIds?: readonly string[] | undefined
+  /** The conversations whose answer this device saw finish: the server's „answering“ for them is an older read. */
+  readonly settledIds?: readonly string[] | undefined
   /** Opens the search dialog; without it the list offers no search. */
   readonly onOpenSearch?: (() => void) | undefined
 }
@@ -63,14 +65,15 @@ type RowState = { kind: 'idle' } | { kind: 'menu' } | { kind: 'renaming'; draft:
  * Renaming and deleting sit behind each line's "…". The return is the project and exists on its
  * own; the user only ever starts, opens, renames or deletes conversations.
  */
-export function ConversationList({ conversations, activeId, canSwitch, onSelect, onNew, onRename, onDelete, onOpenSearch, activeYear, projects = [], onSelectInYear, answeringIds = [] }: ConversationListProps) {
+export function ConversationList({ conversations, activeId, canSwitch, onSelect, onNew, onRename, onDelete, onOpenSearch, activeYear, projects = [], onSelectInYear, answeringIds = [], settledIds = [] }: ConversationListProps) {
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr, i18n } = useTranslation(APP_NS)
   const [rows, setRows] = useState<Readonly<Record<string, RowState>>>({})
   const [yearMenu, setYearMenu] = useState(false)
   const otherYears = projects.filter((project) => project.taxYear !== activeYear && project.conversations.length > 0)
-  const isAnswering = (conversation: ConversationSummary): boolean => conversation.answering === true || answeringIds.includes(conversation.id)
+  const isAnswering = (conversation: ConversationSummary): boolean =>
+    answeringIds.includes(conversation.id) || (conversation.answering === true && !settledIds.includes(conversation.id))
 
   const stateOf = (id: string): RowState => rows[id] ?? { kind: 'idle' }
   const setState = (id: string, state: RowState) => setRows((prev) => ({ ...prev, [id]: state }))

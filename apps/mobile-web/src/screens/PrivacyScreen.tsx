@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ScrollView, View, Text, Pressable, ActivityIndicator } from 'react-native'
+import { ScrollView, View, Text, ActivityIndicator } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Card, Feld, Input, Pill, useTheme, useBreakpoint } from '@steuereule/ui'
@@ -14,6 +14,7 @@ import { DeleteSection, type DeleteFlow } from './privacy/DeleteSection'
 import { OwlPersonalDataSection } from './privacy/OwlPersonalDataSection'
 import { ActiveTimeSection } from './privacy/ActiveTimeSection'
 import { makePrivacyStyles } from './privacy/styles'
+import { BackButton } from './shared/BackButton'
 
 export interface PrivacyScreenProps {
   readonly onBack: () => void
@@ -204,9 +205,7 @@ function Appbar({ tr, onBack }: { readonly tr: (key: string) => string; readonly
   const styles = makePrivacyStyles(t)
   return (
     <View style={styles.appbar}>
-      <Pressable accessibilityRole="button" accessibilityLabel={tr('datenschutz.back')} onPress={onBack} style={styles.backButton}>
-        <Text style={styles.backGlyph}>←</Text>
-      </Pressable>
+      <BackButton accessibilityLabel={tr('datenschutz.back')} onPress={onBack} />
       <Text style={styles.appbarTitle}>{tr('datenschutz.title')}</Text>
       <Pill>{tr('datenschutz.badge')}</Pill>
     </View>

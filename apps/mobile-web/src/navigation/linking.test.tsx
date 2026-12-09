@@ -98,12 +98,15 @@ describe('navigation linking config (#443 slice 1)', () => {
     expect(path).toBe('/app/steuerjahr/2025/katalog/einkuenfte')
   })
 
-  it('maps /app/steuerjahr/2025/ausdruck and /app/steuerjahr/2025/bestaetigung to root screens', () => {
+  // #682: both stay inside the app shell, so the navigation stays beside them.
+  it('maps /app/steuerjahr/2025/ausdruck and /app/steuerjahr/2025/bestaetigung into the cockpit of the app', () => {
     const printout = getStateFromPath('/app/steuerjahr/2025/ausdruck', linking.config)
-    expect(printout?.routes[0]?.name).toBe('Printout')
+    expect(printout?.routes[0]?.name).toBe('App')
+    expect(leaf(printout)).toMatchObject({ name: 'Printout', params: { year: '2025' } })
 
     const confirmation = getStateFromPath('/app/steuerjahr/2025/bestaetigung', linking.config)
-    expect(confirmation?.routes[0]?.name).toBe('Confirmation')
+    expect(confirmation?.routes[0]?.name).toBe('App')
+    expect(leaf(confirmation)).toMatchObject({ name: 'Confirmation', params: { year: '2025' } })
   })
 
   // WEB-1: the return URLs the API builds (with the shared contract) open a screen that reads the outcome.

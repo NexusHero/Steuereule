@@ -47,13 +47,13 @@ describe('StammdatenScreen (ADR-0050)', () => {
   it('names how many details the printout still needs', async () => {
     server.use(http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)))
     renderScreen()
-    expect(await screen.findByText('Für den Ausdruck fehlen noch 9 Angaben.')).toBeTruthy()
+    expect(await screen.findByText('In diesem Formular fehlen noch 9 Angaben für den Ausdruck.')).toBeTruthy()
   })
 
   it('flags an impossible birth date while typing, and not a valid one', async () => {
     server.use(http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)))
     renderScreen()
-    await screen.findByText('Für den Ausdruck fehlen noch 9 Angaben.')
+    await screen.findByText('In diesem Formular fehlen noch 9 Angaben für den Ausdruck.')
 
     input('stammdaten-geburtsdatum', '31.02.1990')
     expect(await screen.findByTestId('stammdaten-geburtsdatum-ungueltig')).toBeTruthy()
@@ -74,7 +74,7 @@ describe('StammdatenScreen (ADR-0050)', () => {
       }),
     )
     renderScreen()
-    fireEvent.click(await screen.findByText('evangelisch'))
+    fireEvent.click(await screen.findByText('Evangelisch'))
     input('stammdaten-plz', '01067')
     fireEvent.click(screen.getByTestId('stammdaten-speichern'))
 
@@ -95,9 +95,9 @@ describe('StammdatenScreen (ADR-0050)', () => {
       }),
     )
     renderScreen()
-    await screen.findByText('Für den Ausdruck fehlen noch 9 Angaben.')
+    await screen.findByText('In diesem Formular fehlen noch 9 Angaben für den Ausdruck.')
     input('stammdaten-geburtsdatum', '12.4.1990')
-    fireEvent.click(screen.getByText('evangelisch'))
+    fireEvent.click(screen.getByText('Evangelisch'))
     fireEvent.click(screen.getByTestId('stammdaten-einwilligung'))
     fireEvent.click(screen.getByTestId('stammdaten-speichern'))
 
@@ -112,7 +112,7 @@ describe('StammdatenScreen (ADR-0050)', () => {
       http.put('*/v1/stammdaten', () => HttpResponse.json({ message: ['iban is not a valid IBAN'] }, { status: 400 })),
     )
     renderScreen()
-    await screen.findByText('Für den Ausdruck fehlen noch 9 Angaben.')
+    await screen.findByText('In diesem Formular fehlen noch 9 Angaben für den Ausdruck.')
     input('stammdaten-iban', 'DE00')
     fireEvent.click(screen.getByTestId('stammdaten-speichern'))
     expect(await screen.findByText('Prüf deine Eingaben, etwa Datum, Postleitzahl oder IBAN.')).toBeTruthy()
@@ -316,7 +316,7 @@ describe('StammdatenScreen PLZ → Ort (#451 slice 3)', () => {
     server.use(http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)))
     renderScreen()
     await screen.findByTestId('stammdaten-plz')
-    fireEvent.click(screen.getByText('römisch-katholisch'))
+    fireEvent.click(screen.getByText('Römisch-katholisch'))
     input('stammdaten-plz', '80331')
     expect((screen.getByTestId('stammdaten-wohnort') as HTMLInputElement).value).toBe('München')
     expect(screen.getByTestId('stammdaten-ort-aus-plz').textContent).toBe('aus deiner PLZ')

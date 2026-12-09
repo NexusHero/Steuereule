@@ -2,6 +2,7 @@ import { Pressable, Text, type ViewStyle, type TextStyle, type StyleProp } from 
 import { type ReactNode } from 'react'
 import { minTouchHeight } from '../lib/touch-target'
 import { inkOnFunke, useTheme } from '../theme/useTheme'
+import { CheckMark } from './CheckMark'
 
 export type ChipVariant = 'standard' | 'src' | 'pro'
 
@@ -63,11 +64,7 @@ export function Chip({ variant = 'standard', active = false, onPress, style, chi
         pressed && { opacity: 0.7 },
       ]}
     >
-      {active ? (
-        <Text style={label} accessibilityElementsHidden importantForAccessibility="no" aria-hidden>
-          ✓
-        </Text>
-      ) : null}
+      {active ? <CheckMark color={fg} /> : null}
       {typeof children === 'string' ? <Text style={label}>{children}</Text> : children}
     </Pressable>
   )

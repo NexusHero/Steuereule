@@ -258,7 +258,7 @@ describe('app haptics integration (Slice 7)', () => {
     )
 
     wrap(<MasterDataScreen taxYear={2026} onBack={() => {}} />)
-    await screen.findByText('Für den Ausdruck fehlen noch 1 Angaben.')
+    await screen.findByText('In diesem Formular fehlt noch 1 Angabe für den Ausdruck.')
     fireEvent.change(screen.getByTestId('stammdaten-iban'), { target: { value: 'DE00' } })
     fireEvent.click(screen.getByTestId('stammdaten-speichern'))
 

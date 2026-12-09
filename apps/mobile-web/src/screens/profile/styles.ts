@@ -8,7 +8,6 @@ export function makeProfileStyles(t: UiTheme) {
     ...t.type.title,
     color: t.color.tinte,
     marginBottom: t.space.s4,
-    textAlign: 'center',
   }
   const cta: ViewStyle = { marginTop: t.space.s5 }
   const cancelButton: ViewStyle = { marginTop: t.space.s3 }

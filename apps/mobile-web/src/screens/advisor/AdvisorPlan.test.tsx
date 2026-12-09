@@ -42,13 +42,13 @@ describe('plan checklist (#451 slice 6, AC 11–14)', () => {
       },
       },
     })
-    expect(screen.getByTestId('advisor-plan-step-1').textContent).toContain('✓')
-    expect(screen.getByTestId('advisor-plan-step-2').textContent).toContain('◐')
-    expect(screen.getByTestId('advisor-plan-step-3').textContent).toContain('○')
+    expect(screen.getByTestId('advisor-plan-step-1').getAttribute('aria-label')).toContain('erledigt')
+    expect(screen.getByTestId('advisor-plan-step-2').getAttribute('aria-label')).toContain('läuft')
+    expect(screen.getByTestId('advisor-plan-step-3').getAttribute('aria-label')).toContain('offen')
     expect(screen.queryByTestId('advisor-plan-toggle')).toBeNull()
   })
 
-  it('collapses to „N Schritte erledigt ▸“ above the answer once finished, and expands on click', () => {
+  it('collapses to „N Schritte erledigt“ above the answer once finished, and expands on click', () => {
     renderPanel({
       messages: [
         { id: 'u1', role: 'user', content: 'Was hab ich vergessen?', meta: null, createdAt: '2026-11-10T10:00:00Z' },
@@ -58,7 +58,8 @@ describe('plan checklist (#451 slice 6, AC 11–14)', () => {
         plan: { finished: true, steps: [{ text: 'Arbeitsweg prüfen', status: 'erledigt' }, { text: 'Spenden prüfen', status: 'erledigt' }] },
       },
     })
-    expect(screen.getByTestId('advisor-plan-toggle').textContent).toContain('2 Schritte erledigt ▸')
+    expect(screen.getByTestId('advisor-plan-toggle').textContent).toBe('2 Schritte erledigt')
+    expect(screen.getByTestId('advisor-plan-toggle').getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByTestId('advisor-plan-step-1')).toBeNull()
     fireEvent.click(screen.getByTestId('advisor-plan-toggle'))
     expect(screen.getByTestId('advisor-plan-step-1')).toBeTruthy()
@@ -71,10 +72,10 @@ describe('plan checklist (#451 slice 6, AC 11–14)', () => {
     const answer = { id: 'a1', role: 'assistant' as const, content: 'Fertig.', meta: null, createdAt: '2026-11-28T08:00:00.000Z' }
     const view = renderLivePanel({ stream: { isSending: true, plan } })
     fireEvent.click(screen.getByTestId('advisor-plan-toggle'))
-    expect(screen.getByTestId('advisor-plan-step-2').textContent).toContain('✓')
+    expect(screen.getByTestId('advisor-plan-step-2').getAttribute('aria-label')).toContain('erledigt')
     view.change({ messages: [answer as never], stream: { isSending: false, plan } })
-    expect(screen.getByTestId('advisor-plan-step-2').textContent).toContain('✓')
-    expect(screen.getByTestId('advisor-plan-toggle').textContent).toContain('▾')
+    expect(screen.getByTestId('advisor-plan-step-2').getAttribute('aria-label')).toContain('erledigt')
+    expect(screen.getByTestId('advisor-plan-toggle').getAttribute('aria-expanded')).toBe('true')
   })
 
   it('the plan of the next answer starts collapsed again', () => {
@@ -82,11 +83,11 @@ describe('plan checklist (#451 slice 6, AC 11–14)', () => {
     const answer = { id: 'a1', role: 'assistant' as const, content: 'Fertig.', meta: null, createdAt: '2026-11-28T08:00:00.000Z' }
     const view = renderLivePanel({ messages: [answer as never], stream: { isSending: false, plan: done } })
     fireEvent.click(screen.getByTestId('advisor-plan-toggle'))
-    expect(screen.getByTestId('advisor-plan-toggle').textContent).toContain('▾')
+    expect(screen.getByTestId('advisor-plan-toggle').getAttribute('aria-expanded')).toBe('true')
     // A new turn begins: its plan is not finished, then it is.
     view.change({ messages: [answer as never], stream: { isSending: true, plan: { finished: false, steps: [{ text: 'Spenden prüfen', status: 'laeuft' }] } } })
     view.change({ messages: [answer as never], stream: { isSending: true, plan: { finished: true, steps: [{ text: 'Spenden prüfen', status: 'erledigt' }] } } })
-    expect(screen.getByTestId('advisor-plan-toggle').textContent).toContain('▸')
+    expect(screen.getByTestId('advisor-plan-toggle').getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByTestId('advisor-plan-step-1')).toBeNull()
   })
 
@@ -98,7 +99,7 @@ describe('plan checklist (#451 slice 6, AC 11–14)', () => {
       },
     })
     expect(screen.queryByTestId('advisor-plan-toggle')).toBeNull()
-    expect(screen.getByTestId('advisor-plan-step-1').textContent).toContain('✓')
+    expect(screen.getByTestId('advisor-plan-step-1').getAttribute('aria-label')).toContain('erledigt')
     expect(screen.getByTestId('advisor-plan-step-2').textContent).toContain('abgebrochen')
   })
 

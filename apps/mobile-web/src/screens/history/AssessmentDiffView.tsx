@@ -9,6 +9,8 @@ import { APP_NS } from '../../i18n/resources'
 import { germanDate, signedEuro } from './historyFormat'
 import { usePositionLabel } from '../shared/positionLabels'
 import { AppealDraftCard } from './AppealDraftCard'
+import { Icon } from '../../icons/Icon'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 
 export interface AssessmentDiffViewProps {
   readonly diff: AssessmentDiffDto
@@ -112,7 +114,7 @@ export function AssessmentDiffView({ diff, deadline, submittedOn, assessmentDate
                     style={s.info}
                     testID={`${testID}-nichtlinear-umschalten`}
                   >
-                    <Text style={s.infoGlyph}>ⓘ</Text>
+                    <Icon name="info" size={16} color={typeof s.infoGlyph.color === 'string' ? s.infoGlyph.color : t.color.tinte2} />
                   </Pressable>
                 ) : null}
               </View>
@@ -215,18 +217,22 @@ function DeviationRow({ row, lesson, maskYear, testID }: { readonly row: Assessm
         <Text style={[s.sign, toneText(s, tone)]}>{tone === 'bad' ? '−' : tone === 'good' ? '+' : '±'}</Text>
         <Text style={s.pos} numberOfLines={open ? undefined : 1}>
           {name}
-          {again !== null && !open ? <Text style={s.warnGlyph}>{' ⚠'}</Text> : null}
         </Text>
+        {again !== null && !open ? (
+          <View testID={`${testID}-wieder-${row.position}`} aria-hidden>
+            <StrokeIcon name="alert" size={16} strokeWidth={2.5} color={t.color.warn} />
+          </View>
+        ) : null}
         <Text style={[s.effect, toneText(s, tone)]}>{effect === null ? '–' : formatEuro(Math.abs(effect))}</Text>
       </Pressable>
       {open ? (
         <View style={s.detail} testID={`${testID}-detail-${row.position}`}>
           <Text style={s.reason}>{[values, reason].filter(Boolean).join(' · ')}</Text>
           {again !== null ? (
-            <Text style={s.reason}>
-              <Text style={s.warnGlyph}>⚠ </Text>
-              {again}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space.s1 }}>
+              <StrokeIcon name="alert" size={16} strokeWidth={2.5} color={t.color.warn} />
+              <Text style={[s.reason, { flex: 1 }]}>{again}</Text>
+            </View>
           ) : null}
           {row.explanation !== null ? <Text style={s.quote}>{tr('verlauf.zitat', { text: row.explanation })}</Text> : null}
           {hint !== null ? <Text style={s.body}>{hint}</Text> : null}
@@ -340,7 +346,6 @@ function makeStyles(t: UiTheme) {
   const effect: TextStyle = { ...t.type.metaLarge, fontWeight: t.weight.schwer, color: t.color.tinte, minWidth: 64, textAlign: 'right', fontVariant: ['tabular-nums'] }
   const struck: TextStyle = { textDecorationLine: 'line-through', color: t.color.tinte2 }
   const reason: TextStyle = { ...t.type.caption, color: t.color.tinte2 }
-  const warnGlyph: TextStyle = { color: t.color.warn }
   // The sign says which way a figure moved; Graphit keeps red and green for faults and confirmations.
   const textBad: TextStyle = { color: t.color.tinte }
   const textGood: TextStyle = { color: t.color.tinte }
@@ -358,6 +363,6 @@ function makeStyles(t: UiTheme) {
   const foot: TextStyle = { ...t.type.caption, color: t.color.tinte2 }
   return {
     card, title, head, flex, figureLine, figure, info, infoGlyph, muted, mutedText, body, chipLine, chipPress, chip, chipRunning, chipPast, rows, row, rowPress, sign,
-    pos, values, effect, struck, reason, warnGlyph, textBad, textGood, detail, quote, more, moreText, form, formQuote, formRow, rowBad, rowGood, followTag, group, foot,
+    pos, values, effect, struck, reason, textBad, textGood, detail, quote, more, moreText, form, formQuote, formRow, rowBad, rowGood, followTag, group, foot,
   }
 }

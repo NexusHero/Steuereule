@@ -50,7 +50,7 @@ async function signUpFromSplash() {
 
   // Sign-up returns no session (ADR-0109): the guest carries on into Onboarding.
   await screen.findByText('Schau in dein Postfach.')
-  fireEvent.click(screen.getByText('Weiter zum Onboarding →'))
+  fireEvent.click(screen.getByText('Weiter zu deinen Fragen'))
 }
 
 /** Walks guest onboarding to completion — the only way into the tabbed shell pre-funnel. */
@@ -175,8 +175,8 @@ describe('App', () => {
       await screen.findByText('Cockpit')
 
       fireEvent.click(screen.getByText('Profil'))
-      // ProfilScreen's own card label — Profil is genuinely rendered, not just tab state.
-      await screen.findByText('Deine Angaben')
+      // ProfilScreen's own heading — Profil is genuinely rendered, not just tab state.
+      await screen.findByRole('heading', { name: 'Profil' })
 
       fireEvent.click(screen.getByText('Cockpit'))
       // Cockpit's app-bar title — we are genuinely back on the Cockpit screen.
@@ -288,7 +288,7 @@ describe('App', () => {
       await screen.findByText('Cockpit')
 
       fireEvent.click(screen.getByText('Profil'))
-      await screen.findByText('Deine Angaben')
+      await screen.findByRole('heading', { name: 'Profil' })
 
       fireEvent.click(screen.getByText('Datenschutz'))
       await screen.findByText('Noch kein Konto')
@@ -296,7 +296,7 @@ describe('App', () => {
       expect(screen.queryByText('Cockpit')).toBeNull()
 
       fireEvent.click(screen.getByLabelText('Zurück'))
-      await screen.findByText('Deine Angaben')
+      await screen.findByRole('heading', { name: 'Profil' })
     },
     15_000,
   )
@@ -322,7 +322,7 @@ describe('App', () => {
       await screen.findByText('Cockpit')
 
       fireEvent.click(screen.getByText('Profil'))
-      await screen.findByText('Deine Angaben')
+      await screen.findByRole('heading', { name: 'Profil' })
       fireEvent.click(screen.getByText('Datenschutz'))
       // 15s statt Default: der DSGVO-Screen hängt unter `pnpm -r test`-Volllast (CI) hinter
       // der MSW-Antwort des Lösch-Flows; die Assertion bleibt dieselbe — ein wirklich
@@ -1114,8 +1114,9 @@ describe('App', () => {
       window.history.pushState({}, '', '/app/steuerjahr/2025/schweiz')
       render(<App />)
       await screen.findByTestId('ch-lohnausweis-weiter')
-      const backButtons = screen.getAllByLabelText('Zurück')
-      fireEvent.click(backButtons[backButtons.length - 1]!)
+      // Inside a sheet the frame's „Schließen“ is the one way back (#682).
+      const closeButtons = screen.getAllByTestId('sheet-schliessen')
+      fireEvent.click(closeButtons[closeButtons.length - 1]!)
       await waitFor(() => expect(window.location.pathname).toBe('/app'))
     })
 
@@ -1278,7 +1279,7 @@ describe('App', () => {
       await screen.findByTestId('kapital-weiter')
       fireEvent.click(screen.getByTestId('sheet-schliessen'))
       fireEvent.click(await screen.findByRole('tab', { name: 'Profil' }))
-      await screen.findByText('Deine Angaben')
+      await screen.findByRole('heading', { name: 'Profil' })
       fireEvent.click(screen.getByText('Datenschutz'))
       await screen.findByText('Konto & Daten löschen')
       fireEvent.click(screen.getByText('Konto & Daten löschen'))

@@ -4,6 +4,7 @@ import { FLOW_CONTENT_MAX_WIDTH, useTheme, type UiTheme } from '@steuereule/ui'
 import { LabelValueRows } from './LabelValueRows'
 import { historyStyles } from './historyStyles'
 import type { Insight } from './historyTrends'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 
 export interface InsightLineProps {
   readonly insight: Insight
@@ -32,7 +33,7 @@ export function InsightLine({ insight, testID, detailTestID }: InsightLineProps)
     <View style={s.wrap} testID={testID}>
       <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen((v) => !v)} style={s.head}>
         <Text style={[s.body, s.headTitle]}>{insight.title}</Text>
-        <Text style={s.muted}>{open ? '▾' : '▸'}</Text>
+        <StrokeIcon name={open ? 'chevronUp' : 'chevronDown'} size={16} color={typeof s.muted.color === 'string' ? s.muted.color : t.color.tinte2} />
       </Pressable>
       {open ? (
         <View style={s.derivation} testID={detailTestID ?? `${testID}-herleitung`}>

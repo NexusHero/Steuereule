@@ -27,6 +27,9 @@ import { declaresSelfEmployment, useSelfEmploymentCapability } from '../../confi
 import { tileStyles } from './tileStyles'
 import { partnerAreasWithMissing, tilesWithMissing, type MissingItem } from './estimateMissing'
 import { TILES, groupTiles, hasAnswersForEntry, isRequiredTile, isSettled, tileHintSeverity, type PartnerFacts, type TileDefinition, type TileFacts, type TileId, type TileStatus } from './tiles'
+import { DisclosureLabel } from '../shared/Glyphs'
+import { EvenGrid } from '../shared/EvenGrid'
+import { StatusMark, TILE_COLUMNS } from './CockpitStatusMark'
 
 export function useCockpitTileFacts(
   year: number,
@@ -169,6 +172,7 @@ export interface CockpitTilesProps {
   readonly onOpenPartner?: (area: PartnerAreaParam, name: string) => void
 }
 
+
 export function CockpitTiles({
   facts,
   year,
@@ -254,9 +258,7 @@ export function CockpitTiles({
     return (
       <View style={isOptional ? styles.statusPillOptional : statusPillStyle(status, styles)} testID={`cockpit-kachel-${tile.id}-badge`}>
         {isOptional ? null : (
-          <Text style={statusGlyphStyle(status, styles)} accessible={false} importantForAccessibility="no">
-            {statusGlyph(status)}
-          </Text>
+          <StatusMark status={status} color={statusGlyphStyle(status, styles).color} />
         )}
         <Text style={isOptional ? styles.statusOptional : statusStyle(status, styles)} testID={`cockpit-kachel-${tile.id}-status`}>
           {isOptional ? tr('cockpit.kachel.status.optional') : statusLabel(status, tr)}
@@ -358,7 +360,7 @@ export function CockpitTiles({
               {tr('cockpit.gruppe.offen', { count: required.length })}
             </Text>
           </View>
-          <View style={styles.grid}>{required.map((tile) => renderTile(tile))}</View>
+          <EvenGrid columns={TILE_COLUMNS}>{required.map((tile) => renderTile(tile))}</EvenGrid>
         </>
       ) : null}
       <View style={styles.groupHeadingRow}>
@@ -377,7 +379,7 @@ export function CockpitTiles({
             style={styles.moreToggle}
             testID="cockpit-weitere-themen"
           >
-            <Text style={styles.moreToggleText}>{`${tr('cockpit.weitereThemen')} ${moreExpanded ? '▲' : '▼'}`}</Text>
+            <DisclosureLabel open={moreExpanded} style={styles.moreToggleText}>{tr('cockpit.weitereThemen')}</DisclosureLabel>
           </Pressable>
           {moreExpanded ? <View style={styles.rowList}>{more.map((tile, index) => renderRow(tile, index))}</View> : null}
         </View>
@@ -438,13 +440,7 @@ function statusLabel(status: TileStatus, tr: ReturnType<typeof useTranslation<ty
   return tr('cockpit.kachel.status.offen')
 }
 
-function statusGlyph(status: TileStatus): string {
-  if (status === 'erledigt') return '✓'
-  if (status === 'kein-thema') return '–'
-  if (status === 'betrag-offen') return '◷'
-  return '!'
-}
-
+/** The tile's state as a line icon beside its word; „kein Thema“ has none, the word says it. */
 function statusPillStyle(status: TileStatus, styles: ReturnType<typeof makeStyles>): ViewStyle {
   if (status === 'erledigt') return styles.statusPillDone
   if (status === 'kein-thema') return styles.statusPillOptional

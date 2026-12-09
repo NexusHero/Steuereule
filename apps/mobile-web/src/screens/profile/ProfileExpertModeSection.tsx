@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Card, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { useExpertMode, writeExpertMode } from '../../lib/expertModePreference'
+import { switchColors } from '../shared/switchColors'
 
 export function ProfileExpertModeSection() {
   const t = useTheme()
@@ -22,7 +23,7 @@ export function ProfileExpertModeSection() {
           accessibilityLabel={tr('profil.expertenmodus.titel')}
           value={enabled}
           onValueChange={writeExpertMode}
-          trackColor={{ false: t.color.linieWeich, true: t.color.funke }}
+          trackColor={switchColors(t).trackColor}
           thumbColor={t.color.karte}
         />
       </View>

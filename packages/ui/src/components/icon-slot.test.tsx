@@ -27,7 +27,7 @@ describe('leading icons', () => {
     expect(getComputedStyle(row).flexDirection).toBe('row')
     expect(row.textContent).toBe('Angestellt')
     expect(option.getAttribute('aria-pressed')).toBe('true')
-    expect(option.textContent).toContain('✓')
+    expect(option.querySelector('[data-testid="check-mark"]')).not.toBeNull()
   })
 
   it('Option: without an icon the label renders as before', () => {

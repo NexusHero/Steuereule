@@ -17,7 +17,7 @@ export function Appbar({ year, onYearChange, isRefreshing }: { readonly year: nu
   return (
     <View style={styles.appbar}>
       <View style={styles.appbarTitleReihe}>
-        <Text style={styles.appbarTitle}>{tr('cockpit.appbarTitle')}</Text>
+        <Text style={styles.appbarTitle} accessibilityRole="header">{tr('cockpit.appbarTitle')}</Text>
         {isRefreshing ? <ActivityIndicator size="small" color={t.color.tinte2} accessibilityLabel={tr('cockpit.refreshing')} /> : null}
       </View>
       {/* Under the title, across the full width: the years wrap into two lines at 375 px instead of five, and none is cut off. */}

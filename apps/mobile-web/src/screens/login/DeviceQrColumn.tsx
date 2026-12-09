@@ -5,6 +5,7 @@ import { QrMark } from '../../marks/QrMark'
 import type { DeviceQrState, AutoRetryStatus } from '../../auth/useDeviceQrCode'
 import type { Tr } from '../shared/tr'
 import { copyText } from '../../lib/clipboard'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 
 function formatCountdown(seconds: number): string {
   const clamped = Math.max(seconds, 0)
@@ -84,7 +85,7 @@ export function DeviceQrColumn({ t, tr, state, requestNewCode, screenBannerShown
         {state.kind === 'approved' ? (
           <View style={styles.qrFrame} accessibilityRole="alert">
             <View style={styles.qrApprovedBadge}>
-              <Text style={styles.qrApprovedCheck}>✓</Text>
+              <StrokeIcon name="check" size={24} strokeWidth={2.5} color={typeof styles.qrApprovedCheck.color === 'string' ? styles.qrApprovedCheck.color : t.color.nacht} />
             </View>
             <Text style={styles.qrStatusHeading}>{tr('login.qr.approved.heading')}</Text>
             <Text style={styles.qrStatusLabel}>{tr('login.qr.approved.body')}</Text>
@@ -159,10 +160,10 @@ function makeStyles(t: UiTheme) {
   const qrStatusHeading: TextStyle = { ...t.type.button, color: t.color.tinte, textAlign: 'center' }
   const qrRetryNote: TextStyle = { ...t.type.caption, color: t.color.tinte2, textAlign: 'center' }
   const qrCodeRow: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: t.space.s2, marginTop: t.space.s3 }
-  const qrCode: TextStyle = { ...t.type.figureStrong, color: t.color.funke, letterSpacing: 2, fontVariant: ['tabular-nums'] }
+  const qrCode: TextStyle = { ...t.type.figureStrong, color: t.color.funkeTinte, letterSpacing: 2, fontVariant: ['tabular-nums'] }
   const qrCopyChip: ViewStyle = { minHeight: 44, borderColor: controlLine(t), backgroundColor: 'transparent' }
   const qrCopyChipLabel: TextStyle = { ...t.type.captionStrong, color: t.color.tinte }
-  const qrRetryLink: TextStyle = { ...t.type.labelStrong, color: t.color.funke, textDecorationLine: 'underline', minHeight: 44, textAlignVertical: 'center' }
+  const qrRetryLink: TextStyle = { ...t.type.labelStrong, color: t.color.funkeTinte, textDecorationLine: 'underline', minHeight: 44, textAlignVertical: 'center' }
   const qrApprovedBadge: ViewStyle = { width: 48, height: 48, borderRadius: 99, backgroundColor: t.color.funke, alignItems: 'center', justifyContent: 'center' }
   const qrApprovedCheck: TextStyle = { ...t.type.emphasis, color: t.color.nacht }
   const qrLifetime: ViewStyle = { width: '100%', marginTop: t.space.s3, gap: t.space.s1 }

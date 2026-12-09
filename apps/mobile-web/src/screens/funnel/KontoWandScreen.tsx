@@ -1,6 +1,6 @@
 import { ScrollView, View, Text, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, Chip, useTheme, useBreakpoint, type UiTheme } from '@steuereule/ui'
+import { Button, Card, useTheme, useBreakpoint, type UiTheme } from '@steuereule/ui'
 import { RETENTION } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 
@@ -71,9 +71,10 @@ export function AccountWallScreen({ path, onRegister, onLogin, onLater, pendingV
           </Button>
         </>
       )}
-      <View style={styles.laterRow}>
-        <Chip onPress={onLater} testID="konto-wand-spaeter">{tr('funnel.kontoWand.later')}</Chip>
-      </View>
+      {/* A button like the two above, one width for all three: a small chip read as an afterthought (#682). */}
+      <Button variant="ghost" onPress={onLater} style={styles.secondaryCta} testID="konto-wand-spaeter">
+        {tr('funnel.kontoWand.later')}
+      </Button>
       <Text style={styles.note}>{tr('funnel.kontoWand.note', { days: RETENTION.guestDataDays })}</Text>
     </ScrollView>
   )
@@ -117,7 +118,6 @@ function makeStyles(t: UiTheme) {
   const honest: TextStyle = { ...t.type.small, color: t.color.tinte2, marginTop: t.space.s4 }
   const cta: ViewStyle = { marginTop: t.space.s5 }
   const secondaryCta: ViewStyle = { marginTop: t.space.s3 }
-  const laterRow: ViewStyle = { alignItems: 'center', marginTop: t.space.s4 }
   const note: TextStyle = { ...t.type.caption, color: t.color.tinte2, textAlign: 'center', marginTop: t.space.s3 }
-  return { screen, wideScreen, heading, mark, help, cardLabel, stepRow, stepNumber, stepText, honest, cta, secondaryCta, laterRow, note }
+  return { screen, wideScreen, heading, mark, help, cardLabel, stepRow, stepNumber, stepText, honest, cta, secondaryCta, note }
 }

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Card, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './CrossBorderScreen.styles'
+import { DisclosureLabel } from '../shared/Glyphs'
 
 export interface RequiredField {
   readonly id: string
@@ -34,7 +35,7 @@ export function CrossBorderMissingFields({
         <Text style={styles.missingBadgeText}>
           {tr('grenzgaenger.offenePflichtangaben', { count: openRequiredFields.length })}
         </Text>
-        <Text style={styles.missingChipText}>{drawerOpen ? tr('grenzgaenger.offeneAusblenden') : tr('grenzgaenger.offeneZeigen')}</Text>
+        <DisclosureLabel open={drawerOpen} style={styles.missingChipText}>{drawerOpen ? tr('grenzgaenger.offeneAusblenden') : tr('grenzgaenger.offeneZeigen')}</DisclosureLabel>
       </Pressable>
       {drawerOpen ? (
         <View style={styles.missingChipsRow}>

@@ -59,16 +59,18 @@ export function OwlTopBar({
   const waiting = [hints, drafts].filter((part): part is string => part !== null).join(' · ') || tr('eule.workspace.topbar.hintsNone')
   const count = hintCount + draftCount
 
-  const iconButton = (icon: StrokeIconName, label: string, onPress: () => void, testID: string, extra?: { readonly expanded?: boolean; readonly badge?: number; readonly badgeTestID?: string }) => (
+  // On a wide screen the controls carry their name beside the icon: three bare icons read as puzzles (#682).
+  const iconButton = (icon: StrokeIconName, label: string, onPress: () => void, testID: string, extra?: { readonly expanded?: boolean; readonly badge?: number; readonly badgeTestID?: string; readonly text?: string }) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       aria-expanded={extra?.expanded}
       onPress={onPress}
-      style={(state) => [styles.icon, (state as { hovered?: boolean }).hovered ? styles.iconHover : null, extra?.expanded ? styles.iconActive : null]}
+      style={(state) => [styles.icon, extra?.text && !compact ? styles.iconLabelled : null, (state as { hovered?: boolean }).hovered ? styles.iconHover : null, extra?.expanded ? styles.iconActive : null]}
       testID={testID}
     >
       <StrokeIcon name={icon} color={t.color.tinte} />
+      {extra?.text && !compact ? <Text style={styles.iconText}>{extra.text}</Text> : null}
       {extra?.badge ? (
         <View style={styles.badge} testID={extra.badgeTestID}>
           <Text style={styles.badgeText}>{extra.badge > 9 ? '9+' : String(extra.badge)}</Text>
@@ -105,9 +107,9 @@ export function OwlTopBar({
             </Text>
           </Pressable>
         ) : null}
-        {iconButton('lock', tr('eule.workspace.topbar.privacyAria'), onOpenPrivacy, 'eule-privacy-badge')}
-        {iconButton('bulb', `${tr('eule.workspace.topbar.hintsAria')}: ${waiting}`, onTogglePanel, 'eule-hints-pill', { expanded: panelOpen, badge: count, badgeTestID: 'eule-hints-count' })}
-        {onOpenSettings ? iconButton('settings', tr('eule.workspace.topbar.settingsAria'), onOpenSettings, 'eule-settings-btn') : null}
+        {iconButton('lock', tr('eule.workspace.topbar.privacyAria'), onOpenPrivacy, 'eule-privacy-badge', { text: tr('eule.workspace.topbar.privacyLabel') })}
+        {iconButton('bulb', `${tr('eule.workspace.topbar.hintsAria')}: ${waiting}`, onTogglePanel, 'eule-hints-pill', { expanded: panelOpen, badge: count, badgeTestID: 'eule-hints-count', text: tr('eule.workspace.topbar.hintsLabel') })}
+        {onOpenSettings ? iconButton('settings', tr('eule.workspace.topbar.settingsAria'), onOpenSettings, 'eule-settings-btn', { text: tr('eule.workspace.topbar.settingsLabel') }) : null}
       </View>
     </View>
   )
@@ -132,6 +134,8 @@ function makeStyles(t: UiTheme) {
     brand: { flexDirection: 'row', alignItems: 'center', gap: t.space.s2, flexShrink: 0 } as ViewStyle,
     title: { fontFamily: t.font.display, fontWeight: t.weight.schwer, fontSize: t.size.m, color: t.color.tinte } as TextStyle,
     icon: { width: 44, height: 44, borderRadius: t.radius.s, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
+    iconLabelled: { width: 'auto', minWidth: 44, flexDirection: 'row', gap: t.space.s1, paddingHorizontal: t.space.s2 } as ViewStyle,
+    iconText: { fontFamily: t.font.text, fontWeight: t.weight.fett, fontSize: t.size.s, color: t.color.tinte } as TextStyle,
     summaryBtn: {
       minHeight: 34,
       paddingHorizontal: t.space.s2,

@@ -288,10 +288,10 @@ describe('EulenModusScreen', () => {
       expect(screen.queryByTestId('eule-privacy-text')).toBeNull()
       fireEvent.click(screen.getByTestId('eule-privacy-badge'))
       const text = screen.getByTestId('eule-privacy-text').textContent ?? ''
-      // True with and without the consent, and for the turbo mode (LEGAL-3).
+      // True with and without the consent, and for „Direkt übernehmen“ (LEGAL-3).
       expect(text).toContain('Ohne deine Einwilligung „Eule und persönliche Daten“ entfernen wir vorher Namen, Steuer-IDs, IBANs')
       expect(text).toContain('mit Einwilligung gehen sie mit')
-      expect(text).toContain('mit Turbo-Modus übernimmt die Eule sie')
+      expect(text).toContain('ist es an, übernimmt die Eule sie')
       // Honest about what does go to the provider (ADR-0032).
       expect(text).toContain('Zahlen aus deiner Akte')
       expect(text).toContain('verschlüsselt gespeichert')
@@ -331,13 +331,13 @@ describe('EulenModusScreen', () => {
       // A draft waits: the title bar counts it.
       expect(screen.getByTestId('eule-hints-pill').getAttribute('aria-label')).toContain('1 Entwurf')
 
-      // 5. Click "✓ Jetzt übernehmen" (1-click Apply)
+      // 5. Click "Jetzt übernehmen" (1-click Apply)
       fireEvent.click(screen.getByTestId('advisor-action-apply-btn'))
       expect(await screen.findByTestId('advisor-action-applied-badge', {}, { timeout: 5000 })).toBeDefined()
 
       // 6. Click "↩ Rückgängig machen" (1-click Undo)
       fireEvent.click(screen.getByTestId('advisor-action-undo-btn'))
-      expect(await screen.findByText('✓ Erneut übernehmen', {}, { timeout: 5000 })).toBeDefined()
+      expect(await screen.findByText('Erneut übernehmen', {}, { timeout: 5000 })).toBeDefined()
     })
 
     it('opens the interactive LawSourceModal when clicking a § LawChip', async () => {
@@ -394,7 +394,7 @@ describe('EulenModusScreen', () => {
       // 2. Open workbench -> shows applied stage log without a batch-apply button + form line badge
       openWorkbench()
       expect(screen.getByTestId('eule-applied-stage')).toBeTruthy()
-      expect(screen.getByTestId('applied-status-act-ch-8').textContent).toContain('✓ Übernommen')
+      expect(screen.getByTestId('applied-status-act-ch-8').textContent).toContain('Übernommen')
       expect(screen.getByTestId('applied-form-line-act-ch-8').textContent).toContain('Hauptvordruck ESt 1 A')
       expect(screen.getByTestId('applied-undo-act-ch-8')).toBeTruthy()
       expect(screen.queryByTestId('eule-batch-apply-btn')).toBeNull()

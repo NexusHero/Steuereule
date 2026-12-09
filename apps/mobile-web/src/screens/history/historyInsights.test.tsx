@@ -44,7 +44,7 @@ describe('Kommt jedes Jahr wieder (§2)', () => {
   it('names last year as a hint, what this year has, the receipt and the cuts that came again', () => {
     expect(plain(recurringLine(item('kontofuehrung'), 2026, tr))).toBe('2025: 32 € · 2026 eingetragen 32 €')
     expect(recurringLine(item('arbeitsweg'), 2026, tr)).toBe('2025: 67 km, 226 Tage · 2026 eingetragen 67 km, 226 Tage · aus Beleg übernommen')
-    expect(recurringLine(item('homeoffice'), 2026, tr)).toBe('2025: 210 Tage · ⚠ 2023 und 2024 gekürzt')
+    expect(recurringLine(item('homeoffice'), 2026, tr)).toBe('2025: 210 Tage · 2023 und 2024 gekürzt')
     expect(plain(recurringLine(item('spenden'), 2026, tr))).toBe('2025: 3.135 € · Vorschlag aus Beleg wartet')
     expect(plain(recurringLine(item('spenden'), 2026, en))).toBe('2025: 3.135 € · a suggestion from a receipt waits')
   })

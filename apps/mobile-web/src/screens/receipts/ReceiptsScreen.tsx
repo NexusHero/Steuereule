@@ -312,7 +312,7 @@ function Appbar({ open }: { readonly open: number }) {
   const s = makeStyles(t)
   return (
     <View style={s.appbar}>
-      <Text style={s.appbarTitle}>{tr('belege.appbarTitle')}</Text>
+      <Text style={s.appbarTitle} accessibilityRole="header">{tr('belege.appbarTitle')}</Text>
       <Pill>{tr('belege.offen', { count: open })}</Pill>
     </View>
   )

@@ -29,6 +29,7 @@ import {
   PENDING_CONVERSATION,
   abortPlan,
   answeringIds,
+  settledIds,
   patchedStreams,
   streamMessageBody,
   streamsMovedFromPending,
@@ -87,6 +88,7 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
   const { setChatError: setOpenChatError, setAbortedTurn: setOpenAbortedTurn } = useMemo(() => settersFor(openScope), [settersFor, openScope])
   const { streaming, streamSteps, streamedText, streamedReasoning, chatError, abortedTurn, plan, pendingUserMessage, reconnecting } = streams[conversationId ?? defaultConversationId ?? PENDING_CONVERSATION] ?? IDLE_STREAM
   const answeringConversationIds = useMemo(() => answeringIds(streams), [streams])
+  const settledConversationIds = useMemo(() => settledIds(streams), [streams])
 
   /** What was asked before the server's conversation was known moves there: its answer, its run, its stop. */
   const moveAnswersFromPending = useCallback((id: string) => {
@@ -336,6 +338,7 @@ export function useAnswerRuns({ taxYear, isAuthenticated, openMaskPreview, open:
     pendingUserMessage,
     reconnecting,
     answeringConversationIds,
+    settledConversationIds,
     basisMode,
     moveAnswersFromPending,
     setOpenChatError,

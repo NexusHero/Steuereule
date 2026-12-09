@@ -1,10 +1,11 @@
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useBreakpoint, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { makePrivacyStyles } from '../privacy/styles'
 import { LegalLinks } from './LegalLinks'
 import { content, PAGE_TITLES, type Operator, type LegalPage } from './texts'
+import { BackButton } from '../shared/BackButton'
 
 export interface LegalScreenProps {
   readonly page: LegalPage
@@ -22,15 +23,7 @@ export function LegalScreen({ page, operator, onBack, onPage }: LegalScreenProps
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <View style={styles.appbar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('rechtliches.back')}
-          onPress={onBack}
-          style={styles.backButton}
-          testID="rechtliches-zurueck"
-        >
-          <Text style={styles.backGlyph}>←</Text>
-        </Pressable>
+        <BackButton accessibilityLabel={t('rechtliches.back')} onPress={onBack} testID="rechtliches-zurueck" />
         <Text style={styles.appbarTitle} accessibilityRole="header" testID={`rechtliches-seite-${page}`}>
           {PAGE_TITLES[page]}
         </Text>

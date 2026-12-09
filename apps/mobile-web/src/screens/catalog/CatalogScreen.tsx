@@ -411,7 +411,7 @@ function IntegerFollowUp({
         placeholder={tr('katalog.amountPlaceholder')}
         onSubmit={submit}
         onBlur={submit}
-        accessibilityLabel={`${tr(`katalog.questions.${step}`, { defaultValue: step })} (${tr('katalog.amountPlaceholder')})`}
+        accessibilityLabel={`${tr(`katalog.questions.${step}`, { defaultValue: step })} (${tr('katalog.amountEinheit')})`}
         testID={`katalog-input-${step}`}
       />
       {unreadable ? (

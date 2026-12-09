@@ -54,7 +54,7 @@ describe('PlausibilitaetScreen', () => {
     server.use(completeLstb(), finishedInterview({ job: 'Angestellt' }), printoutCheck({ missing: ['iban', 'plz', 'wohnort'], hints: [] }))
     renderPlausibility()
 
-    expect(await screen.findByText('Für den Ausdruck fehlen noch 3 Angaben (z. B. Adresse oder IBAN).')).toBeTruthy()
+    expect(await screen.findByText('Für den Ausdruck fehlen noch 3 Angaben: IBAN, Postleitzahl, Wohnort.')).toBeTruthy()
     expect(screen.queryByText('Keine Widersprüche, nichts offen.')).toBeNull()
   })
 

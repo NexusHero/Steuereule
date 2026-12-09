@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, useBreakpoint, useTheme } from '@steuereule/ui'
 import {
@@ -25,6 +25,8 @@ import { classifyApiFailure } from '../../net/apiFailure'
 import { checkoutRefusalOf, priceText, usePaymentConfirmation } from '../shared/usePaymentConfirmation'
 import { StorePurchaseNotice } from '../shared/StorePurchaseNotice'
 import { useStorePurchase } from '../../lib/native/useStorePurchase'
+import { Bullet } from '../shared/Glyphs'
+import { BackButton } from '../shared/BackButton'
 
 export interface PrintoutScreenProps {
   readonly year: number
@@ -167,9 +169,7 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <View style={styles.appbar}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('ausdruck.back')} onPress={onBack} style={styles.backButton} testID="ausdruck-zurueck">
-          <Text style={styles.backGlyph}>←</Text>
-        </Pressable>
+        <BackButton accessibilityLabel={t('ausdruck.back')} onPress={onBack} testID="ausdruck-zurueck" />
         <Text style={styles.appbarTitle}>{t('ausdruck.title', { jahr: year })}</Text>
       </View>
       <Text style={styles.sectionBody}>{t('ausdruck.intro')}</Text>
@@ -347,9 +347,9 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
       <View style={{ marginTop: theme.space.s5 }}>
         <Text style={styles.sectionTitle}>{t('ausdruck.hinweiseTitel')}</Text>
         {(t('ausdruck.hinweise', { returnObjects: true }) as string[]).map((notice) => (
-          <Text key={notice} style={styles.sectionBody}>
-            • {notice}
-          </Text>
+          <Bullet key={notice} style={styles.sectionBody}>
+            {notice}
+          </Bullet>
         ))}
         <Text style={styles.hint}>{t('ausdruck.hinweisEdaten')}</Text>
       </View>

@@ -499,7 +499,7 @@ describe('LstbScreen', () => {
     expect(await screen.findByTestId('lstb-scan-draft-banner')).toBeTruthy()
     expect(screen.getByText('Entwurf aus Lohnsteuerbescheinigung — noch nicht gespeichert')).toBeTruthy()
     expect(screen.getByText('Lokal erkannt')).toBeTruthy()
-    expect(screen.getAllByText('✓ Herkunft').length).toBe(3)
+    expect(screen.getAllByText('Herkunft').length).toBe(3)
     fireEvent.click(screen.getByTestId('lstb-chip-bruttoarbeitslohn'))
     expect(await screen.findByText(/LStB-Scan/)).toBeTruthy()
     expect(parseRequestBody).toEqual({
@@ -536,7 +536,7 @@ describe('LstbScreen', () => {
       actionIds: ['act-1', 'act-2', 'act-3'],
     })
 
-    expect(await screen.findByText('Alles erfasst ✓')).toBeTruthy()
+    expect(await screen.findByText('Alles erfasst')).toBeTruthy()
     expect(screen.queryByTestId('lstb-scan-draft-banner')).toBeNull()
     expect((screen.getByTestId('lstb-bruttoarbeitslohn') as HTMLInputElement).value).toBe('55000')
   })
@@ -659,7 +659,7 @@ describe('LstbScreen', () => {
     expect(
       await screen.findByText('Bitte prüfe und bestätige alle gelb markierten Felder, bevor du übernimmst.'),
     ).toBeTruthy()
-    expect(screen.getByText('! Prüfen · Herkunft')).toBeTruthy()
+    expect(screen.getByText('Prüfen · Herkunft')).toBeTruthy()
     fireEvent.click(screen.getByTestId('lstb-chip-sozialversicherung'))
     expect(
       await screen.findByText(/Nur ein Teil der SV-Zeilen \(23, 25, 26, 27\) erkannt — Summe bitte prüfen\./),
@@ -669,7 +669,7 @@ describe('LstbScreen', () => {
     expect(applyBtn.getAttribute('aria-disabled')).toBe('true')
 
     fireEvent.click(screen.getByTestId('lstb-confirm-field-sozialversicherung'))
-    expect(await screen.findByText('Bestätigt ✓')).toBeTruthy()
+    expect(await screen.findByText('Bestätigt')).toBeTruthy()
     expect(screen.getByTestId('lstb-scan-apply').getAttribute('aria-disabled')).not.toBe('true')
   })
 
@@ -865,7 +865,7 @@ describe('LstbScreen', () => {
     expect(putBodies).toHaveLength(1)
 
     fireEvent.click(screen.getByTestId('lstb-overwrite-confirm'))
-    expect(await screen.findByText('Alles erfasst ✓')).toBeTruthy()
+    expect(await screen.findByText('Alles erfasst')).toBeTruthy()
     expect(putBodies).toHaveLength(2)
     expect(putBodies[1]).toMatchObject({ overwriteExisting: true })
   })
@@ -879,7 +879,7 @@ describe('LstbScreen', () => {
     expect(putBodies).toHaveLength(1)
 
     fireEvent.click(screen.getByTestId('lstb-overwrite-add'))
-    expect(await screen.findByText('Alles erfasst ✓')).toBeTruthy()
+    expect(await screen.findByText('Alles erfasst')).toBeTruthy()
     expect(putBodies).toHaveLength(2)
     expect(putBodies[1]).toMatchObject({ addToExisting: true })
     expect(putBodies[1]).not.toHaveProperty('overwriteExisting')

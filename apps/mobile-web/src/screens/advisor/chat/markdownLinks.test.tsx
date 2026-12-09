@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_LINK_QUERY_LENGTH, classifyLink, linkLegalSources, plainTextForCopy, sourceFromLink } from './markdownLinks'
+import { MAX_LINK_QUERY_LENGTH, citedSources, classifyLink, linkLegalSources, plainTextForCopy, sourceFromLink } from './markdownLinks'
 
 describe('chat Markdown links (#451 slice 1b)', () => {
+  it('names the sources the text cites as chips, inside a code span too, and not unknown ids (#682)', () => {
+    expect([...citedSources('Laut [estg-9-1] und `[ao-355]`, nicht [estg-gibt-es-nicht].')].sort()).toEqual(['ao-355', 'estg-9-1'])
+    expect(citedSources('Ohne Quelle.').size).toBe(0)
+  })
+
   it('turns a known citation into a chip link and leaves unknown ones alone', () => {
     expect(linkLegalSources('Siehe [estg-9-1].')).toBe('Siehe [§ 9 Abs. 1 EStG](eulequelle:estg-9-1).')
     expect(linkLegalSources('Siehe [estg-999].')).toBe('Siehe [estg-999].')

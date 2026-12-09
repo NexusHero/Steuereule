@@ -10,6 +10,7 @@ import type { MissingItem } from './estimateMissing'
 import { CockpitInbox } from './CockpitInbox'
 import { makeStyles } from './CockpitScreen.styles'
 import { MissingMasterDataNotice } from './CockpitNotices'
+import { EvenGrid } from '../shared/EvenGrid'
 import type { CockpitEmptyProps } from './cockpitTypes'
 
 /** The quieter actions below the tiles; shared by the empty and the loaded Cockpit. */
@@ -36,24 +37,22 @@ export function SecondaryActions({
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
   const action = (label: string, onPress: () => void, testID: string, icon: IconName) => (
-    <View key={testID} style={styles.secondaryGridItem}>
-      <Button variant="ghost" onPress={onPress} testID={testID} icon={<Icon name={icon} />}>
-        {label}
-      </Button>
-    </View>
+    <Button key={testID} variant="ghost" onPress={onPress} testID={testID} icon={<Icon name={icon} />} style={styles.secondaryGridItem}>
+      {label}
+    </Button>
   )
   // Once tiles show, Kapital, Vermietung and Kinder are tiles or under „Weitere Themen“: only without
   // tiles (no interview answers yet) do they need a way in here.
   const withoutTiles = tileFacts === null
   return (
-    <View style={styles.secondaryGrid}>
+    <EvenGrid columns={{ s: 1, m: 2, l: 2 }} style={styles.secondaryGrid}>
       {action(tr('cockpit.checkBescheid'), onOpenAssessment, 'cockpit-bescheid', 'assessment')}
       {onOpenOfficialForm ? action(tr('cockpit.amtlichesFormular'), onOpenOfficialForm, 'cockpit-formular', 'form') : null}
       {withoutTiles ? action(tr('cockpit.checkKapital'), onOpenCapital, 'cockpit-kapital', 'coins') : null}
       {withoutTiles ? action(tr('cockpit.checkVermietung'), onOpenRental, 'cockpit-vermietung', 'house') : null}
       {withoutTiles && onOpenKinder ? action(tr('cockpit.checkKinder'), onOpenKinder, kinderTestID, 'child') : null}
       {onOpenPrintout ? action(tr('ausdruck.cockpitCta'), onOpenPrintout, 'cockpit-ausdruck', 'printer') : null}
-    </View>
+    </EvenGrid>
   )
 }
 

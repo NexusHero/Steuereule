@@ -7,6 +7,7 @@ import { APP_NS } from '../../i18n/resources'
 import { LoadFailedState, LoadingState } from '../shared/ScreenState'
 import { classifyApiFailure } from '../../net/apiFailure'
 import { historyStyles } from './historyStyles'
+import { AccountWallCard } from '../shared/AccountWallCard'
 
 export interface HistoryGateProps {
   readonly isGuest: boolean
@@ -40,10 +41,7 @@ function GuestState({ onRegister, onLogin }: { readonly onRegister?: (() => void
   return (
     <ScrollView contentContainerStyle={bp === 's' ? s.screen : s.wideScreen} testID="screen-container">
       <HistoryHeader />
-      <View style={s.card} testID="verlauf-gast">
-        <Text style={s.cardTitle}>{tr('verlauf.gast.titel')}</Text>
-        <Text style={s.muted}>{tr('verlauf.gast.text')}</Text>
-        <View style={s.buttonRow}>
+      <AccountWallCard title={tr('verlauf.gast.titel')} body={tr('verlauf.gast.text')} testID="verlauf-gast">
           {onRegister ? (
             <Button onPress={onRegister} testID="verlauf-gast-registrieren">
               {tr('verlauf.gast.registrieren')}
@@ -54,8 +52,7 @@ function GuestState({ onRegister, onLogin }: { readonly onRegister?: (() => void
               {tr('verlauf.gast.anmelden')}
             </Button>
           ) : null}
-        </View>
-      </View>
+      </AccountWallCard>
     </ScrollView>
   )
 }

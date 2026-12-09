@@ -9,6 +9,7 @@ import { APP_NS } from '../../i18n/resources'
 import { SECOND_FACTOR_REQUIRED_CODE, STEP_UP_REQUIRED_CODE } from '../../auth/useStepUp'
 import { StepUpChoices } from '../../auth/StepUpOptions'
 import { consentDestinations } from './consentDestination'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 
 /** The consent redirects to the assistant's address: the browser follows it, the app hands it to the system. */
 function leaveToUrl(url: string): void {
@@ -227,22 +228,22 @@ export function OauthConsentScreen({
           <Text style={styles.sectionHeading}>{tr('oauthConsent.scopesHeading')}</Text>
           <View style={styles.scopeList}>
             {scopes.includes('steuerdaten:read') ? (
-              <Text style={styles.scopeItem}>✓ {tr('oauthConsent.scopeSteuerdatenRead')}</Text>
+              <ScopeItem style={styles.scopeItem}>{tr('oauthConsent.scopeSteuerdatenRead')}</ScopeItem>
             ) : null}
             {scopes.includes('steuerdaten:write') ? (
-              <Text style={styles.scopeItem}>✓ {tr('oauthConsent.scopeSteuerdatenWrite')}</Text>
+              <ScopeItem style={styles.scopeItem}>{tr('oauthConsent.scopeSteuerdatenWrite')}</ScopeItem>
             ) : null}
             {scopes.includes('belege:write') ? (
-              <Text style={styles.scopeItem}>✓ {tr('oauthConsent.scopeBelegeWrite')}</Text>
+              <ScopeItem style={styles.scopeItem}>{tr('oauthConsent.scopeBelegeWrite')}</ScopeItem>
             ) : null}
             {scopes.includes('zahllink:read') ? (
-              <Text style={styles.scopeItem}>✓ {tr('oauthConsent.scopeZahllinkRead')}</Text>
+              <ScopeItem style={styles.scopeItem}>{tr('oauthConsent.scopeZahllinkRead')}</ScopeItem>
             ) : null}
             {scopes.includes('offline_access') ? (
-              <Text style={styles.scopeItem}>✓ {tr('oauthConsent.scopeOfflineAccess')}</Text>
+              <ScopeItem style={styles.scopeItem}>{tr('oauthConsent.scopeOfflineAccess')}</ScopeItem>
             ) : null}
             {scopes.includes('zahllink:write') ? (
-              <Text style={styles.scopeItem}>✓ {tr('oauthConsent.scopeZahllinkWrite')}</Text>
+              <ScopeItem style={styles.scopeItem}>{tr('oauthConsent.scopeZahllinkWrite')}</ScopeItem>
             ) : null}
             {scopes.filter((scope) => scope !== 'openid').length === 0 ? (
               <Text style={styles.scopeItem} testID="oauth-keine-rechte">{tr('oauthConsent.scopeNone')}</Text>
@@ -433,4 +434,15 @@ function makeStyles(t: UiTheme) {
     actionRow,
     actionBtn,
   }
+}
+
+/** One granted permission: a check, then what it allows. */
+function ScopeItem({ style, children }: { readonly style: TextStyle; readonly children: string }) {
+  const t = useTheme()
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.space.s2 }}>
+      <StrokeIcon name="check" size={16} strokeWidth={2.5} color={typeof style.color === 'string' ? style.color : t.color.tinte} />
+      <Text style={[style, { flex: 1 }]}>{children}</Text>
+    </View>
+  )
 }

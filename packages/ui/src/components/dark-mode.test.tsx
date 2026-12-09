@@ -69,10 +69,11 @@ describe('a chosen state never rests on colour alone (WCAG 1.4.1)', () => {
         <Option testID="o-aus">Offen</Option>
       </ThemeProvider>,
     )
-    expect(screen.getByTestId('c-an').textContent).toContain('✓')
-    expect(screen.getByTestId('c-aus').textContent).not.toContain('✓')
-    expect(screen.getByTestId('o-an').textContent).toContain('✓')
+    const hasCheck = (id: string) => screen.getByTestId(id).querySelector('[data-testid="check-mark"]') !== null
+    expect(hasCheck('c-an')).toBe(true)
+    expect(hasCheck('c-aus')).toBe(false)
+    expect(hasCheck('o-an')).toBe(true)
     expect(screen.getByTestId('o-an').getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByTestId('o-aus').textContent).not.toContain('✓')
+    expect(hasCheck('o-aus')).toBe(false)
   })
 })

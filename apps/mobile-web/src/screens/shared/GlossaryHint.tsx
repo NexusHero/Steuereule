@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useTheme, type UiTheme, controlLine } from '@steuereule/ui'
 import type { EntryStepId } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
+import { DisclosureLabel } from './Glyphs'
 
 /** The keys of a term's explanation and example in the translation files. */
 interface GlossaryEntry {
@@ -54,7 +55,7 @@ export function GlossaryHint({ stepId }: { readonly stepId: EntryStepId }) {
         style={styles.toggleBtn}
         testID={`glossar-toggle-${stepId}`}
       >
-        <Text style={styles.toggleText}>{toggleLabel}</Text>
+        <DisclosureLabel open={open} style={styles.toggleText}>{toggleLabel}</DisclosureLabel>
       </Pressable>
       {open ? (
         <View style={styles.box} testID={`glossar-text-${stepId}`}>

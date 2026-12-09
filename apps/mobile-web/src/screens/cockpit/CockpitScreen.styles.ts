@@ -63,24 +63,15 @@ export function makeStyles(t: UiTheme) {
   const cta: ViewStyle = { marginTop: t.space.s4 }
   const elsterHint: TextStyle = { ...t.type.small, color: t.color.tinte2, marginTop: t.space.s3 }
   const secondaryCta: ViewStyle = { marginTop: t.space.s3 }
-  const secondaryGrid: ViewStyle = {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: t.space.s2,
-    marginTop: t.space.s3,
-    width: '100%',
-  }
-  const secondaryGridItem: ViewStyle = {
-    flexGrow: 1,
-    flexBasis: 200,
-  }
+  const secondaryGrid: ViewStyle = { marginTop: t.space.s3 }
+  // Every button fills its cell, so the rows line up and the label starts at the same place (#682).
+  const secondaryGridItem: ViewStyle = { width: '100%', alignSelf: 'stretch' }
   const missingBox: ViewStyle = {
     marginTop: t.space.s3,
     padding: t.space.s3,
     borderRadius: t.radius.m,
+    // A tinted panel, no frame of its own: the warn colour as a line appeared nowhere else (#682).
     backgroundColor: t.color.warnWeich,
-    borderWidth: 1,
-    borderColor: t.color.warn,
     gap: t.space.s2,
     width: '100%',
   }
@@ -105,7 +96,7 @@ export function makeStyles(t: UiTheme) {
     borderRadius: t.radius.pille,
     backgroundColor: t.color.karte,
     borderWidth: 1,
-    borderColor: t.color.warn,
+    borderColor: t.color.tinte2,
   }
   const missingChipText: TextStyle = {
     ...t.type.captionStrong,

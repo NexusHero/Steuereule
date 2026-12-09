@@ -201,7 +201,7 @@ describe('Cockpit Screen — Slice 5 Persona Boosters & Dual Cockpit', () => {
     expect(screen.queryByTestId('partner-lstb')).toBeNull()
   })
 
-  it('opens Partner route from Dual Cockpit without partner name in URL and returns to CockpitHome on Back', async () => {
+  it('opens Partner route from Dual Cockpit without partner name in URL and returns to CockpitHome on close', async () => {
     server.use(
       http.get('*/api/auth/get-session', () =>
         HttpResponse.json({
@@ -254,7 +254,7 @@ describe('Cockpit Screen — Slice 5 Persona Boosters & Dual Cockpit', () => {
     expect(await screen.findByText('Lohnsteuerbescheinigung von Sabine')).toBeTruthy()
     expect(urls.join(' ')).not.toContain('Sabine')
 
-    fireEvent.click(screen.getByLabelText('Zurück'))
+    fireEvent.click(screen.getByTestId('sheet-schliessen'))
 
     await waitFor(() => {
       expect(screen.queryByText('Lohnsteuerbescheinigung von Sabine')).toBeNull()

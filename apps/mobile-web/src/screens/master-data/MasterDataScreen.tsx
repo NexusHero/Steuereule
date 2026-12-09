@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Card, Chip, DateInput, Feld, Input, Option, useBreakpoint, useTheme, type InputAutoComplete } from '@steuereule/ui'
@@ -35,6 +35,7 @@ import { AddressSearch } from '../shared/AddressSearch'
 import { todayIso } from '../shared/today'
 import type { Tr } from '../shared/tr'
 import { useKnownEmployers } from './employersStore'
+import { BackButton } from '../shared/BackButton'
 
 export interface MasterDataScreenProps {
   readonly onBack: () => void
@@ -172,9 +173,7 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <View style={styles.appbar}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('stammdaten.back')} onPress={() => leaveOrWarn(onBack)} style={styles.backButton} testID="stammdaten-zurueck">
-          <Text style={styles.backGlyph}>←</Text>
-        </Pressable>
+        <BackButton accessibilityLabel={t('stammdaten.back')} onPress={() => leaveOrWarn(onBack)} testID="stammdaten-zurueck" />
         <Text style={styles.appbarTitle}>{t('stammdaten.title')}</Text>
       </View>
       {leaveWarned ? (
@@ -183,12 +182,14 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
         </Text>
       ) : null}
       <Text style={styles.sectionBody}>{t('stammdaten.intro')}</Text>
-      <Text style={styles.hint} accessibilityLiveRegion="polite">
-        {status.missing.length === 0 ? t('stammdaten.vollstaendig') : t('stammdaten.fehlendHinweis', { anzahl: status.missing.length })}
+      <Text style={[styles.hint, { marginBottom: theme.space.s2 }]} accessibilityLiveRegion="polite">
+        {status.missing.length === 0 ? t('stammdaten.vollstaendig') : t('stammdaten.fehlendHinweis', { count: status.missing.length })}
       </Text>
 
+      <Text style={[styles.sectionTitle, { marginTop: theme.space.s5 }]} accessibilityRole="header">{t('stammdaten.abschnitt.person')}</Text>
       {dateField('geburtsdatum')}
       {textField('beruf')}
+      <Text style={[styles.sectionTitle, { marginTop: theme.space.s5 }]} accessibilityRole="header">{t('stammdaten.abschnitt.adresse')}</Text>
       <AddressSearch
         postalCode={form.plz}
         testIDPrefix="stammdaten"
@@ -224,6 +225,7 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
         churchMember={form.religion !== null && form.religion !== 'VD'}
       />
 
+      <Text style={[styles.sectionTitle, { marginTop: theme.space.s5 }]} accessibilityRole="header">{t('stammdaten.abschnitt.familie')}</Text>
       <Feld label={t('stammdaten.familienstand')}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s2 }}>
           {MARITAL_STATUSES.map((status_) => (
@@ -248,13 +250,7 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
 
       <Feld label={t('stammdaten.religion')}>
         <Text style={styles.hint}>{t('stammdaten.religionHinweis')}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s2, marginTop: theme.space.s2 }}>
-          {RELIGION_KEYS.map((key) => (
-            <Chip key={key} active={form.religion === key} onPress={() => set({ religion: key })} testID={`stammdaten-religion-${key}`}>
-              {t(`stammdaten.religionen.${key}`)}
-            </Chip>
-          ))}
-        </View>
+        <ReligionPicker value={form.religion} onPick={(key) => set({ religion: key })} testIDPrefix="stammdaten" />
       </Feld>
       {form.religion !== null ? (
         <Option
@@ -266,6 +262,7 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
         </Option>
       ) : null}
 
+      <Text style={[styles.sectionTitle, { marginTop: theme.space.s5 }]} accessibilityRole="header">{t('stammdaten.abschnitt.bank')}</Text>
       <Feld label={t('stammdaten.iban')}>
         <Input
           mono
@@ -643,13 +640,7 @@ function PersonBForm({ taxYear, personB, onSaved }: { readonly taxYear: number; 
         <Input value={occupationB} onChange={setOccupationB} accessibilityLabel={t('stammdaten.personB.beruf')} testID="personb-beruf" />
       </Feld>
       <Feld label={t('stammdaten.religionPartner')}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s2, marginTop: theme.space.s2 }}>
-          {RELIGION_KEYS.map((key) => (
-            <Chip key={key} active={religionB === key} onPress={() => setReligionB(key)} testID={`personb-religion-${key}`}>
-              {t(`stammdaten.religionen.${key}`)}
-            </Chip>
-          ))}
-        </View>
+        <ReligionPicker value={religionB} onPick={setReligionB} testIDPrefix="personb" />
       </Feld>
       {religionB !== null && religionB !== stored.religion ? (
         <Option selected={religionConsentB} onPress={() => setReligionConsentB(!religionConsentB)} testID="personb-einwilligung">
@@ -712,5 +703,48 @@ function EmployersMasterDataSection() {
         ))}
       </View>
     </Card>
+  )
+}
+
+/** The religions nearly everyone picks; the smaller communities (Kultussteuer, Freireligiöse) fold out. */
+const COMMON_RELIGIONS = ['VD', 'EV', 'RK'] as const
+
+/**
+ * The Religion am 31.12. without a wall of fifteen chips (#682): the three common answers, then „Andere“,
+ * which folds out the rest. A stored answer from the rest keeps the list open, so it is always visible.
+ */
+function ReligionPicker({ value, onPick, testIDPrefix }: { readonly value: string | null; readonly onPick: (key: (typeof RELIGION_KEYS)[number]) => void; readonly testIDPrefix: string }) {
+  const theme = useTheme()
+  const { t } = useTranslation(APP_NS)
+  const isCommon = (key: string) => (COMMON_RELIGIONS as readonly string[]).includes(key)
+  const [othersOpen, setOthersOpen] = useState(value !== null && !isCommon(value))
+  const others = RELIGION_KEYS.filter((key) => !isCommon(key))
+  const showOthers = othersOpen || (value !== null && !isCommon(value))
+  return (
+    <View style={{ gap: theme.space.s2, marginTop: theme.space.s2 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s2 }}>
+        {RELIGION_KEYS.filter(isCommon).map((key) => (
+          <Chip key={key} active={value === key} onPress={() => onPick(key)} testID={`${testIDPrefix}-religion-${key}`}>
+            {t(`stammdaten.religionen.${key}`)}
+          </Chip>
+        ))}
+        <Chip
+          active={value !== null && !isCommon(value)}
+          onPress={() => setOthersOpen((open) => !open)}
+          testID={`${testIDPrefix}-religion-andere`}
+        >
+          {t('stammdaten.religionAndere')}
+        </Chip>
+      </View>
+      {showOthers ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s2 }} testID={`${testIDPrefix}-religion-andere-liste`}>
+          {others.map((key) => (
+            <Chip key={key} active={value === key} onPress={() => onPick(key)} testID={`${testIDPrefix}-religion-${key}`}>
+              {t(`stammdaten.religionen.${key}`)}
+            </Chip>
+          ))}
+        </View>
+      ) : null}
+    </View>
   )
 }

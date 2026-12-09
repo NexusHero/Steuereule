@@ -7,6 +7,7 @@ import { useExpertMode, writeExpertMode } from '../../lib/expertModePreference'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import type { AcroFormPdfLoader } from './AcroFormLiveViewer'
 import { GlassFormPreview } from './GlassFormPreview'
+import { switchColors } from '../shared/switchColors'
 
 export interface OfficialFormScreenProps {
   readonly taxYear: number
@@ -49,7 +50,7 @@ export function OfficialFormScreen({ taxYear, initialForm, onBack, onInspectFiel
             accessibilityLabel={tr('profil.expertenmodus.titel')}
             value={expertMode}
             onValueChange={writeExpertMode}
-            trackColor={{ false: t.color.linieWeich, true: t.color.funke }}
+            trackColor={switchColors(t).trackColor}
             thumbColor={t.color.karte}
           />
         </View>

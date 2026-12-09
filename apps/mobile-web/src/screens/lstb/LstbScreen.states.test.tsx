@@ -61,6 +61,6 @@ describe('LstbScreen frame', () => {
       ),
     )
     renderLstb()
-    expect(await screen.findByText('Alles erfasst ✓')).toBeTruthy()
+    expect(await screen.findByText('Alles erfasst')).toBeTruthy()
   })
 })

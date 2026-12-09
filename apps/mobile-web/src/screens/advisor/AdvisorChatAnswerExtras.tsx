@@ -2,6 +2,7 @@ import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { ADVISOR_LEGAL_SOURCES, type AdvisorChatMessageView } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
+import { citedSources } from './chat/markdownLinks'
 import { NoteChangeHints } from './chat/ProjectNotes'
 import { QuestionRound } from './chat/QuestionRound'
 import { SituationSuggestions } from './chat/Situation'
@@ -29,12 +30,15 @@ export function AdvisorChatAnswerExtras({ msg, isLast, chat, drafts, model, stre
   const { t: tr } = useTranslation(APP_NS)
   const { setSelectedSource, send, handleSubmit, canReplace, continueAfterConsent, regenerate } = chat
   const { onInspectMask, receiptLinkedActionIds, onUndoNoteChange, onAcceptSituationSuggestion } = drafts
+  // A source the text already cites is a chip there; listing it again below read as a doubled answer (#682).
+  const inText = citedSources(msg.content)
+  const extraSources = (msg.meta?.sources ?? []).filter((srcId) => !inText.has(srcId))
   return (
     <>
-      {/* Source Pills when sources are in meta */}
-      {msg.meta?.sources && msg.meta.sources.length > 0 ? (
+      {/* Source pills for the sources the text does not cite itself */}
+      {extraSources.length > 0 ? (
         <View style={styles.sourcesRow}>
-          {msg.meta.sources.map((srcId) => {
+          {extraSources.map((srcId) => {
             const src = ADVISOR_LEGAL_SOURCES[srcId]
             if (!src) return null
             return (

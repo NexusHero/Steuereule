@@ -37,6 +37,16 @@ export function linkLegalSources(content: string): string {
   return replaceCitations(content, (id) => `[${ADVISOR_LEGAL_SOURCES[id].paragraph}](${SOURCE_LINK_SCHEME}${id})`)
 }
 
+/** The legal sources `content` already shows as chips in its text. */
+export function citedSources(content: string): ReadonlySet<OwlSourceId> {
+  const cited = new Set<OwlSourceId>()
+  replaceCitations(content, (id) => {
+    cited.add(id)
+    return ''
+  })
+  return cited
+}
+
 /** The legal source a chip link points at, or null. */
 export function sourceFromLink(href: string): OwlSourceId | null {
   if (!href.startsWith(SOURCE_LINK_SCHEME)) return null

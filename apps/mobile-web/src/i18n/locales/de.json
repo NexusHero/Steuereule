@@ -40,7 +40,7 @@
     },
     "socialFailed": "Die Anmeldung beim Anbieter hat nicht geklappt oder wurde abgebrochen. Versuch es noch einmal oder melde dich mit E-Mail und Passwort an.",
     "verified": {
-      "heading": "E-Mail bestätigt ✓",
+      "heading": "E-Mail bestätigt",
       "body": "Melde dich jetzt an. Was du als Gast in diesem Browser eingegeben hast, übernehmen wir."
     },
     "verifyFailed": {
@@ -75,7 +75,7 @@
       "knapp": "Läuft ab in {{time}}",
       "remaining": "Gilt noch {{time}}",
       "copy": "Kopieren",
-      "copied": "✓ Kopiert",
+      "copied": "Kopiert",
       "approved": {
         "heading": "Angemeldet.",
         "body": "Über dein Telefon freigegeben."
@@ -105,7 +105,7 @@
       "export": "Vorher deine Daten exportieren"
     },
     "verifiedBanner": {
-      "heading": "E-Mail bestätigt ✓"
+      "heading": "E-Mail bestätigt"
     }
   },
   "passwortReset": {
@@ -136,7 +136,7 @@
       "invalidHeading": "Dieser Link ist nicht mehr gültig.",
       "invalidBody": "Der Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.",
       "requestNew": "Neuen Link anfordern",
-      "successHeading": "Passwort geändert ✓",
+      "successHeading": "Passwort geändert",
       "successBody": "Du kannst dich jetzt mit dem neuen Passwort einloggen.",
       "toLogin": "Zum Einloggen"
     }
@@ -156,7 +156,7 @@
     "errPass": "Mindestens 12 Zeichen fürs Passwort.",
     "success": {
       "heading": "Schau in dein Postfach.",
-      "cta": "Weiter zum Onboarding →",
+      "cta": "Weiter zu deinen Fragen",
       "secondFactor": "Nach der ersten Anmeldung richtest du eine Authenticator-App ein, das gehört zu jedem Konto. Danach fragt die Anmeldung mit Passwort zusätzlich nach einem Code, und ein gestohlenes Passwort allein reicht nicht, um an deine Steuerdaten zu kommen. Du findest sie später unter Profil → Sicherheit."
     },
     "legal": {
@@ -298,7 +298,6 @@
     "loading": "Dein Profil wird geladen …",
     "namePlaceholder": "Kein Name hinterlegt",
     "emptyNote": "Keine Steuer-ID hinterlegt",
-    "cardLabel": "Deine Angaben",
     "edit": "Bearbeiten",
     "editHeading": "Angaben bearbeiten",
     "firstNameLabel": "Vorname",
@@ -399,7 +398,7 @@
     },
     "assistenten": {
       "heading": "Verbundene Assistenten",
-      "subheading": "Dein eigener KI-Assistent (Claude, Gemini etc.) verbindet sich per MCP. Alle Einträge bleiben unbestätigt, bis du sie in der App prüfst.",
+      "subheading": "Dein eigener KI-Assistent (Claude, Gemini usw.) kann sich mit SteuerEule verbinden. Alle Einträge bleiben unbestätigt, bis du sie in der App prüfst.",
       "loading": "Assistenten werden geladen …",
       "empty": "Keine Assistenten verbunden.",
       "connectedSince": "Verbunden seit",
@@ -412,7 +411,7 @@
       "keineRechte": "keine",
       "ziel": "Zugriff geht an",
       "zielUnbekannt": "unbekannt",
-      "serverAdresseHinweis": "Diese Server-Adresse trägst du in deinem Assistenten ein, wenn du dort einen MCP-Server (Connector) hinzufügst:",
+      "serverAdresseHinweis": "Diese Adresse trägst du in deinem Assistenten ein, dort wo er neue Verbindungen anbietet:",
       "verbinden": {
         "oeffnen": "Assistent verbinden",
         "welcher": "Welchen Assistenten möchtest du verbinden?",
@@ -428,15 +427,14 @@
         "errName": "Gib dem Assistenten einen Namen.",
         "errRedirect": "Die Rückruf-Adresse muss mit https:// beginnen oder auf diesen Rechner zeigen (http://localhost oder http://127.0.0.1).",
         "errGeneric": "Der Assistent konnte nicht angelegt werden. Bitte erneut versuchen.",
-        "fertig": "Der Zugang ist angelegt. Trag diese beiden Angaben in deinem Assistenten ein, wenn du dort einen MCP-Server (Connector) hinzufügst:",
+        "fertig": "Der Zugang ist angelegt. Trag diese beiden Angaben in deinem Assistenten ein, dort wo er neue Verbindungen anbietet:",
         "serverAdresse": "Server-Adresse",
         "clientId": "OAuth-Client-ID",
         "fertigHinweis": "Ein Passwort oder Client-Secret gibt es nicht. Der Assistent öffnet danach diese App, und du gibst ihm den Zugriff frei. Erst dann erscheint er hier als verbunden."
       }
     },
     "arbeitgeber": {
-      "titel": "Arbeitgeber",
-      "leer": "Noch keiner hinterlegt"
+      "titel": "Arbeitgeber"
     },
     "belegabruf": {
       "titel": "Belege vom Finanzamt",
@@ -463,7 +461,8 @@
       "codePlatzhalter": "XXXXX-XXXXX",
       "benachrichtigungTitel": "E-Mail bei neuen Meldungen",
       "benachrichtigungBeschreibung": "Ist der Abruf eingerichtet, fragt SteuerEule ab Februar jede Woche beim Finanzamt nach. Kommt etwas Neues an, bekommst du eine E-Mail, die nur die Steuerjahre nennt, keine Beträge."
-    }
+    },
+    "heading": "Profil"
   },
   "sicherheit": {
     "changePassword": {
@@ -473,7 +472,7 @@
       "next": "Neues Passwort",
       "repeat": "Neues Passwort wiederholen",
       "submit": "Passwort ändern",
-      "done": "Passwort geändert ✓ Andere Geräte und Assistenten sind abgemeldet.",
+      "done": "Passwort geändert. Andere Geräte und Assistenten sind abgemeldet.",
       "errTooShort": "Mindestens 12 Zeichen fürs neue Passwort.",
       "errMismatch": "Die beiden neuen Passwörter stimmen nicht überein.",
       "errWrong": "Das aktuelle Passwort stimmt nicht."
@@ -706,7 +705,7 @@
       "eingabeLabel": "Direkteingabe {{label}}",
       "inlineLabel": "Formularfeld {{field}} bearbeiten",
       "platzhalter": "Betrag in ganzen {{unit}}",
-      "speichern": "✓ Direkt speichern",
+      "speichern": "Direkt speichern",
       "speichert": "Speichere Änderung in der Steuererklärung …",
       "gespeichert": "Gespeichert.",
       "geleert": "Wert entfernt, das Feld ist wieder offen.",
@@ -1192,11 +1191,11 @@
           "kz339": "Wahl- und Zusatzleistungen (ausländisch)"
         }
       },
-      "titel": "Glas-Erklärung: Amtliche Formular-Vorschau",
+      "titel": "Amtliche Formular-Vorschau",
       "untertitel": "Zeigt, in welcher Zeile welches Vordrucks deine Angaben stehen.",
-      "oeffnen": "Formularzeilen ansehen ▼",
+      "oeffnen": "Formularzeilen ansehen",
       "leer": "Noch keine Formularzeilen befüllt. Sobald du Angaben im Strom, in den Masken oder über die Eule machst, erscheinen sie hier.",
-      "schliessen": "Einklappen ▲",
+      "schliessen": "Einklappen",
       "vordruck": {
         "est1a": {
           "adresse": "Wohnsitz & Steuerpflichtige Person A",
@@ -1334,7 +1333,7 @@
     "wohnort": "Wohnort",
     "beruf": "Ausgeübter Beruf",
     "religion": "Religion am 31.12.",
-    "religionHinweis": "Nötig für die Kirchensteuer. Gehörst du keiner Kirche an: „keine“.",
+    "religionHinweis": "Nötig für die Kirchensteuer. Gehörst du keiner Kirche an: „Keine“.",
     "religionPartner": "Religion Partner (für die Kirchensteuer)",
     "einwilligungPartner": "Mein Partner willigt ein, dass SteuerEule seine Religionszugehörigkeit für die Steuererklärung speichert (Art. 9 DSGVO). Widerruf jederzeit durch Löschen der Angabe.",
     "einwilligungFehlt": "Ohne Einwilligung können wir die Religion deines Partners nicht speichern.",
@@ -1364,34 +1363,33 @@
       "einladungErstellen": "Einladungscode für deinen Partner erstellen"
     },
     "ungespeichertZurueck": "Deine Änderungen sind noch nicht gespeichert. Tipp „Speichern“ – oder noch einmal zurück, um sie zu verwerfen.",
-    "fehlendHinweis": "Für den Ausdruck fehlen noch {{anzahl}} Angaben.",
     "vollstaendig": "Alles da für den Ausdruck.",
     "saveError": {
       "validation": "Prüf deine Eingaben, etwa Datum, Postleitzahl oder IBAN.",
       "network": "Speichern hat nicht geklappt. Prüf die Verbindung."
     },
     "familienstaende": {
-      "ledig": "ledig",
-      "verheiratet": "verheiratet / verpartnert",
-      "verwitwet": "verwitwet",
-      "geschieden": "geschieden",
-      "dauernd-getrennt": "dauernd getrennt"
+      "ledig": "Ledig",
+      "verheiratet": "Verheiratet / eingetragene Lebenspartnerschaft",
+      "verwitwet": "Verwitwet",
+      "geschieden": "Geschieden",
+      "dauernd-getrennt": "Dauernd getrennt"
     },
     "religionen": {
-      "VD": "keine",
-      "EV": "evangelisch",
-      "RK": "römisch-katholisch",
-      "AK": "alt-katholisch",
-      "FA": "Freie Religionsgem. Alzey",
-      "FB": "Freirel. Landesgem. Baden",
-      "FG": "Freirel. Landesgem. Pfalz",
-      "FM": "Freirel. Gem. Mainz",
-      "FS": "Freirel. Gem. Offenbach",
-      "IB": "Israelit. Religionsgem. Baden",
-      "IL": "Israelit. Kultussteuer Hessen",
-      "IS": "Israelit. Bekenntnissteuer Bayern",
-      "IW": "Israelit. Religionsgem. Württemberg",
-      "JD": "Jüdische Kultussteuer NRW",
+      "VD": "Keine",
+      "EV": "Evangelisch",
+      "RK": "Römisch-katholisch",
+      "AK": "Alt-katholisch",
+      "FA": "Freie Religionsgemeinschaft Alzey",
+      "FB": "Freireligiöse Landesgemeinde Baden",
+      "FG": "Freireligiöse Landesgemeinde Pfalz",
+      "FM": "Freireligiöse Gemeinde Mainz",
+      "FS": "Freireligiöse Gemeinde Offenbach",
+      "IB": "Israelitische Religionsgemeinschaft Baden",
+      "IL": "Israelitische Kultussteuer Hessen",
+      "IS": "Israelitische Bekenntnissteuer Bayern",
+      "IW": "Israelitische Religionsgemeinschaft Württemberg",
+      "JD": "Jüdische Kultussteuer Nordrhein-Westfalen",
       "JH": "Jüdische Kultussteuer Hamburg"
     },
     "ohneReligion": "Gespeichert – nur die Religion nicht: Dafür fehlt noch deine Einwilligung.",
@@ -1434,7 +1432,16 @@
     "arbeitgeber": {
       "titel": "Arbeitgeber",
       "hinweis": "Aus deinen Schweizer Lohnausweisen. Ändern kannst du sie im Lohnausweis des jeweiligen Jahres; dort schlagen wir sie dir auch für das nächste Jahr vor."
-    }
+    },
+    "religionAndere": "Andere …",
+    "abschnitt": {
+      "person": "Zu dir",
+      "adresse": "Adresse",
+      "familie": "Familie und Religion",
+      "bank": "Erstattung und Finanzamt"
+    },
+    "fehlendHinweis_one": "In diesem Formular fehlt noch {{count}} Angabe für den Ausdruck.",
+    "fehlendHinweis_other": "In diesem Formular fehlen noch {{count}} Angaben für den Ausdruck."
   },
   "rechtliches": {
     "back": "Zurück",
@@ -1768,14 +1775,15 @@
       "loadError": "Die Zeilen konnten nicht geladen werden."
     },
     "feld": {
-      "placeholder": "Ganzzahlige Euro",
+      "placeholder": "z. B. 1250",
       "placeholderCent": "Euro mit Cent, z. B. 123,45",
-      "unklar": "Kann ich nicht lesen"
+      "unklar": "Kann ich nicht lesen",
+      "einheit": "Ganzzahlige Euro"
     },
     "zustand": {
       "unvollstaendig": "Noch {{offen}} offen, {{unklar}} unlesbar.",
       "widerspruch": "Das passt nicht zusammen:",
-      "vollstaendig": "Alles erfasst ✓"
+      "vollstaendig": "Alles erfasst"
     },
     "widerspruch": {
       "lohnsteuer-uebersteigt-brutto": "Die Lohnsteuer ist höher als der Bruttoarbeitslohn.",
@@ -1814,7 +1822,7 @@
       },
       "field": {
         "confirm": "Wert bestätigen",
-        "confirmed": "Bestätigt ✓",
+        "confirmed": "Bestätigt",
         "ruleLabel": "LStB-Scan",
         "calculationTerm": "Zeile {{line}} ({{amount}})",
         "reason": {
@@ -2097,7 +2105,7 @@
     "conflict": "Deine Antwort passte nicht zum gespeicherten Stand. Wir haben deinen Fortschritt aktualisiert.",
     "antwortZurueck": "Deine Antwort ist nicht gespeichert, die Frage steht deshalb noch einmal da.",
     "progress": "Frage {{done}} von {{total}}",
-    "amountPlaceholder": "Ganzzahlige Euro",
+    "amountPlaceholder": "z. B. 1250",
     "amountLater": "Betrag später eintragen",
     "weiter": "Weiter",
     "questions": {
@@ -2180,7 +2188,8 @@
       "V/III": "V/III (ich in V)",
       "IV/IV": "IV/IV",
       "IV/IV mit Faktor": "IV/IV mit Faktor"
-    }
+    },
+    "amountEinheit": "Ganzzahlige Euro"
   },
   "strom": {
     "laden": "Einen Moment …",
@@ -2413,7 +2422,7 @@
       "retry": "Noch mal versuchen"
     },
     "heading": "Abgabe vorbereiten",
-    "schrittPlausibilitaet": "1. Prüfung vor Abgabe",
+    "schrittPlausibilitaet": "Prüfung vor Abgabe",
     "plausibilitaetOk": "Keine Widersprüche, nichts offen.",
     "widerspruchBlockiert": "Diese Punkte müssen vor der Abgabe geklärt werden:",
     "hinweisPruefen": "Bitte prüfen:",
@@ -2450,14 +2459,16 @@
       "werbungskosten-uebersteigt-einnahmen": "Deine Werbungskosten übersteigen die Einnahmen.",
       "betrag-spaeter": "Mindestens ein Betrag ist noch mit „Später eintragen“ markiert."
     },
-    "ausdruckOffen_one": "Für den Ausdruck fehlt noch 1 Angabe (z. B. Adresse oder IBAN).",
-    "ausdruckOffen_other": "Für den Ausdruck fehlen noch {{count}} Angaben (z. B. Adresse oder IBAN).",
+    "ausdruckOffen_one": "Für den Ausdruck fehlt noch 1 Angabe.",
+    "ausdruckOffen_other": "Für den Ausdruck fehlen noch {{count}} Angaben.",
     "ibanHinweis": "Eine IBAN fehlt. Für eine Nachzahlung brauchst du keine; ergibt sich doch eine Erstattung, trag sie in „Angaben für die Erklärung“ ein.",
     "belegabruf": {
       "titel": "Abweichungen von den Meldungen des Finanzamts",
       "zeile": "{{feld}}: eingetragen {{eingetragen}}, gemeldet {{gemeldet}}.",
       "hinweis": "Das hält den Ausdruck nicht auf. Prüf, welcher Wert stimmt; das Finanzamt vergleicht mit seinen Meldungen."
-    }
+    },
+    "ausdruckOffenListe_one": "Für den Ausdruck fehlt noch 1 Angabe: {{liste}}.",
+    "ausdruckOffenListe_other": "Für den Ausdruck fehlen noch {{count}} Angaben: {{liste}}."
   },
   "cockpit": {
     "appbarTitle": "Steuerjahr",
@@ -2665,7 +2676,8 @@
         "kein-grenzgaenger": "Mehr als 60 Tage ohne Rückkehr oder Wohnsitz in der Schweiz: Dann ist der Schweizer Lohn in Deutschland steuerfrei und erhöht nur den Steuersatz. Das rechnen wir noch nicht.",
         "jahr-ohne-tarif": "Für dieses Jahr haben wir noch keinen Steuertarif.",
         "unbekannt": "Die Erstattung rechnen wir in einem späteren Schritt."
-      }
+      },
+      "mitKonto": "Die Schätzung rechnen wir dir aus, sobald du ein kostenloses Konto hast."
     },
     "checkBescheid": "Bescheid prüfen",
     "checkKapital": "Kapital & Depot",
@@ -2691,13 +2703,13 @@
       "pruefen": "Prüfen & bestätigen"
     },
     "euleBanner": {
-      "applied_one": "✓ 1 Änderung von deiner Eule übernommen",
-      "applied_other": "✓ {{count}} Änderungen von deiner Eule übernommen",
+      "applied_one": "1 Änderung von deiner Eule übernommen",
+      "applied_other": "{{count}} Änderungen von deiner Eule übernommen",
       "effect": "+{{betrag}} voraussichtlicher Effekt",
-      "dismiss": "✕ Schließen",
+      "dismiss": "Schließen",
       "provenanceReceiptOwl": "Beleg + Eule",
       "provenanceOwl": "Von Eule",
-      "provenanceUser": "✓ Selbst eingetragen"
+      "provenanceUser": "Selbst eingetragen"
     },
     "fortschritt_one": "{{erledigt}} von {{count}} Schritt erledigt",
     "fortschritt_other": "{{erledigt}} von {{count}} Schritten erledigt",
@@ -2991,8 +3003,9 @@
       "erstattung": "Erstattung / Nachzahlung"
     },
     "feld": {
-      "placeholder": "Ganzzahlige Euro",
-      "unklar": "Kann ich nicht lesen"
+      "placeholder": "z. B. 1250",
+      "unklar": "Kann ich nicht lesen",
+      "einheit": "Ganzzahlige Euro"
     },
     "datum": {
       "label": "Bescheiddatum (TT.MM.JJJJ)"
@@ -3005,7 +3018,7 @@
     },
     "abgleich": {
       "heading": "Abgleich mit deiner Berechnung",
-      "stimmt": "Alles stimmt überein ✓",
+      "stimmt": "Alles stimmt überein",
       "unvollstaendig": "Deine Berechnung ist noch nicht vollständig, der Abgleich ist vorläufig.",
       "zeile": "Bescheid: {{bescheid}} · berechnet: {{berechnet}}"
     },
@@ -3203,8 +3216,8 @@
     "pflichtfeld": "Pflichtfeld",
     "offenePflichtangaben_one": "! {{count}} Pflichtangabe fehlt noch",
     "offenePflichtangaben_other": "! {{count}} Pflichtangaben fehlen noch",
-    "offeneAusblenden": "Ausblenden ▲",
-    "offeneZeigen": "Welche fehlen? ▼"
+    "offeneAusblenden": "Ausblenden",
+    "offeneZeigen": "Welche fehlen?"
   },
   "kinder": {
     "anbieterVoll": "Mehr passt nicht in die Zeile des Formulars. Kürz z. B. die Anschrift ab (Straße und Ort genügen).",
@@ -3442,7 +3455,7 @@
         "title": "Die Eule",
         "privacyAria": "Datenschutz-Hinweis anzeigen",
         "privacyTitle": "So schützt die Eule deine Daten",
-        "privacyBody": "Was du schreibst, und Zahlen aus deiner Akte, zum Beispiel Bruttolohn oder Arbeitstage, gehen an ein Sprachmodell. Ohne deine Einwilligung „Eule und persönliche Daten“ entfernen wir vorher Namen, Steuer-IDs, IBANs, E-Mail-Adressen und Telefonnummern; mit Einwilligung gehen sie mit. Der Chatverlauf wird verschlüsselt gespeichert. Ohne Turbo-Modus übernimmst du jede Änderung selbst; mit Turbo-Modus übernimmt die Eule sie und du kannst jede rückgängig machen.",
+        "privacyBody": "Was du schreibst, und Zahlen aus deiner Akte, zum Beispiel Bruttolohn oder Arbeitstage, gehen an ein Sprachmodell. Ohne deine Einwilligung „Eule und persönliche Daten“ entfernen wir vorher Namen, Steuer-IDs, IBANs, E-Mail-Adressen und Telefonnummern; mit Einwilligung gehen sie mit. Der Chatverlauf wird verschlüsselt gespeichert. Ist „Direkt übernehmen“ aus, übernimmst du jede Änderung selbst; ist es an, übernimmt die Eule sie und du kannst jede rückgängig machen.",
         "privacyClose": "Schließen",
         "hints_one": "{{count}} Hinweis",
         "hints_other": "{{count}} Hinweise",
@@ -3461,14 +3474,17 @@
         "settingsClose": "Schließen",
         "legalStatus": "Antworten nennen die Rechtsgrundlage · Rechtsstand {{date}}",
         "panelTitle": "Werkbank",
-        "panelClose": "Werkbank schließen"
+        "panelClose": "Werkbank schließen",
+        "privacyLabel": "Datenschutz",
+        "hintsLabel": "Hinweise",
+        "settingsLabel": "Einstellungen"
       },
       "draftStageTitle": "Vorbereitete Änderungen ({{count}})",
-      "applyAll": "✓ {{count}} Änderungen übernehmen",
+      "applyAll": "{{count}} Änderungen übernehmen",
       "resize": "Breite ändern: {{panel}}",
       "resizeSidebar": "Gespräche und Notizen",
       "resizeWorkbench": "Werkbank",
-      "applyOne": "✓ Änderung übernehmen",
+      "applyOne": "Änderung übernehmen",
       "chooseAlternative": "Diesen Weg übernehmen",
       "alternativesHint": "Wähle einen der Wege. Beide zusammen geht nicht.",
       "applying": "Wird übernommen …",
@@ -3487,7 +3503,7 @@
       "provenanceOwlDraft": "Eulen-Entwurf",
       "receiptInInbox": "Das Original liegt in deinen Belegen →",
       "tabDrafts": "Entwürfe & Hinweise",
-      "tabForms": "Glas-Erklärung",
+      "tabForms": "Formulare",
       "session": {
         "none": "In dieser Session wurden noch keine Änderungen übernommen. Stelle der Eule eine Frage oder lade einen Beleg hoch.",
         "done": "In dieser Session erledigt: {{applied}}{{details}}. Offene Punkte: {{drafts}} und {{hints}}.",
@@ -3498,12 +3514,12 @@
         "hints_one": "{{count}} Hinweis",
         "hints_other": "{{count}} Hinweise"
       },
-      "appliedLogTitle": "✓ Änderungsprotokoll ({{count}} übernommen)",
-      "appliedBadge": "✓ Übernommen",
-      "undo": "↩ Rückgängig"
+      "appliedLogTitle": "Änderungsprotokoll ({{count}} übernommen)",
+      "appliedBadge": "Übernommen",
+      "undo": "Rückgängig"
     },
-    "safePath": "✓ Sicherer Weg",
-    "riskyPath": "⚠ Riskanterer Weg"
+    "safePath": "Sicherer Weg",
+    "riskyPath": "Riskanterer Weg"
   },
   "advisor": {
     "dictation": {
@@ -3525,13 +3541,14 @@
     "plan": {
       "heading": "Plan der Eule",
       "summary": "{{count}} von {{total}} Schritten erledigt",
-      "summaryAll": "{{count}} Schritte erledigt",
       "status": {
         "offen": "offen",
         "laeuft": "läuft",
         "erledigt": "erledigt",
         "abgebrochen": "abgebrochen"
-      }
+      },
+      "summaryAll_one": "{{count}} Schritt erledigt",
+      "summaryAll_other": "{{count}} Schritte erledigt"
     },
     "conversation": {
       "openAria": "Mit der Eule sprechen",
@@ -3566,7 +3583,7 @@
       "inputPlaceholderShort": "Frag deine Eule …",
       "sendButton": "Fragen",
       "thinking": "Eule prüft deine Akte & Paragraphen …",
-      "stopButton": "■ Stop",
+      "stopButton": "Stopp",
       "stopAria": "Antwort stoppen",
       "aborted": "abgebrochen",
       "retry": "Noch mal fragen",
@@ -3618,9 +3635,9 @@
       "failed": "nicht fertig geworden",
       "emptyTitle": "Womit kann die Eule helfen?",
       "skills": {
-        "label": "Skills",
-        "aria": "Skills der Eule",
-        "title": "Skills",
+        "label": "Arbeitsweisen",
+        "aria": "Arbeitsweisen der Eule",
+        "title": "Arbeitsweisen",
         "help": "Eine Arbeitsweise für die Eule, die du an- und ausschaltest. Sie ändert, wie die Eule fragt, nicht was sie eintragen darf. Im Chat startest du das Berater-Interview auch mit /grill-me.",
         "unknownCommand": "Den Befehl /{{command}} gibt es nicht. Verfügbar: {{commands}}",
         "on": "An",
@@ -3640,12 +3657,12 @@
         "submit": "Antworten senden"
       },
       "turbo": {
-        "label": "Turbo",
-        "aria": "Turbo-Modus",
+        "label": "Direkt übernehmen",
+        "aria": "Änderungen direkt übernehmen",
         "hintOff": "Aus: Die Eule bereitet Änderungen vor und wartet auf deinen Klick.",
         "hintOn": "An: Die Eule übernimmt Änderungen sofort und beschreibt sie. Jede lässt sich rückgängig machen.",
-        "summary_one": "Turbo: Die Eule hat {{count}} Änderung direkt übernommen. Du kannst sie an ihrer Karte rückgängig machen.",
-        "summary_other": "Turbo: Die Eule hat {{count}} Änderungen direkt übernommen. Du kannst jede an ihrer Karte rückgängig machen."
+        "summary_one": "Die Eule hat {{count}} Änderung direkt übernommen. Du kannst sie an ihrer Karte rückgängig machen.",
+        "summary_other": "Die Eule hat {{count}} Änderungen direkt übernommen. Du kannst jede an ihrer Karte rückgängig machen."
       },
       "thought": {
         "heading": "Nachgedacht",
@@ -3687,7 +3704,7 @@
       "basisMode": "Basis-Modus: Die KI ist gerade nicht erreichbar, diese Antwort stammt aus den festen Regeln der Eule.",
       "choicesCaption": "Schnellantwort wählen:",
       "legalSourceCloseAria": "Rechtsquelle schließen",
-      "legalSourceClose": "✕ Schließen",
+      "legalSourceClose": "Schließen",
       "legalStatus": "Rechtsstand: {{date}}",
       "legalStatusDate": "{{paragraph}} · Rechtsstand {{date}}",
       "officialLawLink": "Offizieller Gesetzestext ↗",
@@ -3704,7 +3721,7 @@
       "forYou": "für dich",
       "personBFallback": "Person B",
       "refundSimulation": "Erstattung (Simulation):",
-      "appliedBadge": "✓ Übernommen & bestätigt (SteuerEule)",
+      "appliedBadge": "Übernommen & bestätigt (SteuerEule)",
       "supersededBadge": "Ersetzt durch neueren Entwurf",
       "dismissedBadge": "Verworfen",
       "pauschbetragBadge": "Im Pauschbetrag (1.230 €)",
@@ -3767,7 +3784,8 @@
         "tooShort": "Das Gespräch ist noch zu kurz zum Zusammenfassen.",
         "failed": "Das Zusammenfassen hat nicht geklappt. Versuch es noch einmal.",
         "divider": "Älterer Verlauf zusammengefasst",
-        "dividerHelp": "Ab hier liest die Eule statt der Nachrichten darüber diese Zusammenfassung:"
+        "dividerHelp": "Ab hier liest die Eule statt der Nachrichten darüber diese Zusammenfassung:",
+        "figure": "{{percent}} %"
       },
       "situation": {
         "title": "Unsere Situation",
@@ -3852,11 +3870,11 @@
       "receiptCancel": "Abbrechen",
       "parsingReceipt": "Beleg wird geprüft …",
       "undoAria": "Rückgängig machen",
-      "undoButton": "↩ Rückgängig machen",
+      "undoButton": "Rückgängig machen",
       "dismissButton": "Verwerfen",
       "dismissAria": "Entwurf verwerfen",
-      "applyNow": "✓ Jetzt übernehmen",
-      "applyAgain": "✓ Erneut übernehmen",
+      "applyNow": "Jetzt übernehmen",
+      "applyAgain": "Erneut übernehmen",
       "storedReceipts": {
         "toggle": "Aus deinen Belegen wählen",
         "empty": "In deinen Belegen liegt noch keine Datei.",
@@ -3907,7 +3925,7 @@
       "titel": "Der Verlauf braucht ein Konto",
       "text": "Der Verlauf vergleicht deine Steuerjahre. Dafür muss SteuerEule sie speichern.",
       "registrieren": "Konto anlegen",
-      "anmelden": "Anmelden"
+      "anmelden": "Einloggen"
     },
     "leer": {
       "titel": "Noch kein Steuerjahr",
@@ -3919,8 +3937,8 @@
       "jahr": "Jahr",
       "stand": "Stand",
       "stufe": "Stufe",
-      "erklaert": "erklärt",
-      "lautBescheid": "laut Bescheid",
+      "erklaert": "Erklärt",
+      "lautBescheid": "Laut Bescheid",
       "erstattung": "Erstattung",
       "differenz": "Differenz",
       "nettoQuote": "Netto-Quote"
@@ -4145,7 +4163,7 @@
       "lstbText": "Derselbe Ablauf wie im Belege-Tab; die Eule liest Brutto und Abzüge.",
       "lstbCta": "Hochladen",
       "summe": "Summe",
-      "lautBescheid": "laut Bescheid",
+      "lautBescheid": "Laut Bescheid",
       "ohneAufteilung": "Der Bescheid nennt nur die Summe, keine Aufteilung.",
       "pauschbetrag": "Pauschbetrag {{jahr}}",
       "pauschbetragZwei": "Pauschbetrag {{jahr}} (2×)",
@@ -4378,7 +4396,7 @@
       "eingetragen": "{{jahr}} eingetragen {{was}}",
       "uebernommen": "aus Beleg übernommen",
       "vorschlag": "Vorschlag aus Beleg wartet",
-      "gekuerzt": "⚠ {{jahre}} gekürzt",
+      "gekuerzt": "{{jahre}} gekürzt",
       "belege": "Belege hochladen",
       "a11y": "{{label}}, {{stand}}: {{text}}",
       "erledigtZahl_one": "{{count}} erledigt",
@@ -5157,8 +5175,8 @@
       "soll": "Soll",
       "haben": "Haben",
       "buchen": "Buchen",
-      "gebucht": "✓ Gebucht",
-      "stornieren": "↩ Stornieren"
+      "gebucht": "Gebucht",
+      "stornieren": "Stornieren"
     },
     "person": {
       "A": "Ich",
@@ -5650,8 +5668,8 @@
         "beispiel": "Beispiel: Übernachtungen in der Schweiz oder auf mehrtägigen Dienstreisen zählen als Nichtrückkehrtage. Krankheit, Urlaub oder Homeoffice in Deutschland zählen nicht mit."
       }
     },
-    "toggle": "ⓘ Was heißt das?",
-    "toggleOffen": "ⓘ Was heißt das? ▲"
+    "toggle": "Was heißt das?",
+    "toggleOffen": "Was heißt das?"
   },
   "dokumentTitel": {
     "Splash": "SteuerEule",
@@ -5951,5 +5969,19 @@
       "hebel_other": "{{jahr}}: {{count}} Punkte können deine Steuer bis Jahresende noch senken.",
       "oeffnen": "Vorschau ansehen"
     }
+  },
+  "ausdruckFeld": {
+    "name": "Name",
+    "vorname": "Vorname",
+    "steuerId": "Steuer-ID",
+    "geburtsdatum": "Geburtsdatum",
+    "strasse": "Straße",
+    "hausnummer": "Hausnummer",
+    "plz": "Postleitzahl",
+    "wohnort": "Wohnort",
+    "religion": "Religion",
+    "familienstand": "Familienstand",
+    "iban": "IBAN",
+    "finanzamt": "Finanzamt"
   }
 }

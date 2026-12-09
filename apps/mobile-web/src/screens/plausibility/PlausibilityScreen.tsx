@@ -6,6 +6,7 @@ import { runningTaxYear } from '../../config/taxYear'
 import { LoadingState, LoadFailedState } from '../shared/ScreenState'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { usePlausibility } from './usePlausibility'
+import { MissingForPrintout } from '../shared/MissingForPrintout'
 import { useBlockingConflictHaptic } from './useBlockingConflictHaptic'
 import { PrefillDeviations } from './PrefillDeviations'
 
@@ -31,7 +32,7 @@ export function PlausibilityScreen({ onBack, onDone, taxYear = runningTaxYear() 
     return <LoadFailedState bp={bp} error={plausibility.error} onRetry={plausibility.retry} />
   }
 
-  const { conflicts, notices, missingForPrintout, printoutHints } = plausibility
+  const { conflicts, notices, missingForPrintout, missingPrintoutFields, printoutHints } = plausibility
   const allClear = conflicts.length === 0 && missingForPrintout === 0
 
   return (
@@ -50,7 +51,7 @@ export function PlausibilityScreen({ onBack, onDone, taxYear = runningTaxYear() 
         <Text style={styles.nichtEinreichbar}>{tr('plausibilitaet.nichtEinreichbar')}</Text>
       )}
       {missingForPrintout !== null && missingForPrintout > 0 ? (
-        <Text style={styles.nichtEinreichbar}>{tr('plausibilitaet.ausdruckOffen', { count: missingForPrintout })}</Text>
+        <MissingForPrintout count={missingForPrintout} fields={missingPrintoutFields} style={styles.nichtEinreichbar} />
       ) : null}
       {missingForPrintout === null ? <Text style={styles.nichtEinreichbar}>{tr('plausibilitaet.stammdatenUnbekannt')}</Text> : null}
       {printoutHints.includes('iban') ? <Text style={styles.hinweisItem}>{tr('plausibilitaet.ibanHinweis')}</Text> : null}

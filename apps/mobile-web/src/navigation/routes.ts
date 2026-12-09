@@ -42,6 +42,10 @@ export type CockpitStackParamList = {
   /** The self-employed area (ADR-0101): `page` is one address segment (`buch`, `bank`, `elster` ...), none is the overview. */
   /** Reached by the Stripe return trip of the self-employment tier: carries the shared return parameter (WEB-1). */
   Business: { year: number; page?: string; person?: 'A' | 'B'; betrieb?: string } & PaymentReturnParams
+  // Inside the app shell, so the navigation stays from Abgabe to Ausdruck (#682). Reached by the Stripe return
+  // trip: the parameter is the one the API writes (shared contract, WEB-1).
+  Printout: { year: string } & PaymentReturnParams
+  Confirmation: { year: string }
 }
 
 export const SHEET_ROUTE_NAMES: readonly (keyof CockpitStackParamList)[] = [
@@ -94,9 +98,6 @@ export type RootStackParamList = {
   App: { start?: 'interview' } | (NavigatorScreenParams<AppTabParamList> & { start?: 'interview' }) | undefined
   Device: { user_code?: string } | undefined
   Legal: { page: LegalPage }
-  // Reached by the Stripe return trip: the parameter is the one the API writes (shared contract, WEB-1).
-  Printout: { year: string } & PaymentReturnParams
-  Confirmation: { year: string }
   PasswordReset: { token?: string | undefined; error?: string | undefined } | undefined
   OauthConsent: { client_id?: string; scope?: string } | undefined
   /** ADR-0118 §7: the unsubscribe link of a reminder e-mail. */
