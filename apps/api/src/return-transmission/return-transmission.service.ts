@@ -1,6 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common'
+import { Inject, Injectable, Logger } from '@nestjs/common'
 import { AuditService } from '../audit/audit.service.js'
 import { ConflictError, NotFoundError, PaymentRequiredError, UnprocessableError } from '../common/domain-error.js'
+import { noticeRetrievalEnabled } from '../config/notice-retrieval.js'
 import { returnTransmissionEnabled } from '../config/return-transmission.js'
 import type { FilledReturn } from '../printout/filled-return.js'
 import { PrintoutService } from '../printout/printout.service.js'
@@ -30,8 +31,20 @@ export type TransmissionCheck =
   | { readonly status: 'unvollstaendig'; readonly missing: readonly string[]; readonly messages: readonly [] }
   | { readonly status: 'ok' | 'abgelehnt'; readonly missing: readonly []; readonly messages: readonly TransmissionMessage[] }
 
+/** How the operator settles a year whose send has an open outcome, after asking the tax administration. */
+export type OpenOutcomeSettlement =
+  | { readonly status: 'gesendet'; readonly transferTicket: string; readonly sentAt: Date; readonly protocolPdf: Uint8Array | null }
+  | { readonly status: 'nicht-gesendet' }
+
 export type TransmissionResult =
-  | { readonly status: 'gesendet'; readonly transferTicket: string; readonly sentAt: Date; readonly testOnly: boolean }
+  | {
+      readonly status: 'gesendet'
+      readonly transferTicket: string
+      readonly sentAt: Date
+      readonly testOnly: boolean
+      /** False: the return is filed, but the app could not keep the ticket and the protocol. The user notes the ticket; the operator settles the year. */
+      readonly recorded: boolean
+    }
   | { readonly status: 'abgelehnt'; readonly messages: readonly TransmissionMessage[] }
   | { readonly status: 'nicht-gesendet'; readonly reason: string }
 
@@ -42,6 +55,8 @@ export type TransmissionResult =
  */
 @Injectable()
 export class ReturnTransmissionService {
+  private readonly logger = new Logger('ReturnTransmission')
+
   constructor(
     @Inject(PrintoutService) private readonly printout: Pick<PrintoutService, 'filledReturn'>,
     @Inject(UnlockService) private readonly unlock: Pick<UnlockService, 'status'>,
@@ -88,6 +103,7 @@ export class ReturnTransmissionService {
    * Sends the year once. The year is claimed before anything leaves: two requests cannot both send, and a send
    * whose outcome is unknown (the transmitter threw) keeps the claim, so no second return follows a first one
    * that may have arrived. A test-only transmitter leaves no record: the tax administration discards the case.
+   * The send asks for the data of the Bescheid whenever this deployment offers its retrieval (ADR-0128).
    */
   async send(userId: string, year: number): Promise<TransmissionResult> {
     const filled = await this.paidAndComplete(userId, year, 'uebermittlung')
@@ -99,16 +115,45 @@ export class ReturnTransmissionService {
       throw new ConflictError('TRANSMISSION_OUTCOME_OPEN', `Für ${year} läuft eine Übermittlung oder ihr Ausgang ist offen. Bitte sende nicht erneut.`)
     }
     // A throw leaves the claim in place on purpose: the outcome is unknown.
-    const outcome = await this.transmitter.send(filled)
+    const outcome = await this.transmitter.send(filled, { requestNoticeData: noticeRetrievalEnabled() })
     if (outcome.status !== 'gesendet') {
       await records.release(userId, year)
       return outcome
     }
     const sentAt = new Date()
-    if (testOnly) await records.release(userId, year)
-    else await records.complete(userId, year, { transferTicket: outcome.transferTicket, protocolPdf: outcome.protocolPdf, sentAt })
-    await this.audit.append({ userId, action: 'WRITE', resource: testOnly ? 'uebermittlung-test' : 'uebermittlung' })
-    return { status: 'gesendet', transferTicket: outcome.transferTicket, sentAt, testOnly }
+    const recorded = await this.record(records, userId, year, testOnly, { transferTicket: outcome.transferTicket, protocolPdf: outcome.protocolPdf, sentAt })
+    await this.audit.append({ userId, action: 'WRITE', resource: !recorded ? 'uebermittlung-nachweis-offen' : testOnly ? 'uebermittlung-test' : 'uebermittlung' })
+    return { status: 'gesendet', transferTicket: outcome.transferTicket, sentAt, testOnly, recorded }
+  }
+
+  /**
+   * Keeps what the tax administration answered. The return is filed by now, so a failure here must not lose
+   * the ticket: it is logged for the operator, the claim stays (no second return), and the caller still hands
+   * the ticket to the user, marked as not recorded. The operator settles the year (`settle`).
+   */
+  private async record(records: TransmissionRecords, userId: string, year: number, testOnly: boolean, sent: { transferTicket: string; protocolPdf: Uint8Array; sentAt: Date }): Promise<boolean> {
+    try {
+      if (testOnly) await records.release(userId, year)
+      else await records.complete(userId, year, sent)
+      return true
+    } catch (error) {
+      this.logger.error(`Transmission of ${year} for user ${userId} is filed${testOnly ? ' as a test case' : ''} but could not be recorded; transfer ticket ${sent.transferTicket}, sent at ${sent.sentAt.toISOString()}: ${String(error)}`)
+      return false
+    }
+  }
+
+  /**
+   * Settles a year whose send has an open outcome (the transmitter threw, or the answer could not be recorded),
+   * once the operator knows from the tax administration what happened. Only an open year can be settled: a
+   * sent year stays as it is, and a year without a claim has nothing to settle.
+   */
+  async settle(userId: string, year: number, settlement: OpenOutcomeSettlement): Promise<void> {
+    const records = this.store()
+    const record = await records.find(userId, year)
+    if (record?.status !== 'wird-gesendet') throw new ConflictError('TRANSMISSION_NOT_OPEN', `Für ${year} ist kein offener Ausgang einer Übermittlung zu klären.`)
+    if (settlement.status === 'nicht-gesendet') await records.release(userId, year)
+    else await records.complete(userId, year, { transferTicket: settlement.transferTicket, protocolPdf: settlement.protocolPdf, sentAt: settlement.sentAt })
+    await this.audit.append({ userId, action: 'WRITE', resource: settlement.status === 'gesendet' ? 'uebermittlung-geklaert-gesendet' : 'uebermittlung-geklaert-nicht-gesendet' })
   }
 
   /** The transmission protocol of a sent year: the user's proof of filing. */

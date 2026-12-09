@@ -20,7 +20,8 @@ export interface TransmissionRecords {
   find(userId: string, taxYear: number): Promise<TransmissionRecord | null>
   /** Claims the year for one send, atomically; false when the year has a record already. */
   claim(userId: string, taxYear: number): Promise<boolean>
-  complete(userId: string, taxYear: number, sent: { readonly transferTicket: string; readonly protocolPdf: Uint8Array; readonly sentAt: Date }): Promise<void>
+  /** Records the answer of the tax administration. The protocol is null only where a settled year has none left. */
+  complete(userId: string, taxYear: number, sent: { readonly transferTicket: string; readonly protocolPdf: Uint8Array | null; readonly sentAt: Date }): Promise<void>
   /** Gives the claim back after a send that certainly did not happen. */
   release(userId: string, taxYear: number): Promise<void>
 }

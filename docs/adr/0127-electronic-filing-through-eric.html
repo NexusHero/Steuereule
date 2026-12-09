@@ -33,7 +33,7 @@
       <header class="page-head">
         <p class="eyebrow">Decision · ADR-0127</p>
         <h1>Electronic filing through ERiC beside the paper printout <span class="status status-ok">Accepted</span></h1>
-        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#stages">What is possible at which stage</a></li><li><a class="chip" href="#open-facts">Open facts, to confirm against the ERiC documentation</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#alternatives-considered">Alternatives considered</a></li></ul>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#stages">What is possible at which stage</a></li><li><a class="chip" href="#open-facts">Open facts, to confirm against the ERiC documentation</a></li><li><a class="chip" href="#known-gaps">Findings of the review, and what remains</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#alternatives-considered">Alternatives considered</a></li></ul>
       </header>
       <article class="prose">
 <ul>
@@ -140,6 +140,33 @@ list of tax offices, the electronic retrieval of the notice for the comparison w
 and the Belegabruf of ADR-0121.</li>
 <li>On which platforms the library runs and whether it can be loaded inside the API container or
 needs a sidecar, as assumed for the E-Bilanz.</li>
+</ul>
+<h2 id="known-gaps"><a class="anchor" href="#known-gaps" aria-hidden="true" tabindex="-1">#</a>Findings of the review, and what remains</h2>
+<p>A review of the port after it was merged found three points the placeholder does not exercise. They
+are closed as far as that is possible without the ERiC package; what remains is named with each.</p>
+<ul>
+<li><strong>The send asks for the data of the Bescheid.</strong> <code>ReturnTransmitter.send</code>
+takes <code>SendOptions</code> with <code>requestNoticeData</code>. The service sets it exactly when
+the deployment offers the retrieval of ADR-0128 (<code>ELSTER_NOTICE_RETRIEVAL_ENABLED</code>).
+Remains: whether the tax administration needs this request at all, and what the retrieval then asks
+with, are open facts of ADR-0128.</li>
+<li><strong>A send that arrived keeps its ticket.</strong> When the transmitter reports
+<code>gesendet</code> and the answer cannot be recorded, the send still answers <code>gesendet</code>
+with the transfer ticket and <code>recorded: false</code>, the ticket is written to the server log
+for the operator, the audit row is <code>uebermittlung-nachweis-offen</code>, and the claim stays, so
+no second return follows. <code>ReturnTransmissionService.settle</code> settles a year with an open
+outcome, as sent (with the ticket, the protocol where one is left) or as not sent; it refuses a year
+that is not open. Remains: <code>settle</code> has no caller yet. The operator command, and asking the
+tax administration for the outcome of a ticket, are built with the adapter and the table. The
+protocol of a send that could not be recorded is not kept anywhere.</li>
+<li><strong>The filled return says how each value is to be read.</strong> <code>FilledReturn.kinds</code>
+names the kind of every field that holds a value (<code>kreuz</code>, <code>text</code>,
+<code>euro</code>, <code>euroCent</code>, from the year's measured forms), and
+<code>amountInCents</code> reads an amount as a number from the one form each kind is written in; a
+value not in that form reads as no amount and is refused by the reader, not guessed. Remains: a
+<code>text</code> field stays as printed. Dates and rates in it (a depreciation rate is written with a
+decimal comma) are typed with the mapping to the ELSTER data set, when it is known which fields that
+data set takes as a date or a number.</li>
 </ul>
 <h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
 <ul>

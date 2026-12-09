@@ -2,17 +2,18 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { FilledReturn, FilledReturnState } from '../src/printout/filled-return.js'
 import { ReturnTransmissionService } from '../src/return-transmission/return-transmission.service.js'
-import type { PreviewOutcome, ReturnTransmitter, SendOutcome, ValidationOutcome } from '../src/return-transmission/return-transmitter.js'
+import type { PreviewOutcome, ReturnTransmitter, SendOptions, SendOutcome, ValidationOutcome } from '../src/return-transmission/return-transmitter.js'
 import type { TransmissionRecord, TransmissionRecords } from '../src/return-transmission/transmission-records.js'
 import { UnavailableReturnTransmitter } from '../src/return-transmission/unavailable-return-transmitter.js'
 import type { UnlockStatus } from '../src/unlock/unlock.service.js'
 
-const FILLED: FilledReturn = { taxYear: 2025, forms: [{ formular: 'anlage-n', instances: [{ person: 'A', entityId: null, values: { 'anlN.kz110': '42000' } }] }], persons: ['Anna Beispiel'] }
+const FILLED: FilledReturn = { taxYear: 2025, forms: [{ formular: 'anlage-n', instances: [{ person: 'A', entityId: null, values: { 'anlN.kz110': '42000' } }] }], kinds: { 'anlN.kz110': 'euro' }, persons: ['Anna Beispiel'] }
 
 class FakeTransmitter implements ReturnTransmitter {
   available = true
   testOnly = false
   sent: FilledReturn[] = []
+  options: SendOptions[] = []
   validation: ValidationOutcome = { status: 'ok', hints: [] }
   sendOutcome: SendOutcome | Error = { status: 'gesendet', transferTicket: 'et-1', protocolPdf: new Uint8Array([1, 2, 3]) }
   async validate(): Promise<ValidationOutcome> {
@@ -21,8 +22,9 @@ class FakeTransmitter implements ReturnTransmitter {
   async preview(): Promise<PreviewOutcome> {
     return { status: 'ok', pdf: new Uint8Array([9]) }
   }
-  async send(filled: FilledReturn): Promise<SendOutcome> {
+  async send(filled: FilledReturn, options: SendOptions): Promise<SendOutcome> {
     this.sent.push(filled)
+    this.options.push(options)
     if (this.sendOutcome instanceof Error) throw this.sendOutcome
     return this.sendOutcome
   }
@@ -30,6 +32,7 @@ class FakeTransmitter implements ReturnTransmitter {
 
 class FakeRecords implements TransmissionRecords {
   readonly rows = new Map<string, TransmissionRecord>()
+  failComplete = false
   async find(userId: string, taxYear: number) {
     return this.rows.get(`${userId}:${taxYear}`) ?? null
   }
@@ -39,7 +42,8 @@ class FakeRecords implements TransmissionRecords {
     this.rows.set(key, { userId, taxYear, status: 'wird-gesendet', transferTicket: null, protocolPdf: null, sentAt: null })
     return true
   }
-  async complete(userId: string, taxYear: number, sent: { transferTicket: string; protocolPdf: Uint8Array; sentAt: Date }) {
+  async complete(userId: string, taxYear: number, sent: { transferTicket: string; protocolPdf: Uint8Array | null; sentAt: Date }) {
+    if (this.failComplete) throw new Error('database unreachable')
     this.rows.set(`${userId}:${taxYear}`, { userId, taxYear, status: 'gesendet', ...sent })
   }
   async release(userId: string, taxYear: number) {
@@ -156,7 +160,7 @@ describe('ReturnTransmissionService (ADR-0127)', () => {
     it('sends the filled return once, keeps ticket and protocol, and writes the audit row', async () => {
       const { service, transmitter, audit } = build()
       const result = await service.send('u1', 2025)
-      expect(result).toMatchObject({ status: 'gesendet', transferTicket: 'et-1', testOnly: false })
+      expect(result).toMatchObject({ status: 'gesendet', transferTicket: 'et-1', testOnly: false, recorded: true })
       expect((transmitter as FakeTransmitter).sent).toEqual([FILLED])
       expect(audit).toEqual([{ userId: 'u1', action: 'WRITE', resource: 'uebermittlung' }])
       expect(await service.state('u1', 2025)).toMatchObject({ available: true, sent: { transferTicket: 'et-1' } })
@@ -203,6 +207,68 @@ describe('ReturnTransmissionService (ADR-0127)', () => {
       expect(audit).toEqual([{ userId: 'u1', action: 'WRITE', resource: 'uebermittlung-test' }])
       expect(await service.state('u1', 2025)).toMatchObject({ sent: null })
       await expect(service.protocol('u1', 2025)).rejects.toMatchObject({ code: 'TRANSMISSION_NOT_FOUND', kind: 'not-found' })
+    })
+
+    it('asks for the data of the Bescheid exactly when this deployment offers its retrieval (ADR-0128)', async () => {
+      const retrievalBefore = process.env.ELSTER_NOTICE_RETRIEVAL_ENABLED
+      try {
+        delete process.env.ELSTER_NOTICE_RETRIEVAL_ENABLED
+        const off = build()
+        await off.service.send('u1', 2025)
+        expect((off.transmitter as FakeTransmitter).options).toEqual([{ requestNoticeData: false }])
+        process.env.ELSTER_NOTICE_RETRIEVAL_ENABLED = 'on'
+        const on = build()
+        await on.service.send('u1', 2025)
+        expect((on.transmitter as FakeTransmitter).options).toEqual([{ requestNoticeData: true }])
+      } finally {
+        if (retrievalBefore === undefined) delete process.env.ELSTER_NOTICE_RETRIEVAL_ENABLED
+        else process.env.ELSTER_NOTICE_RETRIEVAL_ENABLED = retrievalBefore
+      }
+    })
+
+    it('still hands the ticket out when the answer cannot be recorded, and lets no second return follow', async () => {
+      const records = new FakeRecords()
+      records.failComplete = true
+      const { service, transmitter, audit } = build({ records })
+      expect(await service.send('u1', 2025)).toMatchObject({ status: 'gesendet', transferTicket: 'et-1', recorded: false })
+      expect(audit).toEqual([{ userId: 'u1', action: 'WRITE', resource: 'uebermittlung-nachweis-offen' }])
+      await expect(service.send('u1', 2025)).rejects.toMatchObject({ code: 'TRANSMISSION_OUTCOME_OPEN' })
+      expect((transmitter as FakeTransmitter).sent).toHaveLength(1)
+    })
+  })
+
+  describe('settle', () => {
+    async function openYear() {
+      const transmitter = new FakeTransmitter()
+      transmitter.sendOutcome = new Error('connection reset after the request went out')
+      const built = build({ transmitter })
+      await expect(built.service.send('u1', 2025)).rejects.toThrow('connection reset')
+      return { ...built, transmitter }
+    }
+
+    it('records an open year as sent once the operator knows it arrived', async () => {
+      const { service, audit } = await openYear()
+      const sentAt = new Date('2026-05-02T10:00:00Z')
+      await service.settle('u1', 2025, { status: 'gesendet', transferTicket: 'et-9', sentAt, protocolPdf: null })
+      expect(await service.state('u1', 2025)).toMatchObject({ sent: { transferTicket: 'et-9', sentAt } })
+      await expect(service.send('u1', 2025)).rejects.toMatchObject({ code: 'RETURN_ALREADY_SENT' })
+      await expect(service.protocol('u1', 2025)).rejects.toMatchObject({ code: 'TRANSMISSION_NOT_FOUND' })
+      expect(audit).toEqual([{ userId: 'u1', action: 'WRITE', resource: 'uebermittlung-geklaert-gesendet' }])
+    })
+
+    it('frees an open year once the operator knows nothing arrived: a new send may start', async () => {
+      const { service, transmitter } = await openYear()
+      await service.settle('u1', 2025, { status: 'nicht-gesendet' })
+      transmitter.sendOutcome = { status: 'gesendet', transferTicket: 'et-4', protocolPdf: new Uint8Array() }
+      expect(await service.send('u1', 2025)).toMatchObject({ status: 'gesendet', transferTicket: 'et-4' })
+    })
+
+    it('settles only an open year: a sent one and one never sent stay as they are', async () => {
+      const { service } = build()
+      await expect(service.settle('u1', 2025, { status: 'nicht-gesendet' })).rejects.toMatchObject({ code: 'TRANSMISSION_NOT_OPEN', kind: 'conflict' })
+      await service.send('u1', 2025)
+      await expect(service.settle('u1', 2025, { status: 'nicht-gesendet' })).rejects.toMatchObject({ code: 'TRANSMISSION_NOT_OPEN' })
+      expect(await service.state('u1', 2025)).toMatchObject({ sent: { transferTicket: 'et-1' } })
     })
   })
 })

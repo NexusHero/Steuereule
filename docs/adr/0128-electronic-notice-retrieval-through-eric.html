@@ -89,7 +89,10 @@ and this decision is amended with what it says.</p>
 <ul>
 <li>Whether the data of a Bescheid can be retrieved only for a return that was filed electronically by
 the same sender, with the retrieval requested at the time of filing. If so, the retrieval depends on
-ADR-0127 being in use for that year, and the send must carry that request.</li>
+ADR-0127 being in use for that year, and the send must carry that request. The send port of ADR-0127
+carries the request (<code>SendOptions.requestNoticeData</code>), set whenever this retrieval is
+switched on; what <code>NoticeSource.retrieve</code> asks with (today the tax ID and the year) may
+have to change with the answer.</li>
 <li>With which certificate the retrieval is made, and whether the operator's certificate of ADR-0127
 is sufficient.</li>
 <li>Which figures the data carries and how they map to the positions of ADR-0098 §8. The legacy

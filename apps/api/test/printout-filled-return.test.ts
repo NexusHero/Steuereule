@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { AuditService } from '../src/audit/audit.service.js'
 import type { CommuteRepository } from '../src/commute/commute.repository.js'
+import { amountInCents, FIELD_KINDS } from '../src/printout/filled-return.js'
+import { FIELD_SETS } from '../src/printout/form-renderer.js'
 import { PrintoutService } from '../src/printout/printout.service.js'
 import { taxCaseReaderOver } from '../src/tax-case/repository-tax-case.reader.js'
 import { UnlockService } from '../src/unlock/unlock.service.js'
@@ -77,5 +79,50 @@ describe('PrintoutService.filledReturn (ADR-0127 §2)', () => {
   it('knows no return for a year without measured forms', async () => {
     const { printout } = await service()
     await expect(printout.filledReturn('u1', 2019, 'uebermittlung-pruefung')).rejects.toMatchObject({ code: 'VORDRUCKE_MISSING' })
+  })
+
+  it('names the kind of every value, and every amount reads as a number', async () => {
+    const { printout } = await service()
+    const { filled } = await printout.filledReturn('u1', 2025, 'uebermittlung-pruefung')
+    const values = filled.forms.flatMap((form) => form.instances.flatMap((copy) => Object.entries(copy.values)))
+    expect(values.length).toBeGreaterThan(0)
+    for (const [id, value] of values) {
+      const kind = filled.kinds[id]
+      expect(kind, id).toBeDefined()
+      if (kind === 'euro' || kind === 'euroCent') expect(amountInCents(kind, value), `${id} = ${String(value)}`).not.toBeNull()
+    }
+    expect(filled.kinds['anlN.kz110']).toBe('euro')
+    expect(amountInCents('euro', '42000')).toBe(4_200_000)
+  })
+})
+
+describe('amountInCents (ADR-0127 §2)', () => {
+  it.each([
+    ['euro', '0', 0],
+    ['euro', '1234', 123_400],
+    ['euro', '-50', -5_000],
+    ['euroCent', '12,00', 1_200],
+    ['euroCent', '-0,05', -5],
+  ] as const)('reads %s "%s"', (kind, value, cents) => {
+    expect(amountInCents(kind, value)).toBe(cents)
+  })
+
+  it.each([
+    ['euro', '1.234'],
+    ['euro', '12,50'],
+    ['euro', ''],
+    ['euroCent', '12'],
+    ['euroCent', '12,5'],
+    ['text', '100'],
+    ['kreuz', true],
+  ] as const)('reads no amount from %s "%s"', (kind, value) => {
+    expect(amountInCents(kind, value)).toBeNull()
+  })
+
+  it('knows the kind of every field of every measured year', () => {
+    for (const fieldSet of Object.values(FIELD_SETS)) {
+      const unknown = fieldSet.felder.filter((field) => !(FIELD_KINDS as readonly string[]).includes(field.art)).map((field) => field.id)
+      expect(unknown, String(fieldSet.jahr)).toEqual([])
+    }
   })
 })

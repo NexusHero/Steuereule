@@ -28175,6 +28175,10 @@
             "type": "boolean",
             "description": "A test case the tax administration discards: the year is not filed."
           },
+          "recorded": {
+            "type": "boolean",
+            "description": "False: the return is filed, but the ticket and the protocol could not be kept. The app shows the ticket for the user to note; the protocol is not retrievable until the operator has settled the year."
+          },
           "messages": {
             "type": "array",
             "items": {
