@@ -9474,6 +9474,196 @@
         ]
       }
     },
+    "/v1/steuerjahre/{jahr}/uebermittlung": {
+      "get": {
+        "operationId": "ReturnTransmissionController_state",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2025,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whether the electronic way is offered, and the year’s transmission once it is sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransmissionStateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Guest session — this endpoint requires a signed-in account."
+          }
+        },
+        "tags": [
+          "uebermittlung"
+        ]
+      },
+      "post": {
+        "operationId": "ReturnTransmissionController_send",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2025,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sends the year’s return to the tax administration, once.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransmissionResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "402": {
+            "description": "The tax year is not unlocked (ADR-0050)."
+          },
+          "404": {
+            "description": "`TRANSMISSION_UNAVAILABLE`: the electronic filing is not set up on this deployment (ADR-0127)."
+          },
+          "409": {
+            "description": "`RETURN_ALREADY_SENT`: the year is filed; `TRANSMISSION_OUTCOME_OPEN`: a send is running or its outcome is unknown."
+          },
+          "422": {
+            "description": "`RETURN_INCOMPLETE` with `details.missing`."
+          },
+          "429": {
+            "description": "Too many sends for this account."
+          }
+        },
+        "tags": [
+          "uebermittlung"
+        ]
+      }
+    },
+    "/v1/steuerjahre/{jahr}/uebermittlung/pruefung": {
+      "post": {
+        "operationId": "ReturnTransmissionController_check",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2025,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The official plausibility check of the filled return. Free, as the printout check is; nothing is sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransmissionCheckDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "404": {
+            "description": "`TRANSMISSION_UNAVAILABLE`: the electronic filing is not set up on this deployment (ADR-0127). Or no measured templates exist for this tax year."
+          },
+          "429": {
+            "description": "Too many checks for this account."
+          }
+        },
+        "tags": [
+          "uebermittlung"
+        ]
+      }
+    },
+    "/v1/steuerjahre/{jahr}/uebermittlung/vorschau": {
+      "get": {
+        "operationId": "ReturnTransmissionController_preview",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2025,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The return as the tax administration would receive it, as a PDF. Nothing is sent."
+          },
+          "401": {
+            "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "402": {
+            "description": "The tax year is not unlocked (ADR-0050): the preview holds the whole return, as the printout does."
+          },
+          "404": {
+            "description": "`TRANSMISSION_UNAVAILABLE`: the electronic filing is not set up on this deployment (ADR-0127)."
+          },
+          "422": {
+            "description": "`RETURN_INCOMPLETE` with `details.missing`, or `RETURN_REFUSED` with the messages of the official check."
+          },
+          "429": {
+            "description": "Too many previews for this account."
+          }
+        },
+        "tags": [
+          "uebermittlung"
+        ]
+      }
+    },
+    "/v1/steuerjahre/{jahr}/uebermittlung/protokoll": {
+      "get": {
+        "operationId": "ReturnTransmissionController_protocol",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2025,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The transmission protocol of the sent year: the proof of filing."
+          },
+          "401": {
+            "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "404": {
+            "description": "`TRANSMISSION_UNAVAILABLE`: the electronic filing is not set up on this deployment (ADR-0127). Or `TRANSMISSION_NOT_FOUND`: the year is not sent."
+          }
+        },
+        "tags": [
+          "uebermittlung"
+        ]
+      }
+    },
     "/v1/steuerjahre/{jahr}/veranlagungsartenvergleich": {
       "get": {
         "operationId": "FilingTypeComparisonController_getComparison",
@@ -27725,13 +27915,19 @@
             "type": "boolean",
             "description": "Whether the retrieval of reports from the tax office (Belegabruf, ADR-0121) is set up; off, the app shows nothing of it.",
             "example": false
+          },
+          "elsterAbgabe": {
+            "type": "boolean",
+            "description": "Whether the return can be filed electronically through ELSTER (ADR-0127), beside the printout; off, the app shows nothing of it.",
+            "example": false
           }
         },
         "required": [
           "selbststaendig",
           "runningTaxYear",
           "eulenStimme",
-          "belegabruf"
+          "belegabruf",
+          "elsterAbgabe"
         ]
       },
       "SpeakDto": {
@@ -27768,6 +27964,154 @@
         },
         "required": [
           "text"
+        ]
+      },
+      "TransmissionSentDto": {
+        "type": "object",
+        "properties": {
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the tax administration accepted the return."
+          },
+          "transferTicket": {
+            "type": "string",
+            "description": "The transfer ticket the tax administration answered with."
+          }
+        },
+        "required": [
+          "sentAt",
+          "transferTicket"
+        ]
+      },
+      "TransmissionStateDto": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "example": false,
+            "description": "Whether this deployment can file electronically (ADR-0127). Off, the app shows nothing of it and every other route here answers 404."
+          },
+          "testOnly": {
+            "type": "boolean",
+            "example": false,
+            "description": "The deployment can only send test cases the tax administration discards (no Hersteller-ID yet)."
+          },
+          "sent": {
+            "nullable": true,
+            "description": "The transmission of this tax year, once it is sent.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransmissionSentDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "available",
+          "testOnly",
+          "sent"
+        ]
+      },
+      "TransmissionMessageDto": {
+        "type": "object",
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": [
+              "fehler",
+              "hinweis"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "description": "The message in the tax administration’s own words."
+          },
+          "fieldId": {
+            "type": "string",
+            "nullable": true,
+            "example": "anlN.kz110",
+            "description": "The field of the filled return the message is about, where it can be traced back."
+          }
+        },
+        "required": [
+          "severity",
+          "text",
+          "fieldId"
+        ]
+      },
+      "TransmissionCheckDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "unvollstaendig",
+              "ok",
+              "abgelehnt"
+            ],
+            "description": "`unvollstaendig`: the return itself lacks something, the official check did not run; `abgelehnt`: the official check refused it."
+          },
+          "missing": {
+            "example": [
+              "iban"
+            ],
+            "description": "What the return still lacks, in the codes of the printout check. Empty unless `unvollstaendig`.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "messages": {
+            "description": "The messages of the official check: hints on `ok`, errors and hints on `abgelehnt`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransmissionMessageDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "missing",
+          "messages"
+        ]
+      },
+      "TransmissionResultDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "gesendet",
+              "abgelehnt",
+              "nicht-gesendet"
+            ],
+            "description": "`abgelehnt`: the official check refused, nothing was sent; `nicht-gesendet`: nothing reached the tax administration, a new attempt may start."
+          },
+          "transferTicket": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "testOnly": {
+            "type": "boolean",
+            "description": "A test case the tax administration discards: the year is not filed."
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransmissionMessageDto"
+            }
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
         ]
       },
       "ComparisonSourceDto": {

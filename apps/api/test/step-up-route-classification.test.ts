@@ -44,6 +44,9 @@ const SENSITIVE: Readonly<Record<string, { readonly action: SensitiveAction; rea
   'AccountDeletionController.deleteAccount': { action: 'ends-account', mechanism: 'FreshAuthChecker.assertFreshAuth: fresh session, step-up grant or the password in the body.' },
   'PrintoutController.printout': { action: 'exports-account' },
   'PrintoutController.summary': { action: 'exports-account' },
+  'ReturnTransmissionController.preview': { action: 'exports-account' },
+  'ReturnTransmissionController.send': { action: 'exports-account' },
+  'ReturnTransmissionController.protocol': { action: 'exports-account' },
   'BusinessController.gobd': { action: 'exports-account' },
   'AccountExportController.exportAccount': { action: 'exports-account', mechanism: 'FreshAuthChecker.assertFreshSessionOrStepUp (ADR-0107 L1).' },
 }
@@ -89,6 +92,7 @@ const ORDINARY_CONTROLLERS: Readonly<Record<string, string>> = {
   WebPushSubscriptionsController: 'The own browser’s push subscription (ADR-0118 amendment): it can only ask for neutral reminder pushes; nothing is handed out.',
   RemindersController: 'The reminder switches of the own account (ADR-0118): they decide whether a deadline reminder goes to the verified address, nothing is handed out.',
   PrintoutController: 'Own printout checks and templates; the two PDFs hold the whole return and take the step-up like the account export (audit 2026-12-02).',
+  ReturnTransmissionController: 'The state and the free official check of the own return (ADR-0127); the preview, the send and the protocol hold or file the whole return and take the step-up like the printout.',
   ProfileController: 'Own profile.',
   ReceiptController: 'Own receipts.',
   ReceiptParseController: 'Own receipts.',

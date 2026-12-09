@@ -27,6 +27,7 @@ import { religionForReturn } from '../master-data/master-data.repository.js'
 import { TAX_CASE_READER, type TaxCaseReader, type TaxCaseRecords } from '../tax-case/tax-case.reader.js'
 import { PERSON_B_CONSENT_MISSING } from '../common/partner-consent-missing.js'
 import { childAllowancesEur } from '../children/swiss-allowance.js'
+import type { FilledReturnState } from './filled-return.js'
 import { fillInForms, lineNumbersOf } from './fill-in-lines.js'
 import { liveForms, type LiveForm, type LiveFormWithLines } from './live-values.js'
 import { PRINTOUT_ESTIMATE, type PrintoutEstimate } from './printout-estimate.port.js'
@@ -88,11 +89,8 @@ export class PrintoutService {
   }
 
   async check(userId: string, year: number): Promise<PrintoutCheck> {
-    const fieldSet = FIELD_SETS[year]
-    if (!fieldSet) throw new NotFoundError('VORDRUCKE_MISSING', `No Vordrucke are available for tax year ${year} yet.`)
-    const collected = await this.collect(userId, year)
+    const { collected, missing, hints } = await this.returnState(userId, year)
     const { values, instances, missingChildFields } = collected
-    const { missing, hints } = await this.blockers(userId, year, collected.missing)
     // A value too long for its box (at the 10 pt the forms require) would fail only after payment: once
     // nothing else is missing, it is named here, as „zuLang.<field>“, so the user shortens it first (ADR-0085).
     if (missing.length > 0) return { missing, missingChildFields, hints }
@@ -101,6 +99,29 @@ export class PrintoutService {
     const unprintable = await findUnprintable(FIELD_SETS[year]!, forYear(year, values), this.instancesForYear(year, instances))
     if (unprintable.length > 0) return { missing: unprintable.map((id) => `nichtDruckbar.${id}`), missingChildFields, hints }
     return { missing: (await this.tooLong(year, values, instances)).map((id) => `zuLang.${id}`), missingChildFields, hints }
+  }
+
+  /**
+   * The collected return of a year with what stops it: the one state the check, the paid PDF and the
+   * electronic transmission all start from (ADR-0127 §2), so the ways of filing never disagree on it.
+   */
+  private async returnState(userId: string, year: number) {
+    if (!FIELD_SETS[year]) throw new NotFoundError('VORDRUCKE_MISSING', `No Vordrucke are available for tax year ${year} yet.`)
+    const collected = await this.collect(userId, year)
+    return { collected, ...(await this.blockers(userId, year, collected.missing)) }
+  }
+
+  /**
+   * The filled return for a way of filing other than the printout (ADR-0127 §2): the same values, split into
+   * the copies the printout prints, and the same blockers. Free of anything paper-specific and of the payment;
+   * the caller names the audit resource of its read.
+   */
+  async filledReturn(userId: string, year: number, auditResource: string): Promise<FilledReturnState> {
+    const { collected, missing, hints } = await this.returnState(userId, year)
+    const { coupling } = await this.cases.read(userId, year, ['coupling'])
+    await appendReadAudit(this.audit, userId, auditResource, [jointPartnerOf(coupling, userId)])
+    const forms = liveForms(year, FIELD_SETS[year]!, collected.values, collected.instances, 'entityIds' in collected ? collected.entityIds : {})
+    return { filled: { taxYear: year, forms, persons: 'persons' in collected ? collected.persons : [] }, missing, hints }
   }
 
   /**
@@ -216,8 +237,7 @@ export class PrintoutService {
       throw new PaymentRequiredError('PRINTOUT_NOT_UNLOCKED', `Der Ausdruck für ${year} ist noch nicht freigeschaltet.`)
     }
 
-    const collected = await this.collect(userId, year)
-    const { missing } = await this.blockers(userId, year, collected.missing)
+    const { collected, missing } = await this.returnState(userId, year)
     if (missing.length > 0) {
       throw new UnprocessableError('PRINTOUT_INCOMPLETE', 'Für den Ausdruck fehlen noch Angaben.', undefined, { missing })
     }

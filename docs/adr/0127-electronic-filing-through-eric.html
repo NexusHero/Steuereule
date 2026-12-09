@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ADR-0127 — Electronic filing through ERiC beside the paper printout — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item is-active" href="index.html" aria-current="page"><span>Decisions</span></a></li><li><a class="nav-item" href="../documents.html"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+        <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Decision · ADR-0127</p>
+        <h1>Electronic filing through ERiC beside the paper printout <span class="status status-ok">Accepted</span></h1>
+        <ul class="chips" aria-label="On this page"><li><a class="chip" href="#context">Context</a></li><li><a class="chip" href="#decision">Decision</a></li><li><a class="chip" href="#stages">What is possible at which stage</a></li><li><a class="chip" href="#open-facts">Open facts, to confirm against the ERiC documentation</a></li><li><a class="chip" href="#consequences">Consequences</a></li><li><a class="chip" href="#alternatives-considered">Alternatives considered</a></li></ul>
+      </header>
+      <article class="prose">
+<ul>
+<li><strong>Status:</strong> Accepted (the port, the switch and the placeholder adapter; the ERiC adapter is not built)</li>
+<li><strong>Date:</strong> 2026-12-08</li>
+<li><strong>Deciders:</strong> NexusHero (Product Owner), SteuerEule Engineering</li>
+<li><strong>Applies to:</strong> <code>apps/api/src/return-transmission/</code>, <code>apps/api/src/printout/filled-return.ts</code>, <code>apps/api/src/printout/printout.service.ts</code>, <code>apps/api/src/config/return-transmission.ts</code>, <code>apps/api/src/capabilities/</code></li>
+<li><strong>Amends:</strong> ADR-0050 (1.0 files on paper). The printout stays as it is; this adds the 1.x extension ADR-0050 announced.</li>
+<li><strong>Builds on:</strong> ADR-0085 (check before payment), ADR-0101 §17 and §22 (E-Bilanz through an ERiC sidecar of the operator), ADR-0102 (ports and adapters), ADR-0121 (Belegabruf, same pattern of an unavailable source)</li>
+</ul>
+<h2 id="context"><a class="anchor" href="#context" aria-hidden="true" tabindex="-1">#</a>Context</h2>
+<p>ADR-0050 took ELSTER out of 1.0: the app fills the official forms and the user prints, signs and
+hands them in. It named the electronic transmission as a 1.x extension. The Product Owner now wants
+both ways side by side: fill in the return as before, then either print it or send it.</p>
+<p>The tax administration provides a library for the transmission to ELSTER, ERiC (ELSTER Rich
+Client). It is free of charge and is handed out in the ELSTER developer area after a registration as
+a software maker. Filing real returns additionally needs a Hersteller-ID, which is applied for and
+can take weeks. The operator registers and supplies the package; neither exists in the repository
+today. The project <code>digitalservicebund/erica</code>, a wrapper around ERiC, is archived and
+discontinued; it can serve as a reference, not as a dependency.</p>
+<p>The app already has two places that stop at the same edge: the E-Bilanz (ADR-0101 §22) and the
+Belegabruf (ADR-0121). Both are built up to a port and say that the procedure is not set up.</p>
+<h2 id="decision"><a class="anchor" href="#decision" aria-hidden="true" tabindex="-1">#</a>Decision</h2>
+<ol>
+<li><strong>Two ways, neither replaces the other.</strong> The printout of ADR-0050 keeps its routes, its
+check, its payment and its PDFs unchanged. The electronic filing is a second way with its own module
+(<code>return-transmission</code>) and its own routes under
+<code>/v1/steuerjahre/:jahr/uebermittlung</code>.</li>
+<li><strong>One filled return.</strong> Both ways read the same intermediate state:
+<code>FilledReturn</code> (<code>printout/filled-return.ts</code>), every printed copy of every
+Vordruck with its values by field id. <code>PrintoutService.returnState</code> is the one function
+that collects the return and decides what stops it; the printout check, the paid PDF and
+<code>PrintoutService.filledReturn</code> all start from it. The transmission computes no value of
+its own and has no second rule for completeness. What is specific to paper (a value too long for its
+box, a character the form font cannot print) stays in the printout check.</li>
+<li><strong>A port, and behind it an adapter that says it is not there.</strong>
+<code>ReturnTransmitter</code> has three operations: <code>validate</code> (the official plausibility
+check, nothing is sent), <code>preview</code> (the return as it would be received, as a PDF) and
+<code>send</code> (transfer ticket and transmission protocol). The module that uses the port owns it
+(ADR-0102). The only adapter in this build is <code>UnavailableReturnTransmitter</code>: every
+operation fails with <code>TRANSMISSION_UNAVAILABLE</code> (404). There is no fake that pretends to send,
+not even for development. ERiC is hidden behind the port, so the adapter can be an in-process
+binding, a sidecar like the E-Bilanz one, or a different transmission service without a change to
+the service, the routes or the printout.</li>
+<li><strong>The protocol is kept by a second port.</strong> <code>TransmissionRecords</code> holds one
+record per account and tax year: claimed before the send, completed with ticket and protocol. No
+adapter is bound yet. The table is built together with the ERiC adapter, when it is known what the
+protocol contains and how it must be stored; until then the missing store alone keeps the way
+unavailable.</li>
+<li><strong>The operator sends.</strong> The transmission uses the operator's certificate, as the
+E-Bilanz does (ADR-0101 §22), with the user's consent per send. The port takes no certificate and no
+PIN of a user, and the server stores none. Whether ELSTER accepts an income tax return filed this
+way without a further step by the taxpayer is an open fact (below).</li>
+<li><strong>Off by default, and invisible while off.</strong> The switch
+<code>ELSTER_EST_TRANSMISSION_ENABLED</code> is off unless set. The way is offered only when the
+switch is on, the transmitter is available and a record store is bound;
+<code>GET /v1/capabilities</code> reports that as <code>elsterAbgabe</code>. While it is false the
+app shows nothing of the electronic way: no hint and no disabled button. In this build it is false
+whatever the switch says.</li>
+<li><strong>Where the user chooses.</strong> Once the way is offered, the Abgabe in the cockpit shows
+both entries, print and send. The printout screen stays the paper way. This screen work is part of
+the adapter step, not of this decision's first implementation.</li>
+<li><strong>The official check is free, sending is paid.</strong> <code>POST …/uebermittlung/pruefung</code>
+needs no payment, like the printout check of ADR-0085; its messages also help a user who then
+prints. The preview and the send need the year's unlock of ADR-0050, the same one the printout
+needs: one payment per tax year opens both ways. The preview is paid because it contains the whole
+return, as the printed PDF does.</li>
+<li><strong>A year is sent once.</strong> The service claims the year before anything leaves, so two
+requests cannot both send. A refusal by the official check, or a failure that is certain not to have
+reached the tax administration, gives the claim back. If the adapter fails without knowing the
+outcome, the claim stays and a further send is refused (<code>TRANSMISSION_OUTCOME_OPEN</code>):
+a second return must not follow a first one that may have arrived. A corrected return is not sent
+by the app.</li>
+<li><strong>Test transmissions file nothing.</strong> An adapter that can only send test cases reports
+<code>testOnly</code>. Such a send leaves no record, the result says so, and the year is not
+filed.</li>
+<li><strong>Same protection as the printout.</strong> The preview, the send and the protocol require a
+signed-in account and the step-up of the account export; check, preview and send are throttled per
+account with the ERiC limit; reads of the return are audited with the partner of a joint year, as
+the printout check is.</li>
+</ol>
+<h2 id="stages"><a class="anchor" href="#stages" aria-hidden="true" tabindex="-1">#</a>What is possible at which stage</h2>
+<div class="table-scroll"><table>
+<thead><tr><th>Stage</th><th>What exists</th><th>What the app can do</th></tr></thead>
+<tbody>
+<tr><td>Without developer access (today)</td><td>No ERiC package, no certificate, no Hersteller-ID</td><td>Printout as before. The port, the service, the routes and their tests exist; the transmission routes answer 404 and <code>elsterAbgabe</code> is false.</td></tr>
+<tr><td>With developer access</td><td>The ERiC package and its documentation, supplied by the operator after registering as a software maker</td><td>The adapter can be built: the mapping from field ids to the ELSTER data set per tax year, the official check, the preview. Whether and how test cases can be sent at this stage is an open fact.</td></tr>
+<tr><td>With a Hersteller-ID</td><td>The Hersteller-ID and the operator's certificate in the deployment</td><td>Real returns can be sent. The switch is turned on per deployment after the Product Owner has reviewed test transmissions.</td></tr>
+</tbody></table></div>
+<h2 id="open-facts"><a class="anchor" href="#open-facts" aria-hidden="true" tabindex="-1">#</a>Open facts, to confirm against the ERiC documentation</h2>
+<p>These points are not verified. They are read off the ERiC documentation once the package is there,
+and this decision is amended with what it says.</p>
+<ul>
+<li>Whether a test Hersteller-ID and a test marker exist with which test cases can be sent before the
+own Hersteller-ID is issued, and what the tax administration does with such cases.</li>
+<li>How the sender identifies itself for an income tax return filed on a server: whether the
+operator's certificate is sufficient, and what the taxpayer must have agreed to or signed.</li>
+<li>Whether the plausibility check runs locally in the library without any transmission, and whether
+its messages name the field they are about precisely enough to trace them back to a field id.</li>
+<li>What the PDF of the library contains (preview and transmission protocol) and how long the
+protocol must be kept.</li>
+<li>Which further procedures of the library fit the app: checks of tax number, tax ID and IBAN, the
+list of tax offices, the electronic retrieval of the notice for the comparison with the Bescheid,
+and the Belegabruf of ADR-0121.</li>
+<li>On which platforms the library runs and whether it can be loaded inside the API container or
+needs a sidecar, as assumed for the E-Bilanz.</li>
+</ul>
+<h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
+<ul>
+<li>The printout behaves as before; its tests are unchanged. <code>check</code> and
+<code>paidAndComplete</code> now go through <code>returnState</code>.</li>
+<li>The largest part of the adapter is a new mapping per tax year, from the field ids of the filled
+return to the ELSTER data set. The field ids carry the official code numbers, which is the link; the
+position measurements of ADR-0050 are not needed for it.</li>
+<li>The PDFs do not compete. The printout fills the official forms for the paper way. The library's
+PDF documents what was transmitted electronically and is the proof of filing for that way.</li>
+<li>With the adapter come: the table of transmissions with its row-level security, deletion and
+export entries; the tax administration as a recipient in the record of processing and the DPIA; the
+consent text for sending through the operator; recording a successful send as the year's Abgabe
+(ADR-0098 §8); the screens.</li>
+<li>Five routes exist. Until then the state route answers that the way is not available and the other
+four answer 404 (not set up means not there, as for the Belegabruf), on every deployment. They are in the OpenAPI description; the generated client does
+not include them yet.</li>
+<li>The architecture baseline has eight new module edges, all from <code>return-transmission</code>
+downwards and one from <code>capabilities</code>.</li>
+</ul>
+<h2 id="alternatives-considered"><a class="anchor" href="#alternatives-considered" aria-hidden="true" tabindex="-1">#</a>Alternatives considered</h2>
+<ul>
+<li><strong>Replace the printout by ERiC.</strong> Rejected by the Product Owner: the paper way needs no
+registration and no certificate and stays available.</li>
+<li><strong>A fake transmitter for development,</strong> as the Belegabruf has one for synthetic reports.
+Rejected: a fake that answers "sent" is what this decision excludes. Tests use an in-memory
+transmitter in the test files only.</li>
+<li><strong>The user's own ELSTER certificate.</strong> Rejected for now: the server would receive the
+certificate file and its PIN. It is reconsidered if the documentation rules out sending with the
+operator's certificate.</li>
+<li><strong>Build on erica.</strong> Rejected: the project is archived and discontinued.</li>
+<li><strong>Build the table of transmissions now.</strong> Deferred: its columns and the storage of the
+protocol depend on what the library returns.</li>
+<li><strong>A separate price for the electronic way.</strong> Rejected by the Product Owner: the official
+check is free, and the year's unlock covers printing and sending.</li>
+</ul>
+
+      </article>
+      <p class="back"><a href="index.html">All decisions</a></p>
+      <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0126-history-year-analyses.html"><span class="eyebrow">Previous</span><span>ADR-0126</span></a></nav>
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>
