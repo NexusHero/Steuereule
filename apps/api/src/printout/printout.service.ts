@@ -27,7 +27,7 @@ import { religionForReturn } from '../master-data/master-data.repository.js'
 import { TAX_CASE_READER, type TaxCaseReader, type TaxCaseRecords } from '../tax-case/tax-case.reader.js'
 import { PERSON_B_CONSENT_MISSING } from '../common/partner-consent-missing.js'
 import { childAllowancesEur } from '../children/swiss-allowance.js'
-import type { FilledReturnState } from './filled-return.js'
+import { isFieldKind, type FieldKind, type FilledReturnState } from './filled-return.js'
 import { fillInForms, lineNumbersOf } from './fill-in-lines.js'
 import { liveForms, type LiveForm, type LiveFormWithLines } from './live-values.js'
 import { PRINTOUT_ESTIMATE, type PrintoutEstimate } from './printout-estimate.port.js'
@@ -36,6 +36,7 @@ import { prependSummary, renderSummary } from './summary-renderer.js'
 import { printoutValues, type ChildGapField, type CommuteFacts, type ChSalaryCertificateFacts, type LifeSituationFacts, type PersonBFacts } from './printout-values.js'
 import {
   FIELD_SETS,
+  type FieldSet,
   FORM_ORDER,
   findOverflows,
   findUnprintable,
@@ -121,7 +122,7 @@ export class PrintoutService {
     const { coupling } = await this.cases.read(userId, year, ['coupling'])
     await appendReadAudit(this.audit, userId, auditResource, [jointPartnerOf(coupling, userId)])
     const forms = liveForms(year, FIELD_SETS[year]!, collected.values, collected.instances, 'entityIds' in collected ? collected.entityIds : {})
-    return { filled: { taxYear: year, forms, persons: 'persons' in collected ? collected.persons : [] }, missing, hints }
+    return { filled: { taxYear: year, forms, kinds: kindsOf(FIELD_SETS[year]!, forms), persons: 'persons' in collected ? collected.persons : [] }, missing, hints }
   }
 
   /**
@@ -585,4 +586,16 @@ function lifeSituationsFrom(answers: Record<string, string>): LifeSituationFacts
 /** A whole-euro interview amount; „später“ and anything else is not printed. */
 function amountOf(answer: string | undefined): number | null {
   return answer !== undefined && /^\d+$/.test(answer) && Number(answer) > 0 ? Number(answer) : null
+}
+
+/** The kind of each field that holds a value in the forms. A kind the year's field set names but the app does not know is a broken field set. */
+function kindsOf(fieldSet: FieldSet, forms: readonly LiveForm[]): Record<string, FieldKind> {
+  const held = new Set(forms.flatMap((form) => form.instances.flatMap((copy) => Object.keys(copy.values))))
+  const kinds: Record<string, FieldKind> = {}
+  for (const field of fieldSet.felder) {
+    if (!held.has(field.id)) continue
+    if (!isFieldKind(field.art)) throw new Error(`Field ${field.id} of ${fieldSet.jahr} has the unknown kind "${field.art}".`)
+    kinds[field.id] = field.art
+  }
+  return kinds
 }

@@ -48,6 +48,7 @@ export class TransmissionResultDto {
   @ApiProperty({ type: String, required: false }) readonly transferTicket?: string
   @ApiProperty({ type: String, format: 'date-time', required: false }) readonly sentAt?: Date
   @ApiProperty({ type: Boolean, required: false, description: 'A test case the tax administration discards: the year is not filed.' }) readonly testOnly?: boolean
+  @ApiProperty({ type: Boolean, required: false, description: 'False: the return is filed, but the ticket and the protocol could not be kept. The app shows the ticket for the user to note; the protocol is not retrievable until the operator has settled the year.' }) readonly recorded?: boolean
   @ApiProperty({ type: [TransmissionMessageDto], required: false }) readonly messages?: readonly TransmissionMessageDto[]
   @ApiProperty({ type: String, required: false }) readonly reason?: string
 }

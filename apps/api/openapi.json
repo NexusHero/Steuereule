@@ -10017,6 +10017,81 @@
         ]
       }
     },
+    "/v1/steuerjahre/{jahr}/bescheid/abholung": {
+      "get": {
+        "operationId": "NoticeRetrievalController_state",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2025,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whether the retrieval is offered on this deployment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeRetrievalStateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Guest session — this endpoint requires a signed-in account."
+          }
+        },
+        "tags": [
+          "bescheid"
+        ]
+      },
+      "post": {
+        "operationId": "NoticeRetrievalController_retrieve",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2025,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Retrieves the Bescheid of the year and fills what is open in the Bescheid the app keeps; an entered value stays and gets the retrieved one as a proposal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeRetrievalResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "404": {
+            "description": "`NOTICE_RETRIEVAL_UNAVAILABLE`: the retrieval is not set up on this deployment (ADR-0128)."
+          },
+          "422": {
+            "description": "`TAX_ID_MISSING`: the profile has no tax ID to ask with."
+          },
+          "429": {
+            "description": "Too many retrievals for this account."
+          }
+        },
+        "tags": [
+          "bescheid"
+        ]
+      }
+    },
     "/v1/steuerjahre/{jahr}/haushalt": {
       "get": {
         "operationId": "HouseholdController_get",
@@ -28100,6 +28175,10 @@
             "type": "boolean",
             "description": "A test case the tax administration discards: the year is not filed."
           },
+          "recorded": {
+            "type": "boolean",
+            "description": "False: the return is filed, but the ticket and the protocol could not be kept. The app shows the ticket for the user to note; the protocol is not retrievable until the operator has settled the year."
+          },
           "messages": {
             "type": "array",
             "items": {
@@ -28793,6 +28872,56 @@
           "basis",
           "window",
           "recorded"
+        ]
+      },
+      "NoticeRetrievalStateDto": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "example": false,
+            "description": "Whether this deployment can retrieve the Steuerbescheid electronically (ADR-0128). Off, the app shows nothing of it and the retrieval answers 404."
+          }
+        },
+        "required": [
+          "available"
+        ]
+      },
+      "NoticeRetrievalResultDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "abgeholt",
+              "nicht-vorhanden"
+            ],
+            "description": "`nicht-vorhanden`: the tax administration has no Bescheid of the year to hand out yet."
+          },
+          "filled": {
+            "example": [
+              "festgesetzteSteuer",
+              "assessmentDate"
+            ],
+            "description": "Fields of the Bescheid that were open and now hold the retrieved value, unconfirmed, with the origin „Vom Finanzamt“.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "proposed": {
+            "example": [
+              "erstattung"
+            ],
+            "description": "Fields that kept their value; the retrieved one is a proposal on „Prüfen & bestätigen“ (ADR-0111).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "status"
         ]
       },
       "HouseholdPersonDto": {

@@ -30,6 +30,8 @@ const COSTLY: Readonly<Record<string, { readonly effect: Effect; readonly limite
   'ReturnTransmissionController.check': { effect: 'eric' },
   'ReturnTransmissionController.preview': { effect: 'eric' },
   'ReturnTransmissionController.send': { effect: 'eric' },
+  // Starts ERiC once the adapter exists (ADR-0128).
+  'NoticeRetrievalController.retrieve': { effect: 'eric' },
   'AccountExportController.exportAccount': { effect: 'pdf' },
   'BusinessController.importBank': { effect: 'parse' },
   'BusinessController.gobd': { effect: 'export' },
@@ -128,6 +130,7 @@ const CHEAP_ROUTES: Readonly<Record<string, { readonly why: string; readonly han
     why: '`check` measures overflows without rendering (API-6); the values and the cached template are reads.',
     handlers: ['check', 'liveValues', 'template'],
   },
+  NoticeRetrievalController: { why: 'Whether the retrieval is offered: a switch and a flag, ERiC is not started (ADR-0128).', handlers: ['state'] },
   ReturnTransmissionController: { why: 'The stored state and the stored protocol of a transmission; ERiC is not started (ADR-0127).', handlers: ['state', 'protocol'] },
   ReceiptController: { why: 'Reads and assignments; the file download streams a stored blob.', handlers: ['list', 'downloadFile', 'setAssignment', 'delete'] },
   AssistantsController: { why: 'Lists and revokes assistant grants.', handlers: ['listConnected', 'revoke'] },

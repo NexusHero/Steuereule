@@ -20,11 +20,15 @@ import {
   getAssessmentControllerSetAppealResponseMock,
   getAssessmentControllerSetDateResponseMock,
   getAssessmentControllerSetFieldResponseMock,
-  getAssessmentControllerSetStatusResponseMock
+  getAssessmentControllerSetStatusResponseMock,
+  getNoticeRetrievalControllerRetrieveResponseMock,
+  getNoticeRetrievalControllerStateResponseMock
 } from './bescheid.faker';
 
 import type {
   AssessmentResponseDto,
+  NoticeRetrievalResultDto,
+  NoticeRetrievalStateDto,
   PutAssessmentFieldDto,
   SetAppealDto,
   SetAppealOutcomeDto,
@@ -32,7 +36,7 @@ import type {
   SetAssessmentStatusDto
 } from './bescheid.schemas';
 
-export { getAssessmentControllerGetResponseMock, getAssessmentControllerSetFieldResponseMock, getAssessmentControllerSetDateResponseMock, getAssessmentControllerSetStatusResponseMock, getAssessmentControllerSetAppealResponseMock, getAssessmentControllerSetAppealOutcomeResponseMock } from './bescheid.faker';
+export { getAssessmentControllerGetResponseMock, getAssessmentControllerSetFieldResponseMock, getAssessmentControllerSetDateResponseMock, getAssessmentControllerSetStatusResponseMock, getAssessmentControllerSetAppealResponseMock, getAssessmentControllerSetAppealOutcomeResponseMock, getNoticeRetrievalControllerStateResponseMock, getNoticeRetrievalControllerRetrieveResponseMock } from './bescheid.faker';
 
 
 export const getAssessmentControllerGetMockHandler = (overrideResponse?: AssessmentResponseDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => Promise<AssessmentResponseDto> | AssessmentResponseDto), options?: RequestHandlerOptions) => {
@@ -106,11 +110,37 @@ export const getAssessmentControllerSetAppealOutcomeMockHandler = (overrideRespo
       })
   }, options)
 }
+
+export const getNoticeRetrievalControllerStateMockHandler = (overrideResponse?: NoticeRetrievalStateDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => Promise<NoticeRetrievalStateDto> | NoticeRetrievalStateDto), options?: RequestHandlerOptions) => {
+  return http.get<{ jahr: string }>('*/v1/steuerjahre/:jahr/bescheid/abholung', async (info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getNoticeRetrievalControllerStateResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getNoticeRetrievalControllerRetrieveMockHandler = (overrideResponse?: NoticeRetrievalResultDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => Promise<NoticeRetrievalResultDto> | NoticeRetrievalResultDto), options?: RequestHandlerOptions) => {
+  return http.post<{ jahr: string }>('*/v1/steuerjahre/:jahr/bescheid/abholung', async (info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getNoticeRetrievalControllerRetrieveResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 export const getSteuerEuleAPIMock = () => [
   getAssessmentControllerGetMockHandler(),
   getAssessmentControllerSetFieldMockHandler(),
   getAssessmentControllerSetDateMockHandler(),
   getAssessmentControllerSetStatusMockHandler(),
   getAssessmentControllerSetAppealMockHandler(),
-  getAssessmentControllerSetAppealOutcomeMockHandler()
+  getAssessmentControllerSetAppealOutcomeMockHandler(),
+  getNoticeRetrievalControllerStateMockHandler(),
+  getNoticeRetrievalControllerRetrieveMockHandler()
 ]
