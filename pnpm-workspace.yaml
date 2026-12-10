@@ -7,9 +7,6 @@ packages:
 # malicious releases are found and pulled within days. For an urgent security fix that is newer, name the package
 # in `minimumReleaseAgeExclude` with the advisory and remove it again once it is a week old.
 minimumReleaseAge: 10080
-minimumReleaseAgeExclude:
-  # GHSA-ghv9-86vm-4v8m (critical): the fixed 7.1.2 was published 2026-11-29. Remove after 2026-12-06.
-  - cross-spawn
 # A package whose publish lost its provenance or trusted publisher since the version before is refused.
 trustPolicy: no-downgrade
 # Releases that pnpm reads as a trust downgrade but are the genuine ones, each pinned to its exact version (owner
