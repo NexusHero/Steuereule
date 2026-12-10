@@ -118,11 +118,11 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
   const sectionHeadingRow = { flexDirection: 'row', alignItems: 'center', gap: theme.space.s2, marginTop: theme.space.s5 } as const
   const sectionCount = { minWidth: 22, height: 22, paddingHorizontal: theme.space.s1, borderRadius: theme.radius.pille, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.tinte } as const
   const sectionCountText = { ...theme.type.meta, fontWeight: theme.weight.fett, color: theme.color.grund } as const
-  const sectionHeading = (key: 'person' | 'adresse' | 'familie' | 'bank', fields: readonly DetailField[]) => {
+  const sectionHeading = (key: string, title: string, fields: readonly DetailField[]) => {
     const count = fields.filter(lacks).length
     return (
       <View style={sectionHeadingRow}>
-        <Text style={styles.sectionTitle} accessibilityRole="header">{t(`stammdaten.abschnitt.${key}`)}</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">{title}</Text>
         {count > 0 ? (
           <View style={sectionCount} accessible accessibilityRole="image" accessibilityLabel={t('stammdaten.abschnittFehlen', { count })} testID={`stammdaten-abschnitt-${key}-fehlen`}>
             <Text style={sectionCountText}>{count}</Text>
@@ -206,10 +206,10 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
         {status.missing.length === 0 ? t('stammdaten.vollstaendig') : t('stammdaten.fehlendHinweis', { count: status.missing.length })}
       </Text>
 
-      {sectionHeading('person', ['geburtsdatum'])}
+      {sectionHeading('person', t('stammdaten.abschnitt.person'), ['geburtsdatum'])}
       {dateField('geburtsdatum')}
       {textField('beruf')}
-      {sectionHeading('adresse', ['strasse', 'hausnummer', 'plz', 'wohnort'])}
+      {sectionHeading('adresse', t('stammdaten.abschnitt.adresse'), ['strasse', 'hausnummer', 'plz', 'wohnort'])}
       <AddressSearch
         postalCode={form.plz}
         testIDPrefix="stammdaten"
@@ -247,7 +247,7 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
         churchMember={form.religion !== null && form.religion !== 'VD'}
       />
 
-      {sectionHeading('familie', ['familienstand', 'religion'])}
+      {sectionHeading('familie', t('stammdaten.abschnitt.familie'), ['familienstand', 'religion'])}
       <Feld label={t('stammdaten.familienstand')} {...missingMark('familienstand')}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s2 }}>
           {MARITAL_STATUSES.map((status_) => (
@@ -284,7 +284,7 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
         </Option>
       ) : null}
 
-      {sectionHeading('bank', ['iban', 'finanzamt'])}
+      {sectionHeading('bank', t('stammdaten.abschnitt.bank'), ['iban', 'finanzamt'])}
       <Feld label={t('stammdaten.iban')} {...missingMark('iban')}>
         <Input
           mono

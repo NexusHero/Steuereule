@@ -3606,11 +3606,9 @@
         "last": "Letzte Analyse vom {{date}} ansehen"
       },
       "chipsLess": "Weniger",
-      "copy": "Kopieren",
+      "legalToggle": "Rechtsstand",
       "copyAria": "Antwort der Eule kopieren",
-      "readAloud": "Vorlesen",
       "readAloudAria": "Antwort der Eule vorlesen",
-      "readAloudStop": "Stopp",
       "readAloudStopAria": "Vorlesen beenden",
       "masked": {
         "note": "Durchgestrichenes ging nicht an das Sprachmodell.",

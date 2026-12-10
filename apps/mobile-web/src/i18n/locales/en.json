@@ -3606,11 +3606,9 @@
         "last": "See the last analysis from {{date}}"
       },
       "chipsLess": "Less",
-      "copy": "Copy",
+      "legalToggle": "Legal status",
       "copyAria": "Copy the Owl’s answer",
-      "readAloud": "Read aloud",
       "readAloudAria": "Read the owl’s answer aloud",
-      "readAloudStop": "Stop",
       "readAloudStopAria": "Stop reading aloud",
       "masked": {
         "note": "What is struck through did not go to the language model.",
