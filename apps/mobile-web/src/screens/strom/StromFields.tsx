@@ -135,7 +135,7 @@ function AmountField({
 function makeStyles(t: UiTheme) {
   const field: ViewStyle = { marginBottom: t.space.s5 }
   const label: TextStyle = { ...t.type.bodyStrong, color: t.color.tinte, marginBottom: t.space.s2 }
-  const notice: ViewStyle = { borderWidth: 1, borderColor: t.color.tinte2, borderRadius: t.radius.s, padding: t.space.s3, marginBottom: t.space.s4 }
+  const notice: ViewStyle = { borderWidth: 1, borderColor: t.color.linie, borderRadius: t.radius.s, padding: t.space.s3, marginBottom: t.space.s4 }
   const noticeText: TextStyle = { ...t.type.small, color: t.color.tinte, marginBottom: t.space.s1 }
   const missing: TextStyle = { ...t.type.small, color: t.color.warn, marginTop: t.space.s1 }
   const prior: ViewStyle = { marginBottom: t.space.s2 }

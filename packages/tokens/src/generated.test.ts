@@ -37,13 +37,16 @@ describe('real manifest sanity', () => {
     }
   })
 
-  it('light mode is white on white with hairlines; dark mode lifts cards one step', () => {
+  it('surfaces carry the order in both modes: white cards on a light grey page, dark cards a step up', () => {
     const light = new Map(normalized.base.color.map((t) => [t.key, t.value]))
     const dark = new Map(normalized.darkColors.map((t) => [t.key, t.value]))
-    expect(light.get('grund')).toBe('#ffffff')
+    expect(light.get('grund')).toBe('#f4f4f6')
     expect(light.get('karte')).toBe('#ffffff')
     expect(dark.get('grund')).toBe('#0f0f14')
-    expect(dark.get('karte')).toBe('#191920')
+    // Every step up is lighter than the one below it, so a dialog never reads as a hole in the page.
+    const steps = ['grund', 'karte', 'karteHoch'].map((key) => parseInt(dark.get(key)!.slice(1, 3), 16))
+    expect(steps[1]).toBeGreaterThan(steps[0]!)
+    expect(steps[2]).toBeGreaterThan(steps[1]!)
   })
 
   it('every dark override is also a base colour', () => {

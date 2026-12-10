@@ -117,8 +117,8 @@ function makeStyles(t: UiTheme) {
       borderWidth: 1,
       borderColor: t.color.kiLinie,
     } as ViewStyle,
-    reasonText: { fontFamily: t.font.text, fontSize: t.size.xs, color: t.color.tinte } as TextStyle,
-    prompt: { fontFamily: t.font.text, fontSize: t.size.xs, color: t.color.tinte2 } as TextStyle,
-    failed: { fontFamily: t.font.text, fontSize: t.size.xs, color: t.color.fehler } as TextStyle,
+    reasonText: { fontFamily: t.font.text, fontSize: t.size.s, color: t.color.tinte } as TextStyle,
+    prompt: { fontFamily: t.font.text, fontSize: t.size.s, color: t.color.tinte2 } as TextStyle,
+    failed: { fontFamily: t.font.text, fontSize: t.size.s, color: t.color.fehler } as TextStyle,
   }
 }

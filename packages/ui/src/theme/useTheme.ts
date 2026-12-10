@@ -11,10 +11,16 @@ export function inkOnFunke(t: UiTheme): string {
 }
 
 /**
- * The boundary of a control (a field, a toggle, a button that is only its outline), in both themes.
+ * The boundary of a control that only its edge identifies (a field, an option, a toggle), in both themes.
  * A hairline (`t.color.linie`) separates surfaces and stays under 2:1; a control's edge has to clear
- * 3:1 against the surface it sits on (WCAG 1.4.11), so it takes the secondary ink.
+ * 3:1 against the surface it sits on (WCAG 1.4.11), so it has a colour
+ * of its own: 3:1 and no more, because a line as strong as text turns a page into a wireframe.
  */
 export function controlLine(t: UiTheme): string {
-  return t.color.tinte2
+  return t.color.linieFeld
+}
+
+/** The veil behind a dialog: always darker than the page, so the dialog reads as lying above it. */
+export function scrim(t: UiTheme): { readonly backgroundColor: string; readonly opacity: number } {
+  return { backgroundColor: t.color.schleier, opacity: t.mode === 'dark' ? 0.65 : 0.45 }
 }

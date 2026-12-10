@@ -1,4 +1,4 @@
-import { createContext, useMemo, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { theme as tokens, type ThemeMode, type RnShadow } from '@steuereule/tokens'
 import { TYPE, layoutFor, type LayoutRoles, type TypeRole } from './roles'
 import type { TextStyle } from 'react-native'
@@ -50,5 +50,20 @@ export interface ThemeProviderProps {
 
 export function ThemeProvider({ mode = 'light', children }: ThemeProviderProps) {
   const value = useMemo(() => build(mode), [mode])
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+}
+
+/**
+ * The surfaces inside a dialog, one step up: the dialog's panel is the new ground, and what lies on it is
+ * lighter again. A screen shown in a sheet keeps painting `grund` and `karte` and still fits its panel.
+ */
+export function raised(t: UiTheme): UiTheme {
+  const color = { ...t.color, grund: t.color.karte, karte: t.color.karteHoch }
+  return { ...t, color, layout: layoutFor(color.grund) }
+}
+
+export function RaisedSurface({ children }: { readonly children: ReactNode }) {
+  const t = useContext(ThemeContext)
+  const value = useMemo(() => raised(t), [t])
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

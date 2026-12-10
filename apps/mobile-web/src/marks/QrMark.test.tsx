@@ -156,3 +156,16 @@ describe('QrMark', () => {
     expect(quietZoneEl.style.alignSelf).toBe('center')
   })
 })
+
+// A scanner expects dark modules on a light ground; an inverted code is one some cameras never read.
+describe.each(['light', 'dark'] as const)('QrMark in %s mode', (mode) => {
+  it('is drawn on white, quiet zone included', () => {
+    render(
+      <ThemeProvider mode={mode}>
+        <QrMark value={PRODUCTION_URL} size={PRODUCTION_SIZE} brandMark accessibilityLabel="QR-Code zum Anmelden mit dem Handy" />
+      </ThemeProvider>,
+    )
+    expect(getComputedStyle(screen.getByTestId('qr-mark-quiet-zone')).backgroundColor).toBe('rgb(255, 255, 255)')
+    expect(getComputedStyle(screen.getByTestId('qr-mark-brand-mark')).backgroundColor).toBe('rgb(255, 255, 255)')
+  })
+})

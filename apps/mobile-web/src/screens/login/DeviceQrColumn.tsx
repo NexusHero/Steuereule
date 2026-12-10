@@ -158,7 +158,7 @@ function makeStyles(t: UiTheme) {
   const qrFrame: ViewStyle = { alignItems: 'center', justifyContent: 'center', minHeight: 144, gap: t.space.s2, width: '100%' }
   const qrStatusLabel: TextStyle = { ...t.type.small, color: t.color.tinte2, textAlign: 'center' }
   const qrStatusHeading: TextStyle = { ...t.type.button, color: t.color.tinte, textAlign: 'center' }
-  const qrRetryNote: TextStyle = { ...t.type.caption, color: t.color.tinte2, textAlign: 'center' }
+  const qrRetryNote: TextStyle = { ...t.type.small, color: t.color.tinte2, textAlign: 'center' }
   const qrCodeRow: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: t.space.s2, marginTop: t.space.s3 }
   const qrCode: TextStyle = { ...t.type.figureStrong, color: t.color.funkeTinte, letterSpacing: 2, fontVariant: ['tabular-nums'] }
   const qrCopyChip: ViewStyle = { minHeight: 44, borderColor: controlLine(t), backgroundColor: 'transparent' }

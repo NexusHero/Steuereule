@@ -122,7 +122,7 @@ function makeStyles(t: UiTheme) {
     paddingHorizontal: t.space.s3,
     borderRadius: t.radius.s,
     borderWidth: 1,
-    borderColor: t.color.tinte2,
+    borderColor: t.color.linieFeld,
     backgroundColor: t.color.karte,
   }
   const itemText: TextStyle = { ...t.type.small, color: t.color.tinte }

@@ -74,7 +74,7 @@ export function makeStyles(t: UiTheme) {
   const chips: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2 }
   const copyBox: ViewStyle = { gap: t.space.s2, marginBottom: t.space.s4 }
   const officeBox: ViewStyle = { gap: t.space.s2, marginTop: -t.space.s2, marginBottom: t.space.s3 }
-  const suggestion: TextStyle = { ...t.type.captionStrong, color: t.color.ki, marginTop: -t.space.s2, marginBottom: t.space.s3 }
+  const suggestion: TextStyle = { ...t.type.label, color: t.color.tinte2, marginTop: -t.space.s2, marginBottom: t.space.s3 }
   const childDetail: TextStyle = {
     ...t.type.small,
     color: t.color.tinte2,

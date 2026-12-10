@@ -15,7 +15,7 @@ export function makeLoginStyles(t: UiTheme) {
   const formColumn: ViewStyle = { width: '100%', maxWidth: NARROW_CONTENT_MAX_WIDTH, flexShrink: 1 }
   const linksRow: ViewStyle = { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingTop: t.space.s3 }
   const link: TextStyle = { ...t.type.small, color: t.color.tinte }
-  const guestNote: TextStyle = { ...t.type.caption, color: t.color.tinte2, textAlign: 'center', marginTop: t.space.s2 }
+  const guestNote: TextStyle = { ...t.type.small, color: t.color.tinte2, textAlign: 'center', marginTop: t.space.s2 }
   const submittingRow: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: t.space.s2 }
   const submittingLabel: TextStyle = { ...t.type.button, color: inkOnFunke(t) }
   const cta: ViewStyle = { marginTop: t.space.s5 }

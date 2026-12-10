@@ -48,7 +48,7 @@ function makeStyles(t: UiTheme) {
     height: 44,
     borderRadius: t.radius.pille,
     borderWidth: t.space.kontur,
-    borderColor: t.color.tinte2,
+    borderColor: t.color.linieFeld,
     backgroundColor: t.color.karte,
     alignItems: 'center',
     justifyContent: 'center',

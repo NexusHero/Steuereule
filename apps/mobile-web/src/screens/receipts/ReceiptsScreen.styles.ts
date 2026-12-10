@@ -77,13 +77,13 @@ export function makeStyles(t: UiTheme) {
     color: t.color.tinte,
   }
   const fileBadge: TextStyle = {
-    ...t.type.captionStrong,
+    ...t.type.label,
     color: t.color.ok,
   }
   // A Beleg takes about half a screen less than before: tighter padding, facts on one wrapped line.
   const receiptCard: ViewStyle = { padding: t.space.s3, marginBottom: t.space.s2 }
   const metaRow: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.s2, rowGap: 2, marginTop: t.space.s1 }
-  const metaText: TextStyle = { ...t.type.caption, color: t.color.tinte2 }
+  const metaText: TextStyle = { ...t.type.small, color: t.color.tinte2 }
   const metaMono: TextStyle = { fontVariant: ['tabular-nums'] }
   const inlineLink: ViewStyle = { marginLeft: 'auto', paddingVertical: t.space.s1 }
   const inlineLinkText: TextStyle = { ...t.type.label, color: t.color.tinte, textDecorationLine: 'underline' }

@@ -44,7 +44,7 @@ function makeStyles(t: UiTheme) {
     paddingHorizontal: t.space.s4,
     borderRadius: t.radius.m,
     borderWidth: t.space.kontur,
-    borderColor: t.color.tinte2,
+    borderColor: t.color.linieWeich,
     backgroundColor: t.color.karte,
   }
   const copy: ViewStyle = { flex: 1, minWidth: 0 }

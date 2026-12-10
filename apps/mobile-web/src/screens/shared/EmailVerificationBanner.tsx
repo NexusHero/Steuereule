@@ -65,8 +65,8 @@ function makeStyles(t: UiTheme) {
   const verifyHeading: TextStyle = { ...t.type.button, color: t.color.tinte, marginBottom: t.space.s1 }
   const verifyBody: TextStyle = { ...t.type.small, color: t.color.tinte2, marginBottom: t.space.s2 }
   const verifyResendLink: TextStyle = { ...t.type.labelStrong, color: t.color.tinte, textDecorationLine: 'underline', minHeight: 44, textAlignVertical: 'center' }
-  const verifyResendNote: TextStyle = { ...t.type.caption, color: t.color.tinte2, marginTop: t.space.s1 }
-  const verifyResendError: TextStyle = { ...t.type.caption, color: t.color.fehler, marginTop: t.space.s1 }
+  const verifyResendNote: TextStyle = { ...t.type.small, color: t.color.tinte2, marginTop: t.space.s1 }
+  const verifyResendError: TextStyle = { ...t.type.small, color: t.color.fehler, marginTop: t.space.s1 }
   const verifiedBanner: ViewStyle = {
     alignSelf: 'stretch',
     backgroundColor: t.color.okWeich,

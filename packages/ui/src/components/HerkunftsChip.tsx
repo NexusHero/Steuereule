@@ -36,7 +36,7 @@ export function ProvenanceChip({ source, variant = 'default', testID }: Provenan
       ? t.color.ok
       : variant === 'pruefen'
         ? t.color.warn
-        : t.color.tinte
+        : t.color.linie
 
   const chip: ViewStyle = {
     alignSelf: 'flex-start',

@@ -71,7 +71,7 @@ export const theme = {
   },
   "light": {
     "color": {
-      "grund": "#ffffff",
+      "grund": "#f4f4f6",
       "karte": "#ffffff",
       "tinte": "#0f0f14",
       "tinte2": "#5c5c66",
@@ -86,15 +86,19 @@ export const theme = {
       "nachtText": "#ededf3",
       "nachtLinie": "#2a2a31",
       "ki": "#5c5c66",
-      "kiWeich": "#f3f3f5",
+      "kiWeich": "#ececf0",
       "kiLinie": "#d4d4da",
       "kiTinte": "#3a3a44",
-      "ok": "#1f9d55",
+      "ok": "#17703d",
       "okWeich": "#def4e2",
-      "warn": "#8a6500",
-      "warnWeich": "#f3f3f5",
-      "fehler": "#e0362c",
-      "fehlerWeich": "#fde3de"
+      "warn": "#7d5b00",
+      "warnWeich": "#e9e9ee",
+      "fehler": "#c22a21",
+      "fehlerWeich": "#fde3de",
+      "karteHoch": "#ffffff",
+      "flaeche": "#e9e9ee",
+      "linieFeld": "#7c7c86",
+      "schleier": "#0f0f14"
     },
     "shadow": {
       "hart": {
@@ -142,29 +146,33 @@ export const theme = {
   "dark": {
     "color": {
       "grund": "#0f0f14",
-      "karte": "#191920",
+      "karte": "#1b1b22",
       "tinte": "#ededf3",
       "tinte2": "#a0a0ac",
-      "linie": "#3c3c45",
-      "linieWeich": "#27272e",
-      "funke": "#c9f229",
+      "linie": "#40404a",
+      "linieWeich": "#2c2c35",
+      "funke": "#bfe336",
       "funkeHell": "#e3fa8d",
-      "funkeWeich": "#262d10",
+      "funkeWeich": "#212617",
       "funkeTinte": "#d9f077",
       "nacht": "#191920",
-      "nachtKarte": "#23232b",
+      "nachtKarte": "#26262f",
       "nachtText": "#ededf3",
       "nachtLinie": "#33333c",
-      "ki": "#5c5c66",
-      "kiWeich": "#1f1f27",
+      "ki": "#a0a0ac",
+      "kiWeich": "#23232b",
       "kiLinie": "#3c3c45",
       "kiTinte": "#c8c8d2",
-      "ok": "#1f9d55",
+      "ok": "#3dba74",
       "okWeich": "#143020",
       "warn": "#b5861a",
-      "warnWeich": "#1f1f27",
+      "warnWeich": "#23232b",
       "fehler": "#e96a61",
-      "fehlerWeich": "#3b1512"
+      "fehlerWeich": "#3b1512",
+      "karteHoch": "#26262f",
+      "flaeche": "#2e2e38",
+      "linieFeld": "#7d7d88",
+      "schleier": "#000000"
     },
     "shadow": {
       "hart": {
@@ -198,7 +206,7 @@ export const theme = {
         "elevation": 0
       },
       "ki": {
-        "shadowColor": "#5c5c66",
+        "shadowColor": "#a0a0ac",
         "shadowOffset": {
           "width": 0,
           "height": 0

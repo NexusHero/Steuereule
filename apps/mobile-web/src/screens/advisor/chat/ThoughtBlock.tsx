@@ -187,7 +187,7 @@ function makeStyles(t: UiTheme) {
     reasoning: { marginTop: t.space.s2, gap: t.space.s1 } as ViewStyle,
     reasoningHeading: { fontFamily: t.font.text, fontSize: t.size.s, fontWeight: t.weight.halb, color: t.color.tinte2, marginTop: t.space.s1 } as TextStyle,
     reasoningText: { fontFamily: t.font.text, fontSize: t.size.s, lineHeight: 21, color: t.color.tinte2 } as TextStyle,
-    note: { fontFamily: t.font.text, fontSize: t.size.xs, color: t.color.tinte2, marginTop: t.space.s1 } as TextStyle,
+    note: { fontFamily: t.font.text, fontSize: t.size.s, color: t.color.tinte2, marginTop: t.space.s1 } as TextStyle,
     srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 } as TextStyle,
   }
 }

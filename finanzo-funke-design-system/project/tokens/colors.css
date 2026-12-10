@@ -1,8 +1,9 @@
 /* ============================================================
    Graphit — Farbsystem (Version 2.0)
    Regeln, die tragen:
-   - Hell: weißer Grund, weiße Karten, Haarlinien. Dunkel: Graphit,
-     Karten eine Stufe heller.
+   - Flächen tragen die Ordnung, nicht Rahmen. Hell: hellgrauer Grund,
+     weiße Karten. Dunkel: je höher, desto heller (grund < karte <
+     karte-hoch). Haarlinien trennen leise.
    - --funke (Limette) ist der EINZIGE Akzent: Primäraktion und
      Auswahl. Beträge stehen in Tinte, nie in Lime, Rot oder Grün.
    - --ki ist neutral: KI-Inhalt erkennt man an der Eule und am
@@ -12,12 +13,17 @@
    ============================================================ */
 :root {
   /* Gründe & Text */
-  --grund: #ffffff;
+  --grund: #f4f4f6;
   --karte: #ffffff;
   --tinte: #0f0f14;
   --tinte-2: #5c5c66;
-  --linie: #c6c6cc;        /* Haarlinie zwischen Flächen; Bedienelemente nehmen --tinte-2 */
+  --linie: #c6c6cc;        /* Haarlinie zwischen Flächen; Felder nehmen --linie-feld */
   --linie-weich: #e6e6e9;  /* Trennlinien innerhalb von Karten */
+
+  --karte-hoch: #ffffff;   /* Karten und Felder in einem Dialog */
+  --flaeche: #e9e9ee;      /* ruhige Füllung: Nebenknöpfe, Chips */
+  --linie-feld: #7c7c86;   /* Rand eines Felds, mindestens 3:1 */
+  --schleier: #0f0f14;     /* Abdunkelung hinter einem Dialog */
 
   /* Identität: Funke-Limette */
   --funke: #c9f229;
@@ -33,15 +39,15 @@
 
   /* KI — exklusiv. Nie außerhalb von .ai-*-Selektoren referenzieren. */
   --ki: #5c5c66;
-  --ki-weich: #f3f3f5;
+  --ki-weich: #ececf0;
   --ki-linie: #d4d4da;
   --ki-tinte: #3a3a44;
 
   /* Semantik (deutlich getrennt vom KI-Violett) */
-  --ok: #1f9d55;
+  --ok: #17703d;
   --ok-weich: #def4e2;
-  --warn: #8a6500;
-  --warn-weich: #f3f3f5;
-  --fehler: #e0362c;
+  --warn: #7d5b00;
+  --warn-weich: #e9e9ee;
+  --fehler: #c22a21;
   --fehler-weich: #fde3de;
 }

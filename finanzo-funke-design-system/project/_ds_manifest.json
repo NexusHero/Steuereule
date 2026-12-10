@@ -452,7 +452,7 @@
   "tokens": [
     {
       "name": "--grund",
-      "value": "#ffffff",
+      "value": "#f4f4f6",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
@@ -542,7 +542,7 @@
     },
     {
       "name": "--ki-weich",
-      "value": "#f3f3f5",
+      "value": "#ececf0",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
@@ -560,7 +560,7 @@
     },
     {
       "name": "--ok",
-      "value": "#1f9d55",
+      "value": "#17703d",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
@@ -572,25 +572,49 @@
     },
     {
       "name": "--warn",
-      "value": "#8a6500",
+      "value": "#7d5b00",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
     {
       "name": "--warn-weich",
-      "value": "#f3f3f5",
+      "value": "#e9e9ee",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
     {
       "name": "--fehler",
-      "value": "#e0362c",
+      "value": "#c22a21",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
     {
       "name": "--fehler-weich",
       "value": "#fde3de",
+      "kind": "color",
+      "definedIn": "tokens/colors.css"
+    },
+    {
+      "name": "--karte-hoch",
+      "value": "#ffffff",
+      "kind": "color",
+      "definedIn": "tokens/colors.css"
+    },
+    {
+      "name": "--flaeche",
+      "value": "#e9e9ee",
+      "kind": "color",
+      "definedIn": "tokens/colors.css"
+    },
+    {
+      "name": "--linie-feld",
+      "value": "#7c7c86",
+      "kind": "color",
+      "definedIn": "tokens/colors.css"
+    },
+    {
+      "name": "--schleier",
+      "value": "#0f0f14",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
@@ -603,7 +627,7 @@
     },
     {
       "name": "--karte",
-      "value": "#191920",
+      "value": "#1b1b22",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"
@@ -624,21 +648,21 @@
     },
     {
       "name": "--linie",
-      "value": "#3c3c45",
+      "value": "#40404a",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"
     },
     {
       "name": "--linie-weich",
-      "value": "#27272e",
+      "value": "#2c2c35",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"
     },
     {
       "name": "--funke-weich",
-      "value": "#262d10",
+      "value": "#212617",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"
@@ -659,7 +683,7 @@
     },
     {
       "name": "--nacht-karte",
-      "value": "#23232b",
+      "value": "#26262f",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"
@@ -680,7 +704,7 @@
     },
     {
       "name": "--ki-weich",
-      "value": "#1f1f27",
+      "value": "#23232b",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"
@@ -715,7 +739,7 @@
     },
     {
       "name": "--warn-weich",
-      "value": "#1f1f27",
+      "value": "#23232b",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"
@@ -730,6 +754,55 @@
     {
       "name": "--fehler-weich",
       "value": "#3b1512",
+      "kind": "color",
+      "definedIn": "tokens/dunkel.css",
+      "scope": "[data-theme=\"dunkel\"]"
+    },
+    {
+      "name": "--karte-hoch",
+      "value": "#26262f",
+      "kind": "color",
+      "definedIn": "tokens/dunkel.css",
+      "scope": "[data-theme=\"dunkel\"]"
+    },
+    {
+      "name": "--flaeche",
+      "value": "#2e2e38",
+      "kind": "color",
+      "definedIn": "tokens/dunkel.css",
+      "scope": "[data-theme=\"dunkel\"]"
+    },
+    {
+      "name": "--linie-feld",
+      "value": "#7d7d88",
+      "kind": "color",
+      "definedIn": "tokens/dunkel.css",
+      "scope": "[data-theme=\"dunkel\"]"
+    },
+    {
+      "name": "--schleier",
+      "value": "#000000",
+      "kind": "color",
+      "definedIn": "tokens/dunkel.css",
+      "scope": "[data-theme=\"dunkel\"]"
+    },
+    {
+      "name": "--funke",
+      "value": "#bfe336",
+      "kind": "color",
+      "definedIn": "tokens/dunkel.css",
+      "scope": "[data-theme=\"dunkel\"]"
+    },
+    {
+      "name": "--ki",
+      "value": "#a0a0ac",
+      "kind": "color",
+      "definedIn": "tokens/dunkel.css",
+      "scope": "[data-theme=\"dunkel\"]"
+    },
+    {
+      "name": "--ok",
+      "value": "#3dba74",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"

@@ -182,7 +182,7 @@ function makeStyles(t: UiTheme) {
   const weeks: TextStyle = { ...t.type.labelStrong, color: t.color.tinte, fontVariant: ['tabular-nums'] }
   const docRow: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: t.space.s3 }
   const docBody: ViewStyle = { flex: 1, minWidth: 0 }
-  const docButton: ViewStyle = { minHeight: 44, minWidth: 44, paddingHorizontal: t.space.s4, justifyContent: 'center', borderWidth: t.space.kontur, borderColor: t.color.tinte2, borderRadius: t.radius.pille, backgroundColor: t.color.karte }
+  const docButton: ViewStyle = { minHeight: 44, minWidth: 44, paddingHorizontal: t.space.s4, justifyContent: 'center', borderWidth: t.space.kontur, borderColor: t.color.linieFeld, borderRadius: t.radius.pille, backgroundColor: t.color.karte }
   const title: TextStyle = { ...t.type.title, color: t.color.tinte }
   return { ...base, ...historyScreenStyles(t), items, entry, lineTop, weeks, docRow, docBody, docButton, title }
 }

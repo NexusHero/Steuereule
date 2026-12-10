@@ -62,6 +62,21 @@ describe('WCAG 2.1 AA text-on-surface contrast (>= 4.5:1)', () => {
       assertContrast(`${mode}: kiTinte on kiWeich`, c.kiTinte, c.kiWeich)
       assertContrast(`${mode}: kiTinte on grund`, c.kiTinte, c.grund)
       assertContrast(`${mode}: kiTinte on karte`, c.kiTinte, c.karte)
+
+      // A secondary button and a chip are found by their fill and their label.
+      assertContrast(`${mode}: tinte on flaeche`, c.tinte, c.flaeche)
+      assertContrast(`${mode}: tinte2 on flaeche`, c.tinte2, c.flaeche)
+
+      // Status colours and the KI grey are text colours too („Erledigt“, an error line, a hint under a field).
+      assertContrast(`${mode}: ok on okWeich`, c.ok, c.okWeich)
+      assertContrast(`${mode}: fehler on fehlerWeich`, c.fehler, c.fehlerWeich)
+      for (const [name, surface] of Object.entries({ grund: c.grund, karte: c.karte, karteHoch: c.karteHoch })) {
+        assertContrast(`${mode}: tinte2 on ${name}`, c.tinte2, surface)
+        assertContrast(`${mode}: warn on ${name}`, c.warn, surface)
+        assertContrast(`${mode}: ok on ${name}`, c.ok, surface)
+        assertContrast(`${mode}: fehler on ${name}`, c.fehler, surface)
+        assertContrast(`${mode}: ki on ${name}`, c.ki, surface)
+      }
     })
   }
 
@@ -90,7 +105,7 @@ describe('WCAG 2.1 AA text-on-surface contrast (>= 4.5:1)', () => {
 })
 
 // WCAG 1.4.11: the edge of a control and a mark that carries meaning need 3:1 against what they sit on.
-// `tinte2` is the control line (`controlLine` in @steuereule/ui); `linie` is a hairline between surfaces
+// `linieFeld` is the control line (`controlLine` in @steuereule/ui); `linie` is a hairline between surfaces
 // and is deliberately quieter (under 2:1), so it never outlines a control on its own.
 const MIN_NON_TEXT_CONTRAST = 3
 
@@ -98,8 +113,8 @@ describe('WCAG 2.1 AA non-text contrast (>= 3:1)', () => {
   for (const mode of ['light', 'dark'] as const satisfies readonly ThemeMode[]) {
     it(`${mode} mode: the control line clears 3:1 on every surface a control sits on`, () => {
       const c = modeTokens(mode).color
-      for (const [name, surface] of Object.entries({ grund: c.grund, karte: c.karte, linieWeich: c.linieWeich, funkeWeich: c.funkeWeich, warnWeich: c.warnWeich, kiWeich: c.kiWeich })) {
-        const ratio = contrastRatio(c.tinte2, surface)
+      for (const [name, surface] of Object.entries({ grund: c.grund, karte: c.karte, karteHoch: c.karteHoch, flaeche: c.flaeche, linieWeich: c.linieWeich, funkeWeich: c.funkeWeich, warnWeich: c.warnWeich, kiWeich: c.kiWeich })) {
+        const ratio = contrastRatio(c.linieFeld, surface)
         expect(ratio, `${mode}: control line on ${name} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(MIN_NON_TEXT_CONTRAST)
       }
     })

@@ -1,31 +1,39 @@
 /* ============================================================
    Graphit — Dunkles Design
-   Aktivierung: <html data-theme="dunkel">. Limette bleibt Limette;
+   Aktivierung: <html data-theme="dunkel">. Limette bleibt Akzent;
    Tinte und Flächen tauschen. KI-Inhalt bleibt neutral.
    ============================================================ */
 [data-theme="dunkel"] {
   --grund: #0f0f14;
-  --karte: #191920;
+  --karte: #1b1b22;
   --tinte: #ededf3;
   --tinte-2: #a0a0ac;
-  --linie: #3c3c45;
-  --linie-weich: #27272e;
+  --linie: #40404a;
+  --linie-weich: #2c2c35;
 
-  --funke-weich: #262d10;
+  --karte-hoch: #26262f;
+  --flaeche: #2e2e38;
+  --linie-feld: #7d7d88;
+  --schleier: #000000;
+
+  --funke: #bfe336;  /* etwas ruhiger: volles Limett blendet auf Schwarz */
+  --funke-weich: #212617;
   --funke-tinte: #d9f077;
 
   --nacht: #191920;
-  --nacht-karte: #23232b;
+  --nacht-karte: #26262f;
   --nacht-text: #ededf3;
   --nacht-linie: #33333c;
 
-  --ki-weich: #1f1f27;
+  --ki: #a0a0ac;
+  --ki-weich: #23232b;
   --ki-linie: #3c3c45;
   --ki-tinte: #c8c8d2;
 
+  --ok: #3dba74;
   --ok-weich: #143020;
   --warn: #b5861a;
-  --warn-weich: #1f1f27;
+  --warn-weich: #23232b;
   --fehler: #e96a61;
   --fehler-weich: #3b1512;
 }

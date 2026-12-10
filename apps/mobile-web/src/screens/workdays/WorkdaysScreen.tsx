@@ -350,13 +350,13 @@ function makeStyles(t: UiTheme) {
   const resultRow: ViewStyle = { flexDirection: 'row', justifyContent: 'space-between', marginBottom: t.space.s2 }
   const resultLabel: TextStyle = { ...t.type.body, color: t.color.tinte2 }
   const resultValue: TextStyle = { ...t.type.figure, color: t.color.tinte, fontVariant: ['tabular-nums'] }
-  const honestyNote: TextStyle = { ...t.type.caption, color: t.color.tinte2, marginTop: t.space.s2 }
+  const honestyNote: TextStyle = { ...t.type.small, color: t.color.tinte2, marginTop: t.space.s2 }
   const conflictBlock: ViewStyle = { marginTop: t.space.s4, padding: t.space.s4, borderWidth: t.space.kontur, borderColor: t.color.warn, borderRadius: t.radius.s }
   const conflictHeading: TextStyle = { ...t.type.itemTitle, color: t.color.tinte, marginBottom: t.space.s2 }
   const conflictBody: TextStyle = { ...t.type.small, color: t.color.tinte }
   const cta: ViewStyle = { marginTop: t.space.s4 }
   const priorButton: ViewStyle = { marginBottom: t.space.s4 }
-  const regionHint: TextStyle = { ...t.type.captionStrong, color: t.color.ki, marginTop: -t.space.s2 }
+  const regionHint: TextStyle = { ...t.type.label, color: t.color.tinte2, marginTop: -t.space.s2 }
   return {
     priorButton,
     regionHint,

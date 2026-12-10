@@ -47,7 +47,7 @@ export interface LegalLinksProps {
 export function LegalLinks({ onPage, current }: LegalLinksProps) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
-  const text = { ...t.type.caption, color: t.color.tinte2 }
+  const text = { ...t.type.small, color: t.color.tinte2 }
 
   return (
     <View

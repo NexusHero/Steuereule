@@ -63,16 +63,21 @@ function navigationForm(bp: ReturnType<typeof useBreakpoint>): NavigationForm {
   return bp === 'l' ? 'wide' : 'compact'
 }
 
+/** Whether a sheet lies over the Cockpit. */
+function isSheetOpen(state: TabNavigationState<AppTabParamList>): boolean {
+  const activeTabRoute = state.routes[state.index]
+  return activeTabRoute?.name === 'Cockpit' && isSheetRouteName(getFocusedRouteNameFromRoute(activeTabRoute))
+}
+
 /**
- * Whether the navigation shows. A sheet covers the screen it opened from, so the navigation steps aside
- * in every form. A page below the profile takes the whole phone screen, where the bar would lie on its
+ * Whether the navigation takes room. A sheet covers the screen it opened from: the bar steps aside, while a
+ * rail keeps its room under the sheet's veil, because taking it away moved the whole page behind the sheet. A page below the profile takes the whole phone screen, where the bar would lie on its
  * content; beside a rail there is room for both, and the rail stays as the way back to the other tabs.
  */
 function isTabBarVisible(state: TabNavigationState<AppTabParamList>, form: NavigationForm): boolean {
   const activeTabRoute = state.routes[state.index]
   if (activeTabRoute?.name === 'Cockpit') {
-    const focusedCockpit = getFocusedRouteNameFromRoute(activeTabRoute) ?? 'CockpitHome'
-    return !isSheetRouteName(focusedCockpit)
+    return form !== 'bar' || !isSheetOpen(state)
   }
   if (activeTabRoute?.name !== 'Profile') return true
   const focusedProfile = getFocusedRouteNameFromRoute(activeTabRoute) ?? 'ProfileHome'
@@ -181,7 +186,7 @@ function AppNavigation({ state, navigation, insets }: BottomTabBarProps) {
         {compact ? null : <Text style={{ ...t.type.cardTitle, color: t.color.tinte }}>{`${tr('brand.steuer')}${tr('brand.eule')}`}</Text>}
       </View>
     )
-    return <SideNav tabs={tabs} active={activeTab} onChange={handleChange} header={brand} compact={compact} insets={insets} testID="app-seitennavigation" />
+    return <SideNav tabs={tabs} active={activeTab} onChange={handleChange} header={brand} compact={compact} insets={insets} covered={isSheetOpen(state as TabNavigationState<AppTabParamList>)} testID="app-seitennavigation" />
   }
   return <TabBar tabs={tabs} active={activeTab} onChange={handleChange} bottomInset={insets.bottom} />
 }

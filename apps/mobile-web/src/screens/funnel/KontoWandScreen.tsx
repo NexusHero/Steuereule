@@ -109,7 +109,7 @@ function makeStyles(t: UiTheme) {
     borderWidth: t.space.kontur,
     borderColor: t.color.linie,
     borderRadius: t.radius.pille,
-    backgroundColor: t.color.funkeWeich,
+    backgroundColor: t.color.karte,
     color: t.color.tinte,
     fontVariant: ['tabular-nums'],
     overflow: 'hidden',
@@ -118,6 +118,6 @@ function makeStyles(t: UiTheme) {
   const honest: TextStyle = { ...t.type.small, color: t.color.tinte2, marginTop: t.space.s4 }
   const cta: ViewStyle = { marginTop: t.space.s5 }
   const secondaryCta: ViewStyle = { marginTop: t.space.s3 }
-  const note: TextStyle = { ...t.type.caption, color: t.color.tinte2, textAlign: 'center', marginTop: t.space.s3 }
+  const note: TextStyle = { ...t.type.small, color: t.color.tinte2, textAlign: 'center', marginTop: t.space.s3 }
   return { screen, wideScreen, heading, mark, help, cardLabel, stepRow, stepNumber, stepText, honest, cta, secondaryCta, note }
 }

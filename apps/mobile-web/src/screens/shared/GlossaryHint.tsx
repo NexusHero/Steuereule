@@ -98,7 +98,7 @@ function makeStyles(t: UiTheme) {
     color: t.color.tinte,
   }
   const example: TextStyle = {
-    ...t.type.meta,
+    ...t.type.metaLarge,
     color: t.color.tinte2,
   }
   return { wrap, toggleBtn, toggleText, box, summary, example }

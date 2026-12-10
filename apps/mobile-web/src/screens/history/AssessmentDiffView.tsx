@@ -345,7 +345,7 @@ function makeStyles(t: UiTheme) {
   const values: TextStyle = { ...t.type.metaLarge, color: t.color.tinte, fontVariant: ['tabular-nums'] }
   const effect: TextStyle = { ...t.type.metaLarge, fontWeight: t.weight.schwer, color: t.color.tinte, minWidth: 64, textAlign: 'right', fontVariant: ['tabular-nums'] }
   const struck: TextStyle = { textDecorationLine: 'line-through', color: t.color.tinte2 }
-  const reason: TextStyle = { ...t.type.caption, color: t.color.tinte2 }
+  const reason: TextStyle = { ...t.type.small, color: t.color.tinte2 }
   // The sign says which way a figure moved; Graphit keeps red and green for faults and confirmations.
   const textBad: TextStyle = { color: t.color.tinte }
   const textGood: TextStyle = { color: t.color.tinte }
@@ -360,7 +360,7 @@ function makeStyles(t: UiTheme) {
   const rowGood: ViewStyle = { backgroundColor: t.color.okWeich }
   const followTag: TextStyle = { ...t.type.meta, color: t.color.tinte2 }
   const group: TextStyle = { ...t.type.captionStrong, color: t.color.tinte2, textTransform: 'uppercase', letterSpacing: 0.04 * t.size.xs, backgroundColor: t.color.grund, paddingHorizontal: t.space.s3, paddingVertical: 4, borderTopWidth: 1, borderTopColor: t.color.linieWeich }
-  const foot: TextStyle = { ...t.type.caption, color: t.color.tinte2 }
+  const foot: TextStyle = { ...t.type.small, color: t.color.tinte2 }
   return {
     card, title, head, flex, figureLine, figure, info, infoGlyph, muted, mutedText, body, chipLine, chipPress, chip, chipRunning, chipPast, rows, row, rowPress, sign,
     pos, values, effect, struck, reason, textBad, textGood, detail, quote, more, moreText, form, formQuote, formRow, rowBad, rowGood, followTag, group, foot,

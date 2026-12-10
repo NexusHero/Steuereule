@@ -154,8 +154,8 @@ function makeStyles(t: UiTheme) {
   const heading: TextStyle = { ...t.type.title, color: t.color.tinte, marginBottom: t.space.s5 }
   const submittingRow: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: t.space.s2 }
   const submittingLabel: TextStyle = { ...t.type.button, color: inkOnFunke(t) }
-  const legalNote: TextStyle = { ...t.type.caption, color: t.color.tinte2, textAlign: 'center', marginTop: t.space.s3 }
-  const legalLink: TextStyle = { ...t.type.caption, color: t.color.tinte, textDecorationLine: 'underline' }
+  const legalNote: TextStyle = { ...t.type.small, color: t.color.tinte2, textAlign: 'center', marginTop: t.space.s3 }
+  const legalLink: TextStyle = { ...t.type.small, color: t.color.tinte, textDecorationLine: 'underline' }
   const successHeading: TextStyle = { ...t.type.title, color: t.color.tinte, textAlign: 'center', marginBottom: t.space.s2 }
   const successSubtitle: TextStyle = { ...t.type.body, color: t.color.tinte2, textAlign: 'center', marginBottom: t.space.s5 }
   const cta: ViewStyle = { marginTop: t.space.s3 }

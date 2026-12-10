@@ -81,12 +81,18 @@ describe('the shell at desktop width', () => {
     expect(scene.style.paddingLeft).toBe(`${SIDE_NAV_WIDTH}px`)
   })
 
-  it('steps aside for a sheet, as the bar does', async () => {
+  // The rail keeps its room, so the page behind the sheet stays where it was; it is out of reach, as the bar is.
+  it('stays under the veil of a sheet, out of reach', async () => {
     windowWidth(1440)
     renderShell({ routes: [{ name: 'Cockpit', state: { routes: [{ name: 'CockpitHome' }, { name: 'Capital', params: { year: 2025 } }] } }] } as never)
     await screen.findByTestId('stub-capital-props')
-    expect(screen.queryByTestId('app-seitennavigation')).toBeNull()
+    const rail = screen.getByTestId('app-seitennavigation')
+    expect(rail.getAttribute('aria-hidden')).toBe('true')
+    expect(getComputedStyle(rail).pointerEvents).toBe('none')
     expect(screen.queryByRole('tablist')).toBeNull()
+    for (const tab of rail.querySelectorAll('[role="tab"]')) expect(tab.getAttribute('tabindex')).toBe('-1')
+    const scene = screen.getByTestId('stub-capital-props').closest('[style*="padding-left"]') as HTMLElement
+    expect(scene.style.paddingLeft).toBe(`${SIDE_NAV_WIDTH}px`)
   })
 
   it.each([834, 1440])('keeps the rail beside a page below the profile at %i px, and its room free', async (width) => {

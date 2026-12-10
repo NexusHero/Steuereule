@@ -16,7 +16,7 @@ export function ActiveTimeNotice() {
   const t = useTheme()
   const title: TextStyle = { ...t.type.emphasis, color: t.color.tinte, marginBottom: t.space.s2 }
   const body: TextStyle = { ...t.type.small, color: t.color.tinte2, marginBottom: t.space.s4 }
-  const hint: TextStyle = { ...t.type.caption, color: t.color.tinte2, marginBottom: t.space.s2 }
+  const hint: TextStyle = { ...t.type.small, color: t.color.tinte2, marginBottom: t.space.s2 }
   const queryClient = useQueryClient()
   // The Verlauf it stands in is only shown to an account; without an answer from the server it shows nothing.
   const state = useActiveTimeControllerState()
