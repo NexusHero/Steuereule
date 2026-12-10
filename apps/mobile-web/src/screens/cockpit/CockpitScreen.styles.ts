@@ -78,8 +78,24 @@ export function makeStyles(t: UiTheme, bp: Breakpoint = 'l') {
   const elsterHint: TextStyle = { ...t.type.small, color: t.color.tinte2, marginTop: t.space.s3 }
   // The card „Erklärung abgegeben?“ follows the last button; without the margin the two touch.
   const secondaryGrid: ViewStyle = { marginTop: t.space.s3, marginBottom: t.space.s4 }
-  // Every button fills its cell, so the rows line up and the label starts at the same place (#682).
-  const secondaryGridItem: ViewStyle = { width: '100%', alignSelf: 'stretch' }
+  // Every symbol fills its cell, so the row lines up (#682).
+  const secondaryGridItem: ViewStyle = {
+    width: '100%',
+    alignSelf: 'stretch',
+    minHeight: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: t.space.s1,
+    paddingVertical: t.space.s3,
+    paddingHorizontal: t.space.s1,
+    borderRadius: t.radius.m,
+    backgroundColor: t.color.karte,
+    borderWidth: t.space.kontur,
+    borderColor: t.color.linieWeich,
+  }
+  const secondaryGridLabel: TextStyle = { ...t.type.label, color: t.color.tinte, textAlign: 'center' }
+  const churchNote: ViewStyle = { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: t.space.s1, minHeight: 44 }
+  const churchNoteLabel: TextStyle = { ...t.type.small, color: t.color.tinte }
   const missingToggleText: TextStyle = {
     ...t.type.label,
     color: t.color.tinte,
@@ -240,5 +256,5 @@ export function makeStyles(t: UiTheme, bp: Breakpoint = 'l') {
   }
   const runningYearText: TextStyle = { ...t.type.small, color: t.color.tinte }
 
-  return { progress, progressBar, progressSegment, progressSegmentDone, progressText, runningYearNotice, runningYearText, screen, wideScreen, appbar, appbarTitleReihe: appbarTitleRow, appbarTitle, jahrReihe: yearRow, uebernahmeZeile: takeoverRow, uebernahmeZeileText: takeoverRowText, heading, help, cta, elsterHint, secondaryGrid, secondaryGridItem, missingToggleText, heroTop, heroTopFigure, detailsBadge, detailsRing, detailsRingSvg, detailsWord, detailsGap, detailsCount, detailsCountDone, detailsCountText, detailsCountDoneText, noticeStack, noticeToggle, incomeRow, incomeLabel, hero, emptyBlock, heroLabel, refundLabel, heroValue, heroValueLong, heroValueSmall, heroRange, effectLine, heroDivider, openItems, offenePosten: openItemCount, refundLater, missingEstimateRow, missingEstimateText, gatedHeading, gatedBody, euleBannerCard, euleBannerRow, euleBannerCopy, euleBannerTitle, euleBannerEffect, euleBannerProvenance, euleBannerDismissBtn, euleBannerDismissText }
+  return { progress, progressBar, progressSegment, progressSegmentDone, progressText, runningYearNotice, runningYearText, screen, wideScreen, appbar, appbarTitleReihe: appbarTitleRow, appbarTitle, jahrReihe: yearRow, uebernahmeZeile: takeoverRow, uebernahmeZeileText: takeoverRowText, heading, help, cta, elsterHint, secondaryGrid, secondaryGridItem, secondaryGridLabel, churchNote, churchNoteLabel, missingToggleText, heroTop, heroTopFigure, detailsBadge, detailsRing, detailsRingSvg, detailsWord, detailsGap, detailsCount, detailsCountDone, detailsCountText, detailsCountDoneText, noticeStack, noticeToggle, incomeRow, incomeLabel, hero, emptyBlock, heroLabel, refundLabel, heroValue, heroValueLong, heroValueSmall, heroRange, effectLine, heroDivider, openItems, offenePosten: openItemCount, refundLater, missingEstimateRow, missingEstimateText, gatedHeading, gatedBody, euleBannerCard, euleBannerRow, euleBannerCopy, euleBannerTitle, euleBannerEffect, euleBannerProvenance, euleBannerDismissBtn, euleBannerDismissText }
 }

@@ -105,12 +105,18 @@ export function CockpitPartnerSection({ year, partnerName, enabled, crossBorder 
               <Card variant="default" style={[styles.card, isDone ? styles.cardDone : styles.cardActive]}>
                 <View style={styles.tileHeaderRow}>
                   <Text style={[styles.title, isDone ? styles.titleDone : null]}>{tr(item.titleKey)}</Text>
-                  <View style={isDone ? styles.statusPillDone : styles.statusPillOpen}>
+                  {!isDone && !item.failed ? (
+                    <View accessible accessibilityRole="image" accessibilityLabel={tr('cockpit.kachel.status.offen')} style={styles.statusDotOpen} testID={`${item.testId}-status`}>
+                      <StatusMark status="offen" color={styles.statusOpen.color} />
+                    </View>
+                  ) : (
+                    <View style={isDone ? styles.statusPillDone : styles.statusPillOpen}>
                     <StatusMark status={isDone ? 'erledigt' : 'offen'} color={(isDone ? styles.statusDone : styles.statusOpen).color} />
                     <Text style={isDone ? styles.statusDone : styles.statusOpen} testID={`${item.testId}-status`}>
                       {tr(item.failed ? 'cockpit.kachel.status.fehler' : isDone ? 'cockpit.kachel.status.erledigt' : 'cockpit.kachel.status.offen')}
                     </Text>
                   </View>
+                  )}
                 </View>
               </Card>
             </Pressable>

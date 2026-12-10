@@ -110,8 +110,8 @@ describe('what the estimate still lacks', () => {
     renderCockpit({ onOpenTile: vi.fn(), onOpenPartner: vi.fn() })
 
     await screen.findByTestId('cockpit-fehlt-pk-obligatorium')
-    expect(screen.getByTestId('cockpit-kachel-ch-status').textContent).toBe('Offen')
-    expect(screen.getByTestId('partner-schweiz-status').textContent).toBe('Offen')
+    expect(screen.getByTestId('cockpit-kachel-ch-status').getAttribute('aria-label')).toBe('Offen')
+    expect(screen.getByTestId('partner-schweiz-status').getAttribute('aria-label')).toBe('Offen')
   })
 
   it('leaves the tile done once the estimate has what it needs', async () => {

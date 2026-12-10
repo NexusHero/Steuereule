@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { AiChip, Card } from '@steuereule/ui'
+import { AiChip, Card, useTheme } from '@steuereule/ui'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 import { thoughtStepsOf, type AdvisorChatMessageView } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { MarkdownMessage } from './chat/MarkdownMessage'
@@ -74,6 +75,35 @@ export function AdvisorChatMessage({ msg, index, chat, drafts, model, stream, st
     )
   }
 
+  const t = useTheme()
+  const copied = copiedId === msg.id
+  // Copy and read aloud are symbols beside the thumbs; what each does, and that it is done, is in its label.
+  const answerActions = (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={tr(copied ? 'advisor.chat.copied' : 'advisor.chat.copyAria')}
+        onPress={() => void copyMessage(msg.id, msg.content)}
+        style={styles.messageSymbol}
+        testID="advisor-message-copy"
+      >
+        <StrokeIcon name={copied ? 'check' : 'copy'} size={16} color={copied ? t.color.kiTinte : t.color.tinte2} />
+      </Pressable>
+      <ReadAloudButton id={msg.id} content={msg.content} style={styles.messageSymbol} />
+      {index === lastAssistantIndex && lastAssistantIndex > lastUserIndex && canReplace ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={tr('advisor.chat.regenerateAria')}
+          onPress={regenerate}
+          style={styles.messageAction}
+          testID="advisor-message-regenerate"
+        >
+          <Text style={styles.messageActionText}>{tr('advisor.chat.regenerate')}</Text>
+        </Pressable>
+      ) : null}
+    </>
+  )
+
   return (
     <View>
       {planAboveLastAnswer && index === lastAssistantIndex ? <PlanChecklist plan={plan!} expanded={planExpanded} onToggle={togglePlan} /> : null}
@@ -86,36 +116,15 @@ export function AdvisorChatMessage({ msg, index, chat, drafts, model, stream, st
 
         <AdvisorChatAnswerExtras msg={msg} isLast={isLast} chat={chat} drafts={drafts} model={model} stream={stream} styles={styles} />
 
-        <View style={styles.messageActions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={tr('advisor.chat.copyAria')}
-            onPress={() => void copyMessage(msg.id, msg.content)}
-            style={styles.messageAction}
-            testID="advisor-message-copy"
-          >
-            <Text style={styles.messageActionText}>{copiedId === msg.id ? tr('advisor.chat.copied') : tr('advisor.chat.copy')}</Text>
-          </Pressable>
-          <ReadAloudButton id={msg.id} content={msg.content} style={styles.messageAction} textStyle={styles.messageActionText} />
-          {index === lastAssistantIndex && lastAssistantIndex > lastUserIndex && canReplace ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={tr('advisor.chat.regenerateAria')}
-              onPress={regenerate}
-              style={styles.messageAction}
-              testID="advisor-message-regenerate"
-            >
-              <Text style={styles.messageActionText}>{tr('advisor.chat.regenerate')}</Text>
-            </Pressable>
-          ) : null}
-        </View>
+        {onRateMessage ? (
+          <FeedbackButtons feedback={msg.feedback} onRate={(rating, reason) => onRateMessage(msg.id, rating, reason)} leading={answerActions} />
+        ) : (
+          <View style={styles.messageActions}>{answerActions}</View>
+        )}
         {copiedId === msg.id ? (
           <Text style={styles.srOnly} accessibilityLiveRegion="polite" aria-live="polite">
             {tr('advisor.chat.copied')}
           </Text>
-        ) : null}
-        {onRateMessage ? (
-          <FeedbackButtons feedback={msg.feedback} onRate={(rating, reason) => onRateMessage(msg.id, rating, reason)} />
         ) : null}
       </Card>
     </View>

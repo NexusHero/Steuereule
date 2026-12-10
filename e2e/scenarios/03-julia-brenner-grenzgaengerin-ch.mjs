@@ -102,6 +102,7 @@ export async function runScenario03(browser, webOrigin, sql, markusSession = nul
   await pageJulia.locator('[data-testid="arbeitstage-urlaub"]').fill(String(s.julia.commute.vacationDays))
   await pageJulia.locator('[data-testid="arbeitstage-krank"]').fill(String(s.julia.commute.sickDays))
   await pageJulia.locator('[data-testid="arbeitstage-homeoffice"]').fill(String(s.julia.commute.homeOfficeDays))
+  await pageJulia.locator('[data-testid="feiertage-region-auswahl"]').click()
   await pageJulia.locator(`[data-testid="feiertage-region-${s.julia.commute.region}"]`).click()
   await pageJulia.locator('[data-testid="arbeitstage-km"]').fill(String(s.julia.commute.oneWayKm))
   await pageJulia.locator(`[data-testid="arbeitstage-transport-${s.julia.commute.transport}"]`).click()

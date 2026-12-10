@@ -120,12 +120,16 @@ describe('EulenModusScreen', () => {
 
     it('shows the legal status as one quiet line under the chat, at every width', () => {
       const tablet = renderScreen()
+      // one small mark with its word; the sentence folds out on a tap
+      expect(screen.queryByTestId('eule-legal-status')).toBeNull()
+      expect(screen.getByTestId('eule-legal-status-toggle').textContent).toBe('Rechtsstand')
+      fireEvent.click(screen.getByTestId('eule-legal-status-toggle'))
       expect(screen.getByTestId('eule-legal-status').textContent).toBe('Antworten nennen die Rechtsgrundlage · Rechtsstand 01.01.2025')
       expect(screen.getByTestId('eule-topbar').textContent).not.toContain('Rechtsstand')
       tablet.unmount()
       setViewportWidth(390)
       renderScreen()
-      expect(screen.getByTestId('eule-legal-status')).toBeDefined()
+      expect(screen.getByTestId('eule-legal-status-toggle')).toBeDefined()
       expect(screen.getByTestId('eule-hints-count').textContent).toBe('2')
     })
 

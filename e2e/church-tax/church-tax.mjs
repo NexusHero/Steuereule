@@ -72,6 +72,9 @@ async function cockpitText(page, webOrigin) {
   await page.goto(`${webOrigin}/app`, { waitUntil: 'networkidle' })
   const refund = page.locator('[data-testid="cockpit-erstattung"]')
   await refund.waitFor({ state: 'visible', timeout: 15_000 })
+  // The cockpit says in one line that the church tax is open; the reason folds out on a tap.
+  const churchNote = page.locator('[data-testid="cockpit-kirchensteuer-hinweis"]')
+  if ((await churchNote.count()) > 0) await churchNote.click()
   return {
     refund: await refund.innerText(),
     churchOpen: (await page.locator('[data-testid="cockpit-kirchensteuer-offen"]').count()) > 0

@@ -101,7 +101,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Actionlint — Lint .github/workflows/*.yml
-        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+        run: |
+          scripts/ci/pull-image.sh rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+          docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
 
   iac:
     name: 'security: iac scan (trivy — terraform, dockerfiles, compose, k8s)'
@@ -147,6 +149,9 @@ jobs:
       # handoff bundle is a mock-up export, not shipped code. The generated `*.faker.ts` and `*.msw.ts` of the API client
       # are random test data and request mocks that only tests import (packages/api-client/src/msw.ts); their lines of
       # up to 20,000 characters made a rule time out and skip the file. The generated client and schemas are scanned.
+      # Pulled with retries: a registry that hiccups must not fail the scan (scripts/ci/pull-image.sh).
+      - name: Pull the Semgrep image
+        run: scripts/ci/pull-image.sh semgrep/semgrep:1.110.0
       - name: Semgrep SAST (own rules and registry packs)
         run: >-
           docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.110.0 semgrep scan --metrics=off --error

@@ -135,7 +135,7 @@ describe('Cockpit Screen — Slice 5 Persona Boosters & Dual Cockpit', () => {
     expect((await screen.findByTestId('cockpit-bereich-du')).textContent).toBe('Du')
     expect((await screen.findByTestId('cockpit-bereich-partner')).textContent).toBe('Sabine')
     expect((await screen.findByTestId('partner-lstb-status')).textContent).toBe('Erledigt')
-    expect((await screen.findByTestId('partner-arbeitsweg-status')).textContent).toBe('Offen')
+    expect((await screen.findByTestId('partner-arbeitsweg-status')).getAttribute('aria-label')).toBe('Offen')
 
     fireEvent.click(screen.getByTestId('partner-lstb'))
     expect(onOpenPartner).toHaveBeenCalledWith('lstb', 'Sabine')

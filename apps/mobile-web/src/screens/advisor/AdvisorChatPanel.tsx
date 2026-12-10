@@ -1,10 +1,12 @@
-import { ScrollView, Text, View } from 'react-native'
+import { useState } from 'react'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { AiChip, useTheme } from '@steuereule/ui'
 import { modelCompanyList } from '@steuereule/core'
 import { deviceDictationEngine } from '../../lib/dictation/engine'
 import { SummaryDivider } from './chat/ContextRing'
 import { OwlMark } from '../../marks/OwlMark'
+import { Icon } from '../../icons/Icon'
 import { useStickToBottom } from './chat/useStickToBottom'
 import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './AdvisorChatPanel.styles'
@@ -177,11 +179,7 @@ export function AdvisorChatPanel({
             <View style={styles.pageColumn}>{composer}</View>
           </View>
         )}
-        {footnote ? (
-          <Text style={styles.footnote} testID="eule-legal-status">
-            {footnote}
-          </Text>
-        ) : null}
+        {footnote ? <LegalFootnote text={footnote} styles={styles} /> : null}
         {overlay}
       </View>
     )
@@ -193,5 +191,24 @@ export function AdvisorChatPanel({
       {body}
       {composer}
     </View>
+  )
+}
+
+/** The legal status under the chat: one small mark with its word, the sentence folds out on a tap. */
+function LegalFootnote({ text, styles }: { readonly text: string; readonly styles: ReturnType<typeof makeStyles> }) {
+  const { t: tr } = useTranslation(APP_NS)
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen((v) => !v)} hitSlop={8} style={styles.legalToggle} testID="eule-legal-status-toggle">
+        <Icon name="info" size={14} />
+        <Text style={styles.legalToggleText}>{tr('advisor.chat.legalToggle')}</Text>
+      </Pressable>
+      {open ? (
+        <Text style={styles.footnote} testID="eule-legal-status">
+          {text}
+        </Text>
+      ) : null}
+    </>
   )
 }
