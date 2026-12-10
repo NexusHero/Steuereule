@@ -12,7 +12,7 @@ set -euo pipefail
 attempts="${PULL_ATTEMPTS:-5}"
 first_wait="${PULL_WAIT_SECONDS:-10}"
 
-if [ "$#" -eq 0 ]; then
+if [[ "$#" -eq 0 ]]; then
   echo "usage: $0 <image> [<image> ...]" >&2
   exit 2
 fi
@@ -21,7 +21,7 @@ for image in "$@"; do
   wait="$first_wait"
   attempt=1
   until docker pull --quiet "$image"; do
-    if [ "$attempt" -ge "$attempts" ]; then
+    if [[ "$attempt" -ge "$attempts" ]]; then
       echo "::error::Could not pull $image after $attempts attempts: the registry does not deliver it."
       exit 1
     fi

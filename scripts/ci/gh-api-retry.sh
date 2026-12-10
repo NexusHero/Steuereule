@@ -15,7 +15,7 @@ trap 'rm -f "$out"' EXIT
 
 attempt=1
 until gh api "$@" > "$out"; do
-  if [ "$attempt" -ge "$attempts" ]; then
+  if [[ "$attempt" -ge "$attempts" ]]; then
     echo "::error::gh api did not answer after $attempts attempts." >&2
     exit 1
   fi

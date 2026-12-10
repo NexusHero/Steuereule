@@ -14,14 +14,14 @@ attempt="${2:?attempt of the run}"
 max_attempts="${MAX_ATTEMPTS:-3}"
 api="$(dirname "$0")/gh-api-retry.sh"
 
-if [ "$attempt" -ge "$max_attempts" ]; then
+if [[ "$attempt" -ge "$max_attempts" ]]; then
   echo "Run $run_id is at attempt $attempt of $max_attempts; not starting it again."
   exit 0
 fi
 
 unacquired=0
 while read -r job_id; do
-  [ -n "$job_id" ] || continue
+  [[ -n "$job_id" ]] || continue
   if "$api" "repos/$REPO/check-runs/$job_id/annotations" --jq '.[].message' |
     grep -qE 'was not acquired by Runner|failed to be acquired'; then
     echo "Job $job_id never got a runner."
@@ -30,7 +30,7 @@ while read -r job_id; do
 done < <("$api" "repos/$REPO/actions/runs/$run_id/attempts/$attempt/jobs" --paginate \
   --jq '.jobs[] | select(.conclusion == "cancelled" or .conclusion == "failure") | .id')
 
-if [ "$unacquired" -eq 0 ]; then
+if [[ "$unacquired" -eq 0 ]]; then
   echo "Every job of run $run_id got a runner; nothing to start again."
   exit 0
 fi
