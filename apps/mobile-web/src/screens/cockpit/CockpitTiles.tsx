@@ -251,6 +251,14 @@ export function CockpitTiles({
         </View>
       )
     }
+    // „Offen“ is what a tile is until it is done: its mark is enough, its name stays for whoever does not see it.
+    if (status === 'offen') {
+      return (
+        <View accessible accessibilityRole="image" accessibilityLabel={statusLabel(status, tr)} style={styles.statusDotOpen} testID={`cockpit-kachel-${tile.id}-status`}>
+          <StatusMark status={status} color={styles.statusOpen.color} />
+        </View>
+      )
+    }
     return (
       <View style={statusPillStyle(status, styles)} testID={`cockpit-kachel-${tile.id}-badge`}>
         <StatusMark status={status} color={statusGlyphStyle(status, styles).color} />

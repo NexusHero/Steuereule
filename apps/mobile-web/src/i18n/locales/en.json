@@ -2628,6 +2628,7 @@
       "nachzahlungRund": "Expected back-payment: about {{betrag}} €",
       "offenesErgebnis": "Expected: between {{nachzahlung}} € back-payment and {{erstattung}} € refund",
       "kirchensteuer": "Church tax is not part of the estimate yet.",
+      "kirchensteuerKurz": "Church tax not included yet",
       "kirchensteuerOffen": {
         "konfession-fehlt": "Church tax open: add your denomination in the master data and we include it.",
         "einbehalt-fehlt": "Church tax open: enter the church tax withheld (line 6) from your wage tax statement.",
@@ -2675,6 +2676,14 @@
         "unbekannt": "We will calculate the refund in a later step."
       },
       "mitKonto": "We calculate the estimate as soon as you have a free account."
+    },
+    "kurz": {
+      "bescheid": "Assessment",
+      "formular": "Form",
+      "kapital": "Capital",
+      "vermietung": "Rental",
+      "kinder": "Children",
+      "ausdruck": "Printout"
     },
     "checkBescheid": "Review assessment",
     "checkKapital": "Capital & portfolio",

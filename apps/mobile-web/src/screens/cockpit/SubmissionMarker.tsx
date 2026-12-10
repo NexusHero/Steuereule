@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Card, DateInput, Feld, germanDateToIso, isoDateToGerman, useTheme, type UiTheme } from '@steuereule/ui'
@@ -14,6 +14,8 @@ import { APP_NS } from '../../i18n/resources'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import { todayIso } from '../shared/today'
+import { DisclosureLabel } from '../shared/Glyphs'
+import { Icon } from '../../icons/Icon'
 import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
 
 export interface SubmissionMarkerProps {
@@ -38,6 +40,8 @@ export function SubmissionMarker({ year, submission }: SubmissionMarkerProps) {
   const confirmWithdraw = useConfirmAction('submissionWithdraw')
   const [dateText, setDateText] = useState(() => isoDateToGerman(todayIso()))
   const [feedback, setFeedback] = useState<Feedback>(null)
+  // One line until it is needed: the date and the button fold out on a tap.
+  const [open, setOpen] = useState(false)
   const failureMessage = useApiFailureMessage()
 
   const refresh = () =>
@@ -107,22 +111,29 @@ export function SubmissionMarker({ year, submission }: SubmissionMarkerProps) {
   return (
     <Card testID="cockpit-abgabe-marke">
       <View style={s.box}>
-        <Text style={s.heading}>{tr('cockpit.abgabeMarke.titel')}</Text>
-        <Text style={s.body}>{tr('cockpit.abgabeMarke.text', { jahr: year })}</Text>
-        <Feld label={tr('cockpit.abgabeMarke.datum')}>
-          <DateInput
-            value={dateText}
-            onChange={setDateText}
-            calendarLabel={tr('datum.kalender')}
-            min={`${year + 1}-01-01`}
-            max={todayIso()}
-            accessibilityLabel={tr('cockpit.abgabeMarke.datum')}
-            testID="cockpit-abgabe-datum"
-          />
-        </Feld>
-        <Button onPress={() => void markSubmitted()} disabled={submit.isPending} testID="cockpit-abgabe-abgegeben">
-          {tr('cockpit.abgabeMarke.cta')}
-        </Button>
+        <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen((v) => !v)} style={s.toggle} testID="cockpit-abgabe-marke-toggle">
+          <Icon name="calendar" />
+          <DisclosureLabel open={open} style={s.heading}>{tr('cockpit.abgabeMarke.titel')}</DisclosureLabel>
+        </Pressable>
+        {open ? (
+          <>
+            <Text style={s.body}>{tr('cockpit.abgabeMarke.text', { jahr: year })}</Text>
+            <Feld label={tr('cockpit.abgabeMarke.datum')}>
+              <DateInput
+                value={dateText}
+                onChange={setDateText}
+                calendarLabel={tr('datum.kalender')}
+                min={`${year + 1}-01-01`}
+                max={todayIso()}
+                accessibilityLabel={tr('cockpit.abgabeMarke.datum')}
+                testID="cockpit-abgabe-datum"
+              />
+            </Feld>
+            <Button onPress={() => void markSubmitted()} disabled={submit.isPending} testID="cockpit-abgabe-abgegeben">
+              {tr('cockpit.abgabeMarke.cta')}
+            </Button>
+          </>
+        ) : null}
         {status}
       </View>
     </Card>
@@ -131,9 +142,11 @@ export function SubmissionMarker({ year, submission }: SubmissionMarkerProps) {
 
 function makeStyles(t: UiTheme) {
   const box: ViewStyle = { gap: t.space.s2 }
+  // 44 px keeps the fold-out a comfortable touch target.
+  const toggle: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: t.space.s2, minHeight: 44 }
   const heading: TextStyle = { ...t.type.bodyStrong, color: t.color.tinte }
   const body: TextStyle = { ...t.type.small, color: t.color.tinte2 }
   const ok: TextStyle = { ...t.type.small, color: t.color.ok }
   const error: TextStyle = { ...t.type.small, color: t.color.fehler }
-  return { box, heading, body, ok, error }
+  return { box, toggle, heading, body, ok, error }
 }

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { Button, useTheme } from '@steuereule/ui'
+import { Pressable, Text } from 'react-native'
+import { useTheme } from '@steuereule/ui'
 import { Icon, type IconName } from '../../icons/Icon'
 import { APP_NS } from '../../i18n/resources'
 import { CockpitTiles } from './CockpitTiles'
@@ -33,22 +34,24 @@ export function SecondaryActions({
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
-  const action = (label: string, onPress: () => void, testID: string, icon: IconName) => (
-    <Button key={testID} variant="ghost" onPress={onPress} testID={testID} icon={<Icon name={icon} />} style={styles.secondaryGridItem}>
-      {label}
-    </Button>
+  // A symbol with one word below it; the full name stays for whoever does not see the symbol.
+  const action = (label: string, short: string, onPress: () => void, testID: string, icon: IconName) => (
+    <Pressable key={testID} accessibilityRole="button" aria-label={label} onPress={onPress} testID={testID} style={styles.secondaryGridItem}>
+      <Icon name={icon} size={24} />
+      <Text style={styles.secondaryGridLabel} numberOfLines={1}>{short}</Text>
+    </Pressable>
   )
   // Once tiles show, Kapital, Vermietung and Kinder are tiles or under „Weitere Themen“: only without
   // tiles (no interview answers yet) do they need a way in here.
   const withoutTiles = tileFacts === null
   return (
-    <EvenGrid columns={{ s: 1, m: 2, l: 2 }} style={styles.secondaryGrid}>
-      {action(tr('cockpit.checkBescheid'), onOpenAssessment, 'cockpit-bescheid', 'assessment')}
-      {onOpenOfficialForm ? action(tr('cockpit.amtlichesFormular'), onOpenOfficialForm, 'cockpit-formular', 'form') : null}
-      {withoutTiles ? action(tr('cockpit.checkKapital'), onOpenCapital, 'cockpit-kapital', 'coins') : null}
-      {withoutTiles ? action(tr('cockpit.checkVermietung'), onOpenRental, 'cockpit-vermietung', 'house') : null}
-      {withoutTiles && onOpenKinder ? action(tr('cockpit.checkKinder'), onOpenKinder, kinderTestID, 'child') : null}
-      {onOpenPrintout ? action(tr('ausdruck.cockpitCta'), onOpenPrintout, 'cockpit-ausdruck', 'printer') : null}
+    <EvenGrid columns={{ s: 3, m: 3, l: 3 }} style={styles.secondaryGrid}>
+      {action(tr('cockpit.checkBescheid'), tr('cockpit.kurz.bescheid'), onOpenAssessment, 'cockpit-bescheid', 'assessment')}
+      {onOpenOfficialForm ? action(tr('cockpit.amtlichesFormular'), tr('cockpit.kurz.formular'), onOpenOfficialForm, 'cockpit-formular', 'form') : null}
+      {withoutTiles ? action(tr('cockpit.checkKapital'), tr('cockpit.kurz.kapital'), onOpenCapital, 'cockpit-kapital', 'coins') : null}
+      {withoutTiles ? action(tr('cockpit.checkVermietung'), tr('cockpit.kurz.vermietung'), onOpenRental, 'cockpit-vermietung', 'house') : null}
+      {withoutTiles && onOpenKinder ? action(tr('cockpit.checkKinder'), tr('cockpit.kurz.kinder'), onOpenKinder, kinderTestID, 'child') : null}
+      {onOpenPrintout ? action(tr('ausdruck.cockpitCta'), tr('cockpit.kurz.ausdruck'), onOpenPrintout, 'cockpit-ausdruck', 'printer') : null}
     </EvenGrid>
   )
 }

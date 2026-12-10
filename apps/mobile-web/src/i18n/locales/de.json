@@ -2628,6 +2628,7 @@
       "nachzahlungRund": "Voraussichtlich rund {{betrag}} € Nachzahlung",
       "offenesErgebnis": "Voraussichtlich zwischen {{nachzahlung}} € Nachzahlung und {{erstattung}} € Erstattung",
       "kirchensteuer": "Kirchensteuer ist in der Schätzung noch nicht enthalten.",
+      "kirchensteuerKurz": "Kirchensteuer noch nicht eingerechnet",
       "kirchensteuerOffen": {
         "konfession-fehlt": "Kirchensteuer offen: Trag in „Angaben für die Erklärung“ deine Konfession ein, dann rechnen wir sie mit.",
         "einbehalt-fehlt": "Kirchensteuer offen: Trag die einbehaltene Kirchensteuer (Zeile 6) aus der Lohnsteuerbescheinigung ein.",
@@ -2675,6 +2676,14 @@
         "unbekannt": "Die Erstattung rechnen wir in einem späteren Schritt."
       },
       "mitKonto": "Die Schätzung rechnen wir dir aus, sobald du ein kostenloses Konto hast."
+    },
+    "kurz": {
+      "bescheid": "Bescheid",
+      "formular": "Formular",
+      "kapital": "Kapital",
+      "vermietung": "Vermietung",
+      "kinder": "Kinder",
+      "ausdruck": "Ausdruck"
     },
     "checkBescheid": "Bescheid prüfen",
     "checkKapital": "Kapital & Depot",

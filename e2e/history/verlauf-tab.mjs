@@ -744,6 +744,7 @@ async function main() {
     await desk.unroute('**/v1/verlauf')
     await desk.goto(`${webOrigin}/app`, { waitUntil: 'networkidle' })
     await deskId('cockpit-abgabe-marke').waitFor({ state: 'visible', timeout: 15_000 }).catch(() => fail('the cockpit should offer to mark the return as filed'))
+    await deskId('cockpit-abgabe-marke-toggle').click()
     await deskId('cockpit-abgabe-datum').fill('10.03.2026')
     await deskId('cockpit-abgabe-abgegeben').click()
     await deskId('cockpit-abgabe-marke-stand').waitFor({ state: 'visible', timeout: 15_000 }).catch(() => fail('the filed year should say so'))
