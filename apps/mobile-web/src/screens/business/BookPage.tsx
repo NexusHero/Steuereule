@@ -15,7 +15,9 @@ import {
 import { Choice } from './Choice'
 import { APP_NS } from '../../i18n/resources'
 import { BusinessFrame, BusinessQueryState, Note, ProblemNote, Section } from './BusinessFrame'
-import { domainReasonOf, eurosToCents, germanDay, personParams, plainCents, reversalDate, type ApiProblem } from './businessKit'
+import { domainReasonOf, eurosToCents, germanDay, personParams, reversalDate, type ApiProblem } from './businessKit'
+import { BookEntryRow } from './BookEntryRow'
+import { entryKind, type EntryKind } from './bookEntries'
 import { attempt, queryProblem, useRefreshBusiness, useSingleFlight } from './useBusiness'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
 import { BusinessReceiptUpload } from './BusinessReceiptUpload'
@@ -38,10 +40,6 @@ function draftOf(form: { date: string; text: string; documentNumber: string; deb
   }
 }
 
-function entryAmount(entry: JournalEntryDto): number {
-  return entry.lines.filter((l) => l.side === 'debit' && l.taxPart !== 'tax').reduce((sum, l) => sum + l.amount, 0)
-}
-
 /** The book: entries, the state of its chain, a new booking, Storno and the Festschreibung. */
 export function BookPage({ taxYear, person, business = 1, onBack }: BusinessPageProps) {
   const t = useTheme()
@@ -57,6 +55,9 @@ export function BookPage({ taxYear, person, business = 1, onBack }: BusinessPage
   const [form, setForm] = useState({ date: '', text: '', documentNumber: '', debit: '', credit: '', amount: '', taxKey: 'none' as BookingTaxKey })
   const [formError, setFormError] = useState(false)
   const [lockDate, setLockDate] = useState('')
+  // One booking open at a time, and the list narrowed to what came in or went out.
+  const [openEntry, setOpenEntry] = useState<number | null>(null)
+  const [filter, setFilter] = useState<EntryKind | null>(null)
   const flight = useSingleFlight()
   const confirmReverse = useConfirmAction('bookingReverse')
   const confirmLock = useConfirmAction('bookLock')
@@ -110,7 +111,9 @@ export function BookPage({ taxYear, person, business = 1, onBack }: BusinessPage
     } else setProblem(result.problem)
   }
 
-  const entries = [...book.entries].sort((a, b) => b.number - a.number)
+  const entries = [...book.entries].sort((a, b) => b.number - a.number).map((entry) => ({ entry, kind: entryKind(book.chart, entry) }))
+  const count = (kind: EntryKind) => entries.filter((e) => e.kind === kind).length
+  const shown = filter === null ? entries : entries.filter((e) => e.kind === filter)
   return (
     <BusinessFrame title={tr('business.seite.buch')} onBack={onBack}>
       {chainBroken ? (
@@ -122,29 +125,6 @@ export function BookPage({ taxYear, person, business = 1, onBack }: BusinessPage
         </Section>
       ) : null}
       {problem !== null && problem.code !== 'BOOK_INTEGRITY_BROKEN' ? <ProblemNote problem={problem} testID="business-speichern-fehler" /> : null}
-
-      <Section testID="buch-liste">
-        {entries.length === 0 ? <Note testID="buch-leer">{tr('business.buch.leer')}</Note> : null}
-        {entries.map((entry) => {
-          const reversed = entry.reversedBy !== undefined && entry.reversedBy !== null
-          return (
-            <View key={entry.number} style={{ paddingVertical: t.space.s2, borderBottomWidth: 1, borderBottomColor: t.color.linieWeich }} testID={`buch-eintrag-${entry.number}`}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.space.s3 }}>
-                <Text style={{ ...t.type.bodyStrong, color: t.color.tinte, flexShrink: 1 }}>{`${entry.number} · ${entry.text}`}</Text>
-                <Text style={{ ...t.type.figure, color: t.color.tinte, fontVariant: ['tabular-nums'] }}>{plainCents(entryAmount(entry))}</Text>
-              </View>
-              <Text style={{ ...t.type.small, color: t.color.tinte2 }}>
-                {[germanDay(entry.date), entry.documentNumber, entry.reversalOf !== null ? tr('business.buch.stornoZu', { nummer: entry.reversalOf }) : null, reversed ? tr('business.buch.storniert') : null].filter(Boolean).join(' · ')}
-              </Text>
-              {entry.reversalOf === null && !reversed ? (
-                <Button variant="ghost" disabled={flight.busy} onPress={() => confirmReverse.ask(() => void flight.run(() => storno(entry)), { nummer: entry.number })} testID={`buch-storno-${entry.number}`}>
-                  {tr('business.buch.stornieren')}
-                </Button>
-              ) : null}
-            </View>
-          )
-        })}
-      </Section>
 
       {adding ? (
         <Section title={tr('business.buch.neu')} testID="buch-formular">
@@ -183,10 +163,51 @@ export function BookPage({ taxYear, person, business = 1, onBack }: BusinessPage
           </Button>
         </Section>
       ) : (
-        <Button onPress={() => setAdding(true)} testID="buch-neu">
-          {tr('business.buch.neu')}
-        </Button>
+        <View style={{ alignSelf: 'flex-start', marginBottom: t.space.s3 }}>
+          <Button onPress={() => setAdding(true)} testID="buch-neu">
+            {tr('business.buch.neu')}
+          </Button>
+        </View>
       )}
+
+
+      {entries.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2, marginBottom: t.space.s2 }} role="group" accessibilityLabel={tr('business.buch.filterLabel')} testID="buch-filter">
+          <Choice selected={filter === null} onPress={() => setFilter(null)} testID="buch-filter-alle">
+            {tr('business.buch.filterAlle', { count: entries.length })}
+          </Choice>
+          <Choice selected={filter === 'einnahme'} onPress={() => setFilter('einnahme')} testID="buch-filter-einnahme">
+            {tr('business.buch.filterEinnahmen', { count: count('einnahme') })}
+          </Choice>
+          <Choice selected={filter === 'ausgabe'} onPress={() => setFilter('ausgabe')} testID="buch-filter-ausgabe">
+            {tr('business.buch.filterAusgaben', { count: count('ausgabe') })}
+          </Choice>
+        </View>
+      ) : null}
+      <View style={{ borderTopWidth: entries.length > 0 ? 1 : 0, borderTopColor: t.color.linieWeich, marginBottom: t.space.s4 }} testID="buch-liste">
+        {entries.length === 0 ? <Note testID="buch-leer">{tr('business.buch.leer')}</Note> : null}
+        {entries.length > 0 && shown.length === 0 ? <Note testID="buch-filter-leer">{tr('business.buch.filterLeer')}</Note> : null}
+        {shown.map(({ entry, kind }) => {
+          const reversible = entry.reversalOf === null && (entry.reversedBy === undefined || entry.reversedBy === null)
+          return (
+            <BookEntryRow
+              key={entry.number}
+              entry={entry}
+              kind={kind}
+              chart={book.chart}
+              open={openEntry === entry.number}
+              onToggle={() => setOpenEntry((current) => (current === entry.number ? null : entry.number))}
+              action={
+                reversible ? (
+                  <Button variant="ghost" disabled={flight.busy} onPress={() => confirmReverse.ask(() => void flight.run(() => storno(entry)), { nummer: entry.number })} testID={`buch-storno-${entry.number}`}>
+                    {tr('business.buch.stornieren')}
+                  </Button>
+                ) : null
+              }
+            />
+          )
+        })}
+      </View>
 
       <Section>
         <BusinessReceiptUpload taxYear={taxYear} business={business} />

@@ -151,6 +151,7 @@ describe('the book', () => {
       }),
     )
     renderBusiness('buch')
+    fireEvent.click(await screen.findByTestId('buch-auf-3'))
     fireEvent.click(await screen.findByTestId('buch-storno-3'))
     confirmAction('bookingReverse')
     vi.useRealTimers()
@@ -171,6 +172,7 @@ describe('the book', () => {
       }),
     )
     renderBusiness('buch')
+    fireEvent.click(await screen.findByTestId('buch-auf-3'))
     fireEvent.click(await screen.findByTestId('buch-storno-3'))
     confirmAction('bookingReverse')
     vi.useRealTimers()

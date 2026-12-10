@@ -42,7 +42,10 @@ const CASES: readonly Case[] = [
     page: 'buch',
     path: '/buchungen/3/storno',
     prepare: () => useBusinessDefaults(BASE_PROFILE, BOOK),
-    press: async () => fireEvent.click(await screen.findByTestId('buch-storno-3')),
+    press: async () => {
+      fireEvent.click(await screen.findByTestId('buch-auf-3'))
+      fireEvent.click(await screen.findByTestId('buch-storno-3'))
+    },
   },
   {
     name: 'Festschreiben',

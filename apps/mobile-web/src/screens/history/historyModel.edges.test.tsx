@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import type { HistoryDeltaDto, HistoryFigureDto, OpenItemDto, YearHistoryEntryDto, YearListItemDto } from '@steuereule/api-client'
 import { createAppI18n } from '../../i18n/app-i18n'
 import { HISTORY_RESPONSE, HISTORY_YEARS, est, fig, open } from '../../../test/test-history-fixture'
-import { buildAmountChart, buildChart, effectivePerson, netFor, niceTicks, sparkPoints, workFor } from './historyChartModel'
+import { buildAmountChart, buildChart, effectivePerson, netFor, niceTicks, rangeLabel, sparkPoints, workFor } from './historyChartModel'
 import {
   bounds,
   deltaText,
@@ -389,5 +389,28 @@ describe('historyInsights — the hints in words', () => {
     expect(groupTabs(none)).toEqual([])
     const all = { prepayments: { backPaymentYears: 2 }, groups: { crossBorder: { years: [1] }, rental: { properties: [1] }, capital: { years: [1] }, pension: { years: [1] } } } as never
     expect(groupTabs(all)).toEqual(['vorauszahlungen', 'schweiz', 'vermietung', 'kapital', 'rente'])
+  })
+})
+
+describe('a year far from the others', () => {
+  const refund = (year: number, value: number): YearHistoryEntryDto => ({ ...HISTORY_YEARS[0]!, year, erstattung: { ...HISTORY_YEARS[0]!.erstattung, amount: { tier: 'bescheid', value }, declared: null, difference: null } }) as YearHistoryEntryDto
+
+  it('is left out of the axis, so the other years keep their height, and is named as cut', () => {
+    const model = buildChart([refund(2021, 400), refund(2022, 800), refund(2023, 600), refund(2024, -45_600)], 'erstattung', 'beide')
+    expect(model.clipped).toEqual([2024])
+    expect(model.max).toBeLessThanOrEqual(1500)
+    expect(model.min).toBeGreaterThanOrEqual(-2000)
+    // the cut bar still reaches further down than any other year reaches up
+    expect(Math.abs(model.min)).toBeGreaterThan(800)
+  })
+
+  it('keeps the full axis where no year stands out, or too few years would remain', () => {
+    expect(buildChart([refund(2021, 400), refund(2022, 800), refund(2023, 1900)], 'erstattung', 'beide').clipped).toBeUndefined()
+    expect(buildChart([refund(2021, 400), refund(2022, -45_600)], 'erstattung', 'beide').clipped).toBeUndefined()
+  })
+
+  it('writes a span of two back payments with one minus sign', () => {
+    expect(rangeLabel(-45_700, -45_500)).toBe('−45,5–45,7k')
+    expect(rangeLabel(300, 900)).toBe('0,3k–0,9k')
   })
 })

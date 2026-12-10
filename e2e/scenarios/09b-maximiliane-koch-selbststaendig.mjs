@@ -100,6 +100,10 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await go('')
   await see('business-person')
   await see('business-gewinn')
+  // The overview carries the pages in groups, the running work first, and the book's count beside its row.
+  await see('business-gruppe-laufend')
+  await see('business-gruppe-abgabe')
+  await see('business-link-buch-zahl')
   await see('business-person-A')
   await see('business-person-B')
   await page.unroute(`**/v1/steuerjahre/${YEAR}/kopplung`)
@@ -173,8 +177,17 @@ export async function runScenario09b(browser, webOrigin, sql) {
 
   // --- Book: list, new booking, Storno, Festschreibung, the states ---------------------------------------------------------
   await page.unroute(`${API}/abschluss`)
+  await go('')
+  // After the quick entry the year has figures: income and costs stand beside the profit.
+  await see('business-zahlen')
   await go('buch')
   await see('buch-liste')
+  await see('buch-eintrag-1')
+  // The list narrows to income or costs; „Alle“ brings every booking back.
+  await see('buch-filter')
+  await byId('buch-filter-ausgabe').click()
+  await byId('buch-filter-einnahme').click()
+  await byId('buch-filter-alle').click()
   await see('buch-eintrag-1')
   await byId('buch-neu').click()
   await see('buch-formular')
@@ -189,6 +202,9 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await byId('buch-schluessel-vst19').click()
   await byId('buch-buchen').click()
   await byPrefix('buch-eintrag-').nth(2).waitFor({ state: 'visible', timeout: 10_000 })
+  // A booking's accounts and its Storno fold out on a tap.
+  await byId('buch-auf-1').click()
+  await see('buch-details-1')
   await byId('buch-storno-1').click()
   // WEB-37/WEB-38: the action asks first; confirm it.
   await byId('rueckfrage-bookingReverse-confirm').click()
@@ -202,6 +218,13 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await go('buch')
   await see('buch-integritaet-fehler')
   await see('buch-leer')
+  await page.unroute(`${API}/buch`)
+  // A book with costs only: narrowed to income it says that there is none.
+  const costOnly = { number: 1, date: '2025-03-01', documentNumber: 'RE-1', receiptRef: null, text: 'Papier', reversalOf: null, reversedBy: null, lines: [{ account: '4930', side: 'debit', amount: 5000, taxKey: 'none', taxPart: null }, { account: '1200', side: 'credit', amount: 5000, taxKey: 'none', taxPart: null }] }
+  await page.route(`${API}/buch`, (route) => route.fulfill(json({ chart: 'SKR03', mode: 'euer', lockedThrough: null, integrity: { ok: true }, entries: [costOnly] })))
+  await go('buch')
+  await byId('buch-filter-einnahme').click()
+  await see('buch-filter-leer')
   await page.unroute(`${API}/buch`)
   await go('buch')
   await see('beleg-geschaeft')
