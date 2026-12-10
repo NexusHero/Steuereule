@@ -37,11 +37,11 @@ describe('real manifest sanity', () => {
     }
   })
 
-  it('surfaces carry the order in both modes: white cards on a light grey page, dark cards a step up', () => {
+  it('surfaces carry the order in both modes: a white page with faintly grey cards, dark cards a step up', () => {
     const light = new Map(normalized.base.color.map((t) => [t.key, t.value]))
     const dark = new Map(normalized.darkColors.map((t) => [t.key, t.value]))
-    expect(light.get('grund')).toBe('#f4f4f6')
-    expect(light.get('karte')).toBe('#ffffff')
+    expect(light.get('grund')).toBe('#ffffff')
+    expect(light.get('karte')).toBe('#f7f7f9')
     expect(dark.get('grund')).toBe('#0f0f14')
     // Every step up is lighter than the one below it, so a dialog never reads as a hole in the page.
     const steps = ['grund', 'karte', 'karteHoch'].map((key) => parseInt(dark.get(key)!.slice(1, 3), 16))
