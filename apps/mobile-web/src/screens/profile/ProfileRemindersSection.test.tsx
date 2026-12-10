@@ -45,6 +45,9 @@ describe('ProfileRemindersSection (ADR-0118)', () => {
     expect((await usableSwitch('Einspruchsfrist')).checked).toBe(false)
     expect((await switchOf('Abgabefrist')).checked).toBe(false)
     expect(screen.getByTestId('profil-erinnerungen').textContent).toContain('Wähle pro Frist, wie du erinnert wirst')
+    // When each one comes is a tap away, not five paragraphs between the switches.
+    expect(screen.getByTestId('profil-erinnerungen').textContent).not.toContain('falls du zur Abgabe verpflichtet bist')
+    fireEvent.click(screen.getByTestId('profil-erinnerungen-erklaerung'))
     expect(screen.getByTestId('profil-erinnerungen').textContent).toContain('falls du zur Abgabe verpflichtet bist')
   })
 

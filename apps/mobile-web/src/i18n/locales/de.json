@@ -374,7 +374,8 @@
           "denied": "Der Browser blockiert Benachrichtigungen für diese Seite. Erlaub sie in den Seiteneinstellungen des Browsers, dann klappt der Push.",
           "unsupported": "Dieser Browser kann keine Push-Nachrichten empfangen."
         }
-      }
+      },
+      "erklaerung": "Wann kommt welche Erinnerung?"
     },
     "devices": {
       "heading": "Angemeldete Geräte",
@@ -385,8 +386,6 @@
         "unknown": "Deine Geräte konnten nicht geladen werden. Versuch es noch mal."
       },
       "empty": "Keine weiteren Geräte angemeldet.",
-      "browser": "Browser",
-      "os": "Betriebssystem",
       "lastActive": "Letzte Aktivität",
       "unknownBrowser": "Unbekannter Browser",
       "unknownOs": "Unbekanntes Betriebssystem",
@@ -433,9 +432,6 @@
         "fertigHinweis": "Ein Passwort oder Client-Secret gibt es nicht. Der Assistent öffnet danach diese App, und du gibst ihm den Zugriff frei. Erst dann erscheint er hier als verbunden."
       }
     },
-    "arbeitgeber": {
-      "titel": "Arbeitgeber"
-    },
     "belegabruf": {
       "titel": "Belege vom Finanzamt",
       "beschreibung": "Lohnsteuerbescheinigung, Rentenbezüge und Kranken- und Pflegeversicherung kommen direkt vom Finanzamt, statt gescannt zu werden. Was ankommt, wartet unbestätigt auf „Prüfen & bestätigen“; was du schon eingetragen hast, bleibt stehen. Kostenlos.",
@@ -462,7 +458,13 @@
       "benachrichtigungTitel": "E-Mail bei neuen Meldungen",
       "benachrichtigungBeschreibung": "Ist der Abruf eingerichtet, fragt SteuerEule ab Februar jede Woche beim Finanzamt nach. Kommt etwas Neues an, bekommst du eine E-Mail, die nur die Steuerjahre nennt, keine Beträge."
     },
-    "heading": "Profil"
+    "heading": "Profil",
+    "gruppe": {
+      "daten": "Deine Daten",
+      "app": "App",
+      "finanzamt": "Finanzamt & Fristen",
+      "zugriff": "Geräte & Zugriff"
+    }
   },
   "sicherheit": {
     "changePassword": {
@@ -2792,7 +2794,6 @@
       "fehler": "Das Anlegen hat nicht geklappt. Versuch es noch einmal."
     },
     "fuer": "für: {{name}}",
-    "aendern": "ändern",
     "offen": "für: noch niemand",
     "auchFuer": "Auch für {{name}} übernehmen?",
     "kombination": "Für diesen Wert ist schon etwas eingetragen. Zusätzlich (zweiter Arbeitgeber) oder ersetzen (Korrektur)? Übernimm einen der beiden Entwürfe.",
@@ -2820,8 +2821,7 @@
       "success": "Beleg gespeichert. Er wird jetzt gelesen.",
       "errorUnsupported": "Bitte wähle eine PDF-, JPEG-, PNG- oder WebP-Datei aus.",
       "errorFailed": "Der Upload hat nicht geklappt. Prüf die Verbindung und versuch es noch einmal.",
-      "limit": "PDF, JPG, PNG oder WebP, höchstens {{receiptFileSize}} je Datei.",
-      "fileAttached": "Originaldatei verschlüsselt hinterlegt"
+      "limit": "PDF, JPG, PNG oder WebP, höchstens {{receiptFileSize}} je Datei."
     },
     "preview": {
       "open": "Beleg ansehen",

@@ -54,7 +54,6 @@
   "src/screens/profile/ProfileEdit.tsx -> src/screens/onboarding/profileMapping.ts",
   "src/screens/profile/ProfileView.tsx -> src/screens/device/DeviceListSection.tsx",
   "src/screens/profile/ProfileView.tsx -> src/screens/legal/LegalLinks.tsx",
-  "src/screens/profile/ProfileView.tsx -> src/screens/master-data/employersStore.ts",
   "src/screens/profile/ProfileView.tsx -> src/screens/onboarding/profileMapping.ts",
   "src/screens/receipts/ReceiptsScreen.tsx -> src/screens/business/BusinessReceiptUpload.tsx",
   "src/screens/rental/RentalScreen.tsx -> src/screens/catalog/CatalogScreen.tsx",

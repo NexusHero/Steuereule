@@ -374,7 +374,8 @@
           "denied": "The browser blocks notifications for this site. Allow them in the browser's site settings and push will work.",
           "unsupported": "This browser cannot receive push messages."
         }
-      }
+      },
+      "erklaerung": "When does each reminder come?"
     },
     "devices": {
       "heading": "Signed-in devices",
@@ -385,8 +386,6 @@
         "unknown": "Your devices couldn't be loaded. Try again."
       },
       "empty": "No other devices signed in.",
-      "browser": "Browser",
-      "os": "Operating system",
       "lastActive": "Last active",
       "unknownBrowser": "Unknown browser",
       "unknownOs": "Unknown operating system",
@@ -433,9 +432,6 @@
         "fertigHinweis": "There is no password or client secret. The assistant then opens this app and you grant it access. Only then does it appear here as connected."
       }
     },
-    "arbeitgeber": {
-      "titel": "Employers"
-    },
     "belegabruf": {
       "titel": "Documents from the tax office",
       "beschreibung": "Your wage-tax certificate, pension payments and health and care insurance come straight from the tax office instead of being scanned. What arrives waits, unconfirmed, under “Review & confirm”; what you already entered stays. Free of charge.",
@@ -462,7 +458,13 @@
       "benachrichtigungTitel": "E-mail on new reports",
       "benachrichtigungBeschreibung": "Once the retrieval is set up, SteuerEule asks the tax office every week from February. When something new arrives you get an e-mail that names only the tax years, no amounts."
     },
-    "heading": "Profile"
+    "heading": "Profile",
+    "gruppe": {
+      "daten": "Your data",
+      "app": "App",
+      "finanzamt": "Tax office & deadlines",
+      "zugriff": "Devices & access"
+    }
   },
   "sicherheit": {
     "changePassword": {
@@ -2792,7 +2794,6 @@
       "fehler": "Adding did not work. Please try again."
     },
     "fuer": "for: {{name}}",
-    "aendern": "change",
     "offen": "for: nobody yet",
     "auchFuer": "Take it over for {{name}} too?",
     "kombination": "This value is already filled in. In addition (second employer) or replace (correction)? Take over one of the two drafts.",
@@ -2820,8 +2821,7 @@
       "success": "Document saved. It is being read now.",
       "errorUnsupported": "Please select a PDF, JPEG, PNG, or WebP file.",
       "errorFailed": "Upload didn't work. Check your connection and try again.",
-      "limit": "PDF, JPG, PNG or WebP, at most {{receiptFileSize}} per file.",
-      "fileAttached": "Original file stored encrypted"
+      "limit": "PDF, JPG, PNG or WebP, at most {{receiptFileSize}} per file."
     },
     "preview": {
       "open": "View receipt",

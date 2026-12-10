@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ActivityIndicator, View, Text, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, Chip, Feld, Pill, useTheme, type UiTheme } from '@steuereule/ui'
+import { Button, Card, Chip, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { parseUserAgent, formatRequestedAt } from './deviceContext'
 import { useDeviceSessions, type DeviceSessionRow } from './useDeviceSessions'
@@ -77,15 +77,10 @@ export function DeviceListSection({ onCurrentSessionRevoked }: DeviceListSection
         return (
           <View key={session.id} style={styles.deviceRow} testID={session.isCurrent ? 'geraet-zeile-aktuell' : 'geraet-zeile'}>
             <View style={styles.deviceInfo}>
-              <Feld label={tr('profil.devices.browser')}>
-                <Text style={styles.deviceValue}>{browser ?? tr('profil.devices.unknownBrowser')}</Text>
-              </Feld>
-              <Feld label={tr('profil.devices.os')}>
-                <Text style={styles.deviceValue}>{os ?? tr('profil.devices.unknownOs')}</Text>
-              </Feld>
-              <Feld label={tr('profil.devices.lastActive')}>
-                <Pill>{lastActive ?? tr('profil.devices.unknownTime')}</Pill>
-              </Feld>
+              <Text style={styles.deviceValue}>
+                {`${browser ?? tr('profil.devices.unknownBrowser')} · ${os ?? tr('profil.devices.unknownOs')}`}
+              </Text>
+              <Text style={styles.deviceActivity}>{`${tr('profil.devices.lastActive')}: ${lastActive ?? tr('profil.devices.unknownTime')}`}</Text>
               {session.isCurrent ? <Text style={styles.currentBadge}>{tr('profil.devices.currentDevice')}</Text> : null}
             </View>
             {isRevoking ? (
@@ -124,8 +119,9 @@ function makeStyles(t: UiTheme) {
   }
   const deviceInfo: ViewStyle = { flex: 1, minWidth: 0 }
   const deviceValue: TextStyle = { ...t.type.body, color: t.color.tinte }
+  const deviceActivity: TextStyle = { ...t.type.small, color: t.color.tinte2 }
   const currentBadge: TextStyle = { ...t.type.captionStrong, color: t.color.funkeTinte, marginTop: t.space.s1 }
   const revokeButton: ViewStyle = { flexShrink: 0 }
 
-  return { card, sectionTitle, loadingRow, help, revokeErrorText, deviceRow, deviceInfo, deviceValue, currentBadge, revokeButton }
+  return { card, sectionTitle, loadingRow, help, revokeErrorText, deviceRow, deviceInfo, deviceValue, deviceActivity, currentBadge, revokeButton }
 }

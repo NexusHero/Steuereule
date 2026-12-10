@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ActivityIndicator, Switch, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { ActivityIndicator, Pressable, Switch, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Card, useTheme, type UiTheme } from '@steuereule/ui'
 import {
@@ -16,6 +16,7 @@ import { useApiFailureMessage } from '../../net/apiFailure'
 import { isNativeApp } from '../../lib/native/platform'
 import { pushManager } from '../../lib/native/pushManager'
 import { browserSupportsWebPush, webPushManager } from '../../lib/webPush/webPush'
+import { DisclosureLabel } from '../shared/Glyphs'
 import { switchColors } from '../shared/switchColors'
 
 type ReminderKind = ReminderSettingDto['kind']
@@ -29,6 +30,9 @@ const KINDS: readonly { kind: ReminderKind; title: string; description: string }
   { kind: 'wage-tax-allowance-expiry', title: 'profil.erinnerungen.freibetragTitel', description: 'profil.erinnerungen.freibetragBeschreibung' },
   { kind: 'wage-tax-certificate', title: 'profil.erinnerungen.bescheinigungTitel', description: 'profil.erinnerungen.bescheinigungBeschreibung' },
 ]
+
+/** One column per channel, wide enough for „Push im Browser“ on two lines. */
+const CHANNEL_WIDTH = 80
 
 /** Why a channel could not be switched on: the person refused the permission, or the device cannot do it. */
 type ChannelProblem = { readonly channel: ReminderChannel; readonly reason: 'denied' | 'unsupported' }
@@ -51,6 +55,7 @@ export function ProfileRemindersSection() {
   const mutation = useRemindersControllerSetReminder()
   const failureMessage = useApiFailureMessage()
   const [error, setError] = useState<string | null>(null)
+  const [explained, setExplained] = useState(false)
   const [problem, setProblem] = useState<ChannelProblem | null>(null)
   // Push in the app; web push in a browser that can do it, and only where the server has a VAPID key (ADR-0118).
   const native = isNativeApp()
@@ -119,16 +124,21 @@ export function ProfileRemindersSection() {
           {tr('profil.erinnerungen.unbestaetigt')}
         </Text>
       ) : null}
-      {KINDS.map(({ kind, title, description }) => (
-        <View key={kind} style={styles.row}>
-          <View style={styles.labelCol}>
-            <Text style={styles.label}>{tr(title)}</Text>
-            <Text style={styles.description}>{tr(description)}</Text>
-          </View>
-          <View style={styles.channels}>
+      <View>
+        <View style={styles.row}>
+          <View style={styles.labelCol} />
+          {channels.map((channel) => (
+            // Each switch carries the channel in its own name; the column head is for the eye.
+            <Text key={channel} style={styles.channelHead} aria-hidden={true}>
+              {tr(`profil.erinnerungen.kanal.${channel}`)}
+            </Text>
+          ))}
+        </View>
+        {KINDS.map(({ kind, title }) => (
+          <View key={kind} style={[styles.row, styles.rowDivider]}>
+            <Text style={[styles.label, styles.labelCol]}>{tr(title)}</Text>
             {channels.map((channel) => (
-              <View key={channel} style={styles.channelRow}>
-                <Text style={styles.channelLabel}>{tr(`profil.erinnerungen.kanal.${channel}`)}</Text>
+              <View key={channel} style={styles.channelCell}>
                 <Switch
                   testID={channel === 'email' ? `profil-erinnerung-${kind}` : `profil-erinnerung-${kind}-${channel}`}
                   accessibilityLabel={channel === 'email' ? tr(title) : `${tr(title)}: ${tr(`profil.erinnerungen.kanal.${channel}`)}`}
@@ -141,8 +151,8 @@ export function ProfileRemindersSection() {
               </View>
             ))}
           </View>
-        </View>
-      ))}
+        ))}
+      </View>
       {problem === null ? null : (
         <Text style={styles.error} testID={`profil-erinnerungen-${problem.channel}-${problem.reason}`} accessibilityRole="alert">
           {tr(`profil.erinnerungen.kanalProblem.${problem.channel}.${problem.reason}`)}
@@ -153,6 +163,17 @@ export function ProfileRemindersSection() {
           {error}
         </Text>
       )}
+      <Pressable accessibilityRole="button" aria-expanded={explained} onPress={() => setExplained((open) => !open)} style={styles.toggle} testID="profil-erinnerungen-erklaerung">
+        <DisclosureLabel open={explained} style={styles.label}>{tr('profil.erinnerungen.erklaerung')}</DisclosureLabel>
+      </Pressable>
+      {explained
+        ? KINDS.map(({ kind, title, description }) => (
+            <View key={kind}>
+              <Text style={styles.label}>{tr(title)}</Text>
+              <Text style={styles.description}>{tr(description)}</Text>
+            </View>
+          ))
+        : null}
     </Card>
   )
 }
@@ -160,11 +181,12 @@ export function ProfileRemindersSection() {
 function makeStyles(t: UiTheme) {
   return {
     card: { marginTop: t.space.s4, padding: t.space.s4, gap: t.space.s3 } as ViewStyle,
-    row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.space.s3 } as ViewStyle,
-    labelCol: { flex: 1, gap: t.space.s1 } as ViewStyle,
-    channels: { gap: t.space.s2, alignItems: 'flex-end' } as ViewStyle,
-    channelRow: { flexDirection: 'row', alignItems: 'center', gap: t.space.s2 } as ViewStyle,
-    channelLabel: { ...t.type.small, color: t.color.tinte2 } as TextStyle,
+    row: { flexDirection: 'row', alignItems: 'center', gap: t.space.s3, minHeight: 44, paddingVertical: t.space.s1 } as ViewStyle,
+    rowDivider: { borderTopWidth: 1, borderTopColor: t.color.linieWeich } as ViewStyle,
+    labelCol: { flex: 1, minWidth: 0 } as ViewStyle,
+    channelHead: { ...t.type.small, color: t.color.tinte2, width: CHANNEL_WIDTH, textAlign: 'center' } as TextStyle,
+    channelCell: { width: CHANNEL_WIDTH, alignItems: 'center' } as ViewStyle,
+    toggle: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' } as ViewStyle,
     title: { ...t.type.cardTitle, color: t.color.tinte } as TextStyle,
     label: { ...t.type.labelStrong, color: t.color.tinte } as TextStyle,
     description: { ...t.type.small, color: t.color.tinte2 } as TextStyle,
