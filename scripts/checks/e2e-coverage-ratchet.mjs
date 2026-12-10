@@ -48,6 +48,12 @@ function walk(dir, accept, out = []) {
   return out
 }
 
+/** Whether source text right before a ternary opens a testID's own value, not a later attribute on the same line. */
+function insideTestIdValue(before) {
+  const start = Math.max(before.lastIndexOf('testID'), before.lastIndexOf('testId'))
+  return start !== -1 && !/\s[\w-]+=\{/.test(before.slice(start))
+}
+
 /** Every testID declaration in the app: `{ id, pattern, file }`; `pattern` is a RegExp for templated ids. */
 export function collectAppTestIds(root = ROOT) {
   // The shared UI package owns the sheet, the buttons and the cards, so its testIDs count too.
@@ -69,7 +75,7 @@ export function collectAppTestIds(root = ROOT) {
     for (const m of src.matchAll(props)) add(m[1] ?? m[2] ?? m[3], file)
     // `testID: 'x'` / `testId: 'x'` inside data tables are covered by `props`; ternaries need their own pass.
     for (const m of src.matchAll(/\?\s*'([a-z0-9][a-z0-9-]+)'\s*:\s*(?:'([a-z0-9][a-z0-9-]+)'|`([^`]+)`)/g)) {
-      if (/testID|testId/.test(src.slice(Math.max(0, m.index - 80), m.index))) {
+      if (insideTestIdValue(src.slice(Math.max(0, m.index - 80), m.index))) {
         add(m[1], file)
         add(m[2] ?? m[3], file)
       }

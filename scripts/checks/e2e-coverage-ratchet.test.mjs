@@ -1,10 +1,10 @@
 // node --test scripts/checks/e2e-coverage-ratchet.test.mjs
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, statSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { artifactDir, compareToBaseline, uncoveredPairs, uncoveredTestIds, withoutExceptions } from './e2e-coverage-ratchet.mjs'
+import { artifactDir, collectAppTestIds, compareToBaseline, uncoveredPairs, uncoveredTestIds, withoutExceptions } from './e2e-coverage-ratchet.mjs'
 
 // CodeQL #134: a fixed name in the shared temp directory can be taken by another local user first.
 test('without a configured directory the gap report goes to a fresh private directory', () => {
@@ -26,6 +26,18 @@ test('without a configured directory the gap report goes to a fresh private dire
 })
 
 const e2e = (plain, templates = [], files = []) => ({ plain: new Set(plain), templates, byFile: new Map(files.map(([name, src]) => [name, { src, literals: new Set([...src.matchAll(/'([^']*)'/g)].map((m) => m[1])) }])) })
+
+test("a ternary counts as a testID only inside the testID's own value, not in a later attribute", () => {
+  const root = mkdtempSync(join(tmpdir(), 'ratchet-'))
+  try {
+    for (const dir of ['apps/mobile-web/src', 'packages/ui/src']) mkdirSync(join(root, dir), { recursive: true })
+    writeFileSync(join(root, 'apps/mobile-web/App.tsx'), "<View testID={open ? 'sheet-open' : 'sheet-closed'} />")
+    writeFileSync(join(root, 'packages/ui/src/Rail.tsx'), "<View testID={testID} aria-hidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'} />")
+    assert.deepEqual(collectAppTestIds(root).map((t) => t.id).sort(), ['sheet-closed', 'sheet-open'])
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
 
 test('a testID is covered by an exact literal, a prefix selector or a template', () => {
   const ids = [
