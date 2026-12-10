@@ -102,6 +102,8 @@ export function makeStyles(t: UiTheme) {
     padding: t.space.s3,
     borderRadius: t.radius.s,
     backgroundColor: t.color.karte,
+    borderWidth: t.space.kontur,
+    borderColor: t.color.linieWeich,
   }
   const employerPickerLabel: TextStyle = { ...t.type.small, color: t.color.tinte2, marginBottom: t.space.s2 }
   const employerChipsRow: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2 }

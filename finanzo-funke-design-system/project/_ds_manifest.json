@@ -458,7 +458,7 @@
     },
     {
       "name": "--karte",
-      "value": "#f7f7f9",
+      "value": "#ffffff",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
@@ -596,7 +596,7 @@
     },
     {
       "name": "--karte-hoch",
-      "value": "#f7f7f9",
+      "value": "#ffffff",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },

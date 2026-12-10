@@ -52,6 +52,8 @@ export function makeStyles(t: UiTheme) {
     marginBottom: t.space.s3,
     backgroundColor: t.color.karte,
     borderRadius: t.radius.m,
+    borderWidth: t.space.kontur,
+    borderColor: t.color.linieWeich,
   }
   const childHeader: ViewStyle = {
     flexDirection: 'row',
@@ -85,6 +87,8 @@ export function makeStyles(t: UiTheme) {
     marginVertical: t.space.s4,
     backgroundColor: t.color.karte,
     borderRadius: t.radius.m,
+    borderWidth: t.space.kontur,
+    borderColor: t.color.linieWeich,
   }
   const formTitle: TextStyle = {
     ...t.type.cardTitle,

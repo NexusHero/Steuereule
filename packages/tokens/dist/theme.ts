@@ -72,7 +72,7 @@ export const theme = {
   "light": {
     "color": {
       "grund": "#ffffff",
-      "karte": "#f7f7f9",
+      "karte": "#ffffff",
       "tinte": "#0f0f14",
       "tinte2": "#5c5c66",
       "linie": "#c6c6cc",
@@ -95,7 +95,7 @@ export const theme = {
       "warnWeich": "#e9e9ee",
       "fehler": "#c22a21",
       "fehlerWeich": "#fde3de",
-      "karteHoch": "#f7f7f9",
+      "karteHoch": "#ffffff",
       "flaeche": "#f0f0f3",
       "linieFeld": "#7c7c86",
       "schleier": "#0f0f14"
