@@ -311,6 +311,9 @@ describe('HistoryScreen — a year without data (ADR-0099 §1)', () => {
       }),
     )
     renderHistory()
+    // the row asks with one mark; the answers fold out on it
+    expect(screen.queryByTestId('verlauf-frage-2022')).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'Frage zu 2022 beantworten' }))
     await screen.findByTestId('verlauf-frage-2022')
     expect(text('verlauf-jahr-2022')).toBe('2022–Schon abgegeben?')
     expect(text('verlauf-jetzt')).toContain('2024: Das Finanzamt hat gekürzt')

@@ -468,8 +468,12 @@ export function makeStyles(t: UiTheme) {
     situationSlot: { flexGrow: 1, flexShrink: 1, minWidth: 0, alignItems: 'flex-start' } as ViewStyle,
     footnote: { fontFamily: t.font.text, fontSize: t.size.s, color: t.color.tinte2, textAlign: 'center', paddingBottom: t.space.s2 } as TextStyle,
     userTurn: { alignItems: 'flex-end' } as ViewStyle,
-    messageActions: { flexDirection: 'row', gap: t.space.s3, marginTop: t.space.s2 } as ViewStyle,
     messageAction: { paddingVertical: 2 } as ViewStyle,
+    // The same spot as the thumbs beside it.
+    messageSymbol: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: t.radius.pille } as ViewStyle,
+    messageActions: { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2, alignItems: 'center', marginTop: t.space.s2 } as ViewStyle,
+    legalToggle: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: t.space.s1, minHeight: 32, paddingHorizontal: t.space.s2 } as ViewStyle,
+    legalToggleText: { fontFamily: t.font.text, fontSize: t.size.s, color: t.color.tinte2 } as TextStyle,
     messageActionText: { fontFamily: t.font.text, fontSize: t.size.s, color: t.color.tinte2, fontWeight: t.weight.fett } as TextStyle,
     // Wraps in a narrow chat (beside the project list and the workbench): a row that ran on slid its last
     // switches under the workbench, out of reach (design audit #682).

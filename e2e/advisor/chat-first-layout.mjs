@@ -133,9 +133,13 @@ async function main() {
     await page.getByRole('tab', { name: 'Eule' }).click()
 
     // Row A — the chat is the page.
-    for (const id of ['eule-topbar', 'eule-topbar-title', 'eule-legal-status', 'eule-chat-main', 'advisor-empty-state', 'advisor-chat-scroll', 'advisor-chat-composer-dock']) {
+    for (const id of ['eule-topbar', 'eule-topbar-title', 'eule-legal-status-toggle', 'eule-chat-main', 'advisor-empty-state', 'advisor-chat-scroll', 'advisor-chat-composer-dock']) {
       await see(page, id, 'Row A')
     }
+    // The legal status is one mark under the chat; its sentence folds out on a tap and away again.
+    await byId(page, 'eule-legal-status-toggle').click()
+    await see(page, 'eule-legal-status', 'Row A')
+    await byId(page, 'eule-legal-status-toggle').click()
     // The project sidebar (#481) starts open beside the chat; collapsed, the chat owns the window,
     // and the choice survives a reload.
     const viewport = page.viewportSize()

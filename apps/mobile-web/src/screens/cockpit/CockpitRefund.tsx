@@ -11,7 +11,8 @@ import { isLongHeroFigure, isLongHeroMiddle, makeStyles } from './CockpitScreen.
 import { dismissEffect, observeMidpoint, type Effect } from './effectMemory'
 import { effectText, estimateMissingItems, missingItemText, refundText } from './cockpitFormat'
 import { resultFigure, type ResultSide } from '../shared/resultFigure'
-import { Bullet } from '../shared/Glyphs'
+import { Bullet, DisclosureLabel } from '../shared/Glyphs'
+import { Icon } from '../../icons/Icon'
 
 interface RefundProps {
   readonly year: number
@@ -55,15 +56,34 @@ export function Refund({ year, hideRange = false, partnerName, onOpenMissing }: 
         )
       })}
       {estimate?.kind === 'spanne' && estimate.churchTaxOpen ? (
-        <Text style={styles.refundLater} testID="cockpit-kirchensteuer-offen">
-          {estimate.churchTax?.kind === 'offen' && estimate.churchTax.reason
-            ? tr(`cockpit.erstattung.kirchensteuerOffen.${estimate.churchTax.reason}`)
-            : tr('cockpit.erstattung.kirchensteuer')}
-        </Text>
+        <ChurchTaxNote
+          text={
+            estimate.churchTax?.kind === 'offen' && estimate.churchTax.reason
+              ? tr(`cockpit.erstattung.kirchensteuerOffen.${estimate.churchTax.reason}`)
+              : tr('cockpit.erstattung.kirchensteuer')
+          }
+        />
       ) : null}
       {estimate?.kind === 'spanne' && estimate.churchTax?.kind === 'spanne' && estimate.churchTax.capOnApplication ? (
         <Text style={styles.refundLater} testID="cockpit-kirchensteuer-kappung">{tr('cockpit.erstattung.kirchensteuerKappung')}</Text>
       ) : null}
+    </>
+  )
+}
+
+/** That the church tax is not in the estimate yet is one short line; why, and what to do, folds out on a tap. */
+function ChurchTaxNote({ text }: { readonly text: string }) {
+  const t = useTheme()
+  const styles = makeStyles(t)
+  const { t: tr } = useTranslation(APP_NS)
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen((v) => !v)} style={styles.churchNote} testID="cockpit-kirchensteuer-hinweis">
+        <Icon name="info" size={16} />
+        <DisclosureLabel open={open} style={styles.churchNoteLabel}>{tr('cockpit.erstattung.kirchensteuerKurz')}</DisclosureLabel>
+      </Pressable>
+      {open ? <Text style={styles.refundLater} testID="cockpit-kirchensteuer-offen">{text}</Text> : null}
     </>
   )
 }

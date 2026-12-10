@@ -512,7 +512,7 @@ describe('CockpitScreen — ways in', () => {
       // With the steps known, the progress line is the only count of what is left.
       expect(screen.queryByText(/Fragen? offen/)).toBeNull()
       expect(screen.getByTestId('cockpit-kachel-lebenslagen-status').textContent).toBe('Betrag offen')
-      expect(screen.getByTestId('cockpit-kachel-einkuenfte-status').textContent).toBe('Offen')
+      expect(screen.getByTestId('cockpit-kachel-einkuenfte-status').getAttribute('aria-label')).toBe('Offen')
 
       const nextButton = await screen.findByTestId('cockpit-weiter')
       expect(nextButton.textContent).toContain('Nächster Schritt: Weitere Einkünfte')
@@ -818,6 +818,9 @@ describe('CockpitScreen — die voraussichtliche Erstattung als ehrliche Spanne 
 
     expect(await screen.findByText('Voraussichtliche Nachzahlung')).toBeTruthy()
     expect(screen.getByTestId('cockpit-erstattung').textContent).toMatch(/20\.400\s*–\s*21\.200\s*€/)
+    // one short line says it; the sentence folds out on a tap
+    expect(screen.queryByText('Kirchensteuer ist in der Schätzung noch nicht enthalten.')).toBeNull()
+    fireEvent.click(screen.getByText('Kirchensteuer noch nicht eingerechnet'))
     expect(screen.getByText('Kirchensteuer ist in der Schätzung noch nicht enthalten.')).toBeTruthy()
   })
 
@@ -830,6 +833,7 @@ describe('CockpitScreen — die voraussichtliche Erstattung als ehrliche Spanne 
     )
     renderCockpit()
 
+    fireEvent.click(await screen.findByTestId('cockpit-kirchensteuer-hinweis'))
     expect(
       await screen.findByText('Kirchensteuer offen: Trag die einbehaltene Kirchensteuer (Zeile 6) aus der Lohnsteuerbescheinigung ein.'),
     ).toBeTruthy()

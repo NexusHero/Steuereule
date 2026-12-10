@@ -49,6 +49,7 @@ async function commuteMask(page, c) {
   if (c.vacationDays !== undefined) await fill(page, 'arbeitstage-urlaub', c.vacationDays)
   if (c.sickDays !== undefined) await fill(page, 'arbeitstage-krank', c.sickDays)
   if (c.homeOfficeDays !== undefined) await fill(page, 'arbeitstage-homeoffice', c.homeOfficeDays)
+  if (c.region) await click(page, 'feiertage-region-auswahl')
   if (c.region) await click(page, `feiertage-region-${c.region}`)
   await fill(page, 'arbeitstage-km', c.oneWayKm)
   if (c.transport) await click(page, `arbeitstage-transport-${c.transport}`)
