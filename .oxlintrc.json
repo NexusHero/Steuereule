@@ -30,6 +30,10 @@
       {
         "paths": [
           {
+            "name": "react-native-svg/css",
+            "message": "Not used on purpose: it is the only code that reaches css-select and css-what, whose open advisories (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff) cannot be fixed below react-native-svg. Render SVG with the components of react-native-svg."
+          },
+          {
             "name": "better-auth/react",
             "importNames": ["createAuthClient"],
             "message": "Construct the auth client only in apps/mobile-web/src/auth/auth-client.ts; import it from there."

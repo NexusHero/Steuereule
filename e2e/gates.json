@@ -495,6 +495,7 @@
         "node --test e2e/harness/ports.test.mjs",
         "node --test e2e/harness/page-traffic.test.mjs",
         "node --test scripts/ci/pull-image.test.mjs",
+        "node --test scripts/ci/gh-api-retry.test.mjs",
         "node --test e2e/harness/mailpit.test.mjs",
         "node --test e2e/harness/stack-exec.test.mjs",
         "node --test e2e/scenarios/scenario-groups.test.mjs",
