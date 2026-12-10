@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { theme as tokens, type ThemeMode, type RnShadow } from '@steuereule/tokens'
-import { TYPE, layoutFor, type LayoutRoles, type TypeRole } from './roles'
+import { TYPE, layoutBesideNavigation, layoutFor, type LayoutRoles, type TypeRole } from './roles'
 import type { TextStyle } from 'react-native'
 
 type ColorKey = keyof (typeof tokens)['light']['color']
@@ -75,5 +75,16 @@ export function raised(t: UiTheme): UiTheme {
 export function RaisedSurface({ children }: { readonly children: ReactNode }) {
   const t = useContext(ThemeContext)
   const value = useMemo(() => raised(t), [t])
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+}
+
+/**
+ * The screens beside the side navigation: their reading column starts on the overview's edge (see
+ * `layoutBesideNavigation`). `room` is null while there is no rail (a phone's bar); the wrapper stays in the
+ * tree either way, so a window crossing the breakpoint does not remount the screens.
+ */
+export function BesideNavigation({ room, children }: { readonly room: number | null; readonly children: ReactNode }) {
+  const t = useContext(ThemeContext)
+  const value = useMemo(() => (room === null ? t : { ...t, layout: layoutBesideNavigation(t.layout, room) }), [t, room])
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
