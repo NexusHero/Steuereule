@@ -2613,6 +2613,7 @@
       "schliessen": "Hide this note"
     },
     "stammdatenErgaenzen": "Complete the details for your return · {{anzahl}} missing",
+    "stammdatenErgaenzenKurz": "Complete the details for your return",
     "stammdatenVollstaendig": "Details for your return complete",
     "stammdatenKurz": {
       "fehlen_one": "missing",
