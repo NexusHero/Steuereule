@@ -10,7 +10,7 @@ const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'rerun-unacquired.s
 const NOT_ACQUIRED = 'The job was not acquired by Runner of type hosted even after multiple attempts'
 
 /** Runs the script against a `gh` that knows the failed jobs of the run and the annotation of each. */
-function call({ attempt = '1', annotations }) {
+function call({ attempt = '1', annotations, run = 'o/r feat/x abc123', tip = 'abc123' }) {
   const dir = mkdtempSync(join(tmpdir(), 'rerun-unacquired-'))
   const calls = join(dir, 'calls')
   writeFileSync(calls, '')
@@ -19,15 +19,16 @@ function call({ attempt = '1', annotations }) {
     .join('\n')
   writeFileSync(
     join(dir, 'gh'),
-    `#!/usr/bin/env bash\necho "$*" >> "${calls}"\ncase "$*" in\n  *"/attempts/${attempt}/jobs"*) printf '%s\\n' ${Object.keys(annotations).join(' ')} ;;\n${cases}\nesac\n`,
+    `#!/usr/bin/env bash\necho "$*" >> "${calls}"\ncase "$*" in\n  *"actions/runs/77 "*) echo "${run}" ;;\n  *"/branches/"*) ${tip === null ? 'exit 1' : `echo "${tip}"`} ;;\n  *"/attempts/${attempt}/jobs"*) printf '%s\\n' ${Object.keys(annotations).join(' ')} ;;\n${cases}\nesac\n`,
   )
   chmodSync(join(dir, 'gh'), 0o755)
-  const run = spawnSync('bash', [SCRIPT, '77', attempt], {
+  const result = spawnSync('bash', [SCRIPT, '77', attempt], {
     env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, REPO: 'o/r', GH_API_WAIT_SECONDS: '0' },
     encoding: 'utf8',
   })
   const reruns = readFileSync(calls, 'utf8').split('\n').filter((line) => line.startsWith('run rerun'))
-  return { status: run.status, stdout: run.stdout, reruns }
+  const branchReads = readFileSync(calls, 'utf8').split('\n').filter((line) => line.includes('/branches/'))
+  return { status: result.status, stdout: result.stdout, reruns, branchReads }
 }
 
 test('a job that never got a runner starts the failed jobs of the run again', () => {
@@ -56,4 +57,27 @@ test('the third attempt is the last', () => {
   assert.equal(run.status, 0)
   assert.deepEqual(run.reruns, [])
   assert.match(run.stdout, /attempt 3 of 3/)
+})
+
+test('a run whose commit is no longer the newest of its branch is left as it is', () => {
+  // Starting it again would take the ref's concurrency group and cancel the run of the newer commit.
+  const run = call({ annotations: { 12: NOT_ACQUIRED }, run: 'o/r feat/x abc123', tip: 'def456' })
+  assert.equal(run.status, 0)
+  assert.deepEqual(run.reruns, [])
+  assert.match(run.stdout, /abc123, but feat\/x is at def456/)
+  assert.match(run.branchReads[0], /repos\/o\/r\/branches\/feat\/x/)
+})
+
+test('a run whose branch is gone is left as it is', () => {
+  const run = call({ annotations: { 12: NOT_ACQUIRED }, tip: null })
+  assert.equal(run.status, 0)
+  assert.deepEqual(run.reruns, [])
+  assert.match(run.stdout, /is at no commit/)
+})
+
+test('a run from a fork is left as it is: its branch cannot be read here', () => {
+  const run = call({ annotations: { 12: NOT_ACQUIRED }, run: 'someone/r feat/x abc123' })
+  assert.equal(run.status, 0)
+  assert.deepEqual(run.reruns, [])
+  assert.deepEqual(run.branchReads, [])
 })
