@@ -89,11 +89,14 @@ chmod -R a+rwX "$ZAP_WRK"
 # ZAP_AUTH_HEADER and ZAP_AUTH_HEADER_VALUE: ZAP itself sets this header on every request it sends
 # (HttpSenderAuthHeaderListener; every request goes to localhost here). The Origin header, a replacer rule, lets
 # state-changing requests past the origin check, as the web app's own requests are.
+# Pulled with retries: a registry that hiccups must not fail the scan (pull-image.sh).
+ZAP_IMAGE='ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c'
+scripts/ci/pull-image.sh "$ZAP_IMAGE"
 docker run --rm --network host \
   -v "$ZAP_WRK:/zap/wrk:rw" \
   -e ZAP_AUTH_HEADER=Cookie \
   -e ZAP_AUTH_HEADER_VALUE="$cookie" \
-  ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+  "$ZAP_IMAGE" \
   zap-api-scan.py -t /zap/wrk/openapi.json -f openapi -O "$API" -P "$ZAP_PORT" -I \
   -r zap-authenticated-report.html -J zap-api-authenticated.json \
   -z "-config replacer.full_list(0).description=origin -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Origin -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=$WEB" \

@@ -9,6 +9,7 @@ import { fail, waitForBucketHeadroom } from '../../harness/rate-limit.mjs'
 import { skipSplash } from '../../harness/flows.mjs'
 import { verifyEmailSql, whereEmail } from '../../harness/email-hash.mjs'
 import { estimateProblem } from './estimate-text.mjs'
+import { snapshotPage } from '../../harness/failure-snapshot.mjs'
 
 const require = createRequire(import.meta.url)
 const { PDFDocument } = require('../../../apps/api/node_modules/pdf-lib')
@@ -508,6 +509,11 @@ export async function runStandaloneScenario(title, fn) {
     console.log(`PASS: ${title}`)
     console.log('='.repeat(80) + '\n')
   } catch (error) {
+    // The scenario leaves its contexts open on a failure: every page still open is recorded (URL, text,
+    // screenshot, what the network was doing), in the log and in the artifact of the job.
+    for (const [contextIndex, context] of browser.contexts().entries()) {
+      for (const [pageIndex, page] of context.pages().entries()) await snapshotPage(page, 'scenario', `context${contextIndex}-page${pageIndex}`)
+    }
     fail(`${title} failed: ${error.message}\n${error.stack}`)
   } finally {
     await closeBrowser(browser)

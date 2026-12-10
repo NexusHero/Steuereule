@@ -10,6 +10,7 @@ set -euo pipefail
 
 : "${DATABASE_URL:?DATABASE_URL must point at the migrated database}"
 PG_IMAGE="${PG_IMAGE:-postgres:16}"
+"$(dirname "$0")/pull-image.sh" "$PG_IMAGE"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
