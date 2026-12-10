@@ -4,6 +4,7 @@
 # hosted even after multiple attempts“, „… repeatedly failed to be acquired“). No step ran, so the red check
 # says nothing about the commit (2026-12-10: the iOS build in 20 of 40 runs, the vordrucke job on main).
 # A job that ran and failed carries no such annotation and is never started again by this script alone.
+# A run whose commit is no longer the newest of its branch is not started again either (see below).
 #
 # Usage: REPO=owner/name scripts/ci/rerun-unacquired.sh <run id> <attempt of that run>
 # MAX_ATTEMPTS (default 3) bounds it: a runner shortage that lasts leaves the check red.
@@ -34,5 +35,21 @@ if [[ "$unacquired" -eq 0 ]]; then
   echo "Every job of run $run_id got a runner; nothing to start again."
   exit 0
 fi
+# Only the newest commit of a branch is started again. The CI workflows share one concurrency group per ref
+# and cancel what is in progress: a run of an older commit that starts again takes that group and cancels the
+# run of the commit that replaced it (2026-12-10, PR 692: the rerun of f8db695d cancelled every job of 735ed99f).
+read -r head_repo head_branch head_sha < <("$api" "repos/$REPO/actions/runs/$run_id" \
+  --jq '[.head_repository.full_name // "-", .head_branch // "-", .head_sha] | join(" ")')
+if [[ "$head_repo" != "$REPO" ]]; then
+  echo "Run $run_id is of $head_repo; whether its commit is still the newest cannot be read here. Not starting it again."
+  exit 0
+fi
+# A branch that is gone has no newest commit: the read fails and the run is left as it is.
+tip="$("$api" "repos/$REPO/branches/$head_branch" --jq '.commit.sha' 2>/dev/null || true)"
+if [[ "$tip" != "$head_sha" ]]; then
+  echo "Run $run_id is of $head_sha, but $head_branch is at ${tip:-no commit}; a newer run has its place. Not starting it again."
+  exit 0
+fi
+
 gh run rerun "$run_id" --repo "$REPO" --failed
 echo "Started the failed jobs of run $run_id again (attempt $((attempt + 1)) of $max_attempts)."
