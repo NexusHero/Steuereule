@@ -232,6 +232,8 @@ export function makeStyles(t: UiTheme) {
     } as TextStyle,
     diffBox: {
       backgroundColor: t.color.karte,
+      borderWidth: t.space.kontur,
+      borderColor: t.color.linieWeich,
       borderRadius: t.radius.s,
       padding: t.space.s3,
       marginBottom: t.space.s2,

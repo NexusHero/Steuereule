@@ -39,10 +39,14 @@ describe.each(['light', 'dark'] as const satisfies readonly ThemeMode[])('the su
     expect(screen.getByTestId('ground').textContent).toBe(`${panel} ${panel}`)
   })
 
-  it('a card inside it stands off the panel', () => {
+  it('a card inside it stands off the panel: by its hairline in light mode, by a lighter surface in dark mode', () => {
     open()
-    expect(getComputedStyle(screen.getByTestId('card')).backgroundColor).toBe(rgb(c.karteHoch))
-    expect(c.karteHoch).not.toBe(panel)
+    const card = getComputedStyle(screen.getByTestId('card'))
+    expect(card.backgroundColor).toBe(rgb(c.karteHoch))
+    expect(card.borderTopColor).toBe(rgb(c.linieWeich))
+    expect(parseFloat(card.borderTopWidth)).toBeGreaterThan(0)
+    if (mode === 'dark') expect(c.karteHoch).not.toBe(panel)
+    else expect(c.linieWeich).not.toBe(panel)
   })
 
   it('the veil behind it is never lighter than the page', () => {

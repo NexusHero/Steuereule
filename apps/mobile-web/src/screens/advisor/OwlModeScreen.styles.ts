@@ -261,6 +261,8 @@ export function makeStyles(t: UiTheme) {
       padding: t.space.s5,
       borderRadius: t.radius.m,
       backgroundColor: t.color.karte,
+      borderWidth: t.space.kontur,
+      borderColor: t.color.linieWeich,
       alignItems: 'center',
       marginVertical: t.space.s4,
     } as ViewStyle,
