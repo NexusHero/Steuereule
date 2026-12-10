@@ -44,7 +44,6 @@ export function tileStyles(t: UiTheme) {
     ...t.type.itemTitle,
     color: t.color.tinte,
   }
-  const formular: TextStyle = { ...t.type.meta, color: t.color.tinte2 }
   const statusPillBase: ViewStyle = {
     flexDirection: 'row',
     alignItems: 'center',
@@ -69,7 +68,6 @@ export function tileStyles(t: UiTheme) {
     tileHeaderRow,
     title,
     titleDone,
-    formular,
     statusPillBase,
     statusPillDone,
     statusPillOpen,

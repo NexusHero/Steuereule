@@ -112,9 +112,6 @@ export function CockpitPartnerSection({ year, partnerName, enabled, crossBorder 
                     </Text>
                   </View>
                 </View>
-                <Text style={styles.formular} testID={`${item.testId}-formular`}>
-                  {tr(item.titleKey.replace(/\.titel$/, '.formular'))}
-                </Text>
               </Card>
             </Pressable>
           )

@@ -112,12 +112,11 @@ async function main() {
     // Bounded digits: the count is small, and an open-ended \d+ on both sides can backtrack.
     if (!/^\d{1,3} von \d{1,3} Schritt(?:en)? erledigt$/.test(progress.trim())) fail(`the progress line should count the steps, it says "${progress}"`)
     await see('cockpit-bereich-pflicht')
-    if (!/^\d{1,3} offen$/.test((await byId('cockpit-bereich-pflicht-anzahl').innerText()).trim())) fail('the „Pflicht“ group should say how many areas are open')
     await see('cockpit-bereich-erledigt')
-    if ((await byId('cockpit-bereich-erledigt-anzahl').innerText()).trim() !== '1') fail('exactly the way to work is done and belongs under „Erledigt“')
-    if ((await byId('cockpit-kachel-arbeitsweg-status').innerText()).trim() !== 'Erledigt') fail('the done tile keeps its status')
-    await see('cockpit-abgabe-offen')
-    console.log(`[${TAG}] ✅ Cockpit — "${progress.trim()}", groups „Pflicht“ and „Erledigt“, open steps on the submission tile`)
+    if ((await page.locator('[data-testid$="-status"][aria-label="Erledigt"]').count()) !== 1) fail('exactly the way to work is done and belongs under „Erledigt“')
+    if ((await byId('cockpit-kachel-arbeitsweg-status').getAttribute('aria-label')) !== 'Erledigt') fail('the done tile keeps its status')
+    await see('cockpit-abgabe-vorbereiten')
+    console.log(`[${TAG}] ✅ Cockpit — "${progress.trim()}", groups „Pflicht“ and „Erledigt“`)
 
     await see('cockpit-belege-eingang')
     if (!(await byId('cockpit-belege-eingang').innerText()).includes('2 Belege')) fail('the cockpit should say that two documents wait')

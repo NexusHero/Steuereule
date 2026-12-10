@@ -22,7 +22,6 @@ export interface CockpitScreenProps {
   readonly onOpenKinder?: () => void
   /** Opens the official Vordrucke on their own screen. */
   readonly onOpenOfficialForm?: (year: number) => void
-  readonly onOpenOwlMode?: (year: number) => void
   /** Opens the Belege tab: the cockpit says how many documents wait there. */
   readonly onOpenReceipts?: () => void
   readonly onOpenPrintout?: (year: number) => void
@@ -79,7 +78,6 @@ export interface CockpitEmptyProps {
   readonly onOpenCapital: () => void
   readonly onOpenRental: () => void
   readonly onOpenKinder?: () => void
-  readonly onOpenOwlMode?: () => void
   readonly onOpenPrintout?: () => void
   readonly onOpenOfficialForm?: () => void
   readonly bp: Breakpoint

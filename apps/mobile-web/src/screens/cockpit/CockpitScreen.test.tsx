@@ -77,7 +77,6 @@ function renderCockpit(opts: {
   onOpenInterview?: () => void
   onOpenKinder?: () => void
   onOpenOfficialForm?: (year: number) => void
-  onOpenOwlMode?: (year: number) => void
   onOpenPrintout?: (year: number) => void
   onOpenSubmission?: (year: number) => void
   onOpenConfirmation?: (year: number) => void
@@ -95,7 +94,6 @@ function renderCockpit(opts: {
       onOpenInterview={opts.onOpenInterview ?? (() => {})}
       {...(opts.onOpenKinder ? { onOpenKinder: opts.onOpenKinder } : {})}
       {...(opts.onOpenOfficialForm ? { onOpenOfficialForm: opts.onOpenOfficialForm } : {})}
-      {...(opts.onOpenOwlMode ? { onOpenOwlMode: opts.onOpenOwlMode } : {})}
       {...(opts.onOpenPrintout ? { onOpenPrintout: opts.onOpenPrintout } : {})}
       {...(opts.onOpenSubmission ? { onOpenSubmission: opts.onOpenSubmission } : {})}
       {...(opts.onOpenConfirmation ? { onOpenConfirmation: opts.onOpenConfirmation } : {})}
@@ -136,7 +134,6 @@ describe('CockpitScreen', () => {
     renderCockpit()
 
     expect(await screen.findByText('Noch offen')).toBeTruthy()
-    expect(screen.getByText('2 Posten offen')).toBeTruthy()
     expect(screen.queryByText('0–120 €')).toBeNull()
   })
 
@@ -178,11 +175,12 @@ describe('CockpitScreen', () => {
     expect(screen.queryByText('0 Fragen offen')).toBeNull()
   })
 
-  it('shows the "N Posten offen" line from the spanne', async () => {
+  it('leaves the open items to the Herkunft instead of counting them a second time', async () => {
     mockCockpit(LOADED_SUMMARY)
     renderCockpit()
 
-    expect(await screen.findByText('2 Posten offen')).toBeTruthy()
+    expect(await screen.findByText('6 Fragen offen')).toBeTruthy()
+    expect(screen.queryByText('2 Posten offen')).toBeNull()
   })
 
   it('reveals provenance (Herkunft) on tap, consistent with the shown range', async () => {
@@ -436,33 +434,13 @@ describe('CockpitScreen — Formular-Ausdruck entry (ADR-0050)', () => {
   })
 })
 
-describe('CockpitScreen — Kinder & Eulen-Modus entries', () => {
+describe('CockpitScreen — ways in', () => {
   it('opens Kinder screen when clicked', async () => {
     mockCockpit(LOADED_SUMMARY)
     const onOpenKinder = vi.fn()
     renderCockpit({ onOpenKinder })
     fireEvent.click(await screen.findByTestId('cockpit-kinder'))
     expect(onOpenKinder).toHaveBeenCalled()
-  })
-
-  it('opens Eulen-Modus screen with current tax year when clicked', async () => {
-    mockCockpit(LOADED_SUMMARY)
-    const onOpenOwlMode = vi.fn()
-    renderCockpit({ onOpenOwlMode })
-    fireEvent.click(await screen.findByTestId('cockpit-eulen-modus'))
-    expect(onOpenOwlMode).toHaveBeenCalledWith(TAX_YEAR)
-  })
-
-  // Advice up front: the owl advisor card sits right under the next step, above the ghost
-  // buttons — not as the last of them. Its button is `leise`, so the screen keeps one primary.
-  it('shows the owl advisor card above the secondary checks', async () => {
-    mockCockpit(LOADED_SUMMARY)
-    renderCockpit({ onOpenOwlMode: vi.fn() })
-    const card = await screen.findByTestId('cockpit-berater')
-    expect(card.querySelector('[data-testid="owl-mark-tinte"]')).not.toBeNull()
-    expect(card.textContent).toContain('Hinweise der Eule')
-    const check = screen.getByText('Bescheid prüfen')
-    expect(card.compareDocumentPosition(check) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   describe('"Weiter mit deinem Weg" — the way back into the path once the three questions are answered (guest)', () => {
@@ -528,9 +506,11 @@ describe('CockpitScreen — Kinder & Eulen-Modus entries', () => {
       const onOpenTile = vi.fn()
       renderCockpit({ isSignedIn: true, onOpenTile })
 
-      expect((await screen.findByTestId('cockpit-kachel-lstb-status')).textContent).toBe('Erledigt')
+      expect((await screen.findByTestId('cockpit-kachel-lstb-status')).getAttribute('aria-label')).toBe('Erledigt')
       // The progress bar has a name of its own (WCAG 4.1.2, axe aria-progressbar-name).
       expect(screen.getByTestId('cockpit-fortschritt').getAttribute('aria-label')).toMatch(/von \d+ Schritten erledigt/)
+      // With the steps known, the progress line is the only count of what is left.
+      expect(screen.queryByText(/Fragen? offen/)).toBeNull()
       expect(screen.getByTestId('cockpit-kachel-lebenslagen-status').textContent).toBe('Betrag offen')
       expect(screen.getByTestId('cockpit-kachel-einkuenfte-status').textContent).toBe('Offen')
 
@@ -601,9 +581,9 @@ describe('CockpitScreen — Kinder & Eulen-Modus entries', () => {
       renderCockpit({ isSignedIn: true, onOpenTile: vi.fn(), onOpenSubmission })
 
       await waitFor(() => {
-        expect(screen.getByTestId('cockpit-kachel-rente-status').textContent).toBe('Erledigt')
-        expect(screen.getByTestId('cockpit-kachel-einkuenfte-status').textContent).toBe('Erledigt')
-        expect(screen.getByTestId('cockpit-kachel-sonderausgaben-status').textContent).toBe('Erledigt')
+        expect(screen.getByTestId('cockpit-kachel-rente-status').getAttribute('aria-label')).toBe('Erledigt')
+        expect(screen.getByTestId('cockpit-kachel-einkuenfte-status').getAttribute('aria-label')).toBe('Erledigt')
+        expect(screen.getByTestId('cockpit-kachel-sonderausgaben-status').getAttribute('aria-label')).toBe('Erledigt')
         expect(screen.getByTestId('cockpit-weiter').textContent).toContain('Nächster Schritt: Abgabe vorbereiten')
       })
       expect(screen.queryByTestId('cockpit-kachel-lstb')).toBeNull()
@@ -622,8 +602,9 @@ describe('CockpitScreen — Kinder & Eulen-Modus entries', () => {
 
       const subTile = await screen.findByTestId('cockpit-abgabe-vorbereiten')
       expect(subTile.textContent).toContain('Abgabe vorbereiten')
-      // K2: for the running year the entry says up front when filing opens.
-      expect(subTile.textContent).toContain('Abgeben kannst du ab Januar 2027.')
+      // K2: the notice at the top says when filing opens; the entry does not repeat it, nor the steps left.
+      expect(subTile.textContent).toBe('Abgabe vorbereiten')
+      expect(screen.getByTestId('cockpit-laufendes-jahr').textContent).toContain('ab Januar 2027')
       fireEvent.click(subTile)
       expect(onOpenSubmission).toHaveBeenCalledWith(TAX_YEAR)
     })

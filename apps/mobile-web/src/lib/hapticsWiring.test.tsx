@@ -111,7 +111,7 @@ describe('app haptics integration (Slice 7)', () => {
     await act(async () => {
       await queryClient.invalidateQueries()
     })
-    await waitFor(() => expect(screen.getByTestId('cockpit-kachel-lstb-status').textContent).toBe('Erledigt'))
+    await waitFor(() => expect(screen.getByTestId('cockpit-kachel-lstb-status').getAttribute('aria-label')).toBe('Erledigt'))
     await waitFor(() => expect(hapticSpies.hapticSuccess).toHaveBeenCalledOnce())
 
     // Switching tax year triggers hapticSelection (and does NOT falsely fire hapticSuccess).

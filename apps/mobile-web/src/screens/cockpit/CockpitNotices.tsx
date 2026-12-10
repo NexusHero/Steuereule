@@ -109,6 +109,11 @@ export function EuleBannerNotice() {
   )
 }
 
+/** Whether something waits for the user's confirmation, or a task of the assistant is open. */
+export function hasConfirmationNotice(annexes: readonly AnnexConfirmationDto[] | null, taskCount: number): boolean {
+  return taskCount > 0 || (annexes ?? []).some((a) => a.unconfirmed > 0)
+}
+
 interface ConfirmationNoticeProps {
   readonly annexes: readonly AnnexConfirmationDto[] | null
   /** Open tasks the user's assistant left (#547); the confirmation screen lists them. */
@@ -122,7 +127,7 @@ export function ConfirmationNotice({ annexes, taskCount, status, onOpenConfirmat
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
   const open = (annexes ?? []).filter((a) => a.unconfirmed > 0)
-  if (open.length === 0 && taskCount === 0) return null
+  if (!hasConfirmationNotice(annexes, taskCount)) return null
   const sum = status.kind === 'spanne' ? (status.unconfirmedSum ?? 0) : 0
 
   return (

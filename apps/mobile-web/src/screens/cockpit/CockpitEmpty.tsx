@@ -3,16 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { Button, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './CockpitScreen.styles'
-import { WageTaxAllowanceNotice } from '../shared/WageTaxAllowanceNotice'
-import { YearPreviewHint } from '../shared/YearPreviewHint'
-import { isRunningTaxYear } from '../../config/taxYear'
 import { Appbar, ProgressLine, YearNotices } from './CockpitHeader'
 import { EuleBannerNotice } from './CockpitNotices'
 import { CockpitWorkArea, SecondaryActions } from './CockpitWorkArea'
+import { CockpitNoticeStack } from './CockpitNoticeStack'
 import type { CockpitEmptyProps } from './cockpitTypes'
 
 export function CockpitEmpty(props: CockpitEmptyProps) {
-  const { year, onYearChange, refresh, isRefreshing, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenOfficialForm, deadlineAnswers, deadlineFacts, wageTaxAllowance, progress, bp } = props
+  const { year, onYearChange, refresh, isRefreshing, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenOfficialForm, deadlineAnswers, deadlineFacts, progress, bp } = props
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
@@ -24,10 +22,7 @@ export function CockpitEmpty(props: CockpitEmptyProps) {
     >
       <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
       <YearNotices year={year} answers={deadlineAnswers} facts={deadlineFacts} />
-      <WageTaxAllowanceNotice year={year} allowance={wageTaxAllowance} />
       <EuleBannerNotice />
-      {/* ADR-0129: a running year with nothing entered yet is where last year's values say the most. */}
-      {props.isSignedIn && props.onOpenYearPreview && isRunningTaxYear(year) ? <YearPreviewHint taxYear={year} onOpen={props.onOpenYearPreview} /> : null}
       <View style={styles.emptyBlock}>
         <Text style={styles.heading}>{tr('cockpit.empty.heading')}</Text>
         <ProgressLine progress={progress} />
@@ -45,7 +40,8 @@ export function CockpitEmpty(props: CockpitEmptyProps) {
           {tr('cockpit.elsterHinweis')}
         </Text>
       ) : null}
-      <CockpitWorkArea {...props} owlTestID="cockpit-empty-eulen-modus" />
+        <CockpitNoticeStack {...props} />
+        <CockpitWorkArea {...props} />
         <SecondaryActions
           tileFacts={tileFacts}
           onOpenAssessment={onOpenAssessment}

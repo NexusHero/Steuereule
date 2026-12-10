@@ -31,7 +31,6 @@
   "src/screens/cockpit/CockpitHeader.tsx -> src/screens/deadlines/DeadlinesBanner.tsx",
   "src/screens/cockpit/CockpitNotices.tsx -> src/screens/advisor/CopilotBridgeProvider.tsx",
   "src/screens/cockpit/CockpitTiles.tsx -> src/screens/funnel/KontoWandScreen.tsx",
-  "src/screens/cockpit/CockpitWorkArea.tsx -> src/screens/advisor/OwlAdvisorCard.tsx",
   "src/screens/cockpit/cockpitTypes.ts -> src/screens/funnel/KontoWandScreen.tsx",
   "src/screens/cockpit/cockpitTypes.ts -> src/screens/strom/stromPlan.ts",
   "src/screens/cockpit/tiles.ts -> src/screens/funnel/KontoWandScreen.tsx",
