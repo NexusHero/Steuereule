@@ -43,9 +43,9 @@ export function makeStyles(t: UiTheme) {
       paddingVertical: t.space.s2,
       paddingHorizontal: t.space.s3,
       borderRadius: t.radius.pille,
-      backgroundColor: t.color.karte,
+      backgroundColor: t.color.flaeche,
       borderWidth: 1,
-      borderColor: controlLine(t),
+      borderColor: t.color.linie,
     } as ViewStyle,
     quickChipText: {
       flexShrink: 1,
@@ -134,7 +134,7 @@ export function makeStyles(t: UiTheme) {
     choicesCaption: {
       fontFamily: t.font.text,
       fontWeight: t.weight.fett,
-      fontSize: t.size.xs,
+      fontSize: t.size.s,
       color: t.color.tinte2,
       marginBottom: t.space.s2,
     } as TextStyle,
@@ -149,9 +149,9 @@ export function makeStyles(t: UiTheme) {
       paddingVertical: t.space.s2,
       paddingHorizontal: t.space.s3,
       borderRadius: t.radius.pille,
-      backgroundColor: t.color.grund,
+      backgroundColor: t.color.flaeche,
       borderWidth: 1,
-      borderColor: controlLine(t),
+      borderColor: t.color.linie,
     } as ViewStyle,
     choicePillText: {
       flexShrink: 1,
@@ -285,8 +285,8 @@ export function makeStyles(t: UiTheme) {
       paddingHorizontal: t.space.s2,
       borderRadius: t.radius.s,
       borderWidth: 1,
-      borderColor: controlLine(t),
-      backgroundColor: t.color.karte,
+      borderColor: t.color.linie,
+      backgroundColor: t.color.flaeche,
     } as ViewStyle,
     undoButtonText: {
       fontFamily: t.font.text,
@@ -307,13 +307,13 @@ export function makeStyles(t: UiTheme) {
       paddingHorizontal: t.space.s2,
       borderRadius: t.radius.s,
       borderWidth: 1,
-      borderColor: controlLine(t),
-      backgroundColor: t.color.karte,
+      borderColor: t.color.linie,
+      backgroundColor: t.color.flaeche,
     } as ViewStyle,
     inspectMaskText: {
       fontFamily: t.font.text,
       fontWeight: t.weight.fett,
-      fontSize: t.size.xs,
+      fontSize: t.size.s,
       color: t.color.tinte,
     } as TextStyle,
     twoPathsContainer: {
@@ -332,13 +332,13 @@ export function makeStyles(t: UiTheme) {
     evidenceHintText: {
       fontFamily: t.font.text,
       fontWeight: t.weight.fett,
-      fontSize: t.size.xs,
+      fontSize: t.size.s,
       color: t.color.warn,
       marginBottom: 4,
     } as TextStyle,
     streamStepText: {
       fontFamily: t.font.text,
-      fontSize: t.size.xs,
+      fontSize: t.size.s,
       color: t.color.tinte2,
       marginTop: 4,
     } as TextStyle,
@@ -425,7 +425,7 @@ export function makeStyles(t: UiTheme) {
     lawModalLink: {
       fontFamily: t.font.text,
       fontWeight: t.weight.fett,
-      fontSize: t.size.xs,
+      fontSize: t.size.s,
       color: t.color.tinte,
     } as TextStyle,
     inputRow: {
@@ -466,11 +466,11 @@ export function makeStyles(t: UiTheme) {
     quickChipMore: { minHeight: 36, justifyContent: 'center', paddingHorizontal: t.space.s3 } as ViewStyle,
     quickChipMoreText: { fontFamily: t.font.text, fontWeight: t.weight.fett, fontSize: t.size.s, color: t.color.tinte2 } as TextStyle,
     situationSlot: { flexGrow: 1, flexShrink: 1, minWidth: 0, alignItems: 'flex-start' } as ViewStyle,
-    footnote: { fontFamily: t.font.text, fontSize: t.size.xs, color: t.color.tinte2, textAlign: 'center', paddingBottom: t.space.s2 } as TextStyle,
+    footnote: { fontFamily: t.font.text, fontSize: t.size.s, color: t.color.tinte2, textAlign: 'center', paddingBottom: t.space.s2 } as TextStyle,
     userTurn: { alignItems: 'flex-end' } as ViewStyle,
     messageActions: { flexDirection: 'row', gap: t.space.s3, marginTop: t.space.s2 } as ViewStyle,
     messageAction: { paddingVertical: 2 } as ViewStyle,
-    messageActionText: { fontFamily: t.font.text, fontSize: t.size.xs, color: t.color.tinte2, fontWeight: t.weight.fett } as TextStyle,
+    messageActionText: { fontFamily: t.font.text, fontSize: t.size.s, color: t.color.tinte2, fontWeight: t.weight.fett } as TextStyle,
     // Wraps in a narrow chat (beside the project list and the workbench): a row that ran on slid its last
     // switches under the workbench, out of reach (design audit #682).
     switchRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: t.space.s2, marginBottom: t.space.s1 } as ViewStyle,

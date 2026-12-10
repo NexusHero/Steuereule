@@ -2,7 +2,7 @@ import { Pressable, Text, type ViewStyle, type TextStyle, type StyleProp } from 
 import { type ReactNode } from 'react'
 import { hapticMedium } from '../lib/haptics'
 import { minTouchHeight } from '../lib/touch-target'
-import { inkOnFunke, useTheme, controlLine } from '../theme/useTheme'
+import { inkOnFunke, useTheme } from '../theme/useTheme'
 
 /** `tinte` is the main action of a surface that carries no accent colour (the owl chat): ink, no lime. */
 export type ButtonVariant = 'primaer' | 'ghost' | 'leise' | 'nacht' | 'tinte'
@@ -23,23 +23,28 @@ const MIN_HEIGHT = 52
 export function Button({ variant = 'primaer', disabled = false, onPress, style, children, icon, testID }: ButtonProps) {
   const t = useTheme()
 
+  const night = t.mode === 'dark' ? t.color.flaeche : t.color.nacht
+  // A large soft lime turns olive on a dark page.
+  const soft = t.mode === 'dark' ? t.color.flaeche : t.color.funkeWeich
   const bg: Record<ButtonVariant, string> = {
     primaer: t.color.funke,
-    ghost: t.color.karte,
-    leise: t.color.funkeWeich,
-    nacht: t.color.nacht,
+    ghost: t.color.flaeche,
+    leise: soft,
+    // On a dark page the night colour is the card's own: the button takes the control fill instead.
+    nacht: night,
     tinte: t.color.tinte,
   }
   const fg = variant === 'nacht' ? t.color.funke : variant === 'primaer' ? inkOnFunke(t) : variant === 'tinte' ? t.color.karte : t.color.tinte
   // "Funke ruhig": the hard offset shadow is the primary action's mark alone — one accent per
-  // screen. Secondary variants sit flat, with a quiet contour (ghost) or none at all.
+  // screen. Secondary variants sit flat, with a quiet fill (ghost) or none at all.
   const primary = variant === 'primaer'
   const border: Record<ButtonVariant, string> = {
     primaer: t.color.funke,
-    // The control line keeps the boundary at ≥ 3:1 (WCAG 1.4.11) while reading far quieter than ink.
-    ghost: controlLine(t),
-    leise: t.color.funkeWeich,
-    nacht: t.color.nacht,
+    // Found by its fill and its label, so the edge may stay a hairline (WCAG 1.4.11 asks 3:1 only of
+    // what identifies a control): a page of outlined boxes reads as a wireframe.
+    ghost: t.color.linie,
+    leise: soft,
+    nacht: night,
     tinte: t.color.tinte,
   }
 

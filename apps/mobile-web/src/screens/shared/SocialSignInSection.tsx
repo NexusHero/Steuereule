@@ -109,7 +109,7 @@ function makeStyles(t: UiTheme) {
     justifyContent: 'center',
     backgroundColor: t.color.karte,
     borderWidth: t.space.kontur,
-    borderColor: t.color.tinte2,
+    borderColor: t.color.linieFeld,
   }
   const providerOff: ViewStyle = { opacity: 0.4 }
   const providerPressed: ViewStyle = { opacity: 0.7 }
@@ -128,7 +128,7 @@ function makeStyles(t: UiTheme) {
     marginBottom: t.space.s4,
   }
   const socialFallbackIcon: ViewStyle = { opacity: 0.45 }
-  const socialFallbackText: TextStyle = { ...t.type.caption, flexShrink: 1, color: t.color.tinte2 }
+  const socialFallbackText: TextStyle = { ...t.type.small, flexShrink: 1, color: t.color.tinte2 }
   const dividerRow: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: t.space.s2, marginVertical: t.space.s4 }
   const dividerLine: ViewStyle = { flex: 1, height: 2, backgroundColor: t.color.linieWeich, borderRadius: 1 }
   const dividerLabel: TextStyle = { ...t.type.meta, color: t.color.tinte2 }

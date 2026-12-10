@@ -1,6 +1,6 @@
 /* GENERATED from _ds_manifest.json via @steuereule/tokens — do not edit by hand. */
 :root {
-  --grund: #ffffff;
+  --grund: #f4f4f6;
   --karte: #ffffff;
   --tinte: #0f0f14;
   --tinte-2: #5c5c66;
@@ -15,15 +15,19 @@
   --nacht-text: #ededf3;
   --nacht-linie: #2a2a31;
   --ki: #5c5c66;
-  --ki-weich: #f3f3f5;
+  --ki-weich: #ececf0;
   --ki-linie: #d4d4da;
   --ki-tinte: #3a3a44;
-  --ok: #1f9d55;
+  --ok: #17703d;
   --ok-weich: #def4e2;
-  --warn: #8a6500;
-  --warn-weich: #f3f3f5;
-  --fehler: #e0362c;
+  --warn: #7d5b00;
+  --warn-weich: #e9e9ee;
+  --fehler: #c22a21;
   --fehler-weich: #fde3de;
+  --karte-hoch: #ffffff;
+  --flaeche: #e9e9ee;
+  --linie-feld: #7c7c86;
+  --schleier: #0f0f14;
   --schatten-hart: 0px 0px 0 var(--tinte);
   --schatten-hart-s: 0px 0px 0 var(--tinte);
   --schatten-hart-l: 0px 0px 0 var(--tinte);
@@ -71,23 +75,30 @@
 
 [data-theme="dunkel"] {
   --grund: #0f0f14;
-  --karte: #191920;
+  --karte: #1b1b22;
   --tinte: #ededf3;
   --tinte-2: #a0a0ac;
-  --linie: #3c3c45;
-  --linie-weich: #27272e;
-  --funke-weich: #262d10;
+  --linie: #40404a;
+  --linie-weich: #2c2c35;
+  --funke-weich: #212617;
   --funke-tinte: #d9f077;
   --nacht: #191920;
-  --nacht-karte: #23232b;
+  --nacht-karte: #26262f;
   --nacht-text: #ededf3;
   --nacht-linie: #33333c;
-  --ki-weich: #1f1f27;
+  --ki-weich: #23232b;
   --ki-linie: #3c3c45;
   --ki-tinte: #c8c8d2;
   --ok-weich: #143020;
   --warn: #b5861a;
-  --warn-weich: #1f1f27;
+  --warn-weich: #23232b;
   --fehler: #e96a61;
   --fehler-weich: #3b1512;
+  --karte-hoch: #26262f;
+  --flaeche: #2e2e38;
+  --linie-feld: #7d7d88;
+  --schleier: #000000;
+  --funke: #bfe336;
+  --ki: #a0a0ac;
+  --ok: #3dba74;
 }

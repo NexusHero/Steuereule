@@ -182,7 +182,7 @@ function makeStyles(t: UiTheme) {
     present: { gap: t.space.s1, paddingVertical: t.space.s2, borderTopWidth: 1, borderTopColor: t.color.linieWeich } as ViewStyle,
     button: { width: 'auto', flexGrow: 1 } as ViewStyle,
     text: { ...t.type.body, color: t.color.tinte, flexShrink: 1 } as TextStyle,
-    hint: { ...t.type.caption, color: t.color.tinte2 } as TextStyle,
+    hint: { ...t.type.small, color: t.color.tinte2 } as TextStyle,
     link: { ...t.type.small, color: t.color.kiTinte, textDecorationLine: 'underline' } as TextStyle,
     danger: { ...t.type.small, color: t.color.fehler } as TextStyle,
   }

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Animated, KeyboardAvoidingView, PanResponder, Platform, Pressable, Text, View, type TextStyle, type ViewInstance, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { theme as motionTokens } from '@steuereule/tokens'
-import { useTheme } from '../theme/useTheme'
+import { scrim, useTheme } from '../theme/useTheme'
+import { RaisedSurface } from '../theme/ThemeProvider'
 import { useBreakpoint } from '../responsive/useBreakpoint'
 import { FLOW_CONTENT_MAX_WIDTH, WIDE_CONTENT_MAX_WIDTH } from '../responsive/contentWidth'
 import { useReducedMotion } from '../motion/useReducedMotion'
@@ -157,8 +158,7 @@ export function Sheet({ onClose, closeLabel, children, testID, width = 'overview
 
   const backdropStyle: ViewStyle = {
     ...ABSOLUTE_FILL,
-    backgroundColor: t.color.nacht,
-    opacity: 0.5,
+    ...scrim(t),
   }
 
   const panelShapeStyle: ViewStyle = compact
@@ -178,7 +178,8 @@ export function Sheet({ onClose, closeLabel, children, testID, width = 'overview
       }
 
   const panelStyle: ViewStyle = {
-    backgroundColor: t.color.grund,
+    // One step above the page it covers; RaisedSurface gives the content the same ground.
+    backgroundColor: t.color.karte,
     borderWidth: t.space.kontur,
     borderColor: t.color.linieWeich,
     flexShrink: 1,
@@ -196,7 +197,7 @@ export function Sheet({ onClose, closeLabel, children, testID, width = 'overview
     width: 44,
     height: 4,
     borderRadius: t.radius.pille,
-    backgroundColor: t.color.linieWeich,
+    backgroundColor: t.color.linie,
   }
 
   const headerStyle: ViewStyle = {
@@ -214,8 +215,8 @@ export function Sheet({ onClose, closeLabel, children, testID, width = 'overview
     paddingVertical: t.space.s1,
     borderRadius: t.radius.pille,
     borderWidth: t.space.kontur,
-    borderColor: t.color.tinte2,
-    backgroundColor: t.color.karte,
+    borderColor: t.color.linie,
+    backgroundColor: t.color.flaeche,
     justifyContent: 'center',
     alignItems: 'center',
   }
@@ -264,7 +265,9 @@ export function Sheet({ onClose, closeLabel, children, testID, width = 'overview
             <Text style={closeLabelStyle}>{resolvedCloseLabel}</Text>
           </Pressable>
         </View>
-        <View style={bodyStyle}>{children}</View>
+        <RaisedSurface>
+          <View style={bodyStyle}>{children}</View>
+        </RaisedSurface>
       </Animated.View>
     </KeyboardAvoidingView>
   )

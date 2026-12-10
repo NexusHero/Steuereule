@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Platform, Pressable, ScrollView, View, type ViewStyle } from 'react-native'
-import { useTheme, type UiTheme } from '@steuereule/ui'
+import { scrim, useTheme, type UiTheme } from '@steuereule/ui'
 import { StrokeIcon } from '../../../icons/StrokeIcon'
 
 export interface OwlDrawerProps {
@@ -50,7 +50,7 @@ const ABSOLUTE_FILL: ViewStyle = { position: 'absolute', left: 0, right: 0, top:
 function makeStyles(t: UiTheme) {
   return {
     overlay: { ...ABSOLUTE_FILL, zIndex: 100, flexDirection: 'row' } as ViewStyle,
-    backdrop: { ...ABSOLUTE_FILL, backgroundColor: t.color.nacht, opacity: 0.4 } as ViewStyle,
+    backdrop: { ...ABSOLUTE_FILL, ...scrim(t) } as ViewStyle,
     panel: {
       width: '86%',
       maxWidth: 320,

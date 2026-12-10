@@ -13,11 +13,11 @@ function rgb(hex: string): string {
   return `rgb(${r}, ${g}, ${b})`
 }
 
-// A control is found by its edge (WCAG 1.4.11): the edge takes the control line, never the hairline
+// A control with nothing but an edge (WCAG 1.4.11): the edge takes the control line, never the hairline
 // that separates surfaces. packages/tokens proves the control line clears 3:1; this proves it is used.
 describe.each(['light', 'dark'] as const satisfies readonly ThemeMode[])('control boundaries in %s mode', (mode) => {
   const c = modeTokens(mode).color
-  const controlLine = rgb(c.tinte2)
+  const controlLine = rgb(c.linieFeld)
   const hairline = rgb(c.linie)
   const border = (el: HTMLElement) => getComputedStyle(el).borderTopColor
 
@@ -35,9 +35,18 @@ describe.each(['light', 'dark'] as const satisfies readonly ThemeMode[])('contro
     expect(border(screen.getByRole('button', { name: 'Angestellt' }))).toBe(controlLine)
   })
 
-  it('a ghost button', () => {
+  it('the control line is quieter than text, so a page of controls is not a wireframe', () => {
+    expect(controlLine).not.toBe(rgb(c.tinte2))
+    expect(controlLine).not.toBe(rgb(c.tinte))
+  })
+
+  // Its label and its fill say what it is; only a control with nothing but an edge needs the control line.
+  it('a ghost button is found by its fill, with a hairline around it', () => {
     renderUi(<Button variant="ghost">Bescheid prüfen</Button>, { mode })
-    expect(border(screen.getByRole('button', { name: 'Bescheid prüfen' }))).toBe(controlLine)
+    const button = screen.getByRole('button', { name: 'Bescheid prüfen' })
+    expect(getComputedStyle(button).backgroundColor).toBe(rgb(c.flaeche))
+    expect(c.flaeche).not.toBe(c.karte)
+    expect(border(button)).toBe(hairline)
   })
 
   it('the calendar button of a date field', () => {

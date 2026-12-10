@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import { View } from 'react-native'
 import { Svg, Rect } from 'react-native-svg'
 import qrcode from 'qrcode-generator'
-import { useTheme } from '@steuereule/ui'
+import { modeTokens } from '@steuereule/tokens'
+import { ThemeProvider, useTheme } from '@steuereule/ui'
 import { OwlMark } from './OwlMark'
 
 export interface QrMarkProps {
@@ -29,6 +30,9 @@ export function QrMark({ value, size = 168, accessibilityLabel, brandMark = fals
     return { count, dark }
   }, [value])
 
+  // A scanner expects dark modules on a light ground: the code keeps the light colours in dark mode too.
+  const paper = modeTokens('light').color
+
   const cell = size / modules.count
   const markSize = Math.round(size * 0.14)
   const markInset = (size - markSize) / 2
@@ -43,7 +47,7 @@ export function QrMark({ value, size = 168, accessibilityLabel, brandMark = fals
         width: size + quietZonePx * 2,
         height: size + quietZonePx * 2,
         padding: quietZonePx,
-        backgroundColor: t.color.karte,
+        backgroundColor: paper.karte,
         borderRadius: t.radius.s,
       }}
     >
@@ -56,9 +60,9 @@ export function QrMark({ value, size = 168, accessibilityLabel, brandMark = fals
           accessibilityRole="image"
           accessibilityLabel={accessibilityLabel}
         >
-          <Rect x={0} y={0} width={size} height={size} fill={t.color.karte} />
+          <Rect x={0} y={0} width={size} height={size} fill={paper.karte} />
           {modules.dark.map(({ row, col }) => (
-            <Rect key={`${row}-${col}`} x={col * cell} y={row * cell} width={cell} height={cell} fill={t.color.tinte} />
+            <Rect key={`${row}-${col}`} x={col * cell} y={row * cell} width={cell} height={cell} fill={paper.tinte} />
           ))}
         </Svg>
         {brandMark ? (
@@ -73,12 +77,14 @@ export function QrMark({ value, size = 168, accessibilityLabel, brandMark = fals
               width: markSize,
               height: markSize,
               borderRadius: t.radius.s,
-              backgroundColor: t.color.karte,
+              backgroundColor: paper.karte,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <OwlMark size={markSize * 0.72} />
+            <ThemeProvider mode="light">
+              <OwlMark size={markSize * 0.72} />
+            </ThemeProvider>
           </View>
         ) : null}
       </View>

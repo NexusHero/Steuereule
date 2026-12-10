@@ -30,7 +30,8 @@ export function Card({ variant = 'default', style, children, testID }: CardProps
       borderColor: t.color.nacht,
     },
     ai: {
-      backgroundColor: t.color.funkeWeich,
+      // A large lime tint turns olive on a dark page: the owl's card is neutral, the owl itself marks it.
+      backgroundColor: t.color.karte,
       borderWidth: t.space.kontur,
       borderColor: t.color.linie,
       ...t.shadow.hart,

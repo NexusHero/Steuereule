@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { hapticSelection } from '../lib/haptics'
-import { useTheme } from '../theme/useTheme'
+import { scrim, useTheme } from '../theme/useTheme'
 import { TabBadge, tabName } from './TabBadge'
 import type { TabItem } from './TabBar'
 
@@ -38,6 +38,8 @@ export interface SideNavProps {
   readonly compact?: boolean
   /** The safe area; the rail keeps its content clear of it. */
   readonly insets?: SideNavInsets
+  /** A dialog lies over the screen: the rail keeps its place under the same veil and takes no input. */
+  readonly covered?: boolean
   readonly testID?: string
 }
 
@@ -49,11 +51,11 @@ export interface SideNavProps {
  * the accent stays with the screen's action. The tabs scroll under the brand when the window is
  * lower than the rail (a phone on its side is tablet-wide and about 340 px high).
  */
-export function SideNav({ tabs, active, onChange, header, compact = false, insets = NO_INSETS, testID }: SideNavProps) {
+export function SideNav({ tabs, active, onChange, header, compact = false, insets = NO_INSETS, covered = false, testID }: SideNavProps) {
   const t = useTheme()
   const s = makeStyles(t, compact, insets)
   return (
-    <View style={s.rail} testID={testID}>
+    <View style={[s.rail, covered ? s.railCovered : null]} testID={testID} aria-hidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
       {header === undefined ? null : <View style={s.header}>{header}</View>}
       <ScrollView style={s.scroller} showsVerticalScrollIndicator={false} {...(testID === undefined ? {} : { testID: `${testID}-liste` })}>
         <View style={s.list} accessibilityRole="tablist" role="tablist" aria-orientation="vertical">
@@ -62,6 +64,7 @@ export function SideNav({ tabs, active, onChange, header, compact = false, inset
             return (
               <Pressable
                 key={tab.id}
+                tabIndex={covered ? -1 : 0}
                 onPress={() => {
                   if (!on) void hapticSelection()
                   onChange(tab.id)
@@ -81,6 +84,7 @@ export function SideNav({ tabs, active, onChange, header, compact = false, inset
           })}
         </View>
       </ScrollView>
+      {covered ? <View style={s.veil} /> : null}
     </View>
   )
 }
@@ -101,6 +105,8 @@ function makeStyles(t: ReturnType<typeof useTheme>, compact: boolean, insets: Si
     paddingTop: t.space.s5 + insets.top,
     paddingBottom: t.space.s4 + insets.bottom,
   }
+  const railCovered: ViewStyle = { pointerEvents: 'none' }
+  const veil: ViewStyle = { position: 'absolute', top: 0, right: -t.space.kontur, bottom: 0, left: 0, ...scrim(t) }
   const scroller: ViewStyle = { flex: 1 }
   const header: ViewStyle = compact ? { alignItems: 'center', paddingBottom: t.space.s5 } : { paddingHorizontal: t.space.s3, paddingBottom: t.space.s5 }
   const list: ViewStyle = { gap: t.space.s1 }
@@ -110,5 +116,5 @@ function makeStyles(t: ReturnType<typeof useTheme>, compact: boolean, insets: Si
   const rowOn: ViewStyle = { backgroundColor: t.color.linieWeich }
   const label: TextStyle = { fontFamily: t.font.text, fontSize: compact ? COMPACT_LABEL_SIZE : t.size.m, fontWeight: t.weight.normal, color: t.color.tinte2 }
   const labelOn: TextStyle = { color: t.color.tinte, fontWeight: t.weight.halb }
-  return { rail, header, scroller, list, row, rowOn, label, labelOn }
+  return { rail, railCovered, veil, header, scroller, list, row, rowOn, label, labelOn }
 }

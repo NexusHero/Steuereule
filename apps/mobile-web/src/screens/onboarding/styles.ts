@@ -55,7 +55,7 @@ export function makeOnboardingStyles(t: UiTheme) {
   const summaryRowValue: TextStyle = { ...t.type.labelStrong, color: t.color.tinte }
   const summaryRowValueMono: TextStyle = { fontFamily: t.type.figure.fontFamily, fontVariant: ['tabular-nums'] }
   const summaryEditButton: ViewStyle = { marginTop: t.space.s2 }
-  const summaryFooterNote: TextStyle = { ...t.type.caption, color: t.color.tinte2, textAlign: 'center', marginTop: t.space.s3 }
+  const summaryFooterNote: TextStyle = { ...t.type.small, color: t.color.tinte2, textAlign: 'center', marginTop: t.space.s3 }
 
   return {
     screen,

@@ -402,7 +402,7 @@ function makeStyles(t: UiTheme) {
   const heroQuestion: ViewStyle = { marginTop: t.space.s3 }
   const event: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: t.space.s2, paddingHorizontal: t.space.s4, paddingVertical: 4, backgroundColor: t.color.kiWeich }
   const eventDot: ViewStyle = { width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.ki }
-  const eventText: TextStyle = { ...t.type.caption, color: t.color.kiTinte, flexShrink: 1 }
+  const eventText: TextStyle = { ...t.type.small, color: t.color.kiTinte, flexShrink: 1 }
   const rowQuestion: ViewStyle = { paddingHorizontal: t.space.s4, paddingBottom: t.space.s2 }
   const links: ViewStyle = { flexDirection: 'row' }
   const linkSplit: ViewStyle = { borderLeftWidth: 1, borderLeftColor: t.color.linieWeich }

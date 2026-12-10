@@ -278,7 +278,7 @@ function makeStyles(t: UiTheme) {
     paddingHorizontal: t.space.s3,
   }
   const confirmedBadgeText: TextStyle = {
-    ...t.type.captionStrong,
+    ...t.type.label,
     color: t.color.ok,
   }
   const stateOk: TextStyle = { ...t.type.body, color: t.color.tinte, marginVertical: t.space.s3 }

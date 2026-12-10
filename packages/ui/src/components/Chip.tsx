@@ -19,15 +19,16 @@ const MIN_HEIGHT = 44
 
 export function Chip({ variant = 'standard', active = false, onPress, style, children, testID }: ChipProps) {
   const t = useTheme()
-  // Quiet at rest; a chosen chip is unmistakable: full lime, ink contour and a check mark, so the
+  // Quiet at rest, a soft fill with a hairline; a chosen chip is unmistakable: full lime, ink contour and a check mark, so the
   // state never rests on a soft tint alone (WCAG 1.4.1, 1.4.11 — soft lime is ~1.1:1 on a card).
+  const night = t.mode === 'dark' ? t.color.flaeche : t.color.nacht
   const bg = active
     ? t.color.funke
     : variant === 'src'
       ? t.color.funkeWeich
       : variant === 'pro'
-        ? t.color.nacht
-        : t.color.karte
+        ? night
+        : t.color.flaeche
   const fg = active ? inkOnFunke(t) : variant === 'pro' ? t.color.funke : t.color.tinte
 
   const container: ViewStyle = {
@@ -43,7 +44,7 @@ export function Chip({ variant = 'standard', active = false, onPress, style, chi
     paddingHorizontal: 14,
     backgroundColor: bg,
     borderWidth: t.space.kontur,
-    borderColor: active ? t.color.tinte : variant === 'pro' ? t.color.nacht : t.color.tinte2,
+    borderColor: active ? t.color.tinte : variant === 'pro' ? night : t.color.linie,
     borderRadius: t.radius.s,
   }
   const label: TextStyle = { fontSize: t.size.s, fontWeight: t.weight.fett, color: fg, flexShrink: 1 }

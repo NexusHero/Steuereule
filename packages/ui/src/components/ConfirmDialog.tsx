@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { Modal, Platform, Pressable, Text, View, type TextStyle, type ViewInstance, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { useTheme } from '../theme/useTheme'
+import { scrim, useTheme } from '../theme/useTheme'
 import { NARROW_CONTENT_MAX_WIDTH } from '../responsive/contentWidth'
 import { UI_NS } from '../i18n/resources'
 import { Button } from './Button'
@@ -45,11 +45,11 @@ export function ConfirmDialog({ title, body, confirmLabel, cancelLabel, tone = '
   }, [])
 
   const overlay: ViewStyle = { flex: 1, justifyContent: 'center', alignItems: 'center', padding: t.space.s4 }
-  const backdrop: ViewStyle = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: t.color.nacht, opacity: 0.5 }
+  const backdrop: ViewStyle = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, ...scrim(t) }
   const panel: ViewStyle = {
     width: '100%',
     maxWidth: NARROW_CONTENT_MAX_WIDTH,
-    backgroundColor: t.color.grund,
+    backgroundColor: t.color.karte,
     borderWidth: t.space.kontur,
     borderColor: t.color.linieWeich,
     borderRadius: t.radius.m,

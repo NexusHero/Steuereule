@@ -485,7 +485,7 @@ function makeStyles(t: UiTheme) {
   const rowList: ViewStyle = {
     width: '100%',
     borderWidth: t.space.kontur,
-    borderColor: t.color.tinte2,
+    borderColor: t.color.linieWeich,
     borderRadius: t.radius.m,
     backgroundColor: t.color.karte,
     overflow: 'hidden',
@@ -505,7 +505,7 @@ function makeStyles(t: UiTheme) {
   const rowTitle: TextStyle = { ...t.type.bodyStrong, color: t.color.tinte }
   const groupCount: TextStyle = { ...t.type.meta, color: t.color.tinte2 }
   const hintBase: TextStyle = {
-    ...t.type.captionStrong,
+    ...t.type.label,
     marginTop: t.space.s1,
   }
   const hintBlocker: TextStyle = { ...hintBase, color: t.color.fehler }

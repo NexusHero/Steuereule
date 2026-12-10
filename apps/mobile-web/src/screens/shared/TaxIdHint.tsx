@@ -14,7 +14,7 @@ export function TaxIdHint({ value, testID }: { readonly value: string; readonly 
   const { t: tr } = useTranslation(APP_NS)
   const finding = inspectTaxId(value)
   if (finding === 'valid' || finding === 'incomplete') return null
-  const style: TextStyle = { ...t.type.caption, color: t.color.fehler, marginTop: t.space.s1 }
+  const style: TextStyle = { ...t.type.small, color: t.color.fehler, marginTop: t.space.s1 }
   return (
     <Text style={style} accessibilityLiveRegion="polite" testID={testID}>
       {finding === 'failed-check' ? tr('steuerIdHinweis.ungueltig') : tr('steuerIdHinweis.form')}

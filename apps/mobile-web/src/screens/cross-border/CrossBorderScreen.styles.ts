@@ -58,7 +58,7 @@ export function makeStyles(t: UiTheme) {
     borderWidth: 1,
     borderColor: t.color.linie,
   }
-  const missingChipText: TextStyle = { ...t.type.caption, color: t.color.tinte }
+  const missingChipText: TextStyle = { ...t.type.small, color: t.color.tinte }
   const requiredFieldWrapper: ViewStyle = {
     paddingLeft: t.space.s2,
     borderLeftWidth: 3,

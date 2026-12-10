@@ -74,7 +74,7 @@ function makeStyles(t: UiTheme, tone: 'nacht' | 'hell') {
     alignItems: 'center',
     borderRadius: t.radius.pille,
     borderWidth: t.space.kontur,
-    borderColor: tone === 'nacht' ? t.color.nachtText : t.color.tinte2,
+    borderColor: tone === 'nacht' ? t.color.nachtText : t.color.linieFeld,
     backgroundColor: tone === 'nacht' ? 'transparent' : t.color.karte,
   }
   const pressed: ViewStyle = { opacity: 0.7 }

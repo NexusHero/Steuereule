@@ -45,7 +45,7 @@ export function makeStyles(t: UiTheme) {
     toolbarToggleText: {
       fontFamily: t.font.text,
       fontWeight: t.weight.fett,
-      fontSize: t.size.xs,
+      fontSize: t.size.s,
       color: t.color.tinte,
     } as TextStyle,
     guestCard: {
@@ -98,7 +98,7 @@ export function makeStyles(t: UiTheme) {
     inlineMaskFocusText: {
       fontFamily: t.font.text,
       fontWeight: t.weight.fett,
-      fontSize: t.size.xs,
+      fontSize: t.size.s,
       color: t.color.tinte,
     } as TextStyle,
     manualNoticeCard: {
@@ -185,7 +185,7 @@ export function makeStyles(t: UiTheme) {
     } as TextStyle,
     draftProvenance: {
       fontFamily: t.font.text,
-      fontSize: t.size.xs,
+      fontSize: t.size.s,
       color: t.color.tinte2,
     } as TextStyle,
     draftDiff: {
@@ -201,7 +201,7 @@ export function makeStyles(t: UiTheme) {
     inspectMaskLinkText: {
       fontFamily: t.font.text,
       fontWeight: t.weight.fett,
-      fontSize: t.size.xs,
+      fontSize: t.size.s,
       color: t.color.tinte,
     } as TextStyle,
     hero: { flexDirection: 'row', alignItems: 'center', gap: t.space.s4, marginBottom: t.space.s5 } as ViewStyle,

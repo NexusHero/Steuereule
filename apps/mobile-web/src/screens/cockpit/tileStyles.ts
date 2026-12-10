@@ -16,10 +16,10 @@ export function tileStyles(t: UiTheme) {
   const card: ViewStyle = {
     marginBottom: 0,
     borderWidth: t.space.kontur,
-    // tinte-2 (6:1) keeps a tappable tile recognisable — linie-weich is only ~1.3:1 (WCAG 1.4.11).
-    borderColor: t.color.tinte2,
+    // A tile is found by its surface and its title; its edge only finishes it, like every other card.
+    borderColor: t.color.linieWeich,
   }
-  // One frame for every tappable tile and row list of the Cockpit: tinte-2, as above. A lighter frame on some
+  // One frame for every tappable tile and row list of the Cockpit, as above. Another frame on some
   // tiles only made two border systems side by side (design audit #682).
   const cardDone: ViewStyle = {
     paddingVertical: t.space.s3,

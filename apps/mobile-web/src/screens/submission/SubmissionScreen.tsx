@@ -279,7 +279,7 @@ function makeStyles(t: UiTheme) {
   const elsterHint: TextStyle = { ...t.type.small, color: t.color.tinte2, marginTop: t.space.s3 }
   const runningYearNotice: ViewStyle = {
     borderWidth: 1,
-    borderColor: t.color.tinte2,
+    borderColor: t.color.linieFeld,
     paddingHorizontal: t.space.s3,
     paddingVertical: t.space.s2,
     marginBottom: t.space.s4,

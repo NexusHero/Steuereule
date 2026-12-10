@@ -397,7 +397,7 @@ function makeStyles(t: UiTheme) {
     color: t.color.tinte,
   }
   const warningBody: TextStyle = {
-    ...t.type.caption,
+    ...t.type.small,
     color: t.color.tinte,
     lineHeight: 18,
   }

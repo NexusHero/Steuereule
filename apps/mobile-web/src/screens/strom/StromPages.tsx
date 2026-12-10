@@ -361,9 +361,9 @@ export function makeStyles(t: UiTheme) {
   const kindQuestion: TextStyle = { ...t.type.small, color: t.color.tinte, marginBottom: t.space.s2 }
   const warn: TextStyle = { ...t.type.small, color: t.color.warn }
   const more: ViewStyle = { marginTop: t.space.s2 }
-  const confirm: ViewStyle = { borderWidth: 1, borderColor: t.color.tinte2, borderRadius: t.radius.s, padding: t.space.s4, gap: t.space.s2 }
+  const confirm: ViewStyle = { borderWidth: 1, borderColor: t.color.linie, borderRadius: t.radius.s, padding: t.space.s4, gap: t.space.s2 }
   const confirmText: TextStyle = { ...t.type.body, color: t.color.tinte }
-  const formLine: ViewStyle = { flexDirection: 'row', gap: t.space.s2, alignItems: 'flex-start', padding: t.space.s3, borderRadius: t.radius.s, borderWidth: 1, borderColor: t.color.tinte2, marginBottom: t.space.s4 }
+  const formLine: ViewStyle = { flexDirection: 'row', gap: t.space.s2, alignItems: 'flex-start', padding: t.space.s3, borderRadius: t.radius.s, borderWidth: 1, borderColor: t.color.linie, marginBottom: t.space.s4 }
   const dot: ViewStyle = { width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.funke, marginTop: t.space.s1 }
   const formLineText: TextStyle = { ...t.type.small, color: t.color.tinte, flex: 1 }
   return { heading, help, group, groupTitle, kinds, kindQuestion, warn, more, confirm, confirmText, formLine, dot, formLineText }

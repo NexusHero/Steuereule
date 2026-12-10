@@ -63,15 +63,18 @@ export function makeStyles(t: UiTheme) {
   const cta: ViewStyle = { marginTop: t.space.s4 }
   const elsterHint: TextStyle = { ...t.type.small, color: t.color.tinte2, marginTop: t.space.s3 }
   const secondaryCta: ViewStyle = { marginTop: t.space.s3 }
-  const secondaryGrid: ViewStyle = { marginTop: t.space.s3 }
+  // The card „Erklärung abgegeben?“ follows the last button; without the margin the two touch.
+  const secondaryGrid: ViewStyle = { marginTop: t.space.s3, marginBottom: t.space.s4 }
   // Every button fills its cell, so the rows line up and the label starts at the same place (#682).
   const secondaryGridItem: ViewStyle = { width: '100%', alignSelf: 'stretch' }
   const missingBox: ViewStyle = {
     marginTop: t.space.s3,
     padding: t.space.s3,
     borderRadius: t.radius.m,
-    // A tinted panel, no frame of its own: the warn colour as a line appeared nowhere else (#682).
-    backgroundColor: t.color.warnWeich,
+    // A card like every other: on a tinted panel the button's own fill would vanish.
+    backgroundColor: t.color.karte,
+    borderWidth: t.space.kontur,
+    borderColor: t.color.linieWeich,
     gap: t.space.s2,
     width: '100%',
   }
@@ -82,7 +85,7 @@ export function makeStyles(t: UiTheme) {
     gap: t.space.s2,
   }
   const missingToggleText: TextStyle = {
-    ...t.type.captionStrong,
+    ...t.type.label,
     color: t.color.tinte,
   }
   const missingChipRow: ViewStyle = {
@@ -96,10 +99,10 @@ export function makeStyles(t: UiTheme) {
     borderRadius: t.radius.pille,
     backgroundColor: t.color.karte,
     borderWidth: 1,
-    borderColor: t.color.tinte2,
+    borderColor: t.color.linie,
   }
   const missingChipText: TextStyle = {
-    ...t.type.captionStrong,
+    ...t.type.label,
     color: t.color.tinte,
   }
   // The advisor card sits right under the next step — advice up front, not at the bottom.
@@ -151,7 +154,7 @@ export function makeStyles(t: UiTheme) {
   // 44 px keeps each missing detail a comfortable touch target.
   const missingEstimateRow: ViewStyle = { minHeight: 44, justifyContent: 'center' }
   const refundLater: TextStyle = {
-    ...t.type.caption,
+    ...t.type.small,
     color: t.color.tinte2,
     marginTop: t.space.s2,
   }
@@ -210,7 +213,7 @@ export function makeStyles(t: UiTheme) {
   // K2: the running year's prepare mode — calm, a frame and plain ink, no signal colour.
   const runningYearNotice: ViewStyle = {
     borderWidth: 1,
-    borderColor: t.color.tinte2,
+    borderColor: t.color.linie,
     paddingHorizontal: t.space.s3,
     paddingVertical: t.space.s2,
     marginBottom: t.space.s3,

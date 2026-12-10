@@ -135,7 +135,7 @@ function makeStyles(t: UiTheme) {
   const text: TextStyle = { ...t.type.small, color: t.color.tinte }
   const calmBanner: ViewStyle = {
     borderWidth: 1,
-    borderColor: t.color.tinte2,
+    borderColor: t.color.linie,
     paddingHorizontal: t.space.s3,
     paddingVertical: t.space.s2,
     marginBottom: t.space.s3,

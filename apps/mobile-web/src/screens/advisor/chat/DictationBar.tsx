@@ -164,7 +164,7 @@ function makeStyles(t: UiTheme) {
     } as ViewStyle,
     micRecording: { backgroundColor: t.color.fehler } as ViewStyle,
     micDisabled: { opacity: 0.4 } as ViewStyle,
-    status: { fontFamily: t.font.text, fontSize: t.size.xs, color: t.color.tinte2 } as TextStyle,
+    status: { fontFamily: t.font.text, fontSize: t.size.s, color: t.color.tinte2 } as TextStyle,
     consent: { gap: t.space.s2, padding: t.space.s3, borderRadius: t.radius.m, backgroundColor: t.color.kiWeich } as ViewStyle,
     consentTitle: { fontFamily: t.font.text, fontWeight: t.weight.fett, fontSize: t.size.m, color: t.color.tinte } as TextStyle,
     consentText: { fontFamily: t.font.text, fontSize: t.size.s, color: t.color.tinte } as TextStyle,
