@@ -71,8 +71,8 @@ export const theme = {
   },
   "light": {
     "color": {
-      "grund": "#f4f4f6",
-      "karte": "#ffffff",
+      "grund": "#ffffff",
+      "karte": "#f7f7f9",
       "tinte": "#0f0f14",
       "tinte2": "#5c5c66",
       "linie": "#c6c6cc",
@@ -95,8 +95,8 @@ export const theme = {
       "warnWeich": "#e9e9ee",
       "fehler": "#c22a21",
       "fehlerWeich": "#fde3de",
-      "karteHoch": "#ffffff",
-      "flaeche": "#e9e9ee",
+      "karteHoch": "#f7f7f9",
+      "flaeche": "#f0f0f3",
       "linieFeld": "#7c7c86",
       "schleier": "#0f0f14"
     },

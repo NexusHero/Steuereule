@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Platform, TextInput, type TextInputProps, type TextStyle } from 'react-native'
 import { autoCompleteProps, type InputAutoComplete } from '../lib/autoComplete'
 import { useTheme, controlLine } from '../theme/useTheme'
+import { fieldFill } from '../theme/ThemeProvider'
 
 export type InputType = 'text' | 'email' | 'password' | 'numeric'
 
@@ -56,7 +57,7 @@ export function Input({
     paddingHorizontal: t.space.s4 - (isFocused ? 2 - t.space.kontur : 0),
     paddingVertical: t.space.s3 - (isFocused ? 2 - t.space.kontur : 0),
     color: t.color.tinte,
-    backgroundColor: t.color.karte,
+    backgroundColor: fieldFill(t),
     // Quiet at rest (the control line still clears 3:1 against karte), ink once focused — no shadow. A Funke halo
     // outside the ink contour makes the active field findable at a glance in light mode (design audit #682).
     borderWidth: isFocused ? 2 : t.space.kontur,
