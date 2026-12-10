@@ -74,12 +74,16 @@ describe('SubmissionMarker', () => {
         return new HttpResponse(null, { status: 204 })
       }),
     )
-    renderMarker({ year: 2025, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true } })
+    const view = renderMarker({ year: 2025, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true } })
     expect(screen.getByTestId('cockpit-abgabe-marke-stand').textContent).toBe('Eingereicht am 10.03.2026 · wartet auf Bescheid')
     fireEvent.click(screen.getByTestId('cockpit-abgabe-zuruecknehmen'))
     confirmAction('submissionWithdraw')
     expect((await screen.findByTestId('cockpit-abgabe-marke-status')).textContent).toBe('Die Abgabe ist zurückgenommen; das Jahr ist wieder offen.')
     expect(deleted).toBe(true)
+    // once the cockpit knows the year as open again, the date and the button stand there, not folded away
+    view.rerender(<SubmissionMarker year={2025} submission={null} />)
+    expect(screen.getByTestId('cockpit-abgabe-abgegeben')).toBeTruthy()
+    expect(screen.getByTestId('cockpit-abgabe-marke-toggle').getAttribute('aria-expanded')).toBe('true')
   })
 
   it('keeps the filing once a Bescheid exists, and offers no withdrawal then', async () => {

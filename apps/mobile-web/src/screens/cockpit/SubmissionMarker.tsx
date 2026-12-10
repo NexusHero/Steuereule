@@ -77,6 +77,8 @@ export function SubmissionMarker({ year, submission }: SubmissionMarkerProps) {
       return fail(failureMessage(error, { conflict: tr('cockpit.abgabeMarke.zuruecknehmenBescheid'), unknown: tr('cockpit.abgabeMarke.fehler') }))
     }
     await refresh()
+    // Who takes the filing back is at this very step: the date and the button are there again, not folded away.
+    setOpen(true)
     setFeedback({ kind: 'ok', text: tr('cockpit.abgabeMarke.zurueckgenommen') })
   }
 
