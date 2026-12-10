@@ -37,16 +37,16 @@ describe('real manifest sanity', () => {
     }
   })
 
-  it('surfaces carry the order in both modes: a white page with white cards, dark cards a step up', () => {
+  it('each mode has one surface: a white page with white cards, one dark surface for page, cards and dialogs', () => {
     const light = new Map(normalized.base.color.map((t) => [t.key, t.value]))
     const dark = new Map(normalized.darkColors.map((t) => [t.key, t.value]))
     expect(light.get('grund')).toBe('#ffffff')
     expect(light.get('karte')).toBe('#ffffff')
-    expect(dark.get('grund')).toBe('#0f0f14')
-    // Every step up is lighter than the one below it, so a dialog never reads as a hole in the page.
-    const steps = ['grund', 'karte', 'karteHoch'].map((key) => parseInt(dark.get(key)!.slice(1, 3), 16))
-    expect(steps[1]).toBeGreaterThan(steps[0]!)
-    expect(steps[2]).toBeGreaterThan(steps[1]!)
+    expect(light.get('karteHoch')).toBe('#ffffff')
+    for (const key of ['grund', 'karte', 'karteHoch']) expect(dark.get(key), key).toBe('#1b1b22')
+    // What sets a card off is its hairline, so the line must differ from the surface in both modes.
+    expect(light.get('linieWeich')).not.toBe(light.get('karte'))
+    expect(dark.get('linieWeich')).not.toBe(dark.get('karte'))
   })
 
   it('every dark override is also a base colour', () => {

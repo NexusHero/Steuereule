@@ -620,7 +620,7 @@
     },
     {
       "name": "--grund",
-      "value": "#0f0f14",
+      "value": "#1b1b22",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"
@@ -760,7 +760,7 @@
     },
     {
       "name": "--karte-hoch",
-      "value": "#26262f",
+      "value": "#1b1b22",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"

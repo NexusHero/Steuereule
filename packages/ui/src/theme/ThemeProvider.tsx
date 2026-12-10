@@ -53,12 +53,12 @@ export function ThemeProvider({ mode = 'light', children }: ThemeProviderProps) 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 
-/** A dialog's panel: white like the page in light mode, where its veil sets it off; a step up in dark mode. */
+/** A dialog's panel: the page's own surface in both modes; its veil sets it off. */
 export function panelFill(t: UiTheme): string {
   return t.mode === 'dark' ? t.color.karte : t.color.grund
 }
 
-/** A field's inside: white in light mode, like the card it lies in, set off by its own border; the card's own fill in dark mode. */
+/** A field's inside: the surface of the card it lies in, in both modes; its own border sets it off. */
 export function fieldFill(t: UiTheme): string {
   return t.mode === 'dark' ? t.color.karte : t.color.grund
 }
