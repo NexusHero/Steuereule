@@ -15,6 +15,7 @@ import { asksFiledElsewhere, eventsByYear } from './historyInsights'
 import { FiledElsewhereQuestion } from './FiledElsewhereQuestion'
 import { declaredAmount, missingShort, urgentFirst, yearAmount, yearStatus } from './historyTimeline'
 import { DisclosureLabel } from '../shared/Glyphs'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 
 export interface HistoryScreenProps {
   readonly isGuest: boolean
@@ -258,6 +259,8 @@ function YearList({ data, onPick, links }: { readonly data: YearHistoryResponseD
   const { t: tr } = useTranslation(APP_NS)
   const events = eventsByYear(data.events, tr)
   const heroYear = heroQuestionYear(data)
+  // The row says „Schon abgegeben?“ once; the answers fold out on its question mark.
+  const [asked, setAsked] = useState<number | null>(null)
   return (
     <View style={s.list} accessibilityLabel={tr('verlauf.zeile.liste')} testID="verlauf-jahre">
       {newestFirst(data.list).map((item, i) => {
@@ -265,14 +268,16 @@ function YearList({ data, onPick, links }: { readonly data: YearHistoryResponseD
         const status = yearStatus(item, entry, tr)
         const amount = yearAmount(item, entry)
         const phrase = events.get(item.year)
+        const asks = asksFiledElsewhere(item) && item.year !== heroYear
         return (
           <Fragment key={item.year}>
+            <View style={[s.rowWithAsk, i === 0 ? null : s.rowLine]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={tr('verlauf.zeile.a11y', { jahr: item.year, stand: status.text, betrag: amount === '–' ? tr('verlauf.nochOffenKurz') : amount })}
               accessibilityHint={tr('verlauf.zeile.oeffnen')}
               onPress={() => onPick(item.year)}
-              style={[s.row, i === 0 ? null : s.rowLine]}
+              style={[s.row, s.flex]}
               testID={`verlauf-jahr-${item.year}`}
             >
               <View style={s.rowTop}>
@@ -281,7 +286,20 @@ function YearList({ data, onPick, links }: { readonly data: YearHistoryResponseD
               </View>
               <Text style={[s.rowStatus, status.tone === 'strong' ? s.textStrong : null]}>{status.text}</Text>
             </Pressable>
-            <RowQuestion item={item} heroYear={heroYear} />
+            {asks ? (
+              <Pressable
+                accessibilityRole="button"
+                aria-expanded={asked === item.year}
+                aria-label={tr('verlauf.frage.oeffnen', { jahr: item.year })}
+                onPress={() => setAsked((year) => (year === item.year ? null : item.year))}
+                style={s.askButton}
+                testID={`verlauf-frage-${item.year}-oeffnen`}
+              >
+                <StrokeIcon name="help" size={22} color={t.color.tinte} />
+              </Pressable>
+            ) : null}
+            </View>
+            {asked === item.year ? <RowQuestion item={item} heroYear={heroYear} /> : null}
             {phrase !== undefined ? <EventMarker year={item.year} phrase={phrase} /> : null}
           </Fragment>
         )
@@ -403,6 +421,9 @@ function makeStyles(t: UiTheme) {
   const event: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: t.space.s2, paddingHorizontal: t.space.s4, paddingVertical: 4, backgroundColor: t.color.kiWeich }
   const eventDot: ViewStyle = { width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.ki }
   const eventText: TextStyle = { ...t.type.small, color: t.color.kiTinte, flexShrink: 1 }
+  const rowWithAsk: ViewStyle = { flexDirection: 'row', alignItems: 'center' }
+  // 44 px keeps the question mark a comfortable touch target.
+  const askButton: ViewStyle = { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: t.space.s2 }
   const rowQuestion: ViewStyle = { paddingHorizontal: t.space.s4, paddingBottom: t.space.s2 }
   const links: ViewStyle = { flexDirection: 'row' }
   const linkSplit: ViewStyle = { borderLeftWidth: 1, borderLeftColor: t.color.linieWeich }
@@ -411,6 +432,6 @@ function makeStyles(t: UiTheme) {
   const quietLinkText: TextStyle = { ...t.type.small, color: t.color.tinte2 }
   return {
     ...base, ...frame, hero, heroText, heroActions, heroButton, heroMore, heroMoreText, list, row, rowLine, rowTop, rowYear, rowStatus, amount, textStrong, linkRow, flex, chevron,
-    tableHead, th, right, tableRow, cell, older, quietLink, quietLinkText, heroQuestion, event, eventDot, eventText, rowQuestion, links, linkSplit, tableExtra,
+    tableHead, th, right, tableRow, cell, older, quietLink, quietLinkText, heroQuestion, event, eventDot, eventText, rowQuestion, rowWithAsk, askButton, links, linkSplit, tableExtra,
   }
 }

@@ -4362,6 +4362,7 @@
       }
     },
     "frage": {
+      "oeffnen": "Answer the question about {{jahr}}",
       "titel": "{{jahr}}: Already filed?",
       "text": "Not in the app. Filing is possible until {{datum}}.",
       "ja": "Yes",

@@ -4362,6 +4362,7 @@
       }
     },
     "frage": {
+      "oeffnen": "Frage zu {{jahr}} beantworten",
       "titel": "{{jahr}}: Schon abgegeben?",
       "text": "Nicht in der App. Abgeben geht bis {{datum}}.",
       "ja": "Ja",

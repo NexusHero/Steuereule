@@ -453,6 +453,8 @@ async function main() {
     })
     history = withGap2022(ASKING)
     await page.goto(`${webOrigin}/app/verlauf`, { waitUntil: 'networkidle' })
+    await see('verlauf-frage-2022-oeffnen')
+    await byId('verlauf-frage-2022-oeffnen').click()
     await see('verlauf-frage-2022')
     if ((await textOf('verlauf-jahr-2022')).includes('€')) fail('a year without data must not show an amount')
     await byId('verlauf-frage-2022-nein').click()
