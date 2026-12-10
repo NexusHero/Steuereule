@@ -734,9 +734,24 @@ describe('CockpitScreen — the personal details the return needs, asked early',
     const badge = await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 3 fehlen' })
     expect(screen.getByTestId('cockpit-stammdaten-anzahl').textContent).toBe('3')
     // the number says what it counts
-    expect(badge.textContent).toBe('3fehlen')
+    expect(badge.textContent).toBe('3 fehlen')
     fireEvent.click(badge)
     expect(onOpenMasterData).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    [['iban'], 'Angaben für die Erklärung ergänzen · 1 fehlt'],
+    [['iban', 'finanzamt'], 'Angaben für die Erklärung ergänzen · 2 fehlen'],
+    [[], 'Angaben für die Erklärung vollständig · 0 fertig'],
+  ])('names the symbol with the words it shows (WCAG 2.5.3) for %j', async (missing, name) => {
+    mockCockpit(LOADED_SUMMARY)
+    server.use(http.get('*/v1/stammdaten', () => HttpResponse.json({ missing, requiredCount: 9 })))
+    renderCockpit({ onOpenMasterData: vi.fn() })
+
+    const badge = await screen.findByRole('button', { name })
+    // what is visible, read as one text, stands in the name word for word
+    expect(name.endsWith(badge.textContent ?? '')).toBe(true)
+    expect(badge.textContent).toMatch(/^\d+ \S+$/)
   })
 
   it('shows a lime 0 once every detail is there and keeps the way back to the details', async () => {
@@ -745,11 +760,11 @@ describe('CockpitScreen — the personal details the return needs, asked early',
     const onOpenMasterData = vi.fn()
     renderCockpit({ onOpenMasterData })
 
-    const badge = await screen.findByRole('button', { name: 'Angaben für die Erklärung vollständig' })
+    const badge = await screen.findByRole('button', { name: 'Angaben für die Erklärung vollständig · 0 fertig' })
     const count = screen.getByTestId('cockpit-stammdaten-anzahl')
     expect(count.textContent).toBe('0')
     // not the colour alone: the word says it too
-    expect(badge.textContent).toBe('0fertig')
+    expect(badge.textContent).toBe('0 fertig')
     expect(getComputedStyle(count.parentElement as HTMLElement).backgroundColor).toBe('rgb(201, 242, 41)')
     fireEvent.click(badge)
     expect(onOpenMasterData).toHaveBeenCalledOnce()

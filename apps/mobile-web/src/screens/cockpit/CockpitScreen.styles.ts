@@ -142,6 +142,8 @@ export function makeStyles(t: UiTheme, bp: Breakpoint = 'l') {
   const detailsCountText: TextStyle = { ...t.type.meta, fontWeight: t.weight.fett, color: t.color.grund, fontVariant: ['tabular-nums'] }
   // The lime is the same in both modes, so its ink is the dark one in both.
   const detailsCountDoneText: TextStyle = { ...detailsCountText, color: t.color.nacht }
+  // Takes no room: it only separates the number from the word for whoever reads the text.
+  const detailsGap: TextStyle = { position: 'absolute', left: 0, bottom: 0, ...t.type.meta }
   const detailsWord: TextStyle = { ...t.type.meta, color: t.color.tinte, textAlign: 'center' }
   const emptyBlock: ViewStyle = { alignItems: 'center', paddingVertical: t.space.s6 }
   const heroLabel: TextStyle = {
@@ -254,5 +256,5 @@ export function makeStyles(t: UiTheme, bp: Breakpoint = 'l') {
   }
   const runningYearText: TextStyle = { ...t.type.small, color: t.color.tinte }
 
-  return { progress, progressBar, progressSegment, progressSegmentDone, progressText, runningYearNotice, runningYearText, screen, wideScreen, appbar, appbarTitleReihe: appbarTitleRow, appbarTitle, jahrReihe: yearRow, uebernahmeZeile: takeoverRow, uebernahmeZeileText: takeoverRowText, heading, help, cta, elsterHint, secondaryGrid, secondaryGridItem, secondaryGridLabel, churchNote, churchNoteLabel, missingToggleText, heroTop, heroTopFigure, detailsBadge, detailsRing, detailsRingSvg, detailsWord, detailsCount, detailsCountDone, detailsCountText, detailsCountDoneText, noticeStack, noticeToggle, incomeRow, incomeLabel, hero, emptyBlock, heroLabel, refundLabel, heroValue, heroValueLong, heroValueSmall, heroRange, effectLine, heroDivider, openItems, offenePosten: openItemCount, refundLater, missingEstimateRow, missingEstimateText, gatedHeading, gatedBody, euleBannerCard, euleBannerRow, euleBannerCopy, euleBannerTitle, euleBannerEffect, euleBannerProvenance, euleBannerDismissBtn, euleBannerDismissText }
+  return { progress, progressBar, progressSegment, progressSegmentDone, progressText, runningYearNotice, runningYearText, screen, wideScreen, appbar, appbarTitleReihe: appbarTitleRow, appbarTitle, jahrReihe: yearRow, uebernahmeZeile: takeoverRow, uebernahmeZeileText: takeoverRowText, heading, help, cta, elsterHint, secondaryGrid, secondaryGridItem, secondaryGridLabel, churchNote, churchNoteLabel, missingToggleText, heroTop, heroTopFigure, detailsBadge, detailsRing, detailsRingSvg, detailsWord, detailsGap, detailsCount, detailsCountDone, detailsCountText, detailsCountDoneText, noticeStack, noticeToggle, incomeRow, incomeLabel, hero, emptyBlock, heroLabel, refundLabel, heroValue, heroValueLong, heroValueSmall, heroRange, effectLine, heroDivider, openItems, offenePosten: openItemCount, refundLater, missingEstimateRow, missingEstimateText, gatedHeading, gatedBody, euleBannerCard, euleBannerRow, euleBannerCopy, euleBannerTitle, euleBannerEffect, euleBannerProvenance, euleBannerDismissBtn, euleBannerDismissText }
 }

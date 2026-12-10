@@ -5,6 +5,7 @@ import { Chip, Input, controlLine, fieldFill, useTheme, type UiTheme } from '@st
 import { GERMAN_STATES, SWISS_CANTONS, type HolidayRegion } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { StrokeIcon } from '../../icons/StrokeIcon'
+import { labelInName } from '../shared/labelInName'
 
 const REGIONS: readonly HolidayRegion[] = [...GERMAN_STATES, ...SWISS_CANTONS]
 
@@ -32,6 +33,7 @@ export function RegionPicker({ region, onSelect, label }: RegionPickerProps) {
   const [search, setSearch] = useState('')
   const nameOf = (code: HolidayRegion) => tr(`arbeitstage.feiertage.regionen.${code}`)
   const matches = matchingRegions(search, nameOf)
+  const shown = region === null ? tr('arbeitstage.feiertage.regionWaehlen') : nameOf(region)
   function pick(code: HolidayRegion) {
     onSelect(code)
     setOpen(false)
@@ -39,9 +41,9 @@ export function RegionPicker({ region, onSelect, label }: RegionPickerProps) {
   }
   return (
     <View style={s.box}>
-      <Pressable accessibilityRole="button" aria-expanded={open} aria-label={label} onPress={() => setOpen((v) => !v)} style={s.field} testID="feiertage-region-auswahl">
+      <Pressable accessibilityRole="button" aria-expanded={open} aria-label={labelInName(label, shown)} onPress={() => setOpen((v) => !v)} style={s.field} testID="feiertage-region-auswahl">
         <Text style={region === null ? s.placeholder : s.value} testID="feiertage-region-gewaehlt">
-          {region === null ? tr('arbeitstage.feiertage.regionWaehlen') : nameOf(region)}
+          {shown}
         </Text>
         <StrokeIcon name={open ? 'chevronUp' : 'chevronDown'} size={20} color={t.color.tinte} />
       </Pressable>

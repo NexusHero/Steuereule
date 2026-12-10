@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Pressable, Text } from 'react-native'
 import { useTheme } from '@steuereule/ui'
+import { labelInName } from '../shared/labelInName'
 import { Icon, type IconName } from '../../icons/Icon'
 import { APP_NS } from '../../i18n/resources'
 import { CockpitTiles } from './CockpitTiles'
@@ -36,7 +37,7 @@ export function SecondaryActions({
   const styles = makeStyles(t)
   // A symbol with one word below it; the full name stays for whoever does not see the symbol.
   const action = (label: string, short: string, onPress: () => void, testID: string, icon: IconName) => (
-    <Pressable key={testID} accessibilityRole="button" aria-label={label} onPress={onPress} testID={testID} style={styles.secondaryGridItem}>
+    <Pressable key={testID} accessibilityRole="button" aria-label={labelInName(label, short)} onPress={onPress} testID={testID} style={styles.secondaryGridItem}>
       <Icon name={icon} size={24} />
       <Text style={styles.secondaryGridLabel} numberOfLines={1}>{short}</Text>
     </Pressable>

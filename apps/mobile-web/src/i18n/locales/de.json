@@ -2619,6 +2619,7 @@
       "schliessen": "Hinweis ausblenden"
     },
     "stammdatenErgaenzen": "Angaben für die Erklärung ergänzen · {{anzahl}} fehlen",
+    "stammdatenErgaenzenKurz": "Angaben für die Erklärung ergänzen",
     "stammdatenVollstaendig": "Angaben für die Erklärung vollständig",
     "stammdatenKurz": {
       "fehlen_one": "fehlt",
