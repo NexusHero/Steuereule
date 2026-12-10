@@ -56,6 +56,14 @@ async function main() {
       await page.goto(`${webOrigin}/app/profil`, { waitUntil: 'networkidle' })
       await byId(page, 'profil-erinnerungen').waitFor({ state: 'visible', timeout: 20_000 })
 
+      // What each reminder is for is one tap away, so the table itself stays short.
+      const explanation = byId(page, 'profil-erinnerungen-erklaerung')
+      const cardText = () => byId(page, 'profil-erinnerungen').innerText()
+      const folded = await cardText()
+      await explanation.click()
+      await page.waitForFunction((id) => document.querySelector(`[data-testid="${id}"]`)?.getAttribute('aria-expanded') === 'true', 'profil-erinnerungen-erklaerung', { timeout: 10_000 }).catch(() => fail('Row A: the explanation should open'))
+      if ((await cardText()).length <= folded.length) fail('Row A: the opened explanation should say when each reminder comes')
+
       // Row A — the new kinds: off at first, switched on is recorded and stays.
       for (const kind of NEW_KINDS) {
         await expectChecked(page, `profil-erinnerung-${kind}`, false, 'Row A')
