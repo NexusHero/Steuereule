@@ -129,11 +129,19 @@ export function HistoryDevelopment({ data, person, onPersonChange, showPersonTog
     </View>
   )
 
+  const narrow = bp === 's'
+  const chips = <HistoryChips active={active} onPick={pickView} keyFigures={!tiles} areas={groups} area={group} onPickArea={setGroup} areaHeading={narrow} />
+
   return (
     <View style={s.section}>
       {showPersonToggle ? <PersonToggle person={person} onChange={onPersonChange} /> : null}
       {tiles ? <Kpis data={data} metric={group === null && analysis === null ? metric : null} person={person} onPick={pickMetric} /> : null}
-      <HistoryChips active={active} onPick={pickView} keyFigures={!tiles} areas={groups} area={group} onPickArea={setGroup} areaHeading={bp === 's'} />
+      {/*
+        On a phone the picked view stands first and its choices follow it: three rows of chips above it pushed the
+        chart off the first screen. The chips keep one place in the tree, so a pick does not rebuild them and the
+        pressed chip keeps the focus.
+      */}
+      {narrow ? null : chips}
       {group !== null ? (
         <HistoryGroupPanel data={data} tab={group} />
       ) : analysis !== null ? (
@@ -151,12 +159,15 @@ export function HistoryDevelopment({ data, person, onPersonChange, showPersonTog
           </View>
         </View>
       ) : (
+        chartCard
+      )}
+      {narrow ? chips : null}
+      {group === null && analysis === null && bp !== 'l' ? (
         <>
-          {chartCard}
           {detail}
           {owl}
         </>
-      )}
+      ) : null}
       {group === null ? <HistoryInsightCards data={data} selectedYear={entry.year} /> : null}
     </View>
   )

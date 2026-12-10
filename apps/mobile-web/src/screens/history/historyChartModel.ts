@@ -51,6 +51,8 @@ export interface ChartModel {
   readonly filingTypeChanges: readonly { readonly year: number; readonly filingType: 'einzel' | 'zusammen' }[]
   /** A thin line over the bars, one point per column (null: none), e.g. the nominal net over the real one (ADR-0126 §3). */
   readonly overlay?: readonly (number | null)[]
+  /** Years whose value lies beyond the axis: drawn to its edge with a break, the amount stays on the label. */
+  readonly clipped?: readonly number[]
 }
 
 /** The person the metric is shown for: Erstattung and Steuerquote are always the household. */
@@ -140,8 +142,17 @@ function refundColumn(entry: YearHistoryEntryDto): ChartColumn {
     }
   }
   const range = bounds(amount)
-  if (range !== null) return { year: entry.year, kind: 'range', from: range.from, to: range.to, label: `${thousands(range.from)}–${thousands(range.to)}` }
+  if (range !== null) return { year: entry.year, kind: 'range', from: range.from, to: range.to, label: rangeLabel(range.from, range.to) }
   return { year: entry.year, kind: 'gap', reason: 'offen' }
+}
+
+/** A span in thousands. Two back payments share one minus sign (`−45,5–45,7k`), as the Verlauf's list writes them. */
+export function rangeLabel(from: number, to: number): string {
+  if (from < 0 && to < 0) {
+    const [near, far] = [Math.abs(from), Math.abs(to)].sort((a, b) => a - b)
+    return `−${thousands(near!).replace(/k$/, '')}–${thousands(far!)}`
+  }
+  return `${thousands(from)}–${thousands(to)}`
 }
 
 function quoteColumn(entry: YearHistoryEntryDto): ChartColumn {
@@ -181,6 +192,30 @@ function extentOf(column: ChartColumn): number[] {
   }
 }
 
+/** A year is an outlier when it reaches this many times further from zero than the next largest year. */
+const OUTLIER_FACTOR = 4
+/** How far past the ordinary years the axis reaches on an outlier's side. */
+const OUTLIER_ROOM = 1.6
+
+/**
+ * One year far from all others (a back payment of 45.000 € beside refunds of a few hundred) would flatten every
+ * other bar to a line. Such years are left out of the axis; null when no year stands out or too few would remain.
+ */
+function withoutOutliers(columns: readonly ChartColumn[]): { readonly values: number[]; readonly years: number[]; readonly below: boolean; readonly above: boolean } | null {
+  const reach = (c: ChartColumn) => Math.max(0, ...extentOf(c).map(Math.abs))
+  const ranked = columns.filter((c) => reach(c) > 0).sort((a, b) => reach(b) - reach(a))
+  const out: ChartColumn[] = []
+  while (ranked.length - out.length >= 3 && reach(ranked[out.length]!) > OUTLIER_FACTOR * reach(ranked[out.length + 1]!)) out.push(ranked[out.length]!)
+  if (out.length === 0) return null
+  const outValues = out.flatMap(extentOf)
+  return {
+    values: columns.filter((c) => !out.includes(c)).flatMap(extentOf),
+    years: out.map((c) => c.year).sort((a, b) => a - b),
+    below: outValues.some((v) => v < 0),
+    above: outValues.some((v) => v > 0),
+  }
+}
+
 /** The chart of one key figure over the years (mock `chart()`): one column per year, oldest first. */
 export function buildChart(entries: readonly YearHistoryEntryDto[], metric: HistoryMetric, person: HistoryPerson): ChartModel {
   const who = effectivePerson(metric, person)
@@ -188,15 +223,25 @@ export function buildChart(entries: readonly YearHistoryEntryDto[], metric: Hist
   const values = columns.flatMap(extentOf)
   const unit = metric === 'steuerquote' ? 'percent' : 'euro'
   let ticks: number[]
+  let clipped: readonly number[] = []
   if (metric === 'steuerquote') {
     const top = Math.max(40, ...values)
     ticks = niceTicks(0, top)
   } else {
-    const lo = Math.min(0, ...values)
-    const hi = Math.max(1, ...values) * 1.12
-    ticks = niceTicks(lo, hi)
+    const kept = metric === 'erstattung' ? withoutOutliers(columns) : null
+    if (kept === null) {
+      ticks = niceTicks(Math.min(0, ...values), Math.max(1, ...values) * 1.12)
+    } else {
+      // The axis follows the ordinary years; towards the outlier it reaches a little further, so its bar stays the longest.
+      const reach = Math.max(1, ...kept.values.map(Math.abs)) * OUTLIER_ROOM
+      const lo = Math.min(0, ...kept.values, ...(kept.below ? [-reach] : []))
+      const hi = Math.max(1, ...kept.values, ...(kept.above ? [reach] : []))
+      ticks = niceTicks(lo, hi * 1.12)
+      clipped = kept.years
+    }
   }
   return {
+    ...(clipped.length > 0 ? { clipped } : {}),
     metric,
     unit,
     min: ticks[0] ?? 0,

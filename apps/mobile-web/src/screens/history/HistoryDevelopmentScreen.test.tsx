@@ -286,3 +286,16 @@ describe('HistoryDevelopmentScreen — English', () => {
     expect(text('verlauf-karte-titel')).toBe('Refund and back payment')
   })
 })
+
+describe('HistoryDevelopmentScreen — the order on a phone', () => {
+  it('shows the chart before its choices, and a pick keeps the pressed chip in place', async () => {
+    renderDevelopment()
+    const chip = await screen.findByTestId('verlauf-kennzahl-netto')
+    const before = (a: HTMLElement, b: HTMLElement) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(before(screen.getByTestId('verlauf-karte'), chip)).toBe(true)
+    fireEvent.click(screen.getByTestId('verlauf-auswertung-gesenkt'))
+    expect(before(screen.getByTestId('verlauf-auswertung-karte'), chip)).toBe(true)
+    // the same element, not a rebuilt one: the focus stays where the tap was
+    expect(screen.getByTestId('verlauf-kennzahl-netto')).toBe(chip)
+  })
+})

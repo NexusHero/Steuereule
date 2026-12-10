@@ -4103,7 +4103,8 @@
       "wechselZusammen": "joint from {{jahr}}",
       "wechselEinzeln": "separate from {{jahr}}",
       "ohneBescheid": "no assessment",
-      "nichtGemessen": "not measured"
+      "nichtGemessen": "not measured",
+      "gekuerzt": "One bar is cut short so the other years stay readable. Its amount is on the bar."
     },
     "segment": {
       "netto": "Net",
@@ -4880,7 +4881,14 @@
       "festschreiben": "Lock period",
       "festBis": "Locked through {{datum}}",
       "nichtFest": "Nothing locked yet.",
-      "festBisLabel": "Lock through"
+      "festBisLabel": "Lock through",
+      "sollKurz": "Debit",
+      "habenKurz": "Credit",
+      "filterLabel": "Narrow the bookings",
+      "filterAlle": "All {{count}}",
+      "filterEinnahmen": "Income {{count}}",
+      "filterAusgaben": "Expenses {{count}}",
+      "filterLeer": "No booking of this kind."
     },
     "steuerschluessel": {
       "none": "none",
@@ -5435,6 +5443,15 @@
       "minijobHinweis": "Due on the third last bank day of the month; the 2 % flat tax is included.",
       "ueber30": "More than 30 employees (no U1 levy)",
       "kircheOhneZeile": "The wage tax return of your federal state has no line of its own for {{kuerzel}}, or the municipality key in the profile is missing. The church tax is only in the total (Kz 83); ask your tax office where it belongs."
+    },
+    "gruppe": {
+      "laufend": "Day to day",
+      "steuern": "Closing & taxes",
+      "betrieb": "Business",
+      "abgabe": "Filing"
+    },
+    "link": {
+      "bankOffen": "{{count}} open"
     }
   },
   "betrag": {

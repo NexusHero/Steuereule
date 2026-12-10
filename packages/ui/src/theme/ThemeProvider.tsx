@@ -58,7 +58,7 @@ export function panelFill(t: UiTheme): string {
   return t.mode === 'dark' ? t.color.karte : t.color.grund
 }
 
-/** A field's inside: white in light mode, so it stands out of a light grey card; the card's own fill in dark mode. */
+/** A field's inside: white in light mode, like the card it lies in, set off by its own border; the card's own fill in dark mode. */
 export function fieldFill(t: UiTheme): string {
   return t.mode === 'dark' ? t.color.karte : t.color.grund
 }

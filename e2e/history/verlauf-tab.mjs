@@ -410,6 +410,16 @@ async function main() {
     await byId('aktive-zeit-hinweis').waitFor({ state: 'detached', timeout: 15_000 }).catch(() => fail('the notice should go once it is answered'))
     await byId('verlauf-kennzahl-erstattung').click()
     await see('verlauf-karte')
+    // One year far from the others (a large back payment) is cut at the axis, and the chart says so.
+    if (await byId('verlauf-diagramm-gekuerzt').count()) fail('a chart whose bars all fit should not speak of a cut bar')
+    // The steps after this one still read the household with every group, so the stand before is put back.
+    const beforeOutlier = history
+    history = { ...beforeOutlier, years: beforeOutlier.years.map((y) => (y.year === 2021 ? { ...y, erstattung: { ...y.erstattung, amount: { ...y.erstattung.amount, value: -45600 } } } : y)) }
+    await page.goto(`${webOrigin}/app/verlauf/entwicklung`, { waitUntil: 'networkidle' })
+    await see('verlauf-diagramm-gekuerzt')
+    history = beforeOutlier
+    await page.goto(`${webOrigin}/app/verlauf/entwicklung`, { waitUntil: 'networkidle' })
+    await see('verlauf-karte')
     console.log(`[${TAG}] ✅ Auswertungen — the waterfall with „wie erklärt“, the year without a Bescheid, 1.000 € more for Person A, pro Stunde without measured time and with the notice answered „Nicht zählen“, back to the key figure`)
 
     // ADR-0126 §6: the measured time in Datenschutz, against the real server: declined, on, minutes per year, off and on, delete.

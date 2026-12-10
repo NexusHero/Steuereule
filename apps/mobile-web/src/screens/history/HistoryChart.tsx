@@ -136,7 +136,9 @@ export function HistoryChart({ model, selectedYear, onSelectYear, accessibilityL
   const slot = (i: number) => X0 + slotWidth * i
   const cx = (i: number) => slot(i) + slotWidth / 2
   const span = model.max - model.min || 1
-  const y = (v: number) => y1 - ((v - model.min) / span) * (y1 - Y0)
+  // A value beyond the axis (model.clipped) is drawn to the axis' edge; its label keeps the amount.
+  const y = (v: number) => y1 - ((Math.min(model.max, Math.max(model.min, v)) - model.min) / span) * (y1 - Y0)
+  const clippedYears = new Set(model.clipped ?? [])
   const base = y(Math.max(model.min, 0))
   const tickText = (v: number) => (model.unit === 'percent' ? `${v}%` : v === 0 ? '0' : Math.abs(v) >= 1000 ? thousands(v) : formatNumber(v))
 
@@ -151,8 +153,39 @@ export function HistoryChart({ model, selectedYear, onSelectYear, accessibilityL
     return label(i, base - 6, tr(GAP_LABEL[reason]), t.color.tinte2)
   }
 
+  /**
+   * A bar cut at the axis' edge: two slanted lines through it say that it goes on, and the amount stands on a
+   * plate in the card's colour at the edge, where the label's usual place would lie outside the plot.
+   */
+  function cutMark(i: number, text: string, down: boolean): ReactNode {
+    const edge = down ? y1 : Y0
+    const dir = down ? -1 : 1
+    const plateWidth = text.length * 6.2 + 8
+    const plateY = down ? edge - 15 : edge + 1
+    const breakY = edge + dir * 22
+    return (
+      <G>
+        {[0, 5].map((offset) => (
+          <Line key={offset} x1={cx(i) - barWidth / 2 - 3} x2={cx(i) + barWidth / 2 + 3} y1={breakY + offset + 3} y2={breakY + offset - 3} stroke={t.color.karte} strokeWidth={2.5} />
+        ))}
+        <Rect x={cx(i) - plateWidth / 2} y={plateY} width={plateWidth} height={14} rx={3} fill={t.color.karte} />
+        {label(i, plateY + 11, text)}
+      </G>
+    )
+  }
+
   function column(c: ChartColumn, i: number): ReactNode {
     const left = cx(i) - barWidth / 2
+    if (clippedYears.has(c.year) && (c.kind === 'refund' || c.kind === 'range')) {
+      const value = c.kind === 'refund' ? c.value : c.from
+      const yv = y(value)
+      return (
+        <>
+          <Rect x={left} y={Math.min(yv, base)} width={barWidth} height={Math.max(Math.abs(base - yv), 1.5)} {...(c.kind === 'refund' ? { fill: refundBarFill(t, c.year === selectedYear), rx: 2 } : { fill: `url(#${patternId})`, stroke: t.color.tinte2, strokeWidth: 1.5, strokeDasharray: '3 2' })} />
+          {cutMark(i, c.label, value < 0)}
+        </>
+      )
+    }
     switch (c.kind) {
       case 'gap':
         return gap(i, c.reason)
@@ -314,6 +347,11 @@ export function HistoryChart({ model, selectedYear, onSelectYear, accessibilityL
           )
         })}
       </View>
+      {clippedYears.size > 0 ? (
+        <Text style={s.cutNote} testID={`${testID}-gekuerzt`}>
+          {tr('verlauf.chart.gekuerzt')}
+        </Text>
+      ) : null}
     </View>
   )
 }
@@ -324,5 +362,6 @@ function makeStyles(t: UiTheme) {
   const yearText: TextStyle = { ...t.type.meta, color: t.color.tinte2 }
   // The lime rule under the picked year is the chart's one accent (Graphit).
   const yearTextActive: TextStyle = { color: t.color.tinte, fontWeight: t.weight.schwer, borderBottomWidth: 3, borderBottomColor: t.color.funke }
-  return { years, yearButton, yearText, yearTextActive }
+  const cutNote: TextStyle = { ...t.type.small, color: t.color.tinte2, marginTop: t.space.s2 }
+  return { years, yearButton, yearText, yearTextActive, cutNote }
 }

@@ -4103,7 +4103,8 @@
       "wechselZusammen": "ab {{jahr}} zusammen veranlagt",
       "wechselEinzeln": "ab {{jahr}} einzeln veranlagt",
       "ohneBescheid": "ohne Bescheid",
-      "nichtGemessen": "nicht gemessen"
+      "nichtGemessen": "nicht gemessen",
+      "gekuerzt": "Ein Balken ist gekürzt, damit die anderen Jahre lesbar bleiben. Sein Betrag steht am Balken."
     },
     "segment": {
       "netto": "Netto",
@@ -4880,7 +4881,14 @@
       "festschreiben": "Festschreiben",
       "festBis": "Fest bis {{datum}}",
       "nichtFest": "Noch nichts festgeschrieben.",
-      "festBisLabel": "Festschreiben bis"
+      "festBisLabel": "Festschreiben bis",
+      "sollKurz": "Soll",
+      "habenKurz": "Haben",
+      "filterLabel": "Buchungen eingrenzen",
+      "filterAlle": "Alle {{count}}",
+      "filterEinnahmen": "Einnahmen {{count}}",
+      "filterAusgaben": "Ausgaben {{count}}",
+      "filterLeer": "Keine Buchung dieser Art."
     },
     "steuerschluessel": {
       "none": "ohne",
@@ -5435,6 +5443,15 @@
       "minijobHinweis": "Fällig am drittletzten Bankarbeitstag des Monats; die Pauschsteuer von 2 % ist darin enthalten.",
       "ueber30": "Mehr als 30 Beschäftigte (keine Umlage U1)",
       "kircheOhneZeile": "Für {{kuerzel}} hat die Lohnsteuer-Anmeldung deines Bundeslandes keine eigene Zeile, oder der Gemeindeschlüssel im Profil fehlt. Die Kirchensteuer steckt nur im Gesamtbetrag (Kz 83); frag dein Finanzamt, wohin sie gehört."
+    },
+    "gruppe": {
+      "laufend": "Laufend",
+      "steuern": "Abschluss & Steuern",
+      "betrieb": "Betrieb",
+      "abgabe": "Abgabe"
+    },
+    "link": {
+      "bankOffen": "{{count}} offen"
     }
   },
   "betrag": {
