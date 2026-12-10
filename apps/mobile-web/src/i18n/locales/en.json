@@ -2350,6 +2350,9 @@
     "honestyNote": "We subtract public holidays once you pick the state or canton of your workplace — check the number, your employer may differ.",
     "feiertage": {
       "region": "Public holidays at your workplace: state or canton",
+      "regionWaehlen": "Choose a federal state or canton",
+      "regionSuchen": "Search federal state or canton",
+      "regionKeine": "No federal state or canton with this name.",
       "anzahl": "Public holidays on your working days",
       "regionen": {
         "BW": "Baden-Württemberg",

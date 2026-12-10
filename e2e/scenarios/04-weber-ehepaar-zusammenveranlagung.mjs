@@ -102,6 +102,7 @@ export async function runScenario04(browser, webOrigin, sql) {
   await page.locator('[data-testid="arbeitstage-urlaub"]').fill(String(s.sabine.commute.vacationDays))
   await page.locator('[data-testid="arbeitstage-krank"]').fill(String(s.sabine.commute.sickDays))
   await page.locator('[data-testid="arbeitstage-homeoffice"]').fill(String(s.sabine.commute.homeOfficeDays))
+  await page.locator('[data-testid="feiertage-region-auswahl"]').click()
   await page.locator(`[data-testid="feiertage-region-${s.sabine.commute.region}"]`).click()
   await page.locator('[data-testid="arbeitstage-km"]').fill(String(s.sabine.commute.oneWayKm))
   await page.locator(`[data-testid="arbeitstage-transport-${s.sabine.commute.transport}"]`).click()

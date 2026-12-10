@@ -2350,6 +2350,9 @@
     "honestyNote": "Feiertage ziehen wir ab, sobald du Bundesland oder Kanton deines Arbeitsorts wählst — prüf die Zahl, dein Arbeitgeber kann abweichen.",
     "feiertage": {
       "region": "Feiertage am Arbeitsort: Bundesland bzw. Kanton",
+      "regionWaehlen": "Bundesland oder Kanton wählen",
+      "regionSuchen": "Bundesland oder Kanton suchen",
+      "regionKeine": "Kein Bundesland oder Kanton mit diesem Namen.",
       "anzahl": "Feiertage an deinen Arbeitstagen",
       "regionen": {
         "BW": "Baden-Württemberg",
