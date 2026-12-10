@@ -1442,6 +1442,9 @@
       "familie": "Familie und Religion",
       "bank": "Erstattung und Finanzamt"
     },
+    "fehlt": "fehlt",
+    "abschnittFehlen_one": "{{count}} Angabe fehlt",
+    "abschnittFehlen_other": "{{count}} Angaben fehlen",
     "fehlendHinweis_one": "In diesem Formular fehlt noch {{count}} Angabe für den Ausdruck.",
     "fehlendHinweis_other": "In diesem Formular fehlen noch {{count}} Angaben für den Ausdruck."
   },
@@ -2350,6 +2353,9 @@
     "honestyNote": "Feiertage ziehen wir ab, sobald du Bundesland oder Kanton deines Arbeitsorts wählst — prüf die Zahl, dein Arbeitgeber kann abweichen.",
     "feiertage": {
       "region": "Feiertage am Arbeitsort: Bundesland bzw. Kanton",
+      "regionWaehlen": "Bundesland oder Kanton wählen",
+      "regionSuchen": "Bundesland oder Kanton suchen",
+      "regionKeine": "Kein Bundesland oder Kanton mit diesem Namen.",
       "anzahl": "Feiertage an deinen Arbeitstagen",
       "regionen": {
         "BW": "Baden-Württemberg",
@@ -2629,6 +2635,7 @@
       "nachzahlungRund": "Voraussichtlich rund {{betrag}} € Nachzahlung",
       "offenesErgebnis": "Voraussichtlich zwischen {{nachzahlung}} € Nachzahlung und {{erstattung}} € Erstattung",
       "kirchensteuer": "Kirchensteuer ist in der Schätzung noch nicht enthalten.",
+      "kirchensteuerKurz": "Kirchensteuer noch nicht eingerechnet",
       "kirchensteuerOffen": {
         "konfession-fehlt": "Kirchensteuer offen: Trag in „Angaben für die Erklärung“ deine Konfession ein, dann rechnen wir sie mit.",
         "einbehalt-fehlt": "Kirchensteuer offen: Trag die einbehaltene Kirchensteuer (Zeile 6) aus der Lohnsteuerbescheinigung ein.",
@@ -2676,6 +2683,14 @@
         "unbekannt": "Die Erstattung rechnen wir in einem späteren Schritt."
       },
       "mitKonto": "Die Schätzung rechnen wir dir aus, sobald du ein kostenloses Konto hast."
+    },
+    "kurz": {
+      "bescheid": "Bescheid",
+      "formular": "Formular",
+      "kapital": "Kapital",
+      "vermietung": "Vermietung",
+      "kinder": "Kinder",
+      "ausdruck": "Ausdruck"
     },
     "checkBescheid": "Bescheid prüfen",
     "checkKapital": "Kapital & Depot",
@@ -3592,11 +3607,9 @@
         "last": "Letzte Analyse vom {{date}} ansehen"
       },
       "chipsLess": "Weniger",
-      "copy": "Kopieren",
+      "legalToggle": "Rechtsstand",
       "copyAria": "Antwort der Eule kopieren",
-      "readAloud": "Vorlesen",
       "readAloudAria": "Antwort der Eule vorlesen",
-      "readAloudStop": "Stopp",
       "readAloudStopAria": "Vorlesen beenden",
       "masked": {
         "note": "Durchgestrichenes ging nicht an das Sprachmodell.",
@@ -4354,6 +4367,7 @@
       }
     },
     "frage": {
+      "oeffnen": "Frage zu {{jahr}} beantworten",
       "titel": "{{jahr}}: Schon abgegeben?",
       "text": "Nicht in der App. Abgeben geht bis {{datum}}.",
       "ja": "Ja",

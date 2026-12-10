@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme, type UiTheme } from '@steuereule/ui'
@@ -15,13 +15,15 @@ export interface FeedbackButtonsProps {
   readonly feedback: AdvisorMessageFeedback | null | undefined
   /** Resolves when the rating is stored; `null` removes it. A rejection is shown, not swallowed. */
   readonly onRate: (rating: AdvisorFeedbackRating | null, reason?: AdvisorFeedbackReason) => Promise<void> | void
+  /** What else can be done with the answer (copy, read aloud): it stands in the same row, before the thumbs. */
+  readonly leading?: ReactNode
 }
 
 /**
  * Thumbs up / down under an answer (#476). Pressing the active thumb removes the rating. A thumbs
  * down counts at once; the reason is an optional second tap from a fixed list, never free text.
  */
-export function FeedbackButtons({ feedback, onRate }: FeedbackButtonsProps) {
+export function FeedbackButtons({ feedback, onRate, leading }: FeedbackButtonsProps) {
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
@@ -42,6 +44,7 @@ export function FeedbackButtons({ feedback, onRate }: FeedbackButtonsProps) {
   return (
     <View style={styles.wrap} testID="advisor-feedback">
       <View style={styles.row}>
+        {leading}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={tr('advisor.chat.feedback.upAria')}

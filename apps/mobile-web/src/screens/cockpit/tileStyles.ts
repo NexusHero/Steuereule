@@ -54,6 +54,8 @@ export function tileStyles(t: UiTheme) {
   }
   const statusPillDone: ViewStyle = { ...statusPillBase, backgroundColor: t.color.okWeich }
   const statusPillOpen: ViewStyle = { ...statusPillBase, backgroundColor: t.color.funkeWeich }
+  // The open mark alone: a round spot, no word.
+  const statusDotOpen: ViewStyle = { width: 24, height: 24, borderRadius: t.radius.pille, alignItems: 'center', justifyContent: 'center', backgroundColor: t.color.funkeWeich }
   const statusBase: TextStyle = { ...t.type.label }
   const statusOpen: TextStyle = { ...statusBase, color: t.color.tinte }
   const statusDone: TextStyle = { ...statusBase, color: t.color.ok }
@@ -71,6 +73,7 @@ export function tileStyles(t: UiTheme) {
     statusPillBase,
     statusPillDone,
     statusPillOpen,
+    statusDotOpen,
     statusBase,
     statusOpen,
     statusDone,

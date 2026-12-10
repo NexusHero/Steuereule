@@ -40,7 +40,7 @@ describe('chat basics (#451 slice 1b)', () => {
       fireEvent.click(copyButtons[0]!)
     })
     expect(writeText).toHaveBeenCalledWith('**Spenden** sind abziehbar nach (§ 10b EStG).')
-    await waitFor(() => expect(copyButtons[0]!.textContent).toBe('Kopiert'))
+    await waitFor(() => expect(copyButtons[0]!.getAttribute('aria-label')).toBe('Kopiert'))
   })
 
   it('offers „Neu generieren“ only on the latest answer and re-sends the latest question replacing its turn', () => {

@@ -103,7 +103,7 @@ describe('app haptics integration (Slice 7)', () => {
 
     const { queryClient } = wrap(<CockpitScreen taxYear={2026} />)
     await screen.findByTestId('cockpit-kachel-lstb')
-    await waitFor(() => expect(screen.getByTestId('cockpit-kachel-lstb-status').textContent).toBe('Offen'))
+    await waitFor(() => expect(screen.getByTestId('cockpit-kachel-lstb-status').getAttribute('aria-label')).toBe('Offen'))
     expect(hapticSpies.hapticSuccess).not.toHaveBeenCalled()
 
     // Complete LStB on the backend and refetch -> tile transitions to erledigt -> hapticSuccess.
@@ -151,7 +151,7 @@ describe('app haptics integration (Slice 7)', () => {
 
     await waitFor(() => expect(lstbRequests).toBeGreaterThanOrEqual(1))
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
-    expect(screen.getByTestId('partner-lstb-status').textContent).toBe('Offen')
+    expect(screen.getByTestId('partner-lstb-status').getAttribute('aria-label')).toBe('Offen')
     expect(hapticSpies.hapticSuccess).not.toHaveBeenCalled()
 
     partnerLstbDone = true
