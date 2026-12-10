@@ -1,7 +1,7 @@
 import { ScrollView, View, Text, Pressable, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Chip, Feld, Input, inkOnFunke, useTheme, useBreakpoint, type UiTheme, controlLine } from '@steuereule/ui'
-import { GERMAN_STATES, SWISS_CANTONS, ISO_WEEKDAYS, calculateWorkdays, formatEuro, type GermanState } from '@steuereule/core'
+import { ISO_WEEKDAYS, calculateWorkdays, formatEuro, type GermanState } from '@steuereule/core'
 import { useCommuteControllerGet, useMasterDataControllerRead, type CommuteInputsDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { MaskLessonHint } from '../shared/MaskLessonHint'
@@ -12,6 +12,7 @@ import { OfficialFormLink } from '../printout/OfficialFormLink'
 import { SaveFailedNotice } from '../shared/SaveFailedNotice'
 import { stateForAddress } from '../shared/postalCodePrefill'
 import { TRANSPORT, useWorkdaysForm } from './useWorkdaysForm'
+import { RegionPicker } from './RegionPicker'
 
 export interface WorkdaysScreenProps {
   readonly onDone?: () => void
@@ -137,13 +138,7 @@ function WorkdaysForm({
       </Feld>
 
       <Feld label={tr('arbeitstage.feiertage.region')}>
-        <View style={styles.weekdayRow}>
-          {[...GERMAN_STATES, ...SWISS_CANTONS].map((code) => (
-            <Chip key={code} active={region === code} onPress={() => selectRegion(code)} testID={`feiertage-region-${code}`}>
-              {tr(`arbeitstage.feiertage.regionen.${code}`)}
-            </Chip>
-          ))}
-        </View>
+        <RegionPicker region={region} onSelect={selectRegion} label={tr('arbeitstage.feiertage.region')} />
         {regionFromAddress && region !== null ? (
           <Text style={styles.regionHint} testID="feiertage-region-aus-plz">
             {tr(`arbeitstage.feiertage.regionen.${region}`)} · {tr('plz.fromPostalCode')}

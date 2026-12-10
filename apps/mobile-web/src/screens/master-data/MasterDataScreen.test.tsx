@@ -51,6 +51,19 @@ describe('StammdatenScreen (ADR-0050)', () => {
     expect(await screen.findByText('In diesem Formular fehlen noch 9 Angaben für den Ausdruck.')).toBeTruthy()
   })
 
+  it('marks each missing field and counts them per section, until something is typed', async () => {
+    server.use(http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)))
+    renderScreen()
+    await screen.findByText('In diesem Formular fehlen noch 9 Angaben für den Ausdruck.')
+    // nine needed fields say „fehlt“; the optional ones (Beruf, Zusatz, Kontoinhaber, Telefon) do not
+    expect(screen.getAllByText('fehlt')).toHaveLength(9)
+    expect(screen.getByTestId('stammdaten-abschnitt-adresse-fehlen').textContent).toBe('4')
+    expect(screen.getByTestId('stammdaten-abschnitt-adresse-fehlen').getAttribute('aria-label')).toBe('4 Angaben fehlen')
+    fireEvent.change(screen.getByTestId('stammdaten-strasse'), { target: { value: 'Hauptstr.' } })
+    expect(screen.getAllByText('fehlt')).toHaveLength(8)
+    expect(screen.getByTestId('stammdaten-abschnitt-adresse-fehlen').textContent).toBe('3')
+  })
+
   it('flags an impossible birth date while typing, and not a valid one', async () => {
     server.use(http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)))
     renderScreen()

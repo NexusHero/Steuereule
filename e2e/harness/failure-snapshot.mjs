@@ -4,6 +4,7 @@
 // from CI without a local stack run.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { trafficReport } from './page-traffic.mjs'
 
 const OUT = process.env.VISUAL_OUT ?? '/tmp/visual-regression'
 
@@ -16,8 +17,11 @@ export async function snapshotPage(page, tag, label = 'failure') {
     const url = page.url()
     const text = await page.locator('body').innerText({ timeout: 2_000 }).catch(() => '(no body text)')
     await page.screenshot({ path: `${base}.png`, fullPage: true, timeout: 5_000 }).catch(() => undefined)
-    await writeFile(`${base}.txt`, `${url}\n\n${text}\n`)
+    // What the network was doing tells „the click started nothing“ from „the answer never came“.
+    const traffic = trafficReport(page)
+    await writeFile(`${base}.txt`, `${url}\n\n${text}\n${traffic === null ? '' : `\n${traffic}\n`}`)
     console.error(`[${tag}] the page at ${url} showed:\n${text.slice(0, 2_000)}`)
+    if (traffic !== null) console.error(`[${tag}] ${traffic}`)
   } catch (error) {
     console.error(`[${tag}] could not record the page: ${error instanceof Error ? error.message : String(error)}`)
   }

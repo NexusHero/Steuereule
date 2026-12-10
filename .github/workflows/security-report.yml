@@ -47,7 +47,8 @@ jobs:
         id: ready
         run: |
           set -euo pipefail
-          gh api "repos/$REPO/commits/$SHA/check-runs" --paginate \
+          # Read with retries: one error page from the API must not fail the report (scripts/ci/gh-api-retry.sh).
+          scripts/ci/gh-api-retry.sh "repos/$REPO/commits/$SHA/check-runs" --paginate \
             --jq '.check_runs[] | {name, status, conclusion, completed_at}' | jq -s . > "$RUNNER_TEMP/runs.json"
           PENDING=$(jq '[.[] | select((.name|startswith("overview:"))|not) | select(.status!="completed")] | length' "$RUNNER_TEMP/runs.json")
           if [ "$PENDING" != "0" ]; then

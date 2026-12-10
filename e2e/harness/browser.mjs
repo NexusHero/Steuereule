@@ -33,6 +33,7 @@ import { chromium } from 'playwright-core'
 import { inflateSync } from 'node:zlib'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
+import { recordTrafficOfBrowser } from './page-traffic.mjs'
 import { join } from 'node:path'
 
 /**
@@ -49,7 +50,8 @@ export const BREAKPOINTS = [
 
 /** Launches a single headless Chromium instance — every gate script's one browser process. */
 export async function launchBrowser(options = {}) {
-  return chromium.launch({ headless: true, ...options })
+  // Every page is recorded from its first request on, so a failed step can say what the network was doing.
+  return recordTrafficOfBrowser(await chromium.launch({ headless: true, ...options }))
 }
 
 export async function closeBrowser(browser) {

@@ -52,6 +52,7 @@ echo "DRILL_PASSWORD=$password" >> "$GITHUB_ENV"
 
 cloud-sql-proxy --port 5433 "$PROJECT_ID:$REGION:$DRILL_INSTANCE" > /tmp/cloud-sql-proxy.log 2>&1 &
 echo $! > /tmp/cloud-sql-proxy.pid
+"$(dirname "$0")/pull-image.sh" postgres:16
 for _ in $(seq 1 30); do
   if docker run --rm --network host postgres:16 pg_isready -h 127.0.0.1 -p 5433 -q; then break; fi
   sleep 2

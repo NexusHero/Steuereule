@@ -14,11 +14,14 @@ ZAP_WRK="$RUNNER_TEMP/zap-wrk"
 mkdir -p "$ZAP_WRK"
 cp apps/api/openapi.json "$ZAP_WRK/openapi.json"
 chmod -R a+rwX "$ZAP_WRK"
+# One name for both scans, pulled with retries: a registry that hiccups must not fail the scan (pull-image.sh).
+ZAP_IMAGE='ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c'
+scripts/ci/pull-image.sh "$ZAP_IMAGE"
 docker run --rm --network host \
   -v "$ZAP_WRK:/zap/wrk:rw" \
-  ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+  "$ZAP_IMAGE" \
   zap-baseline.py -t http://localhost:8080 -P "$ZAP_PORT" -I -m 1 -J zap-baseline.json
 docker run --rm --network host \
   -v "$ZAP_WRK:/zap/wrk:rw" \
-  ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+  "$ZAP_IMAGE" \
   zap-api-scan.py -t /zap/wrk/openapi.json -f openapi -O http://localhost:3000 -P "$ZAP_PORT" -I -J zap-api.json

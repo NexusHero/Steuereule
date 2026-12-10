@@ -95,6 +95,7 @@ export async function runScenario02(browser, webOrigin, _sql, { keepOpen = false
   await pageMarkus.locator('[data-testid="arbeitstage-urlaub"]').fill(String(s.markus.commute.vacationDays))
   await pageMarkus.locator('[data-testid="arbeitstage-krank"]').fill(String(s.markus.commute.sickDays))
   await pageMarkus.locator('[data-testid="arbeitstage-homeoffice"]').fill(String(s.markus.commute.homeOfficeDays))
+  await pageMarkus.locator('[data-testid="feiertage-region-auswahl"]').click()
   await pageMarkus.locator(`[data-testid="feiertage-region-${s.markus.commute.region}"]`).click()
   await pageMarkus.locator('[data-testid="arbeitstage-km"]').fill(String(s.markus.commute.oneWayKm))
   await pageMarkus.locator(`[data-testid="arbeitstage-transport-${s.markus.commute.transport}"]`).click()

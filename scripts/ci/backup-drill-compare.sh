@@ -17,6 +17,7 @@ set -euo pipefail
 : "${RESTORED_URL:?RESTORED_URL must point at the restored database}"
 : "${REFERENCE_ADMIN_URL:?REFERENCE_ADMIN_URL must point at a server for the reference database}"
 PG_IMAGE="${PG_IMAGE:-postgres:16}"
+"$(dirname "$0")/pull-image.sh" "$PG_IMAGE"
 MIGRATIONS="${MIGRATIONS:-apps/api/prisma/migrations}"
 WORK="$(mktemp -d)"
 REFERENCE_DB="drill_reference_$$"

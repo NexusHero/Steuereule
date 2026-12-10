@@ -49,6 +49,7 @@ export interface MasterDataScreenProps {
 }
 
 type TextField = Exclude<keyof MasterDataDraft, 'religion' | 'religionConsent' | 'familienstand'>
+type DetailField = Exclude<keyof MasterDataDraft, 'religionConsent'>
 
 /** The user's own address and birth date come from the browser's autofill (#451 slice 2). */
 const MASTER_DATA_AUTOFILL: Partial<Record<TextField, InputAutoComplete>> = {
@@ -111,8 +112,28 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
   // Offered until the field holds one of them; a Finanzamt the user typed themselves is never replaced.
   const taxOfficesOfPostalCode = suggestTaxOffices(form.plz)
   const taxOfficeSuggestions = taxOfficesOfPostalCode.includes(form.finanzamt.trim()) ? [] : taxOfficesOfPostalCode
+  // A needed detail that is neither saved nor typed yet: its field says „fehlt“, its section counts it.
+  const lacks = (field: DetailField) => status.missing.includes(field) && (form[field] ?? '') === ''
+  const missingMark = (field: DetailField) => (lacks(field) ? { missing: t('stammdaten.fehlt') } : {})
+  const readerOnly = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 } as const
+  const sectionHeadingRow = { flexDirection: 'row', alignItems: 'center', gap: theme.space.s2, marginTop: theme.space.s5 } as const
+  const sectionCount = { minWidth: 22, height: 22, paddingHorizontal: theme.space.s1, borderRadius: theme.radius.pille, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.tinte } as const
+  const sectionCountText = { ...theme.type.meta, fontWeight: theme.weight.fett, color: theme.color.grund } as const
+  const sectionHeading = (key: string, title: string, fields: readonly DetailField[]) => {
+    const count = fields.filter(lacks).length
+    return (
+      <View style={sectionHeadingRow}>
+        <Text style={styles.sectionTitle} accessibilityRole="header">{title}</Text>
+        {count > 0 ? (
+          <View style={sectionCount} accessible accessibilityRole="image" accessibilityLabel={t('stammdaten.abschnittFehlen', { count })} testID={`stammdaten-abschnitt-${key}-fehlen`}>
+            <Text style={sectionCountText}>{count}</Text>
+          </View>
+        ) : null}
+      </View>
+    )
+  }
   const textField = (field: TextField, type: 'text' | 'numeric' = 'text') => (
-    <Feld label={t(`stammdaten.${field}`)}>
+    <Feld label={t(`stammdaten.${field}`)} {...missingMark(field)}>
       <Input
         type={type}
         value={form[field]}
@@ -125,7 +146,7 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
   )
 
   const dateField = (field: 'geburtsdatum' | 'familienstandSeit') => (
-    <Feld label={t(`stammdaten.${field}`)}>
+    <Feld label={t(`stammdaten.${field}`)} {...missingMark(field)}>
       <DateInput
         value={form[field]}
         onChange={(value) => set({ [field]: value })}
@@ -182,14 +203,15 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
         </Text>
       ) : null}
       <Text style={styles.sectionBody}>{t('stammdaten.intro')}</Text>
-      <Text style={[styles.hint, { marginBottom: theme.space.s2 }]} accessibilityLiveRegion="polite">
+      {/* While something is missing the fields and the section counts show it; the sentence stays for a screen reader. */}
+      <Text style={status.missing.length === 0 ? [styles.hint, { marginBottom: theme.space.s2 }] : readerOnly} accessibilityLiveRegion="polite">
         {status.missing.length === 0 ? t('stammdaten.vollstaendig') : t('stammdaten.fehlendHinweis', { count: status.missing.length })}
       </Text>
 
-      <Text style={[styles.sectionTitle, { marginTop: theme.space.s5 }]} accessibilityRole="header">{t('stammdaten.abschnitt.person')}</Text>
+      {sectionHeading('person', t('stammdaten.abschnitt.person'), ['geburtsdatum'])}
       {dateField('geburtsdatum')}
       {textField('beruf')}
-      <Text style={[styles.sectionTitle, { marginTop: theme.space.s5 }]} accessibilityRole="header">{t('stammdaten.abschnitt.adresse')}</Text>
+      {sectionHeading('adresse', t('stammdaten.abschnitt.adresse'), ['strasse', 'hausnummer', 'plz', 'wohnort'])}
       <AddressSearch
         postalCode={form.plz}
         testIDPrefix="stammdaten"
@@ -227,8 +249,8 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
         churchMember={form.religion !== null && form.religion !== 'VD'}
       />
 
-      <Text style={[styles.sectionTitle, { marginTop: theme.space.s5 }]} accessibilityRole="header">{t('stammdaten.abschnitt.familie')}</Text>
-      <Feld label={t('stammdaten.familienstand')}>
+      {sectionHeading('familie', t('stammdaten.abschnitt.familie'), ['familienstand', 'religion'])}
+      <Feld label={t('stammdaten.familienstand')} {...missingMark('familienstand')}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s2 }}>
           {MARITAL_STATUSES.map((status_) => (
             <Chip key={status_} active={form.familienstand === status_} onPress={() => set({ familienstand: status_ })} testID={`stammdaten-familienstand-${status_}`}>
@@ -250,7 +272,7 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
         </Button>
       ) : null}
 
-      <Feld label={t('stammdaten.religion')}>
+      <Feld label={t('stammdaten.religion')} {...missingMark('religion')}>
         <Text style={styles.hint}>{t('stammdaten.religionHinweis')}</Text>
         <ReligionPicker value={form.religion} onPick={(key) => set({ religion: key })} testIDPrefix="stammdaten" />
       </Feld>
@@ -264,8 +286,8 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
         </Option>
       ) : null}
 
-      <Text style={[styles.sectionTitle, { marginTop: theme.space.s5 }]} accessibilityRole="header">{t('stammdaten.abschnitt.bank')}</Text>
-      <Feld label={t('stammdaten.iban')}>
+      {sectionHeading('bank', t('stammdaten.abschnitt.bank'), ['iban', 'finanzamt'])}
+      <Feld label={t('stammdaten.iban')} {...missingMark('iban')}>
         <Input
           mono
           autoCapitalize="characters"

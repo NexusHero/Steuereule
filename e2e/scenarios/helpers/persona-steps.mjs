@@ -53,6 +53,7 @@ export async function completeCommute(page, { vacationDays, sickDays, homeOffice
   await page.locator('[data-testid="arbeitstage-urlaub"]').fill(String(vacationDays))
   await page.locator('[data-testid="arbeitstage-krank"]').fill(String(sickDays))
   await page.locator('[data-testid="arbeitstage-homeoffice"]').fill(String(homeOfficeDays))
+  await page.locator('[data-testid="feiertage-region-auswahl"]').click()
   await page.locator(`[data-testid="feiertage-region-${region}"]`).click()
   await page.locator('[data-testid="arbeitstage-km"]').fill(String(oneWayKm))
   await page.locator(`[data-testid="arbeitstage-transport-${transport}"]`).click()

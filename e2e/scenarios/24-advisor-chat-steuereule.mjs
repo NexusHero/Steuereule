@@ -166,7 +166,7 @@ export async function runScenario24(browser, webOrigin) {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: webOrigin })
   const copy = page.locator('[data-testid="advisor-message-copy"]').last()
   await copy.click()
-  await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="advisor-message-copy"]')].some((b) => b.textContent === 'Kopiert'), null, { timeout: 5_000 })
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="advisor-message-copy"]')].some((b) => b.getAttribute('aria-label') === 'Kopiert'), null, { timeout: 5_000 })
   const clip = await page.evaluate(() => navigator.clipboard.readText())
   if (!clip.includes('500')) fail(`[Scenario 24] Copy should put the answer on the clipboard, got ${JSON.stringify(clip.slice(0, 80))}`)
   console.log('[Scenario 24] ✅ Copy puts the answer on the clipboard and confirms „Kopiert“')

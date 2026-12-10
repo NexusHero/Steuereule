@@ -1442,6 +1442,9 @@
       "familie": "Family and religion",
       "bank": "Refund and tax office"
     },
+    "fehlt": "missing",
+    "abschnittFehlen_one": "{{count}} detail missing",
+    "abschnittFehlen_other": "{{count}} details missing",
     "fehlendHinweis_one": "This form still lacks {{count}} detail for the printout.",
     "fehlendHinweis_other": "This form still lacks {{count}} details for the printout."
   },
@@ -2350,6 +2353,9 @@
     "honestyNote": "We subtract public holidays once you pick the state or canton of your workplace — check the number, your employer may differ.",
     "feiertage": {
       "region": "Public holidays at your workplace: state or canton",
+      "regionWaehlen": "Choose a federal state or canton",
+      "regionSuchen": "Search federal state or canton",
+      "regionKeine": "No federal state or canton with this name.",
       "anzahl": "Public holidays on your working days",
       "regionen": {
         "BW": "Baden-Württemberg",
@@ -2629,6 +2635,7 @@
       "nachzahlungRund": "Expected back-payment: about {{betrag}} €",
       "offenesErgebnis": "Expected: between {{nachzahlung}} € back-payment and {{erstattung}} € refund",
       "kirchensteuer": "Church tax is not part of the estimate yet.",
+      "kirchensteuerKurz": "Church tax not included yet",
       "kirchensteuerOffen": {
         "konfession-fehlt": "Church tax open: add your denomination in the master data and we include it.",
         "einbehalt-fehlt": "Church tax open: enter the church tax withheld (line 6) from your wage tax statement.",
@@ -2676,6 +2683,14 @@
         "unbekannt": "We will calculate the refund in a later step."
       },
       "mitKonto": "We calculate the estimate as soon as you have a free account."
+    },
+    "kurz": {
+      "bescheid": "Assessment",
+      "formular": "Form",
+      "kapital": "Capital",
+      "vermietung": "Rental",
+      "kinder": "Children",
+      "ausdruck": "Printout"
     },
     "checkBescheid": "Review assessment",
     "checkKapital": "Capital & portfolio",
@@ -3592,11 +3607,9 @@
         "last": "See the last analysis from {{date}}"
       },
       "chipsLess": "Less",
-      "copy": "Copy",
+      "legalToggle": "Legal status",
       "copyAria": "Copy the Owl’s answer",
-      "readAloud": "Read aloud",
       "readAloudAria": "Read the owl’s answer aloud",
-      "readAloudStop": "Stop",
       "readAloudStopAria": "Stop reading aloud",
       "masked": {
         "note": "What is struck through did not go to the language model.",
@@ -4355,6 +4368,7 @@
       }
     },
     "frage": {
+      "oeffnen": "Answer the question about {{jahr}}",
       "titel": "{{jahr}}: Already filed?",
       "text": "Not in the app. Filing is possible until {{datum}}.",
       "ja": "Yes",
