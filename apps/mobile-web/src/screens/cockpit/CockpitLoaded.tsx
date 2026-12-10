@@ -29,7 +29,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
   const { summary, year, onYearChange, confirmation, onOpenConfirmation, refresh, isRefreshing, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenPrintout, onOpenOfficialForm, deadlineAnswers, deadlineFacts, progress, bp } = props
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
-  const styles = makeStyles(t)
+  const styles = makeStyles(t, bp)
   const { openItems, status } = summary
   const hasOpenItems = openItems > 0
   const estimateQuery = useTaxEstimateControllerGet(year)

@@ -749,7 +749,7 @@ describe('CockpitScreen — the personal details the return needs, asked early',
     const count = screen.getByTestId('cockpit-stammdaten-anzahl')
     expect(count.textContent).toBe('0')
     // not the colour alone: the word says it too
-    expect(badge.textContent).toBe('0komplett')
+    expect(badge.textContent).toBe('0fertig')
     expect(getComputedStyle(count.parentElement as HTMLElement).backgroundColor).toBe('rgb(201, 242, 41)')
     fireEvent.click(badge)
     expect(onOpenMasterData).toHaveBeenCalledOnce()

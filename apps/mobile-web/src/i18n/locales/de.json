@@ -2617,7 +2617,7 @@
     "stammdatenKurz": {
       "fehlen_one": "fehlt",
       "fehlen_other": "fehlen",
-      "vollstaendig": "komplett",
+      "vollstaendig": "fertig",
       "unbekannt": "Angaben"
     },
     "stammdatenAnsehen": "Angaben für die Erklärung & Partner",

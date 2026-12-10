@@ -2617,7 +2617,7 @@
     "stammdatenKurz": {
       "fehlen_one": "missing",
       "fehlen_other": "missing",
-      "vollstaendig": "complete",
+      "vollstaendig": "done",
       "unbekannt": "Details"
     },
     "stammdatenAnsehen": "Details for your return & partner",

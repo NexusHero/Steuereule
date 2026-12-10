@@ -13,15 +13,18 @@ export function isLongHeroFigure(figure: string): boolean {
 /** The longest approximate figure that fits the hero size beside the symbol on a 375 px phone ("ca. 600 €"). */
 const HERO_MIDDLE_MAX_CHARS = 9
 
-/** The ring around the details symbol, in px. */
-export const DETAILS_RING_SIZE = 44
+/** The details symbol's measures in px: on a phone it is no taller than the figure beside it. */
+export function detailsBadgeSize(bp: Breakpoint) {
+  return bp === 's' ? { ring: 32, icon: 16, width: 52, count: 18, pad: 4 } : { ring: 44, icon: 22, width: 72, count: 22, pad: 8 }
+}
 
 /** Whether the approximate figure has to step down one type role on a phone to stay on one line. */
 export function isLongHeroMiddle(figure: string, bp: Breakpoint): boolean {
   return bp === 's' && figure.length > HERO_MIDDLE_MAX_CHARS
 }
 
-export function makeStyles(t: UiTheme) {
+export function makeStyles(t: UiTheme, bp: Breakpoint = 'l') {
+  const badge = detailsBadgeSize(bp)
   const screen: ViewStyle = t.layout.overview.narrow
   const wideScreen: ViewStyle = t.layout.overview.wide
   const appbar: ViewStyle = {
@@ -88,29 +91,29 @@ export function makeStyles(t: UiTheme) {
   const incomeLabel: TextStyle = { ...t.type.small, color: t.color.tinte2 }
   /** The result sits on the page ground (Graphit): no panel, the figure carries the weight. */
   const hero: ViewStyle = { paddingVertical: t.space.s4, marginBottom: t.space.s4 }
-  const heroTop: ViewStyle = { flexDirection: 'row', alignItems: 'flex-start', gap: t.space.s2 }
+  const heroTop: ViewStyle = { flexDirection: 'row', alignItems: 'flex-start', gap: bp === 's' ? t.space.s1 : t.space.s2 }
   const heroTopFigure: ViewStyle = { flex: 1, minWidth: 0 }
   // A surface of its own, so the symbol reads as a button; wider than the 44 px a touch target needs.
   const detailsBadge: ViewStyle = {
-    width: 72,
+    width: badge.width,
     minHeight: 44,
     alignItems: 'center',
-    gap: t.space.s1,
-    paddingVertical: t.space.s2,
+    gap: bp === 's' ? 2 : t.space.s1,
+    paddingVertical: badge.pad,
     borderRadius: t.radius.m,
     backgroundColor: t.color.karte,
     borderWidth: t.space.kontur,
     borderColor: t.color.linieWeich,
   }
-  const detailsRing: ViewStyle = { width: DETAILS_RING_SIZE, height: DETAILS_RING_SIZE, alignItems: 'center', justifyContent: 'center' }
+  const detailsRing: ViewStyle = { width: badge.ring, height: badge.ring, alignItems: 'center', justifyContent: 'center' }
   const detailsRingSvg: ViewStyle = { position: 'absolute', top: 0, left: 0 }
   // The count sits on the ring's corner like a notification: the ink on the ground is the strongest contrast both modes have.
   const detailsCount: ViewStyle = {
     position: 'absolute',
     top: -4,
     right: -8,
-    minWidth: 22,
-    height: 22,
+    minWidth: badge.count,
+    height: badge.count,
     paddingHorizontal: t.space.s1,
     borderRadius: t.radius.pille,
     alignItems: 'center',
