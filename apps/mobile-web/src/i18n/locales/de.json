@@ -1442,6 +1442,9 @@
       "familie": "Familie und Religion",
       "bank": "Erstattung und Finanzamt"
     },
+    "fehlt": "fehlt",
+    "abschnittFehlen_one": "{{count}} Angabe fehlt",
+    "abschnittFehlen_other": "{{count}} Angaben fehlen",
     "fehlendHinweis_one": "In diesem Formular fehlt noch {{count}} Angabe für den Ausdruck.",
     "fehlendHinweis_other": "In diesem Formular fehlen noch {{count}} Angaben für den Ausdruck."
   },
