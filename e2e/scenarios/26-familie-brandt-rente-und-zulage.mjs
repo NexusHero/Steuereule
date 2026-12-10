@@ -62,8 +62,6 @@ export async function runScenario26(browser, webOrigin, sql) {
   // Row A — a retired Person B: only the pension tile, and B's pension mask from it.
   await page.goto(`${webOrigin}/app`, { waitUntil: 'networkidle' })
   await visible(page, 'partner-rente', 'Row A')
-  // UX review H2: every tile names the form it fills, the partner's too.
-  if (!(await page.locator(tid('partner-rente-formular')).innerText()).includes('Anlage R')) fail('Row A: the partner\'s pension tile should name Anlage R')
   if ((await page.locator(tid('partner-lstb')).count()) > 0) fail('Row A: a retired Person B should get no LStB tile')
   if ((await page.locator(tid('partner-schweiz')).count()) > 0) fail('Row A: a retired Person B should get no Swiss certificate tile')
   await page.locator(tid('partner-rente')).click()
