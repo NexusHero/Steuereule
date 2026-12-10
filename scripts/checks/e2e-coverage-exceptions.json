@@ -23,7 +23,7 @@
     "belege-bescheid-*": "UX consolidation (PR #516): quick Steuerbescheid upload card in ReceiptsScreen; covered in ReceiptsScreen.test.tsx",
     "belege-ordner*": "UX consolidation (PR #516): smart receipt folder filter chips in ReceiptsScreen; covered in ReceiptsScreen.test.tsx",
     "ch-*": "UX consolidation (PR #516): Swiss Lohnausweis Ziff. 1-7 summation banner, required-field badges and upload card in CrossBorderScreen; covered in CrossBorderScreen.test.tsx",
-    "cockpit-stammdaten-*": "UX consolidation (PR #516): collapsible missing master-data popover in CockpitScreen; covered in CockpitScreen.test.tsx",
+    "cockpit-stammdaten-anzahl": "The number on the symbol that opens the details; the symbol itself is clicked in the scenarios, the number is covered in CockpitScreen.test.tsx",
     "draft-form-line-*": "UX consolidation (PR #516): official form-line badge on staged workbench drafts; covered in OwlModeScreen.test.tsx",
     "eule-applied-stage": "UX consolidation (PR #516): Turbo-applied stage container in OwlModeScreen; covered in OwlModeScreen.test.tsx",
     "eule-inline-mask-field-pill": "UX consolidation (PR #516): focused field pill in OwlInlineMask; covered in OwlModeScreen.test.tsx",

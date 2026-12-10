@@ -2613,7 +2613,14 @@
       "schliessen": "Hide this note"
     },
     "stammdatenErgaenzen": "Complete the details for your return · {{anzahl}} missing",
-    "stammdatenFehlendToggle": "Which {{anzahl}} details are missing?",
+    "stammdatenErgaenzenKurz": "Complete the details for your return",
+    "stammdatenVollstaendig": "Details for your return complete",
+    "stammdatenKurz": {
+      "fehlen_one": "missing",
+      "fehlen_other": "missing",
+      "vollstaendig": "done",
+      "unbekannt": "Details"
+    },
     "stammdatenAnsehen": "Details for your return & partner",
     "erstattung": {
       "erstattung": "Expected refund: {{von}} – {{bis}} €",

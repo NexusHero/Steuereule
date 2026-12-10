@@ -11574,6 +11574,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "requiredCount": {
+            "type": "number",
+            "description": "How many fields the Hauptvordruck needs in total; `missing` lists those of them still empty."
           }
         },
         "required": [
@@ -11591,7 +11595,8 @@
           "kontoinhaber",
           "finanzamt",
           "telefon",
-          "missing"
+          "missing",
+          "requiredCount"
         ]
       },
       "PutMasterDataDto": {

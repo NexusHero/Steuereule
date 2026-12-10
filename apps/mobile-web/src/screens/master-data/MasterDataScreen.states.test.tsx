@@ -26,6 +26,7 @@ const LEER: MasterDataResponseDto = {
   finanzamt: null,
   telefon: null,
   missing: [],
+  requiredCount: 9,
 } as MasterDataResponseDto
 
 function renderScreen() {

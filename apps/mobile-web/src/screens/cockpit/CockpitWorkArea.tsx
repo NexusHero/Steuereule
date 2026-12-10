@@ -7,7 +7,6 @@ import type { TileFacts } from './tiles'
 import type { MissingItem } from './estimateMissing'
 import { CockpitInbox } from './CockpitInbox'
 import { makeStyles } from './CockpitScreen.styles'
-import { MissingMasterDataNotice } from './CockpitNotices'
 import { EvenGrid } from '../shared/EvenGrid'
 import type { CockpitEmptyProps } from './cockpitTypes'
 
@@ -57,19 +56,18 @@ export function SecondaryActions({
 interface CockpitWorkAreaProps
   extends Pick<
     CockpitEmptyProps,
-    'year' | 'tileFacts' | 'isSignedIn' | 'isJointMarried' | 'partnerName' | 'findings' | 'onOpenTile' | 'onOpenPartner' | 'onOpenSubmission' | 'masterData' | 'onOpenReceipts'
+    'year' | 'tileFacts' | 'isSignedIn' | 'isJointMarried' | 'partnerName' | 'findings' | 'onOpenTile' | 'onOpenPartner' | 'onOpenSubmission' | 'onOpenReceipts'
   > {
   readonly hasPositiveRefund?: boolean
   /** What the estimate still lacks: the tile that holds it does not read „Erledigt“. */
   readonly estimateMissing?: readonly MissingItem[]
 }
 
-/** Inbox, tiles and the master-data notice — the same on the empty and the loaded Cockpit. */
-export function CockpitWorkArea({ year, tileFacts, isSignedIn, isJointMarried, partnerName, findings, onOpenTile, onOpenPartner, onOpenSubmission, masterData, onOpenReceipts, hasPositiveRefund = false, estimateMissing }: CockpitWorkAreaProps) {
+/** Inbox and tiles — the same on the empty and the loaded Cockpit. */
+export function CockpitWorkArea({ year, tileFacts, isSignedIn, isJointMarried, partnerName, findings, onOpenTile, onOpenPartner, onOpenSubmission, onOpenReceipts, hasPositiveRefund = false, estimateMissing }: CockpitWorkAreaProps) {
   return (
     <>
       {isSignedIn && onOpenReceipts ? <CockpitInbox onOpenReceipts={onOpenReceipts} /> : null}
-      {masterData && (masterData.missingFields?.length ?? 0) > 0 ? <MissingMasterDataNotice masterData={masterData} /> : null}
       {tileFacts !== null ? (
         <CockpitTiles
           facts={tileFacts}
@@ -86,7 +84,6 @@ export function CockpitWorkArea({ year, tileFacts, isSignedIn, isJointMarried, p
           {...(onOpenSubmission ? { onOpenSubmission } : {})}
         />
       ) : null}
-      {masterData && (masterData.missingFields?.length ?? 0) === 0 ? <MissingMasterDataNotice masterData={masterData} /> : null}
     </>
   )
 }

@@ -2613,7 +2613,14 @@
       "schliessen": "Hinweis ausblenden"
     },
     "stammdatenErgaenzen": "Angaben für die Erklärung ergänzen · {{anzahl}} fehlen",
-    "stammdatenFehlendToggle": "Welche {{anzahl}} Angaben fehlen?",
+    "stammdatenErgaenzenKurz": "Angaben für die Erklärung ergänzen",
+    "stammdatenVollstaendig": "Angaben für die Erklärung vollständig",
+    "stammdatenKurz": {
+      "fehlen_one": "fehlt",
+      "fehlen_other": "fehlen",
+      "vollstaendig": "fertig",
+      "unbekannt": "Angaben"
+    },
     "stammdatenAnsehen": "Angaben für die Erklärung & Partner",
     "erstattung": {
       "erstattung": "Voraussichtlich {{von}} – {{bis}} € Erstattung",

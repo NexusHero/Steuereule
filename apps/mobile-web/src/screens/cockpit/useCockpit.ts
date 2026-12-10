@@ -23,7 +23,7 @@ import { nextStep, type TileDefinition } from './tiles'
 import { nextOpenStep, stromProgress } from '../strom/stromPlan'
 import { stromStepTitle } from '../strom/stromTitles'
 import { rememberOpenedArea } from './effectMemory'
-import type { CockpitEmptyProps, CockpitScreenProps, Next, PlausibilityFindings, PullToRefresh } from './cockpitTypes'
+import type { CockpitEmptyProps, CockpitScreenProps, MasterDataLink, Next, PlausibilityFindings, PullToRefresh } from './cockpitTypes'
 
 /** What the Cockpit shows: still loading, a failed summary, no summary yet, or the loaded year. */
 export type CockpitView =
@@ -123,16 +123,17 @@ export function useCockpit(
     },
   }
   const isRefreshing = query.isFetching && !pulling
-  const missingFields = masterDataQuery.data?.data.missing ?? []
-  const missingDetails = missingFields.length
-  const masterData: Next | null =
+  const missingCount = masterDataQuery.data?.data.missing?.length ?? null
+  const missingDetails = missingCount ?? 0
+  const masterData: MasterDataLink | null =
     // Stays reachable once complete: it is also the way back to the Veranlagungsart and the partner.
     onOpenMasterData === undefined
       ? null
       : {
           label: missingDetails > 0 ? tr('cockpit.stammdatenErgaenzen', { anzahl: missingDetails }) : tr('cockpit.stammdatenAnsehen'),
           onPress: onOpenMasterData,
-          missingFields,
+          missingCount,
+          requiredCount: masterDataQuery.data?.data.requiredCount ?? null,
         }
   const openTile = (tile: TileDefinition, revisit: boolean) => {
     // The next change of the estimate is attributed to this area (UX review H1, Wirkungszeile).

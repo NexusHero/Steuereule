@@ -19,6 +19,7 @@ function md(familienstand: MasterDataResponseDto['familienstand']): MasterDataRe
     finanzamt: null,
     telefon: null,
     missing: [],
+    requiredCount: 9,
   }
 }
 
