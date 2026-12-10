@@ -763,6 +763,15 @@ jobs:
         run: node e2e/submission/beta-elster-states.mjs
       - name: Prepayments (§ 37 Abs. 3 EStG) — a halved profit brings the reduction with the amount of each open date
         run: node e2e/forms/prepayment-adjustment.mjs
+      # What the open pages showed when a step failed (e2e/harness/failure-snapshot.mjs): screenshot, URL, text, network.
+      - name: Upload what the pages showed (on failure)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-scenario-failures-09b
+          path: /tmp/visual-regression/failures
+          if-no-files-found: ignore
+          retention-days: 14
       - name: API log (on failure)
         if: failure()
         run: cat /tmp/steuereule-api-09b.log || true
