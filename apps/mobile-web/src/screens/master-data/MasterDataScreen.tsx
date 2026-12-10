@@ -207,11 +207,13 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
       />
       {textField('strasse')}
       <View style={{ flexDirection: 'row', gap: theme.space.s3 }}>
-        <View style={{ flex: 1 }}>{textField('hausnummer', 'numeric')}</View>
-        <View style={{ flex: 1 }}>{textField('hausnummerZusatz')}</View>
+        <View style={{ flex: 1, minWidth: 0 }}>{textField('hausnummer', 'numeric')}</View>
+        <View style={{ flex: 1, minWidth: 0 }}>{textField('hausnummerZusatz')}</View>
       </View>
-      {textField('plz', 'numeric')}
-      {textField('wohnort')}
+      <View style={{ flexDirection: 'row', gap: theme.space.s3 }}>
+        <View style={{ flex: 1 }}>{textField('plz', 'numeric')}</View>
+        <View style={{ flex: 2 }}>{textField('wohnort')}</View>
+      </View>
       <PostalCodeHint
         plz={form.plz}
         city={form.wohnort}
