@@ -125,6 +125,8 @@ jobs:
       # eas-cli is a release tool only, kept out of the workspace in tools/eas-cli with its own lockfile: some of its
       # packages carry BUSL-1.1, which the licence gate refuses for what the app ships. The same supply-chain rules as
       # the workspace (pnpm-workspace.yaml) apply to its install.
+      # tools/eas-cli/package.json lifts tar to 8 for its advisories, which eas-cli itself does not use yet: `build`,
+      # `submit` and `update` work with it, `project:new` and reading a local archive in `upload` do not.
       - name: Set up eas-cli
         if: steps.ready.outputs.build == 'true'
         run: |

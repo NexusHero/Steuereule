@@ -4,5 +4,18 @@
   "description": "The EAS command line for the store release only (ADR-0122). Outside the workspace: it is a release tool, not part of what the app ships, and some of its packages carry BUSL-1.1, which the licence gate refuses for the workspace.",
   "devDependencies": {
     "eas-cli": "27.11.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "tar@<8.0.2": "^8.0.2",
+      "glob@>=9.0.0 <14.0.6": "^14.0.6",
+      "minimatch@>=7.0.0 <11.0.10": "^11.0.10",
+      "cross-spawn@>=7.0.0 <7.1.1": "^7.1.1",
+      "node-forge@<1.4.4": "^1.4.4",
+      "uuid@<11.1.1": "^11.1.1",
+      "bunyan>mv": "-",
+      "ws@>=8.0.0 <8.23.0": "^8.23.0",
+      "diff@>=6.0.0 <8.0.3": "^8.0.3"
+    }
   }
 }
