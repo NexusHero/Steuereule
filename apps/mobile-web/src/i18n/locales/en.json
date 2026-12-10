@@ -2614,6 +2614,12 @@
     },
     "stammdatenErgaenzen": "Complete the details for your return · {{anzahl}} missing",
     "stammdatenVollstaendig": "Details for your return complete",
+    "stammdatenKurz": {
+      "fehlen_one": "missing",
+      "fehlen_other": "missing",
+      "vollstaendig": "complete",
+      "unbekannt": "Details"
+    },
     "stammdatenAnsehen": "Details for your return & partner",
     "erstattung": {
       "erstattung": "Expected refund: {{von}} – {{bis}} €",

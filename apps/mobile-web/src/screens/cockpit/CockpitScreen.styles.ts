@@ -10,8 +10,11 @@ export function isLongHeroFigure(figure: string): boolean {
   return figure.length > HERO_FIGURE_MAX_CHARS
 }
 
-/** The longest approximate figure that fits the hero size beside the symbol on a 375 px phone ("ca. 1.234 €"). */
-const HERO_MIDDLE_MAX_CHARS = 11
+/** The longest approximate figure that fits the hero size beside the symbol on a 375 px phone ("ca. 600 €"). */
+const HERO_MIDDLE_MAX_CHARS = 9
+
+/** The ring around the details symbol, in px. */
+export const DETAILS_RING_SIZE = 44
 
 /** Whether the approximate figure has to step down one type role on a phone to stay on one line. */
 export function isLongHeroMiddle(figure: string, bp: Breakpoint): boolean {
@@ -85,16 +88,42 @@ export function makeStyles(t: UiTheme) {
   const incomeLabel: TextStyle = { ...t.type.small, color: t.color.tinte2 }
   /** The result sits on the page ground (Graphit): no panel, the figure carries the weight. */
   const hero: ViewStyle = { paddingVertical: t.space.s4, marginBottom: t.space.s4 }
-  // No gap: beside the symbol "ca. 1.234 €" just fits the hero size on a 375 px phone.
-  const heroTop: ViewStyle = { flexDirection: 'row', alignItems: 'flex-start' }
+  const heroTop: ViewStyle = { flexDirection: 'row', alignItems: 'flex-start', gap: t.space.s2 }
   const heroTopFigure: ViewStyle = { flex: 1, minWidth: 0 }
-  // 44 px keeps the symbol a comfortable touch target.
-  const detailsBadge: ViewStyle = { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: t.space.s1 }
-  const detailsCount: ViewStyle = { minWidth: 36, paddingHorizontal: t.space.s2, borderRadius: t.radius.pille, alignItems: 'center', backgroundColor: t.color.flaeche }
+  // A surface of its own, so the symbol reads as a button; wider than the 44 px a touch target needs.
+  const detailsBadge: ViewStyle = {
+    width: 72,
+    minHeight: 44,
+    alignItems: 'center',
+    gap: t.space.s1,
+    paddingVertical: t.space.s2,
+    borderRadius: t.radius.m,
+    backgroundColor: t.color.karte,
+    borderWidth: t.space.kontur,
+    borderColor: t.color.linieWeich,
+  }
+  const detailsRing: ViewStyle = { width: DETAILS_RING_SIZE, height: DETAILS_RING_SIZE, alignItems: 'center', justifyContent: 'center' }
+  const detailsRingSvg: ViewStyle = { position: 'absolute', top: 0, left: 0 }
+  // The count sits on the ring's corner like a notification: the ink on the ground is the strongest contrast both modes have.
+  const detailsCount: ViewStyle = {
+    position: 'absolute',
+    top: -4,
+    right: -8,
+    minWidth: 22,
+    height: 22,
+    paddingHorizontal: t.space.s1,
+    borderRadius: t.radius.pille,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.color.tinte,
+    borderWidth: 2,
+    borderColor: t.color.karte,
+  }
   const detailsCountDone: ViewStyle = { ...detailsCount, backgroundColor: t.color.funke }
-  const detailsCountText: TextStyle = { ...t.type.metaLarge, color: t.color.tinte, fontVariant: ['tabular-nums'] }
+  const detailsCountText: TextStyle = { ...t.type.meta, fontWeight: t.weight.fett, color: t.color.grund, fontVariant: ['tabular-nums'] }
   // The lime is the same in both modes, so its ink is the dark one in both.
   const detailsCountDoneText: TextStyle = { ...detailsCountText, color: t.color.nacht }
+  const detailsWord: TextStyle = { ...t.type.meta, color: t.color.tinte, textAlign: 'center' }
   const emptyBlock: ViewStyle = { alignItems: 'center', paddingVertical: t.space.s6 }
   const heroLabel: TextStyle = {
     ...t.type.meta,
@@ -206,5 +235,5 @@ export function makeStyles(t: UiTheme) {
   }
   const runningYearText: TextStyle = { ...t.type.small, color: t.color.tinte }
 
-  return { progress, progressBar, progressSegment, progressSegmentDone, progressText, runningYearNotice, runningYearText, screen, wideScreen, appbar, appbarTitleReihe: appbarTitleRow, appbarTitle, jahrReihe: yearRow, uebernahmeZeile: takeoverRow, uebernahmeZeileText: takeoverRowText, heading, help, cta, elsterHint, secondaryGrid, secondaryGridItem, missingToggleText, heroTop, heroTopFigure, detailsBadge, detailsCount, detailsCountDone, detailsCountText, detailsCountDoneText, noticeStack, noticeToggle, incomeRow, incomeLabel, hero, emptyBlock, heroLabel, refundLabel, heroValue, heroValueLong, heroValueSmall, heroRange, effectLine, heroDivider, openItems, offenePosten: openItemCount, refundLater, missingEstimateRow, missingEstimateText, gatedHeading, gatedBody, euleBannerCard, euleBannerRow, euleBannerCopy, euleBannerTitle, euleBannerEffect, euleBannerProvenance, euleBannerDismissBtn, euleBannerDismissText }
+  return { progress, progressBar, progressSegment, progressSegmentDone, progressText, runningYearNotice, runningYearText, screen, wideScreen, appbar, appbarTitleReihe: appbarTitleRow, appbarTitle, jahrReihe: yearRow, uebernahmeZeile: takeoverRow, uebernahmeZeileText: takeoverRowText, heading, help, cta, elsterHint, secondaryGrid, secondaryGridItem, missingToggleText, heroTop, heroTopFigure, detailsBadge, detailsRing, detailsRingSvg, detailsWord, detailsCount, detailsCountDone, detailsCountText, detailsCountDoneText, noticeStack, noticeToggle, incomeRow, incomeLabel, hero, emptyBlock, heroLabel, refundLabel, heroValue, heroValueLong, heroValueSmall, heroRange, effectLine, heroDivider, openItems, offenePosten: openItemCount, refundLater, missingEstimateRow, missingEstimateText, gatedHeading, gatedBody, euleBannerCard, euleBannerRow, euleBannerCopy, euleBannerTitle, euleBannerEffect, euleBannerProvenance, euleBannerDismissBtn, euleBannerDismissText }
 }

@@ -17,6 +17,7 @@ const LEER = {
   finanzamt: null,
   telefon: null,
   missing: [],
+  requiredCount: 9,
 }
 
 describe('date mapping', () => {

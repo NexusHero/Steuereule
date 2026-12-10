@@ -133,6 +133,7 @@ export function useCockpit(
           label: missingDetails > 0 ? tr('cockpit.stammdatenErgaenzen', { anzahl: missingDetails }) : tr('cockpit.stammdatenAnsehen'),
           onPress: onOpenMasterData,
           missingCount,
+          requiredCount: masterDataQuery.data?.data.requiredCount ?? null,
         }
   const openTile = (tile: TileDefinition, revisit: boolean) => {
     // The next change of the estimate is attributed to this area (UX review H1, Wirkungszeile).

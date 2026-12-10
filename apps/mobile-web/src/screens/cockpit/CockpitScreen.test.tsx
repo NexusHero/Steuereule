@@ -727,12 +727,14 @@ describe('CockpitScreen — the chosen tax year belongs to the whole app', () =>
 describe('CockpitScreen — the personal details the return needs, asked early', () => {
   it('shows the number of missing details on the symbol and opens them', async () => {
     mockCockpit(LOADED_SUMMARY)
-    server.use(http.get('*/v1/stammdaten', () => HttpResponse.json({ missing: ['geburtsdatum', 'iban', 'finanzamt'] })))
+    server.use(http.get('*/v1/stammdaten', () => HttpResponse.json({ missing: ['geburtsdatum', 'iban', 'finanzamt'], requiredCount: 9 })))
     const onOpenMasterData = vi.fn()
     renderCockpit({ onOpenMasterData })
 
     const badge = await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 3 fehlen' })
     expect(screen.getByTestId('cockpit-stammdaten-anzahl').textContent).toBe('3')
+    // the number says what it counts
+    expect(badge.textContent).toBe('3fehlen')
     fireEvent.click(badge)
     expect(onOpenMasterData).toHaveBeenCalledOnce()
   })
@@ -746,6 +748,8 @@ describe('CockpitScreen — the personal details the return needs, asked early',
     const badge = await screen.findByRole('button', { name: 'Angaben für die Erklärung vollständig' })
     const count = screen.getByTestId('cockpit-stammdaten-anzahl')
     expect(count.textContent).toBe('0')
+    // not the colour alone: the word says it too
+    expect(badge.textContent).toBe('0komplett')
     expect(getComputedStyle(count.parentElement as HTMLElement).backgroundColor).toBe('rgb(201, 242, 41)')
     fireEvent.click(badge)
     expect(onOpenMasterData).toHaveBeenCalledOnce()
@@ -758,6 +762,7 @@ describe('CockpitScreen — the personal details the return needs, asked early',
 
     expect(await screen.findByRole('button', { name: 'Angaben für die Erklärung & Partner' })).toBeTruthy()
     expect(screen.queryByTestId('cockpit-stammdaten-anzahl')).toBeNull()
+    expect(screen.getByTestId('cockpit-stammdaten').textContent).toBe('Angaben')
   })
 })
 

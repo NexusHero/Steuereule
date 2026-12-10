@@ -27,6 +27,7 @@ const MARRIED: MasterDataResponseDto = {
   finanzamt: null,
   telefon: null,
   missing: [],
+  requiredCount: 9,
 } as MasterDataResponseDto
 
 const JOINT: LinkResponseDto = {

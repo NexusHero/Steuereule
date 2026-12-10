@@ -47,6 +47,8 @@ export interface Next {
 export interface MasterDataLink extends Next {
   /** How many details are missing; null while that is not known. */
   readonly missingCount: number | null
+  /** How many details the return needs in total; null while that is not known. */
+  readonly requiredCount: number | null
 }
 
 export interface PlausibilityFindings {

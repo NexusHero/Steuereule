@@ -74,6 +74,8 @@ export interface MasterDataResponseDto {
   telefon: string | null;
   /** Fields the Hauptvordruck needs that are still empty — the honest gap list for the Ausdruck. */
   missing: string[];
+  /** How many fields the Hauptvordruck needs in total; `missing` lists those of them still empty. */
+  requiredCount: number;
 }
 
 /**

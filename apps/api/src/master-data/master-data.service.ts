@@ -70,5 +70,6 @@ export function toResponse(record: MasterDataRecord | null): MasterDataResponseD
   const response = {} as MasterDataResponseDto
   for (const field of MASTER_DATA_FIELDS) response[field] = record?.[field] ?? null
   response.missing = REQUIRED_FOR_PRINTOUT.filter((field) => response[field] === null)
+  response.requiredCount = REQUIRED_FOR_PRINTOUT.length
   return response
 }
