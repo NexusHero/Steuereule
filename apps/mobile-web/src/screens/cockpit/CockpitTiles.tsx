@@ -358,7 +358,7 @@ export function CockpitTiles({
         <View style={styles.moreBlock}>
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ expanded: moreExpanded }}
+            aria-expanded={moreExpanded}
             onPress={() => setMoreExpanded((v) => !v)}
             style={styles.moreToggle}
             testID="cockpit-weitere-themen"
@@ -441,7 +441,8 @@ function makeStyles(t: UiTheme) {
     marginTop: t.space.s4,
     gap: t.space.s3,
   }
-  const submissionWrap: ViewStyle = { width: '100%' }
+  // Set apart from the list above: directly under „Erledigt“ it would read as one more finished area.
+  const submissionWrap: ViewStyle = { width: '100%', marginTop: t.space.s5 }
   const submissionTitle: TextStyle = {
     ...t.type.cardTitle,
     color: t.color.tinte,

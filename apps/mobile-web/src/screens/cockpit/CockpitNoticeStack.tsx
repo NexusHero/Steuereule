@@ -55,7 +55,7 @@ export function CockpitNoticeStack({ year, isSignedIn, wageTaxAllowance, onOpenP
       <WageTaxAllowanceNotice year={year} allowance={wageTaxAllowance} />
       {first}
       {rest.length > 0 ? (
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded((open) => !open)} style={styles.noticeToggle} testID="cockpit-weitere-hinweise">
+        <Pressable accessibilityRole="button" aria-expanded={expanded} onPress={() => setExpanded((open) => !open)} style={styles.noticeToggle} testID="cockpit-weitere-hinweise">
           <DisclosureLabel open={expanded} style={styles.missingToggleText}>
             {tr('cockpit.weitereHinweise', { count: rest.length })}
           </DisclosureLabel>

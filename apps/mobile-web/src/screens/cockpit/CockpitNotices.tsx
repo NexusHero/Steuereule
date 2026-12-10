@@ -32,7 +32,7 @@ export function MissingMasterDataNotice({ masterData }: { readonly masterData: N
       </Button>
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded }}
+        aria-expanded={expanded}
         onPress={() => setExpanded((v) => !v)}
         style={styles.missingToggleRow}
         testID="cockpit-stammdaten-details-toggle"

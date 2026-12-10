@@ -45,7 +45,7 @@ export function NumericHero({
   if (compact) {
     return (
       <>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded((open) => !open)} style={styles.incomeRow} testID="cockpit-einkommen-details">
+        <Pressable accessibilityRole="button" aria-expanded={expanded} onPress={() => setExpanded((open) => !open)} style={styles.incomeRow} testID="cockpit-einkommen-details">
           <Text style={styles.incomeLabel}>{tr('cockpit.hero.label')}</Text>
           <Text style={styles.heroValueSmall} testID="cockpit-einkommen">{display}</Text>
           <StrokeIcon name={expanded ? 'chevronUp' : 'chevronDown'} size={16} color={t.color.tinte2} />
