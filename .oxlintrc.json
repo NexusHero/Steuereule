@@ -31,7 +31,7 @@
         "paths": [
           {
             "name": "react-native-svg/css",
-            "message": "Not used on purpose: it is the only code that reaches css-select and css-what, whose open advisories (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff) cannot be fixed below react-native-svg. Render SVG with the components of react-native-svg."
+            "message": "Not used on purpose: it is the only code that reaches css-select, which the workspace overrides to a newer major than react-native-svg asks for (the one with the patched css-what, see apps/mobile-web/src/deps/svgCssSelect.test.tsx). That pairing is tested as a call, not in a bundle on a device. Render SVG with the components of react-native-svg."
           },
           {
             "name": "better-auth/react",
