@@ -30,7 +30,7 @@ export function QrMark({ value, size = 168, accessibilityLabel, brandMark = fals
     return { count, dark }
   }, [value])
 
-  // A scanner expects dark modules on a light ground: the code keeps the light colours in dark mode too.
+  // A scanner expects dark modules on a white ground: the code keeps the light page colours in dark mode too.
   const paper = modeTokens('light').color
 
   const cell = size / modules.count
@@ -47,7 +47,7 @@ export function QrMark({ value, size = 168, accessibilityLabel, brandMark = fals
         width: size + quietZonePx * 2,
         height: size + quietZonePx * 2,
         padding: quietZonePx,
-        backgroundColor: paper.karte,
+        backgroundColor: paper.grund,
         borderRadius: t.radius.s,
       }}
     >
@@ -60,7 +60,7 @@ export function QrMark({ value, size = 168, accessibilityLabel, brandMark = fals
           accessibilityRole="image"
           accessibilityLabel={accessibilityLabel}
         >
-          <Rect x={0} y={0} width={size} height={size} fill={paper.karte} />
+          <Rect x={0} y={0} width={size} height={size} fill={paper.grund} />
           {modules.dark.map(({ row, col }) => (
             <Rect key={`${row}-${col}`} x={col * cell} y={row * cell} width={cell} height={cell} fill={paper.tinte} />
           ))}
@@ -77,7 +77,7 @@ export function QrMark({ value, size = 168, accessibilityLabel, brandMark = fals
               width: markSize,
               height: markSize,
               borderRadius: t.radius.s,
-              backgroundColor: paper.karte,
+              backgroundColor: paper.grund,
               alignItems: 'center',
               justifyContent: 'center',
             }}

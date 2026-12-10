@@ -1,4 +1,4 @@
-export { ThemeProvider, ThemeContext, RaisedSurface, type UiTheme, type ThemeProviderProps } from './theme/ThemeProvider'
+export { ThemeProvider, ThemeContext, RaisedSurface, fieldFill, panelFill, type UiTheme, type ThemeProviderProps } from './theme/ThemeProvider'
 export { useTheme, inkOnFunke, controlLine, scrim } from './theme/useTheme'
 
 export { createI18n } from './i18n/createI18n'

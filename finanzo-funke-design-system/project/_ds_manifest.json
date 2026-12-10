@@ -452,13 +452,13 @@
   "tokens": [
     {
       "name": "--grund",
-      "value": "#f4f4f6",
+      "value": "#ffffff",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
     {
       "name": "--karte",
-      "value": "#ffffff",
+      "value": "#f7f7f9",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
@@ -596,13 +596,13 @@
     },
     {
       "name": "--karte-hoch",
-      "value": "#ffffff",
+      "value": "#f7f7f9",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
     {
       "name": "--flaeche",
-      "value": "#e9e9ee",
+      "value": "#f0f0f3",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },

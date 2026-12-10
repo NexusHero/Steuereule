@@ -1,8 +1,8 @@
 /* ============================================================
    Graphit — Farbsystem (Version 2.0)
    Regeln, die tragen:
-   - Flächen tragen die Ordnung, nicht Rahmen. Hell: hellgrauer Grund,
-     weiße Karten. Dunkel: je höher, desto heller (grund < karte <
+   - Flächen tragen die Ordnung, nicht Rahmen. Hell: weißer Grund,
+     ganz leicht graue Karten, weiße Dialoge und Felder. Dunkel: je höher, desto heller (grund < karte <
      karte-hoch). Haarlinien trennen leise.
    - --funke (Limette) ist der EINZIGE Akzent: Primäraktion und
      Auswahl. Beträge stehen in Tinte, nie in Lime, Rot oder Grün.
@@ -13,15 +13,15 @@
    ============================================================ */
 :root {
   /* Gründe & Text */
-  --grund: #f4f4f6;
-  --karte: #ffffff;
+  --grund: #ffffff;
+  --karte: #f7f7f9;
   --tinte: #0f0f14;
   --tinte-2: #5c5c66;
   --linie: #c6c6cc;        /* Haarlinie zwischen Flächen; Felder nehmen --linie-feld */
   --linie-weich: #e6e6e9;  /* Trennlinien innerhalb von Karten */
 
-  --karte-hoch: #ffffff;   /* Karten und Felder in einem Dialog */
-  --flaeche: #e9e9ee;      /* ruhige Füllung: Nebenknöpfe, Chips */
+  --karte-hoch: #f7f7f9;   /* Karten in einem Dialog */
+  --flaeche: #f0f0f3;      /* ruhige Füllung: Nebenknöpfe, Chips */
   --linie-feld: #7c7c86;   /* Rand eines Felds, mindestens 3:1 */
   --schleier: #0f0f14;     /* Abdunkelung hinter einem Dialog */
 
