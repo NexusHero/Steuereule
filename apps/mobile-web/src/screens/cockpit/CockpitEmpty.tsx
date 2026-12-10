@@ -6,6 +6,7 @@ import { makeStyles } from './CockpitScreen.styles'
 import { Appbar, ProgressLine, YearNotices } from './CockpitHeader'
 import { EuleBannerNotice } from './CockpitNotices'
 import { CockpitWorkArea, SecondaryActions } from './CockpitWorkArea'
+import { MasterDataBadge } from './MasterDataBadge'
 import { CockpitNoticeStack } from './CockpitNoticeStack'
 import type { CockpitEmptyProps } from './cockpitTypes'
 
@@ -25,6 +26,7 @@ export function CockpitEmpty(props: CockpitEmptyProps) {
       <EuleBannerNotice />
       <View style={styles.emptyBlock}>
         <Text style={styles.heading}>{tr('cockpit.empty.heading')}</Text>
+        {props.masterData ? <MasterDataBadge masterData={props.masterData} /> : null}
         <ProgressLine progress={progress} />
         {next ? (
           <Button onPress={next.onPress} style={styles.cta} testID="cockpit-weiter">

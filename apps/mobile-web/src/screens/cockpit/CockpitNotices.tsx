@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Pressable, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme } from '@steuereule/ui'
@@ -7,58 +6,6 @@ import type { AnnexConfirmationDto, CockpitStatusDto } from '@steuereule/api-cli
 import { useOptionalCopilotBridge } from '../advisor/CopilotBridgeProvider'
 import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './CockpitScreen.styles'
-import type { Next } from './cockpitTypes'
-import { DisclosureLabel } from '../shared/Glyphs'
-
-export function MissingMasterDataNotice({ masterData }: { readonly masterData: Next }) {
-  const t = useTheme()
-  const { t: tr } = useTranslation(APP_NS)
-  const styles = makeStyles(t)
-  const [expanded, setExpanded] = useState(false)
-  const missing = masterData.missingFields ?? []
-
-  if (missing.length === 0) {
-    return (
-      <Button variant="ghost" onPress={masterData.onPress} style={styles.secondaryCta} testID="cockpit-stammdaten">
-        {masterData.label}
-      </Button>
-    )
-  }
-
-  return (
-    <View style={styles.missingBox} testID="cockpit-stammdaten-box">
-      <Button variant="ghost" onPress={masterData.onPress} testID="cockpit-stammdaten">
-        {masterData.label}
-      </Button>
-      <Pressable
-        accessibilityRole="button"
-        aria-expanded={expanded}
-        onPress={() => setExpanded((v) => !v)}
-        style={styles.missingToggleRow}
-        testID="cockpit-stammdaten-details-toggle"
-      >
-        <DisclosureLabel open={expanded} style={styles.missingToggleText}>
-          {tr('cockpit.stammdatenFehlendToggle', { anzahl: missing.length })}
-        </DisclosureLabel>
-      </Pressable>
-      {expanded ? (
-        <View style={styles.missingChipRow} testID="cockpit-stammdaten-missing-list">
-          {missing.map((field) => (
-            <Pressable
-              key={field}
-              accessibilityRole="button"
-              onPress={masterData.onPress}
-              style={styles.missingChip}
-              testID={`cockpit-stammdaten-missing-${field}`}
-            >
-              <Text style={styles.missingChipText}>{tr(`stammdaten.${field}`, field)} →</Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-    </View>
-  )
-}
 
 export function EuleBannerNotice() {
   const t = useTheme()

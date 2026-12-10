@@ -25,6 +25,7 @@ const LEER: MasterDataResponseDto = {
   finanzamt: null,
   telefon: null,
   missing: ['geburtsdatum', 'strasse', 'hausnummer', 'plz', 'wohnort', 'religion', 'familienstand', 'iban', 'finanzamt'],
+  requiredCount: 9,
 }
 
 function renderScreen(taxYear?: number, onOpenTaxClasses?: () => void) {

@@ -41,7 +41,14 @@ export interface CockpitScreenProps {
 export interface Next {
   readonly label: string
   readonly onPress: () => void
-  readonly missingFields?: readonly string[]
+}
+
+/** The way to the details for the return. */
+export interface MasterDataLink extends Next {
+  /** How many details are missing; null while that is not known. */
+  readonly missingCount: number | null
+  /** How many details the return needs in total; null while that is not known. */
+  readonly requiredCount: number | null
 }
 
 export interface PlausibilityFindings {
@@ -70,7 +77,7 @@ export interface CockpitEmptyProps {
   readonly onOpenTile: (tile: TileDefinition, revisit: boolean) => void
   readonly onOpenPartner?: (area: PartnerAreaParam, name: string) => void
   readonly onOpenSubmission?: () => void
-  readonly masterData: Next | null
+  readonly masterData: MasterDataLink | null
   readonly onOpenInterview: () => void
   readonly onOpenAssessment: () => void
   readonly onOpenPrepayments?: () => void

@@ -1,6 +1,6 @@
 // How the cockpit looks: tiles, estimate, next step.
 import { type ViewStyle, type TextStyle } from 'react-native'
-import { type UiTheme } from '@steuereule/ui'
+import { type Breakpoint, type UiTheme } from '@steuereule/ui'
 
 /** The longest figure that fits the hero size on a 375 px phone ("12.345 €"); a range is longer. */
 const HERO_FIGURE_MAX_CHARS = 9
@@ -10,7 +10,21 @@ export function isLongHeroFigure(figure: string): boolean {
   return figure.length > HERO_FIGURE_MAX_CHARS
 }
 
-export function makeStyles(t: UiTheme) {
+/** The longest approximate figure that fits the hero size beside the symbol on a 375 px phone ("ca. 600 €"). */
+const HERO_MIDDLE_MAX_CHARS = 9
+
+/** The details symbol's measures in px: on a phone it is no taller than the figure beside it. */
+export function detailsBadgeSize(bp: Breakpoint) {
+  return bp === 's' ? { ring: 32, icon: 16, width: 52, count: 18, pad: 4 } : { ring: 44, icon: 22, width: 72, count: 22, pad: 8 }
+}
+
+/** Whether the approximate figure has to step down one type role on a phone to stay on one line. */
+export function isLongHeroMiddle(figure: string, bp: Breakpoint): boolean {
+  return bp === 's' && figure.length > HERO_MIDDLE_MAX_CHARS
+}
+
+export function makeStyles(t: UiTheme, bp: Breakpoint = 'l') {
+  const badge = detailsBadgeSize(bp)
   const screen: ViewStyle = t.layout.overview.narrow
   const wideScreen: ViewStyle = t.layout.overview.wide
   const appbar: ViewStyle = {
@@ -62,46 +76,11 @@ export function makeStyles(t: UiTheme) {
   }
   const cta: ViewStyle = { marginTop: t.space.s4 }
   const elsterHint: TextStyle = { ...t.type.small, color: t.color.tinte2, marginTop: t.space.s3 }
-  const secondaryCta: ViewStyle = { marginTop: t.space.s3 }
   // The card „Erklärung abgegeben?“ follows the last button; without the margin the two touch.
   const secondaryGrid: ViewStyle = { marginTop: t.space.s3, marginBottom: t.space.s4 }
   // Every button fills its cell, so the rows line up and the label starts at the same place (#682).
   const secondaryGridItem: ViewStyle = { width: '100%', alignSelf: 'stretch' }
-  const missingBox: ViewStyle = {
-    marginTop: t.space.s3,
-    padding: t.space.s3,
-    borderRadius: t.radius.m,
-    // A card like every other: on a tinted panel the button's own fill would vanish.
-    backgroundColor: t.color.karte,
-    borderWidth: t.space.kontur,
-    borderColor: t.color.linieWeich,
-    gap: t.space.s2,
-    width: '100%',
-  }
-  const missingToggleRow: ViewStyle = {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: t.space.s2,
-  }
   const missingToggleText: TextStyle = {
-    ...t.type.label,
-    color: t.color.tinte,
-  }
-  const missingChipRow: ViewStyle = {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: t.space.s2,
-  }
-  const missingChip: ViewStyle = {
-    paddingHorizontal: t.space.s2,
-    paddingVertical: 4,
-    borderRadius: t.radius.pille,
-    backgroundColor: t.color.karte,
-    borderWidth: 1,
-    borderColor: t.color.linie,
-  }
-  const missingChipText: TextStyle = {
     ...t.type.label,
     color: t.color.tinte,
   }
@@ -112,6 +91,44 @@ export function makeStyles(t: UiTheme) {
   const incomeLabel: TextStyle = { ...t.type.small, color: t.color.tinte2 }
   /** The result sits on the page ground (Graphit): no panel, the figure carries the weight. */
   const hero: ViewStyle = { paddingVertical: t.space.s4, marginBottom: t.space.s4 }
+  const heroTop: ViewStyle = { flexDirection: 'row', alignItems: 'flex-start', gap: bp === 's' ? t.space.s1 : t.space.s2 }
+  const heroTopFigure: ViewStyle = { flex: 1, minWidth: 0 }
+  // A surface of its own, so the symbol reads as a button; wider than the 44 px a touch target needs.
+  const detailsBadge: ViewStyle = {
+    width: badge.width,
+    minHeight: 44,
+    alignItems: 'center',
+    gap: bp === 's' ? 2 : t.space.s1,
+    paddingVertical: badge.pad,
+    borderRadius: t.radius.m,
+    backgroundColor: t.color.karte,
+    borderWidth: t.space.kontur,
+    borderColor: t.color.linieWeich,
+  }
+  const detailsRing: ViewStyle = { width: badge.ring, height: badge.ring, alignItems: 'center', justifyContent: 'center' }
+  const detailsRingSvg: ViewStyle = { position: 'absolute', top: 0, left: 0 }
+  // The count sits on the ring's corner like a notification: the ink on the ground is the strongest contrast both modes have.
+  const detailsCount: ViewStyle = {
+    position: 'absolute',
+    top: -4,
+    right: -8,
+    minWidth: badge.count,
+    height: badge.count,
+    paddingHorizontal: t.space.s1,
+    borderRadius: t.radius.pille,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.color.tinte,
+    borderWidth: 2,
+    borderColor: t.color.karte,
+  }
+  const detailsCountDone: ViewStyle = { ...detailsCount, backgroundColor: t.color.funke }
+  const detailsCountText: TextStyle = { ...t.type.meta, fontWeight: t.weight.fett, color: t.color.grund, fontVariant: ['tabular-nums'] }
+  // The lime is the same in both modes, so its ink is the dark one in both.
+  const detailsCountDoneText: TextStyle = { ...detailsCountText, color: t.color.nacht }
+  // Takes no room: it only separates the number from the word for whoever reads the text.
+  const detailsGap: TextStyle = { position: 'absolute', left: 0, bottom: 0, ...t.type.meta }
+  const detailsWord: TextStyle = { ...t.type.meta, color: t.color.tinte, textAlign: 'center' }
   const emptyBlock: ViewStyle = { alignItems: 'center', paddingVertical: t.space.s6 }
   const heroLabel: TextStyle = {
     ...t.type.meta,
@@ -223,5 +240,5 @@ export function makeStyles(t: UiTheme) {
   }
   const runningYearText: TextStyle = { ...t.type.small, color: t.color.tinte }
 
-  return { progress, progressBar, progressSegment, progressSegmentDone, progressText, runningYearNotice, runningYearText, screen, wideScreen, appbar, appbarTitleReihe: appbarTitleRow, appbarTitle, jahrReihe: yearRow, uebernahmeZeile: takeoverRow, uebernahmeZeileText: takeoverRowText, heading, help, cta, elsterHint, secondaryCta, secondaryGrid, secondaryGridItem, missingBox, missingToggleRow, missingToggleText, missingChipRow, missingChip, missingChipText, noticeStack, noticeToggle, incomeRow, incomeLabel, hero, emptyBlock, heroLabel, refundLabel, heroValue, heroValueLong, heroValueSmall, heroRange, effectLine, heroDivider, openItems, offenePosten: openItemCount, refundLater, missingEstimateRow, missingEstimateText, gatedHeading, gatedBody, euleBannerCard, euleBannerRow, euleBannerCopy, euleBannerTitle, euleBannerEffect, euleBannerProvenance, euleBannerDismissBtn, euleBannerDismissText }
+  return { progress, progressBar, progressSegment, progressSegmentDone, progressText, runningYearNotice, runningYearText, screen, wideScreen, appbar, appbarTitleReihe: appbarTitleRow, appbarTitle, jahrReihe: yearRow, uebernahmeZeile: takeoverRow, uebernahmeZeileText: takeoverRowText, heading, help, cta, elsterHint, secondaryGrid, secondaryGridItem, missingToggleText, heroTop, heroTopFigure, detailsBadge, detailsRing, detailsRingSvg, detailsWord, detailsGap, detailsCount, detailsCountDone, detailsCountText, detailsCountDoneText, noticeStack, noticeToggle, incomeRow, incomeLabel, hero, emptyBlock, heroLabel, refundLabel, heroValue, heroValueLong, heroValueSmall, heroRange, effectLine, heroDivider, openItems, offenePosten: openItemCount, refundLater, missingEstimateRow, missingEstimateText, gatedHeading, gatedBody, euleBannerCard, euleBannerRow, euleBannerCopy, euleBannerTitle, euleBannerEffect, euleBannerProvenance, euleBannerDismissBtn, euleBannerDismissText }
 }

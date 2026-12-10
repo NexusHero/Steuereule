@@ -61,6 +61,8 @@ describe('StammdatenService', () => {
   it('a complete record has nothing fehlend, and the IBAN is stored normalised', async () => {
     const status = await service.save('u1', COMPLETE)
     expect(status.missing).toEqual([])
+    // the total the missing ones are counted against
+    expect(status.requiredCount).toBe(9)
     expect(status.iban).toBe('DE89370400440532013000')
   })
 

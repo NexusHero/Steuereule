@@ -11,6 +11,7 @@ import { makeStyles } from './CockpitScreen.styles'
 import { Appbar, ProgressLine, YearNotices } from './CockpitHeader'
 import { EuleBannerNotice } from './CockpitNotices'
 import { GatedHero, NumericHero } from './CockpitHero'
+import { MasterDataBadge } from './MasterDataBadge'
 import { Refund, RefundHeadline } from './CockpitRefund'
 import { CockpitWorkArea, SecondaryActions } from './CockpitWorkArea'
 import { estimateMissingItems } from './cockpitFormat'
@@ -28,13 +29,24 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
   const { summary, year, onYearChange, confirmation, onOpenConfirmation, refresh, isRefreshing, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenPrintout, onOpenOfficialForm, deadlineAnswers, deadlineFacts, progress, bp } = props
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
-  const styles = makeStyles(t)
+  const styles = makeStyles(t, bp)
   const { openItems, status } = summary
   const hasOpenItems = openItems > 0
   const estimateQuery = useTaxEstimateControllerGet(year)
   const estimate: TaxEstimateDto | null = estimateQuery.data?.data ?? null
   // UX review H1: as soon as there is a range, the refund is the headline and the income the detail.
   const refundFirst = estimate?.kind === 'spanne'
+
+  const income = (
+    <>
+      {refundFirst && status.kind !== 'gated' ? null : <Text style={styles.heroLabel}>{tr('cockpit.hero.label')}</Text>}
+      {status.kind === 'gated' ? (
+        <GatedHero status={status} />
+      ) : (
+        <NumericHero status={status} compact={refundFirst} byPerson={summary.byPerson} partnerName={props.partnerName} />
+      )}
+    </>
+  )
 
   return (
     <ScrollView
@@ -46,18 +58,17 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
       <YearNotices year={year} answers={deadlineAnswers} facts={deadlineFacts} />
       <EuleBannerNotice />
       <View style={styles.hero}>
+        {/* What is still missing stands level with the figure it belongs to. */}
+        <View style={styles.heroTop}>
+          <View style={styles.heroTopFigure}>{refundFirst ? <RefundHeadline year={year} estimate={estimate} /> : income}</View>
+          {props.masterData ? <MasterDataBadge masterData={props.masterData} /> : null}
+        </View>
         {refundFirst ? (
           <>
-            <RefundHeadline year={year} estimate={estimate} />
             <View style={styles.heroDivider} />
+            {income}
           </>
         ) : null}
-        {refundFirst && status.kind !== 'gated' ? null : <Text style={styles.heroLabel}>{tr('cockpit.hero.label')}</Text>}
-        {status.kind === 'gated' ? (
-          <GatedHero status={status} />
-        ) : (
-          <NumericHero status={status} compact={refundFirst} byPerson={summary.byPerson} partnerName={props.partnerName} />
-        )}
         {/* One count of what is left: the progress line has it once the steps are known, this line before that. */}
         {hasOpenItems && progress === null ? <Text style={styles.openItems}>{tr('cockpit.hero.openItems', { count: openItems })}</Text> : null}
         <Refund
