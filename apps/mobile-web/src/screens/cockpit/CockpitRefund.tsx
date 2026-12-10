@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Pressable, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { useTheme } from '@steuereule/ui'
+import { useBreakpoint, useTheme } from '@steuereule/ui'
 import { formatEuro } from '@steuereule/core'
 import { useTaxEstimateControllerGet, type TaxEstimateDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { classifyApiFailure } from '../../net/apiFailure'
 import type { MissingTarget } from './estimateMissing'
-import { isLongHeroFigure, makeStyles } from './CockpitScreen.styles'
+import { isLongHeroFigure, isLongHeroMiddle, makeStyles } from './CockpitScreen.styles'
 import { dismissEffect, observeMidpoint, type Effect } from './effectMemory'
 import { effectText, estimateMissingItems, missingItemText, refundText } from './cockpitFormat'
 import { resultFigure, type ResultSide } from '../shared/resultFigure'
@@ -83,6 +83,7 @@ export function RefundHeadline({ year, estimate }: { readonly year: number; read
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
+  const bp = useBreakpoint()
   const result = estimate?.kind === 'spanne' ? (estimate.result ?? null) : null
   const midpoint = result === null ? null : Math.round((result.from + result.to) / 2)
   const [effect, setEffect] = useState<Effect | null>(null)
@@ -103,7 +104,7 @@ export function RefundHeadline({ year, estimate }: { readonly year: number; read
     <>
       <View testID="cockpit-erstattung">
         <Text style={styles.refundLabel}>{tr(label)}</Text>
-        {middle !== null ? <Text style={styles.heroValue} testID="cockpit-erstattung-mitte">{middle}</Text> : null}
+        {middle !== null ? <Text style={isLongHeroMiddle(middle, bp) ? styles.heroValueLong : styles.heroValue} testID="cockpit-erstattung-mitte">{middle}</Text> : null}
         <Text style={middle !== null ? styles.heroRange : isLongHeroFigure(value) ? styles.heroValueLong : styles.heroValue} testID="cockpit-erstattung-betrag">{value}</Text>
         {even ? <Text style={styles.effectLine} testID="cockpit-ausgeglichen">{tr('cockpit.hero.ausgeglichen')}</Text> : null}
       </View>

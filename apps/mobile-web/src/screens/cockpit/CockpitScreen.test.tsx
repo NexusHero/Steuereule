@@ -725,33 +725,39 @@ describe('CockpitScreen — the chosen tax year belongs to the whole app', () =>
 })
 
 describe('CockpitScreen — the personal details the return needs, asked early', () => {
-  it('says how many details are still missing, expands the missing field list, and opens them', async () => {
+  it('shows the number of missing details on the symbol and opens them', async () => {
     mockCockpit(LOADED_SUMMARY)
     server.use(http.get('*/v1/stammdaten', () => HttpResponse.json({ missing: ['geburtsdatum', 'iban', 'finanzamt'] })))
     const onOpenMasterData = vi.fn()
     renderCockpit({ onOpenMasterData })
 
-    fireEvent.click(await screen.findByText('Angaben für die Erklärung ergänzen · 3 fehlen'))
+    const badge = await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 3 fehlen' })
+    expect(screen.getByTestId('cockpit-stammdaten-anzahl').textContent).toBe('3')
+    fireEvent.click(badge)
     expect(onOpenMasterData).toHaveBeenCalledOnce()
-
-    fireEvent.click(screen.getByTestId('cockpit-stammdaten-details-toggle'))
-    const dobChip = await screen.findByTestId('cockpit-stammdaten-missing-geburtsdatum')
-    expect(dobChip.textContent).toContain('Geburtsdatum')
-    fireEvent.click(dobChip)
-    expect(onOpenMasterData).toHaveBeenCalledTimes(2)
   })
 
-  it('drops the missing count once every detail is there but keeps the way back to the details', async () => {
+  it('shows a lime 0 once every detail is there and keeps the way back to the details', async () => {
     mockCockpit(LOADED_SUMMARY)
     server.use(http.get('*/v1/stammdaten', () => HttpResponse.json({ missing: [] })))
-    let opened = 0
-    renderCockpit({ onOpenMasterData: () => (opened += 1) })
+    const onOpenMasterData = vi.fn()
+    renderCockpit({ onOpenMasterData })
 
-    await screen.findByText('Erfasstes Einkommen')
+    const badge = await screen.findByRole('button', { name: 'Angaben für die Erklärung vollständig' })
+    const count = screen.getByTestId('cockpit-stammdaten-anzahl')
+    expect(count.textContent).toBe('0')
+    expect(getComputedStyle(count.parentElement as HTMLElement).backgroundColor).toBe('rgb(201, 242, 41)')
+    fireEvent.click(badge)
+    expect(onOpenMasterData).toHaveBeenCalledOnce()
+  })
 
-    expect(screen.queryByText(/Angaben für die Erklärung ergänzen/)).toBeNull()
-    fireEvent.click(await screen.findByText('Angaben für die Erklärung & Partner'))
-    expect(opened).toBe(1)
+  it('shows no number when the missing details could not be read, never a 0', async () => {
+    mockCockpit(LOADED_SUMMARY)
+    server.use(http.get('*/v1/stammdaten', () => HttpResponse.json({}, { status: 500 })))
+    renderCockpit({ onOpenMasterData: () => undefined })
+
+    expect(await screen.findByRole('button', { name: 'Angaben für die Erklärung & Partner' })).toBeTruthy()
+    expect(screen.queryByTestId('cockpit-stammdaten-anzahl')).toBeNull()
   })
 })
 
