@@ -9,43 +9,76 @@ import {
   useBusinessControllerBusinesses,
   useBusinessControllerClosing,
   useBusinessControllerProfile,
+  useBusinessControllerVat,
   useLinkControllerGet,
 } from '@steuereule/api-client'
 import { Choice } from './Choice'
 import { isRunningTaxYear } from '../../config/taxYear'
 import { APP_NS } from '../../i18n/resources'
-import { BusinessFrame, BusinessQueryState, Note, ProblemNote, Section } from './BusinessFrame'
-import { personParams, plainEuro, problemOf, type ApiProblem, type Person } from './businessKit'
+import { BusinessFrame, BusinessQueryState, Figure, Note, ProblemNote, Section } from './BusinessFrame'
+import { personParams, plainCents, plainEuro, problemOf, signedEuro, type ApiProblem, type Person } from './businessKit'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 import { attempt, queryProblem, useRefreshBusiness, useSingleFlight } from './useBusiness'
 import type { BusinessPage, BusinessPageProps } from './BusinessScreen'
 import { PrepaymentHint } from '../shared/PrepaymentHint'
 
-interface LinkSpec {
-  readonly page: BusinessPage
-  readonly show: (facts: { readonly gewerbe: boolean; readonly euer: boolean }) => boolean
+interface Facts {
+  readonly gewerbe: boolean
+  readonly euer: boolean
 }
 
-const LINKS: readonly LinkSpec[] = [
-  { page: 'profil', show: () => true },
-  { page: 'buch', show: () => true },
-  { page: 'erfassung', show: (f) => f.euer },
-  { page: 'bank', show: () => true },
-  { page: 'anlagen', show: () => true },
-  { page: 'firmenwagen', show: () => true },
-  { page: 'lohn', show: () => true },
-  { page: 'abschluss', show: () => true },
-  { page: 'umsatzsteuer', show: () => true },
-  { page: 'voranmeldungen', show: () => true },
-  { page: 'est-vorauszahlungen', show: () => true },
-  { page: 'gewerbesteuer', show: (f) => f.gewerbe },
-  { page: 'verluste', show: () => true },
-  { page: 'sondertarife', show: () => true },
-  { page: 'elster', show: () => true },
-  { page: 'export', show: () => true },
-  { page: 'freischalten', show: () => true },
+interface LinkSpec {
+  readonly page: BusinessPage
+  readonly show: (facts: Facts) => boolean
+}
+
+const always = (): boolean => true
+
+/**
+ * The pages by when a person needs them: the running work first, then what the year comes to, then what
+ * describes the business, then the way to the Finanzamt.
+ */
+const GROUPS: readonly { readonly id: 'laufend' | 'steuern' | 'betrieb' | 'abgabe'; readonly links: readonly LinkSpec[] }[] = [
+  {
+    id: 'laufend',
+    links: [
+      { page: 'buch', show: always },
+      { page: 'erfassung', show: (f) => f.euer },
+      { page: 'bank', show: always },
+    ],
+  },
+  {
+    id: 'steuern',
+    links: [
+      { page: 'abschluss', show: always },
+      { page: 'umsatzsteuer', show: always },
+      { page: 'voranmeldungen', show: always },
+      { page: 'est-vorauszahlungen', show: always },
+      { page: 'gewerbesteuer', show: (f) => f.gewerbe },
+      { page: 'verluste', show: always },
+    ],
+  },
+  {
+    id: 'betrieb',
+    links: [
+      { page: 'profil', show: always },
+      { page: 'anlagen', show: always },
+      { page: 'firmenwagen', show: always },
+      { page: 'lohn', show: always },
+      { page: 'sondertarife', show: always },
+    ],
+  },
+  {
+    id: 'abgabe',
+    links: [
+      { page: 'elster', show: always },
+      { page: 'export', show: always },
+      { page: 'freischalten', show: always },
+    ],
+  },
 ]
 
-/** The area's first screen: a short status, what is open, and the way into each page. Roughly one phone screen. */
+/** The area's first screen: the year's figures, what is open, and the pages in four groups with their own figure beside them. */
 export function BusinessHome({
   taxYear,
   person,
@@ -62,6 +95,8 @@ export function BusinessHome({
   const book = useBusinessControllerBook(taxYear, params, { query: { enabled: profile.isSuccess } })
   const closing = useBusinessControllerClosing(taxYear, params, { query: { enabled: profile.isSuccess, retry: false } })
   const bank = useBusinessControllerBank(taxYear, params, { query: { enabled: profile.isSuccess } })
+  // What the year's Umsatzsteuer comes to stands beside its page; a failed read leaves the row without a figure.
+  const vat = useBusinessControllerVat(taxYear, params, { query: { enabled: profile.isSuccess, retry: false } })
   // A joint return keeps one business per spouse (`?person=`): the switch exists only for such a couple.
   const household = useLinkControllerGet(taxYear, { query: { enabled: onChangePerson !== undefined } })
   const couple = household.data !== undefined && household.data.data.filingType === 'zusammen' && !household.data.data.personBHasOwnAccount
@@ -115,7 +150,17 @@ export function BusinessHome({
     )
   }
   const profitEur = closed === null ? null : closed.euer !== null ? closed.euer.profit.profitEur : closed.bilanz !== null ? closed.bilanz.incomeStatement.profit / 100 : null
-  const facts = { gewerbe: p.confirmedKind !== 'freiberuf', euer: p.mode === 'euer' }
+  const facts: Facts = { gewerbe: p.confirmedKind !== 'freiberuf', euer: p.mode === 'euer' }
+  const vatBalance = p.smallBusiness || vat.data === undefined ? null : vat.data.data.result.balanceEur
+  const groupTitle = { laufend: tr('business.gruppe.laufend'), steuern: tr('business.gruppe.steuern'), betrieb: tr('business.gruppe.betrieb'), abgabe: tr('business.gruppe.abgabe') }
+  /** The figure a page's row carries, where the overview already knows it. */
+  const figureOf = (page: BusinessPage): string | null => {
+    if (page === 'buch') return entries === null ? null : tr('business.status.buchungen', { count: entries.entries.length })
+    if (page === 'bank') return openBank > 0 ? tr('business.link.bankOffen', { count: openBank }) : null
+    if (page === 'abschluss') return profitEur === null ? null : signedEuro(profitEur)
+    if (page === 'umsatzsteuer') return vatBalance === null ? null : `${vatBalance < 0 ? tr('business.ust.erstattung') : tr('business.ust.nachzahlung')} ${plainEuro(Math.abs(vatBalance))}`
+    return null
+  }
   return (
     <BusinessFrame title={title} onBack={onBack} testID="selbststaendig-uebersicht">
       {onChangePerson && household.isError ? <ProblemNote problem={problemOf(household.error)} testID="business-person-fehler" /> : null}
@@ -130,7 +175,8 @@ export function BusinessHome({
         </View>
       ) : null}
       {onChangeBusiness ? (
-        <Section title={tr('business.betriebe.titel')} testID="business-betriebe">
+        <View style={{ marginBottom: t.space.s4 }} testID="business-betriebe">
+          <Text style={{ ...t.type.small, color: t.color.tinte2, marginBottom: t.space.s1 }}>{tr('business.betriebe.titel')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2 }}>
             {(knownBusinesses ?? [{ business: 1, name: p.name, kind: p.confirmedKind, mode: p.mode }]).map((b) => (
               <Choice key={b.business} selected={b.business === business} onPress={() => onChangeBusiness(b.business)} testID={`business-betrieb-${b.business}`}>
@@ -177,10 +223,10 @@ export function BusinessHome({
               <ProblemNote problem={addProblem} />
             </View>
           ) : null}
-        </Section>
+        </View>
       ) : null}
       <Section>
-        <Text style={{ ...t.type.bodyStrong, color: t.color.tinte }} testID="business-status">
+        <Text style={{ ...t.type.small, color: t.color.tinte2 }} testID="business-status">
           {tr('business.status.zeile', { art: kind, modus: mode, konten: p.chart })}
         </Text>
         {profitEur !== null ? (
@@ -188,9 +234,13 @@ export function BusinessHome({
             {profitEur < 0 ? tr('business.status.verlust', { betrag: plainEuro(Math.abs(profitEur)) }) : tr('business.status.gewinn', { betrag: plainEuro(profitEur) })}
           </Text>
         ) : null}
-        <Text style={{ ...t.type.small, color: t.color.tinte2 }}>
-          {entries !== null ? tr('business.status.buchungen', { count: entries.entries.length }) : book.isError ? '' : tr('business.status.buchLaedt')}
-        </Text>
+        {closed?.euer ? (
+          <View style={{ marginTop: t.space.s2 }} testID="business-zahlen">
+            <Figure label={tr('business.erfassung.einnahmen')} value={plainCents(closed.euer.totals.einnahmen)} />
+            <Figure label={tr('business.erfassung.ausgaben')} value={plainCents(closed.euer.totals.ausgaben)} />
+          </View>
+        ) : null}
+        {entries === null && !book.isError ? <Text style={{ ...t.type.small, color: t.color.tinte2 }}>{tr('business.status.buchLaedt')}</Text> : null}
         {book.isError ? <ProblemNote problem={problemOf(book.error)} testID="business-buch-fehler" /> : null}
         {bank.isError ? <ProblemNote problem={problemOf(bank.error)} testID="business-bank-fehler" /> : null}
       </Section>
@@ -198,34 +248,48 @@ export function BusinessHome({
       {/* § 37 Abs. 3 EStG: a profit that falls or rises is the usual reason to adjust the prepayments (#652). */}
       {isRunningTaxYear(taxYear) ? <PrepaymentHint taxYear={taxYear} invite onOpen={() => onOpenPage('est-vorauszahlungen')} testID="business-vorauszahlungen-hinweis" /> : null}
 
-      <Section title={tr('business.offen.titel')} testID="business-offen">
-        {open.length === 0 ? <Note>{tr('business.offen.nichts')}</Note> : null}
+      {/* Nothing open is one quiet line; what is open is a short list above the pages. */}
+      <View style={{ marginBottom: t.space.s4 }} testID="business-offen">
+        {open.length === 0 ? <Note>{tr('business.offen.nichts')}</Note> : <Text style={{ ...t.type.label, color: t.color.tinte2 }}>{tr('business.offen.titel')}</Text>}
         {open.map((item) => (
           <Pressable key={item.key} accessibilityRole="button" onPress={() => onOpenPage(item.page)} style={{ minHeight: 44, justifyContent: 'center' }} testID={`business-offen-${item.key}`}>
             <Text style={{ ...t.type.body, color: item.tone === 'error' ? t.color.fehler : t.color.tinte, textDecorationLine: 'underline' }}>{item.text}</Text>
           </Pressable>
         ))}
-      </Section>
+      </View>
 
-      <Section>
-        <View>
-          {LINKS.filter((l) => l.show(facts)).map((link) => (
-            <Pressable
-              key={link.page}
-              accessibilityRole="link"
-              accessibilityLabel={tr(`business.seite.${link.page}`)}
-              onPress={() => onOpenPage(link.page)}
-              style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: t.color.linieWeich }}
-              testID={`business-link-${link.page}`}
-            >
-              <Text style={{ ...t.type.body, color: t.color.tinte }}>{tr(`business.seite.${link.page}`)}</Text>
-              <Text style={{ ...t.type.body, color: t.color.tinte2 }} accessible={false}>
-                →
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      </Section>
+      {GROUPS.map((group) => {
+        const links = group.links.filter((link) => link.show(facts))
+        return (
+          <View key={group.id} style={{ marginBottom: t.space.s4 }} testID={`business-gruppe-${group.id}`}>
+            <Text style={{ ...t.type.label, color: t.color.tinte2, marginBottom: t.space.s1 }} accessibilityRole="header" aria-level={2}>
+              {groupTitle[group.id]}
+            </Text>
+            <View style={{ borderTopWidth: 1, borderTopColor: t.color.linieWeich }}>
+              {links.map((link) => {
+                const figure = figureOf(link.page)
+                return (
+                  <Pressable
+                    key={link.page}
+                    accessibilityRole="link"
+                    onPress={() => onOpenPage(link.page)}
+                    style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: t.space.s3, borderBottomWidth: 1, borderBottomColor: t.color.linieWeich }}
+                    testID={`business-link-${link.page}`}
+                  >
+                    <Text style={{ ...t.type.body, color: t.color.tinte, flex: 1 }}>{tr(`business.seite.${link.page}`)}</Text>
+                    {figure !== null ? (
+                      <Text style={{ ...t.type.small, color: t.color.tinte2, fontVariant: ['tabular-nums'] }} testID={`business-link-${link.page}-zahl`}>
+                        {figure}
+                      </Text>
+                    ) : null}
+                    <StrokeIcon name="chevronRight" size={16} color={t.color.tinte2} />
+                  </Pressable>
+                )
+              })}
+            </View>
+          </View>
+        )
+      })}
     </BusinessFrame>
   )
 }
