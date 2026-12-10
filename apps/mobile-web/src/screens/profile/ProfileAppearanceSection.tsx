@@ -1,6 +1,6 @@
-import { Text, type TextStyle, type ViewStyle } from 'react-native'
+import { Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Card, Option, useTheme, type UiTheme } from '@steuereule/ui'
+import { Card, Chip, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { useAppearance, type AppearancePreference } from '../../lib/appearance'
 
@@ -19,17 +19,13 @@ export function ProfileAppearanceSection() {
   return (
     <Card style={styles.card}>
       <Text style={styles.sectionTitle}>{tr('profil.darstellung.titel')}</Text>
-      {OPTIONS.map((opt, index) => (
-        <Option
-          key={opt.value}
-          selected={preference === opt.value}
-          onPress={() => setPreference(opt.value)}
-          testID={opt.testID}
-          style={index === OPTIONS.length - 1 ? styles.lastOption : undefined}
-        >
-          {tr(opt.labelKey)}
-        </Option>
-      ))}
+      <View style={styles.options}>
+        {OPTIONS.map((opt) => (
+          <Chip key={opt.value} active={preference === opt.value} onPress={() => setPreference(opt.value)} testID={opt.testID}>
+            {tr(opt.labelKey)}
+          </Chip>
+        ))}
+      </View>
     </Card>
   )
 }
@@ -41,6 +37,6 @@ function makeStyles(t: UiTheme) {
     color: t.color.tinte,
     marginBottom: t.space.s3,
   }
-  const lastOption: ViewStyle = { marginBottom: 0 }
-  return { card, sectionTitle, lastOption }
+  const options: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2 }
+  return { card, sectionTitle, options }
 }

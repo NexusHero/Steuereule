@@ -18,7 +18,6 @@ import {
   type MasterDataResponseDto,
 } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
-import { isRunningTaxYear } from '../../config/taxYear'
 import type { PartnerAreaParam } from '../../navigation/routes'
 import type { FunnelPath } from '../funnel/KontoWandScreen'
 import { CockpitPartnerSection } from './CockpitPartnerSection'
@@ -163,9 +162,7 @@ export interface CockpitTilesProps {
   readonly conflicts?: readonly Conflict[]
   readonly notices?: readonly Notice[]
   readonly hasPositiveRefund?: boolean
-  /** Steps of the user's path still open: the submission tile says how many stand before it. */
-  readonly openSteps?: number | undefined
-  /** What the estimate still lacks: the tile that holds it reads „Offen“ and says what is missing. */
+  /** What the estimate still lacks: the tile that holds it reads „Offen“; the hero names the detail. */
   readonly estimateMissing?: readonly MissingItem[]
   readonly onOpenTile: (tile: TileDefinition, revisit: boolean) => void
   readonly onOpenSubmission?: () => void
@@ -182,7 +179,6 @@ export function CockpitTiles({
   conflicts = [],
   notices = [],
   hasPositiveRefund = false,
-  openSteps,
   estimateMissing = [],
   onOpenTile,
   onOpenSubmission,
@@ -228,23 +224,13 @@ export function CockpitTiles({
     const status = tile.status(facts)
     return status === 'erledigt' && missingByTile.has(tile.id) ? 'offen' : status
   }
-  function renderMissing(tile: TileDefinition) {
-    const items = missingByTile.get(tile.id)
-    if (items === undefined) return null
-    const list = items.map((item) => tr(`cockpit.erstattung.fehlt.${item.id}`)).join(', ')
-    return (
-      <Text style={styles.hintWarning} testID={`cockpit-kachel-${tile.id}-fehlt`}>
-        {tr('cockpit.erstattung.fehlt.kachel', { liste: list })}
-      </Text>
-    )
-  }
   const boosterTitleKey =
     personas.has('grenzgaenger') && !hasPositiveRefund
       ? 'cockpit.boosterUeberschrift.nachzahlung'
       : 'cockpit.boosterUeberschrift.erstattung'
 
   /** The status pill of a tile, the same on a card and on a row; none while the tile's data is still loading. */
-  function renderBadge(tile: TileDefinition, status: TileStatus, isOptional: boolean) {
+  function renderBadge(tile: TileDefinition, status: TileStatus, isOptional: boolean, quiet = false) {
     if (facts.failedTiles?.has(tile.id)) {
       return (
         <View style={statusPillStyle('offen', styles)} testID={`cockpit-kachel-${tile.id}-badge`}>
@@ -255,13 +241,21 @@ export function CockpitTiles({
       )
     }
     if (facts.pendingTiles?.has(tile.id)) return null
+    // The heading above already says „optional“; the pill would repeat it in every row.
+    if (isOptional) return null
+    // Under „Erledigt“ the check is enough; its name stays for whoever does not see it.
+    if (quiet && status === 'erledigt') {
+      return (
+        <View accessible accessibilityRole="image" accessibilityLabel={statusLabel(status, tr)} testID={`cockpit-kachel-${tile.id}-status`}>
+          <StatusMark status={status} color={styles.statusDone.color} />
+        </View>
+      )
+    }
     return (
-      <View style={isOptional ? styles.statusPillOptional : statusPillStyle(status, styles)} testID={`cockpit-kachel-${tile.id}-badge`}>
-        {isOptional ? null : (
-          <StatusMark status={status} color={statusGlyphStyle(status, styles).color} />
-        )}
-        <Text style={isOptional ? styles.statusOptional : statusStyle(status, styles)} testID={`cockpit-kachel-${tile.id}-status`}>
-          {isOptional ? tr('cockpit.kachel.status.optional') : statusLabel(status, tr)}
+      <View style={statusPillStyle(status, styles)} testID={`cockpit-kachel-${tile.id}-badge`}>
+        <StatusMark status={status} color={statusGlyphStyle(status, styles).color} />
+        <Text style={statusStyle(status, styles)} testID={`cockpit-kachel-${tile.id}-status`}>
+          {statusLabel(status, tr)}
         </Text>
       </View>
     )
@@ -287,10 +281,6 @@ export function CockpitTiles({
             <Text style={[styles.title, isCompactDone ? styles.titleDone : null]}>{tr(tile.titleKey)}</Text>
             {renderBadge(tile, status, isOptional)}
           </View>
-          {/* UX review H2: every tile says which form it fills. */}
-          <Text style={[styles.formular, isCompactDone ? styles.formularDone : null]} testID={`cockpit-kachel-${tile.id}-formular`}>
-            {tr(`cockpit.kachel.${tile.id}.formular`)}
-          </Text>
           {severity !== null ? (
             <Text
               style={severity === 'blocker' ? styles.hintBlocker : styles.hintWarning}
@@ -299,7 +289,6 @@ export function CockpitTiles({
               {tr(severity === 'blocker' ? 'cockpit.kachel.hinweis.blocker' : 'cockpit.kachel.hinweis.warnung')}
             </Text>
           ) : null}
-          {renderMissing(tile)}
         </Card>
       </Pressable>
     )
@@ -326,17 +315,13 @@ export function CockpitTiles({
           <Text style={styles.rowTitle} numberOfLines={2}>
             {tr(tile.titleKey)}
           </Text>
-          <Text style={styles.formularDone} testID={`cockpit-kachel-${tile.id}-formular`}>
-            {tr(`cockpit.kachel.${tile.id}.formular`)}
-          </Text>
           {severity !== null ? (
             <Text style={severity === 'blocker' ? styles.hintBlocker : styles.hintWarning} testID={`cockpit-kachel-${tile.id}-hinweis`}>
               {tr(severity === 'blocker' ? 'cockpit.kachel.hinweis.blocker' : 'cockpit.kachel.hinweis.warnung')}
             </Text>
           ) : null}
-          {renderMissing(tile)}
         </View>
-        {renderBadge(tile, status, isOptional)}
+        {renderBadge(tile, status, isOptional, isSettled(status) && severity === null)}
       </Pressable>
     )
   }
@@ -356,25 +341,24 @@ export function CockpitTiles({
             <Text style={styles.boosterHeading} testID="cockpit-bereich-pflicht">
               {tr('cockpit.gruppe.pflicht')}
             </Text>
-            <Text style={styles.groupCount} testID="cockpit-bereich-pflicht-anzahl">
-              {tr('cockpit.gruppe.offen', { count: required.length })}
-            </Text>
           </View>
           <EvenGrid columns={TILE_COLUMNS}>{required.map((tile) => renderTile(tile))}</EvenGrid>
         </>
       ) : null}
-      <View style={styles.groupHeadingRow}>
-        <Text style={styles.boosterHeading} testID="cockpit-booster-ueberschrift">
-          {tr(boosterTitleKey)}
-        </Text>
-        {optional.length > 0 ? <Text style={styles.groupCount}>{tr('cockpit.gruppe.optional')}</Text> : null}
-      </View>
+      {optional.length > 0 || more.length > 0 ? (
+        <View style={styles.groupHeadingRow}>
+          <Text style={styles.boosterHeading} testID="cockpit-booster-ueberschrift">
+            {tr(boosterTitleKey)}
+          </Text>
+          {optional.length > 0 ? <Text style={styles.groupNote}>{tr('cockpit.gruppe.optional')}</Text> : null}
+        </View>
+      ) : null}
       {optional.length > 0 ? <View style={styles.rowList}>{optional.map((tile, index) => renderRow(tile, index))}</View> : null}
       {more.length > 0 ? (
         <View style={styles.moreBlock}>
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ expanded: moreExpanded }}
+            aria-expanded={moreExpanded}
             onPress={() => setMoreExpanded((v) => !v)}
             style={styles.moreToggle}
             testID="cockpit-weitere-themen"
@@ -389,9 +373,6 @@ export function CockpitTiles({
           <View style={styles.groupHeadingRow}>
             <Text style={styles.boosterHeading} testID="cockpit-bereich-erledigt">
               {tr('cockpit.gruppe.erledigt')}
-            </Text>
-            <Text style={styles.groupCount} testID="cockpit-bereich-erledigt-anzahl">
-              {String(done.length)}
             </Text>
           </View>
           <View style={styles.rowList}>{done.map((tile, index) => renderRow(tile, index))}</View>
@@ -417,16 +398,6 @@ export function CockpitTiles({
       >
         <Card variant="default" style={styles.card}>
           <Text style={styles.submissionTitle}>{tr('cockpit.abgabe.titel')}</Text>
-          {openSteps !== undefined && openSteps > 0 ? (
-            <Text style={styles.submissionHint} testID="cockpit-abgabe-offen">
-              {tr('cockpit.abgabe.nochOffen', { count: openSteps })}
-            </Text>
-          ) : null}
-          {year !== undefined && isRunningTaxYear(year) ? (
-            <Text style={styles.submissionHint} testID="cockpit-abgabe-laufendes-jahr">
-              {tr('cockpit.abgabe.laufendesJahr', { abgabeAb: year + 1 })}
-            </Text>
-          ) : null}
         </Card>
       </Pressable>
     </View>
@@ -470,13 +441,12 @@ function makeStyles(t: UiTheme) {
     marginTop: t.space.s4,
     gap: t.space.s3,
   }
-  const submissionWrap: ViewStyle = { width: '100%' }
+  // Set apart from the list above: directly under „Erledigt“ it would read as one more finished area.
+  const submissionWrap: ViewStyle = { width: '100%', marginTop: t.space.s5 }
   const submissionTitle: TextStyle = {
     ...t.type.cardTitle,
     color: t.color.tinte,
   }
-  const submissionHint: TextStyle = { ...t.type.small, color: t.color.tinte2, marginTop: t.space.s1 }
-  const formularDone: TextStyle = { ...t.type.caption, color: t.color.tinte2 }
   const statusPillLater: ViewStyle = { ...statusPillBase, backgroundColor: t.color.warnWeich }
   const statusPillOptional: ViewStyle = { ...statusPillBase, borderWidth: 1, borderColor: t.color.linieWeich }
   const statusLater: TextStyle = { ...statusBase, color: t.color.warn }
@@ -503,7 +473,7 @@ function makeStyles(t: UiTheme) {
   const rowCopy: ViewStyle = { flex: 1, minWidth: 0 }
   // The text face, not the display face: a title like „Haushalt & Handwerker“ fits the line at 375 px.
   const rowTitle: TextStyle = { ...t.type.bodyStrong, color: t.color.tinte }
-  const groupCount: TextStyle = { ...t.type.meta, color: t.color.tinte2 }
+  const groupNote: TextStyle = { ...t.type.meta, color: t.color.tinte2 }
   const hintBase: TextStyle = {
     ...t.type.label,
     marginTop: t.space.s1,
@@ -530,13 +500,11 @@ function makeStyles(t: UiTheme) {
     section,
     submissionWrap,
     submissionTitle,
-    submissionHint,
-    formularDone,
     statusPillLater,
     statusPillOptional,
     statusOptional,
     groupHeadingRow,
-    groupCount,
+    groupNote,
     rowList,
     row,
     rowDivider,

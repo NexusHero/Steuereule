@@ -51,7 +51,15 @@ async function main() {
     const gone = async (id) => { if ((await byId(id).count()) > 0) fail(`${id} should not be there`) }
     const textOf = async (id) => (await byId(id).innerText()).replace(/ /g, ' ')
 
+    // A second notice (a proposal to lower the prepayments) comes first; the preview then waits behind „Weitere Hinweise“.
+    const prepaymentsPath = `/v1/steuerjahre/${running}/vorauszahlungen`
+    const prepayments = await call(api, 'GET', prepaymentsPath)
+    await page.route(`**${prepaymentsPath}`, (r) => r.fulfill(json({ ...prepayments, proposal: { ...prepayments.proposal, kind: 'reduce', differenceEur: -1200 } })))
     await byId(`jahr-${running}`).click()
+    await see('vorauszahlungen-hinweis')
+    await see('cockpit-weitere-hinweise')
+    await gone('vorschau-hinweis')
+    await byId('cockpit-weitere-hinweise').click()
     await see('vorschau-hinweis')
     if (!(await textOf('vorschau-hinweis')).includes(`Vorschau ${running} mit Werten aus ${previous}`)) fail('the cockpit hint should say the figure rests on last year')
     await byId('vorschau-hinweis-oeffnen').click()

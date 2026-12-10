@@ -100,7 +100,6 @@ function CockpitAndOwlFlow() {
   return bridge.mode === 'cockpit' ? (
     <CockpitScreen
       taxYear={2025}
-      onOpenOwlMode={() => bridge.setMode('eulen-modus')}
     />
   ) : (
     <OwlModeScreen taxYear={2025} onDone={() => bridge.setMode('cockpit')} />

@@ -114,7 +114,6 @@ export function ReceiptHolderSection({ receipt, taxYear }: { readonly receipt: R
         <Chip active={picking} onPress={() => setPicking((v) => !v)} testID={`beleg-inhaber-${receipt.id}`}>
           {holder === null ? tr('belegZuordnung.offen') : tr('belegZuordnung.fuer', { name: names })}
         </Chip>
-        <Text style={s.hint}>{tr('belegZuordnung.aendern')}</Text>
       </View>
       {picking && household.error !== null ? (
         <View style={s.row}>

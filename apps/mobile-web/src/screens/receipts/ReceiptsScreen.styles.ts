@@ -76,10 +76,6 @@ export function makeStyles(t: UiTheme) {
     flexShrink: 1,
     color: t.color.tinte,
   }
-  const fileBadge: TextStyle = {
-    ...t.type.label,
-    color: t.color.ok,
-  }
   // A Beleg takes about half a screen less than before: tighter padding, facts on one wrapped line.
   const receiptCard: ViewStyle = { padding: t.space.s3, marginBottom: t.space.s2 }
   const metaRow: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.s2, rowGap: 2, marginTop: t.space.s1 }
@@ -149,7 +145,6 @@ export function makeStyles(t: UiTheme) {
     folderRow,
     cardHead,
     cardTitle,
-    fileBadge,
     receiptCard,
     metaRow,
     metaText,

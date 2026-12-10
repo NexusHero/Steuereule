@@ -8,15 +8,13 @@ import { isRunningTaxYear } from '../../config/taxYear'
 import { tileRevisitFlag } from './CockpitTiles'
 import { tileById } from './tiles'
 import { makeStyles } from './CockpitScreen.styles'
-import { WageTaxAllowanceNotice } from '../shared/WageTaxAllowanceNotice'
 import { Appbar, ProgressLine, YearNotices } from './CockpitHeader'
-import { ConfirmationNotice, EuleBannerNotice } from './CockpitNotices'
+import { EuleBannerNotice } from './CockpitNotices'
 import { GatedHero, NumericHero } from './CockpitHero'
 import { Refund, RefundHeadline } from './CockpitRefund'
 import { CockpitWorkArea, SecondaryActions } from './CockpitWorkArea'
 import { estimateMissingItems } from './cockpitFormat'
-import { PrepaymentHint } from '../shared/PrepaymentHint'
-import { YearPreviewHint } from '../shared/YearPreviewHint'
+import { CockpitNoticeStack } from './CockpitNoticeStack'
 import type { CockpitEmptyProps } from './cockpitTypes'
 
 export interface CockpitLoadedProps extends CockpitEmptyProps {
@@ -27,7 +25,7 @@ export interface CockpitLoadedProps extends CockpitEmptyProps {
 }
 
 export function CockpitLoaded(props: CockpitLoadedProps) {
-  const { summary, year, onYearChange, confirmation, onOpenConfirmation, refresh, isRefreshing, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenPrintout, onOpenOfficialForm, deadlineAnswers, deadlineFacts, wageTaxAllowance, progress, bp } = props
+  const { summary, year, onYearChange, confirmation, onOpenConfirmation, refresh, isRefreshing, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenPrintout, onOpenOfficialForm, deadlineAnswers, deadlineFacts, progress, bp } = props
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
@@ -46,15 +44,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
     >
       <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
       <YearNotices year={year} answers={deadlineAnswers} facts={deadlineFacts} />
-      <WageTaxAllowanceNotice year={year} allowance={wageTaxAllowance} />
       <EuleBannerNotice />
-      {/* § 37 Abs. 3 EStG: only for the running year, whose prepayments can still change (#652). */}
-      {props.isSignedIn && props.onOpenPrepayments && isRunningTaxYear(year) ? (
-        <PrepaymentHint taxYear={year} invite={(estimate?.prepayments ?? 0) > 0} onOpen={props.onOpenPrepayments} />
-      ) : null}
-      {/* ADR-0129: the preview exists for the running year only, while something can still change. */}
-      {props.isSignedIn && props.onOpenYearPreview && isRunningTaxYear(year) ? <YearPreviewHint taxYear={year} onOpen={props.onOpenYearPreview} /> : null}
-      <ConfirmationNotice annexes={confirmation} taskCount={props.assistantTaskCount} status={status} {...(onOpenConfirmation ? { onOpenConfirmation } : {})} />
       <View style={styles.hero}>
         {refundFirst ? (
           <>
@@ -62,14 +52,14 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
             <View style={styles.heroDivider} />
           </>
         ) : null}
-        <Text style={styles.heroLabel}>{tr('cockpit.hero.label')}</Text>
+        {refundFirst && status.kind !== 'gated' ? null : <Text style={styles.heroLabel}>{tr('cockpit.hero.label')}</Text>}
         {status.kind === 'gated' ? (
           <GatedHero status={status} />
         ) : (
           <NumericHero status={status} compact={refundFirst} byPerson={summary.byPerson} partnerName={props.partnerName} />
         )}
-        {/* Zero open questions is no news, with or without a progress line to say where the user stands. */}
-        {hasOpenItems ? <Text style={styles.openItems}>{tr('cockpit.hero.openItems', { count: openItems })}</Text> : null}
+        {/* One count of what is left: the progress line has it once the steps are known, this line before that. */}
+        {hasOpenItems && progress === null ? <Text style={styles.openItems}>{tr('cockpit.hero.openItems', { count: openItems })}</Text> : null}
         <Refund
           year={year}
           hideRange={refundFirst}
@@ -95,6 +85,11 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
           {tr('cockpit.elsterHinweis')}
         </Text>
       ) : null}
+      <CockpitNoticeStack
+        {...props}
+        confirmation={{ annexes: confirmation, taskCount: props.assistantTaskCount, status, ...(onOpenConfirmation ? { onOpen: onOpenConfirmation } : {}) }}
+        invitePrepayments={(estimate?.prepayments ?? 0) > 0}
+      />
       <CockpitWorkArea {...props} hasPositiveRefund={estimate?.kind === 'spanne' && (estimate.result?.from ?? 0) > 0} estimateMissing={estimateMissingItems(estimate)} />
       <SecondaryActions
         tileFacts={tileFacts}

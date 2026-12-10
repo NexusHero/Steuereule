@@ -44,6 +44,7 @@ export function makeProfileStyles(t: UiTheme) {
   const counterRow: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: t.space.s2, marginTop: -t.space.s2, marginBottom: t.space.s3 }
   const saveErrorText: TextStyle = { ...t.type.small, color: t.color.fehler, marginTop: t.space.s2 }
   const dataCard: ViewStyle = { padding: 0, overflow: 'hidden' }
+  const linkCard: ViewStyle = { ...dataCard, marginTop: t.space.s4 }
   const dataRow: ViewStyle = {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -53,6 +54,9 @@ export function makeProfileStyles(t: UiTheme) {
     paddingHorizontal: t.space.s4,
     paddingVertical: t.space.s3,
   }
+  const dataRowDivider: ViewStyle = { borderTopWidth: 1, borderTopColor: t.color.linieWeich }
+  // Every card under it brings its own top margin; the heading only sets the group apart from the one above.
+  const groupHeading: TextStyle = { ...t.type.subhead, color: t.color.tinte, marginTop: t.space.s6 }
   const dataRowLabel: TextStyle = { ...t.type.body, color: t.color.tinte, flex: 1 }
   const dataRowArrow: TextStyle = { ...t.type.button, color: t.color.tinte }
 
@@ -73,7 +77,10 @@ export function makeProfileStyles(t: UiTheme) {
     counterRow,
     saveErrorText,
     datenCard: dataCard,
+    linkCard,
     datenRow: dataRow,
+    datenRowDivider: dataRowDivider,
+    groupHeading,
     datenRowLabel: dataRowLabel,
     datenRowArrow: dataRowArrow,
   }

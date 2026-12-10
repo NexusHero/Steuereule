@@ -374,7 +374,8 @@
           "denied": "The browser blocks notifications for this site. Allow them in the browser's site settings and push will work.",
           "unsupported": "This browser cannot receive push messages."
         }
-      }
+      },
+      "erklaerung": "When does each reminder come?"
     },
     "devices": {
       "heading": "Signed-in devices",
@@ -385,8 +386,6 @@
         "unknown": "Your devices couldn't be loaded. Try again."
       },
       "empty": "No other devices signed in.",
-      "browser": "Browser",
-      "os": "Operating system",
       "lastActive": "Last active",
       "unknownBrowser": "Unknown browser",
       "unknownOs": "Unknown operating system",
@@ -433,9 +432,6 @@
         "fertigHinweis": "There is no password or client secret. The assistant then opens this app and you grant it access. Only then does it appear here as connected."
       }
     },
-    "arbeitgeber": {
-      "titel": "Employers"
-    },
     "belegabruf": {
       "titel": "Documents from the tax office",
       "beschreibung": "Your wage-tax certificate, pension payments and health and care insurance come straight from the tax office instead of being scanned. What arrives waits, unconfirmed, under “Review & confirm”; what you already entered stays. Free of charge.",
@@ -462,7 +458,13 @@
       "benachrichtigungTitel": "E-mail on new reports",
       "benachrichtigungBeschreibung": "Once the retrieval is set up, SteuerEule asks the tax office every week from February. When something new arrives you get an e-mail that names only the tax years, no amounts."
     },
-    "heading": "Profile"
+    "heading": "Profile",
+    "gruppe": {
+      "daten": "Your data",
+      "app": "App",
+      "finanzamt": "Tax office & deadlines",
+      "zugriff": "Devices & access"
+    }
   },
   "sicherheit": {
     "changePassword": {
@@ -2487,8 +2489,6 @@
       "openItems_one": "{{count}} question still open",
       "openItems_other": "{{count}} questions still open",
       "nochOffen": "Still open",
-      "offenePosten_one": "{{count}} item still open",
-      "offenePosten_other": "{{count}} items still open",
       "herkunftRegel": "While entries are open, we show a range instead of a fixed amount.",
       "herkunftRechenweg_one": "{{count}} open item × {{perItem}} uncertainty",
       "herkunftRechenweg_other": "{{count}} open items × {{perItem}} uncertainty",
@@ -2513,7 +2513,6 @@
         "erledigt": "Done",
         "keinThema": "Does not apply",
         "betragOffen": "Amount open",
-        "optional": "Optional",
         "fehler": "Not loaded"
       },
       "hinweis": {
@@ -2577,20 +2576,16 @@
         "formular": "credited against the tax"
       },
       "partner-lstb": {
-        "titel": "Wage tax certificate",
-        "formular": "Anlage N"
+        "titel": "Wage tax certificate"
       },
       "partner-arbeitsweg": {
-        "titel": "Workdays & commute",
-        "formular": "Anlage N · work expenses"
+        "titel": "Workdays & commute"
       },
       "partner-schweiz": {
-        "titel": "Swiss salary certificate",
-        "formular": "Anlage N-Gre"
+        "titel": "Swiss salary certificate"
       },
       "partner-rente": {
-        "titel": "Pension",
-        "formular": "Anlage R"
+        "titel": "Pension"
       },
       "selbststaendig": {
         "titel": "Self-employment",
@@ -2608,10 +2603,7 @@
       "partnerFallback": "Partner"
     },
     "abgabe": {
-      "titel": "Prepare submission",
-      "laufendesJahr": "You can file from January {{abgabeAb}}.",
-      "nochOffen_one": "{{count}} step still open",
-      "nochOffen_other": "{{count}} steps still open"
+      "titel": "Prepare submission"
     },
     "wirkung": {
       "mitBereich": "Your last change · {{bereich}} ({{formular}}): {{wirkung}}",
@@ -2647,7 +2639,6 @@
         "ohneOrt": "{{was}}",
         "partnerOhneOrt": "{{name}}: {{was}}",
         "oeffnen": "Opens the form where the detail is missing",
-        "kachel": "Missing for the estimate: {{liste}}",
         "sonstiges": "One more detail",
         "baujahr": "Year the rented building was completed",
         "anschaffungsdatum": "Date the rented building was acquired",
@@ -2684,11 +2675,6 @@
     "checkVermietung": "Rental",
     "checkKinder": "Children",
     "amtlichesFormular": "Official form",
-    "berater": {
-      "title": "Hints from the Owl",
-      "body": "Checks your tax year for unused deductions.",
-      "cta": "Ask the owl"
-    },
     "jahrAuswahl": "Choose tax year",
     "jahrLaeuft": "{{jahr}} · running",
     "laufendesJahr": "{{jahr}} is still running. Collect receipts and home-office days — you can file from January {{abgabeAb}}.",
@@ -2715,8 +2701,6 @@
     "fortschritt_other": "{{erledigt}} of {{count}} steps done",
     "gruppe": {
       "pflicht": "Required",
-      "offen_one": "{{count}} open",
-      "offen_other": "{{count}} open",
       "optional": "optional",
       "erledigt": "Done"
     },
@@ -2762,7 +2746,9 @@
       "zurueckgenommen": "The filing is withdrawn; the year is open again.",
       "zuruecknehmenBescheid": "An assessment is already recorded; the filing stays."
     },
-    "elsterHinweis": "A year with self-employment is filed through Mein ELSTER – we show you what to enter there."
+    "elsterHinweis": "A year with self-employment is filed through Mein ELSTER – we show you what to enter there.",
+    "weitereHinweise_one": "One more note",
+    "weitereHinweise_other": "More notes ({{count}})"
   },
   "belegZuordnung": {
     "frage": {
@@ -2808,7 +2794,6 @@
       "fehler": "Adding did not work. Please try again."
     },
     "fuer": "for: {{name}}",
-    "aendern": "change",
     "offen": "for: nobody yet",
     "auchFuer": "Take it over for {{name}} too?",
     "kombination": "This value is already filled in. In addition (second employer) or replace (correction)? Take over one of the two drafts.",
@@ -2836,8 +2821,7 @@
       "success": "Document saved. It is being read now.",
       "errorUnsupported": "Please select a PDF, JPEG, PNG, or WebP file.",
       "errorFailed": "Upload didn't work. Check your connection and try again.",
-      "limit": "PDF, JPG, PNG or WebP, at most {{receiptFileSize}} per file.",
-      "fileAttached": "Original file stored encrypted"
+      "limit": "PDF, JPG, PNG or WebP, at most {{receiptFileSize}} per file."
     },
     "preview": {
       "open": "View receipt",

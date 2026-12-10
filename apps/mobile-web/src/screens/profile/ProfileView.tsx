@@ -2,7 +2,7 @@ import { ScrollView, View, Text, Pressable } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Card, Chip, TAB_ICON_PATHS, inkOnFunke, useTheme, type Breakpoint } from '@steuereule/ui'
 import { TabIcon } from '../../icons/TabIcon'
-import { Icon } from '../../icons/Icon'
+import { Icon, type IconName } from '../../icons/Icon'
 import { APP_NS } from '../../i18n/resources'
 import { makeProfileStyles } from './styles'
 import { ProfileAppearanceSection } from './ProfileAppearanceSection'
@@ -15,7 +15,6 @@ import { ProfilePrefillSection } from './ProfilePrefillSection'
 import { AssistantsListSection } from './AssistentenListSection'
 import { DeviceListSection } from '../device/DeviceListSection'
 import { SignOutSection } from './SignOutSection'
-import { useKnownEmployers } from '../master-data/employersStore'
 import { useAccountSession } from '../../auth/useAccountSession'
 import type { OnboardingProfile } from '../onboarding/profileMapping'
 import { LegalLinks } from '../legal/LegalLinks'
@@ -36,11 +35,15 @@ export function ProfileView({ profile, onEdit, justSaved, bp, onOpenPrivacy, onO
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeProfileStyles(t)
-  const employers = useKnownEmployers()
   const { state: sessionState } = useAccountSession()
   const fullName = `${profile.firstName} ${profile.lastName}`.trim()
   const initialSource = profile.firstName.trim() || profile.lastName.trim()
   const initial = initialSource ? initialSource[0]?.toUpperCase() : null
+  const links: readonly { readonly testID: string; readonly icon: IconName; readonly label: string; readonly onPress: () => void }[] = [
+    ...(onOpenMasterData ? [{ testID: 'profil-stammdaten', icon: 'form' as const, label: tr('stammdaten.rowLabel'), onPress: onOpenMasterData }] : []),
+    { testID: 'profil-datenschutz', icon: 'shield', label: tr('profil.deineDaten.rowLabel'), onPress: onOpenPrivacy },
+    { testID: 'profil-sicherheit', icon: 'lock', label: tr('profil.sicherheit.rowLabel'), onPress: onOpenSecurity },
+  ]
 
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
@@ -65,61 +68,19 @@ export function ProfileView({ profile, onEdit, justSaved, bp, onOpenPrivacy, onO
         </Text>
       ) : null}
 
-      {/* No employer yet is nothing to show: the card appears with the first one from a Lohnsteuerbescheinigung (#682). */}
-      {employers.length === 0 ? null : (
-      <Card style={styles.datenCard} testID="profil-wissensnetz-card">
-        <View style={{ padding: t.space.s3, gap: t.space.s2 }}>
-          <Text style={{ ...t.type.emphasis, color: t.color.tinte }}>{tr('profil.arbeitgeber.titel')}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2 }}>
-            {employers.map((emp) => (
-              <View
-                key={emp.id}
-                style={{
-                  paddingHorizontal: t.space.s2,
-                  paddingVertical: t.space.s1,
-                  borderRadius: t.radius.s,
-                  backgroundColor: t.color.linieWeich,
-                }}
-                testID={`profil-wissensnetz-emp-${emp.id}`}
-              >
-                <Text style={{ ...t.type.captionStrong, color: t.color.tinte }}>
-                  {emp.name}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      </Card>
-      )}
-
-      {onOpenMasterData ? (
-        <Card style={styles.datenCard}>
-          <Pressable accessibilityRole="button" onPress={onOpenMasterData} style={styles.datenRow} testID="profil-stammdaten">
-            <Icon name="form" />
-            <Text style={styles.datenRowLabel}>{tr('stammdaten.rowLabel')}</Text>
+      <Text style={styles.groupHeading} accessibilityRole="header">{tr('profil.gruppe.daten')}</Text>
+      <Card style={styles.linkCard}>
+        {links.map(({ testID, icon, label, onPress }, index) => (
+          <Pressable key={testID} accessibilityRole="button" onPress={onPress} style={[styles.datenRow, index > 0 ? styles.datenRowDivider : null]} testID={testID}>
+            <Icon name={icon} />
+            <Text style={styles.datenRowLabel}>{label}</Text>
             <Text style={styles.datenRowArrow} aria-hidden={true}>→</Text>
           </Pressable>
-        </Card>
-      ) : null}
-
-      <Card style={styles.datenCard}>
-        <Pressable accessibilityRole="button" onPress={onOpenPrivacy} style={styles.datenRow} testID="profil-datenschutz">
-          <Icon name="shield" />
-          <Text style={styles.datenRowLabel}>{tr('profil.deineDaten.rowLabel')}</Text>
-          <Text style={styles.datenRowArrow} aria-hidden={true}>→</Text>
-        </Pressable>
+        ))}
       </Card>
 
-      <Card style={styles.datenCard}>
-        <Pressable accessibilityRole="button" onPress={onOpenSecurity} style={styles.datenRow} testID="profil-sicherheit">
-          <Icon name="lock" />
-          <Text style={styles.datenRowLabel}>{tr('profil.sicherheit.rowLabel')}</Text>
-          <Text style={styles.datenRowArrow} aria-hidden={true}>→</Text>
-        </Pressable>
-      </Card>
-
+      <Text style={styles.groupHeading} accessibilityRole="header">{tr('profil.gruppe.app')}</Text>
       <ProfileAppearanceSection />
-
       <ProfileHapticsSection />
       <ProfileBiometricSection />
       <ProfileExpertModeSection />
@@ -133,8 +94,10 @@ export function ProfileView({ profile, onEdit, justSaved, bp, onOpenPrivacy, onO
         </Card>
       ) : (
         <>
+          <Text style={styles.groupHeading} accessibilityRole="header">{tr('profil.gruppe.finanzamt')}</Text>
           <ProfileRemindersSection />
           <ProfilePrefillSection />
+          <Text style={styles.groupHeading} accessibilityRole="header">{tr('profil.gruppe.zugriff')}</Text>
           <AssistantsListSection />
           <DeviceListSection onCurrentSessionRevoked={onSignedOut} />
           <SignOutSection onSignedOut={onSignedOut} />

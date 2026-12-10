@@ -105,8 +105,11 @@ export function makeStyles(t: UiTheme) {
     ...t.type.label,
     color: t.color.tinte,
   }
-  // The advisor card sits right under the next step — advice up front, not at the bottom.
-  const berater: ViewStyle = { marginTop: t.space.s4, width: '100%' }
+  const noticeStack: ViewStyle = { width: '100%', marginTop: t.space.s4, gap: t.space.s3 }
+  // 44 px keeps the fold-outs a comfortable touch target.
+  const noticeToggle: ViewStyle = { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }
+  const incomeRow: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space.s2, minHeight: 44 }
+  const incomeLabel: TextStyle = { ...t.type.small, color: t.color.tinte2 }
   /** The result sits on the page ground (Graphit): no panel, the figure carries the weight. */
   const hero: ViewStyle = { paddingVertical: t.space.s4, marginBottom: t.space.s4 }
   const emptyBlock: ViewStyle = { alignItems: 'center', paddingVertical: t.space.s6 }
@@ -220,5 +223,5 @@ export function makeStyles(t: UiTheme) {
   }
   const runningYearText: TextStyle = { ...t.type.small, color: t.color.tinte }
 
-  return { progress, progressBar, progressSegment, progressSegmentDone, progressText, runningYearNotice, runningYearText, screen, wideScreen, appbar, appbarTitleReihe: appbarTitleRow, appbarTitle, jahrReihe: yearRow, uebernahmeZeile: takeoverRow, uebernahmeZeileText: takeoverRowText, heading, help, cta, elsterHint, secondaryCta, secondaryGrid, secondaryGridItem, missingBox, missingToggleRow, missingToggleText, missingChipRow, missingChip, missingChipText, berater, hero, emptyBlock, heroLabel, refundLabel, heroValue, heroValueLong, heroValueSmall, heroRange, effectLine, heroDivider, openItems, offenePosten: openItemCount, refundLater, missingEstimateRow, missingEstimateText, gatedHeading, gatedBody, euleBannerCard, euleBannerRow, euleBannerCopy, euleBannerTitle, euleBannerEffect, euleBannerProvenance, euleBannerDismissBtn, euleBannerDismissText }
+  return { progress, progressBar, progressSegment, progressSegmentDone, progressText, runningYearNotice, runningYearText, screen, wideScreen, appbar, appbarTitleReihe: appbarTitleRow, appbarTitle, jahrReihe: yearRow, uebernahmeZeile: takeoverRow, uebernahmeZeileText: takeoverRowText, heading, help, cta, elsterHint, secondaryCta, secondaryGrid, secondaryGridItem, missingBox, missingToggleRow, missingToggleText, missingChipRow, missingChip, missingChipText, noticeStack, noticeToggle, incomeRow, incomeLabel, hero, emptyBlock, heroLabel, refundLabel, heroValue, heroValueLong, heroValueSmall, heroRange, effectLine, heroDivider, openItems, offenePosten: openItemCount, refundLater, missingEstimateRow, missingEstimateText, gatedHeading, gatedBody, euleBannerCard, euleBannerRow, euleBannerCopy, euleBannerTitle, euleBannerEffect, euleBannerProvenance, euleBannerDismissBtn, euleBannerDismissText }
 }

@@ -164,7 +164,7 @@ const DYNAMIC_FAMILIES: ReadonlyArray<{ readonly pattern: string; readonly built
   { pattern: 'cockpit.erstattung.fehlt.*', builtIn: 'screens/capital/CapitalScreen.tsx' },
   { pattern: 'cockpit.erstattung.grund.*', builtIn: 'screens/capital/CapitalScreen.tsx' },
   { pattern: 'cockpit.erstattung.kirchensteuerOffen.*', builtIn: 'screens/cockpit/CockpitRefund.tsx' },
-  { pattern: 'cockpit.kachel.*.formular', builtIn: 'screens/cockpit/CockpitTiles.tsx' },
+  { pattern: 'cockpit.kachel.*.formular', builtIn: 'screens/cockpit/cockpitFormat.ts' },
   { pattern: 'funnel.kontoWand.pfad.*', builtIn: 'screens/cockpit/useCockpit.ts' },
   { pattern: 'funnel.kontoWand.schritte.*', builtIn: 'screens/funnel/KontoWandScreen.tsx' },
   { pattern: 'grenzgaenger.interview.*.help', builtIn: 'screens/cross-border/CrossBorderInterviewStep.tsx' },

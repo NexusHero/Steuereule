@@ -73,7 +73,7 @@ export async function runScenario20(browser, webOrigin) {
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 10_000 })
 
   // --- 2. Bumerang-Bug Check #1: Revisit completed Lebenslagen via Cockpit tile & Back from Einkünfte ---
-  await page.locator('[data-testid="cockpit-kachel-lebenslagen-status"]', { hasText: 'Erledigt' }).waitFor({
+  await page.locator('[data-testid="cockpit-kachel-lebenslagen-status"][aria-label="Erledigt"]').waitFor({
     state: 'visible',
     timeout: 10_000,
   })
@@ -172,7 +172,7 @@ export async function runScenario20(browser, webOrigin) {
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 10_000 })
 
   // --- 5. Bumerang-Bug Check #2: Revisit completed Sonderausgaben & close the WorkdaysScreen sheet ---
-  await page.locator('[data-testid="cockpit-kachel-sonderausgaben-status"]', { hasText: 'Erledigt' }).waitFor({
+  await page.locator('[data-testid="cockpit-kachel-sonderausgaben-status"][aria-label="Erledigt"]').waitFor({
     state: 'visible',
     timeout: 10_000,
   })

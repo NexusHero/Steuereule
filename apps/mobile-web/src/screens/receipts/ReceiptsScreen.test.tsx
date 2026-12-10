@@ -223,7 +223,7 @@ describe('BelegeScreen', () => {
 
     expect(await screen.findByText('Beleg gespeichert. Er wird jetzt gelesen.')).toBeTruthy()
     expect(await screen.findByText('lohnausweis-2026.pdf')).toBeTruthy()
-    expect(screen.getByText('Originaldatei verschlüsselt hinterlegt')).toBeTruthy()
+    expect(await screen.findByText('Beleg ansehen')).toBeTruthy()
 
     const uploadCall = fetchSpy.mock.calls.find(([url]) => String(url).endsWith('/v1/belege/upload'))
     expect(uploadCall).toBeTruthy()

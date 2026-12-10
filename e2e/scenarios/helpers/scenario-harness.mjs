@@ -368,6 +368,12 @@ async function assertRefundLeadsHero(page, label) {
   if ((await page.locator('[data-testid="cockpit-erstattung-betrag"]').count()) === 0) return
   if (!/\d/.test(await page.locator('[data-testid="cockpit-erstattung-betrag"]').innerText())) fail(`[${label}] the refund headline names no figure`)
   if (!(await page.locator('[data-testid="cockpit-einkommen"]').isVisible())) fail(`[${label}] the recorded income must stay visible below the refund headline`)
+  // How the income came about is one tap away: closed at first, open after the tap, closed again for what follows.
+  const incomeDetails = page.locator('[data-testid="cockpit-einkommen-details"]')
+  for (const expected of ['false', 'true']) {
+    if ((await incomeDetails.getAttribute('aria-expanded')) !== expected) fail(`[${label}] the income details should have aria-expanded=${expected}`)
+    await incomeDetails.click()
+  }
   // A range is led by its approximate middle: that figure must lie inside the range shown under it.
   const middle = page.locator('[data-testid="cockpit-erstattung-mitte"]')
   if ((await middle.count()) === 0) return

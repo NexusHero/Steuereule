@@ -374,7 +374,8 @@
           "denied": "Der Browser blockiert Benachrichtigungen für diese Seite. Erlaub sie in den Seiteneinstellungen des Browsers, dann klappt der Push.",
           "unsupported": "Dieser Browser kann keine Push-Nachrichten empfangen."
         }
-      }
+      },
+      "erklaerung": "Wann kommt welche Erinnerung?"
     },
     "devices": {
       "heading": "Angemeldete Geräte",
@@ -385,8 +386,6 @@
         "unknown": "Deine Geräte konnten nicht geladen werden. Versuch es noch mal."
       },
       "empty": "Keine weiteren Geräte angemeldet.",
-      "browser": "Browser",
-      "os": "Betriebssystem",
       "lastActive": "Letzte Aktivität",
       "unknownBrowser": "Unbekannter Browser",
       "unknownOs": "Unbekanntes Betriebssystem",
@@ -433,9 +432,6 @@
         "fertigHinweis": "Ein Passwort oder Client-Secret gibt es nicht. Der Assistent öffnet danach diese App, und du gibst ihm den Zugriff frei. Erst dann erscheint er hier als verbunden."
       }
     },
-    "arbeitgeber": {
-      "titel": "Arbeitgeber"
-    },
     "belegabruf": {
       "titel": "Belege vom Finanzamt",
       "beschreibung": "Lohnsteuerbescheinigung, Rentenbezüge und Kranken- und Pflegeversicherung kommen direkt vom Finanzamt, statt gescannt zu werden. Was ankommt, wartet unbestätigt auf „Prüfen & bestätigen“; was du schon eingetragen hast, bleibt stehen. Kostenlos.",
@@ -462,7 +458,13 @@
       "benachrichtigungTitel": "E-Mail bei neuen Meldungen",
       "benachrichtigungBeschreibung": "Ist der Abruf eingerichtet, fragt SteuerEule ab Februar jede Woche beim Finanzamt nach. Kommt etwas Neues an, bekommst du eine E-Mail, die nur die Steuerjahre nennt, keine Beträge."
     },
-    "heading": "Profil"
+    "heading": "Profil",
+    "gruppe": {
+      "daten": "Deine Daten",
+      "app": "App",
+      "finanzamt": "Finanzamt & Fristen",
+      "zugriff": "Geräte & Zugriff"
+    }
   },
   "sicherheit": {
     "changePassword": {
@@ -2487,8 +2489,6 @@
       "openItems_one": "{{count}} Frage offen",
       "openItems_other": "{{count}} Fragen offen",
       "nochOffen": "Noch offen",
-      "offenePosten_one": "{{count}} Posten offen",
-      "offenePosten_other": "{{count}} Posten offen",
       "herkunftRegel": "Solange Angaben offen sind, zeigen wir eine Spanne statt eines festen Betrags.",
       "herkunftRechenweg_one": "{{count}} offener Posten × {{perItem}} Unsicherheit",
       "herkunftRechenweg_other": "{{count}} offene Posten × {{perItem}} Unsicherheit",
@@ -2513,7 +2513,6 @@
         "erledigt": "Erledigt",
         "keinThema": "Trifft nicht zu",
         "betragOffen": "Betrag offen",
-        "optional": "Optional",
         "fehler": "Nicht geladen"
       },
       "hinweis": {
@@ -2577,20 +2576,16 @@
         "formular": "wird auf die Steuer angerechnet"
       },
       "partner-lstb": {
-        "titel": "Lohnsteuerbescheinigung",
-        "formular": "Anlage N"
+        "titel": "Lohnsteuerbescheinigung"
       },
       "partner-arbeitsweg": {
-        "titel": "Arbeitstage & Weg",
-        "formular": "Anlage N · Werbungskosten"
+        "titel": "Arbeitstage & Weg"
       },
       "partner-schweiz": {
-        "titel": "Schweizer Lohnausweis",
-        "formular": "Anlage N-Gre"
+        "titel": "Schweizer Lohnausweis"
       },
       "partner-rente": {
-        "titel": "Rente",
-        "formular": "Anlage R"
+        "titel": "Rente"
       },
       "selbststaendig": {
         "titel": "Selbstständigkeit",
@@ -2608,10 +2603,7 @@
       "partnerFallback": "Partner"
     },
     "abgabe": {
-      "titel": "Abgabe vorbereiten",
-      "laufendesJahr": "Abgeben kannst du ab Januar {{abgabeAb}}.",
-      "nochOffen_one": "Noch {{count}} Schritt offen",
-      "nochOffen_other": "Noch {{count}} Schritte offen"
+      "titel": "Abgabe vorbereiten"
     },
     "wirkung": {
       "mitBereich": "Deine letzte Änderung · {{bereich}} ({{formular}}): {{wirkung}}",
@@ -2647,7 +2639,6 @@
         "ohneOrt": "{{was}}",
         "partnerOhneOrt": "{{name}}: {{was}}",
         "oeffnen": "Öffnet die Maske, in der die Angabe fehlt",
-        "kachel": "Fehlt für die Schätzung: {{liste}}",
         "sonstiges": "Eine weitere Angabe",
         "baujahr": "Baujahr des vermieteten Gebäudes",
         "anschaffungsdatum": "Anschaffungsdatum des vermieteten Gebäudes",
@@ -2684,11 +2675,6 @@
     "checkVermietung": "Vermietung",
     "checkKinder": "Kinder",
     "amtlichesFormular": "Amtliches Formular",
-    "berater": {
-      "title": "Hinweise der Eule",
-      "body": "Prüft dein Steuerjahr auf ungenutzte Abzüge.",
-      "cta": "Eule fragen"
-    },
     "jahrAuswahl": "Steuerjahr wählen",
     "jahrLaeuft": "{{jahr}} · läuft",
     "laufendesJahr": "{{jahr}} läuft noch. Sammle Belege und Homeoffice-Tage — abgeben kannst du ab Januar {{abgabeAb}}.",
@@ -2715,8 +2701,6 @@
     "fortschritt_other": "{{erledigt}} von {{count}} Schritten erledigt",
     "gruppe": {
       "pflicht": "Pflicht",
-      "offen_one": "{{count}} offen",
-      "offen_other": "{{count}} offen",
       "optional": "optional",
       "erledigt": "Erledigt"
     },
@@ -2762,7 +2746,9 @@
       "zurueckgenommen": "Die Abgabe ist zurückgenommen; das Jahr ist wieder offen.",
       "zuruecknehmenBescheid": "Es ist schon ein Bescheid erfasst; die Abgabe bleibt bestehen."
     },
-    "elsterHinweis": "Ein Jahr mit Selbstständigkeit gibst du über Mein ELSTER ab – wir füllen dir aus, was du dort einträgst."
+    "elsterHinweis": "Ein Jahr mit Selbstständigkeit gibst du über Mein ELSTER ab – wir füllen dir aus, was du dort einträgst.",
+    "weitereHinweise_one": "Weiterer Hinweis",
+    "weitereHinweise_other": "Weitere Hinweise ({{count}})"
   },
   "belegZuordnung": {
     "frage": {
@@ -2808,7 +2794,6 @@
       "fehler": "Das Anlegen hat nicht geklappt. Versuch es noch einmal."
     },
     "fuer": "für: {{name}}",
-    "aendern": "ändern",
     "offen": "für: noch niemand",
     "auchFuer": "Auch für {{name}} übernehmen?",
     "kombination": "Für diesen Wert ist schon etwas eingetragen. Zusätzlich (zweiter Arbeitgeber) oder ersetzen (Korrektur)? Übernimm einen der beiden Entwürfe.",
@@ -2836,8 +2821,7 @@
       "success": "Beleg gespeichert. Er wird jetzt gelesen.",
       "errorUnsupported": "Bitte wähle eine PDF-, JPEG-, PNG- oder WebP-Datei aus.",
       "errorFailed": "Der Upload hat nicht geklappt. Prüf die Verbindung und versuch es noch einmal.",
-      "limit": "PDF, JPG, PNG oder WebP, höchstens {{receiptFileSize}} je Datei.",
-      "fileAttached": "Originaldatei verschlüsselt hinterlegt"
+      "limit": "PDF, JPG, PNG oder WebP, höchstens {{receiptFileSize}} je Datei."
     },
     "preview": {
       "open": "Beleg ansehen",

@@ -1,7 +1,7 @@
 import { Text, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme } from '@steuereule/ui'
-import { useYearPreviewControllerGet } from '@steuereule/api-client'
+import { useYearPreviewControllerGet, type YearPreviewDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { resultFigure } from './resultFigure'
 
@@ -9,6 +9,13 @@ export interface YearPreviewHintProps {
   readonly taxYear: number
   readonly onOpen: () => void
   readonly testID?: string
+}
+
+/** The preview, when it has something to hint at; null otherwise. */
+export function useYearPreviewHint(taxYear: number, enabled = true): YearPreviewDto | null {
+  const preview = useYearPreviewControllerGet(taxYear, { query: { enabled } }).data?.data
+  if (!enabled || preview === undefined || preview.estimate.kind !== 'spanne' || preview.estimate.result === undefined) return null
+  return preview.standIns.length > 0 || preview.levers.length > 0 ? preview : null
 }
 
 /**
@@ -19,11 +26,9 @@ export interface YearPreviewHintProps {
 export function YearPreviewHint({ taxYear, onOpen, testID = 'vorschau-hinweis' }: YearPreviewHintProps) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
-  const query = useYearPreviewControllerGet(taxYear)
-  const preview = query.data?.data
-  if (preview === undefined || preview.estimate.kind !== 'spanne' || preview.estimate.result === undefined) return null
+  const preview = useYearPreviewHint(taxYear)
+  if (preview?.estimate.result === undefined) return null
   const fromLastYear = preview.standIns.length > 0
-  if (!fromLastYear && preview.levers.length === 0) return null
   const text: TextStyle = { ...t.type.bodyStrong, color: t.color.tinte }
   const figure = resultFigure(preview.estimate.result, tr)
   return (

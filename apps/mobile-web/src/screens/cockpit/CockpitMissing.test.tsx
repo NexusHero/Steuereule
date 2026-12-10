@@ -112,7 +112,6 @@ describe('what the estimate still lacks', () => {
     await screen.findByTestId('cockpit-fehlt-pk-obligatorium')
     expect(screen.getByTestId('cockpit-kachel-ch-status').textContent).toBe('Offen')
     expect(screen.getByTestId('partner-schweiz-status').textContent).toBe('Offen')
-    expect(screen.getByTestId('cockpit-kachel-ch-fehlt').textContent).toContain('Pensionskasse')
   })
 
   it('leaves the tile done once the estimate has what it needs', async () => {
@@ -120,7 +119,7 @@ describe('what the estimate still lacks', () => {
     server.use(http.get(`*/v1/steuerjahre/${TAX_YEAR}/steuerschaetzung`, () => HttpResponse.json({ kind: 'spanne', result: { from: 900, to: 1100 }, churchTaxOpen: false })))
     renderCockpit({ onOpenTile: vi.fn(), onOpenPartner: vi.fn() })
 
-    expect((await screen.findByTestId('cockpit-kachel-ch-status')).textContent).toBe('Erledigt')
+    expect((await screen.findByTestId('cockpit-kachel-ch-status')).getAttribute('aria-label')).toBe('Erledigt')
     expect((await screen.findByTestId('partner-schweiz-status')).textContent).toBe('Erledigt')
     expect(screen.queryByTestId('cockpit-fehlt-pk-obligatorium')).toBeNull()
   })

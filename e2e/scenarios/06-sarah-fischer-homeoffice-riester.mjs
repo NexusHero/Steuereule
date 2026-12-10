@@ -67,7 +67,7 @@ export async function runScenario06(browser, webOrigin) {
   // UX review H1: back in the cockpit, the change line names what the move costs changed, in euros.
   await page.locator('[data-testid="cockpit-wirkung"]').waitFor({ state: 'visible', timeout: 10_000 })
   if (!/€/.test(await page.locator('[data-testid="cockpit-wirkung"]').innerText())) fail('[Scenario 06] the change line should name the euro effect')
-  await page.locator('[data-testid="cockpit-kachel-lebenslagen-status"]', { hasText: 'Erledigt' }).waitFor({
+  await page.locator('[data-testid="cockpit-kachel-lebenslagen-status"][aria-label="Erledigt"]').waitFor({
     state: 'visible',
     timeout: 10_000,
   })

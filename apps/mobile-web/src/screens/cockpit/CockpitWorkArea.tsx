@@ -1,8 +1,6 @@
-import { View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, useTheme } from '@steuereule/ui'
 import { Icon, type IconName } from '../../icons/Icon'
-import { OwlAdvisorCard } from '../advisor/OwlAdvisorCard'
 import { APP_NS } from '../../i18n/resources'
 import { CockpitTiles } from './CockpitTiles'
 import type { TileFacts } from './tiles'
@@ -59,17 +57,15 @@ export function SecondaryActions({
 interface CockpitWorkAreaProps
   extends Pick<
     CockpitEmptyProps,
-    'year' | 'tileFacts' | 'isSignedIn' | 'isJointMarried' | 'partnerName' | 'findings' | 'onOpenTile' | 'onOpenPartner' | 'onOpenSubmission' | 'masterData' | 'onOpenOwlMode' | 'progress' | 'onOpenReceipts'
+    'year' | 'tileFacts' | 'isSignedIn' | 'isJointMarried' | 'partnerName' | 'findings' | 'onOpenTile' | 'onOpenPartner' | 'onOpenSubmission' | 'masterData' | 'onOpenReceipts'
   > {
   readonly hasPositiveRefund?: boolean
-  readonly owlTestID?: string
   /** What the estimate still lacks: the tile that holds it does not read „Erledigt“. */
   readonly estimateMissing?: readonly MissingItem[]
 }
 
-/** Inbox, tiles, the owl card and the master-data notice — the same on the empty and the loaded Cockpit. */
-export function CockpitWorkArea({ year, tileFacts, isSignedIn, isJointMarried, partnerName, findings, onOpenTile, onOpenPartner, onOpenSubmission, masterData, onOpenOwlMode, progress, onOpenReceipts, hasPositiveRefund = false, owlTestID, estimateMissing }: CockpitWorkAreaProps) {
-  const styles = makeStyles(useTheme())
+/** Inbox, tiles and the master-data notice — the same on the empty and the loaded Cockpit. */
+export function CockpitWorkArea({ year, tileFacts, isSignedIn, isJointMarried, partnerName, findings, onOpenTile, onOpenPartner, onOpenSubmission, masterData, onOpenReceipts, hasPositiveRefund = false, estimateMissing }: CockpitWorkAreaProps) {
   return (
     <>
       {isSignedIn && onOpenReceipts ? <CockpitInbox onOpenReceipts={onOpenReceipts} /> : null}
@@ -85,13 +81,11 @@ export function CockpitWorkArea({ year, tileFacts, isSignedIn, isJointMarried, p
           notices={findings.notices}
           hasPositiveRefund={hasPositiveRefund}
           {...(estimateMissing ? { estimateMissing } : {})}
-          openSteps={progress === null ? undefined : progress.total - progress.done}
           onOpenTile={onOpenTile}
           {...(onOpenPartner ? { onOpenPartner } : {})}
           {...(onOpenSubmission ? { onOpenSubmission } : {})}
         />
       ) : null}
-      {onOpenOwlMode ? <View style={styles.berater}><OwlAdvisorCard onOpen={onOpenOwlMode} {...(owlTestID ? { testID: owlTestID } : {})} /></View> : null}
       {masterData && (masterData.missingFields?.length ?? 0) === 0 ? <MissingMasterDataNotice masterData={masterData} /> : null}
     </>
   )

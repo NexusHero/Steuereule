@@ -51,7 +51,7 @@ export async function runScenario18(browser, webOrigin) {
   await page.locator('[data-testid="strom-uebernommen-arbeitsweg"]').waitFor({ state: 'visible', timeout: 10_000 })
   await leaveStrom(page)
 
-  await page.locator('[data-testid="cockpit-kachel-arbeitsweg-status"]', { hasText: 'Erledigt' }).waitFor({
+  await page.locator('[data-testid="cockpit-kachel-arbeitsweg-status"][aria-label="Erledigt"]').waitFor({
     state: 'visible',
     timeout: 10_000,
   })

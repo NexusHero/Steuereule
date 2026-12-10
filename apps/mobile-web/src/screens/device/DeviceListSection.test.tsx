@@ -63,8 +63,7 @@ describe('DeviceListSection (#238, Decision 6)', () => {
   it('renders browser, OS and last-active per session — no region field at all', async () => {
     mockSessions([{ token: 'current-token', userAgent: CHROME_WINDOWS_UA, updatedAt: '2026-08-01T14:32:00.000Z' }])
     renderDeviceList()
-    expect(await screen.findByText('Chrome')).toBeTruthy()
-    expect(screen.getByText('Windows')).toBeTruthy()
+    expect(await screen.findByText('Chrome · Windows')).toBeTruthy()
     expect(screen.getByText(/2026/)).toBeTruthy()
     // The deliberate omission (Musti's ADR-0021 fail-closed ruling) — never a region label,
     // never a placeholder "Region unbekannt" either, because there is no column to be unknown.
@@ -78,7 +77,7 @@ describe('DeviceListSection (#238, Decision 6)', () => {
       { token: 'other-token', userAgent: FIREFOX_ANDROID_UA, updatedAt: '2026-07-01T10:00:00.000Z' },
     ])
     renderDeviceList()
-    await screen.findByText('Chrome')
+    await screen.findByText('Chrome · Windows')
     expect(screen.getByText('Dieses Gerät')).toBeTruthy()
     expect(screen.getAllByText('Abmelden')).toHaveLength(2)
   })
@@ -186,7 +185,7 @@ describe('DeviceListSection (#238, Decision 6)', () => {
       }),
     )
     renderDeviceList()
-    await screen.findByText('Firefox')
+    await screen.findByText('Firefox · Android')
     // The second row is the non-current (Firefox/Android) session — revoke that one.
     const signOutButtons = screen.getAllByText('Abmelden')
     fireEvent.click(signOutButtons[1]!)
@@ -201,7 +200,7 @@ describe('DeviceListSection (#238, Decision 6)', () => {
     ])
     server.use(http.post(`${BASE_URL}/api/auth/revoke-session`, () => HttpResponse.json({ status: true })))
     renderDeviceList()
-    await screen.findByText('Firefox')
+    await screen.findByText('Firefox · Android')
 
     // After revoking, the list's own refetch answers with only the current session left —
     // proving the row disappearing is a real refetch, not a client-side guess at what changed.
@@ -221,8 +220,8 @@ describe('DeviceListSection (#238, Decision 6)', () => {
     )
     fireEvent.click(screen.getAllByText('Abmelden')[1]!)
 
-    await waitFor(() => expect(screen.queryByText('Firefox')).toBeNull())
-    expect(screen.getByText('Chrome')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByText('Firefox · Android')).toBeNull())
+    expect(screen.getByText('Chrome · Windows')).toBeTruthy()
   })
 
   it('signs the app out when the revoked entry is the current session — never a stale screen for a gone session', async () => {
@@ -252,7 +251,7 @@ describe('DeviceListSection (#238, Decision 6)', () => {
     let signedOut = false
     renderDeviceList({ onCurrentSessionRevoked: () => (signedOut = true) })
 
-    await screen.findByText('Firefox')
+    await screen.findByText('Firefox · Android')
     fireEvent.click(screen.getAllByText('Abmelden')[1]!)
 
     await waitFor(() => expect(revokeCalled).toBe(true))
@@ -264,7 +263,7 @@ describe('DeviceListSection (#238, Decision 6)', () => {
     server.use(http.post(`${BASE_URL}/api/auth/revoke-session`, () => HttpResponse.json({}, { status: 500 })))
     renderDeviceList()
 
-    await screen.findByText('Chrome')
+    await screen.findByText('Chrome · Windows')
     fireEvent.click(screen.getByText('Abmelden'))
 
     expect(await screen.findByText('Das hat nicht geklappt. Versuch es noch einmal.')).toBeTruthy()
