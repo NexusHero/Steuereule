@@ -2,6 +2,7 @@ import { createElement, useRef, useState, type CSSProperties } from 'react'
 import { Platform, Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import type { InputAutoComplete } from '../lib/autoComplete'
 import { inkOnFunke, useTheme, controlLine } from '../theme/useTheme'
+import { fieldFill, panelFill } from '../theme/ThemeProvider'
 import { Input } from './Input'
 import { isGermanDate, isIsoDate, toGermanDate, toIsoDate } from '@steuereule/core/common'
 
@@ -131,7 +132,7 @@ export function DateInput({ value, onChange, calendarLabel, accessibilityLabel, 
     height: BUTTON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: open ? t.color.funke : t.color.karte,
+    backgroundColor: open ? t.color.funke : fieldFill(t),
     borderWidth: t.space.kontur,
     borderColor: controlLine(t),
     borderRadius: t.radius.s,
@@ -142,7 +143,7 @@ export function DateInput({ value, onChange, calendarLabel, accessibilityLabel, 
   const dialog: ViewStyle = {
     padding: t.space.s3,
     borderRadius: t.radius.m,
-    backgroundColor: t.color.karte,
+    backgroundColor: panelFill(t),
     borderWidth: t.space.kontur,
     borderColor: t.color.linie,
     ...t.shadow.hart,

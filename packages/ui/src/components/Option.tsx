@@ -3,6 +3,7 @@ import { type ReactNode } from 'react'
 import { hapticLight } from '../lib/haptics'
 import { minTouchHeight } from '../lib/touch-target'
 import { inkOnFunke, useTheme, controlLine } from '../theme/useTheme'
+import { fieldFill } from '../theme/ThemeProvider'
 import { CheckMark } from './CheckMark'
 
 export interface OptionProps {
@@ -28,7 +29,7 @@ export function Option({ selected = false, onPress, style, children, icon, testI
     marginBottom: t.space.s3,
     // Quiet rows: a thin control line at rest (≥ 3:1, WCAG 1.4.11). The chosen one is
     // unmistakable — full lime, ink contour and a check mark — never a soft tint alone (~1.1:1).
-    backgroundColor: selected ? t.color.funke : t.color.karte,
+    backgroundColor: selected ? t.color.funke : fieldFill(t),
     borderWidth: t.space.kontur,
     borderColor: selected ? t.color.tinte : controlLine(t),
     borderRadius: t.radius.s,

@@ -3,7 +3,7 @@ import { Animated, KeyboardAvoidingView, PanResponder, Platform, Pressable, Text
 import { useTranslation } from 'react-i18next'
 import { theme as motionTokens } from '@steuereule/tokens'
 import { scrim, useTheme } from '../theme/useTheme'
-import { RaisedSurface } from '../theme/ThemeProvider'
+import { RaisedSurface, panelFill } from '../theme/ThemeProvider'
 import { useBreakpoint } from '../responsive/useBreakpoint'
 import { FLOW_CONTENT_MAX_WIDTH, WIDE_CONTENT_MAX_WIDTH } from '../responsive/contentWidth'
 import { useReducedMotion } from '../motion/useReducedMotion'
@@ -178,8 +178,8 @@ export function Sheet({ onClose, closeLabel, children, testID, width = 'overview
       }
 
   const panelStyle: ViewStyle = {
-    // One step above the page it covers; RaisedSurface gives the content the same ground.
-    backgroundColor: t.color.karte,
+    // RaisedSurface gives the content the same ground.
+    backgroundColor: panelFill(t),
     borderWidth: t.space.kontur,
     borderColor: t.color.linieWeich,
     flexShrink: 1,

@@ -1,7 +1,7 @@
 /* GENERATED from _ds_manifest.json via @steuereule/tokens — do not edit by hand. */
 :root {
-  --grund: #f4f4f6;
-  --karte: #ffffff;
+  --grund: #ffffff;
+  --karte: #f7f7f9;
   --tinte: #0f0f14;
   --tinte-2: #5c5c66;
   --linie: #c6c6cc;
@@ -24,8 +24,8 @@
   --warn-weich: #e9e9ee;
   --fehler: #c22a21;
   --fehler-weich: #fde3de;
-  --karte-hoch: #ffffff;
-  --flaeche: #e9e9ee;
+  --karte-hoch: #f7f7f9;
+  --flaeche: #f0f0f3;
   --linie-feld: #7c7c86;
   --schleier: #0f0f14;
   --schatten-hart: 0px 0px 0 var(--tinte);

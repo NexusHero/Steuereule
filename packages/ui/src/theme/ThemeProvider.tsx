@@ -53,12 +53,22 @@ export function ThemeProvider({ mode = 'light', children }: ThemeProviderProps) 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 
+/** A dialog's panel: white like the page in light mode, where its veil sets it off; a step up in dark mode. */
+export function panelFill(t: UiTheme): string {
+  return t.mode === 'dark' ? t.color.karte : t.color.grund
+}
+
+/** A field's inside: white in light mode, so it stands out of a light grey card; the card's own fill in dark mode. */
+export function fieldFill(t: UiTheme): string {
+  return t.mode === 'dark' ? t.color.karte : t.color.grund
+}
+
 /**
- * The surfaces inside a dialog, one step up: the dialog's panel is the new ground, and what lies on it is
- * lighter again. A screen shown in a sheet keeps painting `grund` and `karte` and still fits its panel.
+ * The surfaces inside a dialog: its panel is the new ground, and the cards on it take the dialog's card
+ * colour (in dark mode a step lighter again). A screen shown in a sheet keeps painting `grund` and `karte` and still fits its panel.
  */
 export function raised(t: UiTheme): UiTheme {
-  const color = { ...t.color, grund: t.color.karte, karte: t.color.karteHoch }
+  const color = { ...t.color, grund: panelFill(t), karte: t.color.karteHoch }
   return { ...t, color, layout: layoutFor(color.grund) }
 }
 
