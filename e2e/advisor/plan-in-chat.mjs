@@ -109,6 +109,11 @@ async function main() {
     })
     await push(page, 'done', { mode: 'langgraph', userMessage: null, assistantMessage: null })
     await page.evaluate(() => window.__kiStub.close())
+    // The finished plan is first drawn in the running turn and then moves above the stored answer, as a new
+    // element. A click that falls into that move is lost (2026-12-10, PR 694: „step 2 … shows (missing)“), so the
+    // row waits until the turn has ended and the stored answer stands before it reads and presses the toggle.
+    await page.locator('[data-testid="advisor-streaming-message"]').waitFor({ state: 'detached', timeout: 10_000 }).catch(() => fail('Row B: the running turn should end once the stream is closed'))
+    await page.locator('[data-testid="advisor-assistant-message"]').last().waitFor({ state: 'visible', timeout: 10_000 }).catch(() => fail('Row B: the stored answer should stand after the turn'))
     const toggle = page.locator('[data-testid="advisor-plan-toggle"]')
     await toggle.waitFor({ state: 'visible', timeout: 10_000 })
     const summary = await toggle.innerText()
