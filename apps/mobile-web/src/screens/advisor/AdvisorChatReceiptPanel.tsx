@@ -6,6 +6,7 @@ import { ReceiptPickerButton } from '../shared/ReceiptPickerButton'
 import type { makeStyles } from './AdvisorChatPanel.styles'
 import type { AdvisorChatReceipts } from './AdvisorChat.types'
 import type { AdvisorChatState } from './useAdvisorChat'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 
 interface AdvisorChatReceiptPanelProps {
   readonly chat: AdvisorChatState
@@ -57,10 +58,11 @@ export function AdvisorChatReceiptPanel({ chat, receipts, styles }: AdvisorChatR
               accessibilityRole="button"
               accessibilityLabel={tr('advisor.chat.receiptQueueRemove', { name: file.name })}
               onPress={() => unqueueFile(file)}
-              style={styles.choicePill}
+              style={[styles.choicePill, { flexDirection: 'row', alignItems: 'center', gap: theme.space.s1 }]}
               testID="advisor-receipt-queue-item"
             >
-              <Text style={styles.choicePillText}>{`${file.name} ✕`}</Text>
+              <Text style={styles.choicePillText}>{file.name}</Text>
+              <StrokeIcon name="close" size={14} color={theme.color.tinte2} />
             </Pressable>
           ))}
         </View>

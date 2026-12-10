@@ -16,6 +16,7 @@ import { useApiFailureMessage } from '../../net/apiFailure'
 import { isNativeApp } from '../../lib/native/platform'
 import { pushManager } from '../../lib/native/pushManager'
 import { browserSupportsWebPush, webPushManager } from '../../lib/webPush/webPush'
+import { switchColors } from '../shared/switchColors'
 
 type ReminderKind = ReminderSettingDto['kind']
 type ReminderChannel = ReminderSettingDto['channel']
@@ -134,7 +135,7 @@ export function ProfileRemindersSection() {
                   value={enabledOf(kind, channel)}
                   disabled={!verified || mutation.isPending}
                   onValueChange={(next) => void change(kind, channel, next)}
-                  trackColor={{ false: t.color.linieWeich, true: t.color.funke }}
+                  trackColor={switchColors(t).trackColor}
                   thumbColor={t.color.karte}
                 />
               </View>

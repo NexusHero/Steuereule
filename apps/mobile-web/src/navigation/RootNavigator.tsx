@@ -14,8 +14,6 @@ import { leaveOnSessionExpiry } from './sessionExpiryExit'
 import { guardedRoute } from './guardedRoute'
 import { withSecondFactorGate } from './withSecondFactorGate'
 import { AppRoute } from './routes/AppRoute'
-import { ConfirmationRoute } from './routes/ConfirmationRoute'
-import { PrintoutRoute } from './routes/PrintoutRoute'
 import {
   DeviceRoute,
   LegalRoute,
@@ -32,8 +30,6 @@ const RootStack = createNativeStackNavigator<RootStackParamList>()
 
 // The screens that read or change an account's data (ADR-0117): an account without its second factor sets it up there.
 const GatedAppRoute = withSecondFactorGate(AppRoute)
-const GatedPrintoutRoute = withSecondFactorGate(PrintoutRoute)
-const GatedConfirmationRoute = withSecondFactorGate(ConfirmationRoute)
 const GatedDeviceRoute = withSecondFactorGate(DeviceRoute)
 const GatedOauthConsentRoute = withSecondFactorGate(OauthConsentRoute)
 const rootNavigation = createNavigationContainerRef<RootStackParamList>()
@@ -95,8 +91,6 @@ export function RootNavigator() {
         <RootStack.Screen name="App" component={GatedAppRoute} />
         <RootStack.Screen name="Device" component={GatedDeviceRoute} />
         <RootStack.Screen name="Legal" component={LegalRoute} />
-        <RootStack.Screen name="Printout" component={GatedPrintoutRoute} />
-        <RootStack.Screen name="Confirmation" component={GatedConfirmationRoute} />
         <RootStack.Screen name="PasswordReset" component={PasswordResetRoute} />
         <RootStack.Screen name="OauthConsent" component={GatedOauthConsentRoute} />
         <RootStack.Screen name="ReminderUnsubscribe" component={ReminderUnsubscribeRoute} />

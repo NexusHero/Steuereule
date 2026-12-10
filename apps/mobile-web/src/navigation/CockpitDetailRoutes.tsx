@@ -157,7 +157,7 @@ export function PartnerRoute({ navigation, route }: Props<'Partner'>) {
 
   return (
     <RequiresAccount>
-      <CockpitSheet navigation={navigation}>
+      <CockpitSheet navigation={navigation} onClose={closePartner}>
         {activePartner.area === 'lstb' ? (
           <LstbScreen
             taxYear={year}

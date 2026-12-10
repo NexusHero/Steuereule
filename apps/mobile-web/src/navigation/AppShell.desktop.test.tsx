@@ -68,18 +68,17 @@ describe('the shell at desktop width', () => {
     expect(screen.getByRole('tab', { name: 'Cockpit' }).getAttribute('aria-current')).toBeNull()
   })
 
-  it('narrows to the icon rail on the owl’s tab, so the chat keeps the window', async () => {
+  // #682: a rail that changes width between tabs moves the page under the pointer; the owl keeps the full rail.
+  it('keeps the full rail on the owl’s tab, so the page does not jump between tabs', async () => {
     windowWidth(1440)
     await open('/app')
     fireEvent.click(screen.getByRole('tab', { name: 'Eule' }))
     await waitFor(() => expect(currentRoute().name).toBe('Owl'))
     const rail = screen.getByTestId('app-seitennavigation')
-    expect(getComputedStyle(rail).width).toBe(`${SIDE_NAV_COMPACT_WIDTH}px`)
-    expect(rail.textContent).not.toContain('SteuerEule')
+    expect(getComputedStyle(rail).width).toBe(`${SIDE_NAV_WIDTH}px`)
+    expect(rail.textContent).toContain('SteuerEule')
     const scene = screen.getByTestId('stub-owl-props').closest('[style*="padding-left"]') as HTMLElement
-    expect(scene.style.paddingLeft).toBe(`${SIDE_NAV_COMPACT_WIDTH}px`)
-    fireEvent.click(screen.getByRole('tab', { name: 'Cockpit' }))
-    await waitFor(() => expect(getComputedStyle(screen.getByTestId('app-seitennavigation')).width).toBe(`${SIDE_NAV_WIDTH}px`))
+    expect(scene.style.paddingLeft).toBe(`${SIDE_NAV_WIDTH}px`)
   })
 
   it('steps aside for a sheet, as the bar does', async () => {

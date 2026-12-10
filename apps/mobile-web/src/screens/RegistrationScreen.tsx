@@ -12,7 +12,7 @@ import { EmailVerificationBanner } from './shared/EmailVerificationBanner'
 import { NEW_PASSWORD_MIN_LENGTH } from '../auth/password-policy'
 import { LegalLink, LegalLinks } from './legal/LegalLinks'
 import type { LegalPage } from './legal/texts'
-import { BetaNotice } from './shared/BetaNotice'
+import { PageHeader } from './shared/PageHeader'
 
 export interface RegistrationScreenProps {
   readonly onDone: () => void
@@ -88,7 +88,8 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
 
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} keyboardShouldPersistTaps="handled" testID="screen-container">
-      <BetaNotice />
+      {/* The lockup of the login, so the two doors to an account look like one product (#682). */}
+      <PageHeader tr={tr} t={t} showDivider={false} betaWrittenOut lockupIsHeading={false} />
       <Text style={styles.heading} role="heading" aria-level={1}>
         {tr('registrierung.titleBefore')}
         <Text>{tr('registrierung.titleMark')}</Text>

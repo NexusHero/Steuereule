@@ -3,17 +3,20 @@ import { useTranslation } from 'react-i18next'
 import { useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../../i18n/resources'
 import type { AdvisorPlanView, PlanStepView } from '../CopilotBridgeProvider'
+import { StrokeIcon, type StrokeIconName } from '../../../icons/StrokeIcon'
+import { DisclosureLabel } from '../../shared/Glyphs'
 
-const GLYPH: Readonly<Record<PlanStepView['status'], string>> = {
-  offen: '○',
-  laeuft: '◐',
-  erledigt: '✓',
-  abgebrochen: '■',
+/** A step's state as a line icon; an open step has none yet, only its place. */
+const ICON: Readonly<Record<PlanStepView['status'], StrokeIconName | null>> = {
+  offen: null,
+  laeuft: 'status',
+  erledigt: 'check',
+  abgebrochen: 'close',
 }
 
 /**
- * The owl's plan above its answer (#451 decision 18): ○ offen, ◐ läuft, ✓ erledigt, live while it
- * works; afterwards collapsed to „5 Schritte erledigt ▸“. A view only: it never writes (decision 19).
+ * The owl's plan above its answer (#451 decision 18): offen, läuft, erledigt as line icons, live while it
+ * works; afterwards collapsed to „5 Schritte erledigt“ with a chevron. A view only: it never writes (decision 19).
  */
 export interface PlanChecklistProps {
   readonly plan: AdvisorPlanView
@@ -40,15 +43,15 @@ export function PlanChecklist({ plan, expanded, onToggle }: PlanChecklistProps) 
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
+          aria-expanded={open}
           onPress={onToggle}
           testID="advisor-plan-toggle"
         >
-          <Text style={styles.toggle}>
+          <DisclosureLabel open={open} closedDirection="right" style={styles.toggle}>
             {done === plan.steps.length
               ? tr('advisor.plan.summaryAll', { count: done })
-              : tr('advisor.plan.summary', { count: done, total: plan.steps.length })}{' '}
-            {open ? '▾' : '▸'}
-          </Text>
+              : tr('advisor.plan.summary', { count: done, total: plan.steps.length })}
+          </DisclosureLabel>
         </Pressable>
       ) : (
         <Text style={styles.heading}>{tr('advisor.plan.heading')}</Text>
@@ -56,9 +59,13 @@ export function PlanChecklist({ plan, expanded, onToggle }: PlanChecklistProps) 
       {open
         ? plan.steps.map((step, index) => (
             <View key={`${index}-${step.text}`} style={styles.row} testID={`advisor-plan-step-${index + 1}`} accessibilityLabel={`${step.text}: ${tr(`advisor.plan.status.${step.status}`)}`}>
-              <Text style={[styles.glyph, step.status === 'erledigt' && styles.glyphDone]} aria-hidden>
-                {GLYPH[step.status]}
-              </Text>
+              <View style={styles.glyph} aria-hidden>
+                {ICON[step.status] ? (
+                  <StrokeIcon name={ICON[step.status]!} size={14} strokeWidth={2.5} color={step.status === 'erledigt' ? t.color.ki : t.color.tinte2} />
+                ) : (
+                  <View style={styles.openDot} />
+                )}
+              </View>
               <Text style={[styles.text, step.status === 'abgebrochen' && styles.textAborted]}>
                 {step.text}
                 {step.status === 'abgebrochen' ? ` · ${tr('advisor.plan.status.abgebrochen')}` : ''}
@@ -84,8 +91,8 @@ function makeStyles(t: UiTheme) {
     heading: { fontFamily: t.font.text, fontWeight: t.weight.fett, fontSize: t.size.s, color: t.color.tinte } as TextStyle,
     toggle: { fontFamily: t.font.text, fontWeight: t.weight.fett, fontSize: t.size.s, color: t.color.ki } as TextStyle,
     row: { flexDirection: 'row', gap: t.space.s2, alignItems: 'flex-start' } as ViewStyle,
-    glyph: { width: 16, fontFamily: t.font.text, fontSize: t.size.s, color: t.color.tinte2 } as TextStyle,
-    glyphDone: { color: t.color.ki } as TextStyle,
+    glyph: { width: 16, height: 20, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
+    openDot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: t.color.tinte2 } as ViewStyle,
     text: { flex: 1, fontFamily: t.font.text, fontSize: t.size.s, color: t.color.tinte } as TextStyle,
     textAborted: { color: t.color.tinte2 } as TextStyle,
   }

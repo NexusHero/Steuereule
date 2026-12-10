@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ScrollView, View, Text, Pressable, ActivityIndicator } from 'react-native'
+import { ScrollView, View, Text, ActivityIndicator } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, Input, Feld, Pill, useTheme, useBreakpoint } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
@@ -11,6 +11,7 @@ import { StepUpChoices } from '../../auth/StepUpOptions'
 import { ChangePasswordSection } from './ChangePasswordSection'
 import { TotpEnrollment } from './TotpEnrollment'
 import { makeSecurityStyles } from './styles'
+import { BackButton } from '../shared/BackButton'
 
 export interface SecurityScreenProps {
   readonly onBack: () => void
@@ -161,9 +162,7 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <View style={styles.appbar}>
-        <Pressable accessibilityRole="button" accessibilityLabel={tr('sicherheit.back')} onPress={onBack} style={styles.backButton}>
-          <Text style={styles.backGlyph}>←</Text>
-        </Pressable>
+        <BackButton accessibilityLabel={tr('sicherheit.back')} onPress={onBack} testID="sicherheit-zurueck" />
         <Text style={styles.appbarTitle}>{tr('sicherheit.title')}</Text>
       </View>
 

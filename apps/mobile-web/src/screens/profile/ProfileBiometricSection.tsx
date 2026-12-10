@@ -6,6 +6,7 @@ import { APP_NS } from '../../i18n/resources'
 import { biometricAuth, type BiometricAuth } from '../../lib/native/biometricAuth'
 import { readBiometricLock, writeBiometricLock, writeBiometricOffered } from '../../lib/native/biometricPreference'
 import { isNativeApp } from '../../lib/native/platform'
+import { switchColors } from '../shared/switchColors'
 
 /** The setting of the biometric lock (ADR-0122 rule 5). Only where the device can do it: never on the web. */
 export function ProfileBiometricSection({ auth = biometricAuth, native = isNativeApp() }: { readonly auth?: BiometricAuth; readonly native?: boolean }) {
@@ -46,7 +47,7 @@ export function ProfileBiometricSection({ auth = biometricAuth, native = isNativ
           accessibilityLabel={tr('native.biometric.settingTitle')}
           value={enabled}
           onValueChange={(value) => void change(value)}
-          trackColor={{ false: t.color.linieWeich, true: t.color.funke }}
+          trackColor={switchColors(t).trackColor}
           thumbColor={t.color.karte}
         />
       </View>

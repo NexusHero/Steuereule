@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../../i18n/resources'
 import { makeSidePanelStyles } from './sidePanelStyles'
+import { DisclosureLabel } from '../../shared/Glyphs'
 
 export interface ContextRingState {
   /** 0 to 100. */
@@ -77,6 +78,10 @@ export function ContextRing({ context, onSummarize, busy = false }: ContextRingP
             transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
           />
         </Svg>
+        {/* The figure beside the ring: a ring alone, nearly empty, read as a loading spinner (#682). */}
+        <Text style={styles.ringFigure} aria-hidden testID="advisor-context-figure">
+          {tr('advisor.chat.context.figure', { percent })}
+        </Text>
       </Pressable>
 
       {open ? (
@@ -129,10 +134,11 @@ export function SummaryDivider({ summary }: SummaryDividerProps) {
           style={styles.dividerButton}
           testID="advisor-summary-toggle"
         >
-          <Text style={styles.dividerText}>
-            {tr('advisor.chat.context.divider')}
-            {summary ? (open ? ' ▾' : ' ▸') : ''}
-          </Text>
+          {summary ? (
+            <DisclosureLabel open={open} closedDirection="right" style={styles.dividerText}>{tr('advisor.chat.context.divider')}</DisclosureLabel>
+          ) : (
+            <Text style={styles.dividerText}>{tr('advisor.chat.context.divider')}</Text>
+          )}
         </Pressable>
         <View style={styles.rule} />
       </View>
@@ -150,7 +156,8 @@ function makeStyles(t: UiTheme) {
   return {
     ...makeSidePanelStyles(t),
     anchor: { position: 'relative' } as ViewStyle,
-    button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
+    button: { minWidth: 44, height: 44, paddingHorizontal: t.space.s1, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center' } as ViewStyle,
+    ringFigure: { fontFamily: t.font.text, fontSize: t.size.xs, color: t.color.tinte2, fontVariant: ['tabular-nums'] } as TextStyle,
     popover: {
       position: 'absolute',
       bottom: 48,

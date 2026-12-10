@@ -272,7 +272,7 @@ function CatalogFlow({
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <View style={styles.headerRow}>
-        {handleBack ? <BackButton accessibilityLabel={tr('katalog.back')} onPress={handleBack} /> : <BackButtonSpacer />}
+        {handleBack ? <BackButton accessibilityLabel={tr('katalog.back')} onPress={handleBack} stepsBack={history.length > 0} /> : <BackButtonSpacer />}
         <Text style={styles.stepPill}>
           {tr('katalog.progress', { done: history.length + 1, total: history.length + remainingStepsFor(ENTRIES[entry], answers) })}
         </Text>
@@ -411,7 +411,7 @@ function IntegerFollowUp({
         placeholder={tr('katalog.amountPlaceholder')}
         onSubmit={submit}
         onBlur={submit}
-        accessibilityLabel={`${tr(`katalog.questions.${step}`, { defaultValue: step })} (${tr('katalog.amountPlaceholder')})`}
+        accessibilityLabel={`${tr(`katalog.questions.${step}`, { defaultValue: step })} (${tr('katalog.amountEinheit')})`}
         testID={`katalog-input-${step}`}
       />
       {unreadable ? (

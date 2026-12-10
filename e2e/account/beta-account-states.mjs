@@ -67,7 +67,7 @@ const COPY = {
   legalPrivacy: 'Datenschutzerklärung',
   registrationSent: 'Schau in dein Postfach.',
   wallVerifyHeading: 'Bestätige deine E-Mail',
-  verifiedHeading: 'E-Mail bestätigt ✓',
+  verifiedHeading: 'E-Mail bestätigt',
   linkExpiredHeading: 'Dieser Bestätigungslink gilt nicht mehr.',
   removedHeading: 'Dieses Konto gibt es nicht mehr.',
   removedRegister: 'Neu registrieren',
@@ -100,7 +100,7 @@ const COPY = {
   stepUpHeading: 'Bestätige, dass du es bist',
   deviceApproved: 'Erledigt',
   passwordMismatch: 'Die beiden neuen Passwörter stimmen nicht überein.',
-  passwordChanged: 'Passwort geändert ✓ Andere Geräte und Assistenten sind abgemeldet.',
+  passwordChanged: 'Passwort geändert. Andere Geräte und Assistenten sind abgemeldet.',
   sessionExpired: 'Deine Anmeldung ist abgelaufen. Melde dich neu an, dann bringen wir dich zurück, wo du warst.',
 }
 

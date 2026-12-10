@@ -6,11 +6,11 @@ import { APP_NS } from '../../i18n/resources'
 import { LoadingState } from '../../screens/shared/ScreenState'
 import { PrintoutScreen } from '../../screens/printout/PrintoutScreen'
 import type { Mask } from '../masks'
-import { paymentReturnOf, type RootStackParamList } from '../routes'
+import { paymentReturnOf, type CockpitStackParamList } from '../routes'
 import { maskScreenFor } from './maskScreen'
 import { usePrintoutGate } from './usePrintoutGate'
 
-export function PrintoutRoute({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'Printout'>) {
+export function PrintoutRoute({ navigation, route }: NativeStackScreenProps<CockpitStackParamList, 'Printout'>) {
   const [mask, setMask] = useState<Mask | null>(null)
   const bp = useBreakpoint()
   const { t: tr } = useTranslation(APP_NS)
@@ -25,7 +25,7 @@ export function PrintoutRoute({ navigation, route }: NativeStackScreenProps<Root
     <PrintoutScreen
       year={year}
       {...(payment ? { payment } : {})}
-      onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('App'))}
+      onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('CockpitHome'))}
       onOpenMask={setMask}
       onConfirm={() => navigation.navigate('Confirmation', { year: String(year) })}
     />

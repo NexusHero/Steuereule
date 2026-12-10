@@ -3,6 +3,7 @@ import { View, Text, Pressable, type ViewStyle, type TextStyle } from 'react-nat
 import { useTranslation } from 'react-i18next'
 import { useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 import { useAuthClient } from '../../auth/AuthClientProvider'
 
 interface EmailVerificationBannerProps {
@@ -29,7 +30,8 @@ export function EmailVerificationBanner({ email, verified }: EmailVerificationBa
 
   if (verified) {
     return (
-      <View style={styles.verifiedBanner} accessibilityRole="alert">
+      <View style={[styles.verifiedBanner, { flexDirection: 'row', alignItems: 'center', gap: t.space.s2 }]} accessibilityRole="alert">
+        <StrokeIcon name="check" size={18} strokeWidth={2.5} color={typeof styles.verifiedHeading.color === 'string' ? styles.verifiedHeading.color : t.color.tinte} />
         <Text style={styles.verifiedHeading}>{tr('auth.verifiedBanner.heading')}</Text>
       </View>
     )

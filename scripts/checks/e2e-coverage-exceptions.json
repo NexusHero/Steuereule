@@ -91,6 +91,8 @@
     "receipt-pdf-error": "see receipt-pdf-seite",
     "receipt-pdf-retry": "see receipt-pdf-seite",
     "receipt-pdf-weiter": "see receipt-pdf-seite",
-    "receipt-pdf-zurueck": "see receipt-pdf-seite"
+    "receipt-pdf-zurueck": "see receipt-pdf-seite",
+    "check-mark": "the drawn check of Chip, Option and HerkunftsChip (packages/ui): aria-hidden decoration whose state the control itself carries (aria-checked / aria-selected), which the gates assert; covered by the ui package's form-controls, HerkunftsChip and pressed-and-variants tests",
+    "personb": "not a testID: the `testIDPrefix` handed to MasterDataScreen's ReligionPicker, picked up by the scan next to a testID; the IDs it builds (personb-religion-*) have E2E hits"
   }
 }

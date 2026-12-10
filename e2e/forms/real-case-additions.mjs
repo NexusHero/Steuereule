@@ -247,6 +247,10 @@ async function main() {
     await visible(page, 'stammdaten-familienstand-verheiratet', 'Row G')
     await page.locator(tid('stammdaten-familienstand-verheiratet')).click()
     await visible(page, 'personb-religion-RK', 'Row G')
+    // The common three stand as chips; „Andere …“ unfolds the rest (design audit #682).
+    if (await page.locator(tid('personb-religion-andere-liste')).count()) fail('Row G: the rarer religions should wait behind „Andere …“')
+    await page.locator(tid('personb-religion-andere')).click()
+    await visible(page, 'personb-religion-andere-liste', 'Row G')
     await page.locator(tid('personb-religion-RK')).click()
     await page.locator(tid('personb-speichern')).click()
     await visible(page, 'personb-einwilligung-fehlt', 'Row G')

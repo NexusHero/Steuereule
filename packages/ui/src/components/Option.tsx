@@ -3,6 +3,7 @@ import { type ReactNode } from 'react'
 import { hapticLight } from '../lib/haptics'
 import { minTouchHeight } from '../lib/touch-target'
 import { inkOnFunke, useTheme, controlLine } from '../theme/useTheme'
+import { CheckMark } from './CheckMark'
 
 export interface OptionProps {
   readonly selected?: boolean
@@ -41,7 +42,7 @@ export function Option({ selected = false, onPress, style, children, icon, testI
   }
   const row: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: t.space.s3 }
   // The check sits at the row's end, so the label keeps its place when chosen.
-  const mark: TextStyle = { position: 'absolute', right: t.space.s4 }
+  const mark: ViewStyle = { position: 'absolute', right: t.space.s4, top: 0, bottom: 0, justifyContent: 'center' }
   return (
     <Pressable
       testID={testID}
@@ -69,9 +70,9 @@ export function Option({ selected = false, onPress, style, children, icon, testI
         </View>
       )}
       {selected ? (
-        <Text style={[label, mark]} accessibilityElementsHidden importantForAccessibility="no" aria-hidden>
-          ✓
-        </Text>
+        <View style={mark}>
+          <CheckMark color={typeof label.color === 'string' ? label.color : t.color.tinte} size={14} />
+        </View>
       ) : null}
     </Pressable>
   )

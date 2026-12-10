@@ -87,7 +87,7 @@ describe('HistoryDevelopmentScreen — phone', () => {
     const card = text('verlauf-karte')
     expect(card).toContain('Für den Haushalt. Gestrichelt: vom Finanzamt gekürzt oder noch geschätzt.')
     // The legend names what the chart draws; the declared stroke is gone, so is its entry.
-    expect(card).toContain('Erstattung laut Bescheidvom Finanzamt gekürztSchätzung (Spanne)Wechsel der Veranlagungsart▸')
+    expect(card).toContain('Erstattung laut Bescheidvom Finanzamt gekürztSchätzung (Spanne)Wechsel der Veranlagungsart')
     expect(card).not.toContain('erklärt')
     // Under the table toggle only the hint is left, no Bescheid / Schätzung / offen pills.
     expect(card).toMatch(/Zahlen als Tabelle zeigenTippe ein Jahr für Details\.$/)

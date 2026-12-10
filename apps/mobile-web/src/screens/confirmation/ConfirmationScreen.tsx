@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -23,6 +23,7 @@ import { ErrorState, LoadingState } from '../shared/ScreenState'
 import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
 import { fieldLabelText, instanceText, valueText } from '../shared/confirmationText'
 import { classifyApiFailure, useApiFailureMessage } from '../../net/apiFailure'
+import { BackButton } from '../shared/BackButton'
 
 /** The masks „Einzeln ändern“ can open. A booking has none: its draft is taken or dropped on this screen. */
 export type ConfirmationForm = Exclude<FieldProvenanceDto['screen'], 'buchung'>
@@ -108,9 +109,7 @@ export function ConfirmationScreen({ year, onBack, onOpenScreen }: ConfirmationS
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <View style={styles.appbar}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('bestaetigung.back')} onPress={onBack} style={styles.backButton} testID="bestaetigung-zurueck">
-          <Text style={styles.backGlyph}>←</Text>
-        </Pressable>
+        <BackButton accessibilityLabel={t('bestaetigung.back')} onPress={onBack} testID="bestaetigung-zurueck" />
         <Text style={styles.appbarTitle}>{t('bestaetigung.title', { jahr: year })}</Text>
       </View>
 

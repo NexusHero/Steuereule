@@ -5,11 +5,13 @@ import { useTheme } from '@steuereule/ui'
 import { formatEuro } from '@steuereule/core'
 import { useTaxEstimateControllerGet, type TaxEstimateDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
+import { classifyApiFailure } from '../../net/apiFailure'
 import type { MissingTarget } from './estimateMissing'
 import { isLongHeroFigure, makeStyles } from './CockpitScreen.styles'
 import { dismissEffect, observeMidpoint, type Effect } from './effectMemory'
 import { effectText, estimateMissingItems, missingItemText, refundText } from './cockpitFormat'
 import { resultFigure, type ResultSide } from '../shared/resultFigure'
+import { Bullet } from '../shared/Glyphs'
 
 interface RefundProps {
   readonly year: number
@@ -27,8 +29,12 @@ export function Refund({ year, hideRange = false, partnerName, onOpenMissing }: 
   const estimate: TaxEstimateDto | null = query.data?.data ?? null
   return (
     <>
-      {/* C-05: a failed estimate says so, not „kommt später“. */}
-      {hideRange ? null : query.isError ? (
+      {/* C-05: a failed estimate says so, not „kommt später“. A guest is not a failure: the estimate needs an account. */}
+      {hideRange ? null : query.isError && classifyApiFailure(query.error).kind === 'account-required' ? (
+        <Text style={styles.refundLater} testID="cockpit-erstattung-mit-konto">
+          {tr('cockpit.erstattung.mitKonto')}
+        </Text>
+      ) : query.isError ? (
         <Text style={styles.refundLater} accessibilityRole="alert" testID="cockpit-erstattung-fehler">
           {tr('cockpit.erstattung.ladefehler')}
         </Text>
@@ -40,7 +46,7 @@ export function Refund({ year, hideRange = false, partnerName, onOpenMissing }: 
         const target = item.target
         const text = missingItemText(item, tr, partnerName)
         if (target === null || onOpenMissing === undefined) {
-          return <Text key={item.raw} style={styles.refundLater} testID={`cockpit-fehlt-${item.raw}`}>{`• ${text}`}</Text>
+          return <Bullet key={item.raw} style={styles.refundLater} testID={`cockpit-fehlt-${item.raw}`}>{text}</Bullet>
         }
         return (
           <Pressable key={item.raw} accessibilityRole="button" accessibilityHint={tr('cockpit.erstattung.fehlt.oeffnen')} onPress={() => onOpenMissing(target)} style={styles.missingEstimateRow} testID={`cockpit-fehlt-${item.raw}`}>

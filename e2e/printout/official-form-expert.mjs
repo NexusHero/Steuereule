@@ -59,7 +59,7 @@ async function main() {
     // A direct save reaches the LStB, with honest feedback.
     await kz110.click()
     await page.getByLabel(/Direkteingabe Anlage N · Zeile 6/).fill('46.500')
-    await page.getByText('✓ Direkt speichern').click()
+    await page.getByText('Direkt speichern', { exact: true }).click()
     const feedback = page.locator('[data-testid="acro-save-feedback"]')
     await feedback.waitFor({ state: 'visible', timeout: 10_000 })
     if (!(await feedback.textContent())?.includes('Gespeichert.')) fail(`expected "Gespeichert.", got "${await feedback.textContent()}"`)
@@ -82,7 +82,7 @@ async function main() {
     await copies.getByText('Kind: Ben').click()
     await page.locator('[data-testid="acro-field-editable-anlKind.vorname"]').click()
     await page.getByLabel(/Direkteingabe Anlage Kind · vorname/).fill('Benno')
-    await page.getByText('✓ Direkt speichern').click()
+    await page.getByText('Direkt speichern', { exact: true }).click()
     await page.locator('[data-testid="acro-save-feedback"]').waitFor({ state: 'visible', timeout: 10_000 })
     const names = async () => (await call(api, 'GET', `/v1/steuerjahre/${YEAR}/kinder`)).kinder.map((k) => k.firstName).sort().join(',')
     await until(names, 'Benno,Mia', 'the second copy must write to the second child only')

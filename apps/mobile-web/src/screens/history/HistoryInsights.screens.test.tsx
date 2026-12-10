@@ -38,7 +38,7 @@ describe('„Entwicklung“ — at the figure', () => {
     await renderDevelopment(HISTORY_WITH_TRENDS)
     fireEvent.click(screen.getByTestId('verlauf-kennzahl-steuerquote'))
     fireEvent.click(screen.getByTestId('verlauf-diagramm-jahr-2024'))
-    expect(text('verlauf-warum-2024')).toBe('Warum? Von 13,8 % (2023) auf 13,0 % (2024)▸')
+    expect(text('verlauf-warum-2024')).toBe('Warum? Von 13,8 % (2023) auf 13,0 % (2024)')
     expect(screen.queryByTestId('verlauf-warum-2024-herleitung')).toBeNull()
     expect(lineButton('verlauf-warum-2024').getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(lineButton('verlauf-warum-2024'))

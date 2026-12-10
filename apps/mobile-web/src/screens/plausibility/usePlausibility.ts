@@ -30,6 +30,8 @@ export interface PlausibilityHookResult {
   readonly notices: readonly Notice[]
   /** What the printout check still names (the same list the printout blocks on); null when it could not be read. */
   readonly missingForPrintout: number | null
+  /** The codes behind that count (`strasse`, `steuerId`, …), so a screen can name them instead of only counting. */
+  readonly missingPrintoutFields: readonly string[]
   /** Missing, but not needed for this return (`iban` for a payment). */
   readonly printoutHints: readonly string[]
   readonly answers: Answers
@@ -92,16 +94,16 @@ export function usePlausibility(
   }
 
   if (!enabled) {
-    return { status: 'ready', conflicts: [], notices: [], missingForPrintout: null, printoutHints: [], answers: {}, retry }
+    return { status: 'ready', conflicts: [], notices: [], missingForPrintout: null, missingPrintoutFields: [], printoutHints: [], answers: {}, retry }
   }
 
   if (lstbQuery.isPending || interviewQuery.isPending || printoutQuery.isPending || (enabled && capability.pending)) {
-    return { status: 'loading', conflicts: [], notices: [], missingForPrintout: null, printoutHints: [], answers: {}, retry }
+    return { status: 'loading', conflicts: [], notices: [], missingForPrintout: null, missingPrintoutFields: [], printoutHints: [], answers: {}, retry }
   }
 
   if (lstbQuery.isError || interviewQuery.isError) {
     const error: unknown = lstbQuery.error ?? interviewQuery.error
-    return { status: 'error', conflicts: [], notices: [], missingForPrintout: null, printoutHints: [], answers: {}, retry, error }
+    return { status: 'error', conflicts: [], notices: [], missingForPrintout: null, missingPrintoutFields: [], printoutHints: [], answers: {}, retry, error }
   }
 
   const data = dataFromResponse(lstbQuery.data.data)
@@ -115,6 +117,7 @@ export function usePlausibility(
     conflicts: result.kind === 'nicht-einreichbar' ? result.conflicts : [],
     notices: result.notices,
     missingForPrintout: printout === null ? null : printout.missing.length,
+    missingPrintoutFields: printout?.missing ?? [],
     printoutHints: printout?.hints ?? [],
     answers,
     retry,

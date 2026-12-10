@@ -29,20 +29,9 @@ export function unclearableFieldStyles(t: UiTheme) {
   return { feldRow: fieldRow, unklarButton: unclearButton, unklarLabel: unclearLabel, unklarActive: unclearActive }
 }
 
-/** App bar of a settings screen: round back button and the screen title beside it. */
+/** App bar of a settings screen: the shared BackButton and the screen title beside it. */
 export function appbarStyles(t: UiTheme) {
   const appbar: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: t.space.s3, paddingBottom: t.space.s4 }
-  const backButton: ViewStyle = {
-    width: 44,
-    height: 44,
-    borderRadius: t.radius.pille,
-    borderWidth: t.space.kontur,
-    borderColor: t.color.tinte2,
-    backgroundColor: t.color.karte,
-    alignItems: 'center',
-    justifyContent: 'center',
-  }
-  const backGlyph: TextStyle = { ...t.type.emphasis, color: t.color.tinte }
   const appbarTitle: TextStyle = { ...t.type.title, color: t.color.tinte, flex: 1 }
-  return { appbar, backButton, backGlyph, appbarTitle }
+  return { appbar, appbarTitle }
 }

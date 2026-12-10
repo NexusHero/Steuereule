@@ -51,7 +51,7 @@ describe('Input', () => {
     expect(el.style.fontFamily).toContain('Geist Mono')
   })
 
-  it('suppresses default browser focus outline and forwards onFocus / onBlur', () => {
+  it('replaces the browser focus outline with a Funke halo and forwards onFocus / onBlur', () => {
     const onFocus = vi.fn()
     const onBlur = vi.fn()
     renderUi(<Input value="" onChange={() => {}} testID="input-focus" onFocus={onFocus} onBlur={onBlur} />)
@@ -60,6 +60,9 @@ describe('Input', () => {
 
     fireEvent.focus(el)
     expect(onFocus).toHaveBeenCalledOnce()
+    // The browser's own ring gives way to the design system's Funke halo (#682).
+    expect(el.style.outlineStyle).toBe('solid')
+    expect(el.style.outlineWidth).toBe('3px')
 
     fireEvent.blur(el)
     expect(onBlur).toHaveBeenCalledOnce()

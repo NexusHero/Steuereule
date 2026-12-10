@@ -31,7 +31,7 @@ export function ChInterviewStep({
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <View style={styles.headerRow}>
-        <BackButton accessibilityLabel={tr('grenzgaenger.back')} onPress={onBack} />
+        <BackButton accessibilityLabel={tr('grenzgaenger.back')} onPress={onBack} stepsBack />
       </View>
       <Text style={styles.heading} testID="ch-interview-titel">
         {tr(`grenzgaenger.interview.${title}.titleBefore`, { name: partnerName })}

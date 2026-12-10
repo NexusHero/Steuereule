@@ -1,18 +1,22 @@
 import { useState } from 'react'
 import { View, Text, type ViewStyle, type TextStyle } from 'react-native'
 import { type UiTheme } from '@steuereule/ui'
-import type { Tr } from '../shared/tr'
+import type { Tr } from './tr'
 import { OwlMark } from '../../marks/OwlMark'
 import { useOwlEntrance } from '../../marks/useOwlEntrance'
-import { BetaBadge, BetaNotice } from '../shared/BetaNotice'
+import { BetaBadge, BetaNotice } from './BetaNotice'
 
 interface PageHeaderProps {
   readonly tr: Tr
   readonly t: UiTheme
   readonly showDivider: boolean
+  /** Where a decision follows (registration), the beta notice stands written out under the lockup (WEB-20). */
+  readonly betaWrittenOut?: boolean
+  /** False where the page's own title is its heading (registration); then the lockup is only the brand. */
+  readonly lockupIsHeading?: boolean
 }
 
-export function PageHeader({ tr, t, showDivider }: PageHeaderProps) {
+export function PageHeader({ tr, t, showDivider, betaWrittenOut = false, lockupIsHeading = true }: PageHeaderProps) {
   const styles = makeStyles(t)
   const owl = useOwlEntrance()
   const [betaOpen, setBetaOpen] = useState(false)
@@ -22,13 +26,13 @@ export function PageHeader({ tr, t, showDivider }: PageHeaderProps) {
   return (
     <View style={styles.header}>
       <View style={styles.lockup}>
-        <View style={styles.wordmarkRow} role="heading" aria-level={1} testID="login-splash">
+        <View style={styles.wordmarkRow} {...(lockupIsHeading ? { role: 'heading' as const, 'aria-level': 1 } : {})} testID="login-splash">
           <OwlMark variant="tinte" size={OWL_SIZE} {...owl} />
           <Text style={styles.wordmark}>{`${tr('brand.steuer')}${tr('brand.eule')}`}</Text>
         </View>
-        <BetaBadge open={betaOpen} onToggle={() => setBetaOpen((open) => !open)} />
+        {betaWrittenOut ? null : <BetaBadge open={betaOpen} onToggle={() => setBetaOpen((open) => !open)} />}
       </View>
-      {betaOpen ? <BetaNotice /> : null}
+      {betaWrittenOut || betaOpen ? <BetaNotice /> : null}
       {showDivider ? <View style={styles.headerDivider} /> : null}
     </View>
   )

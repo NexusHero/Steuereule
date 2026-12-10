@@ -110,6 +110,8 @@ export interface CopilotBridgeContextValue {
   readonly openConversationInYear: (year: number, id: string) => void
   /** The conversations this device is following an answer in right now; several at once are fine. */
   readonly answeringConversationIds: readonly string[]
+  /** The conversations whose answer this device saw finish; they are not answering, whatever an older read says. */
+  readonly settledConversationIds: readonly string[]
   /** Follows an answer that was found still running, e.g. after a reload. */
   readonly resumeRun: (runId: string) => Promise<StreamOutcome>
   /** True when the last answer came from the deterministic engine because no model answered. */

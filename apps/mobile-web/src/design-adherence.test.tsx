@@ -31,6 +31,9 @@ const RULES: ReadonlyArray<{ readonly what: string; readonly pattern: RegExp }> 
   { what: 'hand-set font size — use a text role (t.type.…)', pattern: /\bfontSize:/ },
   { what: 'hand-set font family — use a text role (t.type.…)', pattern: /\bfontFamily:\s*(t|theme)\.font\./ },
   { what: 'hand-made screen width — use t.layout.flow / t.layout.overview', pattern: /\bmaxWidth:\s*(460|WIDE_CONTENT_MAX_WIDTH)\b/ },
+  // Funke on Papier is about 1.3:1; as text it takes funkeTinte, which is readable in both themes.
+  { what: 'a switch track in linie-weich (an off switch disappears) — use switchColors(t)', pattern: /false:\s*t\.color\.linieWeich/ },
+  { what: 'text in plain Funke (unreadable on Papier) — use t.color.funkeTinte', pattern: /(?:^|[^A-Za-z])color:\s*t\.color\.funke\b(?![A-Za-z])/ },
 ]
 
 /** A style block that belongs to the Eule, wherever it lives (e.g. the Eule banner in the Cockpit). */
@@ -63,7 +66,39 @@ function violations(): string[] {
   return found
 }
 
+// Marks beside text are line icons of the design system (icons/StrokeIcon, screens/shared/Glyphs), never typed
+// characters, which every font draws differently (#682). This holds for the Eule too, and for the copy.
+const TYPED_GLYPH = /[▼▾▴▸▲►✓✔ⓘ◷◐○■⚠↩✕]/
+// The one typed mark that is right: the cross of a ticked box, which the official form itself prints.
+const GLYPH_ALLOWED = /adherence-allow:|"angekreuzt":/
+const BULLET_IN_TEXT = /[`'"{]\s*•\s/
+
+function typedGlyphs(): string[] {
+  const found: string[] = []
+  const all = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name)
+      if (statSync(path).isDirectory()) return all(path)
+      return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) && !/\.generated\.tsx?$/.test(name) ? [path] : []
+    })
+  for (const file of [...all(SRC), join(SRC, 'i18n', 'locales', 'de.json'), join(SRC, 'i18n', 'locales', 'en.json')]) {
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .forEach((line, i) => {
+        const code = line.trim()
+        if (code.startsWith('//') || code.startsWith('*') || code.startsWith('/*')) return
+        if (GLYPH_ALLOWED.test(line)) return
+        if (TYPED_GLYPH.test(line) || BULLET_IN_TEXT.test(line)) found.push(`${relative(SRC, file)}:${i + 1}`)
+      })
+  }
+  return found
+}
+
 describe('design adherence ("Funke ruhig")', () => {
+  it('draws marks beside text as icons, never as typed characters (▾ ▸ ✓ ⚠ ✕ • …)', () => {
+    expect(typedGlyphs()).toEqual([])
+  })
+
   it('screens outside the Eule take text and layout from the design system, never by hand', () => {
     expect(violations()).toEqual([])
   })

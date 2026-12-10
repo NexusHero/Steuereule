@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '../theme/useTheme'
 import { UI_NS } from '../i18n/resources'
+import { CheckMark } from './CheckMark'
 
 export type ProvenanceChipVariant = 'default' | 'ok' | 'pruefen'
 
@@ -65,12 +66,7 @@ export function ProvenanceChip({ source, variant = 'default', testID }: Provenan
   const strong: TextStyle = { fontWeight: t.weight.fett }
   const mono: TextStyle = { fontFamily: t.font.mono, fontSize: t.size.xs, fontVariant: ['tabular-nums'] }
 
-  const badgeLabel =
-    variant === 'ok'
-      ? `✓ ${tr('herkunft.label')}`
-      : variant === 'pruefen'
-        ? `! ${tr('herkunft.pruefenBadge')} · ${tr('herkunft.label')}`
-        : tr('herkunft.label')
+  const badgeLabel = variant === 'pruefen' ? `${tr('herkunft.pruefenBadge')} · ${tr('herkunft.label')}` : tr('herkunft.label')
 
   return (
     <View>
@@ -81,6 +77,7 @@ export function ProvenanceChip({ source, variant = 'default', testID }: Provenan
         onPress={() => setOpen((v) => !v)}
         style={chip}
       >
+        {variant === 'ok' ? <CheckMark color={t.color.tinte} size={10} /> : null}
         <Text style={chipText}>{badgeLabel}</Text>
       </Pressable>
       {open && (

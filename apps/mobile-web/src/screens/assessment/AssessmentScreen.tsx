@@ -247,7 +247,7 @@ function AssessmentFieldEditor({
           placeholder={tr('bescheid.feld.placeholder')}
           onSubmit={commit}
           onBlur={commit}
-          accessibilityLabel={`${label} (${tr('bescheid.feld.placeholder')})`}
+          accessibilityLabel={`${label} (${tr('bescheid.feld.einheit')})`}
           testID={`bescheid-feld-${fieldId}`}
         />
         <Pressable accessibilityRole="button" onPress={onUnclear} style={s.unklarButton} testID={`bescheid-unklar-${fieldId}`}>

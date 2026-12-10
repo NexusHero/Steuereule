@@ -30,6 +30,9 @@ export async function runScenario08(browser, webOrigin) {
   await guestPage.locator('text=Dein Weg:').waitFor({ state: 'visible', timeout: 10_000 })
   await guestPage.locator('[data-testid="konto-wand-spaeter"]').click()
   await guestPage.locator('[data-testid="cockpit-weiter"], [data-testid="cockpit-bescheid"]').first().waitFor({ state: 'visible', timeout: 10_000 })
+  // The estimate needs an account: a guest reads that, not a load failure (design audit #682).
+  await guestPage.locator('[data-testid="cockpit-erstattung-mit-konto"]').waitFor({ state: 'visible', timeout: 10_000 })
+  if (await guestPage.locator('[data-testid="cockpit-erstattung-fehler"]').count()) throw new Error('a guest should not see the estimate as failed')
   await guestCtx.close()
 
   const ctx = await newContextAtBreakpoint(browser, 'l', { acceptDownloads: true })
@@ -71,7 +74,7 @@ export async function runScenario08(browser, webOrigin) {
   await twoFaButton.waitFor({ state: 'visible', timeout: 10_000 })
   await twoFaButton.click()
   await page.locator('[data-testid="zweifaktor-abschalten-bestaetigen"]').waitFor({ state: 'visible', timeout: 10_000 })
-  await page.locator('text=←').first().click()
+  await page.locator('[data-testid="sicherheit-zurueck"]').click()
   await page.locator('text=Maximilian Mustermann').waitFor({ state: 'visible', timeout: 10_000 })
 
   await page.locator('[data-testid="profil-datenschutz"]').click()
@@ -84,7 +87,7 @@ export async function runScenario08(browser, webOrigin) {
   await cancelDeleteBtn.waitFor({ state: 'visible', timeout: 10_000 })
   await cancelDeleteBtn.click()
   await exportJsonBtn.waitFor({ state: 'visible', timeout: 10_000 })
-  await page.locator('text=←').first().click()
+  await page.locator('[data-testid="datenschutz-zurueck"]').click()
   await page.locator('text=Maximilian Mustermann').waitFor({ state: 'visible', timeout: 10_000 })
 
   await page.getByRole('tab', { name: 'Cockpit' }).click()
@@ -102,7 +105,8 @@ export async function runScenario08(browser, webOrigin) {
 
   await openCockpitTopic(page, 'vermietung')
   await page.locator('text=Deine Vermietung').waitFor({ state: 'visible', timeout: 10_000 })
-  await page.locator('text=←').first().click()
+  // Inside the sheet the frame's „Schließen“ is the one way out (design audit #682).
+  await page.locator('[data-testid="sheet-schliessen"]').click()
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 10_000 })
   await page.locator('[data-testid="cockpit-interview"], [data-testid="cockpit-weiter"], [data-testid="cockpit-bescheid"]').first().waitFor({ state: 'visible', timeout: 10_000 })
 

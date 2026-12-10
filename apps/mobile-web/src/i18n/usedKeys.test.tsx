@@ -90,6 +90,7 @@ describe('every i18n key the app uses exists', () => {
  */
 const DYNAMIC_FAMILIES: ReadonlyArray<{ readonly pattern: string; readonly builtIn: string }> = [
   { pattern: 'advisor.chat.connection.*', builtIn: 'screens/advisor/chat/ConnectionStatus.tsx' },
+  { pattern: 'ausdruckFeld.*', builtIn: 'screens/shared/MissingForPrintout.tsx' },
   { pattern: 'advisor.chat.connection.explain.*', builtIn: 'screens/advisor/chat/ConnectionStatus.tsx' },
   { pattern: 'advisor.chat.feedback.reasons.*', builtIn: 'screens/advisor/chat/FeedbackButtons.tsx' },
   { pattern: 'advisor.chat.notes.change.*', builtIn: 'screens/advisor/chat/ProjectNotes.tsx' },

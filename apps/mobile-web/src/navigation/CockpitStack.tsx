@@ -35,6 +35,8 @@ import {
   PartnerRoute,
   RentalRoute,
 } from './CockpitDetailRoutes'
+import { ConfirmationRoute } from './routes/ConfirmationRoute'
+import { PrintoutRoute } from './routes/PrintoutRoute'
 import type { CockpitStackParamList } from './routes'
 
 const Stack = createNativeStackNavigator<CockpitStackParamList>()
@@ -173,6 +175,8 @@ export function CockpitStack() {
       <Stack.Screen name="CockpitMasterData" component={CockpitMasterDataRoute} />
       <Stack.Screen name="OfficialForm" component={OfficialFormRoute} />
       <Stack.Screen name="Business" component={BusinessRoute} getId={({ params }) => `${params.year}-${params.page ?? ''}-${params.person ?? 'A'}`} />
+      <Stack.Screen name="Printout" component={PrintoutRoute} />
+      <Stack.Screen name="Confirmation" component={ConfirmationRoute} />
       <Stack.Group screenOptions={{ presentation: 'transparentModal', animation: 'slide_from_bottom' }} screenLayout={guardedSheetRoute}>
         <Stack.Screen name="Lstb" component={LstbRoute} />
         <Stack.Screen name="Pension" component={PensionRoute} />

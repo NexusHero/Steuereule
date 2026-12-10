@@ -180,7 +180,7 @@ describe('RegistrierungScreen', () => {
     expect(screen.getByText('Bitte bestätige noch deine E-Mail.')).toBeTruthy()
     expect(screen.getByText(/Wir haben eine E-Mail an neu@beispiel.de geschickt/)).toBeTruthy()
     expect(screen.getByText(/machst du als Gast weiter/)).toBeTruthy()
-    expect(screen.queryByText('E-Mail bestätigt ✓')).toBeNull()
+    expect(screen.queryByText('E-Mail bestätigt')).toBeNull()
     expect(screen.queryByText('Willkommen bei SteuerEule.')).toBeNull()
   })
 
@@ -207,7 +207,7 @@ describe('RegistrierungScreen', () => {
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'))
     })
-    await screen.findByText('E-Mail bestätigt ✓')
+    await screen.findByText('E-Mail bestätigt')
     expect(screen.queryByText('Bitte bestätige noch deine E-Mail.')).toBeNull()
   })
 
@@ -223,7 +223,7 @@ describe('RegistrierungScreen', () => {
     fireEvent.click(screen.getByText('Konto anlegen'))
     await screen.findByText('Schau in dein Postfach.')
     expect(screen.getByText('Bitte bestätige noch deine E-Mail.')).toBeTruthy()
-    expect(screen.queryByText('E-Mail bestätigt ✓')).toBeNull()
+    expect(screen.queryByText('E-Mail bestätigt')).toBeNull()
   })
 
   it('shows the same success step when the server answers for a taken address (no session, no error)', async () => {
@@ -258,7 +258,7 @@ describe('RegistrierungScreen', () => {
     fireEvent.click(screen.getByText('Konto anlegen'))
 
     await screen.findByText('Schau in dein Postfach.')
-    fireEvent.click(screen.getByText('Weiter zum Onboarding →'))
+    fireEvent.click(screen.getByText('Weiter zu deinen Fragen'))
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
   })
 

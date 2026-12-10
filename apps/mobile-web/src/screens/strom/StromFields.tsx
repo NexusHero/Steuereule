@@ -125,7 +125,7 @@ function AmountField({
         }}
         onBlur={() => setTyped(null)}
         placeholder={later ? tr('strom.spaeterMarkiert') : tr('katalog.amountPlaceholder')}
-        accessibilityLabel={`${label} (${tr('katalog.amountPlaceholder')})`}
+        accessibilityLabel={`${label} (${tr('katalog.amountEinheit')})`}
         testID={`${idPrefix}-input-${id}`}
       />
     </View>

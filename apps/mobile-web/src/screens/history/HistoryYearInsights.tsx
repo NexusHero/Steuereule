@@ -10,6 +10,8 @@ import { joinList } from './historyFormat'
 import { InsightLine } from './InsightLine'
 import { coupleCopy, cutsOfYear, recurringLine, repeatedCutSentence, repeatedCutTitle } from './historyInsights'
 import { usePositionLabel } from '../shared/positionLabels'
+import { DisclosureLabel } from '../shared/Glyphs'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 
 /**
  * „Kommt jedes Jahr wieder“ on the open year's page (ADR-0099 §2, mock idea 2): the items of the last two
@@ -33,7 +35,7 @@ export function RecurringChecklist({ checklist, onOpenReceipts }: { readonly che
     return (
       <View key={item.id} style={s.item} accessible accessibilityLabel={tr('verlauf.wiederkehrend.a11y', { label: item.label, stand: state, text: line })} testID={`verlauf-wiederkehrend-${year}-${item.id}`}>
         <View style={[s.check, isDone ? s.checkDone : null]}>
-          <Text style={s.checkMark}>{isDone ? '✓' : ''}</Text>
+          {isDone ? <StrokeIcon name="check" size={14} strokeWidth={2.5} color={typeof s.checkMark.color === 'string' ? s.checkMark.color : t.color.tinte} /> : null}
         </View>
         <View style={s.itemBody}>
           <Text style={s.strong}>{item.label}</Text>
@@ -50,7 +52,7 @@ export function RecurringChecklist({ checklist, onOpenReceipts }: { readonly che
       <View style={s.items}>{open.map(row)}</View>
       {done.length > 0 ? (
         <Pressable accessibilityRole="button" aria-expanded={doneOpen} onPress={() => setDoneOpen((v) => !v)} style={s.lineHead} testID={`verlauf-wiederkehrend-${year}-erledigt`}>
-          <Text style={s.muted}>{`${doneOpen ? '▾' : '▸'} ${tr('verlauf.wiederkehrend.erledigtZahl', { count: done.length })}`}</Text>
+          <DisclosureLabel open={doneOpen} style={s.muted}>{tr('verlauf.wiederkehrend.erledigtZahl', { count: done.length })}</DisclosureLabel>
         </Pressable>
       ) : null}
       {doneOpen ? <View style={s.itemsPlain}>{done.map(row)}</View> : null}

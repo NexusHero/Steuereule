@@ -9,6 +9,7 @@ import { useTheme, type UiTheme, controlLine } from '@steuereule/ui'
 import type { AdvisorChatModelRefDto, AdvisorDepthProfileDto, AdvisorModelOptionDto, AdvisorModelsDto } from '@steuereule/api-client'
 import { APP_NS } from '../../../i18n/resources'
 import { pillStyles } from './pillStyles'
+import { StrokeIcon } from '../../../icons/StrokeIcon'
 
 const sameModel = (a: AdvisorChatModelRefDto | null | undefined, b: AdvisorChatModelRefDto | null | undefined) =>
   a != null && b != null && a.provider === b.provider && a.model === b.model
@@ -83,7 +84,10 @@ export function ModelPicker({ models, picked, onPick, disabled = false }: ModelP
         style={[styles.pill, open && styles.pillOn]}
         testID="advisor-model-picker"
       >
-        <Text style={[styles.label, open && styles.labelOn]} numberOfLines={1}>{`${current.label} ▾`}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.s1 }}>
+          <Text style={[styles.label, open && styles.labelOn]} numberOfLines={1}>{current.label}</Text>
+          <StrokeIcon name={open ? 'chevronUp' : 'chevronDown'} size={14} color={t.color.tinte2} />
+        </View>
       </Pressable>
       {open ? (
         <View style={styles.menu} testID="advisor-model-menu">
@@ -114,6 +118,8 @@ export function ModelPicker({ models, picked, onPick, disabled = false }: ModelP
                       key={`${m.provider}:${m.model}`}
                       accessibilityRole="menuitem"
                       accessibilityState={{ selected: chosen }}
+                      // react-native-web writes nothing for accessibilityState: the check is drawn, so say it.
+                      aria-selected={chosen}
                       onPress={() => {
                         close()
                         onPick(isStandard ? null : { provider: m.provider, model: m.model })
@@ -121,7 +127,10 @@ export function ModelPicker({ models, picked, onPick, disabled = false }: ModelP
                       style={[styles.option, chosen && styles.optionOn]}
                       testID={`advisor-model-option-${m.provider}:${m.model}`}
                     >
-                      <Text style={styles.optionTitle}>{`${isStandard ? tr('advisor.chat.model.standard', { model: m.label }) : m.label}${chosen ? ' ✓' : ''}`}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.s1 }}>
+                        <Text style={styles.optionTitle}>{isStandard ? tr('advisor.chat.model.standard', { model: m.label }) : m.label}</Text>
+                        {chosen ? <StrokeIcon name="check" size={14} strokeWidth={2.5} color={t.color.tinte} /> : null}
+                      </View>
                       {isStandard ? <Text style={styles.optionCost}>{tr('advisor.chat.model.reference')}</Text> : measured ? <Text style={styles.optionCost}>{depthCostText(profile, tr, i18n.language)}</Text> : null}
                     </Pressable>
                   )

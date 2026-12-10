@@ -217,7 +217,7 @@ function LstbFieldEditor({
           placeholder={tr('lstb.feld.placeholder')}
           onSubmit={commit}
           onBlur={commit}
-          accessibilityLabel={`${label} (${tr('lstb.feld.placeholder')})`}
+          accessibilityLabel={`${label} (${tr('lstb.feld.einheit')})`}
           {...(testID ? { testID } : {})}
         />
         {stagedDraft === null && (

@@ -3,7 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { runningTaxYear } from '../../config/taxYear'
 import { usePlausibility } from '../../screens/plausibility/usePlausibility'
 import { useSubmissionGate } from '../SubmissionGateContext'
-import type { RootStackParamList } from '../routes'
+import type { CockpitStackParamList } from '../routes'
 
 export type PrintoutGate = 'invalid-year' | 'loading' | 'blocked' | 'open'
 
@@ -12,7 +12,7 @@ export type PrintoutGate = 'invalid-year' | 'loading' | 'blocked' | 'open'
  * an unconfirmed notice or a failed check goes to the Abgabe of that year, which says why. Only `open` may show
  * the printout.
  */
-export function usePrintoutGate(year: number, navigation: NativeStackNavigationProp<RootStackParamList, 'Printout'>): PrintoutGate {
+export function usePrintoutGate(year: number, navigation: NativeStackNavigationProp<CockpitStackParamList, 'Printout'>): PrintoutGate {
   const validYear = Number.isInteger(year)
   const plausibility = usePlausibility(validYear ? year : runningTaxYear(), { enabled: validYear })
   const { areNoticesConfirmed } = useSubmissionGate()
@@ -25,14 +25,11 @@ export function usePrintoutGate(year: number, navigation: NativeStackNavigationP
 
   useEffect(() => {
     if (!validYear) {
-      navigation.replace('App')
+      navigation.replace('CockpitHome')
       return
     }
     if (gateBlocked) {
-      navigation.replace('App', {
-        screen: 'Cockpit',
-        params: { screen: 'Submission', params: { year } },
-      })
+      navigation.replace('Submission', { year })
     }
   }, [validYear, gateBlocked, year, navigation])
 

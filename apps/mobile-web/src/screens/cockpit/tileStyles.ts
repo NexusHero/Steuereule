@@ -10,7 +10,8 @@ export function tileStyles(t: UiTheme) {
     width: '100%',
   }
   const tileWrapNarrow: ViewStyle = { width: '100%' }
-  const tileWrapWide: ViewStyle = { flexBasis: 260, flexGrow: 1 }
+  // The grid (EvenGrid) sets the width of a cell; the tile fills it.
+  const tileWrapWide: ViewStyle = { width: '100%' }
   // Tiles sit flat on the ground — the screen's one hard shadow belongs to its primary action.
   const card: ViewStyle = {
     marginBottom: 0,
@@ -18,15 +19,14 @@ export function tileStyles(t: UiTheme) {
     // tinte-2 (6:1) keeps a tappable tile recognisable — linie-weich is only ~1.3:1 (WCAG 1.4.11).
     borderColor: t.color.tinte2,
   }
+  // One frame for every tappable tile and row list of the Cockpit: tinte-2, as above. A lighter frame on some
+  // tiles only made two border systems side by side (design audit #682).
   const cardDone: ViewStyle = {
     paddingVertical: t.space.s3,
     paddingHorizontal: t.space.s4,
-    borderColor: t.color.linie,
     opacity: 0.92,
   }
-  const cardActive: ViewStyle = {
-    borderColor: t.color.linie,
-  }
+  const cardActive: ViewStyle = {}
   const tileHeaderRow: ViewStyle = {
     flexDirection: 'row',
     justifyContent: 'space-between',

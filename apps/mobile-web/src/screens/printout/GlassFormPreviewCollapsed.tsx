@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Card, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './GlassFormPreviewStyles'
+import { DisclosureLabel } from '../shared/Glyphs'
 
 export function GlassFormPreviewCollapsed({ onOpen }: { readonly onOpen: () => void }) {
   const t = useTheme()
@@ -27,9 +28,9 @@ export function GlassFormPreviewCollapsed({ onOpen }: { readonly onOpen: () => v
           style={styles.toggleButton}
           testID="glass-form-preview-toggle"
         >
-          <Text style={styles.toggleButtonText}>
+          <DisclosureLabel open={false} style={styles.toggleButtonText}>
             {tr('ausdruck.glasErklaerung.oeffnen')}
-          </Text>
+          </DisclosureLabel>
         </Pressable>
       </View>
     </Card>

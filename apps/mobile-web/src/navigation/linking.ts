@@ -34,6 +34,8 @@ const cockpitScreens: NonNullable<PathConfig<CockpitStackParamList>['screens']> 
   Partner: { path: 'steuerjahr/:year/partner/:area', parse: { year: Number } },
   Strom: { path: 'steuerjahr/:year/strom/:step', parse: { year: Number } },
   Business: { path: 'steuerjahr/:year/selbststaendig/:page?', parse: { year: Number } },
+  Printout: 'steuerjahr/:year/ausdruck',
+  Confirmation: 'steuerjahr/:year/bestaetigung',
 }
 
 const profileScreens: NonNullable<PathConfig<ProfileStackParamList>['screens']> = {
@@ -84,8 +86,6 @@ const rootScreens: Record<keyof RootStackParamList, unknown> = {
   App: appConfig,
   Device: 'device',
   Legal: 'rechtliches/:page',
-  Printout: 'app/steuerjahr/:year/ausdruck',
-  Confirmation: 'app/steuerjahr/:year/bestaetigung',
   PasswordReset: 'passwort-zuruecksetzen',
   OauthConsent: 'oauth/consent',
   ReminderUnsubscribe: 'erinnerungen/abmelden',

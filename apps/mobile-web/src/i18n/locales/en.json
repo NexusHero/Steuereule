@@ -40,7 +40,7 @@
     },
     "socialFailed": "Signing in with the provider did not work or was cancelled. Try again or sign in with e-mail and password.",
     "verified": {
-      "heading": "E-mail confirmed ✓",
+      "heading": "E-mail confirmed",
       "body": "Sign in now. We keep what you entered as a guest in this browser."
     },
     "verifyFailed": {
@@ -75,7 +75,7 @@
       "knapp": "Expires in {{time}}",
       "remaining": "{{time}} left",
       "copy": "Copy",
-      "copied": "✓ Copied",
+      "copied": "Copied",
       "approved": {
         "heading": "Signed in.",
         "body": "Approved from your phone."
@@ -105,7 +105,7 @@
       "export": "Export your data first"
     },
     "verifiedBanner": {
-      "heading": "Email verified ✓"
+      "heading": "Email verified"
     }
   },
   "passwortReset": {
@@ -136,7 +136,7 @@
       "invalidHeading": "This link is no longer valid.",
       "invalidBody": "The link has expired or was already used. Request a new one.",
       "requestNew": "Request a new link",
-      "successHeading": "Password changed ✓",
+      "successHeading": "Password changed",
       "successBody": "You can now sign in with the new password.",
       "toLogin": "Go to sign-in"
     }
@@ -156,7 +156,7 @@
     "errPass": "At least 12 characters for the password.",
     "success": {
       "heading": "Check your inbox.",
-      "cta": "Continue to onboarding →",
+      "cta": "Continue to your questions",
       "secondFactor": "After your first sign-in you set up an authenticator app; every account has one. From then on signing in with your password also asks for a code, and a stolen password alone is not enough to get at your tax data. You can find it later under Profile → Security."
     },
     "legal": {
@@ -298,7 +298,6 @@
     "loading": "Loading your profile …",
     "namePlaceholder": "No name on file",
     "emptyNote": "No tax ID on file",
-    "cardLabel": "Your details",
     "edit": "Edit",
     "editHeading": "Edit details",
     "firstNameLabel": "First name",
@@ -399,7 +398,7 @@
     },
     "assistenten": {
       "heading": "Connected assistants",
-      "subheading": "Your AI assistant (Claude, Gemini, etc.) connects via MCP. All entries remain unconfirmed until reviewed by you.",
+      "subheading": "Your own AI assistant (Claude, Gemini, etc.) can connect to SteuerEule. All entries remain unconfirmed until you review them in the app.",
       "loading": "Loading assistants …",
       "empty": "No assistants connected.",
       "connectedSince": "Connected since",
@@ -412,7 +411,7 @@
       "keineRechte": "none",
       "ziel": "Access goes to",
       "zielUnbekannt": "unknown",
-      "serverAdresseHinweis": "Enter this server address in your assistant when you add an MCP server (connector) there:",
+      "serverAdresseHinweis": "Enter this address in your assistant where it offers new connections:",
       "verbinden": {
         "oeffnen": "Connect an assistant",
         "welcher": "Which assistant do you want to connect?",
@@ -428,15 +427,14 @@
         "errName": "Please give the assistant a name.",
         "errRedirect": "The redirect URI must start with https:// or point to this machine (http://localhost or http://127.0.0.1).",
         "errGeneric": "The assistant could not be created. Please try again.",
-        "fertig": "The access is created. Enter these two values in your assistant when you add an MCP server (connector) there:",
+        "fertig": "The access is created. Enter these two values in your assistant where it offers new connections:",
         "serverAdresse": "Server address",
         "clientId": "OAuth client ID",
         "fertigHinweis": "There is no password or client secret. The assistant then opens this app and you grant it access. Only then does it appear here as connected."
       }
     },
     "arbeitgeber": {
-      "titel": "Employers",
-      "leer": "None recorded yet"
+      "titel": "Employers"
     },
     "belegabruf": {
       "titel": "Documents from the tax office",
@@ -463,7 +461,8 @@
       "codePlatzhalter": "XXXXX-XXXXX",
       "benachrichtigungTitel": "E-mail on new reports",
       "benachrichtigungBeschreibung": "Once the retrieval is set up, SteuerEule asks the tax office every week from February. When something new arrives you get an e-mail that names only the tax years, no amounts."
-    }
+    },
+    "heading": "Profile"
   },
   "sicherheit": {
     "changePassword": {
@@ -473,7 +472,7 @@
       "next": "New password",
       "repeat": "Repeat new password",
       "submit": "Change password",
-      "done": "Password changed ✓ Other devices and assistants are signed out.",
+      "done": "Password changed. Other devices and assistants are signed out.",
       "errTooShort": "At least 12 characters for the new password.",
       "errMismatch": "The two new passwords do not match.",
       "errWrong": "The current password is not correct."
@@ -706,7 +705,7 @@
       "eingabeLabel": "Direct input {{label}}",
       "inlineLabel": "Edit form field {{field}}",
       "platzhalter": "Whole amount in {{unit}}",
-      "speichern": "✓ Save directly",
+      "speichern": "Save directly",
       "speichert": "Saving the change to your tax return …",
       "gespeichert": "Saved.",
       "geleert": "Value removed, the field is open again.",
@@ -1192,11 +1191,11 @@
           "kz339": "Optional and supplementary cover (foreign)"
         }
       },
-      "titel": "Glass return: official form preview",
+      "titel": "Official form preview",
       "untertitel": "Shows which line of which form holds your details.",
-      "oeffnen": "View form lines ▼",
+      "oeffnen": "View form lines",
       "leer": "No form lines filled yet. As soon as you enter details in the flow, the forms or via the owl, they appear here.",
-      "schliessen": "Collapse ▲",
+      "schliessen": "Collapse",
       "vordruck": {
         "est1a": {
           "adresse": "Residence & taxpayer (person A)",
@@ -1334,7 +1333,7 @@
     "wohnort": "Town",
     "beruf": "Occupation",
     "religion": "Religion on 31 Dec",
-    "religionHinweis": "Needed for church tax. If you belong to no church: “none”.",
+    "religionHinweis": "Needed for church tax. If you belong to no church: “None”.",
     "religionPartner": "Partner’s religion (for church tax)",
     "einwilligungPartner": "My partner consents to SteuerEule storing their religious affiliation for the tax return (Art. 9 GDPR). Withdraw at any time by deleting it.",
     "einwilligungFehlt": "Without consent we cannot store your partner’s religion.",
@@ -1364,34 +1363,33 @@
       "einladungErstellen": "Create an invitation code for your partner"
     },
     "ungespeichertZurueck": "Your changes are not saved yet. Tap “Save” – or go back again to discard them.",
-    "fehlendHinweis": "{{anzahl}} details still missing for the printout.",
     "vollstaendig": "Everything there for the printout.",
     "saveError": {
       "validation": "Check your entries, such as date, postcode or IBAN.",
       "network": "Saving failed. Check your connection."
     },
     "familienstaende": {
-      "ledig": "single",
-      "verheiratet": "married / civil partnership",
-      "verwitwet": "widowed",
-      "geschieden": "divorced",
-      "dauernd-getrennt": "permanently separated"
+      "ledig": "Single",
+      "verheiratet": "Married / registered partnership",
+      "verwitwet": "Widowed",
+      "geschieden": "Divorced",
+      "dauernd-getrennt": "Permanently separated"
     },
     "religionen": {
-      "VD": "none",
+      "VD": "None",
       "EV": "Protestant",
       "RK": "Roman Catholic",
       "AK": "Old Catholic",
-      "FA": "Free Religious Comm. Alzey",
-      "FB": "Free Religious Comm. Baden",
-      "FG": "Free Religious Comm. Palatinate",
-      "FM": "Free Religious Comm. Mainz",
-      "FS": "Free Religious Comm. Offenbach",
-      "IB": "Jewish Comm. Baden",
+      "FA": "Free Religious Community Alzey",
+      "FB": "Free Religious State Community Baden",
+      "FG": "Free Religious State Community Palatinate",
+      "FM": "Free Religious Community Mainz",
+      "FS": "Free Religious Community Offenbach",
+      "IB": "Jewish Religious Community Baden",
       "IL": "Jewish cult tax Hesse",
       "IS": "Jewish confession tax Bavaria",
-      "IW": "Jewish Comm. Württemberg",
-      "JD": "Jewish cult tax NRW",
+      "IW": "Jewish Religious Community Württemberg",
+      "JD": "Jewish cult tax North Rhine-Westphalia",
       "JH": "Jewish cult tax Hamburg"
     },
     "ohneReligion": "Saved – except the religion: your consent is still missing for it.",
@@ -1434,7 +1432,16 @@
     "arbeitgeber": {
       "titel": "Employers",
       "hinweis": "From your Swiss salary certificates. You can change them in that year's salary certificate; there we also suggest them for the next year."
-    }
+    },
+    "religionAndere": "Other …",
+    "abschnitt": {
+      "person": "About you",
+      "adresse": "Address",
+      "familie": "Family and religion",
+      "bank": "Refund and tax office"
+    },
+    "fehlendHinweis_one": "This form still lacks {{count}} detail for the printout.",
+    "fehlendHinweis_other": "This form still lacks {{count}} details for the printout."
   },
   "rechtliches": {
     "back": "Back",
@@ -1768,14 +1775,15 @@
       "loadError": "The lines could not be loaded."
     },
     "feld": {
-      "placeholder": "Whole euros",
+      "placeholder": "e.g. 1250",
       "placeholderCent": "Euro and cents, e.g. 123.45",
-      "unklar": "I cannot read it"
+      "unklar": "I cannot read it",
+      "einheit": "Whole euros"
     },
     "zustand": {
       "unvollstaendig": "Still {{offen}} open, {{unklar}} unreadable.",
       "widerspruch": "This doesn't add up:",
-      "vollstaendig": "All entered ✓"
+      "vollstaendig": "All entered"
     },
     "widerspruch": {
       "lohnsteuer-uebersteigt-brutto": "The withheld income tax exceeds the gross pay.",
@@ -1814,7 +1822,7 @@
       },
       "field": {
         "confirm": "Confirm value",
-        "confirmed": "Confirmed ✓",
+        "confirmed": "Confirmed",
         "ruleLabel": "LStB scan",
         "calculationTerm": "Line {{line}} ({{amount}})",
         "reason": {
@@ -2097,7 +2105,7 @@
     "conflict": "Your answer didn't match what was saved. We've updated your progress.",
     "antwortZurueck": "Your answer was not saved, so the question is shown again.",
     "progress": "Question {{done}} of {{total}}",
-    "amountPlaceholder": "Whole euros",
+    "amountPlaceholder": "e.g. 1250",
     "amountLater": "Enter amount later",
     "weiter": "Continue",
     "questions": {
@@ -2180,7 +2188,8 @@
       "V/III": "V/III (me in V)",
       "IV/IV": "IV/IV",
       "IV/IV mit Faktor": "IV/IV with factor"
-    }
+    },
+    "amountEinheit": "Whole euros"
   },
   "strom": {
     "laden": "One moment …",
@@ -2413,7 +2422,7 @@
       "retry": "Try again"
     },
     "heading": "Prepare submission",
-    "schrittPlausibilitaet": "1. Pre-filing check",
+    "schrittPlausibilitaet": "Check before filing",
     "plausibilitaetOk": "No contradictions, nothing open.",
     "widerspruchBlockiert": "These items must be resolved before filing:",
     "hinweisPruefen": "Please review:",
@@ -2450,14 +2459,16 @@
       "werbungskosten-uebersteigt-einnahmen": "Your work-related expenses exceed your income.",
       "betrag-spaeter": "At least one amount is still marked to be entered later."
     },
-    "ausdruckOffen_one": "1 detail is still missing for the printout (e.g. address or IBAN).",
-    "ausdruckOffen_other": "{{count}} details are still missing for the printout (e.g. address or IBAN).",
+    "ausdruckOffen_one": "1 detail is still missing for the printout.",
+    "ausdruckOffen_other": "{{count}} details are still missing for the printout.",
     "ibanHinweis": "An IBAN is missing. A payment needs none; should it become a refund, enter it in “Angaben für die Erklärung”.",
     "belegabruf": {
       "titel": "Differences from the tax office's reports",
       "zeile": "{{feld}}: entered {{eingetragen}}, reported {{gemeldet}}.",
       "hinweis": "This does not hold up the printout. Check which value is right; the tax office compares with its reports."
-    }
+    },
+    "ausdruckOffenListe_one": "1 detail is still missing for the printout: {{liste}}.",
+    "ausdruckOffenListe_other": "{{count}} details are still missing for the printout: {{liste}}."
   },
   "cockpit": {
     "appbarTitle": "Tax year",
@@ -2665,7 +2676,8 @@
         "kein-grenzgaenger": "More than 60 days without return, or living in Switzerland: the Swiss wage is then tax-free in Germany and only raises the rate. We do not estimate that yet.",
         "jahr-ohne-tarif": "We do not have a tax tariff for this year yet.",
         "unbekannt": "We will calculate the refund in a later step."
-      }
+      },
+      "mitKonto": "We calculate the estimate as soon as you have a free account."
     },
     "checkBescheid": "Review assessment",
     "checkKapital": "Capital & portfolio",
@@ -2691,13 +2703,13 @@
       "pruefen": "Review & confirm"
     },
     "euleBanner": {
-      "applied_one": "✓ 1 change applied by your Owl",
-      "applied_other": "✓ {{count}} changes applied by your Owl",
+      "applied_one": "1 change applied by your Owl",
+      "applied_other": "{{count}} changes applied by your Owl",
       "effect": "+{{betrag}} expected effect",
-      "dismiss": "✕ Dismiss",
+      "dismiss": "Dismiss",
       "provenanceReceiptOwl": "Receipt + Owl",
       "provenanceOwl": "From Owl",
-      "provenanceUser": "✓ Entered by you"
+      "provenanceUser": "Entered by you"
     },
     "fortschritt_one": "{{erledigt}} of {{count}} step done",
     "fortschritt_other": "{{erledigt}} of {{count}} steps done",
@@ -2991,8 +3003,9 @@
       "erstattung": "Refund / additional payment"
     },
     "feld": {
-      "placeholder": "Whole euros",
-      "unklar": "I cannot read it"
+      "placeholder": "e.g. 1250",
+      "unklar": "I cannot read it",
+      "einheit": "Whole euros"
     },
     "datum": {
       "label": "Assessment date (DD.MM.YYYY)"
@@ -3005,7 +3018,7 @@
     },
     "abgleich": {
       "heading": "Comparison with your calculation",
-      "stimmt": "Everything matches ✓",
+      "stimmt": "Everything matches",
       "unvollstaendig": "Honest: your calculation is not complete yet — the comparison is provisional.",
       "zeile": "Assessment: {{bescheid}} · calculated: {{berechnet}}"
     },
@@ -3203,8 +3216,8 @@
     "pflichtfeld": "Required",
     "offenePflichtangaben_one": "! {{count}} required entry is still missing",
     "offenePflichtangaben_other": "! {{count}} required entries are still missing",
-    "offeneAusblenden": "Hide ▲",
-    "offeneZeigen": "Which ones? ▼"
+    "offeneAusblenden": "Hide",
+    "offeneZeigen": "Which ones?"
   },
   "kinder": {
     "anbieterVoll": "No more fits the line of the form. Shorten the address, for example (street and town are enough).",
@@ -3442,7 +3455,7 @@
         "title": "The Owl",
         "privacyAria": "Show the privacy note",
         "privacyTitle": "How the owl protects your data",
-        "privacyBody": "What you write, and figures from your file such as gross wage or working days, go to a language model. Without your consent “Owl and personal data” we first remove names, tax IDs, IBANs, e-mail addresses and phone numbers; with consent they are sent too. The conversation is stored encrypted. Without turbo mode you apply every change yourself; with turbo mode the owl applies them and you can undo each one.",
+        "privacyBody": "What you write, and figures from your file such as gross wage or working days, go to a language model. Without your consent “Owl and personal data” we first remove names, tax IDs, IBANs, e-mail addresses and phone numbers; with consent they are sent too. The conversation is stored encrypted. With “Apply directly” off you apply every change yourself; with it on the owl applies them and you can undo each one.",
         "privacyClose": "Close",
         "hints_one": "{{count}} hint",
         "hints_other": "{{count}} hints",
@@ -3461,14 +3474,17 @@
         "settingsClose": "Close",
         "legalStatus": "Answers name their legal basis · Legal status {{date}}",
         "panelTitle": "Workbench",
-        "panelClose": "Close the workbench"
+        "panelClose": "Close the workbench",
+        "privacyLabel": "Privacy",
+        "hintsLabel": "Hints",
+        "settingsLabel": "Settings"
       },
       "draftStageTitle": "Staged changes ({{count}})",
-      "applyAll": "✓ Apply {{count}} changes",
+      "applyAll": "Apply {{count}} changes",
       "resize": "Change width: {{panel}}",
       "resizeSidebar": "Conversations and notes",
       "resizeWorkbench": "Workbench",
-      "applyOne": "✓ Apply change",
+      "applyOne": "Apply change",
       "chooseAlternative": "Apply this option",
       "alternativesHint": "Pick one of the ways. Both together do not work.",
       "applying": "Applying …",
@@ -3487,7 +3503,7 @@
       "provenanceOwlDraft": "Owl draft",
       "receiptInInbox": "The original is kept in your documents →",
       "tabDrafts": "Drafts & hints",
-      "tabForms": "Glass return",
+      "tabForms": "Forms",
       "session": {
         "none": "Nothing applied in this session yet. Ask the Eule a question or upload a receipt.",
         "done": "Done in this session: {{applied}}{{details}}. Still open: {{drafts}} and {{hints}}.",
@@ -3498,12 +3514,12 @@
         "hints_one": "{{count}} hint",
         "hints_other": "{{count}} hints"
       },
-      "appliedLogTitle": "✓ Change log ({{count}} applied)",
-      "appliedBadge": "✓ Applied",
-      "undo": "↩ Undo"
+      "appliedLogTitle": "Change log ({{count}} applied)",
+      "appliedBadge": "Applied",
+      "undo": "Undo"
     },
-    "safePath": "✓ Safer route",
-    "riskyPath": "⚠ Riskier route"
+    "safePath": "Safer route",
+    "riskyPath": "Riskier route"
   },
   "advisor": {
     "dictation": {
@@ -3525,13 +3541,14 @@
     "plan": {
       "heading": "The Owl’s plan",
       "summary": "{{count}} of {{total}} steps done",
-      "summaryAll": "{{count}} steps done",
       "status": {
         "offen": "open",
         "laeuft": "running",
         "erledigt": "done",
         "abgebrochen": "stopped"
-      }
+      },
+      "summaryAll_one": "{{count}} step done",
+      "summaryAll_other": "{{count}} steps done"
     },
     "conversation": {
       "openAria": "Talk to the owl",
@@ -3566,7 +3583,7 @@
       "inputPlaceholderShort": "Ask your owl …",
       "sendButton": "Ask",
       "thinking": "Owl is checking your tax file & legal sections …",
-      "stopButton": "■ Stop",
+      "stopButton": "Stop",
       "stopAria": "Stop the answer",
       "aborted": "stopped",
       "retry": "Ask again",
@@ -3618,9 +3635,9 @@
       "failed": "not finished",
       "emptyTitle": "What can the owl help with?",
       "skills": {
-        "label": "Skills",
-        "aria": "Owl skills",
-        "title": "Skills",
+        "label": "Ways of working",
+        "aria": "The owl's ways of working",
+        "title": "Ways of working",
         "help": "A way of working for the owl that you switch on and off. It changes how she asks, not what she may enter. In the chat, /grill-me starts the advisor interview too.",
         "unknownCommand": "There is no command /{{command}}. Available: {{commands}}",
         "on": "On",
@@ -3640,12 +3657,12 @@
         "submit": "Send answers"
       },
       "turbo": {
-        "label": "Turbo",
-        "aria": "Turbo mode",
+        "label": "Apply directly",
+        "aria": "Apply changes directly",
         "hintOff": "Off: the owl prepares changes and waits for your click.",
         "hintOn": "On: the owl applies changes at once and describes them. Each can be undone.",
-        "summary_one": "Turbo: the owl applied {{count}} change directly. You can undo it on its card.",
-        "summary_other": "Turbo: the owl applied {{count}} changes directly. You can undo each on its card."
+        "summary_one": "The owl applied {{count}} change directly. You can undo it on its card.",
+        "summary_other": "The owl applied {{count}} changes directly. You can undo each on its card."
       },
       "thought": {
         "heading": "Thought",
@@ -3687,7 +3704,7 @@
       "basisMode": "Basic mode: the AI is unavailable right now, this answer comes from the Owl’s fixed rules.",
       "choicesCaption": "Choose a quick reply:",
       "legalSourceCloseAria": "Close legal source",
-      "legalSourceClose": "✕ Close",
+      "legalSourceClose": "Close",
       "legalStatus": "Legal status: {{date}}",
       "legalStatusDate": "{{paragraph}} · Legal status {{date}}",
       "officialLawLink": "Official legal text ↗",
@@ -3704,7 +3721,7 @@
       "forYou": "for you",
       "personBFallback": "Person B",
       "refundSimulation": "Refund (simulation):",
-      "appliedBadge": "✓ Applied & confirmed (SteuerEule)",
+      "appliedBadge": "Applied & confirmed (SteuerEule)",
       "supersededBadge": "Superseded by newer draft",
       "dismissedBadge": "Dismissed",
       "pauschbetragBadge": "Within €1,230 lump sum",
@@ -3767,7 +3784,8 @@
         "tooShort": "The conversation is still too short to summarise.",
         "failed": "Summarising did not work. Please try again.",
         "divider": "Earlier conversation summarised",
-        "dividerHelp": "From here on the owl reads this summary instead of the messages above:"
+        "dividerHelp": "From here on the owl reads this summary instead of the messages above:",
+        "figure": "{{percent}} %"
       },
       "situation": {
         "title": "Our situation",
@@ -3852,11 +3870,11 @@
       "receiptCancel": "Cancel",
       "parsingReceipt": "Checking receipt …",
       "undoAria": "Undo",
-      "undoButton": "↩ Undo",
+      "undoButton": "Undo",
       "dismissButton": "Discard",
       "dismissAria": "Discard draft",
-      "applyNow": "✓ Apply now",
-      "applyAgain": "✓ Apply again",
+      "applyNow": "Apply now",
+      "applyAgain": "Apply again",
       "storedReceipts": {
         "toggle": "Choose from your documents",
         "empty": "There is no file in your documents yet.",
@@ -3907,7 +3925,7 @@
       "titel": "The history needs an account",
       "text": "The history compares your tax years. For that SteuerEule has to store them.",
       "registrieren": "Create account",
-      "anmelden": "Sign in"
+      "anmelden": "Log in"
     },
     "leer": {
       "titel": "No tax year yet",
@@ -3919,8 +3937,8 @@
       "jahr": "Year",
       "stand": "Status",
       "stufe": "Tier",
-      "erklaert": "declared",
-      "lautBescheid": "assessed",
+      "erklaert": "Declared",
+      "lautBescheid": "Per assessment",
       "erstattung": "Refund",
       "differenz": "Difference",
       "nettoQuote": "Net share"
@@ -4145,7 +4163,7 @@
       "lstbText": "The same flow as in the Receipts tab; the owl reads gross pay and deductions.",
       "lstbCta": "Upload",
       "summe": "Total",
-      "lautBescheid": "assessed",
+      "lautBescheid": "Per assessment",
       "ohneAufteilung": "The assessment gives only the total, not the parts.",
       "pauschbetrag": "Lump sum {{jahr}}",
       "pauschbetragZwei": "Lump sum {{jahr}} (2×)",
@@ -4378,7 +4396,7 @@
       "eingetragen": "{{jahr}} entered {{was}}",
       "uebernommen": "taken from a receipt",
       "vorschlag": "a suggestion from a receipt waits",
-      "gekuerzt": "⚠ cut in {{jahre}}",
+      "gekuerzt": "cut in {{jahre}}",
       "belege": "Upload receipts",
       "a11y": "{{label}}, {{stand}}: {{text}}",
       "erledigtZahl_one": "{{count}} done",
@@ -5157,8 +5175,8 @@
       "soll": "Debit",
       "haben": "Credit",
       "buchen": "Book",
-      "gebucht": "✓ Booked",
-      "stornieren": "↩ Reverse"
+      "gebucht": "Booked",
+      "stornieren": "Reverse"
     },
     "person": {
       "A": "Me",
@@ -5650,8 +5668,8 @@
         "beispiel": "Example: Overnight business trips or staying in Switzerland count; vacation, illness, or home office days in Germany do not."
       }
     },
-    "toggle": "ⓘ What does this mean?",
-    "toggleOffen": "ⓘ What does this mean? ▲"
+    "toggle": "What does this mean?",
+    "toggleOffen": "What does this mean?"
   },
   "dokumentTitel": {
     "Splash": "SteuerEule",
@@ -5951,5 +5969,19 @@
       "hebel_other": "{{jahr}}: {{count}} points can still lower your tax before the year ends.",
       "oeffnen": "Open the preview"
     }
+  },
+  "ausdruckFeld": {
+    "name": "surname",
+    "vorname": "first name",
+    "steuerId": "tax ID",
+    "geburtsdatum": "date of birth",
+    "strasse": "street",
+    "hausnummer": "house number",
+    "plz": "postcode",
+    "wohnort": "town",
+    "religion": "religion",
+    "familienstand": "marital status",
+    "iban": "IBAN",
+    "finanzamt": "tax office"
   }
 }

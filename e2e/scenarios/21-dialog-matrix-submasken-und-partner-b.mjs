@@ -73,11 +73,12 @@ export async function runScenario21(browser, webOrigin, sql) {
   // while leaving street/iban empty so PrintoutScreen still shows ausdruck-angaben-ergaenzen.
   await saveMasterData(page, 'Scenario 21')
 
-  // Open partner-lstb -> click Back -> reopen partner-lstb -> save
+  // Open partner-lstb -> close the sheet -> reopen partner-lstb -> save
   await page.locator('[data-testid="partner-lstb"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="partner-lstb"]').click()
   await page.locator('[data-testid="lstb-bruttoarbeitslohn"]').waitFor({ state: 'visible', timeout: 10_000 })
-  await page.getByLabel('Zurück').click()
+  // Inside the sheet „Schließen“ is the one way out; it leads back to the Stammdaten it came from (design audit #682).
+  await page.locator('[data-testid="sheet-schliessen"]').click()
   await page.locator('[data-testid="partner-lstb"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="partner-lstb"]').click()
   await page.locator('[data-testid="lstb-bruttoarbeitslohn"]').fill('42000')
@@ -85,11 +86,11 @@ export async function runScenario21(browser, webOrigin, sql) {
   await page.locator('[data-testid="lstb-sozialversicherung"]').fill('8400')
   await page.locator('[data-testid="lstb-weiter"]').click()
 
-  // Open partner-arbeitsweg -> click Back -> reopen partner-arbeitsweg -> save
+  // Open partner-arbeitsweg -> close the sheet -> reopen partner-arbeitsweg -> save
   await page.locator('[data-testid="partner-arbeitsweg"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="partner-arbeitsweg"]').click()
   await page.locator('[data-testid="arbeitstage-km"]').waitFor({ state: 'visible', timeout: 10_000 })
-  await page.getByLabel('Zurück').click()
+  await page.locator('[data-testid="sheet-schliessen"]').click()
   await page.locator('[data-testid="partner-arbeitsweg"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="partner-arbeitsweg"]').click()
   await page.locator('[data-testid="arbeitstage-km"]').fill('8')

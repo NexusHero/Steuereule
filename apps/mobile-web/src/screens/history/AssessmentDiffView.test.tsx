@@ -76,18 +76,19 @@ describe('AssessmentDiffView — the receipt', () => {
   it('marks a line the next year declared the same again, and opens it to the values, the short reason and the warning', () => {
     renderYearPage2024()
     const home = screen.getByTestId('abgleich-zeile-homeofficeA')
-    expect(readable(home).trim()).toBe('− Homeoffice-Pauschale ⚠ 56 €')
+    expect(readable(home).trim()).toBe('− Homeoffice-Pauschale 56 €')
+    expect(within(home).getByTestId(/-wieder-homeofficeA$/)).toBeTruthy()
     expect(text('abgleich')).not.toMatch(/180 statt 210 Tage|wieder/)
     fireEvent.click(within(home).getByRole('button'))
     const detail = readable(screen.getByTestId('abgleich-detail-homeofficeA'))
     expect(detail).toContain('1.260 → 1.080 · 180 statt 210 Tage')
-    expect(detail).toContain('⚠ 2025 wieder 210 erklärt')
+    expect(detail).toContain('2025 wieder 210 erklärt')
     // Open, the warning is said in words below, so the mark leaves the line.
     expect(readable(within(home).getByRole('button')).trim()).toBe('− Homeoffice-Pauschale 56 €')
     fireEvent.click(within(screen.getByTestId('abgleich-zeile-arbeitsmittelA')).getByRole('button'))
     const work = readable(screen.getByTestId('abgleich-detail-arbeitsmittelA'))
     expect(work).toContain('380 → 260 · Handy nur zu 50 %')
-    expect(work).toContain('⚠ 2025 wieder 520 € erklärt')
+    expect(work).toContain('2025 wieder 520 € erklärt')
   })
 
   it('opens to only the values when no short reason was found, and keeps the quote behind the tap', () => {
@@ -247,7 +248,8 @@ describe('AssessmentDiffView — budget on a phone (the mock’s 2024)', () => {
   it('keeps the same one line on a wide screen: the reason stays behind the tap there too', () => {
     setViewportWidth(1280)
     renderYearPage2024()
-    expect(readable(screen.getByTestId('abgleich-zeile-homeofficeA')).trim()).toBe('− Homeoffice-Pauschale ⚠ 56 €')
+    expect(readable(screen.getByTestId('abgleich-zeile-homeofficeA')).trim()).toBe('− Homeoffice-Pauschale 56 €')
+    expect(screen.getByTestId('abgleich-wieder-homeofficeA')).toBeTruthy()
   })
 })
 

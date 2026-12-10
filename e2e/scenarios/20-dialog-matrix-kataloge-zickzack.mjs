@@ -86,7 +86,9 @@ export async function runScenario20(browser, webOrigin) {
 
   await openTile(page, 'einkuenfte')
   await page.locator('[data-testid="katalog-option-einkuenfte-Nein"]').waitFor({ state: 'visible', timeout: 10_000 })
-  await page.getByLabel('Zurück').click()
+  // On a catalog's first question there is no step to go back to: the sheet's „Schließen“ is the one way out (design audit #682).
+  if (await page.getByLabel('Zurück').count()) throw new Error('the first question of a sheet should offer no second way out beside „Schließen“')
+  await page.locator('[data-testid="sheet-schliessen"]').click()
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 10_000 })
   await page.locator('[data-testid="cockpit-kacheln"]').waitFor({ state: 'visible', timeout: 10_000 })
   await openTile(page, 'einkuenfte')
@@ -169,7 +171,7 @@ export async function runScenario20(browser, webOrigin) {
   await page.locator('[data-testid="katalog-option-riester-art-Mittelbar"]').click()
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 10_000 })
 
-  // --- 5. Bumerang-Bug Check #2: Revisit completed Sonderausgaben & Back from WorkdaysScreen ---
+  // --- 5. Bumerang-Bug Check #2: Revisit completed Sonderausgaben & close the WorkdaysScreen sheet ---
   await page.locator('[data-testid="cockpit-kachel-sonderausgaben-status"]', { hasText: 'Erledigt' }).waitFor({
     state: 'visible',
     timeout: 10_000,
@@ -179,7 +181,8 @@ export async function runScenario20(browser, webOrigin) {
   await page.locator('[data-testid="katalog-option-riester-art-Mittelbar"]').click()
   await openTile(page, 'arbeitsweg')
   await page.locator('[data-testid="arbeitstage-urlaub"]').waitFor({ state: 'visible', timeout: 10_000 })
-  await page.getByLabel('Zurück').click()
+  // The mask sits in a sheet: its „Schließen“ is the one way back to the Cockpit (design audit #682).
+  await page.locator('[data-testid="sheet-schliessen"]').click()
   await page.locator('[data-testid="sheet-schliessen"]').waitFor({ state: 'detached', timeout: 10_000 })
   await page.locator('[data-testid="cockpit-kacheln"]').waitFor({ state: 'visible', timeout: 10_000 })
 

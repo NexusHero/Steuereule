@@ -14,9 +14,9 @@ function press(element: HTMLElement) {
 describe('Chip', () => {
   it('shows a check mark only for the chosen chip', () => {
     const { rerender } = renderUi(<Chip testID="chip">Pendlerpauschale</Chip>)
-    expect(screen.queryByText('✓')).toBeNull()
+    expect(screen.queryByTestId('check-mark')).toBeNull()
     rerender(<Chip testID="chip" active>Pendlerpauschale</Chip>)
-    expect(screen.getByText('✓')).toBeTruthy()
+    expect(screen.getByTestId('check-mark')).toBeTruthy()
   })
 
   it.each(['standard', 'src', 'pro'] as const)('renders the %s variant with its label and reports presses', (variant) => {

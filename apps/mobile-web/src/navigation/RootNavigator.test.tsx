@@ -14,8 +14,6 @@ import { SubmissionGateProvider } from './SubmissionGateContext'
 import { RootNavigator } from './RootNavigator'
 
 vi.mock('./routes/AppRoute', async () => ({ AppRoute: (await import('./stubScreen')).stubScreen('app') }))
-vi.mock('./routes/PrintoutRoute', async () => ({ PrintoutRoute: (await import('./stubScreen')).stubScreen('printout') }))
-vi.mock('./routes/ConfirmationRoute', async () => ({ ConfirmationRoute: (await import('./stubScreen')).stubScreen('confirmation') }))
 vi.mock('./routes/entryRoutes', async (importOriginal) => {
   const { stubScreen } = await import('./stubScreen')
   return {
@@ -27,8 +25,9 @@ vi.mock('./routes/entryRoutes', async (importOriginal) => {
 
 const GATED_ROUTES = [
   { route: 'App', path: '/app', stub: 'stub-app' },
-  { route: 'Printout', path: '/app/steuerjahr/2025/ausdruck', stub: 'stub-printout' },
-  { route: 'Confirmation', path: '/app/steuerjahr/2025/bestaetigung', stub: 'stub-confirmation' },
+  // The printout and „Prüfen & bestätigen“ live in the app shell (#682): their addresses open it, behind its gate.
+  { route: 'Printout', path: '/app/steuerjahr/2025/ausdruck', stub: 'stub-app' },
+  { route: 'Confirmation', path: '/app/steuerjahr/2025/bestaetigung', stub: 'stub-app' },
   { route: 'Device', path: '/device?user_code=K7QX-9F2M', stub: 'stub-device' },
   { route: 'OauthConsent', path: '/oauth/consent?client_id=assistant', stub: 'stub-oauth-consent' },
 ] as const

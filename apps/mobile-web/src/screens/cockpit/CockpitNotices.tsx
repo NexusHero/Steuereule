@@ -8,6 +8,7 @@ import { useOptionalCopilotBridge } from '../advisor/CopilotBridgeProvider'
 import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './CockpitScreen.styles'
 import type { Next } from './cockpitTypes'
+import { DisclosureLabel } from '../shared/Glyphs'
 
 export function MissingMasterDataNotice({ masterData }: { readonly masterData: Next }) {
   const t = useTheme()
@@ -36,9 +37,9 @@ export function MissingMasterDataNotice({ masterData }: { readonly masterData: N
         style={styles.missingToggleRow}
         testID="cockpit-stammdaten-details-toggle"
       >
-        <Text style={styles.missingToggleText}>
-          {`${tr('cockpit.stammdatenFehlendToggle', { anzahl: missing.length })} ${expanded ? '▴' : '▾'}`}
-        </Text>
+        <DisclosureLabel open={expanded} style={styles.missingToggleText}>
+          {tr('cockpit.stammdatenFehlendToggle', { anzahl: missing.length })}
+        </DisclosureLabel>
       </Pressable>
       {expanded ? (
         <View style={styles.missingChipRow} testID="cockpit-stammdaten-missing-list">

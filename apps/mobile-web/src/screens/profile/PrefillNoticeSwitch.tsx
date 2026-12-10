@@ -6,6 +6,7 @@ import { getRemindersControllerGetSettingsQueryKey, useRemindersControllerGetSet
 import { useQueryClient } from '@tanstack/react-query'
 import { APP_NS } from '../../i18n/resources'
 import { useApiFailureMessage } from '../../net/apiFailure'
+import { switchColors } from '../shared/switchColors'
 
 const KIND = 'new-tax-office-reports' as const
 
@@ -53,7 +54,7 @@ export function PrefillNoticeSwitch({ verified }: { readonly verified: boolean }
           value={enabled}
           disabled={!verified || mutation.isPending}
           onValueChange={change}
-          trackColor={{ false: t.color.linieWeich, true: t.color.funke }}
+          trackColor={switchColors(t).trackColor}
           thumbColor={t.color.karte}
         />
       </View>

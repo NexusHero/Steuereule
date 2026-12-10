@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Chip, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './GlassFormPreviewStyles'
+import { DisclosureLabel } from '../shared/Glyphs'
 
 export function GlassFormPreviewHeader({
   hideHeading,
@@ -52,9 +53,9 @@ export function GlassFormPreviewHeader({
             style={styles.toggleButton}
             testID="glass-form-preview-collapse"
           >
-            <Text style={styles.toggleButtonText}>
+            <DisclosureLabel open style={styles.toggleButtonText}>
               {tr('ausdruck.glasErklaerung.schliessen')}
-            </Text>
+            </DisclosureLabel>
           </Pressable>
         ) : null}
       </View>

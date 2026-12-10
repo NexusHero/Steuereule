@@ -7,6 +7,7 @@ import { APP_NS } from '../../../i18n/resources'
 import { storedReceiptFile } from '../../../lib/receipts/storedReceiptFile'
 import { useReceiptInbox } from '../../../lib/receipts/useReceiptInbox'
 import { useApiFailureMessage } from '../../../net/apiFailure'
+import { DisclosureLabel } from '../../shared/Glyphs'
 
 export interface StoredReceiptPickerProps {
   /** Reads the stored original for the owl; resolves when it is done. */
@@ -58,7 +59,7 @@ export function StoredReceiptPicker({ onRead, disabled = false, onOpenReceipts }
         style={styles.toggle}
         testID="advisor-stored-receipts-toggle"
       >
-        <Text style={styles.toggleText}>{`${tr('advisor.chat.storedReceipts.toggle')} ${open ? '▴' : '▾'}`}</Text>
+        <DisclosureLabel open={open} style={styles.toggleText}>{tr('advisor.chat.storedReceipts.toggle')}</DisclosureLabel>
       </Pressable>
       {open ? (
         <View style={styles.list}>

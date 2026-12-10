@@ -115,10 +115,10 @@ export async function run({ page, api, webOrigin, YEAR, tid, visible, fail, call
   await rvConfirm.click()
   await rvConfirm.waitFor({ state: 'detached', timeout: 10_000 }).catch(() => fail(`${ROW}: the confirm button of Zeile 23a should go once pressed`))
   await page.waitForFunction(
-    () => document.querySelector('[data-testid="lstb-scan-lines"]')?.textContent?.includes('Bestätigt ✓'),
+    () => document.querySelector('[data-testid="lstb-scan-lines"]')?.textContent?.includes('Bestätigt'),
     null,
     { timeout: 10_000 },
-  ).catch(() => fail(`${ROW}: the confirmed Zeile 23a should read „Bestätigt ✓“`))
+  ).catch(() => fail(`${ROW}: the confirmed Zeile 23a should read „Bestätigt“`))
   console.log(`[${TAG}] ✅ Row L — „Wert bestätigen“ confirms the yellow Zeile 23a`)
 
   // Whatever else still asks for a check (a field, the employer) is confirmed too, then taken over.

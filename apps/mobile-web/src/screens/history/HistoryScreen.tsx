@@ -14,6 +14,7 @@ import { germanDate, newestFirst, signedEuro } from './historyFormat'
 import { asksFiledElsewhere, eventsByYear } from './historyInsights'
 import { FiledElsewhereQuestion } from './FiledElsewhereQuestion'
 import { declaredAmount, missingShort, urgentFirst, yearAmount, yearStatus } from './historyTimeline'
+import { DisclosureLabel } from '../shared/Glyphs'
 
 export interface HistoryScreenProps {
   readonly isGuest: boolean
@@ -97,7 +98,7 @@ function HistoryLoaded({ data, openYear, onOpenYearDetail, onOpenDevelopment, on
       </View>
       <View style={s.older}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: olderOpen }} onPress={() => setOlderOpen((v) => !v)} style={s.quietLink} testID="verlauf-aeltere">
-          <Text style={s.quietLinkText}>{`${olderOpen ? '▾' : '▸'} ${tr('verlauf.links.aeltere')}`}</Text>
+          <DisclosureLabel open={olderOpen} style={s.quietLinkText}>{tr('verlauf.links.aeltere')}</DisclosureLabel>
         </Pressable>
         {olderOpen ? upload : null}
       </View>
@@ -238,12 +239,13 @@ function EventMarker({ year, phrase }: { readonly year: number; readonly phrase:
 }
 
 /** „Schon abgegeben?“ under a row of a year without data, unless the hero asks it already. */
-function RowQuestion({ item, heroYear }: { readonly item: YearListItemDto; readonly heroYear: number | null }) {
+function RowQuestion({ item, heroYear, inTable = false }: { readonly item: YearListItemDto; readonly heroYear: number | null; readonly inTable?: boolean }) {
   const t = useTheme()
   const s = makeStyles(t)
   if (!asksFiledElsewhere(item) || item.year === heroYear) return null
+  // In the table the answers stand under the „Stand“ column that asks the question, not under the year (#682).
   return (
-    <View style={s.rowQuestion}>
+    <View style={[s.rowQuestion, inTable ? { paddingLeft: t.space.s2 + COLUMNS[0].width + t.space.s2 } : null]}>
       <FiledElsewhereQuestion year={item.year} tone="hell" testID={`verlauf-frage-${item.year}`} />
     </View>
   )
@@ -350,7 +352,7 @@ function YearTable({ data, onPick, links }: { readonly data: YearHistoryResponse
               {asksFiledElsewhere(item) && item.year !== heroYear ? (
                 <View role="row" style={s.tableExtra}>
                   <View role="cell" style={s.flex}>
-                    <RowQuestion item={item} heroYear={heroYear} />
+                    <RowQuestion item={item} heroYear={heroYear} inTable />
                   </View>
                 </View>
               ) : null}

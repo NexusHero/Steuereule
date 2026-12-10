@@ -17,6 +17,7 @@ import { parseGermanAmount } from '../shared/germanNumber'
 import { localProblem, personParams, type ApiProblem } from './businessKit'
 import { attempt, queryProblem, useRefreshBusiness } from './useBusiness'
 import type { BusinessPageProps } from './BusinessScreen'
+import { Bullet } from '../shared/Glyphs'
 
 const QUESTIONS = ['ownExpertWork', 'employsQualifiedStaff', 'leadsPersonally', 'tradesGoods'] as const
 type QuestionId = (typeof QUESTIONS)[number]
@@ -102,9 +103,9 @@ export function ProfilePage({ taxYear, person, business = 1, onBack, onOpenPage 
           <View testID="profil-vorschlag">
             <Text style={{ ...t.type.bodyStrong, color: t.color.tinte }}>{tr(`business.profil.vorschlag.${suggestion.suggestion}`)}</Text>
             {suggestion.reasons.map((reason) => (
-              <Text key={reason} style={{ ...t.type.small, color: t.color.tinte2 }}>
-                {`• ${reason}`}
-              </Text>
+              <Bullet key={reason} style={{ ...t.type.small, color: t.color.tinte2 }}>
+                {reason}
+              </Bullet>
             ))}
           </View>
         ) : null}

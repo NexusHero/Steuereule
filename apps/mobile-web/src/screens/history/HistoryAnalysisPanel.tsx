@@ -11,6 +11,7 @@ import { RealFigureLine } from './HistoryTrendLines'
 import { analysisDetail, analysisLegend, analysisPerson, analysisSentence, analysisTable, buildAnalysisChart, hasAnalysis, reductionTotal, stepLabel, type AnalysisMetric, type DetailPart } from './historyAnalysis'
 import type { HistoryPerson } from './historyFormat'
 import { historyStyles } from './historyStyles'
+import { DisclosureLabel } from '../shared/Glyphs'
 
 export interface HistoryAnalysisPanelProps {
   readonly data: YearHistoryResponseDto
@@ -61,7 +62,7 @@ export function HistoryAnalysisPanel({ data, analysis, person, selectedYear, onS
       />
       <AnalysisLegend analysis={analysis} />
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: tableOpen }} onPress={() => setTableOpen((v) => !v)} style={s.tableToggle} testID="verlauf-datentabelle-umschalten">
-        <Text style={s.link}>{tableOpen ? `▾ ${tr('verlauf.datentabelle.zu')}` : `▸ ${tr('verlauf.datentabelle.auf')}`}</Text>
+        <DisclosureLabel open={tableOpen} style={s.link}>{tr(tableOpen ? 'verlauf.datentabelle.zu' : 'verlauf.datentabelle.auf')}</DisclosureLabel>
       </Pressable>
       {tableOpen ? <AnalysisTable data={data} analysis={analysis} person={who} /> : null}
     </View>

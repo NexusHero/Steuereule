@@ -58,7 +58,8 @@ describe('HerkunftsChip', () => {
         source={{ receipt: 'LStB_2025.pdf', rule: 'Zeile 3', calculationPath: '54320 €' }}
       />,
     )
-    expect(screen.getByText('✓ Herkunft')).toBeTruthy()
+    expect(screen.getByText('Herkunft')).toBeTruthy()
+    expect(screen.getByTestId('chip-ok').querySelector('[data-testid="check-mark"]')).not.toBeNull()
 
     renderUi(
       <ProvenanceChip
@@ -72,7 +73,7 @@ describe('HerkunftsChip', () => {
       />,
       { lng: 'en' },
     )
-    const warnChip = screen.getByText('! Review · Origin')
+    const warnChip = screen.getByText('Review · Origin')
     expect(warnChip).toBeTruthy()
     fireEvent.click(warnChip)
     expect(screen.getByText('Note:')).toBeTruthy()

@@ -358,7 +358,7 @@ export function AcroFormLiveViewer({
             const height = Math.abs(y2 - y1) * zoom
             const top = (pageSize.height - Math.max(y1, y2)) * zoom
             const rawVal = draftValues[annot.fieldName] ?? liveValues[annot.fieldName]
-            const displayVal = rawVal === true ? '✕' : rawVal ?? ''
+            const displayVal = rawVal === true ? '✕' : rawVal ?? '' // adherence-allow: the cross of a ticked box, as on the official form
             const isFilled = rawVal !== undefined && rawVal !== ''
             const isFocused = focusedField === annot.fieldName
             const target = maskTargetForAcroField(annot.fieldName)

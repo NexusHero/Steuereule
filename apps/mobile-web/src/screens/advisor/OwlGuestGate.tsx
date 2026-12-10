@@ -1,7 +1,8 @@
 // What a guest sees in place of the owl: it needs an account.
 import { ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, useBreakpoint, useTheme } from '@steuereule/ui'
+import { Button, useBreakpoint, useTheme } from '@steuereule/ui'
+import { AccountWallCard } from '../shared/AccountWallCard'
 import { APP_NS } from '../../i18n/resources'
 import { BackButton } from '../shared/BackButton'
 import { OwlMark } from '../../marks/OwlMark'
@@ -39,12 +40,7 @@ export function GuestOwlGate({ onDone = () => {}, onBack, onRegister, onLogin }:
         </View>
       </View>
 
-      <Card variant="ai" style={styles.guestCard} testID="eule-guest-konto-wand">
-        <Text style={styles.guestTitle}>{tr('eule.guest.title')}</Text>
-        <Text style={styles.guestBody}>
-          {tr('eule.guest.body')}
-        </Text>
-        <View style={styles.guestActions}>
+      <AccountWallCard variant="ai" title={tr('eule.guest.title')} body={tr('eule.guest.body')} style={styles.guestCard} testID="eule-guest-konto-wand">
           {onRegister ? (
             <Button onPress={onRegister} testID="eule-guest-register-btn">
               {tr('eule.guest.register')}
@@ -58,8 +54,7 @@ export function GuestOwlGate({ onDone = () => {}, onBack, onRegister, onLogin }:
           <Button variant="ghost" onPress={onDone} testID="eule-guest-back-btn">
             {tr('eule.fertig')}
           </Button>
-        </View>
-      </Card>
+      </AccountWallCard>
     </ScrollView>
   )
 }

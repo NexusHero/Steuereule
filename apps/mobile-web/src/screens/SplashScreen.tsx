@@ -89,6 +89,7 @@ export function SplashScreen({ onAdvance }: SplashScreenProps) {
       <Animated.View style={{ opacity: wordAnim }}>
         <Text style={styles.wordmark}>
           {tr('brand.steuer')}
+          {/* adherence-allow: the splash always stands on Nacht, where Funke is the brand colour of the word. */}
           <Text style={{ color: t.color.funke }}>{tr('brand.eule')}</Text>
         </Text>
       </Animated.View>

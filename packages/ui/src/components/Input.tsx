@@ -57,14 +57,15 @@ export function Input({
     paddingVertical: t.space.s3 - (isFocused ? 2 - t.space.kontur : 0),
     color: t.color.tinte,
     backgroundColor: t.color.karte,
-    // Quiet at rest (the control line still clears 3:1 against karte), ink once focused — no shadow.
+    // Quiet at rest (the control line still clears 3:1 against karte), ink once focused — no shadow. A Funke halo
+    // outside the ink contour makes the active field findable at a glance in light mode (design audit #682).
     borderWidth: isFocused ? 2 : t.space.kontur,
     borderColor: isFocused ? t.color.tinte : controlLine(t),
     borderRadius: t.radius.s,
     fontFamily: mono ? t.font.mono : t.font.text,
     fontSize: mono ? t.size.l : t.size.m,
     ...(mono ? { letterSpacing: 0.04 * t.size.l, fontVariant: ['tabular-nums'] as const } : {}),
-    ...({ outlineStyle: 'none', outlineWidth: 0 } as any),
+    ...((isFocused ? { outlineStyle: 'solid', outlineWidth: 3, outlineColor: t.color.funke, outlineOffset: 0 } : { outlineStyle: 'none', outlineWidth: 0 }) as any),
   }
   const hint = autoComplete ?? (type === 'numeric' ? 'off' : undefined)
   const autofill = hint === undefined ? {} : (autoCompleteProps(hint, Platform.OS) as Pick<TextInputProps, 'autoComplete' | 'textContentType'>)

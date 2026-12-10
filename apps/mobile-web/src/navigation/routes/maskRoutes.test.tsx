@@ -1,4 +1,4 @@
-// The two root routes that open a value's mask in place (H2-2, WEB-18): the printout and „Prüfen & bestätigen“.
+// The two cockpit routes that open a value's mask in place (H2-2, WEB-18): the printout and „Prüfen & bestätigen“.
 // What each request opens, what the mask is handed, and that coming back shows the route's own screen again.
 // The masks are stand-ins: this tests the wiring, not their content.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -12,7 +12,7 @@ import { server } from '../../../test/test-msw-server'
 import { renderWithQuery } from '../../../test/test-render'
 import { stubArgs, stubScreen } from '../stubScreen'
 import { SubmissionGateProvider } from '../SubmissionGateContext'
-import type { RootStackParamList } from '../routes'
+import type { AppTabParamList, CockpitStackParamList } from '../routes'
 import { PrintoutRoute } from './PrintoutRoute'
 import { ConfirmationRoute } from './ConfirmationRoute'
 
@@ -33,20 +33,34 @@ vi.mock('../../screens/pension/PensionerScreen', async () => ({ PensionerScreen:
 vi.mock('../../screens/catalog/CatalogScreen', async () => ({ CatalogScreen: (await import('../stubScreen')).stubScreen('catalog') }))
 
 const YEAR = 2025
-const Stack = createNativeStackNavigator<RootStackParamList>()
-const navigationRef = createNavigationContainerRef<RootStackParamList>()
-const AppStub = stubScreen('app')
+// The shape of the shell: the routes live in the cockpit's stack, the profile is a tab beside it.
+const Tabs = createNativeStackNavigator<AppTabParamList>()
+const Stack = createNativeStackNavigator<CockpitStackParamList>()
+const navigationRef = createNavigationContainerRef<AppTabParamList>()
+const HomeStub = stubScreen('home')
+const ProfileStub = stubScreen('profile')
+let initialRoute: 'Printout' | 'Confirmation' = 'Printout'
+
+function CockpitStub() {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName={initialRoute}>
+      <Stack.Screen name="CockpitHome" component={HomeStub} />
+      <Stack.Screen name="Printout" component={PrintoutRoute} initialParams={{ year: String(YEAR) }} />
+      <Stack.Screen name="Confirmation" component={ConfirmationRoute} initialParams={{ year: String(YEAR) }} />
+    </Stack.Navigator>
+  )
+}
 
 function renderRoute(name: 'Printout' | 'Confirmation') {
+  initialRoute = name
   renderWithQuery(
     <SubmissionGateProvider>
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
-        <NavigationContainer ref={navigationRef} initialState={{ routes: [{ name, params: { year: String(YEAR) } }] }}>
-          <Stack.Navigator screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="App" component={AppStub} />
-            <Stack.Screen name="Printout" component={PrintoutRoute} />
-            <Stack.Screen name="Confirmation" component={ConfirmationRoute} />
-          </Stack.Navigator>
+        <NavigationContainer ref={navigationRef}>
+          <Tabs.Navigator screenOptions={{ headerShown: false }}>
+            <Tabs.Screen name="Cockpit" component={CockpitStub} />
+            <Tabs.Screen name="Profile" component={ProfileStub} />
+          </Tabs.Navigator>
         </NavigationContainer>
       </SafeAreaProvider>
     </SubmissionGateProvider>,
@@ -181,7 +195,7 @@ describe('„Prüfen & bestätigen“ opens the mask a value lives on', () => {
     renderRoute('Confirmation')
     await screen.findByTestId('stub-confirmation')
     press('confirmation', 'onOpenScreen', 'profil', undefined)
-    await waitFor(() => expect(navigationRef.getCurrentRoute()?.name).toBe('App'))
-    expect(navigationRef.getCurrentRoute()?.params).toEqual({ screen: 'Profile', params: { screen: 'ProfileHome' } })
+    await waitFor(() => expect(navigationRef.getCurrentRoute()?.name).toBe('Profile'))
+    expect(navigationRef.getCurrentRoute()?.params).toEqual({ screen: 'ProfileHome' })
   })
 })

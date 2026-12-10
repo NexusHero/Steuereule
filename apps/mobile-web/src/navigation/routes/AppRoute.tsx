@@ -22,8 +22,8 @@ export function AppRoute({ navigation, route }: NativeStackScreenProps<RootStack
       startInInterview={route.params?.start === 'interview'}
       onRegister={() => navigation.replace('Registration')}
       onLogin={() => navigation.replace('Login')}
-      onOpenPrintout={(year) => navigation.navigate('Printout', { year: String(year) })}
-      onOpenConfirmation={(year) => navigation.navigate('Confirmation', { year: String(year) })}
+      onOpenPrintout={(year) => navigation.navigate('App', { screen: 'Cockpit', params: { screen: 'Printout', params: { year: String(year) } } })}
+      onOpenConfirmation={(year) => navigation.navigate('App', { screen: 'Cockpit', params: { screen: 'Confirmation', params: { year: String(year) } } })}
       onSignedOut={() => {
         resetSubmissionGate()
         queryClient.clear()

@@ -10,6 +10,7 @@ import type { OwlModeScreenProps } from './OwlModeScreen'
 import type { OwlModeScreenState } from './useOwlModeScreen'
 import { OwlModeDrafts } from './OwlModeDrafts'
 import { OwlModeHintCard } from './OwlModeHintCard'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 
 interface OwlModeWorkbenchProps {
   readonly owl: OwlModeScreenState
@@ -22,6 +23,7 @@ interface OwlModeWorkbenchProps {
 /** The workbench: its header, and a mask, the glass return, or the drafts and hints. */
 export function OwlModeWorkbench({ owl, taxYear, onDone, onAcceptPath, styles }: OwlModeWorkbenchProps) {
   const { t: tr } = useTranslation(APP_NS)
+  const t = useTheme()
   const { wide, closePanel } = owl
   return (
     <>
@@ -37,7 +39,7 @@ export function OwlModeWorkbench({ owl, taxYear, onDone, onAcceptPath, styles }:
             style={styles.toolbarToggleBtn}
             testID="eule-workbench-close"
           >
-            <Text style={styles.toolbarToggleText}>✕</Text>
+            <StrokeIcon name="close" size={18} color={t.color.tinte} />
           </Pressable>
         ) : null}
       </View>

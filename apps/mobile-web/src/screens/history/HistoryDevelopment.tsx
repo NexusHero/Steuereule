@@ -37,6 +37,7 @@ import { ActiveTimeNotice } from '../shared/ActiveTimeNotice'
 import { HistoryChips } from './HistoryChips'
 import type { AnalysisMetric, HistoryView } from './historyAnalysis'
 import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
+import { DisclosureLabel } from '../shared/Glyphs'
 
 export interface HistoryDevelopmentProps {
   readonly data: YearHistoryResponseDto
@@ -112,7 +113,7 @@ export function HistoryDevelopment({ data, person, onPersonChange, showPersonTog
       />
       <Legend metric={metric} showChange={who === 'beide' && model.filingTypeChanges.length > 0} />
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: tableOpen }} onPress={() => setTableOpen((v) => !v)} style={s.tableToggle} testID="verlauf-datentabelle-umschalten">
-        <Text style={s.link}>{tableOpen ? `▾ ${tr('verlauf.datentabelle.zu')}` : `▸ ${tr('verlauf.datentabelle.auf')}`}</Text>
+        <DisclosureLabel open={tableOpen} style={s.link}>{tr(tableOpen ? 'verlauf.datentabelle.zu' : 'verlauf.datentabelle.auf')}</DisclosureLabel>
       </Pressable>
       {tableOpen ? <DataTable entries={years} metric={metric} person={who} /> : null}
       <View style={s.tiers}>

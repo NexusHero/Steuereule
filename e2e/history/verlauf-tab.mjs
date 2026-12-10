@@ -232,9 +232,9 @@ async function main() {
     }
     const rows = await page.locator('[data-testid^="verlauf-abgleich-2024-zeile-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))
     if (rows[0] !== 'verlauf-abgleich-2024-zeile-homeofficeA') fail(`the largest effect should come first, the rows are ${rows.join()}`)
-    // One line like a diff: sign, position (with ⚠ while the next year declared the same again), the unsigned effect.
+    // One line like a diff: sign, position (with the alert mark while the next year declared the same again), the unsigned effect.
     const homeRow = (await textOf('verlauf-abgleich-2024-zeile-homeofficeA')).replace(/\s+/g, ' ').trim()
-    if (!homeRow.startsWith('−') || !homeRow.includes('Homeoffice-Pauschale') || !homeRow.includes('⚠') || !homeRow.endsWith('56 €')) fail(`the row should be one diff line, it says ${homeRow}`)
+    if (!homeRow.startsWith('−') || !homeRow.includes('Homeoffice-Pauschale') || (await byId('verlauf-abgleich-2024-wieder-homeofficeA').count()) !== 1 || !homeRow.endsWith('56 €')) fail(`the row should be one diff line, it says ${homeRow}`)
     if (homeRow.includes('180 statt 210 Tage') || homeRow.includes('1.260') || homeRow.includes('wieder')) fail(`the values and the reason should wait behind the tap, the row says ${homeRow}`)
     if (!(await textOf('verlauf-abgleich-2024-einspruch')).startsWith('Einspruch · 19 Tage')) fail('the deadline chip should name the days left')
     // While the deadline runs the letter is one tap away: what the Bescheid took away, with both figures, to
@@ -312,7 +312,7 @@ async function main() {
     // ADR-0099 §2, §5, §6: the checklist of the open year, the repeated cut and the couple comparison.
     await page.goto(`${webOrigin}/app/verlauf/2026`, { waitUntil: 'networkidle' })
     await see('verlauf-wiederkehrend-2026')
-    if (!(await textOf('verlauf-wiederkehrend-2026-homeoffice')).includes('⚠ 2023 und 2024 gekürzt')) fail('the checklist should name the cuts that came again')
+    if (!(await textOf('verlauf-wiederkehrend-2026-homeoffice')).includes('2023 und 2024 gekürzt')) fail('the checklist should name the cuts that came again')
     // Done items without a cut wait behind their count.
     if (await byId('verlauf-wiederkehrend-2026-kontofuehrung').count()) fail('a done item should be folded behind the count')
     if (!(await textOf('verlauf-wiederkehrend-2026-erledigt')).includes('2 erledigt')) fail('the toggle should count the done items')
@@ -720,7 +720,7 @@ async function main() {
     }
     if (await deskId('verlauf-jahre').count()) fail('the desktop shows the table, not the phone list')
     const heads = await desk.locator('[data-testid="verlauf-tabelle"] [role="columnheader"]').allInnerTexts()
-    if (heads.join('|') !== 'Jahr|Stand|erklärt|laut Bescheid') fail(`the table should have the four columns, it has ${heads.join('|')}`)
+    if (heads.join('|') !== 'Jahr|Stand|Erklärt|Laut Bescheid') fail(`the table should have the four columns, it has ${heads.join('|')}`)
     if (await desk.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) fail('the Verlauf must not scroll sideways')
     await deskId('verlauf-tabelle-2023').click()
     await desk.waitForURL((u) => u.pathname === '/app/verlauf/2023', { timeout: 10_000 })

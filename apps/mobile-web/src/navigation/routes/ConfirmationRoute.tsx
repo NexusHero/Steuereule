@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { ConfirmationScreen, type ConfirmationForm } from '../../screens/confirmation/ConfirmationScreen'
 import type { Mask } from '../masks'
-import type { RootStackParamList } from '../routes'
+import type { CockpitStackParamList } from '../routes'
 import { maskScreenFor } from './maskScreen'
 
 /**
@@ -32,17 +32,17 @@ function confirmationMaskFor(form: ConfirmationForm): Mask | 'profil' {
   }
 }
 
-export function ConfirmationRoute({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'Confirmation'>) {
+export function ConfirmationRoute({ navigation, route }: NativeStackScreenProps<CockpitStackParamList, 'Confirmation'>) {
   const [open, setOpen] = useState<{ mask: Mask | 'profil'; field: string | undefined } | null>(null)
   const mask = open?.mask ?? null
   const year = Number(route.params?.year)
   useEffect(() => {
-    if (!Number.isInteger(year)) navigation.replace('App')
+    if (!Number.isInteger(year)) navigation.replace('CockpitHome')
   }, [year, navigation])
   useEffect(() => {
     if (mask !== 'profil') return
     setOpen(null)
-    navigation.navigate('App', { screen: 'Profile', params: { screen: 'ProfileHome' } })
+    navigation.getParent()?.navigate('Profile', { screen: 'ProfileHome' })
   }, [mask, navigation])
   if (!Number.isInteger(year)) return null
   if (mask !== null && mask !== 'profil') {
@@ -54,7 +54,7 @@ export function ConfirmationRoute({ navigation, route }: NativeStackScreenProps<
   return (
     <ConfirmationScreen
       year={year}
-      onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('App'))}
+      onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('CockpitHome'))}
       onOpenScreen={(next, field) => setOpen({ mask: confirmationMaskFor(next), field })}
     />
   )

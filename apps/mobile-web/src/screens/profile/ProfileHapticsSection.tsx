@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Card, hapticSelection, setHapticsEnabled, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { readHapticsPreference, writeHapticsPreference } from '../../lib/hapticsPreference'
+import { switchColors } from '../shared/switchColors'
 
 export function ProfileHapticsSection() {
   const t = useTheme()
@@ -36,7 +37,7 @@ export function ProfileHapticsSection() {
           accessibilityLabel={tr('profil.haptik.titel')}
           value={enabled}
           onValueChange={handleChange}
-          trackColor={{ false: t.color.linieWeich, true: t.color.funke }}
+          trackColor={switchColors(t).trackColor}
           thumbColor={t.color.karte}
         />
       </View>

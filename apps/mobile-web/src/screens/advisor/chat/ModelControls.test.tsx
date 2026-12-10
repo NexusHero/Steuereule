@@ -70,7 +70,7 @@ describe('model picker and Max (ADR-0096)', () => {
     wrap(<ModelPicker models={many} picked={null} onPick={onPick} />)
     fireEvent.click(screen.getByTestId('advisor-model-picker'))
     expect(screen.getByTestId('advisor-model-option-google-genai:gemini-3').textContent).toBe('Gemini 3 Flash')
-    expect(screen.getByTestId('advisor-model-option-anthropic:claude-sonnet-5-5').textContent).toContain('✓')
+    expect(screen.getByTestId('advisor-model-option-anthropic:claude-sonnet-5-5').getAttribute('aria-selected')).toBe('true')
 
     fireEvent.change(screen.getByTestId('advisor-model-search'), { target: { value: 'opus' } })
     expect(screen.queryByTestId('advisor-model-option-google-genai:gemini-3')).toBeNull()

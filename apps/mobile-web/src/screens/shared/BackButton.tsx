@@ -1,14 +1,29 @@
-import { Pressable, Text, View, type ViewStyle, type TextStyle } from 'react-native'
+import { createContext, useContext } from 'react'
+import { Pressable, View, type ViewStyle } from 'react-native'
 import { useTheme, type UiTheme } from '@steuereule/ui'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 
 interface BackButtonProps {
   readonly accessibilityLabel: string
   readonly onPress: () => void
+  /**
+   * True when it goes to the previous question of the same mask, not out of it. The sheet's „Schließen“ does
+   * not do that, so such a button stays inside a sheet too.
+   */
+  readonly stepsBack?: boolean
   readonly testID?: string
 }
 
-export function BackButton({ accessibilityLabel, onPress, testID }: BackButtonProps) {
+/**
+ * True inside a sheet, whose frame has its own „Schließen“. A mask's back arrow there was a second way out of
+ * the same sheet (design audit #682), so it gives way to the frame's.
+ */
+export const InsideSheetContext = createContext(false)
+
+export function BackButton({ accessibilityLabel, onPress, stepsBack = false, testID }: BackButtonProps) {
   const t = useTheme()
+  const insideSheet = useContext(InsideSheetContext)
+  if (insideSheet && !stepsBack) return null
   return (
     <Pressable
       accessibilityRole="button"
@@ -17,13 +32,14 @@ export function BackButton({ accessibilityLabel, onPress, testID }: BackButtonPr
       style={makeStyles(t).backButton}
       {...(testID ? { testID } : {})}
     >
-      <Text style={makeStyles(t).backArrow}>←</Text>
+      <StrokeIcon name="arrowLeft" size={20} color={t.color.tinte} />
     </Pressable>
   )
 }
 
 export function BackButtonSpacer() {
-  return <View style={{ width: 44, height: 44 }} />
+  const insideSheet = useContext(InsideSheetContext)
+  return insideSheet ? null : <View style={{ width: 44, height: 44 }} />
 }
 
 function makeStyles(t: UiTheme) {
@@ -37,6 +53,5 @@ function makeStyles(t: UiTheme) {
     alignItems: 'center',
     justifyContent: 'center',
   }
-  const backArrow: TextStyle = { ...t.type.button, color: t.color.tinte }
-  return { backButton, backArrow }
+  return { backButton }
 }

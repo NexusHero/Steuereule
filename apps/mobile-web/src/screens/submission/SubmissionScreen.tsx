@@ -10,6 +10,7 @@ import { APP_NS } from '../../i18n/resources'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import { useShellState } from '../../navigation/ShellState'
 import { usePlausibility } from '../plausibility/usePlausibility'
+import { MissingForPrintout } from '../shared/MissingForPrintout'
 import { useBlockingConflictHaptic } from '../plausibility/useBlockingConflictHaptic'
 import { tileRevisitFlag } from '../cockpit/CockpitTiles'
 import { tileById, tilesForFinding, type TileId } from '../cockpit/tiles'
@@ -116,9 +117,12 @@ export function SubmissionScreen({
         ) : null}
         {/* „Alles klar“ never stands while the printout still lacks details: the same count the Prüfung page shows. */}
         {!hasConflicts && plausibility.missingForPrintout !== null && plausibility.missingForPrintout > 0 ? (
-          <Text style={styles.openText} testID="abgabe-ausdruck-offen">
-            {tr('plausibilitaet.ausdruckOffen', { count: plausibility.missingForPrintout })}
-          </Text>
+          <MissingForPrintout
+            count={plausibility.missingForPrintout}
+            fields={plausibility.missingPrintoutFields}
+            style={styles.openText}
+            testID="abgabe-ausdruck-offen"
+          />
         ) : null}
 
         <FindingList

@@ -174,6 +174,11 @@ describe('tax years as projects (#503)', () => {
     expect(screen.getAllByTestId('eule-conversation-row')[0]!.textContent).toContain('antwortet gerade')
   })
 
+  it('drops the server mark once this device saw the answer finish (#682)', () => {
+    renderList({ conversations: [{ ...conversations[0]!, answering: true }, conversations[1]!], settledIds: [conversations[0]!.id] })
+    expect(screen.getAllByTestId('eule-conversation-row')[0]!.textContent).not.toContain('antwortet gerade')
+  })
+
   it('lets the user switch while an answer is written elsewhere', () => {
     const { onSelect } = renderList({ answeringIds: ['c2'] })
     fireEvent.click(screen.getAllByTestId('eule-conversation-open')[1]!)

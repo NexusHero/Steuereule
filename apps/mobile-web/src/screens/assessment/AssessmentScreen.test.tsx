@@ -64,7 +64,7 @@ describe('BescheidScreen', () => {
     mockAssessment(emptyAssessment())
     renderAssessment()
     await screen.findByText('Dein Steuerbescheid')
-    expect(screen.getByText('Alles stimmt überein ✓')).toBeTruthy()
+    expect(screen.getByText('Alles stimmt überein')).toBeTruthy()
   })
 
   it('takes the Bescheiddatum typed the German way, or picked in the calendar, and saves it as ISO', async () => {

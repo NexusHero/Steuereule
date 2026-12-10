@@ -61,6 +61,14 @@ export function answeringIds(streams: Readonly<Record<string, ConversationStream
   return Object.keys(streams).filter((key) => key !== PENDING_CONVERSATION && streams[key]!.streaming)
 }
 
+/**
+ * The conversations whose answer this device followed to its end. Their server flag „answering“ may come from a
+ * read taken while the answer was still running; what the device saw finish is newer (#682).
+ */
+export function settledIds(streams: Readonly<Record<string, ConversationStream>>): string[] {
+  return Object.keys(streams).filter((key) => key !== PENDING_CONVERSATION && !streams[key]!.streaming)
+}
+
 /** Marks the running step of a stopped plan as aborted; finished steps stay as they are. */
 export function abortPlan(plan: AdvisorPlanView | null): AdvisorPlanView | null {
   if (plan === null) return null

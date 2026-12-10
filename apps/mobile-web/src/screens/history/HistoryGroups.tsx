@@ -13,6 +13,7 @@ import type { HistoryGroupTab } from './historyInsights'
 import { historyStyles } from './historyStyles'
 import { LabelValueRows } from './LabelValueRows'
 import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
+import { DisclosureLabel } from '../shared/Glyphs'
 
 /**
  * The group tabs of „Entwicklung“ (ADR-0099 §3, §7, mock ideas 3, Grenzgänger, Vermieter, Kapital,
@@ -69,7 +70,7 @@ export function GroupTable({ title, heads, rows, testID }: { readonly title: str
   return (
     <View style={s.tableWrap}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen((v) => !v)} style={s.tableToggle} testID={`${testID}-umschalten`}>
-        <Text style={s.link}>{open ? `▾ ${tr('verlauf.datentabelle.zu')}` : `▸ ${tr('verlauf.datentabelle.auf')}`}</Text>
+        <DisclosureLabel open={open} style={s.link}>{tr(open ? 'verlauf.datentabelle.zu' : 'verlauf.datentabelle.auf')}</DisclosureLabel>
       </Pressable>
       {open ? (
         <ScrollView horizontal>

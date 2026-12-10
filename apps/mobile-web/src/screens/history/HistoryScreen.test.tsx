@@ -214,7 +214,7 @@ describe('HistoryScreen — tablet and desktop', () => {
     await screen.findByTestId('verlauf-tabelle')
     expect(screen.queryByTestId('verlauf-jahre')).toBeNull()
     expect(screen.getByTestId('verlauf-jetzt')).toBeTruthy()
-    expect(within(screen.getByTestId('verlauf-tabelle')).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Jahr', 'Stand', 'erklärt', 'laut Bescheid'])
+    expect(within(screen.getByTestId('verlauf-tabelle')).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Jahr', 'Stand', 'Erklärt', 'Laut Bescheid'])
     expect(text('verlauf-tabelle-2024')).toBe('2024Bescheid −92 €+901 €+809 €')
     expect(text('verlauf-tabelle-2025')).toBe('2025abgegeben · wartet auf Bescheid+1.066–1.196 €–')
     expect(text('verlauf-tabelle-2021')).toBe('2021nur Bescheid–+220 €')

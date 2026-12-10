@@ -54,12 +54,13 @@ const Tab = createBottomTabNavigator<AppTabParamList>()
  */
 type NavigationForm = 'bar' | 'compact' | 'wide'
 /**
- * The owl is chat-first (#476): beside its own conversation list a full rail would leave the chat
- * 60 % of a desktop window. On the owl's tab the rail therefore stays narrow at every width.
+ * One form per breakpoint, the same on every tab: a rail that changes width between tabs moves the whole
+ * page under the pointer (design audit #682). The owl makes room for its chat with its own collapsible
+ * conversation list, not by narrowing the app's navigation.
  */
-function navigationForm(bp: ReturnType<typeof useBreakpoint>, tab: TabRouteName): NavigationForm {
+function navigationForm(bp: ReturnType<typeof useBreakpoint>): NavigationForm {
   if (bp === 's') return 'bar'
-  return bp === 'l' && tab !== 'Owl' ? 'wide' : 'compact'
+  return bp === 'l' ? 'wide' : 'compact'
 }
 
 /**
@@ -117,7 +118,7 @@ function AppNavigation({ state, navigation, insets }: BottomTabBarProps) {
   const owlUnread = !owlVisible && (arrivedOnThisVisit || keptByServer)
 
   const activeRouteName = (state.routes[state.index]?.name ?? 'Cockpit') as TabRouteName
-  const form = navigationForm(bp, activeRouteName)
+  const form = navigationForm(bp)
   if (!isTabBarVisible(state as TabNavigationState<AppTabParamList>, form)) return null
 
   const rail = form !== 'bar'
@@ -236,8 +237,8 @@ export function AppTabs() {
         </TabNavigatorSync>
       )}
       tabBar={(props) => <AppNavigation {...props} />}
-      screenOptions={({ navigation, route }) => {
-        const form = navigationForm(bp, route.name)
+      screenOptions={({ navigation }) => {
+        const form = navigationForm(bp)
         const tabState = navigation.getState() as TabNavigationState<AppTabParamList>
         const showsTabBar = isTabBarVisible(tabState, form)
         return {

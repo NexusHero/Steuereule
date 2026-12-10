@@ -137,7 +137,7 @@ export function QuestionScreen({ questionId, answers = {}, canGoBack, onAnswer, 
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <View style={styles.headerRow}>
         {canGoBack ? (
-          <BackButton accessibilityLabel={tr('onboarding.back')} onPress={onBack} />
+          <BackButton accessibilityLabel={tr('onboarding.back')} onPress={onBack} stepsBack />
         ) : (
           <BackButtonSpacer />
         )}
