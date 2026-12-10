@@ -479,12 +479,11 @@ function ReceiptCard({
             {tr('belege.datum.belegdatum')}: <Text style={s.metaMono}>{toGermanDate(receipt.belegdatum) ?? receipt.belegdatum}</Text>
           </Text>
         )}
-        {receipt.zahlungsdatum !== null && (
+        {receipt.zahlungsdatum !== null && receipt.zahlungsdatum !== receipt.belegdatum && (
           <Text style={s.metaText}>
             {tr('belege.datum.zahlungsdatum')}: <Text style={s.metaMono}>{toGermanDate(receipt.zahlungsdatum) ?? receipt.zahlungsdatum}</Text>
           </Text>
         )}
-        {receipt.hasFile && <Text style={s.fileBadge}>{tr('belege.upload.fileAttached')}</Text>}
       </View>
       {/* What became of the Beleg (ADR-0097): from the server's state, never from a guess in the app. */}
       {reading ? (
