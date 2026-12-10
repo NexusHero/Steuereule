@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import { Modal, Platform, Pressable, Text, View, type TextStyle, type ViewInstance, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { scrim, useTheme } from '../theme/useTheme'
+import { panelFill } from '../theme/ThemeProvider'
 import { NARROW_CONTENT_MAX_WIDTH } from '../responsive/contentWidth'
 import { UI_NS } from '../i18n/resources'
 import { Button } from './Button'
@@ -49,7 +50,7 @@ export function ConfirmDialog({ title, body, confirmLabel, cancelLabel, tone = '
   const panel: ViewStyle = {
     width: '100%',
     maxWidth: NARROW_CONTENT_MAX_WIDTH,
-    backgroundColor: t.color.karte,
+    backgroundColor: panelFill(t),
     borderWidth: t.space.kontur,
     borderColor: t.color.linieWeich,
     borderRadius: t.radius.m,

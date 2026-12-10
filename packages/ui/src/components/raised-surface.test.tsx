@@ -18,9 +18,10 @@ function GroundProbe() {
   return <Text testID="ground">{`${t.color.grund} ${String(t.layout.flow.narrow.backgroundColor)}`}</Text>
 }
 
-// A dialog lies above the page: its panel is a step up, its cards another, and the veil is darker than the page.
+// A dialog lies above the page: white in light mode, a step up in dark mode; the veil is darker than the page.
 describe.each(['light', 'dark'] as const satisfies readonly ThemeMode[])('the surfaces of a sheet in %s mode', (mode) => {
   const c = modeTokens(mode).color
+  const panel = mode === 'dark' ? c.karte : c.grund
   const open = () =>
     renderUi(
       <Sheet onClose={() => {}}>
@@ -32,15 +33,16 @@ describe.each(['light', 'dark'] as const satisfies readonly ThemeMode[])('the su
       { mode },
     )
 
-  it('the panel is a raised surface, and a screen inside it paints the same ground', () => {
+  it('the panel is white in light mode and a step up in dark mode, and a screen inside it paints the same ground', () => {
     open()
-    expect(getComputedStyle(screen.getByRole('dialog')).backgroundColor).toBe(rgb(c.karte))
-    expect(screen.getByTestId('ground').textContent).toBe(`${c.karte} ${c.karte}`)
+    expect(getComputedStyle(screen.getByRole('dialog')).backgroundColor).toBe(rgb(panel))
+    expect(screen.getByTestId('ground').textContent).toBe(`${panel} ${panel}`)
   })
 
-  it('a card inside it is a step further up', () => {
+  it('a card inside it stands off the panel', () => {
     open()
     expect(getComputedStyle(screen.getByTestId('card')).backgroundColor).toBe(rgb(c.karteHoch))
+    expect(c.karteHoch).not.toBe(panel)
   })
 
   it('the veil behind it is never lighter than the page', () => {
