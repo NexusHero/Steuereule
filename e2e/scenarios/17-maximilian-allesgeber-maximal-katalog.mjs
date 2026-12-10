@@ -55,7 +55,8 @@ export async function runScenario17(browser, webOrigin) {
   }
   await page.locator('[data-testid="strom-fertig-erstattung"]').waitFor({ state: 'visible', timeout: 10_000 })
   await leaveStrom(page)
-  await page.locator('[data-testid="cockpit-kachel-lebenslagen-status"][aria-label="Erledigt"]').waitFor({ state: 'visible', timeout: 10_000 })
+  // Done, but with „Bitte prüfen“: the tile stays a card, whose status is the written word instead of the bare check.
+  await page.locator('[data-testid="cockpit-kachel-lebenslagen-status"]', { hasText: 'Erledigt' }).waitFor({ state: 'visible', timeout: 10_000 })
   console.log('[Scenario 17] PASS: All Lebenslagen chosen on one selection page, every amount on its own page, summary complete.')
 
   await ctx.close()
