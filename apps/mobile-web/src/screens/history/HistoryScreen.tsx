@@ -261,6 +261,8 @@ function YearList({ data, onPick, links }: { readonly data: YearHistoryResponseD
   const heroYear = heroQuestionYear(data)
   // The row says „Schon abgegeben?“ once; the answers fold out on its question mark.
   const [asked, setAsked] = useState<number | null>(null)
+  // Where one row carries the mark, the others keep its place free, so the amounts stay in one column.
+  const anyAsks = data.list.some((item) => asksFiledElsewhere(item) && item.year !== heroYear)
   return (
     <View style={s.list} accessibilityLabel={tr('verlauf.zeile.liste')} testID="verlauf-jahre">
       {newestFirst(data.list).map((item, i) => {
@@ -297,6 +299,8 @@ function YearList({ data, onPick, links }: { readonly data: YearHistoryResponseD
               >
                 <StrokeIcon name="help" size={22} color={t.color.tinte} />
               </Pressable>
+            ) : anyAsks ? (
+              <View style={s.askButton} />
             ) : null}
             </View>
             {asked === item.year ? <RowQuestion item={item} heroYear={heroYear} /> : null}

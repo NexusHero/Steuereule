@@ -115,6 +115,7 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
   // A needed detail that is neither saved nor typed yet: its field says „fehlt“, its section counts it.
   const lacks = (field: DetailField) => status.missing.includes(field) && (form[field] ?? '') === ''
   const missingMark = (field: DetailField) => (lacks(field) ? { missing: t('stammdaten.fehlt') } : {})
+  const readerOnly = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 } as const
   const sectionHeadingRow = { flexDirection: 'row', alignItems: 'center', gap: theme.space.s2, marginTop: theme.space.s5 } as const
   const sectionCount = { minWidth: 22, height: 22, paddingHorizontal: theme.space.s1, borderRadius: theme.radius.pille, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.tinte } as const
   const sectionCountText = { ...theme.type.meta, fontWeight: theme.weight.fett, color: theme.color.grund } as const
@@ -202,7 +203,8 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
         </Text>
       ) : null}
       <Text style={styles.sectionBody}>{t('stammdaten.intro')}</Text>
-      <Text style={[styles.hint, { marginBottom: theme.space.s2 }]} accessibilityLiveRegion="polite">
+      {/* While something is missing the fields and the section counts show it; the sentence stays for a screen reader. */}
+      <Text style={status.missing.length === 0 ? [styles.hint, { marginBottom: theme.space.s2 }] : readerOnly} accessibilityLiveRegion="polite">
         {status.missing.length === 0 ? t('stammdaten.vollstaendig') : t('stammdaten.fehlendHinweis', { count: status.missing.length })}
       </Text>
 
