@@ -2,8 +2,9 @@
    Graphit — Farbsystem (Version 2.0)
    Regeln, die tragen:
    - Hell: weißer Grund, weiße Karten mit feiner Haarlinie (--linie-weich)
-     außen, weiße Dialoge und Felder. Dunkel: Flächen tragen die Ordnung,
-     je höher, desto heller (grund < karte < karte-hoch).
+     außen, weiße Dialoge und Felder. Dunkel: dasselbe Prinzip auf einer
+     einzigen dunklen Fläche (grund = karte = karte-hoch), Karten und
+     Dialoge setzt die Haarlinie ab.
    - --funke (Limette) ist der EINZIGE Akzent: Primäraktion und
      Auswahl. Beträge stehen in Tinte, nie in Lime, Rot oder Grün.
    - --ki ist neutral: KI-Inhalt erkennt man an der Eule und am

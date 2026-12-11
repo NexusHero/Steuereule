@@ -74,7 +74,7 @@
 }
 
 [data-theme="dunkel"] {
-  --grund: #0f0f14;
+  --grund: #1b1b22;
   --karte: #1b1b22;
   --tinte: #ededf3;
   --tinte-2: #a0a0ac;
@@ -94,7 +94,7 @@
   --warn-weich: #23232b;
   --fehler: #e96a61;
   --fehler-weich: #3b1512;
-  --karte-hoch: #26262f;
+  --karte-hoch: #1b1b22;
   --flaeche: #2e2e38;
   --linie-feld: #7d7d88;
   --schleier: #000000;

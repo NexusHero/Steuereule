@@ -145,7 +145,7 @@ export const theme = {
   },
   "dark": {
     "color": {
-      "grund": "#0f0f14",
+      "grund": "#1b1b22",
       "karte": "#1b1b22",
       "tinte": "#ededf3",
       "tinte2": "#a0a0ac",
@@ -169,7 +169,7 @@ export const theme = {
       "warnWeich": "#23232b",
       "fehler": "#e96a61",
       "fehlerWeich": "#3b1512",
-      "karteHoch": "#26262f",
+      "karteHoch": "#1b1b22",
       "flaeche": "#2e2e38",
       "linieFeld": "#7d7d88",
       "schleier": "#000000"
