@@ -27,8 +27,8 @@ describe('App appearance integration', () => {
     fireEvent.click(screen.getByLabelText('Weiter zur App'))
     await screen.findByText('Einloggen')
 
-    // theme.dark.color.grund === '#0f0f14' -> rgb(15, 15, 20)
-    expect(document.body.style.backgroundColor).toBe('rgb(15, 15, 20)')
+    // theme.dark.color.grund === '#1b1b22' -> rgb(27, 27, 34)
+    expect(document.body.style.backgroundColor).toBe('rgb(27, 27, 34)')
     expect(localStorage.getItem(APPEARANCE_STORAGE_KEY)).toBeNull()
   })
 
@@ -51,7 +51,7 @@ describe('App appearance integration', () => {
     render(<App />)
 
     await screen.findByText('Lena Hoffmann')
-    expect(document.body.style.backgroundColor).toBe('rgb(15, 15, 20)')
+    expect(document.body.style.backgroundColor).toBe('rgb(27, 27, 34)')
 
     fireEvent.click(screen.getByTestId('profil-darstellung-hell'))
     expect(localStorage.getItem(APPEARANCE_STORAGE_KEY)).toBe('light')

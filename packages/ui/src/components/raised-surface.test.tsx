@@ -18,7 +18,7 @@ function GroundProbe() {
   return <Text testID="ground">{`${t.color.grund} ${String(t.layout.flow.narrow.backgroundColor)}`}</Text>
 }
 
-// A dialog lies above the page: white in light mode, a step up in dark mode; the veil is darker than the page.
+// A dialog lies above the page on the page's own surface in both modes; the veil behind it is darker than the page.
 describe.each(['light', 'dark'] as const satisfies readonly ThemeMode[])('the surfaces of a sheet in %s mode', (mode) => {
   const c = modeTokens(mode).color
   const panel = mode === 'dark' ? c.karte : c.grund
@@ -33,20 +33,20 @@ describe.each(['light', 'dark'] as const satisfies readonly ThemeMode[])('the su
       { mode },
     )
 
-  it('the panel is white in light mode and a step up in dark mode, and a screen inside it paints the same ground', () => {
+  it('the panel has the surface of its mode, and a screen inside it paints the same ground', () => {
     open()
     expect(getComputedStyle(screen.getByRole('dialog')).backgroundColor).toBe(rgb(panel))
     expect(screen.getByTestId('ground').textContent).toBe(`${panel} ${panel}`)
   })
 
-  it('a card inside it stands off the panel: by its hairline in light mode, by a lighter surface in dark mode', () => {
+  it('a card inside it stands off the panel by its hairline, in both modes', () => {
     open()
     const card = getComputedStyle(screen.getByTestId('card'))
     expect(card.backgroundColor).toBe(rgb(c.karteHoch))
     expect(card.borderTopColor).toBe(rgb(c.linieWeich))
     expect(parseFloat(card.borderTopWidth)).toBeGreaterThan(0)
-    if (mode === 'dark') expect(c.karteHoch).not.toBe(panel)
-    else expect(c.linieWeich).not.toBe(panel)
+    expect(c.karteHoch).toBe(panel)
+    expect(c.linieWeich).not.toBe(panel)
   })
 
   it('the veil behind it is never lighter than the page', () => {
