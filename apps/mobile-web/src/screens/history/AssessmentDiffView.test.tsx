@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { renderInApp } from '../../../test/test-render'
 import { DIFF_2024, HISTORY_DIFFS, LESSONS_2024 } from '../../../test/test-history-fixture'
+import { modeTokens } from '@steuereule/tokens'
 import { AssessmentDiffView, appealPositions } from './AssessmentDiffView'
 
 const text = (id: string) => (screen.getByTestId(id).textContent ?? '').replace(/ /g, ' ')
@@ -31,7 +32,12 @@ function renderYearPage2024(extra: { onPrepareAppeal?: () => void } = {}) {
 }
 
 // Graphit: the sign says which way money moved; red and green stay for faults and confirmations.
-const INK = 'rgb(15, 15, 20)'
+const INK = hexToRgb(modeTokens('light').color.tinte)
+
+function hexToRgb(hex: string): string {
+  const n = Number.parseInt(hex.slice(1), 16)
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`
+}
 
 describe('AssessmentDiffView — the receipt', () => {
   it('heads with the total effect on the refund in ink, never red, and the refund declared → assessed under it', () => {

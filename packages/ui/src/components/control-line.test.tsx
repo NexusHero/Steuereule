@@ -40,12 +40,11 @@ describe.each(['light', 'dark'] as const satisfies readonly ThemeMode[])('contro
     expect(controlLine).not.toBe(rgb(c.tinte))
   })
 
-  // Its label and its fill say what it is; only a control with nothing but an edge needs the control line.
-  it('a ghost button is found by its fill, with a hairline around it', () => {
+  // Its label says what it is and a hairline bounds it; only a control with nothing but an edge needs the control line.
+  it('a ghost button is white like the card, with a hairline around it', () => {
     renderUi(<Button variant="ghost">Bescheid prüfen</Button>, { mode })
     const button = screen.getByRole('button', { name: 'Bescheid prüfen' })
     expect(getComputedStyle(button).backgroundColor).toBe(rgb(c.flaeche))
-    expect(c.flaeche).not.toBe(c.karte)
     expect(border(button)).toBe(hairline)
   })
 

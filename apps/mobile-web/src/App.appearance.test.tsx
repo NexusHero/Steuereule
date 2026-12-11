@@ -5,6 +5,7 @@ import { ThemeProvider } from '@steuereule/ui'
 import { http, HttpResponse } from 'msw'
 import { server } from '../test/test-msw-server'
 import { APPEARANCE_STORAGE_KEY } from './lib/appearance'
+import { modeTokens } from '@steuereule/tokens'
 import { AppleG } from './icons/AppleG'
 
 describe('App appearance integration', () => {
@@ -71,7 +72,7 @@ describe('App appearance integration', () => {
     )
 
     expect(pathSpy).toHaveBeenCalledTimes(2)
-    expect(pathSpy.mock.calls[0]?.[0]).toMatchObject({ fill: '#ededf3' })
+    expect(pathSpy.mock.calls[0]?.[0]).toMatchObject({ fill: modeTokens('dark').color.tinte })
     expect(pathSpy.mock.calls[0]?.[0]).not.toMatchObject({ fill: '#1d1d1f' })
     expect(pathSpy.mock.calls[1]?.[0]).toMatchObject({ fill: '#123456' })
   })

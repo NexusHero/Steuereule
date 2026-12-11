@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { modeTokens } from '@steuereule/tokens'
 import { ThemeProvider } from '../theme/ThemeProvider'
 import { Button } from './Button'
 import { Chip } from './Chip'
@@ -9,9 +10,13 @@ import { TabBar } from './TabBar'
 
 // jsdom serializes hex colours onto CSSStyleDeclaration.color as rgb(r, g, b).
 const DARK_INK_ON_FUNKE_RGB = 'rgb(25, 25, 32)'
-const DARK_TINTE_RGB = 'rgb(237, 237, 243)'
-const DARK_TINTE2_RGB = 'rgb(160, 160, 172)'
-const LIGHT_TINTE_RGB = 'rgb(15, 15, 20)'
+const rgbOf = (hex: string): string => {
+  const n = Number.parseInt(hex.slice(1), 16)
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`
+}
+const DARK_TINTE_RGB = rgbOf(modeTokens('dark').color.tinte)
+const DARK_TINTE2_RGB = rgbOf(modeTokens('dark').color.tinte2)
+const LIGHT_TINTE_RGB = rgbOf(modeTokens('light').color.tinte)
 
 describe('dark mode readability on lime (funke) surfaces', () => {
   it('uses dark ink on funke backgrounds in dark mode so text keeps >= 4.5:1 contrast', () => {

@@ -2,10 +2,10 @@
 :root {
   --grund: #ffffff;
   --karte: #ffffff;
-  --tinte: #0f0f14;
-  --tinte-2: #5c5c66;
-  --linie: #c6c6cc;
-  --linie-weich: #e6e6e9;
+  --tinte: #000000;
+  --tinte-2: #3d3d45;
+  --linie: #8c8c96;
+  --linie-weich: #d0d0d6;
   --funke: #c9f229;
   --funke-hell: #e3fa8d;
   --funke-weich: #f2fbd2;
@@ -25,8 +25,8 @@
   --fehler: #c22a21;
   --fehler-weich: #fde3de;
   --karte-hoch: #ffffff;
-  --flaeche: #f0f0f3;
-  --linie-feld: #7c7c86;
+  --flaeche: #ffffff;
+  --linie-feld: #6e6e78;
   --schleier: #0f0f14;
   --schatten-hart: 0px 0px 0 var(--tinte);
   --schatten-hart-s: 0px 0px 0 var(--tinte);
@@ -76,10 +76,10 @@
 [data-theme="dunkel"] {
   --grund: #1b1b22;
   --karte: #1b1b22;
-  --tinte: #ededf3;
-  --tinte-2: #a0a0ac;
-  --linie: #40404a;
-  --linie-weich: #2c2c35;
+  --tinte: #ffffff;
+  --tinte-2: #c4c4ce;
+  --linie: #5a5a66;
+  --linie-weich: #3a3a45;
   --funke-weich: #212617;
   --funke-tinte: #d9f077;
   --nacht: #191920;
@@ -95,8 +95,8 @@
   --fehler: #e96a61;
   --fehler-weich: #3b1512;
   --karte-hoch: #1b1b22;
-  --flaeche: #2e2e38;
-  --linie-feld: #7d7d88;
+  --flaeche: #1b1b22;
+  --linie-feld: #8e8e9a;
   --schleier: #000000;
   --funke: #bfe336;
   --ki: #a0a0ac;
