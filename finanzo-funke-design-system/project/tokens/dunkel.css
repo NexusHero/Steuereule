@@ -6,14 +6,14 @@
 [data-theme="dunkel"] {
   --grund: #1b1b22;
   --karte: #1b1b22;
-  --tinte: #ededf3;
-  --tinte-2: #a0a0ac;
-  --linie: #40404a;
-  --linie-weich: #2c2c35;
+  --tinte: #ffffff;
+  --tinte-2: #c4c4ce;
+  --linie: #5a5a66;
+  --linie-weich: #3a3a45;
 
   --karte-hoch: #1b1b22;
-  --flaeche: #2e2e38;
-  --linie-feld: #7d7d88;
+  --flaeche: #1b1b22;  /* wie die Karte: --linie grenzt Nebenknöpfe und Chips ab */
+  --linie-feld: #8e8e9a;
   --schleier: #000000;
 
   --funke: #bfe336;  /* etwas ruhiger: volles Limett blendet auf Schwarz */

@@ -16,14 +16,14 @@
   /* Gründe & Text */
   --grund: #ffffff;
   --karte: #ffffff;
-  --tinte: #0f0f14;
-  --tinte-2: #5c5c66;
-  --linie: #c6c6cc;        /* Haarlinie zwischen Flächen; Felder nehmen --linie-feld */
-  --linie-weich: #e6e6e9;  /* Trennlinien innerhalb von Karten */
+  --tinte: #000000;
+  --tinte-2: #3d3d45;
+  --linie: #8c8c96;        /* Haarlinie zwischen Flächen und Rand von Nebenknöpfen und Chips; Felder nehmen --linie-feld */
+  --linie-weich: #d0d0d6;  /* Trennlinien innerhalb von Karten */
 
   --karte-hoch: #ffffff;   /* Karten in einem Dialog */
-  --flaeche: #f0f0f3;      /* ruhige Füllung: Nebenknöpfe, Chips */
-  --linie-feld: #7c7c86;   /* Rand eines Felds, mindestens 3:1 */
+  --flaeche: #ffffff;      /* Füllung von Nebenknöpfen und Chips: weiß wie die Karte, --linie grenzt sie ab */
+  --linie-feld: #6e6e78;   /* Rand eines Felds, mindestens 3:1 */
   --schleier: #0f0f14;     /* Abdunkelung hinter einem Dialog */
 
   /* Identität: Funke-Limette */
