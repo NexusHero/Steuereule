@@ -560,12 +560,21 @@ function DataTable({ entries, metric, person }: { readonly entries: readonly Yea
   )
 }
 
+/**
+ * How the picked key-figure tile is told from the others, the same way in both modes: the soft accent as its
+ * fill and the accent's ink as its outline. The fill alone carried it in light mode only; on the dark surface
+ * it is almost the surface's own colour, and the hard shadow does not show there at all.
+ */
+export function kpiSelection(t: UiTheme): { readonly backgroundColor: string; readonly borderColor: string } {
+  return { backgroundColor: t.color.funkeWeich, borderColor: t.color.funkeTinte }
+}
+
 function makeStyles(t: UiTheme) {
   const base = historyStyles(t)
   const section: ViewStyle = { gap: t.space.s3 }
   const kpis: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s3 }
   const kpi: ViewStyle = { flexGrow: 1, flexBasis: 180, backgroundColor: t.color.karte, borderWidth: t.space.kontur, borderColor: t.color.linie, borderRadius: t.radius.m, paddingHorizontal: t.space.s3, paddingVertical: t.space.s3, gap: 4 }
-  const kpiActive: ViewStyle = { backgroundColor: t.color.funkeWeich, ...t.shadow.hart }
+  const kpiActive: ViewStyle = { ...kpiSelection(t), ...t.shadow.hart }
   const kpiValue: TextStyle = { ...t.type.subhead, color: t.color.tinte, fontVariant: ['tabular-nums'] }
   const raster: ViewStyle = { flexDirection: 'row', gap: t.space.s4, alignItems: 'flex-start' }
   const rasterMain: ViewStyle = { flex: 1, minWidth: 0 }
