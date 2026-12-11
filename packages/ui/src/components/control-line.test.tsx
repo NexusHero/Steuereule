@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
 import { modeTokens, type ThemeMode } from '@steuereule/tokens'
 import { Button } from './Button'
+import { Chip } from './Chip'
 import { DateInput } from './DateInput'
 import { Input } from './Input'
 import { Option } from './Option'
@@ -40,13 +41,27 @@ describe.each(['light', 'dark'] as const satisfies readonly ThemeMode[])('contro
     expect(controlLine).not.toBe(rgb(c.tinte))
   })
 
-  // Its label and its fill say what it is; only a control with nothing but an edge needs the control line.
-  it('a ghost button is found by its fill, with a hairline around it', () => {
+  // Its label says what it is and a hairline bounds it; only a control with nothing but an edge needs the control line.
+  it('a ghost button is white like the card, with a hairline around it', () => {
     renderUi(<Button variant="ghost">Bescheid prüfen</Button>, { mode })
     const button = screen.getByRole('button', { name: 'Bescheid prüfen' })
     expect(getComputedStyle(button).backgroundColor).toBe(rgb(c.flaeche))
-    expect(c.flaeche).not.toBe(c.karte)
     expect(border(button)).toBe(hairline)
+  })
+
+  // On one surface a button whose fill equals the card is only text: its edge must then set it off.
+  it.each(['ghost', 'leise', 'nacht'] as const)('a %s button is set off from the card by its fill or its edge', (variant) => {
+    renderUi(<Button variant={variant}>Weiter</Button>, { mode })
+    const style = getComputedStyle(screen.getByRole('button', { name: 'Weiter' }))
+    const card = rgb(c.karte)
+    expect(style.backgroundColor !== card || style.borderTopColor !== card).toBe(true)
+  })
+
+  it('a pro chip is set off from the card by its fill or its edge', () => {
+    renderUi(<Chip variant="pro">Pro</Chip>, { mode })
+    const style = getComputedStyle(screen.getByText('Pro').parentElement as HTMLElement)
+    const card = rgb(c.karte)
+    expect(style.backgroundColor !== card || style.borderTopColor !== card).toBe(true)
   })
 
   it('the calendar button of a date field', () => {

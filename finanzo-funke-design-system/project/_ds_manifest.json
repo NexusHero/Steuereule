@@ -464,25 +464,25 @@
     },
     {
       "name": "--tinte",
-      "value": "#0f0f14",
+      "value": "#000000",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
     {
       "name": "--tinte-2",
-      "value": "#5c5c66",
+      "value": "#3d3d45",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
     {
       "name": "--linie",
-      "value": "#c6c6cc",
+      "value": "#8c8c96",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
     {
       "name": "--linie-weich",
-      "value": "#e6e6e9",
+      "value": "#d0d0d6",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
@@ -602,13 +602,13 @@
     },
     {
       "name": "--flaeche",
-      "value": "#f0f0f3",
+      "value": "#ffffff",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
     {
       "name": "--linie-feld",
-      "value": "#7c7c86",
+      "value": "#6e6e78",
       "kind": "color",
       "definedIn": "tokens/colors.css"
     },
@@ -634,28 +634,28 @@
     },
     {
       "name": "--tinte",
-      "value": "#ededf3",
+      "value": "#ffffff",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"
     },
     {
       "name": "--tinte-2",
-      "value": "#a0a0ac",
+      "value": "#c4c4ce",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"
     },
     {
       "name": "--linie",
-      "value": "#40404a",
+      "value": "#5a5a66",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"
     },
     {
       "name": "--linie-weich",
-      "value": "#2c2c35",
+      "value": "#3a3a45",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"
@@ -767,14 +767,14 @@
     },
     {
       "name": "--flaeche",
-      "value": "#2e2e38",
+      "value": "#1b1b22",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"
     },
     {
       "name": "--linie-feld",
-      "value": "#7d7d88",
+      "value": "#8e8e9a",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"

@@ -30,7 +30,7 @@ export function Button({ variant = 'primaer', disabled = false, onPress, style, 
     primaer: t.color.funke,
     ghost: t.color.flaeche,
     leise: soft,
-    // On a dark page the night colour is the card's own: the button takes the control fill instead.
+    // On a dark page the night colour is the card's own: the button takes the quiet fill and an outline.
     nacht: night,
     tinte: t.color.tinte,
   }
@@ -40,11 +40,12 @@ export function Button({ variant = 'primaer', disabled = false, onPress, style, 
   const primary = variant === 'primaer'
   const border: Record<ButtonVariant, string> = {
     primaer: t.color.funke,
-    // Found by its fill and its label, so the edge may stay a hairline (WCAG 1.4.11 asks 3:1 only of
-    // what identifies a control): a page of outlined boxes reads as a wireframe.
+    // The fill is the card's own (one surface), so the outline and the label find it; the outline is the
+    // hairline, not the control line, which WCAG 1.4.11 asks only of a control with nothing but an edge.
     ghost: t.color.linie,
-    leise: soft,
-    nacht: night,
+    // In dark mode the soft and night fills are the card's own too: the outline sets them off.
+    leise: t.mode === 'dark' ? t.color.linie : soft,
+    nacht: t.mode === 'dark' ? t.color.linie : night,
     tinte: t.color.tinte,
   }
 

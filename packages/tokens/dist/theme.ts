@@ -73,10 +73,10 @@ export const theme = {
     "color": {
       "grund": "#ffffff",
       "karte": "#ffffff",
-      "tinte": "#0f0f14",
-      "tinte2": "#5c5c66",
-      "linie": "#c6c6cc",
-      "linieWeich": "#e6e6e9",
+      "tinte": "#000000",
+      "tinte2": "#3d3d45",
+      "linie": "#8c8c96",
+      "linieWeich": "#d0d0d6",
       "funke": "#c9f229",
       "funkeHell": "#e3fa8d",
       "funkeWeich": "#f2fbd2",
@@ -96,13 +96,13 @@ export const theme = {
       "fehler": "#c22a21",
       "fehlerWeich": "#fde3de",
       "karteHoch": "#ffffff",
-      "flaeche": "#f0f0f3",
-      "linieFeld": "#7c7c86",
+      "flaeche": "#ffffff",
+      "linieFeld": "#6e6e78",
       "schleier": "#0f0f14"
     },
     "shadow": {
       "hart": {
-        "shadowColor": "#0f0f14",
+        "shadowColor": "#000000",
         "shadowOffset": {
           "width": 0,
           "height": 0
@@ -112,7 +112,7 @@ export const theme = {
         "elevation": 0
       },
       "hartS": {
-        "shadowColor": "#0f0f14",
+        "shadowColor": "#000000",
         "shadowOffset": {
           "width": 0,
           "height": 0
@@ -122,7 +122,7 @@ export const theme = {
         "elevation": 0
       },
       "hartL": {
-        "shadowColor": "#0f0f14",
+        "shadowColor": "#000000",
         "shadowOffset": {
           "width": 0,
           "height": 0
@@ -147,10 +147,10 @@ export const theme = {
     "color": {
       "grund": "#1b1b22",
       "karte": "#1b1b22",
-      "tinte": "#ededf3",
-      "tinte2": "#a0a0ac",
-      "linie": "#40404a",
-      "linieWeich": "#2c2c35",
+      "tinte": "#ffffff",
+      "tinte2": "#c4c4ce",
+      "linie": "#5a5a66",
+      "linieWeich": "#3a3a45",
       "funke": "#bfe336",
       "funkeHell": "#e3fa8d",
       "funkeWeich": "#212617",
@@ -170,13 +170,13 @@ export const theme = {
       "fehler": "#e96a61",
       "fehlerWeich": "#3b1512",
       "karteHoch": "#1b1b22",
-      "flaeche": "#2e2e38",
-      "linieFeld": "#7d7d88",
+      "flaeche": "#1b1b22",
+      "linieFeld": "#8e8e9a",
       "schleier": "#000000"
     },
     "shadow": {
       "hart": {
-        "shadowColor": "#ededf3",
+        "shadowColor": "#ffffff",
         "shadowOffset": {
           "width": 0,
           "height": 0
@@ -186,7 +186,7 @@ export const theme = {
         "elevation": 0
       },
       "hartS": {
-        "shadowColor": "#ededf3",
+        "shadowColor": "#ffffff",
         "shadowOffset": {
           "width": 0,
           "height": 0
@@ -196,7 +196,7 @@ export const theme = {
         "elevation": 0
       },
       "hartL": {
-        "shadowColor": "#ededf3",
+        "shadowColor": "#ffffff",
         "shadowOffset": {
           "width": 0,
           "height": 0
