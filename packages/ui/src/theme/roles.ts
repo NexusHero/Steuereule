@@ -70,6 +70,7 @@ export const TYPE: Readonly<Record<TypeRole, TextStyle>> = {
  * - `flow`: questions, masks, sign-in and settings — a calm centred reading column. On a phone it
  *   is the full width; from tablet up it stays at FLOW_CONTENT_MAX_WIDTH so a question never
  *   stretches into a 900 px form row.
+ *   Beside the side navigation it starts on the overview's edge instead (`layoutBesideNavigation`).
  * - `overview`: Cockpit, Belege, Profil — content that benefits from width (tiles, lists).
  *
  * `narrow` is the phone column, `wide` the tablet/desktop column. Screens pick
@@ -110,4 +111,15 @@ export function layoutFor(grund: string): LayoutRoles {
     wide: { ...l.wide, backgroundColor: grund },
   })
   return { flow: paint(LAYOUT_BASE.flow), overview: paint(LAYOUT_BASE.overview) }
+}
+
+/**
+ * The layout of a screen that stands beside the side navigation. A centred reading column floats in the middle
+ * of the room there, far from the navigation and on another edge than the overview screens; it starts on the
+ * overview's left edge instead and keeps its width. `room` is the width left of the window beside the rail.
+ * Screens without the rail (sign-in, registration) and screens in a sheet keep the centred column.
+ */
+export function layoutBesideNavigation(layout: LayoutRoles, room: number): LayoutRoles {
+  const overviewEdge = Math.max(0, (room - WIDE_CONTENT_MAX_WIDTH) / 2)
+  return { ...layout, flow: { ...layout.flow, wide: { ...layout.flow.wide, alignSelf: 'flex-start', marginLeft: overviewEdge } } }
 }

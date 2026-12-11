@@ -10,8 +10,8 @@ import {
   type TabNavigationState,
 } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Text, View } from 'react-native'
-import { OwlGlyph, SideNav, TabBar, TAB_ICON_PATHS, inkOnFunke, sideNavWidth, tabBarClearance, useBreakpoint, useTheme, type TabItem } from '@steuereule/ui'
+import { Text, View, useWindowDimensions } from 'react-native'
+import { BesideNavigation, OwlGlyph, SideNav, TabBar, TAB_ICON_PATHS, inkOnFunke, sideNavWidth, tabBarClearance, useBreakpoint, useTheme, type TabItem } from '@steuereule/ui'
 import { APP_NS } from '../i18n/resources'
 import { TabIcon } from '../icons/TabIcon'
 import { OwlMark } from '../marks/OwlMark'
@@ -231,8 +231,13 @@ export function AppTabs() {
   const t = useTheme()
   const insets = useSafeAreaInsets()
   const bp = useBreakpoint()
+  const { width } = useWindowDimensions()
+  const railForm = navigationForm(bp)
+  // The room the screens have beside the rail; none of it is taken on a phone, where the navigation is a bar.
+  const room = railForm === 'bar' ? null : width - sideNavWidth(railForm === 'compact', insets.left)
 
   return (
+    <BesideNavigation room={room}>
     <Tab.Navigator
       initialRouteName="Cockpit"
       screenLayout={guardedRoute}
@@ -267,5 +272,6 @@ export function AppTabs() {
       <Tab.Screen name="History" component={HistoryStack} />
       <Tab.Screen name="Profile" component={ProfileStack} />
     </Tab.Navigator>
+    </BesideNavigation>
   )
 }
