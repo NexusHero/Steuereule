@@ -7,6 +7,7 @@ import { FakeMarkingRepository } from './fakes/fake-marking.repository.js'
 import { AuditService } from '../src/audit/audit.service.js'
 import { ConflictError, InvalidInputError } from '../src/common/domain-error.js'
 import { LstbService } from '../src/lstb/lstb.service.js'
+import { lstbFieldAccess } from '../src/lstb/lstb-field-access.js'
 import { FakeAuditRepository } from './fakes/fake-audit.repository.js'
 import { FakeLstbRepository } from './fakes/fake-lstb.repository.js'
 
@@ -81,6 +82,38 @@ describe('LstbService', () => {
       await service.setLines(USER_ID, 2024, { zuschussPv: 400 })
       expect(await service.getSubsidies(USER_ID, 2024)).toEqual({ zuschuesseKvPv: 5162 })
       expect((await service.getLines(USER_ID, 2024)).zuschussKv).toBe(4762)
+    })
+
+    it('adds Zeile 24c that comes after the health part', async () => {
+      await service.setSubsidies(USER_ID, 2024, { zuschussKv: 4762 })
+      await service.setLines(USER_ID, 2024, { zuschussPv: 310 })
+      expect(await service.getSubsidies(USER_ID, 2024)).toEqual({ zuschuesseKvPv: 5072 })
+    })
+
+    // The owl's drafts of a read certificate (real case grenzgaenger-paar 2024): the whole Zeile 24 (24a + 24c)
+    // and Zeile 24c arrive as two writes, in either order. 24c is in the whole line once, not twice.
+    describe('a certificate’s whole Zeile 24 through the confirmation path', () => {
+      const access = () => lstbFieldAccess(repository)
+
+      it('counts 24c once when the whole line comes before 24c', async () => {
+        await access().write(USER_ID, 2024, null, 'zuschuesseKvPv', '5072')
+        await access().write(USER_ID, 2024, null, 'zuschussPv', '880')
+        expect(await service.getSubsidies(USER_ID, 2024)).toEqual({ zuschuesseKvPv: 5072 })
+        expect((await service.getLines(USER_ID, 2024)).zuschussKv).toBe(4192)
+      })
+
+      it('counts 24c once when 24c comes before the whole line', async () => {
+        await access().write(USER_ID, 2024, null, 'zuschussPv', '880')
+        await access().write(USER_ID, 2024, null, 'zuschuesseKvPv', '5072')
+        expect(await service.getSubsidies(USER_ID, 2024)).toEqual({ zuschuesseKvPv: 5072 })
+      })
+
+      it('moves the whole line by the change of a 24c it already held', async () => {
+        await access().write(USER_ID, 2024, null, 'zuschussPv', '880')
+        await access().write(USER_ID, 2024, null, 'zuschuesseKvPv', '5072')
+        await access().write(USER_ID, 2024, null, 'zuschussPv', '900')
+        expect(await service.getSubsidies(USER_ID, 2024)).toEqual({ zuschuesseKvPv: 5092 })
+      })
     })
 
     it('a health part of 0 answers Zeile 24 without a care part', async () => {

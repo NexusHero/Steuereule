@@ -27,7 +27,7 @@ export function lstbFieldAccess(lstb: WageTaxCertificateRepository): ScreenAcces
     async write(userId, taxYear, _instance, field, value) {
       if (LSTB_LINE_FIELDS.includes(field)) {
         // The same write as the mask's: the sum of Zeilen 23, 25, 26 and 27 follows the lines (ADR-0093).
-        await storeLstbLines(lstb, userId, taxYear, { [field as LstbLine]: value })
+        await storeLstbLines(lstb, userId, taxYear, { [field as LstbLine]: value }, 'certificate')
       } else if (field === 'zuschuesseKvPv') {
         await lstb.setSubsidies(userId, taxYear, value)
       } else if (field === 'kirchensteuer' || field === 'kirchensteuerEhegatte') {

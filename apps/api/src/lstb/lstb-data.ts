@@ -33,16 +33,35 @@ export function wageTaxCertificateDataFrom(record: WageTaxCertificateRecord | nu
 }
 
 /**
+ * Where a write comes from decides what a stored Zeile 24 means when Zeile 24c changes.
+ * - `mask`: the mask asks Zeile 24 as its health part (24a or 24b) and the app adds 24c, so the stored line is
+ *   the health part plus whatever 24c was recorded; a new 24c keeps the health part.
+ * - `certificate`: a reader or the owl writes the certificate's whole Zeile 24, which already holds its 24c.
+ *   A new 24c moves the line by the change of a 24c recorded before; with none recorded before, the whole
+ *   line already contains it and stays as written (otherwise 24c would count twice).
+ */
+export type LstbWriteSource = 'mask' | 'certificate'
+
+/**
  * Writes LStB lines and keeps the sum with them: once Zeilen 23, 25, 26 and 27 are all recorded,
  * `sozialversicherung` is their sum (ADR-0093). The one write path of the mask and of the owl's drafts,
  * so nobody adds the lines by hand.
  */
-export async function storeLstbLines(repository: WageTaxCertificateRepository, userId: string, taxYear: number, patch: LstbLinePatch): Promise<WageTaxCertificateRecord> {
+export async function storeLstbLines(
+  repository: WageTaxCertificateRepository,
+  userId: string,
+  taxYear: number,
+  patch: LstbLinePatch,
+  source: LstbWriteSource,
+): Promise<WageTaxCertificateRecord> {
   const current = await repository.findForUserAndYear(userId, taxYear)
+  const before = lstbLineValuesFrom(current)
   const merged = lstbLineValuesFrom({ userId, taxYear, bruttoarbeitslohn: null, lohnsteuer: null, sozialversicherung: null, ...current, ...patch })
   const sum = lstbSocialSecurityFromLines(merged)
   // A changed Zeile 24c moves the whole of Zeile 24; its health part (24a or 24b) stays as answered.
-  const total = patch.zuschussPv === undefined ? null : lstbSubsidyTotal(lstbSubsidyHealthPart(lstbLineValuesFrom(current)), merged.zuschussPv)
+  const carePartKnownBefore = before.zuschussPv !== null && before.zuschussPv !== undefined
+  const rederive = patch.zuschussPv !== undefined && (source === 'mask' || carePartKnownBefore)
+  const total = rederive ? lstbSubsidyTotal(lstbSubsidyHealthPart(before), merged.zuschussPv) : null
   return repository.setLines(userId, taxYear, {
     ...patch,
     ...(sum !== null ? { sozialversicherung: String(sum) } : {}),
