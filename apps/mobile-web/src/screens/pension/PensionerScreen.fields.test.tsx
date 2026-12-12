@@ -103,6 +103,34 @@ describe('PensionerScreen fields', () => {
     await waitFor(() => expect(calls[1]?.body).toEqual({ kind: 'unklar' }))
   })
 
+  it('works the age at pension start out from the birth date and the start date, so nobody counts years by hand', async () => {
+    server.use(
+      http.get(PENSION_URL, () => HttpResponse.json(pension({ kind: 'PrivateRentenversicherung' }), { status: 200 })),
+      http.get('*/v1/stammdaten', () => HttpResponse.json({ geburtsdatum: '1960-07-20', missing: [] }, { status: 200 })),
+    )
+    const calls = captureBodies('alterBeiRentenbeginn', pension({ kind: 'PrivateRentenversicherung' }))
+    renderPension()
+    const start = await screen.findByTestId('rente-rentenbeginn-datum')
+    fireEvent.change(start, { target: { value: '01.07.2023' } })
+    fireEvent.blur(start)
+    // 20.07.1960 to 01.07.2023: 62 completed years, the 63rd birthday is still to come.
+    await waitFor(() => expect(calls[0]?.body).toEqual({ kind: 'erfasst', value: 62 }))
+    expect(screen.getByTestId('rente-alter-berechnet').textContent).toContain('62 Jahre')
+  })
+
+  it('takes the partner’s birth date for the partner’s private annuity', async () => {
+    server.use(
+      http.get(PENSION_URL, () => HttpResponse.json(pension({ kind: 'PrivateRentenversicherung' }), { status: 200 })),
+      http.get('*/v1/steuerjahre/:jahr/kopplung', () => HttpResponse.json({ personB: { firstName: 'Sabine', geburtsdatum: '1958-01-02' } }, { status: 200 })),
+    )
+    const calls = captureBodies('alterBeiRentenbeginn', pension({ kind: 'PrivateRentenversicherung' }))
+    renderPension({ partnerName: 'Sabine' })
+    const start = await screen.findByTestId('rente-rentenbeginn-datum')
+    fireEvent.change(start, { target: { value: '01.01.2024' } })
+    fireEvent.blur(start)
+    await waitFor(() => expect(calls[0]?.body).toEqual({ kind: 'erfasst', value: 65 }))
+  })
+
   it('records the Jahresbetrag as a whole number', async () => {
     const calls = captureBodies('jahresbetrag', pension({}))
     renderPension()

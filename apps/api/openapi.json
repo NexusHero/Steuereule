@@ -682,7 +682,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LstbSubsidiesDto"
+                "$ref": "#/components/schemas/SetLstbSubsidiesDto"
               }
             }
           }
@@ -4716,6 +4716,82 @@
           "selbststaendig"
         ],
         "x-destructive": true
+      }
+    },
+    "/v1/steuerjahre/{jahr}/selbststaendig/firmenwagen/buchwerte": {
+      "get": {
+        "operationId": "BusinessController_companyCarBookFacts",
+        "parameters": [
+          {
+            "name": "betrieb",
+            "required": false,
+            "in": "query",
+            "description": "Which business of the person, from 1 (default); ADR-0101 §22.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "person",
+            "required": false,
+            "in": "query",
+            "description": "Whose business: A (default) or B of a joint return.",
+            "schema": {
+              "enum": [
+                "A",
+                "B"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2025,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The car’s costs, leasing and AfA as the book and the asset register hold them, for the Fahrtenbuch fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyCarBookFactsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body fails validation (`fields`) or a business rule (`code`, German `message`), e.g. BOOKING_UNBALANCED, LEDGER_PERIOD_LOCKED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "403": {
+            "description": "SELF_EMPLOYMENT_DISABLED (switch off) or SELF_EMPLOYMENT_NOT_DECLARED (no self-employment in the interview).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "selbststaendig"
+        ]
       }
     },
     "/v1/steuerjahre/{jahr}/selbststaendig/firmenwagen": {
@@ -11239,6 +11315,11 @@
             "nullable": true,
             "description": "Zeile 24 a–c zusammen, as stored through `lstb-zuschuesse`."
           },
+          "zuschussKv": {
+            "type": "number",
+            "nullable": true,
+            "description": "Zeile 24a or 24b, the health part: Zeile 24 less 24c; null while Zeile 24 is not answered."
+          },
           "sozialversicherung": {
             "type": "number",
             "nullable": true,
@@ -11258,6 +11339,7 @@
           "zuschussPv",
           "solidaritaetszuschlag",
           "zuschuesseKvPv",
+          "zuschussKv",
           "sozialversicherung",
           "subsidyOpen"
         ]
@@ -11336,6 +11418,23 @@
         "required": [
           "zuschuesseKvPv"
         ]
+      },
+      "SetLstbSubsidiesDto": {
+        "type": "object",
+        "properties": {
+          "zuschuesseKvPv": {
+            "type": "number",
+            "nullable": true,
+            "example": 5072,
+            "description": "Zeile 24 a–c zusammen, ganze Euro; null = nicht eingetragen."
+          },
+          "zuschussKv": {
+            "type": "number",
+            "nullable": true,
+            "example": 4762,
+            "description": "Zeile 24a oder 24b: der Zuschuss zur Krankenversicherung, ganze Euro; die App rechnet Zeile 24c dazu. null = nicht eingetragen."
+          }
+        }
       },
       "LinkPersonBDto": {
         "type": "object",
@@ -16660,6 +16759,11 @@
             "type": "string",
             "nullable": true,
             "description": "JSON: { inputVatCents, originalShare, shareByYear, disposalShare? } (§ 15a UStG)."
+          },
+          "acquisitionInputVatCents": {
+            "type": "number",
+            "description": "In the register list: the input VAT of the purchase as its booking holds it; null without exactly one fitting entry.",
+            "nullable": true
           }
         },
         "required": [
@@ -16690,11 +16794,17 @@
             "items": {
               "$ref": "#/components/schemas/FixedAssetDto"
             }
+          },
+          "priorYearProfitEur": {
+            "type": "number",
+            "description": "The profit of the year before from its book (§ 7g Abs. 6 Nr. 1 EStG); null without that book.",
+            "nullable": true
           }
         },
         "required": [
           "register",
-          "records"
+          "records",
+          "priorYearProfitEur"
         ]
       },
       "BuildingFactsDto": {
@@ -17301,6 +17411,52 @@
           "integrity",
           "euer",
           "bilanz"
+        ]
+      },
+      "CompanyCarBookFactsDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "buch",
+              "mehrereFahrzeuge"
+            ],
+            "description": "mehrereFahrzeuge: the register holds more than one Personenwagen, the Kfz accounts mix them."
+          },
+          "totalCostsEur": {
+            "type": "number",
+            "description": "The car’s own costs with its AfA (R 8.1 Abs. 9 Nr. 2 LStR).",
+            "nullable": true
+          },
+          "depreciationEur": {
+            "type": "number",
+            "description": "The AfA of the one Personenwagen; null without one (a leased car).",
+            "nullable": true
+          },
+          "leasingEur": {
+            "type": "number",
+            "description": "Euros.",
+            "nullable": true
+          },
+          "costsWithInputVatEur": {
+            "type": "number",
+            "description": "The costs with input VAT (§ 3 Abs. 9a Nr. 1 UStG).",
+            "nullable": true
+          },
+          "acquired": {
+            "type": "string",
+            "nullable": true,
+            "description": "Acquisition date of the one Personenwagen in the register."
+          }
+        },
+        "required": [
+          "kind",
+          "totalCostsEur",
+          "depreciationEur",
+          "leasingEur",
+          "costsWithInputVatEur",
+          "acquired"
         ]
       },
       "CarCommuteDto": {
@@ -18348,6 +18504,28 @@
           "note"
         ]
       },
+      "BookFinancingDto": {
+        "type": "object",
+        "properties": {
+          "debtChargesEur": {
+            "type": "number",
+            "description": "Interest booked as expense (§ 8 Nr. 1 Buchst. a GewStG)."
+          },
+          "rentMovableEur": {
+            "type": "number",
+            "description": "Rent and leasing of movable assets, the car leasing included (Buchst. d)."
+          },
+          "rentImmovableEur": {
+            "type": "number",
+            "description": "Rent of the premises, garage and parking space (Buchst. e)."
+          }
+        },
+        "required": [
+          "debtChargesEur",
+          "rentMovableEur",
+          "rentImmovableEur"
+        ]
+      },
       "TradeTaxDto": {
         "type": "object",
         "properties": {
@@ -18392,10 +18570,36 @@
           "reason": {
             "type": "string",
             "description": "status entfaellt: why (German)."
+          },
+          "bookFinancing": {
+            "description": "status berechnet: the financing items as the book holds them, euros.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookFinancingDto"
+              }
+            ]
+          },
+          "fromBook": {
+            "type": "array",
+            "description": "status berechnet: the items the user left open and the computation took from the book.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "debtChargesEur",
+                "rentMovableEur",
+                "rentImmovableEur"
+              ]
+            }
+          },
+          "priorYearLossRemainingEur": {
+            "type": "number",
+            "description": "The Gewerbeverlust the year before left (§ 10a Satz 6 GewStG) as the app computed it; null without a book that year. A suggestion: the Bescheid decides.",
+            "nullable": true
           }
         },
         "required": [
-          "status"
+          "status",
+          "priorYearLossRemainingEur"
         ]
       },
       "MunicipalityDto": {
@@ -18562,6 +18766,11 @@
                 "$ref": "#/components/schemas/CarryBackDto"
               }
             ]
+          },
+          "priorYearCarriedForwardEur": {
+            "type": "number",
+            "description": "The Verlustvortrag the year before ended with as the app computed it; null without a book that year. A suggestion: the Feststellungsbescheid decides.",
+            "nullable": true
           }
         },
         "required": [
@@ -18569,7 +18778,8 @@
           "rules",
           "businessProfitEur",
           "year",
-          "carryBack"
+          "carryBack",
+          "priorYearCarriedForwardEur"
         ]
       },
       "ElsterInstanceDto": {
@@ -20076,7 +20286,8 @@
               "vermietung",
               "kind",
               "assessment",
-              "buchung"
+              "buchung",
+              "vorauszahlung"
             ],
             "example": "interview"
           },
@@ -20196,7 +20407,10 @@
               "estg-35a",
               "estg-10-1-3",
               "estg-33",
-              "ao-355"
+              "ao-355",
+              "estg-22a",
+              "estg-45a",
+              "estg-37"
             ],
             "example": "estg-10b"
           },
@@ -20341,7 +20555,8 @@
               "vermietung",
               "kind",
               "assessment",
-              "buchung"
+              "buchung",
+              "vorauszahlung"
             ],
             "example": "interview"
           },
@@ -20461,7 +20676,10 @@
               "estg-35a",
               "estg-10-1-3",
               "estg-33",
-              "ao-355"
+              "ao-355",
+              "estg-22a",
+              "estg-45a",
+              "estg-37"
             ],
             "example": "estg-10b"
           },
@@ -20557,7 +20775,10 @@
               "estg-35a",
               "estg-10-1-3",
               "estg-33",
-              "ao-355"
+              "ao-355",
+              "estg-22a",
+              "estg-45a",
+              "estg-37"
             ],
             "example": "estg-4-5-6c"
           }
@@ -20690,7 +20911,10 @@
                 "estg-35a",
                 "estg-10-1-3",
                 "estg-33",
-                "ao-355"
+                "ao-355",
+                "estg-22a",
+                "estg-45a",
+                "estg-37"
               ]
             }
           }
@@ -20807,7 +21031,10 @@
               "estg-35a",
               "estg-10-1-3",
               "estg-33",
-              "ao-355"
+              "ao-355",
+              "estg-22a",
+              "estg-45a",
+              "estg-37"
             ],
             "example": "estg-9-1-4a"
           },
@@ -20957,7 +21184,8 @@
               "vermietung",
               "kind",
               "assessment",
-              "buchung"
+              "buchung",
+              "vorauszahlung"
             ],
             "example": "interview"
           },
@@ -21494,7 +21722,8 @@
               "vermietung",
               "kind",
               "assessment",
-              "buchung"
+              "buchung",
+              "vorauszahlung"
             ],
             "example": "lstb"
           },
@@ -21869,7 +22098,8 @@
               "vermietung",
               "kind",
               "assessment",
-              "buchung"
+              "buchung",
+              "vorauszahlung"
             ],
             "example": "interview"
           },
@@ -22286,10 +22516,13 @@
               "chPraemien",
               "chKrankenkasse",
               "steuerbescheid",
+              "vorauszahlungsbescheid",
+              "kapitalbescheinigung",
+              "rentenbezug",
               "geschaeftsbeleg"
             ],
             "example": "lstb",
-            "description": "Explicit document parser: \"geschaeftsbeleg\" a Rechnung or Quittung of the business (ADR-0101: a booking draft), \"lstb\" the German LStB, \"chLohnausweis\" the Swiss salary certificate, \"chPensionskasse\" a Swiss pension fund statement, \"chPraemien\" the employer letter on sickness-pay and NBU premiums, \"chKrankenkasse\" a Swiss health insurer statement for the tax return, \"steuerbescheid\" the Einkommensteuerbescheid (ADR-0098); \"auto\" routes a recognised document to its reader."
+            "description": "Explicit document parser: \"geschaeftsbeleg\" a Rechnung or Quittung of the business (ADR-0101: a booking draft), \"lstb\" the German LStB, \"chLohnausweis\" the Swiss salary certificate, \"chPensionskasse\" a Swiss pension fund statement, \"chPraemien\" the employer letter on sickness-pay and NBU premiums, \"chKrankenkasse\" a Swiss health insurer statement for the tax return, \"steuerbescheid\" the Einkommensteuerbescheid (ADR-0098), \"vorauszahlungsbescheid\" the notice on income tax prepayments (§ 37 EStG), \"kapitalbescheinigung\" the bank Steuerbescheinigung (§ 45a EStG), \"rentenbezug\" the pension payer statement (§ 22a EStG); \"auto\" routes a recognised document to its reader."
           },
           "expectedKind": {
             "type": "string",
@@ -22301,6 +22534,9 @@
               "chPraemien",
               "chKrankenkasse",
               "steuerbescheid",
+              "vorauszahlungsbescheid",
+              "kapitalbescheinigung",
+              "rentenbezug",
               "geschaeftsbeleg"
             ],
             "example": "chLohnausweis",
@@ -22321,7 +22557,8 @@
               "vermietung",
               "kind",
               "assessment",
-              "buchung"
+              "buchung",
+              "vorauszahlung"
             ],
             "example": "lstb",
             "description": "Entry context: the mask the upload happened in; absent in the chat and the Belege tab. Without `kind`/`expectedKind`, the mask of the LStB or the Swiss Lohnausweis expects its document."
@@ -22464,7 +22701,8 @@
               "vermietung",
               "kind",
               "assessment",
-              "buchung"
+              "buchung",
+              "vorauszahlung"
             ],
             "example": "interview"
           },
@@ -23228,6 +23466,75 @@
           "stagedActionIds"
         ]
       },
+      "ParsedTaxDocumentResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "kapitalbescheinigung",
+              "rentenbezug",
+              "vorauszahlungsbescheid"
+            ],
+            "example": "kapitalbescheinigung"
+          },
+          "receiptId": {
+            "type": "string",
+            "nullable": true
+          },
+          "taxYearOnDocument": {
+            "type": "number",
+            "nullable": true,
+            "example": 2025,
+            "description": "The year printed on the document."
+          },
+          "yearConflict": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LstbYearConflictDto"
+              }
+            ]
+          },
+          "read": {
+            "example": [
+              "kapitalertraege",
+              "kapitalertragsteuer"
+            ],
+            "description": "The mask fields read from the document.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notRead": {
+            "example": [
+              "kirchensteuer"
+            ],
+            "description": "The mask fields the document could fill but the reader did not find: never staged as 0.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stagedActionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "receiptId",
+          "taxYearOnDocument",
+          "yearConflict",
+          "read",
+          "notRead",
+          "stagedActionIds"
+        ]
+      },
       "AssignmentPersonDto": {
         "type": "object",
         "properties": {
@@ -23517,6 +23824,15 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/ParsedAssessmentNoticeResponseDto"
+              }
+            ]
+          },
+          "taxDocument": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ParsedTaxDocumentResponseDto"
               }
             ]
           },

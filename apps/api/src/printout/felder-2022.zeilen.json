@@ -1617,6 +1617,17 @@
       "spalte": null
     },
     {
+      "id": "anlV.kz36",
+      "formular": "anlage-v",
+      "seite": 2,
+      "zeile": "40",
+      "kennzahlen": [
+        "36"
+      ],
+      "label": "direkt zugeordnet werden können",
+      "spalte": null
+    },
+    {
       "id": "anlV.z80Betrag",
       "formular": "anlage-v",
       "seite": 2,

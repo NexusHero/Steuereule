@@ -30,6 +30,8 @@ import { CHILD_REPOSITORY, type ChildRepository } from '../children/child.reposi
 import { ChildrenModule } from '../children/children.module.js'
 import { BusinessModule } from '../business/business.module.js'
 import { BOOKING_FIELD_ACCESS } from '../business/booking-field-access.js'
+import { PrepaymentModule } from '../prepayment/prepayment.module.js'
+import { PREPAYMENT_NOTICE_REPOSITORY, type PrepaymentNoticeRepository } from '../prepayment/prepayment-notice.repository.js'
 import { ConfirmationController } from './confirmation.controller.js'
 import { ConfirmationService } from './confirmation.service.js'
 import { FIELD_ACCESS, fieldAccessFrom, type ScreenAccess } from './field-access.js'
@@ -55,6 +57,7 @@ import { UserWriteInterceptor } from './user-write.interceptor.js'
     CommuteModule,
     AssessmentModule,
     BusinessModule,
+    PrepaymentModule,
     AssistantTaskModule,
   ],
   controllers: [ConfirmationController],
@@ -80,6 +83,7 @@ import { UserWriteInterceptor } from './user-write.interceptor.js'
         ASSESSMENT_REPOSITORY,
         LinkService,
         BOOKING_FIELD_ACCESS,
+        PREPAYMENT_NOTICE_REPOSITORY,
       ],
       useFactory: (
         lstb: WageTaxCertificateRepository,
@@ -96,6 +100,7 @@ import { UserWriteInterceptor } from './user-write.interceptor.js'
         assessment: AssessmentRepository,
         linkService: LinkService,
         booking: ScreenAccess,
+        prepaymentNotice: PrepaymentNoticeRepository,
       ) =>
         fieldAccessFrom({
           lstb,
@@ -116,6 +121,7 @@ import { UserWriteInterceptor } from './user-write.interceptor.js'
           },
           // ADR-0101 §18: a booking draft the user takes is posted as an entry, never written as a field.
           booking,
+          prepaymentNotice,
         }),
     },
   ],

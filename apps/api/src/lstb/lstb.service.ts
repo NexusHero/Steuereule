@@ -14,7 +14,9 @@ import {
   LSTB_SOCIAL_LINES,
   type LstbSocialLine,
   lstbSocialSecurityFromLines,
+  lstbSubsidyHealthPart,
   lstbSubsidyQuestionOpen,
+  lstbSubsidyTotal,
 } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { PROVENANCE_REPOSITORY, type ProvenanceRepository } from '../marking/marking.repository.js'
@@ -24,7 +26,7 @@ import type { LstbResponseDto } from './dto/lstb-response.dto.js'
 import type { LstbConflictDto } from './dto/lstb-conflict.dto.js'
 import type { LstbStatusDto } from './dto/lstb-state.dto.js'
 import type { LstbChurchTaxDto } from './dto/lstb-church-tax.dto.js'
-import type { LstbSubsidiesDto } from './dto/lstb-subsidies.dto.js'
+import type { LstbSubsidiesDto, SetLstbSubsidiesDto } from './dto/lstb-subsidies.dto.js'
 import type { LstbEmployerDto } from './dto/lstb-employer.dto.js'
 import { lstbLineValuesFrom, storeLstbLines, wageTaxCertificateDataFrom } from './lstb-data.js'
 import type { LstbLinesDto, LstbLinesResponseDto } from './dto/lstb-lines.dto.js'
@@ -162,11 +164,17 @@ export class LstbService {
     return subsidiesDtoFrom(record)
   }
 
-  async setSubsidies(userId: string, taxYear: number, dto: LstbSubsidiesDto): Promise<LstbSubsidiesDto> {
-    const value = dto.zuschuesseKvPv
-    if (value !== null && value !== undefined && !isValidAmount(value)) {
-      throw new InvalidInputError('FIELD_VALUE_INVALID', 'Zuschüsse require a non-negative whole-euro amount or null.')
+  async setSubsidies(userId: string, taxYear: number, dto: SetLstbSubsidiesDto): Promise<LstbSubsidiesDto> {
+    for (const given of [dto.zuschuesseKvPv, dto.zuschussKv]) {
+      if (given !== null && given !== undefined && !isValidAmount(given)) {
+        throw new InvalidInputError('FIELD_VALUE_INVALID', 'Zuschüsse require a non-negative whole-euro amount or null.')
+      }
     }
+    // The health part (24a or 24b) given: the app adds the care part 24c, so nobody sums Zeile 24 by hand.
+    const value =
+      dto.zuschussKv === undefined
+        ? dto.zuschuesseKvPv
+        : lstbSubsidyTotal(dto.zuschussKv, lstbLineValuesFrom(await this.repository.findForUserAndYear(userId, taxYear)).zuschussPv)
     const record = await this.repository.setSubsidies(userId, taxYear, value === null || value === undefined ? null : String(value))
     return subsidiesDtoFrom(record)
   }
@@ -191,7 +199,7 @@ export class LstbService {
       if (soli !== null && (!Number.isFinite(soli) || soli < 0)) throw new InvalidInputError('FIELD_VALUE_INVALID', '"solidaritaetszuschlag" requires a non-negative amount or null.')
       patch.solidaritaetszuschlag = soli === null ? null : String(Math.round(soli * 100) / 100)
     }
-    return linesDtoFrom(await storeLstbLines(this.repository, userId, taxYear, patch))
+    return linesDtoFrom(await storeLstbLines(this.repository, userId, taxYear, patch, 'mask'))
   }
 
   /** The further lines of a scanned LStB, written with the three values (`applyScannedLstbLines`). */
@@ -338,7 +346,7 @@ export async function applyScannedLstbLines(
     patch.solidaritaetszuschlag = String(total('solidaritaetszuschlag', Math.round(soli * 100) / 100))
     written.push('solidaritaetszuschlag')
   }
-  if (Object.keys(patch).length > 0) await storeLstbLines(repository, userId, taxYear, patch)
+  if (Object.keys(patch).length > 0) await storeLstbLines(repository, userId, taxYear, patch, 'certificate')
 
   const church = { kirchensteuer: scanned.lines.kirchensteuer, kirchensteuerEhegatte: scanned.lines.kirchensteuerEhegatte }
   if (church.kirchensteuer !== undefined || church.kirchensteuerEhegatte !== undefined) {
@@ -394,6 +402,7 @@ export function linesDtoFrom(record: WageTaxCertificateRecord | null): LstbLines
     zuschussPv: lines.zuschussPv ?? null,
     solidaritaetszuschlag: soli !== null && soli !== undefined && /^\d+(\.\d{1,2})?$/.test(soli) ? Number(soli) : null,
     zuschuesseKvPv: lines.zuschuesseKvPv ?? null,
+    zuschussKv: lstbSubsidyHealthPart(lines),
     sozialversicherung: lstbSocialSecurityFromLines(lines),
     subsidyOpen: lstbSubsidyQuestionOpen(lines),
   }

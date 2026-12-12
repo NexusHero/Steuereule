@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Feld, Input, useTheme } from '@steuereule/ui'
+import { Button, Feld, Input, useTheme } from '@steuereule/ui'
 import { View } from 'react-native'
 import {
   useBusinessControllerLosses,
@@ -157,6 +157,11 @@ export function TradeTaxPage({ taxYear, person, business = 1, onBack, onOpenPage
           <Figure label={tr('business.gewst.messbetrag')} value={plainEuro(result.baseAmountEur)} />
           <Figure label={tr('business.gewst.hebesatz')} value={`${result.multiplierPercent} %`} />
           <Figure strong label={tr('business.gewst.steuer')} value={plainEuro(result.tradeTaxEur)} testID="gewst-steuer" />
+          {(data.fromBook ?? []).length > 0 ? (
+            <Note testID="gewst-aus-dem-buch">
+              {tr('business.gewst.ausDemBuch', { posten: (data.fromBook ?? []).map((key) => `${tr(`business.gewerbedaten.feld.${key}`)} ${plainEuro(data.bookFinancing?.[key] ?? 0)}`).join(', ') })}
+            </Note>
+          ) : null}
           {result.lossRemainingEur > 0 ? <Note testID="gewst-fehlbetrag-rest">{tr('business.gewst.fehlbetragRest', { betrag: plainEuro(result.lossRemainingEur) })}</Note> : null}
           {multiplier !== undefined ? (
             <Note>{multiplier.source === 'korrektur' ? tr('business.gewst.hebesatzKorrigiert') : tr('business.gewst.hebesatzTabelle', { jahr: multiplier.tableYear ?? '' })}</Note>
@@ -242,6 +247,12 @@ export function LossesPage({ taxYear, person, business = 1, onBack }: BusinessPa
             }}
             testID="verluste-vortrag"
           />
+          {/* The Vortrag the year before ended with, as the app computed it; the Feststellungsbescheid decides. */}
+          {facts.carriedForwardEur == null && carried === null && (data.priorYearCarriedForwardEur ?? 0) > 0 ? (
+            <Button variant="ghost" onPress={() => void patch({ carriedForwardEur: data.priorYearCarriedForwardEur! })} testID="verluste-vorjahr-uebernehmen">
+              {tr('business.verluste.vorjahrUebernehmen', { betrag: plainEuro(data.priorYearCarriedForwardEur!) })}
+            </Button>
+          ) : null}
         </Feld>
       </Section>
       <Section title={tr('business.verluste.weitereTitel')}>

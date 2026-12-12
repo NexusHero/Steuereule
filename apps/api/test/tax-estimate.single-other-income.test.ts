@@ -70,6 +70,20 @@ describe('single estimate: rental surplus', () => {
     expect(withRent.breakdown?.rentalSurplusEur).toBe(5_600)
   })
 
+  it('deducts the repair invoices of the year beside the ongoing costs, so nobody adds them in by hand', async () => {
+    const repaired = range(await employee((s) => s.rental.seed({ ...FLAT, erhaltungsaufwand: '[{"betrag":1800,"datum":"2025-05-02"}]' } as never)))
+
+    expect(repaired.breakdown?.rentalSurplusEur).toBe(5_600 - 1_800)
+  })
+
+  it('leaves the repairs to the AfA once they cross 15 % of the building within three years of the purchase', async () => {
+    const recent = { ...FLAT, anschaffungsdatum: '2024-03-01', anschaffungskosten: '100000' }
+    const plain = range(await employee((s) => s.rental.seed(recent as never)))
+    const repaired = range(await employee((s) => s.rental.seed({ ...recent, erhaltungsaufwand: '[{"betrag":16000,"datum":"2025-05-02"}]' } as never)))
+
+    expect(repaired.breakdown?.rentalSurplusEur).toBe(plain.breakdown?.rentalSurplusEur)
+  })
+
   it('stays open while the AfA of an object cannot be computed', async () => {
     const status = await employee((s) => s.rental.seed({ ...FLAT, baujahr: null } as never))
 

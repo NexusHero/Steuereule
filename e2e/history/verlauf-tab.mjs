@@ -635,10 +635,13 @@ async function main() {
     // ADR-0099 §8: the Einspruch's date when lodging, then its outcome and amount (served here, the flow needs a Bescheid).
     let lodged = null
     const outcomes = []
+    /** The refund of the first notice; once it is recorded the outcome is asked as the new notice's refund. */
+    let firstRefund = null
     await page.route('**/v1/steuerjahre/2024/bescheid', async (route) => {
       if (route.request().method() !== 'GET') return route.continue()
       const real = await (await route.fetch()).json()
-      const base = { ...real, assessmentDate: '2026-11-02', frist: { assessmentDate: '2026-11-02', deadlineEnd: '2026-12-07', remainingDays: 19, running: true } }
+      const fields = firstRefund === null ? real.fields : [...real.fields.filter((f) => f.id !== 'erstattung'), { id: 'erstattung', kind: 'erfasst', value: firstRefund }]
+      const base = { ...real, fields, assessmentDate: '2026-11-02', frist: { assessmentDate: '2026-11-02', deadlineEnd: '2026-12-07', remainingDays: 19, running: true } }
       if (lodged === null) return route.fulfill(json({ ...base, status: 'geprüft', nextStates: ['einspruch-eingelegt'] }))
       return route.fulfill(json({ ...base, status: 'einspruch-eingelegt', nextStates: [], appealReason: lodged.reason, appealDate: lodged.date ?? HISTORY.today, appealOutcome: outcomes.at(-1)?.outcome ?? 'offen', appealOutcomeAmount: outcomes.at(-1)?.amount ?? null }))
     })
@@ -665,6 +668,16 @@ async function main() {
     await byId('bescheid-einspruch-betrag').fill('140')
     await byId('bescheid-einspruch-betrag').press('Tab')
     await until(async () => JSON.stringify(outcomes.at(-1)), JSON.stringify({ outcome: 'teilweise', amount: 140 }), 'the outcome and its amount should be saved')
+    // With the first notice's refund recorded (500 €), the user types the new notice's refund; the change is worked out.
+    firstRefund = 500
+    await page.goto(`${webOrigin}/app/steuerjahr/2024/bescheid`, { waitUntil: 'networkidle' })
+    await see('bescheid-einspruch-neue-erstattung')
+    if ((await byId('bescheid-einspruch-neue-erstattung').inputValue()) !== '640') fail('the new refund should start at 500 € plus the saved change of 140 €')
+    await byId('bescheid-einspruch-neue-erstattung').fill('700')
+    await see('bescheid-einspruch-aenderung')
+    if (!(await textOf('bescheid-einspruch-aenderung')).includes('+200')) fail(`a new refund of 700 € after 500 € should be a change of +200 €, got "${await textOf('bescheid-einspruch-aenderung')}"`)
+    await byId('bescheid-einspruch-neue-erstattung').press('Tab')
+    await until(async () => JSON.stringify(outcomes.at(-1)), JSON.stringify({ outcome: 'teilweise', amount: 200 }), 'the worked-out change should be saved')
     for (const glob of ['**/v1/steuerjahre/2024/bescheid', '**/v1/steuerjahre/2024/bescheid/einspruch', '**/v1/steuerjahre/2024/bescheid/einspruch/ergebnis']) await page.unroute(glob)
     console.log(`[${TAG}] ✅ Einspruch — lodged with its date, then „teilweise stattgegeben“ with +140 €`)
 

@@ -392,6 +392,7 @@ export const AdvisorActionProposalDtoScreen = {
   kind: 'kind',
   assessment: 'assessment',
   buchung: 'buchung',
+  vorauszahlung: 'vorauszahlung',
 } as const;
 
 /**
@@ -443,6 +444,9 @@ export const AdvisorActionProposalDtoSourceId = {
   'estg-10-1-3': 'estg-10-1-3',
   'estg-33': 'estg-33',
   'ao-355': 'ao-355',
+  'estg-22a': 'estg-22a',
+  'estg-45a': 'estg-45a',
+  'estg-37': 'estg-37',
 } as const;
 
 export type AdvisorActionProposalDtoConfidenceStatus = typeof AdvisorActionProposalDtoConfidenceStatus[keyof typeof AdvisorActionProposalDtoConfidenceStatus];
@@ -579,6 +583,7 @@ export const AdvisorMaxPathProposalDtoScreen = {
   kind: 'kind',
   assessment: 'assessment',
   buchung: 'buchung',
+  vorauszahlung: 'vorauszahlung',
 } as const;
 
 /**
@@ -630,6 +635,9 @@ export const AdvisorMaxPathProposalDtoSourceId = {
   'estg-10-1-3': 'estg-10-1-3',
   'estg-33': 'estg-33',
   'ao-355': 'ao-355',
+  'estg-22a': 'estg-22a',
+  'estg-45a': 'estg-45a',
+  'estg-37': 'estg-37',
 } as const;
 
 export type AdvisorMaxPathProposalDtoConfidenceStatus = typeof AdvisorMaxPathProposalDtoConfidenceStatus[keyof typeof AdvisorMaxPathProposalDtoConfidenceStatus];
@@ -724,6 +732,9 @@ export const AdvisorTwoPathsProposalDtoSourceId = {
   'estg-10-1-3': 'estg-10-1-3',
   'estg-33': 'estg-33',
   'ao-355': 'ao-355',
+  'estg-22a': 'estg-22a',
+  'estg-45a': 'estg-45a',
+  'estg-37': 'estg-37',
 } as const;
 
 export interface AdvisorTwoPathsProposalDto {
@@ -749,6 +760,9 @@ export const AdvisorMessageMetaDtoSourcesItem = {
   'estg-10-1-3': 'estg-10-1-3',
   'estg-33': 'estg-33',
   'ao-355': 'ao-355',
+  'estg-22a': 'estg-22a',
+  'estg-45a': 'estg-45a',
+  'estg-37': 'estg-37',
 } as const;
 
 export interface AdvisorMessageMetaDto {
@@ -854,6 +868,9 @@ export const AdvisorLegalSourceDtoSourceId = {
   'estg-10-1-3': 'estg-10-1-3',
   'estg-33': 'estg-33',
   'ao-355': 'ao-355',
+  'estg-22a': 'estg-22a',
+  'estg-45a': 'estg-45a',
+  'estg-37': 'estg-37',
 } as const;
 
 export interface AdvisorLegalSourceDto {
@@ -907,6 +924,7 @@ export const SendAdvisorMessageDtoActiveScreen = {
   kind: 'kind',
   assessment: 'assessment',
   buchung: 'buchung',
+  vorauszahlung: 'vorauszahlung',
 } as const;
 
 /**
@@ -1169,7 +1187,7 @@ export interface OwlCardsResponseDto {
 }
 
 /**
- * Explicit document parser: "geschaeftsbeleg" a Rechnung or Quittung of the business (ADR-0101: a booking draft), "lstb" the German LStB, "chLohnausweis" the Swiss salary certificate, "chPensionskasse" a Swiss pension fund statement, "chPraemien" the employer letter on sickness-pay and NBU premiums, "chKrankenkasse" a Swiss health insurer statement for the tax return, "steuerbescheid" the Einkommensteuerbescheid (ADR-0098); "auto" routes a recognised document to its reader.
+ * Explicit document parser: "geschaeftsbeleg" a Rechnung or Quittung of the business (ADR-0101: a booking draft), "lstb" the German LStB, "chLohnausweis" the Swiss salary certificate, "chPensionskasse" a Swiss pension fund statement, "chPraemien" the employer letter on sickness-pay and NBU premiums, "chKrankenkasse" a Swiss health insurer statement for the tax return, "steuerbescheid" the Einkommensteuerbescheid (ADR-0098), "vorauszahlungsbescheid" the notice on income tax prepayments (§ 37 EStG), "kapitalbescheinigung" the bank Steuerbescheinigung (§ 45a EStG), "rentenbezug" the pension payer statement (§ 22a EStG); "auto" routes a recognised document to its reader.
  */
 export type ParseReceiptDtoKind = typeof ParseReceiptDtoKind[keyof typeof ParseReceiptDtoKind];
 
@@ -1182,6 +1200,9 @@ export const ParseReceiptDtoKind = {
   chPraemien: 'chPraemien',
   chKrankenkasse: 'chKrankenkasse',
   steuerbescheid: 'steuerbescheid',
+  vorauszahlungsbescheid: 'vorauszahlungsbescheid',
+  kapitalbescheinigung: 'kapitalbescheinigung',
+  rentenbezug: 'rentenbezug',
   geschaeftsbeleg: 'geschaeftsbeleg',
 } as const;
 
@@ -1199,6 +1220,9 @@ export const ParseReceiptDtoExpectedKind = {
   chPraemien: 'chPraemien',
   chKrankenkasse: 'chKrankenkasse',
   steuerbescheid: 'steuerbescheid',
+  vorauszahlungsbescheid: 'vorauszahlungsbescheid',
+  kapitalbescheinigung: 'kapitalbescheinigung',
+  rentenbezug: 'rentenbezug',
   geschaeftsbeleg: 'geschaeftsbeleg',
 } as const;
 
@@ -1222,6 +1246,7 @@ export const ParseReceiptDtoMask = {
   kind: 'kind',
   assessment: 'assessment',
   buchung: 'buchung',
+  vorauszahlung: 'vorauszahlung',
 } as const;
 
 /**
@@ -1284,7 +1309,7 @@ export interface ParseReceiptDto {
   taxYear: number;
   fileName: string;
   rawText?: string;
-  /** Explicit document parser: "geschaeftsbeleg" a Rechnung or Quittung of the business (ADR-0101: a booking draft), "lstb" the German LStB, "chLohnausweis" the Swiss salary certificate, "chPensionskasse" a Swiss pension fund statement, "chPraemien" the employer letter on sickness-pay and NBU premiums, "chKrankenkasse" a Swiss health insurer statement for the tax return, "steuerbescheid" the Einkommensteuerbescheid (ADR-0098); "auto" routes a recognised document to its reader. */
+  /** Explicit document parser: "geschaeftsbeleg" a Rechnung or Quittung of the business (ADR-0101: a booking draft), "lstb" the German LStB, "chLohnausweis" the Swiss salary certificate, "chPensionskasse" a Swiss pension fund statement, "chPraemien" the employer letter on sickness-pay and NBU premiums, "chKrankenkasse" a Swiss health insurer statement for the tax return, "steuerbescheid" the Einkommensteuerbescheid (ADR-0098), "vorauszahlungsbescheid" the notice on income tax prepayments (§ 37 EStG), "kapitalbescheinigung" the bank Steuerbescheinigung (§ 45a EStG), "rentenbezug" the pension payer statement (§ 22a EStG); "auto" routes a recognised document to its reader. */
   kind?: ParseReceiptDtoKind;
   /** Entry context: the document the entry point expects (a mask asks for its own). Unlike `kind` it does not force a reader: a text that is clearly another document goes to that one’s reader. */
   expectedKind?: ParseReceiptDtoExpectedKind;
@@ -1386,6 +1411,7 @@ export const ParsedReceiptDataDtoSuggestedScreen = {
   kind: 'kind',
   assessment: 'assessment',
   buchung: 'buchung',
+  vorauszahlung: 'vorauszahlung',
 } as const;
 
 export interface ParsedReceiptDataDto {
@@ -1786,6 +1812,33 @@ export interface ParsedAssessmentNoticeResponseDto {
   stagedActionIds: string[];
 }
 
+export type ParsedTaxDocumentResponseDtoKind = typeof ParsedTaxDocumentResponseDtoKind[keyof typeof ParsedTaxDocumentResponseDtoKind];
+
+
+export const ParsedTaxDocumentResponseDtoKind = {
+  kapitalbescheinigung: 'kapitalbescheinigung',
+  rentenbezug: 'rentenbezug',
+  vorauszahlungsbescheid: 'vorauszahlungsbescheid',
+} as const;
+
+export interface ParsedTaxDocumentResponseDto {
+  kind: ParsedTaxDocumentResponseDtoKind;
+  /** @nullable */
+  receiptId: string | null;
+  /**
+     * The year printed on the document.
+     * @nullable
+     */
+  taxYearOnDocument: number | null;
+  /** @nullable */
+  yearConflict: LstbYearConflictDto | null;
+  /** The mask fields read from the document. */
+  read: string[];
+  /** The mask fields the document could fill but the reader did not find: never staged as 0. */
+  notRead: string[];
+  stagedActionIds: string[];
+}
+
 export interface AssignmentPersonDto {
   /** `A`, `B` or `kind:<child id>`. */
   holder: string;
@@ -1937,6 +1990,8 @@ export interface ParseReceiptResponseDto {
   chLetter?: ParsedChLetterResponseDto | null;
   /** @nullable */
   assessmentNotice?: ParsedAssessmentNoticeResponseDto | null;
+  /** @nullable */
+  taxDocument?: ParsedTaxDocumentResponseDto | null;
   /**
      * Whose the document is (ADR-0092); absent for a receipt of the joint return.
      * @nullable

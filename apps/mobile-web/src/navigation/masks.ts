@@ -19,6 +19,7 @@ export type Mask =
   | 'vermietung'
   | 'sonderausgaben'
   | 'interview'
+  | 'vorauszahlung'
 
 /**
  * The mask the printout opens for a value of its preview. The printout sends every interview value to the

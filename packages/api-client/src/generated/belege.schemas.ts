@@ -126,6 +126,7 @@ export const ReceiptFilledFieldDtoScreen = {
   kind: 'kind',
   assessment: 'assessment',
   buchung: 'buchung',
+  vorauszahlung: 'vorauszahlung',
 } as const;
 
 /**

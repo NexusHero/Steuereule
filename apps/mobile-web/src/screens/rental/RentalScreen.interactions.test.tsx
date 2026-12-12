@@ -117,6 +117,44 @@ describe('VermietungScreen — field answers', () => {
     await waitFor(() => expect(bodies).toEqual([{ feld: 'mieteinnahmen', body: { kind: 'unklar' } }]))
   })
 
+  it('works the annual rent out from the monthly rent and the months let', async () => {
+    serve(response({}, { mieteinnahmen: { kind: 'offen' } }))
+    const bodies: unknown[] = []
+    server.use(
+      http.put(`${RENTAL_URL}/objekte/:objektId/:feld`, async ({ request, params }) => {
+        bodies.push({ feld: params.feld, body: await request.json() })
+        return HttpResponse.json(response(), { status: 200 })
+      }),
+    )
+    renderRental()
+    commit(await screen.findByTestId('vermietung-0-monatsmiete'), '950')
+    await waitFor(() => expect(bodies).toEqual([{ feld: 'mieteinnahmen', body: { kind: 'erfasst', value: 11400 } }]))
+    commit(screen.getByTestId('vermietung-0-monate'), '9')
+    await waitFor(() => expect(bodies.at(-1)).toEqual({ feld: 'mieteinnahmen', body: { kind: 'erfasst', value: 8550 } }))
+  })
+
+  it('works the building share out from the purchase price and the land’s share, costs split alike', async () => {
+    serve(response())
+    const bodies: unknown[] = []
+    server.use(
+      http.put(`${RENTAL_URL}/objekte/:objektId/:feld`, async ({ request, params }) => {
+        bodies.push({ feld: params.feld, body: await request.json() })
+        return HttpResponse.json(response(), { status: 200 })
+      }),
+    )
+    renderRental()
+    commit(await screen.findByTestId('vermietung-0-kaufpreis'), '320000')
+    expect(bodies).toEqual([])
+    commit(screen.getByTestId('vermietung-0-bodenanteil'), '25')
+    await waitFor(() => expect(bodies).toEqual([{ feld: 'anschaffungskosten', body: { kind: 'erfasst', value: 240000 } }]))
+  })
+
+  it('says the ongoing costs leave out the repair invoices below', async () => {
+    serve(response())
+    renderRental()
+    expect(await screen.findByText('Laufende Werbungskosten (ohne die Rechnungen für Erhaltungsaufwand unten)')).toBeTruthy()
+  })
+
   it('splits the street field into street and house number', async () => {
     serve(response())
     const bodies = recordAddressPuts()

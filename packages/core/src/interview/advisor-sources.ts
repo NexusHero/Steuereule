@@ -135,4 +135,31 @@ export const ADVISOR_LEGAL_SOURCES: Readonly<Record<OwlSourceId, AdvisorLegalSou
     legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
     url: 'https://www.gesetze-im-internet.de/estg/__4.html',
   },
+  'estg-22a': {
+    sourceId: 'estg-22a',
+    paragraph: '§ 22a EStG',
+    title: 'Rentenbezugsmitteilung',
+    summary:
+      'Rentenversicherungsträger, Pensionskassen und Versicherer übermitteln der Finanzverwaltung jedes Jahr, welche Rente sie gezahlt haben und seit wann (Rentenbezugsmitteilung). Die Mitteilung an dich nennt dieselben Werte; sie gehören in die Anlage R.',
+    legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
+    url: 'https://www.gesetze-im-internet.de/estg/__22a.html',
+  },
+  'estg-45a': {
+    sourceId: 'estg-45a',
+    paragraph: '§ 45a Abs. 2 EStG',
+    title: 'Steuerbescheinigung über Kapitalerträge',
+    summary:
+      'Die Bank stellt dir eine Bescheinigung nach amtlichem Muster aus: die Kapitalerträge des Jahres, den genutzten Sparer-Pauschbetrag und die einbehaltene Kapitalertragsteuer mit Solidaritätszuschlag und Kirchensteuer. Ihre Werte gehören in die Anlage KAP.',
+    legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
+    url: 'https://www.gesetze-im-internet.de/estg/__45a.html',
+  },
+  'estg-37': {
+    sourceId: 'estg-37',
+    paragraph: '§ 37 Abs. 1 und 3 EStG',
+    title: 'Einkommensteuer-Vorauszahlungen',
+    summary:
+      'Das Finanzamt setzt Vorauszahlungen auf die Einkommensteuer des laufenden Jahres fest, fällig am 10. März, 10. Juni, 10. September und 10. Dezember. Es kann sie anpassen, wenn die Steuer voraussichtlich anders ausfällt.',
+    legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
+    url: 'https://www.gesetze-im-internet.de/estg/__37.html',
+  },
 }

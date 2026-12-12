@@ -301,6 +301,7 @@ export const server = setupServer(
         zuschussPv: null,
         solidaritaetszuschlag: null,
         zuschuesseKvPv: null,
+        zuschussKv: null,
         sozialversicherung: null,
         subsidyOpen: false,
       },

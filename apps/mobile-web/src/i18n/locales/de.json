@@ -594,7 +594,8 @@
       "vermietung": "Vermietung",
       "kind": "Kinder",
       "assessment": "Bescheid",
-      "buchung": "Buchung"
+      "buchung": "Buchung",
+      "vorauszahlung": "Vorauszahlungen"
     },
     "fragen": {
       "job": "Woher dein Geld kam",
@@ -1020,6 +1021,7 @@
       "anlV_kz21": "Kennzahl 21 (Anlage V)",
       "anlV_kz30": "Kennzahl 30 (Anlage V)",
       "anlV_kz33": "Kennzahl 33 (Anlage V)",
+      "anlV_kz36": "Kennzahl 36 (Anlage V)",
       "anlV_kz49": "Kennzahl 49 (Anlage V)",
       "anlV_lfdNr": "Laufende Nummer (Anlage V)",
       "anlV_name": "Name (Anlage V)",
@@ -1746,7 +1748,9 @@
     "felder": {
       "bruttoarbeitslohn": "Bruttoarbeitslohn (Zeile 3)",
       "lohnsteuer": "Einbehaltene Lohnsteuer (Zeile 4)",
-      "sozialversicherung": "SV-Arbeitnehmeranteil (Summe der Zeilen 23, 25, 26 und 27)"
+      "sozialversicherung": "SV-Arbeitnehmeranteil (Summe der Zeilen 23, 25, 26 und 27)",
+      "sozialversicherungHinweis": "Oder trag unten die Zeilen 23, 25, 26 und 27 einzeln ein: Dann bildet die App die Summe selbst.",
+      "sozialversicherungBerechnet": "{{betrag}}, von der App aus den Zeilen 23, 25, 26 und 27 unten gebildet"
     },
     "kirchensteuer": {
       "heading": "Kirchensteuer",
@@ -1758,8 +1762,9 @@
     },
     "zuschuesse": {
       "heading": "Zuschüsse des Arbeitgebers",
-      "help": "Zahlt dein Arbeitgeber steuerfrei etwas zu deiner Kranken- oder Pflegeversicherung, steht das in Zeile 24 (a bis c). Trag die Summe ein, sonst lass das Feld leer. Abziehen kannst du nur, was du selbst getragen hast.",
-      "zeile24": "Steuerfreie Zuschüsse zur Kranken- und Pflegeversicherung (Zeile 24 a–c, zusammen)",
+      "help": "Zahlt dein Arbeitgeber steuerfrei etwas zu deiner Kranken- oder Pflegeversicherung, steht das in Zeile 24. Trag hier den Zuschuss zur Krankenversicherung ein (24a gesetzlich oder 24b privat), den Teil für die Pflegeversicherung (24c) bei den Sozialversicherungszeilen; die Summe bildet die App. Gibt es keinen Zuschuss, lass das Feld leer. Abziehen kannst du nur, was du selbst getragen hast.",
+      "summe": "Zeile 24 zusammen, mit 24c: {{betrag}}",
+      "zeile24": "Zeile 24a bzw. 24b: steuerfreier Zuschuss zur Krankenversicherung",
       "offen": "Zeile 25 oder 26 ist ausgefüllt: Bitte Zeile 24 eintragen (auch 0). Bis dahin gilt die Sozialversicherung als unvollständig.",
       "loading": "Zuschüsse werden geladen …",
       "loadError": "Die Zuschüsse konnten nicht geladen werden."
@@ -1772,7 +1777,7 @@
       "kvArbeitnehmer": "Krankenversicherung, Arbeitnehmerbeitrag (Zeile 25)",
       "pvArbeitnehmer": "Pflegeversicherung, Arbeitnehmerbeitrag (Zeile 26)",
       "avArbeitnehmer": "Arbeitslosenversicherung, Arbeitnehmerbeitrag (Zeile 27)",
-      "zuschussPv": "Zeile 24c: davon Pflegeversicherung",
+      "zuschussPv": "Zeile 24c: steuerfreier Zuschuss zur Pflegeversicherung",
       "solidaritaetszuschlag": "Einbehaltener Solidaritätszuschlag (Zeile 5, in Euro mit Cent)",
       "summe": "Summe Arbeitnehmeranteile: {{betrag}} €",
       "summeHinweis": "rechnet die App (Zeilen 23, 25, 26, 27)",
@@ -1891,7 +1896,9 @@
     "felder": {
       "jahresbetrag": "Jahresbetrag der Rente",
       "rentenbeginnJahr": "Jahr des Rentenbeginns",
-      "alterBeiRentenbeginn": "Alter bei Rentenbeginn"
+      "alterBeiRentenbeginn": "Alter bei Rentenbeginn",
+      "rentenbeginnDatum": "Beginn der Rente laut Mitteilung des Versicherers",
+      "alterBerechnet": "Alter bei Rentenbeginn: {{alter}} Jahre, aus dem Geburtsdatum ({{geburtsdatum}}) berechnet"
     },
     "feld": {
       "placeholder": "Ganzzahliger Wert",
@@ -1979,11 +1986,18 @@
       "verkaufOderMoebliert": "Verkauf oder möbliert-auf-Zeit rechnen wir noch nicht: Fristen und Abgrenzung fehlen.",
       "unbekannt": "Sag uns im Interview zuerst, ob du vermietest — und ob du verkauft oder möbliert-auf-Zeit vermietest."
     },
+    "rechner": {
+      "monatsmiete": "Monatliche Kaltmiete (€)",
+      "monate": "Vermietete Monate im Jahr",
+      "kaufpreis": "Kaufpreis mit Nebenkosten (€)",
+      "bodenanteil": "Davon Grundstück in Prozent, laut Kaufvertrag oder BMF-Arbeitshilfe",
+      "ergebnis": "Ergibt {{betrag}}, übernommen ins Feld darunter"
+    },
     "felder": {
       "mieteinnahmen": "Mieteinnahmen (Jahreskaltmiete)",
       "anschaffungskosten": "Anschaffungskosten (Gebäudeanteil)",
       "baujahr": "Baujahr (Fertigstellung)",
-      "werbungskosten": "Laufende Werbungskosten"
+      "werbungskosten": "Laufende Werbungskosten (ohne die Rechnungen für Erhaltungsaufwand unten)"
     },
     "feld": {
       "placeholder": "Ganzzahliger Wert",
@@ -2165,6 +2179,7 @@
       "steuerklassen": "Welche Steuerklassen habt ihr in diesem Jahr?"
     },
     "hints": {
+      "vorauszahlungen-betrag": "Hast du den Vorauszahlungsbescheid unter „Vorauszahlungen“ eingetragen, übernimmt die App die Summe der vier Termine von dort.",
       "haushalt-gate": "Nur Arbeits-, Maschinen- und Fahrtkosten zählen, kein Material. Bezahlt per Überweisung, nicht bar.",
       "steuerklassen": "Die Steuerklassen stehen auf euren Lohnabrechnungen (ELStAM). III/V, V/III und IV/IV mit Faktor machen die Steuererklärung zur Pflicht (§ 46 Abs. 2 Nr. 3a EStG). „III/V“ heißt: du in III, dein Partner in V."
     },
@@ -3055,7 +3070,9 @@
         "abgelehnt": "abgelehnt",
         "zurueckgenommen": "zurückgenommen"
       },
-      "betrag": "Was hat sich an der Erstattung geändert? (€, minus = weniger)"
+      "betrag": "Was hat sich an der Erstattung geändert? (€, minus = weniger)",
+      "neueErstattung": "Erstattung laut neuem Bescheid (€, minus = Nachzahlung)",
+      "aenderung": "Änderung gegenüber dem ersten Bescheid: {{betrag}}"
     },
     "done": "Fertig"
   },
@@ -3189,10 +3206,11 @@
       },
       "wechselkurs": {
         "title": "Wechselkurs",
-        "help": "Nimm den Jahresdurchschnittskurs, der auf der Anlage N-Gre steht (so rechnen die meisten Steuerberater), oder den amtlichen Monatskurs aus der BMF-Tabelle „Umsatzsteuer-Umrechnungskurse“ (bundesfinanzministerium.de). Ein abweichender, tatsächlicher Kurs braucht einen Beleg.",
+        "help": "Nimm den Jahresdurchschnittskurs, der auf der Anlage N-Gre steht (so rechnen die meisten Steuerberater), oder wähle einen Monat: Dann trägt die App den amtlichen Monatskurs des Bundesfinanzministeriums ein, schon in Euro pro Franken umgerechnet. Ein abweichender, tatsächlicher Kurs braucht einen Beleg.",
         "monat": "Zeitraum",
         "jahresdurchschnitt": "Jahresdurchschnitt",
         "jahresdurchschnittHinweis": "Jahresdurchschnittskurs laut Anlage N-Gre {{jahr}}: 100 CHF = {{eur}} €",
+        "amtlichHinweis": "Amtlicher BMF-Monatskurs: 1 € = {{chf}} CHF, also 1 CHF = {{eur}} €",
         "kurs": "Kurs (EUR pro 1 CHF)",
         "speichern": "Kurs speichern",
         "fehlt": "Bitte Monat oder Jahresdurchschnitt wählen und Kurs eintragen, z. B. 1,07."
@@ -3330,6 +3348,9 @@
       "schweizerZulage": "Schweizer Kinderzulage",
       "schweizerZulageAusLohnausweis": "{{betrag}} (aus dem Lohnausweis)",
       "schweizerZulagePlaceholder": "z.B. 2748",
+      "schweizerZulageChf": "Oder in Franken (CHF), die App rechnet um",
+      "schweizerZulageChfPlaceholder": "Betrag in CHF",
+      "schweizerZulageKurs": "Umgerechnet zum Jahresdurchschnittskurs {{jahr}} laut Anlage N-Gre: 100 CHF = {{eur}} €",
       "kvLabel": "Krankenversicherung des Kindes, die ihr zahlt (Basisabsicherung, € im Jahr, optional)",
       "kv": "Krankenversicherung des Kindes",
       "kvPlaceholder": "z.B. 1080",
@@ -5020,6 +5041,8 @@
       },
       "sonderAfa": "Sonder-AfA § 7g im Anschaffungsjahr (€, optional)",
       "gewinnVorjahr": "Gewinn im Wirtschaftsjahr vor der Anschaffung (€, höchstens 200.000 €)",
+      "gewinnVorjahrAusBuch": "Gewinn {{jahr}} aus deinem Buch übernommen.",
+      "vorsteuerAusBuch": "Aus der Anschaffungsbuchung übernommen.",
       "berichtigung": "Vorsteuer berichtigen (§ 15a)",
       "berichtigungHinweis": "Ändert sich bei einem Anlagegut innerhalb von fünf Jahren (Gebäude: zehn) der Anteil, für den du Vorsteuer abziehen darfst, wird der Vorsteuerabzug jedes Jahr anteilig berichtigt. Auch der Wechsel aus der oder in die Kleinunternehmerregelung zählt. Bis 1.000 € Vorsteuer gibt es keine Berichtigung.",
       "vorsteuer": "Vorsteuer auf die Anschaffungskosten (€)",
@@ -5061,6 +5084,7 @@
       "berichtigung15aVa": "schon in der Voranmeldung (über 6.000 € oder Verkauf, § 44 Abs. 3 UStDV)"
     },
     "gewst": {
+      "ausDemBuch": "Aus dem Buch übernommen: {{posten}}.",
       "entfaellt": "Als Freiberufler zahlst du keine Gewerbesteuer.",
       "offen": "Noch nicht berechenbar.",
       "hebesatzFehlt": "Es fehlt der Hebesatz deiner Gemeinde.",
@@ -5079,6 +5103,7 @@
       "fehlbetragRest": "Noch nicht verbrauchter Fehlbetrag: {{betrag}}"
     },
     "verluste": {
+      "vorjahrUebernehmen": "Vortrag aus dem Vorjahr übernehmen ({{betrag}}), mit dem Bescheid vergleichen",
       "gewinn": "Gewinn aus dem Betrieb",
       "vortragGenutzt": "Verlustvortrag genutzt",
       "neuerVerlust": "Neuer Verlust",
@@ -5205,6 +5230,8 @@
       "keine": "Keine"
     },
     "gewerbedaten": {
+      "ausDemBuch": "Aus dem Buch: {{betrag}}. Lässt du das Feld leer, rechnet die App mit diesem Betrag.",
+      "vorjahrUebernehmen": "Fehlbetrag aus dem Vorjahr übernehmen ({{betrag}}), mit dem Bescheid vergleichen",
       "finanzierung": "Finanzierungsanteile (§ 8 Nr. 1)",
       "ungueltig": "Mindestens ein Betrag ist keine Zahl.",
       "gespeichert": "Gespeichert.",
@@ -5257,6 +5284,8 @@
     },
     "kfz": {
       "hinweis": "Nutzt du ein Fahrzeug aus dem Betrieb auch privat, ist der private Anteil eine Entnahme. Die App rechnet ihn und bucht ihn auf Wunsch zum 31.12.",
+      "ausDemBuch": "Kosten, Abschreibung und Anschaffungsdatum stehen schon im Buch und im Anlagenverzeichnis und sind eingetragen. Ändere sie, wenn etwas nicht zu diesem Wagen gehört.",
+      "mehrereFahrzeuge": "Im Anlagenverzeichnis stehen mehrere Pkw. Die Kfz-Konten trennen sie nicht, trag die Kosten dieses Wagens selbst ein.",
       "fahrzeug": "Fahrzeug",
       "methode": "Wie wird die Privatnutzung ermittelt?",
       "wege": "Wege zwischen Wohnung und Betrieb",
@@ -5273,6 +5302,7 @@
         "ja": "Mehr als 50 % betrieblich",
         "nein": "50 % oder weniger"
       },
+      "privatanteilBerechnet": "Privatanteil laut Fahrtenbuch: {{prozent}} %, aus den km berechnet",
       "feld": {
         "listPriceGrossEur": "Bruttolistenpreis mit Sonderausstattung (€)",
         "acquired": "Angeschafft am",
@@ -5285,6 +5315,7 @@
         "leasingEur": "Davon Leasingraten (€)",
         "privatePercent": "Privatanteil laut Fahrtenbuch (%)",
         "totalKm": "Gefahrene Kilometer im Jahr",
+        "privateKm": "Davon privat gefahrene km laut Fahrtenbuch",
         "costsWithInputVatEur": "Kosten mit Vorsteuerabzug (€)",
         "distanceKm": "Entfernung Wohnung–Betrieb (km, einfach)",
         "days": "Tage mit dieser Fahrt"
@@ -6005,5 +6036,23 @@
     "familienstand": "Familienstand",
     "iban": "IBAN",
     "finanzamt": "Finanzamt"
+  },
+  "dokumentLesen": {
+    "hochladen": "Dokument hochladen",
+    "liest": "Wird gelesen …",
+    "nichtGelesen_one": "{{count}} Angabe stand nicht darauf. Trag sie selbst ein.",
+    "nichtGelesen_other": "{{count}} Angaben standen nicht darauf. Trag sie selbst ein.",
+    "rente": {
+      "titel": "Rentenbezugsmitteilung hochladen",
+      "text": "Lade die Mitteilung deines Rententrägers für das Finanzamt hoch. Die Eule liest Rentenart, Jahresbetrag und Rentenbeginn und schlägt sie dir vor."
+    },
+    "kapital": {
+      "titel": "Steuerbescheinigung der Bank hochladen",
+      "text": "Lade die Jahressteuerbescheinigung deiner Bank hoch. Die Eule liest Erträge, Sparer-Pauschbetrag und die einbehaltenen Steuern und schlägt sie dir vor."
+    },
+    "vorauszahlung": {
+      "titel": "Vorauszahlungsbescheid hochladen",
+      "text": "Lade den Bescheid über deine Vorauszahlungen hoch. Die Eule liest das Datum und die vier Beträge und schlägt sie dir vor."
+    }
   }
 }

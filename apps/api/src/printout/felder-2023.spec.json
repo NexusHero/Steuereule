@@ -190,6 +190,7 @@
     { "id": "anlV.z46Text", "formular": "anlage-v", "seite": 3, "anker": "45", "zeile": 45, "lage": "rechts", "nr": 1, "art": "text" },
     { "id": "anlV.z46Betrag", "formular": "anlage-v", "seite": 3, "anker": "45", "zeile": 45, "lage": "rechts", "nr": 2, "art": "euro" },
     { "id": "anlV.kz33", "formular": "anlage-v", "seite": 3, "anker": "33", "zeile": 47, "lage": "rechts", "art": "euro" },
+    { "id": "anlV.kz36", "formular": "anlage-v", "seite": 3, "anker": "36", "zeile": 54, "lage": "rechts", "art": "euro" },
     { "id": "anlV.z80Text", "formular": "anlage-v", "seite": 4, "anker": "79", "zeile": 79, "lage": "rechts", "nr": 1, "art": "text" },
     { "id": "anlV.z80Betrag", "formular": "anlage-v", "seite": 4, "anker": "79", "zeile": 79, "lage": "rechts", "nr": 2, "art": "euro" },
     { "id": "anlV.kz49", "formular": "anlage-v", "seite": 4, "anker": "49", "zeile": 81, "lage": "rechts", "art": "euro" },

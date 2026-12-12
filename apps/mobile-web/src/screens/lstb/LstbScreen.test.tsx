@@ -270,10 +270,46 @@ describe('LstbScreen', () => {
       }),
     )
     renderLstb()
-    const line24 = await screen.findByLabelText('Steuerfreie Zuschüsse zur Kranken- und Pflegeversicherung (Zeile 24 a–c, zusammen) (Ganzzahlige Euro)')
+    const line24 = await screen.findByLabelText('Zeile 24a bzw. 24b: steuerfreier Zuschuss zur Krankenversicherung (Ganzzahlige Euro)')
     fireEvent.change(line24, { target: { value: '5072' } })
     fireEvent.blur(line24)
-    await waitFor(() => expect(puts).toEqual([{ zuschuesseKvPv: 5072 }]))
+    await waitFor(() => expect(puts).toEqual([{ zuschussKv: 5072 }]))
+  })
+
+  it('shows the social security the app summed from Zeilen 23, 25, 26 and 27 instead of asking the sum', async () => {
+    server.use(
+      http.get('*/v1/steuerjahre/:jahr/lstb-zeilen', () =>
+        HttpResponse.json({
+          rvArbeitnehmer: 6150, rvArbeitgeber: 6150, kvArbeitnehmer: 3700, pvArbeitnehmer: 730, avArbeitnehmer: 520,
+          zuschussPv: null, solidaritaetszuschlag: null, zuschuesseKvPv: 0, zuschussKv: 0, sozialversicherung: 11100, subsidyOpen: false,
+        }),
+      ),
+    )
+    renderLstb()
+    expect((await screen.findByTestId('lstb-sozialversicherung-berechnet')).textContent).toMatch(/11\.100\s€/)
+    expect(screen.queryByTestId('lstb-sozialversicherung')).toBeNull()
+  })
+
+  it('points at the single lines while the sum cannot be formed yet', async () => {
+    renderLstb()
+    await screen.findByTestId('lstb-sozialversicherung')
+    expect(screen.getByTestId('lstb-sozialversicherung-hinweis').textContent).toContain('Zeilen 23, 25, 26 und 27')
+  })
+
+  it('asks only the health part of Zeile 24 and shows the whole line with 24c added, so nobody sums it by hand', async () => {
+    server.use(
+      http.get('*/v1/steuerjahre/:jahr/lstb-zeilen', () =>
+        HttpResponse.json({
+          rvArbeitnehmer: null, rvArbeitgeber: null, kvArbeitnehmer: null, pvArbeitnehmer: null, avArbeitnehmer: null,
+          zuschussPv: 310, solidaritaetszuschlag: null, zuschuesseKvPv: 5072, zuschussKv: 4762, sozialversicherung: null, subsidyOpen: false,
+        }),
+      ),
+      http.get('*/v1/steuerjahre/:jahr/lstb-zuschuesse', () => HttpResponse.json({ zuschuesseKvPv: 5072 })),
+    )
+    renderLstb()
+    const health = (await screen.findByLabelText('Zeile 24a bzw. 24b: steuerfreier Zuschuss zur Krankenversicherung (Ganzzahlige Euro)')) as HTMLInputElement
+    await waitFor(() => expect(health.value).toBe('4762'))
+    expect(screen.getByTestId('lstb-zuschuesse-summe').textContent).toMatch(/^Zeile 24 zusammen, mit 24c: 5\.072\s€$/)
   })
 
   it('saves the employer’s name for the Verlauf’s „neuer Arbeitgeber“, per person, and clears it when emptied (ADR-0099 §8)', async () => {
@@ -298,7 +334,7 @@ describe('LstbScreen', () => {
     let open = true
     const lines = () => ({
       rvArbeitnehmer: null, rvArbeitgeber: null, kvArbeitnehmer: 3000, pvArbeitnehmer: null, avArbeitnehmer: null,
-      zuschussPv: null, solidaritaetszuschlag: null, zuschuesseKvPv: open ? null : 0, sozialversicherung: null, subsidyOpen: open,
+      zuschussPv: null, solidaritaetszuschlag: null, zuschuesseKvPv: open ? null : 0, zuschussKv: open ? null : 0, sozialversicherung: null, subsidyOpen: open,
     })
     server.use(
       http.get('*/v1/steuerjahre/:jahr/lstb-zeilen', () => HttpResponse.json(lines())),
@@ -309,7 +345,7 @@ describe('LstbScreen', () => {
     )
     renderLstb()
     expect(await screen.findByText(/Zeile 25 oder 26 ist ausgefüllt: Bitte Zeile 24 eintragen \(auch 0\)/)).toBeTruthy()
-    const line24 = await screen.findByLabelText('Steuerfreie Zuschüsse zur Kranken- und Pflegeversicherung (Zeile 24 a–c, zusammen) (Ganzzahlige Euro)')
+    const line24 = await screen.findByLabelText('Zeile 24a bzw. 24b: steuerfreier Zuschuss zur Krankenversicherung (Ganzzahlige Euro)')
     fireEvent.change(line24, { target: { value: '0' } })
     fireEvent.blur(line24)
     await waitFor(() => expect(screen.queryByText(/Bitte Zeile 24 eintragen/)).toBeNull())
@@ -334,11 +370,11 @@ describe('LstbScreen', () => {
     const rv = await screen.findByLabelText('Arbeitnehmeranteil Rentenversicherung (Zeile 23) (Ganzzahlige Euro)')
     fireEvent.change(rv, { target: { value: '7021,48' } })
     fireEvent.blur(rv)
-    const line24 = await screen.findByLabelText('Steuerfreie Zuschüsse zur Kranken- und Pflegeversicherung (Zeile 24 a–c, zusammen) (Ganzzahlige Euro)')
+    const line24 = await screen.findByLabelText('Zeile 24a bzw. 24b: steuerfreier Zuschuss zur Krankenversicherung (Ganzzahlige Euro)')
     fireEvent.change(line24, { target: { value: '5071,60' } })
     fireEvent.blur(line24)
     await waitFor(() => expect(lines).toEqual([{ rvArbeitnehmer: 7021 }]))
-    await waitFor(() => expect(subsidies).toEqual([{ zuschuesseKvPv: 5072 }]))
+    await waitFor(() => expect(subsidies).toEqual([{ zuschussKv: 5072 }]))
   })
 
   it('saves a social-security line partially and a Soli with a decimal comma', async () => {

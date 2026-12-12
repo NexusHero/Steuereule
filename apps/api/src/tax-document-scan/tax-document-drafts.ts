@@ -1,0 +1,78 @@
+import { fieldLabel, receiptFilingYear, type OwlSourceId, type Screen } from '@steuereule/core'
+import type { DocumentDraftField, DocumentStaging } from '../receipt/document-staging.port.js'
+import type { ParseReceiptDto, ParseReceiptResponseDto, ParsedTaxDocumentResponseDto } from '../receipt/dto/parse-receipt.dto.js'
+import { DETERMINISTIC_ENGINE, NOTHING_STAGED, SCAN_CHECK_NOTE, isFromOcr, noTaxYearReason, stagedDraftsOf, yearConflictOf } from '../receipt/parse/document-parse-steps.js'
+
+/** What a deterministic reader of a German tax document found: the fields of one mask, in its order. */
+export interface TaxDocumentRead {
+  readonly kind: ParsedTaxDocumentResponseDto['kind']
+  readonly taxYear: number | null
+  /** Every field the mask could take from this document, in order; those read carry a value. */
+  readonly fields: readonly { readonly field: string; readonly value: number | string | undefined }[]
+}
+
+/** Where the drafts go and how the owl says what it read. */
+export interface TaxDocumentTarget {
+  readonly screen: Screen
+  readonly sourceId: OwlSourceId
+  readonly title: string
+  /** A's or B's record; null when it is unclear whose document it is (nothing is staged then). */
+  readonly person: 'A' | 'B' | null
+  readonly dataUser: string | null
+}
+
+/**
+ * The shared tail of the three readers (ADR-0097 §4/§5): the year rule, one draft per field read for the
+ * year the document is for (Zero-Write), a scan's figures to be checked (ADR-0060), what was not read named.
+ */
+export async function stageTaxDocument(staging: DocumentStaging, userId: string, dto: ParseReceiptDto, read: TaxDocumentRead, target: TaxDocumentTarget): Promise<ParseReceiptResponseDto> {
+  const filingYear = receiptFilingYear(read.taxYear, dto.taxYear)
+  const fromScan = isFromOcr(dto)
+  const status = fromScan ? ('pruefen' as const) : ('ok' as const)
+  const found = read.fields.filter((f): f is { field: string; value: number | string } => f.value !== undefined)
+  const fields: DocumentDraftField[] = found.map((f) => ({ field: f.field, label: fieldLabel(target.screen, f.field) ?? f.field, value: f.value, status, reason: null }))
+  const year = filingYear ?? dto.taxYear
+  const staged =
+    (dto.stageDraft ?? true) && filingYear !== null && target.person !== null && target.dataUser !== null && fields.length > 0
+      ? stagedDraftsOf(
+          await staging.stageDocumentDrafts(userId, filingYear, {
+            screen: target.screen,
+            person: target.person,
+            digestUserId: target.dataUser,
+            receiptId: dto.receiptId ?? null,
+            engine: DETERMINISTIC_ENGINE,
+            summaryText: [`Ich habe ${target.title}${target.person === 'B' ? ' von Person B' : ''} für ${year} gelesen.`, ...(fromScan ? [SCAN_CHECK_NOTE] : [])].join('\n'),
+            sourceId: target.sourceId,
+            fields,
+          }),
+        )
+      : NOTHING_STAGED
+  const first = found[0]
+  return {
+    mode: 'deterministic_fallback',
+    securityBlocked: false,
+    parsed: {
+      vendorCategory: 'sonstiges',
+      receiptDate: null,
+      amountEur: null,
+      suggestedScreen: target.screen,
+      suggestedField: first?.field ?? null,
+      suggestedValue: first === undefined ? null : String(first.value),
+      summary: `${target.title.charAt(0).toUpperCase()}${target.title.slice(1)} gelesen.`,
+      taxYear: read.taxYear ?? dto.taxYear,
+    },
+    stagedAction: staged.stagedAction,
+    assistantMessage: staged.assistantMessage,
+    taxDocument: {
+      kind: read.kind,
+      receiptId: dto.receiptId ?? null,
+      taxYearOnDocument: read.taxYear,
+      yearConflict: yearConflictOf(read.taxYear, dto.taxYear),
+      read: found.map((f) => f.field),
+      notRead: read.fields.filter((f) => f.value === undefined).map((f) => f.field),
+      stagedActionIds: staged.stagedActionIds,
+    },
+    draftsTaxYear: staged.stagedActionIds.length > 0 ? filingYear : null,
+    noValuesReason: noTaxYearReason(dto, filingYear) ?? (found.length === 0 ? 'nichts_erkannt' : null),
+  }
+}

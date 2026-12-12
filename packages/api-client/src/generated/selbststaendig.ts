@@ -49,6 +49,7 @@ import type {
   BusinessControllerCataloguesParams,
   BusinessControllerCheckoutParams,
   BusinessControllerClosingParams,
+  BusinessControllerCompanyCarBookFactsParams,
   BusinessControllerCompanyCarParams,
   BusinessControllerCreateAssetParams,
   BusinessControllerDisposeAssetParams,
@@ -82,6 +83,7 @@ import type {
   BusinessProfileDto,
   BusinessProfileInputDto,
   ClosingDto,
+  CompanyCarBookFactsDto,
   CompanyCarInputDto,
   CompanyCarResultDto,
   EBilanzDto,
@@ -2744,6 +2746,142 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getBusinessControllerCarryForwardMutationOptions(options), queryClient);
     }
+
+export type businessControllerCompanyCarBookFactsResponse200 = {
+  data: CompanyCarBookFactsDto
+  status: 200
+}
+
+export type businessControllerCompanyCarBookFactsResponse400 = {
+  data: BusinessErrorDto
+  status: 400
+}
+
+export type businessControllerCompanyCarBookFactsResponse401 = {
+  data: void
+  status: 401
+}
+
+export type businessControllerCompanyCarBookFactsResponse403 = {
+  data: BusinessErrorDto
+  status: 403
+}
+
+export type businessControllerCompanyCarBookFactsResponseSuccess = (businessControllerCompanyCarBookFactsResponse200) & {
+  headers: Headers;
+};
+export type businessControllerCompanyCarBookFactsResponseError = (businessControllerCompanyCarBookFactsResponse400 | businessControllerCompanyCarBookFactsResponse401 | businessControllerCompanyCarBookFactsResponse403) & {
+  headers: Headers;
+};
+
+export const getBusinessControllerCompanyCarBookFactsUrl = (jahr: number,
+    params?: BusinessControllerCompanyCarBookFactsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/v1/steuerjahre/${jahr}/selbststaendig/firmenwagen/buchwerte?${stringifiedParams}` : `/v1/steuerjahre/${jahr}/selbststaendig/firmenwagen/buchwerte`
+}
+
+export const businessControllerCompanyCarBookFacts = async (jahr: number,
+    params?: BusinessControllerCompanyCarBookFactsParams, options?: Parameters<typeof httpClient>[1]): Promise<businessControllerCompanyCarBookFactsResponseSuccess> => {
+
+  return httpClient<businessControllerCompanyCarBookFactsResponseSuccess>(getBusinessControllerCompanyCarBookFactsUrl(jahr,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBusinessControllerCompanyCarBookFactsQueryKey = (jahr: number,
+    params?: BusinessControllerCompanyCarBookFactsParams,) => {
+    return [
+    `/v1/steuerjahre/${jahr}/selbststaendig/firmenwagen/buchwerte`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getBusinessControllerCompanyCarBookFactsQueryOptions = <TData = Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>, TError = BusinessErrorDto | void>(jahr: number,
+    params?: BusinessControllerCompanyCarBookFactsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBusinessControllerCompanyCarBookFactsQueryKey(jahr,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>> = ({ signal }) => businessControllerCompanyCarBookFacts(jahr,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: jahr !== null && jahr !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BusinessControllerCompanyCarBookFactsQueryResult = NonNullable<Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>>
+export type BusinessControllerCompanyCarBookFactsQueryError = BusinessErrorDto | void
+
+
+export function useBusinessControllerCompanyCarBookFacts<TData = Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>, TError = BusinessErrorDto | void>(
+ jahr: number,
+    params: undefined |  BusinessControllerCompanyCarBookFactsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>,
+          TError,
+          Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBusinessControllerCompanyCarBookFacts<TData = Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>, TError = BusinessErrorDto | void>(
+ jahr: number,
+    params?: BusinessControllerCompanyCarBookFactsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>,
+          TError,
+          Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBusinessControllerCompanyCarBookFacts<TData = Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>, TError = BusinessErrorDto | void>(
+ jahr: number,
+    params?: BusinessControllerCompanyCarBookFactsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBusinessControllerCompanyCarBookFacts<TData = Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>, TError = BusinessErrorDto | void>(
+ jahr: number,
+    params?: BusinessControllerCompanyCarBookFactsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof businessControllerCompanyCarBookFacts>>, TError, TData>>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBusinessControllerCompanyCarBookFactsQueryOptions(jahr,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type businessControllerCompanyCarResponse200 = {
   data: CompanyCarResultDto

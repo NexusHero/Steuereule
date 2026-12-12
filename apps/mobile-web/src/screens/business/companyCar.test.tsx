@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../test/test-msw-server'
-import { BASE_URL, renderBusiness, useBusinessDefaults } from './businessTestKit'
+import { BASE_URL, YEAR, renderBusiness, useBusinessDefaults } from './businessTestKit'
 
 describe('the company car', () => {
   it('computes the private use of an electric car and books it on request', async () => {
@@ -61,6 +61,49 @@ describe('the company car', () => {
     expect(sent[1]).not.toHaveProperty('batteryKwh')
   })
 
+  it('counts the months in business from a car bought during the year, and keeps a count typed by hand', async () => {
+    useBusinessDefaults()
+    const sent: unknown[] = []
+    server.use(
+      http.post(`${BASE_URL}/firmenwagen`, async ({ request }) => {
+        sent.push(await request.json())
+        return HttpResponse.json({ kind: 'offen', missing: ['gesamtkosten'] })
+      }),
+    )
+    renderBusiness('firmenwagen')
+    fireEvent.change(await screen.findByTestId('kfz-listPriceGrossEur'), { target: { value: '40000' } })
+    // Bought on 15 April of the tax year: April counts, so nine months (R 8.1 Abs. 9 Nr. 1 LStR).
+    fireEvent.change(screen.getByTestId('kfz-acquired'), { target: { value: `${YEAR}-04-15` } })
+    expect((screen.getByTestId('kfz-monthsInBusiness') as HTMLInputElement).value).toBe('9')
+    fireEvent.change(screen.getByTestId('kfz-acquired'), { target: { value: `${YEAR - 3}-04-15` } })
+    expect((screen.getByTestId('kfz-monthsInBusiness') as HTMLInputElement).value).toBe('12')
+    // Sold in the autumn: the user's count stays when the date is corrected afterwards.
+    fireEvent.change(screen.getByTestId('kfz-monthsInBusiness'), { target: { value: '10' } })
+    fireEvent.change(screen.getByTestId('kfz-acquired'), { target: { value: `${YEAR - 3}-04-16` } })
+    fireEvent.click(screen.getByTestId('kfz-berechnen'))
+    await waitFor(() => expect(sent[0]).toMatchObject({ monthsInBusiness: 10 }))
+  })
+
+  it('works the logbook’s private share out from the private and the total km', async () => {
+    useBusinessDefaults()
+    const sent: unknown[] = []
+    server.use(
+      http.post(`${BASE_URL}/firmenwagen`, async ({ request }) => {
+        sent.push(await request.json())
+        return HttpResponse.json({ kind: 'offen', missing: ['gesamtkosten'] })
+      }),
+    )
+    renderBusiness('firmenwagen')
+    fireEvent.change(await screen.findByTestId('kfz-listPriceGrossEur'), { target: { value: '40000' } })
+    fireEvent.change(screen.getByTestId('kfz-acquired'), { target: { value: '2022-01-01' } })
+    fireEvent.click(screen.getByTestId('kfz-methode-fahrtenbuch'))
+    fireEvent.change(screen.getByTestId('kfz-totalKm'), { target: { value: '20000' } })
+    fireEvent.change(screen.getByTestId('kfz-privateKm'), { target: { value: '4680' } })
+    expect(screen.getByTestId('kfz-privatanteil-berechnet').textContent).toContain('23,4 %')
+    fireEvent.click(screen.getByTestId('kfz-berechnen'))
+    await waitFor(() => expect(sent[0]).toMatchObject({ totalKm: 20_000, privateShare: 0.234 }))
+  })
+
   it('asks for the list price and the date before it computes', async () => {
     useBusinessDefaults()
     renderBusiness('firmenwagen')
@@ -77,5 +120,35 @@ describe('the company car', () => {
     fireEvent.click(screen.getByTestId('kfz-ueber50-nein'))
     fireEvent.click(screen.getByTestId('kfz-berechnen'))
     expect(await screen.findByTestId('kfz-nicht-zulaessig')).toBeTruthy()
+  })
+
+  it('fills the Fahrtenbuch fields from the Kfz accounts and the asset register, and keeps what the user typed', async () => {
+    useBusinessDefaults()
+    const sent: unknown[] = []
+    server.use(
+      http.get(`${BASE_URL}/firmenwagen/buchwerte`, () => HttpResponse.json({ kind: 'buch', totalCostsEur: 8_400, depreciationEur: 6_000, leasingEur: 500, costsWithInputVatEur: 1_500, acquired: '2025-01-02' })),
+      http.post(`${BASE_URL}/firmenwagen`, async ({ request }) => {
+        sent.push(await request.json())
+        return HttpResponse.json({ kind: 'offen', method: 'fahrtenbuch' })
+      }),
+    )
+    renderBusiness('firmenwagen')
+    fireEvent.click(await screen.findByTestId('kfz-methode-fahrtenbuch'))
+    await waitFor(() => expect((screen.getByTestId('kfz-totalCostsEur') as HTMLInputElement).value).toBe('8400'))
+    expect((screen.getByTestId('kfz-depreciationEur') as HTMLInputElement).value).toBe('6000')
+    expect((screen.getByTestId('kfz-acquired') as HTMLInputElement).value).toBe('2025-01-02')
+    expect(screen.getByTestId('kfz-aus-dem-buch').textContent).toContain('Buch')
+    fireEvent.change(screen.getByTestId('kfz-leasingEur'), { target: { value: '450' } })
+    fireEvent.change(screen.getByTestId('kfz-listPriceGrossEur'), { target: { value: '40000' } })
+    fireEvent.click(screen.getByTestId('kfz-berechnen'))
+    await waitFor(() => expect(sent[0]).toMatchObject({ totalCostsEur: 8_400, depreciationEur: 6_000, leasingEur: 450, costsWithInputVatEur: 1_500, acquired: '2025-01-02' }))
+  })
+
+  it('says the costs need splitting when the register holds two cars', async () => {
+    useBusinessDefaults()
+    server.use(http.get(`${BASE_URL}/firmenwagen/buchwerte`, () => HttpResponse.json({ kind: 'mehrereFahrzeuge', totalCostsEur: null, depreciationEur: null, leasingEur: null, costsWithInputVatEur: null, acquired: null })))
+    renderBusiness('firmenwagen')
+    expect((await screen.findByTestId('kfz-mehrere-fahrzeuge')).textContent).toContain('mehrere')
+    expect((screen.getByTestId('kfz-totalCostsEur') as HTMLInputElement).value).toBe('')
   })
 })

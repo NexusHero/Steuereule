@@ -68,6 +68,9 @@ export class LstbLinesResponseDto {
   @ApiProperty({ type: Number, nullable: true, description: 'Zeile 24 a–c zusammen, as stored through `lstb-zuschuesse`.' })
   zuschuesseKvPv!: number | null
 
+  @ApiProperty({ type: Number, nullable: true, description: 'Zeile 24a or 24b, the health part: Zeile 24 less 24c; null while Zeile 24 is not answered.' })
+  zuschussKv!: number | null
+
   @ApiProperty({ type: Number, nullable: true, description: 'Sum of Zeilen 23, 25, 26 and 27 once all four are recorded; the app stores it as `sozialversicherung`.' })
   sozialversicherung!: number | null
 

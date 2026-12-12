@@ -47,10 +47,16 @@ export function holderScopeOf(kind: DetectedDocumentKind, rawText: string): Hold
     case 'chPensionskasse':
     case 'chPraemien':
       return 'adults'
+    // A pension is paid to one person (§ 22a EStG): A's or B's Anlage R.
+    case 'rentenbezug':
+      return 'adults'
     case 'chKrankenkasse':
       return 'everyone'
     // A joint notice is the household's, a single one the uploader's: nobody to choose (ADR-0098 §4).
+    // The prepayment notice is the household's too, and the capital mask records whose depot it is itself.
     case 'steuerbescheid':
+    case 'vorauszahlungsbescheid':
+    case 'kapitalbescheinigung':
       return 'none'
     case 'auto':
       return looksLikeChildcareNotice(rawText) ? 'children' : looksLikeWorkExpenseReceipt(rawText) ? 'adults' : 'none'
