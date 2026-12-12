@@ -5280,6 +5280,7 @@
         "ja": "More than 50 % business",
         "nein": "50 % or less"
       },
+      "privatanteilBerechnet": "Private share per logbook: {{prozent}} %, worked out from the km",
       "feld": {
         "listPriceGrossEur": "Gross list price with extras (€)",
         "acquired": "Acquired on",
@@ -5292,6 +5293,7 @@
         "leasingEur": "Of which leasing rates (€)",
         "privatePercent": "Private share per logbook (%)",
         "totalKm": "Kilometres driven in the year",
+        "privateKm": "Of which private km per logbook",
         "costsWithInputVatEur": "Costs with input VAT (€)",
         "distanceKm": "Distance home–business (km, one way)",
         "days": "Days with this trip"
