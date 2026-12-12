@@ -3189,10 +3189,11 @@
       },
       "wechselkurs": {
         "title": "Exchange rate",
-        "help": "Use the annual average printed on Anlage N-Gre (what most tax advisers do), or the official monthly rate from the BMF table “Umsatzsteuer-Umrechnungskurse” (bundesfinanzministerium.de). A different, actual rate needs a receipt.",
+        "help": "Take the annual average printed on Anlage N-Gre (what most tax advisers do), or pick a month: the app then fills in the official monthly rate of the Federal Ministry of Finance, already turned into euros per franc. A different, actual rate needs a receipt.",
         "monat": "Period",
         "jahresdurchschnitt": "Annual average",
         "jahresdurchschnittHinweis": "Annual average per Anlage N-Gre {{jahr}}: 100 CHF = {{eur}} €",
+        "amtlichHinweis": "Official BMF monthly rate: 1 € = {{chf}} CHF, so 1 CHF = {{eur}} €",
         "kurs": "Rate (EUR per 1 CHF)",
         "speichern": "Save rate",
         "fehlt": "Please pick a month or the annual average and enter the rate, e.g. 1.07."

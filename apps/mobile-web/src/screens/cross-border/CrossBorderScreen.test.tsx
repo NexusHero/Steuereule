@@ -508,6 +508,26 @@ describe('GrenzgaengerScreen — Wechselkurs', () => {
     await waitFor(() => expect(bodies).toEqual([{ month: '2026-12', rate: 1.07, mode: 'amtlich' }]))
   })
 
+  it('fills in the official BMF rate of a month, turned into euros per franc, so nobody divides by hand', async () => {
+    const bodies = recordExchangeRatePuts()
+    renderScreen()
+    // BMF: March 2026, 1 Euro = 0,9094 CHF → 1 CHF = 1,0996 EUR.
+    fireEvent.click(await screen.findByTestId('ch-wechselkurs-monat-03'))
+    expect((screen.getByTestId('ch-wechselkurs-kurs') as HTMLInputElement).value).toBe('1,0996')
+    expect(screen.getByTestId('ch-wechselkurs-amtlich-hinweis').textContent).toContain('1 € = 0,9094 CHF')
+    fireEvent.click(screen.getByText('Kurs speichern'))
+
+    await waitFor(() => expect(bodies).toEqual([{ month: '2026-03', rate: 1.0996, mode: 'amtlich' }]))
+  })
+
+  it('leaves the rate open for a month the BMF has not published yet', async () => {
+    recordExchangeRatePuts()
+    renderScreen()
+    fireEvent.click(await screen.findByTestId('ch-wechselkurs-monat-12'))
+    expect((screen.getByTestId('ch-wechselkurs-kurs') as HTMLInputElement).value).toBe('')
+    expect(screen.queryByTestId('ch-wechselkurs-amtlich-hinweis')).toBeNull()
+  })
+
   it('offers the Jahresdurchschnittskurs instead of a month and saves it for the year', async () => {
     const bodies = recordExchangeRatePuts()
     renderScreen()
@@ -732,6 +752,49 @@ describe('GrenzgaengerScreen — Smart summation, required indicators, upload & 
         body: { kind: 'erfasst', value: 94200 },
       }),
     )
+  })
+
+  it('fills Ziffer 11 (Nettolohn) as Ziffer 8 minus 9 and 10, so nobody subtracts by hand', async () => {
+    const saved: Array<{ feld: string; body: unknown }> = []
+    server.use(http.get(INTERVIEW_URL, () => HttpResponse.json(DONE_CH_INTERVIEW, { status: 200 })))
+    server.use(
+      http.put(`${CH_URL}/:feld`, async ({ params, request }) => {
+        saved.push({ feld: String(params.feld), body: await request.json() })
+        return HttpResponse.json(EMPTY_CH, { status: 200 })
+      }),
+    )
+    renderScreen()
+
+    const typeInto = (id: string, value: string) => {
+      const input = screen.getByTestId(`ch-feld-${id}`)
+      fireEvent.change(input, { target: { value } })
+      fireEvent.blur(input)
+    }
+    await screen.findByTestId('ch-feld-bruttolohn-total')
+    typeInto('bruttolohn-total', '100000')
+    typeInto('ahv-beitraege', '6400')
+    typeInto('berufliche-vorsorge', '7000')
+
+    expect((screen.getByTestId('ch-feld-nettolohn') as HTMLInputElement).value).toBe('86600')
+    await waitFor(() => expect(saved).toContainEqual({ feld: 'nettolohn', body: { kind: 'erfasst', value: 86600 } }))
+  })
+
+  it('keeps a Nettolohn typed by hand', async () => {
+    server.use(http.get(INTERVIEW_URL, () => HttpResponse.json(DONE_CH_INTERVIEW, { status: 200 })))
+    server.use(http.put(`${CH_URL}/:feld`, () => HttpResponse.json(EMPTY_CH, { status: 200 })))
+    renderScreen()
+    const typeInto = (id: string, value: string) => {
+      const input = screen.getByTestId(`ch-feld-${id}`)
+      fireEvent.change(input, { target: { value } })
+      fireEvent.blur(input)
+    }
+    await screen.findByTestId('ch-feld-nettolohn')
+    typeInto('nettolohn', '86000')
+    typeInto('bruttolohn-total', '100000')
+    typeInto('ahv-beitraege', '6400')
+    typeInto('berufliche-vorsorge', '7000')
+
+    expect((screen.getByTestId('ch-feld-nettolohn') as HTMLInputElement).value).toBe('86000')
   })
 
   it('snapshots an employer already recorded on a certificate into Anlage N-Gre with one click (Echtdatentest 18.11.2026)', async () => {

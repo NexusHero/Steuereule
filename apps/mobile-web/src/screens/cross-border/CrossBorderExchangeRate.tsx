@@ -5,7 +5,7 @@ import { Button, Chip, Input, Feld, useTheme } from '@steuereule/ui'
 import { ANNUAL_AVERAGE_RATES } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { makeStyles } from './CrossBorderScreen.styles'
-import { MONTH_NUMBERS, eurPerHundredChf, exchangeRateToSave, monthLabel, rateText } from './exchangeRate'
+import { MONTH_NUMBERS, eurPerHundredChf, exchangeRateToSave, monthLabel, officialMonthRate, rateText } from './exchangeRate'
 import type { SetExchangeRateVars } from './useCrossBorder'
 
 /** Month (or annual average) and rate of the CHF conversion; month and rate are held by the mask. */
@@ -28,6 +28,8 @@ export function CrossBorderExchangeRate({
   const { t: tr, i18n } = useTranslation(APP_NS)
   const styles = makeStyles(t)
   const [rateError, setRateError] = useState(false)
+  const selectedMonth = /^\d{4}-(\d{2})$/.exec(month)?.[1]
+  const selectedOfficial = selectedMonth === undefined ? null : officialMonthRate(taxYear, selectedMonth)
   return (
     <>
       <Text style={styles.sectionTitle}>{tr('grenzgaenger.lohnausweis.wechselkurs.title')}</Text>
@@ -48,7 +50,17 @@ export function CrossBorderExchangeRate({
           {MONTH_NUMBERS.map((number) => {
             const value = `${taxYear}-${number}`
             return (
-              <Chip key={number} active={month === value} onPress={() => onMonthChange(value)} testID={`ch-wechselkurs-monat-${number}`}>
+              <Chip
+                key={number}
+                active={month === value}
+                onPress={() => {
+                  onMonthChange(value)
+                  // The BMF prints francs per euro; the field takes euros per franc, so the app turns it round.
+                  const official = officialMonthRate(taxYear, number)
+                  onRateChange(official === null ? '' : rateText(official.eurPerChf))
+                }}
+                testID={`ch-wechselkurs-monat-${number}`}
+              >
                 {monthLabel(taxYear, number, i18n.language)}
               </Chip>
             )
@@ -63,6 +75,14 @@ export function CrossBorderExchangeRate({
           {tr('grenzgaenger.lohnausweis.wechselkurs.jahresdurchschnittHinweis', {
             jahr: taxYear,
             eur: eurPerHundredChf(ANNUAL_AVERAGE_RATES[taxYear]!),
+          })}
+        </Text>
+      ) : null}
+      {selectedOfficial !== null ? (
+        <Text style={styles.help} testID="ch-wechselkurs-amtlich-hinweis">
+          {tr('grenzgaenger.lohnausweis.wechselkurs.amtlichHinweis', {
+            chf: rateText(selectedOfficial.chfPerEur),
+            eur: rateText(selectedOfficial.eurPerChf),
           })}
         </Text>
       ) : null}
