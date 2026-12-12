@@ -13,6 +13,7 @@ import { DAILY_BENEFIT_SOURCES } from '../domains/daily-benefit'
 import { LSTB_OPTIONAL_LINES, LSTB_SOCIAL_LINES, LSTB_SOLI_LINE, WAGE_TAX_CERTIFICATE_FIELDS } from '../domains/lstb'
 import { PENSION_TYPES } from '../domains/pension'
 import { ASSESSMENT_FIELDS, ASSESSMENT_POSITIONS } from '../domains/assessment'
+import { PREPAYMENT_NOTICE_FIELDS } from '../domains/prepayment-notice'
 import { QUESTIONS, isValidAnswer } from './interview'
 import { AMOUNT_LATER, type EntryStepId } from '../domains/answers'
 import { SCREENS, type Screen } from './marking'
@@ -338,6 +339,8 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
   },
   /** One booking per draft; the instance is the draft's own reference, the book posts it on accept (ADR-0101 §18). */
   buchung: { perInstance: true, fields: { entry: { kind: 'bookingDraft' } } },
+  /** The Vorauszahlungsbescheid of the year (§ 37 Abs. 3 EStG, ADR-0119): its date and the four income tax amounts. */
+  vorauszahlung: { perInstance: false, fields: { noticeDate: date, ...fromList(PREPAYMENT_NOTICE_FIELDS.filter((f) => f !== 'noticeDate'), amount) } },
 }
 
 /**

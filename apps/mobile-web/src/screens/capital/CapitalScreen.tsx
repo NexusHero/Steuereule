@@ -18,6 +18,7 @@ import {
   type GuenstigerpruefungDto,
 } from '@steuereule/api-client'
 import { formatEuro, type CapitalFieldId } from '@steuereule/core'
+import { TaxDocumentUpload } from '../shared/TaxDocumentUpload'
 import { APP_NS } from '../../i18n/resources'
 import { UnclearableNumberField } from '../shared/UnclearableNumberField'
 import { screenHeaderStyles } from '../shared/screenStyles'
@@ -89,6 +90,7 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
       </View>
       <Text style={styles.heading}>{tr('kapital.heading')}</Text>
       <Text style={styles.help}>{tr('kapital.help')}</Text>
+      <TaxDocumentUpload document="kapitalbescheinigung" taxYear={taxYear} testID="kapital-dokument" />
 
       <DepotNotice kind={response.depot.kind} withheld={withheldTax(response)} />
       {response.depot.kind === 'unbekannt' ? (

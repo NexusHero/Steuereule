@@ -6,6 +6,7 @@ import { ConfirmationService } from '../../src/confirmation/confirmation.service
 import { fieldAccessFrom } from '../../src/confirmation/field-access.js'
 import { RagKiAdapter } from '../../src/ki/ki.adapter.js'
 import { LinkService } from '../../src/link/link.service.js'
+import { FakePrepaymentNoticeRepository } from './fake-prepayment-notice.repository.js'
 import { OwlModeService } from '../../src/owl-mode/owl-mode.service.js'
 import { FakeAssessmentRepository } from './fake-assessment.repository.js'
 import { FakeAuditRepository } from './fake-audit.repository.js'
@@ -81,6 +82,7 @@ export interface AdvisorTestFakes {
   readonly linkRepo: FakeLinkRepository
   /** The Bescheid the drafts of a read Steuerbescheid are applied to (ADR-0098). */
   readonly assessmentRepo: FakeAssessmentRepository
+  readonly prepaymentNoticeRepo: FakePrepaymentNoticeRepository
   /** The joint return: set it up with `set` and `updatePersonB` to give the user a Person B. */
   readonly linkService: LinkService
   readonly profileRepo: FakeProfileRepository
@@ -227,6 +229,7 @@ export function buildAdvisorTestKit(engine?: AdvisorEnginePort, modelConnection?
   const profileRepo = new FakeProfileRepository()
   const commuteRepo = new FakeCommuteRepository()
   const assessmentRepo = new FakeAssessmentRepository()
+  const prepaymentNoticeRepo = new FakePrepaymentNoticeRepository()
   const receiptRepo = new FakeReceiptRepository()
   const markingRepo = new FakeMarkingRepository()
   const auditRepo = new FakeAuditRepository()
@@ -248,6 +251,7 @@ export function buildAdvisorTestKit(engine?: AdvisorEnginePort, modelConnection?
     child: childRepo,
     commute: commuteRepo,
     assessment: assessmentRepo,
+    prepaymentNotice: prepaymentNoticeRepo,
     linkFilingType: async (userId, taxYear, filingType) => {
       await linkService.set(userId, taxYear, { filingType })
     },
@@ -333,6 +337,7 @@ export function buildAdvisorTestKit(engine?: AdvisorEnginePort, modelConnection?
     auditRepo,
     linkRepo,
     assessmentRepo,
+    prepaymentNoticeRepo,
     linkService,
     profileRepo,
     consent,

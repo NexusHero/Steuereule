@@ -318,6 +318,12 @@ export class TradeTaxMultiplierDto {
   @ApiProperty({ type: String, nullable: true }) note!: string | null
 }
 
+export class BookFinancingDto {
+  @ApiProperty({ ...EUR, description: 'Interest booked as expense (§ 8 Nr. 1 Buchst. a GewStG).' }) debtChargesEur!: number
+  @ApiProperty({ ...EUR, description: 'Rent and leasing of movable assets, the car leasing included (Buchst. d).' }) rentMovableEur!: number
+  @ApiProperty({ ...EUR, description: 'Rent of the premises, garage and parking space (Buchst. e).' }) rentImmovableEur!: number
+}
+
 export class TradeTaxDto {
   @ApiProperty({ enum: ['berechnet', 'offen', 'entfaellt'] }) status!: 'berechnet' | 'offen' | 'entfaellt'
   @ApiPropertyOptional({ ...EUR, description: 'status berechnet: the Gewinn aus Gewerbebetrieb the return starts from, euros.' }) profitEur?: number | undefined
@@ -325,6 +331,11 @@ export class TradeTaxDto {
   @ApiPropertyOptional({ type: TradeTaxMultiplierDto, description: 'status berechnet.' }) multiplier?: TradeTaxMultiplierDto | undefined
   @ApiPropertyOptional({ type: [String], example: ['hebesatz'], description: 'status offen: what is missing.' }) missing?: readonly string[] | undefined
   @ApiPropertyOptional({ type: String, description: 'status entfaellt: why (German).' }) reason?: string | undefined
+  @ApiPropertyOptional({ type: BookFinancingDto, description: 'status berechnet: the financing items as the book holds them, euros.' }) bookFinancing?: BookFinancingDto | undefined
+  @ApiPropertyOptional({ enum: ['debtChargesEur', 'rentMovableEur', 'rentImmovableEur'], isArray: true, description: 'status berechnet: the items the user left open and the computation took from the book.' })
+  fromBook?: readonly ('debtChargesEur' | 'rentMovableEur' | 'rentImmovableEur')[] | undefined
+  @ApiProperty({ ...EUR, nullable: true, description: 'The Gewerbeverlust the year before left (§ 10a Satz 6 GewStG) as the app computed it; null without a book that year. A suggestion: the Bescheid decides.' })
+  priorYearLossRemainingEur!: number | null
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -357,6 +368,8 @@ export class LossesDto {
   @ApiProperty({ ...EUR, description: 'The business profit of the year from the book, euros.' }) businessProfitEur!: number
   @ApiProperty({ type: LossYearDto }) year!: LossYearDto
   @ApiProperty({ type: CarryBackDto, nullable: true, description: 'Only in a loss year.' }) carryBack!: CarryBackDto | null
+  @ApiProperty({ ...EUR, nullable: true, description: 'The Verlustvortrag the year before ended with as the app computed it; null without a book that year. A suggestion: the Feststellungsbescheid decides.' })
+  priorYearCarriedForwardEur!: number | null
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -398,11 +411,22 @@ export class FixedAssetDto {
   @ApiProperty({ type: String, nullable: true, description: 'JSON: { date, proceedsCents }.' }) disposal!: string | null
   @ApiProperty({ type: String, nullable: true, description: 'JSON: { use, completed, applicationFiled?, constructionStarted?, contractSigned? } (§ 7 Abs. 4, 5a EStG).' }) buildingFacts!: string | null
   @ApiProperty({ type: String, nullable: true, description: 'JSON: { inputVatCents, originalShare, shareByYear, disposalShare? } (§ 15a UStG).' }) vatCorrection!: string | null
+  @ApiPropertyOptional({ ...CENTS, nullable: true, description: 'In the register list: the input VAT of the purchase as its booking holds it; null without exactly one fitting entry.' }) acquisitionInputVatCents?: number | null | undefined
 }
 
 export class AssetsResponseDto {
   @ApiProperty({ type: AssetRegisterDto }) register!: AssetRegisterDto
   @ApiProperty({ type: [FixedAssetDto] }) records!: readonly FixedAssetDto[]
+  @ApiProperty({ ...EUR, nullable: true, description: 'The profit of the year before from its book (§ 7g Abs. 6 Nr. 1 EStG); null without that book.' }) priorYearProfitEur!: number | null
+}
+
+export class CompanyCarBookFactsDto {
+  @ApiProperty({ enum: ['buch', 'mehrereFahrzeuge'], description: 'mehrereFahrzeuge: the register holds more than one Personenwagen, the Kfz accounts mix them.' }) kind!: 'buch' | 'mehrereFahrzeuge'
+  @ApiProperty({ ...EUR, nullable: true, description: 'The car’s own costs with its AfA (R 8.1 Abs. 9 Nr. 2 LStR).' }) totalCostsEur!: number | null
+  @ApiProperty({ ...EUR, nullable: true, description: 'The AfA of the one Personenwagen; null without one (a leased car).' }) depreciationEur!: number | null
+  @ApiProperty({ ...EUR, nullable: true }) leasingEur!: number | null
+  @ApiProperty({ ...EUR, nullable: true, description: 'The costs with input VAT (§ 3 Abs. 9a Nr. 1 UStG).' }) costsWithInputVatEur!: number | null
+  @ApiProperty({ type: String, nullable: true, description: 'Acquisition date of the one Personenwagen in the register.' }) acquired!: string | null
 }
 
 

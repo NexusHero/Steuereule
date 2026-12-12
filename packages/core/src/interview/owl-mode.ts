@@ -20,6 +20,9 @@ export type OwlSourceId =
   | 'estg-33'
   | 'ao-355'
   | 'estg-4-3'
+  | 'estg-22a'
+  | 'estg-45a'
+  | 'estg-37'
 
 export interface OwlRecommendationPath {
   readonly name: string

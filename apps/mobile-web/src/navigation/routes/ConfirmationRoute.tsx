@@ -28,6 +28,7 @@ function confirmationMaskFor(form: ConfirmationForm): Mask | 'profil' {
     case 'rente':
     case 'kapital':
     case 'vermietung':
+    case 'vorauszahlung':
       return form
   }
 }

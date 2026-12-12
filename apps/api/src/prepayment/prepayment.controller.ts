@@ -4,6 +4,7 @@ import { CurrentUser } from '../auth/current-user.decorator.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
 import { ParseTaxYearPipe } from '../common/parse-tax-year.pipe.js'
+import { UserWrite } from '../common/user-write.decorator.js'
 import { PutPrepaymentNoticeDto, PrepaymentStateDto } from './dto/prepayment.dto.js'
 import { PrepaymentService, type PrepaymentState } from './prepayment.service.js'
 
@@ -26,6 +27,8 @@ export class PrepaymentController {
 
   @Put(':jahr/vorauszahlungen')
   @HttpCode(200)
+  // The owl can draft the notice from an upload: what the user types here wins over its markings (ADR-0052 §7).
+  @UserWrite('vorauszahlung')
   @RequiresAccount()
   @ApiParam({ name: 'jahr', type: Number, example: 2026, description: 'The year the prepayments are for.' })
   @ApiBody({ type: PutPrepaymentNoticeDto })

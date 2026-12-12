@@ -594,7 +594,8 @@
       "vermietung": "Vermietung",
       "kind": "Kinder",
       "assessment": "Bescheid",
-      "buchung": "Buchung"
+      "buchung": "Buchung",
+      "vorauszahlung": "Vorauszahlungen"
     },
     "fragen": {
       "job": "Woher dein Geld kam",
@@ -5040,6 +5041,8 @@
       },
       "sonderAfa": "Sonder-AfA § 7g im Anschaffungsjahr (€, optional)",
       "gewinnVorjahr": "Gewinn im Wirtschaftsjahr vor der Anschaffung (€, höchstens 200.000 €)",
+      "gewinnVorjahrAusBuch": "Gewinn {{jahr}} aus deinem Buch übernommen.",
+      "vorsteuerAusBuch": "Aus der Anschaffungsbuchung übernommen.",
       "berichtigung": "Vorsteuer berichtigen (§ 15a)",
       "berichtigungHinweis": "Ändert sich bei einem Anlagegut innerhalb von fünf Jahren (Gebäude: zehn) der Anteil, für den du Vorsteuer abziehen darfst, wird der Vorsteuerabzug jedes Jahr anteilig berichtigt. Auch der Wechsel aus der oder in die Kleinunternehmerregelung zählt. Bis 1.000 € Vorsteuer gibt es keine Berichtigung.",
       "vorsteuer": "Vorsteuer auf die Anschaffungskosten (€)",
@@ -5081,6 +5084,7 @@
       "berichtigung15aVa": "schon in der Voranmeldung (über 6.000 € oder Verkauf, § 44 Abs. 3 UStDV)"
     },
     "gewst": {
+      "ausDemBuch": "Aus dem Buch übernommen: {{posten}}.",
       "entfaellt": "Als Freiberufler zahlst du keine Gewerbesteuer.",
       "offen": "Noch nicht berechenbar.",
       "hebesatzFehlt": "Es fehlt der Hebesatz deiner Gemeinde.",
@@ -5099,6 +5103,7 @@
       "fehlbetragRest": "Noch nicht verbrauchter Fehlbetrag: {{betrag}}"
     },
     "verluste": {
+      "vorjahrUebernehmen": "Vortrag aus dem Vorjahr übernehmen ({{betrag}}), mit dem Bescheid vergleichen",
       "gewinn": "Gewinn aus dem Betrieb",
       "vortragGenutzt": "Verlustvortrag genutzt",
       "neuerVerlust": "Neuer Verlust",
@@ -5225,6 +5230,8 @@
       "keine": "Keine"
     },
     "gewerbedaten": {
+      "ausDemBuch": "Aus dem Buch: {{betrag}}. Lässt du das Feld leer, rechnet die App mit diesem Betrag.",
+      "vorjahrUebernehmen": "Fehlbetrag aus dem Vorjahr übernehmen ({{betrag}}), mit dem Bescheid vergleichen",
       "finanzierung": "Finanzierungsanteile (§ 8 Nr. 1)",
       "ungueltig": "Mindestens ein Betrag ist keine Zahl.",
       "gespeichert": "Gespeichert.",
@@ -5277,6 +5284,8 @@
     },
     "kfz": {
       "hinweis": "Nutzt du ein Fahrzeug aus dem Betrieb auch privat, ist der private Anteil eine Entnahme. Die App rechnet ihn und bucht ihn auf Wunsch zum 31.12.",
+      "ausDemBuch": "Kosten, Abschreibung und Anschaffungsdatum stehen schon im Buch und im Anlagenverzeichnis und sind eingetragen. Ändere sie, wenn etwas nicht zu diesem Wagen gehört.",
+      "mehrereFahrzeuge": "Im Anlagenverzeichnis stehen mehrere Pkw. Die Kfz-Konten trennen sie nicht, trag die Kosten dieses Wagens selbst ein.",
       "fahrzeug": "Fahrzeug",
       "methode": "Wie wird die Privatnutzung ermittelt?",
       "wege": "Wege zwischen Wohnung und Betrieb",
@@ -6027,5 +6036,23 @@
     "familienstand": "Familienstand",
     "iban": "IBAN",
     "finanzamt": "Finanzamt"
+  },
+  "dokumentLesen": {
+    "hochladen": "Dokument hochladen",
+    "liest": "Wird gelesen …",
+    "nichtGelesen_one": "{{count}} Angabe stand nicht darauf. Trag sie selbst ein.",
+    "nichtGelesen_other": "{{count}} Angaben standen nicht darauf. Trag sie selbst ein.",
+    "rente": {
+      "titel": "Rentenbezugsmitteilung hochladen",
+      "text": "Lade die Mitteilung deines Rententrägers für das Finanzamt hoch. Die Eule liest Rentenart, Jahresbetrag und Rentenbeginn und schlägt sie dir vor."
+    },
+    "kapital": {
+      "titel": "Steuerbescheinigung der Bank hochladen",
+      "text": "Lade die Jahressteuerbescheinigung deiner Bank hoch. Die Eule liest Erträge, Sparer-Pauschbetrag und die einbehaltenen Steuern und schlägt sie dir vor."
+    },
+    "vorauszahlung": {
+      "titel": "Vorauszahlungsbescheid hochladen",
+      "text": "Lade den Bescheid über deine Vorauszahlungen hoch. Die Eule liest das Datum und die vier Beträge und schlägt sie dir vor."
+    }
   }
 }

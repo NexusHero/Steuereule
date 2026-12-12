@@ -10,6 +10,7 @@ import { WorkdaysScreen } from '../../screens/workdays/WorkdaysScreen'
 import { PensionerScreen } from '../../screens/pension/PensionerScreen'
 import { CatalogScreen, type CatalogScreenEntry } from '../../screens/catalog/CatalogScreen'
 import { AssessmentScreen } from '../../screens/assessment/AssessmentScreen'
+import { PrepaymentScreen } from '../../screens/prepayment/PrepaymentScreen'
 import type { Mask } from '../masks'
 
 export interface MaskScreenOptions {
@@ -47,6 +48,8 @@ export function maskScreenFor(mask: Mask, year: number, back: () => void, option
       return <CapitalScreen taxYear={year} onDone={back} onBack={back} />
     case 'vermietung':
       return <RentalScreen taxYear={year} onDone={back} onBack={back} />
+    case 'vorauszahlung':
+      return <PrepaymentScreen taxYear={year} onBack={back} />
     case 'sonderausgaben':
       return <CatalogScreen entry="sonderausgaben" taxYear={year} revisit onDone={back} onBack={back} />
     case 'interview': {

@@ -6,6 +6,7 @@ import { runningTaxYear } from '../../config/taxYear'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { screenHeaderStyles } from '../shared/screenStyles'
 import { PrepaymentPanel } from '../shared/PrepaymentPanel'
+import { TaxDocumentUpload } from '../shared/TaxDocumentUpload'
 
 export interface PrepaymentScreenProps {
   readonly taxYear?: number
@@ -25,6 +26,7 @@ export function PrepaymentScreen({ taxYear = runningTaxYear(), onBack }: Prepaym
         {tr('vorauszahlungen.titel', { jahr: taxYear })}
       </Text>
       <Text style={styles.help}>{tr('vorauszahlungen.hilfe')}</Text>
+      <TaxDocumentUpload document="vorauszahlungsbescheid" taxYear={taxYear} testID="vorauszahlungen-dokument" />
       <PrepaymentPanel taxYear={taxYear} />
     </ScrollView>
   )

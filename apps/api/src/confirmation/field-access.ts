@@ -25,6 +25,8 @@ import { CH_SALARY_ACCESS_FIELDS, chSalaryCertificateFieldAccess } from '../ch-s
 import type { ChildRepository } from '../children/child.repository.js'
 import { CHILD_ACCESS_FIELDS, childFieldAccess } from '../children/child-field-access.js'
 import { BOOKING_ACCESS_FIELDS } from '../business/booking-field-access.js'
+import type { PrepaymentNoticeRepository } from '../prepayment/prepayment-notice.repository.js'
+import { PREPAYMENT_ACCESS_FIELDS, prepaymentFieldAccess } from '../prepayment/prepayment-field-access.js'
 
 export type { ScreenAccess }
 
@@ -45,6 +47,8 @@ export interface FieldAccessRepositories {
   readonly child?: ChildRepository
   readonly commute?: CommuteRepository
   readonly assessment?: AssessmentRepository
+  /** The Vorauszahlungsbescheid of a year (ADR-0119), as a draft read from the notice sets it. */
+  readonly prepaymentNotice?: PrepaymentNoticeRepository
   /** The Kopplung mask's way of choosing the Veranlagungsart (`LinkService.set`); see `SetFilingType`. */
   readonly linkFilingType?: SetFilingType
   /**
@@ -73,6 +77,7 @@ export const WRITABLE_FIELDS_BY_SCREEN: Readonly<Record<Screen, readonly string[
   commute: COMMUTE_ACCESS_FIELDS,
   assessment: ASSESSMENT_ACCESS_FIELDS,
   buchung: BOOKING_ACCESS_FIELDS,
+  vorauszahlung: PREPAYMENT_ACCESS_FIELDS,
 }
 
 /**
@@ -81,7 +86,7 @@ export const WRITABLE_FIELDS_BY_SCREEN: Readonly<Record<Screen, readonly string[
  * and a line in `WRITABLE_FIELDS_BY_SCREEN`.
  */
 export function fieldAccessFrom(repositories: FieldAccessRepositories): FieldAccess {
-  const { profile, masterData, link, interview, chSalaryCertificate, child, commute, assessment, booking } = repositories
+  const { profile, masterData, link, interview, chSalaryCertificate, child, commute, assessment, booking, prepaymentNotice } = repositories
   // The public-holiday region of a way starts from the home address, which the master data holds.
   const homePostalCode = masterData && (async (userId: string) => (await masterData.findByUserId(userId))?.plz)
   const access: Partial<Record<Screen, ScreenAccess>> = {
@@ -99,5 +104,6 @@ export function fieldAccessFrom(repositories: FieldAccessRepositories): FieldAcc
   if (commute) access.commute = commuteFieldAccess(commute, homePostalCode)
   if (assessment) access.assessment = assessmentFieldAccess(assessment)
   if (booking) access.buchung = booking
+  if (prepaymentNotice) access.vorauszahlung = prepaymentFieldAccess(prepaymentNotice)
   return access
 }

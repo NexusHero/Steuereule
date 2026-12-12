@@ -55,6 +55,9 @@ export const OWL_SOURCE_IDS: readonly OwlSourceId[] = [
   'estg-10-1-3',
   'estg-33',
   'ao-355',
+  'estg-22a',
+  'estg-45a',
+  'estg-37',
 ]
 
 /** One summand of a scanned value: the certificate line and the amount printed there (#444). */

@@ -20,7 +20,7 @@ export interface Marking {
   readonly proposal: Proposal | null
 }
 
-export const SCREENS = ['profil', 'stammdaten', 'kopplung', 'interview', 'lstb', 'commute', 'chLohnausweis', 'rente', 'kapital', 'vermietung', 'kind', 'assessment', 'buchung'] as const
+export const SCREENS = ['profil', 'stammdaten', 'kopplung', 'interview', 'lstb', 'commute', 'chLohnausweis', 'rente', 'kapital', 'vermietung', 'kind', 'assessment', 'buchung', 'vorauszahlung'] as const
 export type Screen = (typeof SCREENS)[number]
 
 export const ANNEXES = ['hauptvordruck', 'anlageN', 'anlageNGre', 'anlageR', 'anlageKap', 'anlageV', 'anlageKind', 'anlageEuer', 'bescheid'] as const
@@ -45,6 +45,8 @@ const ANNEX_PER_SCREEN: Readonly<Record<Screen, Annex>> = {
   vermietung: 'anlageV',
   kind: 'anlageKind',
   assessment: 'bescheid',
+  // The Vorauszahlungsbescheid is the tax office's notice too, not part of the return (§ 37 Abs. 3 EStG).
+  vorauszahlung: 'bescheid',
   // A booking the owl prepared (ADR-0101 §18): it feeds the EÜR, the Anlage S/G and the Bilanz.
   buchung: 'anlageEuer',
 }

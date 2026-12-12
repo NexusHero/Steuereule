@@ -37,6 +37,7 @@ export const FieldProvenanceDtoScreen = {
   kind: 'kind',
   assessment: 'assessment',
   buchung: 'buchung',
+  vorauszahlung: 'vorauszahlung',
 } as const;
 
 export type ProvenanceDtoKind = typeof ProvenanceDtoKind[keyof typeof ProvenanceDtoKind];

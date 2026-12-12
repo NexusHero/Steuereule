@@ -1066,11 +1066,21 @@ export interface FixedAssetDto {
      * @nullable
      */
   vatCorrection: string | null;
+  /**
+     * In the register list: the input VAT of the purchase as its booking holds it; null without exactly one fitting entry.
+     * @nullable
+     */
+  acquisitionInputVatCents?: number | null;
 }
 
 export interface AssetsResponseDto {
   register: AssetRegisterDto;
   records: FixedAssetDto[];
+  /**
+     * The profit of the year before from its book (§ 7g Abs. 6 Nr. 1 EStG); null without that book.
+     * @nullable
+     */
+  priorYearProfitEur: number | null;
 }
 
 /**
@@ -1396,6 +1406,47 @@ export interface ClosingDto {
      * @nullable
      */
   bilanz: BilanzClosingDto | null;
+}
+
+/**
+ * mehrereFahrzeuge: the register holds more than one Personenwagen, the Kfz accounts mix them.
+ */
+export type CompanyCarBookFactsDtoKind = typeof CompanyCarBookFactsDtoKind[keyof typeof CompanyCarBookFactsDtoKind];
+
+
+export const CompanyCarBookFactsDtoKind = {
+  buch: 'buch',
+  mehrereFahrzeuge: 'mehrereFahrzeuge',
+} as const;
+
+export interface CompanyCarBookFactsDto {
+  /** mehrereFahrzeuge: the register holds more than one Personenwagen, the Kfz accounts mix them. */
+  kind: CompanyCarBookFactsDtoKind;
+  /**
+     * The car’s own costs with its AfA (R 8.1 Abs. 9 Nr. 2 LStR).
+     * @nullable
+     */
+  totalCostsEur: number | null;
+  /**
+     * The AfA of the one Personenwagen; null without one (a leased car).
+     * @nullable
+     */
+  depreciationEur: number | null;
+  /**
+     * Euros.
+     * @nullable
+     */
+  leasingEur: number | null;
+  /**
+     * The costs with input VAT (§ 3 Abs. 9a Nr. 1 UStG).
+     * @nullable
+     */
+  costsWithInputVatEur: number | null;
+  /**
+     * Acquisition date of the one Personenwagen in the register.
+     * @nullable
+     */
+  acquired: string | null;
 }
 
 export type CompanyCarInputDtoDrive = typeof CompanyCarInputDtoDrive[keyof typeof CompanyCarInputDtoDrive];
@@ -1897,6 +1948,15 @@ export const TradeTaxDtoStatus = {
   entfaellt: 'entfaellt',
 } as const;
 
+export type TradeTaxDtoFromBookItem = typeof TradeTaxDtoFromBookItem[keyof typeof TradeTaxDtoFromBookItem];
+
+
+export const TradeTaxDtoFromBookItem = {
+  debtChargesEur: 'debtChargesEur',
+  rentMovableEur: 'rentMovableEur',
+  rentImmovableEur: 'rentImmovableEur',
+} as const;
+
 export interface TradeTaxResultDto {
   /** Euros. */
   additionsEur: number;
@@ -1945,6 +2005,15 @@ export interface TradeTaxMultiplierDto {
   note: string | null;
 }
 
+export interface BookFinancingDto {
+  /** Interest booked as expense (§ 8 Nr. 1 Buchst. a GewStG). */
+  debtChargesEur: number;
+  /** Rent and leasing of movable assets, the car leasing included (Buchst. d). */
+  rentMovableEur: number;
+  /** Rent of the premises, garage and parking space (Buchst. e). */
+  rentImmovableEur: number;
+}
+
 export interface TradeTaxDto {
   status: TradeTaxDtoStatus;
   /** status berechnet: the Gewinn aus Gewerbebetrieb the return starts from, euros. */
@@ -1957,6 +2026,15 @@ export interface TradeTaxDto {
   missing?: string[];
   /** status entfaellt: why (German). */
   reason?: string;
+  /** status berechnet: the financing items as the book holds them, euros. */
+  bookFinancing?: BookFinancingDto;
+  /** status berechnet: the items the user left open and the computation took from the book. */
+  fromBook?: TradeTaxDtoFromBookItem[];
+  /**
+     * The Gewerbeverlust the year before left (§ 10a Satz 6 GewStG) as the app computed it; null without a book that year. A suggestion: the Bescheid decides.
+     * @nullable
+     */
+  priorYearLossRemainingEur: number | null;
 }
 
 export type HebesatzLookupDtoKind = typeof HebesatzLookupDtoKind[keyof typeof HebesatzLookupDtoKind];
@@ -2031,6 +2109,11 @@ export interface LossesDto {
      * @nullable
      */
   carryBack: CarryBackDto | null;
+  /**
+     * The Verlustvortrag the year before ended with as the app computed it; null without a book that year. A suggestion: the Feststellungsbescheid decides.
+     * @nullable
+     */
+  priorYearCarriedForwardEur: number | null;
 }
 
 export type ElsterFormEntryDtoGroup = typeof ElsterFormEntryDtoGroup[keyof typeof ElsterFormEntryDtoGroup];
@@ -2539,6 +2622,21 @@ export type BusinessControllerCarryForwardPerson = typeof BusinessControllerCarr
 
 
 export const BusinessControllerCarryForwardPerson = {
+  A: 'A',
+  B: 'B',
+} as const;
+
+export type BusinessControllerCompanyCarBookFactsParams = {
+  /** Which business of the person, from 1 (default); ADR-0101 §22. */
+  betrieb?: number;
+  /** Whose business: A (default) or B of a joint return. */
+  person?: BusinessControllerCompanyCarBookFactsPerson;
+};
+
+export type BusinessControllerCompanyCarBookFactsPerson = typeof BusinessControllerCompanyCarBookFactsPerson[keyof typeof BusinessControllerCompanyCarBookFactsPerson];
+
+
+export const BusinessControllerCompanyCarBookFactsPerson = {
   A: 'A',
   B: 'B',
 } as const;

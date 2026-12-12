@@ -45,6 +45,8 @@ export function useBusinessDefaults(profile: BusinessProfileDto = BASE_PROFILE, 
     http.get(`${BASE_URL}/buch`, () => HttpResponse.json(book)),
     http.get(`${BASE_URL}/bank`, () => HttpResponse.json([])),
     http.get(`${BASE_URL}/abschluss`, () => HttpResponse.json({ mode: 'euer', integrity: { ok: true }, euer: { totals: { einnahmen: 0, ausgaben: 0 }, profit: { profitEur: 0 } }, bilanz: null })),
+    http.get(`${BASE_URL}/gewerbesteuer`, () => HttpResponse.json({ status: 'entfaellt', reason: 'Freiberufler zahlen keine Gewerbesteuer.', priorYearLossRemainingEur: null })),
+    http.get(`${BASE_URL}/firmenwagen/buchwerte`, () => HttpResponse.json({ kind: 'buch', totalCostsEur: 0, depreciationEur: null, leasingEur: 0, costsWithInputVatEur: 0, acquired: null })),
   )
 }
 

@@ -28,7 +28,7 @@ export const ALLOWED_RECEIPT_PARSE_MIME_TYPES = [
 export const HOLDER_REF_PATTERN = /^(?:A|B|kind:[A-Za-z0-9_-]{1,64})$/
 
 /** Document kinds with a registered parse strategy (`auto` = generic receipt classifier). */
-export const DOCUMENT_KINDS = ['auto', 'lstb', 'chLohnausweis', 'chPensionskasse', 'chPraemien', 'chKrankenkasse', 'steuerbescheid', 'geschaeftsbeleg'] as const
+export const DOCUMENT_KINDS = ['auto', 'lstb', 'chLohnausweis', 'chPensionskasse', 'chPraemien', 'chKrankenkasse', 'steuerbescheid', 'vorauszahlungsbescheid', 'kapitalbescheinigung', 'rentenbezug', 'geschaeftsbeleg'] as const
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number]
 
 /** Why the device could not produce text for a stored Beleg; the server records it as `nicht_lesbar`. */
@@ -68,7 +68,7 @@ export class ParseReceiptDto {
     type: String,
     enum: DOCUMENT_KINDS,
     example: 'lstb',
-    description: 'Explicit document parser: "geschaeftsbeleg" a Rechnung or Quittung of the business (ADR-0101: a booking draft), "lstb" the German LStB, "chLohnausweis" the Swiss salary certificate, "chPensionskasse" a Swiss pension fund statement, "chPraemien" the employer letter on sickness-pay and NBU premiums, "chKrankenkasse" a Swiss health insurer statement for the tax return, "steuerbescheid" the Einkommensteuerbescheid (ADR-0098); "auto" routes a recognised document to its reader.',
+    description: 'Explicit document parser: "geschaeftsbeleg" a Rechnung or Quittung of the business (ADR-0101: a booking draft), "lstb" the German LStB, "chLohnausweis" the Swiss salary certificate, "chPensionskasse" a Swiss pension fund statement, "chPraemien" the employer letter on sickness-pay and NBU premiums, "chKrankenkasse" a Swiss health insurer statement for the tax return, "steuerbescheid" the Einkommensteuerbescheid (ADR-0098), "vorauszahlungsbescheid" the notice on income tax prepayments (§ 37 EStG), "kapitalbescheinigung" the bank Steuerbescheinigung (§ 45a EStG), "rentenbezug" the pension payer statement (§ 22a EStG); "auto" routes a recognised document to its reader.',
   })
   @IsOptional()
   @IsString()
@@ -524,6 +524,30 @@ export class ParsedChLetterResponseDto {
   stagedActionIds!: string[]
 }
 
+/** What a reader of a German tax document found (§ 22a, § 37, § 45a EStG): the fields it read, and those it could not. */
+export class ParsedTaxDocumentResponseDto {
+  @ApiProperty({ type: String, enum: ['kapitalbescheinigung', 'rentenbezug', 'vorauszahlungsbescheid'], example: 'kapitalbescheinigung' })
+  kind!: 'kapitalbescheinigung' | 'rentenbezug' | 'vorauszahlungsbescheid'
+
+  @ApiProperty({ type: String, nullable: true })
+  receiptId!: string | null
+
+  @ApiProperty({ type: Number, nullable: true, example: 2025, description: 'The year printed on the document.' })
+  taxYearOnDocument!: number | null
+
+  @ApiProperty({ type: LstbYearConflictDto, nullable: true })
+  yearConflict!: LstbYearConflictDto | null
+
+  @ApiProperty({ type: [String], example: ['kapitalertraege', 'kapitalertragsteuer'], description: 'The mask fields read from the document.' })
+  read!: string[]
+
+  @ApiProperty({ type: [String], example: ['kirchensteuer'], description: 'The mask fields the document could fill but the reader did not find: never staged as 0.' })
+  notRead!: string[]
+
+  @ApiProperty({ type: [String] })
+  stagedActionIds!: string[]
+}
+
 /** What the Bescheid reader found (ADR-0098 §4): the year and date it read, and which positions it could not. */
 export class ParsedAssessmentNoticeResponseDto {
   @ApiProperty({ type: String, nullable: true })
@@ -625,6 +649,9 @@ export class ParseReceiptResponseDto {
 
   @ApiPropertyOptional({ type: ParsedAssessmentNoticeResponseDto, nullable: true })
   assessmentNotice?: ParsedAssessmentNoticeResponseDto | null
+
+  @ApiPropertyOptional({ type: ParsedTaxDocumentResponseDto, nullable: true })
+  taxDocument?: ParsedTaxDocumentResponseDto | null
 
   @ApiPropertyOptional({ type: DocumentAssignmentDto, nullable: true, description: 'Whose the document is (ADR-0092); absent for a receipt of the joint return.' })
   assignment?: DocumentAssignmentDto | null

@@ -13,13 +13,15 @@ import {
   lossRules,
   openingEntryDraft,
   tradeTaxReturn,
+  tradeTaxBookFacts,
   landDeduction,
+  type FinancingComponents,
   type JournalEntry,
   type Ledger,
   type TradeTaxReturn,
 } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
-import { ConflictError, InvalidInputError } from '../common/domain-error.js'
+import { ConflictError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import type { BusinessRef, BusinessProfileRecord } from './business.repository.js'
 import { bookIntegrity, deductibleByKeyInEuros } from './business-ledger.js'
 import { HebesatzDirectory, type HebesatzLookup } from './hebesatz.js'
@@ -28,6 +30,27 @@ import { LedgerService } from './ledger.service.js'
 import { HEBESATZ_DIRECTORY } from './business.tokens.js'
 import { balanceSheetProfitOf, ledgerCall, parseJson, privateBalanceEur, profitOf } from './business-helpers.js'
 import type { AppliedMultiplier, DisposalFacts, LossFacts, RetainedFacts, TradeTaxInputs } from './views.js'
+
+/** The financing items the book holds on their own accounts (§ 8 Nr. 1 Buchst. a, d, e GewStG). */
+export const BOOK_FINANCING_KEYS = ['debtChargesEur', 'rentMovableEur', 'rentImmovableEur'] as const satisfies readonly (keyof FinancingComponents)[]
+export type BookFinancingKey = (typeof BOOK_FINANCING_KEYS)[number]
+
+/**
+ * The stored Gewerbesteuer facts with every financing item the user left open taken from the book
+ * (ADR-0101 §22): what the user typed wins, an untouched item is the sum of its accounts.
+ */
+export function tradeTaxInputsWithBook(ledger: Ledger, stored: TradeTaxInputs, year: number): { inputs: TradeTaxInputs; book: Record<BookFinancingKey, number>; fromBook: BookFinancingKey[] } {
+  const facts = tradeTaxBookFacts(ledger, year)
+  const book: Record<BookFinancingKey, number> = {
+    debtChargesEur: facts.debtChargesCents / 100,
+    rentMovableEur: facts.rentMovableCents / 100,
+    rentImmovableEur: facts.rentImmovableCents / 100,
+  }
+  const fromBook = BOOK_FINANCING_KEYS.filter((key) => stored.financing?.[key] === undefined && book[key] > 0)
+  if (fromBook.length === 0) return { inputs: stored, book, fromBook }
+  const financing: FinancingComponents = { ...stored.financing, ...Object.fromEntries(fromBook.map((key) => [key, book[key]])) }
+  return { inputs: { ...stored, financing }, book, fromBook }
+}
 
 /**
  * What the year's book yields for the taxes on the profit (ADR-0101 §5, §9, §10, §15, §22): the closing
@@ -88,11 +111,11 @@ export class BusinessTaxService {
     return found ? { percent: found.municipality.multiplierPercent, source: 'tabelle', tableYear: found.tableYear, note: found.note } : null
   }
 
-  tradeTaxOf(ledger: Ledger, profile: BusinessProfileRecord | null, year: number): { status: 'berechnet'; result: TradeTaxReturn; multiplier: AppliedMultiplier; profitEur: number } | { status: 'offen'; missing: string[] } | { status: 'entfaellt'; reason: string } {
+  tradeTaxOf(ledger: Ledger, profile: BusinessProfileRecord | null, year: number): { status: 'berechnet'; result: TradeTaxReturn; multiplier: AppliedMultiplier; profitEur: number; inputs: TradeTaxInputs; bookFinancing: Record<BookFinancingKey, number>; fromBook: BookFinancingKey[] } | { status: 'offen'; missing: string[] } | { status: 'entfaellt'; reason: string } {
     if (profile?.kind !== 'gewerbe') return { status: 'entfaellt', reason: 'Freiberufler zahlen keine Gewerbesteuer.' }
     const multiplier = this.multiplierOf(profile, year)
     if (multiplier === null) return { status: 'offen', missing: ['hebesatz'] }
-    const inputs = parseJson<TradeTaxInputs>(profile.tradeTaxInputs, {})
+    const { inputs, book, fromBook } = tradeTaxInputsWithBook(ledger, parseJson<TradeTaxInputs>(profile.tradeTaxInputs, {}), year)
     const result = tradeTaxReturn({
       year,
       profitEur: profitOf(ledger, year),
@@ -103,25 +126,52 @@ export class BusinessTaxService {
       lossCarriedForwardEur: inputs.lossCarriedForwardEur,
       multiplierPercent: multiplier.percent,
     })
-    return { status: 'berechnet', result, multiplier, profitEur: profitOf(ledger, year) }
+    return { status: 'berechnet', result, multiplier, profitEur: profitOf(ledger, year), inputs, bookFinancing: book, fromBook }
+  }
+
+  /** The year before as the app booked it, or null when it has no book there (nothing to suggest from). */
+  private async priorYear(userId: string, year: number, ref: BusinessRef): Promise<{ ledger: Ledger; profile: BusinessProfileRecord | null } | null> {
+    try {
+      const { book, ledger, profile } = await this.context.loaded(userId, year - 1, ref)
+      return book === null ? null : { ledger, profile }
+    } catch (error) {
+      // A second business the year before did not have yet.
+      if (error instanceof NotFoundError) return null
+      throw error
+    }
   }
 
   async tradeTax(userId: string, year: number, ref: BusinessRef) {
     await this.context.assertOpen(userId, year)
-    const { ledger, profile } = await this.context.loaded(userId, year, ref)
+    const [{ ledger, profile }, prior] = await Promise.all([this.context.loaded(userId, year, ref), this.priorYear(userId, year, ref)])
     await this.audit.append({ userId, action: 'READ', resource: 'selbststaendig' })
-    return this.tradeTaxOf(ledger, profile, year)
+    const trade = this.tradeTaxOf(ledger, profile, year)
+    // § 10a Satz 6 GewStG: the Fehlbetrag the year before left, as the app computed it; the Bescheid decides.
+    const before = prior === null ? null : this.tradeTaxOf(prior.ledger, prior.profile, year - 1)
+    return { ...trade, priorYearLossRemainingEur: before?.status === 'berechnet' ? before.result.lossRemainingEur : null }
+  }
+
+  /**
+   * One year of § 10d for the business (ADR-0101 §22). The Vortrag at its end leaves out the part of the
+   * year's own loss that goes back (§ 10d Abs. 4 Satz 2 EStG: only what was not carried back is declared).
+   */
+  private lossesOf(ledger: Ledger, profile: BusinessProfileRecord | null, year: number) {
+    const facts = parseJson<LossFacts>(profile?.lossFacts ?? null, {})
+    const profitEur = profitOf(ledger, year)
+    const input = { year, joint: false, gdeEur: profitEur, carriedForwardEur: facts.carriedForwardEur ?? 0, carriedBackEur: facts.carriedBackEur }
+    const newLossEur = applyLosses(input).newLossEur
+    const carryBack = newLossEur > 0 ? carryBackLoss({ lossYear: year, lossEur: newLossEur, joint: false, roomEur: facts.roomEur ?? [0, 0], waive: facts.waiveCarryBack === true }) : null
+    const year_ = applyLosses({ ...input, carriedBackOfThisLossEur: carryBack === null ? 0 : newLossEur - carryBack.remainingEur })
+    return { facts, rules: lossRules(year, false), businessProfitEur: profitEur, year: year_, carryBack }
   }
 
   async losses(userId: string, year: number, ref: BusinessRef) {
     await this.context.assertOpen(userId, year)
-    const { ledger, profile } = await this.context.loaded(userId, year, ref)
-    const facts = parseJson<LossFacts>(profile?.lossFacts ?? null, {})
-    const profitEur = profitOf(ledger, year)
-    const year_ = applyLosses({ year, joint: false, gdeEur: profitEur, carriedForwardEur: facts.carriedForwardEur ?? 0, carriedBackEur: facts.carriedBackEur })
-    const carryBack = year_.newLossEur > 0 ? carryBackLoss({ lossYear: year, lossEur: year_.newLossEur, joint: false, roomEur: facts.roomEur ?? [0, 0], waive: facts.waiveCarryBack === true }) : null
+    const [{ ledger, profile }, prior] = await Promise.all([this.context.loaded(userId, year, ref), this.priorYear(userId, year, ref)])
     await this.audit.append({ userId, action: 'READ', resource: 'selbststaendig' })
-    return { facts, rules: lossRules(year, false), businessProfitEur: profitEur, year: year_, carryBack }
+    // The Vortrag the year before ended with, as the app computed it: a suggestion, the Feststellungsbescheid decides.
+    const priorYearCarriedForwardEur = prior === null ? null : this.lossesOf(prior.ledger, prior.profile, year - 1).year.remainingCarryForwardEur
+    return { ...this.lossesOf(ledger, profile, year), priorYearCarriedForwardEur }
   }
 
   /** § 16 / § 34 and § 34a of one business as the profile and the book say (ADR-0101 §22). */

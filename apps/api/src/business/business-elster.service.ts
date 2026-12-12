@@ -11,7 +11,7 @@ import { BusinessTaxService } from './business-tax.service.js'
 import { VatService } from './vat.service.js'
 import { HEBESATZ_DIRECTORY } from './business.tokens.js'
 import { parseJson, PERSON_FORMS, personWideOf, profitOf, round2 } from './business-helpers.js'
-import type { ElsterHelp, ElsterLineValue, LossFacts, TradeTaxInputs } from './views.js'
+import type { ElsterHelp, ElsterLineValue, LossFacts } from './views.js'
 
 /**
  * The ELSTER fill-in help of the business forms (ADR-0101 §16, §22): its gate, and per form the values
@@ -159,7 +159,8 @@ export class BusinessElsterService {
       case 'gewst-1-a': {
         const trade = this.tax.tradeTaxOf(ledger, profile, year)
         if (trade.status !== 'berechnet') return { byLine: () => null, unnumbered: [] }
-        const inputs = parseJson<TradeTaxInputs>(profile?.tradeTaxInputs ?? null, {})
+        // The inputs the computation used: the user's, the open financing items from the book.
+        const inputs = trade.inputs
         // The fields the ELSTER help of the Gewerbesteuererklärung names (catalogue, `zeile: null`).
         const municipality = profile?.municipalityAgs ? this.hebesaetze.byAgs(year, profile.municipalityAgs)?.municipality.name : undefined
         const byId: Record<string, number | string | null> = {

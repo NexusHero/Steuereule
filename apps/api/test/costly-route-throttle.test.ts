@@ -122,7 +122,7 @@ const CHEAP_ROUTES: Readonly<Record<string, { readonly why: string; readonly han
     why: 'Book entries and the computed views of one year; the ELSTER help lists values, it renders and sends nothing.',
     handlers: [
       'businesses', 'addBusiness', 'removeBusiness', 'catalogues', 'profile', 'saveProfile', 'book', 'post', 'reverse', 'quickEntry', 'lock', 'bank',
-      'acceptBank', 'ignoreBank', 'assets', 'createAsset', 'setAssetFacts', 'disposeAsset', 'bookDepreciation', 'closing', 'carryForward', 'companyCar',
+      'acceptBank', 'ignoreBank', 'assets', 'createAsset', 'setAssetFacts', 'disposeAsset', 'bookDepreciation', 'closing', 'carryForward', 'companyCar', 'companyCarBookFacts',
       'bookCompanyCar', 'payroll', 'addPayrollRun', 'specialTariffs', 'vatPrepayments', 'vat', 'tradeTax', 'hebesatz', 'losses', 'elsterForms', 'elster',
       'procedureDoc', 'saveProcedureDoc',
     ],

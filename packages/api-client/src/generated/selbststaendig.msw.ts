@@ -28,6 +28,7 @@ import {
   getBusinessControllerCataloguesResponseMock,
   getBusinessControllerCheckoutResponseMock,
   getBusinessControllerClosingResponseMock,
+  getBusinessControllerCompanyCarBookFactsResponseMock,
   getBusinessControllerCompanyCarResponseMock,
   getBusinessControllerCreateAssetResponseMock,
   getBusinessControllerDisposeAssetResponseMock,
@@ -72,6 +73,7 @@ import type {
   BusinessProfileDto,
   BusinessProfileInputDto,
   ClosingDto,
+  CompanyCarBookFactsDto,
   CompanyCarInputDto,
   CompanyCarResultDto,
   EBilanzDto,
@@ -98,7 +100,7 @@ import type {
   VatReturnDto
 } from './selbststaendig.schemas';
 
-export { getBusinessControllerBusinessesResponseMock, getBusinessControllerAddBusinessResponseMock, getBusinessControllerCataloguesResponseMock, getBusinessControllerProfileResponseMock, getBusinessControllerSaveProfileResponseMock, getBusinessControllerBookResponseMock, getBusinessControllerPostResponseMock, getBusinessControllerReverseResponseMock, getBusinessControllerQuickEntryResponseMock, getBusinessControllerLockResponseMock, getBusinessControllerImportBankResponseMock, getBusinessControllerBankResponseMock, getBusinessControllerAcceptBankResponseMock, getBusinessControllerAssetsResponseMock, getBusinessControllerCreateAssetResponseMock, getBusinessControllerSetAssetFactsResponseMock, getBusinessControllerDisposeAssetResponseMock, getBusinessControllerBookDepreciationResponseMock, getBusinessControllerClosingResponseMock, getBusinessControllerCarryForwardResponseMock, getBusinessControllerCompanyCarResponseMock, getBusinessControllerBookCompanyCarResponseMock, getBusinessControllerPayrollResponseMock, getBusinessControllerAddPayrollRunResponseMock, getBusinessControllerSpecialTariffsResponseMock, getBusinessControllerVatPrepaymentsResponseMock, getBusinessControllerVatResponseMock, getBusinessControllerTradeTaxResponseMock, getBusinessControllerHebesatzResponseMock, getBusinessControllerLossesResponseMock, getBusinessControllerElsterFormsResponseMock, getBusinessControllerElsterResponseMock, getBusinessControllerGobdResponseMock, getBusinessControllerProcedureDocResponseMock, getBusinessControllerSaveProcedureDocResponseMock, getBusinessControllerEBilanzResponseMock, getBusinessControllerTransmitEBilanzResponseMock, getBusinessControllerEBilanzFileResponseMock, getBusinessControllerCheckoutResponseMock } from './selbststaendig.faker';
+export { getBusinessControllerBusinessesResponseMock, getBusinessControllerAddBusinessResponseMock, getBusinessControllerCataloguesResponseMock, getBusinessControllerProfileResponseMock, getBusinessControllerSaveProfileResponseMock, getBusinessControllerBookResponseMock, getBusinessControllerPostResponseMock, getBusinessControllerReverseResponseMock, getBusinessControllerQuickEntryResponseMock, getBusinessControllerLockResponseMock, getBusinessControllerImportBankResponseMock, getBusinessControllerBankResponseMock, getBusinessControllerAcceptBankResponseMock, getBusinessControllerAssetsResponseMock, getBusinessControllerCreateAssetResponseMock, getBusinessControllerSetAssetFactsResponseMock, getBusinessControllerDisposeAssetResponseMock, getBusinessControllerBookDepreciationResponseMock, getBusinessControllerClosingResponseMock, getBusinessControllerCarryForwardResponseMock, getBusinessControllerCompanyCarBookFactsResponseMock, getBusinessControllerCompanyCarResponseMock, getBusinessControllerBookCompanyCarResponseMock, getBusinessControllerPayrollResponseMock, getBusinessControllerAddPayrollRunResponseMock, getBusinessControllerSpecialTariffsResponseMock, getBusinessControllerVatPrepaymentsResponseMock, getBusinessControllerVatResponseMock, getBusinessControllerTradeTaxResponseMock, getBusinessControllerHebesatzResponseMock, getBusinessControllerLossesResponseMock, getBusinessControllerElsterFormsResponseMock, getBusinessControllerElsterResponseMock, getBusinessControllerGobdResponseMock, getBusinessControllerProcedureDocResponseMock, getBusinessControllerSaveProcedureDocResponseMock, getBusinessControllerEBilanzResponseMock, getBusinessControllerTransmitEBilanzResponseMock, getBusinessControllerEBilanzFileResponseMock, getBusinessControllerCheckoutResponseMock } from './selbststaendig.faker';
 
 
 export const getBusinessControllerBusinessesMockHandler = (overrideResponse?: BusinessListItemDto[] | ((info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => Promise<BusinessListItemDto[]> | BusinessListItemDto[]), options?: RequestHandlerOptions) => {
@@ -361,6 +363,18 @@ export const getBusinessControllerCarryForwardMockHandler = (overrideResponse?: 
   }, options)
 }
 
+export const getBusinessControllerCompanyCarBookFactsMockHandler = (overrideResponse?: CompanyCarBookFactsDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => Promise<CompanyCarBookFactsDto> | CompanyCarBookFactsDto), options?: RequestHandlerOptions) => {
+  return http.get<{ jahr: string }>('*/v1/steuerjahre/:jahr/selbststaendig/firmenwagen/buchwerte', async (info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getBusinessControllerCompanyCarBookFactsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getBusinessControllerCompanyCarMockHandler = (overrideResponse?: CompanyCarResultDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }, CompanyCarInputDto>>[0]) => Promise<CompanyCarResultDto> | CompanyCarResultDto), options?: RequestHandlerOptions) => {
   return http.post<{ jahr: string }, CompanyCarInputDto>('*/v1/steuerjahre/:jahr/selbststaendig/firmenwagen', async (info: Parameters<HttpResponseResolver<{ jahr: string }, CompanyCarInputDto>>[0]) => {
 
@@ -613,6 +627,7 @@ export const getSteuerEuleAPIMock = () => [
   getBusinessControllerBookDepreciationMockHandler(),
   getBusinessControllerClosingMockHandler(),
   getBusinessControllerCarryForwardMockHandler(),
+  getBusinessControllerCompanyCarBookFactsMockHandler(),
   getBusinessControllerCompanyCarMockHandler(),
   getBusinessControllerBookCompanyCarMockHandler(),
   getBusinessControllerPayrollMockHandler(),

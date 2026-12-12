@@ -159,6 +159,21 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await see('selbststaendig-uebersicht')
   console.log('[09b] PASS: profile confirmed, Hebesatz looked up and corrected')
 
+  // The book's interest stands in the empty field, and last year's Gewerbeverlust is offered (mocked trade tax read).
+  await page.route(`${API}/gewerbesteuer`, (route) =>
+    route.fulfill(json({ status: 'entfaellt', reason: 'Freiberufler zahlen keine Gewerbesteuer.', bookFinancing: { debtChargesEur: 1200, rentMovableEur: 0, rentImmovableEur: 0 }, fromBook: ['debtChargesEur'], priorYearLossRemainingEur: 3000 })),
+  )
+  await go('gewerbedaten')
+  await see('gewerbedaten-debtChargesEur-buch')
+  await see('gewerbedaten-vorjahr-uebernehmen')
+  await byId('gewerbedaten-vorjahr-uebernehmen').click()
+  if ((await byId('gewerbedaten-lossCarriedForwardEur').inputValue()) !== '3000') fail('[09b] taking last year\'s Gewerbeverlust should fill 3000')
+  await page.unroute(`${API}/gewerbesteuer`)
+  // Back to the overview, where the quick entry below starts.
+  await go('')
+  await see('selbststaendig-uebersicht')
+  console.log('[09b] PASS: Gewerbedaten name the book\'s interest and offer last year\'s Gewerbeverlust')
+
   // --- Quick entry: totals per EÜR line become bookings --------------------------------------------------------------
   await byId('business-link-erfassung').click()
   await see('erfassung-seite')
@@ -274,6 +289,17 @@ export async function runScenario09b(browser, webOrigin, sql) {
   console.log('[09b] PASS: bank import with preset, accept and ignore')
 
   // --- Assets ------------------------------------------------------------------------------------------------------------------
+  // The register read carries last year's profit and each asset's input VAT from its purchase booking (mocked onto the real read).
+  // A read still out when the page navigates is handled by Playwright already; its late answer is dropped, not thrown.
+  await page.route(`${API}/anlagen`, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    try {
+      const body = await (await route.fetch()).json()
+      await route.fulfill(json({ ...body, priorYearProfitEur: 48000, records: (body.records ?? []).map((a) => ({ ...a, acquisitionInputVatCents: 28500 })) }))
+    } catch (error) {
+      if (!/already handled|closed|disposed/i.test(String(error))) throw error
+    }
+  })
   await go('anlagen')
   await see('anlagen-seite')
   await see('anlagen-leer')
@@ -311,6 +337,8 @@ export async function runScenario09b(browser, webOrigin, sql) {
   // § 15a UStG: the input VAT of the laptop, deducted in full, half deductible this year (below 1.000 €: no correction).
   await byPrefix('anlage-15a-').first().click()
   await see('anlage-15a')
+  // The purchase booking's input VAT is already in the field, and the form says where it comes from.
+  await see('anlage-15a-vorsteuer-buch')
   await byId('anlage-15a-vorsteuer').fill('285,00')
   await byId('anlage-15a-ursprung').fill('100')
   await byId('anlage-15a-jahr').fill('50')
@@ -338,9 +366,12 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await page.selectOption('[data-testid="anlage-kategorie"]', 'computer')
   await byId('anlage-sonder-afa').fill('200,00')
   await see('anlage-gewinn-vorjahr')
+  // Last year's profit comes from last year's book (§ 7g Abs. 6 Nr. 1 EStG); she types her own figure over it.
+  await see('anlage-gewinn-vorjahr-buch')
   await byId('anlage-gewinn-vorjahr').fill('50.000,00')
   await byId('anlage-speichern').click()
   await byId('anlage-formular').waitFor({ state: 'detached', timeout: 10_000 })
+  await page.unroute(`${API}/anlagen`)
   console.log('[09b] PASS: asset registered, depreciation booked, disposal form, § 15a, building and § 7g')
 
   // --- Closing -------------------------------------------------------------------------------------------------------------------
@@ -375,7 +406,7 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await see('gewst-offen')
   await see('gewst-zum-profil')
   await page.unroute(`${API}/gewerbesteuer`)
-  await page.route(`${API}/gewerbesteuer`, (route) => route.fulfill(json({ status: 'berechnet', profitEur: 50000, result: { additionsEur: 0, deductionsEur: 0, tradeIncomeBeforeLossEur: 50000, lossUsedEur: 10000, lossRemainingEur: 2000, roundedTradeIncomeEur: 40000, allowanceEur: 24500, baseAmountEur: 525, multiplierPercent: 400, tradeTaxEur: 2100 }, multiplier: { percent: 400, source: 'tabelle', tableYear: YEAR, note: null } })))
+  await page.route(`${API}/gewerbesteuer`, (route) => route.fulfill(json({ status: 'berechnet', profitEur: 50000, result: { additionsEur: 0, deductionsEur: 0, tradeIncomeBeforeLossEur: 50000, lossUsedEur: 10000, lossRemainingEur: 2000, roundedTradeIncomeEur: 40000, allowanceEur: 24500, baseAmountEur: 525, multiplierPercent: 400, tradeTaxEur: 2100 }, multiplier: { percent: 400, source: 'tabelle', tableYear: YEAR, note: null }, bookFinancing: { debtChargesEur: 1200, rentMovableEur: 0, rentImmovableEur: 0 }, fromBook: ['debtChargesEur'] })))
   await go('gewerbesteuer')
   await see('gewst-steuer')
   await see('gewst-kette')
@@ -383,6 +414,8 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await see('gewst-fehlbetrag')
   await see('gewst-gewerbeertrag')
   await see('gewst-fehlbetrag-rest')
+  // The interest came from the book, not from a typed field: the page names it with its amount.
+  await see('gewst-aus-dem-buch')
   await page.route(`${API}/gewerbesteuer`, (route) => route.fulfill(json({ status: 'entfaellt', reason: 'Freiberufler zahlen keine Gewerbesteuer.' })))
   await go('gewerbesteuer')
   await see('gewst-entfaellt')
@@ -391,9 +424,11 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await go('umsatzsteuer')
   await see('ust-klein')
   await page.unroute(`${API}`)
-  await page.route(`${API}/verluste`, (route) => route.fulfill(json({ facts: {}, rules: {}, businessProfitEur: -8000, year: { newLossEur: 8000, carryForwardDeductedEur: 0, remainingCarryForwardEur: 8000 }, carryBack: { intoYearBeforeEur: 5000, intoSecondYearBeforeEur: 0, remainingEur: 3000 } })))
+  await page.route(`${API}/verluste`, (route) => route.fulfill(json({ facts: {}, rules: {}, businessProfitEur: -8000, year: { newLossEur: 8000, carryForwardDeductedEur: 0, remainingCarryForwardEur: 8000 }, carryBack: { intoYearBeforeEur: 5000, intoSecondYearBeforeEur: 0, remainingEur: 3000 }, priorYearCarriedForwardEur: 6000 })))
   await go('verluste')
   await see('verluste-seite')
+  // The Vortrag last year ended with is offered; the Feststellungsbescheid decides, so it is a button, not a value.
+  await see('verluste-vorjahr-uebernehmen')
   await see('verluste-vortrag')
   await see('verluste-neu')
   await byId('verluste-platz-0').fill('4000')
@@ -540,6 +575,20 @@ export async function runScenario09b(browser, webOrigin, sql) {
   const share = await byId('kfz-privatanteil-berechnet').innerText()
   if (!share.includes('25 %')) fail(`[09b] 5.000 of 20.000 km should be a private share of 25 %, the page says "${share}"`)
   console.log('[09b] PASS: company car computed, booked, refused below 50 %, logbook asks for its facts and derives its share')
+
+  // The book holds the car's costs: an empty form is filled from it. With two cars in the register it refuses to guess.
+  const bookFacts = (kind) => ({ kind, totalCostsEur: kind === 'buch' ? 9000 : null, depreciationEur: kind === 'buch' ? 6000 : null, leasingEur: 0, costsWithInputVatEur: kind === 'buch' ? 2500 : null, acquired: kind === 'buch' ? '2024-05-01' : null })
+  await page.route(`${API}/firmenwagen/buchwerte`, (route) => route.fulfill(json(bookFacts('buch'))))
+  await go('firmenwagen')
+  await see('kfz-aus-dem-buch')
+  if ((await byId('kfz-totalCostsEur').inputValue()) !== '9000') fail('[09b] the car costs should come from the book: 9000')
+  await page.unroute(`${API}/firmenwagen/buchwerte`)
+  await page.route(`${API}/firmenwagen/buchwerte`, (route) => route.fulfill(json(bookFacts('mehrereFahrzeuge'))))
+  await go('firmenwagen')
+  await see('kfz-mehrere-fahrzeuge')
+  await gone('kfz-aus-dem-buch')
+  await page.unroute(`${API}/firmenwagen/buchwerte`)
+  console.log('[09b] PASS: company car costs from the book, and none with two cars')
 
   // --- Voranmeldungen: without a year before no Voranmeldung; the periods, the Sondervorauszahlung and the ZM ---------------
   await go('voranmeldungen')

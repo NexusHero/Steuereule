@@ -85,5 +85,7 @@ export function germanDayOf(isoTimestamp: string): string {
 function stagedCount(response: ParseReceiptResponseDto): number {
   const lstbIds = response.lstb?.stagedActionIds.length ?? 0
   if (lstbIds > 0) return lstbIds
+  const documentIds = response.taxDocument?.stagedActionIds.length ?? 0
+  if (documentIds > 0) return documentIds
   return response.stagedAction != null ? 1 : 0
 }

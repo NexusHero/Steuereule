@@ -41,7 +41,14 @@ const DEVICE_FAILURE_REASON: Readonly<Record<DeviceReadFailure, ReceiptReadReaso
 }
 
 /** The document a mask asks for, when the client names no kind (ADR-0097 §4: the entry point only gives context). */
-const MASK_EXPECTS: Partial<Record<Screen, DocumentKind>> = { lstb: 'lstb', chLohnausweis: 'chLohnausweis', buchung: 'geschaeftsbeleg' }
+const MASK_EXPECTS: Partial<Record<Screen, DocumentKind>> = {
+  lstb: 'lstb',
+  chLohnausweis: 'chLohnausweis',
+  buchung: 'geschaeftsbeleg',
+  rente: 'rentenbezug',
+  kapital: 'kapitalbescheinigung',
+  vorauszahlung: 'vorauszahlungsbescheid',
+}
 
 /**
  * Entry point of `POST /v1/belege/parse`, the one ingest use case of every entry point (ADR-0097 §4):
@@ -289,6 +296,10 @@ export function receiptKindOfDocument(detected: DetectedDocumentKind): ReceiptTy
       return 'Krankenkasse'
     case 'steuerbescheid':
       return 'Steuerbescheid'
+    case 'rentenbezug':
+      return 'Rentenbezugsmitteilung'
+    case 'kapitalbescheinigung':
+      return 'Steuerbescheinigung'
     default:
       return null
   }
