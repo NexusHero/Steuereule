@@ -294,6 +294,8 @@
   "prepayment -> auth",
   "prepayment -> business",
   "prepayment -> common",
+  "prepayment -> config",
+  "prepayment -> interview",
   "prepayment -> prisma",
   "prepayment -> tax-case",
   "prepayment -> tax-estimate",

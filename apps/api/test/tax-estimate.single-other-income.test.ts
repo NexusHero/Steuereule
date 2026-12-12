@@ -71,7 +71,6 @@ describe('single estimate: rental surplus', () => {
   })
 
   it('deducts the repair invoices of the year beside the ongoing costs, so nobody adds them in by hand', async () => {
-    const plain = range(await employee((s) => s.rental.seed(FLAT as never)))
     const repaired = range(await employee((s) => s.rental.seed({ ...FLAT, erhaltungsaufwand: '[{"betrag":1800,"datum":"2025-05-02"}]' } as never)))
 
     expect(repaired.breakdown?.rentalSurplusEur).toBe(5_600 - 1_800)

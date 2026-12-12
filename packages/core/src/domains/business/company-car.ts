@@ -129,10 +129,13 @@ export function monthsInBusinessFrom(acquired: string, year: number): number | n
   return 13 - month
 }
 
-/** The logbook's private share (0–1, three places) from the private and the total km; null without both. */
+/**
+ * The logbook's private share (0–1, three places) from the private and the total km, the share the
+ * Fahrtenbuchmethode applies to the car's whole cost (§ 6 Abs. 1 Nr. 4 Satz 3 EStG); null without both.
+ */
 export function logbookPrivateShare(privateKm: number | undefined, totalKm: number | undefined): number | null {
   if (privateKm === undefined || totalKm === undefined || totalKm <= 0 || privateKm < 0 || privateKm > totalKm) return null
-  return Math.round((privateKm / totalKm) * 1000) / 1000
+  return Number((privateKm / totalKm).toFixed(3))
 }
 
 export function companyCarUse(input: CompanyCarInput): CompanyCarResult {
