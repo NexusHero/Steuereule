@@ -2165,6 +2165,7 @@
       "steuerklassen": "Which tax classes do you have this year?"
     },
     "hints": {
+      "vorauszahlungen-betrag": "If you have entered the prepayment notice under “Prepayments”, the app takes the sum of its four dates from there.",
       "haushalt-gate": "Only labour, machine, and travel costs count, not materials. Paid by bank transfer, not cash.",
       "steuerklassen": "The tax classes are on your payslips (ELStAM). III/V, V/III and IV/IV with factor make the tax return mandatory (§ 46 (2) no. 3a EStG). “III/V” means: you in III, your partner in V."
     },

@@ -8,6 +8,7 @@ import { PrepaymentService, type PrepaymentEstimate } from '../src/prepayment/pr
 import type { TaxEstimateStatus } from '../src/tax-estimate/tax-estimate.service.js'
 import { FakeAuditRepository } from './fakes/fake-audit.repository.js'
 import { FakePrepaymentNoticeRepository } from './fakes/fake-prepayment-notice.repository.js'
+import { FakeInterviewAnswerRepository } from './fakes/fake-interview-answer.repository.js'
 
 const USER = 'user-1'
 const YEAR = 2026
@@ -46,13 +47,15 @@ describe('PrepaymentService', () => {
   let audit: FakeAuditRepository
   let today: string
   let service: PrepaymentService
+  let interview: FakeInterviewAnswerRepository
 
   beforeEach(() => {
+    interview = new FakeInterviewAnswerRepository()
     notices = new FakePrepaymentNoticeRepository()
     estimates = new ScriptedEstimate()
     audit = new FakeAuditRepository()
     today = '2026-04-01'
-    service = new PrepaymentService(notices, estimates, new AuditService(audit), () => today)
+    service = new PrepaymentService(notices, estimates, new AuditService(audit), () => today, interview)
   })
 
   it('without a notice proposes nothing and names the next due date', async () => {
@@ -123,5 +126,31 @@ describe('PrepaymentService', () => {
     estimates.status = estimate({ from: -5100, to: -4200 }, { business: { selfEmployedEur: 21000, tradeEur: 0 } as never })
     await service.save(USER, YEAR, NOTICE)
     expect(await service.runningYearProposal(USER)).toEqual({ year: 2026, kind: 'reduce', fixedEur: 10000, targetEur: 5100, nextDueDate: '2026-06-10', projected: true })
+  })
+
+  describe('the paid prepayments of the interview follow the notice', () => {
+    const answers = async () => Object.fromEntries((await interview.findAllForUserAndYear(USER, YEAR)).map((row) => [row.questionId, row.value]))
+
+    it('a complete notice answers the question with the sum of its four dates, so nobody adds them up', async () => {
+      await service.save(USER, YEAR, { noticeDate: '2025-11-14', amountsEur: [2500, 2500, 2600, 2400] })
+      expect(await answers()).toEqual({ 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '10000' })
+    })
+
+    it('a sum taken from the earlier notice follows the corrected one', async () => {
+      await service.save(USER, YEAR, NOTICE)
+      await service.save(USER, YEAR, { noticeDate: '2026-05-02', amountsEur: [2500, 1500, 1500, 1500] })
+      expect((await answers())['vorauszahlungen-betrag']).toBe('7000')
+    })
+
+    it('keeps a sum the user typed that is not the notice’s', async () => {
+      interview.seed(USER, YEAR, { 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '9100' })
+      await service.save(USER, YEAR, NOTICE)
+      expect((await answers())['vorauszahlungen-betrag']).toBe('9100')
+    })
+
+    it('leaves the question alone while a date of the notice has no amount', async () => {
+      await service.save(USER, YEAR, { noticeDate: null, amountsEur: [2500, null, null, null] })
+      expect(interview.writes).toEqual([])
+    })
   })
 })

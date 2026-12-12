@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { AuditModule } from '../audit/audit.module.js'
 import { BusinessModule } from '../business/business.module.js'
+import { InterviewModule } from '../interview/interview.module.js'
 import { PrismaModule } from '../prisma/prisma.module.js'
 import { TaxCaseModule } from '../tax-case/tax-case.module.js'
 import { PrepaymentController } from './prepayment.controller.js'
@@ -12,7 +13,7 @@ import { ProjectedTaxEstimate } from './projected-tax-estimate.js'
 
 /** The notice on income tax prepayments and the proposal to adjust them (§ 37 Abs. 3 EStG, ADR-0119). */
 @Module({
-  imports: [PrismaModule, AuditModule, TaxCaseModule, BusinessModule],
+  imports: [PrismaModule, AuditModule, TaxCaseModule, BusinessModule, InterviewModule],
   controllers: [PrepaymentController],
   providers: [
     PrepaymentService,
