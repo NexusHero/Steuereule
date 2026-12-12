@@ -18,7 +18,7 @@ import { LstbService } from './lstb.service.js'
 import { LstbFieldDto } from './dto/lstb-field.dto.js'
 import { LstbResponseDto } from './dto/lstb-response.dto.js'
 import { LstbChurchTaxDto } from './dto/lstb-church-tax.dto.js'
-import { LstbSubsidiesDto } from './dto/lstb-subsidies.dto.js'
+import { LstbSubsidiesDto, SetLstbSubsidiesDto } from './dto/lstb-subsidies.dto.js'
 import { LstbEmployerDto } from './dto/lstb-employer.dto.js'
 import { LstbLinesDto, LstbLinesResponseDto } from './dto/lstb-lines.dto.js'
 import { UserWrite } from '../common/user-write.decorator.js'
@@ -196,14 +196,14 @@ export class LstbController {
   @HttpCode(200)
   @RequiresAccount()
   @ApiParam({ name: 'jahr', type: Number, example: 2026, description: 'The tax year (Steuerjahr).' })
-  @ApiBody({ type: LstbSubsidiesDto })
+  @ApiBody({ type: SetLstbSubsidiesDto })
   @ApiOkResponse({ type: LstbSubsidiesDto, description: 'The stored subsidies line.' })
   @ApiUnauthorizedResponse({ description: 'Guest session — this endpoint requires a signed-in account.' })
   @ApiQuery({ name: 'person', required: false, enum: ['A', 'B'], description: 'B: Person A records the figures of a partner without an own account (ADR-0054).' })
   async setSubsidies(
     @CurrentUser() userId: string,
     @Param('jahr', ParseTaxYearPipe) year: number,
-    @Body() dto: LstbSubsidiesDto,
+    @Body() dto: SetLstbSubsidiesDto,
     @Query('person', ParsePersonPipe) person: 'A' | 'B',
   ): Promise<LstbSubsidiesDto> {
     return this.lstbService.setSubsidies(await this.link.dataUser(userId, year, person), year, dto)

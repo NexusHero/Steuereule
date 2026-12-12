@@ -1,3 +1,4 @@
+import { OFFICIAL_MONTHLY_CHF_PER_EUR } from '@steuereule/core'
 import { parseGermanDecimal } from '../shared/germanNumber'
 
 /** The exchange rate is the official rate of one month of the tax year, or the annual average — picked, not typed. */
@@ -28,4 +29,13 @@ export function exchangeRateToSave(
   const annual = month === String(taxYear)
   const valid = (annual || /^\d{4}-(0[1-9]|1[0-2])$/.test(month)) && n !== null && n > 0
   return valid ? { month, rate: n, mode: annual ? 'jahresdurchschnitt' : 'amtlich' } : null
+}
+
+/**
+ * The official BMF rate of a month as the field takes it (euros per franc, four places, as the BMF table is
+ * printed in francs per euro), with the printed value beside it; null when the BMF has not published the month.
+ */
+export function officialMonthRate(taxYear: number, monthNumber: string): { readonly eurPerChf: number; readonly chfPerEur: number } | null {
+  const chfPerEur = OFFICIAL_MONTHLY_CHF_PER_EUR[taxYear]?.[Number(monthNumber) - 1]
+  return chfPerEur === undefined ? null : { eurPerChf: Math.round(10_000 / chfPerEur) / 10_000, chfPerEur }
 }

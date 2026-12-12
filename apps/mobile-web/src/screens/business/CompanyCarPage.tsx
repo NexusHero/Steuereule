@@ -3,7 +3,9 @@ import { View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Feld, Input, useTheme } from '@steuereule/ui'
 import { useBusinessControllerBookCompanyCar, useBusinessControllerCompanyCar, useBusinessControllerCompanyCarBookFacts, type CompanyCarBookFactsDto, type CompanyCarInputDto, type CompanyCarResultDto } from '@steuereule/api-client'
+import { logbookPrivateShare, monthsInBusinessFrom } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
+import { formatNumberIn } from '../../i18n/localeFormat'
 import { BusinessFrame, Figure, Note, ProblemNote, Section } from './BusinessFrame'
 import { Choice } from './Choice'
 import { personParams, plainEuro, type ApiProblem } from './businessKit'
@@ -29,7 +31,7 @@ function whole(raw: string | undefined): number | undefined | null {
  */
 export function CompanyCarPage({ taxYear, person, business = 1, onBack }: BusinessPageProps) {
   const t = useTheme()
-  const { t: tr } = useTranslation(APP_NS)
+  const { t: tr, i18n } = useTranslation(APP_NS)
   const params = personParams(person, business)
   const compute = useBusinessControllerCompanyCar()
   const book = useBusinessControllerBookCompanyCar()
@@ -38,6 +40,8 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
   const [method, setMethod] = useState<Method>('pauschal')
   const [over50, setOver50] = useState(true)
   const [values, setValues] = useState<Readonly<Record<string, string>>>({ monthsInBusiness: '12' })
+  // The months follow the acquisition date until the user types them (a sale during the year).
+  const [monthsTyped, setMonthsTyped] = useState(false)
   const [result, setResult] = useState<CompanyCarResultDto | null>(null)
   const [problem, setProblem] = useState<ApiProblem | null>(null)
   const [invalid, setInvalid] = useState(false)
@@ -61,7 +65,7 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
 
   function input(): CompanyCarInputDto | null {
     const n = (key: string) => whole(values[key])
-    const numbers = ['listPriceGrossEur', 'monthsInBusiness', 'co2GPerKm', 'electricRangeKm', 'batteryKwh', 'totalCostsEur', 'depreciationEur', 'leasingEur', 'totalKm', 'costsWithInputVatEur', 'distanceKm', 'days', 'privatePercent'].map((k) => [k, n(k)] as const)
+    const numbers = ['listPriceGrossEur', 'monthsInBusiness', 'co2GPerKm', 'electricRangeKm', 'batteryKwh', 'totalCostsEur', 'depreciationEur', 'leasingEur', 'totalKm', 'costsWithInputVatEur', 'distanceKm', 'days', 'privatePercent', 'privateKm'].map((k) => [k, n(k)] as const)
     if (numbers.some(([, v]) => v === null)) return null
     const get = (k: string) => numbers.find(([key]) => key === k)?.[1] ?? undefined
     const listPrice = get('listPriceGrossEur')
@@ -71,6 +75,7 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
     const distance = get('distanceKm')
     const days = get('days')
     const percent = get('privatePercent')
+    const derivedShare = logbookPrivateShare(get('privateKm'), get('totalKm'))
     return {
       drive,
       acquired,
@@ -87,7 +92,7 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
       ...(method === 'fahrtenbuch' ? optional('leasingEur', get('leasingEur')) : {}),
       ...optional('totalKm', get('totalKm')),
       ...optional('costsWithInputVatEur', get('costsWithInputVatEur')),
-      ...(percent !== undefined ? { privateShare: Math.min(100, percent) / 100 } : {}),
+      ...(percent !== undefined ? { privateShare: Math.min(100, percent) / 100 } : derivedShare !== null && method === 'fahrtenbuch' ? { privateShare: derivedShare } : {}),
       ...(distance !== undefined && days !== undefined ? { commute: { distanceKm: distance, days } } : {}),
     }
   }
@@ -118,13 +123,28 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
         type={key === 'acquired' ? 'text' : 'numeric'}
         mono
         value={values[key] ?? ''}
-        onChange={(v) => setValues((s) => ({ ...s, [key]: v }))}
+        onChange={(v) => {
+          if (key === 'monthsInBusiness') setMonthsTyped(true)
+          setValues((s) => {
+            const next = { ...s, [key]: v }
+            const months = key === 'acquired' && !monthsTyped ? monthsInBusinessFrom(v.trim(), taxYear) : null
+            return months === null ? next : { ...next, monthsInBusiness: String(months) }
+          })
+        }}
         placeholder={opts.placeholder ?? '0'}
         accessibilityLabel={tr(`business.kfz.feld.${key}`)}
         testID={`kfz-${key}`}
       />
     </Feld>
   )
+  // The logbook's private share from its km, unless a share was typed (ADR-0101 §22).
+  const shownShare = (values.privatePercent ?? '').trim() === '' ? logbookPrivateShare(whole(values.privateKm) ?? undefined, whole(values.totalKm) ?? undefined) : null
+  const derivedShareNote =
+    shownShare === null ? null : (
+      <Note key="privatanteil-berechnet" testID="kfz-privatanteil-berechnet">
+        {tr('business.kfz.privatanteilBerechnet', { prozent: formatNumberIn(i18n.language, shownShare * 100, { maximumFractionDigits: 1 }) })}
+      </Note>
+    )
   // § 6 Abs. 1 Nr. 4 Satz 2 Nr. 1 EStG: the battery deduction is only for cars bought before 2023.
   const acquiredBefore2023 = (values.acquired ?? '') < '2023-01-01'
   const row = { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.space.s2, marginBottom: t.space.s3 }
@@ -165,7 +185,7 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
           </Choice>
         </View>
         {field('totalCostsEur')}
-        {method === 'fahrtenbuch' ? [field('depreciationEur'), field('leasingEur'), field('privatePercent'), field('totalKm'), field('costsWithInputVatEur')] : drive !== 'verbrenner' ? field('depreciationEur') : null}
+        {method === 'fahrtenbuch' ? [field('depreciationEur'), field('leasingEur'), field('totalKm'), field('privateKm'), derivedShareNote, field('privatePercent'), field('costsWithInputVatEur')] : drive !== 'verbrenner' ? field('depreciationEur') : null}
       </Section>
       <Section title={tr('business.kfz.wege')}>
         {field('distanceKm')}

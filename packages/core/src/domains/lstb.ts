@@ -91,6 +91,25 @@ export function lstbSubsidyQuestionOpen(lines: LstbLineValues): boolean {
   return (filled(lines.kvArbeitnehmer) || filled(lines.pvArbeitnehmer)) && (lines.zuschuesseKvPv === null || lines.zuschuesseKvPv === undefined)
 }
 
+/**
+ * The health part of Zeile 24 (24a for a statutory, 24b for a private insurance; an employee has one of
+ * them): the whole of Zeile 24 less its care part 24c. Null while Zeile 24 is not answered. The tax-free
+ * employer subsidies of § 3 Nr. 62 EStG, kept apart from the contributions by § 10 Abs. 2 Satz 1 Nr. 1 EStG.
+ */
+export function lstbSubsidyHealthPart(lines: LstbLineValues): number | null {
+  const total = lines.zuschuesseKvPv
+  if (total === null || total === undefined) return null
+  return Math.max(0, total - (lines.zuschussPv ?? 0))
+}
+
+/**
+ * Zeile 24 a–c as the app keeps it (§ 3 Nr. 62 EStG subsidies): the health part plus the care part 24c;
+ * null while the health part is open.
+ */
+export function lstbSubsidyTotal(healthPart: number | null, carePart: number | null | undefined): number | null {
+  return healthPart === null ? null : healthPart + (carePart ?? 0)
+}
+
 /** The code the estimate and the checklist name the open Zeile 24 by. */
 export const LSTB_SUBSIDY_OPEN = 'zuschuesseKvPv'
 

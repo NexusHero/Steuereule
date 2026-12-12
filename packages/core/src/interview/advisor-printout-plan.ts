@@ -131,7 +131,7 @@ const TEXTS: Readonly<Record<string, FieldText>> = {
   'kind.childBenefitToMeAllYear': { question: 'Wurde das Kindergeld das ganze Jahr an dich gezahlt?', keywords: ['kindergeld'] },
   'kind.swissFamilyAllowancePayer': { question: 'Über wessen Schweizer Lohn kommt die Kinderzulage für dieses Kind: deinen oder den von Person B?', keywords: ['kinderzulage', 'zulage'] },
   'vermietung.mieteinnahmen': { question: 'Mieteinnahmen im Jahr?', keywords: ['miete'] },
-  'vermietung.werbungskosten': { question: 'Laufende Werbungskosten des Objekts im Jahr?', keywords: ['werbungskosten'] },
+  'vermietung.werbungskosten': { question: 'Laufende Werbungskosten des Objekts im Jahr, ohne die Rechnungen für Erhaltungsaufwand?', keywords: ['werbungskosten'] },
   'vermietung.anschaffungskosten': { question: 'Anschaffungskosten des Gebäudes?', keywords: ['anschaffung'] },
   'vermietung.baujahr': { question: 'Baujahr?', keywords: ['baujahr'] },
   'vermietung.strasse': { question: 'Straße des Objekts?', keywords: ['adresse', 'anschrift', 'straße'] },

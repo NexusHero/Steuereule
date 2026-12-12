@@ -138,6 +138,15 @@ async function main() {
     await page.locator(tid('kind-inland-ja')).click()
     await page.locator(tid('kind-weitere-angaben')).click()
     await visible(page, 'kind-betreuung', 'Row B')
+    // The Kinderzulage in francs: the app converts it at the year's Jahresdurchschnittskurs (2025: 1,065).
+    await visible(page, 'kind-schweizer-kinderzulage-chf', 'Row B')
+    await page.locator(tid('kind-schweizer-kinderzulage-chf')).fill('1000')
+    if ((await page.locator(tid('kind-schweizer-kinderzulage')).inputValue()) !== '1065') fail('Row B: 1.000 CHF should become 1.065 € in the Kinderzulage field')
+    const rateNote = await page.locator(tid('kind-schweizer-kinderzulage-kurs')).innerText()
+    if (!rateNote.includes('106,50')) fail(`Row B: the rate note should name 100 CHF = 106,50 €, got "${rateNote}"`)
+    // This child gets no Kinderzulage: both fields are emptied again.
+    await page.locator(tid('kind-schweizer-kinderzulage-chf')).fill('')
+    await page.locator(tid('kind-schweizer-kinderzulage')).fill('')
     await page.locator(tid('kind-betreuung')).fill('900')
     // A provider too long for the form's line is refused on entry and the field says so (ADR-0090).
     await page.locator(tid('kind-betreuung-anbieter')).fill('Kita, Gemeinde Musterdorf')
@@ -285,6 +294,10 @@ async function main() {
     )
     await visible(page, 'lstb-zeilen-summe', 'Row H0')
     await visible(page, 'lstb-zuschuesse-offen', 'Row H0')
+    // With 23, 25, 26 and 27 recorded, Zeile 22b is no input any more: the mask shows the app's sum.
+    await visible(page, 'lstb-sozialversicherung-berechnet', 'Row H0')
+    const derivedSocial = await page.locator(tid('lstb-sozialversicherung-berechnet')).innerText()
+    if (!derivedSocial.includes('6.400')) fail(`Row H0: the derived social security should name 6.400 €, got "${derivedSocial}"`)
     // The rows below read documents onto an empty certificate: take the lines out again.
     await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/lstb-zeilen`, { rvArbeitnehmer: null, kvArbeitnehmer: null, pvArbeitnehmer: null, avArbeitnehmer: null, solidaritaetszuschlag: null })
     await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/lstb/sozialversicherung`, { kind: 'offen' })
@@ -301,7 +314,44 @@ async function main() {
       'Row H: the subsidies of Zeile 24 should be saved',
       15_000,
     )
-    console.log(`[${TAG}] ✅ Row H — the employer subsidies of Zeile 24 are saved`)
+    // The field is the health part (24a or 24b); a Zeile 24c is added by the app and the mask names the whole line.
+    await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/lstb-zeilen`, { zuschussPv: 880 })
+    await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/lstb`, { waitUntil: 'networkidle' })
+    await visible(page, 'lstb-zuschuesse-summe', 'Row H')
+    const subsidySum = await page.locator(tid('lstb-zuschuesse-summe')).innerText()
+    if (!subsidySum.includes('5.952')) fail(`Row H: Zeile 24 with 24c should be 5.952 €, got "${subsidySum}"`)
+    // Back to the line as typed: the rows below expect Zeile 24 without a care part.
+    await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/lstb-zeilen`, { zuschussPv: null })
+    await until(
+      async () => (await call(api, 'GET', `/v1/steuerjahre/${YEAR}/lstb-zuschuesse`)).zuschuesseKvPv ?? null,
+      5072,
+      'Row H: taking 24c out again should leave the health part',
+      15_000,
+    )
+    console.log(`[${TAG}] ✅ Row H — the employer subsidies of Zeile 24 are saved, and 24c is added by the app`)
+
+    // Row H2 — a private annuity: the age at its start is worked out from the birth date, not typed.
+    await call(api, 'PUT', '/v1/stammdaten', { geburtsdatum: '1960-03-15' })
+    await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/rente/art`, { kind: 'PrivateRentenversicherung' })
+    await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/rente`, { waitUntil: 'networkidle' })
+    await visible(page, 'rente-rentenbeginn-datum', 'Row H2')
+    await page.locator(tid('rente-rentenbeginn-datum')).pressSequentially('01072025')
+    await page.locator(tid('rente-rentenbeginn-datum')).blur()
+    await visible(page, 'rente-alter-berechnet', 'Row H2')
+    const ageNote = await page.locator(tid('rente-alter-berechnet')).innerText()
+    if (!ageNote.includes('65 Jahre') || !ageNote.includes('15.03.1960')) fail(`Row H2: the note should name 65 years from 15.03.1960, got "${ageNote}"`)
+    await until(
+      async () => {
+        const age = (await call(api, 'GET', `/v1/steuerjahre/${YEAR}/rente`)).alterBeiRentenbeginn
+        return age ? `${age.kind}:${age.value}` : null
+      },
+      'erfasst:65',
+      'Row H2: the worked-out age should be saved',
+      15_000,
+    )
+    // The rows below are about documents, not a pension: the pension is taken out again.
+    await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/rente/art`, { kind: null })
+    console.log(`[${TAG}] ✅ Row H2 — a private annuity's age at its start comes from the birth date`)
 
     // Row I — a family statement in the chat (ADR-0092 §5): „Für wen?“, then only that person's lines,
     // and „auch für Anna übernehmen?“ links it to Anna with her own lines.

@@ -76,3 +76,26 @@ export function deserializeRentalRepairs(value: string | null | undefined): Stor
     return []
   }
 }
+
+/**
+ * The repairs of the year deducted at once (Anlage V Kz 36, § 9 EStG): every invoice, unless the purchase
+ * was less than three years before and the repairs in that window cross 15 % of the building's cost
+ * (§ 6 Abs. 1 Nr. 1a EStG): then those go into the depreciation and only the invoices after the window
+ * are deducted. An invoice without a date counts as inside a window that reaches into the year, so
+ * nothing is deducted that may belong to the building's cost.
+ */
+export function immediatelyDeductibleRepairsEur(input: {
+  readonly repairs: readonly StoredRentalRepair[]
+  readonly acquiredOn: string | null
+  readonly buildingCostEur: number
+  /** The invoices' year: an undated one lies in it, outside a window that ended before. */
+  readonly taxYear: number
+}): number {
+  const total = input.repairs.reduce((sum, repair) => sum + repair.betrag, 0)
+  if (input.acquiredOn === null || !isIsoDate(input.acquiredOn) || !(input.buildingCostEur > 0)) return total
+  const dated = input.repairs.filter((repair): repair is StoredRentalRepair & { readonly datum: string } => repair.datum !== null)
+  const check = checkRentalRepairs({ acquiredOn: input.acquiredOn, buildingCostEur: input.buildingCostEur, repairs: dated.map((repair) => ({ doneOn: repair.datum, netEur: repair.betrag })) })
+  const undated = check.windowEnd < `${input.taxYear}-01-01` ? 0 : total - dated.reduce((sum, repair) => sum + repair.betrag, 0)
+  if (check.withinWindowEur + undated <= check.limitEur) return total
+  return dated.filter((repair) => repair.datum > check.windowEnd).reduce((sum, repair) => sum + repair.betrag, 0)
+}

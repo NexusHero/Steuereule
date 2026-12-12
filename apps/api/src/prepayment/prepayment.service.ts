@@ -3,6 +3,7 @@ import {
   completedMonthsOf,
   nextPrepaymentDueDate,
   prepaymentAdjustment,
+  remainingSteps,
   prepaymentAdjustmentDraft,
   todayIso,
   type CasePrepaymentProposal,
@@ -13,6 +14,9 @@ import { AuditService } from '../audit/audit.service.js'
 import type { BookProjection } from '../business/business-summary.service.js'
 import { InvalidInputError } from '../common/domain-error.js'
 import { appendReadAudit } from '../common/read-audit.js'
+import { interviewOptions } from '../config/self-employment.js'
+import { answersFrom } from '../interview/answers.js'
+import { INTERVIEW_ANSWER_REPOSITORY, type InterviewAnswerRepository } from '../interview/interview-answer.repository.js'
 import type { TaxEstimateStatus } from '../tax-estimate/tax-estimate.service.js'
 import { PREPAYMENT_NOTICE_REPOSITORY, type PrepaymentAmounts, type PrepaymentNoticeRepository } from './prepayment-notice.repository.js'
 
@@ -66,6 +70,11 @@ function validated(input: PrepaymentNoticeInput): PrepaymentNoticeInput {
   return input
 }
 
+/** The four dates of a notice added up; null while one has no amount. */
+function noticeSum(amounts: PrepaymentAmounts): number | null {
+  return amounts.some((amount) => amount === null) ? null : amounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0)
+}
+
 const hasBook = (status: Extract<TaxEstimateStatus, { kind: 'spanne' }>): boolean =>
   status.business !== undefined && (status.business.selfEmployedEur !== 0 || status.business.tradeEur !== 0)
 
@@ -96,6 +105,7 @@ export class PrepaymentService {
     @Inject(PREPAYMENT_ESTIMATE) private readonly estimates: PrepaymentEstimate,
     @Optional() @Inject(AuditService) private readonly audit?: AuditService,
     @Optional() @Inject(PREPAYMENT_CLOCK) private readonly today: () => string = todayIso,
+    @Optional() @Inject(INTERVIEW_ANSWER_REPOSITORY) private readonly interview?: InterviewAnswerRepository,
   ) {}
 
   /** The state as the user reads it, with its READ row. */
@@ -107,8 +117,30 @@ export class PrepaymentService {
 
   async save(userId: string, year: number, input: PrepaymentNoticeInput): Promise<PrepaymentState> {
     const { noticeDate, amountsEur } = validated(input)
+    const earlier = await this.notices.find(userId, year)
     await this.notices.save({ userId, taxYear: year, noticeDate, amountsEur })
+    await this.answerPaidPrepayments(userId, year, earlier?.amountsEur ?? null, amountsEur)
     return this.state(userId, year)
+  }
+
+  /**
+   * The interview's paid prepayments (`vorauszahlungen-betrag`, which every reader credits) take the sum of a
+   * complete notice, so nobody adds the four dates up by hand. A sum the user typed that is not the earlier
+   * notice's stays: it may record what was actually paid after an adjustment.
+   */
+  private async answerPaidPrepayments(userId: string, year: number, earlier: PrepaymentAmounts | null, amounts: PrepaymentAmounts): Promise<void> {
+    if (this.interview === undefined) return
+    const sum = noticeSum(amounts)
+    if (sum === null) return
+    const answers = answersFrom(await this.interview.findAllForUserAndYear(userId, year))
+    const typed = answers['vorauszahlungen-betrag']
+    const earlierSum = earlier === null ? null : noticeSum(earlier)
+    if (typed !== undefined && typed !== String(earlierSum)) return
+    const updated = { ...answers, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': String(sum) }
+    const openItems = remainingSteps(updated, interviewOptions())
+    for (const [questionId, value] of [['vorauszahlungen-gate', 'Ja'], ['vorauszahlungen-betrag', String(sum)]] as const) {
+      await this.interview.write({ userId, taxYear: year, questionId, value, openItems })
+    }
   }
 
   /** The proposal for the running year as the owl's case digest carries it (#501 savings plan); null without one. */
