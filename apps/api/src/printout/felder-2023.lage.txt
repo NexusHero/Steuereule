@@ -182,6 +182,7 @@ anlV.kz30                      S2 Z35   ↑                              ← 30 
 anlV.z46Text                   S3 Z45   ↑ Einzelangaben (z. B. Kredit… ← 
 anlV.z46Betrag                 S3 Z45   ↑ EUR                          ← Einzelangaben (z. B. Kreditinstitut)
 anlV.kz33                      S3 Z47   ↑                              ← 202300310203 33 = Abzugsfähige Werbungskosten
+anlV.kz36                      S3 Z54   ↑ EUR                          ← 36 durch direkte Zuordnung ermittelt
 anlV.z80Text                   S4 Z79   ↑ Einzelangaben                ← 
 anlV.z80Betrag                 S4 Z79   ↑ EUR                          ← Einzelangaben
 anlV.kz49                      S4 Z81   ↑                              ← 49 = Abzugsfähige Werbungskosten

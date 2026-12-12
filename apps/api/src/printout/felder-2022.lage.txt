@@ -173,6 +173,7 @@ anlV.z33Afa                    S2 Z33   ↑ 1                            ← wie
 anlV.kz30                      S2 Z33   ↑ 4                            ← % wie lt.ges. % linear degressiv 30 2021 Erltg.
 anlV.z46Betrag                 S2 Z37   ↑                              ← Schuldzinsen (ohne Tilgungsbeträge)
 anlV.kz33                      S2 Z37   ↑                              ← Schuldzinsen (ohne Tilgungsbeträge) 33
+anlV.kz36                      S2 Z40   ↑                              ← 2022 voll abzuziehende Erhaltungsaufwendungen, die × direkt zugeordnet werden können 36
 anlV.z80Betrag                 S2 Z50   ↑                              ← Sonstiges
 anlV.kz49                      S2 Z50   ↑                              ← Sonstiges 49
 anlV.werbungskostenSumme       S2 Z51   ↑                              ← Summe der Werbungskosten (zu übertragen nach Zeile 22)

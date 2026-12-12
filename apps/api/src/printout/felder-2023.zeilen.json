@@ -1698,6 +1698,17 @@
       "spalte": null
     },
     {
+      "id": "anlV.kz36",
+      "formular": "anlage-v",
+      "seite": 3,
+      "zeile": "54",
+      "kennzahlen": [
+        "36"
+      ],
+      "label": "durch direkte Zuordnung ermittelt",
+      "spalte": null
+    },
+    {
       "id": "anlV.z80Text",
       "formular": "anlage-v",
       "seite": 4,

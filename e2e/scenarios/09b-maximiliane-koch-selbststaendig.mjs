@@ -533,7 +533,13 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await byId('kfz-methode-fahrtenbuch').click()
   await byId('kfz-berechnen').click()
   await see('kfz-offen')
-  console.log('[09b] PASS: company car computed, booked, refused below 50 %, logbook asks for its facts')
+  // The logbook's km give the private share; nobody divides them by hand.
+  await byId('kfz-totalKm').fill('20000')
+  await byId('kfz-privateKm').fill('5000')
+  await see('kfz-privatanteil-berechnet')
+  const share = await byId('kfz-privatanteil-berechnet').innerText()
+  if (!share.includes('25 %')) fail(`[09b] 5.000 of 20.000 km should be a private share of 25 %, the page says "${share}"`)
+  console.log('[09b] PASS: company car computed, booked, refused below 50 %, logbook asks for its facts and derives its share')
 
   // --- Voranmeldungen: without a year before no Voranmeldung; the periods, the Sondervorauszahlung and the ZM ---------------
   await go('voranmeldungen')
