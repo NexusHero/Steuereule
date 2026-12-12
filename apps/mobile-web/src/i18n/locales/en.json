@@ -1894,7 +1894,9 @@
     "felder": {
       "jahresbetrag": "Annual pension amount",
       "rentenbeginnJahr": "Year the pension started",
-      "alterBeiRentenbeginn": "Age when the pension started"
+      "alterBeiRentenbeginn": "Age when the pension started",
+      "rentenbeginnDatum": "Start of the pension per the insurer’s statement",
+      "alterBerechnet": "Age at pension start: {{alter}} years, worked out from the birth date ({{geburtsdatum}})"
     },
     "feld": {
       "placeholder": "Whole number",
