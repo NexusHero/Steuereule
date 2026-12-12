@@ -15,6 +15,7 @@ import {
   type Answers,
   type RentalFieldId,
   type RentalFieldState,
+  immediatelyDeductibleRepairsEur,
 } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import {
@@ -41,6 +42,12 @@ function dataFromRecord(record: RentalObjectRecord) {
     anschaffungskosten: deserializeRentalField(record.anschaffungskosten),
     baujahr: deserializeRentalField(record.baujahr),
     werbungskosten: deserializeRentalField(record.werbungskosten),
+    deductibleRepairsEur: immediatelyDeductibleRepairsEur({
+      repairs: deserializeRentalRepairs(record.erhaltungsaufwand),
+      acquiredOn: record.anschaffungsdatum ?? null,
+      buildingCostEur: /^\d+$/.test(record.anschaffungskosten ?? '') ? Number(record.anschaffungskosten) : 0,
+      taxYear: record.taxYear,
+    }),
   }
 }
 

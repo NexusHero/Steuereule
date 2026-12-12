@@ -1129,6 +1129,16 @@ describe('ausdruckWerte', () => {
       expect(v({ mieteinnahmen: '2000' }).instances!['anlage-v']![0]).toMatchObject({ 'anlV.ueberschuss': '-2200', 'anlV.kz20': '-2200' })
     })
 
+    it('the repair invoices of the year go into Kz 36 and the sum, not into the ongoing costs', () => {
+      expect(v({ erhaltungsaufwand: 1800 }).instances!['anlage-v']![0]).toMatchObject({
+        'anlV.kz36': '1800',
+        'anlV.kz49': '1200',
+        'anlV.werbungskostenSumme': '6000',
+        'anlV.ueberschuss': '3600',
+      })
+      expect(v({}).instances!['anlage-v']![0]).not.toHaveProperty('anlV.kz36')
+    })
+
     it('without building data there is no AfA line, and no "wie Vorjahr" question', () => {
       const res = v({ anschaffungskosten: null as never, baujahr: null as never, depreciationAsLastYear: null as never })
       expect(res.missing).toEqual([])

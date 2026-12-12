@@ -38,6 +38,7 @@ import { prefillCity } from '../shared/postalCodePrefill'
 import { AddressSearch } from '../shared/AddressSearch'
 import { wholeEurosFrom } from '../shared/wholeEuros'
 import { integerFrom } from '../shared/integer'
+import { AnnualRentCalculator, BuildingShareCalculator } from './RentalCalculators'
 
 export interface RentalScreenProps {
   readonly onDone?: () => void
@@ -190,16 +191,19 @@ function PropertyCard({
     <Card style={styles.objektCard}>
       <Text style={styles.objektHeading}>{tr('vermietung.objektHeading', { index: index + 1 })}</Text>
       {RENTAL_FIELDS.map((field) => (
-        <UnclearableNumberField
-          key={field}
-          label={tr(`vermietung.felder.${field}`)}
-          state={property[field]}
-          placeholder={tr('vermietung.feld.placeholder')}
-          unclearLabel={tr('vermietung.feld.unklar')}
-          testID={`vermietung-${index}-${field}`}
-          onRecorded={(value) => onSend(field, { kind: 'erfasst', value })}
-          onUnclear={() => onSend(field, { kind: 'unklar' })}
-        />
+        <View key={field}>
+          {field === 'mieteinnahmen' ? <AnnualRentCalculator index={index} onSend={(data) => onSend('mieteinnahmen', data)} /> : null}
+          {field === 'anschaffungskosten' ? <BuildingShareCalculator index={index} onSend={(data) => onSend('anschaffungskosten', data)} /> : null}
+          <UnclearableNumberField
+            label={tr(`vermietung.felder.${field}`)}
+            state={property[field]}
+            placeholder={tr('vermietung.feld.placeholder')}
+            unclearLabel={tr('vermietung.feld.unklar')}
+            testID={`vermietung-${index}-${field}`}
+            onRecorded={(value) => onSend(field, { kind: 'erfasst', value })}
+            onUnclear={() => onSend(field, { kind: 'unklar' })}
+          />
+        </View>
       ))}
 
       <View style={{ marginTop: t.space.s3, borderTopWidth: t.space.kontur, borderTopColor: t.color.tinte, paddingTop: t.space.s3 }}>

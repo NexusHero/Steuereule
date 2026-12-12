@@ -1984,11 +1984,18 @@
       "verkaufOderMoebliert": "Sale or furnished short-term rental is not computed yet: deadlines and delineation are missing.",
       "unbekannt": "First tell us in the interview whether you rent out property — and whether you sold or rent furnished short-term."
     },
+    "rechner": {
+      "monatsmiete": "Monthly basic rent (€)",
+      "monate": "Months let in the year",
+      "kaufpreis": "Purchase price with costs (€)",
+      "bodenanteil": "Of which land in percent, per contract or the BMF tool",
+      "ergebnis": "Makes {{betrag}}, taken into the field below"
+    },
     "felder": {
       "mieteinnahmen": "Rental income (annual cold rent)",
       "anschaffungskosten": "Acquisition costs (building share)",
       "baujahr": "Year of construction (completion)",
-      "werbungskosten": "Running income-related expenses"
+      "werbungskosten": "Ongoing costs (without the repair invoices below)"
     },
     "feld": {
       "placeholder": "Whole number",

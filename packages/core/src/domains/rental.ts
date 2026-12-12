@@ -129,6 +129,8 @@ export interface RentalObjectData {
   readonly anschaffungskosten: RentalFieldState
   readonly baujahr: RentalFieldState
   readonly werbungskosten: RentalFieldState
+  /** The repair invoices of the year deducted at once (`immediatelyDeductibleRepairsEur`); absent = none. */
+  readonly deductibleRepairsEur?: number
 }
 
 /** @pure-helper — a new rental object with every field open. */
@@ -199,7 +201,8 @@ export function rentalPropertyFacts(property: RentalObjectData): RentalObjectFac
   const einnahmen = property.mieteinnahmen.kind === 'erfasst' ? property.mieteinnahmen.value : null
   if (property.mieteinnahmen.kind !== 'erfasst') openItems += 1
 
-  const werbungskosten = property.werbungskosten.kind === 'erfasst' ? property.werbungskosten.value : null
+  // The ongoing costs and the repair invoices beside them, as the estimate and the Anlage V deduct them.
+  const werbungskosten = property.werbungskosten.kind === 'erfasst' ? property.werbungskosten.value + (property.deductibleRepairsEur ?? 0) : null
   if (property.werbungskosten.kind !== 'erfasst') openItems += 1
 
   let depreciation: RentalObjectFacts['depreciation'] = null

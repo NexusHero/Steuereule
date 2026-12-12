@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkRentalRepairs, deserializeRentalRepairs, serializeRentalRepairs } from './rental-repairs'
+import { checkRentalRepairs, deserializeRentalRepairs, immediatelyDeductibleRepairsEur, serializeRentalRepairs } from './rental-repairs'
 
 describe('repairs after buying a rented building (§ 6 Abs. 1 Nr. 1a EStG)', () => {
   it('counts net repairs in the three years after the purchase against 15 % of the building', () => {
@@ -29,5 +29,35 @@ describe('stored repairs (ADR-0099 §8)', () => {
   it('drops what is not a whole amount and reads a broken column as none', () => {
     expect(deserializeRentalRepairs('[{"betrag":-1},{"betrag":12.5},{"betrag":100,"datum":"x"}]')).toEqual([{ betrag: 100, datum: null }])
     expect(deserializeRentalRepairs('{')).toEqual([])
+  })
+})
+
+describe('the repairs deducted in the year (Anlage V Kz 36)', () => {
+  it('deducts every invoice of the year when no purchase window applies', () => {
+    expect(immediatelyDeductibleRepairsEur({ repairs: [{ betrag: 1200, datum: '2025-03-01' }, { betrag: 800, datum: null }], acquiredOn: null, buildingCostEur: 0, taxYear: 2025 })).toBe(2000)
+  })
+
+  it('deducts them within three years of the purchase while they stay under 15 % of the building', () => {
+    expect(immediatelyDeductibleRepairsEur({ repairs: [{ betrag: 10_000, datum: '2025-03-01' }], acquiredOn: '2024-01-15', buildingCostEur: 200_000, taxYear: 2025 })).toBe(10_000)
+  })
+
+  it('leaves out what goes into the depreciation once the 15 % are crossed, dated or not', () => {
+    const repairs = [
+      { betrag: 25_000, datum: '2025-03-01' },
+      { betrag: 6_000, datum: null },
+    ]
+    expect(immediatelyDeductibleRepairsEur({ repairs, acquiredOn: '2024-01-15', buildingCostEur: 200_000, taxYear: 2025 })).toBe(0)
+  })
+
+  it('deducts an invoice after the window even when the window crossed the limit', () => {
+    const repairs = [
+      { betrag: 40_000, datum: '2025-03-01' },
+      { betrag: 3_000, datum: '2027-02-01' },
+    ]
+    expect(immediatelyDeductibleRepairsEur({ repairs, acquiredOn: '2024-01-15', buildingCostEur: 200_000, taxYear: 2025 })).toBe(3_000)
+  })
+
+  it('deducts an undated invoice of a building bought more than three years before', () => {
+    expect(immediatelyDeductibleRepairsEur({ repairs: [{ betrag: 50_000, datum: null }], acquiredOn: '2019-06-01', buildingCostEur: 200_000, taxYear: 2025 })).toBe(50_000)
   })
 })

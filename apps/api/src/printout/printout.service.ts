@@ -15,6 +15,8 @@ import {
   type HealthInsurance,
   effectivePublicHolidays,
   commuteDaysByWay,
+  deserializeRentalRepairs,
+  immediatelyDeductibleRepairsEur,
 } from '@steuereule/core'
 import { waysToWork } from '../commute/ways-to-work.js'
 import type { CommuteInputs } from '../commute/commute.repository.js'
@@ -384,6 +386,12 @@ export class PrintoutService {
       schuldzinsen: obj.schuldzinsen ?? null,
       einheiten: obj.einheiten ?? null,
       anteilA: obj.anteilA ?? null,
+      erhaltungsaufwand: immediatelyDeductibleRepairsEur({
+        repairs: deserializeRentalRepairs(obj.erhaltungsaufwand),
+        acquiredOn: obj.anschaffungsdatum ?? null,
+        buildingCostEur: Number(/^\d+$/.test(obj.anschaffungskosten ?? '') ? obj.anschaffungskosten : 0),
+        taxYear: year,
+      }),
     }))
 
     // The Swiss Kinderzulage per child: its own amount or its share of the paying parent's (ADR-0088).

@@ -1984,11 +1984,18 @@
       "verkaufOderMoebliert": "Verkauf oder möbliert-auf-Zeit rechnen wir noch nicht: Fristen und Abgrenzung fehlen.",
       "unbekannt": "Sag uns im Interview zuerst, ob du vermietest — und ob du verkauft oder möbliert-auf-Zeit vermietest."
     },
+    "rechner": {
+      "monatsmiete": "Monatliche Kaltmiete (€)",
+      "monate": "Vermietete Monate im Jahr",
+      "kaufpreis": "Kaufpreis mit Nebenkosten (€)",
+      "bodenanteil": "Davon Grundstück in Prozent, laut Kaufvertrag oder BMF-Arbeitshilfe",
+      "ergebnis": "Ergibt {{betrag}}, übernommen ins Feld darunter"
+    },
     "felder": {
       "mieteinnahmen": "Mieteinnahmen (Jahreskaltmiete)",
       "anschaffungskosten": "Anschaffungskosten (Gebäudeanteil)",
       "baujahr": "Baujahr (Fertigstellung)",
-      "werbungskosten": "Laufende Werbungskosten"
+      "werbungskosten": "Laufende Werbungskosten (ohne die Rechnungen für Erhaltungsaufwand unten)"
     },
     "feld": {
       "placeholder": "Ganzzahliger Wert",
