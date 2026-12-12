@@ -947,7 +947,7 @@ exports[`the field access of every screen, characterised > lstb 1`] = `
     "rvArbeitnehmer": "12",
     "solidaritaetszuschlag": "12",
     "sozialversicherung": "48",
-    "zuschuesseKvPv": "24",
+    "zuschuesseKvPv": "12",
     "zuschussPv": "12",
   },
   "edges": [
