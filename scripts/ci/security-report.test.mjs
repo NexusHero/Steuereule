@@ -122,20 +122,22 @@ test('ZAP results count alerts by risk; the SBOM counts its components; the audi
 test('the report states what is covered, what is only documented, what is open, and that it is no conformity statement', () => {
   const checks = catalogue.requirements.flatMap((req) => req.evidence.filter((item) => item.check).map((item) => item.check))
   const runs = [...new Set(checks)].map((name) => run(name, 'success'))
-  const report = buildReport({ catalogue, runs, exists, scans: {}, sha: 'abc1234def', repo: 'o/r' })
+  // A requirement with no evidence at all is shown as open; the catalogue itself need not keep such a gap.
+  const withOpen = { ...catalogue, requirements: [...catalogue.requirements, { id: 'X.1', part: 'Annex I, Part II', text: 'A requirement without evidence.', evidence: [], open: ['Nothing backs it yet.'] }] }
+  const report = buildReport({ catalogue: withOpen, runs, exists, scans: {}, sha: 'abc1234def', repo: 'o/r' })
   const statuses = new Set(report.requirements.map((req) => req.status))
   assert.ok(statuses.has('covered'))
   assert.ok(statuses.has('partly covered'))
   assert.ok(statuses.has('partly documented'))
   assert.ok(statuses.has('open'))
-  assert.equal(report.counts.total, catalogue.requirements.length)
+  assert.equal(report.counts.total, withOpen.requirements.length)
 
   const md = renderMarkdown(report)
   assert.match(md, /not a conformity assessment/i)
   assert.match(md, /2027-12-11/)
   assert.match(md, /2026-09-11/)
-  for (const req of catalogue.requirements) assert.ok(md.includes(`| ${req.id} |`), req.id)
-  for (const gap of catalogue.requirements.flatMap((req) => req.open)) assert.ok(md.includes(gap), gap)
+  for (const req of withOpen.requirements) assert.ok(md.includes(`| ${req.id} |`), req.id)
+  for (const gap of withOpen.requirements.flatMap((req) => req.open)) assert.ok(md.includes(gap), gap)
   for (const item of catalogue.outsidePipeline) assert.ok(md.includes(item.id), item.id)
   // A scan whose results were not delivered says so; it is never shown as clean.
   assert.match(md, /Trivy image scan: no results delivered/)

@@ -104,11 +104,13 @@
         {
           "document": ".github/workflows/deploy.yml",
           "what": "A fix reaches the hosted service through the deployment; users install nothing"
+        },
+        {
+          "document": "SECURITY.md",
+          "what": "Deployment times for a security fix by severity"
         }
       ],
-      "open": [
-        "No stated time within which a security fix is deployed."
-      ]
+      "open": []
     },
     {
       "id": "I.2d",
@@ -468,9 +470,14 @@
       "id": "II.4",
       "part": "Annex I, Part II",
       "text": "Once an update is available, publicly disclose fixed vulnerabilities with description, affected product, impact, severity and remediation.",
-      "evidence": [],
+      "evidence": [
+        {
+          "document": "SECURITY.md",
+          "what": "Rule for publishing a fixed vulnerability as a GitHub security advisory, with its contents"
+        }
+      ],
       "open": [
-        "No published security advisories and no rule for when to publish one."
+        "No security advisory has been published yet."
       ]
     },
     {
@@ -480,12 +487,10 @@
       "evidence": [
         {
           "document": "SECURITY.md",
-          "what": "Private reporting through GitHub, answer in the advisory thread"
+          "what": "Private reporting through GitHub, answer in the advisory thread, response and fix times"
         }
       ],
-      "open": [
-        "No response times stated."
-      ]
+      "open": []
     },
     {
       "id": "II.6",
