@@ -1894,7 +1894,9 @@
     "felder": {
       "jahresbetrag": "Jahresbetrag der Rente",
       "rentenbeginnJahr": "Jahr des Rentenbeginns",
-      "alterBeiRentenbeginn": "Alter bei Rentenbeginn"
+      "alterBeiRentenbeginn": "Alter bei Rentenbeginn",
+      "rentenbeginnDatum": "Beginn der Rente laut Mitteilung des Versicherers",
+      "alterBerechnet": "Alter bei Rentenbeginn: {{alter}} Jahre, aus dem Geburtsdatum ({{geburtsdatum}}) berechnet"
     },
     "feld": {
       "placeholder": "Ganzzahliger Wert",
