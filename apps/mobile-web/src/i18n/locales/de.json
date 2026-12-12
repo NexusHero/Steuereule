@@ -5280,6 +5280,7 @@
         "ja": "Mehr als 50 % betrieblich",
         "nein": "50 % oder weniger"
       },
+      "privatanteilBerechnet": "Privatanteil laut Fahrtenbuch: {{prozent}} %, aus den km berechnet",
       "feld": {
         "listPriceGrossEur": "Bruttolistenpreis mit Sonderausstattung (€)",
         "acquired": "Angeschafft am",
@@ -5292,6 +5293,7 @@
         "leasingEur": "Davon Leasingraten (€)",
         "privatePercent": "Privatanteil laut Fahrtenbuch (%)",
         "totalKm": "Gefahrene Kilometer im Jahr",
+        "privateKm": "Davon privat gefahrene km laut Fahrtenbuch",
         "costsWithInputVatEur": "Kosten mit Vorsteuerabzug (€)",
         "distanceKm": "Entfernung Wohnung–Betrieb (km, einfach)",
         "days": "Tage mit dieser Fahrt"
