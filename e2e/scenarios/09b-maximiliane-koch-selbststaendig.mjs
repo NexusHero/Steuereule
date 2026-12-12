@@ -169,6 +169,9 @@ export async function runScenario09b(browser, webOrigin, sql) {
   await byId('gewerbedaten-vorjahr-uebernehmen').click()
   if ((await byId('gewerbedaten-lossCarriedForwardEur').inputValue()) !== '3000') fail('[09b] taking last year\'s Gewerbeverlust should fill 3000')
   await page.unroute(`${API}/gewerbesteuer`)
+  // Back to the overview, where the quick entry below starts.
+  await go('')
+  await see('selbststaendig-uebersicht')
   console.log('[09b] PASS: Gewerbedaten name the book\'s interest and offer last year\'s Gewerbeverlust')
 
   // --- Quick entry: totals per EÜR line become bookings --------------------------------------------------------------

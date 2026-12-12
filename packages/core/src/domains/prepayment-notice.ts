@@ -11,6 +11,8 @@ export type PrepaymentNoticeField = (typeof PREPAYMENT_NOTICE_FIELDS)[number]
 
 const TITLE = /vorauszahlungsbescheid|bescheid\s+(?:ü|ue)ber\s+(?:die\s+)?(?:festsetzung\s+der\s+)?vorauszahlungen|festsetzung\s+der\s+vorauszahlungen/i
 const QUARTER_DAYS = ['03-10', '06-10', '09-10', '12-10'] as const
+/** The head line with the notice's own date: „Datum …“, „vom …“, or a place line ending in its date. */
+const NOTICE_DATE_LINE = /(?:datum|vom\s+\d|,\s*\d{1,2}\.\d{1,2}\.\d{4}\s*$)/i
 const PRINTED_DATE = /\b\d{1,2}\.\d{1,2}\.\d{4}\b/g
 
 /** @pure-helper — a Vorauszahlungsbescheid, told by its title and one of its due dates. */
@@ -36,7 +38,7 @@ export function parsePrepaymentNotice(text: string): PrepaymentNoticeRead {
   for (const line of lines) {
     const dates = printedDates(line)
     // The notice's own date stands in its head, before any due date: „Datum 14.02.2025“ or a dated place line.
-    if (noticeDate === null && /datum|vom\s+\d|,\s*\d{1,2}\.\d{1,2}\.\d{4}\s*$/i.test(line) && dates.length === 1 && !QUARTER_DAYS.some((q) => dates[0]!.endsWith(q))) noticeDate = dates[0]!
+    if (noticeDate === null && NOTICE_DATE_LINE.test(line) && dates.length === 1 && !QUARTER_DAYS.some((q) => dates[0]!.endsWith(q))) noticeDate = dates[0]!
     // Solidaritätszuschlag and Kirchensteuer have their own columns or lines; only the income tax is read.
     if (/solidarit|kirchensteuer|zinsen|s(?:ä|ae)umnis/i.test(line) && !/einkommensteuer/i.test(line)) continue
     const printed = [...line.matchAll(PRINTED_DATE)]
