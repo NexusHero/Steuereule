@@ -5,6 +5,7 @@ import { Button, Feld, Input, useTheme } from '@steuereule/ui'
 import { useBusinessControllerBookCompanyCar, useBusinessControllerCompanyCar, type CompanyCarInputDto, type CompanyCarResultDto } from '@steuereule/api-client'
 import { logbookPrivateShare, monthsInBusinessFrom } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
+import { formatNumberIn } from '../../i18n/localeFormat'
 import { BusinessFrame, Figure, Note, ProblemNote, Section } from './BusinessFrame'
 import { Choice } from './Choice'
 import { personParams, plainEuro, type ApiProblem } from './businessKit'
@@ -30,7 +31,7 @@ function whole(raw: string | undefined): number | undefined | null {
  */
 export function CompanyCarPage({ taxYear, person, business = 1, onBack }: BusinessPageProps) {
   const t = useTheme()
-  const { t: tr } = useTranslation(APP_NS)
+  const { t: tr, i18n } = useTranslation(APP_NS)
   const params = personParams(person, business)
   const compute = useBusinessControllerCompanyCar()
   const book = useBusinessControllerBookCompanyCar()
@@ -126,7 +127,7 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
   const derivedShareNote =
     shownShare === null ? null : (
       <Note key="privatanteil-berechnet" testID="kfz-privatanteil-berechnet">
-        {tr('business.kfz.privatanteilBerechnet', { prozent: (shownShare * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 }) })}
+        {tr('business.kfz.privatanteilBerechnet', { prozent: formatNumberIn(i18n.language, shownShare * 100, { maximumFractionDigits: 1 }) })}
       </Note>
     )
   // § 6 Abs. 1 Nr. 4 Satz 2 Nr. 1 EStG: the battery deduction is only for cars bought before 2023.
