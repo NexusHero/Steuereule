@@ -21,6 +21,11 @@ export interface CapitalCertificateRead {
   readonly fields: Partial<Record<CapitalFieldId, number>>
 }
 
+/** A row that splits the total above it: it starts with „davon“. */
+const SPLIT_ROW = /^davon\b/i
+/** Foreign, creditable, refunded or loss rows: anywhere on the line. */
+const NOT_DOMESTIC_ROW = /ausl(?:ä|ae)ndische|anrechenbar|erstattet|noch\s+nicht\s+angerechnet|verlust/i
+
 /** In the order Muster I prints them; the first rule that matches a line reads its last amount. */
 const RULES: readonly { readonly field: CapitalFieldId; readonly match: RegExp }[] = [
   { field: 'sparerPauschbetrag', match: /sparer-?pauschbetrag/i },
@@ -35,7 +40,7 @@ export function parseCapitalCertificate(text: string): CapitalCertificateRead {
   const fields: Partial<Record<CapitalFieldId, number>> = {}
   for (const line of documentLines(text)) {
     // „davon …“ splits a total (Aktienveräußerungen, Termingeschäfte); „anrechenbar“ is foreign tax.
-    if (/^davon\b|ausl(?:ä|ae)ndische|anrechenbar|erstattet|noch\s+nicht\s+angerechnet|verlust/i.test(line)) continue
+    if (SPLIT_ROW.test(line) || NOT_DOMESTIC_ROW.test(line)) continue
     const rule = RULES.find((r) => r.match.test(line))
     if (rule === undefined || fields[rule.field] !== undefined) continue
     const amounts = printedAmountsCents(line).filter((a) => a >= 0)
