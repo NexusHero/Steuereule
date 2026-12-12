@@ -290,14 +290,16 @@ export async function runScenario09b(browser, webOrigin, sql) {
 
   // --- Assets ------------------------------------------------------------------------------------------------------------------
   // The register read carries last year's profit and each asset's input VAT from its purchase booking (mocked onto the real read).
-  await page.route(`${API}/anlagen`, (route) =>
-    route.request().method() === 'GET'
-      ? route.fetch().then(async (r) => {
-          const body = await r.json()
-          route.fulfill(json({ ...body, priorYearProfitEur: 48000, records: (body.records ?? []).map((a) => ({ ...a, acquisitionInputVatCents: 28500 })) }))
-        })
-      : route.fallback(),
-  )
+  // A read still out when the page navigates is handled by Playwright already; its late answer is dropped, not thrown.
+  await page.route(`${API}/anlagen`, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    try {
+      const body = await (await route.fetch()).json()
+      await route.fulfill(json({ ...body, priorYearProfitEur: 48000, records: (body.records ?? []).map((a) => ({ ...a, acquisitionInputVatCents: 28500 })) }))
+    } catch (error) {
+      if (!/already handled|closed|disposed/i.test(String(error))) throw error
+    }
+  })
   await go('anlagen')
   await see('anlagen-seite')
   await see('anlagen-leer')
