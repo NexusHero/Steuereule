@@ -43,12 +43,15 @@ function rentalAmounts(obj: RentalFacts, joint: boolean): Fields {
     vValues['anlV.z33Afa'] = String(depreciation.amount)
     vValues['anlV.kz30'] = String(depreciation.amount)
   }
+  // The repair invoices of the year (Kz 36, voll abzuziehende Erhaltungsaufwendungen, direkt zugeordnet).
+  const repairs = obj.erhaltungsaufwand ?? 0
+  if (repairs > 0) vValues['anlV.kz36'] = String(repairs)
   if (ongoing > 0) {
     vValues['anlV.z80Text'] = 'Laufende Werbungskosten'
     vValues['anlV.z80Betrag'] = String(ongoing)
     vValues['anlV.kz49'] = String(ongoing)
   }
-  const sum = ongoing + schuldzinsen + (depreciation ? depreciation.amount : 0)
+  const sum = ongoing + repairs + schuldzinsen + (depreciation ? depreciation.amount : 0)
   const surplus = rent + umlagen - sum
   vValues['anlV.werbungskostenSumme'] = String(sum)
   vValues['anlV.ueberschuss'] = String(surplus)

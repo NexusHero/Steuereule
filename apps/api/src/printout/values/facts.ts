@@ -75,6 +75,8 @@ export interface RentalFacts {
   einheiten?: string | null
   /** Person A's share in percent (Anlage V Z. 86); null in a joint return = half and half. */
   anteilA?: string | null
+  /** The repair invoices of the year deducted at once (Kz 36), whole euros; absent = none. */
+  erhaltungsaufwand?: number
 }
 
 export type CapitalFacts = { depot: CapitalDepotClassification['kind']; inhaber?: 'A' | 'B' | 'gemeinsam' | null } & Partial<Record<CapitalFieldId, string | null>>
