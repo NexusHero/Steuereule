@@ -8,7 +8,7 @@ import { APP_NS } from '../../i18n/resources'
 import { integerFrom } from '../shared/integer'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { makeStyles } from './CrossBorderScreen.styles'
-import { GROSS_COMPONENT_IDS, grossComponentSum, isAdditionalGrossComponent, salaryAmountFrom, valueFromResponse } from './salaryCertificateAmounts'
+import { GROSS_COMPONENT_IDS, grossComponentSum, isAdditionalGrossComponent, movesNetWage, netWageFrom, salaryAmountFrom, valueFromResponse } from './salaryCertificateAmounts'
 import type { SetExchangeRateVars, SetFieldVars } from './useCrossBorder'
 import { ChFieldInput } from './ChFieldInput'
 import { CrossBorderReceiptUpload } from './CrossBorderReceiptUpload'
@@ -62,6 +62,11 @@ export function SalaryCertificateStep({
     return initial
   })
   const [manualGrossOverride, setManualGrossOverride] = useState(false)
+  // A stored Nettolohn that is not 8 − 9 − 10 was typed from the certificate: it stays, and plausibility names the gap.
+  const [manualNetOverride, setManualNetOverride] = useState(() => {
+    const stored = drafts['nettolohn']?.trim() ?? ''
+    return stored !== '' && salaryAmountFrom(stored, 'nettolohn') !== netWageFrom(drafts)
+  })
   const [missingDrawerOpen, setMissingDrawerOpen] = useState(false)
 
   const calculatedGrossSum = grossComponentSum(drafts)
@@ -99,11 +104,13 @@ export function SalaryCertificateStep({
   function handleFieldTextChange(fieldId: string, nextText: string) {
     setDrafts((prev) => {
       const next = { ...prev, [fieldId]: nextText }
-      if (fieldId === 'bruttolohn-total') {
-        setManualGrossOverride(nextText.trim() !== '')
+      if (fieldId === 'nettolohn') {
+        setManualNetOverride(nextText.trim() !== '')
         return next
       }
-      if (isAdditionalGrossComponent(fieldId) && !manualGrossOverride) {
+      if (fieldId === 'bruttolohn-total') {
+        setManualGrossOverride(nextText.trim() !== '')
+      } else if (isAdditionalGrossComponent(fieldId) && !manualGrossOverride) {
         const sum = GROSS_COMPONENT_IDS.reduce((acc, id) => {
           const v = salaryAmountFrom(id === fieldId ? nextText : next[id] ?? '', id)
           return acc + (v ?? 0)
@@ -111,6 +118,10 @@ export function SalaryCertificateStep({
         if (sum > 0) {
           next['bruttolohn-total'] = String(sum)
         }
+      }
+      if (movesNetWage(fieldId) && !manualNetOverride) {
+        const net = netWageFrom(next)
+        if (net !== null) next['nettolohn'] = String(net)
       }
       return next
     })
@@ -171,6 +182,11 @@ export function SalaryCertificateStep({
                 // When an additional allowance (Ziffer 2–7) is committed and Ziffer 8 wasn't manually overridden, persist the live sum to Ziffer 8 too.
                 if (isAdditionalGrossComponent(field.id) && !manualGrossOverride && calculatedGrossSum > 0) {
                   onSetField({ jahr: taxYear, feld: 'bruttolohn-total', data: { kind: 'erfasst', value: calculatedGrossSum } })
+                }
+                // Likewise Ziffer 11, derived from 8, 9 and 10, unless it was typed by hand.
+                const net = netWageFrom(drafts)
+                if (movesNetWage(field.id) && !manualNetOverride && net !== null && String(net) !== valueFromResponse(salaryCertificate, 'nettolohn')) {
+                  onSetField({ jahr: taxYear, feld: 'nettolohn', data: { kind: 'erfasst', value: net } })
                 }
               }}
             />

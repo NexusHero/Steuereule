@@ -3189,10 +3189,11 @@
       },
       "wechselkurs": {
         "title": "Wechselkurs",
-        "help": "Nimm den Jahresdurchschnittskurs, der auf der Anlage N-Gre steht (so rechnen die meisten Steuerberater), oder den amtlichen Monatskurs aus der BMF-Tabelle „Umsatzsteuer-Umrechnungskurse“ (bundesfinanzministerium.de). Ein abweichender, tatsächlicher Kurs braucht einen Beleg.",
+        "help": "Nimm den Jahresdurchschnittskurs, der auf der Anlage N-Gre steht (so rechnen die meisten Steuerberater), oder wähle einen Monat: Dann trägt die App den amtlichen Monatskurs des Bundesfinanzministeriums ein, schon in Euro pro Franken umgerechnet. Ein abweichender, tatsächlicher Kurs braucht einen Beleg.",
         "monat": "Zeitraum",
         "jahresdurchschnitt": "Jahresdurchschnitt",
         "jahresdurchschnittHinweis": "Jahresdurchschnittskurs laut Anlage N-Gre {{jahr}}: 100 CHF = {{eur}} €",
+        "amtlichHinweis": "Amtlicher BMF-Monatskurs: 1 € = {{chf}} CHF, also 1 CHF = {{eur}} €",
         "kurs": "Kurs (EUR pro 1 CHF)",
         "speichern": "Kurs speichern",
         "fehlt": "Bitte Monat oder Jahresdurchschnitt wählen und Kurs eintragen, z. B. 1,07."

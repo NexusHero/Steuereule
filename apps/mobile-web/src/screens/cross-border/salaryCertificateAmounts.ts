@@ -44,3 +44,19 @@ export function wageFieldValue(salaryCertificate: ChSalaryCertificateResponseDto
   const field = salaryCertificate.fields.find((f) => f.id === id)
   return field?.kind === 'erfasst' && field.value !== undefined ? field.value : null
 }
+
+/** Ziffer 11 (Nettolohn) is Ziffer 8 less Ziffer 9 and Ziffer 10 on every Lohnausweis. */
+export const NET_WAGE_INPUT_IDS = ['bruttolohn-total', 'ahv-beitraege', 'berufliche-vorsorge'] as const
+
+/** Ziffer 11 from the drafted Ziffern 8, 9 and 10, or null while one of them is open or unreadable. */
+export function netWageFrom(drafts: Readonly<Record<string, string>>): number | null {
+  const [gross, social, pension] = NET_WAGE_INPUT_IDS.map((id) => salaryAmountFrom(drafts[id] ?? '', id))
+  if (gross === null || gross === undefined || social === null || social === undefined || pension === null || pension === undefined) return null
+  const net = gross - social - pension
+  return net >= 0 ? net : null
+}
+
+/** Whether an edit to the field moves Ziffer 11: Ziffern 8, 9 and 10, and the Ziffern 1–7 that make up Ziffer 8. */
+export function movesNetWage(fieldId: string): boolean {
+  return (NET_WAGE_INPUT_IDS as readonly string[]).includes(fieldId) || isAdditionalGrossComponent(fieldId)
+}
