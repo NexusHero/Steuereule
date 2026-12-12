@@ -3,7 +3,9 @@ import {
   LSTB_SOCIAL_LINES,
   deserializeWageTaxCertificateField,
   lstbSocialSecurityFromLines,
+  lstbSubsidyHealthPart,
   lstbSubsidyQuestionOpen,
+  lstbSubsidyTotal,
   type LstbLineValues,
   type WageTaxCertificateData,
 } from '@steuereule/core'
@@ -39,5 +41,11 @@ export async function storeLstbLines(repository: WageTaxCertificateRepository, u
   const current = await repository.findForUserAndYear(userId, taxYear)
   const merged = lstbLineValuesFrom({ userId, taxYear, bruttoarbeitslohn: null, lohnsteuer: null, sozialversicherung: null, ...current, ...patch })
   const sum = lstbSocialSecurityFromLines(merged)
-  return repository.setLines(userId, taxYear, { ...patch, ...(sum !== null ? { sozialversicherung: String(sum) } : {}) })
+  // A changed Zeile 24c moves the whole of Zeile 24; its health part (24a or 24b) stays as answered.
+  const total = patch.zuschussPv === undefined ? null : lstbSubsidyTotal(lstbSubsidyHealthPart(lstbLineValuesFrom(current)), merged.zuschussPv)
+  return repository.setLines(userId, taxYear, {
+    ...patch,
+    ...(sum !== null ? { sozialversicherung: String(sum) } : {}),
+    ...(total !== null ? { zuschuesseKvPv: String(total) } : {}),
+  })
 }

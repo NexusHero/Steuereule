@@ -155,6 +155,11 @@ export interface LstbLinesResponseDto {
      */
   zuschuesseKvPv: number | null;
   /**
+     * Zeile 24a or 24b, the health part: Zeile 24 less 24c; null while Zeile 24 is not answered.
+     * @nullable
+     */
+  zuschussKv: number | null;
+  /**
      * Sum of Zeilen 23, 25, 26 and 27 once all four are recorded; the app stores it as `sozialversicherung`.
      * @nullable
      */
@@ -215,6 +220,19 @@ export interface LstbSubsidiesDto {
      * @nullable
      */
   zuschuesseKvPv: number | null;
+}
+
+export interface SetLstbSubsidiesDto {
+  /**
+     * Zeile 24 a–c zusammen, ganze Euro; null = nicht eingetragen.
+     * @nullable
+     */
+  zuschuesseKvPv?: number | null;
+  /**
+     * Zeile 24a oder 24b: der Zuschuss zur Krankenversicherung, ganze Euro; die App rechnet Zeile 24c dazu. null = nicht eingetragen.
+     * @nullable
+     */
+  zuschussKv?: number | null;
 }
 
 export type LstbControllerGetLstbParams = {

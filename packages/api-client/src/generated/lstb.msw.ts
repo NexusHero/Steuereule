@@ -36,7 +36,8 @@ import type {
   LstbLinesDto,
   LstbLinesResponseDto,
   LstbResponseDto,
-  LstbSubsidiesDto
+  LstbSubsidiesDto,
+  SetLstbSubsidiesDto
 } from './lstb.schemas';
 
 export { getLstbControllerGetLstbResponseMock, getLstbScanControllerConfirmScanResponseMock, getLstbControllerSetFieldResponseMock, getLstbControllerGetChurchTaxResponseMock, getLstbControllerSetChurchTaxResponseMock, getLstbControllerGetLinesResponseMock, getLstbControllerSetLinesResponseMock, getLstbControllerGetEmployerResponseMock, getLstbControllerSetEmployerResponseMock, getLstbControllerGetSubsidiesResponseMock, getLstbControllerSetSubsidiesResponseMock } from './lstb.faker';
@@ -162,8 +163,8 @@ export const getLstbControllerGetSubsidiesMockHandler = (overrideResponse?: Lstb
   }, options)
 }
 
-export const getLstbControllerSetSubsidiesMockHandler = (overrideResponse?: LstbSubsidiesDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }, LstbSubsidiesDto>>[0]) => Promise<LstbSubsidiesDto> | LstbSubsidiesDto), options?: RequestHandlerOptions) => {
-  return http.put<{ jahr: string }, LstbSubsidiesDto>('*/v1/steuerjahre/:jahr/lstb-zuschuesse', async (info: Parameters<HttpResponseResolver<{ jahr: string }, LstbSubsidiesDto>>[0]) => {
+export const getLstbControllerSetSubsidiesMockHandler = (overrideResponse?: LstbSubsidiesDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }, SetLstbSubsidiesDto>>[0]) => Promise<LstbSubsidiesDto> | LstbSubsidiesDto), options?: RequestHandlerOptions) => {
+  return http.put<{ jahr: string }, SetLstbSubsidiesDto>('*/v1/steuerjahre/:jahr/lstb-zuschuesse', async (info: Parameters<HttpResponseResolver<{ jahr: string }, SetLstbSubsidiesDto>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

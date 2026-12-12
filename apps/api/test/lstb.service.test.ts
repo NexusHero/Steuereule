@@ -69,6 +69,25 @@ describe('LstbService', () => {
       expect((await service.getState(USER_ID, 2024)).sozialversicherung).toEqual({ kind: 'erfasst', value: 18146 })
     })
 
+    it('adds Zeile 24c to the health part (24a or 24b), so nobody sums Zeile 24 by hand', async () => {
+      await service.setLines(USER_ID, 2024, { zuschussPv: 310 })
+      expect(await service.setSubsidies(USER_ID, 2024, { zuschussKv: 4762 })).toEqual({ zuschuesseKvPv: 5072 })
+      expect(await service.setSubsidies(USER_ID, 2024, { zuschussKv: null })).toEqual({ zuschuesseKvPv: null })
+    })
+
+    it('keeps the health part when Zeile 24c changes afterwards', async () => {
+      await service.setLines(USER_ID, 2024, { zuschussPv: 310 })
+      await service.setSubsidies(USER_ID, 2024, { zuschussKv: 4762 })
+      await service.setLines(USER_ID, 2024, { zuschussPv: 400 })
+      expect(await service.getSubsidies(USER_ID, 2024)).toEqual({ zuschuesseKvPv: 5162 })
+      expect((await service.getLines(USER_ID, 2024)).zuschussKv).toBe(4762)
+    })
+
+    it('a health part of 0 answers Zeile 24 without a care part', async () => {
+      expect(await service.setSubsidies(USER_ID, 2024, { zuschussKv: 0 })).toEqual({ zuschuesseKvPv: 0 })
+      expect(await service.setSubsidies(USER_ID, 2024, { zuschussKv: -1 }).catch((e: Error) => e.message)).toMatch(/whole-euro/)
+    })
+
     it('rejects negative or fractional amounts', async () => {
       await expect(service.setSubsidies(USER_ID, 2024, { zuschuesseKvPv: -1 })).rejects.toThrow(/whole-euro/)
       await expect(service.setSubsidies(USER_ID, 2024, { zuschuesseKvPv: 1.5 })).rejects.toThrow(/whole-euro/)

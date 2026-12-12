@@ -1746,7 +1746,9 @@
     "felder": {
       "bruttoarbeitslohn": "Gross pay (line 3)",
       "lohnsteuer": "Withheld income tax (line 4)",
-      "sozialversicherung": "Employee social-insurance share (sum of lines 23, 25, 26 and 27)"
+      "sozialversicherung": "Employee social-insurance share (sum of lines 23, 25, 26 and 27)",
+      "sozialversicherungHinweis": "Or enter lines 23, 25, 26 and 27 one by one below: the app then forms the sum itself.",
+      "sozialversicherungBerechnet": "{{betrag}}, formed by the app from lines 23, 25, 26 and 27 below"
     },
     "kirchensteuer": {
       "heading": "Church tax",
@@ -1758,8 +1760,9 @@
     },
     "zuschuesse": {
       "heading": "Employer subsidies",
-      "help": "If your employer pays a tax-free subsidy to your health or care insurance, it is on line 24 (a to c). Enter the total, otherwise leave the field empty. You can only deduct what you bore yourself.",
-      "zeile24": "Tax-free subsidies to health and care insurance (line 24 a–c, together)",
+      "help": "If your employer pays a tax-free subsidy to your health or care insurance, it is in line 24. Enter the health insurance subsidy here (24a statutory or 24b private) and the care insurance part (24c) with the social security lines; the app adds them up. Without a subsidy, leave the field empty. You can only deduct what you bore yourself.",
+      "summe": "Line 24 in total, with 24c: {{betrag}}",
+      "zeile24": "Line 24a or 24b: tax-free subsidy to health insurance",
       "offen": "Line 25 or 26 is filled in: please enter line 24 (0 is fine). Until then the social security counts as incomplete.",
       "loading": "Loading subsidies …",
       "loadError": "The subsidies couldn't be loaded."
@@ -1772,7 +1775,7 @@
       "kvArbeitnehmer": "Health insurance, employee contribution (line 25)",
       "pvArbeitnehmer": "Care insurance, employee contribution (line 26)",
       "avArbeitnehmer": "Unemployment insurance, employee contribution (line 27)",
-      "zuschussPv": "Line 24c: of which care insurance",
+      "zuschussPv": "Line 24c: tax-free subsidy to care insurance",
       "solidaritaetszuschlag": "Solidarity surcharge withheld (line 5, euros with cents)",
       "summe": "Sum of employee shares: {{betrag}} €",
       "summeHinweis": "calculated by the app (lines 23, 25, 26, 27)",
