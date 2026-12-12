@@ -199,7 +199,7 @@ export class LstbService {
       if (soli !== null && (!Number.isFinite(soli) || soli < 0)) throw new InvalidInputError('FIELD_VALUE_INVALID', '"solidaritaetszuschlag" requires a non-negative amount or null.')
       patch.solidaritaetszuschlag = soli === null ? null : String(Math.round(soli * 100) / 100)
     }
-    return linesDtoFrom(await storeLstbLines(this.repository, userId, taxYear, patch))
+    return linesDtoFrom(await storeLstbLines(this.repository, userId, taxYear, patch, 'mask'))
   }
 
   /** The further lines of a scanned LStB, written with the three values (`applyScannedLstbLines`). */
@@ -346,7 +346,7 @@ export async function applyScannedLstbLines(
     patch.solidaritaetszuschlag = String(total('solidaritaetszuschlag', Math.round(soli * 100) / 100))
     written.push('solidaritaetszuschlag')
   }
-  if (Object.keys(patch).length > 0) await storeLstbLines(repository, userId, taxYear, patch)
+  if (Object.keys(patch).length > 0) await storeLstbLines(repository, userId, taxYear, patch, 'certificate')
 
   const church = { kirchensteuer: scanned.lines.kirchensteuer, kirchensteuerEhegatte: scanned.lines.kirchensteuerEhegatte }
   if (church.kirchensteuer !== undefined || church.kirchensteuerEhegatte !== undefined) {
