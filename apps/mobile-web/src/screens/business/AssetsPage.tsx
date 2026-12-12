@@ -91,6 +91,9 @@ export function AssetsPage({ taxYear, person, business = 1, onBack }: BusinessPa
   }
   const rows = query.data.data.register.rows
   const records = query.data.data.records
+  // The book of the year before holds its profit (§ 7g Abs. 6 Nr. 1 EStG), the purchase's booking its input VAT (§ 15a UStG).
+  const priorYearProfitEur = query.data.data.priorYearProfitEur ?? null
+  const germanEuros = (euros: number) => euros.toFixed(2).replace('.', ',')
   const totalBook = rows.reduce((sum, r) => sum + r.closingBookValue, 0)
 
   /** One write at a time (NC-03): a double tap creates one asset, books the AfA once. */
@@ -222,6 +225,10 @@ export function AssetsPage({ taxYear, person, business = 1, onBack }: BusinessPa
                 <Note>{tr('business.anlagen.berichtigungHinweis')}</Note>
                 <Feld label={tr('business.anlagen.vorsteuer')}>
                   <Input type="numeric" mono value={correction.vat} onChange={(vat) => setCorrection((c) => ({ ...c, vat }))} placeholder="0,00" accessibilityLabel={tr('business.anlagen.vorsteuer')} testID="anlage-15a-vorsteuer" />
+                  {(() => {
+                    const bought = records.find((r) => r.id === row.id)?.acquisitionInputVatCents
+                    return bought != null && correction.vat === germanEuros(bought / 100) ? <Note testID="anlage-15a-vorsteuer-buch">{tr('business.anlagen.vorsteuerAusBuch')}</Note> : null
+                  })()}
                 </Feld>
                 <Feld label={tr('business.anlagen.anteilUrspruenglich')}>
                   <Input type="numeric" mono value={correction.original} onChange={(original) => setCorrection((c) => ({ ...c, original }))} placeholder="100" accessibilityLabel={tr('business.anlagen.anteilUrspruenglich')} testID="anlage-15a-ursprung" />
@@ -234,7 +241,15 @@ export function AssetsPage({ taxYear, person, business = 1, onBack }: BusinessPa
                 </Button>
               </View>
             ) : (
-              <Button variant="ghost" onPress={() => setCorrecting(row.id)} testID={`anlage-15a-${row.id}`}>
+              <Button
+                variant="ghost"
+                onPress={() => {
+                  setCorrecting(row.id)
+                  const bought = records.find((r) => r.id === row.id)?.acquisitionInputVatCents
+                  if (bought != null) setCorrection((c) => (c.vat === '' ? { ...c, vat: germanEuros(bought / 100) } : c))
+                }}
+                testID={`anlage-15a-${row.id}`}
+              >
                 {tr('business.anlagen.berichtigung')}
               </Button>
             )}
@@ -288,11 +303,27 @@ export function AssetsPage({ taxYear, person, business = 1, onBack }: BusinessPa
           {form.method === 'linear' || form.method === 'degressive' ? (
             <View>
               <Feld label={tr('business.anlagen.sonderAfa')}>
-                <Input type="numeric" mono value={form.special} onChange={(special) => setForm((f) => ({ ...f, special }))} placeholder="0,00" accessibilityLabel={tr('business.anlagen.sonderAfa')} testID="anlage-sonder-afa" />
+                <Input
+                  type="numeric"
+                  mono
+                  value={form.special}
+                  onChange={(special) =>
+                    setForm((f) => ({
+                      ...f,
+                      special,
+                      // Bought this year: the profit of the year before is the one the book of last year holds.
+                      priorProfit: f.priorProfit === '' && priorYearProfitEur !== null && (germanDateToIso(f.date) ?? '').startsWith(String(taxYear)) ? germanEuros(priorYearProfitEur) : f.priorProfit,
+                    }))
+                  }
+                  placeholder="0,00"
+                  accessibilityLabel={tr('business.anlagen.sonderAfa')}
+                  testID="anlage-sonder-afa"
+                />
               </Feld>
               {form.special.trim() !== '' ? (
                 <Feld label={tr('business.anlagen.gewinnVorjahr')}>
                   <Input type="numeric" mono value={form.priorProfit} onChange={(priorProfit) => setForm((f) => ({ ...f, priorProfit }))} placeholder="0,00" accessibilityLabel={tr('business.anlagen.gewinnVorjahr')} testID="anlage-gewinn-vorjahr" />
+                  {priorYearProfitEur !== null && form.priorProfit === germanEuros(priorYearProfitEur) ? <Note testID="anlage-gewinn-vorjahr-buch">{tr('business.anlagen.gewinnVorjahrAusBuch', { jahr: taxYear - 1 })}</Note> : null}
                 </Feld>
               ) : null}
             </View>

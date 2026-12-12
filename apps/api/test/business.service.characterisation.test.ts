@@ -256,7 +256,7 @@ describe('BusinessService, methods without a direct test (characterisation)', ()
           "carryForwardDeductedEur": 0,
           "gdeAfterLossesEur": 0,
           "newLossEur": 50000,
-          "remainingCarryForwardEur": 53000,
+          "remainingCarryForwardEur": 33000,
         },
       }
     `)

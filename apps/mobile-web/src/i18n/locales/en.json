@@ -5020,6 +5020,8 @@
       },
       "sonderAfa": "Special depreciation § 7g in the acquisition year (€, optional)",
       "gewinnVorjahr": "Profit of the business year before the acquisition (€, at most 200,000 €)",
+      "gewinnVorjahrAusBuch": "Profit of {{jahr}} taken from your book.",
+      "vorsteuerAusBuch": "Taken from the purchase booking.",
       "berichtigung": "Correct input VAT (§ 15a)",
       "berichtigungHinweis": "If the share for which you may deduct input VAT changes within five years (buildings: ten), the deduction is corrected each year in part. A move into or out of the small business rule counts too. Up to 1,000 € of input VAT there is no correction.",
       "vorsteuer": "Input VAT on the acquisition cost (€)",
@@ -5061,6 +5063,7 @@
       "berichtigung15aVa": "already in the prepayment return (above 6,000 € or a sale, § 44 Abs. 3 UStDV)"
     },
     "gewst": {
+      "ausDemBuch": "Taken from the book: {{posten}}.",
       "entfaellt": "As a freelancer you pay no trade tax.",
       "offen": "Cannot be calculated yet.",
       "hebesatzFehlt": "Your municipality's multiplier is missing.",
@@ -5079,6 +5082,7 @@
       "fehlbetragRest": "Loss not yet used: {{betrag}}"
     },
     "verluste": {
+      "vorjahrUebernehmen": "Take the carry-forward of the year before ({{betrag}}), check it against the notice",
       "gewinn": "Profit from the business",
       "vortragGenutzt": "Loss carry-forward used",
       "neuerVerlust": "New loss",
@@ -5205,6 +5209,8 @@
       "keine": "None"
     },
     "gewerbedaten": {
+      "ausDemBuch": "From the book: {{betrag}}. Leave the field empty and the app uses this amount.",
+      "vorjahrUebernehmen": "Take the shortfall of the year before ({{betrag}}), check it against the notice",
       "finanzierung": "Financing parts (§ 8 no. 1)",
       "ungueltig": "At least one amount is not a number.",
       "gespeichert": "Saved.",
@@ -5257,6 +5263,8 @@
     },
     "kfz": {
       "hinweis": "If you also use a business vehicle privately, the private share is a withdrawal. The app computes it and books it on 31 Dec if you want.",
+      "ausDemBuch": "Costs, depreciation and the acquisition date are already in the book and the asset register and have been filled in. Change them if something does not belong to this car.",
+      "mehrereFahrzeuge": "The asset register holds more than one car. The vehicle accounts do not separate them, so enter this car’s costs yourself.",
       "fahrzeug": "Vehicle",
       "methode": "How is the private use determined?",
       "wege": "Trips between home and business",

@@ -103,6 +103,9 @@ export class BusinessService {
   bookDepreciation(...args: Parameters<AssetService['bookDepreciation']>) {
     return this.fixedAssets.bookDepreciation(...args)
   }
+  companyCarBookFacts(...args: Parameters<AssetService['companyCarBookFacts']>) {
+    return this.fixedAssets.companyCarBookFacts(...args)
+  }
   companyCar(...args: Parameters<AssetService['companyCar']>) {
     return this.fixedAssets.companyCar(...args)
   }

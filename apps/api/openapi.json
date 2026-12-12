@@ -4718,6 +4718,82 @@
         "x-destructive": true
       }
     },
+    "/v1/steuerjahre/{jahr}/selbststaendig/firmenwagen/buchwerte": {
+      "get": {
+        "operationId": "BusinessController_companyCarBookFacts",
+        "parameters": [
+          {
+            "name": "betrieb",
+            "required": false,
+            "in": "query",
+            "description": "Which business of the person, from 1 (default); ADR-0101 §22.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "person",
+            "required": false,
+            "in": "query",
+            "description": "Whose business: A (default) or B of a joint return.",
+            "schema": {
+              "enum": [
+                "A",
+                "B"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2025,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The car’s costs, leasing and AfA as the book and the asset register hold them, for the Fahrtenbuch fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyCarBookFactsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body fails validation (`fields`) or a business rule (`code`, German `message`), e.g. BOOKING_UNBALANCED, LEDGER_PERIOD_LOCKED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "403": {
+            "description": "SELF_EMPLOYMENT_DISABLED (switch off) or SELF_EMPLOYMENT_NOT_DECLARED (no self-employment in the interview).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "selbststaendig"
+        ]
+      }
+    },
     "/v1/steuerjahre/{jahr}/selbststaendig/firmenwagen": {
       "post": {
         "operationId": "BusinessController_companyCar",
@@ -16660,6 +16736,11 @@
             "type": "string",
             "nullable": true,
             "description": "JSON: { inputVatCents, originalShare, shareByYear, disposalShare? } (§ 15a UStG)."
+          },
+          "acquisitionInputVatCents": {
+            "type": "number",
+            "description": "In the register list: the input VAT of the purchase as its booking holds it; null without exactly one fitting entry.",
+            "nullable": true
           }
         },
         "required": [
@@ -16690,11 +16771,17 @@
             "items": {
               "$ref": "#/components/schemas/FixedAssetDto"
             }
+          },
+          "priorYearProfitEur": {
+            "type": "number",
+            "description": "The profit of the year before from its book (§ 7g Abs. 6 Nr. 1 EStG); null without that book.",
+            "nullable": true
           }
         },
         "required": [
           "register",
-          "records"
+          "records",
+          "priorYearProfitEur"
         ]
       },
       "BuildingFactsDto": {
@@ -17301,6 +17388,52 @@
           "integrity",
           "euer",
           "bilanz"
+        ]
+      },
+      "CompanyCarBookFactsDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "buch",
+              "mehrereFahrzeuge"
+            ],
+            "description": "mehrereFahrzeuge: the register holds more than one Personenwagen, the Kfz accounts mix them."
+          },
+          "totalCostsEur": {
+            "type": "number",
+            "description": "The car’s own costs with its AfA (R 8.1 Abs. 9 Nr. 2 LStR).",
+            "nullable": true
+          },
+          "depreciationEur": {
+            "type": "number",
+            "description": "The AfA of the one Personenwagen; null without one (a leased car).",
+            "nullable": true
+          },
+          "leasingEur": {
+            "type": "number",
+            "description": "Euros.",
+            "nullable": true
+          },
+          "costsWithInputVatEur": {
+            "type": "number",
+            "description": "The costs with input VAT (§ 3 Abs. 9a Nr. 1 UStG).",
+            "nullable": true
+          },
+          "acquired": {
+            "type": "string",
+            "nullable": true,
+            "description": "Acquisition date of the one Personenwagen in the register."
+          }
+        },
+        "required": [
+          "kind",
+          "totalCostsEur",
+          "depreciationEur",
+          "leasingEur",
+          "costsWithInputVatEur",
+          "acquired"
         ]
       },
       "CarCommuteDto": {
@@ -18348,6 +18481,28 @@
           "note"
         ]
       },
+      "BookFinancingDto": {
+        "type": "object",
+        "properties": {
+          "debtChargesEur": {
+            "type": "number",
+            "description": "Interest booked as expense (§ 8 Nr. 1 Buchst. a GewStG)."
+          },
+          "rentMovableEur": {
+            "type": "number",
+            "description": "Rent and leasing of movable assets, the car leasing included (Buchst. d)."
+          },
+          "rentImmovableEur": {
+            "type": "number",
+            "description": "Rent of the premises, garage and parking space (Buchst. e)."
+          }
+        },
+        "required": [
+          "debtChargesEur",
+          "rentMovableEur",
+          "rentImmovableEur"
+        ]
+      },
       "TradeTaxDto": {
         "type": "object",
         "properties": {
@@ -18392,10 +18547,36 @@
           "reason": {
             "type": "string",
             "description": "status entfaellt: why (German)."
+          },
+          "bookFinancing": {
+            "description": "status berechnet: the financing items as the book holds them, euros.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookFinancingDto"
+              }
+            ]
+          },
+          "fromBook": {
+            "type": "array",
+            "description": "status berechnet: the items the user left open and the computation took from the book.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "debtChargesEur",
+                "rentMovableEur",
+                "rentImmovableEur"
+              ]
+            }
+          },
+          "priorYearLossRemainingEur": {
+            "type": "number",
+            "description": "The Gewerbeverlust the year before left (§ 10a Satz 6 GewStG) as the app computed it; null without a book that year. A suggestion: the Bescheid decides.",
+            "nullable": true
           }
         },
         "required": [
-          "status"
+          "status",
+          "priorYearLossRemainingEur"
         ]
       },
       "MunicipalityDto": {
@@ -18562,6 +18743,11 @@
                 "$ref": "#/components/schemas/CarryBackDto"
               }
             ]
+          },
+          "priorYearCarriedForwardEur": {
+            "type": "number",
+            "description": "The Verlustvortrag the year before ended with as the app computed it; null without a book that year. A suggestion: the Feststellungsbescheid decides.",
+            "nullable": true
           }
         },
         "required": [
@@ -18569,7 +18755,8 @@
           "rules",
           "businessProfitEur",
           "year",
-          "carryBack"
+          "carryBack",
+          "priorYearCarriedForwardEur"
         ]
       },
       "ElsterInstanceDto": {

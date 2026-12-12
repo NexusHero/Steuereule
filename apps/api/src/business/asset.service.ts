@@ -10,6 +10,8 @@ import {
   depreciationDrafts,
   disposalDrafts,
   assetRegister,
+  acquisitionInputVatCents,
+  companyCarBookFacts,
   type BookingDraft,
   type JournalEntry,
 } from '@steuereule/core'
@@ -19,7 +21,7 @@ import { BUSINESS_REPOSITORY, type BusinessRef, type BusinessRepository, type Fi
 import { bankAccountOf, registerAssetOf, vatCorrectionOf } from './business-ledger.js'
 import { BusinessContext } from './business-context.js'
 import { LedgerService } from './ledger.service.js'
-import { ledgerCall } from './business-helpers.js'
+import { ledgerCall, profitOf } from './business-helpers.js'
 import type { BuildingFactsInput, SpecialDepreciationInput, VatCorrectionInput } from './views.js'
 
 /** Fixed assets (ADR-0101 §7): the register, depreciation and disposals booked through the ledger, and the Firmenwagen (§22). */
@@ -36,8 +38,40 @@ export class AssetService {
     await this.context.assertOpen(userId, year)
     const records = await this.repository.listAssets(userId, ref, year)
     const register = assetRegister(records.map((r) => registerAssetOf(r, year)), year)
+    // The books the assets were bought in, for the input VAT of each purchase (§ 15a UStG starts from it).
+    const years = [...new Set([...records.map((r) => Number(r.acquisitionDate.slice(0, 4))), year - 1])]
+    const books = new Map(await Promise.all(years.map(async (y) => [y, await this.repository.loadBook(userId, y, ref)] as const)))
+    const withVat = records.map((r) => {
+      const bought = books.get(Number(r.acquisitionDate.slice(0, 4)))
+      return { ...r, acquisitionInputVatCents: bought ? acquisitionInputVatCents(bought.ledger, r) : null }
+    })
+    // § 7g Abs. 6 Nr. 1 EStG asks the profit of the year before the Sonder-AfA; the app booked it, if it kept that book.
+    const prior = books.get(year - 1)
     await this.audit.append({ userId, action: 'READ', resource: 'selbststaendig' })
-    return { register, records }
+    return { register, records: withVat, priorYearProfitEur: prior ? profitOf(prior.ledger, year - 1) : null }
+  }
+
+  /**
+   * The company car's costs as the book and the register hold them (ADR-0101 §22), for the Fahrtenbuch
+   * fields the user would otherwise add up. The entries the car page booked itself (source `kfz`) stay out.
+   */
+  async companyCarBookFacts(userId: string, year: number, ref: BusinessRef) {
+    await this.context.assertOpen(userId, year)
+    const [{ book, ledger }, records] = await Promise.all([this.context.loaded(userId, year, ref), this.repository.listAssets(userId, ref, year)])
+    const register = assetRegister(records.map((r) => registerAssetOf(r, year)), year).rows
+    const own = new Set([...(book?.sources ?? new Map<number, string>())].filter(([, source]) => source === 'kfz').map(([number]) => number))
+    const facts = companyCarBookFacts({ ledger, year, register, ownEntryNumbers: own })
+    await this.audit.append({ userId, action: 'READ', resource: 'selbststaendig' })
+    if (facts === null) return { kind: 'mehrereFahrzeuge' as const, totalCostsEur: null, depreciationEur: null, leasingEur: null, costsWithInputVatEur: null, acquired: null }
+    const eur = (cents: number) => Math.round(cents) / 100
+    return {
+      kind: 'buch' as const,
+      totalCostsEur: eur(facts.totalCostsCents),
+      depreciationEur: facts.depreciationCents === null ? null : eur(facts.depreciationCents),
+      leasingEur: eur(facts.leasingCents),
+      costsWithInputVatEur: eur(facts.costsWithInputVatCents),
+      acquired: facts.acquired,
+    }
   }
 
   async createAsset(

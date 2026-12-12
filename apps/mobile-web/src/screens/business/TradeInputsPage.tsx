@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Feld, Input } from '@steuereule/ui'
-import type { FinancingComponentsDto, TradeTaxInputsDto } from '@steuereule/api-client'
+import { useBusinessControllerTradeTax, type FinancingComponentsDto, type TradeTaxDto, type TradeTaxInputsDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { BusinessFrame, BusinessQueryState, Note, ProblemNote, Section } from './BusinessFrame'
 import { parseGermanAmount } from '../shared/germanNumber'
 import { useProfileEditor } from './useProfileEditor'
+import { personParams, plainEuro } from './businessKit'
 import type { BusinessPageProps } from './BusinessScreen'
 
 const FINANCING = ['debtChargesEur', 'annuitiesEur', 'silentPartnerSharesEur', 'rentMovableEur', 'rentMovableLowEmissionEur', 'rentImmovableEur', 'licencesEur'] as const satisfies readonly (keyof FinancingComponentsDto)[]
@@ -18,6 +19,8 @@ export function TradeInputsPage({ taxYear, person, business = 1, onBack }: Busin
   const [values, setValues] = useState<Readonly<Record<string, string>>>({})
   const [invalid, setInvalid] = useState(false)
   const [saved, setSaved] = useState(false)
+  // What the book holds and the year before left (ADR-0101 §22): shown beside the fields, taken where they stay empty.
+  const trade = useBusinessControllerTradeTax(taxYear, personParams(person, business)).data?.data as TradeTaxDto | undefined
 
   if (query.isPending || profile === null || loadProblem !== null) {
     return (
@@ -61,11 +64,25 @@ export function TradeInputsPage({ taxYear, person, business = 1, onBack }: Busin
     setSaved(await save({ tradeTaxInputs: next }))
   }
 
-  const field = (key: string, current: number | null | undefined) => (
-    <Feld key={key} label={tr(`business.gewerbedaten.feld.${key}`)}>
-      <Input type="numeric" mono value={shown(key, current)} onChange={(v) => setValues((s) => ({ ...s, [key]: v }))} placeholder="0" accessibilityLabel={tr(`business.gewerbedaten.feld.${key}`)} testID={`gewerbedaten-${key}`} />
-    </Feld>
-  )
+  const fromBook = (key: string): number | null => {
+    const value = (trade?.bookFinancing as Record<string, number> | undefined)?.[key]
+    return value !== undefined && value > 0 && stored.financing?.[key as keyof FinancingComponentsDto] === undefined && values[key] === undefined ? value : null
+  }
+  const priorLoss = trade?.priorYearLossRemainingEur ?? null
+  const field = (key: string, current: number | null | undefined) => {
+    const book = fromBook(key)
+    return (
+      <Feld key={key} label={tr(`business.gewerbedaten.feld.${key}`)}>
+        <Input type="numeric" mono value={shown(key, current)} onChange={(v) => setValues((s) => ({ ...s, [key]: v }))} placeholder={book === null ? '0' : String(book)} accessibilityLabel={tr(`business.gewerbedaten.feld.${key}`)} testID={`gewerbedaten-${key}`} />
+        {book !== null ? <Note testID={`gewerbedaten-${key}-buch`}>{tr('business.gewerbedaten.ausDemBuch', { betrag: plainEuro(book) })}</Note> : null}
+        {key === 'lossCarriedForwardEur' && priorLoss !== null && priorLoss > 0 && current == null && values[key] === undefined ? (
+          <Button variant="ghost" onPress={() => setValues((s) => ({ ...s, [key]: String(priorLoss).replace('.', ',') }))} testID="gewerbedaten-vorjahr-uebernehmen">
+            {tr('business.gewerbedaten.vorjahrUebernehmen', { betrag: plainEuro(priorLoss) })}
+          </Button>
+        ) : null}
+      </Feld>
+    )
+  }
   return (
     <BusinessFrame title={tr('business.seite.gewerbedaten')} onBack={onBack} testID="gewerbedaten-seite">
       <ProblemNote problem={problem} testID="business-speichern-fehler" />

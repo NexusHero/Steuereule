@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Feld, Input, useTheme } from '@steuereule/ui'
-import { useBusinessControllerBookCompanyCar, useBusinessControllerCompanyCar, type CompanyCarInputDto, type CompanyCarResultDto } from '@steuereule/api-client'
+import { useBusinessControllerBookCompanyCar, useBusinessControllerCompanyCar, useBusinessControllerCompanyCarBookFacts, type CompanyCarBookFactsDto, type CompanyCarInputDto, type CompanyCarResultDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { BusinessFrame, Figure, Note, ProblemNote, Section } from './BusinessFrame'
 import { Choice } from './Choice'
@@ -43,6 +43,21 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
   const [invalid, setInvalid] = useState(false)
   const [booked, setBooked] = useState(false)
   const flight = useSingleFlight()
+  // The book and the register already hold the car's costs (ADR-0101 §22): they fill the fields still empty.
+  const bookFacts = useBusinessControllerCompanyCarBookFacts(taxYear, params).data?.data as CompanyCarBookFactsDto | undefined
+  const [filledFromBook, setFilledFromBook] = useState(false)
+  useEffect(() => {
+    if (bookFacts?.kind !== 'buch') return
+    const known: Record<string, string> = {}
+    for (const key of ['totalCostsEur', 'depreciationEur', 'leasingEur', 'costsWithInputVatEur'] as const) {
+      const value = bookFacts[key]
+      if (value !== null && value > 0) known[key] = String(Math.round(value))
+    }
+    if (bookFacts.acquired !== null) known.acquired = bookFacts.acquired
+    if (Object.keys(known).length === 0) return
+    setValues((current) => ({ ...current, ...Object.fromEntries(Object.entries(known).filter(([key]) => (current[key] ?? '').trim() === '')) }))
+    setFilledFromBook(true)
+  }, [bookFacts])
 
   function input(): CompanyCarInputDto | null {
     const n = (key: string) => whole(values[key])
@@ -117,6 +132,8 @@ export function CompanyCarPage({ taxYear, person, business = 1, onBack }: Busine
   return (
     <BusinessFrame title={tr('business.seite.firmenwagen')} onBack={onBack} testID="firmenwagen-seite">
       <Note>{tr('business.kfz.hinweis')}</Note>
+      {filledFromBook ? <Note testID="kfz-aus-dem-buch">{tr('business.kfz.ausDemBuch')}</Note> : null}
+      {bookFacts?.kind === 'mehrereFahrzeuge' ? <Note tone="warn" testID="kfz-mehrere-fahrzeuge">{tr('business.kfz.mehrereFahrzeuge')}</Note> : null}
       <Section title={tr('business.kfz.fahrzeug')}>
         <View style={row}>
           {DRIVES.map((d) => (

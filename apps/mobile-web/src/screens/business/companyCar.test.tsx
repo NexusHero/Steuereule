@@ -78,4 +78,34 @@ describe('the company car', () => {
     fireEvent.click(screen.getByTestId('kfz-berechnen'))
     expect(await screen.findByTestId('kfz-nicht-zulaessig')).toBeTruthy()
   })
+
+  it('fills the Fahrtenbuch fields from the Kfz accounts and the asset register, and keeps what the user typed', async () => {
+    useBusinessDefaults()
+    const sent: unknown[] = []
+    server.use(
+      http.get(`${BASE_URL}/firmenwagen/buchwerte`, () => HttpResponse.json({ kind: 'buch', totalCostsEur: 8_400, depreciationEur: 6_000, leasingEur: 500, costsWithInputVatEur: 1_500, acquired: '2025-01-02' })),
+      http.post(`${BASE_URL}/firmenwagen`, async ({ request }) => {
+        sent.push(await request.json())
+        return HttpResponse.json({ kind: 'offen', method: 'fahrtenbuch' })
+      }),
+    )
+    renderBusiness('firmenwagen')
+    fireEvent.click(await screen.findByTestId('kfz-methode-fahrtenbuch'))
+    await waitFor(() => expect((screen.getByTestId('kfz-totalCostsEur') as HTMLInputElement).value).toBe('8400'))
+    expect((screen.getByTestId('kfz-depreciationEur') as HTMLInputElement).value).toBe('6000')
+    expect((screen.getByTestId('kfz-acquired') as HTMLInputElement).value).toBe('2025-01-02')
+    expect(screen.getByTestId('kfz-aus-dem-buch').textContent).toContain('Buch')
+    fireEvent.change(screen.getByTestId('kfz-leasingEur'), { target: { value: '450' } })
+    fireEvent.change(screen.getByTestId('kfz-listPriceGrossEur'), { target: { value: '40000' } })
+    fireEvent.click(screen.getByTestId('kfz-berechnen'))
+    await waitFor(() => expect(sent[0]).toMatchObject({ totalCostsEur: 8_400, depreciationEur: 6_000, leasingEur: 450, costsWithInputVatEur: 1_500, acquired: '2025-01-02' }))
+  })
+
+  it('says the costs need splitting when the register holds two cars', async () => {
+    useBusinessDefaults()
+    server.use(http.get(`${BASE_URL}/firmenwagen/buchwerte`, () => HttpResponse.json({ kind: 'mehrereFahrzeuge', totalCostsEur: null, depreciationEur: null, leasingEur: null, costsWithInputVatEur: null, acquired: null })))
+    renderBusiness('firmenwagen')
+    expect((await screen.findByTestId('kfz-mehrere-fahrzeuge')).textContent).toContain('mehrere')
+    expect((screen.getByTestId('kfz-totalCostsEur') as HTMLInputElement).value).toBe('')
+  })
 })

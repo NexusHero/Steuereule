@@ -54,6 +54,7 @@ import {
   SpecialTariffsDto,
   VatPrepaymentsDto,
   CompanyCarResultDto,
+  CompanyCarBookFactsDto,
   AssetsResponseDto,
   BusinessCataloguesDto,
   BusinessErrorDto,
@@ -342,6 +343,13 @@ export class BusinessController {
   @Errors(409)
   carryForward(@CurrentUser() userId: string, @Param('jahr', ParseTaxYearPipe) year: number, @Query('person') person?: string, @Query('betrieb') business?: string): Promise<JournalEntryDto> {
     return this.service.carryForward(userId, year, refOf(person, business))
+  }
+
+  @Get(':jahr/selbststaendig/firmenwagen/buchwerte')
+  @RequiresAccount()
+  @ApiOkResponse({ type: CompanyCarBookFactsDto, description: 'The car’s costs, leasing and AfA as the book and the asset register hold them, for the Fahrtenbuch fields.' })
+  companyCarBookFacts(@CurrentUser() userId: string, @Param('jahr', ParseTaxYearPipe) year: number, @Query('person') person?: string, @Query('betrieb') business?: string): Promise<CompanyCarBookFactsDto> {
+    return this.service.companyCarBookFacts(userId, year, refOf(person, business))
   }
 
   @Post(':jahr/selbststaendig/firmenwagen')
