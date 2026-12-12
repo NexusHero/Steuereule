@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Feld, HerkunftsChip, Input, useTheme, useBreakpoint, type UiTheme } from '@steuereule/ui'
 import {
+  useLstbControllerGetLines,
   useLstbControllerGetLstb,
   useLstbControllerSetField,
   getLstbControllerGetLstbQueryKey,
@@ -12,6 +13,7 @@ import {
   type LstbFieldDto,
   type LstbResponseDto,
 } from '@steuereule/api-client'
+import { formatEuro } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { formatCalculation } from '../../lib/lstb/formatCalculation'
 import { runningTaxYear } from '../../config/taxYear'
@@ -52,6 +54,8 @@ export function LstbScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear
   const queryClient = useQueryClient()
 
   const query = useLstbControllerGetLstb(taxYear, params)
+  // Once Zeilen 23, 25, 26 and 27 are all recorded the server keeps their sum: the field shows it, nobody types it.
+  const summedSocialSecurity = useLstbControllerGetLines(taxYear, params).data?.data.sozialversicherung ?? null
   const setField = useLstbControllerSetField()
   const scan = useLstbScan({ taxYear, person: expectedPerson })
   const stagedScan = scan.stagedScan
@@ -88,6 +92,15 @@ export function LstbScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear
 
       {FIELDS.map((field) => {
         const draft = stagedScan?.fields[field.id] ?? null
+        if (field.id === 'sozialversicherung' && draft === null && summedSocialSecurity !== null) {
+          return (
+            <Feld key={field.id} label={tr(field.labelKey)}>
+              <Text style={styles.help} testID="lstb-sozialversicherung-berechnet">
+                {tr('lstb.felder.sozialversicherungBerechnet', { betrag: formatEuro(summedSocialSecurity) })}
+              </Text>
+            </Feld>
+          )
+        }
         return (
           <LstbFieldEditor
             key={field.id}
@@ -101,6 +114,7 @@ export function LstbScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear
             onStagedConfirm={() => scan.confirmField(field.id)}
             onRecorded={(value) => send(field.id, { kind: 'erfasst', value })}
             onUnclear={() => send(field.id, { kind: 'unklar' })}
+            {...(field.id === 'sozialversicherung' && draft === null ? { hint: tr('lstb.felder.sozialversicherungHinweis') } : {})}
           />
         )
       })}
@@ -134,7 +148,9 @@ function LstbFieldEditor({
   onStagedConfirm,
   onRecorded,
   onUnclear,
+  hint,
 }: {
+  readonly hint?: string
   readonly fieldId: FieldId
   readonly label: string
   readonly state: LstbFieldDto
@@ -234,6 +250,11 @@ function LstbFieldEditor({
           </Pressable>
         )}
       </View>
+      {hint !== undefined ? (
+        <Text style={s.help} testID={`${testID ?? fieldId}-hinweis`}>
+          {hint}
+        </Text>
+      ) : null}
     </Feld>
   )
 }

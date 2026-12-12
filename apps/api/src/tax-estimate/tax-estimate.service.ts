@@ -59,6 +59,8 @@ import {
   getTaxYearParameters,
   isSupportedIncomeTaxYear,
   effectivePublicHolidays,
+  deserializeRentalRepairs,
+  immediatelyDeductibleRepairsEur,
 } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { PERSON_B_CONSENT_MISSING } from '../common/partner-consent-missing.js'
@@ -769,13 +771,21 @@ function rentalSurplus(o: {
   umlagen?: string | null
   schuldzinsen?: string | null
   anschaffungsdatum?: string | null
+  erhaltungsaufwand?: string | null
 }, taxYear: number): RentalSurplus {
   const euros = (field: 'mieteinnahmen' | 'werbungskosten' | 'anschaffungskosten' | 'umlagen' | 'schuldzinsen') => storedWholeEuros(o[field], `vermietung.${field}`)
+  // The repair invoices of the year are deducted beside the ongoing costs, unless they go into the AfA (§ 6 Abs. 1 Nr. 1a EStG).
+  const repairs = immediatelyDeductibleRepairsEur({
+    repairs: deserializeRentalRepairs(o.erhaltungsaufwand),
+    acquiredOn: o.anschaffungsdatum ?? null,
+    buildingCostEur: euros('anschaffungskosten'),
+    taxYear,
+  })
   return rentalSurplusEur({
     taxYear,
     rentEur: euros('mieteinnahmen'),
     apportionedCostsEur: euros('umlagen'),
-    workExpensesEur: euros('werbungskosten'),
+    workExpensesEur: euros('werbungskosten') + repairs,
     debtInterestEur: euros('schuldzinsen'),
     buildingCostEur: euros('anschaffungskosten'),
     completionYear: o.baujahr && /^\d+$/.test(o.baujahr) ? Number(o.baujahr) : null,

@@ -1017,6 +1017,7 @@
       "anlV_kz21": "Code 21 (Annex V)",
       "anlV_kz30": "Code 30 (Annex V)",
       "anlV_kz33": "Code 33 (Annex V)",
+      "anlV_kz36": "Code 36 (Annex V)",
       "anlV_kz49": "Code 49 (Annex V)",
       "anlV_lfdNr": "Serial number (Annex V)",
       "anlV_name": "Surname (Annex V)",
@@ -1746,7 +1747,9 @@
     "felder": {
       "bruttoarbeitslohn": "Gross pay (line 3)",
       "lohnsteuer": "Withheld income tax (line 4)",
-      "sozialversicherung": "Employee social-insurance share (sum of lines 23, 25, 26 and 27)"
+      "sozialversicherung": "Employee social-insurance share (sum of lines 23, 25, 26 and 27)",
+      "sozialversicherungHinweis": "Or enter lines 23, 25, 26 and 27 one by one below: the app then forms the sum itself.",
+      "sozialversicherungBerechnet": "{{betrag}}, formed by the app from lines 23, 25, 26 and 27 below"
     },
     "kirchensteuer": {
       "heading": "Church tax",
@@ -1758,8 +1761,9 @@
     },
     "zuschuesse": {
       "heading": "Employer subsidies",
-      "help": "If your employer pays a tax-free subsidy to your health or care insurance, it is on line 24 (a to c). Enter the total, otherwise leave the field empty. You can only deduct what you bore yourself.",
-      "zeile24": "Tax-free subsidies to health and care insurance (line 24 a–c, together)",
+      "help": "If your employer pays a tax-free subsidy to your health or care insurance, it is in line 24. Enter the health insurance subsidy here (24a statutory or 24b private) and the care insurance part (24c) with the social security lines; the app adds them up. Without a subsidy, leave the field empty. You can only deduct what you bore yourself.",
+      "summe": "Line 24 in total, with 24c: {{betrag}}",
+      "zeile24": "Line 24a or 24b: tax-free subsidy to health insurance",
       "offen": "Line 25 or 26 is filled in: please enter line 24 (0 is fine). Until then the social security counts as incomplete.",
       "loading": "Loading subsidies …",
       "loadError": "The subsidies couldn't be loaded."
@@ -1772,7 +1776,7 @@
       "kvArbeitnehmer": "Health insurance, employee contribution (line 25)",
       "pvArbeitnehmer": "Care insurance, employee contribution (line 26)",
       "avArbeitnehmer": "Unemployment insurance, employee contribution (line 27)",
-      "zuschussPv": "Line 24c: of which care insurance",
+      "zuschussPv": "Line 24c: tax-free subsidy to care insurance",
       "solidaritaetszuschlag": "Solidarity surcharge withheld (line 5, euros with cents)",
       "summe": "Sum of employee shares: {{betrag}} €",
       "summeHinweis": "calculated by the app (lines 23, 25, 26, 27)",
@@ -1891,7 +1895,9 @@
     "felder": {
       "jahresbetrag": "Annual pension amount",
       "rentenbeginnJahr": "Year the pension started",
-      "alterBeiRentenbeginn": "Age when the pension started"
+      "alterBeiRentenbeginn": "Age when the pension started",
+      "rentenbeginnDatum": "Start of the pension per the insurer’s statement",
+      "alterBerechnet": "Age at pension start: {{alter}} years, worked out from the birth date ({{geburtsdatum}})"
     },
     "feld": {
       "placeholder": "Whole number",
@@ -1979,11 +1985,18 @@
       "verkaufOderMoebliert": "Sale or furnished short-term rental is not computed yet: deadlines and delineation are missing.",
       "unbekannt": "First tell us in the interview whether you rent out property — and whether you sold or rent furnished short-term."
     },
+    "rechner": {
+      "monatsmiete": "Monthly basic rent (€)",
+      "monate": "Months let in the year",
+      "kaufpreis": "Purchase price with costs (€)",
+      "bodenanteil": "Of which land in percent, per contract or the BMF tool",
+      "ergebnis": "Makes {{betrag}}, taken into the field below"
+    },
     "felder": {
       "mieteinnahmen": "Rental income (annual cold rent)",
       "anschaffungskosten": "Acquisition costs (building share)",
       "baujahr": "Year of construction (completion)",
-      "werbungskosten": "Running income-related expenses"
+      "werbungskosten": "Ongoing costs (without the repair invoices below)"
     },
     "feld": {
       "placeholder": "Whole number",
@@ -2165,6 +2178,7 @@
       "steuerklassen": "Which tax classes do you have this year?"
     },
     "hints": {
+      "vorauszahlungen-betrag": "If you have entered the prepayment notice under “Prepayments”, the app takes the sum of its four dates from there.",
       "haushalt-gate": "Only labour, machine, and travel costs count, not materials. Paid by bank transfer, not cash.",
       "steuerklassen": "The tax classes are on your payslips (ELStAM). III/V, V/III and IV/IV with factor make the tax return mandatory (§ 46 (2) no. 3a EStG). “III/V” means: you in III, your partner in V."
     },
@@ -3055,7 +3069,9 @@
         "abgelehnt": "rejected",
         "zurueckgenommen": "withdrawn"
       },
-      "betrag": "How did the refund change? (€, minus = less)"
+      "betrag": "How did the refund change? (€, minus = less)",
+      "neueErstattung": "Refund per the new notice (€, minus = additional payment)",
+      "aenderung": "Change against the first notice: {{betrag}}"
     },
     "done": "Done"
   },
@@ -3189,10 +3205,11 @@
       },
       "wechselkurs": {
         "title": "Exchange rate",
-        "help": "Use the annual average printed on Anlage N-Gre (what most tax advisers do), or the official monthly rate from the BMF table “Umsatzsteuer-Umrechnungskurse” (bundesfinanzministerium.de). A different, actual rate needs a receipt.",
+        "help": "Take the annual average printed on Anlage N-Gre (what most tax advisers do), or pick a month: the app then fills in the official monthly rate of the Federal Ministry of Finance, already turned into euros per franc. A different, actual rate needs a receipt.",
         "monat": "Period",
         "jahresdurchschnitt": "Annual average",
         "jahresdurchschnittHinweis": "Annual average per Anlage N-Gre {{jahr}}: 100 CHF = {{eur}} €",
+        "amtlichHinweis": "Official BMF monthly rate: 1 € = {{chf}} CHF, so 1 CHF = {{eur}} €",
         "kurs": "Rate (EUR per 1 CHF)",
         "speichern": "Save rate",
         "fehlt": "Please pick a month or the annual average and enter the rate, e.g. 1.07."
@@ -3330,6 +3347,9 @@
       "schweizerZulage": "Swiss child allowance",
       "schweizerZulageAusLohnausweis": "{{betrag}} (from the salary certificate)",
       "schweizerZulagePlaceholder": "e.g. 2748",
+      "schweizerZulageChf": "Or in francs (CHF), the app converts",
+      "schweizerZulageChfPlaceholder": "Amount in CHF",
+      "schweizerZulageKurs": "Converted at the {{jahr}} annual average per Anlage N-Gre: 100 CHF = {{eur}} €",
       "kvLabel": "Health insurance you pay for the child (basic cover, € per year, optional)",
       "kv": "Child's health insurance",
       "kvPlaceholder": "e.g. 1080",
@@ -5273,6 +5293,7 @@
         "ja": "More than 50 % business",
         "nein": "50 % or less"
       },
+      "privatanteilBerechnet": "Private share per logbook: {{prozent}} %, worked out from the km",
       "feld": {
         "listPriceGrossEur": "Gross list price with extras (€)",
         "acquired": "Acquired on",
@@ -5285,6 +5306,7 @@
         "leasingEur": "Of which leasing rates (€)",
         "privatePercent": "Private share per logbook (%)",
         "totalKm": "Kilometres driven in the year",
+        "privateKm": "Of which private km per logbook",
         "costsWithInputVatEur": "Costs with input VAT (€)",
         "distanceKm": "Distance home–business (km, one way)",
         "days": "Days with this trip"

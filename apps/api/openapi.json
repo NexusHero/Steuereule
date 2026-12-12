@@ -682,7 +682,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LstbSubsidiesDto"
+                "$ref": "#/components/schemas/SetLstbSubsidiesDto"
               }
             }
           }
@@ -11239,6 +11239,11 @@
             "nullable": true,
             "description": "Zeile 24 a–c zusammen, as stored through `lstb-zuschuesse`."
           },
+          "zuschussKv": {
+            "type": "number",
+            "nullable": true,
+            "description": "Zeile 24a or 24b, the health part: Zeile 24 less 24c; null while Zeile 24 is not answered."
+          },
           "sozialversicherung": {
             "type": "number",
             "nullable": true,
@@ -11258,6 +11263,7 @@
           "zuschussPv",
           "solidaritaetszuschlag",
           "zuschuesseKvPv",
+          "zuschussKv",
           "sozialversicherung",
           "subsidyOpen"
         ]
@@ -11336,6 +11342,23 @@
         "required": [
           "zuschuesseKvPv"
         ]
+      },
+      "SetLstbSubsidiesDto": {
+        "type": "object",
+        "properties": {
+          "zuschuesseKvPv": {
+            "type": "number",
+            "nullable": true,
+            "example": 5072,
+            "description": "Zeile 24 a–c zusammen, ganze Euro; null = nicht eingetragen."
+          },
+          "zuschussKv": {
+            "type": "number",
+            "nullable": true,
+            "example": 4762,
+            "description": "Zeile 24a oder 24b: der Zuschuss zur Krankenversicherung, ganze Euro; die App rechnet Zeile 24c dazu. null = nicht eingetragen."
+          }
+        }
       },
       "LinkPersonBDto": {
         "type": "object",

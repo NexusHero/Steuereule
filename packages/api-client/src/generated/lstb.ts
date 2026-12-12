@@ -43,7 +43,8 @@ import type {
   LstbLinesResponseDto,
   LstbResponseDto,
   LstbScanControllerConfirmScanParams,
-  LstbSubsidiesDto
+  LstbSubsidiesDto,
+  SetLstbSubsidiesDto
 } from './lstb.schemas';
 
 import { httpClient } from '../http-client';
@@ -1229,7 +1230,7 @@ export const getLstbControllerSetSubsidiesUrl = (jahr: number,
 }
 
 export const lstbControllerSetSubsidies = async (jahr: number,
-    lstbSubsidiesDto: LstbSubsidiesDto,
+    setLstbSubsidiesDto: SetLstbSubsidiesDto,
     params?: LstbControllerSetSubsidiesParams, options?: Parameters<typeof httpClient>[1]): Promise<lstbControllerSetSubsidiesResponseSuccess> => {
 
   return httpClient<lstbControllerSetSubsidiesResponseSuccess>(getLstbControllerSetSubsidiesUrl(jahr,params),
@@ -1237,7 +1238,7 @@ export const lstbControllerSetSubsidies = async (jahr: number,
     ...options,
     method: 'PUT',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(lstbSubsidiesDto)
+    body: JSON.stringify(setLstbSubsidiesDto)
   }
 );}
 
@@ -1275,9 +1276,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type LstbControllerSetSubsidiesMutationResult = NonNullable<Awaited<ReturnType<typeof lstbControllerSetSubsidies>>>
-    export type LstbControllerSetSubsidiesMutationBody = LstbSubsidiesDto
+    export type LstbControllerSetSubsidiesMutationBody = SetLstbSubsidiesDto
     export type LstbControllerSetSubsidiesMutationError = void
-    export type LstbControllerSetSubsidiesMutationVariables = {jahr: number;data: LstbSubsidiesDto;params?: LstbControllerSetSubsidiesParams}
+    export type LstbControllerSetSubsidiesMutationVariables = {jahr: number;data: SetLstbSubsidiesDto;params?: LstbControllerSetSubsidiesParams}
 
     export const useLstbControllerSetSubsidies = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lstbControllerSetSubsidies>>, TError,LstbControllerSetSubsidiesMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}

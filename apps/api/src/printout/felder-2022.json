@@ -2093,6 +2093,18 @@
       }
     },
     {
+      "id": "anlV.kz36",
+      "formular": "anlage-v",
+      "seite": 2,
+      "art": "euro",
+      "kasten": {
+        "x": 402.3,
+        "y": 435.4,
+        "breite": 115.9,
+        "hoehe": 15.7
+      }
+    },
+    {
       "id": "anlV.z80Betrag",
       "formular": "anlage-v",
       "seite": 2,

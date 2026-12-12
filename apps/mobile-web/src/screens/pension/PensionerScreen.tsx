@@ -1,17 +1,20 @@
+import { useState } from 'react'
 import { ScrollView, View, Text, Pressable, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
-import { Button, inkOnFunke, useTheme, useBreakpoint, type UiTheme, controlLine } from '@steuereule/ui'
+import { Button, DateInput, Feld, germanDateToIso, inkOnFunke, isoDateToGerman, useTheme, useBreakpoint, type UiTheme, controlLine } from '@steuereule/ui'
 import {
   getCockpitControllerGetCockpitSummaryQueryKey,
   getPensionControllerGetQueryKey,
   getTaxEstimateControllerGetQueryKey,
+  useLinkControllerGet,
+  useMasterDataControllerRead,
   usePensionControllerGet,
   usePensionControllerSetField,
   usePensionControllerSetPensionKind,
   type PensionFieldDto,
 } from '@steuereule/api-client'
-import { PENSION_TYPES, type PensionType } from '@steuereule/core'
+import { PENSION_TYPES, ageOn, type PensionType } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { UnclearableNumberField } from '../shared/UnclearableNumberField'
 import { screenHeaderStyles } from '../shared/screenStyles'
@@ -46,6 +49,14 @@ export function PensionerScreen({ onDone = () => {}, onBack, taxYear = runningTa
   const setField = usePensionControllerSetField()
   const { track, flushThen, saveFailed, saveError, clearSaveError } = usePendingMutations()
   const trackField = useTrackField(track, clearSaveError)
+  // The birth date of whoever draws the pension: the user's master data, or the partner's from the link.
+  const ownMasterData = useMasterDataControllerRead({ query: { enabled: partnerName === undefined } })
+  const link = useLinkControllerGet(taxYear, { query: { enabled: partnerName !== undefined } })
+  const birthDate = (partnerName === undefined ? ownMasterData.data?.data.geburtsdatum : link.data?.data.personB?.geburtsdatum) ?? null
+  const [startText, setStartText] = useState('')
+  // § 22 Nr. 1 Satz 3 Buchst. a Doppelbuchst. bb EStG: the completed years of life at the start of the pension.
+  const startIso = germanDateToIso(startText)
+  const derivedAge = birthDate === null || startIso === null || startIso < birthDate ? null : ageOn(birthDate, startIso)
 
   if (query.isPending) {
     return <LoadingState bp={bp} label={tr('rente.loading')} />
@@ -110,6 +121,27 @@ export function PensionerScreen({ onDone = () => {}, onBack, taxYear = runningTa
           onRecorded={(value) => send('rentenbeginnJahr', { kind: 'erfasst', value })}
           onUnclear={() => send('rentenbeginnJahr', { kind: 'unklar' })}
         />
+      ) : null}
+      {showsAlter && birthDate !== null ? (
+        <Feld label={tr('rente.felder.rentenbeginnDatum')}>
+          <DateInput
+            value={startText}
+            onChange={setStartText}
+            onBlur={() => {
+              if (derivedAge === null) return
+              if (response.alterBeiRentenbeginn.kind === 'erfasst' && response.alterBeiRentenbeginn.value === derivedAge) return
+              send('alterBeiRentenbeginn', { kind: 'erfasst', value: derivedAge })
+            }}
+            calendarLabel={tr('datum.kalender')}
+            accessibilityLabel={tr('rente.felder.rentenbeginnDatum')}
+            testID="rente-rentenbeginn-datum"
+          />
+          {derivedAge !== null ? (
+            <Text style={styles.help} testID="rente-alter-berechnet">
+              {tr('rente.felder.alterBerechnet', { alter: derivedAge, geburtsdatum: isoDateToGerman(birthDate) })}
+            </Text>
+          ) : null}
+        </Feld>
       ) : null}
       {showsAlter ? (
         <UnclearableNumberField

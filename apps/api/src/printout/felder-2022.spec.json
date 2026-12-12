@@ -181,6 +181,7 @@
     { "id": "anlV.kz30", "formular": "anlage-v", "seite": 2, "anker": "30", "zeile": 33, "lage": "rechts", "art": "euro" },
     { "id": "anlV.z46Betrag", "formular": "anlage-v", "seite": 2, "anker": "37", "zeile": 37, "lage": "rechts", "nr": 2, "art": "euro" },
     { "id": "anlV.kz33", "formular": "anlage-v", "seite": 2, "anker": "33", "zeile": 37, "lage": "rechts", "art": "euro" },
+    { "id": "anlV.kz36", "formular": "anlage-v", "seite": 2, "anker": "36", "zeile": 40, "lage": "rechts", "art": "euro" },
     { "id": "anlV.z80Betrag", "formular": "anlage-v", "seite": 2, "anker": "50", "zeile": 50, "lage": "rechts", "nr": 2, "art": "euro" },
     { "id": "anlV.kz49", "formular": "anlage-v", "seite": 2, "anker": "49", "zeile": 50, "lage": "rechts", "art": "euro" },
     { "id": "anlV.werbungskostenSumme", "formular": "anlage-v", "seite": 2, "anker": "Summe", "zeile": 51, "lage": "rechts", "art": "euro" },
