@@ -309,6 +309,16 @@ describe('KinderScreen — married household and form details', () => {
     expect(hint).toContain('leer')
   })
 
+  it('turns a Swiss allowance in francs into euros at the year’s official average rate, so nobody converts by hand', () => {
+    renderView()
+    fireEvent.click(screen.getByTestId('kind-neu'))
+    fireEvent.click(screen.getByTestId('kind-weitere-angaben'))
+    // Jahresdurchschnittskurs 2025 laut Anlage N-Gre: 100 CHF = 106,50 €.
+    fireEvent.change(screen.getByTestId('kind-schweizer-kinderzulage-chf'), { target: { value: '2400' } })
+    expect((screen.getByTestId('kind-schweizer-kinderzulage') as HTMLInputElement).value).toBe('2556')
+    expect(screen.getByTestId('kind-schweizer-kinderzulage-kurs').textContent).toContain('106,50')
+  })
+
   it('rounds an insurance amount with cents and ignores a non-numeric one instead of sending it', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined)
     renderView({ onSaveChild: onSave })
