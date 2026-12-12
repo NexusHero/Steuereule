@@ -2,11 +2,13 @@
 import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Chip, Feld, Input, Option, type UiTheme } from '@steuereule/ui'
-import { CHILDCARE_PROVIDER_WIDTH_PT, cutToPrintBox, fitsPrintBox, formatEuro } from '@steuereule/core'
+import { useState } from 'react'
+import { ANNUAL_AVERAGE_RATES, CHILDCARE_PROVIDER_WIDTH_PT, cutToPrintBox, fitsPrintBox, formatEuro } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { type makeStyles } from './ChildrenScreen.styles'
 import { SpouseRelationshipField } from './SpouseRelationshipField'
 import { type ChildForm } from './useChildForm'
+import { wholeEurosFrom } from '../shared/wholeEuros'
 
 export interface ChildFormMoreDetailsProps {
   readonly form: ChildForm
@@ -14,10 +16,14 @@ export interface ChildFormMoreDetailsProps {
   readonly t: UiTheme
   readonly married: boolean
   readonly partnerName?: string | undefined
+  readonly taxYear: number
 }
 
-export function ChildFormMoreDetails({ form, styles, t, married, partnerName }: ChildFormMoreDetailsProps) {
+export function ChildFormMoreDetails({ form, styles, t, married, partnerName, taxYear }: ChildFormMoreDetailsProps) {
   const { t: tr } = useTranslation(APP_NS)
+  // The Kinderzulage is paid in francs; the field takes euros at the year's Jahresdurchschnittskurs (Anlage N-Gre).
+  const rate = ANNUAL_AVERAGE_RATES[taxYear]
+  const [francs, setFrancs] = useState('')
   const {
     childBenefit,
     setChildBenefit,
@@ -65,6 +71,25 @@ export function ChildFormMoreDetails({ form, styles, t, married, partnerName }: 
           accessibilityLabel={tr('kinder.form.schweizerZulage')}
           testID="kind-schweizer-kinderzulage"
         />
+        {rate !== undefined && !swissDerived ? (
+          <>
+            <Input
+              value={francs}
+              onChange={(text) => {
+                setFrancs(text)
+                const chf = wholeEurosFrom(text)
+                if (chf !== null) setSwissAllowance(String(Math.round(chf * rate)))
+              }}
+              placeholder={tr('kinder.form.schweizerZulageChfPlaceholder')}
+              type="numeric"
+              accessibilityLabel={tr('kinder.form.schweizerZulageChf')}
+              testID="kind-schweizer-kinderzulage-chf"
+            />
+            <Text style={{ ...t.type.small, color: t.color.tinte2 }} testID="kind-schweizer-kinderzulage-kurs">
+              {tr('kinder.form.schweizerZulageKurs', { jahr: taxYear, eur: (rate * 100).toFixed(2).replace('.', ',') })}
+            </Text>
+          </>
+        ) : null}
         {/* The cross-border mask asks the same figure (real-data run 4): say that it is one figure, not two. */}
         <Text style={{ ...t.type.small, color: t.color.tinte2 }} testID="kind-kinderzulage-hinweis">
           {swissDerived ? tr('kinder.kinderzulageAusLohnausweis', { betrag: formatEuro(Number(swissDerived)) }) : tr('kinder.kinderzulageHinweis')}

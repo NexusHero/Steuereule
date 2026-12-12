@@ -208,7 +208,7 @@ export function ChildFormCard({ form, styles, t, taxYear, married, partnerName, 
           ? tr('kinder.wenigerAngaben')
           : tr('kinder.weitereAngaben')}
       </Button>
-      {moreOpen ? <ChildFormMoreDetails form={form} styles={styles} t={t} married={married} {...(partnerName ? { partnerName } : {})} /> : null}
+      {moreOpen ? <ChildFormMoreDetails form={form} styles={styles} t={t} married={married} taxYear={taxYear} {...(partnerName ? { partnerName } : {})} /> : null}
       {saveError !== null ? (
         <Text style={{ ...t.type.small, color: t.color.fehler, marginTop: t.space.s2 }} accessibilityRole="alert" testID="kind-speichern-fehler">
           {saveError === 'server'
