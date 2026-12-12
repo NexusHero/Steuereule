@@ -231,6 +231,18 @@ describe('AssessmentScreen filed Einspruch', () => {
     await waitFor(() => expect(bodies[0]).toEqual({ outcome: 'stattgegeben', amount: -75 }))
   })
 
+  it('works the change out from the refund of the new notice, so nobody subtracts by hand', async () => {
+    const withRefund = filed({ appealOutcomeAmount: null, fields: base().fields.map((f) => (f.id === 'erstattung' ? { id: 'erstattung', kind: 'erfasst', value: 400 } : f)) as AssessmentResponseDto['fields'] })
+    serve(withRefund)
+    const bodies = capture('einspruch/ergebnis')
+    renderScreen()
+    const newRefund = await screen.findByTestId('bescheid-einspruch-neue-erstattung')
+    fireEvent.change(newRefund, { target: { value: '540' } })
+    fireEvent.blur(newRefund)
+    await waitFor(() => expect(bodies[0]).toEqual({ outcome: 'stattgegeben', amount: 140 }))
+    expect(screen.getByTestId('bescheid-einspruch-aenderung').textContent).toMatch(/\+140\s€/)
+  })
+
   it('does not resend an unchanged or still empty amount', async () => {
     serve(filed({ appealOutcomeAmount: null }))
     const bodies = capture('einspruch/ergebnis')

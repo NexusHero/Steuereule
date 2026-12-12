@@ -3068,7 +3068,9 @@
         "abgelehnt": "rejected",
         "zurueckgenommen": "withdrawn"
       },
-      "betrag": "How did the refund change? (€, minus = less)"
+      "betrag": "How did the refund change? (€, minus = less)",
+      "neueErstattung": "Refund per the new notice (€, minus = additional payment)",
+      "aenderung": "Change against the first notice: {{betrag}}"
     },
     "done": "Done"
   },

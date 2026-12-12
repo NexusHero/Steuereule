@@ -408,6 +408,24 @@ function AppealOutcome({ response, onOutcome }: { readonly response: AssessmentR
   const s = makeStyles(t)
   const outcome = response.appealOutcome ?? 'offen'
   const [amountText, setAmountText] = useState(response.appealOutcomeAmount === null ? '' : String(response.appealOutcomeAmount))
+  // With the refund of the first notice recorded, the change is the new notice's refund less it (minus = Nachzahlung).
+  const firstRefund = response.fields.find((f) => f.id === 'erstattung')
+  const oldRefund = firstRefund?.kind === 'erfasst' && firstRefund.value !== undefined ? firstRefund.value : null
+  const [newRefundText, setNewRefundText] = useState(oldRefund === null || response.appealOutcomeAmount === null ? '' : String(oldRefund + response.appealOutcomeAmount))
+
+  function commitNewRefund() {
+    if (oldRefund === null) return
+    const newRefund = signedWholeAmountFrom(newRefundText)
+    if (newRefundText.trim() === '') {
+      if (response.appealOutcomeAmount !== null) onOutcome({ outcome, amount: null })
+      return
+    }
+    if (newRefund === null) return
+    const change = newRefund - oldRefund
+    if (change !== response.appealOutcomeAmount) onOutcome({ outcome, amount: change })
+  }
+  const typedNewRefund = signedWholeAmountFrom(newRefundText)
+  const shownChange = oldRefund === null || typedNewRefund === null ? null : typedNewRefund - oldRefund
 
   function commitAmount() {
     if (amountText.trim() === '') {
@@ -430,7 +448,27 @@ function AppealOutcome({ response, onOutcome }: { readonly response: AssessmentR
           </Chip>
         ))}
       </View>
-      {outcome === 'stattgegeben' || outcome === 'teilweise' ? (
+      {(outcome === 'stattgegeben' || outcome === 'teilweise') && oldRefund !== null ? (
+        <Feld label={tr('bescheid.einspruch.neueErstattung')}>
+          <Input
+            type="text"
+            mono
+            value={newRefundText}
+            onChange={setNewRefundText}
+            placeholder={String(oldRefund)}
+            onBlur={commitNewRefund}
+            onSubmit={commitNewRefund}
+            accessibilityLabel={tr('bescheid.einspruch.neueErstattung')}
+            testID="bescheid-einspruch-neue-erstattung"
+          />
+          {shownChange !== null ? (
+            <Text style={s.muted} testID="bescheid-einspruch-aenderung">
+              {tr('bescheid.einspruch.aenderung', { betrag: `${shownChange > 0 ? '+' : ''}${formatEuro(shownChange)}` })}
+            </Text>
+          ) : null}
+        </Feld>
+      ) : null}
+      {(outcome === 'stattgegeben' || outcome === 'teilweise') && oldRefund === null ? (
         <Feld label={tr('bescheid.einspruch.betrag')}>
           <Input type="text" mono value={amountText} onChange={setAmountText} placeholder="140" onBlur={commitAmount} onSubmit={commitAmount} accessibilityLabel={tr('bescheid.einspruch.betrag')} testID="bescheid-einspruch-betrag" />
         </Feld>

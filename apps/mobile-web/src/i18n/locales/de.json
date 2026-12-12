@@ -3068,7 +3068,9 @@
         "abgelehnt": "abgelehnt",
         "zurueckgenommen": "zurückgenommen"
       },
-      "betrag": "Was hat sich an der Erstattung geändert? (€, minus = weniger)"
+      "betrag": "Was hat sich an der Erstattung geändert? (€, minus = weniger)",
+      "neueErstattung": "Erstattung laut neuem Bescheid (€, minus = Nachzahlung)",
+      "aenderung": "Änderung gegenüber dem ersten Bescheid: {{betrag}}"
     },
     "done": "Fertig"
   },
