@@ -172,6 +172,13 @@ const LABELS: Readonly<Partial<Record<Screen, Readonly<Record<string, string>>>>
     erlaeuterungen: 'Erläuterungen des Bescheids',
   },
   buchung: { entry: 'Buchung' },
+  vorauszahlung: {
+    noticeDate: 'Datum des Vorauszahlungsbescheids',
+    amount1: 'Vorauszahlung zum 10.03.',
+    amount2: 'Vorauszahlung zum 10.06.',
+    amount3: 'Vorauszahlung zum 10.09.',
+    amount4: 'Vorauszahlung zum 10.12.',
+  },
 }
 
 /** The field's name as the user reads it, or null when the app has none for it. */

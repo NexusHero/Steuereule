@@ -594,7 +594,8 @@
       "vermietung": "Rental",
       "kind": "Children",
       "assessment": "Tax assessment",
-      "buchung": "Booking"
+      "buchung": "Booking",
+      "vorauszahlung": "Prepayments"
     },
     "fragen": {
       "job": "Where your money came from",
@@ -6013,5 +6014,23 @@
     "familienstand": "marital status",
     "iban": "IBAN",
     "finanzamt": "tax office"
+  },
+  "dokumentLesen": {
+    "hochladen": "Upload document",
+    "liest": "Reading …",
+    "nichtGelesen_one": "{{count}} item was not on it. Enter it yourself.",
+    "nichtGelesen_other": "{{count}} items were not on it. Enter them yourself.",
+    "rente": {
+      "titel": "Upload the pension statement",
+      "text": "Upload the statement your pension payer reported to the tax office. The owl reads the kind of pension, the yearly amount and the start, and suggests them to you."
+    },
+    "kapital": {
+      "titel": "Upload the bank’s tax certificate",
+      "text": "Upload your bank’s annual tax certificate. The owl reads the income, the saver’s allowance used and the taxes withheld, and suggests them to you."
+    },
+    "vorauszahlung": {
+      "titel": "Upload the prepayment notice",
+      "text": "Upload the notice on your tax prepayments. The owl reads its date and the four amounts and suggests them to you."
+    }
   }
 }

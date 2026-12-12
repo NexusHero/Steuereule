@@ -124,6 +124,28 @@ export const LEGAL_SOURCES: Readonly<Record<OwlSourceId | 'estg-32', LegalSource
       'Steuerpflichtige, die nicht zu Büchern verpflichtet sind, können als Gewinn den Überschuss der Betriebseinnahmen über die Betriebsausgaben ansetzen.',
     url: 'https://www.gesetze-im-internet.de/estg/__4.html',
   },
+  'estg-22a': {
+    id: 'estg-22a',
+    paragraph: '§ 22a Abs. 1 EStG',
+    legalStatusDate: '01.01.2025',
+    translation: 'Die Träger der Renten melden der Finanzverwaltung jährlich die gezahlten Leistungen und den Beginn der Rente.',
+    url: 'https://www.gesetze-im-internet.de/estg/__22a.html',
+  },
+  'estg-45a': {
+    id: 'estg-45a',
+    paragraph: '§ 45a Abs. 2 EStG',
+    legalStatusDate: '01.01.2025',
+    translation: 'Die auszahlende Stelle bescheinigt dem Gläubiger der Kapitalerträge die Erträge und die einbehaltene Kapitalertragsteuer.',
+    url: 'https://www.gesetze-im-internet.de/estg/__45a.html',
+  },
+  'estg-37': {
+    id: 'estg-37',
+    paragraph: '§ 37 Abs. 1 und 3 EStG',
+    legalStatusDate: '01.01.2025',
+    translation:
+      'Vorauszahlungen auf die Einkommensteuer sind am 10. März, 10. Juni, 10. September und 10. Dezember zu entrichten; das Finanzamt setzt sie durch Bescheid fest und kann sie anpassen.',
+    url: 'https://www.gesetze-im-internet.de/estg/__37.html',
+  },
 }
 
 const IBAN_REGEX = /\b[A-Z]{2}\d{2}(?:[\s.-]?[A-Z0-9]{4}){3,7}(?:[\s.-]?[A-Z0-9]{1,4})?\b|\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/i

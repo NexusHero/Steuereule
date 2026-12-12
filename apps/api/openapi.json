@@ -20263,7 +20263,8 @@
               "vermietung",
               "kind",
               "assessment",
-              "buchung"
+              "buchung",
+              "vorauszahlung"
             ],
             "example": "interview"
           },
@@ -20383,7 +20384,10 @@
               "estg-35a",
               "estg-10-1-3",
               "estg-33",
-              "ao-355"
+              "ao-355",
+              "estg-22a",
+              "estg-45a",
+              "estg-37"
             ],
             "example": "estg-10b"
           },
@@ -20528,7 +20532,8 @@
               "vermietung",
               "kind",
               "assessment",
-              "buchung"
+              "buchung",
+              "vorauszahlung"
             ],
             "example": "interview"
           },
@@ -20648,7 +20653,10 @@
               "estg-35a",
               "estg-10-1-3",
               "estg-33",
-              "ao-355"
+              "ao-355",
+              "estg-22a",
+              "estg-45a",
+              "estg-37"
             ],
             "example": "estg-10b"
           },
@@ -20744,7 +20752,10 @@
               "estg-35a",
               "estg-10-1-3",
               "estg-33",
-              "ao-355"
+              "ao-355",
+              "estg-22a",
+              "estg-45a",
+              "estg-37"
             ],
             "example": "estg-4-5-6c"
           }
@@ -20877,7 +20888,10 @@
                 "estg-35a",
                 "estg-10-1-3",
                 "estg-33",
-                "ao-355"
+                "ao-355",
+                "estg-22a",
+                "estg-45a",
+                "estg-37"
               ]
             }
           }
@@ -20994,7 +21008,10 @@
               "estg-35a",
               "estg-10-1-3",
               "estg-33",
-              "ao-355"
+              "ao-355",
+              "estg-22a",
+              "estg-45a",
+              "estg-37"
             ],
             "example": "estg-9-1-4a"
           },
@@ -21144,7 +21161,8 @@
               "vermietung",
               "kind",
               "assessment",
-              "buchung"
+              "buchung",
+              "vorauszahlung"
             ],
             "example": "interview"
           },
@@ -21681,7 +21699,8 @@
               "vermietung",
               "kind",
               "assessment",
-              "buchung"
+              "buchung",
+              "vorauszahlung"
             ],
             "example": "lstb"
           },
@@ -22056,7 +22075,8 @@
               "vermietung",
               "kind",
               "assessment",
-              "buchung"
+              "buchung",
+              "vorauszahlung"
             ],
             "example": "interview"
           },
@@ -22473,10 +22493,13 @@
               "chPraemien",
               "chKrankenkasse",
               "steuerbescheid",
+              "vorauszahlungsbescheid",
+              "kapitalbescheinigung",
+              "rentenbezug",
               "geschaeftsbeleg"
             ],
             "example": "lstb",
-            "description": "Explicit document parser: \"geschaeftsbeleg\" a Rechnung or Quittung of the business (ADR-0101: a booking draft), \"lstb\" the German LStB, \"chLohnausweis\" the Swiss salary certificate, \"chPensionskasse\" a Swiss pension fund statement, \"chPraemien\" the employer letter on sickness-pay and NBU premiums, \"chKrankenkasse\" a Swiss health insurer statement for the tax return, \"steuerbescheid\" the Einkommensteuerbescheid (ADR-0098); \"auto\" routes a recognised document to its reader."
+            "description": "Explicit document parser: \"geschaeftsbeleg\" a Rechnung or Quittung of the business (ADR-0101: a booking draft), \"lstb\" the German LStB, \"chLohnausweis\" the Swiss salary certificate, \"chPensionskasse\" a Swiss pension fund statement, \"chPraemien\" the employer letter on sickness-pay and NBU premiums, \"chKrankenkasse\" a Swiss health insurer statement for the tax return, \"steuerbescheid\" the Einkommensteuerbescheid (ADR-0098), \"vorauszahlungsbescheid\" the notice on income tax prepayments (§ 37 EStG), \"kapitalbescheinigung\" the bank Steuerbescheinigung (§ 45a EStG), \"rentenbezug\" the pension payer statement (§ 22a EStG); \"auto\" routes a recognised document to its reader."
           },
           "expectedKind": {
             "type": "string",
@@ -22488,6 +22511,9 @@
               "chPraemien",
               "chKrankenkasse",
               "steuerbescheid",
+              "vorauszahlungsbescheid",
+              "kapitalbescheinigung",
+              "rentenbezug",
               "geschaeftsbeleg"
             ],
             "example": "chLohnausweis",
@@ -22508,7 +22534,8 @@
               "vermietung",
               "kind",
               "assessment",
-              "buchung"
+              "buchung",
+              "vorauszahlung"
             ],
             "example": "lstb",
             "description": "Entry context: the mask the upload happened in; absent in the chat and the Belege tab. Without `kind`/`expectedKind`, the mask of the LStB or the Swiss Lohnausweis expects its document."
@@ -22651,7 +22678,8 @@
               "vermietung",
               "kind",
               "assessment",
-              "buchung"
+              "buchung",
+              "vorauszahlung"
             ],
             "example": "interview"
           },
@@ -23415,6 +23443,75 @@
           "stagedActionIds"
         ]
       },
+      "ParsedTaxDocumentResponseDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "kapitalbescheinigung",
+              "rentenbezug",
+              "vorauszahlungsbescheid"
+            ],
+            "example": "kapitalbescheinigung"
+          },
+          "receiptId": {
+            "type": "string",
+            "nullable": true
+          },
+          "taxYearOnDocument": {
+            "type": "number",
+            "nullable": true,
+            "example": 2025,
+            "description": "The year printed on the document."
+          },
+          "yearConflict": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LstbYearConflictDto"
+              }
+            ]
+          },
+          "read": {
+            "example": [
+              "kapitalertraege",
+              "kapitalertragsteuer"
+            ],
+            "description": "The mask fields read from the document.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notRead": {
+            "example": [
+              "kirchensteuer"
+            ],
+            "description": "The mask fields the document could fill but the reader did not find: never staged as 0.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stagedActionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "receiptId",
+          "taxYearOnDocument",
+          "yearConflict",
+          "read",
+          "notRead",
+          "stagedActionIds"
+        ]
+      },
       "AssignmentPersonDto": {
         "type": "object",
         "properties": {
@@ -23704,6 +23801,15 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/ParsedAssessmentNoticeResponseDto"
+              }
+            ]
+          },
+          "taxDocument": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ParsedTaxDocumentResponseDto"
               }
             ]
           },

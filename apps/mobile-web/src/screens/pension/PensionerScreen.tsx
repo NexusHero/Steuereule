@@ -16,6 +16,7 @@ import { APP_NS } from '../../i18n/resources'
 import { UnclearableNumberField } from '../shared/UnclearableNumberField'
 import { screenHeaderStyles } from '../shared/screenStyles'
 import { ItemNotice } from '../shared/ItemNotice'
+import { TaxDocumentUpload } from '../shared/TaxDocumentUpload'
 import { runningTaxYear } from '../../config/taxYear'
 import { LoadingState, LoadFailedState } from '../shared/ScreenState'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
@@ -79,6 +80,7 @@ export function PensionerScreen({ onDone = () => {}, onBack, taxYear = runningTa
       <Text style={styles.heading} testID="rente-heading">{tr('rente.heading')}</Text>
       {partnerName !== undefined ? <Text testID="rente-partner-hinweis">{tr('rente.partnerFor', { name: partnerName })}</Text> : null}
       <Text style={styles.help}>{tr('rente.help')}</Text>
+      <TaxDocumentUpload document="rentenbezug" taxYear={taxYear} forPartner={partnerName !== undefined} testID="rente-dokument" />
 
       <Text style={styles.sectionHeading}>{tr('rente.artHeading')}</Text>
       {PENSION_TYPES.map((kind) => (

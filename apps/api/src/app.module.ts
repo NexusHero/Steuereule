@@ -12,6 +12,7 @@ import { ReceiptModule } from './receipt/receipt.module.js'
 import { LstbScanModule } from './lstb-scan/lstb-scan.module.js'
 import { ChCertificateScanModule } from './ch-certificate-scan/ch-certificate-scan.module.js'
 import { AssessmentScanModule } from './assessment-scan/assessment-scan.module.js'
+import { TaxDocumentScanModule } from './tax-document-scan/tax-document-scan.module.js'
 import { YearHistoryModule } from './year-history/year-history.module.js'
 import { YearHistoryPortsModule } from './year-history/year-history-ports.module.js'
 import { SubmissionModule } from './submission/submission.module.js'
@@ -87,6 +88,7 @@ import { YearPreviewPortsModule } from './year-preview/year-preview-ports.module
     LstbScanModule,
     ChCertificateScanModule,
     AssessmentScanModule,
+    TaxDocumentScanModule,
     YearHistoryModule,
     YearHistoryPortsModule,
     SubmissionModule,

@@ -40,7 +40,6 @@ const CONTROLLERS_WITHOUT_MASK_WRITES: Readonly<Record<string, string>> = {
   ReturnTransmissionController: 'Reads the filled return and transmits it (ADR-0127); no mask field.',
   ReceiptController: 'Documents. Taking a document’s values back restores them through ConfirmationService.restoreByAdvisor.',
   ReceiptParseController: 'Reading a document prepares owl drafts; moving it restores and applies through ConfirmationService.',
-  PrepaymentController: 'The notice on prepayments (ADR-0119) has no owl write path and no marking layer: only the user enters it.',
   FiledElsewhereController: 'Whether a year was filed elsewhere; no mask field.',
   AccountDeletionController: 'Deletes the account with its markings (P7 owns the lifecycle).',
   AssistantsController: 'Revokes an assistant; no mask field.',

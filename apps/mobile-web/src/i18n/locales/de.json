@@ -594,7 +594,8 @@
       "vermietung": "Vermietung",
       "kind": "Kinder",
       "assessment": "Bescheid",
-      "buchung": "Buchung"
+      "buchung": "Buchung",
+      "vorauszahlung": "Vorauszahlungen"
     },
     "fragen": {
       "job": "Woher dein Geld kam",
@@ -6013,5 +6014,23 @@
     "familienstand": "Familienstand",
     "iban": "IBAN",
     "finanzamt": "Finanzamt"
+  },
+  "dokumentLesen": {
+    "hochladen": "Dokument hochladen",
+    "liest": "Wird gelesen …",
+    "nichtGelesen_one": "{{count}} Angabe stand nicht darauf. Trag sie selbst ein.",
+    "nichtGelesen_other": "{{count}} Angaben standen nicht darauf. Trag sie selbst ein.",
+    "rente": {
+      "titel": "Rentenbezugsmitteilung hochladen",
+      "text": "Lade die Mitteilung deines Rententrägers für das Finanzamt hoch. Die Eule liest Rentenart, Jahresbetrag und Rentenbeginn und schlägt sie dir vor."
+    },
+    "kapital": {
+      "titel": "Steuerbescheinigung der Bank hochladen",
+      "text": "Lade die Jahressteuerbescheinigung deiner Bank hoch. Die Eule liest Erträge, Sparer-Pauschbetrag und die einbehaltenen Steuern und schlägt sie dir vor."
+    },
+    "vorauszahlung": {
+      "titel": "Vorauszahlungsbescheid hochladen",
+      "text": "Lade den Bescheid über deine Vorauszahlungen hoch. Die Eule liest das Datum und die vier Beträge und schlägt sie dir vor."
+    }
   }
 }

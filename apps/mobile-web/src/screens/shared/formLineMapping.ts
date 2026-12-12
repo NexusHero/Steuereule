@@ -178,6 +178,9 @@ export function formLineForField(screen: Screen, field?: string): FormLineInfo {
     // A booking draft of the self-employed (ADR-0101 §18): it lands in the EÜR or the Bilanz.
     case 'buchung':
       return { form: 'Anlage EÜR', label: 'Buchung · Anlage EÜR bzw. Bilanz' }
+    // The Vorauszahlungsbescheid is no form of the return: its amounts are paid, and credited in the assessment.
+    case 'vorauszahlung':
+      return { form: 'Vorauszahlungsbescheid', label: 'Vorauszahlungsbescheid (§ 37 EStG)' }
   }
 }
 

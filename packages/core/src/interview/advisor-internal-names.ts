@@ -21,6 +21,7 @@ const MASK_NAMES: Readonly<Record<string, string>> = {
   kind: 'Kinder',
   assessment: 'Steuerbescheid',
   buchung: 'Buchungen',
+  vorauszahlung: 'Vorauszahlungen',
 }
 
 const FIELD_ID = new RegExp(`\`?\\b(${SCREENS.join('|')})\\.([A-Za-z][A-Za-z0-9-]*)\\b\`?`, 'g')
