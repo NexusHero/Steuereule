@@ -335,6 +335,8 @@ async function main() {
     await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/rente/art`, { kind: 'PrivateRentenversicherung' })
     await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/rente`, { waitUntil: 'networkidle' })
     await visible(page, 'rente-rentenbeginn-datum', 'Row H2')
+    // The pension statement can be uploaded right on the mask (§ 22a EStG).
+    await visible(page, 'rente-dokument', 'Row H2')
     await page.locator(tid('rente-rentenbeginn-datum')).pressSequentially('01072025')
     await page.locator(tid('rente-rentenbeginn-datum')).blur()
     await visible(page, 'rente-alter-berechnet', 'Row H2')
@@ -352,6 +354,11 @@ async function main() {
     // The rows below are about documents, not a pension: the pension is taken out again.
     await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/rente/art`, { kind: null })
     console.log(`[${TAG}] ✅ Row H2 — a private annuity's age at its start comes from the birth date`)
+
+    // Row H3 — the prepayments page offers the Vorauszahlungsbescheid as an upload (§ 37 EStG).
+    await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/vorauszahlungen`, { waitUntil: 'networkidle' })
+    await visible(page, 'vorauszahlungen-dokument', 'Row H3')
+    console.log(`[${TAG}] ✅ Row H3 — the prepayment notice can be uploaded on its page`)
 
     // Row I — a family statement in the chat (ADR-0092 §5): „Für wen?“, then only that person's lines,
     // and „auch für Anna übernehmen?“ links it to Anna with her own lines.
