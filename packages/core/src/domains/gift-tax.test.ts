@@ -38,3 +38,10 @@ describe('gift and inheritance tax (ErbStG)', () => {
     expect(computeGiftTax({ relation: 'child', onDeath: false, valueEur: 100_000, priorGiftsEur: 500_000 }).taxEur).toBe(11_000)
   })
 })
+
+it('reduces the maintenance allowance and respects the standalone minimum after prior tax', () => {
+  expect(computeGiftTax({ relation: 'spouse', onDeath: true, valueEur: 750000, survivorBenefitsCapitalEur: 100000 }))
+    .toMatchObject({ maintenanceAllowanceEur: 156000, taxableEur: 94000 })
+  const gift = { relation: 'child', onDeath: false, valueEur: 500000 } as const
+  expect(computeGiftTax({ ...gift, priorGiftsEur: 500000, priorTaxDueEur: 90000 }).taxEur).toBe(computeGiftTax(gift).taxEur)
+})

@@ -747,7 +747,7 @@
     "type": "function",
     "function": {
       "name": "check_holding_period",
-      "description": "Prüft private Veräußerungsgeschäfte (§ 23 EStG): ob ein Verkauf innerhalb der Frist liegt (`crypto`, `gold`, `other`: ein Jahr; `property`: zehn Jahre), ab wann er steuerfrei wäre, und bei Immobilien die Ausnahme für die eigene Wohnung. Mit `totalGainsOfYearEur` (alle Gewinne aus § 23 im Jahr des Verkaufs) prüft es die Freigrenze. Daten im Format JJJJ-MM-TT.",
+      "description": "Prüft private Veräußerungsgeschäfte (§ 23 EStG): ob ein Verkauf innerhalb der Frist liegt (`crypto`, `gold`, `other`: ein Jahr; `property` und als Einkunftsquelle genutzte sonstige Wirtschaftsgüter `income_producing`: zehn Jahre, Gegenstände des täglichen Gebrauchs `daily_use`: ausgenommen. Currency Token immer unter `crypto` prüfen), ab wann er steuerfrei wäre, und bei Immobilien die Ausnahme für die eigene Wohnung. Mit `totalGainsOfYearEur` (alle Gewinne aus § 23 im Jahr des Verkaufs) prüft es die Freigrenze. Daten im Format JJJJ-MM-TT.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -757,7 +757,9 @@
               "crypto",
               "gold",
               "other",
-              "property"
+              "property",
+              "daily_use",
+              "income_producing"
             ]
           },
           "acquiredOn": {
@@ -846,7 +848,7 @@
     "type": "function",
     "function": {
       "name": "compute_gift_tax",
-      "description": "Rechnet Schenkung- oder Erbschaftsteuer (ErbStG) für einen Erwerb: Steuerklasse und persönlicher Freibetrag nach dem Verhältnis (`relation`), bei Erbschaft (`onDeath: true`) der Versorgungsfreibetrag (Ehegatte, Kind mit `childAge`), Steuersatz mit Härteausgleich, und mit `priorGiftsEur` die Schenkungen derselben Person in den letzten zehn Jahren (§ 14). `valueEur` ist der Wert nach Schulden und nach Befreiungen wie Familienheim oder Hausrat, die du vorher klärst. Kein Ersatz für die Bewertung von Immobilien oder Betriebsvermögen.",
+      "description": "Rechnet Schenkung- oder Erbschaftsteuer (ErbStG) für einen Erwerb: Steuerklasse und persönlicher Freibetrag nach dem Verhältnis (`relation`), bei Erbschaft (`onDeath: true`) der Versorgungsfreibetrag (Ehegatte, Kind mit `childAge`), Steuersatz mit Härteausgleich, und mit `priorGiftsEur` die Schenkungen derselben Person in den letzten zehn Jahren (§ 14). `valueEur` ist der Wert nach Schulden und nach Befreiungen wie Familienheim oder Hausrat, die du vorher klärst. Kapitalwert steuerfreier Versorgungsbezüge (survivorBenefitsCapitalEur) und tatsächlich geschuldete Steuer auf Vorerwerbe (priorTaxDueEur) erfragen. Ohne diese Angaben nur Beispielrechnung unter Nullannahme.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -874,6 +876,16 @@
             "type": "boolean"
           },
           "valueEur": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000000
+          },
+          "survivorBenefitsCapitalEur": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000000
+          },
+          "priorTaxDueEur": {
             "type": "number",
             "minimum": 0,
             "maximum": 10000000000
@@ -954,7 +966,7 @@
     "type": "function",
     "function": {
       "name": "estimate_trade_tax",
-      "description": "Überschlägt die Gewerbesteuer: Gewinn plus Hinzurechnungen minus Kürzungen, auf 100 € abgerundet, minus 24.500 € Freibetrag (Einzelunternehmen, Personengesellschaft), × 3,5 % Messzahl × Hebesatz der Gemeinde, für das Erhebungsjahr `year` (es bestimmt den Mindesthebesatz: 200 %, ab 2027 280 %); dazu die Anrechnung auf die Einkommensteuer (§ 35 EStG, 4,0 × Messbetrag). Die Kappung der Anrechnung an der anteiligen Einkommensteuer ist nicht berücksichtigt; nenne es eine Überschlagsrechnung.",
+      "description": "Überschlägt die Gewerbesteuer: Gewinn plus Hinzurechnungen minus Kürzungen, auf 100 € abgerundet, minus 24.500 € Freibetrag (Einzelunternehmen, Personengesellschaft), × 3,5 % Messzahl × Hebesatz der Gemeinde, für das Erhebungsjahr `year` (es bestimmt den Mindesthebesatz: 200 %, ab 2027 280 %); dazu die Anrechnung auf die Einkommensteuer (§ 35 EStG, 4,0 × Messbetrag). Ohne attributableIncomeTaxEur ist nur maximumCreditEur bekannt. Keine Nettobelastung behaupten.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -982,6 +994,11 @@
             "type": "number",
             "minimum": 200,
             "maximum": 1500
+          },
+          "attributableIncomeTaxEur": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000
           },
           "personalCompany": {
             "default": true,

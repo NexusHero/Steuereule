@@ -106,9 +106,18 @@ async function takeOverDrafts(page, fileName, dailyBenefitPath) {
   if ((await choices.count()) > 0) {
     if (!dailyBenefitPath) fail(`[${TAG}] ${fileName}: a two-path card appeared where the case expects none`)
     const pick = page.locator(`[data-testid^="draft-choose-"][data-testid$="-${dailyBenefitPath}"]`).first()
+    const chosenId = await pick.getAttribute('data-testid')
     await pick.click()
+    await page.locator(tid(chosenId)).waitFor({ state: 'detached' })
   } else if (dailyBenefitPath) {
     fail(`[${TAG}] ${fileName}: the daily benefit should offer its two paths`)
+  }
+  // Confirm uncertain readings separately. Each action must leave the pending list.
+  const reviews = page.locator('[data-testid^="draft-review-"]')
+  while (await reviews.count()) {
+    const id = await reviews.first().getAttribute('data-testid')
+    await page.locator(tid(id)).click()
+    await page.locator(tid(id)).waitFor({ state: 'detached', timeout: 15_000 })
   }
   const apply = page.locator(tid('eule-batch-apply-btn'))
   await apply.waitFor({ state: 'visible', timeout: 10_000 })

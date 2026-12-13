@@ -87,6 +87,8 @@ export interface TradeTaxInput {
   readonly year: number
   /** Sole traders and partnerships get the 24.500 € allowance, corporations not. */
   readonly personalCompany: boolean
+  /** § 35 EStG maximum from the income tax attributable to business income. */
+  readonly attributableIncomeTaxEur?: number | undefined
 }
 
 export interface TradeTaxResult {
@@ -94,8 +96,9 @@ export interface TradeTaxResult {
   readonly baseAmountEur: number
   readonly tradeTaxEur: number
   /** § 35 EStG: 4,0 × base amount, at most the trade tax; for sole traders and partnerships only. */
-  readonly incomeTaxCreditEur: number
-  readonly netBurdenEur: number
+  readonly maximumCreditEur: number
+  readonly incomeTaxCreditEur: number | null
+  readonly netBurdenEur: number | null
 }
 
 /**
@@ -111,12 +114,16 @@ export function estimateTradeTax(input: TradeTaxInput): TradeTaxResult {
     multiplierPercent: input.multiplierPercent,
     corporation: !input.personalCompany,
   })
-  const incomeTaxCreditEur = input.personalCompany ? Math.min(TRADE_TAX_CREDIT_FACTOR * full.baseAmountEur, full.tradeTaxEur) : 0
+  const maximumCreditEur = input.personalCompany ? Math.min(TRADE_TAX_CREDIT_FACTOR * full.baseAmountEur, full.tradeTaxEur) : 0
+  const limit = input.attributableIncomeTaxEur
+  if (limit !== undefined && (!Number.isFinite(limit) || limit < 0)) throw new RangeError('Invalid attributable income tax')
+  const incomeTaxCreditEur = limit !== undefined ? Math.min(maximumCreditEur, limit) : maximumCreditEur === 0 ? 0 : null
   return {
+    maximumCreditEur,
     tradeIncomeEur: full.roundedTradeIncomeEur,
     baseAmountEur: full.baseAmountEur,
     tradeTaxEur: full.tradeTaxEur,
     incomeTaxCreditEur,
-    netBurdenEur: roundToCents(full.tradeTaxEur - incomeTaxCreditEur),
+    netBurdenEur: incomeTaxCreditEur === null ? null : roundToCents(full.tradeTaxEur - incomeTaxCreditEur),
   }
 }

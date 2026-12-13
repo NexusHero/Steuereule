@@ -12,7 +12,8 @@ Die nummerierten Befunde unten dokumentieren den Ausgangszustand. Der Fach-Branc
 | 02 | Bei 200 vereinbarten Tagen scheitern 39 Rückfahrten an der Quote. 40 genügen bei 36 zulässigen und 36 tatsächlichen Nichtrückkehrtagen. 37 überschreiten die Grenze. Fehlende Angaben ab 2026 lassen die Entscheidung offen. | Die individuelle Grenze wird erfasst. Der Kalender und die Aufteilung nach Tätigkeitsstaat bei Wegfall sind nicht automatisiert. |
 | 05, 06 | Keine fiktive Spenden- oder Mietwirkung bei fehlender Zulagenprüfung bzw. Dauer. | Vollständige Günstigerprüfung und monatsweise Kostenaufteilung bleiben offen. |
 | 07, 09, 12 | Kinderrang und Bonus 2022, Centgrenze für Erhaltungsaufwand und jahresbezogene Anlage N für 2022–2025. Kennzahl 140 erhält Lohnsteuer und 335 reguläre Tage. | Volljährige Kinder und unterjährig endende Betreuung erfordern Nachweise. Keine automatische Sonderfallzuordnung zu 336. Die Quelle für Lohnsteuer liefert volle Euro. |
-| 08, 10, 11, 13–18 | Prüfbeispiele und Rechtsquellen unten. | Die Modellgrenzen für Gewerbesteueranrechnung, private Verkäufe, Vorerwerbe und Versorgungsbezüge gelten weiter. Ein bestandener Tarifvergleich bestätigt nur den Tarif. |
+| 08, 10, 11 | Bei 4.968 € Gewerbesteuer und 1.000 € anteiliger Einkommensteuer bleiben 3.968 €. Ohne die anteilige Einkommensteuer bleibt der Nettobetrag offen. Alltagsgegenstand und zur Einkunftserzielung genutztes sonstiges Wirtschaftsgut haben eigene Fälle. Beim Erbfall mit 100.000 € Kapitalwert ergibt der Test 94.000 € steuerpflichtigen Erwerb. | Der Nutzer muss die Einordnung und die Werte belegen. Ohne Kapitalwert und tatsächlich geschuldete Steuer auf frühere Erwerbe rechnet das Werkzeug beispielhaft mit null. Es ermittelt keine Bewertung oder Erwerbshistorie. |
+| 13–18 | Prüfbeispiele und Rechtsquellen unten. | Ein bestandener Tarifvergleich bestätigt nur den Tarif. |
 
 ### Nachweis für Entwürfe, Belege und Beratung
 

@@ -51,6 +51,9 @@ const DESCRIPTIONS: Readonly<Record<string, string>> = {
   relation: 'Verwandtschaftsverhältnis zum Schenker oder Erblasser',
   onDeath: 'true: Erbschaft, false: Schenkung',
   valueEur: 'Wert der Zuwendung in Euro',
+  priorTaxDueEur: 'Tatsächlich geschuldete Steuer für die einbezogenen Vorerwerbe in Euro',
+  survivorBenefitsCapitalEur: 'Kapitalwert steuerfreier Versorgungsbezüge in Euro',
+  attributableIncomeTaxEur: 'Anteilige Einkommensteuer auf gewerbliche Einkünfte in Euro',
   priorGiftsEur: 'Vorschenkungen derselben Person in den letzten zehn Jahren in Euro',
   childAge: 'Alter des Kindes in Jahren (Versorgungsfreibetrag bei Erbschaft)',
   priorYearTurnoverEur: 'Umsatz des Vorjahres in Euro',
@@ -132,7 +135,7 @@ export function registerAdviceTools(server: McpServer): void {
 
   server.tool(
     'spekulationsfrist_pruefen',
-    'Prüft, ob der Verkauf eines privaten Wirtschaftsguts (Krypto, Gold, Immobilie) innerhalb der Spekulationsfrist liegt (§ 23 EStG), mit der Freigrenze des Jahres.',
+    'Prüft, ob der Verkauf eines privaten Wirtschaftsguts (Krypto, Gold, Immobilie) innerhalb der Spekulationsfrist liegt (§ 23 EStG), mit der Freigrenze des Jahres. daily_use für Alltagsgegenstände, income_producing für sonstige als Einkunftsquelle genutzte Güter, crypto für Currency Token.',
     forAssistant(TOOL_ARG_SCHEMAS.check_holding_period.shape),
     async (args: AdviceArgs<'check_holding_period'>) =>
       withErrors(() => {
@@ -154,7 +157,7 @@ export function registerAdviceTools(server: McpServer): void {
 
   server.tool(
     'schenkungsteuer_berechnen',
-    'Rechnet Schenkung- oder Erbschaftsteuer nach Verwandtschaftsverhältnis, Wert, Vorschenkungen der letzten zehn Jahre und Alter des Kindes.',
+    'Rechnet Schenkung- oder Erbschaftsteuer nach Verwandtschaftsverhältnis, Wert, Vorschenkungen der letzten zehn Jahre und Alter des Kindes. Fehlender Kapitalwert und fehlende Steuer auf Vorerwerbe werden mit null angenommen.',
     forAssistant(TOOL_ARG_SCHEMAS.compute_gift_tax.shape),
     async (args: AdviceArgs<'compute_gift_tax'>) => withErrors(() => computeGiftTax(args)),
   )
@@ -168,7 +171,7 @@ export function registerAdviceTools(server: McpServer): void {
 
   server.tool(
     'gewerbesteuer_schaetzen',
-    'Überschlägt die Gewerbesteuer aus Gewinn, Hinzurechnungen, Kürzungen und Hebesatz.',
+    'Überschlägt die Gewerbesteuer aus Gewinn, Hinzurechnungen, Kürzungen und Hebesatz. Ohne anteilige Einkommensteuer ist nur die Obergrenze der Anrechnung bekannt.',
     forAssistant(TOOL_ARG_SCHEMAS.estimate_trade_tax.shape),
     async (args: AdviceArgs<'estimate_trade_tax'>) => withErrors(() => estimateTradeTax(args)),
   )

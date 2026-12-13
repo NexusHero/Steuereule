@@ -162,7 +162,9 @@ describe('tariff sums from the tax core (#499)', () => {
     expect(await callTool('check_small_business', { year: 2025, founding: { monthsActive: 4 }, priorYearTurnoverEur: 0, currentYearTurnoverEur: 30000 })).toMatchObject({ ok: true, eligible: false, currentYearLimitEur: 25000 })
     expect(await callTool('check_small_business', { year: 2025, priorYearTurnoverEur: 26000, currentYearTurnoverEur: 10000 })).toMatchObject({ ok: true, eligible: false, crossed: 'prior_year' })
     // § 16 Abs. 1 GewStG: Messbetrag 1.942 € × 490 % = 9.515,80 €, to the cent.
-    expect(await callTool('estimate_trade_tax', { year: 2025, profitEur: 80050, multiplierPercent: 490 })).toMatchObject({ ok: true, tradeTaxEur: 9515.8, netBurdenEur: 1747.8 })
+    expect(await callTool('estimate_trade_tax', { year: 2025, profitEur: 80050, multiplierPercent: 490 })).toMatchObject({ ok: true, tradeTaxEur: 9515.8, maximumCreditEur: 7768, netBurdenEur: null })
+    expect(await callTool('estimate_trade_tax', { year: 2025, profitEur: 60000, multiplierPercent: 400, attributableIncomeTaxEur: 1000 }))
+      .toMatchObject({ maximumCreditEur: 4968, incomeTaxCreditEur: 1000, netBurdenEur: 3968 })
     expect((await callTool('estimate_trade_tax', { year: 2025, profitEur: 80050, multiplierPercent: 150 })).ok).toBe(false)
     // The year decides the minimum Hebesatz: 250 % is allowed for 2026, not from 2027 (§ 16 Abs. 4, § 36 Abs. 5b GewStG).
     expect((await callTool('estimate_trade_tax', { year: 2026, profitEur: 80050, multiplierPercent: 250 })).ok).toBe(true)

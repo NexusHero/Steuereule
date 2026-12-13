@@ -60,8 +60,9 @@
 - Gewinn + Hinzurechnungen (§ 8 GewStG, u. a. 25 % der Finanzierungsanteile über 200.000 €)
   − Kürzungen (§ 9) − Freibetrag 24.500 € (Personenunternehmen) × 3,5 % Messzahl ×
   Hebesatz der Gemeinde.
-- Anrechnung auf die ESt nach § 35: 4,0 × Messbetrag, max. tatsächlich gezahlte GewSt →
-  bei Hebesatz ≤ ~400 % praktisch vollständig neutralisiert.
+- Anrechnung auf die ESt nach § 35: 4,0 × Messbetrag, begrenzt durch tatsächlich zu zahlende
+  Gewerbesteuer und anteilige Einkommensteuer. Ohne die anteilige Einkommensteuer nur den
+  maximal möglichen Betrag nennen. Auch bei 400 % kann eine Belastung bleiben.
 
 ## Vorauszahlungen & Liquidität
 - ESt-Vorauszahlungen quartalsweise (10.03./10.06./10.09./10.12.); Herabsetzungsantrag bei

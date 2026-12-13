@@ -20,29 +20,30 @@
  "pensionWithoutNotice": null,
  "pensionAdjusted": 20000,
  "owedTrade": {
+  "maximumCreditEur": 4968,
   "tradeIncomeEur": 60000,
   "baseAmountEur": 1242,
   "tradeTaxEur": 4968,
-  "incomeTaxCreditEur": 4968,
-  "netBurdenEur": 0
+  "incomeTaxCreditEur": null,
+  "netBurdenEur": null
  },
  "gift": {
   "taxClass": "I",
   "personalAllowanceEur": 500000,
-  "maintenanceAllowanceEur": 256000,
-  "taxableEur": 0,
-  "ratePercent": 0,
-  "totalTaxEur": 0,
+  "maintenanceAllowanceEur": 156000,
+  "taxableEur": 94000,
+  "ratePercent": 11,
+  "totalTaxEur": 10340,
   "priorTaxEur": 0,
-  "taxEur": 0
+  "taxEur": 10340
  },
  "received": "2025-03-10",
  "appeal": "2025-04-10",
  "dailyUse": {
-  "taxFreeFrom": "2026-01-03",
-  "withinPeriod": true,
+  "taxFreeFrom": "2025-01-02",
+  "withinPeriod": false,
   "ownUseExempt": false,
-  "taxable": true
+  "taxable": false
  },
  "soli": [
   0,

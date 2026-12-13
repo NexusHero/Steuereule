@@ -122,6 +122,10 @@ export interface GiftTaxInput {
   readonly valueEur: number
   /** Earlier gifts from the same person within the last ten years (§ 14). */
   readonly priorGiftsEur?: number | undefined
+  /** § 14 ErbStG, tax due on earlier acquisitions. */
+  readonly priorTaxDueEur?: number | undefined
+  /** § 17 ErbStG, capital value of non-taxable survivor benefits. */
+  readonly survivorBenefitsCapitalEur?: number | undefined
   /** On death, for the maintenance allowance of a child. */
   readonly childAge?: number | undefined
 }
@@ -146,12 +150,18 @@ export function computeGiftTax(input: GiftTaxInput): GiftTaxResult {
   if (!(input.valueEur >= 0) || !((input.priorGiftsEur ?? 0) >= 0)) throw new RangeError('values must not be negative')
   const taxClass = giftTaxClass(input.relation, input.onDeath)
   const personalAllowanceEur = personalAllowance(input.relation, input.onDeath)
-  const maintenanceAllowanceEur = maintenanceAllowance(input.relation, input.onDeath, input.childAge)
+  const benefits = input.survivorBenefitsCapitalEur ?? 0
+  const due = input.priorTaxDueEur ?? 0
+  if (![benefits, due].every((v) => Number.isFinite(v) && v >= 0)) throw new RangeError('Invalid capital value or prior tax')
+  const maintenanceAllowanceEur = Math.max(0, maintenanceAllowance(input.relation, input.onDeath, input.childAge) - benefits)
   const prior = input.priorGiftsEur ?? 0
   const taxableEur = roundDownTo100(input.valueEur + prior - personalAllowanceEur - maintenanceAllowanceEur)
   const total = giftTaxOn(taxableEur, taxClass)
   // The earlier gifts are taxed as if on their own under today's allowance, and that tax is deducted.
-  const priorTaxEur = prior > 0 ? giftTaxOn(roundDownTo100(prior - personalAllowanceEur), taxClass).taxEur : 0
+  const priorTaxEur = prior > 0 ? Math.max(due, giftTaxOn(roundDownTo100(prior - personalAllowanceEur), taxClass).taxEur) : 0
+  // § 14 Abs. 1 Satz 4 and Abs. 3 ErbStG.
+  const standalone = giftTaxOn(roundDownTo100(input.valueEur - personalAllowanceEur - maintenanceAllowanceEur), taxClass).taxEur
+  const taxEur = prior > 0 ? Math.min(Math.floor(input.valueEur / 2), Math.max(standalone, total.taxEur - priorTaxEur)) : total.taxEur
   return {
     taxClass,
     personalAllowanceEur,
@@ -160,6 +170,6 @@ export function computeGiftTax(input: GiftTaxInput): GiftTaxResult {
     ratePercent: total.ratePercent,
     totalTaxEur: total.taxEur,
     priorTaxEur,
-    taxEur: Math.max(0, total.taxEur - priorTaxEur),
+    taxEur,
   }
 }
