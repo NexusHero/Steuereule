@@ -1,10 +1,12 @@
 import { ActivityIndicator, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Chip, useTheme } from '@steuereule/ui'
+import { useTheme, useBreakpoint } from '@steuereule/ui'
 import type { Answers, FilingObligationFacts } from '@steuereule/core'
 import { DeadlinesBanner } from '../deadlines/DeadlinesBanner'
 import { APP_NS } from '../../i18n/resources'
-import { isRunningTaxYear, selectableTaxYears, useTaxYearClock } from '../../config/taxYear'
+import { isRunningTaxYear } from '../../config/taxYear'
+import { OwlMark } from '../../marks/OwlMark'
+import { CockpitYear } from './CockpitYear'
 import { makeStyles } from './CockpitScreen.styles'
 import type { Progress } from './cockpitTypes'
 
@@ -12,28 +14,23 @@ export function Appbar({ year, onYearChange, isRefreshing }: { readonly year: nu
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
-  // OPS-16: the years follow the server's clock; the chips re-render when its answer arrives.
-  useTaxYearClock()
+  const bp = useBreakpoint()
   return (
     <View style={styles.appbar}>
       <View style={styles.appbarTitleReihe}>
-        <Text style={styles.appbarTitle} accessibilityRole="header">{tr('cockpit.appbarTitle')}</Text>
+        {bp === 's' ? <OwlMark variant="tinte" size={36} /> : null}
+        <Text style={styles.appbarTitle} accessibilityRole="header" accessibilityLabel={tr('tabs.cockpit')}>
+          {bp === 'l' ? tr('tabs.cockpit') : tr('brand.steuer') + tr('brand.eule')}
+        </Text>
         {isRefreshing ? <ActivityIndicator size="small" color={t.color.tinte2} accessibilityLabel={tr('cockpit.refreshing')} /> : null}
       </View>
-      {/* Under the title, across the full width: the years wrap into two lines at 375 px instead of five, and none is cut off. */}
-      <View style={styles.jahrReihe} accessibilityLabel={tr('cockpit.jahrAuswahl')}>
-        {selectableTaxYears().map((y) => (
-          <Chip key={y} active={y === year} onPress={() => onYearChange(y)} testID={`jahr-${y}`}>
-            {isRunningTaxYear(y) ? tr('cockpit.jahrLaeuft', { jahr: y }) : String(y)}
-          </Chip>
-        ))}
-      </View>
+      <CockpitYear year={year} onChange={onYearChange} />
     </View>
   )
 }
 
 /** The notices about the year itself: the running year's prepare mode (K2) and the deadline (H5). */
-export function YearNotices({ year, answers, facts }: { readonly year: number; readonly answers: Answers | null; readonly facts?: FilingObligationFacts }) {
+export function YearNotices({ year, answers, facts, assessed }: { readonly assessed?: boolean; readonly year: number; readonly answers: Answers | null; readonly facts?: FilingObligationFacts }) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
@@ -44,7 +41,9 @@ export function YearNotices({ year, answers, facts }: { readonly year: number; r
           <Text style={styles.runningYearText}>{tr('cockpit.laufendesJahr', { jahr: year, abgabeAb: year + 1 })}</Text>
         </View>
       ) : null}
-      <DeadlinesBanner taxYear={year} answers={answers} {...(facts ? { facts } : {})} />
+      {assessed ? (
+        <Text style={styles.runningYearText} testID="cockpit-bescheid-stand">{tr('cockpit.bescheidStand', { jahr: year })}</Text>
+      ) : <DeadlinesBanner taxYear={year} answers={answers} {...(facts ? { facts } : {})} />}
     </>
   )
 }

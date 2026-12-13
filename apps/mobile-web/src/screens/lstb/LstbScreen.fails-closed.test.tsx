@@ -1,5 +1,5 @@
 // The LStB mask after WEB-28: a failed load writes nothing; a failed save is visible at once with its reason
-// (WEB-12); an amount the app cannot read is named, not dropped (WEB-12); typing after „Kann ich nicht lesen“
+// (WEB-12); an amount the app cannot read is named, not dropped (WEB-12); typing after „Unlesbar“
 // shows what is typed and saves it (WEB-13).
 import { describe, expect, it } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -72,7 +72,7 @@ describe('LStB saves', () => {
     await waitFor(() => expect(puts).toEqual([{ field: 'bruttoarbeitslohn', body: { kind: 'erfasst', value: 40000 } }]))
   })
 
-  it('shows and saves what is typed after „Kann ich nicht lesen“ (WEB-13)', async () => {
+  it('shows and saves what is typed after „Unlesbar“ (WEB-13)', async () => {
     const unclear: LstbResponseDto = { ...EMPTY_LSTB_RESPONSE, lohnsteuer: { kind: 'unklar' } } as LstbResponseDto
     server.use(http.get('*/v1/steuerjahre/2026/lstb', () => HttpResponse.json(unclear)))
     const puts = recordFieldPuts()

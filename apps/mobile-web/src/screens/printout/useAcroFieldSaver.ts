@@ -11,6 +11,7 @@ import {
   getPrintoutControllerLiveValuesQueryKey,
   getRentalControllerGetQueryKey,
   getTaxEstimateControllerGetQueryKey,
+  getYearHistoryControllerGetQueryKey,
   useCapitalControllerSetField,
   useChSalaryCertificateControllerSetField,
   useChildrenControllerUpdate,
@@ -132,6 +133,7 @@ export function useAcroFieldSaver(context: AcroSaveContext): SaveAcroField {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: QUERY_KEY_FOR[spec.kind === 'direct' ? spec.endpoint : spec.target](year) }),
       queryClient.invalidateQueries({ queryKey: getCockpitControllerGetCockpitSummaryQueryKey(year) }),
+      queryClient.invalidateQueries({ queryKey: getYearHistoryControllerGetQueryKey() }),
       queryClient.invalidateQueries({ queryKey: getTaxEstimateControllerGetQueryKey(year) }),
       queryClient.invalidateQueries({ queryKey: getPrintoutControllerLiveValuesQueryKey(year) }),
     ])

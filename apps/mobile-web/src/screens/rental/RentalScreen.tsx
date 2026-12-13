@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, View, Text, type ViewStyle, type TextStyle } from 'react-native'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Card, Chip, DateInput, Feld, germanDateToIso, Input, isoDateToGerman, useTheme, useBreakpoint, type UiTheme } from '@steuereule/ui'
@@ -134,7 +135,7 @@ export function RentalScreen({ onDone = () => {}, onBack, taxYear = runningTaxYe
       ) : null}
 
       {response.classification.kind === 'verkauf-oder-moebliert' ? null : (
-        <Button variant="ghost" onPress={addProperty} disabled={createProperty.isPending} style={styles.addCta} testID="objekt-hinzufuegen">
+        <Button variant="ghost" onPress={addProperty} disabled={createProperty.isPending} style={styles.addCta} icon={<StrokeIcon name="plus" color={t.color.tinte} size={18} />} testID="objekt-hinzufuegen">
           {tr('vermietung.addObjekt')}
         </Button>
       )}

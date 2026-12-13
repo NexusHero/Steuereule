@@ -110,7 +110,9 @@ async function setUp(options: Options = {}) {
   const drafts = async (): Promise<AdvisorActionProposal[]> =>
     (await kit.advisorRepo.listForUserAndYear(USER, YEAR)).flatMap((m) => [...(m.meta?.action ? [m.meta.action] : []), ...(m.meta?.actions ?? [])])
   const pending = async () => (await drafts()).filter((d) => d.status === 'pending')
-  const applyAll = async (list: readonly AdvisorActionProposal[]) => kit.service.applyBatch(USER, YEAR, { drafts: list.map((d) => ({ actionId: d.actionId })) })
+  const applyAll = async (list: readonly AdvisorActionProposal[]) => {
+    for (const { actionId } of list) await kit.service.applyBatch(USER, YEAR, { drafts: [{ actionId }] })
+  }
   return { kit, parser, receipts, reassign, upload, drafts, pending, applyAll, children }
 }
 
@@ -201,15 +203,30 @@ describe('somebody outside the household (decision 3) and a nameless A (N1)', ()
 })
 
 describe('another person for a document (decision 4)', () => {
+  it('links the holder to the return containing the actual drafts', async () => {
+    const t = await setUp({})
+    const { receiptId, res } = await t.upload(lstbOf('Elias Sommer', '21.000,00').replace('2025', '2024'), { holder: 'A' })
+    expect(res.draftsTaxYear).toBe(2024)
+    expect(await t.receipts.findByIdForUser(USER, receiptId)).toMatchObject({ holderTaxYear: 2024, holders: ['A'] })
+    const messages = await t.kit.advisorRepo.listForUserAndYear(USER, 2024)
+    expect(messages.flatMap((m) => m.meta?.actions ?? []).some((d) => d.receiptId === receiptId)).toBe(true)
+  })
+
   it('moves the values: taken back at A, written for B', async () => {
     const t = await setUp({ b: { firstName: 'Nora', lastName: 'Sommer' } })
     const { receiptId } = await t.upload(lstbOf('Nora Sommer', '21.000,00'), { holder: 'A' })
+    const drafts = (await t.pending()).map(({ actionId }) => ({ actionId }))
+    await expect(t.kit.service.applyBatch(USER, YEAR, { drafts })).rejects.toThrow('Prüfe unsichere Belegwerte')
+    expect(await t.pending()).toHaveLength(drafts.length)
     await t.applyAll(await t.pending())
     expect((await t.kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('21000')
 
     const moved = await t.reassign.reassign(USER, receiptId, { taxYear: YEAR, holder: 'B', rawText: lstbOf('Nora Sommer', '21.000,00'), textSource: 'pdf_text' })
     // The three values and the lines 23a, 25–27 and 24 (empty: 0) each are a draft.
-    expect(moved).toMatchObject({ holders: ['B'], takenBack: 8, applied: 8, waiting: 0 })
+    expect(moved).toMatchObject({ holders: ['B'], takenBack: 8 })
+    expect(moved.waiting).toBeGreaterThan(0)
+    expect(moved.applied + moved.waiting).toBe(8)
+    await t.applyAll(await t.pending())
     expect((await t.kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn ?? null).toBeNull()
     const bUser = await t.kit.linkService.dataUser(USER, YEAR, 'B')
     expect((await t.kit.lstbRepo.findForUserAndYear(bUser, YEAR))?.bruttoarbeitslohn).toBe('21000')

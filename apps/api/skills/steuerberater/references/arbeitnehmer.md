@@ -21,7 +21,7 @@ Werbungskosten (§ 9 EStG) wirken nur, soweit sie zusammen den Arbeitnehmer-Paus
 - Unfallkosten auf dem Arbeitsweg zusätzlich (BMF; außergewöhnliche Kosten).
 - Mobilitätsprämie (§ 101 ff.) für Geringverdiener unterhalb des Grundfreibetrags.
 - **Homeoffice-Tage**: an Tagen mit Homeoffice-Pauschale **und** Fahrt zur Tätigkeitsstätte
-  ist beides nur zulässig, wenn kein anderer Arbeitsplatz zur Verfügung steht; sonst
+  ist beides nur zulässig, wenn ab 2023 dauerhaft kein anderer Arbeitsplatz zur Verfügung steht und zu Hause gearbeitet wurde; sonst
   pro Tag entweder Pendler- oder Homeoffice-Pauschale.
 
 ## Homeoffice & Arbeitszimmer (§ 4 Abs. 5 Nr. 6b/6c, § 9 Abs. 5)
@@ -63,9 +63,11 @@ Werbungskosten (§ 9 EStG) wirken nur, soweit sie zusammen den Arbeitnehmer-Paus
 - Steuerfreie Erstattungen des Arbeitgebers abziehen (LStB Zeile 20).
 
 ## Doppelte Haushaltsführung (§ 9 Abs. 1 Satz 3 Nr. 5)
-- Eigener Hausstand am Lebensmittelpunkt mit finanzieller Beteiligung (> 10 % der Kosten).
-- Zweitwohnung am Arbeitsort: max. 1.000 €/Monat (inkl. Nebenkosten, ohne Einrichtung);
-  Einrichtung/Hausrat zusätzlich (BFH VI R 18/17).
+- Eigener Hausstand am Lebensmittelpunkt mit finanzieller Beteiligung im Mehrpersonenhaushalt.
+  Höhe und Nachweise erfragen. 10 % sind keine gesetzliche Mindestquote (BFH VI R 39/19).
+- Zweitwohnung am Arbeitsort im Inland: max. 1.000 €/Monat (inkl. Nebenkosten, ohne Einrichtung);
+  Einrichtung/Hausrat zusätzlich (BFH VI R 18/17). Stellplatz gesondert prüfen (BFH VI R 4/23).
+  Im Ausland ab 2026 grundsätzlich 2.000 € monatlich, gesetzliche Ausnahmen prüfen.
 - Eine Familienheimfahrt pro Woche mit Entfernungspauschale; Verpflegung erste 3 Monate.
 
 ## Lohnsteuer-Themen

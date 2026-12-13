@@ -44,7 +44,7 @@ describe('the self-employment switch in the interview', () => {
     server.use(http.get(`*/v1/steuerjahre/${YEAR}/cockpit`, () => HttpResponse.json(summary(true))), http.get('*/v1/capabilities', () => HttpResponse.json({ selbststaendig: true })))
     mount(<InterviewScreen taxYear={YEAR} onDone={() => {}} />)
     await screen.findByText('Bei mehreren: die Hauptquelle.')
-    fireEvent.click(screen.getByText('Beides'))
+    fireEvent.click(screen.getByText('Angestellt und selbstständig'))
     await screen.findByText('Für Grenzgänger in die Schweiz gelten eigene Regeln.')
     expect(screen.queryByText('Angestellten-Teil vorbereiten — Abgabe erst mit Gewerbe')).toBeNull()
   })

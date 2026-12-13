@@ -51,6 +51,29 @@ describe('StammdatenScreen (ADR-0050)', () => {
     expect(await screen.findByText('In diesem Formular fehlen noch 9 Angaben für den Ausdruck.')).toBeTruthy()
   })
 
+  it('limits the missing view to the remaining bank field and restores the other sections', async () => {
+    server.use(http.get('*/v1/stammdaten', () => HttpResponse.json({ ...LEER, missing: ['iban'], beruf: 'Lehrer', familienstand: 'ledig' })))
+    renderScreen()
+    fireEvent.click(await screen.findByTestId('stammdaten-filter'))
+    expect(screen.getByTestId('stammdaten-iban')).toBeTruthy()
+    for (const field of ['strasse', 'geburtsdatum', 'plz', 'finanzamt', 'familienstand-ledig', 'religion-VD', 'beruf']) {
+      expect(screen.queryByTestId(`stammdaten-${field}`)).toBeNull()
+    }
+    fireEvent.click(screen.getByTestId('stammdaten-filter'))
+    expect(screen.getByDisplayValue('Lehrer')).toBeTruthy()
+  })
+
+  it('preserves optional entries when focusing on missing fields', async () => {
+    server.use(http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)))
+    renderScreen()
+    fireEvent.change(await screen.findByTestId('stammdaten-beruf'), { target: { value: 'Lehrer' } })
+    fireEvent.click(screen.getByTestId('stammdaten-filter'))
+    expect(screen.queryByTestId('stammdaten-beruf')).toBeNull()
+    expect(screen.getByTestId('stammdaten-strasse')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('stammdaten-filter'))
+    expect(screen.getByDisplayValue('Lehrer')).toBeTruthy()
+  })
+
   it('marks each missing field and counts them per section, until something is typed', async () => {
     server.use(http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)))
     renderScreen()
@@ -532,7 +555,7 @@ describe('StammdatenScreen Finanzamt suggestion', () => {
     await screen.findByTestId('stammdaten-plz')
     expect(screen.queryByTestId('stammdaten-finanzamt-vorschlaege')).toBeNull()
     input('stammdaten-plz', '79539')
-    expect(screen.getByTestId('stammdaten-finanzamt-vorschlaege').textContent).toContain('Vorschlag aus deiner Postleitzahl')
+    expect(screen.getByTestId('stammdaten-finanzamt-vorschlaege').textContent).toContain('Vorschlag nach PLZ')
     fireEvent.click(screen.getByTestId('stammdaten-finanzamt-vorschlag-0'))
     expect(office()).toBe('Finanzamt Lörrach')
     expect(screen.queryByTestId('stammdaten-finanzamt-vorschlaege')).toBeNull()
@@ -542,7 +565,7 @@ describe('StammdatenScreen Finanzamt suggestion', () => {
     server.use(http.get('*/v1/stammdaten', () => HttpResponse.json({ ...LEER, plz: '50667' })))
     renderScreen()
     const box = await screen.findByTestId('stammdaten-finanzamt-vorschlaege')
-    expect(box.textContent).toContain('teilen sich mehrere Finanzämter')
+    expect(box.textContent).toContain('Mehrere Finanzämter für diese PLZ')
     expect(screen.getByTestId('stammdaten-finanzamt-vorschlag-0').textContent).toBe('Finanzamt Köln-Altstadt')
     expect(screen.getByTestId('stammdaten-finanzamt-vorschlag-1').textContent).toBe('Finanzamt Köln-Mitte')
   })

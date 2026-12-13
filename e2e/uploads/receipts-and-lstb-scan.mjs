@@ -29,6 +29,7 @@ async function main() {
 
     // --- Tab Belege ------------------------------------------------------------------------------
     await page.goto(`${webOrigin}/app/belege`, { waitUntil: 'networkidle' })
+    if (await page.locator('[data-testid="belege-ohne-jahr"]').count()) fail('A new account must start without unassigned receipts')
     await page.locator('[data-testid="belege-file-input"]').setInputFiles({ name: 'quittung-synthetisch.png', mimeType: 'image/png', buffer: TINY_PNG })
     const preview = page.locator('[data-testid^="receipt-preview-"]').first()
     await preview.waitFor({ state: 'visible', timeout: 30_000 })

@@ -89,7 +89,7 @@ describe('AssessmentUploadEntry', () => {
     expect(screen.getByTestId('upload-nicht-gelesen')).toBeTruthy()
     expect(screen.getByTestId('upload-eckjahr').textContent).toContain('2020')
     fireEvent.click(screen.getByTestId('upload-vorschlaege'))
-    expect(onOpenDrafts).toHaveBeenCalledOnce()
+    expect(onOpenDrafts).toHaveBeenCalledWith(2020)
   })
 
   it('says that no year was found, and shows no date, no Eckjahr and no unread positions', async () => {

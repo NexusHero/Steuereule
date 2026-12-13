@@ -1,3 +1,4 @@
+import { revealLogin } from '../harness/disclosures.mjs'
 // QR-Code-Login T1 acceptance gate (#238, REQ-014, ADR-0023/0024) — Salih's task 6.
 //
 // *** STANDING DRAFT, run to a full PASS on PR #239 (2026-08-04, head 1dd4a5d) — still NOT wired
@@ -329,6 +330,7 @@ async function main() {
 
     const signInRequests = countRequestsTo(pageB, 'POST', '/api/auth/sign-in/email')
     await skipSplash(pageB, webOrigin)
+    await revealLogin(pageB)
     await pageB.getByPlaceholder(COPY.loginEmailPlaceholder).fill(email)
     await pageB.getByPlaceholder(COPY.loginPasswordPlaceholder).fill(TEST_PASSWORD)
     await waitForRateLimit(AUTH_BUCKET, 'sign-in/email')

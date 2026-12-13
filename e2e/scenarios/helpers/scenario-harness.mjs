@@ -65,6 +65,7 @@ export async function registerAndOnboard(
   const emailInput = page.locator('[data-testid="registrierung-email"]')
   await emailInput.waitFor({ state: 'visible', timeout: 10_000 })
   await emailInput.fill(email)
+  await page.getByText('Passwort + Authenticator-App', { exact: true }).click()
   await page.locator('[data-testid="registrierung-passwort"]').fill(password)
   // The API origin is whatever the page's sign-up call goes to: no scenario has to pass it in.
   const signUpRequest = page.waitForRequest((request) => request.url().endsWith('/api/auth/sign-up/email'), { timeout: 10_000 })
@@ -74,6 +75,7 @@ export async function registerAndOnboard(
   // Registration success screen
   const continueButton = page.locator('[data-testid="registrierung-success-weiter"]')
   await continueButton.waitFor({ state: 'visible', timeout: 10_000 })
+  await page.locator('[data-testid="registrierung-success-login"]').waitFor({ state: 'visible', timeout: 10_000 })
   // The success step advises setting up a second factor after the first sign-in (security screen).
   await page.locator('[data-testid="registrierung-empfehlung-zweiter-faktor"]').waitFor({ state: 'visible', timeout: 10_000 })
   await continueButton.click()
@@ -302,11 +304,12 @@ export async function selectTaxYear2025(page) {
 
 /** Switches the Cockpit tax year to a given year and waits until the cockpit shows that year as the chosen one. */
 export async function selectTaxYear(page, year) {
+  await page.getByTestId('cockpit-year').click()
   const chip = page.locator(`[data-testid="jahr-${year}"]`)
   await chip.waitFor({ state: 'visible', timeout: 10_000 })
   await chip.click()
-  // A fixed pause passed just as well when the click did nothing; the chip says which year the cockpit is on.
-  await page.locator(`[data-testid="jahr-${year}"][aria-pressed="true"]`).waitFor({ state: 'visible', timeout: 10_000 })
+  // A fixed pause passed just as well when the click did nothing; the trigger says which year the cockpit is on.
+  await page.locator(`[data-testid="cockpit-year"][aria-label*="${year}"]`).waitFor({ state: 'visible', timeout: 10_000 })
 }
 
 /**

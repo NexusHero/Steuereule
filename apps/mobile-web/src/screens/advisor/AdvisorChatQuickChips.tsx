@@ -21,7 +21,8 @@ export function AdvisorChatQuickChips({ chat, quickChips, opening, variant, styl
   if (!(quickChips.length > 0 && messages.length === 0)) return null
 
   // The page shows the first few quick starts; the rest wait behind "Mehr …" so the input stays the eye's target.
-  const chipsShown = shownQuickChips(quickChips, variant, chipsExpanded)
+  const guided = variant === 'page' && isEmpty && opening?.stage === 'empty'
+  const chipsShown = guided && !chipsExpanded ? [] : shownQuickChips(quickChips, variant, chipsExpanded)
   // Nothing entered yet: the way in is the interview. Nothing changed since the last opening: link to it.
   const openingChip =
     isEmpty && opening?.stage === 'empty' ? (
@@ -51,7 +52,7 @@ export function AdvisorChatQuickChips({ chat, quickChips, opening, variant, styl
           </Pressable>
         )
       })}
-      {variant === 'page' && quickChips.length > PAGE_QUICK_CHIPS ? (
+      {variant === 'page' && (guided || quickChips.length > PAGE_QUICK_CHIPS) ? (
         <Pressable
           accessibilityRole="button"
           aria-expanded={chipsExpanded}

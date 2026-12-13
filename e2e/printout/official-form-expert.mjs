@@ -1,3 +1,4 @@
+import { revealTopics } from '../harness/disclosures.mjs'
 // The official form on its own screen and the expert mode (#formular-direkteingabe): from the
 // cockpit and from a mask to the form, switching the expert mode there and in the profile, a
 // direct save that reaches the API, a computed field that stays locked, and the copy chips that
@@ -41,6 +42,7 @@ async function main() {
 
     // Cockpit → the form on its own screen.
     const cockpitEntry = page.locator('[data-testid="cockpit-formular"]')
+    await revealTopics(page, cockpitEntry)
     await cockpitEntry.waitFor({ state: 'visible', timeout: 15_000 })
     await cockpitEntry.click()
     await page.waitForURL((u) => u.pathname === `/app/steuerjahr/${YEAR}/formular`, { timeout: 15_000 })
@@ -52,6 +54,7 @@ async function main() {
     if ((await page.locator('[data-testid="acro-legend"]').count()) !== 0) fail('without the expert mode there must be no legend')
     await switchIn(page, 'formular-expertenmodus').click()
     await page.locator('[data-testid="acro-legend"]').waitFor({ state: 'visible', timeout: 5_000 })
+    await page.locator('[data-testid="acro-supplement"]').waitFor({ state: 'visible' })
     const kz110 = page.locator('[data-testid="acro-field-editable-anlN.kz110"]')
     await kz110.waitFor({ state: 'visible', timeout: 5_000 })
     console.log(`[${TAG}] ✅ formular-expertenmodus — legend and ✎ marking appear`)
@@ -60,6 +63,9 @@ async function main() {
     await kz110.click()
     await page.getByLabel(/Direkteingabe Anlage N · Zeile 6/).fill('46.500')
     await page.getByText('Direkt speichern', { exact: true }).click()
+    const change = page.locator('[data-testid="acro-change"]')
+    await change.waitFor({ state: 'visible', timeout: 10_000 })
+    if (!(await change.textContent()).includes('→')) fail('a saved change must display the previous and new values')
     const feedback = page.locator('[data-testid="acro-save-feedback"]')
     await feedback.waitFor({ state: 'visible', timeout: 10_000 })
     if (!(await feedback.textContent())?.includes('Gespeichert.')) fail(`expected "Gespeichert.", got "${await feedback.textContent()}"`)

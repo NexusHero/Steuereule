@@ -1,7 +1,9 @@
 // How a draft card names its effect and shows its values (ADR-0097, „Darstellung aus einem Modul“):
 // the chat card and the owl workspace read the same rules, so a wage is never called a work expense
 // and an amount never appears without its currency.
-import { formatChf, formatEur } from '../common/format'
+import { parseBookingDraft } from './booking-draft'
+import { toGermanDate } from '../common/dates'
+import { formatEuroCents, formatChf, formatEur } from '../common/format'
 import type { AdvisorActionProposal } from './advisor-types'
 import { fieldSpec } from './field-catalog'
 
@@ -37,6 +39,12 @@ function currencyOf(screen: string, field: string): Currency | null {
 
 /** A draft's stored value as the card shows it: amounts with thousands separators and currency, everything else unchanged. */
 export function formatDraftValue(screen: string, field: string, value: string): string {
+  if (screen === 'buchung') {
+    const parsed = parseBookingDraft(value)
+    if (!parsed.ok) return parsed.reason
+    const { date, documentNumber, text, lines } = parsed.draft
+    return [toGermanDate(date) ?? date, documentNumber, text, ...lines.map((line) => line.account + ' · ' + formatEuroCents(line.amount / 100))].join(' · ')
+  }
   const currency = currencyOf(screen, field)
   if (currency === null) return value
   const match = NUMBER_WITH_UNIT.exec(value.trim())

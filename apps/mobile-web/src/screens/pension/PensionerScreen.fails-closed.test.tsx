@@ -1,4 +1,4 @@
-// The Rente mask after WEB-28: a failed load writes nothing; typing after „Kann ich nicht lesen“ shows and saves
+// The Rente mask after WEB-28: a failed load writes nothing; typing after „Unlesbar“ shows and saves
 // the typed amount (WEB-13, UnclearableNumberField); an amount typed with thousands is read as such (WEB-46).
 import { describe, expect, it } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
@@ -36,7 +36,7 @@ describe('Rente fails closed', () => {
   })
 })
 
-describe('typing after „Kann ich nicht lesen“ (WEB-13)', () => {
+describe('typing after „Unlesbar“ (WEB-13)', () => {
   it('shows the typed amount and saves it, thousands included', async () => {
     const bodies: unknown[] = []
     server.use(

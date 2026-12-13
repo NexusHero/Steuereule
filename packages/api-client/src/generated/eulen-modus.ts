@@ -42,6 +42,7 @@ import type {
   AdvisorSituationDto,
   ApplyBatchActionsDto,
   ApplyBatchActionsResponseDto,
+  BatchPreviewDto,
   ClearAdvisorConversationResponseDto,
   DeleteAdvisorNoteResponseDto,
   OwlCardsResponseDto,
@@ -2548,6 +2549,92 @@ export const useAdvisorControllerSetFeedback = <TError = void,
         TContext
       > => {
       return useMutation(getAdvisorControllerSetFeedbackMutationOptions(options), queryClient);
+    }
+
+export type advisorControllerPreviewBatchResponse200 = {
+  data: BatchPreviewDto
+  status: 200
+}
+
+export type advisorControllerPreviewBatchResponse401 = {
+  data: void
+  status: 401
+}
+
+export type advisorControllerPreviewBatchResponseSuccess = (advisorControllerPreviewBatchResponse200) & {
+  headers: Headers;
+};
+export type advisorControllerPreviewBatchResponseError = (advisorControllerPreviewBatchResponse401) & {
+  headers: Headers;
+};
+
+export const getAdvisorControllerPreviewBatchUrl = (jahr: number,) => {
+
+
+
+
+  return `/v1/steuerjahre/${jahr}/advisor/actions/preview-batch`
+}
+
+export const advisorControllerPreviewBatch = async (jahr: number,
+    applyBatchActionsDto: ApplyBatchActionsDto, options?: Parameters<typeof httpClient>[1]): Promise<advisorControllerPreviewBatchResponseSuccess> => {
+
+  return httpClient<advisorControllerPreviewBatchResponseSuccess>(getAdvisorControllerPreviewBatchUrl(jahr),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(applyBatchActionsDto)
+  }
+);}
+
+
+
+
+
+export const getAdvisorControllerPreviewBatchMutationKey = () => ['advisorControllerPreviewBatch'] as const;
+
+export const getAdvisorControllerPreviewBatchMutationOptions = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof advisorControllerPreviewBatch>>, TError,AdvisorControllerPreviewBatchMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof advisorControllerPreviewBatch>>, TError,AdvisorControllerPreviewBatchMutationVariables, TContext> => {
+
+const mutationKey = getAdvisorControllerPreviewBatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof advisorControllerPreviewBatch>>, AdvisorControllerPreviewBatchMutationVariables> = (props) => {
+          const {jahr,data} = props ?? {};
+
+          return  advisorControllerPreviewBatch(jahr,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdvisorControllerPreviewBatchMutationResult = NonNullable<Awaited<ReturnType<typeof advisorControllerPreviewBatch>>>
+    export type AdvisorControllerPreviewBatchMutationBody = ApplyBatchActionsDto
+    export type AdvisorControllerPreviewBatchMutationError = void
+    export type AdvisorControllerPreviewBatchMutationVariables = {jahr: number;data: ApplyBatchActionsDto}
+
+    export const useAdvisorControllerPreviewBatch = <TError = void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof advisorControllerPreviewBatch>>, TError,AdvisorControllerPreviewBatchMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof advisorControllerPreviewBatch>>,
+        TError,
+        AdvisorControllerPreviewBatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAdvisorControllerPreviewBatchMutationOptions(options), queryClient);
     }
 
 export type advisorControllerApplyBatchResponse200 = {

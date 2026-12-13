@@ -1,3 +1,4 @@
+import { revealRegistration } from '../harness/disclosures.mjs'
 // Banner DS-QA gate — the verify-banner's computed styles at 375/768/1280 (#223, promoting the
 // scratch `ds-qa-215.mjs` pass into CI).
 //
@@ -251,6 +252,7 @@ async function checkRegistrierung(browser, email) {
     await skipSplash(page)
     await page.getByText(COPY.register, { exact: true }).click()
     await page.getByPlaceholder(COPY.registrierungEmailPlaceholder).fill(email)
+    await revealRegistration(page)
     await page.getByPlaceholder(COPY.registrierungPasswordPlaceholder).fill(PASSWORD)
     // Pace right before spending the call — never assumed safe from a fixed call count (see the
     // header comment's #336 section).

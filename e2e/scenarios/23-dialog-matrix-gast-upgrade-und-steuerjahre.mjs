@@ -40,7 +40,7 @@ export async function runScenario23(browser, webOrigin) {
   await answerBasis(page, { job: 'Angestellt', ausland: 'Ja, in die Schweiz', kinder: 'Nein', familienstand: 'Ledig' })
 
   // 3. Arrives on Konto-Wand showing "Grenzgänger CH" path -> Click "Konto anlegen und weitermachen"
-  // The wall names the path in its heading. The cockpit underneath names it too („Weiter mit deinem Weg · …“)
+  // The wall names the path in its heading. The cockpit underneath names it too („Mit Konto weitermachen · …“)
   // once the guest session has loaded, so the heading is addressed, not any text on the page.
   await page.getByRole('heading', { name: /Grenzgänger CH/ }).waitFor({ state: 'visible', timeout: 10_000 })
   const registerFromWallBtn = page.locator('text=Konto anlegen und weitermachen')
@@ -51,6 +51,7 @@ export async function runScenario23(browser, webOrigin) {
   const email = `du+matrix.gastupgrade.${Date.now()}@beispiel.de`
   await page.locator('[data-testid="registrierung-email"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="registrierung-email"]').fill(email)
+  await page.getByText('Passwort + Authenticator-App', { exact: true }).click()
   await page.locator('[data-testid="registrierung-passwort"]').fill(TEST_PASSWORD)
   const signUpRequest = page.waitForRequest((request) => request.url().endsWith('/api/auth/sign-up/email'), { timeout: 10_000 })
   await page.locator('[data-testid="registrierung-submit"]').click()

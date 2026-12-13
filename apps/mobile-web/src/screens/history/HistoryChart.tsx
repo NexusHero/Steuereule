@@ -302,7 +302,7 @@ export function HistoryChart({ model, selectedYear, onSelectYear, accessibilityL
           <Defs>
             <TexturePatterns t={t} hatchId={patternId} crossId={crossId} />
           </Defs>
-          {model.ticks.map((tick) => (
+          {model.columns.some((item) => item.kind !== 'gap') && model.ticks.map((tick) => (
             <G key={`t${tick}`}>
               <Line x1={X0} x2={x1} y1={y(tick)} y2={y(tick)} stroke={tick === 0 ? t.color.tinte2 : t.color.linieWeich} strokeWidth={1} />
               <SvgText x={X0 - 5} y={y(tick) + 3} textAnchor="end" fontSize={10} fontFamily={t.font.mono} fill={t.color.tinte2}>

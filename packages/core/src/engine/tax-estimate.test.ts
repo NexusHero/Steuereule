@@ -15,6 +15,13 @@ const EMPLOYED = {
 }
 
 describe('steuerschaetzungAngestellt', () => {
+  it('caps donations before adding childcare and compares the business limit', () => {
+    const data = { ...EMPLOYED, bruttoarbeitslohn: 51230, lohnsteuer: 9000, sozialversicherung: 0, soliWithheldEur: 0, donations: 16000 }
+    expect(taxEstimateEmployee(data)).toMatchObject({ specialExpenses: 10000, result: { from: 1680, to: 1680 } })
+    expect(taxEstimateEmployee({ ...data, childcareDeductionEur: 4800 })).toMatchObject({ specialExpenses: 14800 })
+    expect(taxEstimateEmployee({ ...data, turnoverAndPayrollEur: 4_000_000 })).toMatchObject({ specialExpenses: 16000 })
+  })
+
   it('estimates the refund as a range around the deductible share of the social security contributions', () => {
     const estimate = taxEstimateEmployee(EMPLOYED)
 

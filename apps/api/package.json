@@ -27,6 +27,7 @@
   "dependencies": {
     "@47ng/cloak": "1.2.0",
     "@aws-sdk/client-s3": "^3.1178.0",
+    "@better-auth/core": "1.7.27",
     "@better-auth/oauth-provider": "1.7.27",
     "@better-auth/passkey": "^1.7.27",
     "@better-auth/prisma-adapter": "1.7.27",

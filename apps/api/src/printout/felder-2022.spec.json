@@ -41,6 +41,8 @@
     { "id": "anlN.personA", "formular": "anlage-n", "seite": 1, "anker": "stpfl.", "lage": "links", "art": "kreuz" },
     { "id": "anlN.personB", "formular": "anlage-n", "seite": 1, "anker": "Ehefrau", "lage": "links", "art": "kreuz" },
     { "id": "anlN.kz110", "formular": "anlage-n", "seite": 1, "anker": "110", "zeile": 6, "lage": "rechts", "art": "euro" },
+    { "id": "anlN.kz140", "formular": "anlage-n", "seite": 1, "anker": "140", "zeile": 7, "lage": "rechts", "art": "euroCent" },
+    { "id": "anlN.kz335", "formular": "anlage-n", "seite": 2, "anker": "335", "zeile": 45, "lage": "rechts", "art": "text" },
     { "id": "anlN.wegOrt", "formular": "anlage-n", "seite": 2, "anker": "31", "zeile": 31, "lage": "rechts", "art": "text", "nr": 1 },
     { "id": "anlN.wegTageJeWoche", "formular": "anlage-n", "seite": 2, "anker": "Woche", "zeile": 31, "lage": "unter", "art": "text" },
     { "id": "anlN.wegFreieTage", "formular": "anlage-n", "seite": 2, "anker": "31", "zeile": 31, "lage": "rechts", "art": "text", "nr": 5 },

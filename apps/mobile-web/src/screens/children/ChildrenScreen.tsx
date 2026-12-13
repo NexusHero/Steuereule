@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { HouseholdChildrenSection } from './HouseholdChildrenSection'
 import { CatalogScreen } from '../catalog/CatalogScreen'
 import { ScrollView, Text, View } from 'react-native'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 import { useTranslation } from 'react-i18next'
 import { Button, useBreakpoint, useTheme } from '@steuereule/ui'
 import { type GermanState } from '@steuereule/core'
@@ -217,7 +218,7 @@ function KinderScreenView({
             setFormOpen(true)
           }}
           style={styles.toggleButton}
-          testID="kind-neu"
+          icon={<StrokeIcon name="plus" color={t.color.tinte} size={18} />} testID="kind-neu"
         >
           {tr('kinder.weiteresKind')}
         </Button>

@@ -1,7 +1,7 @@
 // OPS-16: the running tax year comes from the server's clock, not from a year written into the client.
 // The suite pins the server answer to 2026 (test-setup.ts); these tests move it to 2027.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../test/test-msw-server'
 import { Appbar } from '../screens/cockpit/CockpitHeader'
@@ -63,6 +63,7 @@ describe('the tax-year clock (OPS-16)', () => {
     server.use(http.get('*/v1/capabilities', () => HttpResponse.json({ selbststaendig: false, runningTaxYear: 2027 })))
     renderSynced(true)
     expect(screen.getByTestId('shell-year').textContent).toBe('2025')
+    fireEvent.click(screen.getByTestId('cockpit-year'))
     await waitFor(() => expect(screen.getByTestId('jahr-2027').textContent).toBe('2027 · läuft'))
     expect(screen.getByTestId('jahr-2026').textContent).toBe('2026')
     expect(screen.queryByTestId('jahr-2022')).toBeNull()

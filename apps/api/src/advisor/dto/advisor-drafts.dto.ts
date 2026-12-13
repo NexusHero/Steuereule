@@ -72,3 +72,17 @@ export class ApplyBatchActionsResponseDto {
   @ApiProperty({ type: [AdvisorChatMessageDto] })
   messages!: AdvisorChatMessageDto[]
 }
+
+export class BatchPreviewDto {
+  @ApiProperty({ type: String })
+  kind!: string
+
+  @ApiPropertyOptional({ type: Number })
+  from?: number
+
+  @ApiPropertyOptional({ type: Number })
+  to?: number
+
+  @ApiPropertyOptional({ type: String })
+  hint?: string
+}

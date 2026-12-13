@@ -43,8 +43,8 @@ describe('Ertragsanteil table — every age', () => {
 
 describe('pension mask — the fields and what the setters refuse', () => {
   it('has exactly these fields, all open at the start', () => {
-    expect(PENSION_FIELDS).toEqual(['jahresbetrag', 'rentenbeginnJahr', 'alterBeiRentenbeginn'])
-    expect(EMPTY_PENSION).toEqual({ kind: null, jahresbetrag: { kind: 'offen' }, rentenbeginnJahr: { kind: 'offen' }, alterBeiRentenbeginn: { kind: 'offen' } })
+    expect(PENSION_FIELDS).toEqual(['jahresbetrag', 'rentenbeginnJahr', 'alterBeiRentenbeginn', 'rentenfreibetrag'])
+    expect(EMPTY_PENSION).toEqual({ kind: null, jahresbetrag: { kind: 'offen' }, rentenbeginnJahr: { kind: 'offen' }, alterBeiRentenbeginn: { kind: 'offen' }, rentenfreibetrag: { kind: 'offen' } })
   })
 
   it('names the field and the rule when an amount is refused', () => {

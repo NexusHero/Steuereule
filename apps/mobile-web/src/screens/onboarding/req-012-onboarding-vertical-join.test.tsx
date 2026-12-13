@@ -48,7 +48,7 @@ async function completeFlowToSummary() {
   fillTaxId('12345678901')
   fireEvent.click(screen.getByText('Weiter'))
   fireEvent.click(screen.getByText('Weiter')) // skip Steuernummer
-  await screen.findByText('Deine Maske')
+  await screen.findByText('Deine persönlichen Angaben')
 }
 
 describe('REQ-012 — Onboarding vertical-join (ATDD acceptance, steuereule#53)', () => {
@@ -93,7 +93,7 @@ describe('REQ-012 — Onboarding vertical-join (ATDD acceptance, steuereule#53)'
     expect(screen.getByDisplayValue('13/381/50815')).toBeTruthy()
 
     fireEvent.click(screen.getByText('Weiter'))
-    await screen.findByText('Deine Maske')
+    await screen.findByText('Deine persönlichen Angaben')
     expect(screen.getByText('Anna')).toBeTruthy()
     expect(screen.getByText('Beispiel')).toBeTruthy()
   })
@@ -153,7 +153,7 @@ describe('REQ-012 — Onboarding vertical-join (ATDD acceptance, steuereule#53)'
     await screen.findByText('Deine Angaben konnten nicht gespeichert werden. Bitte prüf die Steuer-ID und versuch es noch mal.')
     expect(onDone).not.toHaveBeenCalled()
     // Still on the summary screen — no silent advance past a rejected save.
-    expect(screen.getByText('Deine Maske')).toBeTruthy()
+    expect(screen.getByText('Deine persönlichen Angaben')).toBeTruthy()
   })
 
   it('REQ-012: Given a network failure while saving, when the user submits, then the error is surfaced inline and the flow does NOT advance', async () => {
@@ -166,7 +166,7 @@ describe('REQ-012 — Onboarding vertical-join (ATDD acceptance, steuereule#53)'
 
     await screen.findByText('Das hat nicht geklappt. Prüf die Verbindung und versuch es noch einmal.')
     expect(onDone).not.toHaveBeenCalled()
-    expect(screen.getByText('Deine Maske')).toBeTruthy()
+    expect(screen.getByText('Deine persönlichen Angaben')).toBeTruthy()
   })
 
   describe('REQ-012: no client-side persistence of the Steuer-ID (ADR-0008)', () => {
@@ -205,7 +205,7 @@ describe('REQ-012 — Onboarding vertical-join (ATDD acceptance, steuereule#53)'
       expect(screen.getByDisplayValue('02 476 291 358')).toBeTruthy()
       fireEvent.click(screen.getByText('Weiter'))
       fireEvent.click(screen.getByText('Weiter'))
-      await screen.findByText('Deine Maske')
+      await screen.findByText('Deine persönlichen Angaben')
       fireEvent.click(screen.getByText('Weiter'))
 
       await waitFor(() => expect(onDone).toHaveBeenCalledOnce())

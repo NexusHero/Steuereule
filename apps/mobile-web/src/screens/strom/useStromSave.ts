@@ -5,6 +5,7 @@ import {
   getCockpitControllerGetCockpitSummaryQueryKey,
   getInterviewControllerGetInterviewQueryKey,
   getTaxEstimateControllerGetQueryKey,
+  getYearHistoryControllerGetQueryKey,
 } from '@steuereule/api-client'
 import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
 import { classifyApiFailure } from '../../net/apiFailure'
@@ -38,6 +39,7 @@ export function useStromSave(taxYear: number): { readonly save: (posts: readonly
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: getInterviewControllerGetInterviewQueryKey(taxYear) }),
         queryClient.invalidateQueries({ queryKey: getCockpitControllerGetCockpitSummaryQueryKey(taxYear) }),
+        queryClient.invalidateQueries({ queryKey: getYearHistoryControllerGetQueryKey() }),
         queryClient.invalidateQueries({ queryKey: getTaxEstimateControllerGetQueryKey(taxYear) }),
       ])
     }

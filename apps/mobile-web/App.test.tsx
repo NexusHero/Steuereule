@@ -50,7 +50,7 @@ async function signUpFromSplash() {
 
   // Sign-up returns no session (ADR-0109): the guest carries on into Onboarding.
   await screen.findByText('Schau in dein Postfach.')
-  fireEvent.click(screen.getByText('Weiter zu deinen Fragen'))
+  fireEvent.click(screen.getByTestId('registrierung-success-weiter'))
 }
 
 /** Walks guest onboarding to completion — the only way into the tabbed shell pre-funnel. */
@@ -68,7 +68,7 @@ async function completeOnboarding() {
 
   // Await the summary before pressing its CTA: the CTA is a different button from the step
   // one, and clicking before it exists is how this silently stalled on the summary.
-  await screen.findByText('Deine Maske')
+  await screen.findByText('Deine persönlichen Angaben')
   fireEvent.click(screen.getByText('Weiter'))
 }
 
@@ -180,7 +180,7 @@ describe('App', () => {
 
       fireEvent.click(screen.getByText('Cockpit'))
       // Cockpit's app-bar title — we are genuinely back on the Cockpit screen.
-      await screen.findByText('Steuerjahr')
+      await screen.findByRole('heading', { name: 'Cockpit' })
     },
     15_000,
   )
@@ -945,7 +945,7 @@ describe('App', () => {
       render(<App />)
 
       await screen.findByTestId('lstb-bruttoarbeitslohn')
-      expect(screen.getByText('Deine Lohnsteuerbescheinigung')).toBeTruthy()
+      expect(screen.getByText('Dein Arbeitslohn')).toBeTruthy()
       expect(requestedYears).toContain('2024')
       expect(window.sessionStorage.getItem('steuereule.taxYear')).toBe('2024')
     })
@@ -967,7 +967,7 @@ describe('App', () => {
       const { default: App } = await import('./App')
       render(<App />)
 
-      await screen.findByText('Steuerjahr')
+      await screen.findByRole('heading', { name: 'Cockpit' })
       expect(screen.queryByTestId('lstb-bruttoarbeitslohn')).toBeNull()
     })
 
@@ -1093,13 +1093,13 @@ describe('App', () => {
       render(<App />)
 
       fireEvent.click(await screen.findByTestId('lstb-weiter'))
-      await screen.findByText('Steuerjahr')
+      await screen.findByRole('heading', { name: 'Cockpit' })
       await waitFor(() => expect(window.location.pathname).toBe('/app'))
 
       window.history.pushState({}, '', '/app/steuerjahr/2025/katalog/lebenslagen')
       render(<App />)
       fireEvent.click(await screen.findByTestId('katalog-option-nebenjob-Minijob'))
-      await waitFor(() => expect(screen.getAllByText('Steuerjahr').length).toBeGreaterThan(0))
+      await waitFor(() => expect(screen.getAllByRole('heading', { name: 'Cockpit' }).length).toBeGreaterThan(0))
 
       // Back from CrossBorder returns to CockpitHome
       server.use(

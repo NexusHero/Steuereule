@@ -52,7 +52,7 @@ import { AdvisorModelsService } from './advisor-models.service.js'
 import { InvalidInputError } from '../common/domain-error.js'
 import { FastifyThrottlerGuard } from '../rate-limit/fastify-throttler.guard.js'
 import { AccountThrottle, SUMMARIZE_THROTTLE } from '../rate-limit/rate-limit.js'
-import { AdvisorActionMutationResponseDto, ApplyBatchActionsDto, ApplyBatchActionsResponseDto } from './dto/advisor-drafts.dto.js'
+import { BatchPreviewDto, AdvisorActionMutationResponseDto, ApplyBatchActionsDto, ApplyBatchActionsResponseDto } from './dto/advisor-drafts.dto.js'
 import { AdvisorSessionResponseDto, AdvisorConnectionDto, AdvisorOpeningStateDto } from './dto/advisor-session.dto.js'
 import { AdvisorContextDto, AdvisorConversationDto, AdvisorSearchHitDto, ClearAdvisorConversationResponseDto, RenameAdvisorConversationDto, SetAdvisorConversationModelDto } from './dto/advisor-conversation.dto.js'
 import { AdvisorNoteDto, AdvisorSituationDto, SaveAdvisorSituationDto, DeleteAdvisorNoteResponseDto, SaveAdvisorNoteDto } from './dto/advisor-notes.dto.js'
@@ -475,6 +475,22 @@ export class AdvisorController {
     @Body() dto: SetAdvisorFeedbackDto,
   ): Promise<AdvisorChatMessageDto> {
     return this.service.setFeedback(userId, year, messageId, dto)
+  }
+
+  @UseGuards(FastifyThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('actions/preview-batch')
+  @HttpCode(200)
+  @OwlRoute()
+  @ApiBody({ type: ApplyBatchActionsDto })
+  @ApiOkResponse({ type: BatchPreviewDto })
+  @ApiUnauthorizedResponse({ description: 'Requires account.' })
+  previewBatch(
+    @CurrentUser() userId: string,
+    @Param('jahr', ParseTaxYearPipe) year: number,
+    @Body() dto: ApplyBatchActionsDto,
+  ): Promise<BatchPreviewDto> {
+    return this.drafts.previewBatch(userId, year, dto)
   }
 
   @Post('actions/apply-batch')

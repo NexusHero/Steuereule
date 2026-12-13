@@ -10,6 +10,7 @@ export interface PersonBFacts {
   geburtsdatum: string | null
   religion?: string | null
   beruf?: string | null
+  lohnsteuer?: string | null
   bruttoarbeitslohn?: string | null
   pension?: { rentenart: string | null; jahresbetrag: string | null } | null
   chSalaryCertificate?: ChSalaryCertificateFacts | null
@@ -124,6 +125,7 @@ export interface RiesterFacts {
 
 /** Anlage N Zeilen 27–31: the facts only — the Finanzamt computes the Entfernungspauschale itself. */
 export interface CommuteFacts {
+  homeOfficeDays?: number
   workdaysPerWeek: number
   daysOff: number
   commuteDays: number
@@ -183,6 +185,7 @@ export interface PrintoutFacts {
     finanzamt: string | null
     telefon: string | null
   } | null
+  lohnsteuer?: string | null
   bruttoarbeitslohn: string | null
   pension?: { rentenart: string | null; jahresbetrag: string | null } | null
   link?: LinkFacts | null

@@ -162,7 +162,7 @@ describe('KinderScreen', () => {
       renderKinder({ addressState: 'NW' })
       fireEvent.click(screen.getByTestId('kind-neu'))
       const box = screen.getByTestId('kind-familienkasse-vorschlaege')
-      expect(box.textContent).toContain('Vorschlag aus deiner Adresse')
+      expect(box.textContent).toContain('Adressvorschlag mit Kindergeldbescheid abgleichen')
       expect(box.textContent).toContain('Nordrhein-Westfalen Nord')
       expect(box.textContent).not.toContain('Sachsen')
       fireEvent.click(screen.getByTestId('kind-familienkasse-vorschlag-2'))

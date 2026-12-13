@@ -213,7 +213,7 @@ describe('Glas-Erklärung — a full joint return', () => {
     expect((await row('anlageN-lst-a')).textContent).toContain('Aus Beleg')
     expect((await row('sonderausgaben-spenden')).textContent).toContain('Assistent:')
     expect((await row('anlageN-brutto-a')).textContent).toContain('Selbst eingetragen')
-    expect((await row('kap-ertraege')).textContent).toContain('Selbst eingetragen')
+    expect((await row('kap-ertraege')).textContent).toContain('Quelle nicht hinterlegt')
   })
 
   it('names the person a value belongs to and shows no jump hint without a handler', async () => {
@@ -252,7 +252,7 @@ describe('Glas-Erklärung — a full joint return', () => {
 describe('Glas-Erklärung — states', () => {
   it('says that nothing is filled in yet', async () => {
     renderPreview()
-    expect(await screen.findByText(/Noch keine Formularzeilen befüllt/)).toBeTruthy()
+    expect(await screen.findByText(/Noch keine Formularzeilen ausgefüllt/)).toBeTruthy()
     expect(screen.queryByTestId('glass-form-filter-row')).toBeNull()
   })
 

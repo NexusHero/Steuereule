@@ -46,6 +46,9 @@ export class ChSalaryCertificateResponseDto {
   })
   status!: string | null
 
+  @ApiPropertyOptional({ type: Boolean })
+  needsReturnFacts?: boolean
+
   @ApiProperty({ type: [ChItemDto], description: 'The folded CH line items (empty until the Kurs + status exist).' })
   items!: ChItemDto[]
 

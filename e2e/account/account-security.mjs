@@ -1,3 +1,4 @@
+import { revealLogin } from '../harness/disclosures.mjs'
 // Account and security (#450 Teil 5A): the flows that so far were only opened and cancelled.
 //   Row A — Profil bearbeiten: change, save, reload → the value stays.
 //   Row B — Zwei-Faktor ist Pflicht (ADR-0117): the first sign-in meets the setup instead of the app, the API refuses
@@ -20,7 +21,7 @@ import { request as playwrightRequest } from 'playwright-core'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { FLOW_COPY, skipSplash, signUpOutOfBand, submitLogin, submitLoginWithSecondFactor } from '../harness/flows.mjs'
+import { skipSplash, signUpOutOfBand, submitLogin, submitLoginWithSecondFactor } from '../harness/flows.mjs'
 import { completeSetupInBrowser } from '../harness/second-factor.mjs'
 import { verifyEmailSql, whereEmail } from '../harness/email-hash.mjs'
 
@@ -183,7 +184,7 @@ async function main() {
         document.dispatchEvent(new Event('visibilitychange'))
         window.dispatchEvent(new Event('focus'))
       })
-      await b.page.getByPlaceholder(FLOW_COPY.loginEmailPlaceholder).waitFor({ state: 'visible', timeout: 20_000 })
+      await b.page.locator('[data-testid="login-more"], [data-testid="login-passwort-vergessen"]').first().waitFor({ state: 'visible', timeout: 20_000 })
       // And it has no session any more, nor any account data.
       const session = await b.ctx.request.get(`${apiOrigin}/api/auth/get-session`, { headers: { origin: webOrigin } })
       const body = await session.json().catch(() => null)
@@ -295,7 +296,7 @@ async function main() {
       await page.locator('[data-testid="konto-loeschen-bestaetigen"]').click()
       // The password is asked only when the session is not fresh enough; otherwise the deletion runs.
       const passwordField = page.locator('[data-testid="konto-loeschen-passwort"]')
-      const login = page.getByPlaceholder(FLOW_COPY.loginEmailPlaceholder)
+      const login = page.locator('[data-testid="login-more"], [data-testid="login-passwort-vergessen"]').first()
       await passwordField.or(login).first().waitFor({ state: 'visible', timeout: 20_000 })
       if (await passwordField.isVisible()) {
         await passwordField.fill(PASSWORD)
@@ -321,6 +322,7 @@ async function main() {
       const page = await ctx.newPage()
       guardAgainst429(page, fail, '/api/auth/')
       await skipSplash(page, webOrigin)
+      await revealLogin(page)
       await page.locator('[data-testid="login-passwort-vergessen"]').click()
       await page.locator('[data-testid="passwort-vergessen-email"]').fill(email)
       await waitForBucketHeadroom(AUTH_BUCKET, 'request-password-reset', TAG)

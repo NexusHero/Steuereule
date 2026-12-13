@@ -91,6 +91,8 @@ export interface MarriedEstimateInput {
   readonly childBenefit: number
   readonly rentalSurplus: number
   readonly donations: number
+  readonly childcareDeductionEur?: number | undefined
+  readonly turnoverAndPayrollEur?: number | undefined
   /** Kirchensteuer facts of both spouses; without them church tax stays out of the estimate. */
   readonly churchTax?: MarriedChurchTaxInput | undefined
   /** § 35a EStG joint tax reduction in EUR (optional, defaults to 0). */
@@ -240,7 +242,6 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
         }
   // § 10 Abs. 1 Nr. 4 EStG: the church tax withheld in the year is a Sonderausgabe.
   const withheld = withheldChurchTax(input)
-  const specialExpenses = Math.max(params.lumpSums.specialExpensesJoint, input.donations + (withheld ?? 0))
   // § 32b EStG: wage replacement benefits raise the rate on the splitting tariff as for a single person; a negative
   // balance (benefits repaid, R 32b Abs. 3 EStR) lowers it.
   const progression = Math.trunc(input.wageReplacementEur ?? 0)
@@ -261,7 +262,10 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
     healthExpensesEur: input.healthExpensesEur,
     childrenBracket: bracket,
     provision,
-    specialExpensesEur: specialExpenses,
+    specialExpensesEur: (input.childcareDeductionEur ?? 0) + (withheld ?? 0),
+    specialExpensesLumpSum: params.lumpSums.specialExpensesJoint,
+    donationsEur: input.donations,
+    turnoverAndPayrollEur: input.turnoverAndPayrollEur,
     // § 34 / § 34a parts of either spouse come out of the splitting tariff (ADR-0101 §22).
     special: mergedSpecial(businessA?.special, businessB?.special),
     progressionEur: progression,
@@ -294,7 +298,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
     // What was deducted for both spouses together; it was a fixed 0 before (real-case test).
     werbungskosten: spouses.reduce((sum, s) => sum + s.werbungskosten, 0),
     provision,
-    specialExpenses,
+    specialExpenses: assessed.specialExpenses,
     taxableIncome: assessed.taxableIncome,
     incomeTax,
     solidaritaetszuschlag: soli,

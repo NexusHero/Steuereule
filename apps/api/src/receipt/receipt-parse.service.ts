@@ -189,9 +189,10 @@ export class ReceiptParseService implements OnModuleInit {
 
     const holder = decision.holder
     const response = await strategy.parse(userId, { ...dto, person: holderPerson(holder), holder })
-    const linked = owned?.holderTaxYear === dto.taxYear ? [...(owned.holders ?? [])] : []
+    const holderYear = response.draftsTaxYear ?? dto.taxYear
+    const linked = owned?.holderTaxYear === holderYear ? [...(owned.holders ?? [])] : []
     const holders = dto.alsoFor === true ? [...linked.filter((h) => h !== holder), holder] : [holder, ...linked.slice(1).filter((h) => h !== holder)]
-    if (owned !== null) await this.receiptRepository.setHolders(userId, owned.id, holders, dto.taxYear)
+    if (owned !== null) await this.receiptRepository.setHolders(userId, owned.id, holders, holderYear)
     const assignment: DocumentAssignmentDto = {
       holder: personDto(holder, members),
       question: null,

@@ -1,5 +1,6 @@
 // The security report (CRA Annex I): which requirement is covered by passing checks, which only by documents,
 // which is open, and what the scans found. Run: node --test scripts/ci/security-report.test.mjs
+import { inventory } from './asvs-evidence.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -13,7 +14,6 @@ import {
   checkStatus,
   evaluateRequirement,
   renderMarkdown,
-  sbomSummary,
   trivySummary,
   zapSummary,
 } from './security-report.mjs'
@@ -104,7 +104,7 @@ test('I.2a is covered only when every HIGH or CRITICAL image finding is fixed or
 test('ZAP results count alerts by risk; the SBOM counts its components; the audit lists what it accepted', () => {
   const zap = { site: [{ alerts: [{ riskcode: '3', name: 'SQLi' }, { riskcode: '1', name: 'Cookie' }, { riskcode: '1', name: 'Header' }, { riskcode: '0', name: 'Info' }] }] }
   assert.deepEqual(zapSummary(zap), { high: 1, medium: 0, low: 2, informational: 1, highAlerts: ['SQLi'] })
-  assert.deepEqual(sbomSummary({ bomFormat: 'CycloneDX', specVersion: '1.6', components: [{}, {}, {}] }), { format: 'CycloneDX 1.6', components: 3 })
+  assert.deepEqual(inventory({ bomFormat: 'CycloneDX', specVersion: '1.6', components: ['a', 'b', 'c'].map(name => ({ name, type: 'library' })) }), { format: 'CycloneDX 1.6', components: 3 })
   const audit = {
     blocking: [],
     accepted: [{ name: 'rule', paths: 2, expires: '2027-01-31', reason: 'dev only' }],
@@ -227,4 +227,53 @@ test('every check the catalogue names is a job of a workflow, so a renamed job c
 test('every document and test the catalogue cites exists', () => {
   const paths = catalogue.requirements.flatMap((req) => req.evidence.flatMap((item) => [item.document, ...(item.tests ?? [])]).filter(Boolean))
   assert.deepEqual(paths.filter((p) => !existsSync(path.join(root, p))), [])
+})
+
+test('ASVS evidence retains the CRA reference, source test and actual workflow outcome', () => {
+  const name = 'security: ASVS policy evidence'
+  for (const [runs, expected] of [[[], 'not run'], [[run(name, 'failure')], 'failed'], [[run(name, 'success')], 'passed']]) {
+    const report = buildReport({ catalogue, runs, exists, scans: {}, sha: 'abc', repo: 'o/r' })
+    const record = report.asvs.find(row => row.id === 'v5.0.0-15.1.1')
+    assert.equal(record.cra, 'II.2')
+    assert.equal(record.status, expected)
+    assert.ok(record.tests.includes('scripts/ci/asvs-evidence.test.mjs'))
+    assert.match(renderMarkdown(report), /v5\.0\.0-15\.1\.1/)
+    for (const row of report.asvs) {
+      assert.match(row.id, /^v5\.0\.0-\d+\.\d+\.\d+$/)
+      assert.ok(row.check && row.tests.length)
+    }
+  }
+})
+
+test('a green build without delivered inventories never attests ASVS inventory evidence', () => {
+  const name = catalogue.requirements.find(req => req.id === 'II.1').evidence[0].check
+  const report = buildReport({ catalogue, runs: [run(name, 'success')], exists, scans: {}, sha: 'abc', repo: 'o/r' })
+  assert.equal(report.asvs.find(row => row.id === 'v5.0.0-15.1.2').status, 'missing')
+  assert.match(report.requirements.find(req => req.id === 'II.1').open.join(' '), /sbom-web.cdx.json/)
+})
+
+test('the CLI emits a partial Markdown and JSON report even when an artifact is unreadable', async t => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { execFileSync } = await import('node:child_process')
+  const dir = mkdtempSync(path.join(tmpdir(), 'evidence-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const checks = path.join(dir, 'runs.json')
+  writeFileSync(checks, JSON.stringify([
+    { name: 'other', status: 'queued' },
+    { ...run('security: ASVS policy evidence', 'success'), id: 123 },
+  ]))
+  writeFileSync(path.join(dir, 'dependency-audit.json'), '{}')
+  writeFileSync(path.join(dir, 'sbom-web.cdx.json'), '{')
+  execFileSync(process.execPath, [path.join(root, 'scripts/ci/security-report.mjs'), '--runs', checks,
+    '--out', dir, '--scans', dir, '--sha', 'abc', '--repo', 'o/r', '--collection', 'incomplete'])
+  const md = readFileSync(path.join(dir, 'security-report.md'), 'utf8')
+  const report = JSON.parse(readFileSync(path.join(dir, 'security-report.json'), 'utf8'))
+  assert.match(md, /1 pending/)
+  assert.match(md, /incomplete/)
+  assert.match(md, /github.com\/o\/r\/runs\/123/)
+  assert.match(md, /Dependency audit: no results delivered/)
+  assert.equal(report.snapshot.pending, 1)
+  assert.equal(report.counts.total, 22)
+  assert.equal(report.asvs.length, 10)
 })

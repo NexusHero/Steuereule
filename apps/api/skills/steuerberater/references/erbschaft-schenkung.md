@@ -21,7 +21,9 @@
 | Alle anderen (auch unverheiratete Partner) | III | 20.000 € |
 
 Zusätzlich **Versorgungsfreibetrag** (§ 17): Ehegatte 256.000 €, Kinder gestaffelt nach Alter
-(52.000 € bis 5 Jahre … 10.300 € bis 27), gekürzt um Versorgungsbezüge.
+(52.000 € bis 5 Jahre … 10.300 € bis 27), gekürzt um den Kapitalwert der nicht der Erbschaftsteuer
+unterliegenden Versorgungsbezüge. Bei Vorerwerben Bescheide und die tatsächlich geschuldete
+Steuer erfragen. Ohne diese Angaben Annahmen offenlegen und nur ein Beispiel rechnen.
 Hausrat Klasse I 41.000 €, andere bewegliche Gegenstände 12.000 € (§ 13 Abs. 1 Nr. 1).
 
 ## Steuersätze (§ 19) – auf den steuerpflichtigen Erwerb

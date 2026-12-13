@@ -120,3 +120,9 @@ describe('useDraftOwners', () => {
     expect(result.current.partnerName).toBeUndefined()
   })
 })
+
+it('drops an obsolete pending snapshot after a later confirmation of the same draft', () => {
+  const thread = [message('first', { action: draft('a') }), message('later', { actions: [draft('a', { status: 'applied' })] })]
+  expect(extractPendingDrafts(thread)).toEqual([])
+  expect(extractAppliedDrafts(thread)).toHaveLength(1)
+})

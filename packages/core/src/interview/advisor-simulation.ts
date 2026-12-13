@@ -1,6 +1,7 @@
 // The owl's allowance math and the deterministic before/after refund simulator: what a draft would
 // change in the refund, computed from what the case states and nothing assumed.
 import { isSupportedIncomeTaxYear } from '../math/tarif'
+import { homeOfficeAllowance as computeHomeOfficeAllowance } from '../engine/tax-estimate'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { ANNUAL_AVERAGE_RATES } from '../domains/exchange-rate'
 import { furtherWorkExpensesEur, type WorkExpenseAmounts } from '../domains/work-expenses'
@@ -52,12 +53,12 @@ export function workAllowancesOf(digest: CaseDigest): WorkAllowances {
   const work = digest.commuteAndWorkdays
   const derivedDays = work.homeOfficeDays ?? homeOfficeDaysForAnswer(work.homeOfficeAnswer, work.workdays, homeOffice.maxDays)
   const homeOfficeDays = derivedDays === null ? null : Math.min(derivedDays, homeOffice.maxDays)
-  const commuteDays = work.workdays === null || homeOfficeDays === null ? null : Math.max(0, work.workdays - homeOfficeDays)
+  const commuteDays = work.workdays === null || derivedDays === null ? null : Math.max(0, work.workdays - derivedDays)
   return {
     commuteDays,
     commuteEur: work.distanceKm === null || commuteDays === null ? null : commuterAllowanceFrom(commuteDays, work.distanceKm, digest.taxYear),
     homeOfficeDays,
-    homeOfficeEur: homeOfficeDays === null ? null : Math.min(homeOfficeDays * homeOffice.dailyRateEur, homeOffice.maxAnnualEur),
+    homeOfficeEur: homeOfficeDays === null ? null : computeHomeOfficeAllowance(digest.taxYear, homeOfficeDays),
   }
 }
 
@@ -72,6 +73,8 @@ export type SimulationInput =
   | 'gross-wage-chf'
   | 'withholding-tax-chf'
   | 'chf-exchange-rate'
+  | 'riester-allowances'
+  | 'second-home-period'
   | 'retirement-provision'
 
 /** How the advisor names a missing input to the user (UI copy, German). */
@@ -85,6 +88,8 @@ export const SIMULATION_INPUT_LABELS: Readonly<Record<SimulationInput, string>> 
   'gross-wage-chf': 'Bruttolohn laut Lohnausweis',
   'withholding-tax-chf': 'Schweizer Quellensteuer',
   'chf-exchange-rate': 'Wechselkurs CHF/EUR des Jahres',
+  'riester-allowances': 'Förderberechtigung, Zulagen und Günstigerprüfung für Riester',
+  'second-home-period': 'Zeitraum, Land und anerkannte Kosten der Zweitwohnung',
   'retirement-provision': 'Beiträge zur Altersvorsorge laut Lohnausweis',
 }
 
@@ -151,7 +156,7 @@ function refundBaseline(digest: CaseDigest, needsDistance: boolean): RefundBasel
 
   const commuteDays = Math.max(0, (work.workdays ?? 0) - homeOfficeDays)
   const commuterAllowance = commutes ? (commuterAllowanceFrom(commuteDays, work.distanceKm ?? 0, digest.taxYear) ?? 0) : 0
-  const homeOfficeAllowance = Math.min(homeOfficeDays, homeOffice.maxDays) * homeOffice.dailyRateEur
+  const homeOfficeAllowance = computeHomeOfficeAllowance(digest.taxYear, homeOfficeDays)
   // Only what the user actually stated counts. A flat guess here once promised a refund the real
   // estimate never paid out (#476).
   const trainingAllowance = digest.catalogExpenses.hasTraining ? (digest.catalogExpenses.trainingCostsEur ?? 0) : 0
@@ -159,8 +164,7 @@ function refundBaseline(digest: CaseDigest, needsDistance: boolean): RefundBasel
     homeOfficeAllowance +
     trainingAllowance +
     furtherWorkExpensesEur(digest.catalogExpenses.workExpenses) +
-    (digest.catalogExpenses.relocationCostsEur ?? 0) +
-    (digest.catalogExpenses.doubleHouseholdRentEur ?? 0)
+    (digest.catalogExpenses.relocationCostsEur ?? 0)
 
   const est = taxEstimateEmployee({
     year: digest.taxYear,
@@ -169,7 +173,8 @@ function refundBaseline(digest: CaseDigest, needsDistance: boolean): RefundBasel
     sozialversicherung: socialSecurityEur,
     commuterAllowance,
     otherIncomeRelatedExpenses: otherExpenses,
-    donations: (digest.catalogExpenses.donationsEur ?? 0) + (digest.catalogExpenses.riesterEur ?? 0) + (digest.catalogExpenses.childcareDeductionEur ?? 0),
+    donations: digest.catalogExpenses.donationsEur ?? 0,
+    childcareDeductionEur: digest.catalogExpenses.childcareDeductionEur ?? 0,
     selfPaidKvPv: digest.catalogExpenses.selfPaidKvPvEur ?? 0,
   })
   if (est.kind !== 'spanne') return { kind: 'not-computable', missing: [] }
@@ -339,6 +344,9 @@ export function applyCandidateToDigest(digest: CaseDigest, screen: Screen, field
  */
 export function simulateAdvisorFieldDelta(digest: CaseDigest, screen: Screen, field: string, newValue: string): AdvisorFieldSimulation {
   const previousValue = readCurrentValueFromDigest(digest, screen, field)
+  // Neither a monthly rent nor a Riester contribution is an annual deduction.
+  if (screen === 'interview' && field === 'riester-betrag') return { kind: 'not-computable', previousValue, missing: ['riester-allowances'] }
+  if (screen === 'interview' && field === 'dhf-miete') return { kind: 'not-computable', previousValue, missing: ['second-home-period'] }
   const needsDistance = DAY_SPLIT_FIELDS.has(`${screen}:${field}`)
   const before = refundBaseline(digest, needsDistance)
   const after = refundBaseline(applyCandidateToDigest(digest, screen, field, newValue), needsDistance)

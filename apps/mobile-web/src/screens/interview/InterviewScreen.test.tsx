@@ -62,7 +62,7 @@ async function renderOnJobQuestion(opts: Parameters<typeof renderInterview>[0] =
 // by accident. `find*` (not `get*`): every screen mount now waits on the GET.
 const onJobQuestion = () => screen.findByText('Bei mehreren: die Hauptquelle.')
 const onForeignQuestion = () => screen.findByText('Für Grenzgänger in die Schweiz gelten eigene Regeln.')
-const onKinderQuestion = () => screen.findByText('Kindergeld oder Kinderfreibetrag: Was günstiger ist, rechnen wir aus.')
+const onKinderQuestion = () => screen.findByText('Wir vergleichen Kindergeld und Kinderfreibetrag.')
 const onMaritalStatusQuestion = () => screen.findByText('Entscheidet, ob ihr gemeinsam abgeben könnt.')
 const onBusinessGate = () => screen.findByText('Selbstständigkeit rechnen wir noch nicht.')
 const onChOnlyGate = () => screen.findByText('Andere Länder rechnen wir noch nicht.')
@@ -138,7 +138,7 @@ describe('InterviewScreen', () => {
     await renderOnJobQuestion()
     expect(screen.getByText('Angestellt')).toBeTruthy()
     expect(screen.getByText('Selbstständig')).toBeTruthy()
-    expect(screen.getByText('Beides')).toBeTruthy()
+    expect(screen.getByText('Angestellt und selbstständig')).toBeTruthy()
     expect(screen.getByText('Rente')).toBeTruthy()
     expect(screen.getByText('1/4')).toBeTruthy()
   })
@@ -356,7 +356,7 @@ describe('InterviewScreen', () => {
 
     it('Beides -> Gewerbe gate, WITH the "prepare employee part" option', async () => {
       await renderOnJobQuestion()
-      fireEvent.click(screen.getByText('Beides'))
+      fireEvent.click(screen.getByText('Angestellt und selbstständig'))
       await onBusinessGate()
       expect(screen.getByText('Angestellten-Teil vorbereiten — Abgabe erst mit Gewerbe')).toBeTruthy()
     })
@@ -373,7 +373,7 @@ describe('InterviewScreen', () => {
 
   it('Beides at the Gewerbe gate: "prepare" advances to the ausland question (product ADR-028)', async () => {
     await renderOnJobQuestion()
-    fireEvent.click(screen.getByText('Beides'))
+    fireEvent.click(screen.getByText('Angestellt und selbstständig'))
     await onBusinessGate()
     fireEvent.click(screen.getByText('Angestellten-Teil vorbereiten — Abgabe erst mit Gewerbe'))
     expect(await onForeignQuestion()).toBeTruthy()
@@ -501,7 +501,7 @@ describe('InterviewScreen', () => {
   describe('ADR-0032 — no control offers what this slice cannot deliver', () => {
     it('the Gewerbe gate never renders a notify-me control, for either passable or terminal job values', async () => {
       await renderOnJobQuestion()
-      fireEvent.click(screen.getByText('Beides'))
+      fireEvent.click(screen.getByText('Angestellt und selbstständig'))
       await onBusinessGate()
       expect(screen.queryByText(/[Bb]enachrichtigt/)).toBeNull()
       fireEvent.click(screen.getByText('Zurück zur Frage'))

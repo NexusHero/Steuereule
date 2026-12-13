@@ -40,6 +40,7 @@ import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 import { DisclosureLabel } from '../shared/Glyphs'
 
 export interface HistoryDevelopmentProps {
+  readonly onViewChange?: () => void
   readonly data: YearHistoryResponseDto
   readonly person: HistoryPerson
   readonly onPersonChange: (p: HistoryPerson) => void
@@ -48,7 +49,7 @@ export interface HistoryDevelopmentProps {
   readonly onSelectYear: (year: number) => void
   readonly onOpenDiff: (year: number) => void
   readonly openYear: number
-  readonly onOpenDrafts?: (() => void) | undefined
+  readonly onOpenDrafts?: ((year: number) => void) | undefined
 }
 
 const LEGEND: Readonly<Record<HistoryMetric, readonly SegmentKind[] | null>> = {
@@ -59,7 +60,7 @@ const LEGEND: Readonly<Record<HistoryMetric, readonly SegmentKind[] | null>> = {
 }
 
 /** „Entwicklung über die Jahre“ (ADR-0098 §2, mock chips, KPIs and `chart()`): the four key figures, Erstattung first, on their own page. */
-export function HistoryDevelopment({ data, person, onPersonChange, showPersonToggle, selectedYear, onSelectYear, onOpenDiff, openYear, onOpenDrafts }: HistoryDevelopmentProps) {
+export function HistoryDevelopment({ onViewChange, data, person, onPersonChange, showPersonToggle, selectedYear, onSelectYear, onOpenDiff, openYear, onOpenDrafts }: HistoryDevelopmentProps) {
   const bp = useBreakpoint()
   const t = useTheme()
   const s = makeStyles(t)
@@ -76,6 +77,7 @@ export function HistoryDevelopment({ data, person, onPersonChange, showPersonTog
     setMetric(m)
   }
   const pickView = (view: HistoryView) => {
+    onViewChange?.()
     if (view.kind === 'metric') return pickMetric(view.metric)
     setGroup(null)
     setAnalysis(view.analysis)
@@ -130,7 +132,7 @@ export function HistoryDevelopment({ data, person, onPersonChange, showPersonTog
   )
 
   const narrow = bp === 's'
-  const chips = <HistoryChips active={active} onPick={pickView} keyFigures={!tiles} areas={groups} area={group} onPickArea={setGroup} areaHeading={narrow} />
+  const chips = <HistoryChips active={active} onPick={pickView} keyFigures={!tiles} areas={groups} area={group} onPickArea={(area) => { setGroup(area); onViewChange?.() }} areaHeading={narrow} />
 
   return (
     <View style={s.section}>
@@ -214,6 +216,8 @@ function Kpis({ data, metric, person, onPick }: { readonly data: YearHistoryResp
   const t = useTheme()
   const s = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
+  const [rowWidth, setRowWidth] = useState(0)
+  const twoColumns = rowWidth >= 360 + t.space.s3 && rowWidth < 4 * 200 + 3 * t.space.s3
   const entry = kpiYear(data.years, person)
   if (entry === null) return null
   // „Wir beide“ only means something when there is a second person; a single filer sees no person suffix.
@@ -226,13 +230,13 @@ function Kpis({ data, metric, person, onPick }: { readonly data: YearHistoryResp
     { m: 'steuerquote', who: 'beide', figure: entry.steuerquote.effective, value: figureText(entry.steuerquote.effective, 'percent', open), series: data.years.map((y) => y.steuerquote.effective) },
   ]
   return (
-    <View style={s.kpis}>
+    <View style={s.kpis} onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}>
       {tiles.map((tile) => {
         const active = tile.m === metric
         const points = sparkPoints(tile.series.map((f) => bounds(f)))
         const delta = tile.figure?.delta
         return (
-          <Pressable key={tile.m} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => onPick(tile.m)} style={[s.kpi, active ? s.kpiActive : null]} testID={`verlauf-kpi-${tile.m}`}>
+          <Pressable key={tile.m} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => onPick(tile.m)} style={[s.kpi, twoColumns ? { flexBasis: '46%' } : null, active ? s.kpiActive : null]} testID={`verlauf-kpi-${tile.m}`}>
             <Text style={s.muted}>{twoPeople
                 ? tr('verlauf.kpi.label', { kennzahl: tr(`verlauf.kennzahl.${tile.m}.label`), jahr: entry.year, person: tr(`verlauf.person.${tile.who}`) })
                 : tr('verlauf.kpi.labelEinzeln', { kennzahl: tr(`verlauf.kennzahl.${tile.m}.label`), jahr: entry.year })}</Text>
@@ -316,7 +320,7 @@ function YearDetail({
   readonly person: HistoryPerson
   readonly onOpenDiff: (year: number) => void
   readonly openYear: number
-  readonly onOpenDrafts?: (() => void) | undefined
+  readonly onOpenDrafts?: ((year: number) => void) | undefined
 }) {
   const t = useTheme()
   const s = makeStyles(t)

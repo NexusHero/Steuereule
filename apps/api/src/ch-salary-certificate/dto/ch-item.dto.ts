@@ -53,6 +53,28 @@ export class PutRemarksDto {
 
 /** The PUT body for the Anlage-N-Gre facts beyond the Lohnausweis. */
 export class PutNGreDto {
+  @ApiPropertyOptional({ type: Number, nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(366)
+  agreedDays?: number | null
+
+  @ApiPropertyOptional({ type: Number, nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(366)
+  roundTrips?: number | null
+
+  @ApiPropertyOptional({ type: Number, nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(60)
+  nonReturnLimit?: number | null
+
+
   @ApiPropertyOptional({ type: String, nullable: true, description: 'Arbeitgeber, Zeile 89.' })
   @IsOptional()
   @IsString()
@@ -174,6 +196,16 @@ export class PutNGreDto {
 
 /** The stored Anlage-N-Gre facts. */
 export class NGreDetailsDto {
+  @ApiPropertyOptional({ type: Number, nullable: true })
+  agreedDays?: number | null
+
+  @ApiPropertyOptional({ type: Number, nullable: true })
+  roundTrips?: number | null
+
+  @ApiPropertyOptional({ type: Number, nullable: true })
+  nonReturnLimit?: number | null
+
+
   @ApiProperty({ type: String, nullable: true })
   arbeitgeberName!: string | null
 

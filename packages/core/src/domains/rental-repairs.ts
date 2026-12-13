@@ -1,4 +1,4 @@
-import { centsFromEuro, euroFromCents, floorShare, WHOLE_EURO } from '../common/cents'
+import { centsFromEuro, euroFromCents, floorShare, type Cents } from '../common/cents'
 import { isIsoDate, parseDate } from '../common/dates'
 
 /**
@@ -42,10 +42,10 @@ export function checkRentalRepairs(input: RentalRepairsInput): RentalRepairsResu
   const lastDay = new Date(Date.UTC(y + ACQUISITION_RELATED_YEARS, m, 0)).getUTCDate()
   const end = new Date(Date.UTC(y + ACQUISITION_RELATED_YEARS, m - 1, Math.min(d, lastDay)))
   const windowEnd = end.toISOString().slice(0, 10)
-  const limitEur = euroFromCents(floorShare(centsFromEuro(input.buildingCostEur), Math.round(ACQUISITION_RELATED_SHARE * 100), 100, WHOLE_EURO))
-  const withinWindowEur = Math.round(input.repairs.filter((repair) => repair.doneOn >= input.acquiredOn && repair.doneOn <= windowEnd).reduce((sum, repair) => sum + repair.netEur, 0))
+  const limitEur = euroFromCents(floorShare(centsFromEuro(input.buildingCostEur), Math.round(ACQUISITION_RELATED_SHARE * 100), 100, 1))
+  const withinWindowEur = euroFromCents(input.repairs.filter((repair) => repair.doneOn >= input.acquiredOn && repair.doneOn <= windowEnd).reduce((sum, repair) => sum + centsFromEuro(repair.netEur), 0) as Cents)
   const exceeds = withinWindowEur > limitEur
-  return { windowEnd, limitEur, withinWindowEur, exceeds, roomLeftEur: exceeds ? 0 : limitEur - withinWindowEur }
+  return { windowEnd, limitEur, withinWindowEur, exceeds, roomLeftEur: exceeds ? 0 : euroFromCents(centsFromEuro(limitEur - withinWindowEur)) }
 }
 
 /** One stored repair of a rental object's year (ADR-0099 §8), as the mask and the column keep it. */

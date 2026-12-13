@@ -37,10 +37,12 @@ describe('RegistrierungScreen', () => {
     renderRegistration()
     expect(screen.getByText('Konto anlegen')).toBeTruthy()
     // The consent sentence links terms and privacy policy as real links (WEB-7), above the beta notice (WEB-20).
-    expect(screen.getByTestId('registrierung-rechtliches').textContent).toBe('Mit dem Anlegen akzeptierst du die AGB. Wie wir deine Daten verarbeiten, steht in der Datenschutzerklärung.')
+    expect(screen.getByTestId('registrierung-rechtliches').textContent).toBe('Mit dem Anlegen akzeptierst du die AGB.\nDatenschutzerklärung.')
     expect(screen.getAllByTestId('rechtliches-link-agb')[0]!.getAttribute('href')).toBe('/rechtliches/agb')
     expect(screen.getAllByTestId('rechtliches-link-datenschutz')[0]!.getAttribute('href')).toBe('/rechtliches/datenschutz')
-    expect(screen.getByTestId('beta-hinweis')).toBeTruthy()
+    expect(screen.getAllByTestId('rechtliches-link-agb')).toHaveLength(1)
+    expect(screen.getAllByTestId('rechtliches-link-datenschutz')).toHaveLength(1)
+    expect(screen.getByTestId('beta-hinweis').textContent).toContain('Vor Abgabe prüfen')
   })
 
   it('switches to English (ADR-0006)', () => {

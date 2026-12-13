@@ -85,6 +85,7 @@ export interface PensionResponseDto {
   jahresbetrag: PensionFieldDto;
   rentenbeginnJahr: PensionFieldDto;
   alterBeiRentenbeginn: PensionFieldDto;
+  rentenfreibetrag?: PensionFieldDto;
   /** The taxable posten (empty while not determinable). */
   items: PensionItemDto[];
   status: PensionStatusDto;

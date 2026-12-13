@@ -56,6 +56,9 @@ export class PensionResponseDto {
   @ApiProperty({ type: PensionFieldDto })
   alterBeiRentenbeginn!: PensionFieldDto
 
+  @ApiProperty({ type: PensionFieldDto, required: false })
+  rentenfreibetrag?: PensionFieldDto
+
   @ApiProperty({ type: [PensionItemDto], description: 'The taxable posten (empty while not determinable).' })
   items!: PensionItemDto[]
 

@@ -1,3 +1,4 @@
+import { revealLogin, revealRegistration } from '../harness/disclosures.mjs'
 // Visibility-refetch regression gate (#223, promoting #215/#217's manual proof into CI).
 //
 // ADR-0109 REWORK: sign-up returns no session and an unverified account cannot sign in, so there is no
@@ -385,6 +386,7 @@ async function signInOnSecondPage(context, signInEmail, password) {
     // The shared jar already holds page1's session, and a signed-in visitor of `/` goes straight to the app
     // (WEB-6). Switching accounts in the same browser means opening the sign-in page itself, as a person would.
     await page2.goto(`${WEB_ORIGIN}/login`, { waitUntil: 'networkidle' })
+    await revealLogin(page2)
     await page2.getByPlaceholder('du@beispiel.de').fill(signInEmail)
     await page2.getByPlaceholder('••••••••').fill(password)
     await waitForRateLimitHeadroom('/sign-in/email')
@@ -524,6 +526,7 @@ async function testRegistrierungScreen(browser) {
     await skipSplash(page)
     await page.getByText(COPY.register, { exact: true }).click()
     await page.getByPlaceholder(COPY.registrierungEmailPlaceholder).fill(email)
+    await revealRegistration(page)
     await page.getByPlaceholder(COPY.registrierungPasswordPlaceholder).fill(TEST_PASSWORD)
     await waitForRateLimitHeadroom('/sign-up/email')
     await page.getByRole('button', { name: COPY.registrierungSubmit }).click()

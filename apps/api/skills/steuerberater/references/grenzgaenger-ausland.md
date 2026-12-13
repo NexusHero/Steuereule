@@ -10,6 +10,12 @@
 - **Voraussetzung**: Wohnsitz in DE, Arbeitsort in CH, **regelmäßige Rückkehr** an den Wohnsitz.
   Grenzgängereigenschaft entfällt, wenn an **mehr als 60 Arbeitstagen** im Jahr wegen der
   Arbeit nicht zurückgekehrt wird (Nichtrückkehrtage; anteilig bei Teilzeit/unterjährig).
+  Ab 2026 zusätzlich Hin- und Rückfahrten an mindestens 20 % der vertraglich vereinbarten
+  Arbeitstage prüfen. Bei 200 Tagen genügen 40, 39 reichen nicht. Bei ganzjährig drei von
+  fünf Arbeitstagen gilt regelmäßig die anteilige Grenze von 36 Nichtrückkehrtagen.
+  Ohne Arbeitskalender, Beschäftigungszeitraum und Gründe bleibt die Einordnung offen.
+  BFH VI R 31/24 und VI B 3/25 betreffen frühere Abkommensfassungen. Bei Wegfall Art. 15
+  und die Aufteilung nach Tätigkeitsort gesondert prüfen.
   Nachweis: Bescheinigung des Arbeitgebers (Formular Gre-3) bzw. Ansässigkeitsbescheinigung
   Gre-1 für die CH-Quellensteuer.
 - **Besteuerung**: Wohnsitzstaat DE besteuert den Lohn; CH erhebt Quellensteuer max. **4,5 %**

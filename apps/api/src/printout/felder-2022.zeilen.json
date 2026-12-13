@@ -337,6 +337,28 @@
       "spalte": null
     },
     {
+      "id": "anlN.kz140",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "7",
+      "kennzahlen": [
+        "140"
+      ],
+      "label": "Lohnsteuer",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz335",
+      "formular": "anlage-n",
+      "seite": 2,
+      "zeile": "45",
+      "kennzahlen": [
+        "335"
+      ],
+      "label": "(Diese wird von Ihrem Finanzamt anhand Ihrer Angaben zur Anzahl der Tage berechnet.) Kalendertage, an denen die berufliche Tätigkeit ausschließlich in der häuslichen Wohnung ausgeübt wurde",
+      "spalte": null
+    },
+    {
       "id": "anlN.wegOrt",
       "formular": "anlage-n",
       "seite": 2,

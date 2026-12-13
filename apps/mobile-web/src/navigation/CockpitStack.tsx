@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack'
+import { useInterviewControllerGetInterview } from '@steuereule/api-client'
 import { CockpitScreen } from '../screens/cockpit/CockpitScreen'
 import { useAccountSession } from '../auth/useAccountSession'
 import { InterviewScreen } from '../screens/interview/InterviewScreen'
@@ -74,6 +75,7 @@ function CockpitHomeRoute({ navigation }: Props<'CockpitHome'>) {
       onOpenKinder={() => navigation.navigate('Children', { year: taxYear })}
       onOpenOfficialForm={(year) => navigation.navigate('OfficialForm', { year })}
       onOpenMasterData={() => navigation.navigate('CockpitMasterData', { year: taxYear })}
+      onOpenOwl={() => switchToTab('Owl')}
       onOpenReceipts={() => switchToTab('Receipts')}
       onOpenSubmission={(year) => navigation.navigate('Submission', { year })}
       onOpenElsterHelp={(year) => navigation.navigate('Business', { year, page: 'elster' })}
@@ -146,10 +148,12 @@ function StromRoute({ navigation, route }: Props<'Strom'>) {
 }
 
 function AccountWallRoute({ navigation }: Props<'AccountWall'>) {
-  const { funnelPath, onRegister, onLogin } = useShellState()
+  const { funnelPath, taxYear, onRegister, onLogin } = useShellState()
+  const answers = useInterviewControllerGetInterview(taxYear).data?.data.answers as Record<string, string> | undefined
   return (
     <AccountWallScreen
       path={funnelPath}
+      job={answers?.job}
       onRegister={onRegister}
       onLogin={onLogin}
       onLater={() => navigation.navigate('CockpitHome', undefined, { pop: true })}

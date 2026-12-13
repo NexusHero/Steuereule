@@ -5,6 +5,7 @@
 // children whose allowance is compared with the Kindergeld. What a profile is made of (wage, pension, Swiss
 // wage), the church tax and the credits stay with the two estimates.
 import { euroFromCents, type Cents } from '../common/cents'
+import { DONATION_LIMITS } from '../math/tax-parameters'
 import type { Range } from '../common/range'
 import { withSpecialTariffs, type SpecialTariffFacts } from '../domains/business/special-tariffs'
 import type { BurdenChildrenBracket } from '../domains/extraordinary-burdens'
@@ -37,6 +38,9 @@ export interface AssessmentInput {
   /** The Vorsorge deduction; a range while the lines of the certificate are not known (ADR-0094). */
   readonly provision: Range
   readonly specialExpensesEur: number
+  readonly donationsEur: number
+  readonly specialExpensesLumpSum: number
+  readonly turnoverAndPayrollEur?: number | undefined
   /** § 34 and § 34a EStG of all persons together. */
   readonly special: SpecialTariffFacts | undefined
   /** § 32b EStG: the tax-free income that sets the rate; 0 = the plain tariff. */
@@ -67,7 +71,11 @@ export function assessIncome(input: AssessmentInput) {
     filing: input.filing,
     childrenBracket: input.childrenBracket,
   })
-  const incomeAfter = (provision: number) => Math.max(0, losses.gdeAfterLossesEur - provision - input.specialExpensesEur - deductibleBurdenEur)
+  // § 10b Abs. 1 EStG: compare the two limits before adding unrelated deductions (§ 10c).
+  const donationLimit = Math.max(0, gdeBeforeLossesEur * DONATION_LIMITS.incomeShare, (input.turnoverAndPayrollEur ?? 0) * DONATION_LIMITS.businessShare)
+  const deductibleDonations = Math.min(input.donationsEur, donationLimit)
+  const specialExpenses = Math.max(input.specialExpensesLumpSum, input.specialExpensesEur + deductibleDonations)
+  const incomeAfter = (provision: number) => Math.max(0, losses.gdeAfterLossesEur - provision - specialExpenses - deductibleBurdenEur)
   /** Before any child allowance. */
   const zve = { from: incomeAfter(input.provision.to), to: incomeAfter(input.provision.from) }
 
@@ -110,6 +118,7 @@ export function assessIncome(input: AssessmentInput) {
   return {
     sumOfIncomeEur,
     gdeBeforeLossesEur,
+    specialExpenses,
     losses,
     deductibleBurdenEur,
     zve,

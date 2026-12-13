@@ -116,7 +116,7 @@ export class SmtpEmailSender implements EmailSender {
   }
 
   async sendExistingAccountNotice(email: ExistingAccountNotice): Promise<void> {
-    await this.send(email, 'existing-account')
+    await this.send(email, email.kind ?? 'existing-account')
   }
 
   async sendUnverifiedAccountWarning(email: UnverifiedAccountWarning): Promise<void> {
