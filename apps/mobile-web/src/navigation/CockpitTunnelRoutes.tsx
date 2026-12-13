@@ -215,6 +215,7 @@ export function SubmissionRoute({ navigation, route }: Props<'Submission'>) {
   return (
     <RequiresAccount>
       <SubmissionScreen
+        onOpenMasterData={() => navigation.navigate('CockpitMasterData', { year })}
         taxYear={year}
         onBack={goHome}
         onOpenTile={(tileId, revisit) => navigateToTileRoute(navigation, year, tileById(tileId), revisit)}

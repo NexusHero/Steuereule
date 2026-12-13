@@ -55,7 +55,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
       testID="screen-container"
     >
       <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
-      <YearNotices year={year} answers={deadlineAnswers} facts={deadlineFacts} />
+      <YearNotices assessed={props.assessed === true} year={year} answers={deadlineAnswers} facts={deadlineFacts} />
       <EuleBannerNotice />
       <View style={styles.hero}>
         {/* What is still missing stands level with the figure it belongs to. */}

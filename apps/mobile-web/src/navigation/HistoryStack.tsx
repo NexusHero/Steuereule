@@ -26,7 +26,10 @@ function HistoryHomeRoute({ navigation }: Props<'HistoryHome'>) {
       onLogin={onLogin}
       onOpenYearDetail={(year) => navigation.navigate('HistoryYear', { year })}
       onOpenDevelopment={() => navigation.navigate('HistoryDevelopment')}
-      onOpenDrafts={() => switchToTab('Owl')}
+      onOpenDrafts={(year) => {
+        setTaxYear(year)
+        switchToTab('Owl')
+      }}
       onOpenDocuments={() => navigation.navigate('HistoryDocuments')}
       onStartYear={(year) => {
         setTaxYear(year)
@@ -62,7 +65,7 @@ function HistoryYearRoute({ navigation, route }: Props<'HistoryYear'>) {
 }
 
 function HistoryDevelopmentRoute({ navigation }: Props<'HistoryDevelopment'>) {
-  const { taxYear, switchToTab, onRegister, onLogin } = useShellState()
+  const { taxYear, setTaxYear, switchToTab, onRegister, onLogin } = useShellState()
   return (
     <HistoryDevelopmentScreen
       isGuest={useIsGuest()}
@@ -71,7 +74,10 @@ function HistoryDevelopmentRoute({ navigation }: Props<'HistoryDevelopment'>) {
       onRegister={onRegister}
       onLogin={onLogin}
       onOpenYearDetail={(year) => navigation.navigate('HistoryYear', { year })}
-      onOpenDrafts={() => switchToTab('Owl')}
+      onOpenDrafts={(year) => {
+        setTaxYear(year)
+        switchToTab('Owl')
+      }}
     />
   )
 }

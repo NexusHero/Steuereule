@@ -23,7 +23,7 @@ export interface AssessmentUploadEntryProps {
   readonly title: string
   readonly body: string
   readonly cta: string
-  readonly onOpenDrafts?: (() => void) | undefined
+  readonly onOpenDrafts?: ((year: number) => void) | undefined
   readonly testID: string
 }
 
@@ -95,7 +95,7 @@ export function AssessmentUploadEntry({ openYear, document = 'steuerbescheid', t
         <View style={s.result} accessibilityLiveRegion="polite" testID={`${testID}-ergebnis`}>
           {notice !== null ? <NoticeLines notice={notice} testID={testID} /> : <Text style={s.body}>{statusText(entry.outcome, { withReason: true })}</Text>}
           {entry.outcome.pending > 0 && onOpenDrafts ? (
-            <Button variant="ghost" onPress={onOpenDrafts} testID={`${testID}-vorschlaege`}>
+            <Button variant="ghost" onPress={() => onOpenDrafts(notice?.taxYearOnDocument ?? openYear)} testID={`${testID}-vorschlaege`}>
               {tr('verlauf.upload.zurEule')}
             </Button>
           ) : null}

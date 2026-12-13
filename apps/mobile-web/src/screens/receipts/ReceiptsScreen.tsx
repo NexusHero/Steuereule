@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Pressable, ScrollView, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -160,6 +160,11 @@ export function ReceiptsScreen() {
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <Appbar open={open} />
+      {counts.unassigned > 0 ? (
+        <Text style={styles.deleteResultText} testID="belege-ohne-jahr">
+          {tr('cockpit.eingang.belege', { count: counts.unassigned })} · {tr('cockpit.eingang.belegeHinweis')}
+        </Text>
+      ) : null}
       <UploadCard reader={reader} />
       <SaveFailedNotice visible={assignError !== null} error={assignError} />
       {deleteResult !== null ? (
@@ -332,24 +337,44 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
   const uploadYear = useOptionalShellTaxYear() ?? defaultTaxYear()
   const failureMessage = useApiFailureMessage()
 
-  async function handleFileSelected(file: File | undefined) {
-    if (!file) return
-    setStatusMessage(null)
+  const queue = useRef<Promise<void>>(Promise.resolve())
+  const waiting = useRef(0)
+  const [failures, setFailures] = useState<string[]>([])
+
+  function enqueue(file: File) {
+    if (waiting.current === 0) {
+      setFailures([])
+      setStatusMessage(null)
+    }
+    waiting.current += 1
+    setUploading(true)
+    queue.current = queue.current.then(async () => {
+      try {
+        await handleFileSelected(file)
+      } catch {
+        setFailures((old) => [...old, file.name + ' · ' + tr('belege.upload.errorFailed')])
+      } finally {
+        waiting.current -= 1
+        if (!waiting.current) setUploading(false)
+      }
+    })
+  }
+
+  async function handleFileSelected(file: File) {
 
     const detectedMime = detectDocumentMimeType(new Uint8Array(0), file.type, file.name)
     if (detectedMime === null) {
       triggerSaveErrorHaptic()
-      setStatusMessage({ kind: 'error', text: tr('belege.upload.errorUnsupported') })
+      setFailures((old) => [...old, tr('belege.upload.errorUnsupported')])
       return
     }
 
-    setUploading(true)
     const stored = await storeReceipt(file, CreateReceiptDtoKind.Sonstiges)
-    setUploading(false)
     if (!stored.ok) {
       // WEB-10: a 413 names the 10 MB limit, a 429 says when to retry, only a dropped request blames the connection.
       triggerSaveErrorHaptic()
-      setStatusMessage({ kind: 'error', text: failureMessage(stored.error, { offline: tr('belege.upload.errorFailed') }) })
+      const failure = failureMessage(stored.error, { offline: tr('belege.upload.errorFailed') })
+      setFailures((old) => [...old, failure])
       return
     }
     setStatusMessage({ kind: 'ok', text: tr('belege.upload.success') })
@@ -362,7 +387,8 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
 
       <View style={s.uploadControls}>
         <ReceiptPickerButton
-          onFile={(file) => void handleFileSelected(file)}
+          multiple
+          onFile={enqueue}
           disabled={uploading}
           testID="belege-upload-cta"
           inputTestID="belege-file-input"
@@ -378,6 +404,7 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
           {statusMessage.text}
         </Text>
       )}
+      {failures.length > 0 ? <Text style={s.uploadErrText} accessibilityRole="alert">{failures.join('\n')}</Text> : null}
       <BescheidPicker reader={reader} />
       <BusinessReceiptUpload taxYear={uploadYear} onlyForSelfEmployed />
     </Card>

@@ -218,6 +218,7 @@ describe('BelegeScreen', () => {
     renderReceipts()
     await screen.findByText('Noch keine Belege.')
 
+    expect(screen.getByTestId('belege-file-input').hasAttribute('multiple')).toBe(true)
     const pdfFile = new File(['%PDF-1.4\ntest'], 'lohnausweis-2026.pdf', { type: 'application/pdf' })
     fireEvent.change(screen.getByTestId('belege-file-input'), { target: { files: [pdfFile] } })
 
@@ -818,7 +819,7 @@ describe('BelegeScreen', () => {
     it('lists the values it filled, with their amount and year', async () => {
       mockReceipts([read('b-spende', 'spende.pdf', { state: 'uebernommen', reason: null, pending: 0, applied: 1, dismissed: 0, draftsTaxYear: 2025, open: false }, { filledFields: [SPENDE_FIELD] })])
       renderReceipts()
-      expect((await screen.findByTestId('receipt-b-spende-gefuellt')).textContent).toBe('hat gefüllt: Spenden 3.135\u00a0€ · Steuerjahr 2025')
+      expect((await screen.findByTestId('receipt-b-spende-gefuellt')).textContent).toBe('Beim Import übernommen · Spenden 3.135\u00a0€ · Steuerjahr 2025')
     })
 
     it('asks on delete whether its values go too, „ja“ first, and says what was taken back', async () => {

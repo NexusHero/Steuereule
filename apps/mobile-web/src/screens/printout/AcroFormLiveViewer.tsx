@@ -12,11 +12,13 @@ import { acroEditSpec, type AcroEditSpec, type AcroInstanceContext, type AcroSav
 import type { SaveAcroField } from './useAcroFieldSaver'
 import { DEFAULT_ACRO_FORM_LOADER, useAcroFormTemplate, type AcroFormPdfLoader } from './useAcroFormTemplate'
 import { usePdfPage } from './usePdfPage'
+import type { GlassFormRow } from './glassFormTypes'
 import { OFFICIAL_VORDRUCKE } from './officialFormNames'
 import { NativeFormShare } from './NativeFormShare'
 
 export interface AcroFormViewerProps {
   readonly year: number
+  readonly supplementalRows?: readonly GlassFormRow[]
   readonly initialForm?: string | undefined
   /** What the printout prints, per Vordruck and copy (`GET ausdruck/werte`). */
   readonly liveForms: readonly LiveFormDto[]
@@ -33,9 +35,9 @@ export type { AcroAnnotationBox, AcroFormPdfLoader } from './useAcroFormTemplate
  * (`useAcroFormTemplate`, once per year and form), the page is opened and drawn by `usePdfPage`; this
  * component holds the view state: form, copy, page, zoom, the focused field and the expert-mode drafts.
  */
-export function AcroFormLiveViewer({
+export function AcroFormLiveViewer({ supplementalRows = [],
   year,
-  initialForm = 'est-1-a',
+  initialForm,
   liveForms,
   highlightedFieldId,
   onInspectField,
@@ -44,15 +46,34 @@ export function AcroFormLiveViewer({
 }: AcroFormViewerProps & { readonly loader?: AcroFormPdfLoader | undefined }) {
   const t = useTheme()
   const styles = makeStyles(t)
-  const [selectedForm, setSelectedForm] = useState<string>(initialForm)
-  const [requestedPage, setPageNumber] = useState<number>(1)
-  const [zoom, setZoom] = useState<number>(1.25)
+  const positionKey = 'acro-position-' + year
+  const [position] = useState(() => {
+    if (initialForm || highlightedFieldId) return null
+    try {
+      const [id, page, scale] = (sessionStorage.getItem(positionKey) ?? '').split('|')
+      if (!id || !OFFICIAL_VORDRUCKE.some((item) => item.id === id)) return null
+      return { id, page: Number(page), scale: Number(scale) }
+    } catch {
+      return null
+    }
+  })
+  const [selectedForm, setSelectedForm] = useState<string>(initialForm ?? position?.id ?? 'est-1-a')
+  const [requestedPage, setPageNumber] = useState<number>(position && Number.isSafeInteger(position.page) && position.page > 0 ? position.page : 1)
+  const [zoom, setZoom] = useState<number>(position && position.scale >= 0.25 && position.scale <= 3 ? position.scale : 1.25)
   // Until the user picks a zoom, the page is fitted to the width it gets (a narrow mask, a wide screen).
-  const [fitToWidth, setFitToWidth] = useState(true)
+  const [fitToWidth, setFitToWidth] = useState(!position?.scale)
+  useEffect(() => {
+    if (initialForm || highlightedFieldId) return
+    try {
+      sessionStorage.setItem(positionKey, [selectedForm, requestedPage, fitToWidth ? 0 : zoom].join('|'))
+    } catch {
+      // Session storage is optional on native devices and in private browsing.
+    }
+  }, [initialForm, highlightedFieldId, positionKey, selectedForm, requestedPage, fitToWidth, zoom])
   const [focusedField, setFocusedField] = useState<string | null>(highlightedFieldId ?? null)
   const [draftValues, setDraftValues] = useState<Record<string, string>>({})
   const [savingField, setSavingField] = useState<string | null>(null)
-  const [feedback, setFeedback] = useState<{ readonly field: string; readonly outcome: AcroSaveOutcome } | null>(null)
+  const [feedback, setFeedback] = useState<{ readonly field: string; readonly before: string; readonly after: string; readonly outcome: AcroSaveOutcome } | null>(null)
   const savingRef = useRef(false)
   const [copyIndex, setCopyIndex] = useState(0)
   const { t: tr } = useTranslation(APP_NS)
@@ -83,10 +104,12 @@ export function AcroFormLiveViewer({
   const activeFormMeta = OFFICIAL_VORDRUCKE.find((f) => f.id === selectedForm) ?? OFFICIAL_VORDRUCKE[0]!
   const copies = liveForms.find((form) => form.formular === selectedForm)?.instances ?? []
   const copy = copies[Math.min(copyIndex, Math.max(0, copies.length - 1))]
+  const additions = supplementalRows.filter((row) => !copy?.person || (row.person ?? 'A') === copy.person)
   const liveValues: Readonly<Record<string, string | true>> = copy?.values ?? {}
   const copyContext: AcroInstanceContext = { person: copy?.person ?? null, entityId: copy?.entityId ?? null, copies: Math.max(1, copies.length) }
   /** A draft belongs to one copy: switching the copy or the form starts clean. */
   const selectCopy = (index: number) => {
+    setFocusedField(null)
     setCopyIndex(index)
     setDraftValues({})
     setFeedback(null)
@@ -129,7 +152,7 @@ export function AcroFormLiveViewer({
     // An invalid input stays for correcting; otherwise the stored value is the truth again
     // (the new one after a save, the previous one after a failure).
     if (outcome.kind !== 'invalid') dropDraft(fieldId)
-    setFeedback({ field: fieldId, outcome })
+    setFeedback({ field: fieldId, before: storedText(fieldId), after: draft.trim(), outcome })
   }
 
   const feedbackText = (outcome: AcroSaveOutcome): string | null => {
@@ -220,11 +243,23 @@ export function AcroFormLiveViewer({
         </View>
       ) : null}
 
+      {selectedForm === 'anlage-n' && additions.length > 0 ? (
+        <View style={{ gap: t.space.s1 }} testID="acro-supplement">
+          <Text style={styles.inspectorTitle}>{tr('formular.ergaenzendeWerte')}</Text>
+          {additions.map((row) => (
+            <Pressable key={row.id} disabled={!onInspectField} accessibilityRole={onInspectField ? 'button' : 'text'}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+              onPress={() => onInspectField?.(row.screen, row.field, row.person === 'B' ? 'B' : 'A')}>
+              <Text style={styles.inspectorValue}>{row.label} · {row.value}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       {selectedFieldMeta && focusedField ? (
         <View style={styles.inspectorBar}>
-          <View style={{ flex: 1 }}>
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 240 }}>
             <Text style={styles.inspectorTitle}>
-              {tr('ausdruck.acroViewer.aktivesFeld', { feld: focusedField, label: selectedFieldMeta.label })}
+              {tr('ausdruck.acroViewer.aktivesFeld', { feld: focusedField.replace(/^.*\.kz(\d+)$/i, 'Kz $1'), label: selectedFieldMeta.label })}
             </Text>
             <Text style={styles.inspectorValue}>
               {savingField === focusedField
@@ -240,6 +275,11 @@ export function AcroFormLiveViewer({
             ) : null}
             {onSaveAcroField && focusedSpec === null ? (
               <Text style={styles.inspectorValue}>{tr('ausdruck.direkteingabe.nurMaske')}</Text>
+            ) : null}
+            {feedback?.field === focusedField && feedback.outcome.kind === 'saved' ? (
+              <Text style={styles.inspectorValue} testID="acro-change">
+                {feedback.before || '–'} → {feedback.after || '–'}
+              </Text>
             ) : null}
             {feedback && feedback.field === focusedField ? (
               <Text

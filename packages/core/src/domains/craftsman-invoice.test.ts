@@ -68,3 +68,9 @@ describe('looksLikeCraftsmanInvoice', () => {
     expect(looksLikeCraftsmanInvoice('Spendenbestätigung über 50 €')).toBe(false)
   })
 })
+
+it('combines separate gross labour and travel exactly once without materials', () => {
+  const rows = 'Arbeitslohn inkl. MwSt.\n\n300,00 EUR\n\nAnfahrt inkl. MwSt.\n\n50,00 EUR\nMaterial inkl. MwSt. 250,00 EUR'
+  expect(parseCraftsmanInvoice(rows).labourEur).toBe(350)
+  expect(parseCraftsmanInvoice(rows.replace('Anfahrt', 'davon Anfahrt')).labourEur).toBe(300)
+})

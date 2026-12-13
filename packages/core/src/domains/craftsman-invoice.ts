@@ -79,6 +79,12 @@ const TOTAL = /gesamt-?betrag|rechnungsbetrag|endsumme|gesamtsumme/i
 const NET = /netto-?summe|nettosumme|gesamt\s*netto|summe\s*netto|\(netto\)/i
 
 function statedLabour(text: string): number | null {
+  // Only combine two distinct gross lines. An inclusive labour summary could already include travel.
+  const gross = [...text.matchAll(/^[ \t]*(Arbeitslohn|Anfahrt|Fahrtkosten)\s+inkl\.?\s+MwSt\.?\s*:?\s*(\d{1,3}(?:\.\d{3})*|[0-9]+),(\d{2})[ \t]*(?:EUR|€)?[ \t]*$/gim)]
+  if (gross.length === 2 && gross.filter((m) => /^arbeitslohn$/i.test(m[1]!)).length === 1 &&
+      !/rabatt|nachlass|davon\s+(?:anfahrt|fahrtkosten)|lohnanteil/i.test(text)) {
+    return Math.round(gross.reduce((sum, m) => sum + euros(m[2] + ',' + m[3]), 0))
+  }
   const flat = text.replace(/\s+/g, ' ')
   // OCR may drop the decimal comma („1.234 56 €“).
   const amount = String.raw`(\d{1,3}(?:\.\d{3})*[,\s]\d{2})`

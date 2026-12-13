@@ -108,7 +108,7 @@ describe('SubmissionScreen (§ 3.4)', () => {
 
     const printBtn = await screen.findByTestId('abgabe-zum-ausdruck')
     expect((printBtn as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByText('Lohnsteuerbescheinigung noch nicht vollständig.')).toBeTruthy()
+    expect(screen.getByText('Ergänze die Lohnsteuerbescheinigung. Du kannst sie scannen oder die Werte eingeben.')).toBeTruthy()
     expect(screen.queryByTestId('gate-warnung-bestaetigen')).toBeNull()
 
     fireEvent.click(screen.getByTestId('abgabe-kachel-lstb'))

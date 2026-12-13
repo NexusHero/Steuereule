@@ -229,7 +229,7 @@ describe('GlassFormPreview („Glas-Erklärung“)', () => {
       fireEvent.click(await screen.findByLabelText(/Anlage N · Zeile 6 \(Kz 110 Bruttoarbeitslohn\): 64000/))
 
       expect(onInspectField).toHaveBeenCalledWith('lstb', 'bruttoarbeitslohn', 'A')
-      expect(await screen.findByText(/Aktives AcroForm-Feld: anlN\.kz110/)).toBeTruthy()
+      expect(await screen.findByText(/Feld .*Kz 110/)).toBeTruthy()
       expect(screen.queryByLabelText(/Direkteingabe/)).toBeNull()
     })
 

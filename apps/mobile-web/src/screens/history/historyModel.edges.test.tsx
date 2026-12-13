@@ -411,6 +411,7 @@ describe('a year far from the others', () => {
 
   it('writes a span of two back payments with one minus sign', () => {
     expect(rangeLabel(-45_700, -45_500)).toBe('−45,5–45,7k')
+    expect(rangeLabel(5478, 5532)).toBe('5.478–5.532')
     expect(rangeLabel(300, 900)).toBe('0,3k–0,9k')
   })
 })

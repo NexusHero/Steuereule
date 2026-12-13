@@ -137,7 +137,7 @@ export function anlageNSection(
   if (!live.hasLive && fortbildung !== null && fortbildung > 0) {
     anlageNRows.push({
       id: 'anlageN-fortbildung',
-      line: 'Zeile 46',
+      line: 'Kz 330',
       label: tr('ausdruck.glasErklaerung.vordruck.n.fortbildung'),
       value: formatEuro(fortbildung),
       person: 'A',

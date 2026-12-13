@@ -55,6 +55,8 @@ describe('the Strom order (ADR-0089)', () => {
     const later: Answers = { ...decided, spenden: 'Ja', 'spenden-betrag': 'spaeter' }
     const done = { lstb: LSTB_DONE, commute: COMMUTE_DONE } as Partial<TileFacts>
     expect(nextOpenStep(later, facts(later, done))).toEqual({ kind: 'thema', id: 'spenden' })
+    const more: Answers = { ...decided, spenden: 'Ja', fortbildung: 'Ja', 'fortbildung-kosten': 'spaeter' }
+    expect(nextOpenStep(more, facts(more, done))).toEqual({ kind: 'thema', id: 'spenden' })
     const finished: Answers = { ...decided, spenden: 'Ja', 'spenden-betrag': '300' }
     expect(nextOpenStep(finished, facts(finished, done))).toEqual({ kind: 'fertig' })
   })

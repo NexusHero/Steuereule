@@ -176,7 +176,7 @@ describe('AcroFormLiveViewer — clicking a field', () => {
   it('shows the focused field with its value and offers the jump to its mask', async () => {
     const onInspectField = vi.fn()
     renderViewer({ onInspectField, highlightedFieldId: 'anlN.kz110' })
-    expect(await screen.findByText(/Aktives AcroForm-Feld: anlN\.kz110/)).toBeTruthy()
+    expect(await screen.findByText(/Feld .*Kz 110/)).toBeTruthy()
     expect(screen.getByText('Eingetragener Wert: 58000')).toBeTruthy()
     fireEvent.click(screen.getByText('Ins Eingabefeld springen →'))
     expect(onInspectField).toHaveBeenCalledWith('lstb', 'bruttoarbeitslohn', 'A')
@@ -195,9 +195,9 @@ describe('AcroFormLiveViewer — clicking a field', () => {
   it('follows a new highlighted field', async () => {
     const loader = loaderOf()
     const view = renderWithQuery(<AcroFormLiveViewer year={2025} initialForm="anlage-n" liveForms={LIVE} loader={loader} highlightedFieldId="anlN.kz110" />)
-    await screen.findByText(/Aktives AcroForm-Feld: anlN\.kz110/)
+    await screen.findByText(/Feld .*Kz 110/)
     view.rerender(<AcroFormLiveViewer year={2025} initialForm="anlage-n" liveForms={LIVE} loader={loader} highlightedFieldId="anlN.kz140" />)
-    expect(await screen.findByText(/Aktives AcroForm-Feld: anlN\.kz140/)).toBeTruthy()
+    expect(await screen.findByText(/Feld .*Kz 140/)).toBeTruthy()
   })
 })
 
@@ -217,7 +217,7 @@ describe('AcroFormLiveViewer — expert mode: editing in place', () => {
     const onInspectField = vi.fn()
     expert(vi.fn(), { onInspectField })
     fireEvent.click(await screen.findByTestId('acro-field-editable-anlN.kz110'))
-    expect(await screen.findByText(/Aktives AcroForm-Feld: anlN\.kz110/)).toBeTruthy()
+    expect(await screen.findByText(/Feld .*Kz 110/)).toBeTruthy()
     expect(onInspectField).not.toHaveBeenCalled()
   })
 
