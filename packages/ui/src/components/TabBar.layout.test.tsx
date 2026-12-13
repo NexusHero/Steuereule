@@ -54,7 +54,7 @@ function renderBar(active: string, onChange: (id: string) => void = () => {}) {
 }
 
 describe('TabBar pill', () => {
-  it('draws the lime pill under the active tab once the tabs have been measured', async () => {
+  it('draws the neutral pill under the active tab once the tabs have been measured', async () => {
     renderBar('belege')
     await waitFor(() => expect(pill()).not.toBeNull())
     expect(pill()!.style.width).toBe('100px')

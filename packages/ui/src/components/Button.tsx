@@ -27,7 +27,7 @@ export function Button({ variant = 'primaer', disabled = false, onPress, style, 
   // A large soft lime turns olive on a dark page.
   const soft = t.mode === 'dark' ? t.color.flaeche : t.color.funkeWeich
   const bg: Record<ButtonVariant, string> = {
-    primaer: t.color.funke,
+    primaer: t.color.funkeAktion,
     ghost: t.color.flaeche,
     leise: soft,
     // On a dark page the night colour is the card's own: the button takes the quiet fill and an outline.
@@ -39,7 +39,7 @@ export function Button({ variant = 'primaer', disabled = false, onPress, style, 
   // screen. Secondary variants sit flat, with a quiet fill (ghost) or none at all.
   const primary = variant === 'primaer'
   const border: Record<ButtonVariant, string> = {
-    primaer: t.color.funke,
+    primaer: t.color.funkeAktion,
     // The fill is the card's own (one surface), so the outline and the label find it; the outline is the
     // hairline, not the control line, which WCAG 1.4.11 asks only of a control with nothing but an edge.
     ghost: t.color.linie,
