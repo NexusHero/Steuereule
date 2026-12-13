@@ -5,7 +5,7 @@ import { Button, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import type { Screen } from '@steuereule/core'
-import { AcroFormLiveViewer, type AcroFormPdfLoader } from './AcroFormLiveViewer'
+import { AcroFormLiveViewer, type AcroFormPdfLoader, type PreviewPositions } from './AcroFormLiveViewer'
 import { useGlassFormPreview } from './useGlassFormPreview'
 import { makeStyles } from './GlassFormPreviewStyles'
 import { GlassFormPreviewCollapsed } from './GlassFormPreviewCollapsed'
@@ -37,6 +37,7 @@ export function GlassFormPreview({
   onInspectField,
   hideHeading = false,
 }: GlassFormPreviewProps) {
+  const [positions] = useState<PreviewPositions>(() => new Map())
   const [open, setOpen] = useState(defaultOpen)
   const [activeFilter, setActiveFilter] = useState<string>('alle')
   const [viewMode, setViewMode] = useState<'zeilen' | 'acroform'>(defaultMode)
@@ -47,6 +48,7 @@ export function GlassFormPreview({
 
   return (
     <GlassFormPreviewBody
+      positions={positions}
       year={year}
       activeFilter={activeFilter}
       onSelectFilter={setActiveFilter}
@@ -63,6 +65,7 @@ export function GlassFormPreview({
 }
 
 function GlassFormPreviewBody({
+  positions,
   year,
   activeFilter,
   onSelectFilter,
@@ -76,6 +79,7 @@ function GlassFormPreviewBody({
   hideHeading,
 }: {
   readonly year: number
+  readonly positions: PreviewPositions
   readonly activeFilter: string
   readonly onSelectFilter: (filter: string) => void
   readonly viewMode: 'zeilen' | 'acroform'
@@ -124,6 +128,7 @@ function GlassFormPreviewBody({
 
       {viewMode === 'acroform' ? (
         <AcroFormLiveViewer
+          positions={positions}
           key={year}
           year={year}
           initialForm={initialAcroForm}

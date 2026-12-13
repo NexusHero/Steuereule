@@ -88,6 +88,16 @@ describe('the workbench never applies alternatives together (K1)', () => {
     expect(screen.getByTestId('eule-batch-alternatives-hint')).toBeDefined()
   })
 
+  it('allows individual review but blocks a batch containing an uncertain amount', () => {
+    renderScreen([assistant('a1', {
+      actions: [draft('d1', 'spenden-betrag', '100'), draft('d2', 'fortbildung-kosten', '300', { confidenceStatus: 'pruefen' })],
+    })])
+    const batch = screen.getByTestId('eule-batch-apply-btn')
+    expect(batch.getAttribute('aria-disabled') === 'true' || batch.hasAttribute('disabled')).toBe(true)
+    expect(screen.getByTestId('draft-choose-d1')).toBeTruthy()
+    expect(screen.getByTestId('draft-choose-d2')).toBeTruthy()
+  })
+
   it('keeps the batch button for drafts that go together, and shows an open effect as open', () => {
     renderScreen([
       assistant('a1', {

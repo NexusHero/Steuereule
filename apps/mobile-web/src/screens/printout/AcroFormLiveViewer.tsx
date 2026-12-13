@@ -16,7 +16,10 @@ import type { GlassFormRow } from './glassFormTypes'
 import { OFFICIAL_VORDRUCKE } from './officialFormNames'
 import { NativeFormShare } from './NativeFormShare'
 
+export type PreviewPositions = Map<number, { id: string; page: number; scale: number | null }>
+
 export interface AcroFormViewerProps {
+  readonly positions?: PreviewPositions
   readonly year: number
   readonly supplementalRows?: readonly GlassFormRow[]
   readonly initialForm?: string | undefined
@@ -35,7 +38,9 @@ export type { AcroAnnotationBox, AcroFormPdfLoader } from './useAcroFormTemplate
  * (`useAcroFormTemplate`, once per year and form), the page is opened and drawn by `usePdfPage`; this
  * component holds the view state: form, copy, page, zoom, the focused field and the expert-mode drafts.
  */
-export function AcroFormLiveViewer({ supplementalRows = [],
+export function AcroFormLiveViewer({
+  positions,
+  supplementalRows = [],
   year,
   initialForm,
   liveForms,
@@ -46,30 +51,17 @@ export function AcroFormLiveViewer({ supplementalRows = [],
 }: AcroFormViewerProps & { readonly loader?: AcroFormPdfLoader | undefined }) {
   const t = useTheme()
   const styles = makeStyles(t)
-  const positionKey = 'acro-position-' + year
-  const [position] = useState(() => {
-    if (initialForm || highlightedFieldId) return null
-    try {
-      const [id, page, scale] = (sessionStorage.getItem(positionKey) ?? '').split('|')
-      if (!id || !OFFICIAL_VORDRUCKE.some((item) => item.id === id)) return null
-      return { id, page: Number(page), scale: Number(scale) }
-    } catch {
-      return null
-    }
-  })
+  // The parent owns this in-memory position for as long as the preview remains mounted.
+  const [position] = useState(() => initialForm || highlightedFieldId ? undefined : positions?.get(year))
   const [selectedForm, setSelectedForm] = useState<string>(initialForm ?? position?.id ?? 'est-1-a')
-  const [requestedPage, setPageNumber] = useState<number>(position && Number.isSafeInteger(position.page) && position.page > 0 ? position.page : 1)
-  const [zoom, setZoom] = useState<number>(position && position.scale >= 0.25 && position.scale <= 3 ? position.scale : 1.25)
-  // Until the user picks a zoom, the page is fitted to the width it gets (a narrow mask, a wide screen).
-  const [fitToWidth, setFitToWidth] = useState(!position?.scale)
+  const [requestedPage, setPageNumber] = useState<number>(position?.page ?? 1)
+  const [zoom, setZoom] = useState<number>(position?.scale ?? 1.25)
+  const [fitToWidth, setFitToWidth] = useState(position?.scale == null)
   useEffect(() => {
-    if (initialForm || highlightedFieldId) return
-    try {
-      sessionStorage.setItem(positionKey, [selectedForm, requestedPage, fitToWidth ? 0 : zoom].join('|'))
-    } catch {
-      // Session storage is optional on native devices and in private browsing.
+    if (!initialForm && !highlightedFieldId) {
+      positions?.set(year, { id: selectedForm, page: requestedPage, scale: fitToWidth ? null : zoom })
     }
-  }, [initialForm, highlightedFieldId, positionKey, selectedForm, requestedPage, fitToWidth, zoom])
+  }, [initialForm, highlightedFieldId, positions, year, selectedForm, requestedPage, fitToWidth, zoom])
   const [focusedField, setFocusedField] = useState<string | null>(highlightedFieldId ?? null)
   const [draftValues, setDraftValues] = useState<Record<string, string>>({})
   const [savingField, setSavingField] = useState<string | null>(null)

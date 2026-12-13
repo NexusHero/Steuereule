@@ -60,6 +60,15 @@ describe('AcroFormLiveViewer — reading', () => {
     expect(await screen.findByLabelText(/einzelveranlagung: ✕/)).toBeTruthy()
   })
 
+  it('restores a year-specific position without saving input values', async () => {
+    const positions = new Map([[2025, { id: 'anlage-n', page: 2, scale: 1.5 }]])
+    const loader = renderViewer({ initialForm: undefined, positions })
+    expect(await screen.findByText('2 / 2')).toBeTruthy()
+    expect(loader.loadTemplate).toHaveBeenCalledWith(2025, 'anlage-n')
+    fireEvent.click(screen.getByText('◀ Seite'))
+    await waitFor(() => expect(positions.get(2025)).toEqual({ id: 'anlage-n', page: 1, scale: 1.5 }))
+  })
+
   it('pages through the form and stops at both ends', async () => {
     const loader = renderViewer()
     await screen.findByText('1 / 2')

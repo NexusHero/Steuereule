@@ -95,7 +95,7 @@ export function AssessmentUploadEntry({ openYear, document = 'steuerbescheid', t
         <View style={s.result} accessibilityLiveRegion="polite" testID={`${testID}-ergebnis`}>
           {notice !== null ? <NoticeLines notice={notice} testID={testID} /> : <Text style={s.body}>{statusText(entry.outcome, { withReason: true })}</Text>}
           {entry.outcome.pending > 0 && onOpenDrafts ? (
-            <Button variant="ghost" onPress={() => onOpenDrafts(notice?.taxYearOnDocument ?? openYear)} testID={`${testID}-vorschlaege`}>
+            <Button variant="ghost" onPress={() => onOpenDrafts(entry.outcome?.draftsTaxYear ?? openYear)} testID={`${testID}-vorschlaege`}>
               {tr('verlauf.upload.zurEule')}
             </Button>
           ) : null}

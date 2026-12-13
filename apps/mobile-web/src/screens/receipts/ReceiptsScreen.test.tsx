@@ -198,6 +198,26 @@ describe('BelegeScreen', () => {
     expect(uploadCalls).toBe(0)
   })
 
+  it('finishes reading the first receipt before starting the second upload', async () => {
+    const order: string[] = []
+    mockExtractDocumentText.mockResolvedValue({ kind: 'pdf', mimeType: 'application/pdf', text: 'Spendenbescheinigung 50,00 EUR', usedOcrFallback: false, pagesProcessed: 1 })
+    server.use(
+      receiptInboxHandler(() => []),
+      http.post('*/v1/belege/upload', () => {
+        order.push('upload')
+        return HttpResponse.json({ ...ASSIGNED, id: 'file-' + order.length }, { status: 201 })
+      }),
+      http.post('*/v1/belege/parse', () => {
+        order.push('parse')
+        return HttpResponse.json(parseResponse({ draftsTaxYear: 2025 }))
+      }),
+    )
+    renderReceipts()
+    const files = ['first.pdf', 'second.pdf'].map((name) => new File(['%PDF-1.4'], name, { type: 'application/pdf' }))
+    fireEvent.change(await screen.findByTestId('belege-file-input'), { target: { files } })
+    await waitFor(() => expect(order).toEqual(['upload', 'parse', 'upload', 'parse']))
+  })
+
   it('uploads a receipt and reads it right away with its drafts staged, like the chat (ADR-0097 §4)', async () => {
     let list: ReceiptResponseDto[] = []
     const parseBodies: unknown[] = []

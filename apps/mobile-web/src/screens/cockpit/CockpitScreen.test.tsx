@@ -919,3 +919,12 @@ describe('CockpitScreen — the running year is a prepare mode (K2)', () => {
     expect(screen.queryByTestId('cockpit-laufendes-jahr')).toBeNull()
   })
 })
+
+it('uses the year with an assessment from history in place of a general filing prompt', async () => {
+  server.use(
+    http.get('*/v1/steuerjahre/2024/cockpit', () => HttpResponse.json({ ...LOADED_SUMMARY, taxYear: 2024 })),
+    http.get('*/v1/verlauf', () => HttpResponse.json({ list: [{ year: 2024, kind: 'eckjahr' }] })),
+  )
+  renderCockpit({ taxYear: 2024, isSignedIn: true })
+  expect((await screen.findByTestId('cockpit-bescheid-stand')).textContent).toContain('2024')
+})

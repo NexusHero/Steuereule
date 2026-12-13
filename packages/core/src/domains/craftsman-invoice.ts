@@ -78,13 +78,30 @@ const TOTAL_WITH_VAT = /(?:gesamt-?betrag|rechnungsbetrag|endsumme|gesamtsumme)\
 const TOTAL = /gesamt-?betrag|rechnungsbetrag|endsumme|gesamtsumme/i
 const NET = /netto-?summe|nettosumme|gesamt\s*netto|summe\s*netto|\(netto\)/i
 
-function statedLabour(text: string): number | null {
-  // Only combine two distinct gross lines. An inclusive labour summary could already include travel.
-  const gross = [...text.matchAll(/^[ \t]*(Arbeitslohn|Anfahrt|Fahrtkosten)\s+inkl\.?\s+MwSt\.?\s*:?\s*(\d{1,3}(?:\.\d{3})*|[0-9]+),(\d{2})[ \t]*(?:EUR|€)?[ \t]*$/gim)]
-  if (gross.length === 2 && gross.filter((m) => /^arbeitslohn$/i.test(m[1]!)).length === 1 &&
-      !/rabatt|nachlass|davon\s+(?:anfahrt|fahrtkosten)|lohnanteil/i.test(text)) {
-    return Math.round(gross.reduce((sum, m) => sum + euros(m[2] + ',' + m[3]), 0))
+// Only combine two distinct gross lines. An inclusive summary could already include travel.
+// A PDF table may put the amount on the next nonempty line.
+function separateGrossCosts(text: string): number | null {
+  if (/rabatt|nachlass|davon\s+(?:anfahrt|fahrtkosten)|lohnanteil/i.test(text)) return null
+  const lines = text.split('\n').map((line) => line.trim().replace(/\s+/g, ' ')).filter(Boolean)
+  const costs = new Map<string, number>()
+  for (const [index, line] of lines.entries()) {
+    const label = /^(Arbeitslohn|Anfahrt|Fahrtkosten) inkl\.? MwSt\.?:?(?: |$)/i.exec(line)
+    if (!label) continue
+    const kind = label[1]!.toLowerCase() === 'arbeitslohn' ? 'labour' : 'travel'
+    if (costs.has(kind)) return null
+    const value = line.slice(label[0].length) || lines[index + 1] || ''
+    const amount = /^(\d{1,9}|\d{1,3}(?:\.\d{3}){1,2}),(\d{2})(?: ?(?:EUR|€))?$/i.exec(value)
+    if (!amount) return null
+    costs.set(kind, euros(amount[1] + ',' + amount[2]))
   }
+  const labour = costs.get('labour')
+  const travel = costs.get('travel')
+  return labour !== undefined && travel !== undefined ? Math.round(labour + travel) : null
+}
+
+function statedLabour(text: string): number | null {
+  const gross = separateGrossCosts(text)
+  if (gross !== null) return gross
   const flat = text.replace(/\s+/g, ' ')
   // OCR may drop the decimal comma („1.234 56 €“).
   const amount = String.raw`(\d{1,3}(?:\.\d{3})*[,\s]\d{2})`
