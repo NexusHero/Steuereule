@@ -17,12 +17,12 @@ async function account(provider?: string) {
     sendUnverifiedAccountWarning: vi.fn(), sendReminder: vi.fn(),
   }
   const limits = createResettableRateLimitStorage({ redisUrl: '' })
-  const options = buildOptions({
+  const authOptions = buildOptions({
     baseUrl: ORIGIN, webAppUrl: ORIGIN, prisma: {} as PrismaClient, trustedOrigins: [],
     rateLimitStorage: limits, emailSender: sender, secret: 'example-test-only-onboarding-secret-2026',
     databaseAdapter: memoryAdapter({ user: [], account: [], session: [], verification: [], passkey: [], jwks: [], oauthAccessToken: [], oauthRefreshToken: [], oauthConsent: [] }),
   })
-  const auth = betterAuth({ ...options, plugins: [...(options.plugins ?? []), testUtils()] })
+  const auth = betterAuth({ ...authOptions, plugins: [...(authOptions.plugins ?? []), testUtils()] })
   const device = new MockAuthenticator()
   const send = (path: string, body?: object, cookie = '') => auth.handler(new Request(ORIGIN + '/api/auth/' + path, {
     method: body ? 'POST' : 'GET', headers: { origin: ORIGIN, 'content-type': 'application/json', cookie },
