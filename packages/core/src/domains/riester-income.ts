@@ -1,21 +1,43 @@
-import { CONTRIBUTION_PARAMETERS } from '../math/tax-parameters'
+import { CONTRIBUTION_PARAMETERS, TRANSITION_ZONE_UPPER_LIMIT } from '../math/tax-parameters'
 import { isWageTaxYear } from '../math/tarif'
+
+const MONTHS_PER_YEAR = 12
+/** Euro cents on the certificate make the worked-back wage differ from the gross by a euro at most. */
+const ROUNDING_TOLERANCE_EUR = 1
 
 export interface RiesterIncomeSuggestion {
   readonly amountEur: number
-  /** The wage was above the year's Beitragsbemessungsgrenze, which took its place. */
+  /** The wage reached the year's Beitragsbemessungsgrenze, which took its place. */
   readonly capped: boolean
+}
+
+export interface RiesterCertificateFigures {
+  /** Zeile 3: Bruttoarbeitslohn, whole euros. */
+  readonly grossWageEur: number
+  /** Zeile 23: Arbeitnehmeranteil zur Rentenversicherung, euros with cents. */
+  readonly pensionEmployeeEur: number
 }
 
 /**
  * The beitragspflichtige Einnahmen of the year before for the Riester minimum contribution (§ 86 Abs. 1 Satz 2 Nr. 1 EStG),
- * taken from that year's gross wage: an employee's wage is contribution-bearing up to the Beitragsbemessungsgrenze of the
- * pension insurance (§ 157, § 159 SGB VI). Where the app does not hold that year's limit the wage stands as it is. A
- * suggestion the user confirms: wage that is free of contributions (a Direktversicherung, for one) can make it differ.
+ * worked back from that year's wage tax certificate: the employee's pension contribution is half the contribution rate
+ * on exactly that income (§ 157, § 158, § 168 Abs. 1 Nr. 1 SGB VI), so it leaves out wage free of contributions (a
+ * Direktversicherung by Entgeltumwandlung, for one) and stops at the Beitragsbemessungsgrenze (§ 159 SGB VI).
+ *
+ * Nothing is suggested where that does not hold:
+ * - a wage up to the Übergangsbereich over the year: a Midijob's or Minijob's employee share is reduced (§ 20 Abs. 2
+ *   SGB IV, § 168 Abs. 1 Nr. 1d SGB VI), so the share would understate the income;
+ * - a contribution that works back to more than the gross wage: the figures do not fit together;
+ * - a year without its contribution rate and ceiling in the app.
  */
-export function riesterIncomeFromWage(wageYear: number, grossWageEur: number): RiesterIncomeSuggestion | null {
-  if (!Number.isSafeInteger(grossWageEur) || grossWageEur <= 0) return null
-  const ceiling = isWageTaxYear(wageYear) ? CONTRIBUTION_PARAMETERS[wageYear].pensionCeiling : null
-  if (ceiling !== null && grossWageEur > ceiling) return { amountEur: ceiling, capped: true }
-  return { amountEur: grossWageEur, capped: false }
+export function riesterIncomeFromCertificate(wageYear: number, figures: RiesterCertificateFigures): RiesterIncomeSuggestion | null {
+  if (!isWageTaxYear(wageYear)) return null
+  const { grossWageEur, pensionEmployeeEur } = figures
+  if (!Number.isSafeInteger(grossWageEur) || !Number.isFinite(pensionEmployeeEur) || pensionEmployeeEur <= 0) return null
+  if (grossWageEur <= TRANSITION_ZONE_UPPER_LIMIT * MONTHS_PER_YEAR) return null
+  const { pensionRate, pensionCeiling } = CONTRIBUTION_PARAMETERS[wageYear]
+  const workedBack = Math.round(pensionEmployeeEur / (pensionRate / 2))
+  if (workedBack > grossWageEur + ROUNDING_TOLERANCE_EUR) return null
+  const income = Math.min(workedBack, grossWageEur)
+  return income >= pensionCeiling ? { amountEur: pensionCeiling, capped: true } : { amountEur: income, capped: false }
 }

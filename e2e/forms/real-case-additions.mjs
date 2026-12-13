@@ -381,14 +381,20 @@ async function main() {
     await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/rente/art`, { kind: null })
     console.log(`[${TAG}] ✅ Row H2 — a private annuity's age at its start comes from the birth date`)
 
-    // Row H4 — the Riester income of the year before comes from that year's wage tax certificate.
-    await call(api, 'PUT', `/v1/steuerjahre/${YEAR - 1}/lstb/bruttoarbeitslohn`, { kind: 'erfasst', value: 48000 })
-    await answer(api, YEAR, [['spenden', 'Nein'], ['kv-pv', 'Nein'], ['riester', 'Ja'], ['riester-betrag', '600'], ['riester-art', 'Unmittelbar']])
-    await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/katalog/sonderausgaben`, { waitUntil: 'networkidle' })
+    // Row H4 — the Riester income of the year before is worked back from that year's pension contribution (Zeile 23):
+    // 50.000 € gross, 2.000 € of it into a Direktversicherung free of contributions, 4.464 € = 9,3 % of 48.000 €.
+    // The certificate of this account's year is put back afterwards: the rows below read it.
+    const grossBefore = (await call(api, 'GET', `/v1/steuerjahre/${YEAR}/lstb`)).bruttoarbeitslohn
+    await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/lstb/bruttoarbeitslohn`, { kind: 'erfasst', value: 50000 })
+    await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/lstb-zeilen`, { rvArbeitnehmer: 4464 })
+    await answer(api, YEAR + 1, [['spenden', 'Nein'], ['kv-pv', 'Nein'], ['riester', 'Ja'], ['riester-betrag', '600'], ['riester-art', 'Unmittelbar']])
+    await page.goto(`${webOrigin}/app/steuerjahr/${YEAR + 1}/katalog/sonderausgaben`, { waitUntil: 'networkidle' })
     await visible(page, 'riester-einnahmen-aus-lstb', 'Row H4')
     await page.locator(tid('riester-einnahmen-aus-lstb')).click()
-    if ((await page.locator(tid('katalog-input-riester-einnahmen-vorjahr')).inputValue()) !== '48000') fail('Row H4: last year’s wage should fill the field')
-    console.log(`[${TAG}] ✅ Row H4 — the Riester income is offered from last year's certificate`)
+    if ((await page.locator(tid('katalog-input-riester-einnahmen-vorjahr')).inputValue()) !== '48000') fail('Row H4: the contribution-bearing 48.000 € should fill the field, not the gross wage')
+    await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/lstb-zeilen`, { rvArbeitnehmer: null })
+    await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/lstb/bruttoarbeitslohn`, grossBefore?.kind === 'erfasst' ? { kind: 'erfasst', value: grossBefore.value } : { kind: grossBefore?.kind ?? 'offen' })
+    console.log(`[${TAG}] ✅ Row H4 — the Riester income is worked back from last year's pension contribution`)
 
     // Row H3 — the prepayments page offers the Vorauszahlungsbescheid as an upload (§ 37 EStG).
     await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/vorauszahlungen`, { waitUntil: 'networkidle' })

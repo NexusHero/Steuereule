@@ -1922,7 +1922,7 @@
     },
     "weiter": "Continue",
     "monatsrente": {
-      "hinweis": "No pension statement at hand? The app works out the year’s amount from your monthly pension: until June last year’s pension value applied, from July the new one.",
+      "hinweis": "No pension statement at hand? The app works out the year’s amount from your December pension: until June last year’s pension value applied, from July the new one.",
       "label": "Gross monthly pension in December {{jahr}} (before health and care insurance)",
       "ersterMonat": "First month with a pension (1 = January)",
       "uebernehmen": "Take the annual amount: {{betrag}}"
@@ -2237,7 +2237,7 @@
     },
     "amountEinheit": "Whole euros",
     "riesterAusLstb": "Take {{amount}} from your wage tax certificate {{year}}",
-    "riesterAusLstbHinweis": "This is your gross wage. Wage free of social security (a direct insurance, for one) does not count – if your pension statement shows another amount, use that.",
+    "riesterAusLstbHinweis": "Worked back from the pension contribution on your wage tax certificate (line 23), so wage free of social security is already left out. If your pension statement shows another amount, use that.",
     "riesterAusLstbGedeckelt": "Your wage was above the pension insurance contribution ceiling; only the amount up to the ceiling bears contributions."
   },
   "strom": {
@@ -3110,12 +3110,7 @@
       "neueErstattung": "Refund per the new notice (€, minus = additional payment)",
       "aenderung": "Change against the first notice: {{betrag}}"
     },
-    "done": "Done",
-    "erstattungBerechnet": {
-      "hinweis": "Credited taxes {{anrechnung}} less assessed income tax {{festgesetzt}}. The notice settles the solidarity surcharge and church tax in columns of their own – if the line “refund / additional payment” shows another amount, use that.",
-      "erstattung": "Take the refund: {{betrag}}",
-      "nachzahlung": "Take the additional payment: {{betrag}}"
-    }
+    "done": "Done"
   },
   "grenzgaenger": {
     "partnerFor": "Figures for {{name}}: salary certificate, Anlage N-Gre and cross-border status.",

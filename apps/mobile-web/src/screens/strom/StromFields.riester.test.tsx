@@ -6,14 +6,21 @@ import { server } from '../../../test/test-msw-server'
 import { renderWithQuery } from '../../../test/test-render'
 import { StromFields } from './StromFields'
 
+/** LStB Zeilen 22–27 of the year before with only the employee's pension contribution (Zeile 23) recorded. */
+const lines = (rvArbeitnehmer: number | null) => ({
+  rvArbeitnehmer, rvArbeitgeber: null, kvArbeitnehmer: null, pvArbeitnehmer: null, avArbeitnehmer: null, zuschussPv: null,
+  solidaritaetszuschlag: null, zuschuesseKvPv: null, zuschussKv: null, sozialversicherung: null, subsidyOpen: false,
+})
+
 const copy = { question: (id: string) => id, option: (_: string, value: string) => value, notice: () => [] }
 
 describe('StromFields — Riester income from last year’s certificate', () => {
-  it('fills the answer from last year’s wage when pressed', async () => {
+  it('fills the income worked back from last year’s pension contribution when pressed', async () => {
     server.use(
       http.get('*/v1/steuerjahre/2025/lstb', () =>
         HttpResponse.json({ bruttoarbeitslohn: { kind: 'erfasst', value: 52000 }, lohnsteuer: { kind: 'offen' }, sozialversicherung: { kind: 'offen' }, state: { kind: 'unvollstaendig', open: [], unclear: [] } }),
       ),
+      http.get('*/v1/steuerjahre/2025/lstb-zeilen', () => HttpResponse.json(lines(4836))),
     )
     const onChange = vi.fn()
     renderWithQuery(<StromFields steps={['riester-einnahmen-vorjahr']} draft={{}} onChange={onChange} copy={copy} idPrefix="katalog" taxYear={2026} />)

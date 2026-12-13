@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { capitalWithholdingSuggestion } from './capital-withholding'
 import { annualStatutoryPension } from './pension'
-import { riesterIncomeFromWage } from './riester-income'
-import { incomeTaxRefundOfAssessment } from './assessment'
+import { riesterIncomeFromCertificate } from './riester-income'
 
 describe('capitalWithholdingSuggestion', () => {
   const base = { year: 2025, incomeEur: 1500, withheldTaxEur: 125, membership: { kind: 'none' } as const, churchRate: null, jointAssessment: false }
@@ -51,11 +50,13 @@ describe('annualStatutoryPension', () => {
   it('counts only the months paid when the pension began during the year', () => {
     expect(annualStatutoryPension({ year: 2025, kind: 'GesetzlicheRente', decemberMonthlyEur: 1500, firstMonth: 9 })).toBe(6000)
     // 39,32 € → 40,79 €: 1.500 € in December were 1.445,94 € in May and June.
-    expect(annualStatutoryPension({ year: 2025, kind: 'WitwenWaisenrente', decemberMonthlyEur: 1500, firstMonth: 5 })).toBe(11892) // 2 × 1.445,94 + 6 × 1.500
+    expect(annualStatutoryPension({ year: 2025, kind: 'GesetzlicheRente', decemberMonthlyEur: 1500, firstMonth: 5 })).toBe(11892) // 2 × 1.445,94 + 6 × 1.500
   })
 
   it('offers nothing for a pension that does not follow the Rentenwert, or a year without both values', () => {
     expect(annualStatutoryPension({ year: 2026, kind: 'Betriebsrente', decemberMonthlyEur: 1000, firstMonth: 1 })).toBeNull()
+    // A survivors' pension is set against the survivor's income anew each July (§ 97 SGB VI): December tells nothing.
+    expect(annualStatutoryPension({ year: 2026, kind: 'WitwenWaisenrente', decemberMonthlyEur: 1000, firstMonth: 1 })).toBeNull()
     expect(annualStatutoryPension({ year: 2027, kind: 'GesetzlicheRente', decemberMonthlyEur: 1000, firstMonth: 1 })).toBeNull()
     expect(annualStatutoryPension({ year: 2023, kind: 'GesetzlicheRente', decemberMonthlyEur: 1000, firstMonth: 1 })).toBeNull()
     expect(annualStatutoryPension({ year: 2026, kind: 'GesetzlicheRente', decemberMonthlyEur: 0, firstMonth: 1 })).toBeNull()
@@ -69,24 +70,32 @@ describe('annualStatutoryPension', () => {
   })
 })
 
-describe('riesterIncomeFromWage', () => {
-  it('takes the wage, capped at the pension Beitragsbemessungsgrenze of that year (§ 157 SGB VI)', () => {
-    expect(riesterIncomeFromWage(2025, 48000)).toEqual({ amountEur: 48000, capped: false })
-    expect(riesterIncomeFromWage(2025, 120000)).toEqual({ amountEur: 96600, capped: true })
-    expect(riesterIncomeFromWage(2025, 96600)).toEqual({ amountEur: 96600, capped: false })
+describe('riesterIncomeFromCertificate', () => {
+  const r = riesterIncomeFromCertificate
+
+  it('works the income back from the employee’s pension contribution, 9,3 % of it (§ 168 SGB VI)', () => {
+    expect(r(2025, { grossWageEur: 48000, pensionEmployeeEur: 4464 })).toEqual({ amountEur: 48000, capped: false })
+    // 2.000 € of the 50.000 € went into a Direktversicherung free of contributions: 48.000 € bore them.
+    expect(r(2025, { grossWageEur: 50000, pensionEmployeeEur: 4464 })).toEqual({ amountEur: 48000, capped: false })
+    // Cents on the certificate: half a euro above the gross is still the gross.
+    expect(r(2025, { grossWageEur: 50000, pensionEmployeeEur: 4650.05 })).toEqual({ amountEur: 50000, capped: false })
   })
 
-  it('leaves the wage as it is where the app holds no limit for the year, and offers nothing for no wage', () => {
-    expect(riesterIncomeFromWage(2024, 120000)).toEqual({ amountEur: 120000, capped: false })
-    expect(riesterIncomeFromWage(2025, 0)).toBeNull()
+  it('stops at the Beitragsbemessungsgrenze of that year (§ 159 SGB VI)', () => {
+    expect(r(2025, { grossWageEur: 120000, pensionEmployeeEur: 8983.8 })).toEqual({ amountEur: 96600, capped: true })
+    expect(r(2026, { grossWageEur: 120000, pensionEmployeeEur: 9430.2 })).toEqual({ amountEur: 101400, capped: true })
   })
-})
 
-describe('incomeTaxRefundOfAssessment', () => {
-  it('is the credited taxes less the assessed income tax; negative is an Abschlusszahlung (§ 36 Abs. 4 EStG)', () => {
-    expect(incomeTaxRefundOfAssessment(9200, 8400)).toBe(800)
-    expect(incomeTaxRefundOfAssessment(8000, 8400)).toBe(-400)
-    expect(incomeTaxRefundOfAssessment(null, 8400)).toBeNull()
-    expect(incomeTaxRefundOfAssessment(9200, null)).toBeNull()
+  it('offers nothing up to the Übergangsbereich over the year, where the employee share is reduced (§ 20 Abs. 2 SGB IV)', () => {
+    expect(r(2025, { grossWageEur: 24000, pensionEmployeeEur: 1800 })).toBeNull()
+    expect(r(2025, { grossWageEur: 24001, pensionEmployeeEur: 2232.09 })).toEqual({ amountEur: 24001, capped: false })
+  })
+
+  it('offers nothing when the figures do not fit, the contribution is missing, or the year is not held', () => {
+    expect(r(2025, { grossWageEur: 40000, pensionEmployeeEur: 4650 })).toBeNull()
+    expect(r(2025, { grossWageEur: 48000, pensionEmployeeEur: 0 })).toBeNull()
+    expect(r(2025, { grossWageEur: 48000, pensionEmployeeEur: Number.NaN })).toBeNull()
+    expect(r(2025, { grossWageEur: 48000.5, pensionEmployeeEur: 4464 })).toBeNull()
+    expect(r(2024, { grossWageEur: 48000, pensionEmployeeEur: 4464 })).toBeNull()
   })
 })
