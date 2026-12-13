@@ -109,6 +109,11 @@ function fromIsoDate(value: string): Date {
 export class PrismaReceiptRepository implements ReceiptRepository {
   constructor(@Inject(ENCRYPTED_PRISMA) private readonly prisma: EncryptedPrismaClient) {}
 
+  async inboxRevision(userId: string): Promise<string | null> {
+    const row = await this.prisma.receiptInboxRevision.findUnique({ where: { userId }, select: { revision: true } })
+    return row?.revision ?? null
+  }
+
   async findAllForUser(userId: string): Promise<ReceiptRecord[]> {
     const rows = await this.prisma.receipt.findMany({
       where: { userId },

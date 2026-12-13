@@ -7,6 +7,7 @@ import { fieldFill } from '../theme/ThemeProvider'
 import { CheckMark } from './CheckMark'
 
 export interface OptionProps {
+  readonly role?: 'button' | 'switch'
   readonly quiet?: boolean
   readonly selected?: boolean
   readonly onPress?: () => void
@@ -19,7 +20,7 @@ export interface OptionProps {
 
 const MIN_HEIGHT = 52
 
-export function Option({ selected = false, quiet = false, onPress, style, children, icon, testID }: OptionProps) {
+export function Option({ role = 'button', selected = false, quiet = false, onPress, style, children, icon, testID }: OptionProps) {
   const t = useTheme()
   const container: ViewStyle = {
     width: '100%',
@@ -47,9 +48,10 @@ export function Option({ selected = false, quiet = false, onPress, style, childr
   return (
     <Pressable
       testID={testID}
-      accessibilityRole="button"
-      aria-pressed={selected}
-      accessibilityState={{ selected }}
+      accessibilityRole={role}
+      {...(role === 'switch'
+        ? { 'aria-checked': selected, accessibilityState: { checked: selected } }
+        : { 'aria-pressed': selected, accessibilityState: { selected } })}
       onPress={() => {
         void hapticLight()
         onPress?.()

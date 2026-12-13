@@ -12,9 +12,9 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: Acceptance profile (9 needs 100 users, 10 needs 500, both at least 60 seconds)
+        description: Acceptance profile (design-100 needs 100 users and 60 seconds, peak-500 is for dedicated staging only)
         type: choice
-        options: [standard, '9', '10']
+        options: [standard, design-100]
         default: standard
       users:
         description: Number of virtual users in the budgeted step (100 offer about 50 requests a second, the design target of docs/sre/capacity-model.html plus a margin)
@@ -111,9 +111,11 @@ jobs:
           node scripts/loadtest/multi-user.mjs --cookies "${LOADTEST_COOKIES}" --users "${LOADTEST_USERS}"
           --seconds "${LOADTEST_SECONDS}" --think 1000-3000 --url "${API_ORIGIN}" --origin "${WEB_ORIGIN}"
           --pid "$(cat /tmp/steuereule-api-load.pid)" --target "$LOADTEST_TARGET" --max-p95 1000 --max-error-rate 0.5
-      - name: Summarize pool, query and event loop timings
+      - name: Summarize pool acquisition (including pool.query), query and event loop timings
         if: always()
-        run: grep '^LOAD_PROFILE ' /tmp/steuereule-api-load.log >> "$GITHUB_STEP_SUMMARY" || true
+        run: |
+          echo 'Pool acquisition includes pool.query. Query timings include client and transport. All times in milliseconds.' >> "$GITHUB_STEP_SUMMARY"
+          grep '^LOAD_PROFILE ' /tmp/steuereule-api-load.log >> "$GITHUB_STEP_SUMMARY" || true
       # Reports where the single process saturates (offered vs achieved rate, server and generator CPU). The latency is
       # printed and not gated: past the ceiling it is queueing in a closed loop. Errors still fail the run.
       - name: Ceiling (report only, 250 and 500 users, errors at most 0.5 %)

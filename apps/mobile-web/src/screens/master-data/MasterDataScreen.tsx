@@ -50,8 +50,7 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
   const [onlyMissing, setOnlyMissing] = useState(false)
   if (query.isError) return <LoadFailedState bp={bp} error={query.error} onRetry={() => void query.refetch()} />
   if (!editor) return <LoadingState bp={bp} label={t('stammdaten.loading')} />
-  const { autosave, setAutosave, unsaved, paused, status, form, set, message, leaveWarned, leaveOrWarn, cityPrefill, setCityPrefill, submit, saving } = editor
-  const ibanCheck = checkIban(form.iban)
+  const { conflict, status, form, set, message, leaveWarned, leaveOrWarn, cityPrefill, setCityPrefill, submit, saving } = editor
   // Offered until the field holds one of them; a Finanzamt the user typed themselves is never replaced.
   const taxOfficesOfPostalCode = suggestTaxOffices(form.plz)
   const taxOfficeSuggestions = taxOfficesOfPostalCode.includes(form.finanzamt.trim()) ? [] : taxOfficesOfPostalCode
@@ -115,14 +114,7 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
         <BackButton accessibilityLabel={t('stammdaten.back')} onPress={() => leaveOrWarn(onBack)} testID="stammdaten-zurueck" />
         <Text style={styles.appbarTitle}>{t('stammdaten.title')}</Text>
       </View>
-      <Option selected={autosave} onPress={() => setAutosave(!autosave)} testID="stammdaten-autosave">
-        {t('stammdaten.autosave')}
-      </Option>
-      {saving || (autosave && unsaved && !message) ? (
-        <Text style={styles.hint} accessibilityLiveRegion="polite">
-          {saving ? t('stammdaten.saving') : paused ? t('stammdaten.paused', { field: t(`stammdaten.${paused}`) }) : t('stammdaten.waiting')}
-        </Text>
-      ) : null}
+      <SaveSettings editor={editor} reloading={query.isFetching} />
       {leaveWarned ? (
         <Text style={styles.errorNote} accessibilityRole="alert" testID="stammdaten-ungespeichert">
           {t('stammdaten.ungespeichertZurueck')}
@@ -241,16 +233,7 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
               testID="stammdaten-iban"
             />
           </Feld>
-          {ibanCheck !== 'empty' ? (
-            <Text style={ibanCheck === 'invalid' ? styles.errorNote : styles.hint} accessibilityLiveRegion="polite" testID="stammdaten-iban-pruefung">
-              {t(`stammdaten.ibanPruefung.${ibanCheck}`)}
-            </Text>
-          ) : null}
-          {bankNameForIban(form.iban) ? (
-            <Text style={styles.hint} testID="stammdaten-iban-bank">
-              {t('stammdaten.bankAusIban', { bank: bankNameForIban(form.iban) })}
-            </Text>
-          ) : null}
+          <IbanHint iban={form.iban} />
         </>
       ) : null}
       {!compact ? textField('kontoinhaber') : null}
@@ -281,7 +264,7 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
         </Text>
       ) : null}
       <View style={styles.buttonSpacer}>
-        <Button onPress={submit} disabled={saving} testID="stammdaten-speichern">
+        <Button onPress={submit} disabled={saving || conflict} testID="stammdaten-speichern">
           {t('stammdaten.speichern')}
         </Button>
       </View>
@@ -313,5 +296,55 @@ function EmployersMasterDataSection() {
         ))}
       </View>
     </Card>
+  )
+}
+
+type Editor = NonNullable<ReturnType<typeof useMasterDataEditor>['editor']>
+
+function SaveSettings({ editor, reloading }: { editor: Editor; reloading: boolean }) {
+  const { t } = useTranslation(APP_NS)
+  const styles = makePrivacyStyles(useTheme())
+  const { conflict, discardAndReload, status, autosave, setAutosave, saving, unsaved, message, paused } = editor
+  if (conflict) return (
+    <View>
+      <Text accessibilityRole="alert" style={styles.errorNote}>{t('stammdaten.conflict')}</Text>
+      <Button variant="ghost" disabled={reloading} onPress={() => void discardAndReload()} testID="stammdaten-reload">
+        {t('stammdaten.discardReload')}
+      </Button>
+    </View>
+  )
+  if (!status.revision) return null
+  return (
+    <>
+      <Option role="switch" selected={autosave} onPress={() => setAutosave(!autosave)} testID="stammdaten-autosave">
+        {t('stammdaten.autosave')}
+      </Option>
+      {saving || (autosave && unsaved && !message) ? (
+        <Text style={styles.hint} accessibilityLiveRegion="polite">
+          {saving ? t('stammdaten.saving') : paused ? t('stammdaten.paused', { field: t(`stammdaten.pauseLabel.${paused}`) }) : t('stammdaten.waiting')}
+        </Text>
+      ) : null}
+    </>
+  )
+}
+
+function IbanHint({ iban }: { iban: string }) {
+  const { t } = useTranslation(APP_NS)
+  const styles = makePrivacyStyles(useTheme())
+  const ibanCheck = checkIban(iban)
+  const bank = bankNameForIban(iban)
+  return (
+    <>
+      {ibanCheck !== 'empty' ? (
+        <Text style={ibanCheck === 'invalid' ? styles.errorNote : styles.hint} accessibilityLiveRegion="polite" testID="stammdaten-iban-pruefung">
+          {t(`stammdaten.ibanPruefung.${ibanCheck}`)}
+        </Text>
+      ) : null}
+      {bank ? (
+        <Text style={styles.hint} testID="stammdaten-iban-bank">
+          {t('stammdaten.bankAusIban', { bank })}
+        </Text>
+      ) : null}
+    </>
   )
 }

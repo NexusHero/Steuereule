@@ -8,6 +8,8 @@
 // Then:
 //   node scripts/loadtest/multi-user.mjs --cookies /tmp/cookies.txt --users 1000 --seconds 60 --think 5000-15000 \
 //     [--url http://localhost:3000] [--origin http://localhost:8081] [--pid <api pid>] [--max-p95 <ms>] [--max-error-rate <percent>]
+// --target design-100 is the CI acceptance run. Reserve peak-500 for an isolated
+// high-capacity staging runner with all services local (ADR-0131).
 // --url must be an address of this machine: the seeded sessions go nowhere else.
 // --pid additionally samples the API process' CPU and memory (ps). With --max-p95 / --max-error-rate the run
 // exits 1 when the slowest endpoint's p95 or the error rate is above the budget (the nightly pipeline uses both).
@@ -163,7 +165,7 @@ if (PID && samples.cpu.length > 0) {
 const errorRate = (failed / Math.max(1, total)) * 100
 const target = option('target', 'standard')
 const violations = target === 'standard' ? [] : violationsFor(target, {
-  users: USERS, seconds: SECONDS, offered, achieved, errorRate, p95: worstP95, p99: worstP99, minSamples,
+  users: USERS, identities: new Set(cookies.slice(0, USERS)).size, seconds: SECONDS, offered, achieved, errorRate, p95: worstP95, p99: worstP99, minSamples,
 })
 if (MAX_ERROR_RATE !== null && errorRate > MAX_ERROR_RATE) violations.push(`error rate ${errorRate.toFixed(2)}% > ${MAX_ERROR_RATE}%`)
 if (MAX_P95_MS !== null && worstP95 > MAX_P95_MS) violations.push(`worst p95 ${worstP95.toFixed(0)} ms > ${MAX_P95_MS} ms`)

@@ -1,4 +1,4 @@
-import { useReceiptAssignments } from './useReceiptAssignments'
+import { type Assignment, useReceiptAssignments } from './useReceiptAssignments'
 import { useMemo, useRef, useState } from 'react'
 import { FlatList, ScrollView, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -62,8 +62,11 @@ export function ReceiptsScreen() {
   // Proposals that only wait for a yes: one tap takes them all (a conflict stays the user's own decision).
   const proposals = counts.proposals
 
-  const failedYears = new Map(failure?.failed.map(({ id, taxYear }) => [id, taxYear]))
-  const retry = failure ? proposals.filter(({ id, taxYear }) => failedYears.get(id) === taxYear) : []
+  const failedIds = new Set(failure?.failed.map(item => item.id))
+  // Retry only transient failures of still-current suggestions. A different year or
+  // dismissed suggestion needs a fresh manual choice on the card.
+  const retry = matchingProposals(proposals, failure?.retryable)
+  const blocked = busy || query.isPlaceholderData || query.isFetching || query.isError
 
   async function handleDelete(receipt: ReceiptResponseDto, takeBackValues: boolean) {
     const id = receipt.id
@@ -118,7 +121,7 @@ export function ReceiptsScreen() {
             {tr('belege.sammel.result', { done: failure.total - failure.failed.length, total: failure.total })}
           </Text>
           {retry.length > 0 && (
-            <Button disabled={busy} onPress={() => void assign(retry)} style={styles.compactButton}>
+            <Button disabled={blocked} onPress={() => void assign(retry)} style={styles.compactButton}>
               {tr('belege.sammel.retry', { count: retry.length })}
             </Button>
           )}
@@ -129,12 +132,12 @@ export function ReceiptsScreen() {
           {deleteResult}
         </Text>
       ) : null}
-      {proposals.length > 1 && !retry.length && !query.isPlaceholderData ? (
+      {proposals.length > 1 && !failure && !query.isPlaceholderData ? (
         <View style={styles.bulkRow} testID="belege-sammel-zuordnung">
           <Text style={styles.bulkText}>{tr('belege.sammel.text', { count: proposals.length })}</Text>
           <Button
             onPress={() => void assign(proposals)}
-            disabled={busy}
+            disabled={blocked}
             style={styles.compactButton}
             testID="belege-alle-zuordnen"
           >
@@ -174,7 +177,8 @@ export function ReceiptsScreen() {
           receipt={receipt}
           reader={reader}
           openYear={openYear}
-          onAssign={(id, taxYear, proposalDismissed = false) => void assign([{ id, taxYear, proposalDismissed }])}
+          onAssign={assignment => void assign([assignment])}
+          assignmentFailed={failedIds.has(receipt.id)}
           assigning={busy}
           onPreview={(r) => setPreviewReceipt({ id: r.id, fileName: r.fileName })}
           confirmingDelete={confirmDeleteId === receipt.id}
@@ -345,4 +349,10 @@ function FolderFilter({ counts, activeFolder, setActiveFolder }: {
       {folders}
     </View>
   )
+}
+
+function matchingProposals(proposals: readonly Assignment[], failed?: readonly Assignment[]) {
+  if (!failed) return []
+  const years = new Map(failed.filter(item => !item.proposalDismissed).map(item => [item.id, item.taxYear]))
+  return proposals.filter(({ id, taxYear }) => years.get(id) === taxYear)
 }

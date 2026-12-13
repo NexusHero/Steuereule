@@ -1,3 +1,4 @@
+import type { Assignment } from './useReceiptAssignments'
 import { useState } from 'react'
 import { View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -45,17 +46,18 @@ interface ReceiptCardProps {
   readonly reader: ReceiptReader
   readonly openYear: number
   readonly assigning: boolean
-  readonly onAssign: (id: string, taxYear: number, proposalDismissed?: boolean) => void
+  readonly onAssign: (assignment: Assignment) => void
   readonly onPreview: (receipt: ReceiptResponseDto) => void
   readonly confirmingDelete: boolean
   readonly deleting: boolean
+  readonly assignmentFailed: boolean
   readonly deleteFailed: boolean
   readonly onRequestDelete: () => void
   readonly onCancelDelete: () => void
   readonly onConfirmDelete: (takeBackValues: boolean) => void
 }
 
-function ReceiptHeader({ receipt }: { receipt: ReceiptResponseDto }) {
+function ReceiptHeader({ receipt, failed }: { receipt: ReceiptResponseDto; failed: boolean }) {
   const { t: tr } = useTranslation(APP_NS)
   const s = makeStyles(useTheme())
   const kindKey = receipt.kind === null ? undefined : KIND_LABEL_KEYS[receipt.kind]
@@ -71,6 +73,11 @@ function ReceiptHeader({ receipt }: { receipt: ReceiptResponseDto }) {
         </Text>
         <Chip variant="src">{kindLabel}</Chip>
       </View>
+      {failed ? (
+        <Text style={s.konfliktBody} testID={`assignment-failed-${receipt.id}`}>
+          {tr('belege.sammel.failedReceipt', { fileName: receipt.fileName })}
+        </Text>
+      ) : null}
       {/* One wrapped line of facts instead of a block each: folder, stored original, the two dates. */}
       <View style={s.metaRow}>
         <Text style={s.metaText} testID={`receipt-folder-${receipt.id}`}>
@@ -100,6 +107,7 @@ export function ReceiptCard({
   onPreview,
   confirmingDelete,
   deleting,
+  assignmentFailed,
   deleteFailed,
   onRequestDelete,
   onCancelDelete,
@@ -140,7 +148,8 @@ export function ReceiptCard({
 
   return (
     <Card style={s.receiptCard}>
-      <ReceiptHeader receipt={receipt} />
+      <ReceiptHeader receipt={receipt} failed={assignmentFailed} />
+
       {/* What became of the Beleg (ADR-0097): from the server's state, never from a guess in the app. */}
       {reading ? (
         <Text style={s.processingText} accessibilityLiveRegion="polite" testID={`receipt-${receipt.id}-liest`}>

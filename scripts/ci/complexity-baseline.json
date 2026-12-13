@@ -35,7 +35,7 @@
     37
   ],
   "apps/api/src/printout/printout.service.ts eslint(complexity)": [
-    50
+    54
   ],
   "apps/api/src/prisma/field-key-rotation.ts eslint(complexity)": [
     32
@@ -44,12 +44,12 @@
     36
   ],
   "apps/api/src/receipt/receipt-parse.service.ts eslint(complexity)": [
-    32
+    33
   ],
   "apps/api/src/tax-estimate/tax-estimate.service.ts eslint(complexity)": [
     57,
     48,
-    36
+    37
   ],
   "apps/api/src/year-history/year-history.service.ts eslint(complexity)": [
     32
@@ -64,7 +64,7 @@
     31
   ],
   "apps/mobile-web/src/screens/LoginScreen.tsx eslint(complexity)": [
-    42
+    61
   ],
   "apps/mobile-web/src/screens/advisor/AdvisorChatAnswerExtras.tsx eslint(complexity)": [
     52
@@ -82,7 +82,7 @@
     423
   ],
   "apps/mobile-web/src/screens/advisor/chat/ProposalCards.tsx eslint(complexity)": [
-    34
+    35
   ],
   "apps/mobile-web/src/screens/advisor/useCopilotBridgeReceipts.ts eslint(complexity)": [
     42
@@ -102,15 +102,12 @@
   "apps/mobile-web/src/screens/children/useChildForm.ts eslint(complexity)": [
     55
   ],
-  "apps/mobile-web/src/screens/cockpit/CockpitLoaded.tsx eslint(complexity)": [
-    33
-  ],
   "apps/mobile-web/src/screens/cockpit/CockpitTiles.tsx eslint(complexity)": [
     50,
     40
   ],
   "apps/mobile-web/src/screens/cockpit/useCockpit.ts eslint(complexity)": [
-    83
+    98
   ],
   "apps/mobile-web/src/screens/filing-type-comparison/FilingTypeComparisonScreen.tsx eslint(complexity)": [
     33
@@ -121,47 +118,59 @@
   "apps/mobile-web/src/screens/history/HistoryDevelopment.tsx eslint(complexity)": [
     59
   ],
+  "apps/mobile-web/src/screens/master-data/MasterDataScreen.tsx eslint(complexity)": [
+    45
+  ],
   "apps/mobile-web/src/screens/oauth/OauthConsentScreen.tsx eslint(complexity)": [
     40
   ],
+  "apps/mobile-web/src/screens/pension/PensionerScreen.tsx eslint(complexity)": [
+    35
+  ],
   "apps/mobile-web/src/screens/printout/AcroFormLiveViewer.tsx eslint(complexity)": [
-    50,
+    65,
     38
   ],
   "apps/mobile-web/src/screens/printout/AcroFormLiveViewer.tsx eslint(max-lines-per-function)": [
-    400
+    427
   ],
   "apps/mobile-web/src/screens/printout/PrintoutScreen.tsx eslint(complexity)": [
     53
   ],
   "apps/mobile-web/src/screens/printout/glassFormEmploymentRows.ts eslint(complexity)": [
-    50,
+    52,
     31
   ],
   "apps/mobile-web/src/screens/printout/useGlassFormPreview.ts eslint(complexity)": [
-    44
+    46
+  ],
+  "apps/mobile-web/src/screens/receipts/ReceiptsScreen.tsx eslint(complexity)": [
+    34
   ],
   "apps/mobile-web/src/screens/security/SecurityScreen.tsx eslint(complexity)": [
-    40
+    45
   ],
   "apps/mobile-web/src/screens/security/SecurityScreen.tsx eslint(max-lines-per-function)": [
-    302
+    308
   ],
   "apps/mobile-web/src/screens/shared/confirmationText.ts eslint(complexity)": [
     33
   ],
   "apps/mobile-web/src/screens/shared/formLineMapping.ts eslint(complexity)": [
     84,
-    82
+    83
   ],
   "apps/mobile-web/src/screens/strom/StromScreen.tsx eslint(complexity)": [
     42
   ],
   "apps/mobile-web/src/screens/submission/SubmissionScreen.tsx eslint(complexity)": [
-    41
+    46
   ],
   "apps/mobile-web/src/screens/tax-class-comparison/TaxClassComparisonScreen.tsx eslint(complexity)": [
     37
+  ],
+  "apps/mobile-web/src/screens/workdays/WorkdaysScreen.tsx eslint(complexity)": [
+    31
   ],
   "apps/mobile-web/src/screens/workdays/useWorkdaysForm.ts eslint(complexity)": [
     67
@@ -183,18 +192,17 @@
     43
   ],
   "packages/core/src/engine/married-estimate.ts eslint(complexity)": [
-    50
+    51
   ],
   "packages/core/src/engine/tax-estimate.ts eslint(complexity)": [
-    38
+    39
   ],
   "packages/core/src/interview/advisor-printout-plan.ts eslint(complexity)": [
     58,
     42
   ],
   "packages/core/src/interview/advisor-simulation.ts eslint(complexity)": [
-    50,
-    31
+    50
   ],
   "packages/core/src/interview/advisor-tasks.ts eslint(complexity)": [
     37

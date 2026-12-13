@@ -39,9 +39,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
   const refundFirst = estimate?.kind === 'spanne'
 
   const filed = summary.submission != null
-  const marker = props.isSignedIn && onOpenPrintout && !isRunningTaxYear(year)
-    ? <SubmissionMarker key={year} year={year} submission={summary.submission ?? null} />
-    : null
+  const marker = submissionMarker(props)
 
   const income = (
     <>
@@ -126,4 +124,9 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
       {!filed ? marker : null}
     </ScrollView>
   )
+}
+
+function submissionMarker({ isSignedIn, onOpenPrintout, year, summary }: CockpitLoadedProps) {
+  if (!isSignedIn || !onOpenPrintout || isRunningTaxYear(year)) return null
+  return <SubmissionMarker key={year} year={year} submission={summary.submission ?? null} />
 }

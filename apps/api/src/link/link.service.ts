@@ -41,10 +41,7 @@ function invitationValid(row: PartnerCouplingRecord, now: Date): boolean {
 }
 
 function emptyMasterData(): MasterDataRecord {
-  const values = Object.fromEntries(MASTER_DATA_FIELDS.map((field) => [field, null])) as Omit<
-    MasterDataRecord,
-    'religionEinwilligungAm'
-  >
+  const values = Object.fromEntries(MASTER_DATA_FIELDS.map((field) => [field, null])) as Pick<MasterDataRecord, (typeof MASTER_DATA_FIELDS)[number]>
   return { ...values, religionEinwilligungAm: null }
 }
 

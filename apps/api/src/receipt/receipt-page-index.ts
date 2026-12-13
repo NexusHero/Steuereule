@@ -42,19 +42,21 @@ const MAX_ACCOUNTS = 128
 const TTL_MS = 120_000
 
 // Only continuation requests reuse the index. A first page always reads current data.
-// Expiry, eviction or a request on a different worker simply rebuilds it.
+// A worker must compare its entry with the committed database revision on every continuation.
 export class ReceiptPageIndex {
-  private readonly entries = new Map<string, { index: Index; timer: NodeJS.Timeout; expires: number }>()
+  private readonly entries = new Map<string, { revision: string; index: Index; timer: NodeJS.Timeout; expires: number }>()
   private weight = 0
+  private readonly pending = new Map<string, symbol>()
 
-  get(userId: string) {
+  get(userId: string, revision: string | null) {
     const entry = this.entries.get(userId)
-    if (entry && entry.expires > Date.now()) return entry.index
+    if (entry && revision === entry.revision && entry.expires > Date.now()) return entry.index
     this.clear(userId)
     return undefined
   }
 
   clear(userId: string) {
+    this.pending.delete(userId)
     const entry = this.entries.get(userId)
     if (!entry) return
     clearTimeout(entry.timer)
@@ -62,14 +64,29 @@ export class ReceiptPageIndex {
     this.entries.delete(userId)
   }
 
-  put(userId: string, index: Index) {
+  // A later first page or a write revokes the right to publish this read.
+  begin(userId: string, revision: string | null) {
+    this.clear(userId)
+    const ticket = Symbol()
+    this.pending.set(userId, ticket)
+    return {
+      publish: (index: Index) => {
+        if (revision && this.pending.get(userId) === ticket) this.put(userId, revision, index)
+      },
+      finish: () => {
+        if (this.pending.get(userId) === ticket) this.pending.delete(userId)
+      },
+    }
+  }
+
+  private put(userId: string, revision: string, index: Index) {
     this.clear(userId)
     if (index.weight > MAX_INDEX_ENTRIES) return
     while (this.entries.size >= MAX_ACCOUNTS || this.weight + index.weight > MAX_INDEX_ENTRIES) {
       this.clear(this.entries.keys().next().value!)
     }
     const timer = setTimeout(() => this.clear(userId), TTL_MS).unref()
-    this.entries.set(userId, { index, timer, expires: Date.now() + TTL_MS })
+    this.entries.set(userId, { revision, index, timer, expires: Date.now() + TTL_MS })
     this.weight += index.weight
   }
 }

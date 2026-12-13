@@ -307,7 +307,7 @@ const EXPECTED_HASHED_FIELDS: ExpectedHashedField[] = [
 // unanchored-substring shape. It doesn't encrypt anything, but it silently redirects
 // which column prisma-field-encryption's migration/rotation tooling iterates a model
 // on — worth covering here too since it costs nothing once the DMMF is already parsed.
-// Every model here relies on its default (the `@id` field), so every value is "id".
+// Every model here relies on its default (the `@id` field), including userId for the per-owner receipt index revision.
 const EXPECTED_CURSORS: Record<string, string> = {
   BusinessProfile: 'id',
   Ledger: 'id',
@@ -332,6 +332,7 @@ const EXPECTED_CURSORS: Record<string, string> = {
   TwoFactor: 'id',
   Passkey: 'id',
   Receipt: 'id',
+  ReceiptInboxRevision: 'userId',
   Lstb: 'id',
   ChSalaryCertificate: 'id',
   Pension: 'id',
@@ -458,6 +459,8 @@ describe('encrypted/hashed field set (#325) — derived from SCHEMA_MODEL, not c
       'OwlSetting',
       'Passkey',
       'ReceiptFile',
+      // ADR-0131: opaque invalidation UUID and a cascading receipt ID only.
+      'ReceiptInboxRevision',
       // ADR-0118: the consent's decision and timestamps, and which reminder went out when; no address, no content.
       'ReminderConsent',
       'ReminderDelivery',

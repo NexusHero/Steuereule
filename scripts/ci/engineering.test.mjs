@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { regressions, initialScripts } from './engineering.mjs'
+import { initialScripts } from './web-budget.mjs'
+import { reductions, regressions } from './engineering.mjs'
 
 test('existing debt can shrink but cannot hide new or larger functions', () => {
   const limits = { page: [48, 34] }
@@ -12,4 +13,11 @@ test('existing debt can shrink but cannot hide new or larger functions', () => {
 test('measure all initial scripts and reject missing entries', () => {
   assert.deepEqual(initialScripts('<script src="/a.js"></script><script defer src="/b.js"></script>'), ['a.js', 'b.js'])
   assert.throws(() => initialScripts('<body></body>'))
+})
+
+test('reports improvements that require a tighter baseline, including removed files', () => {
+  const limits = { page: [48, 34], removed: [33] }
+  assert.deepEqual(reductions(limits, limits), [])
+  assert.deepEqual(reductions(limits, { page: [47, 34] }), ['page', 'removed'])
+  assert.deepEqual(reductions(limits, { page: [48] }), ['page', 'removed'])
 })

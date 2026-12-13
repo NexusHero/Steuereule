@@ -1018,7 +1018,7 @@ describe('BelegeScreen — failures say what happened (WEB-10, WEB-11, NR-08, WE
   })
 })
 
-it.each([true, false])('reports and retries only the failed assignment (first fails: %s)', async (firstFails) => {
+it.each([[true, false], [false, false], [true, true]])('reports a failed assignment (first fails: %s, folder switch: %s)', async (firstFails, switchFolder) => {
   const second = { ...PROPOSED, id: 'b-vorschlag-2', fileName: 'zweiter.pdf' }
   const rejected = firstFails ? PROPOSED.id : second.id
   mockReceipts([PROPOSED, second])
@@ -1038,6 +1038,20 @@ it.each([true, false])('reports and retries only the failed assignment (first fa
   expect(screen.getByText('1 von 2 zugeordnet.')).toBeTruthy()
   const retry = screen.getByText('Erneut versuchen (1)')
   await waitFor(() => expect(retry.closest('button')?.disabled).toBe(false))
+  expect(screen.getByTestId('assignment-failed-' + rejected)).toBeTruthy()
+  if (switchFolder) {
+    let finish!: () => void
+    const pending = new Promise<void>(resolve => { finish = resolve })
+    server.use(http.get('*/v1/belege', async () => {
+      await pending
+      return HttpResponse.json({ items: [], nextCursor: null, counts: { total: 0, open: 0, unassigned: 0, folders: {}, proposals: [] } })
+    }))
+    fireEvent.click(screen.getByTestId('belege-ordner-einkuenfte'))
+    const action = screen.queryByText('Erneut versuchen (1)')
+    finish()
+    expect(action === null || action.closest('button')?.disabled).toBe(true)
+    return
+  }
   fireEvent.click(retry)
   await waitFor(() => expect(calls).toEqual([PROPOSED.id, second.id, rejected]))
   expect(screen.queryByTestId('speichern-fehlgeschlagen')).toBeNull()
@@ -1050,4 +1064,13 @@ it('explains an empty folder and offers a way back to all receipts', async () =>
   await screen.findByText('Keine Belege in diesem Ordner.')
   fireEvent.click(screen.getByText('Alle Ordner'))
   expect(await screen.findByText(UNBOUND.fileName)).toBeTruthy()
+})
+
+it.each([404, 409])('does not retry a stale proposal after HTTP %i', async (status) => {
+  mockReceipts([PROPOSED, { ...PROPOSED, id: 'b-2' }])
+  server.use(http.post('*/v1/belege/:id/zuordnung', () => HttpResponse.json({}, { status })))
+  renderReceipts()
+  fireEvent.click(await screen.findByTestId('belege-alle-zuordnen'))
+  await screen.findByTestId('speichern-fehlgeschlagen')
+  expect(screen.queryByText('Erneut versuchen (2)')).toBeNull()
 })

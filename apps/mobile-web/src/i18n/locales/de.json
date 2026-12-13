@@ -1424,6 +1424,15 @@
     "saving": "Wird gespeichert …",
     "waiting": "Änderungen werden gleich gespeichert.",
     "paused": "Automatisches Speichern pausiert. Prüfe das Feld „{{field}}“.",
+    "conflict": "Die Stammdaten wurden inzwischen an anderer Stelle geändert. Dein Entwurf ist noch hier. Automatisches Speichern ist aus.",
+    "discardReload": "Entwurf verwerfen und aktuellen Stand laden",
+    "pauseLabel": {
+      "iban": "IBAN",
+      "plz": "Postleitzahl",
+      "geburtsdatum": "Geburtsdatum",
+      "familienstandSeit": "Familienstand seit",
+      "religion": "Einwilligung zur Religion"
+    },
     "newerDraft": "Weitere Änderungen sind noch nicht gespeichert.",
     "ungespeichertZurueck": "Ungespeichert. „Speichern“ wählen oder erneut zurück, um zu verwerfen.",
     "vollstaendig": "Alles da für den Ausdruck.",
@@ -2148,6 +2157,7 @@
     "ladefehler": "Deine Abgabefrist konnte nicht geladen werden."
   },
   "shared": {
+    "loadingScreen": "Ansicht wird geladen …",
     "saveFailed": "Mindestens eine Eingabe wurde nicht gespeichert. Prüf deine Verbindung und gib sie noch einmal ein – oder tipp noch einmal, um trotzdem weiterzugehen.",
     "schreiben": {
       "kopieren": "Kopieren",
@@ -3023,6 +3033,7 @@
       "weitere": "Weitere Ausgaben"
     },
     "sammel": {
+      "failedReceipt": "Zuordnung für {{fileName}} fehlgeschlagen.",
       "busy": "Zuordnung läuft …",
       "retry": "Erneut versuchen ({{count}})",
       "result": "{{done}} von {{total}} zugeordnet.",

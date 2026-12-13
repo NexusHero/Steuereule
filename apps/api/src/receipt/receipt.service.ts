@@ -187,36 +187,42 @@ export class ReceiptService {
   /** Only a filtered or partial result needs a separate account-wide count. */
   async listPage(userId: string, query: { readonly limit: number; readonly cursor?: string | undefined; readonly folder?: ReceiptFolder | undefined }): Promise<ReceiptPageResponseDto> {
     const after = query.cursor === undefined ? undefined : decodeReceiptCursor(query.cursor)
-    const rows = await this.repository.findPageForUser(userId, {
-      limit: query.limit + 1,
-      ...(after ? { after } : {}),
-      ...(query.folder ? { folder: query.folder } : {}),
-    })
-    const page = rows.slice(0, query.limit)
-    const last = page.at(-1)
-    const previous = after ? this.pages.get(userId) : undefined
-    const complete = !after && !query.folder && rows.length <= query.limit
-    if (!previous) this.pages.clear(userId)
-    if (complete && !rows.length) return { items: [], nextCursor: null, counts: indexReceipts([], [], new Map()).counts }
+    const revision = await this.repository.inboxRevision?.(userId) ?? null
+    const previous = after ? this.pages.get(userId, revision) : undefined
+    const build = previous ? undefined : this.pages.begin(userId, revision)
+    try {
+      const rows = await this.repository.findPageForUser(userId, {
+        limit: query.limit + 1,
+        ...(after ? { after } : {}),
+        ...(query.folder ? { folder: query.folder } : {}),
+      })
+      const page = rows.slice(0, query.limit)
+      const last = page.at(-1)
+      // If the unfiltered first page fits, its rows already contain all facts for the counts.
+      const complete = !after && !query.folder && rows.length <= query.limit
+      if (complete && !rows.length) return { items: [], nextCursor: null, counts: indexReceipts([], [], new Map()).counts }
 
-    const messageIds = previous ? [...new Set(page.flatMap(row => previous.messages.get(row.id) ?? []))] : undefined
-    const [drafts, facts, keys] = await Promise.all([
-      this.draftsPerReceipt(userId, messageIds),
-      previous || complete ? page : this.repository.listFactsForUser(userId),
-      previous ? [] : this.storage.listContentKeys(userId),
-      this.auditService.append({ userId, action: 'READ', resource: 'beleg' }),
-    ])
-    const index = previous ?? indexReceipts(facts, keys, drafts)
-    if (!previous && rows.length > query.limit) this.pages.put(userId, index)
-    const { originals, counts } = index
-    const originalRecords = await this.originalRecords(userId, page, originals)
-    return {
-      items: page.map((row) => {
-        const original = originals.get(row.id)
-        return toReceiptResponse(row, { drafts: drafts.get(row.id) ?? [], original: original ? originalRecords.get(original.id) : undefined })
-      }),
-      nextCursor: rows.length > query.limit && last ? encodeReceiptCursor(last) : null,
-      counts,
+      const messageIds = previous ? [...new Set(page.flatMap(row => previous.messages.get(row.id) ?? []))] : undefined
+      const [drafts, facts, keys] = await Promise.all([
+        this.draftsPerReceipt(userId, messageIds),
+        previous || complete ? page : this.repository.listFactsForUser(userId),
+        previous ? [] : this.storage.listContentKeys(userId),
+        this.auditService.append({ userId, action: 'READ', resource: 'beleg' }),
+      ])
+      const index = previous ?? indexReceipts(facts, keys, drafts)
+      const { originals, counts } = index
+      const originalRecords = await this.originalRecords(userId, page, originals)
+      if (rows.length > query.limit) build?.publish(index)
+      return {
+        items: page.map((row) => {
+          const original = originals.get(row.id)
+          return toReceiptResponse(row, { drafts: drafts.get(row.id) ?? [], original: original ? originalRecords.get(original.id) : undefined })
+        }),
+        nextCursor: rows.length > query.limit && last ? encodeReceiptCursor(last) : null,
+        counts,
+      }
+    } finally {
+      build?.finish()
     }
   }
 
@@ -299,6 +305,9 @@ export class ReceiptService {
       await this.storage.delete(userId, record.id).catch(() => false)
       await this.repository.deleteForUser(userId, record.id).catch(() => {})
       throw error
+    } finally {
+      // A concurrent first page may have seen the row before its file or rollback.
+      this.pages.clear(userId)
     }
   }
 

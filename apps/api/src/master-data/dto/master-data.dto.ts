@@ -16,6 +16,12 @@ function Fulfilled(predicate: (value: string) => boolean, message: string, optio
 const TEXT = { type: String, nullable: true } as const
 
 export class PutMasterDataDto {
+  @ApiPropertyOptional({ type: String, description: 'Revision returned by GET. A stale revision fails with 409.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  revision?: string
+
   @ApiPropertyOptional({ ...TEXT, example: '1990-04-12', description: 'YYYY-MM-DD' })
   @IsOptional()
   @Fulfilled(isValidDate, 'geburtsdatum must be a real date (YYYY-MM-DD)')
@@ -105,6 +111,9 @@ export class PutMasterDataDto {
 }
 
 export class MasterDataResponseDto {
+  @ApiPropertyOptional({ type: String, description: 'Send back unchanged on PUT, including the empty form.' })
+  revision?: string
+
   @ApiProperty(TEXT) geburtsdatum!: string | null
   @ApiProperty(TEXT) strasse!: string | null
   @ApiProperty(TEXT) hausnummer!: string | null

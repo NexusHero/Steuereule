@@ -1424,6 +1424,15 @@
     "saving": "Saving…",
     "waiting": "Changes will be saved shortly.",
     "paused": "Autosave paused. Please check {{field}}.",
+    "conflict": "Your details changed elsewhere. Your draft is still here. Autosave is off.",
+    "discardReload": "Discard draft and load current details",
+    "pauseLabel": {
+      "iban": "IBAN",
+      "plz": "Postal code",
+      "geburtsdatum": "Date of birth",
+      "familienstandSeit": "Marital status since",
+      "religion": "Consent to religion details"
+    },
     "newerDraft": "Your latest changes are still unsaved.",
     "ungespeichertZurueck": "Unsaved changes. Save or go back again to discard.",
     "vollstaendig": "Everything there for the printout.",
@@ -2148,6 +2157,7 @@
     "ladefehler": "Your filing deadline could not be loaded."
   },
   "shared": {
+    "loadingScreen": "Loading screen …",
     "saveFailed": "At least one entry was not saved. Check your connection and enter it again — or tap again to continue anyway.",
     "schreiben": {
       "kopieren": "Copy",
@@ -3023,6 +3033,7 @@
       "weitere": "Other expenses"
     },
     "sammel": {
+      "failedReceipt": "Could not assign {{fileName}}.",
       "busy": "Assigning…",
       "retry": "Retry ({{count}})",
       "result": "Assigned {{done}} of {{total}}.",

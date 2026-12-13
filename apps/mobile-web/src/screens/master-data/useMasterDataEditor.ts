@@ -2,7 +2,7 @@ import { checkIban, toIsoDate } from '@steuereule/core'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
-import { useMasterDataControllerRead, useMasterDataControllerSave } from '@steuereule/api-client'
+import { isApiError, useMasterDataControllerRead, useMasterDataControllerSave } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
@@ -32,10 +32,14 @@ export function useMasterDataEditor() {
   const [leaveWarned, setLeaveWarned] = useState(false)
   const failureMessage = useApiFailureMessage()
 
+  // Opt in per open form, never silently carry the choice over to another visit.
+  const baseline = useRef<string | undefined>(undefined)
+  const [conflict, setConflict] = useState(false)
   const [autosave, setAutosave] = useState(false)
+  const [newerDraft, setNewerDraft] = useState(false)
   const inFlight = useRef(false)
   const paused = autosave && draft ? autosaveIssue(draft) : null
-  const schedule = autosave && draft !== null && !paused && query.isSuccess && !save.isPending && !message
+  const schedule = autosave && draft !== null && !paused && !conflict && query.isSuccess && !!baseline.current && !save.isPending && !message
   const saveLatest = useEffectEvent(() => {
     if (schedule) submit()
   })
@@ -58,7 +62,9 @@ export function useMasterDataEditor() {
     leave()
   }
   const set = (patch: Partial<MasterDataDraft>) => {
+    if (!draft) baseline.current = status.revision
     setMessage(null)
+    setNewerDraft(false)
     setLeaveWarned(false)
     const next = { ...form, ...patch }
     // "12a" typed or pasted into the number belongs in two fields; a Zusatz already there is kept.
@@ -82,17 +88,20 @@ export function useMasterDataEditor() {
     // and the stored religion, consented before, stays.
     const religionWaits = form.religion !== null && !form.religionConsent
     const sent = religionWaits ? { ...form, religion: status.religion, religionConsent: status.religion !== null } : form
-    if (inFlight.current) return
+    if (inFlight.current || conflict) return
+    setNewerDraft(false)
     inFlight.current = true
     const submitted = revision.current
+    const version = draft ? baseline.current : status.revision
     save.mutate(
-      { data: zuPutDto(sent) },
+      { data: { ...zuPutDto(sent), ...(version ? { revision: version } : {}) } },
       {
         onSettled: () => { inFlight.current = false },
         onSuccess: (response) => {
+          baseline.current = response.data.revision
           queryClient.setQueryData(query.queryKey, response)
           if (submitted !== revision.current) {
-            if (!autosave) setMessage({ kind: 'fehler', text: t('stammdaten.newerDraft') })
+            setNewerDraft(true)
             return
           }
           setDraft(religionWaits ? { ...toDraft(response.data), religion: form.religion, religionConsent: false } : null)
@@ -103,6 +112,12 @@ export function useMasterDataEditor() {
         onError: (error) => {
           // NM-07: a 400 names the inputs, a dropped connection the connection; 401/429/500 say what they are.
           triggerSaveErrorHaptic()
+          if (isApiError(error) && error.status === 409) {
+            setConflict(true)
+            setAutosave(false)
+            setMessage(null)
+            return
+          }
           setMessage({
             kind: 'fehler',
             text: failureMessage(error, { validation: t('stammdaten.saveError.validation'), offline: t('stammdaten.saveError.network') }),
@@ -112,5 +127,17 @@ export function useMasterDataEditor() {
     )
   }
 
-  return { query, editor: { autosave, setAutosave, unsaved, paused, status, form, set, message, leaveWarned, leaveOrWarn, cityPrefill, setCityPrefill, submit, saving: save.isPending } }
+  async function discardAndReload() {
+    const result = await query.refetch()
+    if (!result.isSuccess) return
+    setDraft(null)
+    setConflict(false)
+    setNewerDraft(false)
+    setMessage(null)
+    setLeaveWarned(false)
+    setCityPrefill(null)
+  }
+
+  const notice = newerDraft && !autosave ? { kind: 'fehler' as const, text: t('stammdaten.newerDraft') } : message
+  return { query, editor: { conflict, discardAndReload, autosave, setAutosave, unsaved, paused, status, form, set, message: notice, leaveWarned, leaveOrWarn, cityPrefill, setCityPrefill, submit, saving: save.isPending } }
 }

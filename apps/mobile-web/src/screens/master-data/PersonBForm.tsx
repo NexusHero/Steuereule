@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, DateInput, Feld, Input, Option, useTheme } from '@steuereule/ui'
@@ -18,7 +18,7 @@ type PersonB = NonNullable<LinkResponseDto['personB']>
  * user changed (WEB-29): the server keeps an absent field, so a Steuer-ID or confession the user never touched
  * is never sent as null and wiped.
  */
-export function PersonBForm({ taxYear, personB, onSaved }: { readonly taxYear: number; readonly personB: PersonB | null; readonly onSaved: () => void }) {
+export function PersonBForm({ taxYear, personB, onSaved }: { readonly taxYear: number; readonly personB: PersonB | null; readonly onSaved: (response: { data: LinkResponseDto }) => void }) {
   const theme = useTheme()
   const { t } = useTranslation(APP_NS)
   const failureMessage = useApiFailureMessage()
@@ -31,13 +31,17 @@ export function PersonBForm({ taxYear, personB, onSaved }: { readonly taxYear: n
     beruf: personB?.beruf ?? '',
     religion: personB?.religion ?? null,
   }
-  const [firstNameB, setFirstNameB] = useState(stored.firstName)
-  const [lastNameB, setLastNameB] = useState(stored.lastName)
-  const [taxIdB, setTaxIdB] = useState(stored.steuerId)
-  const [birthDateB, setBirthDateB] = useState(stored.geburtsdatum)
-  const [occupationB, setOccupationB] = useState(stored.beruf)
-  // Person B's confession decides the church tax of the joint return (§ 51a EStG); Art. 9 DSGVO asks for consent.
-  const [religionB, setReligionB] = useState<string | null>(stored.religion)
+  // Only locally edited fields override refreshed partner data. A response acknowledges
+  // the submitted revision, never input entered while that request was in flight.
+  const revision = useRef(0)
+  const [draft, setDraft] = useState<Partial<Omit<typeof stored, 'religion'> & { religion: string | null }>>({})
+  const { firstName: firstNameB, lastName: lastNameB, steuerId: taxIdB, geburtsdatum: birthDateB,
+    beruf: occupationB, religion: religionB } = { ...stored, ...draft }
+  function edit(patch: typeof draft) {
+    revision.current++
+    setMessage(null)
+    setDraft(previous => ({ ...previous, ...patch }))
+  }
   const [religionConsentB, setReligionConsentB] = useState(false)
   const [religionConsentMissing, setReligionConsentMissing] = useState(false)
   const [message, setMessage] = useState<{ readonly kind: 'ok' | 'fehler'; readonly text: string } | null>(null)
@@ -75,12 +79,19 @@ export function PersonBForm({ taxYear, personB, onSaved }: { readonly taxYear: n
       setMessage({ kind: 'ok', text: t('stammdaten.kopplungStand.personBUnveraendert') })
       return
     }
+    const submitted = revision.current
     updatePersonB.mutate(
       { jahr: taxYear, data },
       {
-        onSuccess: () => {
+        onSuccess: (response) => {
+          onSaved(response)
+          if (revision.current !== submitted) {
+            setMessage({ kind: 'fehler', text: t('stammdaten.newerDraft') })
+            return
+          }
+          setDraft({})
+          setReligionConsentB(false)
           setMessage({ kind: 'ok', text: t('stammdaten.kopplungStand.personBGespeichert') })
-          onSaved()
         },
         onError: (error) => {
           triggerSaveErrorHaptic()
@@ -93,19 +104,19 @@ export function PersonBForm({ taxYear, personB, onSaved }: { readonly taxYear: n
   return (
     <>
       <Feld label={t('stammdaten.personB.vorname')}>
-        <Input value={firstNameB} onChange={setFirstNameB} autoComplete="off" accessibilityLabel={t('stammdaten.personB.vorname')} testID="personb-vorname" />
+        <Input value={firstNameB} onChange={(firstName) => edit({ firstName })} autoComplete="off" accessibilityLabel={t('stammdaten.personB.vorname')} testID="personb-vorname" />
       </Feld>
       <Feld label={t('stammdaten.personB.nachname')}>
-        <Input value={lastNameB} onChange={setLastNameB} autoComplete="off" accessibilityLabel={t('stammdaten.personB.nachname')} testID="personb-nachname" />
+        <Input value={lastNameB} onChange={(lastName) => edit({ lastName })} autoComplete="off" accessibilityLabel={t('stammdaten.personB.nachname')} testID="personb-nachname" />
       </Feld>
       <Feld label={t('stammdaten.personB.steuerId')}>
-        <Input type="numeric" value={taxIdB} onChange={setTaxIdB} accessibilityLabel={t('stammdaten.personB.steuerId')} testID="personb-steuerid" />
+        <Input type="numeric" value={taxIdB} onChange={(steuerId) => edit({ steuerId })} accessibilityLabel={t('stammdaten.personB.steuerId')} testID="personb-steuerid" />
         <TaxIdHint value={taxIdB} testID="personb-steuerid-hinweis" />
       </Feld>
       <Feld label={t('stammdaten.personB.geburtsdatum')}>
         <DateInput
           value={birthDateB}
-          onChange={setBirthDateB}
+          onChange={(geburtsdatum) => edit({ geburtsdatum })}
           calendarLabel={t('datum.kalender')}
           max={todayIso()}
           accessibilityLabel={t('stammdaten.personB.geburtsdatum')}
@@ -113,10 +124,10 @@ export function PersonBForm({ taxYear, personB, onSaved }: { readonly taxYear: n
         />
       </Feld>
       <Feld label={t('stammdaten.personB.beruf')}>
-        <Input value={occupationB} onChange={setOccupationB} accessibilityLabel={t('stammdaten.personB.beruf')} testID="personb-beruf" />
+        <Input value={occupationB} onChange={(beruf) => edit({ beruf })} accessibilityLabel={t('stammdaten.personB.beruf')} testID="personb-beruf" />
       </Feld>
       <Feld label={t('stammdaten.religionPartner')}>
-        <ReligionPicker value={religionB} onPick={setReligionB} testIDPrefix="personb" />
+        <ReligionPicker value={religionB} onPick={(religion) => edit({ religion })} testIDPrefix="personb" />
       </Feld>
       {religionB !== null && religionB !== stored.religion ? (
         <Option selected={religionConsentB} onPress={() => setReligionConsentB(!religionConsentB)} testID="personb-einwilligung">

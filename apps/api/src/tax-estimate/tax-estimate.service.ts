@@ -135,8 +135,8 @@ export class TaxEstimateService {
     return this.estimate(userId, year, await this.inputs(userId, year))
   }
 
-  private async inputs(userId: string, year: number): Promise<EstimateInputs> {
-    return await this.cases.read(userId, year, ['wageTaxCertificate', 'interviewRows', 'salaryStatement', 'masterData', 'commute'])
+  private inputs(userId: string, year: number): Promise<EstimateInputs> {
+    return this.cases.read(userId, year, ['wageTaxCertificate', 'interviewRows', 'salaryStatement', 'masterData', 'commute'])
   }
 
   private async estimate(userId: string, year: number, inputs: EstimateInputs): Promise<TaxEstimateStatus> {

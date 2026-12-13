@@ -44,6 +44,23 @@ describe('Stammdaten (ADR-0050), against the real server', () => {
     })
   }
 
+  it('accepts only one editor for each revision, including the empty form', async () => {
+    const { cookie } = await signUp('two-editors@example.com')
+    const read = async () => (await fetch(`${baseUrl}/v1/stammdaten`, { headers: { cookie } })).json() as Promise<{revision: string; strasse: string}>
+    const empty = await read()
+    expect(empty.revision).toBe('empty')
+    const create = await Promise.all(['A', 'B'].map(strasse => put(cookie, { revision: empty.revision, strasse })))
+    expect(create.map(response => response.status).sort()).toEqual([200, 409])
+    const baseline = await read()
+    const edits = await Promise.all(['C', 'D'].map(strasse => put(cookie, { revision: baseline.revision, strasse })))
+    expect(edits.map(response => response.status).sort()).toEqual([200, 409])
+    const saved = await read()
+    expect(saved.revision).not.toBe(baseline.revision)
+    expect(saved.strasse).toBe(edits[0]!.ok ? 'C' : 'D')
+    expect((await put(cookie, { revision: baseline.revision, strasse: 'stale' })).status).toBe(409)
+    expect((await read()).strasse).toBe(saved.strasse)
+  })
+
   it('round-trips the data, with IBAN, religion and address as ciphertext at rest', async () => {
     const { cookie, userId } = await signUp('stammdaten-roundtrip@example.com')
 

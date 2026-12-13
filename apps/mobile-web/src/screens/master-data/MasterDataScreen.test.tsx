@@ -10,6 +10,7 @@ import { confirmAction } from '../../../test/test-confirm'
 import { makeTestQueryClient, renderWithQuery } from '../../../test/test-render'
 
 const LEER: MasterDataResponseDto = {
+  revision: 'empty',
   geburtsdatum: null,
   strasse: null,
   hausnummer: null,
@@ -164,6 +165,35 @@ describe('StammdatenScreen (ADR-0050)', () => {
       personBHasOwnAccount: false,
       personB: { firstName: 'Bea', lastName: 'Muster', steuerId: null, geburtsdatum: null, religion: null, beruf: null },
     }
+
+    it('keeps new partner input when the saved partner is refreshed', async () => {
+      let release!: () => void
+      const pending = new Promise<void>(resolve => { release = resolve })
+      const names: string[] = []
+      let current = JOINT
+      server.use(
+        http.get('*/v1/stammdaten', () => HttpResponse.json(MARRIED)),
+        http.get('*/v1/steuerjahre/:jahr/kopplung', () => HttpResponse.json(current)),
+        http.put('*/v1/steuerjahre/:jahr/kopplung/person-b', async ({ request }) => {
+          const { firstName } = await request.json() as { firstName: string }
+          names.push(firstName)
+          await pending
+          current = { ...JOINT, personB: { ...JOINT.personB!, firstName } }
+          return HttpResponse.json(current)
+        }),
+      )
+      renderScreen(2025)
+      await screen.findByTestId('personb-vorname')
+      input('personb-vorname', 'Anna')
+      fireEvent.click(screen.getByTestId('personb-speichern'))
+      await waitFor(() => expect(names).toEqual(['Anna']))
+      input('personb-vorname', 'Annalena')
+      release()
+      await screen.findByText('Weitere Änderungen sind noch nicht gespeichert.')
+      expect((screen.getByTestId('personb-vorname') as HTMLInputElement).value).toBe('Annalena')
+      fireEvent.click(screen.getByTestId('personb-speichern'))
+      await waitFor(() => expect(names).toEqual(['Anna', 'Annalena']))
+    })
 
     it('lets Person A fill in a partner who has no own account yet', async () => {
       server.use(
@@ -704,7 +734,7 @@ describe('StammdatenScreen small helpers (#452 slice 5)', () => {
   })
 })
 
-it('preserves edits made while saving and sends them on the next save', async () => {
+it.each([false, true])('preserves edits during a save with autosave switched on mid-request = %s', async (enableAutosave) => {
   let notifyStarted!: () => void
   const started = new Promise<void>((resolve) => { notifyStarted = resolve })
   let finish!: () => void
@@ -726,14 +756,17 @@ it('preserves edits made while saving and sends them on the next save', async ()
   fireEvent.click(screen.getByTestId('stammdaten-speichern'))
   await started
   expect(field.disabled || field.readOnly).toBe(false)
+  if (enableAutosave) fireEvent.click(screen.getByTestId('stammdaten-autosave'))
   input('stammdaten-strasse', 'Neu')
   expect(field.value).toBe('Neu')
   finish()
-  await screen.findByText('Weitere Änderungen sind noch nicht gespeichert.')
-  expect(screen.queryByText('Gespeichert.')).toBeNull()
-  expect((screen.getByTestId('stammdaten-strasse') as HTMLInputElement).value).toBe('Neu')
-  fireEvent.click(screen.getByTestId('stammdaten-speichern'))
-  await screen.findByText('Gespeichert.')
+  if (!enableAutosave) {
+    await screen.findByText('Weitere Änderungen sind noch nicht gespeichert.')
+    expect(screen.queryByText('Gespeichert.')).toBeNull()
+    expect((screen.getByTestId('stammdaten-strasse') as HTMLInputElement).value).toBe('Neu')
+    fireEvent.click(screen.getByTestId('stammdaten-speichern'))
+  }
+  await screen.findByText('Gespeichert.', {}, { timeout: 3500 })
   expect(streets).toEqual(['Alt', 'Neu'])
 })
 
@@ -749,6 +782,8 @@ it('autosaves only after opting in and coalesces rapid edits', async () => {
   )
   renderScreen()
   const toggle = await screen.findByTestId('stammdaten-autosave')
+  expect(toggle.getAttribute('role')).toBe('switch')
+  expect(toggle.getAttribute('aria-checked')).toBe('false')
   input('stammdaten-strasse', 'H')
   expect(sent).toEqual([])
   fireEvent.click(toggle)
@@ -790,11 +825,34 @@ it('pauses autosave for an incomplete IBAN, names the field, then resumes after 
   renderScreen()
   fireEvent.click(await screen.findByTestId('stammdaten-autosave'))
   input('stammdaten-iban', 'DE89')
-  const paused = screen.getByText('Automatisches Speichern pausiert. Prüfe das Feld „IBAN für die Erstattung“.')
+  const paused = screen.getByText('Automatisches Speichern pausiert. Prüfe das Feld „IBAN“.')
   expect(paused).toBeTruthy()
   await new Promise(resolve => setTimeout(resolve, 1400))
   expect(writes).toBe(0)
   input('stammdaten-iban', 'DE89370400440532013000')
   await screen.findByText('Gespeichert.', {}, { timeout: 3500 })
   expect(writes).toBe(1)
+})
+
+it('keeps the draft and pauses autosave on a conflicting write from another editor', async () => {
+  const versions: string[] = []
+  let current = { ...LEER, revision: 'one' }
+  server.use(
+    http.get('*/v1/stammdaten', () => HttpResponse.json(current)),
+    http.put('*/v1/stammdaten', async ({ request }) => {
+      versions.push((await request.json() as {revision: string}).revision)
+      return HttpResponse.json({ code: 'MASTER_DATA_CHANGED' }, { status: 409 })
+    }),
+  )
+  renderScreen()
+  fireEvent.click(await screen.findByTestId('stammdaten-autosave'))
+  input('stammdaten-strasse', 'Entwurf')
+  current = { ...LEER, strasse: 'Gespeichert', revision: 'two' }
+  const reload = await screen.findByTestId('stammdaten-reload', {}, {timeout: 3500})
+  expect(versions).toEqual(['one'])
+  expect((screen.getByTestId('stammdaten-strasse') as HTMLInputElement).value).toBe('Entwurf')
+  expect(screen.queryByTestId('stammdaten-autosave')).toBeNull()
+  fireEvent.click(reload)
+  await waitFor(() => expect((screen.getByTestId('stammdaten-strasse') as HTMLInputElement).value).toBe('Gespeichert'))
+  expect(screen.getByTestId('stammdaten-autosave').getAttribute('aria-checked')).toBe('false')
 })

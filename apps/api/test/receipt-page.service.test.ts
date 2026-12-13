@@ -141,3 +141,29 @@ it('rebuilds the index after expiry and on a fresh page', async () => {
     vi.useRealTimers()
   }
 })
+
+it('does not republish a stale inbox after a concurrent delete', async () => {
+  const repository = new FakeReceiptRepository()
+  const service = new ReceiptService(repository, new AuditService(new FakeAuditRepository()), new InMemoryStorageAdapter(), new FakeMalwareScanner())
+  const receipt = await service.create(USER, { fileName: 'old.pdf' })
+  await service.create(USER, { fileName: 'next.pdf' })
+  await service.create(USER, { fileName: 'new.pdf' })
+  const read = repository.listFactsForUser.bind(repository)
+  let resume!: () => void
+  const pause = new Promise<void>(resolve => { resume = resolve })
+  let ready!: () => void
+  const started = new Promise<void>(resolve => { ready = resolve })
+  vi.spyOn(repository, 'listFactsForUser').mockImplementationOnce(async user => {
+    const facts = await read(user)
+    ready()
+    await pause
+    return facts
+  })
+  const first = service.listPage(USER, { limit: 1 })
+  await started
+  await service.delete(USER, receipt.id)
+  resume()
+  const cursor = (await first).nextCursor!
+  const next = await service.listPage(USER, { limit: 1, cursor })
+  expect(next.counts.total).toBe(2)
+})

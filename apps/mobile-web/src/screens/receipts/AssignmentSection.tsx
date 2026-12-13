@@ -1,3 +1,4 @@
+import type { Assignment } from './useReceiptAssignments'
 import { useState } from 'react'
 import { Pressable, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -15,7 +16,7 @@ export function AssignmentSection({
 }: {
   readonly busy: boolean
   readonly receipt: ReceiptResponseDto
-  readonly onAssign: (id: string, taxYear: number, proposalDismissed?: boolean) => void
+  readonly onAssign: (assignment: Assignment) => void
 }) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
@@ -34,7 +35,7 @@ export function AssignmentSection({
         busy={busy}
         proposalYear={z.taxYear ?? 0}
         provenance={z.provenance ?? 'zahlungsdatum'}
-        onAssign={(year) => onAssign(receipt.id, year)}
+        onAssign={(year) => onAssign({ id: receipt.id, taxYear: year })}
       />
     )
   }
@@ -45,10 +46,10 @@ export function AssignmentSection({
         {tr('belege.zuordnung.konflikt.body', { zugeordnet: z.taxYear, vorschlag: z.proposalYear })}
       </Text>
       <View style={s.actionRow}>
-        <Button disabled={busy} style={s.compactButton} onPress={() => onAssign(receipt.id, z.proposalYear ?? 0)}>
+        <Button disabled={busy} style={s.compactButton} onPress={() => onAssign({ id: receipt.id, taxYear: z.proposalYear ?? 0 })}>
           {tr('belege.zuordnung.konflikt.resolve', { jahr: z.proposalYear })}
         </Button>
-        <Button disabled={busy} variant="leise" style={s.compactButton} onPress={() => onAssign(receipt.id, z.taxYear ?? 0, true)}>
+        <Button disabled={busy} variant="leise" style={s.compactButton} onPress={() => onAssign({ id: receipt.id, taxYear: z.taxYear ?? 0, proposalDismissed: true })}>
           {tr('belege.zuordnung.konflikt.keep', { jahr: z.taxYear })}
         </Button>
       </View>

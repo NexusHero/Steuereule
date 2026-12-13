@@ -204,8 +204,15 @@ function LoadedLinkSection({
               </Button>
             </View>
           ) : null}
-          {/* Keyed by the stored values: the fields start from what is stored and follow it after a save. */}
-          <PersonBForm key={JSON.stringify(personB)} taxYear={taxYear} personB={personB} onSaved={invalidate} />
+          <PersonBForm
+            key={JSON.stringify([taxYear, current.personBUserId])}
+            taxYear={taxYear}
+            personB={personB}
+            onSaved={(response) => {
+              queryClient.setQueryData(getLinkControllerGetQueryKey(taxYear), response)
+              invalidate()
+            }}
+          />
           {onRecordPartner ? (
             <>
               <Text style={{ ...theme.type.small, color: theme.color.tinte2, marginTop: theme.space.s3 }}>

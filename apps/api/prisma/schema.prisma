@@ -480,6 +480,17 @@ model LegalHold {
   @@index([holdUntil])
 }
 
+/// Shared invalidation token for a paginated inbox. The anchor removes the token
+/// with its receipt. A missing token always disables reuse.
+model ReceiptInboxRevision {
+  userId    String  @id
+  anchorId  String  @unique
+  anchor    Receipt @relation(fields: [anchorId], references: [id], onDelete: Cascade)
+  revision  String  @db.Uuid
+
+  @@map("BelegIndexStand")
+}
+
 /// One row per uploaded receipt (ADR-007/008). Lands UNBOUND (no year): the user
 /// photographs a receipt at the moment of receipt, not while filing. The extraction
 /// SUGGESTS a Steuerjahr — payment date over invoice date (§ 11 EStG Zufluss/Abfluss:
@@ -497,6 +508,7 @@ model LegalHold {
 /// a tax identifier (the ADR-0008 ruling that put InterviewAnswer.value in the clear was
 /// about uniqueness/lookup; here it is about the derived-state rule, same instinct).
 model Receipt {
+  inboxRevision ReceiptInboxRevision?
   id                String       @id @default(uuid())
   /// Scoping key — same trusted userId as Profile.userId (ADR-0007). Never read from the
   /// request path/query/body.
