@@ -450,8 +450,8 @@ the update signing key. Going public stays a manual step in the stores.</p>
 <td><code>pipeline-health.yml</code></td>
 </tr>
 <tr>
-<td><code>Security report (after the PR pipelines)</code></td>
-<td>Holds the checks and scan results of a commit against Annex I of the Cyber Resilience Act (<code>scripts/ci/cra-catalogue.json</code>): per requirement whether every mapped check passed, what is only documented and what is open, plus the image findings with and without a fix, the dependency audit, the ZAP alerts and the SBOMs. In the job summary, the artifact <code>security-report</code> and one comment on the pull request. A report, not a gate, and no conformity assessment</td>
+<td><code>Security report (as each pipeline finishes)</code></td>
+<td>Reports the evidence for selected OWASP ASVS 5.0.0 controls and all 22 entries in Annex I of the Cyber Resilience Act (<code>scripts/ci/cra-catalogue.json</code>): per requirement whether every mapped check passed, what is only documented and what is open, plus the image findings with and without a fix, the dependency audit, the ZAP alerts and the SBOMs. In the job summary, the Markdown and JSON artifact <code>security-report</code> (90 days, including partial snapshots) and one comment on the pull request. A report, not a gate, and no conformity assessment</td>
 <td><code>security-report.yml</code></td>
 </tr>
 <tr>
