@@ -251,3 +251,11 @@ export function makeStyles(t: UiTheme, bp: Breakpoint = 'l') {
 
   return { progress, progressBar, progressSegment, progressSegmentDone, progressText, runningYearNotice, runningYearText, screen, wideScreen, appbar, appbarTitleReihe: appbarTitleRow, appbarTitle, uebernahmeZeile: takeoverRow, uebernahmeZeileText: takeoverRowText, heading, help, cta, elsterHint, secondaryGrid, secondaryGridItem, secondaryGridLabel, churchNote, churchNoteLabel, missingToggleText, heroTop, heroTopFigure, detailsBadge, detailsRing, detailsRingSvg, detailsWord, detailsGap, detailsCount, detailsCountDone, detailsCountText, detailsCountDoneText, noticeStack, noticeToggle, incomeRow, incomeLabel, hero, emptyBlock, heroLabel, refundLabel, heroValue, heroValueLong, heroValueSmall, heroRange, effectLine, heroDivider, openItems, offenePosten: openItemCount, refundLater, missingEstimateRow, missingEstimateText, gatedHeading, gatedBody, euleBannerCard, euleBannerRow, euleBannerCopy, euleBannerTitle, euleBannerEffect, euleBannerProvenance, euleBannerDismissBtn, euleBannerDismissText }
 }
+
+export const COCKPIT_LAYOUT = {
+  startMaxWidth: 560,
+  nextButtonWidth: 180,
+  yearMenuWidth: 196,
+  yearRowMinHeight: 48,
+  yearTriggerMinHeight: 44,
+} as const

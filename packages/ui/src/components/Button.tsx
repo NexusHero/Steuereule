@@ -15,12 +15,13 @@ export interface ButtonProps {
   readonly children: ReactNode
   /** A leading icon; decoration beside the label, which stays the button's name. */
   readonly icon?: ReactNode
+  readonly accessibilityLabel?: string
   readonly testID?: string
 }
 
 const MIN_HEIGHT = 52
 
-export function Button({ variant = 'primaer', disabled = false, onPress, style, children, icon, testID }: ButtonProps) {
+export function Button({ variant = 'primaer', disabled = false, onPress, style, children, icon, accessibilityLabel, testID }: ButtonProps) {
   const t = useTheme()
 
   const night = t.mode === 'dark' ? t.color.flaeche : t.color.nacht
@@ -74,6 +75,7 @@ export function Button({ variant = 'primaer', disabled = false, onPress, style, 
     <Pressable
       testID={testID}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       disabled={disabled}
       onPress={() => {
         if (variant === 'primaer') void hapticMedium()

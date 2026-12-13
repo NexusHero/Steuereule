@@ -19,7 +19,9 @@ export function Appbar({ year, onYearChange, isRefreshing }: { readonly year: nu
     <View style={styles.appbar}>
       <View style={styles.appbarTitleReihe}>
         {bp === 's' ? <OwlMark variant="tinte" size={36} /> : null}
-        <Text style={styles.appbarTitle} accessibilityRole="header">{bp === 'l' ? tr('tabs.cockpit') : 'SteuerEule'}</Text>
+        <Text style={styles.appbarTitle} accessibilityRole="header" accessibilityLabel={tr('tabs.cockpit')}>
+          {bp === 'l' ? tr('tabs.cockpit') : tr('brand.steuer') + tr('brand.eule')}
+        </Text>
         {isRefreshing ? <ActivityIndicator size="small" color={t.color.tinte2} accessibilityLabel={tr('cockpit.refreshing')} /> : null}
       </View>
       <CockpitYear year={year} onChange={onYearChange} />

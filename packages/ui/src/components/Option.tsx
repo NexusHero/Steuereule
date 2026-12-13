@@ -2,7 +2,7 @@ import { Pressable, Text, View, type ViewStyle, type TextStyle, type StyleProp }
 import { type ReactNode } from 'react'
 import { hapticLight } from '../lib/haptics'
 import { minTouchHeight } from '../lib/touch-target'
-import { inkOnFunke, useTheme, controlLine } from '../theme/useTheme'
+import { inkOnFunke, taskSurface, useTheme, controlLine } from '../theme/useTheme'
 import { fieldFill } from '../theme/ThemeProvider'
 import { CheckMark } from './CheckMark'
 
@@ -28,9 +28,8 @@ export function Option({ selected = false, quiet = false, onPress, style, childr
     padding: t.space.s4,
     paddingRight: t.space.s6,
     marginBottom: t.space.s3,
-    // Quiet rows: a thin control line at rest (≥ 3:1, WCAG 1.4.11). The chosen one is
-    // marked by a dark or light contour and check mark even on the neutral interview surface.
-    backgroundColor: selected ? (quiet ? t.color.kiWeich : t.color.funke) : fieldFill(t),
+    // Selection always has a contour and check mark. Quiet rows use the task surface instead of lime.
+    backgroundColor: selected ? (quiet ? taskSurface(t) : t.color.funke) : fieldFill(t),
     borderWidth: t.space.kontur,
     borderColor: selected ? t.color.tinte : controlLine(t),
     borderRadius: t.radius.s,

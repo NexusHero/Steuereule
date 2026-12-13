@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ScrollView, View, Text, Pressable, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Button, Chip, Feld, Input, useTheme, useBreakpoint, type UiTheme, controlLine } from '@steuereule/ui'
+import { Button, Chip, Feld, Input, taskSurface, useTheme, useBreakpoint, type UiTheme, controlLine } from '@steuereule/ui'
 import { ACCOUNT_FEES_FLAT_RATE_EUR, ISO_WEEKDAYS, calculateWorkdays, formatEuro, type GermanState } from '@steuereule/core'
 import { useCommuteControllerGet, useMasterDataControllerRead, type CommuteInputsDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
@@ -367,7 +367,7 @@ function makeStyles(t: UiTheme) {
     borderRadius: t.radius.s,
     alignItems: 'center',
   }
-  const weekdayActive: ViewStyle = { backgroundColor: t.color.kiWeich, borderColor: t.color.tinte, borderWidth: 2 }
+  const weekdayActive: ViewStyle = { backgroundColor: taskSurface(t), borderColor: t.color.tinte }
   const weekdayText: TextStyle = { ...t.type.small, color: t.color.tinte }
   const weekdayActiveText: TextStyle = { ...t.type.label, color: t.color.tinte }
   const resultBlock: ViewStyle = { marginTop: t.space.s4, padding: t.space.s4, backgroundColor: t.color.karte, borderWidth: t.space.kontur, borderColor: t.color.linie, borderRadius: t.radius.s }

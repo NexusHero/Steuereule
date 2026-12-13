@@ -2566,7 +2566,6 @@
     "ausdruckOffenListe_other": "{{count}} details are still missing for the printout: {{liste}}."
   },
   "cockpit": {
-    "appbarTitle": "Tax year",
     "loading": "Loading your Cockpit …",
     "bereicheFehler": "Some areas could not be loaded just now. Their state is unknown, not open.",
     "loadError": {

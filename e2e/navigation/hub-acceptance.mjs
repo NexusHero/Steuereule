@@ -116,17 +116,24 @@ async function main() {
     await until(async () => (await call(user.api, 'GET', `/v1/steuerjahre/${YEAR}/interview`)).answers?.['spenden-betrag'], '250', 'AC 7: catalog sheet must save 250 €')
     console.log(`[${TAG}] ✅ AC 7 — LStB (2.100 €), Arbeitstage (33 km) and a catalog amount (250 €) survive closing the sheet`)
 
-    // 375 px: the tax-year chips stay inside the screen.
+    // 375 px: the year menu stays on screen and restores keyboard focus.
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto(`${webOrigin}/app`, { waitUntil: 'networkidle' })
-    await page.getByTestId('cockpit-year').click()
+    const yearButton = page.getByTestId('cockpit-year')
+    await yearButton.focus()
+    await page.keyboard.press('Enter')
+    await page.locator('[role="radio"][aria-checked="true"]:focus').waitFor({ timeout: 5000 })
+    await page.keyboard.press('ArrowDown')
+    await page.locator('[role="radio"][aria-checked="false"]:focus').waitFor({ timeout: 5000 })
     await page.locator('[data-testid="jahr-2026"]').waitFor({ state: 'visible', timeout: 10_000 })
     const overflow = await page.evaluate(() =>
       [...document.querySelectorAll('[data-testid^="jahr-"]')].map((el) => el.getBoundingClientRect().right).filter((right) => right > window.innerWidth + 0.5),
     )
-    if (overflow.length > 0) fail(`375 px: ${overflow.length} tax-year chips reach past the right edge`)
+    if (overflow.length > 0) fail(`375 px: ${overflow.length} tax-year options reach past the right edge`)
+    await page.keyboard.press('Escape')
+    await page.locator('[data-testid="cockpit-year"]:focus').waitFor({ timeout: 5000 })
     await page.setViewportSize({ width: 1280, height: 800 })
-    console.log(`[${TAG}] ✅ 375 px — every tax-year chip stays inside the screen`)
+    console.log(`[${TAG}] ✅ 375 px — tax-year menu fits and returns focus on Escape`)
 
     // AC 1 — typed input and scroll position survive a tab switch (a full-screen mask: the sheets are
     // modal, the tab bar is not reachable while one is open).

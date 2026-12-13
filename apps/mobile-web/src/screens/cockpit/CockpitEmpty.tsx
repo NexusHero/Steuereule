@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { RefreshControl, ScrollView, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Button, useTheme } from '@steuereule/ui'
+import { Button, taskSurface, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
-import { makeStyles } from './CockpitScreen.styles'
+import { COCKPIT_LAYOUT, makeStyles } from './CockpitScreen.styles'
 import { CockpitTask } from './CockpitTask'
 import { Appbar, ProgressLine, YearNotices } from './CockpitHeader'
 import { EuleBannerNotice } from './CockpitNotices'
@@ -34,7 +34,7 @@ export function CockpitEmpty(props: CockpitEmptyProps) {
         {props.masterData ? <MasterDataBadge masterData={props.masterData} /> : null}
         <ProgressLine progress={progress} />
         {guided && props.onOpenOwl ? (
-          <View style={{ width: '100%', maxWidth: 560, gap: t.space.s3, marginTop: t.space.s4, padding: t.space.s4, borderRadius: t.radius.lg, backgroundColor: t.mode === 'dark' ? t.color.nachtKarte : t.color.kiWeich }}>
+          <View style={{ width: '100%', maxWidth: COCKPIT_LAYOUT.startMaxWidth, gap: t.space.s3, marginTop: t.space.s4, padding: t.space.s4, borderRadius: t.radius.lg, backgroundColor: taskSurface(t) }}>
             <Button onPress={props.onOpenOwl} testID="cockpit-start-owl">{tr('enrol.owl')}</Button>
             <View style={{ flexDirection: bp === 's' ? 'column' : 'row', flexWrap: 'wrap', gap: t.space.s3 }}>
               {props.onOpenReceipts ? (
@@ -62,7 +62,7 @@ export function CockpitEmpty(props: CockpitEmptyProps) {
         <CockpitNoticeStack {...props} />
         <CockpitWorkArea {...props} />
         {guided ? (
-          <View style={{ width: '100%', maxWidth: 560, paddingHorizontal: t.space.s4 }}>
+          <View style={{ width: '100%', maxWidth: COCKPIT_LAYOUT.startMaxWidth, paddingHorizontal: t.space.s4 }}>
             <Button variant="ghost" style={styles.cta} onPress={() => setTopics(!topics)} testID="cockpit-topics">
               {tr(topics ? 'enrol.less' : 'enrol.topics')}
             </Button>
