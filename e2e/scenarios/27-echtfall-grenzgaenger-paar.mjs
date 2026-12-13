@@ -183,6 +183,8 @@ async function commuteMask(page, webOrigin, c, book, person) {
   await type(page, 'arbeitstage-km', book.take('commute', 'oneWayKm', person))
   await page.locator(tid(`arbeitstage-transport-${book.take('commute', 'transport', person)}`)).click()
   if (book.take('commute', 'shortestRouteConfirmed', person) === 'true') await page.locator(tid('arbeitstage-kuerzeste')).click()
+  const extras = page.locator(tid('werbungskosten-weitere'))
+  if (await extras.isVisible()) await extras.click()
   const fields = { travelDays: 'arbeitstage-fahrtage', homeOfficeDays: 'arbeitstage-homeoffice', workEquipmentEur: 'werbungskosten-arbeitsmittel', accountFeesEur: 'werbungskosten-kontofuehrung' }
   for (const [field, id] of Object.entries(fields)) {
     const value = book.take('commute', field, person)

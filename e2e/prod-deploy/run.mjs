@@ -75,7 +75,7 @@ const COPY = {
   registrierungEmailPlaceholder: 'du@beispiel.de',
   registrierungPasswordPlaceholder: 'Mindestens 12 Zeichen',
   registrierungSubmit: 'Konto anlegen',
-  registrierungSuccessCta: 'Weiter zu deinen Fragen',
+  registrierungSuccessCta: 'Bestätigt? Jetzt anmelden',
   // ADR-0045 (value-first funnel): the guest lands in the Minimal-Gate, then the Konto-Wand.
   job: 'Angestellt',
   nein: 'Nein',
