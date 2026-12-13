@@ -2601,7 +2601,6 @@
     "ausdruckOffenListe_other": "Für den Ausdruck fehlen noch {{count}} Angaben: {{liste}}."
   },
   "cockpit": {
-    "appbarTitle": "Steuerjahr",
     "loading": "Dein Cockpit wird geladen …",
     "bereicheFehler": "Einige Bereiche konnten gerade nicht geladen werden. Ihr Stand ist unbekannt, nicht offen.",
     "loadError": {
@@ -2634,7 +2633,8 @@
     "refreshing": "Wird aktualisiert …",
     "answerQuestions": "Fragen beantworten",
     "weiterMitDeinemWeg": "Mit Konto weitermachen · {{pfad}}",
-    "naechsterSchritt": "Nächster Schritt: {{titel}}",
+    "taskLabel": "Nächste Aufgabe",
+    "taskContinue": "Weiter",
     "kachel": {
       "status": {
         "offen": "Offen",

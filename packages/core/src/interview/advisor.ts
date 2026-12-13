@@ -16,4 +16,6 @@ export {
   type WorkAllowances,
 } from './advisor-simulation'
 export * from './advisor-guard'
+export * from './advisor-evidence'
+export * from './advisor-quality'
 export * from './advisor-router'

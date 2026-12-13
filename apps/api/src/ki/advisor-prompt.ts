@@ -3,6 +3,8 @@
 import { HumanMessage, SystemMessage, ToolMessage, type BaseMessage, type MessageContent } from '@langchain/core/messages'
 import {
   ADVISOR_LEGAL_SOURCES,
+  describeAdviceLead,
+  describeReviewedEvidence,
   type AdvisorTurnRequest,
   describeNotesForPrompt,
   describeRecordHandles,
@@ -183,6 +185,7 @@ export const SPOKEN_HINT = [
 ].join(' ')
 
 export interface TurnContextInput {
+  readonly request?: Pick<AdvisorTurnRequest, 'message' | 'digest' | 'history'>
   /** The mask the user is on; none counts as the cockpit. */
   readonly activeScreen?: Screen | undefined
   /** The plan is asked for in words, where the provider does not take a forced tool call. */
@@ -191,12 +194,14 @@ export interface TurnContextInput {
   readonly spoken?: boolean | undefined
 }
 
-export function describeTurnContext({ activeScreen, planFirst = false, grayZone = false, spoken = false }: TurnContextInput = {}): string {
+export function describeTurnContext({ request, activeScreen, planFirst = false, grayZone = false, spoken = false }: TurnContextInput = {}): string {
   return [
     `Aktive Maske: ${activeScreen ?? 'cockpit'}`,
     ...(planFirst ? ['Für diese Anfrage gilt: Rufe als Erstes `plan_steps` auf, bevor du irgendetwas anderes tust.'] : []),
     ...(grayZone ? [GRAY_ZONE_HINT] : []),
     ...(spoken ? [SPOKEN_HINT] : []),
+    ...(request ? describeReviewedEvidence(request.message, request.digest.taxYear,
+      request.history?.filter(entry => entry.role === 'user').slice(-3).map(entry => entry.content)) : []),
   ].join('\n')
 }
 
@@ -221,6 +226,7 @@ export function buildCaseBlock({ digest, records, notes, skill, task, assessment
     ...describeReceiptInboxForPrompt(digest.furtherFacts?.receiptInbox),
     ...describeUpcomingDates(digest.taxYear, today),
     ...describeYearFigures(digest.taxYear),
+    ...describeAdviceLead(digest),
     ...(skill ? ['', skillPrompt(skill)] : []),
     ...(skill === 'berater-interview' ? ['', describeInterviewStanding(interview)] : []),
     ...(task ? ['', taskPrompt(task, digest, assessment, opening)] : []),

@@ -61,6 +61,7 @@ async function main() {
     // --- Eule chat: attach the LStB, the draft card shows up --------------------------------------
     // The chat works on the tax year chosen in the cockpit; the document is a 2025 one.
     await page.goto(`${webOrigin}/app`, { waitUntil: 'networkidle' })
+    await page.getByTestId('cockpit-year').click()
     await page.locator(`[data-testid="jahr-${YEAR}"]`).click()
     await page.getByRole('tab', { name: 'Eule' }).click()
     // The year switch reloads the owl's session and cards; a click while they arrive can land on a

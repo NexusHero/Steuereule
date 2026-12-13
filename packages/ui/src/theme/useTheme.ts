@@ -24,3 +24,8 @@ export function controlLine(t: UiTheme): string {
 export function scrim(t: UiTheme): { readonly backgroundColor: string; readonly opacity: number } {
   return { backgroundColor: t.color.schleier, opacity: t.mode === 'dark' ? 0.65 : 0.45 }
 }
+
+/** Quiet surface shared by the current task and selected interview answers. */
+export function taskSurface(t: UiTheme): string {
+  return t.mode === 'dark' ? t.color.nachtKarte : t.color.kiWeich
+}

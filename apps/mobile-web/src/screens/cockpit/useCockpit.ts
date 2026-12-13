@@ -160,19 +160,19 @@ export function useCockpit(
         ? // The printout stays locked while the master data lacks details: pointing to the Abgabe then is a dead end.
           masterData !== null && missingDetails > 0
           ? { label: masterData.label, onPress: masterData.onPress }
-          : { label: tr('cockpit.naechsterSchritt', { titel: tr('cockpit.abgabe.titel') }), onPress: () => submissionHandler?.(year) }
-        : { label: tr('cockpit.naechsterSchritt', { titel: stromStepTitle(stromStep, tr, partnerName) }), onPress: () => onOpenStrom(stromStep) }
+          : { label: tr('cockpit.abgabe.titel'), onPress: () => submissionHandler?.(year) }
+        : { label: stromStepTitle(stromStep, tr, partnerName), onPress: () => onOpenStrom(stromStep) }
   const next: Next | null = onOpenStrom !== undefined && tileFacts !== null ? stromNext :
     tileFacts !== null && step !== null
       ? step.kind === 'unknown'
         ? null
         : step.kind === 'tile'
         ? {
-            label: tr('cockpit.naechsterSchritt', { titel: tr(step.tile.titleKey) }),
+            label: tr(step.tile.titleKey),
             onPress: () => openTile(step.tile, tileRevisitFlag(step.tile, tileFacts.answers)),
           }
         : {
-            label: tr('cockpit.naechsterSchritt', { titel: tr('cockpit.abgabe.titel') }),
+            label: tr('cockpit.abgabe.titel'),
             onPress: () => submissionHandler?.(year),
           }
       : path !== null && onContinuePath && !sessionPending

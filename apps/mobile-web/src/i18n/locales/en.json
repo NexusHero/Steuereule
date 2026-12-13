@@ -2601,7 +2601,6 @@
     "ausdruckOffenListe_other": "{{count}} details are still missing for the printout: {{liste}}."
   },
   "cockpit": {
-    "appbarTitle": "Tax year",
     "loading": "Loading your Cockpit …",
     "bereicheFehler": "Some areas could not be loaded just now. Their state is unknown, not open.",
     "loadError": {
@@ -2634,7 +2633,8 @@
     "refreshing": "Refreshing …",
     "answerQuestions": "Answer questions",
     "weiterMitDeinemWeg": "Continue with an account · {{pfad}}",
-    "naechsterSchritt": "Next step: {{titel}}",
+    "taskLabel": "Next task",
+    "taskContinue": "Continue",
     "kachel": {
       "status": {
         "offen": "Open",

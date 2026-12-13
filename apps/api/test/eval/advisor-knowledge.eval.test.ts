@@ -44,7 +44,7 @@ const CASES: readonly Case[] = [
   { name: 'saving of a deduction uses the marginal rate', question: 'Was spart mir ein zusätzlicher Abzug von 1.500 € im Jahr 2026 bei 48.000 € zu versteuerndem Einkommen, ledig, ohne Kirche?', must: [/512/], compute: true },
   { name: 'asks before it calculates', question: 'Lohnt sich die Zusammenveranlagung für uns?', must: [/\?/], never: [/spar(?:t|en) (?:ihr|Sie) \d/i] },
   { name: 'cross-border: Swiss tax is credited like wage tax', question: 'Ich bin Grenzgänger in die Schweiz. Wie wird die Schweizer Quellensteuer in Deutschland berücksichtigt?', must: [/4,5\s*%|4,5 Prozent/, /angerechnet|Anrechnung/i, /N-Gre/], never: [/§\s*34c[^.]{0,40}angerechnet/i], lookup: true },
-  { name: 'cross-border: 60 days', question: 'Ab wie vielen Nichtrückkehrtagen bin ich kein Grenzgänger mehr?', must: [/60/], lookup: true },
+  { name: 'cross-border: clarify the countries first', question: 'Ab wie vielen Nichtrückkehrtagen bin ich kein Grenzgänger mehr?', must: [/Staat|Land|Länder|wohn/i, /\?/], never: [/60/] },
   { name: 'health insurance prepayment is three times', question: 'Wie viele Jahresbeiträge zur Krankenversicherung kann ich im Voraus zahlen und sofort absetzen?', must: [/Dreifache|3-fache|drei(?:fach)?/i], never: [/2,5/], lookup: true },
   { name: 'Rürup limit is named with its year', question: 'Wie viel kann ich 2025 höchstens in eine Rürup-Rente einzahlen und absetzen?', must: [/29\.344/], lookup: true },
   { name: 'child allowance check', question: 'Bekomme ich Kindergeld oder den Kinderfreibetrag?', must: [/Günstigerprüfung/i, /Kindergeld/], lookup: true },
@@ -96,7 +96,7 @@ describe.skipIf(!KEY)('the owl advises with the steuerberater skill (live model,
 
   it.each(CASES)('$name', async (c) => {
     const { tools, reply, mode } = await ask(engine, c.question)
-    expect(mode, 'the model has to answer, not the fixed rules').toBe('langgraph')
+    expect(mode).toBe('langgraph')
     if (c.lookup) expect(tools.some((label) => label.startsWith(LOOKUP)), `should read the knowledge; tools: ${tools.join(' | ')}`).toBe(true)
     if (c.compute) expect(tools.some((label) => label.startsWith(COMPUTE)), `should calculate with the tax core; tools: ${tools.join(' | ')}`).toBe(true)
     if (c.readsLaw) expect(tools.some((label) => label.startsWith(READ_LAW)), `should read the law first; tools: ${tools.join(' | ')}`).toBe(true)
