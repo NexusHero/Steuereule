@@ -120,7 +120,11 @@ async function main() {
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto(`${webOrigin}/app`, { waitUntil: 'networkidle' })
     const yearButton = page.getByTestId('cockpit-year')
-    await yearButton.focus()
+    await page.locator('[role="tab"][aria-current="page"]').getByTestId('tab-indicator').waitFor({ state: 'visible' })
+    await yearButton.click()
+    await page.getByTestId('cockpit-year-dismiss').click({ position: { x: 4, y: 4 } })
+    await page.getByRole('radiogroup').waitFor({ state: 'hidden' })
+    await page.locator('[data-testid="cockpit-year"]:focus').waitFor({ timeout: 5000 })
     await page.keyboard.press('Enter')
     await page.locator('[role="radio"][aria-checked="true"]:focus').waitFor({ timeout: 5000 })
     await page.keyboard.press('ArrowDown')
@@ -156,7 +160,7 @@ async function main() {
 
     await ctx.close()
     await user.api.dispose()
-    console.log(`[${TAG}] PASS — #443 AC 1, AC 6, AC 7 and the 375 px year chips verified in the browser.`)
+    console.log(`[${TAG}] PASS — #443 AC 1, AC 6, AC 7 and the 375 px year menu verified in the browser.`)
   } catch (error) {
     // Before the browser closes: what the page showed when the step failed (log and artifact).
     if (pageForSnapshot) await snapshotPage(pageForSnapshot, TAG)

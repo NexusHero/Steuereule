@@ -58,7 +58,7 @@ export async function runScenario06(browser, webOrigin) {
   // placeholder text under the hero carries the same test id. `cockpit-erstattung-betrag` exists only in the
   // hero, i.e. once the range is on screen; clicking on before that leaves nothing to compare with.
   await page.locator('[data-testid="cockpit-erstattung-betrag"]').waitFor({ state: 'visible', timeout: 10_000 })
-  await page.locator('[data-testid="cockpit-weiter"]').click()
+  await page.getByTestId('cockpit-task').getByTestId('cockpit-weiter').click()
   await fillTopic(page, 'umzug', { 'umzug-kosten': 1500 })
   await fillTopic(page, 'riester', {})
   await waitForStromStep(page, 'fertig')

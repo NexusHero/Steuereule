@@ -17,13 +17,21 @@ export function CockpitYear({ year, onChange }: { year: number; onChange: (year:
   useTaxYearClock()
   const years = selectableTaxYears()
   const label = (y: number) => isRunningTaxYear(y) ? tr('cockpit.jahrLaeuft', { jahr: y }) : String(y)
+  // A fast reopen must cancel the previous close's pending focus restoration.
+  const pendingFocus = useRef<number | null>(null)
+  const cancelFocus = () => {
+    if (pendingFocus.current !== null) cancelAnimationFrame(pendingFocus.current)
+    pendingFocus.current = null
+  }
   const close = () => {
+    cancelFocus()
     setAnchor(null)
-    if (Platform.OS === 'web') requestAnimationFrame(() => trigger.current?.focus())
+    if (Platform.OS === 'web') pendingFocus.current = requestAnimationFrame(() => trigger.current?.focus())
   }
   const gutter = t.space.s3
   const padding = t.space.s2
   const open = () => {
+    cancelFocus()
     setAnchor({ top: layout.yearTriggerMinHeight + t.space.s5, right: t.space.s4 })
     trigger.current?.measureInWindow?.((x, y, w, h) => {
       if (w > 0) setAnchor((current) => current && { top: y + h + t.space.s2, right: width - x - w })
@@ -39,9 +47,10 @@ export function CockpitYear({ year, onChange }: { year: number; onChange: (year:
       <Text style={{ ...t.type.label, color: t.color.tinte }}>{label(year)}</Text>
       <StrokeIcon name={anchor ? 'chevronUp' : 'chevronDown'} size={18} color={t.color.tinte} />
     </Pressable>
-    {anchor && <Modal transparent visible onShow={() => { requestAnimationFrame(() => selected.current?.focus()) }} onRequestClose={close} animationType="none">
+    {anchor && <Modal transparent visible onShow={() => { pendingFocus.current = requestAnimationFrame(() => selected.current?.focus()) }} onRequestClose={close} animationType="none">
       <View style={{ flex: 1 }} accessibilityViewIsModal>
-        <Pressable accessible={false} focusable={false} tabIndex={-1} onPress={close} testID="cockpit-year-dismiss" style={{ flex: 1 }} />
+        <Pressable accessible={false} focusable={false} tabIndex={-1}
+          onFocus={() => selected.current?.focus()} onPress={close} testID="cockpit-year-dismiss" style={{ flex: 1 }} />
         <View style={{ position: 'absolute', top: Math.max(gutter, Math.min(anchor.top, height - menuHeight - gutter)),
           right: Math.max(gutter, Math.min(anchor.right, width - menuWidth - gutter)), width: menuWidth, maxHeight: menuHeight,
           padding, backgroundColor: t.color.karte, borderRadius: t.radius.m, borderWidth: t.space.kontur, borderColor: t.color.linieWeich }}>
@@ -54,6 +63,7 @@ export function CockpitYear({ year, onChange }: { year: number; onChange: (year:
                     const delta = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 :
                       event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 0
                     if (!delta) return
+                    cancelFocus()
                     event.preventDefault()
                     const target = (index + delta + years.length) % years.length
                     const radios = event.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="radio"]')

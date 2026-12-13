@@ -8,6 +8,8 @@ import { screen, fireEvent, act, waitFor } from '@testing-library/react'
 import { focusManager } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { CockpitScreen } from './CockpitScreen'
+import { CockpitTask } from './CockpitTask'
+import { CockpitYear } from './CockpitYear'
 import type { TileDefinition } from './tiles'
 import type { StromStep } from '../strom/stromPlan'
 import { STROM_TOPICS } from '@steuereule/core'
@@ -108,6 +110,53 @@ function renderCockpit(opts: {
 }
 
 describe('CockpitScreen', () => {
+  it('moves focus around the year menu without changing the open return', async () => {
+    const changeYear = vi.fn()
+    renderWithQuery(<CockpitYear year={2026} onChange={changeYear} />)
+    const trigger = screen.getByTestId('cockpit-year')
+    const measure = vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(200, 30, 80, 44))
+    fireEvent.click(trigger)
+    await waitFor(() => expect(measure).toHaveBeenCalled())
+    const current = screen.getByRole('radio', { checked: true })
+    await waitFor(() => expect(document.activeElement).toBe(current))
+    fireEvent.focus(screen.getByTestId('cockpit-year-dismiss'))
+    expect(document.activeElement).toBe(current)
+    for (const [key, year] of [['ArrowLeft', 2022], ['ArrowRight', 2026], ['ArrowDown', 2025], ['ArrowUp', 2026], ['Shift', 2026]] as const) {
+      const focused = document.activeElement
+      if (!(focused instanceof HTMLElement)) throw new Error('Expected a focused year option')
+      fireEvent.keyDown(focused, { key })
+      expect(document.activeElement).toBe(screen.getByTestId(`jahr-${year}`))
+    }
+    fireEvent.click(current)
+    await waitFor(() => expect(document.activeElement).toBe(trigger))
+    expect(changeYear).not.toHaveBeenCalled()
+  })
+
+  it('keeps the manual path when uploading receipts is unavailable', async () => {
+    mockCockpit(null)
+    const manual = vi.fn()
+    renderWithQuery(<CockpitScreen taxYear={TAX_YEAR} onOpenOwl={vi.fn()} onOpenInterview={manual} />)
+    await screen.findByTestId('cockpit-start-owl')
+    expect(screen.queryByTestId('cockpit-start-receipts')).toBeNull()
+    fireEvent.click(screen.getByTestId('cockpit-interview'))
+    expect(manual).toHaveBeenCalledOnce()
+  })
+
+  it('presents the desktop action beside the task with its accessible name', () => {
+    Object.defineProperty(document.documentElement, 'clientWidth', { value: 1280, configurable: true })
+    window.dispatchEvent(new Event('resize'))
+    try {
+      const advance = vi.fn()
+      renderWithQuery(<CockpitTask next={{ label: 'Arbeitsweg', onPress: advance }} />)
+      expect(screen.getByTestId('cockpit-task').style.flexDirection).toBe('row')
+      fireEvent.click(screen.getByRole('button', { name: 'Weiter: Arbeitsweg' }))
+      expect(advance).toHaveBeenCalledOnce()
+    } finally {
+      Reflect.deleteProperty(document.documentElement, 'clientWidth')
+      window.dispatchEvent(new Event('resize'))
+    }
+  })
+
   it('shows a real loading state while the summary is fetched', async () => {
     mockCockpit(LOADED_SUMMARY)
     renderCockpit()
