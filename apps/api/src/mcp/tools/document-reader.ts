@@ -1,0 +1,88 @@
+import {
+  classifyDocumentKind, parseAssessmentNotice, parseCapitalCertificate, parseChHealthStatement, parseChPensionStatement,
+  parseChPremiumLetter, parseChSalaryCertificateText, parseLstbTextDeterministically,
+  parsePensionNotice, parsePrepaymentNotice, type Screen,
+} from '@steuereule/core'
+import { extractDeterministically } from '../../receipt/parse/auto-receipt-steps.js'
+
+type Values = Record<string, string | number | undefined | null>
+
+/** As in the app, PDF extraction or OCR runs on the client. Only the supplied text is read.
+ * No document retrieval, model call, household inference or implicit write. */
+export function readDocument(rawText: string, taxYear: number) {
+  const art = classifyDocumentKind(rawText)
+  function result(screen: Screen | null, year: number | null, values: Values) {
+    const felder = Object.entries(values).flatMap(([feld, value]) => value == null ? [] : [{ feld, wert: String(value) }])
+    const jahreskonflikt = year !== null && year !== taxYear
+    const message = jahreskonflikt
+      ? 'Das Belegjahr weicht ab. Kläre vor dem Eintragen das Steuerjahr.'
+      : felder.length === 0
+        ? 'Keine eindeutigen Feldwerte erkannt. Bitte den Nutzer, den Beleg in der App zu prüfen.'
+        : 'Nur Vorschläge. Beträge, Person und Jahr am Original prüfen. Nichts wurde gespeichert.'
+    const hinweis = year === null ? `Belegjahr nicht erkannt. Bitte das Jahr am Original prüfen. ${message}` : message
+    return { art, screen, belegjahr: year, jahreskonflikt, felder, hinweis }
+  }
+  switch (art) {
+    case 'lstb': {
+      const read = parseLstbTextDeterministically(rawText)
+      const fields = { ...read.fields, ...read.lines }
+      return result('lstb', read.taxYear, Object.fromEntries(Object.entries(fields).map(([field, item]) => [field, item.value])))
+    }
+    case 'kapitalbescheinigung': {
+      const read = parseCapitalCertificate(rawText)
+      return result('kapital', read.taxYear, read.fields)
+    }
+    case 'rentenbezug': {
+      const read = parsePensionNotice(rawText)
+      return result('rente', read.taxYear, { ...read.fields, rentenart: read.kind })
+    }
+    case 'vorauszahlungsbescheid': {
+      const read = parsePrepaymentNotice(rawText)
+      return result('vorauszahlung', read.taxYear, {
+        noticeDate: read.noticeDate,
+        ...Object.fromEntries(read.amountsEur.map((value, i) => [`amount${i + 1}`, value])),
+      })
+    }
+    case 'steuerbescheid': {
+      const read = parseAssessmentNotice(rawText)
+      return result('assessment', read.taxYear, { ...read.positions, assessmentDate: read.assessmentDate })
+    }
+    case 'chLohnausweis': {
+      const read = parseChSalaryCertificateText(rawText)
+      return result('chLohnausweis', read.taxYear, {
+        ...Object.fromEntries(Object.entries(read.fields).map(([field, item]) => [field, item.value])),
+        familienzulagenChf: read.familyAllowancesChf,
+      })
+    }
+    case 'chPensionskasse': {
+      const read = parseChPensionStatement(rawText)
+      return result('chLohnausweis', read.taxYear, {
+        pkArbeitnehmerChf: read.employee.mandatory,
+        pkArbeitgeberChf: read.employer.mandatory,
+        pkArbeitgeberGesamtChf: read.employer.total,
+      })
+    }
+    case 'chPraemien': {
+      const read = parseChPremiumLetter(rawText)
+      return result('chLohnausweis', read.taxYear, {
+        krankentaggeldArbeitgeberChf: read.sicknessPayChf,
+        nbuvArbeitgeberChf: read.accidentChf,
+      })
+    }
+    case 'chKrankenkasse': {
+      // Splitting premiums requires household matching and currency conversion in the app.
+      const read = parseChHealthStatement(rawText)
+      return {
+        ...result(null, read.taxYear, {}),
+        versicherte: read.insured.map(({ premiumCents, selfBorneCents }) => ({ praemieChf: premiumCents / 100, selbstGetragenChf: selfBorneCents / 100 })),
+      }
+    }
+    case 'auto': {
+      const read = extractDeterministically({ rawText, taxYear, fileName: '' })
+      return {
+        ...result(read.suggestedScreen, read.receiptDate ? read.taxYear : null, read.suggestedField ? { [read.suggestedField]: read.suggestedValue } : {}),
+        kategorie: read.vendorCategory, betragEur: read.amountEur, belegdatum: read.receiptDate,
+      }
+    }
+  }
+}

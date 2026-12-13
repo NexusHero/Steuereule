@@ -5,10 +5,11 @@ import { describePrintoutGap } from '../advisor/advisor-printout-gaps.js'
 import { buildPrintoutPlan } from '../advisor/advisor-printout-plan.js'
 import { AssessmentService } from '../assessment/assessment.service.js'
 import { ConfirmationService } from '../confirmation/confirmation.service.js'
-import { ADMITTED_ENTRY_IDS, InterviewService } from '../interview/interview.service.js'
+import { InterviewService } from '../interview/interview.service.js'
 import { PrintoutService } from '../printout/printout.service.js'
 import { TRANSACTION_RUNNER, type TransactionRunner } from '../common/transaction-runner.js'
 import { TaxEstimateService } from '../tax-estimate/tax-estimate.service.js'
+import { isUserOnly } from './tools/entry-tools.js'
 import { churchTaxLiableFrom } from './read-view.js'
 
 /** Thrown on purpose at the end of a simulation: the transaction must never commit. */
@@ -94,22 +95,22 @@ export class McpReportService {
       this.estimate.getState(userId, taxYear).then(estimateReadingFrom, () => ({ kind: 'unavailable' as const })),
       this.printout.check(userId, taxYear).then((check) => check.missing, () => null),
       this.confirmation.overview(userId, taxYear),
-      this.interview.getState(userId, taxYear),
+      this.openQuestions(userId, taxYear),
     ])
     const unconfirmed = overview.annexes.filter((annex) => annex.unconfirmed > 0).map((annex) => ({ annex: annex.annex, count: annex.unconfirmed }))
     const nextSteps: string[] = []
     nextSteps.push(...(await this.churchTaxNotes(userId, taxYear)))
     if (gaps === null) nextSteps.push('Die Ausdruck-Vorprüfung ließ sich für dieses Jahr nicht ausführen: Sage dem Nutzer nicht, dass die Erklärung druckfertig ist.')
-    if (interview.openItems > 0) nextSteps.push(`Das Interview hat noch ${interview.openItems} offene Frage(n): Nutzer fragen, dann mit maske_eintragen (Maske "interview") eintragen.`)
+    if (interview.openQuestions > 0) nextSteps.push(`Das Interview hat noch ${interview.openQuestions} offene Frage(n): Nutzer fragen, dann mit maske_eintragen (Maske "interview") eintragen.`)
     if (gaps !== null && gaps.length > 0) nextSteps.push('Für den Ausdruck fehlen noch Angaben (siehe "gaps"): erfassen oder den Nutzer darum bitten.')
     if (unconfirmed.length > 0) nextSteps.push('Alles, was du eingetragen hast, ist unbestätigt: Der Nutzer prüft und bestätigt es je Anlage in der App („Prüfen & bestätigen“).')
-    if (gaps !== null && gaps.length === 0 && unconfirmed.length === 0 && interview.openItems === 0) nextSteps.push('Alles erfasst und bestätigt: Der Nutzer kann den Ausdruck freischalten (zahllink_anfordern).')
+    if (gaps !== null && gaps.length === 0 && unconfirmed.length === 0 && interview.openQuestions === 0) nextSteps.push('Alles erfasst und bestätigt: Der Nutzer kann den Ausdruck freischalten (zahllink_anfordern).')
     return {
       taxYear,
       estimate,
       printout: gaps === null ? { checked: false, ready: false, gaps: [] } : { checked: true, ready: gaps.length === 0, gaps: gaps.map(describePrintoutGap) },
       unconfirmed,
-      interview: { openQuestions: interview.openItems },
+      interview: { openQuestions: interview.openQuestions },
       nextSteps,
     }
   }
@@ -131,12 +132,12 @@ export class McpReportService {
    */
   async openQuestions(userId: string, taxYear: number): Promise<{ readonly openQuestions: number; readonly next: AssistantQuestion | null; readonly bereiche: readonly { readonly bereich: string; readonly offen: number; readonly naechste: AssistantQuestion }[] }> {
     const bereiche: { bereich: string; offen: number; naechste: AssistantQuestion }[] = []
-    for (const entry of ADMITTED_ENTRY_IDS) {
-      const state = await this.interview.getState(userId, taxYear, entry)
+    for (const state of await this.interview.areaStates(userId, taxYear)) {
+      const { entry, answers: given } = state
+      if (entry === 'segment-ch' && given.ausland !== 'Ja, in die Schweiz') continue
+      if (entry === 'alleinerziehend' && (!given.kinder || given.kinder === 'Nein' || !given.familienstand || given.familienstand === 'Verheiratet')) continue
       const step = state.nextStep
       if (step.kind === 'done' || step.id === undefined) continue
-      // § 24b EStG is closed to married people; the app hides the area for them too.
-      if (entry === 'alleinerziehend' && state.answers.familienstand === 'Verheiratet') continue
       const form = QUESTIONS[step.id as EntryStepId]?.form
       const answers = form?.kind === 'enum' ? [...form.values] : undefined
       bereiche.push({ bereich: entry, offen: state.openItems, naechste: { id: step.id, kind: step.kind, ...(answers ? { answers } : {}) } })
@@ -289,7 +290,10 @@ export class McpReportService {
         feld: q.field,
         ...(q.person === 'B' ? { person: 'B' } : {}),
         ...(q.record ? { instance: kinder.find((k) => k.handle === q.record)?.id ?? null } : {}),
-        werTraegtEin: q.owlMayDraft ? 'du' : 'nur der Nutzer',
+        werTraegtEin: q.owlMayDraft && !isUserOnly(q.screen, q.field) ? 'du' : 'nur der Nutzer',
+        ...(isUserOnly(q.screen, q.field)
+          ? { hinweis: 'Frage nach der Kirchensteuerpflicht und trage stammdaten.kirchensteuerpflichtig als true oder false ein. Die Konfession ergänzt der Nutzer in der App.' }
+          : {}),
         sperrtAusdruck: q.required,
       })),
       nurNutzer: plan.unplanned.map(describePrintoutGap),

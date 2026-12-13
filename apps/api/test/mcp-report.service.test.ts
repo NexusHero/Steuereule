@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { ADMITTED_ENTRY_IDS } from '../src/interview/interview.service.js'
 import { McpReportService } from '../src/mcp/mcp-report.service.js'
 import { passThroughTransactionRunner, type TransactionRunner } from '../src/common/transaction-runner.js'
 import { PrismaTransactionRunner } from '../src/prisma/transaction.js'
@@ -19,13 +20,18 @@ const computed = (from: number, to: number) => ({
 /** The Prisma runner over a client stub: the only runner the simulation trusts to roll back. */
 const rollingBack: TransactionRunner = new PrismaTransactionRunner({ $transaction: async (work) => work({}) })
 
-function service(overrides: { estimate?: unknown; printout?: unknown; confirmation?: unknown; interview?: unknown; assessment?: unknown; transactions?: TransactionRunner } = {}) {
+function service(overrides: { estimate?: unknown; printout?: unknown; confirmation?: unknown; interview?: { getState: (userId: string, year: number, entry: string) => Promise<object> }; assessment?: unknown; transactions?: TransactionRunner } = {}) {
   const estimate = overrides.estimate ?? { getState: vi.fn().mockResolvedValue(computed(100, 100)) }
   const printout = overrides.printout ?? { check: vi.fn().mockResolvedValue({ missing: [] }) }
   const confirmation = overrides.confirmation ?? { overview: vi.fn().mockResolvedValue({ annexes: [] }), writeConfirmedByAdvisor: vi.fn(), readRawValues: vi.fn().mockResolvedValue({ 'stammdaten.kirchensteuerpflichtig': 'false' }) }
   const interview = overrides.interview ?? { getState: vi.fn().mockResolvedValue({ answers: {}, nextStep: { kind: 'done' }, openItems: 0 }) }
+  const areas = {
+    ...interview,
+    areaStates: (userId: string, year: number) =>
+      Promise.all(ADMITTED_ENTRY_IDS.map(async (entry) => ({ entry, ...await interview.getState(userId, year, entry) }))),
+  }
   const assessment = overrides.assessment ?? { getState: vi.fn() }
-  return new McpReportService(estimate as never, printout as never, confirmation as never, interview as never, assessment as never, overrides.transactions ?? rollingBack)
+  return new McpReportService(estimate as never, printout as never, confirmation as never, areas as never, assessment as never, overrides.transactions ?? rollingBack)
 }
 
 describe('McpReportService (ADR-0052 amendment 2)', () => {
@@ -133,6 +139,21 @@ describe('McpReportService (ADR-0052 amendment 2)', () => {
     expect(result.next?.id).toBe('spenden')
     expect(result.bereiche.map((b) => b.bereich)).toEqual(['sonderausgaben', 'vorauszahlungen'])
     expect(result.bereiche[0]).toMatchObject({ offen: 5, naechste: { id: 'spenden', answers: ['Ja', 'Nein'] } })
+  })
+
+  it.each([
+    ['Nein', 'Nein', 0],
+    ['Ja, in die Schweiz', '1 Kind', 4],
+  ] as const)('uses the same relevant areas in both tools (%s, %s)', async (ausland, kinder, expected) => {
+    const interview = { getState: async (_u: string, _y: number, entry: string) => ({
+      answers: { ausland, kinder, familienstand: 'Ledig' },
+      nextStep: entry === 'segment-ch' ? { kind: 'question', id: 'ch-wohnsitz' } :
+        entry === 'alleinerziehend' ? { kind: 'question', id: 'ae-weitere-person' } : { kind: 'done' },
+      openItems: 2,
+    }) }
+    const sut = service({ interview })
+    expect((await sut.openQuestions('u', 2025)).openQuestions).toBe(expected)
+    expect((await sut.report('u', 2025)).interview.openQuestions).toBe(expected)
   })
 
   it('openQuestions does not ask a married couple the questions for single parents (§ 24b EStG)', async () => {

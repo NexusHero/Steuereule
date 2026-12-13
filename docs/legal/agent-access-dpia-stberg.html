@@ -92,6 +92,8 @@
 <li>Planning-relevant tax key data (postal code, place of residence, amounts, tax year) remains in plain text, so that the assistant can do tax calculations without being able to identify the person.</li>
 </ul>
 </li>
+<li><strong>Receipt text and business labels (ADR-0052, Amendment 14).</strong> The external client sends the full PDF or OCR text it supplies to <code>beleg_auslesen</code> over the MCP API. Up to 32,000 characters may include third-party information about employers, suppliers, insurers and family members. The API processes this input transiently in memory using local parsers. It does not persist the raw text, log it or forward it to a model. The audit records the tool call and its source without arguments. Parser exceptions can contain input fragments, so the handler returns a fixed error before generic logging. A separate upload or field entry follows its own retention rules. The external client controls its own copy of the input.</li>
+<li><code>betriebe_auflisten</code> discloses a user-defined business label to the authorised reader to prevent selecting the wrong business. This label can identify an individual. The assistant sees B only when the user manages B’s records. The app resolves the partner’s first name separately for confirmation.</li>
 <li><strong>Write access and account protection:</strong><ul>
 <li>Assistant tokens can only write domain data (<code>maske_eintragen</code>, <code>beleg_hochladen</code>).</li>
 <li>Administrative actions (password change, account deletion, passkeys, OAuth management, data export under Art. 20) are <strong>blocked server-side</strong> for bearer tokens (<code>ForbidAssistantGuard</code>).</li>
