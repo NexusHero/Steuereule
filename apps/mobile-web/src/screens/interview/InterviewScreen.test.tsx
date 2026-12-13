@@ -62,7 +62,7 @@ async function renderOnJobQuestion(opts: Parameters<typeof renderInterview>[0] =
 // by accident. `find*` (not `get*`): every screen mount now waits on the GET.
 const onJobQuestion = () => screen.findByText('Bei mehreren: die Hauptquelle.')
 const onForeignQuestion = () => screen.findByText('Für Grenzgänger in die Schweiz gelten eigene Regeln.')
-const onKinderQuestion = () => screen.findByText('Kindergeld oder Kinderfreibetrag: Was günstiger ist, rechnen wir aus.')
+const onKinderQuestion = () => screen.findByText('Wir vergleichen Kindergeld und Kinderfreibetrag.')
 const onMaritalStatusQuestion = () => screen.findByText('Entscheidet, ob ihr gemeinsam abgeben könnt.')
 const onBusinessGate = () => screen.findByText('Selbstständigkeit rechnen wir noch nicht.')
 const onChOnlyGate = () => screen.findByText('Andere Länder rechnen wir noch nicht.')

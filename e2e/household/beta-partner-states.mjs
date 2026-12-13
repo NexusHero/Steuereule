@@ -72,7 +72,7 @@ const COPY = {
   householdLoadError: 'Die Kinder aus dem Haushalt konnten nicht geladen werden.',
   maritalStatusLoadError: 'Dein Familienstand konnte nicht geladen werden – deshalb fehlen hier die Fragen zum Entlastungsbetrag.',
   childNotDeleted: 'Das Kind wurde nicht gelöscht.',
-  childFormOpen: 'Das Kind ist noch nicht gespeichert. Tipp „Kind speichern“ – oder noch einmal „Weiter“, um die Eingaben zu verwerfen.',
+  childFormOpen: 'Kind noch nicht gespeichert. „Kind speichern“ oder erneut „Weiter“ zum Verwerfen.',
   maritalStatusUnknown: 'Ob du verheiratet bist, konnte gerade nicht geladen werden. Wähl es bitte selbst aus.',
   notAnAmount: 'Das ist kein Betrag. Schreib ihn wie „40.000“ oder „40.000,50“.',
   mostFavourableLoadError: 'Die Günstigerprüfung konnte nicht geladen werden.',

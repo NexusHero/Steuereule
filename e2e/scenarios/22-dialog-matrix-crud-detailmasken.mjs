@@ -134,8 +134,8 @@ export async function runScenario22(browser, webOrigin) {
     await steuerInput.blur()
   })
 
-  // "Kann ich nicht lesen" on one field is a write of its own.
-  await awaitWrite(page, 'Scenario 22', { method: 'PUT', path: /\/steuerjahre\/2025\/bescheid\/feld\/[^/]+$/ }, () => page.locator('text=Kann ich nicht lesen').first().click())
+  // "Unlesbar" on one field is a write of its own.
+  await awaitWrite(page, 'Scenario 22', { method: 'PUT', path: /\/steuerjahre\/2025\/bescheid\/feld\/[^/]+$/ }, () => page.locator('text=Unlesbar').first().click())
   const assessment = await readStored(page, 'Scenario 22', savedDate, '/v1/steuerjahre/2025/bescheid')
   if (assessment.assessmentDate === null) fail('[Scenario 22] expected the date of the Bescheid stored')
 

@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { Platform, Text } from 'react-native'
-import { Button } from '@steuereule/ui'
+import { StrokeIcon } from '../../icons/StrokeIcon'
+import { inkOnFunke, Button, useTheme } from '@steuereule/ui'
 import { RECEIPT_ACCEPT, type ReceiptPickerButtonProps } from './receiptPicker.types'
 
 export { RECEIPT_ACCEPT, BUSINESS_RECEIPT_ACCEPT, type ReceiptPickerButtonProps } from './receiptPicker.types'
@@ -21,6 +22,7 @@ export function ReceiptPickerButton({
   inputTestID,
   accept = RECEIPT_ACCEPT,
 }: ReceiptPickerButtonProps) {
+  const t = useTheme()
   const inputRef = useRef<HTMLInputElement | null>(null)
 
   if (Platform.OS !== 'web') {
@@ -47,6 +49,7 @@ export function ReceiptPickerButton({
         }}
       />
       <Button
+        icon={<StrokeIcon name="upload" size={18} color={variant === 'leise' ? t.color.tinte : inkOnFunke(t)} />}
         {...(variant ? { variant } : {})}
         onPress={() => inputRef.current?.click()}
         disabled={disabled === true}

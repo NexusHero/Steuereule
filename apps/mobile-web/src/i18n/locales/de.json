@@ -660,14 +660,14 @@
     },
     "title": "Prüfen & bestätigen {{jahr}}",
     "back": "Zurück",
-    "intro": "Diese Werte hast du nicht selbst eingetragen. Prüf sie je Anlage: bestätigen oder einzeln ändern. Erst danach kannst du ausdrucken und bezahlen.",
+    "intro": "Übernommene Werte je Anlage prüfen, ändern oder bestätigen. Erst danach sind Druck und Zahlung möglich.",
     "loading": "Wird geladen …",
     "loadError": {
       "heading": "Das hat nicht geklappt.",
       "message": "Die Werte zum Prüfen konnten nicht geladen werden.",
       "retry": "Noch mal versuchen"
     },
-    "leer": "Alles bestätigt. Es gibt nichts mehr zu prüfen.",
+    "leer": "Alles bestätigt.",
     "unbestaetigt_one": "{{count}} Wert unbestätigt",
     "unbestaetigt_other": "{{count}} Werte unbestätigt",
     "nurVorschlaege": "Alles bestätigt – nur Vorschläge offen",
@@ -688,7 +688,7 @@
     "fehler": "Das hat nicht geklappt. Versuch es noch einmal.",
     "aufgaben": {
       "title": "Aufgaben von deinem Assistenten",
-      "intro": "Das kannst nur du erledigen. Hak ab, was erledigt ist, oder verwirf, was nicht passt.",
+      "intro": "Erledigtes abhaken, Unzutreffendes verwerfen.",
       "von": "Von {{name}}",
       "erledigt": "Erledigt",
       "verwerfen": "Verwerfen",
@@ -730,7 +730,7 @@
     "ergaenzendeWerte": "Zusätzlich erfasst · im Originalformular nicht zugeordnet. Bitte vor der Abgabe prüfen.",
     "ladeZeilen": "Formularwerte werden geladen …",
     "titel": "Amtliches Formular {{jahr}}",
-    "intro": "So steht deine Steuererklärung auf den amtlichen Vordrucken. Tipp auf ein Feld, um zu sehen, woher der Wert kommt.",
+    "intro": "Feld antippen, um die Quelle zu sehen.",
     "zurueck": "Zurück",
     "expertenmodusAus": "Aus: Ein Tipp auf ein Feld öffnet die passende Eingabemaske.",
     "expertenmodusAn": "Direkt bearbeiten kannst du mit ✎ markierte Felder in der Ansicht „Vordruck“. ∑ steht für berechnete Werte.",
@@ -809,7 +809,7 @@
     },
     "title": "Ausdruck {{jahr}}",
     "back": "Zurück",
-    "intro": "Amtliche Vordrucke mit deinen Angaben, zum Ausdrucken und Unterschreiben.",
+    "intro": "Amtliche Formulare zum Ausdrucken und Unterschreiben.",
     "loading": "Wird geladen …",
     "loadError": {
       "heading": "Das hat nicht geklappt.",
@@ -1243,7 +1243,7 @@
       "titel": "Amtliche Formular-Vorschau",
       "untertitel": "Zeigt, in welcher Zeile welches Vordrucks deine Angaben stehen.",
       "oeffnen": "Formularzeilen ansehen",
-      "leer": "Noch keine Formularzeilen befüllt. Sobald du Angaben im Strom, in den Masken oder über die Eule machst, erscheinen sie hier.",
+      "leer": "Noch keine Formularzeilen ausgefüllt.",
       "schliessen": "Einklappen",
       "vordruck": {
         "est1a": {
@@ -1362,8 +1362,8 @@
     "showMissing": "Auf fehlende Angaben konzentrieren",
     "bankAusIban": "Bank: {{bank}} (aus der IBAN)",
     "finanzamtVorschlag": {
-      "einer": "Vorschlag aus deiner Postleitzahl. Vergleich ihn mit deinem letzten Steuerbescheid.",
-      "mehrere": "Deine Postleitzahl teilen sich mehrere Finanzämter. Welches zuständig ist, steht auf deinem letzten Steuerbescheid."
+      "einer": "Vorschlag nach PLZ. Mit dem letzten Bescheid abgleichen.",
+      "mehrere": "Mehrere Finanzämter für diese PLZ. Prüfe deinen letzten Bescheid."
     },
     "datumUngueltig": "Das ist kein gültiges Datum. Bitte als TT.MM.JJJJ eintragen.",
     "ibanPruefung": {
@@ -1374,7 +1374,7 @@
     "rowLabel": "Angaben für die Steuererklärung",
     "title": "Angaben für die Erklärung",
     "back": "Zurück",
-    "intro": "Diese Angaben stehen auf Seite 1 deiner Steuererklärung. Wir speichern sie verschlüsselt.",
+    "intro": "Für Seite 1 deiner Erklärung. Verschlüsselt gespeichert.",
     "loading": "Deine Angaben werden geladen …",
     "geburtsdatum": "Geburtsdatum (TT.MM.JJJJ)",
     "strasse": "Straße",
@@ -1400,7 +1400,7 @@
     "kopplungZustimmung": {
       "frage": "Dein Partner möchte {{year}} mit dir zusammen abgeben. Erst wenn du zustimmst, sieht er deine Angaben für {{year}} (Steuer-ID, Geburtsdatum, Religion, Beruf).",
       "zustimmen": "{{year}} zusammen abgeben – zustimmen",
-      "wartet": "Dein Partner hat {{year}} noch nicht zugestimmt. Bis dahin siehst du keine seiner Angaben für {{year}}.",
+      "wartet": "Dein Partner muss der Datenfreigabe für {{year}} noch zustimmen.",
       "gegeben": "Du hast zugestimmt, {{year}} zusammen abzugeben. Dein Partner sieht deine Angaben für {{year}}.",
       "zuruecknehmen": "Zustimmung für {{year}} zurücknehmen"
     },
@@ -1413,7 +1413,7 @@
       "codeUnbekannt": "Diesen Code kennen wir nicht. Prüf die Schreibweise.",
       "einladungErstellen": "Einladungscode für deinen Partner erstellen"
     },
-    "ungespeichertZurueck": "Deine Änderungen sind noch nicht gespeichert. Tipp „Speichern“ – oder noch einmal zurück, um sie zu verwerfen.",
+    "ungespeichertZurueck": "Ungespeichert. „Speichern“ wählen oder erneut zurück, um zu verwerfen.",
     "vollstaendig": "Alles da für den Ausdruck.",
     "saveError": {
       "validation": "Prüf deine Eingaben, etwa Datum, Postleitzahl oder IBAN.",
@@ -1450,7 +1450,7 @@
       "codeAbgelaufenNeu": "Der Einladungscode ist abgelaufen — wähle erneut Zusammenveranlagung für einen neuen.",
       "codeGueltigBis": " (gültig bis {{datum}})",
       "codeAnzeige": "Einladungscode für Partner-Account: {{code}}{{bis}}",
-      "beitretenHinweis": "Dein Partner hat die Zusammenveranlagung {{jahr}} schon angelegt? Dann gib hier den Einladungscode ein – ihr gebt dann eine gemeinsame Erklärung ab.",
+      "beitretenHinweis": "Gemeinsame Erklärung {{jahr}} schon angelegt? Einladungscode deines Partners eingeben.",
       "codeLabel": "Einladungscode deines Partners",
       "beitreten": "Einladung annehmen",
       "veranlagungsart": "Veranlagungsart {{jahr}} & Partner (Person B, Zeile 19–24 ESt 1 A)",
@@ -1459,7 +1459,7 @@
       "eigenesKonto": "{{name}} pflegt die Angaben im eigenen Konto.",
       "personB": "Person B",
       "deinPartner": "deinem Partner",
-      "ohneKonto": "Hat dein Partner kein eigenes Konto? Dann trag sein Einkommen hier mit ein – es kommt in eure gemeinsame Erklärung.",
+      "ohneKonto": "Partner ohne Konto? Erfasse sein Einkommen hier für eure gemeinsame Erklärung.",
       "erfassen": {
         "lstb": "Lohnsteuerbescheinigung von {{name}} erfassen",
         "schweiz": "Schweizer Lohnausweis von {{name}} erfassen",
@@ -1670,7 +1670,7 @@
       "titleBefore": "Was machst du ",
       "titleMark": "beruflich",
       "titleAfter": "?",
-      "help": "Für passende Hinweise der Eule. Nur die Richtung, kein Arbeitgeber.",
+      "help": "Berufsfeld genügt. Kein Arbeitgeber nötig.",
       "options": {
         "it": "IT & Software",
         "pflege": "Pflege & Gesundheit",
@@ -1703,7 +1703,7 @@
       "titleBefore": "Hast du ",
       "titleMark": "Kinder",
       "titleAfter": "?",
-      "help": "Kindergeld oder Kinderfreibetrag: Was günstiger ist, rechnen wir aus.",
+      "help": "Wir vergleichen Kindergeld und Kinderfreibetrag.",
       "options": {
         "nein": "Nein",
         "einKind": "1 Kind",
@@ -1737,7 +1737,7 @@
       "titleBefore": "Warst du im Jahr auch in ",
       "titleMark": "Deutschland",
       "titleAfter": " angestellt?",
-      "help": "Zum Beispiel bis zum Wechsel in die Schweiz. Dann gehört deine deutsche Lohnsteuerbescheinigung mit in die Erklärung.",
+      "help": "Etwa vor dem Wechsel in die Schweiz. Deutsche Lohnsteuerbescheinigung mit angeben.",
       "options": {
         "nurSchweiz": "Nein, nur in der Schweiz",
         "auchDeutschland": "Ja, auch in Deutschland"
@@ -1779,7 +1779,7 @@
       "titleBefore": "Hast du neben der Rente ein ",
       "titleMark": "Gewerbe",
       "titleAfter": " oder arbeitest freiberuflich?",
-      "help": "Zum Beispiel einen kleinen Onlineshop, Vorträge oder Beratung. Dann rechnen wir deinen Gewinn mit deiner Rente zusammen.",
+      "help": "Etwa Onlineshop oder Beratung. Gewinn und Rente zählen zusammen.",
       "options": {
         "ja": "Ja",
         "nein": "Nein"
@@ -1790,18 +1790,18 @@
     "back": "Zurück",
     "heading": "Dein Arbeitslohn",
     "headingPartner": "Lohnsteuerbescheinigung von {{name}}",
-    "help": "Übertrag die Zeilen 3 und 4 deiner Lohnsteuerbescheinigung. Für die Sozialversicherung kannst du die Summe eingeben oder die Zeilen 23, 25, 26 und 27 einzeln erfassen. Wir addieren sie für dich.",
+    "help": "Übertrage Zeilen 3 und 4. Sozialversicherung als Summe oder einzeln erfassen.",
     "loading": "Deine Lohnsteuerbescheinigung wird geladen …",
     "felder": {
       "bruttoarbeitslohn": "Bruttoarbeitslohn (Zeile 3)",
       "lohnsteuer": "Einbehaltene Lohnsteuer (Zeile 4)",
       "sozialversicherung": "SV-Arbeitnehmeranteil (Summe der Zeilen 23, 25, 26 und 27)",
-      "sozialversicherungHinweis": "Oder trag unten die Zeilen 23, 25, 26 und 27 einzeln ein: Dann bildet die App die Summe selbst.",
-      "sozialversicherungBerechnet": "{{betrag}}, von der App aus den Zeilen 23, 25, 26 und 27 unten gebildet"
+      "sozialversicherungHinweis": "Alternativ unten einzeln eintragen. Wir addieren automatisch.",
+      "sozialversicherungBerechnet": "{{betrag}} aus den Einzelbeträgen unten"
     },
     "kirchensteuer": {
       "heading": "Kirchensteuer",
-      "help": "Bist du in der Kirche, steht die einbehaltene Kirchensteuer in Zeile 6. Zeile 7 gibt es nur bei Ehepaaren mit verschiedenen Konfessionen. Ohne Kirche lass beide Felder leer.",
+      "help": "Ohne Kirchensteuer beide Felder leer lassen. Zeile 7 nur bei unterschiedlichen Konfessionen der Ehepartner.",
       "zeile6": "Kirchensteuer des Arbeitnehmers (Zeile 6)",
       "zeile7": "Kirchensteuer des Ehegatten (Zeile 7)",
       "loading": "Kirchensteuer wird geladen …",
@@ -1809,16 +1809,16 @@
     },
     "zuschuesse": {
       "heading": "Zuschüsse des Arbeitgebers",
-      "help": "Zahlt dein Arbeitgeber steuerfrei etwas zu deiner Kranken- oder Pflegeversicherung, steht das in Zeile 24. Trag hier den Zuschuss zur Krankenversicherung ein (24a gesetzlich oder 24b privat), den Teil für die Pflegeversicherung (24c) bei den Sozialversicherungszeilen; die Summe bildet die App. Gibt es keinen Zuschuss, lass das Feld leer. Abziehen kannst du nur, was du selbst getragen hast.",
+      "help": "24a gesetzlich oder 24b privat. Pflege (24c) unten eintragen. Wir addieren die Zuschüsse. Nur eigene Kosten sind abziehbar.",
       "summe": "Zeile 24 zusammen, mit 24c: {{betrag}}",
       "zeile24": "Zeile 24a bzw. 24b: steuerfreier Zuschuss zur Krankenversicherung",
-      "offen": "Zeile 25 oder 26 ist ausgefüllt: Bitte Zeile 24 eintragen (auch 0). Bis dahin gilt die Sozialversicherung als unvollständig.",
+      "offen": "Zeile 25 oder 26 erfasst. Zeile 24 fehlt. Ohne Zuschuss 0 eintragen.",
       "loading": "Zuschüsse werden geladen …",
       "loadError": "Die Zuschüsse konnten nicht geladen werden."
     },
     "zeilen": {
       "heading": "Sozialversicherung nach Zeilen (22–27)",
-      "help": "Die Beträge stehen einzeln auf der Lohnsteuerbescheinigung. Trag nur ein, was dort steht; leere Felder gelten als nicht erfasst.",
+      "help": "Nur bescheinigte Beträge eintragen. Leer bedeutet „nicht erfasst“.",
       "rvArbeitgeber": "Arbeitgeberanteil Rentenversicherung (Zeile 22)",
       "rvArbeitnehmer": "Arbeitnehmeranteil Rentenversicherung (Zeile 23)",
       "kvArbeitnehmer": "Krankenversicherung, Arbeitnehmerbeitrag (Zeile 25)",
@@ -1827,14 +1827,14 @@
       "zuschussPv": "Zeile 24c: steuerfreier Zuschuss zur Pflegeversicherung",
       "solidaritaetszuschlag": "Einbehaltener Solidaritätszuschlag (Zeile 5, in Euro mit Cent)",
       "summe": "Summe Arbeitnehmeranteile: {{betrag}} €",
-      "summeHinweis": "rechnet die App (Zeilen 23, 25, 26, 27)",
+      "summeHinweis": "Zeilen 23, 25, 26 und 27",
       "loading": "Zeilen werden geladen …",
       "loadError": "Die Zeilen konnten nicht geladen werden."
     },
     "feld": {
       "placeholder": "z. B. 1250",
       "placeholderCent": "Euro mit Cent, z. B. 123,45",
-      "unklar": "Kann ich nicht lesen",
+      "unklar": "Unlesbar",
       "einheit": "Ganzzahlige Euro"
     },
     "zustand": {
@@ -1847,8 +1847,8 @@
       "sozialversicherung-uebersteigt-brutto": "Die SV-Beiträge sind höher als der Bruttoarbeitslohn."
     },
     "scan": {
-      "heading": "Lohnsteuerbescheinigung scannen (PDF / Foto)",
-      "help": "Die Texterkennung läuft auf deinem Gerät. Fehlen danach Beträge, gehen nur die Zeilen 3, 4 und 23 bis 27 ohne Namen und Kennungen an ein Sprachmodell. Steuer-ID, Arbeitgeber und das Bild gehen an kein Sprachmodell.",
+      "heading": "Lohnsteuerbescheinigung scannen",
+      "help": "Texterkennung auf deinem Gerät. Fehlen Beträge, erhält die KI nur Zeilen 3, 4 und 23–27 ohne Namen und Kennungen. Steuer-ID, Arbeitgeber und Bild bleiben außen vor.",
       "cta": "PDF oder Foto auswählen",
       "nativeUnsupported": "Im Web kannst du ein PDF oder Foto auswählen.",
       "assignedElsewhere": "Der Beleg gehört {{name}}. Seine Werte warten jetzt in der Eule auf dich, nicht in dieser Maske.",
@@ -1930,7 +1930,7 @@
     "partnerFor": "Rente von {{name}}.",
     "back": "Zurück",
     "heading": "Deine Rente",
-    "help": "Übertrag Rentenart, Jahresbetrag und Rentenbeginn aus deiner Rentenbezugsmitteilung.",
+    "help": "Rentenart, Jahresbetrag und Beginn laut Rentenbezugsmitteilung.",
     "loading": "Deine Rente wird geladen …",
     "artHeading": "Welche Rente beziehst du?",
     "arten": {
@@ -1949,7 +1949,7 @@
     },
     "feld": {
       "placeholder": "Ganzzahliger Wert",
-      "unklar": "Kann ich nicht lesen"
+      "unklar": "Unlesbar"
     },
     "posten": {
       "heading": "Steuerpflichtiger Anteil",
@@ -1957,7 +1957,7 @@
     },
     "weiter": "Weiter",
     "monatsrente": {
-      "hinweis": "Keine Rentenbezugsmitteilung zur Hand? Aus deiner Monatsrente rechnet die App den Jahresbetrag: Bis Juni galt der Rentenwert des Vorjahrs, ab Juli der neue.",
+      "hinweis": "Ohne Mitteilung berechnen wir den Jahresbetrag aus der Monatsrente. Bis Juni gilt der Vorjahreswert, ab Juli der neue.",
       "label": "Monatsrente brutto im Dezember {{jahr}} (vor Kranken- und Pflegeversicherung)",
       "ersterMonat": "Erster Monat mit Rente (1 = Januar)",
       "uebernehmen": "Jahresbetrag übernehmen: {{betrag}}"
@@ -1972,7 +1972,7 @@
     },
     "back": "Zurück",
     "heading": "Kapital & Depot",
-    "help": "Übertrag deine Kapitalerträge aus der Jahressteuerbescheinigung deiner Bank.",
+    "help": "Beträge laut Jahressteuerbescheinigung deiner Bank.",
     "loading": "Deine Kapitalerträge werden geladen …",
     "inhaberLadefehler": "Ob ihr gemeinsam veranlagt werdet, konnte nicht geladen werden – deshalb fehlt hier die Frage, wem das Depot gehört.",
     "guenstigerpruefungLadefehler": "Die Günstigerprüfung konnte nicht geladen werden.",
@@ -1993,7 +1993,7 @@
       "label": "Kapitalerträge vor Abzug des Sparer-Pauschbetrags (Steuerbescheinigung: „Höhe der Kapitalerträge“)",
       "plausiNetto": "Der genutzte Sparer-Pauschbetrag ist größer als deine Kapitalerträge. Hast du den Betrag nach Abzug eingetragen? Dann wäre hier {{brutto}} richtig, sonst rechnen wir 0 € Steuer auf deine Kapitalerträge.",
       "placeholder": "Ganzzahliger Wert",
-      "unklar": "Kann ich nicht lesen"
+      "unklar": "Unlesbar"
     },
     "posten": {
       "heading": "Deine Kapitalerträge",
@@ -2061,12 +2061,12 @@
     },
     "feld": {
       "placeholder": "Ganzzahliger Wert",
-      "unklar": "Kann ich nicht lesen"
+      "unklar": "Unlesbar"
     },
     "objektHeading": "Objekt {{index}}",
     "addObjekt": "Weiteres Objekt hinzufügen",
     "fakten": {
-      "leer": "Noch nichts erfasst — trag die Felder ein.",
+      "leer": "Noch keine Angaben.",
       "miete": "Mieteinnahmen: {{betrag}}",
       "werbungskosten": "Werbungskosten: {{betrag}}",
       "afa": "Lineare AfA: {{betrag}}",
@@ -2203,33 +2203,33 @@
       "nebenjob-brutto": "Nebenjob-Brutto",
       "spenden": "Hast du gespendet?",
       "spenden-betrag": "Spendenbetrag",
-      "kv-pv": "Zahlst du Kranken- oder Pflegeversicherung selbst – nicht über deinen Lohn (z. B. privat versichert)?",
-      "einkuenfte": "Hattest du Kapitalerträge (Zinsen, Dividenden, Fonds) oder vermietest du eine Immobilie?",
-      "kap-depot": "Wo liegt dein Depot? Bei mehreren: wähl, wo das meiste liegt – ausländische Depots kannst du danach ergänzen.",
+      "kv-pv": "Zahlst du Kranken- oder Pflegebeiträge außerhalb der Lohnabrechnung?",
+      "einkuenfte": "Kapitalerträge (Zinsen, Dividenden, Fonds) oder vermietete Immobilien?",
+      "kap-depot": "Wo liegt dein größtes Depot? Ausländische Depots kannst du ergänzen.",
       "krypto-gate": "Kryptowerte können wir noch nicht ausfüllen. Den Rest deiner Erklärung schon.",
       "vermietung-art": "Wie vermietest du?",
       "vermietung-gate": "Verkäufe und möblierte Kurzzeitvermietung können wir noch nicht ausfüllen.",
       "kv-pv-art": "Wie bist du versichert?",
       "kv-krankengeld": "Haben deine Krankenversicherungsbeiträge einen Anspruch auf Krankengeld?",
-      "kv-pv-betrag": "Deine Beiträge zur Krankenversicherung im Jahr – nur Basisabsicherung, ohne Pflege und Zusatzleistungen (€)",
+      "kv-pv-betrag": "Krankenversicherung pro Jahr (€), nur Basisschutz ohne Pflege und Extras",
       "pv-betrag": "Deine Beiträge zur Pflegeversicherung im Jahr (€, ggf. 0)",
-      "kv-wahl-betrag": "Beiträge für Zusatz- oder Wahlleistungen im Jahr (z. B. Einbettzimmer, Zahnzusatz; €, ggf. 0)",
+      "kv-wahl-betrag": "Zusatz- und Wahlleistungen pro Jahr (z. B. Zahnzusatz, €, ggf. 0)",
       "riester": "Hast du einen Riester-Vertrag?",
       "riester-betrag": "Riester-Beitrag",
       "riester-art": "Wie bist du begünstigt?",
-      "ae-weitere-person": "War außer dir eine weitere volljährige Person in eurer Wohnung gemeldet, für die es kein Kindergeld gab?",
-      "ae-haushaltsgemeinschaft": "Hast du mit einer weiteren volljährigen Person zusammen gewirtschaftet (z. B. Partner, Mitbewohner), für die es kein Kindergeld gab?",
-      "haushalt-gate": "Hattest du Kosten für Handwerker, Haushaltshilfe oder Dienstleistungen rund um die Wohnung, auch aus der Nebenkostenabrechnung?",
-      "haushalt-dienstleistung-betrag": "Arbeitskosten haushaltsnahe Dienstleistungen und Pflege (z. B. Hausmeister, Treppenhausreinigung, Gartenpflege, Winterdienst)",
+      "ae-weitere-person": "War bei euch ein weiterer Erwachsener gemeldet, für den es kein Kindergeld gab?",
+      "ae-haushaltsgemeinschaft": "Hast du mit einem weiteren Erwachsenen zusammen gewirtschaftet, für den es kein Kindergeld gab?",
+      "haushalt-gate": "Kosten für Handwerker, Haushaltshilfe oder Haushaltsdienste, auch über Nebenkosten?",
+      "haushalt-dienstleistung-betrag": "Arbeitskosten für Haushaltsdienste und Pflege (z. B. Reinigung, Garten)",
       "haushalt-handwerker-betrag": "Arbeitskosten Handwerkerleistungen (Renovierung, Reparatur, Wartung)",
-      "haushalt-handwerker-rechnungsbetrag": "Rechnungsbeträge dieser Handwerkerleistungen insgesamt (mit Material)",
+      "haushalt-handwerker-rechnungsbetrag": "Handwerkerrechnungen gesamt, inklusive Material",
       "haushalt-minijob-betrag": "Aufwendungen für eine geringfügig Beschäftigte im Haushalt",
-      "gesundheit-gate": "Hattest du selbst bezahlte Krankheitskosten (Zuzahlungen, Brille, Zahnersatz, Medikamente auf Rezept)?",
-      "gesundheit-betrag": "Summe deiner Krankheitskosten im Jahr (laut Rechnungen, vor Erstattungen)",
+      "gesundheit-gate": "Selbst bezahlte Krankheitskosten, etwa Zuzahlungen, Brille oder Zahnersatz?",
+      "gesundheit-betrag": "Krankheitskosten laut Rechnungen im Jahr, vor Erstattungen",
       "gesundheit-erstattung": "Davon erstattet von Krankenkasse, Versicherung oder Beihilfe (€, ggf. 0)",
-      "vorauszahlungen-gate": "Hast du für dieses Jahr Vorauszahlungen ans Finanzamt geleistet (Einkommensteuer, festgesetzt im letzten Bescheid)?",
-      "vorauszahlungen-betrag": "Summe der gezahlten Vorauszahlungen im Jahr (Einkommensteuer, Soli und Kirchensteuer zusammen, €)",
-      "riester-einnahmen-vorjahr": "Beitragspflichtige Einnahmen im Vorjahr (steht in deiner Renteninformation bzw. der Meldebescheinigung zur Sozialversicherung)",
+      "vorauszahlungen-gate": "Hast du für dieses Jahr festgesetzte Einkommensteuer-Vorauszahlungen geleistet?",
+      "vorauszahlungen-betrag": "Gezahlte Vorauszahlungen im Jahr inkl. Soli und Kirchensteuer (€)",
+      "riester-einnahmen-vorjahr": "Beitragspflichtige Vorjahreseinnahmen laut Renteninfo oder Sozialversicherungsmeldung",
       "altersvorsorge": "Zahlst du selbst in eine Altersvorsorge ein (gesetzliche Rente, Versorgungswerk, Rürup)?",
       "av-rv-betrag": "Eigene Beiträge zur gesetzlichen Rentenversicherung im Jahr (auch über die Künstlersozialkasse; €, ggf. 0)",
       "av-versorgungswerk-betrag": "Beiträge an ein berufsständisches Versorgungswerk im Jahr (€, ggf. 0)",
@@ -2240,7 +2240,7 @@
       "steuerklassen": "Welche Steuerklassen habt ihr in diesem Jahr?"
     },
     "hints": {
-      "vorauszahlungen-betrag": "Hast du den Vorauszahlungsbescheid unter „Vorauszahlungen“ eingetragen, übernimmt die App die Summe der vier Termine von dort.",
+      "vorauszahlungen-betrag": "Bescheid schon unter „Vorauszahlungen“ erfasst? Wir übernehmen die Summe der vier Termine.",
       "haushalt-gate": "Nur Arbeits-, Maschinen- und Fahrtkosten zählen, kein Material. Bezahlt per Überweisung, nicht bar.",
       "steuerklassen": "Die Steuerklassen stehen auf euren Lohnabrechnungen (ELStAM). III/V, V/III und IV/IV mit Faktor machen die Steuererklärung zur Pflicht (§ 46 Abs. 2 Nr. 3a EStG). „III/V“ heißt: du in III, dein Partner in V."
     },
@@ -2273,7 +2273,7 @@
     "amountEinheit": "Ganzzahlige Euro",
     "riesterAusLstb": "Aus deiner Lohnsteuerbescheinigung {{year}}: {{amount}} übernehmen",
     "riesterAusLstbHinweis": "Das ist dein Bruttoarbeitslohn. Sozialversicherungsfreier Lohn (z. B. eine Direktversicherung) zählt nicht mit – steht in deiner Renteninformation ein anderer Betrag, nimm den.",
-    "riesterAusLstbGedeckelt": "Dein Lohn lag über der Beitragsbemessungsgrenze der Rentenversicherung; beitragspflichtig ist nur der Betrag bis zur Grenze."
+    "riesterAusLstbGedeckelt": "Dein Lohn liegt über der Beitragsbemessungsgrenze. Nur der Betrag bis zur Grenze zählt."
   },
   "strom": {
     "laden": "Einen Moment …",
@@ -2291,19 +2291,19 @@
     "fehlt": "Bitte ausfüllen – oder „Später“ tippen.",
     "artFehlt": "Wähl noch aus, was davon zutrifft.",
     "konflikt": "Das passte nicht zum gespeicherten Stand. Wir haben deine Angaben neu geladen.",
-    "netzwerk": "Das konnte nicht gespeichert werden. Prüf die Verbindung und versuch es noch mal.",
+    "netzwerk": "Nicht gespeichert. Verbindung prüfen und erneut versuchen.",
     "basis": {
       "titel": "Kurz zu dir."
     },
     "auswahl": {
       "titel": "Was trifft {{year}} auf dich zu?",
       "kurz": "Was trifft auf dich zu?",
-      "hilfe": "Wähle alle passenden Themen. Nicht ausgewählte Themen gelten nach dem Weitergehen als nicht zutreffend. Du kannst sie später ändern.",
+      "hilfe": "Wähle alles Zutreffende. Der Rest gilt als „Nein“. Später änderbar.",
       "mehr": "Mehr anzeigen",
       "nichtsDavon": "Nichts davon – weiter",
       "weiterMit_one": "Weiter mit {{count}} Thema",
       "weiterMit_other": "Weiter mit {{count}} Themen",
-      "abwaehlen": "Bei {{themen}} hast du schon etwas eingetragen. Nicht mehr berücksichtigen? Deine Angaben bleiben gespeichert, falls du es wieder wählst.",
+      "abwaehlen": "{{themen}} nicht mehr berücksichtigen? Deine Angaben bleiben gespeichert.",
       "abwaehlenJa": "Ja, nicht mehr berücksichtigen",
       "abwaehlenNein": "Doch behalten"
     },
@@ -2351,7 +2351,7 @@
     "partnerSchritt": {
       "kurz": "Dein Partner",
       "titel": "Wer ist dein Partner?",
-      "hilfe": "Für eure gemeinsame Erklärung. Danach gehen wir die Unterlagen deines Partners genauso durch wie deine.",
+      "hilfe": "Für die gemeinsame Erklärung folgen die Unterlagen deines Partners.",
       "vorname": "Vorname",
       "nachname": "Nachname (optional)",
       "geburtsdatum": "Geburtsdatum (TT.MM.JJJJ)",
@@ -2376,7 +2376,7 @@
       "riester": "Geht in die Anlage AV.",
       "gesundheit-gate": "Geht in die Anlage Außergewöhnliche Belastungen.",
       "spenden": "Geht in die Anlage Sonderausgaben (Zuwendungen).",
-      "einkuenfte": "Geht in die Anlage KAP oder V; die Beträge trägst du danach unter Kapital und Vermietung ein.",
+      "einkuenfte": "Beträge später unter Kapital (Anlage KAP) oder Vermietung (Anlage V) eintragen.",
       "vorauszahlungen-gate": "Wird mit der Steuer verrechnet wie die Lohnsteuer.",
       "alleinerziehend": "Geht in die Anlage Kind (Entlastungsbetrag für Alleinerziehende).",
       "altersvorsorge": "Geht in die Anlage Vorsorgeaufwand (Altersvorsorge).",
@@ -2416,7 +2416,7 @@
     "back": "Zurück",
     "heading": "Deine Arbeitstage",
     "headingPartner": "Arbeitstage und Arbeitsweg von {{name}}",
-    "help": "Wähl deine Arbeitstage und trag Urlaub, Krankheit und Homeoffice ein. Gezählt wird nach dem Kalender.",
+    "help": "Tage im Steuerjahr angeben.",
     "weekdays": "An welchen Tagen arbeitest du?",
     "weekdayNames": {
       "1": "Mo",
@@ -2434,7 +2434,7 @@
     "wochentage": "Wochentage im Jahr",
     "werktage": "Werktage",
     "pendlertage": "Pendlertage",
-    "honestyNote": "Feiertage ziehen wir ab, sobald du Bundesland oder Kanton deines Arbeitsorts wählst — prüf die Zahl, dein Arbeitgeber kann abweichen.",
+    "honestyNote": "Bundesland oder Kanton des Arbeitsorts wählen, damit wir Feiertage abziehen. Mit dem Arbeitgeber abgleichen.",
     "feiertage": {
       "region": "Feiertage am Arbeitsort: Bundesland bzw. Kanton",
       "regionWaehlen": "Bundesland oder Kanton wählen",
@@ -2486,21 +2486,21 @@
       "wechsel": {
         "frage": "Arbeitsstelle im Jahr gewechselt?",
         "ja": "Ja, im Jahr gewechselt",
-        "hilfe": "Dann zählen beide Wege, jeder für seine Zeit. Bei einem Wechsel in die Schweiz kommt der neue Weg in die Anlage N-Gre.",
+        "hilfe": "Beide Wege zählen zeitanteilig. Bei Wechsel in die Schweiz gehört der neue Weg in Anlage N-Gre.",
         "bis": "Bisheriger Weg bis",
         "titel": "Neuer Weg zur Arbeit",
         "ab": "Neuer Weg ab",
         "datumPlaceholder": "TT.MM.JJJJ",
         "datumFehler": "Bitte als TT.MM.JJJJ eingeben."
       },
-      "kuerzeste": "Das ist die kürzeste Straßenverbindung (§ 9 Abs. 1 Nr. 4 EStG) – es zählt die kürzeste Strecke, nicht die gefahrene.",
+      "kuerzeste": "Kürzeste Straßenverbindung, auch bei Umwegen (§ 9 Abs. 1 Nr. 4 EStG).",
       "fahrtage": {
         "label": "Tatsächlich aufgesucht an … Tagen (optional)",
         "labelZweiter": "Zweiter Weg: Tatsächlich aufgesucht an … Tagen (optional)",
         "placeholder": "leer = aus Arbeitstagen berechnet",
         "pendlertage": "Pendlertage (so angegeben)",
         "pendlertageZweiter": "Pendlertage zweiter Weg (so angegeben)",
-        "widerspruch": "Die Tage passen nicht: Mehr als die Arbeitstage im Zeitraum dieses Wegs (höchstens 366) sind nicht möglich."
+        "widerspruch": "Zu viele Fahrtage für diesen Zeitraum. Höchstens die Arbeitstage zählen (max. 366)."
       }
     },
     "weekdaysPartner": "An welchen Tagen arbeitet {{name}}?"
@@ -2521,11 +2521,11 @@
     "zurKachel": "Öffnen: {{titel}}",
     "warnungenBestaetigen": "Gelesen, trotzdem weiter",
     "schrittVergleich": "Veranlagungsartenvergleich",
-    "zusammenErfasst": "Ihr gebt gemeinsam ab (Zusammenveranlagung). So ist es in „Angaben für die Erklärung“ erfasst.",
+    "zusammenErfasst": "Ihr habt Zusammenveranlagung gewählt.",
     "vergleichOeffnen": "Mit getrennter Abgabe vergleichen",
     "vergleichSchliessen": "Vergleich schließen",
     "zumAusdruck": "Weiter zum Ausdruck",
-    "elsterHinweis": "Ein Jahr mit Selbstständigkeit gibst du über Mein ELSTER ab – wir zeigen dir die Einträge. Dafür kann eine separate Freischaltung der Ausfüllhilfe nötig sein.",
+    "elsterHinweis": "Bei Selbstständigkeit über Mein ELSTER abgeben. Die Ausfüllhilfe zeigt die Einträge und kann eine separate Freischaltung erfordern.",
     "zurAusfuellhilfe": "Zur ELSTER-Ausfüllhilfe"
   },
   "plausibilitaet": {
@@ -2854,7 +2854,7 @@
       "zurueckgenommen": "Die Abgabe ist zurückgenommen; das Jahr ist wieder offen.",
       "zuruecknehmenBescheid": "Es ist schon ein Bescheid erfasst; die Abgabe bleibt bestehen."
     },
-    "elsterHinweis": "Ein Jahr mit Selbstständigkeit gibst du über Mein ELSTER ab – wir zeigen dir die Einträge. Dafür kann eine separate Freischaltung der Ausfüllhilfe nötig sein.",
+    "elsterHinweis": "Bei Selbstständigkeit über Mein ELSTER abgeben. Die Ausfüllhilfe zeigt die Einträge und kann eine separate Freischaltung erfordern.",
     "weitereHinweise_one": "Weiterer Hinweis",
     "weitereHinweise_other": "Weitere Hinweise ({{count}})"
   },
@@ -3096,7 +3096,7 @@
     },
     "feld": {
       "placeholder": "z. B. 1250",
-      "unklar": "Kann ich nicht lesen",
+      "unklar": "Unlesbar",
       "einheit": "Ganzzahlige Euro"
     },
     "datum": {
@@ -3123,7 +3123,7 @@
     },
     "einspruch": {
       "heading": "Einspruch",
-      "help": "Weicht der Bescheid von deiner Berechnung ab, kannst du innerhalb der Frist Einspruch einlegen. Wähl den Grund:",
+      "help": "Abweichung zur Berechnung? Für einen fristgerechten Einspruch den Grund wählen.",
       "eingelegt": "Einspruch eingelegt: {{grund}}.",
       "grund": {
         "betrag-falsch": "Ein Betrag ist falsch",
@@ -3156,7 +3156,7 @@
     "partnerFor": "Angaben für {{name}}: Lohnausweis, Anlage N-Gre und Grenzgänger-Status.",
     "vorsorge": {
       "title": "Vorsorge außerhalb des Lohns",
-      "help": "Nur was nicht schon auf dem Lohnausweis steht. Eine deutsche Krankenversicherung trägst du später bei den Sonderausgaben ein.",
+      "help": "Nur Beträge außerhalb des Lohnausweises. Deutsche Krankenversicherung später unter Sonderausgaben eintragen.",
       "krankenkasseChf": "Grundversicherung (KVG) – deine Prämien im Jahr (CHF)",
       "saeule3aChf": "Säule 3a – deine Einzahlungen im Jahr (CHF)",
       "krankenkasseZusatzChf": "Zusatzversicherungen (VVG)",
@@ -3164,7 +3164,7 @@
     },
     "nGre": {
       "title": "Für die Anlage N-Gre",
-      "help": "Diese Angaben stehen nicht auf dem Lohnausweis. Die Pensionskassen-Beiträge findest du auf deinem Vorsorgeausweis: den obligatorischen Teil (BVG, Säule 2a) und für den Arbeitgeber auch die Summe aller Beiträge. Den überobligatorischen Teil des Arbeitgebers (Säule 2b) rechnen wir selbst und versteuern ihn als Arbeitslohn.",
+      "help": "Vorsorgeausweis nutzen. Pflichtbeiträge (BVG, Säule 2a) und Gesamtbeitrag des Arbeitgebers eintragen. Wir berechnen seinen Anteil zur Säule 2b als Arbeitslohn.",
       "felder": {
         "arbeitgeberName": "Arbeitgeber (Name)",
         "arbeitgeberStrasse": "Arbeitgeber (Straße und Hausnummer)",
@@ -3257,7 +3257,7 @@
     },
     "lohnausweis": {
       "title": "CH-Lohnausweis",
-      "help": "Übertrag die Ziffern wie auf dem Papier. Beträge in CHF.",
+      "help": "Beträge laut Lohnausweis in CHF.",
       "felder": {
         "lohn": "Lohn (Grundlohn)",
         "gehaltsnebenleistungen": "Gehaltsnebenleistungen",
@@ -3282,7 +3282,7 @@
       },
       "wechselkurs": {
         "title": "Wechselkurs",
-        "help": "Nimm den Jahresdurchschnittskurs, der auf der Anlage N-Gre steht (so rechnen die meisten Steuerberater), oder wähle einen Monat: Dann trägt die App den amtlichen Monatskurs des Bundesfinanzministeriums ein, schon in Euro pro Franken umgerechnet. Ein abweichender, tatsächlicher Kurs braucht einen Beleg.",
+        "help": "Jahresdurchschnitt laut Anlage N-Gre oder amtlichen BMF-Monatskurs wählen. Wir rechnen in EUR je CHF um. Abweichenden tatsächlichen Kurs belegen.",
         "monat": "Zeitraum",
         "jahresdurchschnitt": "Jahresdurchschnitt",
         "jahresdurchschnittHinweis": "Jahresdurchschnittskurs laut Anlage N-Gre {{jahr}}: 100 CHF = {{eur}} €",
@@ -3307,7 +3307,7 @@
       "done": "Fertig",
       "upload": {
         "title": "Lohnausweis oder Gre-1 / Gre-2 hochladen",
-        "body": "Lade deinen Schweizer Lohnausweis hier hoch. Er wird verschlüsselt in deinen Belegen gespeichert und auf deinem Gerät gelesen. Die erkannten Werte warten in der Eule, bis du sie übernimmst.",
+        "body": "Auf dem Gerät gelesen, verschlüsselt in Belegen gespeichert. Werte erst in der Eule prüfen und übernehmen.",
         "cta": "Lohnausweis auswählen",
         "reading": "Wird gelesen …",
         "saved": "{{datei}} ist in deinen Belegen gespeichert."
@@ -3329,11 +3329,11 @@
     "speichernFehler": "Das Kind wurde nicht gespeichert. Prüf die Angaben und die Verbindung und versuch es noch mal.",
     "nichtGespeichert": "Das Kind wurde nicht gespeichert.",
     "loeschenFehler": "Das Kind wurde nicht gelöscht.",
-    "formOffen": "Das Kind ist noch nicht gespeichert. Tipp „Kind speichern“ – oder noch einmal „Weiter“, um die Eingaben zu verwerfen.",
+    "formOffen": "Kind noch nicht gespeichert. „Kind speichern“ oder erneut „Weiter“ zum Verwerfen.",
     "familienstandLadefehler": "Dein Familienstand konnte nicht geladen werden – deshalb fehlen hier die Fragen zum Entlastungsbetrag.",
     "haushaltLadefehler": "Die Kinder aus dem Haushalt konnten nicht geladen werden.",
-    "kinderzulageAusLohnausweis": "Dieselbe Angabe wie im Schweizer Lohnausweis („Kinder- und Familienzulagen“): Von dort entfallen {{betrag}} auf dieses Kind. Trag hier nur etwas ein, wenn es ein anderer Betrag ist.",
-    "kinderzulageHinweis": "Dieselbe Angabe wie „Kinder- und Familienzulagen“ im Schweizer Lohnausweis. Steht sie dort schon, lass das Feld leer: Der Betrag wird von dort übernommen.",
+    "kinderzulageAusLohnausweis": "{{betrag}} für dieses Kind aus dem Schweizer Lohnausweis. Nur bei Abweichung eintragen.",
+    "kinderzulageHinweis": "Kinder- und Familienzulagen schon im Schweizer Lohnausweis? Feld leer lassen. Wir übernehmen den Betrag.",
     "edit": "Bearbeiten",
     "delete": "Löschen",
     "luecke": "Für den Ausdruck fehlen noch Angaben ({{felder}}).",
@@ -3346,17 +3346,17 @@
     "editTitle": "Kind bearbeiten",
     "addTitle": "Kind hinzufügen",
     "geschwister": {
-      "uebernommen": "Von {{name}} übernommen. Bitte prüf die Angaben; Vorname, Geburtsdatum und Steuer-ID fehlen noch.",
-      "frage": "Gleiche Familie? Übernimm Nachname, Familienkasse, Verhältnis, Wohnsitz und anderen Elternteil von einem Geschwisterkind.",
+      "uebernommen": "Von {{name}} übernommen. Bitte prüfen und Vorname, Geburtsdatum und Steuer-ID ergänzen.",
+      "frage": "Nachname, Familienkasse, Verhältnis, Wohnsitz und anderen Elternteil vom Geschwisterkind übernehmen?",
       "von": "Von {{name}} übernehmen"
     },
     "nachnameVorschlag": "Vorschlag: dein eigener Nachname. Ändere ihn, wenn das Kind anders heißt.",
     "familienkasse": {
-      "ausAdresse": "Vorschlag aus deiner Adresse. Die Familienkasse steht auf deinem Kindergeldbescheid.",
+      "ausAdresse": "Adressvorschlag mit Kindergeldbescheid abgleichen.",
       "waehlen": "Tippe zum Auswählen. Die Familienkasse steht auf deinem Kindergeldbescheid."
     },
     "entlastungTitel": "Entlastungsbetrag für Alleinerziehende",
-    "entlastungHilfe": "Nur wenn du allein mit dem Kind lebst. Der Ausdruck beantragt ihn für das ganze Jahr; Teilzeiträume kann er noch nicht.",
+    "entlastungHilfe": "Nur wenn du allein mit dem Kind lebst. Ausdruck nur für das ganze Jahr möglich.",
     "wenigerAngaben": "Weitere Angaben ausblenden",
     "weitereAngaben": "Weitere Angaben (Kindergeld, Versicherung des Kindes, Schweizer Zulage)",
     "save": "Kind speichern",
@@ -3366,7 +3366,7 @@
     "loading": "Kinder werden geladen …",
     "back": "Zurück",
     "heading": "Kinder & Anlage Kind",
-    "help": "Erfasse deine Kinder für die steuerliche Berücksichtigung (Kinderfreibetrag § 32 EStG, BEA-Freibetrag und Günstigerprüfung zum Kindergeld).",
+    "help": "Wir vergleichen Kindergeld mit Kinder- und BEA-Freibetrag (§ 32 EStG).",
     "entlastungFragen": "Fragen zum Entlastungsbetrag beantworten",
     "done": "Weiter",
     "summaryTitle": "Steuerliche Entlastung",
@@ -3434,7 +3434,7 @@
       "pvLabel": "Pflegeversicherung des Kindes, die ihr zahlt (€ im Jahr, optional)",
       "pv": "Pflegeversicherung des Kindes",
       "pvPlaceholder": "z.B. 0",
-      "betreuungLabel": "Kinderbetreuung, die ihr bezahlt habt (Kita, Tagesmutter, Hort; ohne Essen; € im Jahr, optional)",
+      "betreuungLabel": "Bezahlte Kinderbetreuung ohne Essen (Kita, Hort, Tagesmutter, €/Jahr, optional)",
       "betreuung": "Kinderbetreuungskosten",
       "betreuungPlaceholder": "z.B. 739",
       "anbieterLabel": "Art der Betreuung, Name und Anschrift des Anbieters",
@@ -5361,7 +5361,7 @@
       "zumErsten": "Zum ersten Betrieb"
     },
     "kfz": {
-      "hinweis": "Nutzt du ein Fahrzeug aus dem Betrieb auch privat, ist der private Anteil eine Entnahme. Die App rechnet ihn und bucht ihn auf Wunsch zum 31.12.",
+      "hinweis": "Privatnutzung des Betriebsfahrzeugs zählt als Entnahme. Wir berechnen sie und buchen sie auf Wunsch zum 31.12.",
       "ausDemBuch": "Kosten, Abschreibung und Anschaffungsdatum stehen schon im Buch und im Anlagenverzeichnis und sind eingetragen. Ändere sie, wenn etwas nicht zu diesem Wagen gehört.",
       "mehrereFahrzeuge": "Im Anlagenverzeichnis stehen mehrere Pkw. Die Kfz-Konten trennen sie nicht, trag die Kosten dieses Wagens selbst ein.",
       "fahrzeug": "Fahrzeug",
@@ -5411,7 +5411,7 @@
       "gedeckelt": "Gedeckelt auf die Gesamtkosten des Fahrzeugs (Kostendeckelung)."
     },
     "va": {
-      "hinweis": "Die App rechnet jede Voranmeldung aus deinem Buch. Eintragen und abschicken machst du in Mein ELSTER (Formular „Umsatzsteuer-Voranmeldung“).",
+      "hinweis": "Wir berechnen die Beträge aus dem Buch. In Mein ELSTER unter „Umsatzsteuer-Voranmeldung“ eintragen und absenden.",
       "zeitraum": "Voranmeldungszeitraum",
       "periode": {
         "monat": "Monatlich",
@@ -5902,7 +5902,7 @@
   },
   "vorauszahlungen": {
     "titel": "Vorauszahlungen {{jahr}}",
-    "hilfe": "Trag den Bescheid über Vorauszahlungen ein. Die App vergleicht ihn mit der Schätzung des Jahres und sagt dir, ob sich eine Anpassung lohnt (§ 37 Abs. 3 EStG).",
+    "hilfe": "Vergleiche deine Vorauszahlungen mit der Jahresschätzung (§ 37 Abs. 3 EStG).",
     "laden": "Vorauszahlungen werden geladen …",
     "zurueck": "Zurück",
     "bescheid": {
@@ -6123,15 +6123,15 @@
     "nichtGelesen_other": "{{count}} Angaben standen nicht darauf. Trag sie selbst ein.",
     "rente": {
       "titel": "Rentenbezugsmitteilung hochladen",
-      "text": "Lade die Mitteilung deines Rententrägers für das Finanzamt hoch. Die Eule liest Rentenart, Jahresbetrag und Rentenbeginn und schlägt sie dir vor."
+      "text": "Die Eule schlägt Rentenart, Jahresbetrag und Beginn vor."
     },
     "kapital": {
       "titel": "Steuerbescheinigung der Bank hochladen",
-      "text": "Lade die Jahressteuerbescheinigung deiner Bank hoch. Die Eule liest Erträge, Sparer-Pauschbetrag und die einbehaltenen Steuern und schlägt sie dir vor."
+      "text": "Die Eule schlägt Erträge, Sparer-Pauschbetrag und einbehaltene Steuern vor."
     },
     "vorauszahlung": {
       "titel": "Vorauszahlungsbescheid hochladen",
-      "text": "Lade den Bescheid über deine Vorauszahlungen hoch. Die Eule liest das Datum und die vier Beträge und schlägt sie dir vor."
+      "text": "Die Eule schlägt Datum und vier Beträge vor."
     }
   }
 }

@@ -41,7 +41,7 @@ describe('CatalogScreen — Slice 5 boosters (haushalt & gesundheit)', () => {
 
     expect(
       await screen.findByText(
-        'Hattest du Kosten für Handwerker, Haushaltshilfe oder Dienstleistungen rund um die Wohnung, auch aus der Nebenkostenabrechnung?',
+        'Kosten für Handwerker, Haushaltshilfe oder Haushaltsdienste, auch über Nebenkosten?',
       ),
     ).toBeTruthy()
     expect(screen.getByTestId('katalog-hinweis-haushalt-gate').textContent).toBe(
@@ -84,7 +84,7 @@ describe('CatalogScreen — Slice 5 boosters (haushalt & gesundheit)', () => {
     renderCatalog('gesundheit', { onDone })
 
     expect(
-      await screen.findByText('Hattest du selbst bezahlte Krankheitskosten (Zuzahlungen, Brille, Zahnersatz, Medikamente auf Rezept)?'),
+      await screen.findByText('Selbst bezahlte Krankheitskosten, etwa Zuzahlungen, Brille oder Zahnersatz?'),
     ).toBeTruthy()
     expect(screen.queryByTestId('katalog-hinweis-gesundheit-gate')).toBeNull()
 

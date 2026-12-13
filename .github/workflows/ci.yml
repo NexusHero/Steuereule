@@ -495,6 +495,22 @@ jobs:
           pnpm --filter @steuereule/api build
       - uses: ./.github/actions/install-chromium
         if: matrix.stack
+      - name: Start an isolated TLS inbox for the passkey and owl journey
+        if: matrix.fake_ki && !matrix.mutant
+        run: |
+          bash scripts/mail-tls.sh
+          docker run --rm -d --name passkey-mailpit \
+            -p 127.0.0.1:38679:1025 -p 127.0.0.1:38680:8025 \
+            -v "$PWD/.local/mail-tls/server:/tls:ro" \
+            -e MP_SMTP_TLS_CERT=/tls/server.pem -e MP_SMTP_TLS_KEY=/tls/server-key.pem \
+            -e MP_SMTP_REQUIRE_TLS=true axllent/mailpit:v1.27
+          curl --fail --silent --retry 20 --retry-connrefused http://127.0.0.1:38680/api/v1/messages >/dev/null
+          {
+            echo "EMAIL_DELIVERY=smtp"
+            echo "SMTP_URL=smtps://127.0.0.1:38679"
+            echo "SMTP_CA_CERT=$PWD/.local/mail-tls/ca/ca.pem"
+            echo "COOKIE_SAME_SITE=lax"
+          } >> "$GITHUB_ENV"
       - name: Boot the real server (compiled dist/, same tsx bridge as the `smoke` job)
         if: matrix.stack
         working-directory: apps/api
@@ -517,6 +533,12 @@ jobs:
             "${API_ORIGIN}/v1/profile"
           curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors --retry-connrefused \
             "${WEB_ORIGIN}/"
+      - name: Check passkey enrolment, recovery and the owl on two devices
+        if: matrix.fake_ki && !matrix.mutant
+        env:
+          AI_FAKE_KI: '1'
+          MAILPIT_ORIGIN: http://127.0.0.1:38680
+        run: node e2e/account/passkey-first.mjs
       - name: Run the gates of the group — ${{ matrix.title }}
         if: '!matrix.mutant'
         run: node e2e/run-gates.mjs --group "${{ matrix.group }}"

@@ -81,7 +81,7 @@ describe('BestaetigungScreen (REQ-032, ADR-0052 §6/§7)', () => {
 
     fireEvent.click(await screen.findByTestId('bestaetige-anlageN'))
 
-    expect(await screen.findByText('Alles bestätigt. Es gibt nichts mehr zu prüfen.')).toBeTruthy()
+    expect(await screen.findByText('Alles bestätigt.')).toBeTruthy()
     expect(confirmed).toEqual({ values: [{ key: 'lstb.lohnsteuer', version: 'v-lohnsteuer' }] })
   })
 
@@ -152,7 +152,7 @@ describe('BestaetigungScreen (REQ-032, ADR-0052 §6/§7)', () => {
       expect(screen.getByTestId('aufgabe-task-2').querySelector('b')).toBeNull()
       expect(screen.getAllByText('Von Claude')).toHaveLength(2)
       // Tasks are open: the screen does not claim there is nothing left.
-      expect(screen.queryByText('Alles bestätigt. Es gibt nichts mehr zu prüfen.')).toBeNull()
+      expect(screen.queryByText('Alles bestätigt.')).toBeNull()
     })
 
     it('settling a task sends „erledigt“ for exactly that task and shows what is left', async () => {
@@ -191,7 +191,7 @@ describe('BestaetigungScreen (REQ-032, ADR-0052 §6/§7)', () => {
       fireEvent.click(await screen.findByTestId('aufgabe-verwerfen-task-1'))
       confirmAction('taskDiscard')
 
-      expect(await screen.findByText('Alles bestätigt. Es gibt nichts mehr zu prüfen.')).toBeTruthy()
+      expect(await screen.findByText('Alles bestätigt.')).toBeTruthy()
       expect(decisions).toEqual([{ decision: 'verworfen' }])
     })
 
@@ -207,7 +207,7 @@ describe('BestaetigungScreen (REQ-032, ADR-0052 §6/§7)', () => {
       server.use(http.get('*/v1/steuerjahre/2025/bestaetigung', () => HttpResponse.json({ annexes: [] })))
       renderScreen()
 
-      expect(await screen.findByText('Alles bestätigt. Es gibt nichts mehr zu prüfen.')).toBeTruthy()
+      expect(await screen.findByText('Alles bestätigt.')).toBeTruthy()
       expect(screen.queryByText('Aufgaben von deinem Assistenten')).toBeNull()
     })
   })

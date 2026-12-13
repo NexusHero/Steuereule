@@ -5,6 +5,7 @@ import { Path, Svg } from 'react-native-svg'
  * picks the paths, so a screen never ships its own copy of a glyph.
  */
 export const STROKE_ICON_PATHS = {
+  upload: ['M12 16V4', 'M7 9l5-5 5 5', 'M4 16v4h16v-4'],
   download: ['M12 3v12', 'M7 10l5 5 5-5', 'M4 16v4h16v-4'],
   copy: ['M10 8h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z', 'M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'],
   speaker: ['M4 10v4h3l5 4V6l-5 4H4z', 'M15.5 9a4 4 0 0 1 0 6', 'M18 6.5a8 8 0 0 1 0 11'],

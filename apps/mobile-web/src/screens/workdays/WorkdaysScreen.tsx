@@ -112,7 +112,7 @@ function WorkdaysForm({
       ) : null}
 
       <Text style={styles.sectionLabel}>{partnerName === undefined ? tr('arbeitstage.weekdays') : tr('arbeitstage.weekdaysPartner', { name: partnerName })}</Text>
-      <View style={styles.weekdayRow}>
+      <View style={[styles.weekdayRow, { gap: 3 }]}>
         {ISO_WEEKDAYS.map((tag) => (
           <Pressable
             key={tag}
@@ -353,6 +353,8 @@ function makeStyles(t: UiTheme) {
   const weekdayRow: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2, marginBottom: t.space.s4 }
   const weekday: ViewStyle = {
     minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: t.space.s2,
     paddingVertical: t.space.s2,
     borderWidth: t.space.kontur,

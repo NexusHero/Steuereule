@@ -20,6 +20,7 @@
 <a class="brand" href="#content"><img src="../../images/steuereule-logo.svg" width="36" height="36" alt=""><strong>SteuerEule</strong></a>
 <nav class="nav" aria-label="Inhalt"><ul>
 <li><a class="nav-item" href="#teil0">Überblick</a></li>
+<li><a class="nav-item" href="#steuerdialoge">Steuerdialoge</a></li>
 <li><a class="nav-item" href="#login-nachtest">Login und Eule</a></li>
 <li><a class="nav-item" href="#dialogbedarf">Was im Dialog fehlte</a></li>
 <li><a class="nav-item" href="#umsetzung">Umsetzung im PR</a></li>
@@ -60,6 +61,17 @@
 <li>Für jedes Jahr den <a href="#UX-057">Bescheidimport</a>, das Gespräch, die <a href="#UX-058">Frist</a> und die aktualisierte <a href="#UX-060">Prognose</a> gemeinsam kontrollieren.</li>
 </ul>
 </section>
+<h2 id="steuerdialoge">Weniger Text in der Steuererklärung</h2>
+<p>13.12.2026 · Gegenüber dem Stand vor dieser Runde sind die 87 geänderten deutschen Texte zusammen 39 % kürzer (6.175 statt 10.077 Zeichen einschließlich Leerzeichen und Platzhaltern). Das ist kein Messwert für Bearbeitungszeit oder die gesamte App. Die englischen Texte wurden parallel bearbeitet.</p>
+<div class="table"><table><thead><tr><th>Dialog</th><th>Beobachtung</th><th>Änderung und Grenze</th></tr></thead><tbody>
+<tr><td>Stammdaten und Themenwahl</td><td>Der Begleittext erklärte den nächsten Klick ausführlich. Beim Abwählen ist wichtiger, was mit vorhandenen Angaben passiert.</td><td>Auswahlwirkung und Erhalt der Daten stehen direkt an der Entscheidung. Bei der Partnerfreigabe bleiben die betroffenen Daten sichtbar.</td></tr>
+<tr><td>Arbeitslohn und Arbeitstage</td><td>Zeilennummern, Dateiformate und Anweisungen wiederholten sich. Ohne Zuschuss empfahl die Hilfe ein leeres Feld, obwohl die Maske bei offenen Angaben eine Null verlangt.</td><td>Die Zeilensumme steht am Feld. Bei offenem Zuschuss erklärt die Maske, wann 0 einzutragen ist. „Unlesbar“ lässt mehr Platz für Beträge. Bei 375 Pixeln passen sieben Wochentage in eine Zeile.</td></tr>
+<tr><td>Katalog, Kinder und Vorsorge</td><td>Wiederholte Glossarfragen konkurrierten mit den Antworten. Der Schweizer Familienzuschlag wirkte wie eine zweite Abfrage.</td><td>Das Fragezeichen öffnet Erklärung und Beispiel. Der übernommene Betrag steht beim Kind, nur Abweichungen sind einzutragen. Meldung und gemeinsames Wirtschaften bleiben zwei eigene Fragen.</td></tr>
+<tr><td>Schweiz, Rente, Kapital und Vorauszahlungen</td><td>Die Upload-Karten wiederholten Dokumenttitel und Schaltfläche. Beim Wechselkurs verdeckte ein Einschub die Kurswahl.</td><td>Ein Upload-Symbol ergänzt die beschriftete Aktion. Die Karte nennt die vorgeschlagenen Werte. Jahres- und Monatskurs sowie der Beleg für abweichende Kurse bleiben sichtbar.</td></tr>
+<tr><td>Vermietung und Betrieb</td><td>Neue Einträge hatten unterschiedliche Darstellungen.</td><td>Plus mit Text bei Kind, Mietobjekt, Anlagegut und Buchung. Die Hinweise zur Voranmeldung nennen weiter die Abgabe über Mein ELSTER.</td></tr>
+<tr><td>Prüfung, Ausdruck und Bescheid</td><td>Leere Ansichten erklärten zweimal denselben Zustand.</td><td>Kurze Statusmeldungen. Vor Druck und Zahlung bleibt die Prüfung übernommener Werte ausdrücklich sichtbar. Kein automatischer Versand.</td></tr>
+</tbody></table></div>
+<p>Lokale Chromium-Prüfung mit erfundenen Daten. Szenarien 19–22 prüfen Rücksprünge, Themenwechsel, Partnerangaben, Vorschau, Bestätigung und Detailmasken. Szenarien 02, 05 und 07 decken die Schweiz, Rente mit Kapitalerträgen und Alleinerziehende ab. Die Sperre in Szenario 19 wurde mit ausgeschaltetem Selbstständigen-Modul geprüft, der reguläre Einstieg separat bei aktiviertem Modul. Keine echte Abgabe. Offen bleiben die Verständlichkeit der Symbole im Nutzertest und die Bedienung mit realen Screenreadern.</p>
 <h2 id="login-nachtest">Wieder zur Eule nach dem Gerätewechsel</h2>
 <p>13.12.2026 · Technischer UX-Nachtest mit erfundenen Daten, lokaler Mailpit-Inbox, Chromium, zwei virtuellen WebAuthn-Geräten und einer fest vorgegebenen Antwort der Eule. Die 73 bisherigen Kennungen und Bewertungen bleiben unverändert.</p>
 <div class="table"><table><thead><tr><th>Aufgabe</th><th>Beobachtung</th><th>Was noch zu prüfen ist</th></tr></thead><tbody>

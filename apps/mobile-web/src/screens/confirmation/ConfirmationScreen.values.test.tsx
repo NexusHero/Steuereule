@@ -30,7 +30,7 @@ describe('ConfirmationScreen loading', () => {
     expect(await screen.findByText('Die Werte zum Prüfen konnten nicht geladen werden.')).toBeTruthy()
     healthy = true
     fireEvent.click(screen.getByText('Noch mal versuchen'))
-    expect(await screen.findByText('Alles bestätigt. Es gibt nichts mehr zu prüfen.')).toBeTruthy()
+    expect(await screen.findByText('Alles bestätigt.')).toBeTruthy()
   })
 
   it('goes back from the app bar', async () => {
