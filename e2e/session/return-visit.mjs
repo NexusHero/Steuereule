@@ -260,6 +260,8 @@ async function assertLoginScreenHonest(page, apiOrigin, { expectHealthy, label }
   }
 
   await revealLogin(page)
+  const more = page.getByTestId('login-more')
+  if (await more.isVisible() && (await more.getAttribute('aria-expanded')) === 'false') await more.click()
   const googleAvailable = await googleShouldBeAvailable(page, apiOrigin)
   const googleButtonVisible = await page.getByText(COPY.loginGoogle, { exact: true }).isVisible().catch(() => false)
   const googleUnknownVisible = await page.getByText(COPY.googleUnknown, { exact: true }).isVisible().catch(() => false)
@@ -392,7 +394,7 @@ async function testSignedInReload(browser, apiOrigin, webOrigin, sql) {
 
     await skipSplash(page, webOrigin)
     await waitForRateLimit(AUTH_BUCKET, 'sign-in/email')
-    await revealLogin(page)
+    // Existing accounts enter their address without expanding more options.
     await page.getByPlaceholder(COPY.loginEmailPlaceholder).fill(email)
     await page.getByPlaceholder(COPY.loginPasswordPlaceholder).fill(TEST_PASSWORD)
     await page.getByRole('button', { name: COPY.loginSubmit }).click()

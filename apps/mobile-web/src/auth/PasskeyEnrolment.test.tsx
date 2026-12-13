@@ -99,6 +99,7 @@ describe('passkey first', () => {
     addPasskey.mockResolvedValueOnce({ error: {} })
     click('Gesichert – Passkey erstellen')
     await screen.findByText(/Passkey nicht eingerichtet/)
+    expect(screen.getByText(/Neustart verwirft/)).toBeTruthy()
     expect(onDone).not.toHaveBeenCalled()
     click('Gesichert – Passkey erstellen')
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
@@ -121,7 +122,7 @@ describe('passkey first', () => {
     click('Als Datei')
     await screen.findByText(/manuell sichern/)
     click('Als Datei')
-    expect(download).toHaveBeenCalledWith(expect.any(Blob), 'SteuerEule-Recovery.txt')
+    expect(download).toHaveBeenCalledWith(expect.any(Blob), expect.stringMatching(/^SteuerEule-Recovery-\d{4}-.*\.txt$/))
   })
 
   it('can restart from an existing address without signing in', async () => {

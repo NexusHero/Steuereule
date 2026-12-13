@@ -69,7 +69,9 @@ async function enrol(page, previous) {
   await page.locator('[data-testid="' + address + '"]').fill(email)
   await hit('E-Mail-Code anfordern')
   await page.getByPlaceholder('00000000').waitFor()
-  await page.getByPlaceholder('00000000').fill((await messageFromInbox(email)).match(/\b\d{8}\b/)?.[0])
+  const notice = await messageFromInbox(email)
+  assert.ok(notice.includes(previous ? 'Wiederherstellung' : 'Einrichtung'))
+  await page.getByPlaceholder('00000000').fill(notice.match(/\b\d{8}\b/)?.[0])
   if (previous) await page.locator('input[type=password]').first().fill(previous)
   await hit('Code bestätigen')
   const offline = await page.locator('[data-testid="passkey-offline-key"]').innerText()
@@ -79,7 +81,7 @@ async function enrol(page, previous) {
   const download = page.waitForEvent('download')
   await page.getByTestId('passkey-download').click()
   const file = await download
-  assert.equal(file.suggestedFilename(), 'SteuerEule-Recovery.txt')
+  assert.match(file.suggestedFilename(), /^SteuerEule-Recovery-\d{4}-.*\.txt$/)
   await file.delete()
   const finished = page.waitForResponse((response) => response.url().endsWith('/passkey/verify-registration'))
   await hit('Gesichert – Passkey erstellen')
@@ -135,6 +137,8 @@ try {
   await second.page.getByRole('tab', { name: 'Eule' }).click()
   await second.page.getByText('Ich habe 60 Homeoffice-Tage als Entwurf vorbereitet.', { exact: false }).first().waitFor({ timeout: 18000 })
   await second.page.getByText('Homeoffice-Tage', { exact: true }).first().waitFor()
+  const confirmation = await messageFromInbox(email)
+  assert.ok(confirmation.includes('Passkeys und dein Wiederherstellungsschlüssel wurden ersetzt'))
   report('recovered')
   const fallback = await device('l')
   const alternative = fallback.page
@@ -149,6 +153,7 @@ try {
   const link = (await messageFromInbox(address)).match(/https?:\/\/[^\s]+/)?.[0]
   assert.equal(new URL(link).origin, api)
   await alternative.goto(link, { waitUntil: 'networkidle' })
+  await alternative.getByTestId('login-passwort-vergessen').waitFor({ state: 'visible' })
   await submitLoginWithSecondFactor(alternative, address, password, 'passkey-first')
   await alternative.getByRole('tab', { name: 'Eule' }).click()
   await alternative.locator('[data-testid="advisor-chat-input"]').waitFor()
