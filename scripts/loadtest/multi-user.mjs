@@ -16,6 +16,7 @@
 // next to the achieved one, the server's CPU over the load phase only, and the generator's own CPU and event-loop
 // delay, so a saturated server and a starved generator can be told apart from the log alone.
 import { execFileSync } from 'node:child_process'
+import { violationsFor } from './performance-budget.mjs'
 import { readFileSync } from 'node:fs'
 import { availableParallelism, loadavg } from 'node:os'
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks'
@@ -123,12 +124,16 @@ const duration = (performance.now() - startedAt) / 1000
 let total = 0
 let failed = 0
 let worstP95 = 0
+let worstP99 = 0
+let minSamples = Infinity
 const rows = Object.entries(stats).map(([name, { latencies, errors }]) => {
   const sorted = latencies.sort((a, b) => a - b)
   const errorCount = Object.values(errors).reduce((sum, n) => sum + n, 0)
   total += sorted.length + errorCount
   failed += errorCount
   worstP95 = Math.max(worstP95, percentile(sorted, 0.95))
+  worstP99 = Math.max(worstP99, percentile(sorted, 0.99))
+  minSamples = Math.min(minSamples, sorted.length)
   const ms = (q) => `${percentile(sorted, q).toFixed(0)}`.padStart(5)
   return `${name.padEnd(18)} n=${String(sorted.length).padStart(5)} p50=${ms(0.5)}ms p95=${ms(0.95)}ms p99=${ms(0.99)}ms err=${errorCount}${errorCount ? ` ${JSON.stringify(errors)}` : ''}`
 })
@@ -156,7 +161,10 @@ if (PID && samples.cpu.length > 0) {
 }
 
 const errorRate = (failed / Math.max(1, total)) * 100
-const violations = []
+const target = option('target', 'standard')
+const violations = target === 'standard' ? [] : violationsFor(target, {
+  users: USERS, seconds: SECONDS, offered, achieved, errorRate, p95: worstP95, p99: worstP99, minSamples,
+})
 if (MAX_ERROR_RATE !== null && errorRate > MAX_ERROR_RATE) violations.push(`error rate ${errorRate.toFixed(2)}% > ${MAX_ERROR_RATE}%`)
 if (MAX_P95_MS !== null && worstP95 > MAX_P95_MS) violations.push(`worst p95 ${worstP95.toFixed(0)} ms > ${MAX_P95_MS} ms`)
 if (violations.length > 0) {

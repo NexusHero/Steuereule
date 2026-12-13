@@ -219,3 +219,15 @@ describe('§ 51a EStG — properties of the church tax', () => {
     )
   })
 })
+
+it.each(YEARS)('splitting follows the combined cents at every zone boundary in %i', (y) => {
+  const c = TAX_YEARS[y]
+  for (const boundary of [c.basicAllowance, c.zone2Upper, c.zone3Upper, c.zone4Upper]) {
+    for (const offset of [-1, 0, 1, 99, 100, 199, 200]) {
+      const cents = (boundary + 1) * 200 + offset
+      for (let share = 0; share < 100; share++) {
+        expect(splittingTariff(share / 100, (cents - share) / 100, y)).toBe(2 * incomeTax(Math.floor(cents / 200), y))
+      }
+    }
+  }
+})

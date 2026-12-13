@@ -1368,6 +1368,11 @@
       "codeUnbekannt": "Diesen Code kennen wir nicht. Prüf die Schreibweise.",
       "einladungErstellen": "Einladungscode für deinen Partner erstellen"
     },
+    "autosave": "Meine Angaben in diesem Formular automatisch speichern",
+    "saving": "Wird gespeichert …",
+    "waiting": "Änderungen werden gleich gespeichert.",
+    "paused": "Automatisches Speichern pausiert. Prüfe das Feld „{{field}}“.",
+    "newerDraft": "Weitere Änderungen sind noch nicht gespeichert.",
     "ungespeichertZurueck": "Deine Änderungen sind noch nicht gespeichert. Tipp „Speichern“ – oder noch einmal zurück, um sie zu verwerfen.",
     "vollstaendig": "Alles da für den Ausdruck.",
     "saveError": {
@@ -1613,11 +1618,11 @@
       "titleBefore": "Woher kam dein ",
       "titleMark": "Geld",
       "titleAfter": " {{taxYear}}?",
-      "help": "Bei mehreren: die Hauptquelle.",
+      "help": "Wähle die passende Tätigkeit. Weitere Einnahmen kannst du später ergänzen.",
       "options": {
         "angestellt": "Angestellt",
         "selbststaendig": "Selbstständig",
-        "beides": "Beides",
+        "beides": "Angestellt und selbstständig",
         "rente": "Rente"
       }
     },
@@ -1721,7 +1726,7 @@
     "gewerbe": {
       "heading": "Selbstständigkeit rechnen wir noch nicht.",
       "body1": "Selbstständige brauchen EÜR, Anlage G/S und Umsatzsteuer. Das kann dieser Teil von SteuerEule noch nicht.",
-      "body2": "Was heute schon geht: vorbereiten. Bei „Beides“ sammeln wir deinen Angestellten-Teil komplett ein — abgegeben wird erst, wenn das Gewerbe drin ist. Eine Steuererklärung ist unteilbar.",
+      "body2": "Was heute schon geht: vorbereiten. Bei „Angestellt und selbstständig“ sammeln wir deinen Angestellten-Teil komplett ein — abgegeben wird erst, wenn das Gewerbe drin ist. Eine Steuererklärung ist unteilbar.",
       "prepareEmployeePart": "Angestellten-Teil vorbereiten — Abgabe erst mit Gewerbe"
     },
     "chOnly": {
@@ -2514,6 +2519,7 @@
     "ausdruckOffenListe_other": "Für den Ausdruck fehlen noch {{count}} Angaben: {{liste}}."
   },
   "cockpit": {
+    "filedDetails": "Stammdaten für künftige Erklärungen prüfen",
     "appbarTitle": "Steuerjahr",
     "loading": "Dein Cockpit wird geladen …",
     "bereicheFehler": "Einige Bereiche konnten gerade nicht geladen werden. Ihr Stand ist unbekannt, nicht offen.",
@@ -2950,6 +2956,7 @@
       "zahlungsdatum": "Zahlungsdatum"
     },
     "ordner": {
+      "empty": "Keine Belege in diesem Ordner.",
       "alle": "Alle Ordner",
       "einkuenfte": "Einkünfte & Lohn",
       "vorsorge": "Vorsorge & Gesundheit",
@@ -2957,6 +2964,9 @@
       "weitere": "Weitere Ausgaben"
     },
     "sammel": {
+      "busy": "Zuordnung läuft …",
+      "retry": "Erneut versuchen ({{count}})",
+      "result": "{{done}} von {{total}} zugeordnet.",
       "text_one": "{{count}} Vorschlag wartet nur auf dein Ja.",
       "text_other": "{{count}} Vorschläge warten nur auf dein Ja.",
       "cta_one": "{{count}} Vorschlag zuordnen",
@@ -4818,7 +4828,7 @@
     "titel": "Selbstständig {{year}}",
     "gesperrt": {
       "titel": "Noch nicht freigeschaltet",
-      "text": "Die Selbstständigkeit ist für dieses Konto oder dieses Jahr nicht freigeschaltet. Gib im Interview „Selbstständig“ oder „Beides“ an."
+      "text": "Die Selbstständigkeit ist für dieses Konto oder dieses Jahr nicht freigeschaltet. Gib im Interview „Selbstständig“ oder „Angestellt und selbstständig“ an."
     },
     "ladefehler": {
       "titel": "Das hat nicht geladen",

@@ -119,8 +119,15 @@ export async function run(ctx) {
     if (await page.getByText(name(PAGE_SIZE), { exact: true }).count()) fail('Row C3: the second page should not be there before „Mehr laden“')
     await visible(page, 'belege-mehr-laden', 'Row C3')
     await page.locator(tid('belege-mehr-laden')).click()
-    await page.getByText(name(PAGE_SIZE + SECOND_PAGE - 1), { exact: true }).first().waitFor({ state: 'visible', timeout: 15_000 }).catch(() => fail('Row C3: „Mehr laden“ should append the second page'))
     await page.locator(tid('belege-mehr-laden')).waitFor({ state: 'detached', timeout: 10_000 }).catch(() => fail('Row C3: after the last page „Mehr laden“ should be gone'))
+    // FlatList mounts cards near the viewport. Follow the appended rows as their heights become known.
+    const list = page.locator(tid('screen-container')).last()
+    const last = page.getByText(name(PAGE_SIZE + SECOND_PAGE - 1), { exact: true }).first()
+    for (let attempt = 0; attempt < 15 && !(await last.isVisible()); attempt++) {
+      await list.evaluate(element => { element.scrollTop = element.scrollHeight })
+      await last.waitFor({ state: 'visible', timeout: 500 }).catch(() => {})
+    }
+    await last.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => fail('Row C3: „Mehr laden“ should append the second page'))
     if (secondPageServed === 0) fail('Row C3: the second page should be asked for with the cursor')
     console.log(`[${TAG}] ✅ Row C — the Belege inbox loads its next page with „Mehr laden“`)
 

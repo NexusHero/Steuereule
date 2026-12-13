@@ -1,6 +1,6 @@
 // The Belege inbox in pages (keyset cursor) with the counts the screen used to compute over the whole
 // list: total, open, per folder and the one-tap proposals. In-memory fakes, no database.
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuditService } from '../src/audit/audit.service.js'
 import { InvalidInputError } from '../src/common/domain-error.js'
 import { ReceiptService } from '../src/receipt/receipt.service.js'
@@ -82,6 +82,17 @@ describe('ReceiptService.listPage', () => {
     expect(page.counts.unassigned).toBe(2)
   })
 
+  it('refreshes the inbox counts after assigning a proposal between pages', async () => {
+    const earlier = await upload('a.pdf', { zahlungsdatum: '2025-03-01' })
+    await upload('b.pdf')
+    const first = await service.listPage(USER, { limit: 1 })
+    expect(first.counts.proposals).toHaveLength(1)
+    await service.setAssignment(USER, earlier.id, { taxYear: 2025, proposalDismissed: false })
+    const next = await service.listPage(USER, { limit: 1, cursor: first.nextCursor! })
+    expect(next.items[0]?.assignment).toEqual({ kind: 'zugeordnet', taxYear: 2025 })
+    expect(next.counts.proposals).toEqual([])
+  })
+
   it('answers an empty inbox with zero counts', async () => {
     const page = await service.listPage(USER, { limit: 10 })
     expect(page).toEqual({ items: [], nextCursor: null, counts: { total: 0, open: 0, unassigned: 0, folders: { einkuenfte: 0, vorsorge: 0, bescheide: 0, weitere: 0 }, proposals: [] } })
@@ -90,4 +101,43 @@ describe('ReceiptService.listPage', () => {
   it('refuses a cursor it did not hand out', async () => {
     await expect(service.listPage(USER, { limit: 2, cursor: 'not-a-cursor' })).rejects.toBeInstanceOf(InvalidInputError)
   })
+})
+
+it.each([[30, 0], [300, 1], [5000, 1]])('bounds metadata reads for %i receipts to %i', async (size, expectedReads) => {
+  const repository = new FakeReceiptRepository()
+  const storage = new InMemoryStorageAdapter()
+  const service = new ReceiptService(repository, new AuditService(new FakeAuditRepository()), storage, new FakeMalwareScanner())
+  for (let i = 0; i < size; i++) await repository.create(USER, { fileName: String(i) })
+  const facts = vi.spyOn(repository, 'listFactsForUser')
+  const keys = vi.spyOn(storage, 'listContentKeys')
+  const seen = new Set<string>()
+  let cursor: string | null = null
+  do {
+    const page = await service.listPage(USER, { limit: 30, cursor: cursor ?? undefined })
+    expect(page.counts.total).toBe(size)
+    for (const item of page.items) seen.add(item.id)
+    cursor = page.nextCursor
+  } while (cursor)
+  expect(seen.size).toBe(size)
+  expect(facts).toHaveBeenCalledTimes(expectedReads)
+  expect(keys).toHaveBeenCalledTimes(1)
+}, 30000)
+
+it('rebuilds the index after expiry and on a fresh page', async () => {
+  const repository = new FakeReceiptRepository()
+  const service = new ReceiptService(repository, new AuditService(new FakeAuditRepository()), new InMemoryStorageAdapter(), new FakeMalwareScanner())
+  for (const fileName of ['a.pdf', 'b.pdf', 'c.pdf']) await repository.create(USER, { fileName })
+  const facts = vi.spyOn(repository, 'listFactsForUser')
+  vi.useFakeTimers()
+  try {
+    const page = await service.listPage(USER, { limit: 1 })
+    await vi.advanceTimersByTimeAsync(121_000)
+    const next = await service.listPage(USER, { limit: 1, cursor: page.nextCursor! })
+    expect(next.items[0]?.id).not.toBe(page.items[0]?.id)
+    expect(facts).toHaveBeenCalledTimes(2)
+    await service.listPage(USER, { limit: 1 })
+    expect(facts).toHaveBeenCalledTimes(3)
+  } finally {
+    vi.useRealTimers()
+  }
 })

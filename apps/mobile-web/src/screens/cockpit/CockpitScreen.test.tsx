@@ -907,3 +907,18 @@ describe('CockpitScreen — the running year is a prepare mode (K2)', () => {
     expect(screen.queryByTestId('cockpit-laufendes-jahr')).toBeNull()
   })
 })
+
+it('puts a filed year’s status before the estimate', async () => {
+  const year = 2025
+  server.use(
+    http.get(`*/v1/steuerjahre/${year}/steuerschaetzung`, () => HttpResponse.json({ kind: 'offen', missing: [] })),
+    http.get(`*/v1/steuerjahre/${year}/cockpit`, () => HttpResponse.json({
+      ...LOADED_SUMMARY, taxYear: year, submission: { status: 'eingereicht', submittedOn: '2026-03-10', withdrawable: true },
+    })),
+    http.get(`*/v1/steuerjahre/${year}/interview`, () => HttpResponse.json({ answers: { job: 'Angestellt' }, nextStep: { kind: 'done' }, openItems: 0 })),
+  )
+  renderWithQuery(<CockpitScreen taxYear={year} isSignedIn onOpenInterview={() => {}} onOpenPrintout={() => {}} />)
+  const marker = await screen.findByTestId('cockpit-abgabe-marke-stand')
+  const amount = await screen.findByTestId('cockpit-einkommen')
+  expect(marker.compareDocumentPosition(amount) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})

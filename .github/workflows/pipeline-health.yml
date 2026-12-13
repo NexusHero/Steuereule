@@ -35,6 +35,14 @@ jobs:
           node-version: 26
           # No install in this job: the script is plain Node (see quality.yml docs-consistency for the same opt-out).
           package-manager-cache: false
+      - name: Prepare review tasks without evidence references
+        run: node scripts/ci/security-operations.mjs --actions > security-review.json
+      - name: Archive pending reviews
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-review
+          path: security-review.json
+          retention-days: 7
       - name: Review operational evidence
         run: |
           node scripts/ci/security-operations.mjs >> "$GITHUB_STEP_SUMMARY"

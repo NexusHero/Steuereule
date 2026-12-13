@@ -1368,6 +1368,11 @@
       "codeUnbekannt": "We do not know this code. Check the spelling.",
       "einladungErstellen": "Create an invitation code for your partner"
     },
+    "autosave": "Automatically save my details in this form",
+    "saving": "Saving…",
+    "waiting": "Changes will be saved shortly.",
+    "paused": "Autosave paused. Please check {{field}}.",
+    "newerDraft": "Your latest changes are still unsaved.",
     "ungespeichertZurueck": "Your changes are not saved yet. Tap “Save” – or go back again to discard them.",
     "vollstaendig": "Everything there for the printout.",
     "saveError": {
@@ -1613,11 +1618,11 @@
       "titleBefore": "Where did your ",
       "titleMark": "money",
       "titleAfter": " come from in {{taxYear}}?",
-      "help": "If several: the main source.",
+      "help": "Choose the option that fits. You can add other income later.",
       "options": {
         "angestellt": "Employed",
         "selbststaendig": "Self-employed",
-        "beides": "Both",
+        "beides": "Employed and self-employed",
         "rente": "Pension"
       }
     },
@@ -1721,7 +1726,7 @@
     "gewerbe": {
       "heading": "We don't calculate self-employment yet.",
       "body1": "Self-employed returns need EÜR, Anlage G/S and VAT. This part of SteuerEule can’t do that yet.",
-      "body2": "What works today: preparing. For \"Both\" we collect your employee part completely — filing only happens once your business return is in too. A tax return is indivisible.",
+      "body2": "What works today: preparing. For “Employed and self-employed” we collect your employee part completely — filing only happens once your business return is in too. A tax return is indivisible.",
       "prepareEmployeePart": "Prepare the employee part — filing waits for the business return"
     },
     "chOnly": {
@@ -2514,6 +2519,7 @@
     "ausdruckOffenListe_other": "{{count}} details are still missing for the printout: {{liste}}."
   },
   "cockpit": {
+    "filedDetails": "Review personal details for future returns",
     "appbarTitle": "Tax year",
     "loading": "Loading your Cockpit …",
     "bereicheFehler": "Some areas could not be loaded just now. Their state is unknown, not open.",
@@ -2950,6 +2956,7 @@
       "zahlungsdatum": "Payment date"
     },
     "ordner": {
+      "empty": "No receipts in this folder.",
       "alle": "All folders",
       "einkuenfte": "Income & wages",
       "vorsorge": "Pension & health",
@@ -2957,6 +2964,9 @@
       "weitere": "Other expenses"
     },
     "sammel": {
+      "busy": "Assigning…",
+      "retry": "Retry ({{count}})",
+      "result": "Assigned {{done}} of {{total}}.",
       "text_one": "{{count}} proposal only needs your yes.",
       "text_other": "{{count}} proposals only need your yes.",
       "cta_one": "Assign {{count}} proposal",
@@ -4818,7 +4828,7 @@
     "titel": "Self-employed {{year}}",
     "gesperrt": {
       "titel": "Not unlocked yet",
-      "text": "Self-employment is not unlocked for this account or year. Answer „Self-employed“ or „Both“ in the interview."
+      "text": "Self-employment is not unlocked for this account or year. Answer „Self-employed“ or “Employed and self-employed” in the interview."
     },
     "ladefehler": {
       "titel": "That did not load",

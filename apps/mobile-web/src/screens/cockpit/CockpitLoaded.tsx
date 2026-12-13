@@ -37,6 +37,11 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
   // UX review H1: as soon as there is a range, the refund is the headline and the income the detail.
   const refundFirst = estimate?.kind === 'spanne'
 
+  const filed = summary.submission != null
+  const marker = props.isSignedIn && onOpenPrintout && !isRunningTaxYear(year)
+    ? <SubmissionMarker key={year} year={year} submission={summary.submission ?? null} />
+    : null
+
   const income = (
     <>
       {refundFirst && status.kind !== 'gated' ? null : <Text style={styles.heroLabel}>{tr('cockpit.hero.label')}</Text>}
@@ -55,13 +60,14 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
       testID="screen-container"
     >
       <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
+      {filed ? marker : null}
       <YearNotices year={year} answers={deadlineAnswers} facts={deadlineFacts} />
       <EuleBannerNotice />
       <View style={styles.hero}>
         {/* What is still missing stands level with the figure it belongs to. */}
         <View style={styles.heroTop}>
           <View style={styles.heroTopFigure}>{refundFirst ? <RefundHeadline year={year} estimate={estimate} /> : income}</View>
-          {props.masterData ? <MasterDataBadge masterData={props.masterData} /> : null}
+          {!filed && props.masterData ? <MasterDataBadge masterData={props.masterData} /> : null}
         </View>
         {refundFirst ? (
           <>
@@ -81,6 +87,11 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
           }}
         />
       </View>
+      {filed && props.masterData ? (
+        <Button variant="ghost" onPress={props.masterData.onPress} testID="cockpit-stammdaten">
+          {tr('cockpit.filedDetails')}
+        </Button>
+      ) : null}
       <ProgressLine progress={progress} />
       {next ? (
         <Button onPress={next.onPress} style={styles.cta} testID="cockpit-weiter">
@@ -113,7 +124,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
         kinderTestID="cockpit-kinder"
       />
       {/* After printing: the year is marked as filed, so the Verlauf shows it waiting for its Bescheid (ADR-0098). */}
-      {props.isSignedIn && onOpenPrintout && !isRunningTaxYear(year) ? <SubmissionMarker year={year} submission={summary.submission ?? null} /> : null}
+      {!filed ? marker : null}
     </ScrollView>
   )
 }

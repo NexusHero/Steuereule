@@ -34,7 +34,7 @@ describe('the self-employment switch in the interview', () => {
   it('walks on from „Selbstständig“ to the next question when the switch is on', async () => {
     server.use(http.get(`*/v1/steuerjahre/${YEAR}/cockpit`, () => HttpResponse.json(summary(true))), http.get('*/v1/capabilities', () => HttpResponse.json({ selbststaendig: true })))
     mount(<InterviewScreen taxYear={YEAR} onDone={() => {}} />)
-    await screen.findByText('Bei mehreren: die Hauptquelle.')
+    await screen.findByText('Wähle die passende Tätigkeit. Weitere Einnahmen kannst du später ergänzen.')
     fireEvent.click(screen.getByText('Selbstständig'))
     await screen.findByText('Für Grenzgänger in die Schweiz gelten eigene Regeln.')
     expect(screen.queryByText('Selbstständigkeit rechnen wir noch nicht.')).toBeNull()
@@ -43,8 +43,8 @@ describe('the self-employment switch in the interview', () => {
   it('„Beides“ leads on into the employee part without the gate when the switch is on', async () => {
     server.use(http.get(`*/v1/steuerjahre/${YEAR}/cockpit`, () => HttpResponse.json(summary(true))), http.get('*/v1/capabilities', () => HttpResponse.json({ selbststaendig: true })))
     mount(<InterviewScreen taxYear={YEAR} onDone={() => {}} />)
-    await screen.findByText('Bei mehreren: die Hauptquelle.')
-    fireEvent.click(screen.getByText('Beides'))
+    await screen.findByText('Wähle die passende Tätigkeit. Weitere Einnahmen kannst du später ergänzen.')
+    fireEvent.click(screen.getByText('Angestellt und selbstständig'))
     await screen.findByText('Für Grenzgänger in die Schweiz gelten eigene Regeln.')
     expect(screen.queryByText('Angestellten-Teil vorbereiten — Abgabe erst mit Gewerbe')).toBeNull()
   })
@@ -52,7 +52,7 @@ describe('the self-employment switch in the interview', () => {
   it('still stops at the gate when the switch is off', async () => {
     server.use(http.get(`*/v1/steuerjahre/${YEAR}/cockpit`, () => HttpResponse.json(summary(false))), http.get('*/v1/capabilities', () => HttpResponse.json({ selbststaendig: false })))
     mount(<InterviewScreen taxYear={YEAR} onDone={() => {}} />)
-    await screen.findByText('Bei mehreren: die Hauptquelle.')
+    await screen.findByText('Wähle die passende Tätigkeit. Weitere Einnahmen kannst du später ergänzen.')
     fireEvent.click(screen.getByText('Selbstständig'))
     expect(await screen.findByText('Selbstständigkeit rechnen wir noch nicht.')).toBeTruthy()
   })

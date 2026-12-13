@@ -29,7 +29,7 @@ export interface DestructiveAction {
 
 export const DESTRUCTIVE_ACTIONS = {
   // WEB-37 / NM-03
-  singleAssessment: { tone: 'destructive', screen: 'src/screens/master-data/MasterDataScreen.tsx', trigger: 'kopplung-einzel', mutations: [] },
+  singleAssessment: { tone: 'destructive', screen: 'src/screens/master-data/TaxYearLinkSection.tsx', trigger: 'kopplung-einzel', mutations: [] },
   endPartnerLink: { tone: 'destructive', screen: 'src/screens/master-data/PartnerLinkStatus.tsx', trigger: 'kopplung-beenden', mutations: ['useHouseholdControllerEndPartner'] },
   householdLeave: { tone: 'destructive', screen: 'src/screens/children/HouseholdChildrenSection.tsx', trigger: 'haushalt-nicht-mehr-dabei-', mutations: ['useHouseholdControllerLeave'] },
   householdDelete: { tone: 'destructive', screen: 'src/screens/children/HouseholdChildrenSection.tsx', trigger: 'haushalt-loeschen-', mutations: ['useHouseholdControllerDelete'] },

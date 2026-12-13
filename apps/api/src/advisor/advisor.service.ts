@@ -49,11 +49,10 @@ export class AdvisorService {
   async getSession(userId: string, taxYear: number, conversationId?: string): Promise<AdvisorSessionResponseDto> {
     const conversation = await this.conversations.conversationFor(userId, taxYear, conversationId)
     // One round of independent reads (OPS-4): under load every sequential await waits its turn again.
-    const [setting, cardsRes, history, conversations, notes, allConversations, answeringIds, knownNames, situation] = await Promise.all([
+    const [setting, cardsRes, history, notes, allConversations, answeringIds, knownNames, situation] = await Promise.all([
       this.owlModeService.getSetting(userId),
       this.owlModeService.getCards(userId, taxYear),
       this.advisorRepo.listForConversation(conversation.id, userId),
-      this.advisorRepo.listConversations(userId, taxYear),
       this.advisorRepo.listNotes(userId, taxYear),
       this.advisorRepo.listAllConversations(userId),
       this.advisorRepo.answeringConversationIds(userId, new Date(Date.now() - ANSWERING_WINDOW_MS)),
@@ -65,6 +64,7 @@ export class AdvisorService {
         resource: 'berater_sitzung',
       }),
     ])
+    const conversations = allConversations.filter((item) => item.taxYear === taxYear)
     const answering = new Set(answeringIds)
     const openCount = cardsRes.cards.length
     const greeting =

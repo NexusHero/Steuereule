@@ -680,3 +680,98 @@ describe('StammdatenScreen small helpers (#452 slice 5)', () => {
     expect(screen.queryByTestId('stammdaten-unternehmen-card')).toBeNull()
   })
 })
+
+it('preserves edits made while saving and sends them on the next save', async () => {
+  let notifyStarted!: () => void
+  const started = new Promise<void>((resolve) => { notifyStarted = resolve })
+  let finish!: () => void
+  const pending = new Promise<void>((resolve) => { finish = resolve })
+  const streets: string[] = []
+  server.use(
+    http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)),
+    http.put('*/v1/stammdaten', async ({ request }) => {
+      const { strasse } = await request.json() as { strasse: string }
+      streets.push(strasse)
+      notifyStarted()
+      await pending
+      return HttpResponse.json({ ...LEER, strasse })
+    }),
+  )
+  renderScreen()
+  const field = await screen.findByTestId('stammdaten-strasse') as HTMLInputElement
+  input('stammdaten-strasse', 'Alt')
+  fireEvent.click(screen.getByTestId('stammdaten-speichern'))
+  await started
+  expect(field.disabled || field.readOnly).toBe(false)
+  input('stammdaten-strasse', 'Neu')
+  expect(field.value).toBe('Neu')
+  finish()
+  await screen.findByText('Weitere Änderungen sind noch nicht gespeichert.')
+  expect(screen.queryByText('Gespeichert.')).toBeNull()
+  expect((screen.getByTestId('stammdaten-strasse') as HTMLInputElement).value).toBe('Neu')
+  fireEvent.click(screen.getByTestId('stammdaten-speichern'))
+  await screen.findByText('Gespeichert.')
+  expect(streets).toEqual(['Alt', 'Neu'])
+})
+
+it('autosaves only after opting in and coalesces rapid edits', async () => {
+  const sent: string[] = []
+  server.use(
+    http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)),
+    http.put('*/v1/stammdaten', async ({ request }) => {
+      const { strasse } = await request.json() as { strasse: string }
+      sent.push(strasse)
+      return HttpResponse.json({ ...LEER, strasse })
+    }),
+  )
+  renderScreen()
+  const toggle = await screen.findByTestId('stammdaten-autosave')
+  input('stammdaten-strasse', 'H')
+  expect(sent).toEqual([])
+  fireEvent.click(toggle)
+  input('stammdaten-strasse', 'Haupt')
+  input('stammdaten-strasse', 'Hauptweg')
+  await screen.findByText('Gespeichert.', {}, { timeout: 3500 })
+  expect(sent).toEqual(['Hauptweg'])
+})
+
+it('retains the draft after an offline autosave and allows a manual retry', async () => {
+  const writes: string[] = []
+  server.use(
+    http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)),
+    http.put('*/v1/stammdaten', async ({ request }) => {
+      const { strasse } = await request.json() as { strasse: string }
+      writes.push(strasse)
+      return writes.length === 1 ? HttpResponse.error() : HttpResponse.json({ ...LEER, strasse })
+    }),
+  )
+  renderScreen()
+  fireEvent.click(await screen.findByTestId('stammdaten-autosave'))
+  input('stammdaten-strasse', 'Parkweg')
+  await screen.findByText('Speichern hat nicht geklappt. Prüf die Verbindung.', {}, { timeout: 3500 })
+  expect(screen.queryByText('Gespeichert.')).toBeNull()
+  fireEvent.click(screen.getByTestId('stammdaten-speichern'))
+  await screen.findByText('Gespeichert.')
+  expect(writes).toEqual(['Parkweg', 'Parkweg'])
+})
+
+it('pauses autosave for an incomplete IBAN, names the field, then resumes after correction', async () => {
+  let writes = 0
+  server.use(
+    http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)),
+    http.put('*/v1/stammdaten', () => {
+      writes++
+      return HttpResponse.json(LEER)
+    }),
+  )
+  renderScreen()
+  fireEvent.click(await screen.findByTestId('stammdaten-autosave'))
+  input('stammdaten-iban', 'DE89')
+  const paused = screen.getByText('Automatisches Speichern pausiert. Prüfe das Feld „IBAN für die Erstattung“.')
+  expect(paused).toBeTruthy()
+  await new Promise(resolve => setTimeout(resolve, 1400))
+  expect(writes).toBe(0)
+  input('stammdaten-iban', 'DE89370400440532013000')
+  await screen.findByText('Gespeichert.', {}, { timeout: 3500 })
+  expect(writes).toBe(1)
+})

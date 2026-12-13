@@ -396,6 +396,8 @@ jobs:
         run: pnpm --filter @steuereule/api build
       - name: Export the web bundle (offline/static web build, EXPO_PUBLIC_* baked in)
         run: pnpm --filter @steuereule/mobile-web exec expo export --platform web
+      - name: Check compressed initial JavaScript
+        run: node scripts/ci/engineering.mjs bundle
       # One tarball, not two paths: upload-artifact roots a multi-path artifact at the paths' common ancestor,
       # which would move apps/api/dist and apps/mobile-web/dist.
       - name: Pack the build

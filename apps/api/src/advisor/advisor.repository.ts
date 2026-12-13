@@ -110,12 +110,13 @@ export interface AdvisorSituationRecord {
 }
 
 /** The drafts of one message that carry a Beleg id. */
-export function receiptDraftsOf(taxYear: number, meta: AdvisorMessageMeta | null): ReceiptDraftRecord[] {
+export function receiptDraftsOf(taxYear: number, meta: AdvisorMessageMeta | null, messageId: string): ReceiptDraftRecord[] {
   const actions: AdvisorActionProposal[] = [...(meta?.action ? [meta.action] : []), ...(meta?.actions ?? [])]
   return actions.flatMap((action) =>
     action.receiptId
       ? [
           {
+            messageId,
             receiptId: action.receiptId,
             taxYear,
             actionId: action.actionId,
@@ -137,7 +138,7 @@ export interface AdvisorRepository {
    * The drafts of every tax year that came from a Beleg (ADR-0097): read from the drafts' metadata only,
    * never from the message text, oldest first.
    */
-  listReceiptDrafts(userId: string): Promise<ReceiptDraftRecord[]>
+  listReceiptDrafts(userId: string, messageIds?: readonly string[]): Promise<ReceiptDraftRecord[]>
   /** Every message of the year, across all its conversations: drafts belong to the return. */
   listForUserAndYear(userId: string, taxYear: number): Promise<AdvisorChatMessageRecord[]>
   /** The answers of the year still marked as being written, oldest first: what the orphan check looks at. */
@@ -325,11 +326,11 @@ export class InMemoryAdvisorRepository implements AdvisorRepository {
     return before - this.rows.length
   }
 
-  async listReceiptDrafts(userId: string): Promise<ReceiptDraftRecord[]> {
+  async listReceiptDrafts(userId: string, messageIds?: readonly string[]): Promise<ReceiptDraftRecord[]> {
     return this.rows
-      .filter((r) => r.userId === userId && r.role === 'assistant')
+      .filter((r) => r.userId === userId && r.role === 'assistant' && (!messageIds || messageIds.includes(r.id)))
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-      .flatMap((r) => receiptDraftsOf(r.taxYear, r.meta))
+      .flatMap((r) => receiptDraftsOf(r.taxYear, r.meta, r.id))
   }
 
   async listForUserAndYear(userId: string, taxYear: number): Promise<AdvisorChatMessageRecord[]> {
