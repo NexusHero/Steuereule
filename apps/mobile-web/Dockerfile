@@ -72,7 +72,7 @@ RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
   && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 WORKDIR /app
 COPY --from=build --chown=node:node /repo/apps/mobile-web/dist ./dist
-COPY --from=build --chown=node:node /repo/e2e/cross-origin/static-server.mjs ./static-server.mjs
+COPY --from=build --chown=node:node /repo/e2e/cross-origin/static-server.mjs /repo/e2e/cross-origin/security.txt ./
 USER node
 EXPOSE 8080
 # --host 0.0.0.0, not the script's own 127.0.0.1 default — this must accept connections

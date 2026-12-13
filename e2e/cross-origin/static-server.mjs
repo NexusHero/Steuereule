@@ -9,6 +9,8 @@ import { readFile, stat } from 'node:fs/promises'
 import { extname, join, normalize, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
+const securityText = await readFile(new URL('./security.txt', import.meta.url))
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -135,18 +137,6 @@ const APP_SIGN_IN_CALLBACK_PAGE = `<!doctype html>
  */
 export function startStaticServer(rootDir, port, host = '127.0.0.1', options = {}) {
   const baseHeaders = securityHeaders(originOf(options.apiOrigin))
-  const email = options.securityEmail
-  if (email && !/^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) {
-    throw new Error('Invalid public SECURITY_EMAIL')
-  }
-  const securityText = [
-    'Contact: https://github.com/NexusHero/Steuereule/security/advisories/new',
-    ...(email ? ['Contact: mailto:' + email] : []),
-    'Expires: 2027-11-30T00:00:00Z',
-    'Preferred-Languages: de, en',
-    'Policy: https://github.com/NexusHero/Steuereule/security/policy',
-    '',
-  ].join('\n')
   const fileCache = new Map()
   const association = appAssociation(options.appLinks)
   const associationFiles = new Map(
@@ -301,7 +291,7 @@ if (isMain) {
     androidFingerprints: process.env.APP_LINKS_ANDROID_FINGERPRINTS,
   }
 
-  startStaticServer(root, port, host, { apiOrigin, appLinks, securityEmail: process.env.SECURITY_EMAIL })
+  startStaticServer(root, port, host, { apiOrigin, appLinks })
     .then(() => {
       console.log(`[static-server] serving ${root} at http://${host}:${port}${apiOrigin ? ` (CSP for API ${originOf(apiOrigin)})` : ' (no CSP: API origin unknown)'}`)
     })

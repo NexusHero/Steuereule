@@ -1,0 +1,5 @@
+Contact: https://github.com/NexusHero/Steuereule/security/advisories/new
+Contact: mailto:suhay.sevinc@gmail.com
+Expires: 2027-11-30T00:00:00Z
+Preferred-Languages: de, en
+Policy: https://github.com/NexusHero/Steuereule/security/policy

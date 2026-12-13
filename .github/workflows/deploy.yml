@@ -78,7 +78,7 @@ jobs:
             APP_DOMAIN EMAIL_FROM TRUSTED_PROXIES EXPO_PUBLIC_BETREIBER_NAME EXPO_PUBLIC_BETREIBER_ANSCHRIFT
             EXPO_PUBLIC_BETREIBER_EMAIL EXPO_PUBLIC_BETREIBER_VERTRETEN EXPO_PUBLIC_BETREIBER_USTID
             GCP_VPC_EGRESS GCP_RUN_INGRESS GCP_REMINDER_SCHEDULER_SA GCP_RECEIPT_BUCKET
-            APP_LINKS_APPLE_TEAM_ID APP_LINKS_ANDROID_FINGERPRINTS SECURITY_EMAIL
+            APP_LINKS_APPLE_TEAM_ID APP_LINKS_ANDROID_FINGERPRINTS
         run: |
           names=""
           for name in $DEPLOY_VARIABLES; do
@@ -379,7 +379,6 @@ jobs:
       TRUSTED_PROXIES: ${{ vars.TRUSTED_PROXIES }}
       # The native app's identity for its App Links / Universal Links (ADR-0122), served by the web host under
       # /.well-known. Optional: without them no app opens the sign-in callback (scripts/setup/app-stores-wizard.sh).
-      SECURITY_EMAIL: ${{ vars.SECURITY_EMAIL || 'suhay.sevinc@gmail.com' }}
       APP_LINKS_APPLE_TEAM_ID: ${{ vars.APP_LINKS_APPLE_TEAM_ID }}
       APP_LINKS_ANDROID_FINGERPRINTS: ${{ vars.APP_LINKS_ANDROID_FINGERPRINTS }}
       SQL_INSTANCE: ${{ vars.GCP_SQL_INSTANCE }}
@@ -521,7 +520,7 @@ jobs:
             --cpu 1 --memory 512Mi \
             --min-instances 0 --max-instances 10 --concurrency 160 \
             --ingress "$RUN_INGRESS" \
-            --update-env-vars "^|^SECURITY_EMAIL=$SECURITY_EMAIL|APP_LINKS_APPLE_TEAM_ID=$APP_LINKS_APPLE_TEAM_ID|APP_LINKS_ANDROID_FINGERPRINTS=$APP_LINKS_ANDROID_FINGERPRINTS" \
+            --update-env-vars "^|^APP_LINKS_APPLE_TEAM_ID=$APP_LINKS_APPLE_TEAM_ID|APP_LINKS_ANDROID_FINGERPRINTS=$APP_LINKS_ANDROID_FINGERPRINTS" \
             --allow-unauthenticated
 
       - name: Deploy website
@@ -529,7 +528,6 @@ jobs:
           gcloud run deploy steuereule-website \
             --image "$WEBSITE_IMAGE" --region "$REGION" \
             --service-account "$WEB_SA" \
-            --update-env-vars "SECURITY_EMAIL=$SECURITY_EMAIL" \
             --cpu 1 --memory 256Mi \
             --min-instances 0 --max-instances 3 --concurrency 160 \
             --ingress "$RUN_INGRESS" \

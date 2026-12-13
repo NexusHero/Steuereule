@@ -55,8 +55,8 @@ open (`scripts/ci/cra-catalogue.json`). The report is evidence, not a conformity
 
 Reports also reach the maintainer at **suhay.sevinc@gmail.com**. Send a short description first, without personal
 data, credentials or sensitive attachments. Both web services publish the reporting channels at
-`/.well-known/security.txt`. Review the mailbox and renew the expiry in `e2e/cross-origin/static-server.mjs`
-before 2027-11-30. An environment-specific public `SECURITY_EMAIL` overrides the deployment default.
+`/.well-known/security.txt`. Review the mailbox and renew the expiry in `e2e/cross-origin/security.txt`
+before 2027-11-30. Both images ship this file. The deployment checks both responses against the release copy.
 
 Run `node scripts/ci/security-operations.mjs` locally or open the Quality or weekly Pipeline health job summary.
 The dashboard covers 22 operational measures, separate from the CRA catalogue. Use
