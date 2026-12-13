@@ -113,6 +113,38 @@ describe('AssessmentScreen figures', () => {
     expect(einnahmen).toHaveLength(0)
   })
 
+  it('offers the refund as the credited taxes less the assessed tax, a back payment when negative', async () => {
+    const recorded = (anrechnung: number, festgesetzt: number) =>
+      base({
+        fields: [
+          { id: 'einnahmen', kind: 'offen' },
+          { id: 'vorsorgeaufwand', kind: 'offen' },
+          { id: 'anrechnung', kind: 'erfasst', value: anrechnung },
+          { id: 'festgesetzteSteuer', kind: 'erfasst', value: festgesetzt },
+          { id: 'erstattung', kind: 'offen' },
+        ],
+      })
+    serve(recorded(9200, 8400))
+    const erstattung = capture('feld/erstattung')
+    const { unmount } = renderScreen()
+    const take = await screen.findByTestId('bescheid-erstattung-uebernehmen')
+    expect(take.textContent).toContain('Erstattung')
+    fireEvent.click(take)
+    await waitFor(() => expect(erstattung).toEqual([{ kind: 'erfasst', value: 800 }]))
+    unmount()
+
+    serve(recorded(8000, 8400))
+    renderScreen()
+    expect((await screen.findByTestId('bescheid-erstattung-uebernehmen')).textContent).toContain('Nachzahlung')
+  })
+
+  it('offers no refund while the credited or the assessed tax is missing', async () => {
+    serve(base())
+    renderScreen()
+    await screen.findByTestId('bescheid-feld-erstattung')
+    expect(screen.queryByTestId('bescheid-erstattung-vorschlag')).toBeNull()
+  })
+
   it('does not resend a figure that is already recorded with the same value', async () => {
     const data = base()
     data.fields[0] = { id: 'einnahmen', kind: 'erfasst', value: 100 }

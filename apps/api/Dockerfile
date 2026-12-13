@@ -15,6 +15,9 @@ FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c
 RUN npm install -g --ignore-scripts corepack@0.36.0 && corepack enable
 # openssl must be installed BEFORE `prisma generate`: Prisma picks the query-engine binary target from the
 # openssl it finds, and a generate without it picks debian-openssl-1.1.x while the runtime finds 3.0.x.
+# Debian's package versions are not pinned: the base image is pinned by digest, and a pinned version fails the
+# build as soon as bookworm-security publishes the next fix, which is the fix the container scan asks for.
+# hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /repo
 
@@ -67,12 +70,14 @@ RUN pnpm rebuild @prisma/engines @prisma/client prisma esbuild \
 # better-auth and others name vitest and typescript as optional peers, and pnpm resolves those to the
 # workspace's dev dependencies, so a `--prod` install still brings the test runner, its bundler and the
 # compiler. Nothing imports them at runtime (the import check below proves the app loads without them).
-RUN cd node_modules/.pnpm \
-  && rm -rf vitest@* @vitest+* vite@* vite-node@* tinypool@* typescript@* @typescript+* esbuild@0.21.* @esbuild+*@0.21.*
+WORKDIR /repo/node_modules/.pnpm
+RUN rm -rf vitest@* @vitest+* vite@* vite-node@* tinypool@* typescript@* @typescript+* esbuild@0.21.* @esbuild+*@0.21.*
 
 # Static check that the production tree has everything the app imports (a devDependency used at runtime
 # fails here, not at the first request). Imports only; nothing connects to a database.
-RUN cd apps/api && node --import tsx --input-type=module -e "await import('@steuereule/core'); await import('@prisma-keystore/client'); await import('@fastify/cors'); await import('./dist/app.module.js'); await import('./src/auth/identity-backfill.prisma.js')"
+WORKDIR /repo/apps/api
+RUN node --import tsx --input-type=module -e "await import('@steuereule/core'); await import('@prisma-keystore/client'); await import('@fastify/cors'); await import('./dist/app.module.js'); await import('./src/auth/identity-backfill.prisma.js')"
+WORKDIR /repo
 
 FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS runtime
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
@@ -84,6 +89,7 @@ COPY --from=prod /repo /repo
 # with plain node. npm and corepack leave the image: nothing here installs packages, and their bundled
 # dependencies were most of what the container scan reported. `apt-get upgrade` first: the base image can
 # lag a Debian security fix, and the container scan blocks on a HIGH as soon as its fix is published.
+# hadolint ignore=DL3008
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends openssl \
   && node apps/api/node_modules/playwright-core/cli.js install chromium --with-deps \
   && rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \

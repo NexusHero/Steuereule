@@ -1,7 +1,7 @@
 import { ScrollView, View, Text, Pressable, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Chip, Feld, Input, inkOnFunke, useTheme, useBreakpoint, type UiTheme, controlLine } from '@steuereule/ui'
-import { ISO_WEEKDAYS, calculateWorkdays, formatEuro, type GermanState } from '@steuereule/core'
+import { ACCOUNT_FEES_FLAT_RATE_EUR, ISO_WEEKDAYS, calculateWorkdays, formatEuro, type GermanState } from '@steuereule/core'
 import { useCommuteControllerGet, useMasterDataControllerRead, type CommuteInputsDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { MaskLessonHint } from '../shared/MaskLessonHint'
@@ -239,7 +239,19 @@ function WorkdaysForm({
         <Input type="text" value={toolsNote} onChange={setToolsNote} placeholder={tr('arbeitstage.weitere.arbeitsmittelArtPlaceholder')} accessibilityLabel={tr('arbeitstage.weitere.arbeitsmittelArt')} testID="werbungskosten-arbeitsmittel-art" onBlur={saveOnLeave} />
       </Feld>
       <Feld label={tr('arbeitstage.weitere.kontofuehrung')} {...unreadableError(unreadable.accountFees, tr('betrag.unlesbar'))}>
-        <Input type="numeric" mono value={accountFees} onChange={setAccountFees} placeholder="16" accessibilityLabel={tr('arbeitstage.weitere.kontofuehrung')} testID="werbungskosten-kontofuehrung" onBlur={saveOnLeave} />
+        <Input type="numeric" mono value={accountFees} onChange={setAccountFees} placeholder={String(ACCOUNT_FEES_FLAT_RATE_EUR)} accessibilityLabel={tr('arbeitstage.weitere.kontofuehrung')} testID="werbungskosten-kontofuehrung" onBlur={saveOnLeave} />
+        {accountFees.trim() === '' ? (
+          <Button
+            variant="leise"
+            onPress={() => {
+              setAccountFees(String(ACCOUNT_FEES_FLAT_RATE_EUR))
+              saveOnLeave()
+            }}
+            testID="werbungskosten-kontofuehrung-pauschale"
+          >
+            {tr('arbeitstage.weitere.kontofuehrungPauschale', { betrag: ACCOUNT_FEES_FLAT_RATE_EUR })}
+          </Button>
+        ) : null}
       </Feld>
       <Feld label={tr('arbeitstage.weitere.verbaende')} {...unreadableError(unreadable.bodies, tr('betrag.unlesbar'))}>
         <Input type="numeric" mono value={bodies} onChange={setBodies} placeholder="0" accessibilityLabel={tr('arbeitstage.weitere.verbaende')} testID="werbungskosten-verbaende" onBlur={saveOnLeave} />

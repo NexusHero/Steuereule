@@ -40,6 +40,9 @@ import { wholeEurosFrom } from '../shared/wholeEuros'
 import { integerFrom } from '../shared/integer'
 import { AnnualRentCalculator, BuildingShareCalculator } from './RentalCalculators'
 
+/** A couple's property held in equal shares, the common case (§ 742 BGB: in doubt equal shares). */
+const HALF_SHARE = '50'
+
 export interface RentalScreenProps {
   readonly onDone?: () => void
   readonly onBack?: () => void
@@ -282,7 +285,7 @@ function PropertyCard({
             ['einheiten', 'vermietung.objekt.einheiten', '1'],
             ['umlagen', 'vermietung.objekt.umlagen', '2400'],
             ['schuldzinsen', 'vermietung.objekt.schuldzinsen', '3100'],
-            ...(paar ? ([['anteilA', 'vermietung.objekt.anteilA', '50']] as const) : []),
+            ...(paar ? ([['anteilA', 'vermietung.objekt.anteilA', HALF_SHARE]] as const) : []),
           ] as const
         ).map(([field, labelKey, example]) => (
           <WholeNumberAttribute
@@ -295,6 +298,11 @@ function PropertyCard({
             onCommit={(value) => onSendAddress?.({ [field]: value })}
           />
         ))}
+        {paar && (property.anteilA ?? '') === '' ? (
+          <Button variant="leise" onPress={() => onSendAddress?.({ anteilA: HALF_SHARE })} testID={`vermietung-${index}-anteilA-haelfte`}>
+            {tr('vermietung.objekt.anteilHaelfte')}
+          </Button>
+        ) : null}
         <Feld label={tr('vermietung.objekt.afaWieVorjahr')}>
           <View style={{ flexDirection: 'row', gap: t.space.s2 }}>
             <Chip

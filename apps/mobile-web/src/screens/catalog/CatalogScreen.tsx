@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ScrollView, View, Text, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -35,6 +35,7 @@ import type { CatalogEntryParam } from '../../navigation/routes'
 import { LoadingState, LoadFailedState } from '../shared/ScreenState'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { GlossaryHint } from '../shared/GlossaryHint'
+import { RiesterIncomeSuggestion } from '../shared/RiesterIncomeSuggestion'
 import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
 import { clearStepAndFollowUps } from '../interview/clearStepAndFollowUps'
 
@@ -320,6 +321,7 @@ function CatalogFlow({
           onAnswer={(value) => answer(step, value)}
           priorYear={taxYear - 1}
           priorValue={PRIOR_YEAR_STEPS.has(step) ? priorAmount(priorAnswers[step]) : null}
+          {...(step === 'riester-einnahmen-vorjahr' ? { suggestion: (take: (value: number) => void) => <RiesterIncomeSuggestion wageYear={taxYear - 1} person={person} onTake={take} /> } : {})}
         />
       )}
     </ScrollView>
@@ -347,6 +349,7 @@ function IntegerFollowUp({
   onAnswer,
   priorYear,
   priorValue = null,
+  suggestion,
 }: {
   readonly step: EntryStepId
   /** A count (km, days): digits only. Otherwise a euro amount, typed the German way („1.200“). */
@@ -355,6 +358,8 @@ function IntegerFollowUp({
   readonly onAnswer: (value: string) => void
   readonly priorYear?: number
   readonly priorValue?: number | null
+  /** A value the app works out from what it holds (ADR-0101 §22), offered above the field; it fills the field when pressed. */
+  readonly suggestion?: (take: (value: number) => void) => ReactNode
 }) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
@@ -394,6 +399,10 @@ function IntegerFollowUp({
           {tr('vorjahr.betrag', { year: priorYear, amount: formatEuro(priorValue) })}
         </Button>
       ) : null}
+      {suggestion?.((value) => {
+        setText(String(value))
+        setTakenOver(false)
+      }) ?? null}
       {takenOver && priorYear !== undefined ? (
         <Text style={styles.hint} accessibilityLiveRegion="polite" testID={`wie-vorjahr-markiert-${step}`}>
           {tr('vorjahr.markiert', { year: priorYear })}

@@ -234,6 +234,18 @@ describe('ArbeitstageScreen', () => {
     expect(bodies.at(-1)).toMatchObject({ workEquipmentEur: 110, workEquipmentNote: 'Berufskleidung', accountFeesEur: 16, professionalBodiesEur: null })
   })
 
+  it('takes the 16 € account fee flat rate with one press instead of typing it', async () => {
+    const bodies = recordCommutePuts()
+    const onDone = vi.fn()
+    renderWorkdays(onDone, 2025)
+    fireEvent.click(await screen.findByTestId('werbungskosten-kontofuehrung-pauschale'))
+    expect((screen.getByTestId('werbungskosten-kontofuehrung') as HTMLInputElement).value).toBe('16')
+    expect(screen.queryByTestId('werbungskosten-kontofuehrung-pauschale')).toBeNull()
+    fireEvent.click(screen.getByText('Weiter'))
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    expect(bodies.at(-1)).toMatchObject({ accountFeesEur: 16 })
+  })
+
   it('saves a change of job during the year as a second way with its dates (ADR-0079)', async () => {
     const bodies = recordCommutePuts()
     const onDone = vi.fn()

@@ -7,6 +7,7 @@ import { QUESTIONS, formatEuro, type Answers, type EntryStepId } from '@steuereu
 import { APP_NS } from '../../i18n/resources'
 import { GlossaryHint } from '../shared/GlossaryHint'
 import { wholeEurosFrom } from '../shared/wholeEuros'
+import { RiesterIncomeSuggestion } from '../shared/RiesterIncomeSuggestion'
 import { MaskLessonHint } from '../shared/MaskLessonHint'
 
 export interface FieldCopy {
@@ -70,6 +71,9 @@ export function StromFields({ steps, draft, onChange, copy, idPrefix, prior, mis
             ) : (
               <AmountField id={id} value={draft[id]} onChange={(v) => onChange(id, v)} label={copy.question(id)} idPrefix={idPrefix} prior={prior} />
             )}
+            {id === 'riester-einnahmen-vorjahr' && taxYear !== undefined && draft[id] === undefined ? (
+              <RiesterIncomeSuggestion wageYear={taxYear - 1} person="A" onTake={(value) => onChange(id, String(value))} />
+            ) : null}
             {taxYear !== undefined && decl.form.kind !== 'enum' ? <MaskLessonHint taxYear={taxYear} screen="interview" field={id} /> : null}
             {isMissing ? (
               <Text style={styles.missing} accessibilityLiveRegion="polite" testID={`strom-fehlt-${id}`}>
