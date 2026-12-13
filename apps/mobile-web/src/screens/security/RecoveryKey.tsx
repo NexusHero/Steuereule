@@ -140,7 +140,7 @@ export function RecoveryKey({ userId, provider, onRetired }: { userId: string; p
         <>
           {!expiry && !migrate ? (
             <Feld label={tr('sicherheit.key.legacy')}>
-              <Input type="password" autoComplete="off" value={previous} onChange={setPrevious} placeholder="xxxx-xxxx-…" />
+              <Input type="password" autoComplete="off" value={previous} onChange={setPrevious} placeholder={tr('sicherheit.key.legacyPlaceholder')} />
             </Feld>
           ) : null}
           <Button variant="ghost" disabled={busy || (!migrate && !expiry && !previous)} onPress={() => void prepare()}>{tr(migrate ? 'sicherheit.key.switch' : 'sicherheit.key.start')}</Button>
@@ -164,7 +164,7 @@ export function RecoveryKey({ userId, provider, onRetired }: { userId: string; p
           </> : (
             <>
               <Feld label={tr('sicherheit.key.block')}>
-                <Input type="text" autoComplete="off" value={block} onChange={setBlock} placeholder="xxxx" />
+                <Input type="text" autoComplete="off" value={block} onChange={setBlock} placeholder={tr('sicherheit.key.blockPlaceholder')} />
               </Feld>
               <Feld label={tr('sicherheit.key.mail')}>
                 <Input type="numeric" autoComplete="one-time-code" value={code} onChange={setCode} placeholder="00000000" />

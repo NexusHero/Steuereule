@@ -564,6 +564,7 @@
     "key": {
       "check": "Verify backup",
       "block": "Last four characters of the saved key",
+      "blockPlaceholder": "xxxx",
       "timeout": "The confirmation window expired. Start again. Your previous sign-in method is unchanged.",
       "warning": "Check recovery with your provider first. After switching, Google and Apple will be permanently disabled for this account, including in the app. Use a passkey in your browser. Other devices will be signed out and assistants disconnected. Recovery requires your mailbox and the new key.",
       "switch": "Prepare to switch",
@@ -580,6 +581,7 @@
       "soon": "Your key expires soon. Renew it now.",
       "expired": "Your key has expired.",
       "legacy": "Previous key for older passkey accounts without an expiry date",
+      "legacyPlaceholder": "xxxx-xxxx-…",
       "start": "Renew key",
       "save": "Store the new key offline. It replaces the old key only after you confirm.",
       "confirm": "I saved it, replace the previous key",
@@ -587,7 +589,6 @@
       "failed": "Could not check the key. Check your details and try again.",
       "uncertain": "Renewal unconfirmed. Keep both keys and check the status again.",
       "done": "New key activated. The previous key is invalid.",
-      "fresh": "Sign in again with your passkey and reopen Security.",
       "retry": "Check again",
       "web": "Open Security in your browser to renew the key."
     },

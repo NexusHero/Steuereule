@@ -564,6 +564,7 @@
     "key": {
       "check": "Sicherung prüfen",
       "block": "Letzter Viererblock des gesicherten Schlüssels",
+      "blockPlaceholder": "xxxx",
       "timeout": "Die Bestätigungszeit ist abgelaufen. Starte den Vorgang erneut. Der bisherige Anmeldeweg bleibt bestehen.",
       "warning": "Prüfe zuerst die Wiederherstellung bei deinem Anbieter. Nach dem Wechsel funktionieren Google und Apple für dieses Konto dauerhaft nicht mehr, auch in der App. Nutze den Browser mit Passkey. Andere Geräte werden abgemeldet und Assistenten getrennt. Zur Wiederherstellung brauchst du dein Postfach und den neuen Schlüssel.",
       "switch": "Wechsel vorbereiten",
@@ -580,6 +581,7 @@
       "soon": "Dein Schlüssel läuft bald ab. Erneuere ihn jetzt.",
       "expired": "Dein Schlüssel ist abgelaufen.",
       "legacy": "Bisheriger Schlüssel für ältere Passkey-Konten ohne angezeigtes Ablaufdatum",
+      "legacyPlaceholder": "xxxx-xxxx-…",
       "start": "Schlüssel erneuern",
       "save": "Speichere den neuen Schlüssel offline. Erst mit deiner Bestätigung ersetzt er den bisherigen.",
       "confirm": "Gespeichert und bisherigen Schlüssel ersetzen",
@@ -587,7 +589,6 @@
       "failed": "Schlüssel konnte nicht geprüft werden. Prüfe deine Angaben und versuche es erneut.",
       "uncertain": "Erneuerung nicht bestätigt. Bewahre beide Schlüssel auf und prüfe den Status erneut.",
       "done": "Neuer Schlüssel aktiviert. Der bisherige ist ungültig.",
-      "fresh": "Melde dich zuerst erneut mit deinem Passkey an und öffne dann Sicherheit.",
       "retry": "Erneut prüfen",
       "web": "Öffne die Sicherheitseinstellungen im Browser, um den Schlüssel zu erneuern."
     },
