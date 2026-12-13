@@ -96,7 +96,9 @@ describe('account lifecycle — real Postgres (P7)', () => {
       expect(await sweepRecoveryReminders(prisma, now, send)).toBe(0)
       const due = new Date(+now + day)
       await expect(sweepRecoveryReminders(prisma, due, async () => { throw new Error('offline') })).rejects.toThrow()
-      await Promise.all([sweepRecoveryReminders(prisma, due, send), sweepRecoveryReminders(prisma, due, send)])
+      expect(await sweepRecoveryReminders(prisma, new Date(+due + 3600000), send)).toBe(0)
+      const retry = new Date(+due + 6 * 3600000)
+      await Promise.all([sweepRecoveryReminders(prisma, retry, send), sweepRecoveryReminders(prisma, retry, send)])
       expect(deliveries).toEqual([id + '@example.com'])
       expect(await sweepRecoveryReminders(prisma, due, send)).toBe(0)
     } finally { await prisma.verification.deleteMany({ where: { identifier } }) }

@@ -77,6 +77,7 @@
       "backupLabel": "Backup code",
       "submit": "Confirm"
     },
+    "providerRetired": "Your account now uses passkeys. Sign in with your passkey.",
     "socialFailed": "Signing in with the provider did not work or was cancelled. Try again or sign in with e-mail and password.",
     "verified": {
       "heading": "E-mail confirmed",
@@ -123,6 +124,7 @@
     "forgot": "Forgot your password?"
   },
   "auth": {
+    "passkeyBrowser": "Your account now uses passkeys. Sign in with your passkey in a browser.",
     "errInvalidCredentials": "Email or password doesn't match.",
     "errTooManyAttempts": "Too many sign-in attempts. Wait a few minutes and try again.",
     "errEmailTaken": "There is already an account for this email.",
@@ -560,13 +562,16 @@
       "confirm": "Disable"
     },
     "key": {
-      "warning": "Check recovery with your provider first. After switching, Google and Apple will no longer work for this account, including in the app. Use a passkey in your browser. Other devices will be signed out and assistants disconnected. Recovery requires your mailbox and the new key.",
+      "check": "Verify backup",
+      "block": "Last four characters of the saved key",
+      "timeout": "The confirmation window expired. Start again. Your previous sign-in method is unchanged.",
+      "warning": "Check recovery with your provider first. After switching, Google and Apple will be permanently disabled for this account, including in the app. Use a passkey in your browser. Other devices will be signed out and assistants disconnected. Recovery requires your mailbox and the new key.",
       "switch": "Prepare to switch",
       "keep": "Save this key offline, separately from your passkey. Your current sign-in stays active until you confirm.",
       "mail": "Eight-digit code from your email",
       "activate": "I saved the key, disable provider sign-in",
       "retired": "Google and Apple sign-in are disabled.",
-      "invalid": "Check the code. If it expired, restart the switch.",
+      "invalid": "Check the code and the final key block. If the code expired, restart the switch.",
       "provider": "Check two-factor sign-in and recovery with your provider. Add and test a passkey before changing devices.",
       "browser": "Open Security in browser",
       "title": "Recovery key",
@@ -580,7 +585,7 @@
       "confirm": "I saved it, replace the previous key",
       "cancel": "Cancel",
       "failed": "Could not check the key. Check your details and try again.",
-      "uncertain": "Renewal unconfirmed. Keep both keys and check the expiry date again.",
+      "uncertain": "Renewal unconfirmed. Keep both keys and check the status again.",
       "done": "New key activated. The previous key is invalid.",
       "fresh": "Sign in again with your passkey and reopen Security.",
       "retry": "Check again",

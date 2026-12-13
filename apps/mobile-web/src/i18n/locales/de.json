@@ -77,6 +77,7 @@
       "backupBody": "Gib einen der Wiederherstellungscodes ein, die du beim Einrichten erhalten hast. Jeder Code gilt nur einmal.",
       "backupLabel": "Wiederherstellungscode"
     },
+    "providerRetired": "Dein Konto nutzt jetzt Passkeys. Melde dich mit deinem Passkey an.",
     "socialFailed": "Die Anmeldung beim Anbieter hat nicht geklappt oder wurde abgebrochen. Versuch es noch einmal oder melde dich mit E-Mail und Passwort an.",
     "verified": {
       "heading": "E-Mail bestätigt",
@@ -123,6 +124,7 @@
     "forgot": "Passwort vergessen?"
   },
   "auth": {
+    "passkeyBrowser": "Dein Konto nutzt jetzt Passkeys. Melde dich mit deinem Passkey im Browser an.",
     "errInvalidCredentials": "E-Mail oder Passwort stimmen nicht.",
     "errTooManyAttempts": "Zu viele Anmeldeversuche. Warte ein paar Minuten und versuch es dann noch mal.",
     "errEmailTaken": "Für diese E-Mail gibt es schon ein Konto.",
@@ -560,13 +562,16 @@
       "confirm": "Deaktivieren"
     },
     "key": {
-      "warning": "Prüfe zuerst die Wiederherstellung bei deinem Anbieter. Nach dem Wechsel funktionieren Google und Apple für dieses Konto auch in der App nicht mehr. Nutze den Browser mit Passkey. Andere Geräte werden abgemeldet und Assistenten getrennt. Zur Wiederherstellung brauchst du dein Postfach und den neuen Schlüssel.",
+      "check": "Sicherung prüfen",
+      "block": "Letzter Viererblock des gesicherten Schlüssels",
+      "timeout": "Die Bestätigungszeit ist abgelaufen. Starte den Vorgang erneut. Der bisherige Anmeldeweg bleibt bestehen.",
+      "warning": "Prüfe zuerst die Wiederherstellung bei deinem Anbieter. Nach dem Wechsel funktionieren Google und Apple für dieses Konto dauerhaft nicht mehr, auch in der App. Nutze den Browser mit Passkey. Andere Geräte werden abgemeldet und Assistenten getrennt. Zur Wiederherstellung brauchst du dein Postfach und den neuen Schlüssel.",
       "switch": "Wechsel vorbereiten",
       "keep": "Speichere diesen Schlüssel offline und getrennt vom Passkey. Bis zur Bestätigung bleibt die bisherige Anmeldung aktiv.",
       "mail": "Achtstelliger Bestätigungscode aus deiner E-Mail",
       "activate": "Schlüssel gesichert und Anbieter-Anmeldung deaktivieren",
       "retired": "Die Anmeldung mit Google oder Apple ist deaktiviert.",
-      "invalid": "Prüfe den Code. Ist er abgelaufen, starte den Wechsel erneut.",
+      "invalid": "Prüfe den Code und den letzten Schlüsselblock. Ist der Code abgelaufen, starte den Wechsel erneut.",
       "provider": "Prüfe die Zwei-Faktor-Anmeldung und die Wiederherstellung bei deinem Anbieter. Richte zusätzlich einen Passkey ein und teste ihn, bevor du das Gerät wechselst.",
       "browser": "Sicherheit im Browser öffnen",
       "title": "Wiederherstellungsschlüssel",
@@ -580,7 +585,7 @@
       "confirm": "Gespeichert und bisherigen Schlüssel ersetzen",
       "cancel": "Abbrechen",
       "failed": "Schlüssel konnte nicht geprüft werden. Prüfe deine Angaben und versuche es erneut.",
-      "uncertain": "Erneuerung nicht bestätigt. Bewahre beide Schlüssel auf und prüfe das Ablaufdatum erneut.",
+      "uncertain": "Erneuerung nicht bestätigt. Bewahre beide Schlüssel auf und prüfe den Status erneut.",
       "done": "Neuer Schlüssel aktiviert. Der bisherige ist ungültig.",
       "fresh": "Melde dich zuerst erneut mit deinem Passkey an und öffne dann Sicherheit.",
       "retry": "Erneut prüfen",

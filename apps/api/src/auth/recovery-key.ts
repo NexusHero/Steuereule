@@ -1,4 +1,5 @@
-import { createHash, randomBytes, randomInt } from 'node:crypto'
+import { RECOVERY_SUBJECT } from './email-content.js'
+import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto'
 import { Logger } from '@nestjs/common'
 import { disconnectAssistants } from './oauth-grant-models.js'
 import { getCurrentAdapter, runWithTransaction } from '@better-auth/core/context'
@@ -17,17 +18,30 @@ const pendingId = (session: string, key: string) => 'enrol-change:' + digest(ses
 const active = (row: { expiresAt: Date } | null | undefined) => row && new Date(row.expiresAt).getTime() > Date.now()
 const invalid = () => new APIError('BAD_REQUEST', { message: 'Bitte starte die Erneuerung erneut.' })
 const keyInput = z.string().max(64).transform(value => value.replace(/[\s-]/g, '').toLowerCase()).pipe(z.string().regex(/^[a-f0-9]{32}$/))
-const owner = z.object({ userId: z.string().min(1), migrate: z.boolean().optional() })
+const owner = z.object({ userId: z.string().min(1), migrate: z.boolean().optional(), expired: z.boolean().optional() })
+const proposal = z.object({ revision: z.string().uuid(), previous: z.string(), mode: z.enum(['provider', 'renew', 'expired']) })
+const expired = () => new APIError('BAD_REQUEST', { code: 'KEY_PROPOSAL_EXPIRED', message: 'Die Bestätigung ist abgelaufen.' })
+export const reminderPrefix = 'enrol-reminder:'
+export const reminderId = (userId: string) => reminderPrefix + userId
+
+async function keyState(db: Store, userId: string) {
+  const user = await db.findUserById(userId) as { providerRetired?: boolean; recoveryRevision?: string; recoveryExpiresAt?: Date } | null
+  if (!user) throw new APIError('UNAUTHORIZED')
+  return { expiresAt: user.recoveryExpiresAt ?? null, revision: user.recoveryRevision ?? null, providerRetired: user.providerRetired === true }
+}
 
 // The index holds only the account-bound identifier. Pre-index keys remain usable until first rotation.
-export async function saveRecoveryKey(db: Store, userId: string, next: string) {
+export async function saveRecoveryKey(db: Store, userId: string, next: string, revision: string = randomUUID()) {
   const expiresAt = new Date()
   expiresAt.setUTCFullYear(expiresAt.getUTCFullYear() + 10)
   const identifier = recoveryId(userId, next)
   await db.consumeVerificationValue(indexId(userId))
   await db.createVerificationValue({ identifier, value: 'saved', expiresAt })
   await db.createVerificationValue({ identifier: indexId(userId), value: identifier, expiresAt })
-  const reminder = 'enrol-reminder:' + userId
+  // A non-secret operation id survives expiry so a lost response and an expired key are distinguishable.
+  await db.updateUser(userId, { recoveryRevision: revision, recoveryExpiresAt: expiresAt })
+  // The sweep resolves the internal owner id to the current verified address. No address or key is copied.
+  const reminder = reminderId(userId)
   await db.consumeVerificationValue(reminder)
   await db.createVerificationValue({ identifier: reminder, value: 'pending', expiresAt })
   return expiresAt
@@ -49,17 +63,19 @@ async function account(ctx: Parameters<typeof getSessionFromCtx>[0], userId: str
   const session = await getSessionFromCtx(ctx)
   if (!session || session.user.id !== userId) throw new APIError('UNAUTHORIZED')
   const db = ctx.context.internalAdapter
+  // The step-up plugin runs first. Even a fresh provider login or password grant does not
+  // replace device verification. Both checks must pass before changing a recovery method.
+  let validUntil = new Date(Date.now() + STEP_UP_WINDOW_MS)
   if (requireProof) {
     const proof = await db.findVerificationValue(proofId(session.session.id))
     if (!proof || !active(proof) || proof.value !== userId) throw new APIError('FORBIDDEN', { code: 'PASSKEY_REQUIRED', message: 'Bitte erneut mit Passkey anmelden.' })
+    validUntil = new Date(proof.expiresAt)
   }
-  return { db, sessionId: session.session.id, email: session.user.email }
+  return { db, validUntil, sessionId: session.session.id, email: session.user.email }
 }
 
 export async function providerRetired(db: Store, userId: string): Promise<boolean> {
-  const user = await db.findUserById(userId)
-  if (!user) throw new APIError('UNAUTHORIZED')
-  return 'providerRetired' in user && user.providerRetired === true
+  return (await keyState(db, userId)).providerRetired
 }
 
 async function requireProviderAccount(db: Store, userId: string) {
@@ -72,67 +88,81 @@ export function recoveryEndpoints(sender: EmailSender, web: string, limit: (acti
   return {
     keyStatus: createAuthEndpoint('/enrol/key/status', { method: 'POST', body: owner }, async ctx => {
       const { db } = await account(ctx, ctx.body.userId, false)
-      const row = await db.findVerificationValue(indexId(ctx.body.userId))
-      return ctx.json({ expiresAt: row?.expiresAt ?? null, providerRetired: await providerRetired(db, ctx.body.userId) })
+      return ctx.json(await keyState(db, ctx.body.userId))
     }),
     keyPrepare: createAuthEndpoint('/enrol/key/prepare', { method: 'POST', body: owner.extend({ previous: keyInput.optional() }) }, async ctx => {
-      const { userId, previous } = ctx.body
-      const { db, sessionId, email } = await account(ctx, userId, true)
-      if (ctx.body.migrate) {
-        await requireProviderAccount(db, userId)
+      const { userId, previous, migrate, expired: reissue } = ctx.body
+      const { db, sessionId, email, validUntil } = await account(ctx, userId, true)
+      const key = randomBytes(16).toString('hex')
+      const revision = randomUUID()
+      if (migrate || reissue) {
+        const mode = migrate ? 'provider' : 'expired'
+        const state = await keyState(db, userId)
+        if (migrate) await requireProviderAccount(db, userId)
+        else if (!state.revision || !state.expiresAt || new Date(state.expiresAt).getTime() > Date.now()) throw invalid()
         await limit('provider-send', userId, 4)
-        const key = randomBytes(16).toString('hex')
         const code = randomInt(100_000_000).toString().padStart(8, '0')
         await db.createVerificationValue({
-          identifier: pendingId(sessionId, key + ':' + code), value: 'provider:' + digest(email),
-          expiresAt: new Date(Date.now() + STEP_UP_WINDOW_MS),
+          identifier: pendingId(sessionId, key + ':' + code), expiresAt: validUntil,
+          value: JSON.stringify({ mode, revision, previous: digest(email + ':' + state.revision) }),
         })
         await sender.sendVerificationEmail({
-          to: email, subject: 'SteuerEule – Wechsel zur Passkey-Anmeldung', url: web + '/login',
-          token: code, enrolmentCode: code, migration: true,
+          to: email, subject: migrate ? RECOVERY_SUBJECT.migrate : RECOVERY_SUBJECT.reissue,
+          url: web + '/login', token: code, enrolmentCode: code, migration: !!migrate, reissue: !migrate,
         })
-        return ctx.json({ key: key.match(/.{4}/g)!.join('-') })
+      } else {
+        const index = await db.findVerificationValue(indexId(userId))
+        const old = index?.value ?? (previous && recoveryId(userId, digest(previous)))
+        if (!old || !active(await db.findVerificationValue(old))) throw invalid()
+        await db.createVerificationValue({
+          identifier: pendingId(sessionId, key), expiresAt: validUntil, value: JSON.stringify({ mode: 'renew', revision, previous: old }),
+        })
       }
-      const index = await db.findVerificationValue(indexId(userId))
-      const old = index?.value ?? (previous && recoveryId(userId, digest(previous)))
-      if (!old || !active(await db.findVerificationValue(old))) throw invalid()
-      const key = randomBytes(16).toString('hex')
-      await db.createVerificationValue({ identifier: pendingId(sessionId, key), value: old, expiresAt: new Date(Date.now() + STEP_UP_WINDOW_MS) })
-      return ctx.json({ key: key.match(/.{4}/g)!.join('-') })
+      return ctx.json({ key: key.match(/.{4}/g)!.join('-'), revision, validUntil })
     }),
     keyReplace: createAuthEndpoint('/enrol/key/replace', { method: 'POST', body: owner.extend({ key: keyInput, code: z.string().regex(/^\d{8}$/).optional() }) }, async ctx => {
-      const { userId, key } = ctx.body
+      const { userId, key, migrate, expired: reissue, code } = ctx.body
       const { db, sessionId, email } = await account(ctx, userId, true)
-      const { migrate, code } = ctx.body
-      if (migrate) {
+      if (migrate || reissue) {
         if (!code) throw invalid()
         await limit('provider-confirm', userId, 10)
       }
-      const expiresAt = await runWithTransaction(ctx.context.adapter, async () => {
-        if (migrate) {
-          await requireProviderAccount(db, userId)
-          const proof = await db.consumeVerificationValue(pendingId(sessionId, key + ':' + code))
-          if (!proof || !active(proof) || proof.value !== 'provider:' + digest(email)) throw invalid()
+      await runWithTransaction(ctx.context.adapter, async () => {
+        const row = await db.consumeVerificationValue(pendingId(sessionId, migrate || reissue ? key + ':' + code : key))
+        if (!row) throw invalid()
+        if (!active(row)) throw expired()
+        const { mode, revision, previous } = proposal.parse(JSON.parse(row.value))
+        if (migrate || reissue) {
+          const state = await keyState(db, userId)
+          if (mode !== (migrate ? 'provider' : 'expired') || previous !== digest(email + ':' + state.revision)) throw invalid()
           const adapter = await getCurrentAdapter(ctx.context.adapter)
-          const changed = await adapter.updateMany({
-            model: 'user', where: [{ field: 'id', value: userId }, { field: 'providerRetired', value: false }],
-            update: { providerRetired: true },
-          })
-          if (changed !== 1) throw invalid()
-          await adapter.deleteMany({ model: 'session', where: [{ field: 'userId', value: userId }, { field: 'id', operator: 'ne', value: sessionId }] })
-          await disconnectAssistants(adapter, userId)
-          return saveRecoveryKey(db, userId, digest(key))
-        }
-        const pending = await db.consumeVerificationValue(pendingId(sessionId, key))
-        if (!pending || !active(pending) || !active(await db.consumeVerificationValue(pending.value))) throw invalid()
-        return saveRecoveryKey(db, userId, digest(key))
+          if (migrate) {
+            await requireProviderAccount(db, userId)
+            if (!await adapter.count({ model: 'passkey', where: [{ field: 'userId', value: userId }] })) throw invalid()
+            const changed = await adapter.updateMany({
+              model: 'user', where: [{ field: 'id', value: userId }, { field: 'providerRetired', value: false }],
+              update: { providerRetired: true },
+            })
+            if (changed !== 1) throw invalid()
+            await adapter.deleteMany({ model: 'session', where: [{ field: 'userId', value: userId }, { field: 'id', operator: 'ne', value: sessionId }] })
+            await disconnectAssistants(adapter, userId)
+          } else {
+            if (!state.revision || !state.expiresAt || new Date(state.expiresAt).getTime() > Date.now()) throw invalid()
+            const changed = await adapter.updateMany({
+              model: 'user', where: [{ field: 'id', value: userId }, { field: 'recoveryRevision', value: state.revision }],
+              update: { recoveryRevision: revision },
+            })
+            if (changed !== 1) throw invalid()
+          }
+        } else if (mode !== 'renew' || !active(await db.consumeVerificationValue(previous))) throw invalid()
+        await saveRecoveryKey(db, userId, digest(key), revision)
       })
       try {
-        await sender.sendExistingAccountNotice({ to: email, url: web + '/login', subject: migrate ? 'SteuerEule – Passkey-Anmeldung aktiviert' : 'SteuerEule – Wiederherstellungsschlüssel erneuert', kind: migrate ? 'provider-retired' : 'key-renewed' })
+        await sender.sendExistingAccountNotice({ to: email, url: web + '/login', subject: migrate ? RECOVERY_SUBJECT.migrated : RECOVERY_SUBJECT.renewed, kind: migrate ? 'provider-retired' : 'key-renewed' })
       } catch {
         Logger.error('Recovery key notification could not be delivered', 'PasskeyRecovery')
       }
-      return ctx.json({ expiresAt, providerRetired: await providerRetired(db, userId) })
+      return ctx.json(await keyState(db, userId))
     }),
   }
 }

@@ -136,6 +136,8 @@ model User {
   /// plugin owns the field exactly as it owns `twoFactor.secret`.
   /// Owner confirmed a tested passkey and saved an offline replacement.
   providerRetired    Boolean             @default(false)
+  recoveryRevision   String?
+  recoveryExpiresAt  DateTime?
   twoFactorEnabled   Boolean             @default(false)
   /// ADR-0030 §3a: when the T-7 warning about the deletion of a never-verified account was sent.
   /// The account is deletable only 7 days after this, never on age alone. Unknown to better-auth.

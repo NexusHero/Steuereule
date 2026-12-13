@@ -52,6 +52,7 @@ export function useSocialSignIn(): SocialSignInResult {
           if (identity.status === 'cancelled') return null
           if (identity.status !== 'ok') return tr('auth.errGeneric')
           const { error } = await authClient.signIn.social({ provider, idToken: { token: identity.token, nonce: identity.nonce } })
+          if (error?.code === 'PASSKEY_REQUIRED') return tr('auth.passkeyBrowser')
           return error ? tr(`auth.${authErrorKey(error)}`) : null
         }
         const redirect = nativeSignInRedirect()
@@ -64,6 +65,7 @@ export function useSocialSignIn(): SocialSignInResult {
         if (error) return tr(`auth.${authErrorKey(error)}`)
         if (!data?.url) return tr('auth.errGeneric')
         const result = await browserSignIn.run(data.url, redirect)
+        if (result.status === 'passkey-required') return tr('auth.passkeyBrowser')
         if (result.status === 'cancelled') return null
         if (result.status !== 'ok') return tr('auth.errGeneric')
         // The answer carries the session token in `set-auth-token`; the app's fetch keeps it (nativeFetch.ts).

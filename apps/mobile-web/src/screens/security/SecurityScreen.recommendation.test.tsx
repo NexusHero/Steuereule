@@ -205,10 +205,13 @@ it('explains provider retirement and activates passkey-only access after mailbox
   renderSecurity()
   fireEvent.click(await screen.findByText('Wechsel vorbereiten'))
   await screen.findByText(key)
+  fireEvent.click(screen.getByText('Sicherung prüfen'))
+  expect(screen.queryByText(key)).toBeNull()
   const activate = screen.getByText('Schlüssel gesichert und Anbieter-Anmeldung deaktivieren')
   fireEvent.click(activate)
   expect(changes).toHaveLength(0)
   fireEvent.change(screen.getByPlaceholderText('00000000'), { target: { value: '88888888' } })
+  fireEvent.change(screen.getByPlaceholderText('xxxx'), { target: { value: 'efab' } })
   fireEvent.click(activate)
   await screen.findByText(/Prüfe den Code/)
   expect(changes).toHaveLength(0)
@@ -227,15 +230,20 @@ it.each([403, 503])('retries status and reports an interrupted replacement with 
     http.get('*/api/auth/list-accounts', () => HttpResponse.json([])),
     http.get('*/api/auth/passkey/list-user-passkeys', () => HttpResponse.json([PASSKEY])),
     http.post('*/api/auth/enrol/key/status', () => ++attempts === 1
-      ? HttpResponse.json({}, { status: 503 }) : HttpResponse.json({ expiresAt: new Date(Date.now() + 86400000).toISOString() })),
-    http.post('*/api/auth/enrol/key/prepare', () => HttpResponse.json({ key })),
+      ? HttpResponse.json({}, { status: 503 }) : HttpResponse.json({ expiresAt: new Date(Date.now() + 86400000).toISOString(), revision: attempts > 2 ? 'new' : 'old' })),
+    http.post('*/api/auth/enrol/key/prepare', () => HttpResponse.json({ key, revision: 'new' })),
     http.post('*/api/auth/enrol/key/replace', () => HttpResponse.json({}, { status })),
   )
   renderSecurity()
   fireEvent.click(await screen.findByText('Erneut prüfen'))
   fireEvent.click(await screen.findByText('Schlüssel erneuern'))
   fireEvent.click(await screen.findByText('Gespeichert und bisherigen Schlüssel ersetzen'))
-  await screen.findByText(status === 403 ? /Melde dich zuerst erneut/ : /Bewahre beide Schlüssel/)
+  await screen.findByText(status === 403 ? /Bestätigungszeit ist abgelaufen/ : /Bewahre beide Schlüssel/)
   expect(Boolean(screen.queryByText(key))).toBe(status === 503)
   expect(screen.queryByText(/Neuer Schlüssel aktiviert/)).toBeNull()
+  if (status === 503) {
+    fireEvent.click(screen.getByText('Erneut prüfen'))
+    await screen.findByText(/Neuer Schlüssel aktiviert/)
+    expect(screen.queryByText(key)).toBeNull()
+  }
 })

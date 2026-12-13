@@ -8,6 +8,14 @@ export interface EmailContent {
 
 export type EmailPurpose = 'provider-retired' | 'key-expiry' | 'key-renewed' | 'passkeys-replaced' | 'verification' | 'password-reset' | 'existing-account' | 'unverified-warning' | 'unverified-final'
 
+export const RECOVERY_SUBJECT = {
+  reminder: 'SteuerEule – Wiederherstellungsschlüssel erneuern',
+  migrate: 'SteuerEule – Wechsel zur Passkey-Anmeldung',
+  reissue: 'SteuerEule – Neuer Wiederherstellungsschlüssel',
+  migrated: 'SteuerEule – Passkey-Anmeldung aktiviert',
+  renewed: 'SteuerEule – Wiederherstellungsschlüssel erneuert',
+} as const
+
 const COPY: Record<EmailPurpose, { intro: string; action: string }> = {
   verification: {
     intro: 'Bitte bestätige deine E-Mail-Adresse, damit wir dein Konto absichern können.',
@@ -48,10 +56,13 @@ const COPY: Record<EmailPurpose, { intro: string; action: string }> = {
 }
 
 /** The one wording of every transactional email, shared by all delivery channels. */
-export function renderEmail(email: Pick<VerificationEmail | ExistingAccountNotice | UnverifiedAccountWarning, 'subject' | 'url'> & { enrolmentCode?: string; migration?: boolean; recovery?: boolean }, purpose: EmailPurpose): EmailContent {
+export function renderEmail(email: Pick<VerificationEmail | ExistingAccountNotice | UnverifiedAccountWarning, 'subject' | 'url'> & { enrolmentCode?: string; reissue?: boolean; migration?: boolean; recovery?: boolean }, purpose: EmailPurpose): EmailContent {
   if (purpose === 'verification' && email.enrolmentCode) {
-    const intro = email.migration ? 'Dein Code zum Wechsel von Google oder Apple zur Passkey-Anmeldung' : email.recovery ? 'Dein Code zur Wiederherstellung deines SteuerEule-Kontos' : 'Dein Code zur Einrichtung eines Passkeys bei SteuerEule'
-    const note = email.migration ? 'Gültig für höchstens fünf Minuten. Bestätige nur deinen eigenen Wechsel. Gib diesen Code niemals weiter.' : 'Der Code gilt zehn Minuten. Gib ihn nur in deiner geöffneten SteuerEule ein. Falls du ihn nicht angefordert hast, ignoriere diese Nachricht.'
+    let intro = 'Dein Code zur Einrichtung eines Passkeys bei SteuerEule'
+    if (email.reissue) intro = 'Dein Code für einen neuen Wiederherstellungsschlüssel'
+    else if (email.migration) intro = 'Dein Code zum Wechsel von Google oder Apple zur Passkey-Anmeldung'
+    else if (email.recovery) intro = 'Dein Code zur Wiederherstellung deines SteuerEule-Kontos'
+    const note = email.reissue || email.migration ? 'Gültig für höchstens fünf Minuten. Bestätige nur deinen eigenen Wechsel. Gib diesen Code niemals weiter.' : 'Der Code gilt zehn Minuten. Gib ihn nur in deiner geöffneten SteuerEule ein. Falls du ihn nicht angefordert hast, ignoriere diese Nachricht.'
     return {
       subject: email.subject,
       text: [intro, email.enrolmentCode, note].join('\n\n'),

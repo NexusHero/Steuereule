@@ -158,6 +158,11 @@ try {
   report('recovered')
   const fallback = await device('l')
   const alternative = fallback.page
+  // Exercise the same errorCallbackURL that better-auth returns for a retired provider.
+  await alternative.goto(web + '/login?sozial=1&error=PASSKEY_REQUIRED')
+  await alternative.getByText('Dein Konto nutzt jetzt Passkeys. Melde dich mit deinem Passkey an.', { exact: true }).waitFor()
+  await alternative.getByText('Mit Passkey anmelden', { exact: true }).waitFor()
+  assert.equal(await alternative.getByTestId('sozial-anmeldung-fehlgeschlagen').count(), 0)
   const address = 'fallback-' + randomUUID() + '@example.test'
   const password = 'Test!' + randomUUID()
   await alternative.goto(web + '/registrierung', { waitUntil: 'networkidle' })

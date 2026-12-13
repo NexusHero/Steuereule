@@ -1,4 +1,4 @@
-import { indexId } from '../auth/recovery-key.js'
+import { indexId, reminderId } from '../auth/recovery-key.js'
 import { randomUUID } from 'node:crypto'
 import type { PrismaClient } from '@prisma/client'
 
@@ -168,7 +168,7 @@ export const DELETION_STEPS: { readonly [S in TransactionDeletionStep]: Deletion
       if (!user) return
       const index = indexId(userId)
       const current = await tx.verification.findFirst({ where: { identifier: index }, select: { value: true } })
-      const identifiers = [index, 'enrol-reminder:' + userId]
+      const identifiers = [index, reminderId(userId)]
       if (current?.value.startsWith('enrol-backup:')) identifiers.push(current.value)
       await tx.verification.deleteMany({ where: { identifier: { in: identifiers } } })
       if (user.email !== null) await tx.verification.deleteMany({ where: { identifier: user.email } })

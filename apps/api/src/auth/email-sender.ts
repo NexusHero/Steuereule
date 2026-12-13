@@ -3,6 +3,7 @@ export interface VerificationEmail {
   subject: string
   url: string
   enrolmentCode?: string
+  reissue?: boolean
   migration?: boolean
   recovery?: boolean
   token: string

@@ -8,7 +8,7 @@ import type { EmailSender, VerificationEmail } from '../src/auth/email-sender.js
 import { createResettableRateLimitStorage } from '../src/auth/rate-limit-storage.js'
 import { MockAuthenticator, cookieNamed, ORIGIN } from './support/passkey-device.js'
 
-async function account(provider?: string) {
+async function account(provider?: string, beforeLogin?: () => void) {
   const inbox: VerificationEmail[] = []
   const notify = vi.fn()
   const sender: EmailSender = {
@@ -56,6 +56,7 @@ async function account(provider?: string) {
       enrol + '; ' + cookieNamed(options.headers.get('set-cookie'), 'passkey'))
     expect(registration.status).toBe(200)
   }
+  beforeLogin?.()
   const login = await send('passkey/generate-authenticate-options')
   const signed = await send('passkey/verify-authentication', {
     response: device.authenticationResponse(await login.json() as { challenge: string }),
@@ -64,6 +65,7 @@ async function account(provider?: string) {
   const cookie = cookieNamed(signed.headers.get('set-cookie'), 'session_token')
   const { user } = await (await send('get-session', undefined, cookie)).json() as { user: { id: string } }
   const change = (step: string, key?: string) => send('enrol/key/' + step, { userId: user.id, key }, cookie)
+  const reissue = (step: string, values: object = {}) => send('enrol/key/' + step, { userId: user.id, expired: true, ...values }, cookie)
   const migrate = (step: string, values: object = {}) => send('enrol/key/' + step, { userId: user.id, migrate: true, ...values }, cookie)
   async function removeOnlyPasskey() {
     const list = await send('passkey/list-user-passkeys', undefined, cookie)
@@ -71,7 +73,7 @@ async function account(provider?: string) {
     expect(keys).toHaveLength(1)
     return send('passkey/delete-passkey', { id: keys[0]!.id }, cookie)
   }
-  return { change, confirm, notify, recoveryKey, migrate, inbox, removeOnlyPasskey }
+  return { change, confirm, notify, recoveryKey, migrate, inbox, removeOnlyPasskey, reissue }
 }
 
 it('keeps the previous key until confirmation and issues only one replacement per generation', async () => {
@@ -81,12 +83,16 @@ it('keeps the previous key until confirmation and issues only one replacement pe
   expect(await status.json()).toMatchObject({ expiresAt: expect.any(String) })
   const prepare = await change('prepare')
   expect(prepare.status).toBe(200)
-  const { key } = await prepare.json() as { key: string }
+  const { key, revision, validUntil } = await prepare.json() as { key: string; revision: string; validUntil: string }
+  expect(revision).toBeTruthy()
+  expect(Date.parse(validUntil)).toBeGreaterThan(Date.now())
+  expect(Date.parse(validUntil)).toBeLessThanOrEqual(Date.now() + 300000)
   expect(key).not.toEqual(recoveryKey)
   expect((await confirm(recoveryKey)).status).toBe(200)
   expect(notify).not.toHaveBeenCalled()
   const alternate = await (await change('prepare')).json() as { key: string }
   expect((await change('replace', key)).status).toBe(200)
+  expect(await (await change('status')).json()).toMatchObject({ revision })
   expect((await change('replace', alternate.key)).status).toBe(400)
   expect((await confirm(recoveryKey)).status).toBe(400)
   expect((await confirm(key)).status).toBe(200)
@@ -122,4 +128,22 @@ it.each(['apple', 'google'])('keeps %s until the owner confirms the mailbox and 
   expect(await removal.json()).toMatchObject({ code: 'LAST_PASSKEY' })
   expect(await (await change('status')).json()).toMatchObject({ providerRetired: true, expiresAt: expect.any(String) })
   expect((await confirm(key)).status).toBe(200)
+})
+
+it('reissues an expired key only with a fresh passkey sign-in and mailbox confirmation', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    const { reissue, inbox, confirm, recoveryKey } = await account(undefined, () => {
+      vi.setSystemTime(Date.now() + 11 * 365 * 86400000)
+    })
+    expect((await confirm(recoveryKey)).status).toBe(400)
+    const result = await reissue('prepare')
+    expect(result.status).toBe(200)
+    const { key } = await result.json() as { key: string }
+    const code = inbox.at(-1)?.enrolmentCode
+    expect((await reissue('replace', { key })).status).toBe(400)
+    expect((await reissue('replace', { key, code })).status).toBe(200)
+    expect((await confirm(key)).status).toBe(200)
+    expect((await reissue('prepare')).status).toBe(400)
+  } finally { vi.useRealTimers() }
 })

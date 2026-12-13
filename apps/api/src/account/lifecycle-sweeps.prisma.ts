@@ -1,3 +1,4 @@
+import { reminderPrefix } from '../auth/recovery-key.js'
 import { RETENTION } from '@steuereule/core'
 import type { PrismaClient } from '@prisma/client'
 import type { DeleteAccountResult } from './account-deletion.repository.js'
@@ -163,13 +164,19 @@ export async function sweepOldAuditRows(db: Db, now: Date): Promise<number> {
 export async function sweepRecoveryReminders(
   db: Pick<PrismaClient, 'user' | 'verification'>, now: Date, send: (address: string) => Promise<void>,
 ): Promise<number> {
-  const prefix = 'enrol-reminder:'
+  const prefix = reminderPrefix
   const due = {
     identifier: { startsWith: prefix },
     expiresAt: { gt: now, lte: new Date(now.getTime() + 90 * DAY_MS) },
-    OR: [{ value: 'pending' }, { value: 'sending', updatedAt: { lt: new Date(now.getTime() - 3600000) } }],
+    OR: [
+      { value: 'pending' },
+      { value: 'sending', updatedAt: { lt: new Date(now.getTime() - 3600000) } },
+      { value: 'retry-6h', updatedAt: { lte: new Date(now.getTime() - 6 * 3600000) } },
+      { value: 'retry-day', updatedAt: { lte: daysBefore(now, 1) } },
+      { value: 'retry-week', updatedAt: { lte: daysBefore(now, 7) } },
+    ],
   }
-  const rows = await db.verification.findMany({ where: due, select: { id: true, identifier: true }, orderBy: { expiresAt: 'asc' }, take: LIFECYCLE_BATCH })
+  const rows = await db.verification.findMany({ where: due, select: { id: true, identifier: true, value: true }, orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }], take: LIFECYCLE_BATCH })
   let sent = 0
   let failures = 0
   for (const row of rows) {
@@ -185,7 +192,10 @@ export async function sweepRecoveryReminders(
       await db.verification.deleteMany({ where })
     } catch {
       failures++
-      await db.verification.updateMany({ where, data: { value: 'pending' } })
+      let retry = 'retry-week'
+      if (row.value === 'pending') retry = 'retry-6h'
+      else if (row.value === 'retry-6h') retry = 'retry-day'
+      await db.verification.updateMany({ where, data: { value: retry, updatedAt: now } })
     }
   }
   if (failures) throw new Error('Recovery reminders failed: ' + failures)

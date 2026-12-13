@@ -53,6 +53,7 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
   // twoFactor and passkey plugins are independent). So the recommendation stays until TOTP is on, and offers a passkey
   // as well only when the account is known to have none.
   const accountKind = useAccountKind()
+  const [retired, setRetired] = useState<boolean | undefined>()
   const providerOnly = accountKind === 'provider'
   const nativeWeb = Platform.OS === 'web' ? null : nativeSignInRedirect()
   const keyOnly = accountKind === 'passkey' && !!passkeys?.length && !twoFactorEnabled
@@ -316,7 +317,7 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
 
             {passkeys?.length === 1 ? <Text style={styles.sectionBody}>{tr('sicherheit.key.second')}</Text> : null}
             {(keyOnly || (providerOnly && !!passkeys?.length)) && sessionState.status === 'signed-in' ? (
-              <RecoveryKey provider={providerOnly} key={sessionState.session.user.id} userId={sessionState.session.user.id} />
+              <RecoveryKey onRetired={setRetired} provider={providerOnly} key={sessionState.session.user.id} userId={sessionState.session.user.id} />
             ) : null}
             {passkeys !== null && passkeys.length === 0 ? (
               <Text style={styles.sectionBody}>{tr('sicherheit.passkey.empty')}</Text>
@@ -326,7 +327,7 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
               ? passkeys.map((p) => (
                   <View key={p.id} style={styles.statusRow}>
                     <Text style={styles.sectionBody}>{p.name ?? tr('sicherheit.passkey.unnamed')}</Text>
-                    <Button variant="ghost" onPress={() => void submitRemovePasskey(p.id)} disabled={passkeyBusy || ((keyOnly || providerOnly) && passkeys.length === 1)}>
+                    <Button variant="ghost" onPress={() => void submitRemovePasskey(p.id)} disabled={passkeyBusy || ((keyOnly || (providerOnly && retired !== false)) && passkeys.length === 1)}>
                       {tr('sicherheit.passkey.remove')}
                     </Button>
                   </View>

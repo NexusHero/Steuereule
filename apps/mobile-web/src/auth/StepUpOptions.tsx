@@ -43,11 +43,13 @@ export function useStepUpMethods(): StepUpMethods | null {
           client.$fetch<unknown[]>('/passkey/list-user-passkeys', { method: 'GET' }),
         ])
         const providerIds = Array.isArray(accounts.data) ? accounts.data.map((account) => account.providerId) : null
+        const linked = PROVIDERS.filter(provider => providerIds?.includes(provider))
+        const session = linked.length ? await client.$fetch<{ user: { providerRetired?: boolean } }>('/get-session', { method: 'GET' }) : null
         if (!alive) return
         setMethods({
           password: providerIds === null || providerIds.includes('credential'),
           passkey: Array.isArray(passkeys.data) && passkeys.data.length > 0,
-          providers: PROVIDERS.filter((provider) => providerIds?.includes(provider) ?? false),
+          providers: session?.data?.user?.providerRetired ? [] : linked,
         })
       } catch {
         if (alive) setMethods({ password: true, passkey: false, providers: [] })
