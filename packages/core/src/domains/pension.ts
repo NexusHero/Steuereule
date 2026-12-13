@@ -194,8 +194,13 @@ export function pensionAllowance(firstFullYearAmount: number, taxableSharePercen
   return Math.round((firstFullYearAmount * (100 - taxableSharePercentAtStart)) / 100)
 }
 
-/** The kinds the Deutsche Rentenversicherung pays, which follow the Rentenwert: own and survivors' pensions. */
-const FOLLOWS_PENSION_VALUE: ReadonlySet<PensionType> = new Set<PensionType>(['GesetzlicheRente', 'WitwenWaisenrente'])
+/**
+ * The kind whose December payment tells the whole year: the own statutory pension, which moves with the Rentenwert
+ * alone (§ 64, § 68 SGB VI). Not a survivors' pension: the survivor's own income is set against it anew every 1 July
+ * (§ 97 SGB VI, § 18b Abs. 1 SGB IV), and in the Sterbevierteljahr it is paid at the deceased's full pension
+ * (§ 67 Nr. 5 and 6, § 97 Abs. 1 Satz 2 SGB VI), so December says nothing about the months before.
+ */
+const FOLLOWS_PENSION_VALUE: ReadonlySet<PensionType> = new Set<PensionType>(['GesetzlicheRente'])
 const JULY = 7
 const DECEMBER = 12
 
