@@ -35,6 +35,12 @@ jobs:
           node-version: 26
           # No install in this job: the script is plain Node (see quality.yml docs-consistency for the same opt-out).
           package-manager-cache: false
+      - name: Review operational evidence
+        run: |
+          node scripts/ci/security-operations.mjs >> "$GITHUB_STEP_SUMMARY"
+          if ! node scripts/ci/security-operations.mjs --require-current > /dev/null; then
+            echo "::warning::Security evidence needs review. See the job summary."
+          fi
       - name: Measure and write the job summary
         env:
           GITHUB_TOKEN: ${{ github.token }}

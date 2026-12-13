@@ -9,6 +9,8 @@ import { readFile, stat } from 'node:fs/promises'
 import { extname, join, normalize, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
+const securityText = await readFile(new URL('./security.txt', import.meta.url))
+
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -174,6 +176,11 @@ export function startStaticServer(rootDir, port, host = '127.0.0.1', options = {
     }
     // The association files: JSON at the exact path, never the SPA fallback (Apple and Google refuse a redirect or
     // HTML there). Not configured is a 404, so no app opens this host's links.
+    if (decodedPath === '/.well-known/security.txt') {
+      res.writeHead(200, { ...baseHeaders, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' })
+      res.end(req.method === 'HEAD' ? undefined : securityText)
+      return
+    }
     if (decodedPath.startsWith('/.well-known/')) {
       const body = associationFiles.get(decodedPath)
       res.writeHead(body ? 200 : 404, { ...baseHeaders, 'content-type': body ? 'application/json' : 'text/plain', 'cache-control': 'public, max-age=3600' })

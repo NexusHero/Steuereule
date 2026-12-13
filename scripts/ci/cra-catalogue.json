@@ -499,11 +499,11 @@
       "evidence": [
         {
           "document": "SECURITY.md",
-          "what": "Reporting channel: GitHub private vulnerability reporting"
+          "what": "GitHub private reporting and public email in /.well-known/security.txt"
         }
       ],
       "open": [
-        "No contact outside GitHub (for example security.txt on the website)."
+        "Confirm receipt and triage of a synthetic email after deployment."
       ]
     },
     {
@@ -537,10 +537,14 @@
         {
           "document": ".github/workflows/deploy.yml",
           "what": "A deployed fix applies to every user at once, at no cost"
+        },
+        {
+          "document": "apps/mobile-web/src/screens/shared/SecurityNotices.tsx",
+          "what": "Approved public release messages on login and account security screens"
         }
       ],
       "open": [
-        "No advisory message to users when a security fix is deployed."
+        "Release owners must publish and verify bilingual in-app notices. No out-of-band delivery is confirmed."
       ]
     }
   ],

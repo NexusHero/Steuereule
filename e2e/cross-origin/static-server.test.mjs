@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtemp, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -134,6 +134,28 @@ test('the sign-in callback opened in a browser says to open the app, sends no re
     const body = await page.text()
     assert.match(body, /Öffne die App/)
     assert.doesNotMatch(body, /<script/i)
+  } finally {
+    server.close()
+  }
+})
+
+test('security.txt publishes the reporting channels from SECURITY.md and supports HEAD', async () => {
+  const policy = await readFile(new URL('../../SECURITY.md', import.meta.url), 'utf8')
+  const { server, url } = await serve({})
+  try {
+    const path = url + '/.well-known/security.txt'
+    const response = await fetch(path)
+    assert.equal(response.status, 200)
+    assert.match(response.headers.get('content-type'), /text\/plain; charset=utf-8/)
+    const body = await response.text()
+    assert.ok(body.includes('Contact: https://github.com/NexusHero/Steuereule/security/advisories/new'))
+    const email = body.match(/^Contact: mailto:(\S+@\S+)$/m)?.[1]
+    assert.ok(email && policy.includes(email), 'The public mailbox must match SECURITY.md')
+    assert.ok(Date.parse(body.match(/^Expires: (.+)$/m)?.[1]) > Date.now(), 'Renew security.txt before expiry')
+    const head = await fetch(path, { method: 'HEAD' })
+    assert.equal(head.status, 200)
+    assert.equal(head.headers.get('content-type'), response.headers.get('content-type'))
+    assert.equal(await head.text(), '')
   } finally {
     server.close()
   }

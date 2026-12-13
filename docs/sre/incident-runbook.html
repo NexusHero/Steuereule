@@ -165,6 +165,9 @@ before a recovery time is promised to anyone. It never touches the real instance
 <code>infra/gcp/backup-drill.tf</code>, created only with <code>enable_backup_drill = true</code>) may change or delete only
 instances with that prefix, and only the workflow <code>backup-drill.yml</code> can impersonate it.</p>
 <ol>
+<li>After the first successful staging run, set repository variable <code>STAGING_BACKUP_DRILL=enabled</code>
+to repeat it on day 7 of each month at 05:27 UTC. Keep at least one synthetic account in staging.
+Check the job summary and cleanup result. A skipped job is not evidence. Production remains manual.</li>
 <li>Actions → <em>Backup drill</em> → Run workflow. Choose the environment; leave the backup id empty for the latest
 successful backup. For <code>staging</code> run it from <code>main</code>; for <code>production</code> choose the release tag that is
 deployed as the ref (the workload identity accepts only <code>v*</code> tags there), and a required reviewer of the
