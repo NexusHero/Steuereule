@@ -42,9 +42,10 @@ export function LegalLink({ page, onPage, style, children }: LegalLinkProps) {
 export interface LegalLinksProps {
   readonly onPage?: ((page: LegalPage) => void) | undefined
   readonly current?: LegalPage
+  readonly termsAndPrivacyInline?: boolean
 }
 
-export function LegalLinks({ onPage, current }: LegalLinksProps) {
+export function LegalLinks({ onPage, current, termsAndPrivacyInline }: LegalLinksProps) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const text = { ...t.type.small, color: t.color.tinte2 }
@@ -55,7 +56,7 @@ export function LegalLinks({ onPage, current }: LegalLinksProps) {
       accessibilityLabel={tr('rechtliches.links')}
       style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: t.space.s3, marginTop: t.space.s5 }}
     >
-      {LEGAL_PAGES.map((page) =>
+      {LEGAL_PAGES.filter((page) => !termsAndPrivacyInline || (page !== 'agb' && page !== 'datenschutz')).map((page) =>
         page === current ? (
           <Text key={page} style={text}>
             {PAGE_TITLES[page]}

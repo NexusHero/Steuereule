@@ -2,7 +2,7 @@ import type { AdvisorActionProposal, AdvisorChatMessageView, AdvisorQuickAction,
 import type { AdvisorChatLiveStream, AdvisorChatStream, AdvisorQuickChip, ChatSendOptions } from './AdvisorChat.types'
 
 /** Below this width the input shows its short hint; the long one needs two lines there. */
-export const NARROW_COMPOSER_WIDTH = 560
+export const NARROW_COMPOSER_WIDTH = 730
 
 /** Width of the reading column in the page variant. */
 export const CHAT_COLUMN_MAX_WIDTH = 760

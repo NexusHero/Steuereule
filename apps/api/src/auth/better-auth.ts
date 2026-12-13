@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common'
 import type { PrismaClient } from '@prisma/client'
 import { prismaAdapter } from '@better-auth/prisma-adapter'
-import { passkey } from '@better-auth/passkey'
+import { enrolmentPlugin, passkeyPlugin } from './passkey-enrolment.js'
 import { oauthProvider } from '@better-auth/oauth-provider'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { isAcceptableClientName, MAX_CLIENT_NAME_LENGTH } from './oauth-client-name.js'
@@ -196,7 +196,7 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
     baseURL: baseUrl,
     secret,
     // The session token column holds a hash, not the token (hashed-session-token-adapter.ts).
-    database: withHashedSessionTokens(databaseAdapter ?? prismaAdapter(prisma, { provider: 'postgresql' })),
+    database: withHashedSessionTokens(databaseAdapter ?? prismaAdapter(prisma, { provider: 'postgresql', transaction: true })),
     trustedOrigins: mergeTrustedOrigins(trustedOrigins, webAppUrl),
     emailAndPassword: {
       enabled: true,
@@ -282,7 +282,8 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
       // The app's social sign-in: PKCE and a one-time code, the state cookie in the system browser (ADR-0122).
       nativeSignInPlugin(webAppUrl),
       twoFactor({ issuer: 'SteuerEule' }),
-      passkey({ rpName: 'SteuerEule' }),
+      enrolmentPlugin(emailSender, webAppUrl, rateLimitStorage, resolveCookieSameSite(baseUrl, webAppUrl)),
+      passkeyPlugin(webAppUrl),
       // Passkey, assistant consent and social linking need a fresh sign-in or a re-entered password (ADR-0106 D2).
       stepUpPlugin,
       revokeOauthGrantsOnPasswordChangePlugin,
@@ -331,6 +332,7 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
         // The keys are wildcard/exact matches of the path after the base path, pinned by test/better-auth.test.ts (#350).
         // `/forget-password*` and the other reset paths keep their stricter built-in rule.
         '/sign-in/*': CREDENTIAL_PATH_RATE_LIMIT,
+        '/enrol/*': CREDENTIAL_PATH_RATE_LIMIT,
         '/sign-up/*': CREDENTIAL_PATH_RATE_LIMIT,
         '/change-password': CREDENTIAL_PATH_RATE_LIMIT,
         '/change-email': CREDENTIAL_PATH_RATE_LIMIT,

@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 import { useTranslation } from 'react-i18next'
-import { useTheme, type UiTheme, controlLine } from '@steuereule/ui'
+import { useTheme, type UiTheme } from '@steuereule/ui'
 import type { EntryStepId } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
-import { DisclosureLabel } from './Glyphs'
 
 /** The keys of a term's explanation and example in the translation files. */
 interface GlossaryEntry {
@@ -50,12 +50,13 @@ export function GlossaryHint({ stepId }: { readonly stepId: EntryStepId }) {
     <View style={styles.wrap}>
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
+        accessibilityLabel={toggleLabel}
+        aria-expanded={open}
         onPress={() => setOpen((v) => !v)}
         style={styles.toggleBtn}
         testID={`glossar-toggle-${stepId}`}
       >
-        <DisclosureLabel open={open} style={styles.toggleText}>{toggleLabel}</DisclosureLabel>
+        <StrokeIcon name={open ? 'chevronUp' : 'help'} size={20} color={t.color.tinte} />
       </Pressable>
       {open ? (
         <View style={styles.box} testID={`glossar-text-${stepId}`}>
@@ -73,16 +74,10 @@ function makeStyles(t: UiTheme) {
   }
   const toggleBtn: ViewStyle = {
     alignSelf: 'flex-start',
-    paddingVertical: 4,
-    paddingHorizontal: t.space.s2,
-    borderRadius: t.radius.pille,
-    borderWidth: 1,
-    borderColor: controlLine(t),
-    backgroundColor: t.color.karte,
-  }
-  const toggleText: TextStyle = {
-    ...t.type.meta,
-    color: t.color.tinte2,
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   }
   const box: ViewStyle = {
     marginTop: t.space.s2,
@@ -101,5 +96,5 @@ function makeStyles(t: UiTheme) {
     ...t.type.metaLarge,
     color: t.color.tinte2,
   }
-  return { wrap, toggleBtn, toggleText, box, summary, example }
+  return { wrap, toggleBtn, box, summary, example }
 }

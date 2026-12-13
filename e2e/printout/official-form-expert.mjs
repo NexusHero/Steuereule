@@ -1,3 +1,4 @@
+import { revealTopics } from '../harness/disclosures.mjs'
 // The official form on its own screen and the expert mode (#formular-direkteingabe): from the
 // cockpit and from a mask to the form, switching the expert mode there and in the profile, a
 // direct save that reaches the API, a computed field that stays locked, and the copy chips that
@@ -41,6 +42,7 @@ async function main() {
 
     // Cockpit → the form on its own screen.
     const cockpitEntry = page.locator('[data-testid="cockpit-formular"]')
+    await revealTopics(page, cockpitEntry)
     await cockpitEntry.waitFor({ state: 'visible', timeout: 15_000 })
     await cockpitEntry.click()
     await page.waitForURL((u) => u.pathname === `/app/steuerjahr/${YEAR}/formular`, { timeout: 15_000 })

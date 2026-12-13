@@ -2,6 +2,7 @@ export interface VerificationEmail {
   to: string
   subject: string
   url: string
+  enrolmentCode?: string
   token: string
 }
 

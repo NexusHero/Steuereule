@@ -21,6 +21,7 @@ type AdvisorChatComposerProps = Pick<AdvisorChatPanelProps, 'situationChip' | 'c
   readonly model: AdvisorChatModel
   readonly stream: Pick<AdvisorChatLiveStream, 'isSending' | 'onStop'>
   readonly receipts: Pick<AdvisorChatReceipts, 'onAttachReceipt' | 'onAttachReceiptFile'>
+  readonly simpleStart: boolean
   readonly compact: boolean
   readonly dictationEngine: NonNullable<AdvisorChatPanelProps['dictationEngine']>
   readonly styles: ReturnType<typeof makeStyles>
@@ -36,6 +37,7 @@ export function AdvisorChatComposer({
   context,
   onSummarize,
   onOpenConversation,
+  simpleStart,
   compact,
   dictationEngine,
   styles,
@@ -89,13 +91,13 @@ export function AdvisorChatComposer({
         </Text>
       ) : null}
       {/* The switches sit above the input, not in it: inside they squeezed the text into two clipped lines. */}
-      <View style={styles.switchRow} testID="advisor-composer-switches">
+      {!simpleStart || skill || turbo || maxDepth ? <View style={styles.switchRow} testID="advisor-composer-switches">
         {situationChip ? <View style={styles.situationSlot}>{situationChip}</View> : null}
         <SkillsMenu active={skill} onChange={setSkill} disabled={isSending} />
         <TurboToggle on={turbo} onChange={setTurbo} disabled={isSending} />
         {models && onPickModel ? <ModelPicker models={models} picked={chatModel} onPick={onPickModel} disabled={isSending} /> : null}
         <MaxToggle model={chatModelOption} on={maxDepth && maxOffered} onChange={setMaxDepth} disabled={isSending} />
-      </View>
+      </View> : null}
       <ChatComposer
         value={inputText}
         onChangeText={setInputText}
@@ -124,7 +126,7 @@ export function AdvisorChatComposer({
         }
         trailing={
           <>
-            {context ? <ContextRing context={context} onSummarize={onSummarize} busy={isSending} /> : null}
+            {context && (!simpleStart || context.percent > 0 || !!context.summary) ? <ContextRing context={context} onSummarize={onSummarize} busy={isSending} /> : null}
             {microphone}
             {onOpenConversation ? (
               <Pressable

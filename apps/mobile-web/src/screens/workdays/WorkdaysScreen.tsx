@@ -112,7 +112,7 @@ function WorkdaysForm({
       ) : null}
 
       <Text style={styles.sectionLabel}>{partnerName === undefined ? tr('arbeitstage.weekdays') : tr('arbeitstage.weekdaysPartner', { name: partnerName })}</Text>
-      <View style={styles.weekdayRow}>
+      <View style={[styles.weekdayRow, { gap: 3 }]}>
         {ISO_WEEKDAYS.map((tag) => (
           <Pressable
             key={tag}
@@ -128,16 +128,21 @@ function WorkdaysForm({
         ))}
       </View>
 
-      <Feld label={tr('arbeitstage.urlaub')} {...unreadableError(unreadable.vacation, tr('arbeitstage.zahlUnlesbar'))}>
-        <Input type="numeric" mono value={vacation} onChange={setVacation} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.urlaub')} testID="arbeitstage-urlaub" onBlur={saveOnLeave} />
-      </Feld>
-      <Feld label={tr('arbeitstage.krank')} {...unreadableError(unreadable.sick, tr('arbeitstage.zahlUnlesbar'))}>
-        <Input type="numeric" mono value={sick} onChange={setSick} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.krank')} testID="arbeitstage-krank" onBlur={saveOnLeave} />
-      </Feld>
-      <Feld label={tr('arbeitstage.homeoffice')} {...unreadableError(unreadable.homeOffice, tr('arbeitstage.zahlUnlesbar'))}>
-        <Input type="numeric" mono value={homeOffice} onChange={setHomeOffice} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.homeoffice')} testID="arbeitstage-homeoffice" onBlur={saveOnLeave} />
-        <MaskLessonHint taxYear={taxYear} screen="commute" field="homeOfficeDays" person={lessonPerson} />
-      </Feld>
+      <View style={bp === 's' ? undefined : { flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.s3 }}>
+        <View style={bp === 's' ? undefined : { flexGrow: 1, flexBasis: 140 }}>
+          <Feld label={tr('arbeitstage.urlaub')} {...unreadableError(unreadable.vacation, tr('arbeitstage.zahlUnlesbar'))}>
+            <Input type="numeric" mono value={vacation} onChange={setVacation} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.urlaub')} testID="arbeitstage-urlaub" onBlur={saveOnLeave} />      </Feld>
+        </View>
+        <View style={bp === 's' ? undefined : { flexGrow: 1, flexBasis: 140 }}>
+          <Feld label={tr('arbeitstage.krank')} {...unreadableError(unreadable.sick, tr('arbeitstage.zahlUnlesbar'))}>
+            <Input type="numeric" mono value={sick} onChange={setSick} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.krank')} testID="arbeitstage-krank" onBlur={saveOnLeave} />      </Feld>
+        </View>
+        <View style={bp === 's' ? undefined : { flexGrow: 1, flexBasis: 140 }}>
+          <Feld label={tr('arbeitstage.homeoffice')} {...unreadableError(unreadable.homeOffice, tr('arbeitstage.zahlUnlesbar'))}>
+            <Input type="numeric" mono value={homeOffice} onChange={setHomeOffice} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.homeoffice')} testID="arbeitstage-homeoffice" onBlur={saveOnLeave} />
+            <MaskLessonHint taxYear={taxYear} screen="commute" field="homeOfficeDays" person={lessonPerson} />      </Feld>
+        </View>
+      </View>
 
       <Feld label={tr('arbeitstage.feiertage.region')}>
         <RegionPicker region={region} onSelect={selectRegion} label={tr('arbeitstage.feiertage.region')} />
@@ -353,6 +358,8 @@ function makeStyles(t: UiTheme) {
   const weekdayRow: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2, marginBottom: t.space.s4 }
   const weekday: ViewStyle = {
     minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: t.space.s2,
     paddingVertical: t.space.s2,
     borderWidth: t.space.kontur,

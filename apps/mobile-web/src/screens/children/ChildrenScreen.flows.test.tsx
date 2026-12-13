@@ -138,7 +138,7 @@ describe('KinderScreen (connected)', () => {
     renderConnected()
     expect(await screen.findByText('Kindschaftsverhältnis zu Jana')).toBeTruthy()
     expect((screen.getByLabelText('Nachname') as HTMLInputElement).value).toBe('Beispiel')
-    expect(screen.getByTestId('kind-familienkasse-vorschlaege').textContent).toContain('Vorschlag aus deiner Adresse')
+    expect(screen.getByTestId('kind-familienkasse-vorschlaege').textContent).toContain('Adressvorschlag mit Kindergeldbescheid abgleichen')
   })
 })
 

@@ -8,7 +8,7 @@ import { APP_NS } from '../../i18n/resources'
  * printout, where a decision follows. The sign-in screen carries `BetaBadge` beside the name and shows
  * this text when the mark is pressed.
  */
-export function BetaNotice() {
+export function BetaNotice({ compact = false }: { readonly compact?: boolean } = {}) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   return (
@@ -19,7 +19,7 @@ export function BetaNotice() {
     >
       <Text style={{ ...t.type.small, color: t.color.tinte }}>
         <Text style={{ ...t.type.label, color: t.color.tinte }}>{tr('beta.label')} </Text>
-        {tr('beta.notice')}
+        {tr(compact ? 'beta.short' : 'beta.notice')}
       </Text>
     </View>
   )

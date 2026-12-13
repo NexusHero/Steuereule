@@ -21,10 +21,12 @@ describe('GlossaryHint (UX review M2 — „Was heißt das?“)', () => {
     )
 
     const toggle = screen.getByTestId('glossar-toggle-dhf')
-    expect(toggle.textContent).toContain('Was heißt das?')
+    expect(toggle.getAttribute('aria-label')).toContain('Was heißt das?')
     expect(screen.queryByTestId('glossar-text-dhf')).toBeNull()
 
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
     const box = screen.getByTestId('glossar-text-dhf')
     expect(box.textContent).toContain('Zweitwohnung am Arbeitsort')
     expect(box.textContent).toContain('1.000 €/Monat')

@@ -26,6 +26,18 @@ describe('AdvisorChatPanel: the owl opens the conversation (ADR-0067 §11)', () 
     expect(screen.queryByTestId('advisor-user-message')).toBeNull()
   })
 
+  it('keeps the first page focused and reveals options on demand', () => {
+    renderPanel({ variant: 'page', opening: { stage: 'empty' } })
+    expect(screen.queryByTestId('advisor-composer-switches')).toBeNull()
+    expect(screen.queryByTestId('chip-forgotten')).toBeNull()
+    expect(screen.getByTestId('advisor-privacy-notice')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('advisor-chips-more'))
+    expect(screen.getByTestId('advisor-composer-switches')).toBeTruthy()
+    expect(screen.getByTestId('chip-forgotten')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('advisor-chips-more'))
+    expect(screen.queryByTestId('advisor-composer-switches')).toBeNull()
+  })
+
   it('offers to start the interview while nothing is entered', () => {
     const onSendMessage = vi.fn()
     renderPanel({ opening: { stage: 'empty' }, onSendMessage })

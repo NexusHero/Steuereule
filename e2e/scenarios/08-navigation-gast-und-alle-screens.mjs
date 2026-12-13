@@ -1,3 +1,4 @@
+import { revealTopics } from '../harness/disclosures.mjs'
 // Scenario 08: Exhaustive Navigation, Guest Flow, Profile, Security, Privacy, Legal, Device & Responsive Breakpoints
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -94,6 +95,7 @@ export async function runScenario08(browser, webOrigin) {
   await page.locator('[data-testid="cockpit-interview"]').waitFor({ state: 'visible', timeout: 10_000 })
 
   const bescheidBtn = page.locator('[data-testid="cockpit-bescheid"]')
+  await revealTopics(page, bescheidBtn)
   await bescheidBtn.waitFor({ state: 'visible', timeout: 10_000 })
   await bescheidBtn.click()
   await page.locator('[data-testid="bescheid-heading"]').waitFor({ state: 'visible', timeout: 10_000 })

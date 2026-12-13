@@ -48,6 +48,12 @@ async function gone(page, id, row, timeout = 10_000) {
     .catch(() => fail(`${row}: "${id}" should be gone`))
 }
 
+async function revealSituation(page) {
+  const more = byId(page, 'advisor-chips-more')
+  await byId(page, 'eule-situation-chip').or(more).first().waitFor({ state: 'visible', timeout: 20_000 })
+  if (!(await byId(page, 'eule-situation-chip').isVisible())) await more.click()
+}
+
 async function textOf(page, id) {
   return (await byId(page, id).first().innerText()).replace(/\s+/g, ' ').trim()
 }
@@ -165,6 +171,9 @@ async function main() {
       if ((await byId(page, 'eule-project-sidebar').locator(`[data-testid="${id}"]`).count()) !== 0) fail(`Row A: "${id}" should not sit in the sidebar`)
     }
     await see(page, 'eule-conversation-search-open', 'Row A')
+    await see(page, 'advisor-chips-more', 'Row A')
+    await gone(page, 'advisor-composer-switches', 'Row A')
+    await byId(page, 'advisor-chips-more').click()
     await see(page, 'eule-situation-chip', 'Row A')
     console.log(`[${TAG}] ✅ Row A — top bar, legal status under the chat, empty state, composer; sidebar open beside the chat with conversations only, collapsed it stays collapsed`)
 
@@ -297,6 +306,7 @@ async function main() {
     console.log(`[${TAG}] ✅ Row G — new conversation, own messages each, named after the first question, rename, switch, search, delete after a second step`)
 
     // Row H — the notes of the tax year, behind the situation chip in the composer: add, change, delete by hand.
+    await revealSituation(page)
     await byId(page, 'eule-situation-chip').click()
     await see(page, 'eule-situation-sheet', 'Row H')
     await see(page, 'eule-notes', 'Row H')
@@ -348,6 +358,7 @@ async function main() {
     await page.keyboard.press('Escape')
     await gone(page, 'eule-situation-sheet', 'Row U')
     await page.reload({ waitUntil: 'networkidle' })
+    await revealSituation(page)
     await see(page, 'eule-situation-chip', 'Row U', 20_000)
     if (!(await textOf(page, 'eule-situation-chip')).includes('Verheiratet, zwei Kinder.')) fail('Row U: the chip should name the stored situation')
     await byId(page, 'eule-situation-chip').click()
@@ -359,9 +370,14 @@ async function main() {
 
     // Row R — the line between the list and the chat can be dragged (#503): the list gets wider, the
     // chat gives way, and the width is remembered.
+    // At 1280 the navigation (240), workbench (400) and chat (380) can leave exactly
+    // the initial 260px. Exercise a 90px drag where the minimum chat width permits it.
+    await page.setViewportSize({ width: 1440, height: 900 })
     await see(page, 'eule-resize-sidebar', 'Row R')
     const widthOf = async (id) => (await byId(page, id).boundingBox())?.width ?? 0
     const sidebarBefore = await widthOf('eule-project-sidebar')
+    // Wait until the dismissing situation sheet no longer intercepts the drag.
+    await byId(page, 'eule-resize-sidebar').click({ trial: true })
     const grip = await byId(page, 'eule-resize-sidebar').boundingBox()
     if (grip === null) fail('Row R: the line next to the list should be there to grab')
     await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
@@ -739,12 +755,8 @@ async function main() {
     if ((await byId(small, 'eule-conversations-drawer').locator('[data-testid="eule-notes"]').count()) !== 0) fail('Row J: the notes do not belong in the drawer')
     await small.keyboard.press('Escape')
     await gone(small, 'eule-conversation-row', 'Row J')
-    await byId(small, 'eule-situation-chip').click()
-    await see(small, 'eule-notes', 'Row J')
-    await small.keyboard.press('Escape')
-    await gone(small, 'eule-notes', 'Row J')
 
-    // What an adviser does unasked is one tap away on an empty chat (#501): the savings plan and the
+    // More reveals the proactive actions in an empty chat (#501): the savings plan and the
     // check of the tax office's notice. The chip sends its quick action.
     await small.route('**/advisor/session*', async (route) => {
       if (route.request().method() !== 'GET') return route.fallback()
@@ -755,18 +767,24 @@ async function main() {
       await route.fulfill({ response: res, json })
     })
     await small.reload({ waitUntil: 'networkidle' })
-    // Four quick starts show; the savings plan waits behind "Mehr …".
-    await see(small, 'advisor-chip-bescheid', 'Row J', 20_000)
-    if ((await byId(small, 'advisor-chip-sparplan').count()) !== 0) fail('Row J: only four quick starts show before "Mehr …"')
+    // The empty year leads with the interview. More reveals all other quick starts.
+    await see(small, 'advisor-opening-start', 'Row J', 20_000)
+    await gone(small, 'advisor-chip-bescheid', 'Row J')
+    if ((await byId(small, 'advisor-chip-sparplan').count()) !== 0) fail('Row J: the savings plan should stay hidden before "Mehr …"')
     await byId(small, 'advisor-chips-more').click()
     await see(small, 'advisor-chip-sparplan', 'Row J')
-    for (const id of ['advisor-chip-homeoffice', 'advisor-chip-endpruefung', 'advisor-chip-fortbildung', 'advisor-chip-spenden']) await see(small, id, 'Row J')
+    for (const id of ['advisor-chip-bescheid', 'advisor-chip-homeoffice', 'advisor-chip-endpruefung', 'advisor-chip-fortbildung', 'advisor-chip-spenden']) await see(small, id, 'Row J')
+    await byId(small, 'eule-situation-chip').click()
+    await see(small, 'eule-notes', 'Row J')
+    await small.keyboard.press('Escape')
+    await gone(small, 'eule-notes', 'Row J')
+
     const planAsked = small.waitForRequest((request) => request.method() === 'POST' && /advisor\/(stream|runs)/.test(request.url()) && (request.postData() ?? '').includes('"quickAction":"savings_plan"'), { timeout: 15_000 })
     await byId(small, 'advisor-chip-sparplan').click()
     await planAsked.catch(() => fail('Row J: the savings plan chip should send quickAction=savings_plan'))
     await small.unrouteAll({ behavior: 'ignoreErrors' })
     await phone.close()
-    console.log(`[${TAG}] ✅ Row J — on a phone the conversations open as a drawer, the notes behind the chip, four quick starts before "Mehr …"`)
+    console.log(`[${TAG}] ✅ Row J — on a phone the conversations open as a drawer, the notes behind the chip, interview before "Mehr …"`)
 
     console.log(`[${TAG}] PASS — chat-first layout, sheets, rating, clearing, attached notices and re-attachment verified.`)
   } finally {

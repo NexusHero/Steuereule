@@ -79,7 +79,7 @@ describe('RentnerScreen', () => {
     renderPensioner()
     await screen.findByText('Jahresbetrag der Rente')
 
-    const unclearButtons = screen.getAllByText('Kann ich nicht lesen')
+    const unclearButtons = screen.getAllByText('Unlesbar')
     fireEvent.click(unclearButtons[0]!)
 
     await waitFor(() => expect(body).toEqual({ kind: 'unklar' }))

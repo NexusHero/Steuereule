@@ -1,3 +1,4 @@
+import { revealLogin } from './disclosures.mjs'
 // Shared drive sequences used by more than one real-stack gate script — splash dismissal, an
 // out-of-band sign-up — plus the German copy those sequences need.
 //
@@ -46,6 +47,7 @@ export async function skipSplash(page, webOrigin) {
  *  every call would spend rate-limit budget and page time on a step no row is actually testing. */
 /** Fills the login form the page is showing and submits it; the caller waits for where it leads. */
 export async function submitLogin(page, email, password) {
+  await revealLogin(page)
   await page.getByPlaceholder(FLOW_COPY.loginEmailPlaceholder).fill(email)
   await page.getByPlaceholder(FLOW_COPY.loginPasswordPlaceholder).fill(password)
   await page.getByRole('button', { name: FLOW_COPY.loginSubmit }).click()
@@ -95,9 +97,14 @@ export async function openCockpitTopic(page, topic, timeout = 10_000) {
   const tile = page.locator(`[data-testid="cockpit-kachel-${topic}"]`)
   const button = page.locator(fallbacks.map((id) => `[data-testid="${id}"]`).join(', ')).first()
   const more = page.locator('[data-testid="cockpit-weitere-themen"]')
-  await tile.or(button).or(more).first().waitFor({ state: 'visible', timeout })
+  const topics = page.getByTestId('cockpit-topics')
+  await tile.or(button).or(more).or(topics).first().waitFor({ state: 'visible', timeout })
   if (await tile.isVisible()) return tile.click()
   if (await button.isVisible()) return button.click()
+  if (await topics.isVisible()) {
+    await topics.click()
+    return button.click()
+  }
   if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click()
   await tile.waitFor({ state: 'visible', timeout })
   await tile.click()

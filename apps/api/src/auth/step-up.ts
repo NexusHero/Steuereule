@@ -1,4 +1,5 @@
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
+import { ENROL_COOKIE } from './passkey-enrolment.js'
 import type { BetterAuthPlugin } from 'better-auth'
 
 import { assertStepUp, isFreshSession, needsStepUp, needsStepUpWithSecondFactor, StepUpRefusedError, STEP_UP_WINDOW_MS } from './step-up-policy.js'
@@ -67,7 +68,19 @@ export const stepUpPlugin: BetterAuthPlugin = {
         handler: createAuthMiddleware(async (ctx) => {
           // Declining an assistant takes nothing away from the account: only approving it needs the step-up.
           if (ctx.path === '/oauth2/consent' && (ctx.body as { accept?: unknown } | undefined)?.accept !== true) return
-          await requireStepUp(ctx, await getSessionFromCtx(ctx))
+          const current = await getSessionFromCtx(ctx)
+          // A new account has no session. The passkey plugin requires the short-lived
+          // registration permit on both calls and binds the ceremony to its source.
+          if (!current && (ctx.path === '/passkey/generate-register-options' || ctx.path === '/passkey/verify-registration') && ctx.getCookie(ENROL_COOKIE)) return
+          await requireStepUp(ctx, current)
+          if (current && ctx.path === '/passkey/delete-passkey') {
+            const owner = current.user.id
+            const accounts = await ctx.context.internalAdapter.findAccounts(owner)
+            if (accounts.length === 0) {
+              const count = await ctx.context.adapter.count({ model: 'passkey', where: [{ field: 'userId', value: owner }] })
+              if (count <= 1) throw new APIError('BAD_REQUEST', { code: 'LAST_PASSKEY', message: 'Richte zuerst einen weiteren Passkey ein.' })
+            }
+          }
         }),
       },
       {

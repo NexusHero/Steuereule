@@ -4,7 +4,7 @@
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { FLOW_COPY, skipSplash, submitLoginWithSecondFactor } from '../harness/flows.mjs'
+import { skipSplash, submitLoginWithSecondFactor } from '../harness/flows.mjs'
 import { PASSWORD, createAccount, call } from '../harness/api-account.mjs'
 
 const AUTH_BUCKET = { windowMs: 10_000, max: 3, shared: true }
@@ -157,7 +157,7 @@ async function main() {
       // Without a session the mask URL leads to the Konto-Wand; its sign-in link leads to the login.
       await guest.waitForURL((u) => u.pathname === '/app/konto-wand', { timeout: 15_000 })
       await guest.getByRole('button', { name: KONTO_WAND_LOGIN }).click()
-      await guest.getByPlaceholder(FLOW_COPY.loginEmailPlaceholder).waitFor({ state: 'visible', timeout: 15_000 })
+      await guest.locator('[data-testid="login-more"], [data-testid="login-passwort-vergessen"]').first().waitFor({ state: 'visible', timeout: 15_000 })
       await login(guest, user.email)
       await guest.waitForURL((u) => u.pathname === target, { timeout: 15_000 }).catch(async () => fail(`AC 3: after sign-in expected ${target}, got ${pathOf(guest)}`))
       console.log(`[${TAG}] ✅ AC 3 — ${target} without a session → sign-in → back to ${target}`)

@@ -112,7 +112,7 @@ describe('VermietungScreen — field answers', () => {
     renderRental()
     await screen.findByText('Objekt 1')
 
-    fireEvent.click(screen.getAllByText('Kann ich nicht lesen')[0]!)
+    fireEvent.click(screen.getAllByText('Unlesbar')[0]!)
 
     await waitFor(() => expect(bodies).toEqual([{ feld: 'mieteinnahmen', body: { kind: 'unklar' } }]))
   })
@@ -309,7 +309,7 @@ describe('VermietungScreen — facts, status and navigation', () => {
   it('says "nothing captured yet" for an empty object and hides the gate note when the Vermietung is not gated', async () => {
     serve(response({ status: { kind: 'offen', einnahmen: 0, vorsorgeaufwand: 0, anrechnung: 0, werbungskosten: 0, depreciation: 0, openItems: 3, conflicts: 0, gated: ['Rente'] } }))
     renderRental()
-    expect(await screen.findByText('Noch nichts erfasst — trag die Felder ein.')).toBeTruthy()
+    expect(await screen.findByText('Noch keine Angaben.')).toBeTruthy()
     expect(screen.queryByText('Verkauf oder möbliert rechnen wir noch nicht.')).toBeNull()
   })
 

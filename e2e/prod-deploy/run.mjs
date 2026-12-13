@@ -1,3 +1,4 @@
+import { revealLogin, revealRegistration } from '../harness/disclosures.mjs'
 // Production-deploy smoke gate (#76 — the stakeholder's own local Docker reproduction).
 //
 // THE CLASS OF BUG THIS EXISTS TO CATCH: the stakeholder built a Docker setup by hand
@@ -225,6 +226,7 @@ async function registrationFlow(browser, webOrigin, target) {
     const email = `prod-deploy-smoke-${Date.now()}-${randomBytes(3).toString('hex')}@example.com`
     const password = 'a-fine-strong-password-1'
     await page.getByPlaceholder(COPY.registrierungEmailPlaceholder).fill(email)
+    await revealRegistration(page)
     await page.getByPlaceholder(COPY.registrierungPasswordPlaceholder).fill(password)
     await page.getByRole('button', { name: COPY.registrierungSubmit }).click()
 
@@ -271,6 +273,7 @@ async function loginFlow(browser, webOrigin, { email, password }, target) {
     // this assertion, a GOOGLE_CLIENT_ID missing/wrong in .env — every other flow still
     // green — would sail straight through this gate uncaught, exactly the class of
     // omission REQ-008's own honesty rule exists to prevent.
+    await revealLogin(page)
     await page.getByText(COPY.loginGoogleButton).waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {
       fail(`Login flow: "${COPY.loginGoogleButton}" button did not render — the stakeholder's own first-reported symptom.`)
     })

@@ -8,7 +8,7 @@ import { useAccountSession } from '../../auth/useAccountSession'
 import { useTwoFactor } from '../../auth/useTwoFactor'
 import { usePasskey, type PasskeyInfo } from '../../auth/usePasskey'
 import { isSecondFactorRequired, isStepUpRequired, useStepUp } from '../../auth/useStepUp'
-import { StepUpChoices } from '../../auth/StepUpOptions'
+import { StepUpChoices, useHasPassword } from '../../auth/StepUpOptions'
 import { ChangePasswordSection } from './ChangePasswordSection'
 import { TotpEnrollment } from './TotpEnrollment'
 import { makeSecurityStyles } from './styles'
@@ -50,7 +50,9 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
   // Only TOTP protects the sign-in with e-mail and password; a passkey is an additional way in (better-auth: the
   // twoFactor and passkey plugins are independent). So the recommendation stays until TOTP is on, and offers a passkey
   // as well only when the account is known to have none.
-  const recommendSecondFactor = !twoFactorEnabled
+  const hasPassword = useHasPassword()
+  const keyOnly = hasPassword === false && !!passkeys?.length && !twoFactorEnabled
+  const recommendSecondFactor = !twoFactorEnabled && !keyOnly
   const offerPasskey = passkeys !== null && passkeys.length === 0
   const styles = makeSecurityStyles(t)
 
@@ -204,13 +206,17 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
             </Card>
           ) : null}
 
-          <Card style={recommendSecondFactor && stage.kind === 'idle' ? styles.card : undefined}>
-            <View style={styles.statusRow}>
-              <Text style={styles.nachtTitle}>{tr('sicherheit.twoFactor.title')}</Text>
-              <Pill>{twoFactorEnabled ? tr('sicherheit.twoFactor.on') : tr('sicherheit.twoFactor.off')}</Pill>
-            </View>
-            <Text style={styles.nachtBody}>{tr('sicherheit.twoFactor.body')}</Text>
-          </Card>
+          {keyOnly ? (
+            <Card><Text style={styles.sectionBody}>{tr('enrol.protected')}</Text></Card>
+          ) : (
+            <Card style={recommendSecondFactor && stage.kind === 'idle' ? styles.card : undefined}>
+              <View style={styles.statusRow}>
+                <Text style={styles.nachtTitle}>{tr('sicherheit.twoFactor.title')}</Text>
+                <Pill>{twoFactorEnabled ? tr('sicherheit.twoFactor.on') : tr('sicherheit.twoFactor.off')}</Pill>
+              </View>
+              <Text style={styles.nachtBody}>{tr('sicherheit.twoFactor.body')}</Text>
+            </Card>
+          )}
 
           {status ? (
             <Text style={styles.status} accessibilityLiveRegion="polite">
@@ -218,7 +224,7 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
             </Text>
           ) : null}
 
-          {stage.kind === 'idle' && !twoFactorEnabled ? (
+          {stage.kind === 'idle' && recommendSecondFactor ? (
             <Card style={styles.card}>
               <Text style={styles.sectionBody}>{tr('sicherheit.enable.explainer')}</Text>
               <Button onPress={() => setStage({ kind: 'enable' })} testID="zweifaktor-einrichten">{tr('sicherheit.enable.start')}</Button>
@@ -310,7 +316,7 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
               ? passkeys.map((p) => (
                   <View key={p.id} style={styles.statusRow}>
                     <Text style={styles.sectionBody}>{p.name ?? tr('sicherheit.passkey.unnamed')}</Text>
-                    <Button variant="ghost" onPress={() => void submitRemovePasskey(p.id)} disabled={passkeyBusy}>
+                    <Button variant="ghost" onPress={() => void submitRemovePasskey(p.id)} disabled={passkeyBusy || (keyOnly && passkeys.length === 1)}>
                       {tr('sicherheit.passkey.remove')}
                     </Button>
                   </View>

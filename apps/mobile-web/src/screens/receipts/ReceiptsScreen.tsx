@@ -157,12 +157,26 @@ export function ReceiptsScreen() {
     return [parts.join(' · '), ...(changedSince ? [tr('belege.delete.ergebnis.geaendert')] : [])].join(' ')
   }
 
+  const folders = (['alle', 'einkuenfte', 'vorsorge', 'bescheide', 'weitere'] as const).map((folder) => {
+    const count = folder === 'alle' ? counts.total : counts.folders[folder]
+    return (
+      <Chip
+        key={folder}
+        active={activeFolder === folder}
+        onPress={() => setActiveFolder(folder)}
+        testID={`belege-ordner-${folder}`}
+      >
+        {`${tr(FOLDER_LABEL_KEYS[folder])} (${count})`}
+      </Chip>
+    )
+  })
+
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <Appbar open={open} />
       {counts.unassigned > 0 ? (
         <Text style={styles.deleteResultText} testID="belege-ohne-jahr">
-          {tr('cockpit.eingang.belege', { count: counts.unassigned })} · {tr('cockpit.eingang.belegeHinweis')}
+          {tr('cockpit.eingang.belege', { count: counts.unassigned })}
         </Text>
       ) : null}
       <UploadCard reader={reader} />
@@ -187,29 +201,16 @@ export function ReceiptsScreen() {
           </Button>
         </View>
       ) : null}
-      {counts.total > 0 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.folderScroll}
-          contentContainerStyle={styles.folderRow}
-          testID="belege-ordner-filter"
-        >
-          {(['alle', 'einkuenfte', 'vorsorge', 'bescheide', 'weitere'] as const).map((folder) => {
-            const count = folder === 'alle' ? counts.total : counts.folders[folder]
-            return (
-              <Chip
-                key={folder}
-                active={activeFolder === folder}
-                onPress={() => setActiveFolder(folder)}
-                testID={`belege-ordner-${folder}`}
-              >
-                {`${tr(FOLDER_LABEL_KEYS[folder])} (${count})`}
-              </Chip>
-            )
-          })}
+      {counts.total > 0 && (bp === 's' ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.folderScroll}
+          contentContainerStyle={styles.folderRow} testID="belege-ordner-filter">
+          {folders}
         </ScrollView>
-      ) : null}
+      ) : (
+        <View style={[styles.folderScroll, styles.folderRow, { flexWrap: 'wrap' }]} testID="belege-ordner-filter">
+          {folders}
+        </View>
+      ))}
       <ReceiptFileModal
         receiptId={previewReceipt?.id ?? null}
         {...(previewReceipt?.fileName ? { fileName: previewReceipt.fileName } : {})}
@@ -318,7 +319,7 @@ function Appbar({ open }: { readonly open: number }) {
   return (
     <View style={s.appbar}>
       <Text style={s.appbarTitle} accessibilityRole="header">{tr('belege.appbarTitle')}</Text>
-      <Pill>{tr('belege.offen', { count: open })}</Pill>
+      {open > 0 ? <Pill>{tr('belege.offen', { count: open })}</Pill> : null}
     </View>
   )
 }
@@ -459,7 +460,7 @@ function ReceiptCard({
   const kindLabel = kindKey !== undefined ? tr(kindKey) : receipt.kind === null ? tr('belege.art.generic') : receipt.kind
   const folderCategory = receiptFolderOfKind(receipt.kind)
   // The folder shows the year the Beleg belongs to: the one it is assigned to, else the one its drafts went to.
-  const folderYear = (receipt.assignment.kind === 'zugeordnet' ? receipt.assignment.taxYear : null) ?? receipt.processing.draftsTaxYear ?? holderYear
+  const folderYear = (receipt.assignment.kind === 'zugeordnet' ? receipt.assignment.taxYear : null) ?? receipt.processing.draftsTaxYear
   // A Beleg with nothing for the return needs no year (ADR-0097): the assignment line would only add noise.
   const needsYear = receipt.processing.state !== 'nichts_verwertbar' && receipt.processing.state !== 'verworfen'
   const switchToTab = useOptionalSwitchToTab()
@@ -499,7 +500,7 @@ function ReceiptCard({
       {/* One wrapped line of facts instead of a block each: folder, stored original, the two dates. */}
       <View style={s.metaRow}>
         <Text style={s.metaText} testID={`receipt-folder-${receipt.id}`}>
-          {`${folderYear} / ${tr(FOLDER_LABEL_KEYS[folderCategory])}`}
+          {folderYear != null ? `${folderYear} / ` : ''}{tr(FOLDER_LABEL_KEYS[folderCategory])}
         </Text>
         {receipt.belegdatum !== null && (
           <Text style={s.metaText}>

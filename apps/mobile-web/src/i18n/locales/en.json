@@ -14,6 +14,41 @@
   "splash": {
     "skipLabel": "Continue to the app"
   },
+  "enrol": {
+    "checkInbox": "Check your inbox",
+    "saveTitle": "Save recovery key",
+    "copyKey": "Copy",
+    "downloadKey": "Download",
+    "copiedKey": "Copied. Clear your clipboard after saving.",
+    "savingFailed": "Select the key and save it manually.",
+    "other": "Other sign-in options",
+    "less": "Show less",
+    "begin": "How would you like to start?",
+    "owl": "Start with the owl",
+    "receipts": "Upload receipts",
+    "manual": "Fill it in myself",
+    "topics": "More topics",
+    "protected": "You sign in with a passkey. Add another passkey on a second device before removing the last one.",
+    "intro": "Passkey for your own device – use face, fingerprint or PIN.",
+    "save": "Save your recovery key",
+    "keep": "Recover with this key and email. Shown once, valid 10 years. Store the unencrypted file separately.",
+    "exists": "This address already has an account. Sign in or use recovery.",
+    "sent": "{{email}} · Valid for 10 minutes",
+    "code": "Email code",
+    "offline": "Recovery key",
+    "recover": "Lost your passkey?",
+    "recoverIntro": "No other device with a passkey? Use your email and recovery key. This replaces all passkeys and signs out all devices.",
+    "create": "Key saved – create passkey",
+    "check": "Confirm code",
+    "send": "Request email code",
+    "restart": "Change email or resend code",
+    "password": "Password + authenticator app",
+    "prefer": "Set up a passkey instead",
+    "wait": "Too many attempts. Please wait 15 minutes.",
+    "incorrect": "Check your details. Request a new code if it expired.",
+    "requestError": "Check the email address or try again later.",
+    "cancelled": "Passkey not set up. Retry or request a new code."
+  },
   "login": {
     "passkey": "Sign in with a passkey",
     "passkeyFailed": "Passkey sign-in failed. Try again.",
@@ -29,7 +64,7 @@
     "submitting": "Checking …",
     "register": "New here? Create account",
     "guest": "Look around as a guest",
-    "guestNote": "As a guest your details are stored encrypted.",
+    "guestNote": "Guest data is stored encrypted.",
     "twoFactor": {
       "heading": "Second factor",
       "body": "Your account ({{email}}) is protected by a second factor. Enter the code from your authenticator app.",
@@ -165,7 +200,7 @@
     "legal": {
       "beforeTerms": "By creating an account you accept the ",
       "terms": "terms",
-      "beforePrivacy": ". How we process your data is described in the ",
+      "beforePrivacy": ".\n",
       "privacy": "privacy policy",
       "after": "."
     }
@@ -625,14 +660,14 @@
     },
     "title": "Review & confirm {{jahr}}",
     "back": "Back",
-    "intro": "You did not enter these values yourself. Review them per form: confirm, or change them one by one. Only then can you print and pay.",
+    "intro": "Review, edit or confirm imported values by form before printing and payment.",
     "loading": "Loading …",
     "loadError": {
       "heading": "That did not work.",
       "message": "The values to review could not be loaded.",
       "retry": "Try again"
     },
-    "leer": "Everything is confirmed. There is nothing left to review.",
+    "leer": "All confirmed.",
     "unbestaetigt_one": "{{count}} value unconfirmed",
     "unbestaetigt_other": "{{count}} values unconfirmed",
     "nurVorschlaege": "All confirmed – only suggestions open",
@@ -653,7 +688,7 @@
     "fehler": "That did not work. Please try again.",
     "aufgaben": {
       "title": "Tasks from your assistant",
-      "intro": "Only you can do these. Tick off what is done, or discard what does not fit.",
+      "intro": "Tick completed tasks and dismiss those that do not apply.",
       "von": "From {{name}}",
       "erledigt": "Done",
       "verwerfen": "Discard",
@@ -695,7 +730,7 @@
     "ergaenzendeWerte": "Recorded separately · not mapped to the original form. Check before filing.",
     "ladeZeilen": "Loading form values…",
     "titel": "Official form {{jahr}}",
-    "intro": "This is how your tax return appears on the official forms. Tap a field to see where its value comes from.",
+    "intro": "Tap a field to see its source.",
     "zurueck": "Back",
     "expertenmodusAus": "Off: tapping a field opens the matching input mask.",
     "expertenmodusAn": "Edit fields marked ✎ in the original form view. ∑ indicates calculated values.",
@@ -774,7 +809,7 @@
     },
     "title": "Printout {{jahr}}",
     "back": "Back",
-    "intro": "Official forms with your details, to print and sign.",
+    "intro": "Official forms to print and sign.",
     "loading": "Loading …",
     "loadError": {
       "heading": "That did not work.",
@@ -1210,7 +1245,7 @@
       "titel": "Official form preview",
       "untertitel": "Shows which line of which form holds your details.",
       "oeffnen": "View form lines",
-      "leer": "No form lines filled yet. As soon as you enter details in the flow, the forms or via the owl, they appear here.",
+      "leer": "No form entries yet.",
       "schliessen": "Collapse",
       "vordruck": {
         "est1a": {
@@ -1329,8 +1364,8 @@
     "showMissing": "Focus on missing details",
     "bankAusIban": "Bank: {{bank}} (from the IBAN)",
     "finanzamtVorschlag": {
-      "einer": "Suggested from your postcode. Compare it with your last tax assessment.",
-      "mehrere": "Several tax offices share your postcode. Your last tax assessment names the one responsible."
+      "einer": "Based on your postcode. Check against your last assessment.",
+      "mehrere": "Several tax offices cover this postcode. Check your last assessment."
     },
     "datumUngueltig": "That is not a valid date. Please enter it as DD.MM.YYYY.",
     "ibanPruefung": {
@@ -1341,7 +1376,7 @@
     "rowLabel": "Details for your tax return",
     "title": "Return details",
     "back": "Back",
-    "intro": "These details go on page 1 of your tax return. We store them encrypted.",
+    "intro": "For page 1 of your return. Stored encrypted.",
     "loading": "Loading your details …",
     "geburtsdatum": "Date of birth (DD.MM.YYYY)",
     "strasse": "Street",
@@ -1367,7 +1402,7 @@
     "kopplungZustimmung": {
       "frage": "Your partner wants to file {{year}} jointly with you. Only once you agree does your partner see your details for {{year}} (tax ID, birth date, religion, occupation).",
       "zustimmen": "File {{year}} jointly – agree",
-      "wartet": "Your partner has not agreed to {{year}} yet. Until then you see none of their details for {{year}}.",
+      "wartet": "Your partner has yet to approve data sharing for {{year}}.",
       "gegeben": "You agreed to file {{year}} jointly. Your partner sees your details for {{year}}.",
       "zuruecknehmen": "Take back the consent for {{year}}"
     },
@@ -1380,7 +1415,7 @@
       "codeUnbekannt": "We do not know this code. Check the spelling.",
       "einladungErstellen": "Create an invitation code for your partner"
     },
-    "ungespeichertZurueck": "Your changes are not saved yet. Tap “Save” – or go back again to discard them.",
+    "ungespeichertZurueck": "Unsaved changes. Save or go back again to discard.",
     "vollstaendig": "Everything there for the printout.",
     "saveError": {
       "validation": "Check your entries, such as date, postcode or IBAN.",
@@ -1417,7 +1452,7 @@
       "codeAbgelaufenNeu": "The invitation code has expired. Choose joint assessment again to get a new one.",
       "codeGueltigBis": " (valid until {{datum}})",
       "codeAnzeige": "Invitation code for your partner's account: {{code}}{{bis}}",
-      "beitretenHinweis": "Has your partner already set up the joint assessment for {{jahr}}? Then enter the invitation code here, and you file one joint return.",
+      "beitretenHinweis": "Partner already started your joint return for {{jahr}}? Enter their invitation code.",
       "codeLabel": "Your partner's invitation code",
       "beitreten": "Accept invitation",
       "veranlagungsart": "Type of assessment {{jahr}} & partner (Person B, lines 19–24 of ESt 1 A)",
@@ -1426,7 +1461,7 @@
       "eigenesKonto": "{{name}} keeps their details in their own account.",
       "personB": "Person B",
       "deinPartner": "your partner",
-      "ohneKonto": "Your partner has no account of their own? Then enter their income here; it goes into your joint return.",
+      "ohneKonto": "Partner without an account? Enter their income here for your joint return.",
       "erfassen": {
         "lstb": "Enter {{name}}'s wage tax certificate",
         "schweiz": "Enter {{name}}'s Swiss salary certificate",
@@ -1637,7 +1672,7 @@
       "titleBefore": "What do you do for ",
       "titleMark": "work",
       "titleAfter": "?",
-      "help": "For hints from the Owl that fit. Only the field, no employer.",
+      "help": "Occupation only. No employer needed.",
       "options": {
         "it": "IT & software",
         "pflege": "Care & health",
@@ -1670,7 +1705,7 @@
       "titleBefore": "Do you have ",
       "titleMark": "children",
       "titleAfter": "?",
-      "help": "Child benefit or child allowance: we work out which is better.",
+      "help": "We compare child benefit and the child allowance.",
       "options": {
         "nein": "No",
         "einKind": "1 child",
@@ -1704,7 +1739,7 @@
       "titleBefore": "Were you also employed in ",
       "titleMark": "Germany",
       "titleAfter": " during the year?",
-      "help": "For example until you moved to a Swiss job. Then your German wage tax certificate belongs in the return too.",
+      "help": "For example, before moving to a Swiss job. Include your German wage tax certificate.",
       "options": {
         "nurSchweiz": "No, only in Switzerland",
         "auchDeutschland": "Yes, in Germany too"
@@ -1746,7 +1781,7 @@
       "titleBefore": "Besides your pension, do you run a ",
       "titleMark": "business",
       "titleAfter": " or work freelance?",
-      "help": "For example a small online shop, talks or consulting. Then we add your profit to your pension.",
+      "help": "For example, an online shop or consulting. We combine profit and pension.",
       "options": {
         "ja": "Yes",
         "nein": "No"
@@ -1757,18 +1792,18 @@
     "back": "Back",
     "heading": "Your wage tax statement",
     "headingPartner": "Wage tax certificate of {{name}}",
-    "help": "Copy the three values from your wage tax certificate.",
+    "help": "Enter lines 3 and 4. Enter social insurance as a total or by line.",
     "loading": "Loading your wage tax statement …",
     "felder": {
       "bruttoarbeitslohn": "Gross pay (line 3)",
       "lohnsteuer": "Withheld income tax (line 4)",
       "sozialversicherung": "Employee social-insurance share (sum of lines 23, 25, 26 and 27)",
-      "sozialversicherungHinweis": "Or enter lines 23, 25, 26 and 27 one by one below: the app then forms the sum itself.",
-      "sozialversicherungBerechnet": "{{betrag}}, formed by the app from lines 23, 25, 26 and 27 below"
+      "sozialversicherungHinweis": "Or enter individual lines for an automatic total.",
+      "sozialversicherungBerechnet": "{{betrag}} from individual entries"
     },
     "kirchensteuer": {
       "heading": "Church tax",
-      "help": "If you belong to a church, the church tax withheld is on line 6. Line 7 only exists for couples of different denominations. Without a church, leave both empty.",
+      "help": "Leave both blank if no church tax. Line 7 only for spouses of different denominations.",
       "zeile6": "Church tax of the employee (line 6)",
       "zeile7": "Church tax of the spouse (line 7)",
       "loading": "Loading church tax …",
@@ -1776,16 +1811,16 @@
     },
     "zuschuesse": {
       "heading": "Employer subsidies",
-      "help": "If your employer pays a tax-free subsidy to your health or care insurance, it is in line 24. Enter the health insurance subsidy here (24a statutory or 24b private) and the care insurance part (24c) with the social security lines; the app adds them up. Without a subsidy, leave the field empty. You can only deduct what you bore yourself.",
+      "help": "24a statutory or 24b private. Enter care insurance (24c) below. We add the subsidies. Only your own costs are deductible.",
       "summe": "Line 24 in total, with 24c: {{betrag}}",
       "zeile24": "Line 24a or 24b: tax-free subsidy to health insurance",
-      "offen": "Line 25 or 26 is filled in: please enter line 24 (0 is fine). Until then the social security counts as incomplete.",
+      "offen": "Line 25 or 26 entered. Line 24 is missing. Enter 0 if no subsidy.",
       "loading": "Loading subsidies …",
       "loadError": "The subsidies couldn't be loaded."
     },
     "zeilen": {
       "heading": "Social security by line (22–27)",
-      "help": "The amounts are listed separately on the wage tax statement. Enter only what it shows; empty fields count as not recorded.",
+      "help": "Enter certified amounts only. Blank means not recorded.",
       "rvArbeitgeber": "Employer share, pension insurance (line 22)",
       "rvArbeitnehmer": "Employee share, pension insurance (line 23)",
       "kvArbeitnehmer": "Health insurance, employee contribution (line 25)",
@@ -1794,14 +1829,14 @@
       "zuschussPv": "Line 24c: tax-free subsidy to care insurance",
       "solidaritaetszuschlag": "Solidarity surcharge withheld (line 5, euros with cents)",
       "summe": "Sum of employee shares: {{betrag}} €",
-      "summeHinweis": "calculated by the app (lines 23, 25, 26, 27)",
+      "summeHinweis": "Lines 23, 25, 26 and 27",
       "loading": "Loading lines …",
       "loadError": "The lines could not be loaded."
     },
     "feld": {
       "placeholder": "e.g. 1250",
       "placeholderCent": "Euro and cents, e.g. 123.45",
-      "unklar": "I cannot read it",
+      "unklar": "Unreadable",
       "einheit": "Whole euros"
     },
     "zustand": {
@@ -1814,8 +1849,8 @@
       "sozialversicherung-uebersteigt-brutto": "The social-insurance share exceeds the gross pay."
     },
     "scan": {
-      "heading": "Scan wage tax statement (PDF / photo)",
-      "help": "Text recognition runs on your device. If amounts are still missing, only lines 3, 4 and 23 to 27, without names and identifiers, go to a language model. Your tax ID, the employer and the image never go to a language model.",
+      "heading": "Scan wage tax statement",
+      "help": "Text recognition runs on your device. If amounts are missing, AI gets only lines 3, 4 and 23–27 without names or identifiers. No tax ID, employer or image.",
       "cta": "Choose PDF or photo",
       "nativeUnsupported": "On the web you can pick a PDF or photo.",
       "assignedElsewhere": "The document belongs to {{name}}. Its values now wait for you in the owl, not in this mask.",
@@ -1897,7 +1932,7 @@
     "partnerFor": "Pension of {{name}}.",
     "back": "Back",
     "heading": "Your pension",
-    "help": "Copy pension type, annual amount and start from your pension statement.",
+    "help": "Pension type, annual amount and start date from your pension statement.",
     "loading": "Loading your pension …",
     "artHeading": "Which pension do you receive?",
     "arten": {
@@ -1917,7 +1952,7 @@
     },
     "feld": {
       "placeholder": "Whole number",
-      "unklar": "I cannot read it"
+      "unklar": "Unreadable"
     },
     "posten": {
       "heading": "Taxable share",
@@ -1925,7 +1960,7 @@
     },
     "weiter": "Continue",
     "monatsrente": {
-      "hinweis": "No pension statement at hand? The app works out the year’s amount from your December pension: until June last year’s pension value applied, from July the new one.",
+      "hinweis": "Without a statement, we use your December pension. Last year’s rate applies through June, the new one from July.",
       "label": "Gross monthly pension in December {{jahr}} (before health and care insurance)",
       "ersterMonat": "First month with a pension (1 = January)",
       "uebernehmen": "Take the annual amount: {{betrag}}"
@@ -1940,7 +1975,7 @@
     },
     "back": "Back",
     "heading": "Capital & brokerage",
-    "help": "Copy your capital income from your bank’s annual tax certificate (Jahressteuerbescheinigung).",
+    "help": "Use your bank’s annual tax certificate.",
     "loading": "Loading your capital income …",
     "inhaberLadefehler": "Whether you are assessed jointly could not be loaded, so the question who owns the depot is missing here.",
     "guenstigerpruefungLadefehler": "The most-favourable check could not be loaded.",
@@ -1961,7 +1996,7 @@
       "label": "Capital income before the saver's allowance (certificate: „Höhe der Kapitalerträge“)",
       "plausiNetto": "The saver's allowance used is larger than your capital income. Did you enter the amount after the allowance? Then {{brutto}} would be right here, otherwise we compute 0 € tax on your capital income.",
       "placeholder": "Whole number",
-      "unklar": "I cannot read it"
+      "unklar": "Unreadable"
     },
     "posten": {
       "heading": "Your capital income",
@@ -2029,12 +2064,12 @@
     },
     "feld": {
       "placeholder": "Whole number",
-      "unklar": "I cannot read it"
+      "unklar": "Unreadable"
     },
     "objektHeading": "Object {{index}}",
     "addObjekt": "Add another object",
     "fakten": {
-      "leer": "Nothing entered yet — fill in the fields.",
+      "leer": "No entries yet.",
       "miete": "Rental income: {{betrag}}",
       "werbungskosten": "Income-related expenses: {{betrag}}",
       "afa": "Linear depreciation: {{betrag}}",
@@ -2171,33 +2206,33 @@
       "nebenjob-brutto": "Side job gross pay",
       "spenden": "Did you donate?",
       "spenden-betrag": "Donation amount",
-      "kv-pv": "Do you pay health or long-term care insurance yourself – not through your salary (e.g. privately insured)?",
-      "einkuenfte": "Did you have investment income (interest, dividends, funds) or do you let a property?",
-      "kap-depot": "Where is your portfolio held? If several: pick where most of it is – foreign portfolios can be added afterwards.",
+      "kv-pv": "Do you pay health or care insurance outside payroll?",
+      "einkuenfte": "Investment income (interest, dividends, funds) or rental property?",
+      "kap-depot": "Where is your largest portfolio? You can add foreign accounts later.",
       "krypto-gate": "We can't fill in crypto assets yet. The rest of your return, yes.",
       "vermietung-art": "How do you let?",
       "vermietung-gate": "We can't fill in sales or furnished short-term lets yet.",
       "kv-pv-art": "How are you insured?",
       "kv-krankengeld": "Do your health insurance contributions include a sick-pay (Krankengeld) entitlement?",
-      "kv-pv-betrag": "Your health insurance contributions per year – basic cover only, without care insurance and extras (€)",
+      "kv-pv-betrag": "Annual health insurance (€), basic cover only, excluding care and extras",
       "pv-betrag": "Your long-term care insurance contributions per year (€, 0 if none)",
-      "kv-wahl-betrag": "Contributions for optional or supplementary cover per year (e.g. single room, dental; €, 0 if none)",
+      "kv-wahl-betrag": "Annual optional cover (e.g. dental cover, €, 0 if none)",
       "riester": "Do you have a Riester contract?",
       "riester-betrag": "Riester contribution",
       "riester-art": "How are you eligible?",
-      "ae-weitere-person": "Was another adult registered at your home for whom there was no child benefit?",
-      "ae-haushaltsgemeinschaft": "Did you share a household with another adult (e.g. partner, flatmate) for whom there was no child benefit?",
-      "haushalt-gate": "Did you have expenses for tradespeople, domestic help, or household services, including via your utility bill?",
-      "haushalt-dienstleistung-betrag": "Labour costs for household services and care (e.g. caretaker, stairwell cleaning, gardening, winter service)",
+      "ae-weitere-person": "Was another adult registered at home for whom there was no child benefit?",
+      "ae-haushaltsgemeinschaft": "Did you share household expenses with another adult for whom there was no child benefit?",
+      "haushalt-gate": "Costs for tradespeople, domestic help or household services, including service charges?",
+      "haushalt-dienstleistung-betrag": "Labour for household services and care (e.g. cleaning or gardening)",
       "haushalt-handwerker-betrag": "Labour costs for tradespeople services (renovation, repair, maintenance)",
-      "haushalt-handwerker-rechnungsbetrag": "Total invoice amounts of these tradespeople services (including material)",
+      "haushalt-handwerker-rechnungsbetrag": "Total tradespeople’s invoices including materials",
       "haushalt-minijob-betrag": "Expenses for a marginal domestic employee (Minijob)",
-      "gesundheit-gate": "Did you pay medical costs out of pocket (co-payments, glasses, dental prosthetics, prescription medication)?",
-      "gesundheit-betrag": "Total medical costs of the year (per invoices, before reimbursements)",
+      "gesundheit-gate": "Medical expenses you paid, e.g. co-payments, glasses or dentures?",
+      "gesundheit-betrag": "Annual invoiced medical costs before reimbursements",
       "gesundheit-erstattung": "Of which reimbursed by the health insurer, an insurance or Beihilfe (€, 0 if none)",
-      "vorauszahlungen-gate": "Did you make prepayments to the tax office for this year (income tax, set in your last assessment)?",
-      "vorauszahlungen-betrag": "Total prepayments paid in the year (income tax, solidarity surcharge and church tax together, €)",
-      "riester-einnahmen-vorjahr": "Contributory earnings in the previous year (see your pension statement or social-insurance notice)",
+      "vorauszahlungen-gate": "Did you pay assessed income tax instalments for this year?",
+      "vorauszahlungen-betrag": "Annual instalments paid incl. solidarity surcharge and church tax (€)",
+      "riester-einnahmen-vorjahr": "Prior year’s earnings subject to contributions per pension or social insurance statement",
       "altersvorsorge": "Do you pay into a pension yourself (statutory pension, professional pension fund, Rürup)?",
       "av-rv-betrag": "Own contributions to the statutory pension insurance in the year (also via the Künstlersozialkasse; €, 0 if none)",
       "av-versorgungswerk-betrag": "Contributions to a professional pension fund (Versorgungswerk) in the year (€, 0 if none)",
@@ -2208,7 +2243,7 @@
       "steuerklassen": "Which tax classes do you have this year?"
     },
     "hints": {
-      "vorauszahlungen-betrag": "If you have entered the prepayment notice under “Prepayments”, the app takes the sum of its four dates from there.",
+      "vorauszahlungen-betrag": "Notice already recorded under advance payments? We use the sum of all four instalments.",
       "haushalt-gate": "Only labour, machine, and travel costs count, not materials. Paid by bank transfer, not cash.",
       "steuerklassen": "The tax classes are on your payslips (ELStAM). III/V, V/III and IV/IV with factor make the tax return mandatory (§ 46 (2) no. 3a EStG). “III/V” means: you in III, your partner in V."
     },
@@ -2240,8 +2275,8 @@
     },
     "amountEinheit": "Whole euros",
     "riesterAusLstb": "Take {{amount}} from your wage tax certificate {{year}}",
-    "riesterAusLstbHinweis": "Worked back from the pension contribution on your wage tax certificate (line 23), so wage free of social security is already left out. If your pension statement shows another amount, use that.",
-    "riesterAusLstbGedeckelt": "Your wage was above the pension insurance contribution ceiling; only the amount up to the ceiling bears contributions."
+    "riesterAusLstbHinweis": "Calculated from the pension contribution on line 23, excluding pay exempt from social insurance. If your pension statement differs, use its amount.",
+    "riesterAusLstbGedeckelt": "Your pay exceeds the contribution ceiling. Only the amount up to the ceiling counts."
   },
   "strom": {
     "laden": "One moment …",
@@ -2259,19 +2294,19 @@
     "fehlt": "Please fill this in – or tap “Later”.",
     "artFehlt": "Choose which of these applies.",
     "konflikt": "That did not match what is saved. We reloaded your details.",
-    "netzwerk": "That could not be saved. Check the connection and try again.",
+    "netzwerk": "Not saved. Check your connection and retry.",
     "basis": {
       "titel": "A little about you."
     },
     "auswahl": {
       "titel": "What applies to you in {{year}}?",
       "kurz": "What applies to you?",
-      "hilfe": "Choose every topic that applies. Continuing marks unselected topics as not applicable. You can change them later.",
+      "hilfe": "Select all that apply. The rest count as “No”. You can change this later.",
       "mehr": "Show more",
       "nichtsDavon": "None of these – continue",
       "weiterMit_one": "Continue with {{count}} topic",
       "weiterMit_other": "Continue with {{count}} topics",
-      "abwaehlen": "You already entered something for {{themen}}. Leave it out? Your details stay saved in case you choose it again.",
+      "abwaehlen": "Exclude {{themen}}? Your entries stay saved.",
       "abwaehlenJa": "Yes, leave it out",
       "abwaehlenNein": "Keep it"
     },
@@ -2319,7 +2354,7 @@
     "partnerSchritt": {
       "kurz": "Your partner",
       "titel": "Who is your partner?",
-      "hilfe": "For your joint return. Then we go through your partner's documents just like yours.",
+      "hilfe": "Next, your partner’s documents for your joint return.",
       "vorname": "First name",
       "nachname": "Last name (optional)",
       "geburtsdatum": "Date of birth (DD.MM.YYYY)",
@@ -2344,7 +2379,7 @@
       "riester": "Goes into Anlage AV.",
       "gesundheit-gate": "Goes into Anlage Außergewöhnliche Belastungen.",
       "spenden": "Goes into Anlage Sonderausgaben (donations).",
-      "einkuenfte": "Goes into Anlage KAP or V; you enter the amounts under capital and letting afterwards.",
+      "einkuenfte": "Enter amounts later under Investments (KAP) or Rental (V).",
       "vorauszahlungen-gate": "Credited against the tax like wage tax.",
       "alleinerziehend": "Goes into Anlage Kind (single-parent allowance).",
       "altersvorsorge": "Goes into the Anlage Vorsorgeaufwand (pension).",
@@ -2384,7 +2419,7 @@
     "back": "Back",
     "heading": "Your work days",
     "headingPartner": "Working days and commute of {{name}}",
-    "help": "Pick your working days and enter holiday, sick and home-office days. Counted from the calendar.",
+    "help": "Enter days for the tax year.",
     "weekdays": "Which days do you work?",
     "weekdayNames": {
       "1": "Mo",
@@ -2402,7 +2437,7 @@
     "wochentage": "Weekdays in the year",
     "werktage": "Work days",
     "pendlertage": "Commute days",
-    "honestyNote": "We subtract public holidays once you pick the state or canton of your workplace — check the number, your employer may differ.",
+    "honestyNote": "Select your workplace state or canton to deduct public holidays. Check with your employer.",
     "feiertage": {
       "region": "Public holidays at your workplace: state or canton",
       "regionWaehlen": "Choose a federal state or canton",
@@ -2454,21 +2489,21 @@
       "wechsel": {
         "frage": "Changed jobs during the year?",
         "ja": "Yes, changed during the year",
-        "hilfe": "Then both ways count, each for its own time. After a move to a Swiss employer the new way goes into the Anlage N-Gre.",
+        "hilfe": "Each route counts for its period. For a switch to Switzerland, enter the new route in N-Gre.",
         "bis": "Previous way until",
         "titel": "New way to work",
         "ab": "New way from",
         "datumPlaceholder": "DD.MM.YYYY",
         "datumFehler": "Please enter as DD.MM.YYYY."
       },
-      "kuerzeste": "This is the shortest road connection (§ 9 para. 1 no. 4 EStG) – the shortest route counts, not the one driven.",
+      "kuerzeste": "Shortest road route, even for detours (§ 9(1) no. 4 EStG).",
       "fahrtage": {
         "label": "Actually visited on … days (optional)",
         "labelZweiter": "Second way: actually visited on … days (optional)",
         "placeholder": "empty = derived from working days",
         "pendlertage": "Commute days (as stated)",
         "pendlertageZweiter": "Commute days, second way (as stated)",
-        "widerspruch": "The days don't fit: more than the working days in this way's period (at most 366) are not possible."
+        "widerspruch": "Too many commute days for this period. Only workdays count (max. 366)."
       }
     },
     "weekdaysPartner": "Which days does {{name}} work?"
@@ -2489,11 +2524,11 @@
     "zurKachel": "Open: {{titel}}",
     "warnungenBestaetigen": "Read, continue anyway",
     "schrittVergleich": "Assessment comparison",
-    "zusammenErfasst": "You file together (joint assessment). That is what “Details for your return” records.",
+    "zusammenErfasst": "You selected joint assessment.",
     "vergleichOeffnen": "Compare with separate returns",
     "vergleichSchliessen": "Close comparison",
     "zumAusdruck": "Continue to printout",
-    "elsterHinweis": "A year with self-employment is filed through Mein ELSTER – we show you what to enter there. The filing guide may require separate activation.",
+    "elsterHinweis": "File via Mein ELSTER if self-employed. The filing guide shows entries and may need separate activation.",
     "zurAusfuellhilfe": "To the ELSTER fill-in help"
   },
   "plausibilitaet": {
@@ -2781,9 +2816,9 @@
       "erledigt": "Done"
     },
     "eingang": {
-      "belege_one": "{{count}} document is waiting for you",
-      "belege_other": "{{count}} documents are waiting for you",
-      "belegeHinweis": "Assign them to a tax year so they count."
+      "belege_one": "{{count}} document without a confirmed tax year",
+      "belege_other": "{{count}} documents without a confirmed tax year",
+      "belegeHinweis": "View documents"
     },
     "freibetrag": {
       "titel": "Wage tax allowance for {{jahr}}",
@@ -2822,7 +2857,7 @@
       "zurueckgenommen": "The filing is withdrawn; the year is open again.",
       "zuruecknehmenBescheid": "An assessment is already recorded; the filing stays."
     },
-    "elsterHinweis": "A year with self-employment is filed through Mein ELSTER – we show you what to enter there. The filing guide may require separate activation.",
+    "elsterHinweis": "File via Mein ELSTER if self-employed. The filing guide shows entries and may need separate activation.",
     "weitereHinweise_one": "One more note",
     "weitereHinweise_other": "More notes ({{count}})"
   },
@@ -2894,7 +2929,7 @@
     "upload": {
       "cta": "Upload PDF or photo",
       "uploading": "Encrypting and uploading …",
-      "success": "Document saved. It is being read now.",
+      "success": "Document saved.",
       "errorUnsupported": "Please select a PDF, JPEG, PNG, or WebP file.",
       "errorFailed": "Upload didn't work. Check your connection and try again.",
       "limit": "PDF, JPG, PNG or WebP, at most {{receiptFileSize}} per file."
@@ -3064,7 +3099,7 @@
     },
     "feld": {
       "placeholder": "e.g. 1250",
-      "unklar": "I cannot read it",
+      "unklar": "Unreadable",
       "einheit": "Whole euros"
     },
     "datum": {
@@ -3091,7 +3126,7 @@
     },
     "einspruch": {
       "heading": "Appeal",
-      "help": "If the assessment deviates from your calculation, you can appeal within the deadline. Choose the reason:",
+      "help": "Assessment differs from the calculation? Choose a reason for a timely objection.",
       "eingelegt": "Appeal filed: {{grund}}.",
       "grund": {
         "betrag-falsch": "An amount is wrong",
@@ -3119,7 +3154,7 @@
     "partnerFor": "Figures for {{name}}: salary certificate, Anlage N-Gre and cross-border status.",
     "vorsorge": {
       "title": "Provision outside your salary",
-      "help": "Only what is not already on the salary certificate. A German health insurance goes into the special expenses later.",
+      "help": "Only amounts missing from the salary certificate. Enter German health insurance later under special expenses.",
       "krankenkasseChf": "Basic insurance (KVG) – your premiums per year (CHF)",
       "saeule3aChf": "Pillar 3a – your contributions per year (CHF)",
       "krankenkasseZusatzChf": "Supplementary insurance (VVG)",
@@ -3127,7 +3162,7 @@
     },
     "nGre": {
       "title": "For Anlage N-Gre",
-      "help": "These are not on the Lohnausweis. The pension fund contributions are on your Vorsorgeausweis: the mandatory part (BVG, pillar 2a) and, for the employer, the total of all contributions. We work out the employer’s supplementary part (pillar 2b) and tax it as wage.",
+      "help": "Use your pension statement. Enter mandatory contributions (BVG, pillar 2a) and total employer contributions. We calculate their pillar 2b share as wages.",
       "felder": {
         "arbeitgeberName": "Employer (name)",
         "arbeitgeberStrasse": "Employer (street and number)",
@@ -3224,7 +3259,7 @@
     },
     "lohnausweis": {
       "title": "CH wage statement",
-      "help": "Copy the figures as on the paper. Amounts in CHF.",
+      "help": "Amounts in CHF from the salary certificate.",
       "felder": {
         "lohn": "Salary (basic)",
         "gehaltsnebenleistungen": "Salary side benefits",
@@ -3249,7 +3284,7 @@
       },
       "wechselkurs": {
         "title": "Exchange rate",
-        "help": "Take the annual average printed on Anlage N-Gre (what most tax advisers do), or pick a month: the app then fills in the official monthly rate of the Federal Ministry of Finance, already turned into euros per franc. A different, actual rate needs a receipt.",
+        "help": "Choose the N-Gre annual average or official BMF monthly rate. We convert to EUR per CHF. Document any different actual rate.",
         "monat": "Period",
         "jahresdurchschnitt": "Annual average",
         "jahresdurchschnittHinweis": "Annual average per Anlage N-Gre {{jahr}}: 100 CHF = {{eur}} €",
@@ -3274,7 +3309,7 @@
       "done": "Done",
       "upload": {
         "title": "Upload salary certificate or Gre-1 / Gre-2",
-        "body": "Upload your Swiss salary certificate here. It is stored encrypted in your documents and read on your device. The values found wait in the owl until you take them over.",
+        "body": "Read on your device and stored encrypted in receipts. Review and accept values in the owl.",
         "cta": "Choose salary certificate",
         "reading": "Reading …",
         "saved": "{{datei}} is saved in your documents."
@@ -3296,11 +3331,11 @@
     "speichernFehler": "The child was not saved. Check the details and the connection and try again.",
     "nichtGespeichert": "The child was not saved.",
     "loeschenFehler": "The child was not deleted.",
-    "formOffen": "The child is not saved yet. Tap “Save child” – or “Next” again to discard what you typed.",
+    "formOffen": "Child not saved. Save the child or press Next again to discard.",
     "familienstandLadefehler": "Your marital status could not be loaded, so the questions about the single-parent relief are missing here.",
     "haushaltLadefehler": "The children of the household could not be loaded.",
-    "kinderzulageAusLohnausweis": "The same figure as in the Swiss salary certificate (“child and family allowances”): {{betrag}} of it fall to this child. Enter something here only if it is a different amount.",
-    "kinderzulageHinweis": "The same figure as “child and family allowances” in the Swiss salary certificate. If it is entered there already, leave this field empty: the amount is taken from there.",
+    "kinderzulageAusLohnausweis": "Swiss salary certificate share for this child: {{betrag}}. Enter only if different.",
+    "kinderzulageHinweis": "Child and family allowances already on your Swiss salary certificate? Leave blank to use that amount.",
     "edit": "Edit",
     "delete": "Delete",
     "luecke": "The printout still lacks details ({{felder}}).",
@@ -3313,17 +3348,17 @@
     "editTitle": "Edit child",
     "addTitle": "Add child",
     "geschwister": {
-      "uebernommen": "Copied from {{name}}. Please check the details; first name, date of birth and tax ID are still missing.",
-      "frage": "Same family? Copy surname, family benefits office, relationship, residence and other parent from a sibling.",
+      "uebernommen": "Copied from {{name}}. Check and add first name, birth date and tax ID.",
+      "frage": "Copy surname, benefits office, relationship, residence and other parent from a sibling?",
       "von": "Copy from {{name}}"
     },
     "nachnameVorschlag": "Suggestion: your own surname. Change it if the child’s name differs.",
     "familienkasse": {
-      "ausAdresse": "Suggested from your address. The family benefits office is named on your child benefit notice.",
+      "ausAdresse": "Check the address-based suggestion against your child benefit notice.",
       "waehlen": "Tap to choose. The family benefits office is named on your child benefit notice."
     },
     "entlastungTitel": "Relief amount for single parents",
-    "entlastungHilfe": "Only if you live alone with the child. The printout claims it for the whole year; it can’t do part-year periods yet.",
+    "entlastungHilfe": "Only if you live alone with the child. Printout covers full years only.",
     "wenigerAngaben": "Hide further details",
     "weitereAngaben": "Further details (child benefit, the child’s insurance, Swiss allowance)",
     "save": "Save child",
@@ -3333,7 +3368,7 @@
     "loading": "Loading children …",
     "back": "Back",
     "heading": "Children & Anlage Kind",
-    "help": "Record your children for tax purposes (child allowance § 32 EStG, care and education allowance, and the comparison with child benefit).",
+    "help": "We compare child benefit with the child and BEA allowances (§ 32 EStG).",
     "entlastungFragen": "Answer the questions on the relief amount",
     "done": "Continue",
     "summaryTitle": "Tax relief",
@@ -3401,7 +3436,7 @@
       "pvLabel": "Long-term care insurance you pay for the child (€ per year, optional)",
       "pv": "Child's long-term care insurance",
       "pvPlaceholder": "e.g. 0",
-      "betreuungLabel": "Childcare you paid for (nursery, childminder, after-school care; without meals; € per year, optional)",
+      "betreuungLabel": "Childcare paid, excluding meals (daycare, after-school care, childminder, €/year, optional)",
       "betreuung": "Childcare costs",
       "betreuungPlaceholder": "e.g. 739",
       "anbieterLabel": "Type of care, name and address of the provider",
@@ -3707,7 +3742,7 @@
       "conflictSingle": "The value was changed by hand in the meantime.",
       "reconnecting": "Restoring the connection …",
       "failed": "not finished",
-      "emptyTitle": "What can the owl help with?",
+      "emptyTitle": "How can I help?",
       "skills": {
         "label": "Ways of working",
         "aria": "The owl's ways of working",
@@ -3980,7 +4015,7 @@
         "open": "Open link",
         "cancel": "Cancel"
       },
-      "privacyNotice": "What you write here goes to a language model by {{providers}}; processing may take place in the USA. Without your consent we first remove names, tax ID, IBAN and similar details."
+      "privacyNotice": "Your text goes to {{providers}}, possibly in the US. Without consent we first remove names, tax ID, IBAN and similar data."
     }
   },
   "sheet": {
@@ -5332,7 +5367,7 @@
       "zumErsten": "To the first business"
     },
     "kfz": {
-      "hinweis": "If you also use a business vehicle privately, the private share is a withdrawal. The app computes it and books it on 31 Dec if you want.",
+      "hinweis": "Personal use of a business vehicle is a withdrawal. We calculate it and can book it on 31 December.",
       "ausDemBuch": "Costs, depreciation and the acquisition date are already in the book and the asset register and have been filled in. Change them if something does not belong to this car.",
       "mehrereFahrzeuge": "The asset register holds more than one car. The vehicle accounts do not separate them, so enter this car’s costs yourself.",
       "fahrzeug": "Vehicle",
@@ -5382,7 +5417,7 @@
       "gedeckelt": "Capped at the vehicle's total costs."
     },
     "va": {
-      "hinweis": "The app computes each return from your book. You enter and send it in Mein ELSTER (form „Umsatzsteuer-Voranmeldung“).",
+      "hinweis": "We calculate the figures from your books. Enter and submit them in Mein ELSTER under “Umsatzsteuer-Voranmeldung”.",
       "zeitraum": "Filing period",
       "periode": {
         "monat": "Monthly",
@@ -5678,10 +5713,11 @@
     "bestaetigen": "Check & confirm my details"
   },
   "beta": {
+    "short": "Errors possible. Check before filing.",
     "badge": "BETA",
     "badgeLabel": "BETA: about the test phase",
     "label": "Beta:",
-    "notice": "SteuerEule is in testing. Features may change and errors are possible. Check every printout before you sign and file it."
+    "notice": "SteuerEule is in testing. Errors are possible. Check every printout before you sign and file it."
   },
   "stepUp": {
     "heading": "Confirm it is you",
@@ -5872,7 +5908,7 @@
   },
   "vorauszahlungen": {
     "titel": "Prepayments {{jahr}}",
-    "hilfe": "Enter the notice on prepayments. The app compares it with the estimate of the year and tells you whether an adjustment is worth it (§ 37 Abs. 3 EStG).",
+    "hilfe": "Compare your advance payments with the annual estimate (§ 37(3) EStG).",
     "laden": "Loading prepayments …",
     "zurueck": "Back",
     "bescheid": {
@@ -6093,15 +6129,15 @@
     "nichtGelesen_other": "{{count}} items were not on it. Enter them yourself.",
     "rente": {
       "titel": "Upload the pension statement",
-      "text": "Upload the statement your pension payer reported to the tax office. The owl reads the kind of pension, the yearly amount and the start, and suggests them to you."
+      "text": "The owl suggests pension type, annual amount and start date."
     },
     "kapital": {
       "titel": "Upload the bank’s tax certificate",
-      "text": "Upload your bank’s annual tax certificate. The owl reads the income, the saver’s allowance used and the taxes withheld, and suggests them to you."
+      "text": "The owl suggests income, saver’s allowance and taxes withheld."
     },
     "vorauszahlung": {
       "titel": "Upload the prepayment notice",
-      "text": "Upload the notice on your tax prepayments. The owl reads its date and the four amounts and suggests them to you."
+      "text": "The owl suggests the date and four amounts."
     }
   }
 }

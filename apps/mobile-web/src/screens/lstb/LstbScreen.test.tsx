@@ -178,7 +178,7 @@ describe('LstbScreen', () => {
     await screen.findByText('Bruttoarbeitslohn (Zeile 3)')
     // The bare word read like a verdict on every field; it is an offer to the user who cannot read the paper.
     expect(screen.queryByText('unlesbar')).toBeNull()
-    expect(screen.getAllByRole('button', { name: 'Kann ich nicht lesen' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: 'Unlesbar' }).length).toBeGreaterThan(0)
   })
 
   it('PUTs the honest "unklar" state when the unreadable fallback is tapped', async () => {
@@ -194,7 +194,7 @@ describe('LstbScreen', () => {
     renderLstb()
     await screen.findByText('Bruttoarbeitslohn (Zeile 3)')
 
-    const unclearButtons = screen.getAllByText('Kann ich nicht lesen')
+    const unclearButtons = screen.getAllByText('Unlesbar')
     fireEvent.click(unclearButtons[0]!)
 
     await waitFor(() => expect(body).toEqual({ kind: 'unklar' }))
@@ -293,7 +293,7 @@ describe('LstbScreen', () => {
   it('points at the single lines while the sum cannot be formed yet', async () => {
     renderLstb()
     await screen.findByTestId('lstb-sozialversicherung')
-    expect(screen.getByTestId('lstb-sozialversicherung-hinweis').textContent).toContain('Zeilen 23, 25, 26 und 27')
+    expect(screen.getByTestId('lstb-sozialversicherung-hinweis').textContent).toContain('einzeln eintragen')
   })
 
   it('asks only the health part of Zeile 24 and shows the whole line with 24c added, so nobody sums it by hand', async () => {
@@ -344,11 +344,11 @@ describe('LstbScreen', () => {
       }),
     )
     renderLstb()
-    expect(await screen.findByText(/Zeile 25 oder 26 ist ausgefüllt: Bitte Zeile 24 eintragen \(auch 0\)/)).toBeTruthy()
+    expect(await screen.findByText(/Zeile 24 fehlt\. Ohne Zuschuss 0 eintragen/)).toBeTruthy()
     const line24 = await screen.findByLabelText('Zeile 24a bzw. 24b: steuerfreier Zuschuss zur Krankenversicherung (Ganzzahlige Euro)')
     fireEvent.change(line24, { target: { value: '0' } })
     fireEvent.blur(line24)
-    await waitFor(() => expect(screen.queryByText(/Bitte Zeile 24 eintragen/)).toBeNull())
+    await waitFor(() => expect(screen.queryByText(/Zeile 24 fehlt/)).toBeNull())
   })
 
   it('keeps the cents a user types from the paper as whole euros (real case 2024: 7.021,48 and 5.071,60 were lost)', async () => {

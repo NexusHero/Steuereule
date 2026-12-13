@@ -108,8 +108,7 @@ class MockAuthenticator {
     )
     const rpIdHash = sha256(Buffer.from(RP_ID, 'utf8'))
     // Flags: UP (0x01) | UV (0x04) | AT (0x40) — attested credential data present, no backup
-    // bits (single-device credential). `requireUserVerification: false` is what the plugin
-    // passes, so UV is informational rather than required.
+    // state. Both registration and login require user verification.
     const flags = Buffer.from([0x45])
     const signCount = Buffer.from([0, 0, 0, 0])
     const aaguid = Buffer.alloc(16) // all-zero AAGUID — what `attestation: "none"` yields
@@ -183,12 +182,9 @@ describe('REQ-007 — WebAuthn passkey (passwordless sign-in), against the real 
     env: {
       GUEST_SESSION_SECRET: 'req-007-passkey-secret',
       BETTER_AUTH_SECRET: 'req-007-passkey-better-auth-secret-0123456789',
-      // The RP ID is the API's own baseURL hostname (the plugin's default: `getRpID` = baseURL
-      // hostname when no `rpID` option is set) — a synthetic registrable domain, not the cross-site
-      // web-app origin the deployed demo actually splits across. Using one origin keeps the WebAuthn
-      // `expectedOrigin`/`expectedRPID` consistent for the test; a real cross-site deployment sets
-      // `rpID` explicitly (see the register row's known-limit note).
-      BETTER_AUTH_URL: 'https://passkey.example.com',
+      // Credentials belong to the browser's web host even when the API is served separately.
+      WEB_APP_URL: ORIGIN,
+      BETTER_AUTH_URL: 'https://api.example.com',
       CORS_ALLOWED_ORIGINS: ORIGIN,
     },
     cleanup: async () => {
@@ -221,6 +217,7 @@ describe('REQ-007 — WebAuthn passkey (passwordless sign-in), against the real 
     })
     expect(optionsRes.status).toBe(200)
     const options = (await optionsRes.json()) as { challenge: string }
+    expect(options).toMatchObject({ authenticatorSelection: { residentKey: 'required', userVerification: 'required' } })
     const challengeCookie = cookieNamed(optionsRes.headers.get('set-cookie'), 'passkey')
 
     const authenticator = new MockAuthenticator()
@@ -268,6 +265,7 @@ describe('REQ-007 — WebAuthn passkey (passwordless sign-in), against the real 
     const optionsRes = await fetch(`${baseUrl}/api/auth/passkey/generate-authenticate-options`)
     expect(optionsRes.status).toBe(200)
     const options = (await optionsRes.json()) as { challenge: string }
+    expect(options).toMatchObject({ userVerification: 'required' })
     const challengeCookie = cookieNamed(optionsRes.headers.get('set-cookie'), 'passkey')
 
     const verifyRes = await fetch(`${baseUrl}/api/auth/passkey/verify-authentication`, {

@@ -208,7 +208,7 @@ describe('LoginScreen', () => {
   it('renders honest guest-mode copy that no longer claims device-only storage (de)', () => {
     renderLogin()
     expect(
-      screen.getByText('Als Gast werden deine Angaben verschlüsselt gespeichert.'),
+      screen.getByText('Gastdaten werden verschlüsselt gespeichert.'),
     ).toBeTruthy()
     expect(screen.queryByText(/nur auf diesem Gerät/)).toBeNull()
   })
@@ -216,7 +216,7 @@ describe('LoginScreen', () => {
   it('renders honest guest-mode copy that no longer claims device-only storage (en)', () => {
     renderLogin({ lng: 'en' })
     expect(
-      screen.getByText('As a guest your details are stored encrypted.'),
+      screen.getByText('Guest data is stored encrypted.'),
     ).toBeTruthy()
     expect(screen.queryByText(/this device only/)).toBeNull()
   })

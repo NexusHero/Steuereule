@@ -75,6 +75,7 @@ function CockpitHomeRoute({ navigation }: Props<'CockpitHome'>) {
       onOpenKinder={() => navigation.navigate('Children', { year: taxYear })}
       onOpenOfficialForm={(year) => navigation.navigate('OfficialForm', { year })}
       onOpenMasterData={() => navigation.navigate('CockpitMasterData', { year: taxYear })}
+      onOpenOwl={() => switchToTab('Owl')}
       onOpenReceipts={() => switchToTab('Receipts')}
       onOpenSubmission={(year) => navigation.navigate('Submission', { year })}
       onOpenElsterHelp={(year) => navigation.navigate('Business', { year, page: 'elster' })}

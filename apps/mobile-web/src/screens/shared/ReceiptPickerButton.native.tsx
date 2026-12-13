@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 import { useTranslation } from 'react-i18next'
-import { Button, Sheet, useTheme, type UiTheme } from '@steuereule/ui'
+import { inkOnFunke, Button, Sheet, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { pickedFileToFile } from '../../lib/native/pickedFile'
 import { receiptSources, type PickResult, type ReceiptSources } from '../../lib/native/receiptSources'
@@ -64,7 +65,7 @@ export function ReceiptPickerButton({
 
   return (
     <View style={styles.wrap}>
-      <Button {...(variant ? { variant } : {})} onPress={() => setOpen(true)} disabled={disabled === true} testID={testID}>
+      <Button icon={<StrokeIcon name="upload" size={18} color={variant === 'leise' ? t.color.tinte : inkOnFunke(t)} />} {...(variant ? { variant } : {})} onPress={() => setOpen(true)} disabled={disabled === true} testID={testID}>
         {children}
       </Button>
       {problem !== null ? (
