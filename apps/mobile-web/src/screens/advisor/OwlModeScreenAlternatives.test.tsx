@@ -64,6 +64,17 @@ beforeEach(() => setViewportWidth(1024))
 afterEach(() => setViewportWidth(0))
 
 describe('the workbench never applies alternatives together (K1)', () => {
+  it('keeps uncertain receipts available for individual review', async () => {
+    const onApply = renderScreen([assistant('scan', { actions: [
+      draft('receipt-1', 'spenden-betrag', '500', { confidenceStatus: 'pruefen' }),
+      draft('receipt-2', 'homeoffice', '60'),
+    ] })])
+    const batch = screen.getByTestId('eule-batch-apply-btn')
+    expect(batch.getAttribute('aria-disabled') === 'true' || batch.hasAttribute('disabled')).toBe(true)
+    fireEvent.click(screen.getByTestId('draft-review-receipt-1'))
+    await waitFor(() => expect(onApply).toHaveBeenCalledWith('receipt-1'))
+  })
+
   it('disables the batch button and says to pick one of the paths', () => {
     renderScreen([TWO_PATHS])
     const batch = screen.getByTestId('eule-batch-apply-btn')

@@ -45,7 +45,7 @@ export class ReceiptReassignService {
       (a): a is AdvisorActionProposal => a !== undefined && a.status === 'pending',
     )
     // A move writes at once what had been taken over before; a first assignment only prepares drafts.
-    const plain = takenBack > 0 ? staged.filter((a) => a.combination === undefined) : []
+    const plain = takenBack > 0 ? staged.filter((a) => a.combination === undefined && a.confidenceStatus !== 'pruefen') : []
     let applied = 0
     if (plain.length > 0) {
       try {

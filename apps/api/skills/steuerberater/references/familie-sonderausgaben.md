@@ -22,6 +22,9 @@
   gegen Zulage automatisch. Anlage AV.
 
 ## Weitere Sonderausgaben
+- Spenden nach § 10b Abs. 1 EStG grundsätzlich bis 20 % des Gesamtbetrags der Einkünfte
+  oder 4 ‰ der Summe aus Umsätzen und Löhnen/Gehältern. Begünstigung, Nachweis, Sonderfälle
+  und Spendenvortrag prüfen. Betreuungskosten nach Monaten und Alter zuordnen.
 - Kirchensteuer (gezahlt minus erstattet; nicht die KapESt-KiSt), Spenden (§ 10b),
   Kinderbetreuung (§ 10 Abs. 1 Nr. 5; nur unbare Zahlung, Kind < 14 bzw. behindert),
   Schulgeld (30 %, max. 5.000 €), Erstausbildung (max. 6.000 €),

@@ -667,6 +667,9 @@ model ChSalaryCertificate {
   kvZuschussAnspruch               Boolean?
   /// Whether the family allowance is contained in the gross wage of Ziffer 8; only then N-Gre Zeile 8
   /// deducts it (ADR-0093). null = recorded before the question existed.
+  agreedDays                       String? /// @encrypted?mode=strict
+  roundTrips                       String? /// @encrypted?mode=strict
+  nonReturnLimit                   String? /// @encrypted?mode=strict
   familienzulagenImBruttolohn      Boolean?
   /// Anlage N-Gre: employer (Zeilen 89–91), Familienzulagen (Z. 8/76), Krankentaggeld (Z. 80),
   /// Säule 2a Obligatorium employee/employer (Z. 84/87); whole CHF, null = not entered.
@@ -742,6 +745,7 @@ model Pension {
   rentenbeginnJahr     String? /// @encrypted?mode=strict
   /// Vollendetes Lebensjahr bei Rentenbeginn — fixes the Ertragsanteil (bb). Encrypted at rest.
   alterBeiRentenbeginn String? /// @encrypted?mode=strict
+  rentenfreibetrag     String? /// @encrypted?mode=strict
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 

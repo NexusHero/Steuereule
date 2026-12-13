@@ -3,7 +3,7 @@ import {
   annualAverageRate,
   deserializeSalaryCertificateField,
   isDailyBenefitSource,
-  crossBorderStatus,
+  swissTreatyStatus,
   actualRate,
   type Answers,
   type CrossBorderStatus,
@@ -33,14 +33,21 @@ export function exchangeRateFromRecord(record: CrossBorderSalaryStatementRecord 
   return actualRate(record.exchangeRateMonth, record.exchangeRateValue, record.exchangeRateReceiptId)
 }
 
-export function crossBorderStatusFromAnswers(answers: Answers): CrossBorderStatus | null {
+export function crossBorderStatusFromAnswers(answers: Answers, year: number, record: CrossBorderSalaryStatementRecord | null): CrossBorderStatus | null {
   const residence = answers['ch-wohnsitz']
   if (residence !== 'Deutschland' && residence !== 'Schweiz') return null
   const daysStr = answers['ch-nichtrueckkehrtage']
-  if (daysStr === undefined) return null
+  if (residence === 'Schweiz') return 'kein-grenzgaenger'
+  if (!daysStr || !/^\d+$/.test(daysStr)) return null
   const days = Number(daysStr)
   if (!Number.isInteger(days)) return null
-  return crossBorderStatus(residence, days)
+  const n = record?.nGre
+  return swissTreatyStatus(residence, days, {
+    year,
+    agreedDays: optionalAmount(n?.agreedDays) ?? null,
+    roundTrips: optionalAmount(n?.roundTrips) ?? null,
+    nonReturnLimit: optionalAmount(n?.nonReturnLimit) ?? null,
+  })
 }
 
 function optionalAmount(value: string | null | undefined): number | undefined {

@@ -461,6 +461,30 @@
       }
     },
     {
+      "id": "anlN.kz140",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euroCent",
+      "kasten": {
+        "x": 212.6,
+        "y": 567,
+        "breite": 144.1,
+        "hoehe": 15.7
+      }
+    },
+    {
+      "id": "anlN.kz335",
+      "formular": "anlage-n",
+      "seite": 2,
+      "art": "text",
+      "kasten": {
+        "x": 422.1,
+        "y": 288.8,
+        "breite": 39.8,
+        "hoehe": 15.7
+      }
+    },
+    {
       "id": "anlN.wegOrt",
       "formular": "anlage-n",
       "seite": 2,

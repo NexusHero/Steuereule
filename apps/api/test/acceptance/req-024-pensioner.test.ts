@@ -58,12 +58,13 @@ describe('REQ-024 — the Rentner vertical (Anlage R), against the real server',
   }
 
   it(
-    'GWT — a gesetzliche Rente folds through the core: Jahresbetrag × Besteuerungsanteil, with Herkunft',
+    'GWT — a gesetzliche Rente folds through the core: Jahresbetrag minus Rentenfreibetrag, with Herkunft',
     async () => {
       const { cookie } = await signUp('gwt-rente@example.com')
       await putKind(cookie, 'GesetzlicheRente')
       await putField(cookie, 'jahresbetrag', { kind: 'erfasst', value: 20000 })
-      const response = await putField(cookie, 'rentenbeginnJahr', { kind: 'erfasst', value: 2020 })
+      await putField(cookie, 'rentenbeginnJahr', { kind: 'erfasst', value: 2020 })
+      const response = await putField(cookie, 'rentenfreibetrag', { kind: 'erfasst', value: 4000 })
 
       const body = (await response.json()) as {
         kind: string
@@ -73,7 +74,7 @@ describe('REQ-024 — the Rentner vertical (Anlage R), against the real server',
 
       expect(body.kind).toBe('GesetzlicheRente')
       expect(body.items).toEqual([
-        { id: 'rente', amount: 16000, provenance: '§ 22 Nr. 1 Satz 3 Buchst. a Doppelbuchst. aa EStG — Besteuerungsanteil bei Rentenbeginn 2020: 80 %' },
+        { id: 'rente', amount: 16000, provenance: '§ 22 EStG — Jahresbetrag abzüglich festem Rentenfreibetrag' },
       ])
       expect(body.status).toEqual({ kind: 'bestimmt', einnahmen: 16000, vorsorgeaufwand: 0, anrechnung: 0 })
     },

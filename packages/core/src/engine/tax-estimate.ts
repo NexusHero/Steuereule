@@ -132,6 +132,8 @@ export interface EmployeeEstimateInput extends OtherIncomeInput {
   readonly commuterAllowance: number
   readonly otherIncomeRelatedExpenses: number
   readonly donations: number
+  readonly childcareDeductionEur?: number | undefined
+  readonly turnoverAndPayrollEur?: number | undefined
   readonly selfPaidKvPv: number
   /** § 35a EStG tax reduction in EUR (optional, defaults to 0). */
   readonly householdReductionEur?: number | undefined
@@ -183,6 +185,8 @@ export interface CrossBorderEstimateInput extends OtherIncomeInput {
   readonly healthInsuranceEur: number
   readonly commuterAllowance: number
   readonly donations: number
+  readonly childcareDeductionEur?: number | undefined
+  readonly turnoverAndPayrollEur?: number | undefined
   /** § 35a EStG tax reduction in EUR (optional, defaults to 0). */
   readonly householdReductionEur?: number | undefined
   /** § 33 EStG self-paid medical expenses in EUR (optional, defaults to 0). */
@@ -213,6 +217,8 @@ export interface PensionerEstimateInput extends OtherIncomeInput {
   /** Taxable share (Besteuerungs- or Ertragsanteil, § 22 Nr. 1 Satz 3 Buchst. a EStG). */
   readonly taxablePensionEur: number
   readonly donations: number
+  readonly childcareDeductionEur?: number | undefined
+  readonly turnoverAndPayrollEur?: number | undefined
   /** Health and care contributions paid outside the pension (Sonderausgaben catalogue). */
   readonly selfPaidKvPv: number
   /** Privately insured: the self-paid contributions replace the statutory share deducted from the pension. */
@@ -269,6 +275,8 @@ export function taxEstimateEmployee(e: EmployeeEstimateInput): TaxEstimate {
     werbungskosten,
     provision,
     donations: e.donations,
+    childcareDeductionEur: e.childcareDeductionEur,
+    turnoverAndPayrollEur: e.turnoverAndPayrollEur,
     alreadyPaid: (taxAmount) => e.lohnsteuer - taxAmount + soliWithheld.eur,
     anrechnung: e.lohnsteuer,
     soliWithheld,
@@ -308,6 +316,8 @@ export function taxEstimateCrossBorder(e: CrossBorderEstimateInput): TaxEstimate
     werbungskosten: Math.max(params.lumpSums.employee, e.commuterAllowance),
     provision,
     donations: e.donations,
+    childcareDeductionEur: e.childcareDeductionEur,
+    turnoverAndPayrollEur: e.turnoverAndPayrollEur,
     alreadyPaid: (taxAmount) => credited - taxAmount + (soliWithheld?.eur ?? 0),
     anrechnung: credited,
     soliWithheld,
@@ -349,6 +359,8 @@ export function taxEstimatePensioner(e: PensionerEstimateInput): TaxEstimate {
     werbungskosten: Math.min(params.lumpSums.pension, e.taxablePensionEur),
     provision,
     donations: e.donations,
+    childcareDeductionEur: e.childcareDeductionEur,
+    turnoverAndPayrollEur: e.turnoverAndPayrollEur,
     alreadyPaid: (taxAmount) => -taxAmount,
     anrechnung: 0,
     specialExpensesLumpSum: params.lumpSums.specialExpensesSingle,
@@ -397,6 +409,8 @@ export interface SelfEmployedEstimateInput extends OtherIncomeInput {
       }
     | undefined
   readonly donations: number
+  readonly childcareDeductionEur?: number | undefined
+  readonly turnoverAndPayrollEur?: number | undefined
   readonly householdReductionEur?: number | undefined
   readonly healthExpensesEur?: number | undefined
   readonly singleParent?: boolean | undefined
@@ -426,6 +440,8 @@ export function taxEstimateSelfEmployed(e: SelfEmployedEstimateInput): TaxEstima
     werbungskosten,
     provision,
     donations: e.donations,
+    childcareDeductionEur: e.childcareDeductionEur,
+    turnoverAndPayrollEur: e.turnoverAndPayrollEur,
     alreadyPaid: (taxAmount) => (wage ? wage.wageTax + (soliWithheld?.eur ?? 0) : 0) - taxAmount,
     anrechnung: wage?.wageTax ?? 0,
     soliWithheld,
@@ -451,6 +467,8 @@ function estimate(input: {
   readonly werbungskosten: number
   readonly provision: Range
   readonly donations: number
+  readonly childcareDeductionEur?: number | undefined
+  readonly turnoverAndPayrollEur?: number | undefined
   readonly alreadyPaid: (incomeTaxAmount: number) => number
   readonly anrechnung: number
   /** The Soli credited as withheld with a German wage; absent without one. */
@@ -482,7 +500,6 @@ function estimate(input: {
   // § 10 Abs. 1 Nr. 4 EStG: church tax paid in the year (here: withheld with the wage) is a Sonderausgabe; the
   // church tax on flat-taxed capital income is not (Halbsatz 2).
   const churchTaxPaid = input.churchTax?.membership.kind === 'member' ? (input.churchTax.withheld ?? 0) : 0
-  const specialExpenses = Math.max(input.specialExpensesLumpSum, input.donations + churchTaxPaid)
   const reductionEur = input.householdReductionEur ?? 0
   const progression = input.progressionIncomeEur ?? 0
   // § 32d Abs. 1 EStG: capital income the return taxes bears the flat rate on top of the tariff, outside the zvE.
@@ -500,7 +517,10 @@ function estimate(input: {
     healthExpensesEur: input.healthExpensesEur,
     childrenBracket: input.childrenBracket ?? '0',
     provision: input.provision,
-    specialExpensesEur: specialExpenses,
+    specialExpensesEur: (input.childcareDeductionEur ?? 0) + churchTaxPaid,
+    specialExpensesLumpSum: input.specialExpensesLumpSum,
+    donationsEur: input.donations,
+    turnoverAndPayrollEur: input.turnoverAndPayrollEur,
     special: input.business?.special,
     progressionEur: progression,
     // A single person's estimate makes no comparison of § 31 EStG: the Kindergeld stays, no allowance is deducted.
@@ -522,7 +542,7 @@ function estimate(input: {
     kind: 'spanne',
     werbungskosten: input.werbungskosten,
     provision: input.provision,
-    specialExpenses,
+    specialExpenses: assessed.specialExpenses,
     taxableIncome,
     incomeTax: incomeTaxOwed,
     solidaritaetszuschlag: soliRange,

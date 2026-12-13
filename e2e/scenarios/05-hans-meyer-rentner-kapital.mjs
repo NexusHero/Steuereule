@@ -68,6 +68,9 @@ export async function runScenario05(browser, webOrigin, sql) {
   await beginnInput.waitFor({ state: 'visible', timeout: 10_000 })
   await beginnInput.fill('2021')
   await beginnInput.blur()
+  const allowance = page.getByLabel(/Steuerfreier Teil der Rente/i)
+  await allowance.fill('4560')
+  await allowance.blur()
   await page.waitForTimeout(500)
 
   await page.locator('text=Steuerpflichtiger Anteil').waitFor({ state: 'visible', timeout: 10_000 })

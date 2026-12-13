@@ -1,17 +1,13 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { NotFoundError, PaymentRequiredError, UnprocessableError } from '../common/domain-error.js'
 import {
-  CH_RESIDENCE_VALUES,
   YEAR_INDEPENDENT,
   amountFromAnswer,
   calculateWorkdays,
   missingConfirmations,
-  crossBorderStatus,
   countsInterviewHealthInsurance,
   healthInsuranceFromAnswers,
   classifyCapitalDepot,
-  type ChResidence,
-  type CrossBorderStatus,
   type HealthInsurance,
   effectivePublicHolidays,
   commuteDaysByWay,
@@ -22,6 +18,7 @@ import { waysToWork } from '../commute/ways-to-work.js'
 import type { CommuteInputs } from '../commute/commute.repository.js'
 import { AuditService } from '../audit/audit.service.js'
 import { appendReadAudit, jointPartnerOf } from '../common/read-audit.js'
+import { crossBorderStatusFromAnswers } from '../ch-salary-certificate/salary-certificate-data.js'
 import type { CrossBorderSalaryStatementRecord } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
 import { UnlockService } from '../unlock/unlock.service.js'
 import { PROVENANCE_REPOSITORY, type ProvenanceRepository } from '../marking/marking.repository.js'
@@ -58,14 +55,6 @@ export interface PrintoutCheck {
   readonly missingChildFields: ChildGapField[]
   /** Missing, but not needed for this return: the IBAN while the estimate is a payment throughout. */
   readonly hints: string[]
-}
-
-function crossBorderStatusFrom(answers: Record<string, string>): CrossBorderStatus | null {
-  const residence = answers['ch-wohnsitz']
-  const days = answers['ch-nichtrueckkehrtage']
-  if (!(CH_RESIDENCE_VALUES as readonly string[]).includes(residence ?? '')) return null
-  if (residence === 'Schweiz') return 'kein-grenzgaenger'
-  return days && /^\d+$/.test(days) ? crossBorderStatus(residence as ChResidence, Number(days)) : null
 }
 
 /** The Formular-Ausdruck: the paid, printable return for one tax year. */
@@ -362,6 +351,7 @@ export class PrintoutService {
         geburtsdatum: spouseSd?.geburtsdatum ?? null,
         religion: religionForReturn(spouseSd),
         beruf: spouseSd?.beruf ?? null,
+        lohnsteuer: spouseLstb?.lohnsteuer ?? null,
         bruttoarbeitslohn: spouseLstb?.bruttoarbeitslohn ?? null,
         pension: spousePension ? { rentenart: spousePension.rentenart, jahresbetrag: spousePension.jahresbetrag } : null,
         chSalaryCertificate: chSalaryCertificateFacts(spouseCh, spouseAnswers),
@@ -439,6 +429,7 @@ export class PrintoutService {
         steuernummer: profile?.steuernummer ?? null,
       },
       masterData: masterData ? { ...masterData, religion: religionForReturn(masterData) } : masterData,
+      lohnsteuer: lstb?.lohnsteuer ?? null,
       bruttoarbeitslohn: lstb?.bruttoarbeitslohn ?? null,
       pension: pension ? { rentenart: pension.rentenart, jahresbetrag: pension.jahresbetrag } : null,
       capital: capital
@@ -493,7 +484,7 @@ export class PrintoutService {
 function chSalaryCertificateFacts(ch: CrossBorderSalaryStatementRecord | null, answers: Record<string, string>): ChSalaryCertificateFacts | null {
   if (!ch) return null
   return {
-    status: crossBorderStatusFrom(answers),
+    status: crossBorderStatusFromAnswers(answers, ch.taxYear, ch),
     rate: ch.exchangeRateValue,
     grossWageChf: ch.fields['bruttolohn-total'],
     ahvContributionsChf: ch.fields['ahv-beitraege'],
@@ -546,6 +537,7 @@ function commuteFacts(year: number, inputs: CommuteInputs | null): CommuteFacts 
   const secondDays = hasFirst ? days[1] : days[0]
   return {
     workdaysPerWeek: inputs.workdays.length,
+    homeOfficeDays: inputs.homeOfficeDays,
     daysOff: inputs.vacationDays + inputs.sickDays + inputs.homeOfficeDays,
     commuteDays: hasFirst ? (days[0] ?? result.commuteDays) : result.commuteDays,
     oneWayKm: inputs.oneWayKm,

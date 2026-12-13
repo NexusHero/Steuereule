@@ -339,6 +339,21 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     })
   })
 
+  it('rejects contradictory companions and retires dependent drafts after a correction', async () => {
+    const base = {
+      status: 'pending', screen: 'interview', instance: null, label: 'Spende', previousValue: null,
+      expectedPreviousValue: null, beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, reason: 'r', sourceId: 'estg-9-1',
+    } as const
+    const amount = { ...base, field: 'spenden-betrag', newValue: '250', actionId: 'amount', companionFields: { spenden: 'Ja' } }
+    const correction = { ...base, field: 'spenden', newValue: 'Nein', actionId: 'correction' }
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Entwürfe', meta: { actions: [amount, correction] } })
+    await expect(advisorService.applyBatch(USER, YEAR, { drafts: [{ actionId: 'amount' }, { actionId: 'correction' }] }))
+      .rejects.toMatchObject({ code: 'ADVISOR_BATCH_TARGET_CONFLICT' })
+    await advisorService.applyAction(USER, YEAR, 'correction')
+    const messages = await advisorRepo.listForUserAndYear(USER, YEAR)
+    expect(messages.flatMap((m) => m.meta?.actions ?? []).find((d) => d.actionId === 'amount')?.status).toBe('superseded')
+  })
+
   it('captures raw expectedPreviousValue on drafts, rejects stale applies with 409 conflict, and marks older drafts superseded', async () => {
     await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden', value: 'Ja', openItems: 0 })
     await interviewRepo.write({ userId: USER, taxYear: YEAR, questionId: 'spenden-betrag', value: '100', openItems: 0 })

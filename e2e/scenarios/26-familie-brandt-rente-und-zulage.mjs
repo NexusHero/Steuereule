@@ -116,12 +116,16 @@ export async function runScenario26(browser, webOrigin, sql) {
   console.log(`[${TAG}] ✅ Row C — „Für wen?“ keeps B’s Sonderausgaben apart from the user’s`)
 
   // Row D — the estimate counts B's pension next to the user's Swiss wage.
+  const incomplete = await call(api, 'GET', `/v1/steuerjahre/${Y}/steuerschaetzung`)
+  if (incomplete.kind !== 'offen' || !incomplete.missing.includes('personB.rente')) fail('Row D: B’s fixed pension allowance is still missing')
+  await call(api, 'PUT', `/v1/steuerjahre/${Y}/rente/rentenfreibetrag?person=B`, { kind: 'erfasst', value: 3_600 })
   const estimate = await call(api, 'GET', `/v1/steuerjahre/${Y}/steuerschaetzung`)
   if (estimate.kind !== 'spanne' || estimate.jointAssessment !== true) fail(`Row D: a joint estimate is expected, got ${JSON.stringify(estimate).slice(0, 200)}`)
   await call(api, 'PUT', `/v1/steuerjahre/${Y}/rente/jahresbetrag?person=B`, { kind: 'erfasst', value: 28_000 })
   const higher = await call(api, 'GET', `/v1/steuerjahre/${Y}/steuerschaetzung`)
-  // 10.000 € more pension at the 80 % share of a 2020 start: 8.000 € more taxable income.
-  if (higher.taxableIncome.from - estimate.taxableIncome.from !== 8_000) fail(`Row D: B’s pension should count, zvE moved ${higher.taxableIncome.from - estimate.taxableIncome.from}`)
+  // The allowance stays fixed when the annual pension rises.
+  if (higher.kind !== 'spanne' || higher.jointAssessment !== true) fail('Row D: expected a joint estimate after the increase')
+  if (higher.taxableIncome.from - estimate.taxableIncome.from !== 10_000) fail(`Row D: B’s pension should count, zvE moved ${higher.taxableIncome.from - estimate.taxableIncome.from}`)
   console.log(`[${TAG}] ✅ Row D — B's pension counts in the joint estimate`)
   await ctx.close()
 

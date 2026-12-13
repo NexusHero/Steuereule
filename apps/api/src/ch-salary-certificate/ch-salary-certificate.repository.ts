@@ -4,6 +4,9 @@ export type ChSalaryCertificateFields = Record<SalaryCertificateAmountFieldId, s
 
 /** The Anlage-N-Gre facts beyond the Lohnausweis. */
 export interface NGreDetails {
+  agreedDays: string | null
+  roundTrips: string | null
+  nonReturnLimit: string | null
   arbeitgeberName: string | null
   arbeitgeberStrasse: string | null
   arbeitgeberPlzOrt: string | null
@@ -34,6 +37,9 @@ export interface NGreDetails {
 export const N_GRE_BOOLEAN_FIELDS = ['nGreSonderfaelle', 'kvZuschussAnspruch', 'familienzulagenImBruttolohn'] as const
 
 export const EMPTY_N_GRE: NGreDetails = {
+  agreedDays: null,
+  roundTrips: null,
+  nonReturnLimit: null,
   arbeitgeberName: null,
   arbeitgeberStrasse: null,
   arbeitgeberPlzOrt: null,

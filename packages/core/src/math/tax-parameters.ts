@@ -725,3 +725,8 @@ export const YEAR_END_LEVER_RULES = {
   /** How far below the Arbeitnehmer-Pauschbetrag the work expenses may be for the hint that little is missing. */
   lumpSumNearEur: 300,
 } as const
+
+/** § 10b Abs. 1 EStG and § 66 EStG in the 2022 version. */
+export const DONATION_LIMITS = { incomeShare: 0.2, businessShare: 0.004 } as const
+export const CHILD_BENEFIT_2022 = { year: 2022, bonus: 100, third: 225, fourthOrLater: 250 } as const
+export const SWISS_RETURN_RULE = { from: 2026, minimumShare: 0.2 } as const

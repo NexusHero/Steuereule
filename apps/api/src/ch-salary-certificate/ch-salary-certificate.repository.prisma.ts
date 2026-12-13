@@ -79,6 +79,9 @@ function toRecord(row: ChSalaryCertificateRow): CrossBorderSalaryStatementRecord
       nGreSonderfaelle: row.nGreSonderfaelle,
       krankenkasseZusatzChf: row.krankenkasseZusatzChf ?? null,
       kvZuschussAnspruch: row.kvZuschussAnspruch ?? null,
+      agreedDays: row.agreedDays ?? null,
+      roundTrips: row.roundTrips ?? null,
+      nonReturnLimit: row.nonReturnLimit ?? null,
       familienzulagenImBruttolohn: row.familienzulagenImBruttolohn ?? null,
     },
   }

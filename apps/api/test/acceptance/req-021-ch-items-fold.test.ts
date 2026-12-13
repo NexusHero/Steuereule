@@ -50,6 +50,8 @@ describe('REQ-021 — the CH-Posten folding (Vorsorge + Quellensteuer-Anrechnung
       body: JSON.stringify({ questionId: 'ch-nichtrueckkehrtage', value: '10' }),
     })
     expect(days.status).toBe(200)
+    expect(await (await get(cookie)).json()).toMatchObject({ needsReturnFacts: true })
+    expect((await putField(cookie, 'n-gre', { agreedDays: 220, roundTrips: 180, nonReturnLimit: 60 })).status).toBe(200)
   }
 
   function get(cookie: string) {
@@ -167,6 +169,7 @@ describe('REQ-021 — the CH-Posten folding (Vorsorge + Quellensteuer-Anrechnung
     expect(put.status).toBe(200)
     const body = (await (await get(cookie)).json()) as { nGre: Record<string, unknown> }
     expect(body.nGre).toEqual({
+      agreedDays: null, roundTrips: null, nonReturnLimit: null,
       arbeitgeberName: 'Muster AG',
       arbeitgeberStrasse: 'Bahnhofstrasse 1',
       arbeitgeberPlzOrt: '4051 Basel',
