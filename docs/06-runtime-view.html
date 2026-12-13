@@ -42,6 +42,15 @@
   <img src="diagrams/guest-to-cockpit.svg" alt="Sequence: from the first request of a guest to the cockpit">
 </picture><p><em>(source: <a href="diagrams/guest-to-cockpit.puml"><code>guest-to-cockpit.puml</code></a>)</em></p>
 <p>The guard is the only place that sets the user id of a request (<code>auth/user-context.guard.ts</code>). No route issues a guest session: the first guarded request without a cookie creates one. Routes marked <code>@RequiresAccount()</code> reject guests, among them the wage tax certificate and the detailed tax estimate. When the guest creates an account, <code>auth/guest-account-upgrade.prisma.ts</code> moves their data in one transaction (<a href="adr/0012-session-guard-coexistence-and-guest-upgrade.html">ADR-0012</a>, <a href="adr/0045-value-first-funnel.html">ADR-0045</a>).</p>
+<h3 id="web-sign-in">Web registration, sign-in and recovery</h3>
+<p>On the standard web login screen the user can choose the primary passkey action or enter an email and password directly. The available methods depend on what the user set up for the account. See <a href="adr/0117-second-factor-is-mandatory.html#passkey-first">ADR-0117</a>.</p>
+<div class="table"><table>
+<thead><tr><th scope="col">Step</th><th scope="col">Passkey</th><th scope="col">Password and authenticator app</th></tr></thead>
+<tbody>
+<tr><th scope="row">Register</th><td>Confirm the email code, save the provisional recovery key and approve the passkey on the device. Restarting discards the provisional key.</td><td>Choose the alternative, set a password, follow the email confirmation link and set up TOTP before accessing account data.</td></tr>
+<tr><th scope="row">Sign in again</th><td>Choose “Mit Passkey anmelden” and approve on the device using its PIN, fingerprint or face recognition.</td><td>Enter the email and password, then the current code from the authenticator app.</td></tr>
+<tr><th scope="row">Recover access</th><td>Use another registered passkey if available. To replace lost passkeys, provide the email code and saved recovery key, save the replacement key and approve a new passkey.</td><td>Use “Passwort vergessen?” to reset an existing password. The authenticator remains required.</td></tr>
+</tbody></table></div>
 <h2 id="62-unlocking-and-printing"><a class="anchor" href="#62-unlocking-and-printing" aria-hidden="true" tabindex="-1">#</a>6.2 Unlocking and printing</h2>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="diagrams/unlock-and-print.dark.svg">
