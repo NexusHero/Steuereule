@@ -1,0 +1,1 @@
+ALTER TABLE "User" ADD COLUMN "providerRetired" BOOLEAN NOT NULL DEFAULT false;

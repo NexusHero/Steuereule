@@ -34,6 +34,7 @@ export type BrowserSignInResult =
   /** The person closed the browser without finishing. */
   | { readonly status: 'cancelled' }
   /** The provider or the API refused, or the redirect carried no code. */
+  | { readonly status: 'passkey-required' }
   | { readonly status: 'failed' }
 
 /** The outcome in the redirect the system browser handed back; anything but our own callback with a code is a failure. */
@@ -45,6 +46,7 @@ export function parseNativeSignInRedirect(url: string, expected: string): Browse
     return { status: 'failed' }
   }
   if (`${parsed.origin}${parsed.pathname}` !== expected) return { status: 'failed' }
+  if (parsed.searchParams.get('error') === 'PASSKEY_REQUIRED') return { status: 'passkey-required' }
   const code = parsed.searchParams.get(NATIVE_SIGN_IN_CODE_PARAM)
   return parsed.searchParams.has('error') || code === null || code === '' ? { status: 'failed' } : { status: 'ok', code }
 }

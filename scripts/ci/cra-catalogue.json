@@ -153,10 +153,46 @@
           "tests": [
             "apps/mobile-web/src/screens/security/SecurityScreen.recommendation.test.tsx"
           ]
+        },
+        {
+          "check": "correctness: integration (postgres)",
+          "what": "Password reset, TOTP and reminder delivery with retries",
+          "tests": [
+            "apps/api/test/acceptance/req-005-password-reset.test.ts",
+            "apps/api/test/acceptance/req-007-totp.test.ts",
+            "apps/api/test/account-lifecycle.integration.test.ts"
+          ],
+          "asvs": [
+            "6.4.3",
+            "6.4.5"
+          ]
+        },
+        {
+          "check": "correctness: unit tests (no DB)",
+          "what": "Device-confirmed key renewal, single replacement and notification request",
+          "tests": [
+            "apps/api/test/recovery-key.test.ts",
+            "apps/api/test/passkey-onboarding.test.ts",
+            "apps/mobile-web/src/screens/security/SecurityScreen.recommendation.test.tsx"
+          ],
+          "asvs": [
+            "6.3.7",
+            "6.5.1"
+          ]
+        },
+        {
+          "check": "e2e: gates — owl-fake-ki",
+          "what": "Two-browser passkey recovery with mailbox proof and offline key, plus password and TOTP",
+          "tests": [
+            "e2e/account/passkey-first.mjs"
+          ],
+          "asvs": [
+            "6.4.4"
+          ]
         }
       ],
       "open": [
-        "A second factor is recommended, not required; whether it becomes mandatory is the operator’s decision."
+        "Independent authentication review, user recovery trials, provider assurance and native device validation require separate evidence."
       ]
     },
     {

@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { AppModule } from '../src/app.module.js'
 import { ACCOUNT_DELETION_REPOSITORY, type AccountDeletionRepository } from '../src/account/account-deletion.repository.js'
-import { sweepEndedLegalHolds } from '../src/account/lifecycle-sweeps.prisma.js'
+import { sweepRecoveryReminders, sweepEndedLegalHolds } from '../src/account/lifecycle-sweeps.prisma.js'
 import { runAsDatabaseUser, withSystemDatabaseAccess } from '../src/common/database-identity.js'
 import { personIds, shadowIdOf } from '../src/common/person-ids.js'
 import { upgradeGuestToAccount } from '../src/auth/guest-account-upgrade.prisma.js'
@@ -83,6 +83,26 @@ describe('account lifecycle — real Postgres (P7)', () => {
     await prisma.user.create({ data: { id, name: 'Lebenszyklus', email: `${id}@example.com`, emailVerified: true } })
     return id
   }
+
+  it('sends one recovery reminder within 90 days of expiry, retrying after mail failure', async () => {
+    const id = await newAccount()
+    const now = new Date()
+    const day = 86400000
+    const identifier = 'enrol-reminder:' + id
+    const deliveries: string[] = []
+    const send = async (to: string) => { deliveries.push(to) }
+    await prisma.verification.create({ data: { identifier, value: 'pending', expiresAt: new Date(+now + 91 * day) } })
+    try {
+      expect(await sweepRecoveryReminders(prisma, now, send)).toBe(0)
+      const due = new Date(+now + day)
+      await expect(sweepRecoveryReminders(prisma, due, async () => { throw new Error('offline') })).rejects.toThrow()
+      expect(await sweepRecoveryReminders(prisma, new Date(+due + 3600000), send)).toBe(0)
+      const retry = new Date(+due + 6 * 3600000)
+      await Promise.all([sweepRecoveryReminders(prisma, retry, send), sweepRecoveryReminders(prisma, retry, send)])
+      expect(deliveries).toEqual([id + '@example.com'])
+      expect(await sweepRecoveryReminders(prisma, due, send)).toBe(0)
+    } finally { await prisma.verification.deleteMany({ where: { identifier } }) }
+  })
 
   function newGuest(): string {
     const id = randomUUID()

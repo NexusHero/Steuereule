@@ -1187,6 +1187,34 @@ describe('App', () => {
       expect(await screen.findByText('Ausdruck 2025')).toBeTruthy()
     })
 
+    it('stays on the security deep link when retrying an unavailable session', async () => {
+      server.use(http.get(`${API_BASE_URL}/api/auth/get-session`, () => new HttpResponse(null, { status: 503 })))
+      window.history.pushState({}, '', '/app/profil/sicherheit')
+      const { default: App } = await import('./App')
+      render(<App />)
+
+      const retry = await screen.findByTestId('sicherheit-sitzung-erneut')
+      mockSignedInSession()
+      fireEvent.click(retry)
+      expect(await screen.findByText('Zwei-Faktor-Authentifizierung')).toBeTruthy()
+      expect(window.location.pathname).toBe('/app/profil/sicherheit')
+    })
+
+    it('keeps the security deep link while a signed-in account waits for the factor status', async () => {
+      server.use(
+        http.get(`${API_BASE_URL}/api/auth/get-session`, () =>
+          HttpResponse.json({ user: { id: 'u1', email: 'lena@beispiel.de', emailVerified: true, name: '', twoFactorEnabled: false }, session: { id: 's1' } }),
+        ),
+        http.get('*/v1/account/second-factor', () => HttpResponse.json({ required: false, enabled: false })),
+      )
+      window.history.pushState({}, '', '/app/profil/sicherheit')
+      const { default: App } = await import('./App')
+      render(<App />)
+
+      expect(await screen.findByText('Zwei-Faktor-Authentifizierung')).toBeTruthy()
+      expect(window.location.pathname).toBe('/app/profil/sicherheit')
+    })
+
     it('AC-2/AC-3 on ProfileStack: /app/profil/sicherheit redirects guests via AccountWall and back after login', async () => {
       mockGuestUntilSignIn('tok-sec')
 

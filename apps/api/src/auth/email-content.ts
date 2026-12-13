@@ -6,7 +6,15 @@ export interface EmailContent {
   html: string
 }
 
-export type EmailPurpose = 'passkeys-replaced' | 'verification' | 'password-reset' | 'existing-account' | 'unverified-warning' | 'unverified-final'
+export type EmailPurpose = 'provider-retired' | 'key-expiry' | 'key-renewed' | 'passkeys-replaced' | 'verification' | 'password-reset' | 'existing-account' | 'unverified-warning' | 'unverified-final'
+
+export const RECOVERY_SUBJECT = {
+  reminder: 'SteuerEule – Wiederherstellungsschlüssel erneuern',
+  migrate: 'SteuerEule – Wechsel zur Passkey-Anmeldung',
+  reissue: 'SteuerEule – Neuer Wiederherstellungsschlüssel',
+  migrated: 'SteuerEule – Passkey-Anmeldung aktiviert',
+  renewed: 'SteuerEule – Wiederherstellungsschlüssel erneuert',
+} as const
 
 const COPY: Record<EmailPurpose, { intro: string; action: string }> = {
   verification: {
@@ -16,6 +24,18 @@ const COPY: Record<EmailPurpose, { intro: string; action: string }> = {
   'password-reset': {
     intro: 'Du hast angefordert, dein Passwort zurückzusetzen. Wenn das nicht du warst, ignoriere diese E-Mail.',
     action: 'Neues Passwort festlegen',
+  },
+  'provider-retired': {
+    intro: 'Deine Anmeldung wurde auf Passkeys umgestellt. Die Anmeldung mit Google oder Apple wurde deaktiviert. Andere Geräte wurden abgemeldet und Assistenten getrennt. Warst du das nicht? Kontaktiere sofort den SteuerEule-Support.',
+    action: 'Zur Anmeldung',
+  },
+  'key-expiry': {
+    intro: 'Dein Wiederherstellungsschlüssel läuft innerhalb von 90 Tagen ab. Melde dich mit deinem Passkey an und erneuere ihn unter Profil → Sicherheit. Speichere den neuen Schlüssel offline. Teile ihn mit niemandem.',
+    action: 'Zur Anmeldung',
+  },
+  'key-renewed': {
+    intro: 'Dein Wiederherstellungsschlüssel wurde erneuert. Der bisherige Schlüssel gilt nicht mehr. Warst du das nicht? Kontaktiere sofort den SteuerEule-Support.',
+    action: 'Zur Anmeldung',
   },
   'passkeys-replaced': {
     intro: 'Deine Passkeys und dein Wiederherstellungsschlüssel wurden ersetzt. Alle Geräte wurden abgemeldet und Assistenten getrennt. Warst du das nicht? Sichere sofort dein E-Mail-Konto und kontaktiere den SteuerEule-Support.',
@@ -36,10 +56,13 @@ const COPY: Record<EmailPurpose, { intro: string; action: string }> = {
 }
 
 /** The one wording of every transactional email, shared by all delivery channels. */
-export function renderEmail(email: Pick<VerificationEmail | ExistingAccountNotice | UnverifiedAccountWarning, 'subject' | 'url'> & { enrolmentCode?: string; recovery?: boolean }, purpose: EmailPurpose): EmailContent {
+export function renderEmail(email: Pick<VerificationEmail | ExistingAccountNotice | UnverifiedAccountWarning, 'subject' | 'url'> & { enrolmentCode?: string; reissue?: boolean; migration?: boolean; recovery?: boolean }, purpose: EmailPurpose): EmailContent {
   if (purpose === 'verification' && email.enrolmentCode) {
-    const intro = email.recovery ? 'Dein Code zur Wiederherstellung deines SteuerEule-Kontos' : 'Dein Code zur Einrichtung eines Passkeys bei SteuerEule'
-    const note = 'Der Code gilt zehn Minuten. Gib ihn nur in deiner geöffneten SteuerEule ein. Falls du ihn nicht angefordert hast, ignoriere diese Nachricht.'
+    let intro = 'Dein Code zur Einrichtung eines Passkeys bei SteuerEule'
+    if (email.reissue) intro = 'Dein Code für einen neuen Wiederherstellungsschlüssel'
+    else if (email.migration) intro = 'Dein Code zum Wechsel von Google oder Apple zur Passkey-Anmeldung'
+    else if (email.recovery) intro = 'Dein Code zur Wiederherstellung deines SteuerEule-Kontos'
+    const note = email.reissue || email.migration ? 'Gültig für höchstens fünf Minuten. Bestätige nur deinen eigenen Wechsel. Gib diesen Code niemals weiter.' : 'Der Code gilt zehn Minuten. Gib ihn nur in deiner geöffneten SteuerEule ein. Falls du ihn nicht angefordert hast, ignoriere diese Nachricht.'
     return {
       subject: email.subject,
       text: [intro, email.enrolmentCode, note].join('\n\n'),

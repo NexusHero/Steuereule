@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import { useState, useEffect, type ReactElement } from 'react'
 import { useNavigationState } from '@react-navigation/native'
 import { LeaveGuardProvider } from '../screens/shared/leaveGuard'
 import { PresentedLayerCurtains } from '../lib/native/NativeGates'
@@ -36,9 +36,12 @@ export function guardedRoute({ navigation, children }: RouteLayoutProps): ReactE
  * layout no longer sees a later push.
  */
 function ActiveStackRoute({ route, children }: { readonly route: RouteLayoutProps['route']; readonly children: ReactElement }): ReactElement | null {
+  // A guard may redirect on mount. Wait for the nested stack to register with its parent first.
+  const [registered, setRegistered] = useState(false)
+  useEffect(() => setRegistered(true), [])
   const topRoute = useNavigationState((state) => state.routes[state.index])
   const visible = topRoute?.key === route.key || (route.name === 'CockpitHome' && isSheetRouteName(topRoute?.name))
-  return visible ? children : null
+  return registered && visible ? children : null
 }
 
 /** The same for a stack that unmounts its buried routes (`ActiveStackRoute`). */

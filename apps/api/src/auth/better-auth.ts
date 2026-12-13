@@ -1,3 +1,4 @@
+import { providerRetired } from './recovery-key.js'
 import { getCurrentAuthEndpointContext } from '@better-auth/core/context'
 import { Logger } from '@nestjs/common'
 import type { PrismaClient } from '@prisma/client'
@@ -414,6 +415,14 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
         update: { before: async (account) => withoutProviderTokens(account) },
       },
       session: {
+        create: {
+          before: async (session, ctx) => {
+            if (ctx && (ctx.path.startsWith('/callback/') || ctx.path === '/sign-in/social') &&
+                await providerRetired(ctx.context.internalAdapter, session.userId)) {
+              throw new APIError('FORBIDDEN', { code: 'PASSKEY_REQUIRED', message: 'Bitte mit Passkey anmelden.' })
+            }
+          },
+        },
         update: {
           // Enforce the absolute cap at the better-auth boundary too (ADR-0103 vulnerability 2): clamp every
           // expiry slide to createdAt + cap, so a stolen, actively-used cookie dies on every route, not only

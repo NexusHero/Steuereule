@@ -3,13 +3,15 @@ export interface VerificationEmail {
   subject: string
   url: string
   enrolmentCode?: string
+  reissue?: boolean
+  migration?: boolean
   recovery?: boolean
   token: string
 }
 
-/** Tells the owner of an address that someone tried to register with it. Carries no token: it is no way in. */
+/** Account notices and recovery reminders link only to sign-in. They never carry credentials. */
 export interface ExistingAccountNotice {
-  kind?: 'passkeys-replaced'
+  kind?: 'provider-retired' | 'key-expiry' | 'key-renewed' | 'passkeys-replaced'
   to: string
   subject: string
   /** The web app's sign-in screen, where "forgot password" lives. */

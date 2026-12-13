@@ -37,3 +37,8 @@ describe('parseNativeSignInRedirect', () => {
     expect(parseNativeSignInRedirect(url, CALLBACK)).toEqual({ status: 'failed' })
   })
 })
+
+it('distinguishes a retired provider on the configured callback only', () => {
+  expect(parseNativeSignInRedirect(CALLBACK + '?error=PASSKEY_REQUIRED', CALLBACK)).toEqual({ status: 'passkey-required' })
+  expect(parseNativeSignInRedirect('https://other.example/?error=PASSKEY_REQUIRED', CALLBACK)).toEqual({ status: 'failed' })
+})
