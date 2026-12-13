@@ -30,8 +30,10 @@ export function SecondFactorGate({ children }: { readonly children: ReactNode })
   const bp = useBreakpoint()
   const { t: tr } = useTranslation(APP_NS)
 
+  // Mount the nested navigator only after the initial session and required status have resolved.
+  // Mounting it first and then replacing it with the loader discards the initial deep link.
+  if (state.status === 'loading' || (factorOff && status.isPending)) return <LoadingState bp={bp} label={tr('sicherheit.loading')} />
   if (!factorOff) return <>{children}</>
-  if (status.isPending) return <LoadingState bp={bp} label={tr('sicherheit.loading')} />
   const missing = status.data?.data.required === true && status.data.data.enabled === false
   if (!missing) return <>{children}</>
   return (

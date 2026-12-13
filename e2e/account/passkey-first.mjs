@@ -113,6 +113,18 @@ try {
   await tab('Cockpit')
   await id('cockpit-start-owl').waitFor()
   await tab('Profil')
+  await id('profil-sicherheit').click()
+  const renew = page.getByText('Schlüssel erneuern', { exact: true })
+  const proposed = page.getByText(/^[0-9a-f]{4}(-[0-9a-f]{4}){7}$/)
+  await renew.click()
+  // The enrolment session alone is not a recent passkey sign-in.
+  await id('recovery-confirm').waitFor()
+  await id('recovery-confirm-passkey').click()
+  await proposed.waitFor()
+  await page.getByText('Abbrechen', { exact: true }).click()
+  await proposed.waitFor({ state: 'hidden' })
+  await page.goto(web + '/app', { waitUntil: 'networkidle' })
+  await tab('Profil')
   const logout = page.waitForResponse((r) => r.url().endsWith('/sign-out'))
   await id('profil-abmelden').click()
   await logout
@@ -121,13 +133,8 @@ try {
   await page.getByText('Mit Passkey anmelden', { exact: true }).click()
   // Wait for the signed-in state before switching tabs on either device.
   await id('cockpit-interview').waitFor()
+  // A cold start must preserve the security deep link while session and factor status load.
   await page.goto(web + '/app/profil/sicherheit', { waitUntil: 'networkidle' })
-  const renew = page.getByText('Schlüssel erneuern', { exact: true })
-  const proposed = page.getByText(/^[0-9a-f]{4}(-[0-9a-f]{4}){7}$/)
-  await renew.click()
-  await proposed.waitFor()
-  await page.getByText('Abbrechen', { exact: true }).click()
-  await proposed.waitFor({ state: 'hidden' })
   await renew.click()
   const renewed = await proposed.innerText()
   assert.ok(renewed !== saved, 'A replacement must be a new key')
