@@ -730,3 +730,12 @@ export const YEAR_END_LEVER_RULES = {
 export const DONATION_LIMITS = { incomeShare: 0.2, businessShare: 0.004 } as const
 export const CHILD_BENEFIT_2022 = { year: 2022, bonus: 100, third: 225, fourthOrLater: 250 } as const
 export const SWISS_RETURN_RULE = { from: 2026, minimumShare: 0.2 } as const
+
+/** Dates of independently reviewed sources. Separate from the amounts checked by the CI matrix. */
+export const ADVICE_PERIODS = {
+  officeDailyFrom: 2023,
+  employeeCurrentFrom: 2023,
+  commuteSourcesFrom: 2025,
+  uniformCommuteFrom: 2026,
+  swissShareFrom: 2026,
+} as const
