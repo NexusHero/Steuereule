@@ -178,6 +178,7 @@ export function sourceApplies(source: AdvisorLegalSource, year: number): boolean
 }
 
 /** Verified against the headnotes of the BFH decisions. Recheck applicability before extending scope. */
+// checkedOn dates an AI-assisted source comparison, not human legal approval.
 export const HOUSEHOLD_DECISIONS = [
   {
     court: 'BFH', date: '20.11.2025', docket: 'VI R 4/23', checkedOn: '2026-12-13', url: ADVICE_SOURCES.parking,

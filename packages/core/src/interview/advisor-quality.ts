@@ -52,15 +52,30 @@ export function reviewAdvisorQuestion(message: string, digest: CaseDigest) {
   return null
 }
 
-/** Only trusted catalog data enters the case block. Never copy free text or infer days from it. */
-export function describeReviewedEvidence(message: string, caseYear: number): string[] {
-  const year = requestedYears(message)[0] ?? caseYear
+// Only elliptical questions may inherit a topic. Stop at an unrelated user turn.
+function numericFollowUp(message: string): boolean {
+  const question = message.trim().replace(/^(?:und|auch) /i, '')
+    .replace(/^(?:wie (?:war|ist|wäre) (?:das|es)|was (?:ist|wäre)|gilt das) /i, '')
+  return /^(?:(?:bei|für|in|im) )?\d{1,4}(?: (?:Tagen?|Arbeitstagen?|Nächten))?[?.!]?$/i.test(question)
+}
+
+/** Only catalog data enters the turn context. Never copy user text or infer days from it. */
+export function describeReviewedEvidence(message: string, caseYear: number, priorMessages: readonly string[] = []): string[] {
+  let topic = message
+  let year = requestedYears(message)[0]
+  const recent = priorMessages.slice(-3)
+  for (let index = recent.length - 1; index >= 0; index--) {
+    if (!numericFollowUp(topic)) break
+    topic = recent[index]!
+    year ??= requestedYears(topic)[0]
+  }
+  year ??= caseYear
   const lines: string[] = []
-  if (OFFICE.test(message) && reviewedYear(year)) {
+  if (OFFICE.test(topic) && reviewedYear(year)) {
     lines.push('Geprüfte Teilfrage Homeoffice. Nutze die Fallangaben und die Simulation für die persönliche Wirkung. Aufwand und Erstattung trennen.', JSON.stringify(officeEvidence(year)))
   }
-  if (HOUSEHOLD.test(message)) lines.push('BFH-Fundstellen zur doppelten Haushaltsführung. Übertragbarkeit und Folgerecht prüfen.', JSON.stringify(HOUSEHOLD_DECISIONS))
-  if (TREATY.test(message)) {
+  if (HOUSEHOLD.test(topic)) lines.push('BFH-Fundstellen zur doppelten Haushaltsführung. Übertragbarkeit und Folgerecht prüfen.', JSON.stringify(HOUSEHOLD_DECISIONS))
+  if (TREATY.test(topic)) {
     lines.push('Zuerst Wohnstaat und Arbeitsstaat klären. Nur für Deutschland–Schweiz Art. 15a prüfen. Zeitraum, Beschäftigungsumfang und berufliche Nichtrückkehrtage belegen.', sources.treaty)
     if (year >= SWISS_RETURN_RULE.from && reviewedYear(year)) lines.push('Zusätzlich tatsächliche Hin- und Rückfahrten im Verhältnis zu vereinbarten Arbeitstagen prüfen. Mindestanteil ' + SWISS_RETURN_RULE.minimumShare * 100 + ' %.', sources.treaty2026)
   }

@@ -257,7 +257,7 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
     // it always; the plan is then asked for in words.
     const canForceTool = slotConfig.provider !== 'anthropic' || (anthropicThinksOnBudget(slotConfig.model) && slotConfig.reasoning !== 'summary')
     const caseBlock = buildCaseBlock(request)
-    const turnContext = describeTurnContext({ activeScreen: request.activeScreen, planFirst: request.planRequired === true && !canForceTool, grayZone, spoken: request.spoken === true })
+    const turnContext = describeTurnContext({ request, activeScreen: request.activeScreen, planFirst: request.planRequired === true && !canForceTool, grayZone, spoken: request.spoken === true })
     const historyMessages: BaseMessage[] = (request.history ?? []).map((entry) =>
       entry.role === 'user' ? new HumanMessage(entry.content) : new AIMessage(entry.content),
     )

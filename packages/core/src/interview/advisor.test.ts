@@ -370,3 +370,15 @@ describe('reference scope', () => {
     expect(routeAdvisorBoundary('BMF Schreiben vom 15.08.2023', digest)).toBeNull()
   })
 })
+
+it('inherits the last relevant topic and respects a replacement year only for short follow-ups', () => {
+  const history = ['Homeoffice 2022']
+  const follow = 'Und wie war das 2024?'
+  const days = 'Und bei 180 Tagen?'
+  expect(describeReviewedEvidence(days, 2025, history)).toEqual(describeReviewedEvidence('Homeoffice 2022', 2025))
+  expect(describeReviewedEvidence(days, 2025, [...history, follow])).toEqual(describeReviewedEvidence('Homeoffice 2024', 2025))
+  expect(describeReviewedEvidence('Und 2020?', 2025, history)).toEqual([])
+  expect(describeReviewedEvidence(days, 2025, [...history, 'Rente?'])).toEqual([])
+  expect(describeReviewedEvidence('Stellplatz?', 2025, history)).toEqual(describeReviewedEvidence('Stellplatz?', 2025))
+  expect(describeReviewedEvidence('Und 2024?', 2025, [...history, days, days, days])).toEqual([])
+})

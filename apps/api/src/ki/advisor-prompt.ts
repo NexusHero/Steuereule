@@ -185,6 +185,7 @@ export const SPOKEN_HINT = [
 ].join(' ')
 
 export interface TurnContextInput {
+  readonly request?: Pick<AdvisorTurnRequest, 'message' | 'digest' | 'history'>
   /** The mask the user is on; none counts as the cockpit. */
   readonly activeScreen?: Screen | undefined
   /** The plan is asked for in words, where the provider does not take a forced tool call. */
@@ -193,23 +194,25 @@ export interface TurnContextInput {
   readonly spoken?: boolean | undefined
 }
 
-export function describeTurnContext({ activeScreen, planFirst = false, grayZone = false, spoken = false }: TurnContextInput = {}): string {
+export function describeTurnContext({ request, activeScreen, planFirst = false, grayZone = false, spoken = false }: TurnContextInput = {}): string {
   return [
     `Aktive Maske: ${activeScreen ?? 'cockpit'}`,
     ...(planFirst ? ['Für diese Anfrage gilt: Rufe als Erstes `plan_steps` auf, bevor du irgendetwas anderes tust.'] : []),
     ...(grayZone ? [GRAY_ZONE_HINT] : []),
     ...(spoken ? [SPOKEN_HINT] : []),
+    ...(request ? describeReviewedEvidence(request.message, request.digest.taxYear,
+      request.history?.filter(entry => entry.role === 'user').slice(-3).map(entry => entry.content)) : []),
   ].join('\n')
 }
 
 /** What the case block is built from: the turn's own fields, so the engine hands its request over as it is. */
-export type CaseBlockInput = Partial<Pick<AdvisorTurnRequest, 'message'>> & Pick<AdvisorTurnRequest, 'digest' | 'records' | 'notes' | 'skill' | 'task' | 'assessment' | 'situation' | 'opening' | 'interview' | 'household' | 'openPlan'> & {
+export type CaseBlockInput = Pick<AdvisorTurnRequest, 'digest' | 'records' | 'notes' | 'skill' | 'task' | 'assessment' | 'situation' | 'opening' | 'interview' | 'household' | 'openPlan'> & {
   /** ISO date the upcoming tax dates are counted from; today unless a test says otherwise. */
   readonly today?: string | undefined
 }
 
 /** The case of this user: it changes only when a value, a receipt, a note or the plan does, and is cached until then. */
-export function buildCaseBlock({ message, digest, records, notes, skill, task, assessment, situation, opening, interview, household, openPlan, today = new Date().toISOString().slice(0, 10) }: CaseBlockInput): string {
+export function buildCaseBlock({ digest, records, notes, skill, task, assessment, situation, opening, interview, household, openPlan, today = new Date().toISOString().slice(0, 10) }: CaseBlockInput): string {
   return [
     describeSituationForPrompt(digest, situation),
     '',
@@ -224,7 +227,6 @@ export function buildCaseBlock({ message, digest, records, notes, skill, task, a
     ...describeUpcomingDates(digest.taxYear, today),
     ...describeYearFigures(digest.taxYear),
     ...describeAdviceLead(digest),
-    ...describeReviewedEvidence(message ?? '', digest.taxYear),
     ...(skill ? ['', skillPrompt(skill)] : []),
     ...(skill === 'berater-interview' ? ['', describeInterviewStanding(interview)] : []),
     ...(task ? ['', taskPrompt(task, digest, assessment, opening)] : []),
