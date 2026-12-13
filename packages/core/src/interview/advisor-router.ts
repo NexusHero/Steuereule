@@ -200,8 +200,7 @@ function statedWorkExpensesEur(digest: CaseDigest): number {
     (work.homeOfficeEur ?? 0) +
     training +
     furtherWorkExpensesEur(digest.catalogExpenses.workExpenses) +
-    (digest.catalogExpenses.relocationCostsEur ?? 0) +
-    (digest.catalogExpenses.doubleHouseholdRentEur ?? 0)
+    (digest.catalogExpenses.relocationCostsEur ?? 0)
   )
 }
 

@@ -86,26 +86,37 @@ export class AdvisorEffectPreviewer {
     return async (target) => effectRangeFromEstimates(await run(target))
   }
 
-  private previewStatesFor(userId: string, taxYear: number): ((target: AdvisorPreviewTarget) => Promise<{ before: TaxEstimateStatus; after: TaxEstimateStatus } | null>) | undefined {
+  async previewTogether(userId: string, taxYear: number, targets: readonly AdvisorPreviewTarget[]): Promise<AdvisorEffectRange> {
+    const run = this.previewStatesFor(userId, taxYear)
+    if (!run || targets.length === 0) return effectRangeFromEstimates(null)
+    return effectRangeFromEstimates(await run(targets))
+  }
+
+  private previewStatesFor(userId: string, taxYear: number): ((target: AdvisorPreviewTarget | readonly AdvisorPreviewTarget[]) => Promise<{ before: TaxEstimateStatus; after: TaxEstimateStatus } | null>) | undefined {
     const estimate = this.taxEstimate
     if (this.transactions === passThroughTransactionRunner) return undefined
-    return async (target) => {
+    return async (input) => {
+      const targets: readonly AdvisorPreviewTarget[] = 'screen' in input ? [input] : input
+      if (this.transactions.isActive() || !this.transactions.rollsBack) return null
+      if (targets.some((t) => t.screen === 'interview' && t.values.some(([field]) => field === 'riester-betrag' || field === 'dhf-miete'))) return null
       let states: { before: TaxEstimateStatus; after: TaxEstimateStatus } | null = null
       try {
         // Person B's fields are written where B's data lives; the estimate is the couple's, read for the user.
-        const dataUserId = await this.link.dataUser(userId, taxYear, target.person ?? 'A')
         const personalDataConsent = await this.personalDataConsent.hasConsent(userId)
         await this.transactions.run(async () => {
           const before = await estimate.getState(userId, taxYear)
-          for (const [field, value] of target.values) {
-            await this.confirmationService.writeConfirmedByAdvisor(dataUserId, taxYear, provenanceKey(target.screen, field, target.instance ?? undefined), value, undefined, undefined, { personalDataConsent })
+          for (const target of targets) {
+            const dataUserId = await this.link.dataUser(userId, taxYear, target.person ?? 'A')
+            for (const [field, value] of target.values) {
+              await this.confirmationService.writeConfirmedByAdvisor(dataUserId, taxYear, provenanceKey(target.screen, field, target.instance ?? undefined), value, undefined, undefined, { personalDataConsent })
+            }
           }
           states = { before, after: await estimate.getState(userId, taxYear) }
           throw new PreviewRollback()
         })
       } catch (error) {
         if (!(error instanceof PreviewRollback)) {
-          this.logger.warn(`effect preview failed for ${target.screen}: ${error instanceof Error ? error.message.slice(0, 200) : String(error)}`)
+          this.logger.warn(`effect preview failed: ${error instanceof Error ? error.name : 'unknown'}`)
           return null
         }
       }

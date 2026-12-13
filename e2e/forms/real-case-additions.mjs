@@ -491,11 +491,20 @@ async function main() {
     await page.locator(tid(`beleg-inhaber-wahl-${receiptId}-B`)).click()
     const movedBody = await (await moved).json()
     await visible(page, `beleg-inhaber-ergebnis-${receiptId}`, 'Row K')
-    // Every value taken back at Kemal is written for Anna, none waits; a draft writes one value or more (its card
-    // lists them all since Echtdatenlauf 4), so at least as many values move as drafts were taken.
-    if (movedBody.takenBack !== movedBody.applied || movedBody.waiting !== 0 || movedBody.applied < Math.max(1, appliedDrafts)) {
-      fail(`Row K: every value taken over (${appliedDrafts} drafts) should move to Anna, got ${JSON.stringify({ ...movedBody, parse: undefined })}`)
+    // The certificate omits line 24. Its inferred zero must be reviewed again for the new holder.
+    const accounted = movedBody.applied + movedBody.waiting
+    if (movedBody.waiting !== 1 || movedBody.takenBack !== accounted || accounted < Math.max(1, appliedDrafts)) {
+      fail(`Row K: expected all ${appliedDrafts} drafts accounted for with one waiting, got ${JSON.stringify({ ...movedBody, parse: undefined })}`)
     }
+    const waiting = (await drafts()).filter(d => d.receiptId === receiptId && d.status === 'pending' && d.person === 'B')
+    const subsidy = waiting[0]
+    if (waiting.length !== 1 || subsidy.field !== 'zuschuesseKvPv' || subsidy.confidenceStatus !== 'pruefen' || subsidy.newValue !== '0') {
+      fail('Row K: only Anna’s inferred zero on line 24 should be waiting for confirmation')
+    }
+    const annaSubsidy = async () => (await call(api, 'GET', `/v1/steuerjahre/${YEAR}/lstb-zuschuesse?person=B`)).zuschuesseKvPv
+    if ((await annaSubsidy()) !== null) fail('Row K: line 24 was written before review')
+    await call(api, 'POST', `/v1/steuerjahre/${YEAR}/advisor/actions/${subsidy.actionId}/apply`, {})
+    if ((await annaSubsidy()) !== 0) fail('Row K: line 24 should be zero after individual confirmation')
     const afterA = (await call(api, 'GET', `/v1/steuerjahre/${YEAR}/lstb`)).state?.bruttoarbeitslohn ?? null
     const afterB = (await call(api, 'GET', `/v1/steuerjahre/${YEAR}/lstb?person=B`)).state?.bruttoarbeitslohn ?? null
     if (afterB !== 21000 || afterA === 21000) fail(`Row K: the gross wage should be Anna's now, got A ${afterA} B ${afterB}`)

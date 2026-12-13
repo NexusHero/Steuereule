@@ -108,7 +108,7 @@ describe('a partner’s LStB in the chat without Person B', () => {
     expect(before.length).toBeGreaterThan(0)
     await run(lstb, lstbOf('Nora Sommer', '21.000,00'))
     expect(await pendingActions(kit)).toEqual(before)
-    await kit.service.applyBatch(USER, YEAR, { drafts: (own.lstb?.stagedActionIds ?? []).map((actionId) => ({ actionId })) })
+    for (const actionId of (own.lstb?.stagedActionIds ?? [])) await kit.service.applyBatch(USER, YEAR, { drafts: [{ actionId }] })
     expect((await kit.lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('30000')
   })
 

@@ -9,6 +9,7 @@ function toRecord(row: {
   rentenart: string | null
   jahresbetrag: string | null
   rentenbeginnJahr: string | null
+  rentenfreibetrag: string | null
   alterBeiRentenbeginn: string | null
 }): PensionRecord {
   return {
@@ -17,6 +18,7 @@ function toRecord(row: {
     rentenart: row.rentenart,
     jahresbetrag: row.jahresbetrag,
     rentenbeginnJahr: row.rentenbeginnJahr,
+    rentenfreibetrag: row.rentenfreibetrag,
     alterBeiRentenbeginn: row.alterBeiRentenbeginn,
   }
 }
@@ -24,12 +26,14 @@ function toRecord(row: {
 function fieldData(
   field: PensionFieldId,
   value: string | null,
-): { jahresbetrag?: string | null; rentenbeginnJahr?: string | null; alterBeiRentenbeginn?: string | null } {
+): { rentenfreibetrag?: string | null; jahresbetrag?: string | null; rentenbeginnJahr?: string | null; alterBeiRentenbeginn?: string | null } {
   switch (field) {
     case 'jahresbetrag':
       return { jahresbetrag: value }
     case 'rentenbeginnJahr':
       return { rentenbeginnJahr: value }
+    case 'rentenfreibetrag':
+      return { rentenfreibetrag: value }
     case 'alterBeiRentenbeginn':
       return { alterBeiRentenbeginn: value }
   }

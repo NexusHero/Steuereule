@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { advisorControllerPreviewBatch } from '@steuereule/api-client'
 import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme } from '@steuereule/ui'
@@ -7,6 +9,35 @@ import { formLineForField } from '../shared/formLineMapping'
 import type { makeStyles } from './OwlModeScreen.styles'
 import type { OwlModeScreenState } from './useOwlModeScreen'
 import { draftDiffText } from './OwlModeHelpers'
+
+function JointPreview({ year, ids }: { readonly year: number; readonly ids: string[] }) {
+  const { t: tr } = useTranslation(APP_NS)
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState('')
+  async function preview() {
+    setBusy(true)
+    setResult('')
+    try {
+      const { data } = await advisorControllerPreviewBatch(year, { drafts: ids.map((actionId) => ({ actionId })) })
+      if (data.kind !== 'computed' || data.from == null || data.to == null) {
+        setResult(tr('eule.workspace.previewOpen'))
+      } else {
+        const amount = data.from === data.to ? formatEuro(data.from) : `${formatEuro(data.from)} – ${formatEuro(data.to)}`
+        setResult(tr('eule.workspace.previewResult', { amount, year }))
+      }
+    } catch {
+      setResult(tr('eule.workspace.previewOpen'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <View>
+      <Button variant="ghost" disabled={busy} onPress={() => void preview()}>{tr('eule.workspace.previewBatch')}</Button>
+      {result ? <Text accessibilityLiveRegion="polite">{result}</Text> : null}
+    </View>
+  )
+}
 
 interface OwlModeDraftsProps {
   readonly owl: OwlModeScreenState
@@ -56,6 +87,9 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
                   <Text style={styles.draftProvenance} testID={`draft-form-line-${draft.actionId}`}>
                     {formLineForField(draft.screen, draft.field).label}
                   </Text>
+                  {draft.confidenceStatus === 'pruefen' ? (
+                    <Text style={styles.draftMutedBadge}>{tr('eule.workspace.reviewValue')}</Text>
+                  ) : null}
                   <Text style={styles.draftDiff}>
                     {draftDiffText(draft, tr('advisor.chat.notRecorded'))}
                   </Text>
@@ -85,6 +119,9 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
           </View>
           {pendingDrafts.length > 1 ? (
             <Text style={styles.help}>{tr(needsReview ? 'eule.workspace.checkSingle' : 'eule.workspace.checkBatch')}</Text>
+          ) : null}
+          {bridge && pendingDrafts.length > 1 && alternativeGroups.length === 0 && !needsReview ? (
+            <JointPreview key={JSON.stringify([bridge.taxYear, ...pendingDrafts.map((d) => d.actionId)])} year={bridge.taxYear} ids={pendingDrafts.map((d) => d.actionId)} />
           ) : null}
           {pendingDrafts.some((d) => d.combination !== undefined) ? (
             <Text style={styles.help} testID="eule-kombination-hinweis">

@@ -53,10 +53,10 @@ function toStatusDto(status: CockpitRange): CockpitStatusDto {
 const CH_FOREIGN = 'Ja, in die Schweiz'
 
 /** A Grenzgänger's income is the converted Lohnausweis; a missing rate or figure is open, never a guessed zero. */
-function crossBorderFacts(record: CrossBorderSalaryStatementRecord | null, answers: Answers) {
+function crossBorderFacts(record: CrossBorderSalaryStatementRecord | null, answers: Answers, taxYear: number) {
   const values = salaryCertificateValuesFromRecord(record)
   const exchangeRate = exchangeRateFromRecord(record)
-  const status = crossBorderStatusFromAnswers(answers)
+  const status = crossBorderStatusFromAnswers(answers, record?.taxYear ?? taxYear, record)
   const gross = values['bruttolohn-total']
   const openFields = status === null ? 1 : openSalaryCertificateFields(values, status).length
   return {
@@ -124,7 +124,7 @@ export class CockpitService {
       salaryStatement: chRecord,
     } = await this.cases.read(userId, taxYear, ['wageTaxCertificate', 'pension', 'salaryStatement'])
     const data = wageTaxCertificateDataFrom(lstbRecord)
-    const baseFacts: IncomeFacts = answers.ausland === CH_FOREIGN ? withGermanJob(crossBorderFacts(chRecord, answers), data, answers) : { ...employeeFromData(data, answers), gated: gatedIncomeTypes(answers, interviewOptions()) }
+    const baseFacts: IncomeFacts = answers.ausland === CH_FOREIGN ? withGermanJob(crossBorderFacts(chRecord, answers, taxYear), data, answers) : { ...employeeFromData(data, answers), gated: gatedIncomeTypes(answers, interviewOptions()) }
     // A pensioner's income is the pension, not the LStB — without it the hero read "0 €" (UX review K3).
     const pension = answers.job === 'Rente' ? recordedValue(pensionRecord?.jahresbetrag ?? null) : null
     const facts =

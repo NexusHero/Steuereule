@@ -1789,7 +1789,7 @@
             "name": "feld",
             "required": true,
             "in": "path",
-            "description": "One of jahresbetrag | rentenbeginnJahr | alterBeiRentenbeginn (ParseRenteFeldPipe).",
+            "description": "One of jahresbetrag | rentenbeginnJahr | alterBeiRentenbeginn | rentenfreibetrag (ParseRenteFeldPipe).",
             "schema": {
               "example": "jahresbetrag",
               "type": "string"
@@ -7925,6 +7925,50 @@
         ]
       }
     },
+    "/v1/steuerjahre/{jahr}/advisor/actions/preview-batch": {
+      "post": {
+        "operationId": "AdvisorController_previewBatch",
+        "parameters": [
+          {
+            "name": "jahr",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": 2025,
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyBatchActionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchPreviewDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requires account."
+          }
+        },
+        "tags": [
+          "eulen-modus"
+        ]
+      }
+    },
     "/v1/steuerjahre/{jahr}/advisor/actions/apply-batch": {
       "post": {
         "operationId": "AdvisorController_applyBatch",
@@ -11976,6 +12020,18 @@
       "NGreDetailsDto": {
         "type": "object",
         "properties": {
+          "agreedDays": {
+            "type": "number",
+            "nullable": true
+          },
+          "roundTrips": {
+            "type": "number",
+            "nullable": true
+          },
+          "nonReturnLimit": {
+            "type": "number",
+            "nullable": true
+          },
           "arbeitgeberName": {
             "type": "string",
             "nullable": true
@@ -12118,6 +12174,9 @@
             "nullable": true,
             "description": "The derived Grenzgänger-Status (ADR-013); null while ch-wohnsitz is unanswered."
           },
+          "needsReturnFacts": {
+            "type": "boolean"
+          },
           "items": {
             "description": "The folded CH line items (empty until the Kurs + status exist).",
             "type": "array",
@@ -12204,6 +12263,18 @@
       "PutNGreDto": {
         "type": "object",
         "properties": {
+          "agreedDays": {
+            "type": "number",
+            "nullable": true
+          },
+          "roundTrips": {
+            "type": "number",
+            "nullable": true
+          },
+          "nonReturnLimit": {
+            "type": "number",
+            "nullable": true
+          },
           "arbeitgeberName": {
             "type": "string",
             "nullable": true,
@@ -12828,6 +12899,9 @@
             "$ref": "#/components/schemas/PensionFieldDto"
           },
           "alterBeiRentenbeginn": {
+            "$ref": "#/components/schemas/PensionFieldDto"
+          },
+          "rentenfreibetrag": {
             "$ref": "#/components/schemas/PensionFieldDto"
           },
           "items": {
@@ -21519,6 +21593,26 @@
         },
         "required": [
           "drafts"
+        ]
+      },
+      "BatchPreviewDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "from": {
+            "type": "number"
+          },
+          "to": {
+            "type": "number"
+          },
+          "hint": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
         ]
       },
       "ApplyBatchActionsResponseDto": {

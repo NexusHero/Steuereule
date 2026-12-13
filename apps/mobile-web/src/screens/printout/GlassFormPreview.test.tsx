@@ -147,7 +147,7 @@ describe('GlassFormPreview („Glas-Erklärung“)', () => {
 
     // Homeoffice row shows exact line, amount (80 * 6 = 480 €), and Owl provenance
     const hoRow = screen.getByTestId('glass-row-anlageN-ho-a')
-    expect(hoRow.textContent).toContain('Zeile 45 (Kz 335)')
+    expect(hoRow.textContent).toContain('Zeile 58 (Kz 335)')
     expect(hoRow.textContent).toMatch(/480\s*€/)
     expect(hoRow.textContent).toContain('Assistent:')
 

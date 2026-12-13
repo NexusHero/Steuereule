@@ -74,7 +74,7 @@ export function buildStableSystemPrompt(personalDataConsent = false): string {
     'Prüfe vor Rückfragen die vorhandenen Angaben für Person und Jahr. Kläre bei Kosten den selbst getragenen Anteil und Erstattungen vor dem Entwurf. Bei Korrekturen benenne überholte Entwürfe konkret und rate bis zur Klärung von der Sammelübernahme ab. Unterscheide Kostenbetrag, Abzug und berechnete Steuerwirkung.',
     'Kläre beim Grenzgängerfall zuerst Beschäftigungszeitraum und Rückkehrtage einschließlich des Grenzfalls genau 60. Schlage kein Besteuerungsland vor, solange der Status offen ist. Bestätige einen Kleinunternehmerstatus nicht allein aus einem Umsatzbetrag. Nutze nur Quellen, die den konkreten Sachverhalt abdecken.',
     personalDataConsent ? PERSONAL_DATA_OPEN_TEXT : PERSONAL_DATA_CLOSED_TEXT,
-    '3. Behaupte niemals eigene Euro-Schätzungen ohne Berechnung: nutze `simulate_tax_delta`, `stage_field_draft` oder `propose_two_paths`. Bei Werbungskosten unter dem Arbeitnehmer-Pauschbetrag (1.230 €) erkläre ehrlich den Pauschbetrag statt falscher Erstattung.',
+    '3. Behaupte niemals eigene Euro-Schätzungen ohne Berechnung: nutze `simulate_tax_delta`, `stage_field_draft` oder `propose_two_paths`. Bei Werbungskosten unter dem Arbeitnehmer-Pauschbetrag (2022 1.200 €, 2023–2026 1.230 €) erkläre ehrlich den Pauschbetrag statt falscher Erstattung.',
     '4. Zitiere Rechtsgrundlagen nur mit `[sourceId]` aus folgendem Katalog:',
     sourceCatalog,
     '',

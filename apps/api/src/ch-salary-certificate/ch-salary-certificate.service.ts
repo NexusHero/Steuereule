@@ -107,6 +107,9 @@ function valueFromDto(dto: PutSalaryCertificateFieldDto, field: SalaryCertificat
 function nGreToDto(n: NGreDetails): NGreDetailsDto {
   const number = (value: string | null): number | null => (value === null ? null : Number(value))
   return {
+    agreedDays: number(n.agreedDays),
+    roundTrips: number(n.roundTrips),
+    nonReturnLimit: number(n.nonReturnLimit),
     arbeitgeberName: n.arbeitgeberName,
     arbeitgeberStrasse: n.arbeitgeberStrasse,
     arbeitgeberPlzOrt: n.arbeitgeberPlzOrt,
@@ -149,7 +152,7 @@ export class ChSalaryCertificateService {
     const { fields, values } = fieldsFromRecord(record)
     const exchangeRate = exchangeRateFromRecord(record)
     const answers = await this.answers(userId, taxYear)
-    const status = crossBorderStatusFromAnswers(answers)
+    const status = crossBorderStatusFromAnswers(answers, taxYear, record)
     const gated = gatedIncomeTypes(answers, interviewOptions())
 
     const saeule3aChf = record === null || record.saeule3aChf === null ? undefined : Number(record.saeule3aChf)
@@ -182,6 +185,7 @@ export class ChSalaryCertificateService {
       bemerkungen: record?.bemerkungen ?? null,
       exchangeRate: exchangeRate === null ? null : exchangeRateToDto(exchangeRate),
       status,
+      ...(status === null && answers['ch-nichtrueckkehrtage'] !== undefined && answers['ch-wohnsitz'] !== undefined ? { needsReturnFacts: true } : {}),
       items,
       foldStatus,
       nGre: nGreToDto(record?.nGre ?? EMPTY_N_GRE),

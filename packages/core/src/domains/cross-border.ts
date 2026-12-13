@@ -1,3 +1,4 @@
+import { SWISS_RETURN_RULE } from '../math/tax-parameters'
 import type { IncomeType } from './income-types'
 import { calculate, type CalculationStatus, type Item } from './calculation'
 import { chfToEur, type ExchangeRate } from './exchange-rate'
@@ -16,6 +17,30 @@ export function crossBorderStatus(residence: ChResidence, nonReturnDays: number)
   }
   if (residence === 'Schweiz') return 'kein-grenzgaenger'
   return nonReturnDays > CROSS_BORDER_NON_RETURN_DAYS ? 'kein-grenzgaenger' : 'echter-grenzgaenger'
+}
+
+// Art. 15a DBA-CH and final protocol. For part-time or partial years use the
+// individual limit established from the employment period and weekly schedule.
+export interface SwissReturnFacts {
+  readonly year: number
+  readonly agreedDays?: number | null
+  readonly roundTrips?: number | null
+  readonly nonReturnLimit?: number | null
+}
+
+/** Art. 15a DBA-Schweiz, Vorrang nach § 2 AO. */
+export function swissTreatyStatus(residence: ChResidence, days: number, facts: SwissReturnFacts): CrossBorderStatus | null {
+  const ordinary = crossBorderStatus(residence, days)
+  if (ordinary === 'kein-grenzgaenger') return ordinary
+  const { agreedDays, roundTrips, nonReturnLimit } = facts
+  if (nonReturnLimit != null) {
+    if (!Number.isInteger(nonReturnLimit) || nonReturnLimit < 0 || nonReturnLimit > CROSS_BORDER_NON_RETURN_DAYS) return null
+    if (days > nonReturnLimit) return 'kein-grenzgaenger'
+  }
+  if (facts.year < SWISS_RETURN_RULE.from) return ordinary
+  if (nonReturnLimit == null || agreedDays == null || roundTrips == null) return null
+  if (!Number.isInteger(agreedDays) || agreedDays <= 0 || !Number.isInteger(roundTrips) || roundTrips < 0 || roundTrips > agreedDays) return null
+  return roundTrips / agreedDays >= SWISS_RETURN_RULE.minimumShare ? ordinary : 'kein-grenzgaenger'
 }
 
 export type SalaryCertificateFieldId =

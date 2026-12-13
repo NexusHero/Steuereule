@@ -892,9 +892,11 @@
       "anlN_kz130Tage": "Kennzahl 130, Tage (Anlage N)",
       "anlN_kz131": "Kennzahl 131 (Anlage N)",
       "anlN_kz132": "Kennzahl 132 (Anlage N)",
+      "anlN_kz140": "Einbehaltene Lohnsteuer (Anlage N, Kennzahl 140)",
       "anlN_kz310": "Kennzahl 310 (Anlage N)",
       "anlN_kz320": "Kennzahl 320 (Anlage N)",
       "anlN_kz330": "Kennzahl 330 (Anlage N)",
+      "anlN_kz335": "Homeoffice-Tage (Anlage N, Kennzahl 335)",
       "anlN_kz380": "Kennzahl 380 (Anlage N)",
       "anlN_name": "Name (Anlage N)",
       "anlN_personA": "Person A (Kreuz) (Anlage N)",
@@ -1907,6 +1909,7 @@
     },
     "felder": {
       "jahresbetrag": "Jahresbetrag der Rente",
+      "rentenfreibetrag": "Steuerfreier Teil der Rente laut Bescheid in Euro (bei reiner Rentenanpassung unverändert)",
       "rentenbeginnJahr": "Jahr des Rentenbeginns",
       "alterBeiRentenbeginn": "Alter bei Rentenbeginn",
       "rentenbeginnDatum": "Beginn der Rente laut Mitteilung des Versicherers",
@@ -3140,6 +3143,10 @@
         "krankentaggeldArbeitgeberChf": "Beitrag des Arbeitgebers zur Krankentaggeldversicherung (CHF)",
         "nbuvArbeitgeberProzent": "Wie viel Prozent der NBUV-Prämie zahlt dein Arbeitgeber? (0 bis 100, 0 wenn du alles zahlst)",
         "nbuvArbeitgeberChf": "Beitrag des Arbeitgebers zur Nichtberufsunfallversicherung (CHF)",
+        "agreedDays": "Vereinbarte Arbeitstage im Jahr",
+        "roundTrips": "Tage mit Hin- und Rückfahrt zum Arbeitsort",
+        "nonReturnLimit": "Zulässige berufliche Nichtrückkehrtage",
+        "returnHelp": "Bei ganzjähriger Vollzeit sind 60 Tage zulässig. Bei drei von fünf Arbeitstagen sind es 36. Bei kürzerer Beschäftigung die individuelle Grenze prüfen. Ab 2026 sind Hin- und Rückfahrten an mindestens 20 % der vereinbarten Arbeitstage erforderlich.",
         "familienzulagenImBruttolohn": "Im Bruttolohn Ziffer 8 enthalten?",
         "familienzulagenImBruttolohnHilfe": "Nur dann wird die Zulage vom Bruttolohn abgezogen (Anlage N-Gre Zeile 8). Sonst gehört sie zum Kind (Maske Kinder).",
         "kvZuschussAnspruch": "Anspruch auf steuerfreie Zuschüsse oder Arbeitgeberbeiträge zur Krankenversicherung? (Anlage Vorsorgeaufwand Zeile 49)"
@@ -3514,6 +3521,10 @@
       "privacyBadge": "Für persönliche Hinweise der Eule brauchst du ein Konto."
     },
     "workspace": {
+      "previewBatch": "Gemeinsame Wirkung prüfen",
+      "previewResult": "Änderung der Erstattung für {{year}} bei gemeinsamer Übernahme aller Entwürfe für dieses Jahr: {{amount}}. Noch nicht gespeichert.",
+      "reviewValue": "Wert am Original prüfen",
+      "previewOpen": "Gemeinsame Wirkung offen. Prüfe fehlende Angaben oder geänderte Werte.",
       "topbar": {
         "title": "Die Eule",
         "privacyAria": "Datenschutz-Hinweis anzeigen",

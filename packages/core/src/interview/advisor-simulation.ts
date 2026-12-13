@@ -72,6 +72,8 @@ export type SimulationInput =
   | 'gross-wage-chf'
   | 'withholding-tax-chf'
   | 'chf-exchange-rate'
+  | 'riester-allowances'
+  | 'second-home-period'
   | 'retirement-provision'
 
 /** How the advisor names a missing input to the user (UI copy, German). */
@@ -85,6 +87,8 @@ export const SIMULATION_INPUT_LABELS: Readonly<Record<SimulationInput, string>> 
   'gross-wage-chf': 'Bruttolohn laut Lohnausweis',
   'withholding-tax-chf': 'Schweizer Quellensteuer',
   'chf-exchange-rate': 'Wechselkurs CHF/EUR des Jahres',
+  'riester-allowances': 'Förderberechtigung, Zulagen und Günstigerprüfung für Riester',
+  'second-home-period': 'Zeitraum, Land und anerkannte Kosten der Zweitwohnung',
   'retirement-provision': 'Beiträge zur Altersvorsorge laut Lohnausweis',
 }
 
@@ -159,8 +163,7 @@ function refundBaseline(digest: CaseDigest, needsDistance: boolean): RefundBasel
     homeOfficeAllowance +
     trainingAllowance +
     furtherWorkExpensesEur(digest.catalogExpenses.workExpenses) +
-    (digest.catalogExpenses.relocationCostsEur ?? 0) +
-    (digest.catalogExpenses.doubleHouseholdRentEur ?? 0)
+    (digest.catalogExpenses.relocationCostsEur ?? 0)
 
   const est = taxEstimateEmployee({
     year: digest.taxYear,
@@ -169,7 +172,8 @@ function refundBaseline(digest: CaseDigest, needsDistance: boolean): RefundBasel
     sozialversicherung: socialSecurityEur,
     commuterAllowance,
     otherIncomeRelatedExpenses: otherExpenses,
-    donations: (digest.catalogExpenses.donationsEur ?? 0) + (digest.catalogExpenses.riesterEur ?? 0) + (digest.catalogExpenses.childcareDeductionEur ?? 0),
+    donations: digest.catalogExpenses.donationsEur ?? 0,
+    childcareDeductionEur: digest.catalogExpenses.childcareDeductionEur ?? 0,
     selfPaidKvPv: digest.catalogExpenses.selfPaidKvPvEur ?? 0,
   })
   if (est.kind !== 'spanne') return { kind: 'not-computable', missing: [] }
@@ -339,6 +343,9 @@ export function applyCandidateToDigest(digest: CaseDigest, screen: Screen, field
  */
 export function simulateAdvisorFieldDelta(digest: CaseDigest, screen: Screen, field: string, newValue: string): AdvisorFieldSimulation {
   const previousValue = readCurrentValueFromDigest(digest, screen, field)
+  // Neither a monthly rent nor a Riester contribution is an annual deduction.
+  if (screen === 'interview' && field === 'riester-betrag') return { kind: 'not-computable', previousValue, missing: ['riester-allowances'] }
+  if (screen === 'interview' && field === 'dhf-miete') return { kind: 'not-computable', previousValue, missing: ['second-home-period'] }
   const needsDistance = DAY_SPLIT_FIELDS.has(`${screen}:${field}`)
   const before = refundBaseline(digest, needsDistance)
   const after = refundBaseline(applyCandidateToDigest(digest, screen, field, newValue), needsDistance)

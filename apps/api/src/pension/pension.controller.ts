@@ -80,7 +80,7 @@ export class PensionController {
     name: 'feld',
     type: String,
     example: 'jahresbetrag',
-    description: 'One of jahresbetrag | rentenbeginnJahr | alterBeiRentenbeginn (ParseRenteFeldPipe).',
+    description: 'One of jahresbetrag | rentenbeginnJahr | alterBeiRentenbeginn | rentenfreibetrag (ParseRenteFeldPipe).',
   })
   @ApiBody({ type: PutPensionFieldDto })
   @ApiOkResponse({ type: PensionResponseDto, description: 'The updated mask and its derived fold.' })

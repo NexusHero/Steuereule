@@ -88,6 +88,12 @@ describe('commute and work expenses', () => {
 })
 
 describe('employmentSection (Anlage N)', () => {
+  it('keeps withheld tax in euros and cents and ordinary home office in days', () => {
+    const { values } = employmentSection({ ...SINGLE, lohnsteuer: '6812', commute: { ...COMMUTE, homeOfficeDays: 57 } })
+    expect(values).toMatchObject({ 'anlN.kz140': '6812,00', 'anlN.kz335': '57' })
+    expect(values).not.toHaveProperty(['anlN.kz336'])
+  })
+
   it('puts a single earner onto the main set', () => {
     const { values, instances } = employmentSection(SINGLE)
     expect(instances).toBeUndefined()

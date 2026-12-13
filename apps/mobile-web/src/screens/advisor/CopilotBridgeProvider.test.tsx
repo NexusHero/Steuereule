@@ -770,6 +770,29 @@ describe('Slice 4: CopilotBridgeProvider & 3-Breakpoint OwlMode Workspace', () =
     expect(globalThis.fetch).toBe(origFetch)
   })
 
+  it('requests a joint estimate for exactly the pending drafts without applying them', async () => {
+    setViewportWidth(1280)
+    const actions = [PENDING_WORKDAYS_DRAFT, { ...PENDING_WORKDAYS_DRAFT, actionId: 'donation', field: 'spenden-betrag', newValue: '400' }]
+    let body: unknown
+    server.use(
+      http.get('*/v1/eulen-modus/einstellung', () => HttpResponse.json({ enabled: true, enabledAt: null })),
+      http.get('*/v1/steuerjahre/2025/eulen-karten', () => HttpResponse.json({ enabled: true, cards: [], legalStatus: '01.01.2025' })),
+      http.get('*/v1/steuerjahre/2025/advisor/session', () => HttpResponse.json({
+        enabled: true, greeting: 'Hallo!', openCards: [], quickChips: [], legalSources: [],
+        messages: [{ id: 'm-both', role: 'assistant', content: 'Entwürfe', meta: { actions }, createdAt: '2026-01-01T00:00:00Z' }],
+      })),
+      http.post('*/v1/steuerjahre/2025/advisor/actions/preview-batch', async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json({ kind: 'computed', from: 133, to: 147 })
+      }),
+    )
+    render(<BridgeHarness initialMode="eulen-modus"><CockpitAndOwlFlow /></BridgeHarness>)
+    fireEvent.click(await screen.findByText('Gemeinsame Wirkung prüfen'))
+    expect(await screen.findByText(/133.*147.*Noch nicht gespeichert/)).toBeTruthy()
+    expect(body).toEqual({ drafts: actions.map(({ actionId }) => ({ actionId })) })
+    expect(screen.getByTestId('eule-draft-stage')).toBeTruthy()
+  })
+
   it('supports UI batch apply, 409 conflict banner dismiss & force override, receipt result banner, mobile dock send, and all inline mask screens', async () => {
     setViewportWidth(1280)
     const session = {

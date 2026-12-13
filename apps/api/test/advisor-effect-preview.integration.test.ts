@@ -10,6 +10,7 @@ import { AppModule } from '../src/app.module.js'
 import { ConfirmationService } from '../src/confirmation/confirmation.service.js'
 import { PrismaService } from '../src/prisma/prisma.service.js'
 import { RENTAL_REPOSITORY, type RentalRepository } from '../src/rental/rental.repository.js'
+import { AdvisorEffectPreviewer } from '../src/advisor/advisor-effect-previewer.js'
 import { TaxEstimateService } from '../src/tax-estimate/tax-estimate.service.js'
 import { runAsDatabaseUser } from '../src/common/database-identity.js'
 import { fixtureClient } from './support/database-fixture.js'
@@ -56,6 +57,20 @@ describe('effect preview through the real estimate', () => {
 
   it('starts from a return the estimate can compute', () => runAsDatabaseUser(employee, async () => {
     expect((await estimate.getState(employee, YEAR)).kind).toBe('spanne')
+  }))
+
+  it('rolls back both parts of a combined preview', () => runAsDatabaseUser(employee, async () => {
+    const before = await estimate.getState(employee, YEAR)
+    const result = await app.get(AdvisorEffectPreviewer).previewTogether(employee, YEAR, [
+      { screen: 'interview', instance: null, values: [['spenden', 'Ja'], ['spenden-betrag', '1000']] },
+      { screen: 'commute', instance: null, values: [['oneWayKm', '38']] },
+    ])
+    expect(result.kind).toBe('computed')
+    if (result.kind === 'computed') expect(result.to).toBeGreaterThan(100)
+    for (const key of ['interview.spenden-betrag', 'commute.oneWayKm'] as const) {
+      expect(await confirmation.readRawValue(employee, YEAR, key)).toBeNull()
+    }
+    expect(await estimate.getState(employee, YEAR)).toEqual(before)
   }))
 
   it('puts a donation in euros and stores nothing', () => runAsDatabaseUser(employee, async () => {

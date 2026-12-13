@@ -57,6 +57,7 @@ type DirectField = Pick<DirectAcroEdit, 'endpoint' | 'field' | 'unit'>
 
 /** Printed exactly as entered (printout-values.ts); the person comes from the copy. */
 const DIRECT: Readonly<Record<string, DirectField>> = {
+  'anlN.kz140': { endpoint: 'lstb', field: 'lohnsteuer', unit: 'EUR' },
   'anlN.kz110': { endpoint: 'lstb', field: 'bruttoarbeitslohn', unit: 'EUR' },
   'anlNGre.z6Chf': { endpoint: 'ch', field: 'grossWageChf', unit: 'CHF' },
   'anlNGre.z8Chf': { endpoint: 'ch', field: 'familienzulagenChf', unit: 'CHF' },
