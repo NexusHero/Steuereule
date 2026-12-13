@@ -86,7 +86,7 @@ export function OwlTopBar({
         {onOpenConversations
           ? iconButton('sidebar', tr('eule.workspace.topbar.conversationsAria'), onOpenConversations, 'eule-conversations-btn', { expanded: conversationsExpanded })
           : null}
-        <OwlMark size={26} />
+        <OwlMark variant="tinte" size={26} />
         <Text style={styles.title} numberOfLines={1} role="heading" aria-level={1} testID="eule-topbar-title">
           {tr('eule.workspace.topbar.title')}
         </Text>
