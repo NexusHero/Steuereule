@@ -69,7 +69,7 @@ export interface McpDeps {
   /** What only the user can do in the app, left as a task (#547). */
   readonly tasks?: Pick<AssistantTaskService, 'create' | 'listForAssistant' | 'withdrawOwn'> | undefined
   /** The book of the self-employed (ADR-0101): what a booking draft is checked against (#549). */
-  readonly business?: Pick<BusinessService, 'digest' | 'bookingTarget'> | undefined
+  readonly business?: Pick<BusinessService, 'bookingTargets'> | undefined
   /** The years the account holds anything for (`steuerjahre_auflisten`, MCP-10). */
   readonly years?: Pick<YearHistoryRepository, 'yearsOf'> | undefined
   /** The reports retrieved from the tax office, read only (ADR-0121 rule 15). */

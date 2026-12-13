@@ -711,6 +711,9 @@
     "vorschlag": "{{herkunft}} suggests {{neu}} instead of {{alt}}.",
     "personB": "Person B",
     "buchung": {
+      "person": "Person {{person}}",
+      "ziel": "{{who}} · Business {{business}}",
+      "benannt": "{{who}} · {{name}} (Business {{business}})",
       "label": "Booking",
       "zeile": "{{datum}} · {{text}} · document {{beleg}} · {{summe}}",
       "vorschlag": "{{herkunft}} proposes this booking: {{buchung}}. Nothing is booked until you accept it.",

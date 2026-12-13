@@ -100,6 +100,15 @@ export class BusinessSummaryService {
     }
   }
 
+  /** Only existing businesses. Keep the user’s label separate from the stable person and business number. */
+  async bookingTargets(userId: string, year: number, person: BusinessPerson) {
+    if (!selfEmploymentEnabled()) return []
+    const businesses = await this.context.businessesOf(userId, year, person)
+    return businesses.map(({ ref, ledger, profile }) => ({
+      ...ref, name: profile?.name?.trim() || null, chart: ledger.chart, mode: ledger.mode, year, lockedThrough: ledger.lockedThrough, smallBusiness: profile?.smallBusiness ?? false,
+    }))
+  }
+
   /** The book frame and profile facts a booking draft is checked against (owl, receipts). */
   async bookingTarget(userId: string, year: number, ref: BusinessRef) {
     const { ledger, profile } = await this.context.loaded(userId, year, ref)

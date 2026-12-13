@@ -1,0 +1,69 @@
+import { Logger } from '@nestjs/common'
+import { fieldsOfScreen } from '@steuereule/core'
+import { describe, expect, it, vi } from 'vitest'
+import { AuditService } from '../src/audit/audit.service.js'
+import * as reader from '../src/mcp/tools/document-reader.js'
+import { registerReceiptTools } from '../src/mcp/tools/receipt-tools.js'
+import { FakeAuditRepository } from './fakes/fake-audit.repository.js'
+import { connectMcpTools } from './support/mcp-client.js'
+
+// Short excerpts of the synthetic document layouts in packages/core/src/domains.
+describe('beleg_auslesen', () => {
+  it.each([
+    ['kapitalbescheinigung', 'kapital', 'kapitalertraege', '3413',
+      'Steuerbescheinigung für Privatkunden\nfür 2025\nKapitalerträge nach § 20 EStG\nHöhe der Kapitalerträge 3.412,57 EUR\nKapitalertragsteuer 603,14 EUR'],
+    ['rentenbezug', 'rente', 'jahresbetrag', '18235',
+      'Deutsche Rentenversicherung Bund\nMitteilung über die an die Finanzverwaltung gemeldeten Rentenbezüge (§ 22a EStG)\nfür das Jahr 2025\nLeistungsart: Regelaltersrente\nRentenbetrag im Jahr 2025: 18.234,56 EUR'],
+    ['vorauszahlungsbescheid', 'vorauszahlung', 'amount1', '1250',
+      'Bescheid über Vorauszahlungen zur Einkommensteuer für 2025\n10.03.2025 1.250,00 € 0,00 € 100,00 €'],
+    ['steuerbescheid', 'assessment', 'erstattung', '809',
+      'Bescheid für 2025 über Einkommensteuer\nfestgesetzt werden 12.170,00 €\nErstattung 809,00 €\nzu versteuerndes Einkommen 71.271'],
+    ['chLohnausweis', 'chLohnausweis', 'bruttolohn-total', '103800',
+      'Lohnausweis - Certificat de salaire - Certificato di salario\n8 Bruttolohn total / Rente - Salaire brut total / Rente = 103.800\n9. Beiträge AHV/IV/EO/ALV/NBUV - 6.900'],
+    ['chPensionskasse', 'chLohnausweis', 'pkArbeitnehmerChf', '2600',
+      'Pensionskasse Beispiel\nNachweis obligatorischer und überobligatorischer Beiträge\nBeiträge Arbeitnehmer Arbeitgeber\nDavon Beiträge BVG\nSparbeitrag BVG (obligatorischer Anteil)  2\'000.00  2\'000.00\nRisikobeitrag BVG (obligatorischer Anteil)  600.00  600.00'],
+    ['chPraemien', 'chLohnausweis', 'nbuvArbeitgeberChf', '498.15',
+      'Bestätigung Krankentaggeld- und Nichtberufsunfallversicherung 2025\nWir bestätigen Ihnen hiermit, dass die Firma folgende Prämien zur Krankentaggeld- und\nNichtberufsunfallversicherung im Jahr 2025 für Sie geleistet hat:\nKrankentaggeld: 412,35 CHF\nNichtberufsunfall: 498,15 CHF'],
+  ] as const)('maps %s into catalogue fields', (art, screen, feld, wert, text) => {
+    const result = reader.readDocument(text, 2025)
+    expect(result).toMatchObject({ art, screen })
+    expect(result.felder).toContainEqual({ feld, wert })
+    const catalogue = fieldsOfScreen(screen).map((spec) => spec.field)
+    for (const item of result.felder) expect(catalogue).toContain(item.feld)
+  })
+
+  it('keeps Swiss premiums separate until the household is matched', () => {
+    const text = 'Helsana Versicherungen AG\nAuszug fur die Steuererklarung 2025\nMia Beispiel, 01.02.1990, Versicherten Nr. 100 000 001\nTotal selbstgetragene Krankheits- und Unfallkosten 120.50\n01.01.2025 - 30.06.2025 Pramie Grundversicherung (KVG) 2\'001.00'
+    const result = reader.readDocument(text, 2025)
+    expect(result).toMatchObject({ art: 'chKrankenkasse', felder: [], versicherte: [{ praemieChf: 2001, selbstGetragenChf: 120.5 }] })
+    expect(JSON.stringify(result)).not.toContain('Mia')
+  })
+
+  it('distinguishes an unknown year from a matching year', () => {
+    const result = reader.readDocument('Monitor 480 EUR', 2025)
+    expect(result).toMatchObject({ belegjahr: null, jahreskonflikt: false, hinweis: expect.stringContaining('Belegjahr nicht erkannt') })
+  })
+
+  it('keeps document text out of the audit and error logs, even if a parser throws it', async () => {
+    const repo = new FakeAuditRepository()
+    const { client } = await connectMcpTools(registerReceiptTools, { deps: { audit: new AuditService(repo) } })
+    const marker = 'Lieferant-Musterbetrieb-771'
+    const args = { name: 'beleg_auslesen', arguments: { taxYear: 2025, rawText: marker + ' Monitor 480 EUR' } }
+    const log = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
+    const parser = vi.spyOn(reader, 'readDocument')
+    try {
+      expect((await client.callTool(args)).isError).not.toBe(true)
+      parser.mockImplementationOnce(() => { throw new Error(marker) })
+      const failed = await client.callTool(args)
+      expect(failed.isError).toBe(true)
+      expect(JSON.stringify(failed)).toContain('DOCUMENT_READ_FAILED')
+      const rows = repo.all()
+      expect(rows.filter((row) => row.resource === args.name)).toHaveLength(2)
+      expect(JSON.stringify([rows, log.mock.calls, failed])).not.toContain(marker)
+    } finally {
+      parser.mockRestore()
+      log.mockRestore()
+      await client.close()
+    }
+  })
+})

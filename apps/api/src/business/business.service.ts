@@ -153,6 +153,9 @@ export class BusinessService {
   estimateInput(...args: Parameters<BusinessSummaryService['estimateInput']>) {
     return this.summary.estimateInput(...args)
   }
+  bookingTargets(...args: Parameters<BusinessSummaryService['bookingTargets']>) {
+    return this.summary.bookingTargets(...args)
+  }
   digest(...args: Parameters<BusinessSummaryService['digest']>) {
     return this.summary.digest(...args)
   }
