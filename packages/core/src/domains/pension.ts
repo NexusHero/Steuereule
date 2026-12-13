@@ -1,6 +1,7 @@
 import { calculate, type CalculationStatus, type Item } from './calculation'
 import type { IncomeType } from './income-types'
-import { PENSION_TAXABLE_SHARE_STEPS, valueForYear } from '../math/tax-parameters'
+import { PENSION_TAXABLE_SHARE_STEPS, PENSION_VALUE_FROM_JULY, valueForYear } from '../math/tax-parameters'
+import { WHOLE_EURO, centsFromEuro, euroFromCents, roundHalfUp, type Cents } from '../common/cents'
 
 export type PensionType =
   | 'GesetzlicheRente'
@@ -177,4 +178,38 @@ export function pensionAllowance(firstFullYearAmount: number, taxableSharePercen
   if (!Number.isFinite(firstFullYearAmount) || firstFullYearAmount < 0) return null
   if (!Number.isFinite(taxableSharePercentAtStart) || taxableSharePercentAtStart < 0 || taxableSharePercentAtStart > 100) return null
   return Math.round((firstFullYearAmount * (100 - taxableSharePercentAtStart)) / 100)
+}
+
+/** The kinds the Deutsche Rentenversicherung pays, which follow the Rentenwert: own and survivors' pensions. */
+const FOLLOWS_PENSION_VALUE: ReadonlySet<PensionType> = new Set<PensionType>(['GesetzlicheRente', 'WitwenWaisenrente'])
+const JULY = 7
+const DECEMBER = 12
+
+export interface StatutoryPensionInput {
+  readonly year: number
+  readonly kind: PensionType
+  /** Gross monthly pension in December, before the health and care contributions are taken off. */
+  readonly decemberMonthlyEur: number
+  /** First month paid in the year (1 = January; later when the pension began during the year). */
+  readonly firstMonth: number
+}
+
+/**
+ * The year's gross pension from the December payment: the statutory pension is Entgeltpunkte times the Rentenwert
+ * (§ 64 SGB VI), which changes on 1 July (§ 65, § 68 SGB VI), so the months before July are the December amount at the
+ * Rentenwert of the year before, each rounded to the cent like the payment. Null for a kind that does not follow the
+ * Rentenwert or a year without both Rentenwerte. Whole euros, rounded half up.
+ */
+export function annualStatutoryPension(input: StatutoryPensionInput): number | null {
+  if (!FOLLOWS_PENSION_VALUE.has(input.kind)) return null
+  if (!Number.isInteger(input.firstMonth) || input.firstMonth < 1 || input.firstMonth > DECEMBER) return null
+  if (!Number.isFinite(input.decemberMonthlyEur) || input.decemberMonthlyEur <= 0) return null
+  const before = PENSION_VALUE_FROM_JULY[input.year - 1]
+  const after = PENSION_VALUE_FROM_JULY[input.year]
+  if (before === undefined || after === undefined) return null
+  const december = centsFromEuro(input.decemberMonthlyEur)
+  const firstHalf = Math.round((december * centsFromEuro(before)) / centsFromEuro(after))
+  let total = 0
+  for (let month = input.firstMonth; month <= DECEMBER; month++) total += month < JULY ? firstHalf : december
+  return euroFromCents(roundHalfUp(total as Cents, WHOLE_EURO))
 }

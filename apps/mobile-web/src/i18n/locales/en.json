@@ -1908,7 +1908,13 @@
       "heading": "Taxable share",
       "offen": "Not yet determinable — enter the missing figures."
     },
-    "weiter": "Continue"
+    "weiter": "Continue",
+    "monatsrente": {
+      "hinweis": "No pension statement at hand? The app works out the year’s amount from your monthly pension: until June last year’s pension value applied, from July the new one.",
+      "label": "Gross monthly pension in December {{jahr}} (before health and care insurance)",
+      "ersterMonat": "First month with a pension (1 = January)",
+      "uebernehmen": "Take the annual amount: {{betrag}}"
+    }
   },
   "kapital": {
     "inhaber": {
@@ -1972,7 +1978,14 @@
       "schaetzungQuelleGuenstiger": "The Cockpit estimate keeps the flat-rate tax withheld at source, which is also the cheaper side here.",
       "schaetzungQuelleNeutral": "The Cockpit estimate keeps the flat-rate tax withheld at source."
     },
-    "weiter": "Continue"
+    "weiter": "Continue",
+    "vorschlag": {
+      "freistellungHinweis": "Your income ({{ertraege}}) fits within the saver’s allowance ({{pauschbetrag}}). If your bank held an exemption order of that size, it withheld no tax.",
+      "freistellung": "The exemption order covered everything – no tax withheld",
+      "soli": "Take the solidarity surcharge: {{betrag}} (5.5 % of the capital gains tax)",
+      "kirchensteuer": "Take the church tax: {{betrag}} ({{satz}} % of the capital gains tax)",
+      "keineKirchensteuer": "No church tax – you belong to no church: take 0 €"
+    }
   },
   "vermietung": {
     "back": "Back",
@@ -2050,7 +2063,8 @@
       "anteilA": "Your share of the property in % (the rest belongs to your partner)",
       "afaWieVorjahr": "Is the building depreciation (AfA) the same as last year?",
       "afaJa": "Yes",
-      "afaNein": "No, bought or changed this year"
+      "afaNein": "No, bought or changed this year",
+      "anteilHaelfte": "You each own half – take 50 %"
     }
   },
   "fristen": {
@@ -2209,7 +2223,10 @@
       "IV/IV": "IV/IV",
       "IV/IV mit Faktor": "IV/IV with factor"
     },
-    "amountEinheit": "Whole euros"
+    "amountEinheit": "Whole euros",
+    "riesterAusLstb": "Take {{amount}} from your wage tax certificate {{year}}",
+    "riesterAusLstbHinweis": "This is your gross wage. Wage free of social security (a direct insurance, for one) does not count – if your pension statement shows another amount, use that.",
+    "riesterAusLstbGedeckelt": "Your wage was above the pension insurance contribution ceiling; only the amount up to the ceiling bears contributions."
   },
   "strom": {
     "laden": "One moment …",
@@ -2342,7 +2359,8 @@
       "verbaendeArtPlaceholder": "e.g. IG Metall",
       "sonstiges": "Other work expenses (€)",
       "sonstigesArt": "What for?",
-      "sonstigesArtPlaceholder": "e.g. job applications"
+      "sonstigesArtPlaceholder": "e.g. job applications",
+      "kontofuehrungPauschale": "Take the {{betrag}} € flat rate (accepted without proof)"
     },
     "back": "Back",
     "heading": "Your work days",
@@ -3074,7 +3092,12 @@
       "neueErstattung": "Refund per the new notice (€, minus = additional payment)",
       "aenderung": "Change against the first notice: {{betrag}}"
     },
-    "done": "Done"
+    "done": "Done",
+    "erstattungBerechnet": {
+      "hinweis": "Credited taxes {{anrechnung}} less assessed income tax {{festgesetzt}}. The notice settles the solidarity surcharge and church tax in columns of their own – if the line “refund / additional payment” shows another amount, use that.",
+      "erstattung": "Take the refund: {{betrag}}",
+      "nachzahlung": "Take the additional payment: {{betrag}}"
+    }
   },
   "grenzgaenger": {
     "partnerFor": "Figures for {{name}}: salary certificate, Anlage N-Gre and cross-border status.",

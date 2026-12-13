@@ -243,6 +243,8 @@ async function main() {
     await linkBack
     await detached(rpage, 'vermietung-anteil-ladefehler', 'Vermietung retry')
     await visible(rpage, 'vermietung-0-anteilA', 'Vermietung retry (joint return: the share question)')
+    // Equal shares are one press for a couple (ADR-0101 §22).
+    await visible(rpage, 'vermietung-0-anteilA-haelfte', 'Vermietung retry (joint return: equal shares offered)')
     console.log(`[${TAG}] ✅ vermietung-anteil-ladefehler — the missing share question is explained; the retry asks it for the couple`)
 
     // --- Confirmation: a taken-over value of the rental object names its object -----------------------------------------

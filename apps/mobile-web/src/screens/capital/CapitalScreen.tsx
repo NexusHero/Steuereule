@@ -19,6 +19,7 @@ import {
 } from '@steuereule/api-client'
 import { formatEuro, type CapitalFieldId } from '@steuereule/core'
 import { TaxDocumentUpload } from '../shared/TaxDocumentUpload'
+import { WithholdingSuggestions } from './WithholdingSuggestions'
 import { APP_NS } from '../../i18n/resources'
 import { UnclearableNumberField } from '../shared/UnclearableNumberField'
 import { screenHeaderStyles } from '../shared/screenStyles'
@@ -132,6 +133,8 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
           onUnclear={() => send(field, { kind: 'unklar' })}
         />
       ))}
+
+      <WithholdingSuggestions response={response} taxYear={taxYear} joint={joint} send={send} />
 
       <NetIncomeHint response={response} />
 

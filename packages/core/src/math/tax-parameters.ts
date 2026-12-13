@@ -694,6 +694,13 @@ export const CONTRIBUTION_PARAMETERS: Readonly<Record<WageTaxYear, ContributionP
  */
 export const AVERAGE_HEALTH_ADDITIONAL_RATE: Readonly<Record<WageTaxYear, number>> = { 2025: 2.5, 2026: 2.9 }
 
+/**
+ * Aktueller Rentenwert (§ 68 SGB VI) from 1 July of the year, as the Rentenwertbestimmungsverordnung of that year sets it;
+ * it holds until 30 June of the next year. One value for East and West since 1 July 2023 (§ 255a SGB VI as amended by the
+ * Rentenüberleitungs-Abschlussgesetz). 2026: RWBestV 2026 (BR-Drs. 243/26), +4,24 %.
+ */
+export const PENSION_VALUE_FROM_JULY: Readonly<Record<number, number>> = { 2023: 37.6, 2024: 39.32, 2025: 40.79, 2026: 42.52 }
+
 /** Upper limit of the Übergangsbereich a month (§ 20 Abs. 2 SGB IV). */
 export const TRANSITION_ZONE_UPPER_LIMIT = 2_000
 

@@ -209,6 +209,15 @@ describe('VermietungScreen — field answers', () => {
     await waitFor(() => expect(bodies).toEqual([{ anteilA: '60' }]))
   })
 
+  it('takes equal shares for a couple with one press', async () => {
+    serve(response())
+    server.use(http.get('*/v1/steuerjahre/:jahr/kopplung', () => HttpResponse.json({ filingType: 'zusammen', personBUserId: null, invitationCode: null, personB: null }, { status: 200 })))
+    const bodies = recordAddressPuts()
+    renderRental()
+    fireEvent.click(await screen.findByTestId('vermietung-0-anteilA-haelfte'))
+    await waitFor(() => expect(bodies).toEqual([{ anteilA: '50' }]))
+  })
+
   it('addresses a second object with its own test ids', async () => {
     const second = { ...PROPERTY, id: 'obj-2', propertyKey: 'obj-2' }
     serve({ ...response(), properties: [PROPERTY, second] } as RentalResponseDto)

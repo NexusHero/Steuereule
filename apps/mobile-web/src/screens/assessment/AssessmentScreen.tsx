@@ -4,7 +4,7 @@ import { ScrollView, View, Text, Pressable, type ViewStyle, type TextStyle } fro
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Card, Chip, DateInput, Feld, germanDateToIso, Input, isoDateToGerman, Pill, useTheme, useBreakpoint, type UiTheme } from '@steuereule/ui'
-import { formatEuro } from '@steuereule/core'
+import { formatEuro, incomeTaxRefundOfAssessment } from '@steuereule/core'
 import {
   useAssessmentControllerGet,
   useAssessmentControllerSetDate,
@@ -126,7 +126,8 @@ export function AssessmentScreen({ onDone = () => {}, onBack, taxYear = runningT
 
       {FIELDS.map((field) => (
         <AssessmentFieldEditor
-          key={field.id}
+          // The refund can be taken from the suggestion below: its field starts again from what is stored.
+          key={field.id === 'erstattung' ? `${field.id}:${recordedValue(response, field.id) ?? ''}` : field.id}
           fieldId={field.id}
           label={tr(field.labelKey)}
           state={response.fields.find((f) => f.id === field.id)}
@@ -134,6 +135,8 @@ export function AssessmentScreen({ onDone = () => {}, onBack, taxYear = runningT
           onUnclear={() => sendField(field.id, { kind: 'unklar' })}
         />
       ))}
+
+      <RefundSuggestion response={response} onTake={(value) => sendField('erstattung', { kind: 'erfasst', value })} />
 
       <DateEditor date={response.frist.assessmentDate} onSet={(date) => save(() => setDate.mutateAsync({ jahr: taxYear, data: { date } }))} />
 
@@ -205,6 +208,33 @@ function FristBanner({ frist, year }: { readonly frist: AssessmentResponseDto['f
         />
       ) : null}
     </Card>
+  )
+}
+
+function recordedValue(response: AssessmentResponseDto, id: FieldId): number | null {
+  const field = response.fields.find((f) => f.id === id)
+  return field?.kind === 'erfasst' && field.value !== undefined ? field.value : null
+}
+
+/** The refund follows from the credited and the assessed tax (ADR-0101 §22); offered until one is recorded. */
+function RefundSuggestion({ response, onTake }: { readonly response: AssessmentResponseDto; readonly onTake: (value: number) => void }) {
+  const t = useTheme()
+  const { t: tr } = useTranslation(APP_NS)
+  const s = makeStyles(t)
+  if (recordedValue(response, 'erstattung') !== null) return null
+  const credited = recordedValue(response, 'anrechnung')
+  const assessed = recordedValue(response, 'festgesetzteSteuer')
+  const refund = incomeTaxRefundOfAssessment(credited, assessed)
+  if (refund === null || credited === null || assessed === null) return null
+  return (
+    <View testID="bescheid-erstattung-vorschlag">
+      <Text style={s.help}>{tr('bescheid.erstattungBerechnet.hinweis', { anrechnung: formatEuro(credited), festgesetzt: formatEuro(assessed) })}</Text>
+      <Button variant="leise" onPress={() => onTake(refund)} testID="bescheid-erstattung-uebernehmen">
+        {refund >= 0
+          ? tr('bescheid.erstattungBerechnet.erstattung', { betrag: formatEuro(refund) })
+          : tr('bescheid.erstattungBerechnet.nachzahlung', { betrag: formatEuro(-refund) })}
+      </Button>
+    </View>
   )
 }
 

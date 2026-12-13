@@ -20,6 +20,7 @@ import { UnclearableNumberField } from '../shared/UnclearableNumberField'
 import { screenHeaderStyles } from '../shared/screenStyles'
 import { ItemNotice } from '../shared/ItemNotice'
 import { TaxDocumentUpload } from '../shared/TaxDocumentUpload'
+import { MonthlyPensionHelper } from './MonthlyPensionHelper'
 import { runningTaxYear } from '../../config/taxYear'
 import { LoadingState, LoadFailedState } from '../shared/ScreenState'
 import { BackButton, BackButtonSpacer } from '../shared/BackButton'
@@ -113,6 +114,14 @@ export function PensionerScreen({ onDone = () => {}, onBack, taxYear = runningTa
         onRecorded={(value) => send('jahresbetrag', { kind: 'erfasst', value })}
         onUnclear={() => send('jahresbetrag', { kind: 'unklar' })}
       />
+      {response.jahresbetrag.kind !== 'erfasst' ? (
+        <MonthlyPensionHelper
+          taxYear={taxYear}
+          kind={response.kind}
+          startYear={response.rentenbeginnJahr.kind === 'erfasst' ? (response.rentenbeginnJahr.value ?? null) : null}
+          onTake={(value) => send('jahresbetrag', { kind: 'erfasst', value })}
+        />
+      ) : null}
       {showsPensionStartYear ? (
         <UnclearableNumberField
           label={tr('rente.felder.rentenbeginnJahr')}

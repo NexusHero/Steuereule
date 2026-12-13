@@ -93,7 +93,9 @@ async function main() {
     await page.locator(tid('arbeitstage-kuerzeste')).click()
     await page.locator(tid('werbungskosten-arbeitsmittel')).fill('110')
     await page.locator(tid('werbungskosten-arbeitsmittel-art')).fill('Berufskleidung')
-    await page.locator(tid('werbungskosten-kontofuehrung')).fill('16')
+    // The account fee flat rate is one press, not typed (ADR-0101 §22).
+    await page.locator(tid('werbungskosten-kontofuehrung-pauschale')).click()
+    if ((await page.locator(tid('werbungskosten-kontofuehrung')).inputValue()) !== '16') fail('Row A: the flat rate button should fill 16 €')
     await page.locator(tid('werbungskosten-verbaende')).fill('240')
     await page.locator(tid('werbungskosten-verbaende-art')).fill('Gewerkschaft')
     await page.locator(tid('werbungskosten-sonstiges')).fill('35')
@@ -351,9 +353,41 @@ async function main() {
       'Row H2: the worked-out age should be saved',
       15_000,
     )
+    // Row H2b — a statutory pension without its statement: the year's amount from the December payment, the months
+    // before July at last year's Rentenwert. Begun in September: four payments of 1.500 €.
+    await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/rente/art`, { kind: 'GesetzlicheRente' })
+    await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/rente/rentenbeginnJahr`, { kind: 'erfasst', value: YEAR })
+    await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/rente`, { waitUntil: 'networkidle' })
+    await visible(page, 'rente-monatsrente', 'Row H2b')
+    await page.locator(tid('rente-monatsrente-betrag')).fill('1500')
+    await page.locator(tid('rente-monatsrente-erster-monat')).fill('9')
+    await visible(page, 'rente-monatsrente-uebernehmen', 'Row H2b')
+    await page.locator(tid('rente-monatsrente-uebernehmen')).click()
+    await until(
+      async () => {
+        const pension = await call(api, 'GET', `/v1/steuerjahre/${YEAR}/rente`)
+        return pension.jahresbetrag?.kind === 'erfasst' ? pension.jahresbetrag.value : null
+      },
+      6000,
+      'Row H2b: the worked-out annual amount should be saved',
+      15_000,
+    )
+    await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/rente/jahresbetrag`, { kind: 'offen' })
+    await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/rente/rentenbeginnJahr`, { kind: 'offen' })
+    console.log(`[${TAG}] ✅ Row H2b — a statutory pension's year from its December payment`)
+
     // The rows below are about documents, not a pension: the pension is taken out again.
     await call(api, 'PUT', `/v1/steuerjahre/${YEAR}/rente/art`, { kind: null })
     console.log(`[${TAG}] ✅ Row H2 — a private annuity's age at its start comes from the birth date`)
+
+    // Row H4 — the Riester income of the year before comes from that year's wage tax certificate.
+    await call(api, 'PUT', `/v1/steuerjahre/${YEAR - 1}/lstb/bruttoarbeitslohn`, { kind: 'erfasst', value: 48000 })
+    await answer(api, YEAR, [['spenden', 'Nein'], ['kv-pv', 'Nein'], ['riester', 'Ja'], ['riester-betrag', '600'], ['riester-art', 'Unmittelbar']])
+    await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/katalog/sonderausgaben`, { waitUntil: 'networkidle' })
+    await visible(page, 'riester-einnahmen-aus-lstb', 'Row H4')
+    await page.locator(tid('riester-einnahmen-aus-lstb')).click()
+    if ((await page.locator(tid('katalog-input-riester-einnahmen-vorjahr')).inputValue()) !== '48000') fail('Row H4: last year’s wage should fill the field')
+    console.log(`[${TAG}] ✅ Row H4 — the Riester income is offered from last year's certificate`)
 
     // Row H3 — the prepayments page offers the Vorauszahlungsbescheid as an upload (§ 37 EStG).
     await page.goto(`${webOrigin}/app/steuerjahr/${YEAR}/vorauszahlungen`, { waitUntil: 'networkidle' })
