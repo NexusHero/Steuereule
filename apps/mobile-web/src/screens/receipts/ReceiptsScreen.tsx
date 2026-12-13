@@ -399,12 +399,12 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
 
       <Text style={s.uploadBody} testID="belege-upload-grenze">{tr('belege.upload.limit')}</Text>
 
-      {statusMessage !== null && (
+      {statusMessage !== null && failures.length === 0 && (
         <Text style={statusMessage.kind === 'ok' ? s.uploadOkText : s.uploadErrText} accessibilityLiveRegion="polite" testID="belege-upload-status">
           {statusMessage.text}
         </Text>
       )}
-      {failures.length > 0 ? <Text style={s.uploadErrText} accessibilityRole="alert">{failures.join('\n')}</Text> : null}
+      {failures.length > 0 ? <Text style={s.uploadErrText} testID="belege-upload-status" accessibilityRole="alert">{failures.join('\n')}</Text> : null}
       <BescheidPicker reader={reader} />
       <BusinessReceiptUpload taxYear={uploadYear} onlyForSelfEmployed />
     </Card>

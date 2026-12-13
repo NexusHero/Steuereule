@@ -106,9 +106,18 @@ async function takeOverDrafts(page, fileName, dailyBenefitPath) {
   if ((await choices.count()) > 0) {
     if (!dailyBenefitPath) fail(`[${TAG}] ${fileName}: a two-path card appeared where the case expects none`)
     const pick = page.locator(`[data-testid^="draft-choose-"][data-testid$="-${dailyBenefitPath}"]`).first()
+    const chosenId = await pick.getAttribute('data-testid')
     await pick.click()
+    await page.locator(tid(chosenId)).waitFor({ state: 'detached' })
   } else if (dailyBenefitPath) {
     fail(`[${TAG}] ${fileName}: the daily benefit should offer its two paths`)
+  }
+  // Confirm uncertain readings separately. Each action must leave the pending list.
+  const reviews = page.locator('[data-testid^="draft-review-"]')
+  while (await reviews.count()) {
+    const id = await reviews.first().getAttribute('data-testid')
+    await page.locator(tid(id)).click()
+    await page.locator(tid(id)).waitFor({ state: 'detached', timeout: 15_000 })
   }
   const apply = page.locator(tid('eule-batch-apply-btn'))
   await apply.waitFor({ state: 'visible', timeout: 10_000 })
@@ -301,6 +310,12 @@ async function selectionAndTopics(page, webOrigin, c, book) {
   for (const id of chosen) {
     const topic = TOPICS[id]
     await waitForStromStep(page, topic.slug)
+    if (id === 'haushalt-gate') {
+      await page.locator(tid('strom-handwerker')).click()
+      for (const field of topic.zero) {
+        if (await page.locator(tid(`katalog-input-${field}`)).count()) fail('Unrelated costs must be hidden in trades-only mode')
+      }
+    }
     for (const field of topic.fields ?? []) await type(page, `katalog-input-${field}`, book.take('interview', field))
     for (const field of topic.zero) if (await present(page, `katalog-input-${field}`, 1_000)) await type(page, `katalog-input-${field}`, '0')
     for (const field of topic.options ?? []) await page.locator(tid(`katalog-option-${field}-${book.take('interview', field)}`)).click()

@@ -64,7 +64,7 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
                       variant="ghost"
                       onPress={() => void handleApplyAction(draft.actionId)}
                       disabled={bridge?.batchApplying ?? false}
-                      testID={`draft-choose-${draft.actionId}`}
+                      testID={alternativeIds.has(draft.actionId) ? `draft-choose-${draft.actionId}` : `draft-review-${draft.actionId}`}
                     >
                       {tr(alternativeIds.has(draft.actionId) ? 'eule.workspace.chooseAlternative' : 'eule.workspace.applyOne')}
                     </Button>

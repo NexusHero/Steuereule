@@ -160,6 +160,12 @@ describe('a topic page', () => {
     expect(effectOf(YEAR, 'krankenversicherung')).toBe(840)
   })
 
+  it.each(['haushalt-dienstleistung-betrag', 'haushalt-minijob-betrag'])('protects an entered %s from the trades shortcut', (id) => {
+    wrap(<TopicPage taxYear={YEAR} stored={{ ...BASIS, 'haushalt-gate': 'Ja', [id]: '300' }} prior={{}} topic="haushalt-gate" slug="haushalt" onSaved={vi.fn()} />)
+    expect(screen.queryByTestId('strom-handwerker')).toBeNull()
+    expect((screen.getByTestId(`katalog-input-${id}`) as HTMLInputElement).value).toBe('300')
+  })
+
   it('only records zero for the other household costs after explicit confirmation', async () => {
     const posts = recordPosts()
     const onSaved = vi.fn()

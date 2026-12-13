@@ -542,7 +542,7 @@ async function testGuestReload(browser, webOrigin) {
     await skipSplash(page, webOrigin)
     await page.getByText(COPY.loginGuest, { exact: true }).click()
     // ADR-0045: the guest lands in the Minimal-Gate, not Onboarding.
-    await page.getByText(COPY.job).waitFor({ state: 'visible', timeout: 10_000 })
+    await page.getByText(COPY.job, { exact: true }).waitFor({ state: 'visible', timeout: 10_000 })
     // The Strom's basis page (ADR-0089) shows every question at once: each answer is picked by its
     // question's test id ("Nein" alone is ambiguous) and "Weiter" posts the page.
     const pick = (id, value) => page.locator(`[data-testid="interview-option-${id}-${value}"]`).click()

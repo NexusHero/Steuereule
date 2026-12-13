@@ -295,7 +295,7 @@ async function continueAsGuestThroughOnboarding(page) {
   await page.getByText(COPY.guest).click()
 
   // Minimal-Gate: job -> ausland -> kinder (the funnel's guest may answer Segment 1).
-  await page.getByText(COPY.job).waitFor({ state: 'visible', timeout: 10_000 })
+  await page.getByText(COPY.job, { exact: true }).waitFor({ state: 'visible', timeout: 10_000 })
   // The gate answers are clicked with `force: true`: this is a LAYOUT-measurement gate, not an
   // interaction-fidelity gate (the interaction logic is pinned by the jsdom suites). At the `m`/
   // `l` breakpoints Playwright's stability check has been observed to never settle (the harness
@@ -340,7 +340,7 @@ async function measureCockpitEmpty(browser, width, label) {
     // ADR-0045: the guest lands in the Minimal-Gate; the Cockpit tab is reachable from there
     // WITHOUT answering (the tab bar stays visible) — that is the genuinely fresh, empty state.
     await page.getByText(COPY.guest).click()
-    await page.getByText(COPY.job).waitFor({ state: 'visible', timeout: 10_000 })
+    await page.getByText(COPY.job, { exact: true }).waitFor({ state: 'visible', timeout: 10_000 })
     await page.getByText('Cockpit').click()
     // A fresh guest genuinely has no tax year yet — confirm the Empty state (not
     // Loaded, which would coincidentally pass the same width assertion for an

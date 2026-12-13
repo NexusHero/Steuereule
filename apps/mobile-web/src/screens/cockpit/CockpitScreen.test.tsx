@@ -725,16 +725,28 @@ describe('CockpitScreen — the chosen tax year belongs to the whole app', () =>
 })
 
 describe('CockpitScreen — the personal details the return needs, asked early', () => {
-  it('includes missing profile data and opens the full print check when the form alone is insufficient', async () => {
+  it('opens the print check when only profile details remain', async () => {
     mockCockpit(LOADED_SUMMARY)
     server.use(
-      http.get('*/v1/stammdaten', () => HttpResponse.json({ missing: ['iban'], requiredCount: 9 })),
-      http.get('*/v1/steuerjahre/:jahr/ausdruck/pruefung', () => HttpResponse.json({ missing: ['steuerId', 'iban'], missingChildFields: [], hints: [] })),
+      http.get('*/v1/stammdaten', () => HttpResponse.json({ missing: [], requiredCount: 9 })),
+      http.get('*/v1/steuerjahre/:jahr/ausdruck/pruefung', () => HttpResponse.json({ missing: ['steuerId', 'vorname'], missingChildFields: [], hints: [] })),
     )
     const review = vi.fn()
     renderCockpit({ isSignedIn: true, onOpenSubmission: review, onOpenMasterData: vi.fn() })
     fireEvent.click(await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 2 fehlen' }))
     expect(review).toHaveBeenCalledWith(TAX_YEAR)
+  })
+
+  it('keeps the form reachable when the print check also reports profile fields', async () => {
+    mockCockpit(LOADED_SUMMARY)
+    server.use(
+      http.get('*/v1/stammdaten', () => HttpResponse.json({ missing: ['iban'], requiredCount: 9 })),
+      http.get('*/v1/steuerjahre/:jahr/ausdruck/pruefung', () => HttpResponse.json({ missing: ['steuerId', 'iban'], missingChildFields: [], hints: [] })),
+    )
+    const open = vi.fn()
+    renderCockpit({ isSignedIn: true, onOpenSubmission: vi.fn(), onOpenMasterData: open })
+    fireEvent.click(await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 2 fehlen' }))
+    expect(open).toHaveBeenCalledOnce()
   })
 
   it('shows the number of missing details on the symbol and opens them', async () => {

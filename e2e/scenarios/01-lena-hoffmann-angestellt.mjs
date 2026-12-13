@@ -89,6 +89,7 @@ export async function runScenario01(browser, webOrigin, sql) {
   if (await printBtnStep.isDisabled()) fail('Expected abgabe-zum-ausdruck enabled for Scenario 01')
   // The master data are still empty here: the check must name what the printout lacks, never claim "Alles klar".
   await page.locator('[data-testid="abgabe-ausdruck-offen"]').waitFor({ state: 'visible', timeout: 10_000 })
+  await page.locator('[data-testid="abgabe-angaben"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="abgabe-zurueck"]').click()
 
   await page.locator('[data-testid="cockpit-stammdaten"]').waitFor({ state: 'visible', timeout: 10_000 })

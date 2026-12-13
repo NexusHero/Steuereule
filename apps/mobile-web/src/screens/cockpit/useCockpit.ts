@@ -139,7 +139,7 @@ export function useCockpit(
       ? null
       : {
           label: missingDetails > 0 ? tr('cockpit.stammdatenErgaenzen', { anzahl: missingDetails }) : tr('cockpit.stammdatenAnsehen'),
-          onPress: needsPrintReview ? () => onOpenSubmission(year) : onOpenMasterData,
+          onPress: needsPrintReview && formCount === 0 ? () => onOpenSubmission(year) : onOpenMasterData,
           missingCount,
           requiredCount: needsPrintReview ? null : masterDataValue?.requiredCount ?? null,
         }
