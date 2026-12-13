@@ -20,6 +20,7 @@
 //   - the API's GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET are set (even dev-only values)
 //
 // Exits non-zero on the first failed assertion.
+import { revealLoginOptions } from '../harness/disclosures.mjs'
 import { chromium } from 'playwright-core'
 
 const WEB_ORIGIN = requireEnv('WEB_ORIGIN')
@@ -82,10 +83,8 @@ async function main() {
 
     // 2) Login screen renders the Google button
     // The button text comes from i18n: "Weiter mit Google" (de) or "Continue with Google" (en)
-    const hasGoogleButton = bodyText.includes('Google')
-    if (!hasGoogleButton) {
-      fail('Login screen did not render the Google sign-in button')
-    }
+    await revealLoginOptions(page)
+    await page.getByRole('button', { name: /^(Weiter mit Google|Continue with Google)$/ }).waitFor({ state: 'visible' })
     console.log('[req-008-google-auth] Google button present on login screen')
 
     // 3) The social sign-in endpoint accepts provider "google"

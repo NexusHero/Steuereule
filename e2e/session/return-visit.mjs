@@ -1,4 +1,4 @@
-import { revealLogin } from '../harness/disclosures.mjs'
+import { revealLogin, revealLoginOptions } from '../harness/disclosures.mjs'
 // Return-visit / re-authentication acceptance gate (#295's occasion) — the stakeholder's own
 // words: "Könnten wir auch einen schweren Test machen, wo man sich nicht einloggt, Browser neu
 // lädt und solche Szenen?" This is that test, real stack, real Chromium, no mocks.
@@ -259,9 +259,7 @@ async function assertLoginScreenHonest(page, apiOrigin, { expectHealthy, label }
     )
   }
 
-  await revealLogin(page)
-  const more = page.getByTestId('login-more')
-  if (await more.isVisible() && (await more.getAttribute('aria-expanded')) === 'false') await more.click()
+  await revealLoginOptions(page)
   const googleAvailable = await googleShouldBeAvailable(page, apiOrigin)
   const googleButtonVisible = await page.getByText(COPY.loginGoogle, { exact: true }).isVisible().catch(() => false)
   const googleUnknownVisible = await page.getByText(COPY.googleUnknown, { exact: true }).isVisible().catch(() => false)

@@ -1,4 +1,5 @@
 // Run against an isolated local stack with its own Mailpit inbox. No external mail or filing.
+import { revealLoginOptions } from '../harness/disclosures.mjs'
 import { submitLoginWithSecondFactor } from '../harness/flows.mjs'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -62,7 +63,7 @@ async function enrol(page, previous) {
   await page.goto(web + (previous ? '/login' : '/registrierung'), { waitUntil: 'networkidle' })
   const hit = (s) => page.getByText(s, { exact: true }).first().click()
   if (previous) {
-    await page.getByTestId('login-more').click()
+    await revealLoginOptions(page)
     await hit('Passkey verloren?')
   }
   const address = previous ? 'passkey-recovery-email' : 'registrierung-email'
