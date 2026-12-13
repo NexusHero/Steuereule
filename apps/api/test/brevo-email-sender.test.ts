@@ -72,6 +72,18 @@ describe('BrevoEmailSender reminder (ADR-0118 §7)', () => {
 })
 
 describe('BrevoEmailSender existing-account notice', () => {
+  it('renders the replacement notice in both versions', async () => {
+    const { calls, impl } = recordingFetch()
+    await new BrevoEmailSender(config, impl).sendExistingAccountNotice({
+      to: 'example@example.test', subject: 'Bestätigung', url: 'https://app.example.test/login', kind: 'passkeys-replaced',
+    })
+    const body = JSON.parse(String(calls[0]!.init.body))
+    for (const content of [body.textContent, body.htmlContent]) {
+      expect(content).toContain('Passkeys und dein Wiederherstellungsschlüssel wurden ersetzt')
+      expect(content).toContain('Warst du das nicht?')
+    }
+  })
+
   it('mails the owner a sign-in link and no token', async () => {
     const { calls, impl } = recordingFetch()
     await new BrevoEmailSender(config, impl).sendExistingAccountNotice({ to: 'nutzer@example.de', subject: 'Hinweis', url: 'https://app.steuereule.de/login' })

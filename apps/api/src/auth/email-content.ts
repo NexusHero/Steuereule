@@ -6,7 +6,7 @@ export interface EmailContent {
   html: string
 }
 
-export type EmailPurpose = 'verification' | 'password-reset' | 'existing-account' | 'unverified-warning' | 'unverified-final'
+export type EmailPurpose = 'passkeys-replaced' | 'verification' | 'password-reset' | 'existing-account' | 'unverified-warning' | 'unverified-final'
 
 const COPY: Record<EmailPurpose, { intro: string; action: string }> = {
   verification: {
@@ -16,6 +16,10 @@ const COPY: Record<EmailPurpose, { intro: string; action: string }> = {
   'password-reset': {
     intro: 'Du hast angefordert, dein Passwort zurückzusetzen. Wenn das nicht du warst, ignoriere diese E-Mail.',
     action: 'Neues Passwort festlegen',
+  },
+  'passkeys-replaced': {
+    intro: 'Deine Passkeys und dein Wiederherstellungsschlüssel wurden ersetzt. Alle Geräte wurden abgemeldet und Assistenten getrennt. Warst du das nicht? Sichere sofort dein E-Mail-Konto und kontaktiere den SteuerEule-Support.',
+    action: 'Zur Anmeldung',
   },
   'existing-account': {
     intro: 'Jemand hat versucht, mit deiner E-Mail-Adresse ein SteuerEule-Konto anzulegen. Du hast schon eines: melde dich an oder setze dein Passwort zurück. Warst du das nicht, kannst du diese E-Mail ignorieren.',
@@ -32,9 +36,9 @@ const COPY: Record<EmailPurpose, { intro: string; action: string }> = {
 }
 
 /** The one wording of every transactional email, shared by all delivery channels. */
-export function renderEmail(email: Pick<VerificationEmail | ExistingAccountNotice | UnverifiedAccountWarning, 'subject' | 'url'> & { enrolmentCode?: string }, purpose: EmailPurpose): EmailContent {
+export function renderEmail(email: Pick<VerificationEmail | ExistingAccountNotice | UnverifiedAccountWarning, 'subject' | 'url'> & { enrolmentCode?: string; recovery?: boolean }, purpose: EmailPurpose): EmailContent {
   if (purpose === 'verification' && email.enrolmentCode) {
-    const intro = 'Dein Code zur Einrichtung eines Passkeys bei SteuerEule'
+    const intro = email.recovery ? 'Dein Code zur Wiederherstellung deines SteuerEule-Kontos' : 'Dein Code zur Einrichtung eines Passkeys bei SteuerEule'
     const note = 'Der Code gilt zehn Minuten. Gib ihn nur in deiner geöffneten SteuerEule ein. Falls du ihn nicht angefordert hast, ignoriere diese Nachricht.'
     return {
       subject: email.subject,

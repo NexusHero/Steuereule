@@ -1,4 +1,5 @@
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
+import { disconnectAssistants } from './oauth-grant-models.js'
 import { ENROL_COOKIE } from './passkey-enrolment.js'
 import type { BetterAuthPlugin } from 'better-auth'
 
@@ -130,7 +131,7 @@ export const stepUpPlugin: BetterAuthPlugin = {
  * no longer mint access tokens, and deleting the consent stops the access tokens already issued, because
  * every bearer request re-checks it (ADR-0052 §10). The user links an assistant again afterwards.
  */
-export const OAUTH_GRANT_MODELS = ['oauthRefreshToken', 'oauthAccessToken', 'oauthConsent'] as const
+export { OAUTH_GRANT_MODELS } from './oauth-grant-models.js'
 
 export const revokeOauthGrantsOnPasswordChangePlugin: BetterAuthPlugin = {
   id: 'revoke-oauth-grants-on-password-change',
@@ -142,9 +143,7 @@ export const revokeOauthGrantsOnPasswordChangePlugin: BetterAuthPlugin = {
           if (ctx.context.returned instanceof APIError) return
           const userId = ctx.context.newSession?.user.id ?? ctx.context.session?.user.id
           if (!userId) return
-          for (const model of OAUTH_GRANT_MODELS) {
-            await ctx.context.adapter.deleteMany({ model, where: [{ field: 'userId', value: userId }] })
-          }
+          await disconnectAssistants(ctx.context.adapter, userId)
         }),
       },
     ],

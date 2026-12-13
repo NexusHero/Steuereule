@@ -48,6 +48,40 @@ describe('SmtpEmailSender', () => {
     expect(message.html).toContain('token=abc&amp;callbackURL=')
   })
 
+  it.each([
+    { options: {}, expected: 'Du hast schon eines', absent: 'wurden ersetzt' },
+    { options: { kind: 'passkeys-replaced' as const }, expected: 'Alle Geräte wurden abgemeldet und Assistenten getrennt', absent: 'Du hast schon eines' },
+  ])('delivers the correct account notice in both formats for $options', async ({ options, expected, absent }) => {
+    const transport = recordingTransport()
+    const notice = { ...options, to: email.to, subject: 'Kontohinweis', url: 'https://example.test/login' }
+    await new SmtpEmailSender(config, transport).sendExistingAccountNotice(notice)
+
+    expect(transport.sendMail).toHaveBeenCalledOnce()
+    const message = transport.sendMail.mock.calls[0]![0]
+    expect(message.to).toBe(notice.to)
+    for (const body of [message.text, message.html]) {
+      expect(body).toContain(expected)
+      expect(body).not.toContain(absent)
+      expect(body).toContain(notice.url)
+    }
+  })
+
+  it.each([
+    [true, 'Wiederherstellung deines SteuerEule-Kontos'],
+    [false, 'Einrichtung eines Passkeys'],
+  ] as const)('labels passkey codes according to their purpose (recovery=%s)', async (recovery, purpose) => {
+    const transport = recordingTransport()
+    const enrolmentCode = '01234567'
+    await new SmtpEmailSender(config, transport).sendVerificationEmail({ ...email, enrolmentCode, recovery })
+
+    const message = transport.sendMail.mock.calls[0]![0]
+    for (const body of [message.text, message.html]) {
+      expect(body).toContain(purpose)
+      expect(body).toContain(enrolmentCode)
+      expect(body).not.toContain(email.url)
+    }
+  })
+
   it('sends the password-reset link with its own call to action', async () => {
     const transport = recordingTransport()
 
