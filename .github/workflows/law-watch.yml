@@ -12,7 +12,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 concurrency:
   group: law-watch
@@ -20,6 +19,9 @@ concurrency:
 
 jobs:
   law-watch:
+    permissions:
+      contents: read
+      issues: write
     name: Cited norms against gesetze-im-internet.de
     runs-on: ubuntu-latest
     timeout-minutes: 15

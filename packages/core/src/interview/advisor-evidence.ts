@@ -1,3 +1,4 @@
+import { centsFromEuro } from '../common/cents'
 import { ADVICE_PERIODS, getTaxYearParameters, SWISS_RETURN_RULE } from '../math/tax-parameters'
 import { CROSS_BORDER_NON_RETURN_DAYS } from '../domains/cross-border'
 import { homeOfficeAllowance } from '../engine/tax-estimate'
@@ -54,9 +55,9 @@ export function adviceConflicts(year: AdviceYear, params = getTaxYearParameters(
   if (homeOffice.dailyRateEur !== ref.daily || homeOffice.maxAnnualEur !== ref.maximum ||
       homeOffice.maxDays * ref.daily !== ref.maximum || homeOfficeAllowance(year, 365) !== ref.maximum) issues.push('Homeoffice')
   if (lumpSums.employee !== ref.employee) issues.push('Arbeitnehmer-Pauschbetrag')
-  if (commute.firstKmThreshold !== (year >= ADVICE_PERIODS.uniformCommuteFrom ? 0 : 20) || commute.rateFirstEur !== (year >= ADVICE_PERIODS.uniformCommuteFrom ? 0.38 : 0.30) ||
-      commute.rateAdditionalEur !== 0.38 || commute.maxWithoutCarEur !== 4500) issues.push('Entfernungspauschale')
-  if (CROSS_BORDER_NON_RETURN_DAYS !== 60 || SWISS_RETURN_RULE.from !== ADVICE_PERIODS.swissShareFrom || SWISS_RETURN_RULE.minimumShare !== 0.2) issues.push('DBA Schweiz')
+  if (commute.firstKmThreshold !== (year >= ADVICE_PERIODS.uniformCommuteFrom ? 0 : 20) || centsFromEuro(commute.rateFirstEur) !== (year >= ADVICE_PERIODS.uniformCommuteFrom ? 38 : 30) ||
+      centsFromEuro(commute.rateAdditionalEur) !== 38 || commute.maxWithoutCarEur !== 4500) issues.push('Entfernungspauschale')
+  if (CROSS_BORDER_NON_RETURN_DAYS !== 60 || SWISS_RETURN_RULE.from !== ADVICE_PERIODS.swissShareFrom || Math.abs(SWISS_RETURN_RULE.minimumShare - 0.2) > Number.EPSILON) issues.push('DBA Schweiz')
   return issues
 }
 

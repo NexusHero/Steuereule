@@ -21,7 +21,7 @@ async function review([label, url]) {
     if (!response.ok || new URL(response.url).hostname !== new URL(url).hostname) throw new Error()
     const html = await response.text()
     const names = new Set(Array.from(html.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi), m =>
-      m[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()))
+      m[1].replace(/<[^<>]*>/g, ' ').replace(/\s+/g, ' ').trim()))
     if (names.size < 5) throw new Error()
     const matches = topics.flatMap(([pattern, action]) => {
       const hits = [...names].filter(name => pattern.test(name))
