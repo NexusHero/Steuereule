@@ -21,6 +21,7 @@ import { ErrorState, LoadingState } from '../shared/ScreenState'
 export interface SubmissionScreenProps {
   readonly taxYear?: number
   readonly onBack?: () => void
+  readonly onOpenMasterData?: () => void
   readonly onOpenTile: (target: TileId, revisit: boolean) => void
   readonly onOpenPrintout: (year: number) => void
   /** A year with self-employment is filed through Mein ELSTER: the way on leads to the fill-in help. */
@@ -30,6 +31,7 @@ export interface SubmissionScreenProps {
 export function SubmissionScreen({
   taxYear = runningTaxYear(),
   onBack,
+  onOpenMasterData,
   onOpenTile,
   onOpenPrintout,
   onOpenElsterHelp,
@@ -125,6 +127,9 @@ export function SubmissionScreen({
           />
         ) : null}
 
+        {onOpenMasterData && (masterDataQuery.data?.data.missing?.length ?? 0) > 0 ? (
+          <Button testID="abgabe-angaben" onPress={onOpenMasterData}>{tr('cockpit.stammdatenErgaenzenKurz')}</Button>
+        ) : null}
         <FindingList
           titleKey="abgabe.widerspruchBlockiert"
           messagePrefix="plausibilitaet.widerspruch"
@@ -221,7 +226,7 @@ function FindingList({
         const targets = tilesForFinding(finding).filter((target): target is TileId => target !== 'abgabe')
         return (
           <View key={`${finding.kind}-${index}`} style={styles.findingRow}>
-            <Text style={isBlocker ? styles.blockerText : styles.noticeText}>
+            <Text style={isBlocker && finding.kind !== 'lstb-offen' ? styles.blockerText : styles.noticeText}>
               {tr(`${messagePrefix}.${finding.kind}`, { defaultValue: finding.kind })}
             </Text>
             {targets.map((target) => (

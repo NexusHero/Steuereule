@@ -151,7 +151,8 @@ export function printedPersonNames(kind: DetectedDocumentKind, rawText: string):
   // An invoice prints the shop's name, not the buyer's: the household's names are looked up in the text.
   if (kind === 'auto' && looksLikeWorkExpenseReceipt(rawText)) return []
   if (holderScopeOf(kind, rawText) === 'children') {
-    const child = CHILD_NAME.exec(rawText ?? '')
+    // A PDF table may place the value on the next line, after the recipient's address.
+    const child = CHILD_NAME.exec((rawText ?? '').replace(/(Betreutes Kind|Name des Kindes|Kind:)\s*\r?\n\s*/gi, '$1 '))
     return child ? [child[1]!] : []
   }
   const holder = printedHolderName(rawText)
@@ -306,16 +307,19 @@ const DATE = /(\d{2})\.(\d{2})\.(\d{4})/
  * user sees and can correct it before anything is saved. A Swiss certificate prints the last name first.
  */
 export function printedPersonDetails(kind: DetectedDocumentKind, rawText: string, name: string | null): PrintedPersonDetails {
-  const words = (name ?? '').trim().split(/\s+/).filter(Boolean)
+  // A bill addressed to an adult is not proof of the child's name.
+  const childcare = holderScopeOf(kind, rawText) === 'children'
+  const holder = childcare ? printedPersonNames(kind, rawText)[0] : name
+  const words = (holder ?? '').trim().split(/\s+/).filter(Boolean)
   const lastFirst = kind === 'chLohnausweis'
   const firstName = words.length === 0 ? null : lastFirst ? words.slice(1).join(' ') || null : words.length === 1 ? words[0]! : words.slice(0, -1).join(' ')
   const lastName = words.length < 2 ? null : lastFirst ? words[0]! : words[words.length - 1]!
   const text = rawText ?? ''
-  const nameLine = name ? text.split(/\r?\n/).find((l) => l.includes(name)) : undefined
+  const nameLine = holder ? text.split(/\r?\n/).find((l) => l.includes(holder)) : undefined
   const born = /geburtsdatum[^\n\d]{0,60}(\d{2}\.\d{2}\.\d{4})/i.exec(text)?.[1] ?? (nameLine ? DATE.exec(nameLine)?.[0] : undefined) ?? null
   const iso = born ? born.replace(DATE, '$3-$2-$1') : null
   const taxId = /identifikationsnummer\D{0,40}(\d{2}\s?\d{3}\s?\d{3}\s?\d{3})/i.exec(text)?.[1]?.replace(/\s/g, '') ?? null
-  return { firstName, lastName, birthDate: iso, taxId }
+  return { firstName, lastName, birthDate: childcare && !holder ? null : iso, taxId: childcare ? null : taxId }
 }
 
 /** Where the value already in a field came from, as far as adding up or replacing is concerned. */

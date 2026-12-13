@@ -215,11 +215,17 @@ function isStepPending(step: StromStep, facts: TileFacts): boolean {
 export function nextOpenStep(answers: Answers, facts: TileFacts | null, options: InterviewOptions = {}): StromStep | null {
   if (!isBasisDone(answers, options)) return { kind: 'basis' }
   if (facts === null) return null
+  let deferred: StromStep | undefined
   for (const step of stromSteps(answers, facts, options)) {
     if (isStepPending(step, facts)) return null
-    if (isStepOpen(step, answers, facts, options)) return step
+    if (!isStepOpen(step, answers, facts, options)) continue
+    if (step.kind === 'thema' && topicPageSteps(step.id, answers).some((id) => answers[id] === 'spaeter')) {
+      deferred ??= step
+      continue
+    }
+    return step
   }
-  return { kind: 'fertig' }
+  return deferred ?? { kind: 'fertig' }
 }
 
 /**

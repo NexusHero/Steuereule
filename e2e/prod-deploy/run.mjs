@@ -75,7 +75,7 @@ const COPY = {
   registrierungEmailPlaceholder: 'du@beispiel.de',
   registrierungPasswordPlaceholder: 'Mindestens 12 Zeichen',
   registrierungSubmit: 'Konto anlegen',
-  registrierungSuccessCta: 'Weiter zu deinen Fragen',
+  registrierungSuccessCta: 'Bestätigt? Jetzt anmelden',
   // ADR-0045 (value-first funnel): the guest lands in the Minimal-Gate, then the Konto-Wand.
   job: 'Angestellt',
   nein: 'Nein',
@@ -160,7 +160,7 @@ async function guestFlow(browser, webOrigin, target) {
     // (the same diagnostic class the onboarding step-1 field used to carry — see the control-
     // proof note above, now anchored to the interview instead of the name field).
     const loadError = page.getByText(COPY.onboardingLoadErrorHeading)
-    const jobQuestion = page.getByText(COPY.job)
+    const jobQuestion = page.getByText(COPY.job, { exact: true })
     await Promise.race([
       loadError.waitFor({ state: 'visible', timeout: 15_000 }).catch(() => {}),
       jobQuestion.waitFor({ state: 'visible', timeout: 15_000 }).catch(() => {}),

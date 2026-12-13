@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { ScrollView, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { useRef, useState } from 'react'
+import { ScrollView, Text, View, type ScrollViewInstance, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
 import type { YearHistoryResponseDto } from '@steuereule/api-client'
@@ -20,7 +20,7 @@ export interface HistoryDevelopmentScreenProps {
   readonly onLogin?: (() => void) | undefined
   /** „Bescheid ↔ Erklärung“ in a year's detail opens that year's page. */
   readonly onOpenYearDetail?: ((year: number) => void) | undefined
-  readonly onOpenDrafts?: (() => void) | undefined
+  readonly onOpenDrafts?: ((year: number) => void) | undefined
 }
 
 /** „Entwicklung über die Jahre“ on its own page, one tap from the timeline (ADR-0098 §1, §2). */
@@ -34,6 +34,7 @@ export function HistoryDevelopmentScreen(props: HistoryDevelopmentScreenProps) {
 
 function DevelopmentLoaded({ data, openYear, onBack, onOpenYearDetail, onOpenDrafts }: HistoryDevelopmentScreenProps & { readonly data: YearHistoryResponseDto }) {
   const bp = useBreakpoint()
+  const scroll = useRef<ScrollViewInstance>(null)
   const wide = bp !== 's'
   const t = useTheme()
   const s = makeStyles(t)
@@ -46,7 +47,7 @@ function DevelopmentLoaded({ data, openYear, onBack, onOpenYearDetail, onOpenDra
 
   if (years.length === 0) {
     return (
-      <ScrollView contentContainerStyle={wide ? s.wideScreen : s.screen} testID="screen-container">
+      <ScrollView ref={scroll} contentContainerStyle={wide ? s.wideScreen : s.screen} testID="screen-container">
         {back}
         <View style={s.card} testID="verlauf-entwicklung-leer">
           <Text style={s.cardTitle}>{tr('verlauf.leer.titel')}</Text>
@@ -57,7 +58,7 @@ function DevelopmentLoaded({ data, openYear, onBack, onOpenYearDetail, onOpenDra
   }
 
   return (
-    <ScrollView contentContainerStyle={wide ? s.wideScreen : s.screen} testID="screen-container">
+    <ScrollView ref={scroll} contentContainerStyle={wide ? s.wideScreen : s.screen} testID="screen-container">
       {back}
       <View style={s.headRow}>
         <View style={s.head}>
@@ -69,6 +70,7 @@ function DevelopmentLoaded({ data, openYear, onBack, onOpenYearDetail, onOpenDra
         {wide && household ? <PersonToggle person={person} onChange={setPerson} /> : null}
       </View>
       <HistoryDevelopment
+        onViewChange={() => { if (!wide) scroll.current?.scrollTo?.({ y: 0, animated: false }) }}
         data={data}
         person={person}
         onPersonChange={setPerson}
@@ -87,7 +89,7 @@ function DevelopmentLoaded({ data, openYear, onBack, onOpenYearDetail, onOpenDra
 function initialYear(data: YearHistoryResponseDto): number | null {
   const highlighted = data.openItems.find((o) => o.highlighted)
   if (highlighted) return highlighted.year
-  return [...data.diffs].sort((a, b) => b.year - a.year)[0]?.year ?? null
+  return [...data.diffs].sort((a, b) => b.year - a.year)[0]?.year ?? data.years.filter((entry) => entry.erstattung.amount.tier === 'bescheid').at(-1)?.year ?? null
 }
 
 function makeStyles(t: UiTheme) {

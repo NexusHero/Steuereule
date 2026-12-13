@@ -129,6 +129,7 @@ export function RefundHeadline({ year, estimate }: { readonly year: number; read
         {even ? <Text style={styles.effectLine} testID="cockpit-ausgeglichen">{tr('cockpit.hero.ausgeglichen')}</Text> : null}
       </View>
       {/* Outside the statement above: its euro amount is the change, not the estimate. */}
+      {effect?.deltaEur === 0 ? <Text style={styles.effectLine}>{tr('cockpit.wirkung.unveraendert')}</Text> : null}
       {effect !== null && effect.deltaEur !== 0 ? (
         <Pressable accessibilityRole="button" accessibilityHint={tr('cockpit.wirkung.schliessen')} onPress={() => { dismissEffect(year); setEffect(null) }} testID="cockpit-wirkung">
           <Text style={styles.effectLine}>{effectText(effect, tr)}</Text>

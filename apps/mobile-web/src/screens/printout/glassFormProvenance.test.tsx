@@ -9,8 +9,8 @@ import { formatProvenanceBadge, provenanceIndex } from './glassFormProvenance'
 const tr = createAppI18n('de').getFixedT('de', APP_NS) as Parameters<typeof formatProvenanceBadge>[1]
 
 describe('formatProvenanceBadge', () => {
-  it('names a value without provenance as entered by the user', () => {
-    expect(formatProvenanceBadge(undefined, tr)).toBe('Selbst eingetragen')
+  it('does not attribute an unknown source to the user', () => {
+    expect(formatProvenanceBadge(undefined, tr)).toBe('Quelle nicht hinterlegt')
     expect(formatProvenanceBadge({ kind: 'nutzer' }, tr)).toBe('Selbst eingetragen')
   })
 

@@ -159,6 +159,7 @@
     "success": {
       "heading": "Check your inbox.",
       "cta": "Continue to your questions",
+      "gast": "Continue to the questions as a guest",
       "secondFactor": "After your first sign-in you set up an authenticator app; every account has one. From then on signing in with your password also asks for a code, and a stolen password alone is not enough to get at your tax data. You can find it later under Profile → Security."
     },
     "legal": {
@@ -238,6 +239,7 @@
       },
       "nextLabel": "Up next",
       "schritte": {
+        "betrieb": "Review your activity, payments received and business expenses",
         "lstb": "Type in or scan your Lohnsteuerbescheinigung",
         "lebenslagen": "Moved, side job, severance? Tick it off",
         "sonderausgaben": "Donations, insurance, Riester",
@@ -246,7 +248,7 @@
         "lohnausweis": "Take over your Swiss Lohnausweis",
         "nichtrueckkehrtage": "Count your non-return days"
       },
-      "honest": "We show a refund only once we can calculate it.",
+      "honest": "A personal estimate and printout require an account. Have an authenticator app ready. Before printing, review your details and check whether activation is needed. Filing is a separate step.",
       "register": "Create account and continue",
       "login": "I already have an account",
       "later": "Later, to the cockpit",
@@ -412,7 +414,7 @@
       "keineRechte": "none",
       "ziel": "Access goes to",
       "zielUnbekannt": "unknown",
-      "serverAdresseHinweis": "Enter this address in your assistant where it offers new connections:",
+      "serverAdresseHinweis": "Enter this address in your assistant’s connections. An address with localhost is only reachable on the same device.",
       "verbinden": {
         "oeffnen": "Connect an assistant",
         "welcher": "Which assistant do you want to connect?",
@@ -426,6 +428,7 @@
         "anlegen": "Create access",
         "busy": "Creating …",
         "errName": "Please give the assistant a name.",
+        "vorab": "This registers the assistant without giving it access to tax data. Review the requested permissions when connecting and decide whether to allow them. A local address is reachable only from this device.",
         "errRedirect": "The redirect URI must start with https:// or point to this machine (http://localhost or http://127.0.0.1).",
         "errGeneric": "The assistant could not be created. Please try again.",
         "fertig": "The access is created. Enter these two values in your assistant where it offers new connections:",
@@ -506,6 +509,7 @@
       "start": "Enable two-factor",
       "passwordTitle": "Confirm your password",
       "confirm": "Continue",
+      "setupHinweis": "You will confirm your password again during setup. Have your authenticator app ready.",
       "setupTitle": "Add to your authenticator app",
       "qrLabel": "QR code to set up two-factor authentication",
       "backupCodes": "Backup codes (keep them safe — for when you don’t have the app to hand):",
@@ -674,6 +678,7 @@
       "anlageEuer": "Income statement (Anlage EÜR)"
     },
     "herkunft": {
+      "unbekannt": "Source not recorded",
       "nutzer": "Entered by you",
       "uebernahme": "Carried over from {{vorjahr}}",
       "assistent": "Assistant: {{name}}",
@@ -686,11 +691,14 @@
     }
   },
   "formular": {
+    "haushaltPruefen": "Check marital status and filing type. Your details say single but this year has a joint return.",
+    "ergaenzendeWerte": "Recorded separately · not mapped to the original form. Check before filing.",
+    "ladeZeilen": "Loading form values…",
     "titel": "Official form {{jahr}}",
     "intro": "This is how your tax return appears on the official forms. Tap a field to see where its value comes from.",
     "zurueck": "Back",
     "expertenmodusAus": "Off: tapping a field opens the matching input mask.",
-    "expertenmodusAn": "On: fields marked ✎ can be changed right here. ∑ fields are computed.",
+    "expertenmodusAn": "Edit fields marked ✎ in the original form view. ∑ indicates calculated values.",
     "oeffnen": "View official form ({{form}})",
     "legende": {
       "editierbar": "✎ editable here",
@@ -1295,7 +1303,7 @@
       "hinweisMaske": "Clicking a field takes you straight to its input mask",
       "seiteZurueck": "◀ Page",
       "seiteWeiter": "Page ▶",
-      "aktivesFeld": "Active AcroForm field: {{feld}} → {{label}}",
+      "aktivesFeld": "Field {{label}} · {{feld}}",
       "eingetragen": "Entered value: {{wert}}",
       "angekreuzt": "✕ (ticked)",
       "leer": "Currently empty on the official form",
@@ -1315,6 +1323,8 @@
     "nichtVerfuegbar": "The address search is not available right now. Please enter the address below."
   },
   "stammdaten": {
+    "showAll": "Show all details",
+    "showMissing": "Focus on missing details",
     "bankAusIban": "Bank: {{bank}} (from the IBAN)",
     "finanzamtVorschlag": {
       "einer": "Suggested from your postcode. Compare it with your last tax assessment.",
@@ -1617,7 +1627,7 @@
       "options": {
         "angestellt": "Employed",
         "selbststaendig": "Self-employed",
-        "beides": "Both",
+        "beides": "Employed and self-employed",
         "rente": "Pension"
       }
     },
@@ -2239,7 +2249,10 @@
     "pause": "Continue later",
     "position": "Step {{index}} of {{total}}",
     "positionOhneGesamt": "Step {{index}}",
-    "fertigMarke": "Done",
+    "bisher": "Previously recorded · {{wert}}",
+    "nurHandwerker": "Tradespeople only · no other household costs",
+    "alleKosten": "Enter other household expenses",
+    "fertigMarke": "Interview complete",
     "fehlt": "Please fill this in – or tap “Later”.",
     "artFehlt": "Choose which of these applies.",
     "konflikt": "That did not match what is saved. We reloaded your details.",
@@ -2250,7 +2263,7 @@
     "auswahl": {
       "titel": "What applies to you in {{year}}?",
       "kurz": "What applies to you?",
-      "hilfe": "Tap everything that fits. We do not ask about what you leave out.",
+      "hilfe": "Choose every topic that applies. Continuing marks unselected topics as not applicable. You can change them later.",
       "mehr": "Show more",
       "nichtsDavon": "None of these – continue",
       "weiterMit_one": "Continue with {{count}} topic",
@@ -2338,6 +2351,7 @@
       "erstattung": "Expected refund",
       "nachzahlung": "Expected back payment",
       "ergebnis": "Expected result",
+      "keinEinzeleffekt": "Individual impact unavailable",
       "ohneSchaetzung": "The estimate follows as soon as your wage details are in.",
       "schaetzungLadefehler": "The estimate could not be loaded.",
       "uebernommen": "Taken into your return",
@@ -2476,7 +2490,7 @@
     "vergleichOeffnen": "Compare with separate returns",
     "vergleichSchliessen": "Close comparison",
     "zumAusdruck": "Continue to printout",
-    "elsterHinweis": "A year with self-employment is filed through Mein ELSTER – we show you what to enter there.",
+    "elsterHinweis": "A year with self-employment is filed through Mein ELSTER – we show you what to enter there. The filing guide may require separate activation.",
     "zurAusfuellhilfe": "To the ELSTER fill-in help"
   },
   "plausibilitaet": {
@@ -2546,7 +2560,7 @@
     },
     "refreshing": "Refreshing …",
     "answerQuestions": "Answer questions",
-    "weiterMitDeinemWeg": "Continue your path · {{pfad}}",
+    "weiterMitDeinemWeg": "Continue with an account · {{pfad}}",
     "naechsterSchritt": "Next step: {{titel}}",
     "kachel": {
       "status": {
@@ -2647,6 +2661,7 @@
       "titel": "Prepare submission"
     },
     "wirkung": {
+      "unveraendert": "Your last change did not affect the estimate. An entry on a form alone does not establish a tax effect.",
       "mitBereich": "Your last change · {{bereich}} ({{formular}}): {{wirkung}}",
       "ohneBereich": "Your last change: {{wirkung}}",
       "mehr": "+{{betrag}} in your favour",
@@ -2654,6 +2669,7 @@
       "schliessen": "Hide this note"
     },
     "stammdatenErgaenzen": "Complete the details for your return · {{anzahl}} missing",
+    "bescheidStand": "There is an assessment for {{jahr}}. Review the notice and outstanding deadlines in History.",
     "stammdatenErgaenzenKurz": "Complete the details for your return",
     "stammdatenVollstaendig": "Details for your return complete",
     "stammdatenKurz": {
@@ -2803,7 +2819,7 @@
       "zurueckgenommen": "The filing is withdrawn; the year is open again.",
       "zuruecknehmenBescheid": "An assessment is already recorded; the filing stays."
     },
-    "elsterHinweis": "A year with self-employment is filed through Mein ELSTER – we show you what to enter there.",
+    "elsterHinweis": "A year with self-employment is filed through Mein ELSTER – we show you what to enter there. The filing guide may require separate activation.",
     "weitereHinweise_one": "One more note",
     "weitereHinweise_other": "More notes ({{count}})"
   },
@@ -3011,7 +3027,7 @@
       "entwuerfe_fehlen": "suggestions removed"
     },
     "grundSatz": {
-      "nichts_erkannt": "The document held nothing that belongs in the return.",
+      "nichts_erkannt": "We could not reliably extract any data. Review this document and enter missing details manually.",
       "keine_rechnung": "This is an order confirmation or a quote. Only the invoice counts.",
       "nicht_absetzbar": "What was read cannot be deducted from tax.",
       "schon_gezaehlt": "What it lists is already counted through another document.",
@@ -3476,7 +3492,7 @@
     "heroBody": "Shows, with the legal basis, where you leave deductions unused.",
     "optInLabel": "Activate Owl mode (proactive hints from €50)",
     "emptyTitle": "No open questions.",
-    "emptyHelp": "Your information is consistent. When you add receipts or details, the owl checks again the next time you open it.",
+    "emptyHelp": "No further tips right now. Pending drafts still need review.",
     "rechtsstand": "Checked against the app’s rules for this tax year every time you open the owl.",
     "counter": "Question {{current}} of {{total}}",
     "sender": "The Owl",
@@ -3526,6 +3542,8 @@
         "hintsLabel": "Hints",
         "settingsLabel": "Settings"
       },
+      "checkBatch": "Check amounts and out-of-pocket costs before applying. Individual estimates do not add up to a combined effect.",
+      "checkSingle": "One or more values need review. Check and apply these proposals individually.",
       "draftStageTitle": "Staged changes ({{count}})",
       "applyAll": "Apply {{count}} changes",
       "resize": "Change width: {{panel}}",
@@ -4252,7 +4270,7 @@
         "unter": "Below the lump sum were {{liste}}; there the lump sum counted.",
         "personJahr": "{{person}} {{jahr}} ({{betrag}})",
         "jahr": "{{jahr}} ({{betrag}})",
-        "ueber": "Every year the work expenses were above the lump sum.",
+        "ueber": "Work expenses exceeded the lump sum in all years with available figures.",
         "groesster": "In {{jahr}} {{teil}} brings the most ({{betrag}}).",
         "leer": "A year with work expense details is still missing."
       },

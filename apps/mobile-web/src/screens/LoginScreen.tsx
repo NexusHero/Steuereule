@@ -1,3 +1,4 @@
+import { readPendingVerification } from '../auth/pendingVerification'
 import { SecurityNotices } from './shared/SecurityNotices'
 import { useState } from 'react'
 import { Platform, ScrollView, View, Text, Pressable, ActivityIndicator } from 'react-native'
@@ -55,7 +56,7 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
   const authClient = useAuthClient()
   const styles = makeLoginStyles(t)
 
-  const [mail, setMail] = useState('')
+  const [mail, setMail] = useState(() => emailVerified ? readPendingVerification() ?? '' : '')
   const [pass, setPass] = useState('')
   const [errorMessage, setError] = useState('')
   const [stage, setStage] = useState<Stage>(startWithForgot ? { kind: 'forgot' } : { kind: 'form' })

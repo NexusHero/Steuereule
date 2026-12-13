@@ -122,8 +122,15 @@ function workColumn(entry: YearHistoryEntryDto, person: HistoryPerson): ChartCol
         { kind: 'sonstiges', value: work.parts.sonstiges },
       ]
     : [{ kind: 'summeLautBescheid', value: total.to }]
+  // The assessment may give a total without a full breakdown of the original claims.
   const sum = segments.reduce((a, s) => a + s.value, 0)
-  return { year: entry.year, kind: 'stack', estimated, segments, label: thousands(sum), line: work.pauschbetrag }
+  if (work.total.tier === 'bescheid' && sum > total.to) {
+    segments.splice(0, segments.length, { kind: 'summeLautBescheid', value: total.to })
+  }
+  if (work.total.tier === 'bescheid' && sum < total.to) {
+    segments.push({ kind: 'summeLautBescheid', value: total.to - sum })
+  }
+  return { year: entry.year, kind: 'stack', estimated, segments, label: thousands(work.total.tier === 'bescheid' ? total.to : sum), line: work.pauschbetrag }
 }
 
 function refundColumn(entry: YearHistoryEntryDto): ChartColumn {
@@ -148,6 +155,10 @@ function refundColumn(entry: YearHistoryEntryDto): ChartColumn {
 
 /** A span in thousands. Two back payments share one minus sign (`−45,5–45,7k`), as the Verlauf's list writes them. */
 export function rangeLabel(from: number, to: number): string {
+  if (thousands(from) === thousands(to)) {
+    const exact = (n: number) => formatNumberIn(GERMAN, Math.round(n)).replace('-', '−')
+    return exact(from) === exact(to) ? exact(from) : `${exact(from)}–${exact(to)}`
+  }
   if (from < 0 && to < 0) {
     const [near, far] = [Math.abs(from), Math.abs(to)].sort((a, b) => a - b)
     return `−${thousands(near!).replace(/k$/, '')}–${thousands(far!)}`
@@ -248,7 +259,7 @@ export function buildChart(entries: readonly YearHistoryEntryDto[], metric: Hist
     max: ticks[ticks.length - 1] ?? 1,
     ticks,
     columns,
-    filingTypeChanges: who === 'beide' ? entries.filter((e) => e.filingTypeChanged).map((e) => ({ year: e.year, filingType: e.filingType })) : [],
+    filingTypeChanges: who === 'beide' ? entries.filter((e, index) => e.filingTypeChanged && !e.missing.includes('veranlagungsart') && !entries[index - 1]?.missing.includes('veranlagungsart')).map((e) => ({ year: e.year, filingType: e.filingType })) : [],
   }
 }
 

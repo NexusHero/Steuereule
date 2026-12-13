@@ -40,6 +40,7 @@ import { formatNumberIn, GERMAN } from '../../i18n/localeFormat'
 import { DisclosureLabel } from '../shared/Glyphs'
 
 export interface HistoryDevelopmentProps {
+  readonly onViewChange?: () => void
   readonly data: YearHistoryResponseDto
   readonly person: HistoryPerson
   readonly onPersonChange: (p: HistoryPerson) => void
@@ -48,7 +49,7 @@ export interface HistoryDevelopmentProps {
   readonly onSelectYear: (year: number) => void
   readonly onOpenDiff: (year: number) => void
   readonly openYear: number
-  readonly onOpenDrafts?: (() => void) | undefined
+  readonly onOpenDrafts?: ((year: number) => void) | undefined
 }
 
 const LEGEND: Readonly<Record<HistoryMetric, readonly SegmentKind[] | null>> = {
@@ -59,7 +60,7 @@ const LEGEND: Readonly<Record<HistoryMetric, readonly SegmentKind[] | null>> = {
 }
 
 /** „Entwicklung über die Jahre“ (ADR-0098 §2, mock chips, KPIs and `chart()`): the four key figures, Erstattung first, on their own page. */
-export function HistoryDevelopment({ data, person, onPersonChange, showPersonToggle, selectedYear, onSelectYear, onOpenDiff, openYear, onOpenDrafts }: HistoryDevelopmentProps) {
+export function HistoryDevelopment({ onViewChange, data, person, onPersonChange, showPersonToggle, selectedYear, onSelectYear, onOpenDiff, openYear, onOpenDrafts }: HistoryDevelopmentProps) {
   const bp = useBreakpoint()
   const t = useTheme()
   const s = makeStyles(t)
@@ -76,6 +77,7 @@ export function HistoryDevelopment({ data, person, onPersonChange, showPersonTog
     setMetric(m)
   }
   const pickView = (view: HistoryView) => {
+    onViewChange?.()
     if (view.kind === 'metric') return pickMetric(view.metric)
     setGroup(null)
     setAnalysis(view.analysis)
@@ -130,7 +132,7 @@ export function HistoryDevelopment({ data, person, onPersonChange, showPersonTog
   )
 
   const narrow = bp === 's'
-  const chips = <HistoryChips active={active} onPick={pickView} keyFigures={!tiles} areas={groups} area={group} onPickArea={setGroup} areaHeading={narrow} />
+  const chips = <HistoryChips active={active} onPick={pickView} keyFigures={!tiles} areas={groups} area={group} onPickArea={(area) => { setGroup(area); onViewChange?.() }} areaHeading={narrow} />
 
   return (
     <View style={s.section}>
@@ -316,7 +318,7 @@ function YearDetail({
   readonly person: HistoryPerson
   readonly onOpenDiff: (year: number) => void
   readonly openYear: number
-  readonly onOpenDrafts?: (() => void) | undefined
+  readonly onOpenDrafts?: ((year: number) => void) | undefined
 }) {
   const t = useTheme()
   const s = makeStyles(t)

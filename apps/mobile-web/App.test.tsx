@@ -50,7 +50,7 @@ async function signUpFromSplash() {
 
   // Sign-up returns no session (ADR-0109): the guest carries on into Onboarding.
   await screen.findByText('Schau in dein Postfach.')
-  fireEvent.click(screen.getByText('Weiter zu deinen Fragen'))
+  fireEvent.click(screen.getByTestId('registrierung-success-weiter'))
 }
 
 /** Walks guest onboarding to completion — the only way into the tabbed shell pre-funnel. */
@@ -68,7 +68,7 @@ async function completeOnboarding() {
 
   // Await the summary before pressing its CTA: the CTA is a different button from the step
   // one, and clicking before it exists is how this silently stalled on the summary.
-  await screen.findByText('Deine Maske')
+  await screen.findByText('Deine persönlichen Angaben')
   fireEvent.click(screen.getByText('Weiter'))
 }
 
@@ -945,7 +945,7 @@ describe('App', () => {
       render(<App />)
 
       await screen.findByTestId('lstb-bruttoarbeitslohn')
-      expect(screen.getByText('Deine Lohnsteuerbescheinigung')).toBeTruthy()
+      expect(screen.getByText('Dein Arbeitslohn')).toBeTruthy()
       expect(requestedYears).toContain('2024')
       expect(window.sessionStorage.getItem('steuereule.taxYear')).toBe('2024')
     })

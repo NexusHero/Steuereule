@@ -159,6 +159,7 @@
     "success": {
       "heading": "Schau in dein Postfach.",
       "cta": "Weiter zu deinen Fragen",
+      "gast": "Als Gast weiter zu den Fragen",
       "secondFactor": "Nach der ersten Anmeldung richtest du eine Authenticator-App ein, das gehört zu jedem Konto. Danach fragt die Anmeldung mit Passwort zusätzlich nach einem Code, und ein gestohlenes Passwort allein reicht nicht, um an deine Steuerdaten zu kommen. Du findest sie später unter Profil → Sicherheit."
     },
     "legal": {
@@ -205,7 +206,7 @@
     },
     "summary": {
       "heading": "Deine Angaben",
-      "cardLabel": "Deine Maske",
+      "cardLabel": "Deine persönlichen Angaben",
       "rowFirstName": "Vorname",
       "rowLastName": "Nachname",
       "rowSteuerId": "Steuer-ID",
@@ -238,6 +239,7 @@
       },
       "nextLabel": "Als Nächstes",
       "schritte": {
+        "betrieb": "Tätigkeit, Zahlungseingänge und Betriebsausgaben klären",
         "lstb": "Lohnsteuerbescheinigung abtippen oder scannen",
         "lebenslagen": "Umzug, Nebenjob, Abfindung? Kurz abhaken",
         "sonderausgaben": "Spenden, Versicherungen, Riester",
@@ -246,7 +248,7 @@
         "lohnausweis": "Schweizer Lohnausweis übernehmen",
         "nichtrueckkehrtage": "Nichtrückkehrtage zählen"
       },
-      "honest": "Eine Erstattung zeigen wir erst, wenn wir sie rechnen können.",
+      "honest": "Für deine persönliche Schätzung und den Ausdruck brauchst du ein Konto. Halte für die Einrichtung eine Authenticator-App bereit. Vor dem Ausdruck prüfst du deine Angaben und siehst, ob eine Freischaltung nötig ist. Die Abgabe erfolgt separat.",
       "register": "Konto anlegen und weitermachen",
       "login": "Ich hab schon ein Konto",
       "later": "Später, zum Cockpit",
@@ -412,7 +414,7 @@
       "keineRechte": "keine",
       "ziel": "Zugriff geht an",
       "zielUnbekannt": "unbekannt",
-      "serverAdresseHinweis": "Diese Adresse trägst du in deinem Assistenten ein, dort wo er neue Verbindungen anbietet:",
+      "serverAdresseHinweis": "Trag diese Adresse bei den Verbindungen deines Assistenten ein. Eine Adresse mit localhost ist nur auf demselben Gerät erreichbar.",
       "verbinden": {
         "oeffnen": "Assistent verbinden",
         "welcher": "Welchen Assistenten möchtest du verbinden?",
@@ -426,6 +428,7 @@
         "anlegen": "Zugang anlegen",
         "busy": "Wird angelegt …",
         "errName": "Gib dem Assistenten einen Namen.",
+        "vorab": "Du legst zuerst den Zugang für diesen Assistenten an. Damit erhält er noch keinen Zugriff auf deine Steuerdaten. Beim Verbinden prüfst du die angeforderten Rechte und entscheidest über die Freigabe. Lokal ist die Adresse nur auf demselben Gerät erreichbar.",
         "errRedirect": "Die Rückruf-Adresse muss mit https:// beginnen oder auf diesen Rechner zeigen (http://localhost oder http://127.0.0.1).",
         "errGeneric": "Der Assistent konnte nicht angelegt werden. Bitte erneut versuchen.",
         "fertig": "Der Zugang ist angelegt. Trag diese beiden Angaben in deinem Assistenten ein, dort wo er neue Verbindungen anbietet:",
@@ -506,6 +509,7 @@
       "start": "Zwei-Faktor aktivieren",
       "passwordTitle": "Passwort bestätigen",
       "confirm": "Weiter",
+      "setupHinweis": "Bei der Einrichtung bestätigst du dein Passwort erneut. Halte deine Authenticator-App bereit.",
       "setupTitle": "In deine Authenticator-App eintragen",
       "qrLabel": "QR-Code zum Einrichten der Zwei-Faktor-Authentifizierung",
       "backupCodes": "Backup-Codes (gut aufbewahren — für den Fall, dass du die App nicht zur Hand hast):",
@@ -674,6 +678,7 @@
       "anlageEuer": "Einnahmen-Überschuss-Rechnung (Anlage EÜR)"
     },
     "herkunft": {
+      "unbekannt": "Quelle nicht hinterlegt",
       "nutzer": "Selbst eingetragen",
       "uebernahme": "Übernahme aus {{vorjahr}}",
       "assistent": "Assistent: {{name}}",
@@ -686,11 +691,14 @@
     }
   },
   "formular": {
+    "haushaltPruefen": "Bitte prüfe Familienstand und Veranlagung. In den Stammdaten steht „ledig“, für das Jahr ist eine gemeinsame Erklärung ausgewählt.",
+    "ergaenzendeWerte": "Zusätzlich erfasst · im Originalformular nicht zugeordnet. Bitte vor der Abgabe prüfen.",
+    "ladeZeilen": "Formularwerte werden geladen …",
     "titel": "Amtliches Formular {{jahr}}",
     "intro": "So steht deine Steuererklärung auf den amtlichen Vordrucken. Tipp auf ein Feld, um zu sehen, woher der Wert kommt.",
     "zurueck": "Zurück",
     "expertenmodusAus": "Aus: Ein Tipp auf ein Feld öffnet die passende Eingabemaske.",
-    "expertenmodusAn": "An: Mit ✎ markierte Felder änderst du direkt hier. ∑ Felder werden berechnet.",
+    "expertenmodusAn": "Direkt bearbeiten kannst du mit ✎ markierte Felder in der Ansicht „Vordruck“. ∑ steht für berechnete Werte.",
     "oeffnen": "Amtliches Formular ansehen ({{form}})",
     "legende": {
       "editierbar": "✎ direkt änderbar",
@@ -1295,7 +1303,7 @@
       "hinweisMaske": "Klick ins Feld springt direkt in die Eingabemaske",
       "seiteZurueck": "◀ Seite",
       "seiteWeiter": "Seite ▶",
-      "aktivesFeld": "Aktives AcroForm-Feld: {{feld}} → {{label}}",
+      "aktivesFeld": "Feld {{label}} · {{feld}}",
       "eingetragen": "Eingetragener Wert: {{wert}}",
       "angekreuzt": "✕ (Angekreuzt)",
       "leer": "Derzeit leer im amtlichen Formular",
@@ -1315,6 +1323,8 @@
     "nichtVerfuegbar": "Die Adresssuche ist gerade nicht verfügbar. Trag die Adresse bitte unten ein."
   },
   "stammdaten": {
+    "showAll": "Alle Angaben anzeigen",
+    "showMissing": "Auf fehlende Angaben konzentrieren",
     "bankAusIban": "Bank: {{bank}} (aus der IBAN)",
     "finanzamtVorschlag": {
       "einer": "Vorschlag aus deiner Postleitzahl. Vergleich ihn mit deinem letzten Steuerbescheid.",
@@ -1617,7 +1627,7 @@
       "options": {
         "angestellt": "Angestellt",
         "selbststaendig": "Selbstständig",
-        "beides": "Beides",
+        "beides": "Angestellt und selbstständig",
         "rente": "Rente"
       }
     },
@@ -1743,9 +1753,9 @@
   },
   "lstb": {
     "back": "Zurück",
-    "heading": "Deine Lohnsteuerbescheinigung",
+    "heading": "Dein Arbeitslohn",
     "headingPartner": "Lohnsteuerbescheinigung von {{name}}",
-    "help": "Übertrag die drei Werte aus deiner Lohnsteuerbescheinigung.",
+    "help": "Übertrag die Zeilen 3 und 4 deiner Lohnsteuerbescheinigung. Für die Sozialversicherung kannst du die Summe eingeben oder die Zeilen 23, 25, 26 und 27 einzeln erfassen. Wir addieren sie für dich.",
     "loading": "Deine Lohnsteuerbescheinigung wird geladen …",
     "felder": {
       "bruttoarbeitslohn": "Bruttoarbeitslohn (Zeile 3)",
@@ -2239,7 +2249,10 @@
     "pause": "Später weiter",
     "position": "Schritt {{index}} von {{total}}",
     "positionOhneGesamt": "Schritt {{index}}",
-    "fertigMarke": "Fertig",
+    "bisher": "Bereits erfasst · {{wert}}",
+    "nurHandwerker": "Nur Handwerker · keine weiteren Haushaltskosten",
+    "alleKosten": "Weitere Haushaltskosten eintragen",
+    "fertigMarke": "Interview beendet",
     "fehlt": "Bitte ausfüllen – oder „Später“ tippen.",
     "artFehlt": "Wähl noch aus, was davon zutrifft.",
     "konflikt": "Das passte nicht zum gespeicherten Stand. Wir haben deine Angaben neu geladen.",
@@ -2250,7 +2263,7 @@
     "auswahl": {
       "titel": "Was trifft {{year}} auf dich zu?",
       "kurz": "Was trifft auf dich zu?",
-      "hilfe": "Tipp alles an, was passt. Was du nicht wählst, fragen wir nicht.",
+      "hilfe": "Wähle alle passenden Themen. Nicht ausgewählte Themen gelten nach dem Weitergehen als nicht zutreffend. Du kannst sie später ändern.",
       "mehr": "Mehr anzeigen",
       "nichtsDavon": "Nichts davon – weiter",
       "weiterMit_one": "Weiter mit {{count}} Thema",
@@ -2338,6 +2351,7 @@
       "erstattung": "Voraussichtliche Erstattung",
       "nachzahlung": "Voraussichtliche Nachzahlung",
       "ergebnis": "Voraussichtliches Ergebnis",
+      "keinEinzeleffekt": "Wirkung nicht einzeln ermittelt",
       "ohneSchaetzung": "Die Schätzung kommt, sobald deine Lohnangaben da sind.",
       "schaetzungLadefehler": "Die Schätzung konnte nicht geladen werden.",
       "uebernommen": "In deine Erklärung übernommen",
@@ -2476,7 +2490,7 @@
     "vergleichOeffnen": "Mit getrennter Abgabe vergleichen",
     "vergleichSchliessen": "Vergleich schließen",
     "zumAusdruck": "Weiter zum Ausdruck",
-    "elsterHinweis": "Ein Jahr mit Selbstständigkeit gibst du über Mein ELSTER ab – wir füllen dir aus, was du dort einträgst.",
+    "elsterHinweis": "Ein Jahr mit Selbstständigkeit gibst du über Mein ELSTER ab – wir zeigen dir die Einträge. Dafür kann eine separate Freischaltung der Ausfüllhilfe nötig sein.",
     "zurAusfuellhilfe": "Zur ELSTER-Ausfüllhilfe"
   },
   "plausibilitaet": {
@@ -2491,7 +2505,7 @@
     "widersprueche": "Widersprüche",
     "hinweise": "Hinweise",
     "widerspruch": {
-      "lstb-offen": "Lohnsteuerbescheinigung noch nicht vollständig.",
+      "lstb-offen": "Ergänze die Lohnsteuerbescheinigung. Du kannst sie scannen oder die Werte eingeben.",
       "lstb-unklar": "Lohnsteuerbescheinigung: ein Feld ist unlesbar.",
       "lstb-widerspruch": "Lohnsteuerbescheinigung widerspricht sich.",
       "werktage-widerspruch": "Die Arbeitstage widersprechen sich.",
@@ -2546,7 +2560,7 @@
     },
     "refreshing": "Wird aktualisiert …",
     "answerQuestions": "Fragen beantworten",
-    "weiterMitDeinemWeg": "Weiter mit deinem Weg · {{pfad}}",
+    "weiterMitDeinemWeg": "Mit Konto weitermachen · {{pfad}}",
     "naechsterSchritt": "Nächster Schritt: {{titel}}",
     "kachel": {
       "status": {
@@ -2647,6 +2661,7 @@
       "titel": "Abgabe vorbereiten"
     },
     "wirkung": {
+      "unveraendert": "Die letzte Änderung hat die Schätzung nicht verändert. Ein Eintrag im Formular allein zeigt noch keine Steuerwirkung.",
       "mitBereich": "Deine letzte Änderung · {{bereich}} ({{formular}}): {{wirkung}}",
       "ohneBereich": "Deine letzte Änderung: {{wirkung}}",
       "mehr": "+{{betrag}} zu deinen Gunsten",
@@ -2654,6 +2669,7 @@
       "schliessen": "Hinweis ausblenden"
     },
     "stammdatenErgaenzen": "Angaben für die Erklärung ergänzen · {{anzahl}} fehlen",
+    "bescheidStand": "Für {{jahr}} liegt ein Bescheid vor. Prüfe im Verlauf den Bescheid und die offenen Fristen.",
     "stammdatenErgaenzenKurz": "Angaben für die Erklärung ergänzen",
     "stammdatenVollstaendig": "Angaben für die Erklärung vollständig",
     "stammdatenKurz": {
@@ -2803,7 +2819,7 @@
       "zurueckgenommen": "Die Abgabe ist zurückgenommen; das Jahr ist wieder offen.",
       "zuruecknehmenBescheid": "Es ist schon ein Bescheid erfasst; die Abgabe bleibt bestehen."
     },
-    "elsterHinweis": "Ein Jahr mit Selbstständigkeit gibst du über Mein ELSTER ab – wir füllen dir aus, was du dort einträgst.",
+    "elsterHinweis": "Ein Jahr mit Selbstständigkeit gibst du über Mein ELSTER ab – wir zeigen dir die Einträge. Dafür kann eine separate Freischaltung der Ausfüllhilfe nötig sein.",
     "weitereHinweise_one": "Weiterer Hinweis",
     "weitereHinweise_other": "Weitere Hinweise ({{count}})"
   },
@@ -2991,7 +3007,7 @@
       "jahrWechseln": "Zu {{jahr}} wechseln",
       "dublette": "Doppelt: schon am {{datum}} hochgeladen ({{datei}})",
       "zuVorschlaegen": "Zu den Vorschlägen",
-      "gefuellt": "hat gefüllt: {{werte}}",
+      "gefuellt": "Beim Import übernommen · {{werte}}",
       "gefuelltJahr": "{{felder}} · Steuerjahr {{jahr}}",
       "nichtLesbarGrund": "Nicht lesbar ({{grund}})"
     },
@@ -3011,7 +3027,7 @@
       "entwuerfe_fehlen": "Vorschläge entfernt"
     },
     "grundSatz": {
-      "nichts_erkannt": "Auf dem Beleg war nichts, was in die Erklärung gehört.",
+      "nichts_erkannt": "Wir konnten keine Angaben sicher auslesen. Prüfe den Beleg und ergänze fehlende Werte selbst.",
       "keine_rechnung": "Das ist eine Auftragsbestätigung oder ein Angebot. Es zählt erst die Rechnung.",
       "nicht_absetzbar": "Das Gelesene lässt sich nicht von der Steuer absetzen.",
       "schon_gezaehlt": "Was darauf steht, zählt schon über einen anderen Beleg.",
@@ -3476,7 +3492,7 @@
     "heroBody": "Zeigt mit Rechtsgrundlage, wo du Abzüge nicht nutzt.",
     "optInLabel": "Eulen-Modus aktivieren (proaktive Hinweise ab 50 €)",
     "emptyTitle": "Keine offenen Fragen.",
-    "emptyHelp": "Deine Angaben sind schlüssig. Kommen neue Belege oder Angaben dazu, prüft die Eule beim nächsten Öffnen erneut.",
+    "emptyHelp": "Zurzeit gibt es keine weiteren Hinweise. Offene Entwürfe müssen noch geprüft werden.",
     "rechtsstand": "Geprüft nach den Regeln der App für dieses Steuerjahr, jedes Mal wenn du die Eule öffnest.",
     "counter": "Frage {{current}} von {{total}}",
     "sender": "Die Eule",
@@ -3495,7 +3511,7 @@
       "body": "Für Hinweise und Belegprüfung speichern wir deine Entwürfe verschlüsselt in deinem Konto.",
       "register": "Konto anlegen",
       "login": "Einloggen",
-      "privacyBadge": "Als Gast startet hier kein Abruf eines Sprachmodells."
+      "privacyBadge": "Für persönliche Hinweise der Eule brauchst du ein Konto."
     },
     "workspace": {
       "topbar": {
@@ -3526,6 +3542,8 @@
         "hintsLabel": "Hinweise",
         "settingsLabel": "Einstellungen"
       },
+      "checkBatch": "Prüfe die Beträge und den Eigenanteil vor der Übernahme. Einzelne Schätzungen lassen sich nicht zu einer Gesamtwirkung addieren.",
+      "checkSingle": "Mindestens ein Wert muss geprüft werden. Prüfe und übernimm diese Vorschläge einzeln.",
       "draftStageTitle": "Vorbereitete Änderungen ({{count}})",
       "applyAll": "{{count}} Änderungen übernehmen",
       "resize": "Breite ändern: {{panel}}",
@@ -4252,7 +4270,7 @@
         "unter": "Unter dem Pauschbetrag lagen {{liste}}; dort hat der Pauschbetrag gezählt.",
         "personJahr": "{{person}} {{jahr}} ({{betrag}})",
         "jahr": "{{jahr}} ({{betrag}})",
-        "ueber": "In jedem Jahr lagen die Werbungskosten über dem Pauschbetrag.",
+        "ueber": "In allen ausgewerteten Jahren lagen die Werbungskosten über dem Pauschbetrag.",
         "groesster": "{{jahr}} bringt {{teil}} am meisten ({{betrag}}).",
         "leer": "Für die Werbungskosten fehlt noch ein Jahr mit Angaben."
       },

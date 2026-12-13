@@ -91,6 +91,7 @@ async function main() {
     await page.locator(tid('arbeitstage-fahrtage')).fill('150')
     await page.locator(tid('arbeitstage-fahrtage-widerspruch')).waitFor({ state: 'detached', timeout: 10_000 }).catch(() => fail('Row A: 150 travel days fit the first way and should not contradict'))
     await page.locator(tid('arbeitstage-kuerzeste')).click()
+    await page.locator(tid('werbungskosten-weitere')).click()
     await page.locator(tid('werbungskosten-arbeitsmittel')).fill('110')
     await page.locator(tid('werbungskosten-arbeitsmittel-art')).fill('Berufskleidung')
     // The account fee flat rate is one press, not typed (ADR-0101 §22).

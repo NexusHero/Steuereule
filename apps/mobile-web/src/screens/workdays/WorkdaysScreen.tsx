@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ScrollView, View, Text, Pressable, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Chip, Feld, Input, inkOnFunke, useTheme, useBreakpoint, type UiTheme, controlLine } from '@steuereule/ui'
@@ -75,6 +76,7 @@ function WorkdaysForm({
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
+  const [more, setMore] = useState(false)
   const lessonPerson = partnerName === undefined ? 'A' : 'B'
   const form = useWorkdaysForm({ saved, prior, addressState, taxYear, partnerName, onDone })
   const { takenOver, moving, toggleWorkday: toggle, selectRegion, takeOverPriorYear, next, saveOnLeave, flushThen } = form
@@ -229,44 +231,52 @@ function WorkdaysForm({
       {secondTravel !== null && !travelInvalid ? <Row label={tr('arbeitstage.weg.fahrtage.pendlertageZweiter')} value={String(secondTravel)} /> : null}
       {allowance !== null ? <Row label={tr('arbeitstage.weg.pauschale')} value={formatEuro(allowance)} /> : null}
 
-      <Text style={styles.sectionLabel}>{tr('arbeitstage.weitere.titel')}</Text>
-      <Text style={styles.regionHint}>{tr('arbeitstage.weitere.hilfe')}</Text>
-      <Feld label={tr('arbeitstage.weitere.arbeitsmittel')} {...unreadableError(unreadable.tools, tr('betrag.unlesbar'))}>
-        <Input type="numeric" mono value={tools} onChange={setTools} placeholder="0" accessibilityLabel={tr('arbeitstage.weitere.arbeitsmittel')} testID="werbungskosten-arbeitsmittel" onBlur={saveOnLeave} />
-        <MaskLessonHint taxYear={taxYear} screen="commute" field="workEquipmentEur" person={lessonPerson} />
-      </Feld>
-      <Feld label={tr('arbeitstage.weitere.arbeitsmittelArt')}>
-        <Input type="text" value={toolsNote} onChange={setToolsNote} placeholder={tr('arbeitstage.weitere.arbeitsmittelArtPlaceholder')} accessibilityLabel={tr('arbeitstage.weitere.arbeitsmittelArt')} testID="werbungskosten-arbeitsmittel-art" onBlur={saveOnLeave} />
-      </Feld>
-      <Feld label={tr('arbeitstage.weitere.kontofuehrung')} {...unreadableError(unreadable.accountFees, tr('betrag.unlesbar'))}>
-        <Input type="numeric" mono value={accountFees} onChange={setAccountFees} placeholder={String(ACCOUNT_FEES_FLAT_RATE_EUR)} accessibilityLabel={tr('arbeitstage.weitere.kontofuehrung')} testID="werbungskosten-kontofuehrung" onBlur={saveOnLeave} />
-        {accountFees.trim() === '' ? (
-          <Button
-            variant="leise"
-            onPress={() => {
-              setAccountFees(String(ACCOUNT_FEES_FLAT_RATE_EUR))
-              saveOnLeave()
-            }}
-            testID="werbungskosten-kontofuehrung-pauschale"
-          >
-            {tr('arbeitstage.weitere.kontofuehrungPauschale', { betrag: ACCOUNT_FEES_FLAT_RATE_EUR })}
-          </Button>
-        ) : null}
-      </Feld>
-      <Feld label={tr('arbeitstage.weitere.verbaende')} {...unreadableError(unreadable.bodies, tr('betrag.unlesbar'))}>
-        <Input type="numeric" mono value={bodies} onChange={setBodies} placeholder="0" accessibilityLabel={tr('arbeitstage.weitere.verbaende')} testID="werbungskosten-verbaende" onBlur={saveOnLeave} />
-      </Feld>
-      <Feld label={tr('arbeitstage.weitere.verbaendeArt')}>
-        <Input type="text" value={bodiesNote} onChange={setBodiesNote} placeholder={tr('arbeitstage.weitere.verbaendeArtPlaceholder')} accessibilityLabel={tr('arbeitstage.weitere.verbaendeArt')} testID="werbungskosten-verbaende-art" onBlur={saveOnLeave} />
-      </Feld>
-      <Feld label={tr('arbeitstage.weitere.sonstiges')} {...unreadableError(unreadable.other, tr('betrag.unlesbar'))}>
-        <Input type="numeric" mono value={other} onChange={setOther} placeholder="0" accessibilityLabel={tr('arbeitstage.weitere.sonstiges')} testID="werbungskosten-sonstiges" onBlur={saveOnLeave} />
-        <MaskLessonHint taxYear={taxYear} screen="commute" field="otherWorkExpensesEur" person={lessonPerson} />
-      </Feld>
-      <Feld label={tr('arbeitstage.weitere.sonstigesArt')}>
-        <Input type="text" value={otherNote} onChange={setOtherNote} placeholder={tr('arbeitstage.weitere.sonstigesArtPlaceholder')} accessibilityLabel={tr('arbeitstage.weitere.sonstigesArt')} testID="werbungskosten-sonstiges-art" onBlur={saveOnLeave} />
-      </Feld>
+      {more || [bodies, bodiesNote, tools, toolsNote, accountFees, other, otherNote].some((value) => value !== '') ? (
+        <View>
+          <Text style={styles.sectionLabel}>{tr('arbeitstage.weitere.titel')}</Text>
+          <Text style={styles.regionHint}>{tr('arbeitstage.weitere.hilfe')}</Text>
+          <Feld label={tr('arbeitstage.weitere.arbeitsmittel')} {...unreadableError(unreadable.tools, tr('betrag.unlesbar'))}>
+            <Input type="numeric" mono value={tools} onChange={setTools} placeholder="0" accessibilityLabel={tr('arbeitstage.weitere.arbeitsmittel')} testID="werbungskosten-arbeitsmittel" onBlur={saveOnLeave} />
+            <MaskLessonHint taxYear={taxYear} screen="commute" field="workEquipmentEur" person={lessonPerson} />
+          </Feld>
+          <Feld label={tr('arbeitstage.weitere.arbeitsmittelArt')}>
+            <Input type="text" value={toolsNote} onChange={setToolsNote} placeholder={tr('arbeitstage.weitere.arbeitsmittelArtPlaceholder')} accessibilityLabel={tr('arbeitstage.weitere.arbeitsmittelArt')} testID="werbungskosten-arbeitsmittel-art" onBlur={saveOnLeave} />
+          </Feld>
+          <Feld label={tr('arbeitstage.weitere.kontofuehrung')} {...unreadableError(unreadable.accountFees, tr('betrag.unlesbar'))}>
+            <Input type="numeric" mono value={accountFees} onChange={setAccountFees} placeholder={String(ACCOUNT_FEES_FLAT_RATE_EUR)} accessibilityLabel={tr('arbeitstage.weitere.kontofuehrung')} testID="werbungskosten-kontofuehrung" onBlur={saveOnLeave} />
+            {accountFees.trim() === '' ? (
+              <Button
+                variant="leise"
+                onPress={() => {
+                  setAccountFees(String(ACCOUNT_FEES_FLAT_RATE_EUR))
+                  saveOnLeave()
+                }}
+                testID="werbungskosten-kontofuehrung-pauschale"
+              >
+                {tr('arbeitstage.weitere.kontofuehrungPauschale', { betrag: ACCOUNT_FEES_FLAT_RATE_EUR })}
+              </Button>
+            ) : null}
+          </Feld>
+          <Feld label={tr('arbeitstage.weitere.verbaende')} {...unreadableError(unreadable.bodies, tr('betrag.unlesbar'))}>
+            <Input type="numeric" mono value={bodies} onChange={setBodies} placeholder="0" accessibilityLabel={tr('arbeitstage.weitere.verbaende')} testID="werbungskosten-verbaende" onBlur={saveOnLeave} />
+          </Feld>
+          <Feld label={tr('arbeitstage.weitere.verbaendeArt')}>
+            <Input type="text" value={bodiesNote} onChange={setBodiesNote} placeholder={tr('arbeitstage.weitere.verbaendeArtPlaceholder')} accessibilityLabel={tr('arbeitstage.weitere.verbaendeArt')} testID="werbungskosten-verbaende-art" onBlur={saveOnLeave} />
+          </Feld>
+          <Feld label={tr('arbeitstage.weitere.sonstiges')} {...unreadableError(unreadable.other, tr('betrag.unlesbar'))}>
+            <Input type="numeric" mono value={other} onChange={setOther} placeholder="0" accessibilityLabel={tr('arbeitstage.weitere.sonstiges')} testID="werbungskosten-sonstiges" onBlur={saveOnLeave} />
+            <MaskLessonHint taxYear={taxYear} screen="commute" field="otherWorkExpensesEur" person={lessonPerson} />
+          </Feld>
+          <Feld label={tr('arbeitstage.weitere.sonstigesArt')}>
+            <Input type="text" value={otherNote} onChange={setOtherNote} placeholder={tr('arbeitstage.weitere.sonstigesArtPlaceholder')} accessibilityLabel={tr('arbeitstage.weitere.sonstigesArt')} testID="werbungskosten-sonstiges-art" onBlur={saveOnLeave} />
+          </Feld>
 
+        </View>
+      ) : (
+        <Button variant="leise" onPress={() => setMore(true)} testID="werbungskosten-weitere">
+          {tr('arbeitstage.weitere.titel')}
+        </Button>
+      )}
       <SaveFailedNotice visible={error !== null} error={error} />
 
       <OfficialFormLink screen="commute" taxYear={taxYear} />
