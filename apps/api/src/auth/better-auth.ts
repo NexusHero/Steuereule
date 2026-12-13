@@ -1,3 +1,4 @@
+import { getCurrentAuthEndpointContext } from '@better-auth/core/context'
 import { Logger } from '@nestjs/common'
 import type { PrismaClient } from '@prisma/client'
 import { prismaAdapter } from '@better-auth/prisma-adapter'
@@ -226,6 +227,9 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
       resetPasswordTokenExpiresIn: PASSWORD_RESET_TOKEN_TTL_SECONDS,
       sendResetPassword: async ({ user, url, token }) => {
         try {
+          // A reset may only change an existing password. Keep the public response identical.
+          const account = await getCurrentAuthEndpointContext().context.internalAdapter.findCredentialAccount(user.id)
+          if (!account?.password) return
           await emailSender.sendPasswordResetEmail({
             to: user.email,
             subject: 'Passwort zurücksetzen — SteuerEule',
@@ -283,7 +287,7 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
       nativeSignInPlugin(webAppUrl),
       twoFactor({ issuer: 'SteuerEule' }),
       enrolmentPlugin(emailSender, webAppUrl, rateLimitStorage, resolveCookieSameSite(baseUrl, webAppUrl)),
-      passkeyPlugin(webAppUrl),
+      passkeyPlugin(webAppUrl, emailSender),
       // Passkey, assistant consent and social linking need a fresh sign-in or a re-entered password (ADR-0106 D2).
       stepUpPlugin,
       revokeOauthGrantsOnPasswordChangePlugin,
@@ -398,7 +402,15 @@ export function buildOptions(options: CreateBetterAuthOptions & { rateLimitStora
     databaseHooks: {
       // Provider tokens are not stored (API-18): every account write drops them.
       account: {
-        create: { before: async (account) => withoutProviderTokens(account) },
+        create: {
+          before: async (account, ctx) => {
+            // Also covers reset links issued before rollout. Existing passwords are updated in place.
+            if (ctx?.path === '/reset-password' && account.providerId === 'credential') {
+              throw new APIError('BAD_REQUEST', { code: 'INVALID_TOKEN', message: 'Dieser Link ist ungültig.' })
+            }
+            return withoutProviderTokens(account)
+          },
+        },
         update: { before: async (account) => withoutProviderTokens(account) },
       },
       session: {
