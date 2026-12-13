@@ -125,6 +125,8 @@ describe('CockpitScreen', () => {
       const manual = vi.fn()
       renderWithQuery(<CockpitScreen taxYear={TAX_YEAR} onOpenOwl={vi.fn()} onOpenReceipts={vi.fn()} onOpenInterview={manual} />)
       expect(await screen.findByTestId('cockpit-start-owl')).toBeTruthy()
+      if (width === 375) expect(screen.getByTestId('owl-mark-tinte')).toBeTruthy()
+      expect(screen.queryByTestId('owl-mark-funke')).toBeNull()
       expect(screen.getByTestId('cockpit-start-receipts')).toBeTruthy()
       fireEvent.click(screen.getByTestId('cockpit-interview'))
       expect(manual).toHaveBeenCalledOnce()

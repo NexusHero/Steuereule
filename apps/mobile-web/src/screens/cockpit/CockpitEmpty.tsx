@@ -62,9 +62,11 @@ export function CockpitEmpty(props: CockpitEmptyProps) {
         <CockpitNoticeStack {...props} />
         <CockpitWorkArea {...props} />
         {guided ? (
-          <Button variant="leise" style={[styles.cta, { maxWidth: 560 }]} onPress={() => setTopics(!topics)} testID="cockpit-topics">
-            {tr(topics ? 'enrol.less' : 'enrol.topics')}
-          </Button>
+          <View style={{ width: '100%', maxWidth: 560, paddingHorizontal: t.space.s4 }}>
+            <Button variant="ghost" style={styles.cta} onPress={() => setTopics(!topics)} testID="cockpit-topics">
+              {tr(topics ? 'enrol.less' : 'enrol.topics')}
+            </Button>
+          </View>
         ) : null}
         {!guided || topics ? <SecondaryActions
           tileFacts={tileFacts}
