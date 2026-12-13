@@ -45,10 +45,12 @@ export function capitalWithholdingSuggestion(input: CapitalWithholdingInput): Ca
     if (input.membership.kind !== 'member' || input.churchRate === null || input.churchRate.from !== input.churchRate.to) return null
     return wholeEurosOf(tax * input.churchRate.from)
   })()
+  // No income recorded counts as none: nothing to cover.
+  const income = input.incomeEur ?? 0
   return {
     solidaritySurchargeEur: tax === null ? null : wholeEurosOf(tax * SOLI_RATE),
     churchTaxEur,
     allowanceEur,
-    allowanceCoversIncome: input.incomeEur !== null && input.incomeEur > 0 && input.incomeEur <= allowanceEur,
+    allowanceCoversIncome: income > 0 && income <= allowanceEur,
   }
 }

@@ -21,6 +21,12 @@ describe('capitalWithholdingSuggestion', () => {
     expect(capitalWithholdingSuggestion(base).churchTaxEur).toBe(0)
   })
 
+  it('needs both a member and a fixed rate: an open membership or a missing rate stays open', () => {
+    const fixed = { from: 0.09, to: 0.09 }
+    expect(capitalWithholdingSuggestion({ ...base, membership: { kind: 'unknown' }, churchRate: fixed }).churchTaxEur).toBeNull()
+    expect(capitalWithholdingSuggestion({ ...base, membership: { kind: 'member', church: 'RK' }, churchRate: null }).churchTaxEur).toBeNull()
+  })
+
   it('nothing follows without the Kapitalertragsteuer', () => {
     const none = capitalWithholdingSuggestion({ ...base, withheldTaxEur: null })
     expect(none.solidaritySurchargeEur).toBeNull()
@@ -54,6 +60,12 @@ describe('annualStatutoryPension', () => {
     expect(annualStatutoryPension({ year: 2023, kind: 'GesetzlicheRente', decemberMonthlyEur: 1000, firstMonth: 1 })).toBeNull()
     expect(annualStatutoryPension({ year: 2026, kind: 'GesetzlicheRente', decemberMonthlyEur: 0, firstMonth: 1 })).toBeNull()
     expect(annualStatutoryPension({ year: 2026, kind: 'GesetzlicheRente', decemberMonthlyEur: 1000, firstMonth: 13 })).toBeNull()
+    expect(annualStatutoryPension({ year: 2026, kind: 'GesetzlicheRente', decemberMonthlyEur: 1000, firstMonth: 0 })).toBeNull()
+    expect(annualStatutoryPension({ year: 2026, kind: 'GesetzlicheRente', decemberMonthlyEur: 1000, firstMonth: 9.5 })).toBeNull()
+  })
+
+  it('counts a pension begun in December as that one payment', () => {
+    expect(annualStatutoryPension({ year: 2026, kind: 'GesetzlicheRente', decemberMonthlyEur: 1000, firstMonth: 12 })).toBe(1000)
   })
 })
 
@@ -61,6 +73,7 @@ describe('riesterIncomeFromWage', () => {
   it('takes the wage, capped at the pension Beitragsbemessungsgrenze of that year (§ 157 SGB VI)', () => {
     expect(riesterIncomeFromWage(2025, 48000)).toEqual({ amountEur: 48000, capped: false })
     expect(riesterIncomeFromWage(2025, 120000)).toEqual({ amountEur: 96600, capped: true })
+    expect(riesterIncomeFromWage(2025, 96600)).toEqual({ amountEur: 96600, capped: false })
   })
 
   it('leaves the wage as it is where the app holds no limit for the year, and offers nothing for no wage', () => {
@@ -74,5 +87,6 @@ describe('incomeTaxRefundOfAssessment', () => {
     expect(incomeTaxRefundOfAssessment(9200, 8400)).toBe(800)
     expect(incomeTaxRefundOfAssessment(8000, 8400)).toBe(-400)
     expect(incomeTaxRefundOfAssessment(null, 8400)).toBeNull()
+    expect(incomeTaxRefundOfAssessment(9200, null)).toBeNull()
   })
 })
