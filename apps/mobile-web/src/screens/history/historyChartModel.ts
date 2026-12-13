@@ -156,7 +156,7 @@ function refundColumn(entry: YearHistoryEntryDto): ChartColumn {
 /** A span in thousands. Two back payments share one minus sign (`−45,5–45,7k`), as the Verlauf's list writes them. */
 export function rangeLabel(from: number, to: number): string {
   if (thousands(from) === thousands(to)) {
-    const exact = (n: number) => Math.round(n).toLocaleString('de-DE').replace('-', '−')
+    const exact = (n: number) => formatNumberIn(GERMAN, Math.round(n)).replace('-', '−')
     return exact(from) === exact(to) ? exact(from) : `${exact(from)}–${exact(to)}`
   }
   if (from < 0 && to < 0) {
