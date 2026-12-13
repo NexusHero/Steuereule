@@ -1,3 +1,5 @@
+import * as clipboard from '../lib/copyToClipboard'
+import * as downloads from '../lib/browserDownload'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { AuthClientProvider } from './AuthClientProvider'
@@ -8,10 +10,13 @@ import { renderWithQuery } from '../../test/test-render'
 import { canEnrolPasskey } from './PasskeyEnrolment'
 import { createAppAuthClient } from './auth-client'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 function renderEntry(recover = false) {
-  vi.stubGlobal('PublicKeyCredential', class {})
+  vi.stubGlobal('PublicKeyCredential', vi.fn())
   vi.stubGlobal('isSecureContext', true)
   const onDone = vi.fn()
   const send = vi.fn().mockResolvedValue({ data: { requestId: 'test-request' } })
@@ -33,7 +38,11 @@ function renderEntry(recover = false) {
     </AuthClientProvider>,
     { language: 'de' },
   )
-  if (recover) click('Passkey verloren?')
+  if (recover) {
+    expect(screen.queryByText('Passkey verloren?')).toBeNull()
+    click('Weitere Anmeldemöglichkeiten')
+    click('Passkey verloren?')
+  }
   fireEvent.change(screen.getByTestId(recover ? 'passkey-recovery-email' : 'registrierung-email'), {
     target: { value: 'test@example.test' },
   })
@@ -49,7 +58,7 @@ async function confirm(recovery = false) {
 
 describe('passkey first', () => {
   it('only offers the ceremony in a secure browser', () => {
-    vi.stubGlobal('PublicKeyCredential', class {})
+    vi.stubGlobal('PublicKeyCredential', vi.fn())
     vi.stubGlobal('isSecureContext', false)
     expect(canEnrolPasskey()).toBe(false)
   })
@@ -57,7 +66,7 @@ describe('passkey first', () => {
   it('allows the established password path without losing the address', () => {
     renderEntry()
     expect(screen.queryByTestId('registrierung-passwort')).toBeNull()
-    click('Mit Passwort und Authenticator-App fortfahren')
+    click('Passwort + Authenticator-App')
     expect((screen.getByTestId('registrierung-email') as HTMLInputElement).value).toBe('test@example.test')
     expect(screen.getByTestId('registrierung-passwort')).toBeTruthy()
     click('Stattdessen Passkey einrichten')
@@ -80,12 +89,31 @@ describe('passkey first', () => {
     })
     expect(onDone).not.toHaveBeenCalled()
     addPasskey.mockResolvedValueOnce({ error: {} })
-    click('Schlüssel gesichert – Passkey erstellen')
+    click('Gesichert – Passkey erstellen')
     await screen.findByText(/Passkey nicht eingerichtet/)
     expect(onDone).not.toHaveBeenCalled()
-    click('Schlüssel gesichert – Passkey erstellen')
+    click('Gesichert – Passkey erstellen')
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
     expect(addPasskey).toHaveBeenCalledWith({ context: 'one-use', createSession: true })
+  })
+
+  it('offers file and clipboard explicitly, with a manual fallback', async () => {
+    const copy = vi.spyOn(clipboard, 'copyToClipboard').mockResolvedValueOnce(false).mockResolvedValue(true)
+    const download = vi.spyOn(downloads, 'triggerBrowserDownload').mockImplementationOnce(() => { throw Error('unavailable') }).mockImplementation(() => {})
+    renderEntry()
+    await confirm()
+    await screen.findByText('offline-example')
+    expect(copy).not.toHaveBeenCalled()
+    expect(download).not.toHaveBeenCalled()
+    click('Kopieren')
+    await screen.findByText(/manuell sichern/)
+    click('Kopieren')
+    await screen.findByText(/Zwischenablage/)
+    expect(copy).toHaveBeenCalledWith('offline-example')
+    click('Als Datei')
+    await screen.findByText(/manuell sichern/)
+    click('Als Datei')
+    expect(download).toHaveBeenCalledWith(expect.any(Blob), 'SteuerEule-Recovery.txt')
   })
 
   it('can restart from an existing address without signing in', async () => {
@@ -93,7 +121,7 @@ describe('passkey first', () => {
     check.mockResolvedValue({ error: { status: 409, code: 'ENROL_EXISTS' } })
     await confirm()
     await screen.findByText(/Für diese E-Mail gibt es schon/)
-    click('E-Mail ändern oder neuen Code anfordern')
+    click('E-Mail ändern / neuer Code')
     expect(screen.getByTestId('registrierung-email')).toBeTruthy()
     expect(onDone).not.toHaveBeenCalled()
   })

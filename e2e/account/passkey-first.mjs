@@ -37,6 +37,10 @@ async function device(size) {
     const target = new URL(route.request().url())
     return [web, api].includes(target.origin) || ['data:', 'blob:'].includes(target.protocol) ? route.continue() : route.abort()
   })
+  // The synthetic key must never reach the host clipboard.
+  await ctx.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true })
+  })
   const page = await ctx.newPage()
   page.setDefaultTimeout(18000)
   const cdp = await ctx.newCDPSession(page)
@@ -57,7 +61,10 @@ async function device(size) {
 async function enrol(page, previous) {
   await page.goto(web + (previous ? '/login' : '/registrierung'), { waitUntil: 'networkidle' })
   const hit = (s) => page.getByText(s, { exact: true }).first().click()
-  if (previous) await hit('Passkey verloren?')
+  if (previous) {
+    await page.getByTestId('login-more').click()
+    await hit('Passkey verloren?')
+  }
   const address = previous ? 'passkey-recovery-email' : 'registrierung-email'
   await page.locator('[data-testid="' + address + '"]').fill(email)
   await hit('E-Mail-Code anfordern')
@@ -67,8 +74,15 @@ async function enrol(page, previous) {
   await hit('Code bestätigen')
   const offline = await page.locator('[data-testid="passkey-offline-key"]').innerText()
   assert.equal(offline.length, 39)
+  await page.getByTestId('passkey-copy').click()
+  await page.getByText('Kopiert. Zwischenablage nach dem Speichern leeren.').waitFor()
+  const download = page.waitForEvent('download')
+  await page.getByTestId('passkey-download').click()
+  const file = await download
+  assert.equal(file.suggestedFilename(), 'SteuerEule-Recovery.txt')
+  await file.delete()
   const finished = page.waitForResponse((response) => response.url().endsWith('/passkey/verify-registration'))
-  await hit('Schlüssel gesichert – Passkey erstellen')
+  await hit('Gesichert – Passkey erstellen')
   assert.equal((await finished).status(), 200)
   await page.waitForLoadState('networkidle')
   return offline
@@ -88,6 +102,13 @@ try {
   await id('onboarding-weiter').click()
   await id('onboarding-speichern').click()
   await id('cockpit-interview').waitFor()
+  await id('cockpit-topics').click()
+  await id('cockpit-bescheid').waitFor()
+  await id('cockpit-topics').click()
+  await id('cockpit-start-receipts').click()
+  await id('belege-upload-card').waitFor()
+  await tab('Cockpit')
+  await id('cockpit-start-owl').waitFor()
   await tab('Profil')
   const logout = page.waitForResponse((r) => r.url().endsWith('/sign-out'))
   await id('profil-abmelden').click()
@@ -97,7 +118,12 @@ try {
   await page.getByText('Mit Passkey anmelden', { exact: true }).click()
   // Wait for the signed-in state before switching tabs on either device.
   await id('cockpit-interview').waitFor()
-  await tab('Eule')
+  await id('cockpit-start-owl').click()
+  await id('advisor-opening-start').waitFor()
+  assert.equal(await id('advisor-composer-switches').count(), 0)
+  await id('advisor-chips-more').click()
+  await id('advisor-composer-switches').waitFor()
+  await id('advisor-chips-more').click()
   await id('advisor-chat-input').fill('Ich war oft im Homeoffice')
   await id('advisor-chat-send').click()
   await page.getByText('Ich habe 60 Homeoffice-Tage als Entwurf vorbereitet.', { exact: false }).first().waitFor({ timeout: 18000 })
@@ -116,7 +142,7 @@ try {
   const password = 'Test!' + randomUUID()
   await alternative.goto(web + '/registrierung', { waitUntil: 'networkidle' })
   await alternative.locator('[data-testid="registrierung-email"]').fill(address)
-  await alternative.getByText('Mit Passwort und Authenticator-App fortfahren', { exact: true }).click()
+  await alternative.getByText('Passwort + Authenticator-App', { exact: true }).click()
   await alternative.locator('[data-testid="registrierung-passwort"]').fill(password)
   await alternative.locator('[data-testid="registrierung-submit"]').click()
   await alternative.locator('[data-testid="registrierung-success-login"]').waitFor()

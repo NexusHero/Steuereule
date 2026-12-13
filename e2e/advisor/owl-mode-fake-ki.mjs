@@ -315,7 +315,7 @@ async function main() {
       })
       await ask(away.page, 'Was fehlt noch?')
       await away.page.getByRole('tab', { name: 'Cockpit' }).click()
-      await away.page.locator('[data-testid="cockpit-bescheid"]').waitFor({ state: 'visible', timeout: 10_000 })
+      await away.page.locator('[data-testid="cockpit-bescheid"], [data-testid="cockpit-start-owl"]').first().waitFor({ state: 'visible', timeout: 10_000 })
       if ((await away.page.locator('[data-testid="tab-badge"]').count()) !== 0) fail('Row I: nothing waits before the answer arrived')
       release()
       const marked = away.page.getByRole('tab', { name: 'Eule, neue Antwort' })
@@ -333,7 +333,7 @@ async function main() {
       await until(async () => (await conversations()).every((c) => c.unread === false), 'Row I: opening the owl should store the answer as read')
       await away.page.getByRole('tab', { name: 'Cockpit' }).click()
       await away.page.reload({ waitUntil: 'networkidle' })
-      await away.page.locator('[data-testid="cockpit-bescheid"]').waitFor({ state: 'visible', timeout: 15_000 })
+      await away.page.locator('[data-testid="cockpit-bescheid"], [data-testid="cockpit-start-owl"]').first().waitFor({ state: 'visible', timeout: 15_000 })
       if ((await away.page.locator('[data-testid="tab-badge"]').count()) !== 0) fail('Row I: an answer that was read must not mark the owl again after a reload')
 
       // An answer in a conversation other than the open one is marked in the list, until that conversation is opened.

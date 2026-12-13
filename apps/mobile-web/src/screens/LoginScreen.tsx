@@ -1,3 +1,4 @@
+import { StrokeIcon } from '../icons/StrokeIcon'
 import { canEnrolPasskey, PasskeyEnrolment } from '../auth/PasskeyEnrolment'
 import { readPendingVerification } from '../auth/pendingVerification'
 import { SecurityNotices } from './shared/SecurityNotices'
@@ -77,6 +78,8 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
   const ok = mail.includes('@') && pass.length >= MIN_PASSWORD_LENGTH
 
   const canUsePasskey = Platform.OS === 'web' && typeof PublicKeyCredential !== 'undefined' && !isAssistantSignIn()
+  const [more, setMore] = useState(emailVerified || socialSignInFailed || startWithForgot)
+  const expanded = !canUsePasskey || more
   const [recovering, setRecovering] = useState(false)
   const [passkeyFailed, setPasskeyFailed] = useState(false)
 
@@ -212,45 +215,11 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
           {tr('login.passkey')}
         </Button>
       ) : null}
-      {canUsePasskey && canEnrolPasskey() ? (
-        <View style={[styles.linksRow, { marginBottom: t.space.s3 }]}>
-          <Pressable accessibilityRole="link" onPress={() => setRecovering(true)}>
-            <Text style={styles.link}>{tr('enrol.recover')}</Text>
-          </Pressable>
-        </View>
-      ) : null}
-      {passkeyFailed ? <Text style={styles.outageBody} accessibilityRole="alert">{tr('login.passkeyFailed')}</Text> : null}
-      <SocialSignInSection
-        disabled={stage.kind === 'submitting'}
-        onSignedIn={onDone}
-        onError={setError}
-        showUnknownFallback={anySurfaceUnreachable}
-      />
-
-      <Feld label={tr('login.emailLabel')}>
-        <Input type="email" value={mail} onChange={setMail} placeholder={tr('login.emailPlaceholder')} autoComplete="email" />
-      </Feld>
-      <Feld label={tr('login.passwordLabel')} error={passwordError}>
-        <Input type="password" value={pass} onChange={setPass} placeholder="••••••••" autoComplete="current-password" onSubmit={() => void login()} />
-      </Feld>
-      <Button {...(canUsePasskey ? { variant: 'ghost' as const } : {})} onPress={() => void login()} disabled={stage.kind === 'submitting'}>
-        {stage.kind === 'submitting' ? (
-          <View style={styles.submittingRow}>
-            <ActivityIndicator size="small" color={inkOnFunke(t)} />
-            <Text style={styles.submittingLabel}>{tr('login.submitting')}</Text>
-          </View>
-        ) : (
-          tr('login.submit')
-        )}
-      </Button>
-
-      <View style={styles.linksRow}>
-        <Pressable accessibilityRole="link" onPress={() => setStage({ kind: 'forgot' })} testID="login-passwort-vergessen">
-          <Text style={styles.link}>{tr('login.forgot')}</Text>
-        </Pressable>
-      </View>
-
-      {onRegister ? (
+      {onRegister && canUsePasskey ? (
+        <Button variant="ghost" style={{ marginTop: t.space.s3 }} onPress={onRegister} testID="login-register-link">
+          {tr('login.register')}
+        </Button>
+      ) : onRegister ? (
         <View style={styles.linksRow}>
           <Pressable accessibilityRole="link" onPress={onRegister} testID="login-register-link">
             <Text style={styles.link}>{tr('login.register')}</Text>
@@ -258,9 +227,61 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
         </View>
       ) : null}
 
+      {canUsePasskey ? (
+        <View style={styles.linksRow}>
+          <Pressable style={{ minHeight: 44, alignItems: 'center', flexDirection: 'row', gap: t.space.s2 }} accessibilityRole="button" aria-expanded={more} onPress={() => setMore(!more)} testID="login-more">
+            <Text style={styles.link}>{tr(more ? 'enrol.less' : 'enrol.other')}</Text>
+            <StrokeIcon name={more ? 'chevronUp' : 'chevronDown'} size={16} color={t.color.tinte} />
+          </Pressable>
+        </View>
+      ) : null}
+      {(expanded || passkeyFailed) && canUsePasskey && canEnrolPasskey() ? (
+        <View style={[styles.linksRow, { marginBottom: t.space.s3 }]}>
+          <Pressable accessibilityRole="link" onPress={() => setRecovering(true)}>
+            <Text style={styles.link}>{tr('enrol.recover')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {passkeyFailed ? <Text style={styles.outageBody} accessibilityRole="alert">{tr('login.passkeyFailed')}</Text> : null}
+      {expanded ? (
+        <>
+          <SocialSignInSection
+            disabled={stage.kind === 'submitting'}
+            onSignedIn={onDone}
+            onError={setError}
+            showUnknownFallback={anySurfaceUnreachable}
+          />
+
+          <Feld label={tr('login.emailLabel')}>
+            <Input type="email" value={mail} onChange={setMail} placeholder={tr('login.emailPlaceholder')} autoComplete="email" />
+          </Feld>
+          <Feld label={tr('login.passwordLabel')} error={passwordError}>
+            <Input type="password" value={pass} onChange={setPass} placeholder="••••••••" autoComplete="current-password" onSubmit={() => void login()} />
+          </Feld>
+          <Button {...(canUsePasskey ? { variant: 'ghost' as const } : {})} onPress={() => void login()} disabled={stage.kind === 'submitting'}>
+            {stage.kind === 'submitting' ? (
+              <View style={styles.submittingRow}>
+                <ActivityIndicator size="small" color={inkOnFunke(t)} />
+                <Text style={styles.submittingLabel}>{tr('login.submitting')}</Text>
+              </View>
+            ) : (
+              tr('login.submit')
+            )}
+          </Button>
+
+          <View style={styles.linksRow}>
+            <Pressable accessibilityRole="link" onPress={() => setStage({ kind: 'forgot' })} testID="login-passwort-vergessen">
+              <Text style={styles.link}>{tr('login.forgot')}</Text>
+            </Pressable>
+          </View>
+        </>
+      ) : null}
+
       {onGuest ? (
         <View style={{ alignItems: 'center', marginTop: t.space.s5 }}>
-          <Chip onPress={onGuest} testID="login-guest-link">{tr('login.guest')}</Chip>
+          <View style={{ alignSelf: 'center' }}>
+            <Chip onPress={onGuest} testID="login-guest-link">{tr('login.guest')}</Chip>
+          </View>
           <Text style={styles.guestNote}>{tr('login.guestNote')}</Text>
         </View>
       ) : null}

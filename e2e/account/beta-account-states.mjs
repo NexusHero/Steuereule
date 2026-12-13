@@ -42,7 +42,8 @@ import { request as playwrightRequest } from 'playwright-core'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429, authoredText } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { FLOW_COPY, skipSplash, submitLoginWithSecondFactor } from '../harness/flows.mjs'
+import { revealLogin } from '../harness/disclosures.mjs'
+import { skipSplash, submitLoginWithSecondFactor } from '../harness/flows.mjs'
 import { signInWithSecondFactor } from '../harness/second-factor.mjs'
 import { answerStepUpSecondFactor } from '../harness/step-up.mjs'
 import { whereEmail, verifyEmailSql } from '../harness/email-hash.mjs'
@@ -96,7 +97,7 @@ const COPY = {
   owlNotGranted: 'Nicht erlaubt',
   owlAllow: 'Erlauben',
   owlGrantedPrefix: 'Erlaubt seit',
-  privacyNotice: 'Was du hier schreibst, geht an ein Sprachmodell von',
+  privacyNotice: 'Dein Text geht an',
   stepUpHeading: 'Bestätige, dass du es bist',
   deviceApproved: 'Erledigt',
   passwordMismatch: 'Die beiden neuen Passwörter stimmen nicht überein.',
@@ -214,7 +215,7 @@ async function guestAndMailLinks(browser, { apiOrigin, webOrigin, sql }) {
     const email = `beta-states-guest-${Date.now()}@beispiel.de`
     await page.goto(`${webOrigin}/registrierung`, { waitUntil: 'networkidle' })
     await byId(page, 'registrierung-email').fill(email)
-    await page.getByText('Mit Passwort und Authenticator-App fortfahren', { exact: true }).click()
+    await page.getByText('Passwort + Authenticator-App', { exact: true }).click()
     await byId(page, 'registrierung-passwort').fill(PASSWORD)
     await waitForBucketHeadroom(AUTH_BUCKET, 'sign-up/email', TAG)
     await byId(page, 'registrierung-submit').click()
@@ -227,7 +228,7 @@ async function guestAndMailLinks(browser, { apiOrigin, webOrigin, sql }) {
     if (!card.includes(email)) fail(`Row A: the account wall must name the address the link went to, got „${card}“`)
     await byId(page, 'konto-wand-bestaetigt-anmelden').click()
     await page.waitForURL((u) => u.pathname === '/login', { timeout: 10_000 })
-    await page.getByPlaceholder(FLOW_COPY.loginEmailPlaceholder).waitFor({ state: 'visible', timeout: 10_000 })
+    await page.locator('[data-testid="login-more"], [data-testid="login-passwort-vergessen"]').first().waitFor({ state: 'visible', timeout: 10_000 })
     console.log(`[${TAG}] ✅ Row A — guest profile needs an account; beta notice and legal line; the wall leads a pending registration to the sign-in`)
 
     // Row B — a provider sign-in the user cancels at Google.
@@ -238,6 +239,7 @@ async function guestAndMailLinks(browser, { apiOrigin, webOrigin, sql }) {
       back.searchParams.set('error', 'access_denied')
       return route.fulfill({ status: 302, headers: { location: back.toString() } })
     })
+    await revealLogin(page)
     const googleButton = page.getByRole('button', { name: COPY.google })
     await googleButton.waitFor({ state: 'visible', timeout: 10_000 })
     await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/social', TAG)
@@ -580,7 +582,7 @@ async function signedInAccount(browser, { apiOrigin, webOrigin, sql }) {
     // Signing out from the profile ends the session.
     await page.goto(`${webOrigin}/app/profil`, { waitUntil: 'networkidle' })
     await byId(page, 'profil-abmelden').click()
-    await page.getByPlaceholder(FLOW_COPY.loginEmailPlaceholder).waitFor({ state: 'visible', timeout: 20_000 })
+    await page.locator('[data-testid="login-more"], [data-testid="login-passwort-vergessen"]').first().waitFor({ state: 'visible', timeout: 20_000 })
     const afterSignOut = await ctx.request.get(`${apiOrigin}/api/auth/get-session`, { headers: { origin: webOrigin } })
     if ((await afterSignOut.json().catch(() => null))?.session) fail('Row H: „Abmelden“ must end the session')
     console.log(`[${TAG}] ✅ Row H — password changed (mismatch refused); a session ended elsewhere opens the sign-in with its notice; „Abmelden“ ends it`)

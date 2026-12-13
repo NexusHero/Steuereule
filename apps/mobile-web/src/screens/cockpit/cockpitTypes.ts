@@ -23,6 +23,7 @@ export interface CockpitScreenProps {
   /** Opens the official Vordrucke on their own screen. */
   readonly onOpenOfficialForm?: (year: number) => void
   /** Opens the Belege tab: the cockpit says how many documents wait there. */
+  readonly onOpenOwl?: () => void
   readonly onOpenReceipts?: () => void
   readonly onOpenPrintout?: (year: number) => void
   readonly onOpenSubmission?: (year: number) => void
@@ -95,6 +96,7 @@ export interface CockpitEmptyProps {
   /** The Freibetrag of § 39a EStG the year before supports; null while it loads, for a guest, or when it failed. */
   readonly wageTaxAllowance: WageTaxAllowanceDto | null
   readonly progress: Progress | null
+  readonly onOpenOwl?: () => void
   readonly onOpenReceipts?: () => void
 }
 

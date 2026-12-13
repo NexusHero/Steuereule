@@ -1,3 +1,4 @@
+import { revealLogin } from '../harness/disclosures.mjs'
 // Input aids gate (#451 slices 2–4, AC 5–7, AC 10): autofill attributes in the real DOM, the
 // PLZ → Ort/Bundesland prefill (marked, changeable, a choice for several places), the dictation
 // hint (dismissed once, stays dismissed), and — for all of it — not a single request to a host
@@ -35,10 +36,11 @@ async function main() {
     // Row A — autofill on the sign-up and sign-in forms (AC 5).
     await page.goto(`${webOrigin}/registrierung`, { waitUntil: 'networkidle' })
     await expectAutocomplete(page, '[data-testid="registrierung-email"]', 'email', 'Registrierung E-Mail')
-    await page.getByText('Mit Passwort und Authenticator-App fortfahren', { exact: true }).click()
+    await page.getByText('Passwort + Authenticator-App', { exact: true }).click()
     await expectAutocomplete(page, '[data-testid="registrierung-passwort"]', 'new-password', 'Registrierung Passwort')
 
     await skipSplash(page, webOrigin)
+    await revealLogin(page)
     const loginEmail = page.getByPlaceholder(FLOW_COPY.loginEmailPlaceholder)
     const loginPassword = page.getByPlaceholder(FLOW_COPY.loginPasswordPlaceholder)
     if ((await loginEmail.getAttribute('autocomplete')) !== 'email') fail('Login E-Mail: expected autocomplete="email"')

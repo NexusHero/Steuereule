@@ -3,6 +3,9 @@ import { Platform, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Feld, Input, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../i18n/resources'
+import { StrokeIcon } from '../icons/StrokeIcon'
+import { copyToClipboard } from '../lib/copyToClipboard'
+import { triggerBrowserDownload } from '../lib/browserDownload'
 import { authErrorKey } from './authErrors'
 import { useAuthClient } from './AuthClientProvider'
 
@@ -30,10 +33,12 @@ export function PasskeyEnrolment({ email, setEmail, recovery = false, onBack, on
   const [permit, setPermit] = useState<Permit | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [saveNotice, setSaveNotice] = useState('')
   const [existing, setExisting] = useState(false)
   const text = { ...t.type.body, color: t.color.tinte }
 
   function restart() {
+    setSaveNotice('')
     setPermit(null)
     setRequestId('')
     setExisting(false)
@@ -86,6 +91,25 @@ export function PasskeyEnrolment({ email, setEmail, recovery = false, onBack, on
           <Text selectable style={{ ...text, backgroundColor: t.color.flaeche, padding: t.space.s3 }} testID="passkey-offline-key">
             {permit.recoveryKey}
           </Text>
+          <View style={{ flexDirection: 'row', gap: t.space.s2, flexWrap: 'wrap' }}>
+            <View style={{ flexGrow: 1 }}>
+              <Button variant="ghost" icon={<StrokeIcon name="copy" size={18} color={t.color.tinte} />} testID="passkey-copy" onPress={async () => {
+                const copied = await copyToClipboard(permit.recoveryKey)
+                setSaveNotice(tr(copied ? 'enrol.copiedKey' : 'enrol.savingFailed'))
+              }}>{tr('enrol.copyKey')}</Button>
+            </View>
+            <View style={{ flexGrow: 1 }}>
+              <Button variant="ghost" icon={<StrokeIcon name="download" size={18} color={t.color.tinte} />} testID="passkey-download" onPress={() => {
+                try {
+                  setSaveNotice('')
+                  triggerBrowserDownload(new Blob([permit.recoveryKey], { type: 'text/plain' }), 'SteuerEule-Recovery.txt')
+                } catch {
+                  setSaveNotice(tr('enrol.savingFailed'))
+                }
+              }}>{tr('enrol.downloadKey')}</Button>
+            </View>
+          </View>
+          {saveNotice ? <Text accessibilityLiveRegion="polite" style={text}>{saveNotice}</Text> : null}
           <Text style={{ ...t.type.small, color: t.color.tinte2 }}>{tr('enrol.keep')}</Text>
         </>
       ) : existing ? (
@@ -141,14 +165,14 @@ export function PasskeyEnrolment({ email, setEmail, recovery = false, onBack, on
           {tr(permit ? 'enrol.create' : requestId ? 'enrol.check' : 'enrol.send')}
         </Button>
       ) : null}
-      {requestId ? (
+      {requestId && (!permit || error) ? (
         <Button variant="ghost" onPress={restart} disabled={busy}>
           {tr('enrol.restart')}
         </Button>
       ) : null}
-      <Button variant="ghost" onPress={onBack} disabled={busy}>
+      {!requestId || recovery ? <Button variant="ghost" onPress={onBack} disabled={busy}>
         {tr(recovery ? 'registrierung.backToLogin' : 'enrol.password')}
-      </Button>
+      </Button> : null}
     </View>
   )
 }

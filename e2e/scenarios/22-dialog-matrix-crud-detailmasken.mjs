@@ -1,3 +1,4 @@
+import { revealTopics } from '../harness/disclosures.mjs'
 // Scenario 22: Deep Dialog Matrix — CRUD & Chip Permutations in Detail Screens
 // Tests ChildrenScreen multi-child CRUD & chip toggles, CapitalScreen owner toggles,
 // RentalScreen multi-object & AfA toggles, and AssessmentScreen (Bescheidvergleich) field/status/unclear interactions.
@@ -116,6 +117,7 @@ export async function runScenario22(browser, webOrigin) {
   console.log('[Scenario 22] Verified: the rental object and its rent are stored.')
 
   // --- 3. AssessmentScreen (Bescheidvergleich): Fields, Unlesbar Toggle & Date Frist ---
+  await revealTopics(page, page.getByTestId('cockpit-bescheid'))
   await page.locator('[data-testid="cockpit-bescheid"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="cockpit-bescheid"]').click()
 

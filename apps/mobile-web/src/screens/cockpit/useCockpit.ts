@@ -53,6 +53,7 @@ export function useCockpit(
     onOpenCapital = () => {},
     onOpenRental = () => {},
     onOpenKinder,
+    onOpenOwl,
     onOpenReceipts,
     onOpenPrintout,
     onOpenOfficialForm,
@@ -182,6 +183,7 @@ export function useCockpit(
 
   const shared: CockpitEmptyProps = {
     progress,
+    ...(onOpenOwl ? { onOpenOwl } : {}),
     ...(onOpenReceipts ? { onOpenReceipts } : {}),
     year,
     onYearChange: setYear,

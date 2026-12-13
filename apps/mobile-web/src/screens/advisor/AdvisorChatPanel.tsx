@@ -141,6 +141,7 @@ export function AdvisorChatPanel({
 
   const composer = (
     <AdvisorChatComposer
+      simpleStart={variant === 'page' && isEmpty && opening?.stage === 'empty' && quickChips.length > 0 && !chat.chipsExpanded}
       chat={chat}
       model={model}
       stream={stream}

@@ -117,6 +117,22 @@ describe('CockpitScreen', () => {
     expect(screen.queryByLabelText('Dein Cockpit wird geladen …')).toBeNull()
   })
 
+  it('guides a signed-in empty year and keeps individual topics available', async () => {
+    mockCockpit(null)
+    const owl = vi.fn()
+    const receipts = vi.fn()
+    renderWithQuery(<CockpitScreen taxYear={TAX_YEAR} onOpenOwl={owl} onOpenReceipts={receipts} />)
+    fireEvent.click(await screen.findByTestId('cockpit-start-owl'))
+    fireEvent.click(screen.getByTestId('cockpit-start-receipts'))
+    expect(owl).toHaveBeenCalledOnce()
+    expect(receipts).toHaveBeenCalledOnce()
+    expect(screen.queryByTestId('cockpit-bescheid')).toBeNull()
+    fireEvent.click(screen.getByTestId('cockpit-topics'))
+    expect(screen.getByTestId('cockpit-bescheid')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('cockpit-topics'))
+    expect(screen.queryByTestId('cockpit-bescheid')).toBeNull()
+  })
+
   it('renders the spanne from the API (never hard-coded)', async () => {
     mockCockpit(LOADED_SUMMARY)
     renderCockpit()
