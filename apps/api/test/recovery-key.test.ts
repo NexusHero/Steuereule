@@ -1,3 +1,5 @@
+import { oauthProvider } from '@better-auth/oauth-provider'
+import { jwt, testUtils } from 'better-auth/plugins'
 import { betterAuth } from 'better-auth'
 import { memoryAdapter } from 'better-auth/adapters/memory'
 import { expect, it, vi } from 'vitest'
@@ -7,7 +9,7 @@ import { stepUpPlugin } from '../src/auth/step-up.js'
 import { createResettableRateLimitStorage } from '../src/auth/rate-limit-storage.js'
 import { MockAuthenticator, cookieNamed, ORIGIN } from './support/passkey-device.js'
 
-async function account() {
+async function account(provider?: string) {
   const inbox: VerificationEmail[] = []
   const notify = vi.fn()
   const sender: EmailSender = {
@@ -18,8 +20,8 @@ async function account() {
   const limits = createResettableRateLimitStorage({ redisUrl: '' })
   const auth = betterAuth({
     baseURL: ORIGIN, secret: 'example-test-only-onboarding-secret-2026',
-    database: memoryAdapter({ user: [], account: [], session: [], verification: [], passkey: [] }),
-    plugins: [enrolmentPlugin(sender, ORIGIN, limits, 'lax'), passkeyPlugin(ORIGIN, sender), stepUpPlugin],
+    database: memoryAdapter({ user: [], account: [], session: [], verification: [], passkey: [], jwks: [], oauthAccessToken: [], oauthRefreshToken: [], oauthConsent: [] }),
+    plugins: [testUtils(), jwt(), oauthProvider({ loginPage: '/login', consentPage: '/consent' }), enrolmentPlugin(sender, ORIGIN, limits, 'lax'), passkeyPlugin(ORIGIN, sender), stepUpPlugin],
   })
   const device = new MockAuthenticator()
   const send = (path: string, body?: object, cookie = '') => auth.handler(new Request(ORIGIN + '/api/auth/' + path, {
@@ -32,14 +34,28 @@ async function account() {
     const { requestId } = await (await send('enrol/request', form)).json() as { requestId: string }
     return send('enrol/confirm', { ...form, recoveryKey, requestId, code: inbox.at(-1)?.enrolmentCode })
   }
-  const start = await confirm()
-  const { nonce, recoveryKey } = await start.json() as { nonce: string; recoveryKey: string }
-  const enrol = cookieNamed(start.headers.get('set-cookie'), 'steuereule.enrol')
-  const options = await send('passkey/generate-register-options?context=' + nonce, undefined, enrol)
-  const response = device.registrationResponse(await options.json() as { challenge: string })
-  const registration = await send('passkey/verify-registration', { response, createSession: true },
-    enrol + '; ' + cookieNamed(options.headers.get('set-cookie'), 'passkey'))
-  expect(registration.status).toBe(200)
+  let recoveryKey = ''
+  if (provider) {
+    const { test, internalAdapter } = await auth.$context
+    const user = await test.saveUser(test.createUser({ email, emailVerified: true }))
+    await internalAdapter.linkAccount({ providerId: provider, userId: user.id, accountId: provider + '-fixture', createdAt: new Date(), updatedAt: new Date() })
+    const { headers } = await test.login({ userId: user.id })
+    const signedIn = headers.get('cookie')!
+    const options = await send('passkey/generate-register-options', undefined, signedIn)
+    const response = device.registrationResponse(await options.json() as { challenge: string })
+    const result = await send('passkey/verify-registration', { response }, signedIn + '; ' + cookieNamed(options.headers.get('set-cookie'), 'passkey'))
+    expect(result.status).toBe(200)
+  } else {
+    const start = await confirm()
+    const { nonce, recoveryKey: saved } = await start.json() as { nonce: string; recoveryKey: string }
+    recoveryKey = saved
+    const enrol = cookieNamed(start.headers.get('set-cookie'), 'steuereule.enrol')
+    const options = await send('passkey/generate-register-options?context=' + nonce, undefined, enrol)
+    const response = device.registrationResponse(await options.json() as { challenge: string })
+    const registration = await send('passkey/verify-registration', { response, createSession: true },
+      enrol + '; ' + cookieNamed(options.headers.get('set-cookie'), 'passkey'))
+    expect(registration.status).toBe(200)
+  }
   const login = await send('passkey/generate-authenticate-options')
   const signed = await send('passkey/verify-authentication', {
     response: device.authenticationResponse(await login.json() as { challenge: string }),
@@ -48,7 +64,8 @@ async function account() {
   const cookie = cookieNamed(signed.headers.get('set-cookie'), 'session_token')
   const { user } = await (await send('get-session', undefined, cookie)).json() as { user: { id: string } }
   const change = (step: string, key?: string) => send('enrol/key/' + step, { userId: user.id, key }, cookie)
-  return { change, confirm, notify, recoveryKey }
+  const migrate = (step: string, values: object = {}) => send('enrol/key/' + step, { userId: user.id, migrate: true, ...values }, cookie)
+  return { change, confirm, notify, recoveryKey, migrate, inbox }
 }
 
 it('keeps the previous key until confirmation and issues only one replacement per generation', async () => {
@@ -79,4 +96,20 @@ it('requires a new device confirmation after five minutes', async () => {
     expect((await change('replace', key)).status).toBe(403)
     expect(notify).not.toHaveBeenCalled()
   } finally { vi.useRealTimers() }
+})
+
+it.each(['apple', 'google'])('keeps %s until the owner confirms the mailbox and saves a replacement method', async provider => {
+  const { change, migrate, inbox, confirm } = await account(provider)
+  const before = await change('status')
+  expect(await before.json()).toMatchObject({ providerRetired: false })
+  const proposal = await migrate('prepare')
+  expect(proposal.status).toBe(200)
+  const { key } = await proposal.json() as { key: string }
+  const code = inbox.at(-1)?.enrolmentCode
+  expect(code).toMatch(/^\d{8}$/)
+  expect((await migrate('replace', { key })).status).toBe(400)
+  expect(await (await change('status')).json()).toMatchObject({ providerRetired: false })
+  expect((await migrate('replace', { key, code })).status).toBe(200)
+  expect(await (await change('status')).json()).toMatchObject({ providerRetired: true, expiresAt: expect.any(String) })
+  expect((await confirm(key)).status).toBe(200)
 })

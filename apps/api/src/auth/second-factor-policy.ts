@@ -36,8 +36,8 @@ export interface SecondFactorStatus {
   /**
    * Whether the account must have one: it has a password. An account that signs in only through Google or
    * Apple has none, the two-factor plugin cannot enrol it (it asks for the password) and its sign-in does not
-   * use the plugin's challenge; the provider's own sign-in protects it. This is the one exemption, open
-   * for the stakeholder to confirm (ADR-0117, "Open decision").
+   * use the plugin's challenge. ADR-0117 retains provider access until a verified passkey and offline
+   * recovery are confirmed. Provider retirement is enforced at sign-in, separately from TOTP.
    */
   readonly required: boolean
 }

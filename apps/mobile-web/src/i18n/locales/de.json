@@ -560,6 +560,15 @@
       "confirm": "Deaktivieren"
     },
     "key": {
+      "warning": "Prüfe zuerst die Wiederherstellung bei deinem Anbieter. Nach dem Wechsel funktionieren Google und Apple für dieses Konto auch in der App nicht mehr. Nutze den Browser mit Passkey. Andere Geräte werden abgemeldet und Assistenten getrennt. Zur Wiederherstellung brauchst du dein Postfach und den neuen Schlüssel.",
+      "switch": "Wechsel vorbereiten",
+      "keep": "Speichere diesen Schlüssel offline und getrennt vom Passkey. Bis zur Bestätigung bleibt die bisherige Anmeldung aktiv.",
+      "mail": "Achtstelliger Bestätigungscode aus deiner E-Mail",
+      "activate": "Schlüssel gesichert und Anbieter-Anmeldung deaktivieren",
+      "retired": "Die Anmeldung mit Google oder Apple ist deaktiviert.",
+      "invalid": "Prüfe den Code. Ist er abgelaufen, starte den Wechsel erneut.",
+      "provider": "Prüfe die Zwei-Faktor-Anmeldung und die Wiederherstellung bei deinem Anbieter. Richte zusätzlich einen Passkey ein und teste ihn, bevor du das Gerät wechselst.",
+      "browser": "Sicherheit im Browser öffnen",
       "title": "Wiederherstellungsschlüssel",
       "second": "Richte einen zweiten Passkey auf einem unabhängigen Gerät oder einem FIDO2-Sicherheitsschlüssel ein.",
       "expiry": "Gültig bis {{date}}. Bewahre deinen Schlüssel getrennt vom Gerät auf.",

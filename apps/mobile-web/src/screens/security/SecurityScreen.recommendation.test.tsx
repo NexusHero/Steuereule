@@ -163,3 +163,44 @@ it('offers device confirmation when renewal requires a recent passkey sign-in', 
   fireEvent.click(screen.getByText('Schlüssel erneuern'))
   expect(await screen.findByTestId('recovery-confirm-passkey')).toBeTruthy()
 })
+
+it.each(['apple', 'google'])('shows the provider recovery route for %s accounts with a supplemental passkey', async providerId => {
+  server.use(
+    http.get('*/api/auth/get-session', () => HttpResponse.json(session(false))),
+    http.get('*/api/auth/list-accounts', () => HttpResponse.json([{ providerId }])),
+    http.get('*/api/auth/passkey/list-user-passkeys', () => HttpResponse.json([PASSKEY])),
+    http.post('*/api/auth/enrol/key/status', () => HttpResponse.json({ expiresAt: null, providerRetired: false })),
+  )
+  renderSecurity()
+  await screen.findByText('Laptop')
+  expect(await screen.findByText(/Wiederherstellung bei deinem Anbieter/)).toBeTruthy()
+  expect(screen.queryByTestId('zweifaktor-einrichten')).toBeNull()
+  expect(screen.queryByText('Wiederherstellungsschlüssel')).toBeNull()
+})
+
+it('explains provider retirement and activates passkey-only access after mailbox and backup confirmation', async () => {
+  const key = 'abcd-efab-cdef-abcd-efab-cdef-abcd-efab'
+  const changes: unknown[] = []
+  server.use(
+    http.get('*/api/auth/get-session', () => HttpResponse.json(session(false))),
+    http.get('*/api/auth/list-accounts', () => HttpResponse.json([{ providerId: 'apple' }])),
+    http.get('*/api/auth/passkey/list-user-passkeys', () => HttpResponse.json([PASSKEY])),
+    http.post('*/api/auth/enrol/key/status', () => HttpResponse.json({ expiresAt: null, providerRetired: false })),
+    http.post('*/api/auth/enrol/key/prepare', () => HttpResponse.json({ key })),
+    http.post('*/api/auth/enrol/key/replace', async ({ request }) => {
+      changes.push(await request.json())
+      return HttpResponse.json({ expiresAt: new Date(Date.now() + 365 * 86400000).toISOString(), providerRetired: true })
+    }),
+  )
+  renderSecurity()
+  fireEvent.click(await screen.findByText('Wechsel vorbereiten'))
+  await screen.findByText(key)
+  const activate = screen.getByText('Schlüssel gesichert und Anbieter-Anmeldung deaktivieren')
+  fireEvent.click(activate)
+  expect(changes).toHaveLength(0)
+  fireEvent.change(screen.getByPlaceholderText('00000000'), { target: { value: '01234567' } })
+  fireEvent.click(activate)
+  await screen.findByText('Die Anmeldung mit Google oder Apple ist deaktiviert.')
+  expect(changes).toEqual([{ userId: 'user-1', key, code: '01234567', migrate: true }])
+  expect(screen.getByText('Schlüssel erneuern')).toBeTruthy()
+})

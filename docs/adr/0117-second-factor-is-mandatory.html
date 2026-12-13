@@ -37,7 +37,7 @@
       </header>
       <article class="prose">
 <ul>
-<li><strong>Status:</strong> Accepted (the treatment of provider-only accounts is open, see below)</li>
+<li><strong>Status:</strong> Accepted</li>
 <li><strong>Date:</strong> 2026-12-02</li>
 <li><strong>Deciders:</strong> NexusHero (owner), Steuereule Engineering</li>
 <li><strong>Applies to:</strong> <code>apps/api/src/auth/second-factor-policy.ts</code>, <code>apps/api/src/auth/user-context.guard.ts</code>, <code>apps/api/src/account/account-second-factor.controller.ts</code>, <code>apps/mobile-web/src/screens/security/SecondFactorGate.tsx</code></li>
@@ -66,13 +66,9 @@ gated again at its next request.</li>
 <li><strong>Tests and e2e set the factor up the way a person does</strong> (enable with the password, confirm one code computed from the secret
 the server hands out) and answer its challenge on every later sign-in. No flag or header switches the rule off.</li>
 </ol>
-<h2 id="open-decision"><a class="anchor" href="#open-decision" aria-hidden="true" tabindex="-1">#</a>Open decision: accounts that sign in only through Google or Apple</h2>
-<p>The two-factor plugin enrols only an account with a password (<code>two-factor/enable</code> asks for it), and its challenge applies to
-password sign-in, not to the provider callback. A provider-only account therefore cannot meet the rule. It is exempt for now
-(<code>required: false</code> in the status; an account that also has a password is not exempt). The exemption rests on the provider&#39;s own
-sign-in protection and is a decision for the owner. Options: keep the exemption; require a password and TOTP from provider-only accounts
-(needs a set-password flow that does not exist); count a passkey as the second factor for them (REQ-007 records that the passkey plugin is
-a first factor).</p>
+<h2 id="open-decision"><a class="anchor" href="#open-decision" aria-hidden="true" tabindex="-1">#</a>Staged transition for Google and Apple accounts</h2>
+<p>Google and Apple accounts without passwords keep their existing sign-in until the owner opts in. The provider controls its assurance during this stage. Password accounts still require TOTP. On the web the owner first adds a passkey, then authenticates with it and verifies the mailbox. The owner saves an offline key before explicitly confirming the change. Cancelling leaves provider access in place.</p>
+<p>The server then records <code>providerRetired</code>, ends other sessions and assistant grants, and activates recovery in the same transaction. The provider association remains for identity continuity. A retired provider cannot issue a sign-in session. The last passkey must stay. The UI explains that the browser is required, including for users who previously used the native provider button. Deploy the additive User migration before the API. Do not roll back to a build unaware of the retirement flag after the first activation.</p>
 <h2 id="passkey-first"><a class="anchor" href="#passkey-first" aria-hidden="true" tabindex="-1">#</a>Web sign-in decision · 2026-12-13</h2>
 <p><strong>Accepted.</strong> Offer passkeys first and keep password plus an authenticator app as an explicit alternative. The order of the controls expresses a preference. It does not give every account both methods.</p>
 <ul>
@@ -89,7 +85,7 @@ a first factor).</p>
 <p>The relying party is the web hostname. Before rollout, check existing registrations on installations with distinct API and web hosts. Verify access via an alternate method before changing the relying party.</p>
 <p id="renewal"><strong>ADR-0117-R1 · Web renewal.</strong> Profile → Security shows the validity date, encourages an independent second passkey (including a FIDO2 security key) and offers renewal. A passkey sign-in verified within five minutes is required. The server binds the proposed replacement to this session and the current key. Cancelling leaves the previous key in place. A proposal expires within five minutes. Confirmation consumes the previous key and installs the new one in a single transaction. An email confirms the change. If the result is uncertain, keep both keys until the new validity date is confirmed.</p>
 <p>The account index stores the existing one-way identifier. Older accounts without an index supply the existing offline key once to renew. No old key is reconstructed. The hourly traffic-driven lifecycle sweep sends a reminder within the last 90 days of indexed validity. Failed delivery is retried. The browser also warns in Security. Deletion removes the reminder, index and indexed key.</p>
-<p>Release evidence still required: exercise cancellation, loss of a device and recovery with users, check the deployed relying party on each platform and obtain an independent authentication review. Social sign-in remains a separate provider assurance decision. Native users manage renewal in the web app. Never retire an existing sign-in method without establishing a usable alternative first.</p>
+<p>Release evidence still required: exercise cancellation, loss of a device and recovery with users, check the deployed relying party on each platform and obtain an independent authentication review. Users who have yet to switch still rely on provider assurance. Native users manage renewal in the web app. Never retire an existing sign-in method without establishing a usable alternative first.</p>
 <h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
 <ul>
 <li>Existing accounts without the factor meet the setup at their next visit; their data is not touched.</li>

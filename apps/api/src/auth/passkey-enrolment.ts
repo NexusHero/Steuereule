@@ -47,9 +47,10 @@ export function enrolmentPlugin(sender: EmailSender, web: string, limits: Resett
   }
   return {
     id: 'passkey-enrolment',
+    schema: { user: { fields: { providerRetired: { type: 'boolean', defaultValue: false, input: false, required: false } } } },
     hooks: { after: [recordPasskeyProof] },
     endpoints: {
-      ...recoveryEndpoints(sender, web),
+      ...recoveryEndpoints(sender, web, limit),
       enrolRequest: createAuthEndpoint('/enrol/request', { method: 'POST', body: requestBody }, async (ctx) => {
         if (await getSessionFromCtx(ctx)) throw invalid()
         const { email, recovery } = ctx.body

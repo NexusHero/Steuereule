@@ -560,6 +560,15 @@
       "confirm": "Disable"
     },
     "key": {
+      "warning": "Check recovery with your provider first. After switching, Google and Apple will no longer work for this account, including in the app. Use a passkey in your browser. Other devices will be signed out and assistants disconnected. Recovery requires your mailbox and the new key.",
+      "switch": "Prepare to switch",
+      "keep": "Save this key offline, separately from your passkey. Your current sign-in stays active until you confirm.",
+      "mail": "Eight-digit code from your email",
+      "activate": "I saved the key, disable provider sign-in",
+      "retired": "Google and Apple sign-in are disabled.",
+      "invalid": "Check the code. If it expired, restart the switch.",
+      "provider": "Check two-factor sign-in and recovery with your provider. Add and test a passkey before changing devices.",
+      "browser": "Open Security in browser",
       "title": "Recovery key",
       "second": "Add a second passkey on an independent device or a FIDO2 security key.",
       "expiry": "Valid until {{date}}. Keep your key separate from your device.",

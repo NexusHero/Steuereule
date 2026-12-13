@@ -1,7 +1,8 @@
+import { nativeSignInRedirect } from '../../lib/native/browserSignInRedirect'
 import { RecoveryKey } from './RecoveryKey'
 import { SecurityNotices } from '../shared/SecurityNotices'
 import { useEffect, useState } from 'react'
-import { ScrollView, View, Text, ActivityIndicator } from 'react-native'
+import { Linking, Platform, ScrollView, View, Text, ActivityIndicator } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, Input, Feld, Pill, useTheme, useBreakpoint } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
@@ -9,7 +10,7 @@ import { useAccountSession } from '../../auth/useAccountSession'
 import { useTwoFactor } from '../../auth/useTwoFactor'
 import { usePasskey, type PasskeyInfo } from '../../auth/usePasskey'
 import { isSecondFactorRequired, isStepUpRequired, useStepUp } from '../../auth/useStepUp'
-import { StepUpChoices, useHasPassword } from '../../auth/StepUpOptions'
+import { StepUpChoices, useAccountKind } from '../../auth/StepUpOptions'
 import { ChangePasswordSection } from './ChangePasswordSection'
 import { TotpEnrollment } from './TotpEnrollment'
 import { makeSecurityStyles } from './styles'
@@ -51,10 +52,12 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
   // Only TOTP protects the sign-in with e-mail and password; a passkey is an additional way in (better-auth: the
   // twoFactor and passkey plugins are independent). So the recommendation stays until TOTP is on, and offers a passkey
   // as well only when the account is known to have none.
-  const hasPassword = useHasPassword()
-  const keyOnly = hasPassword === false && !!passkeys?.length && !twoFactorEnabled
-  const recommendSecondFactor = !twoFactorEnabled && !keyOnly
-  const offerPasskey = passkeys !== null && passkeys.length === 0
+  const accountKind = useAccountKind()
+  const providerOnly = accountKind === 'provider'
+  const nativeWeb = Platform.OS === 'web' ? null : nativeSignInRedirect()
+  const keyOnly = accountKind === 'passkey' && !!passkeys?.length && !twoFactorEnabled
+  const recommendSecondFactor = !twoFactorEnabled && !keyOnly && !providerOnly
+  const offerPasskey = Platform.OS === 'web' && passkeys !== null && passkeys.length === 0
   const styles = makeSecurityStyles(t)
 
   useEffect(() => {
@@ -207,7 +210,9 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
             </Card>
           ) : null}
 
-          {keyOnly ? (
+          {providerOnly && !passkeys?.length ? (
+            <Card><Text style={styles.sectionBody}>{tr('sicherheit.key.provider')}</Text></Card>
+          ) : providerOnly ? null : keyOnly ? (
             <Card><Text style={styles.sectionBody}>{tr('enrol.protected')}</Text></Card>
           ) : (
             <Card style={recommendSecondFactor && stage.kind === 'idle' ? styles.card : undefined}>
@@ -310,8 +315,8 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
             ) : null}
 
             {passkeys?.length === 1 ? <Text style={styles.sectionBody}>{tr('sicherheit.key.second')}</Text> : null}
-            {keyOnly && sessionState.status === 'signed-in' ? (
-              <RecoveryKey key={sessionState.session.user.id} userId={sessionState.session.user.id} />
+            {(keyOnly || (providerOnly && !!passkeys?.length)) && sessionState.status === 'signed-in' ? (
+              <RecoveryKey provider={providerOnly} key={sessionState.session.user.id} userId={sessionState.session.user.id} />
             ) : null}
             {passkeys !== null && passkeys.length === 0 ? (
               <Text style={styles.sectionBody}>{tr('sicherheit.passkey.empty')}</Text>
@@ -321,7 +326,7 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
               ? passkeys.map((p) => (
                   <View key={p.id} style={styles.statusRow}>
                     <Text style={styles.sectionBody}>{p.name ?? tr('sicherheit.passkey.unnamed')}</Text>
-                    <Button variant="ghost" onPress={() => void submitRemovePasskey(p.id)} disabled={passkeyBusy || (keyOnly && passkeys.length === 1)}>
+                    <Button variant="ghost" onPress={() => void submitRemovePasskey(p.id)} disabled={passkeyBusy || ((keyOnly || providerOnly) && passkeys.length === 1)}>
                       {tr('sicherheit.passkey.remove')}
                     </Button>
                   </View>
@@ -361,9 +366,16 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
               </View>
             ) : null}
 
-            <Button onPress={() => void submitAddPasskey()} disabled={passkeyBusy}>
-              {passkeyBusy ? tr('sicherheit.busy') : tr('sicherheit.passkey.add')}
-            </Button>
+            {Platform.OS === 'web' ? (
+              <Button onPress={() => void submitAddPasskey()} disabled={passkeyBusy}>
+                {passkeyBusy ? tr('sicherheit.busy') : tr('sicherheit.passkey.add')}
+              </Button>
+            ) : nativeWeb ? (
+              <Button onPress={() => {
+                const url = new URL('/app/profil/sicherheit', nativeWeb)
+                void Linking.openURL(url.href).catch(() => setPasskeyError(tr('sicherheit.passkey.errGeneric')))
+              }}>{tr('sicherheit.key.browser')}</Button>
+            ) : null}
           </Card>
           <ChangePasswordSection />
         </>

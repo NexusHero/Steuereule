@@ -3,13 +3,14 @@ export interface VerificationEmail {
   subject: string
   url: string
   enrolmentCode?: string
+  migration?: boolean
   recovery?: boolean
   token: string
 }
 
 /** Account notices and recovery reminders link only to sign-in. They never carry credentials. */
 export interface ExistingAccountNotice {
-  kind?: 'key-expiry' | 'key-renewed' | 'passkeys-replaced'
+  kind?: 'provider-retired' | 'key-expiry' | 'key-renewed' | 'passkeys-replaced'
   to: string
   subject: string
   /** The web app's sign-in screen, where "forgot password" lives. */
