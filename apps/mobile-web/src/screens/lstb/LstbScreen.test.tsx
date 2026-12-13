@@ -293,7 +293,7 @@ describe('LstbScreen', () => {
   it('points at the single lines while the sum cannot be formed yet', async () => {
     renderLstb()
     await screen.findByTestId('lstb-sozialversicherung')
-    expect(screen.getByTestId('lstb-sozialversicherung-hinweis').textContent).toContain('unten einzeln eintragen')
+    expect(screen.getByTestId('lstb-sozialversicherung-hinweis').textContent).toContain('einzeln eintragen')
   })
 
   it('asks only the health part of Zeile 24 and shows the whole line with 24c added, so nobody sums it by hand', async () => {

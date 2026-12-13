@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, View, Text, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { Button, FLOW_CONTENT_MAX_WIDTH, NARROW_CONTENT_MAX_WIDTH, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
+import { Button, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
 import { bothSpousesEarnWages, formatEuro, type Answers } from '@steuereule/core'
 import {
   useInterviewControllerGetInterview,
@@ -208,16 +208,18 @@ function StepCount({ step, answers, facts }: { readonly step: StromStep; readonl
 function StepBar({ step, answers, facts, onPause }: { readonly step: StromStep; readonly answers: Answers; readonly facts: TileFacts | null; readonly onPause: () => void }) {
   const t = useTheme()
   const bp = useBreakpoint()
-  // Same centred column as the masks below it and as the other steps' header, not the page edges.
+  const column = bp === 's' ? t.layout.flow.narrow
+    : bp === 'l' && step.kind === 'maske' && step.id === 'lstb' ? t.layout.overview.wide : t.layout.flow.wide
   return (
     <View
       style={{
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        alignSelf: 'center',
+        alignSelf: column.alignSelf,
+        marginLeft: column.marginLeft,
         width: '100%',
-        maxWidth: bp === 's' ? NARROW_CONTENT_MAX_WIDTH : FLOW_CONTENT_MAX_WIDTH,
+        maxWidth: column.maxWidth,
         paddingHorizontal: t.space.s5,
         paddingTop: t.space.s2,
       }}

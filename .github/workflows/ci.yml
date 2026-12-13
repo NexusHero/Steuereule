@@ -504,7 +504,7 @@ jobs:
             -v "$PWD/.local/mail-tls/server:/tls:ro" \
             -e MP_SMTP_TLS_CERT=/tls/server.pem -e MP_SMTP_TLS_KEY=/tls/server-key.pem \
             -e MP_SMTP_REQUIRE_TLS=true axllent/mailpit:v1.27
-          curl --fail --silent --retry 20 --retry-connrefused http://127.0.0.1:38680/api/v1/messages >/dev/null
+          curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:38680/api/v1/messages >/dev/null
           {
             echo "EMAIL_DELIVERY=smtp"
             echo "SMTP_URL=smtps://127.0.0.1:38679"

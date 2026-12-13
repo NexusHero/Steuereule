@@ -117,6 +117,23 @@ describe('CockpitScreen', () => {
     expect(screen.queryByLabelText('Dein Cockpit wird geladen …')).toBeNull()
   })
 
+  it.each([375, 768, 1280])('keeps all entry paths available in an empty year at %i pixels', async (width) => {
+    Object.defineProperty(document.documentElement, 'clientWidth', { value: width, configurable: true })
+    window.dispatchEvent(new Event('resize'))
+    try {
+      mockCockpit(null)
+      const manual = vi.fn()
+      renderWithQuery(<CockpitScreen taxYear={TAX_YEAR} onOpenOwl={vi.fn()} onOpenReceipts={vi.fn()} onOpenInterview={manual} />)
+      expect(await screen.findByTestId('cockpit-start-owl')).toBeTruthy()
+      expect(screen.getByTestId('cockpit-start-receipts')).toBeTruthy()
+      fireEvent.click(screen.getByTestId('cockpit-interview'))
+      expect(manual).toHaveBeenCalledOnce()
+    } finally {
+      Reflect.deleteProperty(document.documentElement, 'clientWidth')
+      window.dispatchEvent(new Event('resize'))
+    }
+  })
+
   it('guides a signed-in empty year and keeps individual topics available', async () => {
     mockCockpit(null)
     const owl = vi.fn()

@@ -216,6 +216,8 @@ function Kpis({ data, metric, person, onPick }: { readonly data: YearHistoryResp
   const t = useTheme()
   const s = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
+  const [rowWidth, setRowWidth] = useState(0)
+  const twoColumns = rowWidth >= 360 + t.space.s3 && rowWidth < 4 * 200 + 3 * t.space.s3
   const entry = kpiYear(data.years, person)
   if (entry === null) return null
   // „Wir beide“ only means something when there is a second person; a single filer sees no person suffix.
@@ -228,13 +230,13 @@ function Kpis({ data, metric, person, onPick }: { readonly data: YearHistoryResp
     { m: 'steuerquote', who: 'beide', figure: entry.steuerquote.effective, value: figureText(entry.steuerquote.effective, 'percent', open), series: data.years.map((y) => y.steuerquote.effective) },
   ]
   return (
-    <View style={s.kpis}>
+    <View style={s.kpis} onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}>
       {tiles.map((tile) => {
         const active = tile.m === metric
         const points = sparkPoints(tile.series.map((f) => bounds(f)))
         const delta = tile.figure?.delta
         return (
-          <Pressable key={tile.m} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => onPick(tile.m)} style={[s.kpi, active ? s.kpiActive : null]} testID={`verlauf-kpi-${tile.m}`}>
+          <Pressable key={tile.m} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => onPick(tile.m)} style={[s.kpi, twoColumns ? { flexBasis: '46%' } : null, active ? s.kpiActive : null]} testID={`verlauf-kpi-${tile.m}`}>
             <Text style={s.muted}>{twoPeople
                 ? tr('verlauf.kpi.label', { kennzahl: tr(`verlauf.kennzahl.${tile.m}.label`), jahr: entry.year, person: tr(`verlauf.person.${tile.who}`) })
                 : tr('verlauf.kpi.labelEinzeln', { kennzahl: tr(`verlauf.kennzahl.${tile.m}.label`), jahr: entry.year })}</Text>

@@ -1796,8 +1796,8 @@
       "bruttoarbeitslohn": "Bruttoarbeitslohn (Zeile 3)",
       "lohnsteuer": "Einbehaltene Lohnsteuer (Zeile 4)",
       "sozialversicherung": "SV-Arbeitnehmeranteil (Summe der Zeilen 23, 25, 26 und 27)",
-      "sozialversicherungHinweis": "Alternativ unten einzeln eintragen. Wir addieren automatisch.",
-      "sozialversicherungBerechnet": "{{betrag}} aus den Einzelbeträgen unten"
+      "sozialversicherungHinweis": "Alternativ einzeln eintragen. Wir addieren automatisch.",
+      "sozialversicherungBerechnet": "{{betrag}} aus den Einzelbeträgen"
     },
     "kirchensteuer": {
       "heading": "Kirchensteuer",
@@ -2813,9 +2813,9 @@
       "erledigt": "Erledigt"
     },
     "eingang": {
-      "belege_one": "{{count}} Beleg wartet auf dich",
-      "belege_other": "{{count}} Belege warten auf dich",
-      "belegeHinweis": "Ordne sie einem Steuerjahr zu, dann zählen sie."
+      "belege_one": "{{count}} Beleg ohne festes Steuerjahr",
+      "belege_other": "{{count}} Belege ohne festes Steuerjahr",
+      "belegeHinweis": "Belege ansehen"
     },
     "freibetrag": {
       "titel": "Lohnsteuer-Freibetrag für {{jahr}}",
@@ -2926,7 +2926,7 @@
     "upload": {
       "cta": "PDF oder Foto hochladen",
       "uploading": "Wird verschlüsselt hochgeladen …",
-      "success": "Beleg gespeichert. Er wird jetzt gelesen.",
+      "success": "Beleg gespeichert.",
       "errorUnsupported": "Bitte wähle eine PDF-, JPEG-, PNG- oder WebP-Datei aus.",
       "errorFailed": "Der Upload hat nicht geklappt. Prüf die Verbindung und versuch es noch einmal.",
       "limit": "PDF, JPG, PNG oder WebP, höchstens {{receiptFileSize}} je Datei."

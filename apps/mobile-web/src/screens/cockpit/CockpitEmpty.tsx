@@ -16,6 +16,7 @@ export function CockpitEmpty(props: CockpitEmptyProps) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
+  const choice = bp === 's' ? undefined : { flexGrow: 1, flexBasis: 200 }
   const [topics, setTopics] = useState(false)
   const guided = props.isSignedIn && props.onOpenOwl && !next && tileFacts === null && !props.assessed && !props.filedViaElster
   return (
@@ -32,13 +33,19 @@ export function CockpitEmpty(props: CockpitEmptyProps) {
         {props.masterData ? <MasterDataBadge masterData={props.masterData} /> : null}
         <ProgressLine progress={progress} />
         {guided && props.onOpenOwl ? (
-          <>
-            <Button onPress={props.onOpenOwl} style={styles.cta} testID="cockpit-start-owl">{tr('enrol.owl')}</Button>
-            {props.onOpenReceipts ? (
-              <Button variant="ghost" style={styles.cta} onPress={props.onOpenReceipts} testID="cockpit-start-receipts">{tr('enrol.receipts')}</Button>
-            ) : null}
-            <Button variant="ghost" style={styles.cta} onPress={onOpenInterview} testID="cockpit-interview">{tr('enrol.manual')}</Button>
-          </>
+          <View style={{ width: '100%', maxWidth: 560, gap: t.space.s3, marginTop: t.space.s4 }}>
+            <Button onPress={props.onOpenOwl} testID="cockpit-start-owl">{tr('enrol.owl')}</Button>
+            <View style={{ flexDirection: bp === 's' ? 'column' : 'row', flexWrap: 'wrap', gap: t.space.s3 }}>
+              {props.onOpenReceipts ? (
+                <View style={choice}>
+                  <Button variant="ghost" onPress={props.onOpenReceipts} testID="cockpit-start-receipts">{tr('enrol.receipts')}</Button>
+                </View>
+              ) : null}
+              <View style={choice}>
+                <Button variant="ghost" onPress={onOpenInterview} testID="cockpit-interview">{tr('enrol.manual')}</Button>
+              </View>
+            </View>
+          </View>
         ) : next ? (
           <Button onPress={next.onPress} style={styles.cta} testID="cockpit-weiter">
             {next.label}
@@ -56,7 +63,7 @@ export function CockpitEmpty(props: CockpitEmptyProps) {
         <CockpitNoticeStack {...props} />
         <CockpitWorkArea {...props} />
         {guided ? (
-          <Button variant="leise" style={styles.cta} onPress={() => setTopics(!topics)} testID="cockpit-topics">
+          <Button variant="leise" style={[styles.cta, { maxWidth: 560 }]} onPress={() => setTopics(!topics)} testID="cockpit-topics">
             {tr(topics ? 'enrol.less' : 'enrol.topics')}
           </Button>
         ) : null}

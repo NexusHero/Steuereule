@@ -242,7 +242,7 @@ describe('BelegeScreen', () => {
     const pdfFile = new File(['%PDF-1.4\ntest'], 'lohnausweis-2026.pdf', { type: 'application/pdf' })
     fireEvent.change(screen.getByTestId('belege-file-input'), { target: { files: [pdfFile] } })
 
-    expect(await screen.findByText('Beleg gespeichert. Er wird jetzt gelesen.')).toBeTruthy()
+    expect(await screen.findByText('Beleg gespeichert.')).toBeTruthy()
     expect(await screen.findByText('lohnausweis-2026.pdf')).toBeTruthy()
     expect(await screen.findByText('Beleg ansehen')).toBeTruthy()
 
@@ -777,6 +777,7 @@ describe('BelegeScreen', () => {
       expect((await screen.findByTestId('receipt-folder-b-2024')).textContent).toMatch(/^2024 \//)
       expect(screen.getByText('16.07.2025')).toBeTruthy()
       expect(screen.queryByText('2025-07-16')).toBeNull()
+      expect(screen.getByTestId('receipt-folder-b-waage').textContent).not.toMatch(/^\d{4} \//)
       // Only the Beleg with a value still waits for a year; the scale says nothing about years.
       expect(screen.getAllByText('Unzugeordnet')).toHaveLength(1)
     })

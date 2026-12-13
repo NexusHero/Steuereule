@@ -81,51 +81,56 @@ export function LstbScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear
   }
 
   return (
-    <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
+    <ScrollView contentContainerStyle={bp === 's' ? styles.screen : bp === 'l' ? t.layout.overview.wide : styles.wideScreen} testID="screen-container">
       <View style={styles.headerRow}>
         {onBack ? <BackButton accessibilityLabel={tr('lstb.back')} onPress={() => finish(onBack)} /> : <BackButtonSpacer />}
       </View>
       <Text style={styles.heading}>{partnerName === undefined ? tr('lstb.heading') : tr('lstb.headingPartner', { name: partnerName })}</Text>
       <Text style={styles.help}>{tr('lstb.help')}</Text>
 
-      <LstbScanPanel scan={scan} taxYear={taxYear} onSwitchTaxYear={onSwitchTaxYear} />
+      <View style={bp === 'l' ? { flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.s5 } : undefined}>
+        <View style={bp === 'l' ? { flexGrow: 1, flexBasis: 370 } : undefined}>
+          <LstbScanPanel scan={scan} taxYear={taxYear} onSwitchTaxYear={onSwitchTaxYear} />
 
-      {FIELDS.map((field) => {
-        const draft = stagedScan?.fields[field.id] ?? null
-        if (field.id === 'sozialversicherung' && draft === null && summedSocialSecurity !== null) {
-          return (
-            <Feld key={field.id} label={tr(field.labelKey)}>
-              <Text style={styles.help} testID="lstb-sozialversicherung-berechnet">
-                {tr('lstb.felder.sozialversicherungBerechnet', { betrag: formatEuro(summedSocialSecurity) })}
-              </Text>
-            </Feld>
-          )
-        }
-        return (
-          <LstbFieldEditor
-            key={field.id}
-            fieldId={field.id}
-            label={tr(field.labelKey)}
-            state={response[field.id]}
-            stagedDraft={draft}
-            stagedReceiptName={stagedScan?.fileName ?? null}
-            testID={`lstb-${field.id}`}
-            onStagedChange={(nextText) => scan.updateFieldText(field.id, nextText)}
-            onStagedConfirm={() => scan.confirmField(field.id)}
-            onRecorded={(value) => send(field.id, { kind: 'erfasst', value })}
-            onUnclear={() => send(field.id, { kind: 'unklar' })}
-            {...(field.id === 'sozialversicherung' && draft === null ? { hint: tr('lstb.felder.sozialversicherungHinweis') } : {})}
-          />
-        )
-      })}
+          {FIELDS.map((field) => {
+            const draft = stagedScan?.fields[field.id] ?? null
+            if (field.id === 'sozialversicherung' && draft === null && summedSocialSecurity !== null) {
+              return (
+                <Feld key={field.id} label={tr(field.labelKey)}>
+                  <Text style={styles.help} testID="lstb-sozialversicherung-berechnet">
+                    {tr('lstb.felder.sozialversicherungBerechnet', { betrag: formatEuro(summedSocialSecurity) })}
+                  </Text>
+                </Feld>
+              )
+            }
+            return (
+              <LstbFieldEditor
+                key={field.id}
+                fieldId={field.id}
+                label={tr(field.labelKey)}
+                state={response[field.id]}
+                stagedDraft={draft}
+                stagedReceiptName={stagedScan?.fileName ?? null}
+                testID={`lstb-${field.id}`}
+                onStagedChange={(nextText) => scan.updateFieldText(field.id, nextText)}
+                onStagedConfirm={() => scan.confirmField(field.id)}
+                onRecorded={(value) => send(field.id, { kind: 'erfasst', value })}
+                onUnclear={() => send(field.id, { kind: 'unklar' })}
+                {...(field.id === 'sozialversicherung' && draft === null ? { hint: tr('lstb.felder.sozialversicherungHinweis') } : {})}
+              />
+            )
+          })}
 
-      <StateNotice response={response} />
+          <StateNotice response={response} />
 
-      <EmployerLine taxYear={taxYear} params={params} track={(p) => trackField('arbeitgeber', p)} />
-
-      <ChurchTaxLines taxYear={taxYear} params={params} track={(p) => trackField('kirchensteuer', p)} />
-      <SubsidyLine taxYear={taxYear} params={params} track={(p) => trackField('zuschuesse', p)} />
-      <SocialInsuranceLines taxYear={taxYear} params={params} track={(p) => trackField('zeilen', p)} />
+          <EmployerLine taxYear={taxYear} params={params} track={(p) => trackField('arbeitgeber', p)} />
+        </View>
+        <View style={bp === 'l' ? { flexGrow: 1, flexBasis: 370 } : undefined}>
+          <ChurchTaxLines taxYear={taxYear} params={params} track={(p) => trackField('kirchensteuer', p)} />
+          <SubsidyLine taxYear={taxYear} params={params} track={(p) => trackField('zuschuesse', p)} />
+          <SocialInsuranceLines taxYear={taxYear} params={params} track={(p) => trackField('zeilen', p)} />
+        </View>
+      </View>
 
       <OfficialFormLink screen="lstb" taxYear={taxYear} />
 

@@ -1796,8 +1796,8 @@
       "bruttoarbeitslohn": "Gross pay (line 3)",
       "lohnsteuer": "Withheld income tax (line 4)",
       "sozialversicherung": "Employee social-insurance share (sum of lines 23, 25, 26 and 27)",
-      "sozialversicherungHinweis": "Or enter individual lines below for an automatic total.",
-      "sozialversicherungBerechnet": "{{betrag}} from individual entries below"
+      "sozialversicherungHinweis": "Or enter individual lines for an automatic total.",
+      "sozialversicherungBerechnet": "{{betrag}} from individual entries"
     },
     "kirchensteuer": {
       "heading": "Church tax",
@@ -2813,9 +2813,9 @@
       "erledigt": "Done"
     },
     "eingang": {
-      "belege_one": "{{count}} document is waiting for you",
-      "belege_other": "{{count}} documents are waiting for you",
-      "belegeHinweis": "Assign them to a tax year so they count."
+      "belege_one": "{{count}} document without a confirmed tax year",
+      "belege_other": "{{count}} documents without a confirmed tax year",
+      "belegeHinweis": "View documents"
     },
     "freibetrag": {
       "titel": "Wage tax allowance for {{jahr}}",
@@ -2926,7 +2926,7 @@
     "upload": {
       "cta": "Upload PDF or photo",
       "uploading": "Encrypting and uploading …",
-      "success": "Document saved. It is being read now.",
+      "success": "Document saved.",
       "errorUnsupported": "Please select a PDF, JPEG, PNG, or WebP file.",
       "errorFailed": "Upload didn't work. Check your connection and try again.",
       "limit": "PDF, JPG, PNG or WebP, at most {{receiptFileSize}} per file."

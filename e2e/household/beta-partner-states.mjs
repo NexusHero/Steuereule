@@ -63,7 +63,7 @@ const COPY = {
   linkedSince: (year) => `Ihr seid seit ${year} verknüpft.`,
   consentQuestion: (year) => `Dein Partner möchte ${year} mit dir zusammen abgeben. Erst wenn du zustimmst, sieht er deine Angaben für ${year} (Steuer-ID, Geburtsdatum, Religion, Beruf).`,
   consentAgree: (year) => `${year} zusammen abgeben – zustimmen`,
-  consentWaiting: (year) => `Dein Partner hat ${year} noch nicht zugestimmt. Bis dahin siehst du keine seiner Angaben für ${year}.`,
+  consentWaiting: (year) => `Dein Partner muss der Datenfreigabe für ${year} noch zustimmen.`,
   consentGiven: (year) => `Du hast zugestimmt, ${year} zusammen abzugeben. Dein Partner sieht deine Angaben für ${year}.`,
   consentWithdraw: (year) => `Zustimmung für ${year} zurücknehmen`,
   personAPrints: 'Euren Ausdruck druckt die Person, die eingeladen hat',

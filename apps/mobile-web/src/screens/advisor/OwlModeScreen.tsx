@@ -243,7 +243,7 @@ export function OwlModeScreenView({
         connection={connection && bridge?.reconnecting ? { kind: 'restoring' } : connection}
         onOpenConnection={connection ? () => setConnectionOpen(true) : undefined}
         onOpenSessionSummary={() => setSessionSummaryOpen(true)}
-        compact={bp === 's'}
+        compact={bp === 's' || (bodyWidth ?? windowWidth) < 900}
       />
 
       <View style={styles.body} onLayout={(e) => setBodyWidth(e.nativeEvent.layout.width)}>
