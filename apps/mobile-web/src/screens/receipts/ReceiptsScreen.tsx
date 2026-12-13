@@ -32,7 +32,8 @@ export function ReceiptsScreen() {
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
   const queryClient = useQueryClient()
-  const { assign, busy, failure } = useReceiptAssignments()
+  const assignments = useReceiptAssignments()
+  const { assign, busy, failure } = assignments
   const deleteReceipt = useReceiptControllerDelete()
   const openYear = useOptionalShellTaxYear() ?? defaultTaxYear()
   // Every Beleg is read after its upload (ADR-0097 §4): the reader keeps each one's progress and question.
@@ -59,15 +60,7 @@ export function ReceiptsScreen() {
   // „Offen“ is what is not fully processed yet (ADR-0097 §1), no longer what has no year.
   const open = counts.open
 
-  // Proposals that only wait for a yes: one tap takes them all (a conflict stays the user's own decision).
-  const proposals = counts.proposals
-
   const failedIds = new Set(failure?.failed.map(item => item.id))
-  // Retry only transient failures of still-current suggestions. A different year or
-  // dismissed suggestion needs a fresh manual choice on the card.
-  const retry = matchingProposals(proposals, failure?.retryable)
-  const blocked = busy || query.isPlaceholderData || query.isFetching || query.isError
-
   async function handleDelete(receipt: ReceiptResponseDto, takeBackValues: boolean) {
     const id = receipt.id
     setDeleteErrorId(null)
@@ -113,37 +106,11 @@ export function ReceiptsScreen() {
         </Text>
       ) : null}
       <UploadCard reader={reader} />
-      {busy ? <Text accessibilityLiveRegion="polite">{tr('belege.sammel.busy')}</Text> : null}
-      <SaveFailedNotice visible={failure !== null} error={failure?.error} />
-      {failure && (failure.total > 1 || retry.length > 0) ? (
-        <View style={styles.bulkRow}>
-          <Text accessibilityLiveRegion="polite" style={styles.bulkText}>
-            {tr('belege.sammel.result', { done: failure.total - failure.failed.length, total: failure.total })}
-          </Text>
-          {retry.length > 0 && (
-            <Button disabled={blocked} onPress={() => void assign(retry)} style={styles.compactButton}>
-              {tr('belege.sammel.retry', { count: retry.length })}
-            </Button>
-          )}
-        </View>
-      ) : null}
+      <AssignmentActions state={assignments} proposals={counts.proposals} refreshing={query.isFetching} placeholder={query.isPlaceholderData} />
       {deleteResult !== null ? (
         <Text style={styles.deleteResultText} accessibilityLiveRegion="polite" testID="belege-delete-ergebnis">
           {deleteResult}
         </Text>
-      ) : null}
-      {proposals.length > 1 && !failure && !query.isPlaceholderData ? (
-        <View style={styles.bulkRow} testID="belege-sammel-zuordnung">
-          <Text style={styles.bulkText}>{tr('belege.sammel.text', { count: proposals.length })}</Text>
-          <Button
-            onPress={() => void assign(proposals)}
-            disabled={blocked}
-            style={styles.compactButton}
-            testID="belege-alle-zuordnen"
-          >
-            {tr('belege.sammel.cta', { count: proposals.length })}
-          </Button>
-        </View>
       ) : null}
       <FolderFilter counts={counts} activeFolder={activeFolder} setActiveFolder={setActiveFolder} />
       <ReceiptFileModal
@@ -355,4 +322,50 @@ function matchingProposals(proposals: readonly Assignment[], failed?: readonly A
   if (!failed) return []
   const years = new Map(failed.filter(item => !item.proposalDismissed).map(item => [item.id, item.taxYear]))
   return proposals.filter(({ id, taxYear }) => years.get(id) === taxYear)
+}
+
+function AssignmentActions({ state, proposals, refreshing, placeholder }: {
+  state: ReturnType<typeof useReceiptAssignments>
+  proposals: readonly Assignment[]
+  refreshing: boolean
+  placeholder: boolean
+}) {
+  const styles = makeStyles(useTheme())
+  const { t: tr } = useTranslation(APP_NS)
+  const { assign, busy, failure } = state
+  // Only transient failures of still-current suggestions can be retried.
+  // Choosing a different year or dismissing a suggestion stays a manual decision.
+  const retry = matchingProposals(proposals, failure?.retryable)
+  const blocked = busy || placeholder || refreshing
+  return (
+    <>
+      {busy ? <Text accessibilityLiveRegion="polite">{tr('belege.sammel.busy')}</Text> : null}
+      <SaveFailedNotice visible={failure !== null} error={failure?.error} />
+      {failure && (failure.total > 1 || retry.length > 0) ? (
+        <View style={styles.bulkRow}>
+          <Text accessibilityLiveRegion="polite" style={styles.bulkText}>
+            {tr('belege.sammel.result', { done: failure.total - failure.failed.length, total: failure.total })}
+          </Text>
+          {retry.length > 0 && (
+            <Button disabled={blocked} onPress={() => void assign(retry)} style={styles.compactButton}>
+              {tr('belege.sammel.retry', { count: retry.length })}
+            </Button>
+          )}
+        </View>
+      ) : null}
+      {proposals.length > 1 && !failure && !placeholder ? (
+        <View style={styles.bulkRow} testID="belege-sammel-zuordnung">
+          <Text style={styles.bulkText}>{tr('belege.sammel.text', { count: proposals.length })}</Text>
+          <Button
+            onPress={() => void assign(proposals)}
+            disabled={blocked}
+            style={styles.compactButton}
+            testID="belege-alle-zuordnen"
+          >
+            {tr('belege.sammel.cta', { count: proposals.length })}
+          </Button>
+        </View>
+      ) : null}
+    </>
+  )
 }

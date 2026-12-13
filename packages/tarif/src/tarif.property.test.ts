@@ -5,7 +5,7 @@
 // A fixed seed keeps a CI run reproducible; a failure prints the shrunk counterexample.
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { incomeTax, churchTaxAmount, soliExemptionLimits, solidaritySurcharge, solidaritySurchargeInCents, splittingTariff } from './tarif'
+import { capitalFlatTax, progressionClause, incomeTax, churchTaxAmount, soliExemptionLimits, solidaritySurcharge, solidaritySurchargeInCents, splittingTariff } from './tarif'
 import { TAX_YEARS, type IncomeTaxYear } from './tax-years'
 
 const YEARS = Object.keys(TAX_YEARS).map(Number) as IncomeTaxYear[]
@@ -230,4 +230,19 @@ it.each(YEARS)('splitting follows the combined cents at every zone boundary in %
       }
     }
   }
+})
+
+it('preserves the tariff result when the rate base stays unchanged', () => {
+  // The caller-supplied rate function may retain fractions until the final calculation.
+  expect(progressionClause(() => 101.5, 40000, 0)).toBe(101.5)
+})
+
+it('does not ask the supplied tariff for a rate on a non-positive base', () => {
+  const unexpected = () => { throw new Error('Tariff must not be evaluated') }
+  expect(progressionClause(unexpected, 0, 1000)).toBe(0)
+  expect(progressionClause(unexpected, 1000, -1000)).toBe(0)
+})
+
+it.each(YEARS)('normalises negative zero to an unsigned zero tax in %i', y => {
+  expect(capitalFlatTax(-0, y)).toBe(0)
 })

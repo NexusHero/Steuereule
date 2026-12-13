@@ -275,6 +275,15 @@ describe('POST/GET /v1/belege — real Postgres (ADR-007/008)', () => {
 
   // Review of ADR-0108: the row cap used to count first and create afterwards, so requests in parallel all
   // read a count below the cap and all created their row. Counting and creating are now one step per account.
+  it('cascades the inbox revision when a bulk delete also removes its anchor', async () => {
+    const userId = 'bulk-inbox-delete'
+    const db = fixtureClient(app.get<EncryptedPrismaClient>(ENCRYPTED_PRISMA))
+    for (const fileName of ['a.pdf', 'b.pdf', 'c.pdf']) await db.receipt.create({ data: { userId, fileName } })
+    expect(await prisma.receiptInboxRevision.count({ where: { userId } })).toBe(1)
+    await prisma.receipt.deleteMany({ where: { userId } })
+    expect(await prisma.receiptInboxRevision.count({ where: { userId } })).toBe(0)
+  })
+
   it('refreshes a draft created between pages on both warmed API instances', async () => {
     const user = 'page-version-fixture'
     const makeWorker = () => asDatabaseUser(user, new ReceiptService(
@@ -292,6 +301,14 @@ describe('POST/GET /v1/belege — real Postgres (ADR-007/008)', () => {
     const db = fixtureClient(app.get<EncryptedPrismaClient>(ENCRYPTED_PRISMA))
     const action = { receiptId: item.id, actionId: 'draft', field: 'spenden-betrag', status: 'pending', screen: 'interview', label: 'Spenden', newValue: '30' }
     try {
+      const revision = async () => (await prisma.receiptInboxRevision.findUniqueOrThrow({ where: { userId: user } })).revision
+      const before = await revision()
+      for (const role of ['user', 'assistant']) {
+        const message = await db.advisorChatMessage.create({ data: { userId: user, role, content: 'chat', taxYear: 2025 } })
+        await db.advisorChatMessage.update({ where: { id: message.id }, data: { taxYear: 2024 } })
+        await db.advisorChatMessage.delete({ where: { id: message.id } })
+      }
+      expect(await revision()).toBe(before)
       const row = await db.advisorChatMessage.create({ data: {
         userId: user, role: 'assistant', content: 'test', taxYear: 2025, metaJson: JSON.stringify({ action }),
       } })

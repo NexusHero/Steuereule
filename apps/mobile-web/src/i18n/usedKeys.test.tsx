@@ -208,6 +208,7 @@ const DYNAMIC_FAMILIES: ReadonlyArray<{ readonly pattern: string; readonly built
   { pattern: 'stammdaten.*', builtIn: 'screens/master-data/MasterDataScreen.tsx' },
   { pattern: 'stammdaten.familienstaende.*', builtIn: 'screens/master-data/MasterDataScreen.tsx' },
   { pattern: 'stammdaten.ibanPruefung.*', builtIn: 'screens/master-data/MasterDataScreen.tsx' },
+  { pattern: 'stammdaten.pauseLabel.*', builtIn: 'screens/master-data/MasterDataScreen.tsx' },
   { pattern: 'stammdaten.religionen.*', builtIn: 'screens/master-data/ReligionPicker.tsx' },
   { pattern: 'stepUp.withProvider.*', builtIn: 'auth/StepUpOptions.tsx' },
   { pattern: 'steuerklassenRechner.kombination.*', builtIn: 'screens/tax-class-comparison/TaxClassComparisonScreen.tsx' },

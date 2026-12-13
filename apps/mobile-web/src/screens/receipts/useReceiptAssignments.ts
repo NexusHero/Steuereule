@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { isApiError, getReceiptControllerListQueryKey, useReceiptControllerSetAssignment } from '@steuereule/api-client'
+import { getReceiptControllerListQueryKey, useReceiptControllerSetAssignment } from '@steuereule/api-client'
+import { classifyApiFailure } from '../../net/apiFailure'
 import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
 
 export interface Assignment {
@@ -43,7 +44,8 @@ export function useReceiptAssignments() {
         } catch (error) {
           firstError ??= error
           failed.push(item)
-          if (!isApiError(error) || error.status >= 500 || error.status === 429 || error.status === 408) retryable.push(item)
+          const { kind, status } = classifyApiFailure(error)
+          if (status === undefined || kind === 'server' || kind === 'rate-limited' || status === 408) retryable.push(item)
         }
       }
     }

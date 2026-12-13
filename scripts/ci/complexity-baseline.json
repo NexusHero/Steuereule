@@ -118,9 +118,6 @@
   "apps/mobile-web/src/screens/history/HistoryDevelopment.tsx eslint(complexity)": [
     59
   ],
-  "apps/mobile-web/src/screens/master-data/MasterDataScreen.tsx eslint(complexity)": [
-    45
-  ],
   "apps/mobile-web/src/screens/oauth/OauthConsentScreen.tsx eslint(complexity)": [
     40
   ],
@@ -143,9 +140,6 @@
   ],
   "apps/mobile-web/src/screens/printout/useGlassFormPreview.ts eslint(complexity)": [
     46
-  ],
-  "apps/mobile-web/src/screens/receipts/ReceiptsScreen.tsx eslint(complexity)": [
-    34
   ],
   "apps/mobile-web/src/screens/security/SecurityScreen.tsx eslint(complexity)": [
     45
