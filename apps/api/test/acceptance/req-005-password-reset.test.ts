@@ -55,6 +55,23 @@ describe('password reset by e-mail', () => {
   const request = (email: string, redirectTo: string | undefined = `${WEB}/passwort-zuruecksetzen`) =>
     fetch(`${baseUrl}/api/auth/request-password-reset`, { method: 'POST', headers: HEADERS, body: JSON.stringify({ email, ...(redirectTo ? { redirectTo } : {}) }) })
 
+  it('does not send a password link or create a login for a passkey-only account', async () => {
+    const email = 'passkey-only@example.test'
+    const { id } = await prisma.user.create({ data: { name: '', email, emailVerified: true } })
+    await prisma.passkey.create({ data: {
+      userId: id, credentialID: 'fixture', publicKey: 'fixture', counter: 0, deviceType: 'singleDevice', backedUp: false,
+    } })
+    const spy = vi.spyOn(Logger.prototype, 'warn')
+    spies.push(spy)
+    const result = await request(email)
+    expect(result.status).toBe(200)
+    expect(await result.json()).toEqual(await (await request('unused@example.test')).json())
+    expect(spy.mock.calls.some(([line]) => String(line).startsWith('password-reset link for'))).toBe(false)
+    expect(await prisma.account.count({ where: { userId: id } })).toBe(0)
+    expect(await prisma.session.count({ where: { userId: id } })).toBe(0)
+    expect(await prisma.passkey.count({ where: { userId: id } })).toBe(1)
+  })
+
   async function requestAndReadLink(email: string): Promise<string> {
     const spy = vi.spyOn(Logger.prototype, 'warn')
     spies.push(spy)

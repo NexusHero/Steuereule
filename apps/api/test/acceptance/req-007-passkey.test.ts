@@ -43,8 +43,11 @@
 import { hashSessionToken } from '../../src/auth/hashed-session-token-adapter.js'
 import { createHash, generateKeyPairSync, randomBytes, sign as signCrypto } from 'node:crypto'
 import { encodeCBOR } from '@levischuck/tiny-cbor'
-import { describe, expect, it } from 'vitest'
-import { baseUrl, prisma, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'
+import type { BetterAuthBundle } from '../../src/auth/better-auth.js'
+import { BETTER_AUTH_BUNDLE } from '../../src/auth/auth.tokens.js'
+import { EMAIL_SENDER, type EmailSender } from '../../src/auth/email-sender.js'
+import { describe, expect, it, vi } from 'vitest'
+import { app, baseUrl, prisma, useAcceptanceServer, verifyAndSignIn } from '../support/acceptance-server.js'
 
 const ORIGIN = 'https://passkey.example.com'
 const RP_ID = 'passkey.example.com'
@@ -196,6 +199,52 @@ describe('REQ-007 — WebAuthn passkey (passwordless sign-in), against the real 
       await prisma.user.deleteMany()
       await prisma.profile.deleteMany()
     },
+  })
+
+  it('rolls back the new account and offline key when the device record cannot be stored', async () => {
+    const email = 'onboarding-rollback@example.test'
+    const mail = vi.spyOn(app.get<EmailSender>(EMAIL_SENDER), 'sendVerificationEmail').mockResolvedValue(undefined)
+    const { adapter } = await app.get<BetterAuthBundle>(BETTER_AUTH_BUNDLE).auth.$context
+    const transaction = adapter.transaction.bind(adapter)
+    let failedWrite = false
+    const storage = vi.spyOn(adapter, 'transaction').mockImplementation((work) => transaction(async (tx) => {
+      const create = tx.create.bind(tx)
+      tx.create = async (input) => {
+        if (input.model === 'passkey') {
+          failedWrite = true
+          throw new Error('Simulated storage error')
+        }
+        return create(input)
+      }
+      return work(tx)
+    }))
+    const post = (path: string, body: object, cookie = '') => fetch(baseUrl + '/api/auth/' + path, {
+      method: 'POST',
+      headers: { ...TRUSTED_ORIGIN_HEADERS, 'content-type': 'application/json', cookie },
+      body: JSON.stringify(body),
+    })
+    try {
+      const form = { email, recovery: false }
+      const sent = await post('enrol/request', form)
+      expect(sent.status).toBe(200)
+      const { requestId } = await sent.json() as { requestId: string }
+      const confirmed = await post('enrol/confirm', { ...form, requestId, code: mail.mock.calls[0]![0].enrolmentCode })
+      expect(confirmed.status).toBe(200)
+      const { nonce } = await confirmed.json() as { nonce: string }
+      const cookie = cookieNamed(confirmed.headers.get('set-cookie'), 'steuereule.enrol')
+      const options = await fetch(baseUrl + '/api/auth/passkey/generate-register-options?context=' + nonce, { headers: { ...TRUSTED_ORIGIN_HEADERS, cookie } })
+      expect(options.status).toBe(200)
+      const response = new MockAuthenticator().registrationResponse(await options.json() as { challenge: string })
+      const before = await prisma.verification.count({ where: { identifier: { startsWith: 'enrol-backup:' } } })
+      const result = await post('passkey/verify-registration', { response, createSession: true }, cookie + '; ' + cookieNamed(options.headers.get('set-cookie'), 'passkey'))
+      expect(failedWrite).toBe(true)
+      expect(result.ok).toBe(false)
+      expect(await prisma.user.findUnique({ where: { email } })).toBeNull()
+      expect(await prisma.verification.count({ where: { identifier: { startsWith: 'enrol-backup:' } } })).toBe(before)
+    } finally {
+      storage.mockRestore()
+      mail.mockRestore()
+    }
   })
 
   async function signUp(email: string): Promise<string> {

@@ -109,7 +109,7 @@ export function PasskeyEnrolment({ onStep, email, setEmail, recovery = false, on
               <Button variant="ghost" icon={<StrokeIcon name="download" size={18} color={t.color.tinte} />} testID="passkey-download" onPress={() => {
                 try {
                   setSaveNotice('')
-                  triggerBrowserDownload(new Blob([permit.recoveryKey], { type: 'text/plain' }), 'SteuerEule-Recovery.txt')
+                  triggerBrowserDownload(new Blob([permit.recoveryKey], { type: 'text/plain' }), `SteuerEule-Recovery-${new Date().toISOString().replace(/[:.]/g, '-')}.txt`)
                 } catch {
                   setSaveNotice(tr('enrol.savingFailed'))
                 }
@@ -174,7 +174,7 @@ export function PasskeyEnrolment({ onStep, email, setEmail, recovery = false, on
       ) : null}
       {requestId && (!permit || error) ? (
         <Button variant="ghost" onPress={restart} disabled={busy}>
-          {tr('enrol.restart')}
+          {tr(permit ? 'enrol.restartKey' : 'enrol.restart')}
         </Button>
       ) : null}
       {!requestId || recovery ? <Button variant="ghost" onPress={onBack} disabled={busy}>
