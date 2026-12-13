@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -32,7 +32,13 @@ export function SecondFactorGate({ children }: { readonly children: ReactNode })
 
   // Mount the nested navigator only after the initial session and required status have resolved.
   // Mounting it first and then replacing it with the loader discards the initial deep link.
-  if (state.status === 'loading') return <LoadingState bp={bp} label={tr('device.sessionChecking')} />
+  // A retry after a failed session read belongs to the mounted screen. Replacing it
+  // with the initial loader would reset the nested stack to the cockpit.
+  const [initialRead, setInitialRead] = useState(true)
+  useEffect(() => {
+    if (state.status !== 'loading') setInitialRead(false)
+  }, [state.status])
+  if (initialRead && state.status === 'loading') return <LoadingState bp={bp} label={tr('device.sessionChecking')} />
   if (factorOff && status.isPending) return <LoadingState bp={bp} label={tr('sicherheit.loading')} />
   if (!factorOff) return <>{children}</>
   const missing = status.data?.data.required === true && status.data.data.enabled === false
