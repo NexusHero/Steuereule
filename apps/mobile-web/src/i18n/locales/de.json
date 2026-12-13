@@ -1912,7 +1912,7 @@
     },
     "weiter": "Weiter",
     "monatsrente": {
-      "hinweis": "Keine Rentenbezugsmitteilung zur Hand? Aus deiner Monatsrente rechnet die App den Jahresbetrag: Bis Juni galt der Rentenwert des Vorjahrs, ab Juli der neue.",
+      "hinweis": "Keine Rentenbezugsmitteilung zur Hand? Aus deiner Monatsrente im Dezember rechnet die App den Jahresbetrag: Bis Juni galt der Rentenwert des Vorjahrs, ab Juli der neue.",
       "label": "Monatsrente brutto im Dezember {{jahr}} (vor Kranken- und Pflegeversicherung)",
       "ersterMonat": "Erster Monat mit Rente (1 = Januar)",
       "uebernehmen": "Jahresbetrag übernehmen: {{betrag}}"
@@ -2227,7 +2227,7 @@
     },
     "amountEinheit": "Ganzzahlige Euro",
     "riesterAusLstb": "Aus deiner Lohnsteuerbescheinigung {{year}}: {{amount}} übernehmen",
-    "riesterAusLstbHinweis": "Das ist dein Bruttoarbeitslohn. Sozialversicherungsfreier Lohn (z. B. eine Direktversicherung) zählt nicht mit – steht in deiner Renteninformation ein anderer Betrag, nimm den.",
+    "riesterAusLstbHinweis": "Aus dem Rentenbeitrag deiner Lohnsteuerbescheinigung (Zeile 23) zurückgerechnet: Sozialversicherungsfreier Lohn zählt so schon nicht mit. Steht in deiner Renteninformation ein anderer Betrag, nimm den.",
     "riesterAusLstbGedeckelt": "Dein Lohn lag über der Beitragsbemessungsgrenze der Rentenversicherung; beitragspflichtig ist nur der Betrag bis zur Grenze."
   },
   "strom": {
@@ -3094,12 +3094,7 @@
       "neueErstattung": "Erstattung laut neuem Bescheid (€, minus = Nachzahlung)",
       "aenderung": "Änderung gegenüber dem ersten Bescheid: {{betrag}}"
     },
-    "done": "Fertig",
-    "erstattungBerechnet": {
-      "hinweis": "Anrechenbare Steuern {{anrechnung}} minus festgesetzte Einkommensteuer {{festgesetzt}}. Soli und Kirchensteuer rechnet der Bescheid in eigenen Spalten – steht in der Zeile „Erstattung / Nachzahlung“ ein anderer Betrag, nimm den.",
-      "erstattung": "Erstattung übernehmen: {{betrag}}",
-      "nachzahlung": "Nachzahlung übernehmen: {{betrag}}"
-    }
+    "done": "Fertig"
   },
   "grenzgaenger": {
     "partnerFor": "Angaben für {{name}}: Lohnausweis, Anlage N-Gre und Grenzgänger-Status.",

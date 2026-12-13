@@ -52,8 +52,11 @@ describe('MonthlyPensionHelper', () => {
     expect((await screen.findByTestId('rente-monatsrente-uebernehmen')).textContent).toContain('6.000')
   })
 
-  it('offers nothing for a company pension, which does not follow the Rentenwert', async () => {
-    serve(open('Betriebsrente', 2015))
+  it.each([
+    ['a company pension, which does not follow the Rentenwert', 'Betriebsrente'],
+    ['a survivors’ pension, set against the survivor’s income anew each July', 'WitwenWaisenrente'],
+  ] as const)('offers nothing for %s', async (_, kind) => {
+    serve(open(kind, 2015))
     renderWithQuery(<PensionerScreen taxYear={TAX_YEAR} />)
     await screen.findByText('Jahresbetrag der Rente')
     expect(screen.queryByTestId('rente-monatsrente')).toBeNull()

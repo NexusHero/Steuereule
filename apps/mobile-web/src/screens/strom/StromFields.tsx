@@ -71,6 +71,7 @@ export function StromFields({ steps, draft, onChange, copy, idPrefix, prior, mis
             ) : (
               <AmountField id={id} value={draft[id]} onChange={(v) => onChange(id, v)} label={copy.question(id)} idPrefix={idPrefix} prior={prior} />
             )}
+            {/* The Strom's topic pages answer Person A's interview; B's answers come from the catalogue's chip. */}
             {id === 'riester-einnahmen-vorjahr' && taxYear !== undefined && draft[id] === undefined ? (
               <RiesterIncomeSuggestion wageYear={taxYear - 1} person="A" onTake={(value) => onChange(id, String(value))} />
             ) : null}

@@ -634,13 +634,3 @@ export function appealDeadline(assessmentDate: string, today: string, region?: H
   const remainingDays = daysSince(endsOn) - daysSince(today)
   return { endsOn, remainingDays, running: remainingDays >= 0 }
 }
-
-/**
- * The income tax part of the refund on a notice: the credited taxes less the assessed income tax (§ 36 Abs. 2 and 4 EStG);
- * positive a refund, negative an Abschlusszahlung. Solidaritätszuschlag and Kirchensteuer are settled in their own columns
- * of the notice and are not in it. Null while either amount is missing.
- */
-export function incomeTaxRefundOfAssessment(creditedEur: number | null, assessedTaxEur: number | null): number | null {
-  if (creditedEur === null || assessedTaxEur === null) return null
-  return creditedEur - assessedTaxEur
-}
