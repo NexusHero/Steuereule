@@ -35,7 +35,14 @@ export function registerReceiptTools(session: McpSession, deps: McpDeps): void {
       taxYear: taxYearArg(),
       rawText: z.string().trim().min(1).max(32_000).describe('Text des Belegs aus der PDF-Textebene oder lokaler OCR, Zeilenumbrüche beibehalten'),
     },
-    async ({ taxYear, rawText }) => json(readDocument(rawText, taxYear)),
+    async ({ taxYear, rawText }) => {
+      try {
+        return json(readDocument(rawText, taxYear))
+      } catch {
+        // Parser exceptions may quote the input. Keep them out of the tool gate's logs and replies.
+        return refused('DOCUMENT_READ_FAILED: Der Belegtext konnte nicht ausgewertet werden.', 'Prüfe die Texterkennung oder trage die Werte nach Abgleich mit dem Original einzeln ein.')
+      }
+    },
   )
 
   server.tool(

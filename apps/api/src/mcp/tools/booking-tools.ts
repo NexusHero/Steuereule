@@ -44,12 +44,12 @@ export function registerBookingTools(session: McpSession, deps: McpDeps): void {
 
   server.tool(
     'betriebe_auflisten',
-    'Nennt die vorhandenen Betriebe für Buchungsentwürfe je Person mit Nummer und Kontenrahmen. Person und Nummer bei buchung_entwerfen angeben.',
+    'Nennt die vorhandenen Betriebe für Buchungsentwürfe je Person mit Name, Nummer und Kontenrahmen. Der Name dient nur zur Anzeige. Person und Nummer bei buchung_entwerfen angeben.',
     { taxYear: taxYearArg() },
     async ({ taxYear }) => json({
       taxYear,
-      betriebe: (await targets(taxYear)).map(({ person, business: businessNumber, chart, mode, smallBusiness, lockedThrough }) => ({
-        person, betrieb: businessNumber, kontenrahmen: chart, gewinnermittlung: mode, kleinunternehmer: smallBusiness, festgeschriebenBis: lockedThrough,
+      betriebe: (await targets(taxYear)).map(({ person, business: businessNumber, name, chart, mode, smallBusiness, lockedThrough }) => ({
+        person, betrieb: businessNumber, name, kontenrahmen: chart, gewinnermittlung: mode, kleinunternehmer: smallBusiness, festgeschriebenBis: lockedThrough,
       })),
     }),
   )

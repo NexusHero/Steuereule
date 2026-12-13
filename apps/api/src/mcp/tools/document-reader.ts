@@ -14,11 +14,12 @@ export function readDocument(rawText: string, taxYear: number) {
   function result(screen: Screen | null, year: number | null, values: Values) {
     const felder = Object.entries(values).flatMap(([feld, value]) => value == null ? [] : [{ feld, wert: String(value) }])
     const jahreskonflikt = year !== null && year !== taxYear
-    const hinweis = jahreskonflikt
+    const message = jahreskonflikt
       ? 'Das Belegjahr weicht ab. Kläre vor dem Eintragen das Steuerjahr.'
       : felder.length === 0
         ? 'Keine eindeutigen Feldwerte erkannt. Bitte den Nutzer, den Beleg in der App zu prüfen.'
         : 'Nur Vorschläge. Beträge, Person und Jahr am Original prüfen. Nichts wurde gespeichert.'
+    const hinweis = year === null ? `Belegjahr nicht erkannt. Bitte das Jahr am Original prüfen. ${message}` : message
     return { art, screen, belegjahr: year, jahreskonflikt, felder, hinweis }
   }
   switch (art) {

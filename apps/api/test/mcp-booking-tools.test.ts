@@ -43,7 +43,7 @@ describe('booking drafts over MCP (#549)', () => {
   const business = {
     bookingTargets: async (_u: string, _y: number, person: 'A' | 'B') =>
       (hasBook ? (multiple ? [1, 2] : [1]) : []).map((businessNumber) => ({
-        person, business: businessNumber, chart: 'SKR03' as const, mode: 'euer' as const, year: YEAR, lockedThrough: '2025-03-31', smallBusiness: false,
+        person, business: businessNumber, name: businessNumber === 2 ? 'Onlineshop' : null, chart: 'SKR03' as const, mode: 'euer' as const, year: YEAR, lockedThrough: '2025-03-31', smallBusiness: false,
       })),
     acceptedDraft: async (_u: string, _y: number, _ref: unknown, draftRef: string) => posted.find((p) => p.draftRef === draftRef)?.value ?? null,
     applyDraft: async (_u: string, _y: number, ref: unknown, draftRef: string, value: string | null) => {
@@ -95,7 +95,7 @@ describe('booking drafts over MCP (#549)', () => {
     multiple = true
     const client = await connect()
     const list = parsed(await client.callTool({ name: 'betriebe_auflisten', arguments: { taxYear: YEAR } }))
-    expect(list.betriebe).toMatchObject([{ person: 'A', betrieb: 1 }, { person: 'A', betrieb: 2 }])
+    expect(list.betriebe).toMatchObject([{ person: 'A', betrieb: 1, name: null }, { person: 'A', betrieb: 2, name: 'Onlineshop' }])
     expect(parsed(await client.callTool({ name: 'buchung_entwerfen', arguments: draft() })).code).toBe('BUSINESS_REQUIRED')
     expect(parsed(await client.callTool({ name: 'buchung_entwerfen', arguments: draft({ person: 'B', betrieb: 1 }) })).code).toBe('BUSINESS_UNKNOWN')
     const { entwurf } = parsed(await client.callTool({ name: 'buchung_entwerfen', arguments: draft({ person: 'A', betrieb: 2 }) }))

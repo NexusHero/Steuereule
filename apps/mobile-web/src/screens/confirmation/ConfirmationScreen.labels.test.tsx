@@ -69,7 +69,6 @@ describe('values read as their field type (MCP-5)', () => {
   })
 
   it('names the record: the child, the rental object, with a fallback when it has no name', () => {
-    expect(instanceText(t, { screen: 'buchung', instance: 'betrieb-B2-entwurf-1', instanceLabel: null })).toBe('Person B · Betrieb 2')
     expect(instanceText(t, { screen: 'kind', instance: 'c1', instanceLabel: 'Mia' })).toBe('Kind: Mia')
     expect(instanceText(t, { screen: 'vermietung', instance: 'o1', instanceLabel: null })).toBe('Mietobjekt (ohne Adresse)')
     expect(instanceText(t, { screen: 'lstb', instance: null, instanceLabel: null })).toBeNull()

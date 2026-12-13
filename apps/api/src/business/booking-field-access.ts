@@ -10,7 +10,7 @@ export const BOOKING_FIELD_ACCESS = Symbol('BUCHUNG_FELDZUGRIFF')
 export const BOOKING_ACCESS_FIELDS = ['entry'] as const
 
 /**
- * The confirmation path's view of a booking draft (ADR-0066 Zero-Write, ADR-0101 §18): the instance is
+ * The confirmation path's view of a booking draft (ADR-0066 Zero-Write, ADR-0101 §18 and §22): the instance is
  * the draft's own reference. Reading gives the accepted draft while its entry stands; writing the draft
  * posts the journal entry, writing null (the draft's undo) posts its Storno — nothing is ever edited.
  */

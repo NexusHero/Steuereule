@@ -678,7 +678,9 @@
     "vorschlag": "{{herkunft}} schlägt {{neu}} statt {{alt}} vor.",
     "personB": "Person B",
     "buchung": {
-      "ziel": "Person {{person}} · Betrieb {{business}}",
+      "person": "Person {{person}}",
+      "ziel": "{{who}} · Betrieb {{business}}",
+      "benannt": "{{who}} · {{name}} (Betrieb {{business}})",
       "label": "Buchung",
       "zeile": "{{datum}} · {{text}} · Beleg {{beleg}} · {{summe}}",
       "vorschlag": "{{herkunft}} schlägt diese Buchung vor: {{buchung}}. Gebucht wird erst, wenn du sie übernimmst.",
