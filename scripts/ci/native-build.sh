@@ -21,7 +21,18 @@ case "$platform" in
     ;;
   ios)
     cd ios
-    pod install
+    # A fresh runner can fail while registering the CocoaPods CDN. Retry only that bootstrap failure.
+    pod_log="$(mktemp)"
+    trap 'rm -f "$pod_log"' EXIT
+    for attempt in 1 2 3; do
+      if pod install 2>&1 | tee "$pod_log"; then
+        break
+      fi
+      if [[ "$attempt" == 3 ]] || ! grep -Eq 'Unable to add a source with url .https://cdn[.]cocoapods[.]org/' "$pod_log"; then
+        exit 1
+      fi
+      sleep "$((attempt * 15))"
+    done
     workspace="$(find . -maxdepth 1 -name '*.xcworkspace' | head -n1)"
     scheme="$(basename "$workspace" .xcworkspace)"
     xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Debug -sdk iphonesimulator \
