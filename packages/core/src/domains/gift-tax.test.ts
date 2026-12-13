@@ -45,3 +45,9 @@ it('reduces the maintenance allowance and respects the standalone minimum after 
   const gift = { relation: 'child', onDeath: false, valueEur: 500000 } as const
   expect(computeGiftTax({ ...gift, priorGiftsEur: 500000, priorTaxDueEur: 90000 }).taxEur).toBe(computeGiftTax(gift).taxEur)
 })
+
+it('rounds the half-value cap down to whole euros after converting the gift to cents', () => {
+  const prior = { relation: 'child', onDeath: false, priorGiftsEur: 499_999 } as const
+  expect(computeGiftTax({ ...prior, valueEur: 3.99 }).taxEur).toBe(1)
+  expect(computeGiftTax({ ...prior, valueEur: 4 - 2 * Number.EPSILON }).taxEur).toBe(2)
+})

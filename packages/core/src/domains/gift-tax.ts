@@ -1,4 +1,4 @@
-import { centsFromEuro, euroFromCents, floorToUnit, HUNDRED_EUROS } from '../common/cents'
+import { centsFromEuro, euroFromCents, floorShare, floorToUnit, HUNDRED_EUROS, WHOLE_EURO } from '../common/cents'
 /**
  * Gift and inheritance tax (ErbStG) for one acquisition: tax class (§ 15), personal allowance
  * (§ 16), the allowance for maintenance on death (§ 17), the rate (§ 19 Abs. 1) with the hardship
@@ -161,7 +161,8 @@ export function computeGiftTax(input: GiftTaxInput): GiftTaxResult {
   const priorTaxEur = prior > 0 ? Math.max(due, giftTaxOn(roundDownTo100(prior - personalAllowanceEur), taxClass).taxEur) : 0
   // § 14 Abs. 1 Satz 4 and Abs. 3 ErbStG.
   const standalone = giftTaxOn(roundDownTo100(input.valueEur - personalAllowanceEur - maintenanceAllowanceEur), taxClass).taxEur
-  const taxEur = prior > 0 ? Math.min(Math.floor(input.valueEur / 2), Math.max(standalone, total.taxEur - priorTaxEur)) : total.taxEur
+  const halfValueCap = euroFromCents(floorShare(centsFromEuro(input.valueEur), 1, 2, WHOLE_EURO))
+  const taxEur = prior > 0 ? Math.min(halfValueCap, Math.max(standalone, total.taxEur - priorTaxEur)) : total.taxEur
   return {
     taxClass,
     personalAllowanceEur,

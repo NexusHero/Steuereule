@@ -252,3 +252,44 @@ describe('pensionAllowance (Rentenfreibetrag, § 22 Nr. 1 Satz 3 Buchst. a Doppe
     expect(pensionAllowance(-1, 80)).toBeNull()
   })
 })
+
+describe('fixed pension allowance after the first full year', () => {
+  const started = pension({
+    kind: 'GesetzlicheRente',
+    jahresbetrag: { kind: 'erfasst', value: 18_000 },
+    rentenbeginnJahr: { kind: 'erfasst', value: 2020 },
+  })
+
+  it('distinguishes the year before retirement, the start year, the next year and the first fixed year', () => {
+    expect(pensionAsCoreLineItem(started, 2019)).toBeNull()
+    expect(pensionAsCoreLineItem(started, 2020)?.amount).toBe(14_400)
+    expect(pensionAsCoreLineItem(started, 2021)?.amount).toBe(14_400)
+    expect(pensionStatus(started, [], 2022)).toMatchObject({ kind: 'offen', openItems: 1 })
+  })
+
+  it('keeps the allowance fixed across increases and explains the calculation', () => {
+    const fixed = { ...started, rentenfreibetrag: { kind: 'erfasst', value: 3_600 } } as const
+    expect(pensionAsCoreLineItem(fixed, 2022)).toEqual({
+      id: 'rente', incomeType: 'Rente', amount: 14_400,
+      source: { kind: 'regel', rule: '§ 22 EStG — Jahresbetrag abzüglich festem Rentenfreibetrag' },
+    })
+    expect(pensionStatus({ ...fixed, jahresbetrag: { kind: 'erfasst', value: 28_000 } }, [], 2025))
+      .toMatchObject({ kind: 'bestimmt', einnahmen: 24_400 })
+  })
+
+  it('does not silently replace a missing or invalid allowance with zero', () => {
+    expect(pensionAsCoreLineItem({ ...started, rentenfreibetrag: undefined }, 2025)).toBeNull()
+    expect(pensionAsCoreLineItem({ ...started, rentenfreibetrag: { kind: 'unklar' } }, 2025)).toBeNull()
+    const withAllowance = (value: number) => pensionAsCoreLineItem({ ...started, rentenfreibetrag: { kind: 'erfasst', value } }, 2025)
+    for (const invalid of [-1, 0.5, 18_001, Number.NaN]) expect(withAllowance(invalid)).toBeNull()
+    expect(withAllowance(0)?.amount).toBe(18_000)
+    expect(withAllowance(18_000)?.amount).toBe(0)
+  })
+
+  it('requires finite amounts and a share within the inclusive percentage range', () => {
+    expect(pensionAllowance(0, 80)).toBe(0)
+    expect(pensionAllowance(18_000, 0)).toBe(18_000)
+    expect(pensionAllowance(Number.NaN, 80)).toBeNull()
+    for (const invalid of [-1, 101, Number.NaN]) expect(pensionAllowance(18_000, invalid)).toBeNull()
+  })
+})

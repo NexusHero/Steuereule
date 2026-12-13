@@ -1,9 +1,9 @@
 // Acceptance on a real case (see grenzgaenger-paar.case.ts): the documents go through the app's own
-// readers (POST /v1/belege/parse), their drafts are taken over as a user does (apply-batch), the
+// readers (POST /v1/belege/parse), their drafts are taken over in batches or with individual review, the
 // remaining answers are written as values the user confirmed, and the app's own estimate must hit the
 // target: the notice with the researched corrections, plus the app's known deviations, to the cent.
 // Real Postgres, real HTTP against `buildApp()`.
-import { provenanceKey } from '@steuereule/core'
+import { provenanceKey, type AdvisorMessageMeta } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import { app, baseUrl, signUp, useAcceptanceServer } from '../../support/acceptance-server.js'
 import { GRENZGAENGER_PAAR, type CaseYear, type Document } from './grenzgaenger-paar.case.js'
@@ -45,11 +45,23 @@ describe('Echtfall: Grenzgänger-Ehepaar mit Kind, 2024 und 2025 (ADR-0094)', ()
   async function upload(cookie: string, year: number, doc: Document): Promise<void> {
     const res = await call(cookie, 'POST', '/v1/belege/parse', { taxYear: year, fileName: doc.fileName, rawText: doc.text, kind: doc.kind, person: doc.person, area: doc.person, textSource: 'pdf_text' })
     const read = (res[doc.kind] ?? {}) as { stagedActionIds?: string[] }
-    const meta = (res.assistantMessage as { meta?: { twoPaths?: { safePath: { actionId: string }; maxPath: { actionId: string } } } } | null)?.meta
+    const meta = (res.assistantMessage as { meta?: AdvisorMessageMeta } | null)?.meta
     const drafts = [...(read.stagedActionIds ?? [])]
     if (doc.dailyBenefitPath && meta?.twoPaths) drafts.push(doc.dailyBenefitPath === 'max' ? meta.twoPaths.maxPath.actionId : meta.twoPaths.safePath.actionId)
     expect(drafts.length, `${doc.fileName}: no drafts staged`).toBeGreaterThan(0)
-    await call(cookie, 'POST', `/v1/steuerjahre/${year}/advisor/actions/apply-batch`, { drafts: drafts.map((actionId) => ({ actionId })) })
+    const actions = [meta?.action, ...(meta?.actions ?? []), meta?.twoPaths?.safePath, meta?.twoPaths?.maxPath]
+    // The Swiss certificates flag these employer contributions. Require the exact review set
+    // so a newly uncertain field cannot silently acquire the fixture's approval.
+    const review = actions.filter(a => a?.confidenceStatus === 'pruefen' && drafts.includes(a.actionId))
+    const expected = doc.kind === 'chLohnausweis'
+      ? ['krankentaggeldArbeitgeberProzent', 'krankentaggeldArbeitgeberChf', 'nbuvArbeitgeberProzent', 'nbuvArbeitgeberChf']
+      : []
+    expect(review.map(a => a?.field).sort()).toEqual(expected.sort())
+    const individual = new Set(review.map(a => a!.actionId))
+    const batch = drafts.filter(id => !individual.has(id))
+    const path = `/v1/steuerjahre/${year}/advisor/actions`
+    if (batch.length) await call(cookie, 'POST', `${path}/apply-batch`, { drafts: batch.map(actionId => ({ actionId })) })
+    for (const id of individual) await call(cookie, 'POST', `${path}/${id}/apply`)
   }
 
   async function runYear(c: CaseYear): Promise<Estimate> {
