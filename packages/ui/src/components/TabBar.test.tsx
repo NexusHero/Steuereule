@@ -24,6 +24,13 @@ function renderTabBar(opts: { active?: string; onChange?: (id: string) => void; 
 }
 
 describe('TabBar', () => {
+  it('moves a single indicator with the selection', () => {
+    const { rerender } = renderTabBar()
+    expect(screen.getByTestId('tab-indicator').closest('[role="tab"]')?.textContent).toBe('Cockpit')
+    rerender(<ThemeProvider mode="dark"><TabBar tabs={TABS} active="profil" onChange={() => {}} /></ThemeProvider>)
+    expect(screen.getByTestId('tab-indicator').closest('[role="tab"]')?.textContent).toBe('Profil')
+  })
+
   it('renders every tab it is given, and nothing it is not', () => {
     renderTabBar()
 

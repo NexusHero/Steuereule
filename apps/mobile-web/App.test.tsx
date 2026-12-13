@@ -180,7 +180,7 @@ describe('App', () => {
 
       fireEvent.click(screen.getByText('Cockpit'))
       // Cockpit's app-bar title — we are genuinely back on the Cockpit screen.
-      await screen.findByText('Steuerjahr')
+      await screen.findByRole('heading', { name: 'Cockpit' })
     },
     15_000,
   )
@@ -967,7 +967,7 @@ describe('App', () => {
       const { default: App } = await import('./App')
       render(<App />)
 
-      await screen.findByText('Steuerjahr')
+      await screen.findByRole('heading', { name: 'Cockpit' })
       expect(screen.queryByTestId('lstb-bruttoarbeitslohn')).toBeNull()
     })
 
@@ -1093,13 +1093,13 @@ describe('App', () => {
       render(<App />)
 
       fireEvent.click(await screen.findByTestId('lstb-weiter'))
-      await screen.findByText('Steuerjahr')
+      await screen.findByRole('heading', { name: 'Cockpit' })
       await waitFor(() => expect(window.location.pathname).toBe('/app'))
 
       window.history.pushState({}, '', '/app/steuerjahr/2025/katalog/lebenslagen')
       render(<App />)
       fireEvent.click(await screen.findByTestId('katalog-option-nebenjob-Minijob'))
-      await waitFor(() => expect(screen.getAllByText('Steuerjahr').length).toBeGreaterThan(0))
+      await waitFor(() => expect(screen.getAllByRole('heading', { name: 'Cockpit' }).length).toBeGreaterThan(0))
 
       // Back from CrossBorder returns to CockpitHome
       server.use(

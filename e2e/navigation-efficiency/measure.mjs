@@ -119,6 +119,7 @@ async function login(page, webOrigin, email) {
   await page.getByRole('button', { name: 'Einloggen' }).click()
   await completeSecondFactor(page, email, PASSWORD, 'navigation')
   await page.waitForURL((u) => u.pathname.startsWith('/app'), { timeout: 15_000 })
+  await page.getByTestId('cockpit-year').click()
   await page.locator('[data-testid="jahr-2025"]').click()
   await page.locator(COCKPIT).first().waitFor({ state: 'visible', timeout: 15_000 })
 }
@@ -195,9 +196,12 @@ async function measurePersona(browser, stack, persona) {
     const skip = page2.getByRole('button', { name: 'Weiter zur App' })
     if (await skip.count()) await skip.click()
     if (!(await page2.locator(`[data-testid="${persona.mask.field}"]`).first().isVisible().catch(() => false))) {
-      const year = page2.locator('[data-testid="jahr-2025"]')
+      const year = page2.getByTestId('cockpit-year')
       await page2.locator(COCKPIT).first().waitFor({ state: 'visible', timeout: 15_000 }).catch(() => {})
-      if (await year.count()) await year.click()
+      if (await year.count() && (await year.innerText()).trim() !== '2025') {
+        await year.click()
+        await page2.getByTestId('jahr-2025').click()
+      }
       await openMask(page2, persona.mask)
     }
     results.wiedereinstieg = meter.read()

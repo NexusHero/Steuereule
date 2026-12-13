@@ -8,6 +8,7 @@ import { isRunningTaxYear } from '../../config/taxYear'
 import { tileRevisitFlag } from './CockpitTiles'
 import { tileById } from './tiles'
 import { makeStyles } from './CockpitScreen.styles'
+import { CockpitTask } from './CockpitTask'
 import { Appbar, ProgressLine, YearNotices } from './CockpitHeader'
 import { EuleBannerNotice } from './CockpitNotices'
 import { GatedHero, NumericHero } from './CockpitHero'
@@ -83,9 +84,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
       </View>
       <ProgressLine progress={progress} />
       {next ? (
-        <Button onPress={next.onPress} style={styles.cta} testID="cockpit-weiter">
-          {next.label}
-        </Button>
+        <CockpitTask next={next} />
       ) : hasOpenItems && tileFacts === null ? (
         <Button onPress={onOpenInterview} style={styles.cta} testID="cockpit-interview">
           {tr('cockpit.answerQuestions')}

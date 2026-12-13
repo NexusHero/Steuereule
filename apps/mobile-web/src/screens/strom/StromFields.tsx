@@ -75,7 +75,7 @@ export function StromFields({ steps, draft, onChange, copy, idPrefix, prior, mis
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.s3 }}>
                 {decl.form.values.map((value) => (
                   <View key={value} style={{ flexGrow: 1, flexBasis: 240, minWidth: 0 }}>
-                    <Option selected={draft[id] === value} onPress={() => onChange(id, value)} icon={interviewOptionIcon(id, value, draft[id] === value)} testID={`${idPrefix}-option-${id}-${value}`}>
+                    <Option quiet style={{ flexGrow: 1 }} selected={draft[id] === value} onPress={() => onChange(id, value)} icon={interviewOptionIcon(id, value, false)} testID={`${idPrefix}-option-${id}-${value}`}>
                       {copy.option(id, value)}
                     </Option>
                   </View>
