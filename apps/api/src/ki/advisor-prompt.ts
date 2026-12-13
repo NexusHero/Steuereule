@@ -3,6 +3,7 @@
 import { HumanMessage, SystemMessage, ToolMessage, type BaseMessage, type MessageContent } from '@langchain/core/messages'
 import {
   ADVISOR_LEGAL_SOURCES,
+  describeAdviceLead,
   type AdvisorTurnRequest,
   describeNotesForPrompt,
   describeRecordHandles,
@@ -221,6 +222,7 @@ export function buildCaseBlock({ digest, records, notes, skill, task, assessment
     ...describeReceiptInboxForPrompt(digest.furtherFacts?.receiptInbox),
     ...describeUpcomingDates(digest.taxYear, today),
     ...describeYearFigures(digest.taxYear),
+    ...describeAdviceLead(digest),
     ...(skill ? ['', skillPrompt(skill)] : []),
     ...(skill === 'berater-interview' ? ['', describeInterviewStanding(interview)] : []),
     ...(task ? ['', taskPrompt(task, digest, assessment, opening)] : []),

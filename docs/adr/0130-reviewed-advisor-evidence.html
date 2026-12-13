@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ADR-0130 — Year-specific evidence and limits of automated tax guidance — SteuerEule</title>
+  <link rel="icon" href="../../images/steuereule-logo.svg">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="../index.html">
+        <img src="../../images/steuereule-logo.svg" width="36" height="36" alt="">
+        <span><strong>SteuerEule</strong><span class="eyebrow">Architecture</span></span>
+      </a>
+      <details class="menu" open>
+        <summary>Contents</summary>
+        <nav class="nav" aria-label="Site">
+        <p class="eyebrow">arc42</p>
+        <ul><li><a class="nav-item" href="../index.html"><span>Overview</span></a></li><li><a class="nav-item" href="../01-introduction-and-goals.html"><span class="nav-number">01</span><span>Introduction and goals</span></a></li><li><a class="nav-item" href="../02-constraints.html"><span class="nav-number">02</span><span>Constraints</span></a></li><li><a class="nav-item" href="../03-context-and-scope.html"><span class="nav-number">03</span><span>Context and scope</span></a></li><li><a class="nav-item" href="../04-solution-strategy.html"><span class="nav-number">04</span><span>Solution strategy</span></a></li><li><a class="nav-item" href="../05-building-block-view.html"><span class="nav-number">05</span><span>Building block view</span></a></li><li><a class="nav-item" href="../06-runtime-view.html"><span class="nav-number">06</span><span>Runtime view</span></a></li><li><a class="nav-item" href="../07-deployment-view.html"><span class="nav-number">07</span><span>Deployment view</span></a></li><li><a class="nav-item" href="../08-cross-cutting-concepts.html"><span class="nav-number">08</span><span>Cross-cutting concepts</span></a></li><li><a class="nav-item" href="../09-architecture-decisions.html"><span class="nav-number">09</span><span>Architecture decisions</span></a></li><li><a class="nav-item" href="../10-quality-and-tests.html"><span class="nav-number">10</span><span>Quality and tests</span></a></li><li><a class="nav-item" href="../11-risks-and-technical-debt.html"><span class="nav-number">11</span><span>Risks and technical debt</span></a></li><li><a class="nav-item" href="../12-glossary.html"><span class="nav-number">12</span><span>Glossary</span></a></li></ul>
+        <p class="eyebrow">Companion</p>
+        <ul><li><a class="nav-item" href="../subsystems.html"><span>Backend modules from the inside</span></a></li><li><a class="nav-item" href="../data-model.html"><span>Data model</span></a></li></ul>
+        <p class="eyebrow">Library</p>
+        <ul><li><a class="nav-item is-active" href="index.html" aria-current="page"><span>Decisions</span></a></li><li><a class="nav-item" href="../documents.html"><span>Documents</span></a></li></ul>
+      </nav>
+      </details>
+      <p class="rail-foot">Architecture as of 2026-11-28</p>
+    </aside>
+        <main id="content" class="content">
+      <header class="page-head">
+        <p class="eyebrow">Decision · ADR-0130</p>
+        <h1>Year-specific evidence and limits of automated tax guidance <span class="status status-open">Draft</span></h1>
+      </header>
+      <article class="prose">
+<p>Proposed on 13 December 2026. Extends <a href="0069-owl-advisor-stance-and-tax-knowledge.html">ADR-0069</a>.</p>
+<h2 id="context">Context</h2>
+<p>A correct calculation can still apply the wrong year. A current statute, an administrative instruction and a judgment answer different questions. Previously an unknown reference could even produce a valid but unrelated citation.</p>
+<h2 id="decision">Decision</h2>
+<p>Before selecting a provider, the input boundary checks independently maintained acceptance values. A discrepancy stops the turn without any draft. For covered questions it returns a read-only answer with primary links or a request for facts. Both the local router and the provider path share this boundary. Personal comparisons remain in the dialogue. The prompt receives at most one lead from known case data. No prior amount is copied.</p>
+<p>The core owns the dated reference matrix and calculations. The cap applies to deductible cost. The commute split uses actual stated days. The API reports the year alongside today’s text, distinguishes a reviewed subtopic from the rest of the paragraph and refuses unknown source IDs. Model instructions guide uncatalogued conversations but cannot enforce their accuracy.</p>
+<h2 id="coverage">Coverage and review</h2>
+<ul>
+<li>Test questions for ambiguity and check that ordinary evidence entry still reaches the dialogue. Test suggested follow-ups both with missing data and explicit zero.</li>
+<li>Test deterministic scenarios against the engine and historical limits for 2022–2026. Change an input parameter independently and require a discrepancy. Home office, employee allowance, commuting thresholds and selected Swiss constants form the initial matrix.</li>
+<li>For judicial guidance check BFH VI R 4/23 and VIII R 15/24 against the actual facts. For administrative guidance check the BMF letter of 15 August 2023. For the treaty check the applicable text of Article 15a and the employment period. The Swiss 2026 question alone cannot establish entitlement.</li>
+<li>Test uncertainty and referral with unsupported years, unknown decisions, criminal tax proceedings and requests for binding advice. Require a separate expert review and provider evaluation before rating advice quality.</li>
+</ul>
+<p>The nightly publication job samples labels from official indexes, keeping pending cases and press material separate. An unavailable index is a review gap. A maintainer reads the original document, determines applicable years and transitional rules, checks affected calculations and updates the evidence and regression tests in a reviewed change. The job never sends a user case or ingests publication text into the model.</p>
+<h2 id="limits">Consequences</h2>
+<p>This trades automatic ingestion for traceable evidence. Index labels can miss publications. Phrase matching can miss paraphrases or misread mixed topics. Unreviewed norms, other treaties and the complete case history require separate research. A passing test run does not establish comprehensive legal correctness.</p>
+      </article>
+      <p class="back"><a href="index.html">All decisions</a></p>
+      <nav class="steps" aria-label="Previous and next"><a class="step step-previous" href="0129-preview-of-the-running-tax-year.html"><span class="eyebrow">Previous</span><span>ADR-0129</span></a></nav>
+    </main>
+  </div>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

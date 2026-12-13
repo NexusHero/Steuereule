@@ -84,3 +84,18 @@ jobs:
           if [ -n "$number" ]; then
             gh issue close "$number" --comment "gesetze-im-internet.de antwortet wieder; der Abgleich lief am $(date -u +%F)."
           fi
+
+  advisor-publications:
+    name: Review primary publication indexes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - run: node scripts/checks/advisor-publications.mjs

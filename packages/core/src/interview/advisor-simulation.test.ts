@@ -123,6 +123,7 @@ describe('workAllowancesOf', () => {
 
   it('uses the 2022 limits of 5 € and 120 days', () => {
     const work = workAllowancesOf(withWork({ homeOfficeDays: 200 }, 2022))
+    expect(work.commuteDays).toBe(20) // 220 less 200 actual days, regardless of the tax cap
     expect(work.homeOfficeDays).toBe(120)
     expect(work.homeOfficeEur).toBe(600)
   })

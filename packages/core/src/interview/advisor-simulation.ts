@@ -1,6 +1,7 @@
 // The owl's allowance math and the deterministic before/after refund simulator: what a draft would
 // change in the refund, computed from what the case states and nothing assumed.
 import { isSupportedIncomeTaxYear } from '../math/tarif'
+import { homeOfficeAllowance as computeHomeOfficeAllowance } from '../engine/tax-estimate'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { ANNUAL_AVERAGE_RATES } from '../domains/exchange-rate'
 import { furtherWorkExpensesEur, type WorkExpenseAmounts } from '../domains/work-expenses'
@@ -52,12 +53,12 @@ export function workAllowancesOf(digest: CaseDigest): WorkAllowances {
   const work = digest.commuteAndWorkdays
   const derivedDays = work.homeOfficeDays ?? homeOfficeDaysForAnswer(work.homeOfficeAnswer, work.workdays, homeOffice.maxDays)
   const homeOfficeDays = derivedDays === null ? null : Math.min(derivedDays, homeOffice.maxDays)
-  const commuteDays = work.workdays === null || homeOfficeDays === null ? null : Math.max(0, work.workdays - homeOfficeDays)
+  const commuteDays = work.workdays === null || derivedDays === null ? null : Math.max(0, work.workdays - derivedDays)
   return {
     commuteDays,
     commuteEur: work.distanceKm === null || commuteDays === null ? null : commuterAllowanceFrom(commuteDays, work.distanceKm, digest.taxYear),
     homeOfficeDays,
-    homeOfficeEur: homeOfficeDays === null ? null : Math.min(homeOfficeDays * homeOffice.dailyRateEur, homeOffice.maxAnnualEur),
+    homeOfficeEur: homeOfficeDays === null ? null : computeHomeOfficeAllowance(digest.taxYear, homeOfficeDays),
   }
 }
 
@@ -155,7 +156,7 @@ function refundBaseline(digest: CaseDigest, needsDistance: boolean): RefundBasel
 
   const commuteDays = Math.max(0, (work.workdays ?? 0) - homeOfficeDays)
   const commuterAllowance = commutes ? (commuterAllowanceFrom(commuteDays, work.distanceKm ?? 0, digest.taxYear) ?? 0) : 0
-  const homeOfficeAllowance = Math.min(homeOfficeDays, homeOffice.maxDays) * homeOffice.dailyRateEur
+  const homeOfficeAllowance = computeHomeOfficeAllowance(digest.taxYear, homeOfficeDays)
   // Only what the user actually stated counts. A flat guess here once promised a refund the real
   // estimate never paid out (#476).
   const trainingAllowance = digest.catalogExpenses.hasTraining ? (digest.catalogExpenses.trainingCostsEur ?? 0) : 0
