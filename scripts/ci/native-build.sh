@@ -24,18 +24,23 @@ case "$platform" in
     ;;
   ios)
     cd ios
-    # A fresh runner can fail while registering the CocoaPods CDN. Retry only that bootstrap failure.
-    pod_log="$(mktemp)"
-    trap 'rm -f "$pod_log"' EXIT
-    for attempt in 1 2 3; do
-      if pod install 2>&1 | tee "$pod_log"; then
-        break
-      fi
-      if [[ "$attempt" == 3 ]] || ! grep -Eq 'Unable to add a source with url .https://cdn[.]cocoapods[.]org/' "$pod_log"; then
+    # The CDN can return HTTP 200 with an empty versions index. On lookup failures,
+    # use the same public specs from GitHub in an isolated CocoaPods home.
+    pod_tmp="$(mktemp -d)"
+    trap 'rm -rf "$pod_tmp"' EXIT
+    if ! pod install 2>&1 | tee "$pod_tmp/install.log"; then
+      if ! grep -Eq 'Unable to add a source with url .https://cdn[.]cocoapods[.]org/|Unable to find a specification for' "$pod_tmp/install.log"; then
         exit 1
       fi
-      sleep "$((attempt * 15))"
-    done
+      echo "Retrying with the official CocoaPods Specs git repository"
+      export CP_HOME_DIR="$pod_tmp/cocoapods"
+      specs=https://github.com/CocoaPods/Specs.git
+      git clone --depth 1 --quiet "$specs" "$CP_HOME_DIR/repos/master"
+      # Only the disposable Expo-generated Podfile is changed.
+      { echo "source '$specs'"; cat Podfile; } > Podfile.retry
+      mv Podfile.retry Podfile
+      pod install
+    fi
     workspace="$(find . -maxdepth 1 -name '*.xcworkspace' | head -n1)"
     scheme="$(basename "$workspace" .xcworkspace)"
     xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Debug -sdk iphonesimulator \
