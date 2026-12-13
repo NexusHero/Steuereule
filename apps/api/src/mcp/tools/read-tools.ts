@@ -140,7 +140,7 @@ export function registerReadTools(session: McpSession, deps: McpDeps): void {
           .filter((r) => r.assignment.taxYear === undefined || r.assignment.taxYear === taxYear)
           .map((r) => {
             const zuordnungen = links.get(r.id) ?? []
-            const felder = zuordnungen.filter((z) => z.art === 'wert' && !z.person).map((z) => `${z.screen}.${z.field}`)
+            const felder = zuordnungen.filter((link) => link.art === 'wert' && !link.person).map((link) => `${link.screen}.${link.field}`)
             return { belegId: r.id, art: r.kind, steuerjahr: r.assignment.taxYear ?? null, belegdatum: r.belegdatum, hatDatei: r.hasFile, felder, zuordnungen }
           }),
       })

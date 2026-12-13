@@ -48,8 +48,8 @@ export function registerBookingTools(session: McpSession, deps: McpDeps): void {
     { taxYear: taxYearArg() },
     async ({ taxYear }) => json({
       taxYear,
-      betriebe: (await targets(taxYear)).map(({ person, business, chart, mode, smallBusiness, lockedThrough }) => ({
-        person, betrieb: business, kontenrahmen: chart, gewinnermittlung: mode, kleinunternehmer: smallBusiness, festgeschriebenBis: lockedThrough,
+      betriebe: (await targets(taxYear)).map(({ person, business: businessNumber, chart, mode, smallBusiness, lockedThrough }) => ({
+        person, betrieb: businessNumber, kontenrahmen: chart, gewinnermittlung: mode, kleinunternehmer: smallBusiness, festgeschriebenBis: lockedThrough,
       })),
     }),
   )

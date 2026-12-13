@@ -42,8 +42,8 @@ describe('booking drafts over MCP (#549)', () => {
 
   const business = {
     bookingTargets: async (_u: string, _y: number, person: 'A' | 'B') =>
-      (hasBook ? (multiple ? [1, 2] : [1]) : []).map((business) => ({
-        person, business, chart: 'SKR03' as const, mode: 'euer' as const, year: YEAR, lockedThrough: '2025-03-31', smallBusiness: false,
+      (hasBook ? (multiple ? [1, 2] : [1]) : []).map((businessNumber) => ({
+        person, business: businessNumber, chart: 'SKR03' as const, mode: 'euer' as const, year: YEAR, lockedThrough: '2025-03-31', smallBusiness: false,
       })),
     acceptedDraft: async (_u: string, _y: number, _ref: unknown, draftRef: string) => posted.find((p) => p.draftRef === draftRef)?.value ?? null,
     applyDraft: async (_u: string, _y: number, ref: unknown, draftRef: string, value: string | null) => {
