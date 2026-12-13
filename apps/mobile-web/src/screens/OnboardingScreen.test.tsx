@@ -140,7 +140,7 @@ describe('OnboardingScreen', () => {
     fireEvent.click(screen.getByText('Weiter'))
 
     fireEvent.click(screen.getByText('Später nachtragen'))
-    expect(screen.getByText('Deine Maske')).toBeTruthy()
+    expect(screen.getByText('Deine persönlichen Angaben')).toBeTruthy()
   })
 
   it('reaches the summary with all four values, showing "später" for a skipped Steuernummer', async () => {
@@ -151,7 +151,7 @@ describe('OnboardingScreen', () => {
     // Steuernummer is never required: tap Weiter with the field left empty.
     fireEvent.click(screen.getByText('Weiter'))
 
-    expect(screen.getByText('Deine Maske')).toBeTruthy()
+    expect(screen.getByText('Deine persönlichen Angaben')).toBeTruthy()
     expect(screen.getByText('Kim')).toBeTruthy()
     expect(screen.getByText('Yilmaz')).toBeTruthy()
     expect(screen.getByText('12 345 678 901')).toBeTruthy()
@@ -174,7 +174,7 @@ describe('OnboardingScreen', () => {
     fillTaxId('12345678901')
     fireEvent.click(screen.getByText('Weiter'))
     fireEvent.click(screen.getByText('Weiter'))
-    expect(screen.getByText('Deine Maske')).toBeTruthy()
+    expect(screen.getByText('Deine persönlichen Angaben')).toBeTruthy()
 
     fireEvent.click(screen.getByText('Weiter'))
 
@@ -222,7 +222,7 @@ describe('OnboardingScreen', () => {
     fillTaxId('12345678901')
     fireEvent.click(screen.getByText('Weiter'))
     fireEvent.click(screen.getByText('Weiter'))
-    expect(screen.getByText('Deine Maske')).toBeTruthy()
+    expect(screen.getByText('Deine persönlichen Angaben')).toBeTruthy()
 
     fireEvent.click(screen.getByText('Angaben ändern'))
     expect(screen.getByText('Vorname')).toBeTruthy()

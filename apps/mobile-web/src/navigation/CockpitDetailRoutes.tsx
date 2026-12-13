@@ -107,7 +107,9 @@ export function CockpitMasterDataRoute({ navigation, route }: Props<'CockpitMast
     <RequiresAccount>
       <MasterDataScreen
         taxYear={year}
-        onBack={() => navigation.navigate('CockpitHome', undefined, { pop: true })}
+        onBack={() => navigation.getState().routes.at(-2)?.name === 'Submission'
+          ? navigation.goBack()
+          : navigation.navigate('CockpitHome', undefined, { pop: true })}
         onRecordPartner={(area, name) => {
           setPartner({ area, name })
           navigation.navigate('Partner', { year, area })
@@ -184,7 +186,7 @@ export function PartnerRoute({ navigation, route }: Props<'Partner'>) {
 type FormNavigation = Props<'OfficialForm'>['navigation']
 
 /** Opens where a field of the official form is entered: its mask, or for Person B the partner area. */
-function openMaskFor(navigation: FormNavigation, screen: Screen, person: 'A' | 'B', year: number): void {
+function openMaskFor(navigation: FormNavigation, screen: Screen, person: 'A' | 'B', year: number, field?: string): void {
   const partnerArea: PartnerAreaParam | null =
     person !== 'B' ? null : screen === 'lstb' ? 'lstb' : screen === 'commute' ? 'arbeitsweg' : screen === 'chLohnausweis' ? 'schweiz' : screen === 'rente' ? 'rente' : null
   if (partnerArea) return navigation.navigate('Partner', { year, area: partnerArea })
@@ -208,6 +210,7 @@ function openMaskFor(navigation: FormNavigation, screen: Screen, person: 'A' | '
     case 'kopplung':
       return navigation.navigate('CockpitMasterData', { year })
     case 'interview':
+      if (person === 'A' && field === 'fortbildung-kosten') return navigation.navigate('Strom', { year, step: 'fortbildung' })
       return navigation.navigate('Interview', { year })
     case 'assessment':
       return navigation.navigate('Assessment', { year })
@@ -224,7 +227,7 @@ export function OfficialFormRoute({ navigation, route }: Props<'OfficialForm'>) 
         taxYear={year}
         initialForm={route.params?.form}
         onBack={back}
-        onInspectField={(screen, _field, person) => openMaskFor(navigation, screen, person ?? 'A', year)}
+        onInspectField={(screen, field, person) => openMaskFor(navigation, screen, person ?? 'A', year, field)}
       />
     </RequiresAccount>
   )

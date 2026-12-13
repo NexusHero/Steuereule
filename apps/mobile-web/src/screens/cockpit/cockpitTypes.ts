@@ -88,6 +88,7 @@ export interface CockpitEmptyProps {
   readonly onOpenPrintout?: () => void
   readonly onOpenOfficialForm?: () => void
   readonly bp: Breakpoint
+  readonly assessed?: boolean
   readonly deadlineAnswers: Answers | null
   /** What besides the answers decides the duty to file: a recorded § 39a Freibetrag (#650). */
   readonly deadlineFacts: FilingObligationFacts

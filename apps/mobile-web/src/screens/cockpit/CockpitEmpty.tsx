@@ -22,7 +22,7 @@ export function CockpitEmpty(props: CockpitEmptyProps) {
       testID="screen-container"
     >
       <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
-      <YearNotices year={year} answers={deadlineAnswers} facts={deadlineFacts} />
+      <YearNotices assessed={props.assessed === true} year={year} answers={deadlineAnswers} facts={deadlineFacts} />
       <EuleBannerNotice />
       <View style={styles.emptyBlock}>
         <Text style={styles.heading}>{tr('cockpit.empty.heading')}</Text>

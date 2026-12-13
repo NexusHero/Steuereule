@@ -5,8 +5,7 @@ function extractDraftsWithStatus(
   messages: readonly AdvisorChatMessageView[],
   status: AdvisorActionProposal['status'],
 ): readonly AdvisorActionProposal[] {
-  const seen = new Set<string>()
-  const drafts: AdvisorActionProposal[] = []
+  const latest = new Map<string, AdvisorActionProposal>()
   for (const msg of messages) {
     const candidates: AdvisorActionProposal[] = []
     if (msg.meta?.action) candidates.push(msg.meta.action)
@@ -18,13 +17,10 @@ function extractDraftsWithStatus(
       candidates.push(grouped.safePath, grouped.maxPath)
     }
     for (const candidate of candidates) {
-      if (candidate.status === status && !seen.has(candidate.actionId)) {
-        seen.add(candidate.actionId)
-        drafts.push(candidate)
-      }
+      latest.set(candidate.actionId, candidate)
     }
   }
-  return drafts
+  return [...latest.values()].filter((item) => item.status === status)
 }
 
 export function extractPendingDrafts(messages: readonly AdvisorChatMessageView[]): readonly AdvisorActionProposal[] {

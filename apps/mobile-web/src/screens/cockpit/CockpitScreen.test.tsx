@@ -443,7 +443,7 @@ describe('CockpitScreen — ways in', () => {
     expect(onOpenKinder).toHaveBeenCalled()
   })
 
-  describe('"Weiter mit deinem Weg" — the way back into the path once the three questions are answered (guest)', () => {
+  describe('"Mit Konto weitermachen" — the way back into the path once the three questions are answered (guest)', () => {
     it.each([
       [{ job: 'Angestellt', ausland: 'Ja, in die Schweiz', kinder: 'Nein' }, 'Grenzgänger CH', 'ch'],
       [{ job: 'Rente', ausland: 'Nein', kinder: 'Nein' }, 'Rente', 'rente'],
@@ -454,7 +454,7 @@ describe('CockpitScreen — ways in', () => {
       const onContinuePath = vi.fn()
       renderCockpit({ isSignedIn: false, onContinuePath })
 
-      fireEvent.click(await screen.findByText(`Weiter mit deinem Weg · ${label}`))
+      fireEvent.click(await screen.findByText(`Mit Konto weitermachen · ${label}`))
 
       expect(onContinuePath).toHaveBeenCalledWith(path)
     })
@@ -464,7 +464,7 @@ describe('CockpitScreen — ways in', () => {
       mockInterview({ job: 'Angestellt', ausland: 'Ja, in die Schweiz', kinder: 'Nein' })
       renderCockpit({ isSignedIn: false, onContinuePath: () => {} })
 
-      expect(await screen.findByText('Weiter mit deinem Weg · Grenzgänger CH')).toBeTruthy()
+      expect(await screen.findByText('Mit Konto weitermachen · Grenzgänger CH')).toBeTruthy()
     })
 
     it('stays hidden while the three questions are not answered yet', async () => {
@@ -474,7 +474,7 @@ describe('CockpitScreen — ways in', () => {
 
       await screen.findByText('Fragen beantworten')
 
-      expect(screen.queryByText(/Weiter mit deinem Weg/)).toBeNull()
+      expect(screen.queryByText(/Mit Konto weitermachen/)).toBeNull()
     })
   })
 
@@ -725,6 +725,30 @@ describe('CockpitScreen — the chosen tax year belongs to the whole app', () =>
 })
 
 describe('CockpitScreen — the personal details the return needs, asked early', () => {
+  it('opens the print check when only profile details remain', async () => {
+    mockCockpit(LOADED_SUMMARY)
+    server.use(
+      http.get('*/v1/stammdaten', () => HttpResponse.json({ missing: [], requiredCount: 9 })),
+      http.get('*/v1/steuerjahre/:jahr/ausdruck/pruefung', () => HttpResponse.json({ missing: ['steuerId', 'vorname'], missingChildFields: [], hints: [] })),
+    )
+    const review = vi.fn()
+    renderCockpit({ isSignedIn: true, onOpenSubmission: review, onOpenMasterData: vi.fn() })
+    fireEvent.click(await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 2 fehlen' }))
+    expect(review).toHaveBeenCalledWith(TAX_YEAR)
+  })
+
+  it('keeps the form reachable when the print check also reports profile fields', async () => {
+    mockCockpit(LOADED_SUMMARY)
+    server.use(
+      http.get('*/v1/stammdaten', () => HttpResponse.json({ missing: ['iban'], requiredCount: 9 })),
+      http.get('*/v1/steuerjahre/:jahr/ausdruck/pruefung', () => HttpResponse.json({ missing: ['steuerId', 'iban'], missingChildFields: [], hints: [] })),
+    )
+    const open = vi.fn()
+    renderCockpit({ isSignedIn: true, onOpenSubmission: vi.fn(), onOpenMasterData: open })
+    fireEvent.click(await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 2 fehlen' }))
+    expect(open).toHaveBeenCalledOnce()
+  })
+
   it('shows the number of missing details on the symbol and opens them', async () => {
     mockCockpit(LOADED_SUMMARY)
     server.use(http.get('*/v1/stammdaten', () => HttpResponse.json({ missing: ['geburtsdatum', 'iban', 'finanzamt'], requiredCount: 9 })))
@@ -906,4 +930,13 @@ describe('CockpitScreen — the running year is a prepare mode (K2)', () => {
     expect(await screen.findByText('42.000 €')).toBeTruthy()
     expect(screen.queryByTestId('cockpit-laufendes-jahr')).toBeNull()
   })
+})
+
+it('uses the year with an assessment from history in place of a general filing prompt', async () => {
+  server.use(
+    http.get('*/v1/steuerjahre/2024/cockpit', () => HttpResponse.json({ ...LOADED_SUMMARY, taxYear: 2024 })),
+    http.get('*/v1/verlauf', () => HttpResponse.json({ list: [{ year: 2024, kind: 'eckjahr' }] })),
+  )
+  renderCockpit({ taxYear: 2024, isSignedIn: true })
+  expect((await screen.findByTestId('cockpit-bescheid-stand')).textContent).toContain('2024')
 })

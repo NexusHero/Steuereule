@@ -144,13 +144,15 @@ function FieldProposalCard({ action, drafts, receiptLinked, onSelectSource, styl
             <Text style={styles.diffNewValue}>{formatDraftValue(action.screen, action.field, action.newValue)}</Text>
           </Text>
         </View>
-        <View style={styles.diffRow}>
-          <Text style={styles.diffCaption}>{tr('advisor.chat.refundSimulation')}</Text>
-          <Text style={styles.diffValues}>
-            {`${formatEuro(action.beforeRefundEur)} → `}
-            <Text style={styles.diffNewValue}>{formatEuro(action.afterRefundEur)}</Text>
-          </Text>
-        </View>
+        {action.effect !== 'not-computable' ? (
+          <View style={styles.diffRow}>
+            <Text style={styles.diffCaption}>{tr('advisor.chat.refundSimulation')}</Text>
+            <Text style={styles.diffValues}>
+              {`${formatEuro(action.beforeRefundEur)} → `}
+              <Text style={styles.diffNewValue}>{formatEuro(action.afterRefundEur)}</Text>
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       {/* Everything „Übernehmen“ writes is on the card: a companion value was written unseen (real-data run) */}

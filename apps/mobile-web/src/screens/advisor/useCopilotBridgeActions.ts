@@ -62,8 +62,11 @@ export function useCopilotBridgeActions({ taxYear, isAuthenticated, onModeChange
         const applied = res.data.actions as unknown as readonly AdvisorActionProposal[]
         recordAppliedActions(applied)
         const screens = [...new Set(applied.map((a) => a.screen))]
-        const lastDeltaEur = applied.reduce((sum, a) => sum + (a.deltaEur ?? 0), 0)
+        // Independent simulations cannot be added to predict their joint effect.
+        const single = applied.length === 1 ? applied[0] : undefined
+        const lastDeltaEur = single && single.effect !== 'not-computable' ? single.deltaEur : null
         setCockpitBanner({
+          taxYear,
           appliedCount: applied.length,
           screens,
           lastDeltaEur,
@@ -157,7 +160,7 @@ export function useCopilotBridgeActions({ taxYear, isAuthenticated, onModeChange
     undoSingleAction,
     provenanceByScreen,
     bestTileProvenance,
-    cockpitBanner,
+    cockpitBanner: cockpitBanner?.taxYear === taxYear ? cockpitBanner : null,
     setCockpitBanner,
   }
 }

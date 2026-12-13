@@ -14,7 +14,7 @@ describe('formLineForField („Glas-Erklärung“)', () => {
 
   it('maps interview questions to their target annex and line', () => {
     expect(formLineForField('interview', 'spenden-betrag').label).toBe('Anlage Sonderausgaben · Zeile 5')
-    expect(formLineForField('interview', 'fortbildung-kosten').label).toBe('Anlage N · Zeile 46 (Fortbildung)')
+    expect(formLineForField('interview', 'fortbildung-kosten').label).toBe('Anlage N · Kz 330 (Fortbildung)')
     expect(formLineForField('interview', 'umzug-kosten').label).toBe('Anlage N · Zeile 48 (Umzugskosten)')
     expect(formLineForField('interview', 'lohnersatz-betrag').label).toBe('Hauptvordruck ESt 1 A · Zeile 43')
     expect(formLineForField('interview', 'haushalt-handwerker-betrag').label).toBe(

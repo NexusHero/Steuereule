@@ -7,7 +7,7 @@ export function formatProvenanceBadge(
   provenance: ProvenanceDto | undefined,
   tr: ReturnType<typeof useTranslation<typeof APP_NS>>['t'],
 ): string {
-  if (!provenance) return tr('bestaetigung.herkunft.nutzer')
+  if (!provenance) return tr('bestaetigung.herkunft.unbekannt')
   switch (provenance.kind) {
     case 'nutzer':
       return tr('bestaetigung.herkunft.nutzer')

@@ -8,6 +8,7 @@ import { DisclosureLabel } from '../shared/Glyphs'
 
 export function GlassFormPreviewHeader({
   hideHeading,
+  loading,
   sectionCount,
   totalRows,
   viewMode,
@@ -15,6 +16,7 @@ export function GlassFormPreviewHeader({
   onCollapse,
 }: {
   readonly hideHeading: boolean
+  readonly loading: boolean
   readonly sectionCount: number
   readonly totalRows: number
   readonly viewMode: 'zeilen' | 'acroform'
@@ -34,7 +36,7 @@ export function GlassFormPreviewHeader({
           </Text>
         )}
         <Text style={styles.subheading}>
-          {totalRows > 0
+          {loading ? tr('formular.ladeZeilen') : totalRows > 0
             ? tr('ausdruck.glasErklaerung.zusammenfassung', { vordrucke: sectionCount, zeilen: totalRows })
             : tr('ausdruck.glasErklaerung.leer')}
         </Text>

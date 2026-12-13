@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { View, Text, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, Option, useTheme, type UiTheme } from '@steuereule/ui'
@@ -39,6 +39,15 @@ export function StromFields({ steps, draft, onChange, copy, idPrefix, prior, mis
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
+  useEffect(() => {
+    const first = missing?.values().next().value
+    if (!first || typeof document === 'undefined') return
+    const label = document.getElementById('strom-label-' + first)
+    if (!label) return
+    label.tabIndex = -1
+    label.focus({ preventScroll: true })
+    label.scrollIntoView?.({ block: 'center' })
+  }, [missing])
   return (
     <View>
       {steps.map((id) => {
@@ -54,7 +63,7 @@ export function StromFields({ steps, draft, onChange, copy, idPrefix, prior, mis
             </View>
           )
         }
-        const isMissing = missing?.has(id) === true
+        const isMissing = missing?.has(id) === true && !String(draft[id] ?? '').trim()
         return (
           <View key={id} style={styles.field} testID={`strom-feld-${id}`}>
             <Text style={styles.label} nativeID={`strom-label-${id}`}>

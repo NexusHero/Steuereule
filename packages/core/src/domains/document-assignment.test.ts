@@ -205,6 +205,9 @@ describe('creating the holder from a document (decision 3)', () => {
   })
 
   it('leaves out what is not printed', () => {
+    const childcare = 'Jahresbescheinigung Kinderbetreuung\nLena Muster / Berlin\nBetreutes Kind\n\nMia Muster\nGeburtsdatum 12.04.2020'
+    expect(printedPersonDetails('auto', childcare, 'Lena Muster')).toEqual({ firstName: 'Mia', lastName: 'Muster', birthDate: '2020-04-12', taxId: null })
+    expect(printedPersonDetails('auto', 'Kita Elternbeiträge für 2024', 'Lena Muster').firstName).toBeNull()
     expect(printedPersonDetails('auto', 'Kind: Lio', 'Lio')).toEqual({ firstName: 'Lio', lastName: null, birthDate: null, taxId: null })
     expect(printedPersonDetails('auto', '', null)).toEqual({ firstName: null, lastName: null, birthDate: null, taxId: null })
     expect(printedPersonDetails('lstb', 'Max Mia Muster', 'Max Mia Muster')).toMatchObject({ firstName: 'Max Mia', lastName: 'Muster' })

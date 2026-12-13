@@ -111,6 +111,7 @@ export function AssistantConnectForm({ onCreated }: AssistantConnectFormProps) {
         </>
       ) : null}
       {error !== null ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
+      {kind !== null ? <Text style={styles.help}>{tr('profil.assistenten.verbinden.vorab')}</Text> : null}
       {kind !== null ? (
         <Button disabled={busy} onPress={() => void create(kind)} testID="assistent-anlegen">
           {busy ? tr('profil.assistenten.verbinden.busy') : tr('profil.assistenten.verbinden.anlegen')}

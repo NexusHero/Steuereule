@@ -183,7 +183,7 @@ describe('app haptics integration (Slice 7)', () => {
       </SubmissionGateProvider>,
     )
 
-    await screen.findByText('Lohnsteuerbescheinigung noch nicht vollständig.')
+    await screen.findByText('Ergänze die Lohnsteuerbescheinigung. Du kannst sie scannen oder die Werte eingeben.')
     await waitFor(() => expect(hapticSpies.hapticWarning).toHaveBeenCalledOnce())
   })
 
@@ -201,7 +201,7 @@ describe('app haptics integration (Slice 7)', () => {
 
     wrap(<PlausibilityScreen taxYear={2026} onBack={() => {}} />)
 
-    await screen.findByText('Lohnsteuerbescheinigung noch nicht vollständig.')
+    await screen.findByText('Ergänze die Lohnsteuerbescheinigung. Du kannst sie scannen oder die Werte eingeben.')
     await waitFor(() => expect(hapticSpies.hapticWarning).toHaveBeenCalledOnce())
   })
 

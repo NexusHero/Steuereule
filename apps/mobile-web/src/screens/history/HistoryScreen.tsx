@@ -28,7 +28,7 @@ export interface HistoryScreenProps {
   /** Opens „Entwicklung über die Jahre“ with the four charts. */
   readonly onOpenDevelopment?: (() => void) | undefined
   /** The owl's waiting drafts after an upload. */
-  readonly onOpenDrafts?: (() => void) | undefined
+  readonly onOpenDrafts?: ((year: number) => void) | undefined
   /** „Unterlagen“: the Bescheide, the time to them and the Einsprüche (ADR-0099 §9). */
   readonly onOpenDocuments?: (() => void) | undefined
   /** „2022 anfangen“: the cockpit of a year that can still be filed (ADR-0099 §1). */

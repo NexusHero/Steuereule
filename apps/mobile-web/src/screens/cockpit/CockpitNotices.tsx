@@ -32,7 +32,7 @@ export function EuleBannerNotice() {
           <Text style={styles.euleBannerTitle}>
             {tr('cockpit.euleBanner.applied', { count: banner.appliedCount })}
           </Text>
-          {banner.lastDeltaEur > 0 ? (
+          {banner.lastDeltaEur !== null && banner.lastDeltaEur > 0 ? (
             <Text style={styles.euleBannerEffect}>
               {tr('cockpit.euleBanner.effect', { betrag: formatEuro(banner.lastDeltaEur) })}
             </Text>

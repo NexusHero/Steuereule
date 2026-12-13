@@ -5,7 +5,7 @@ import { Button, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import type { Screen } from '@steuereule/core'
-import { AcroFormLiveViewer, type AcroFormPdfLoader } from './AcroFormLiveViewer'
+import { AcroFormLiveViewer, type AcroFormPdfLoader, type PreviewPositions } from './AcroFormLiveViewer'
 import { useGlassFormPreview } from './useGlassFormPreview'
 import { makeStyles } from './GlassFormPreviewStyles'
 import { GlassFormPreviewCollapsed } from './GlassFormPreviewCollapsed'
@@ -37,6 +37,7 @@ export function GlassFormPreview({
   onInspectField,
   hideHeading = false,
 }: GlassFormPreviewProps) {
+  const [positions] = useState<PreviewPositions>(() => new Map())
   const [open, setOpen] = useState(defaultOpen)
   const [activeFilter, setActiveFilter] = useState<string>('alle')
   const [viewMode, setViewMode] = useState<'zeilen' | 'acroform'>(defaultMode)
@@ -47,6 +48,7 @@ export function GlassFormPreview({
 
   return (
     <GlassFormPreviewBody
+      positions={positions}
       year={year}
       activeFilter={activeFilter}
       onSelectFilter={setActiveFilter}
@@ -63,6 +65,7 @@ export function GlassFormPreview({
 }
 
 function GlassFormPreviewBody({
+  positions,
   year,
   activeFilter,
   onSelectFilter,
@@ -76,6 +79,7 @@ function GlassFormPreviewBody({
   hideHeading,
 }: {
   readonly year: number
+  readonly positions: PreviewPositions
   readonly activeFilter: string
   readonly onSelectFilter: (filter: string) => void
   readonly viewMode: 'zeilen' | 'acroform'
@@ -89,17 +93,18 @@ function GlassFormPreviewBody({
 }) {
   const t = useTheme()
   const styles = makeStyles(t)
-  const { loadFailure, liveForms, expertMode, saveAcroField, partnerName, sections, totalRows, visibleSections } =
+  const { conflictingHousehold, loading, loadFailure, liveForms, expertMode, saveAcroField, partnerName, sections, totalRows, visibleSections } =
     useGlassFormPreview(year, activeFilter)
   const { t: tr } = useTranslation(APP_NS)
   const failureMessage = useApiFailureMessage()
   // WEB-28: no direct entry over values whose read failed — the field would show a blank, not the stored value.
-  const directEntry = expertMode && loadFailure === null
+  const directEntry = expertMode && !loading && loadFailure === null
 
   return (
     <View style={styles.container} testID="glass-form-preview">
       <GlassFormPreviewHeader
         hideHeading={hideHeading}
+        loading={loading}
         sectionCount={sections.length}
         totalRows={totalRows}
         viewMode={viewMode}
@@ -107,6 +112,11 @@ function GlassFormPreviewBody({
         onCollapse={onCollapse}
       />
 
+      {conflictingHousehold ? (
+        <Text accessibilityRole="alert" style={{ ...t.type.bodyStrong, color: t.color.fehler }} testID="glass-household-conflict">
+          {tr('formular.haushaltPruefen')}
+        </Text>
+      ) : null}
       {loadFailure !== null ? (
         <View accessibilityRole="alert" style={{ gap: t.space.s2, marginBottom: t.space.s3 }} testID="glass-form-ladefehler">
           <Text style={{ ...t.type.body, color: t.color.fehler }}>{`${tr('ausdruck.vorschauLadefehler')} ${failureMessage(loadFailure.error)}`}</Text>
@@ -118,8 +128,11 @@ function GlassFormPreviewBody({
 
       {viewMode === 'acroform' ? (
         <AcroFormLiveViewer
+          positions={positions}
+          key={year}
           year={year}
           initialForm={initialAcroForm}
+          supplementalRows={sections.filter((section) => section.formId === 'anlageN').flatMap((section) => section.rows).filter((row) => row.field === 'lohnsteuer' || row.field === 'homeOfficeDays')}
           liveForms={liveForms}
           highlightedFieldId={highlightedAcroFieldId}
           loader={acroFormLoader}
@@ -128,7 +141,7 @@ function GlassFormPreviewBody({
         />
       ) : null}
 
-      {sections.length > 1 ? (
+      {!loading && sections.length > 1 ? (
         <GlassFormPreviewFilterRow
           sections={sections}
           totalRows={totalRows}
@@ -137,7 +150,7 @@ function GlassFormPreviewBody({
         />
       ) : null}
 
-      {visibleSections.map((section) => (
+      {!loading && visibleSections.map((section) => (
         <GlassFormPreviewSectionCard
           key={section.formId}
           section={section}
