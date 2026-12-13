@@ -29,7 +29,7 @@ import { SaveFailedNotice } from '../shared/SaveFailedNotice'
 import { watchSaveResult } from '../shared/saveFeedback'
 import { useTrackField } from '../shared/useTrackField'
 
-type FieldId = 'jahresbetrag' | 'rentenbeginnJahr' | 'alterBeiRentenbeginn'
+type FieldId = 'jahresbetrag' | 'rentenbeginnJahr' | 'alterBeiRentenbeginn' | 'rentenfreibetrag'
 
 export interface PensionerScreenProps {
   readonly onDone?: () => void
@@ -131,6 +131,16 @@ export function PensionerScreen({ onDone = () => {}, onBack, taxYear = runningTa
           unclearLabel={tr('rente.feld.unklar')}
           onRecorded={(value) => send('rentenbeginnJahr', { kind: 'erfasst', value })}
           onUnclear={() => send('rentenbeginnJahr', { kind: 'unklar' })}
+        />
+      ) : null}
+      {showsPensionStartYear && response.rentenbeginnJahr.kind === 'erfasst' && taxYear > (response.rentenbeginnJahr.value ?? taxYear) + 1 ? (
+        <UnclearableNumberField
+          label={tr('rente.felder.rentenfreibetrag')}
+          state={response.rentenfreibetrag ?? { kind: 'offen' }}
+          placeholder={tr('rente.feld.placeholder')}
+          unclearLabel={tr('rente.feld.unklar')}
+          onRecorded={(value) => send('rentenfreibetrag', { kind: 'erfasst', value })}
+          onUnclear={() => send('rentenfreibetrag', { kind: 'unklar' })}
         />
       ) : null}
       {showsAlter && birthDate !== null ? (

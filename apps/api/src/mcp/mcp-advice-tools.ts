@@ -161,7 +161,7 @@ export function registerAdviceTools(server: McpServer): void {
 
   server.tool(
     'kleinunternehmer_pruefen',
-    'Prüft die Kleinunternehmerregelung (§ 19 UStG) mit den Umsätzen des Vorjahres und des laufenden Jahres.',
+    'Prüft die Kleinunternehmerregelung (§ 19 UStG) mit den Umsätzen beider Jahre. Im Gründungsjahr founding.monthsActive, bei Beginn im Vorjahr priorYearMonthsActive angeben.',
     forAssistant(TOOL_ARG_SCHEMAS.check_small_business.shape),
     async (args: AdviceArgs<'check_small_business'>) => withErrors(() => checkSmallBusiness(args)),
   )

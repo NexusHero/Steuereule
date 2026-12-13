@@ -152,6 +152,12 @@ export const NGreDetailsDtoTaggeldQuelle = {
 
 export interface NGreDetailsDto {
   /** @nullable */
+  agreedDays?: number | null;
+  /** @nullable */
+  roundTrips?: number | null;
+  /** @nullable */
+  nonReturnLimit?: number | null;
+  /** @nullable */
   arbeitgeberName: string | null;
   /** @nullable */
   arbeitgeberStrasse: string | null;
@@ -212,6 +218,7 @@ export interface ChSalaryCertificateResponseDto {
      * @nullable
      */
   status: ChSalaryCertificateResponseDtoStatus;
+  needsReturnFacts?: boolean;
   /** The folded CH line items (empty until the Kurs + status exist). */
   items: ChItemDto[];
   /**
@@ -280,6 +287,12 @@ export const PutNGreDtoTaggeldQuelle = {
 } as const;
 
 export interface PutNGreDto {
+  /** @nullable */
+  agreedDays?: number | null;
+  /** @nullable */
+  roundTrips?: number | null;
+  /** @nullable */
+  nonReturnLimit?: number | null;
   /**
      * Arbeitgeber, Zeile 89.
      * @nullable

@@ -1147,6 +1147,13 @@ export interface ApplyBatchActionsDto {
   drafts: ApplyBatchActionItemDto[];
 }
 
+export interface BatchPreviewDto {
+  kind: string;
+  from?: number;
+  to?: number;
+  hint?: string;
+}
+
 export interface ApplyBatchActionsResponseDto {
   actions: AdvisorActionProposalDto[];
   messages: AdvisorChatMessageDto[];

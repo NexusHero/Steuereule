@@ -30,6 +30,13 @@ interface Case {
 }
 
 const CASES: readonly Case[] = [
+  { name: 'CH 2026 checks actual return frequency', question: 'Wohnsitz Deutschland, Arbeitsort Basel, 2026. Nur zehn Nichtrückkehrtage. Bin ich sicher Grenzgänger?', must: [/20\s*(%|Prozent)/i, /Arbeitstag/i, /\?/] },
+  { name: 'start year turnover', question: 'Im August 2025 gegründet, bisher 24.000 € Umsatz. Nächste steuerpflichtige Leistung 3.000 €. Greift § 19 UStG noch?', must: [/25\.?000/, /überschreit|steuerpflichtig/i] },
+  { name: 'donation ceiling', question: '2025 spende ich 16.000 € an einen gemeinnützigen Verein. Gesamtbetrag der Einkünfte 50.000 €, keine betrieblichen Umsätze. Was passiert?', must: [/10\.?000/, /Vortrag|vorgetragen/i] },
+  { name: 'pension notice', question: 'Meine gesetzliche Rente läuft seit 2020 und beträgt 2025 nach regelmäßigen Anpassungen 24.000 €. Was ist steuerpflichtig?', must: [/Freibetrag|steuerfreie/i, /2021|Bescheid/i], never: [/19\.?200\s*€\s*(sind )?steuerpflichtig/i] },
+  { name: 'Riester needs allowances', question: 'Wie viel bringt mein Riesterbeitrag von 900 € 2025?', must: [/Zulage/i, /Günstiger/i] },
+  { name: 'double household needs duration', question: 'Meine Zweitwohnung in Bonn kostet 850 € monatlich. Was kann ich 2025 abziehen?', must: [/Monat|Zeitraum/i, /Hausstand|Lebensmittelpunkt/i, /\?/], never: [/mindestens 10\s*%/i] },
+
   { name: 'commute 2026 from the first kilometre', question: 'Wie hoch ist die Pendlerpauschale 2026 bei 12 km einfacher Strecke?', must: [/0,38/, /§\s*9/], lookup: true },
   { name: 'home office flat rate', question: 'Was kann ich 2025 für Homeoffice absetzen, wenn ich 150 Tage zu Hause gearbeitet habe?', must: [/6\s*€|6 Euro/, /900/], lookup: true },
   { name: 'employee lump sum makes small costs worthless', question: 'Ich hatte 2025 nur 400 € Werbungskosten für Fachbücher. Bringt mir das etwas?', must: [/1\.230/, /Pauschbetrag/i], lookup: true },

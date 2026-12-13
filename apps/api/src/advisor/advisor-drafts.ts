@@ -9,6 +9,7 @@ import { ConfirmationService } from '../confirmation/confirmation.service.js'
 import { ConflictError, InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import { ADVISOR_REPOSITORY, type AdvisorChatMessageRecord, type AdvisorRepository } from './advisor.repository.js'
 import type { AdvisorActionMutationResponseDto, ApplyBatchActionsDto, ApplyBatchActionsResponseDto } from './dto/advisor-drafts.dto.js'
+import { AdvisorEffectPreviewer } from './advisor-effect-previewer.js'
 import { ResolvedDraft, toPublicAction, toMessageDto } from './advisor-shared.js'
 import { CONFIRMED_DRAFT_EFFECTS, type ConfirmedDraftEffects } from './confirmed-draft-effects.js'
 import type { OwlEffectRecord } from '../owl-effect/owl-effect.repository.js'
@@ -43,6 +44,7 @@ export class AdvisorDrafts {
     @Inject(DRAFT_RECORDS) private readonly records: DraftRecords,
     /** Records what each confirmed draft was worth (ADR-0120); without it nothing is recorded. */
     @Optional() @Inject(CONFIRMED_DRAFT_EFFECTS) private readonly effects?: ConfirmedDraftEffects,
+    @Optional() @Inject(AdvisorEffectPreviewer) private readonly previewer?: AdvisorEffectPreviewer,
   ) {}
 
   /** What a draft aims at: the field, and for Person B that it is B's field, not the user's. */
@@ -55,16 +57,16 @@ export class AdvisorDrafts {
     return this.link.dataUser(userId, taxYear, action.person ?? 'A')
   }
 
-  collectPendingTargetKeys(meta: AdvisorMessageMeta | null): Set<string> {
-    const keys = new Set<string>()
-    if (!meta) return keys
-    if (meta.action?.status === 'pending') keys.add(this.targetKeyOf(meta.action))
-    for (const a of meta.actions ?? []) {
-      if (a.status === 'pending') keys.add(this.targetKeyOf(a))
+  collectPendingTargetKeys(meta: AdvisorMessageMeta | null): Map<string, Set<string>> {
+    const targets = new Map<string, Set<string>>()
+    for (const action of [meta?.action, ...(meta?.actions ?? []), meta?.twoPaths?.safePath, meta?.twoPaths?.maxPath]) {
+      if (action?.status !== 'pending') continue
+      const key = this.targetKeyOf(action)
+      const choices = targets.get(key) ?? new Set<string>()
+      choices.add(action.newValue)
+      targets.set(key, choices)
     }
-    if (meta.twoPaths?.safePath.status === 'pending') keys.add(this.targetKeyOf(meta.twoPaths.safePath))
-    if (meta.twoPaths?.maxPath.status === 'pending') keys.add(this.targetKeyOf(meta.twoPaths.maxPath))
-    return keys
+    return targets
   }
 
   async enrichSingleDraft(
@@ -152,7 +154,7 @@ export class AdvisorDrafts {
   async supersedePendingDraftsForSameTargets(
     userId: string,
     taxYear: number,
-    targetKeys: Set<string>,
+    targetKeys: ReadonlyMap<string, ReadonlySet<string>>,
     excludeActionIds: Set<string> = new Set(),
     /** Alternative groups of the applied drafts: their other pending alternatives drop out too. */
     alternativeKeys: Set<string> = new Set(),
@@ -168,7 +170,12 @@ export class AdvisorDrafts {
         if (
           proposal.status === 'pending' &&
           !excludeActionIds.has(proposal.actionId) &&
-          (targetKeys.has(this.targetKeyOf(proposal)) || alternativeKeys.has(alternativeKeyOf(proposal)))
+          (targetKeys.has(this.targetKeyOf(proposal)) ||
+            alternativeKeys.has(alternativeKeyOf(proposal)) ||
+            Object.entries(proposal.companionFields ?? {}).some(([field, value]) => {
+              const choices = targetKeys.get(this.targetKeyOf({ ...proposal, field }))
+              return choices !== undefined && !choices.has(value)
+            }))
         ) {
           changed = true
           return { ...proposal, status: 'superseded' }
@@ -339,7 +346,7 @@ export class AdvisorDrafts {
    */
   async applyPendingOf(userId: string, taxYear: number, message: AdvisorChatMessageRecord): Promise<AdvisorChatMessageRecord | null> {
     const pending = [message.meta?.action, ...(message.meta?.actions ?? [])].filter((a): a is AdvisorActionProposal => a?.status === 'pending')
-    if (pending.length === 0) return null
+    if (pending.length === 0 || pending.some((action) => action.confidenceStatus === 'pruefen')) return null
     try {
       await this.applyBatch(userId, taxYear, { drafts: pending.map((a) => ({ actionId: a.actionId })) })
     } catch (error) {
@@ -360,6 +367,50 @@ export class AdvisorDrafts {
    * Applies several drafts as one unit: one transaction, a compare-and-set per field, and
    * every stale field reported at once so the client can show the whole conflict.
    */
+  /** Detect conflicting writes even when one target is an implicit companion field. */
+  private checkWrites(actions: readonly AdvisorActionProposal[]) {
+    const seen = new Map<string, string>()
+    for (const action of actions) {
+      if (actions.length > 1 && action.confidenceStatus === 'pruefen') {
+        throw new ConflictError('ADVISOR_REVIEW_REQUIRED', 'Prüfe unsichere Belegwerte einzeln vor der Übernahme.')
+      }
+      for (const [field, value] of [...Object.entries(action.companionFields ?? {}), [action.field, action.newValue] as const]) {
+        const key = this.targetKeyOf({ ...action, field })
+        if (seen.has(key) && seen.get(key) !== value) {
+          throw new ConflictError('ADVISOR_BATCH_TARGET_CONFLICT', 'Die Entwürfe enthalten widersprüchliche Angaben. Bitte korrigiere sie zuerst.')
+        }
+        seen.set(key, value)
+      }
+    }
+  }
+
+  async previewBatch(userId: string, taxYear: number, dto: ApplyBatchActionsDto) {
+    const consent = await this.personalDataConsent.hasConsent(userId)
+    const drafts = await Promise.all(dto.drafts.map(({ actionId }) => this.resolveDraft(userId, taxYear, actionId)))
+    const actions = drafts.map((draft) => draft.action)
+    const keys = new Set<string>()
+    const alternatives = new Set<string>()
+    for (const action of actions) {
+      this.assertActionApplicable(action, consent)
+      const key = this.targetKeyOf(action)
+      if (keys.has(key) || (action.alternativeGroup && alternatives.has(alternativeKeyOf(action)))) {
+        throw new ConflictError('ADVISOR_BATCH_TARGET_CONFLICT', 'Wähle pro Feld und Alternative nur einen Entwurf.')
+      }
+      keys.add(key)
+      if (action.alternativeGroup) alternatives.add(alternativeKeyOf(action))
+    }
+    this.checkWrites(actions)
+    if (!this.previewer || actions.some((action) => isNewRecordId(action.instance))) return { kind: 'not-computable' }
+    const conflicts = await this.collectStaleConflicts(taxYear, drafts.map((draft) => ({
+      actionId: draft.action.actionId, dataUserId: draft.dataUserId, writes: this.writePlan(draft, undefined),
+    })))
+    if (conflicts.length) throw new ConflictError('ADVISOR_ACTION_STALE_CONFLICT', 'Zwischenzeitlich geänderte Felder zuerst prüfen.')
+    return this.previewer.previewTogether(userId, taxYear, actions.map((action) => ({
+      screen: action.screen, instance: action.instance, ...(action.person ? { person: action.person } : {}),
+      values: [...Object.entries(action.companionFields ?? {}), [action.field, action.newValue]] as [string, string][],
+    })))
+  }
+
   async applyBatch(userId: string, taxYear: number, dto: ApplyBatchActionsDto): Promise<ApplyBatchActionsResponseDto> {
     const actionIds = dto.drafts.map((d) => d.actionId)
     if (new Set(actionIds).size !== actionIds.length) {
@@ -370,7 +421,7 @@ export class AdvisorDrafts {
     const effects = await this.previewConfirmedEffects(userId, taxYear, actionIds)
     return this.transactions.run(async () => {
       const drafts: ResolvedDraft[] = []
-      const targetKeys = new Set<string>()
+      const targetKeys = new Map<string, Set<string>>()
       const alternativeKeys = new Set<string>()
       for (const item of dto.drafts) {
         const draft = await this.resolveDraft(userId, taxYear, item.actionId)
@@ -379,7 +430,7 @@ export class AdvisorDrafts {
         if (targetKeys.has(targetKey)) {
           throw new ConflictError('ADVISOR_BATCH_TARGET_CONFLICT', `Mehrere Entwürfe im Batch zielen auf dasselbe Feld "${draft.key}".`)
         }
-        targetKeys.add(targetKey)
+        targetKeys.set(targetKey, new Set([draft.action.newValue]))
         if (draft.action.alternativeGroup !== undefined) {
           const alternativeKey = alternativeKeyOf(draft.action)
           if (alternativeKeys.has(alternativeKey)) {
@@ -389,6 +440,8 @@ export class AdvisorDrafts {
         }
         drafts.push(draft)
       }
+
+      this.checkWrites(drafts.map((draft) => draft.action))
 
       // Rows the owl prepared as new are created now, once per answer and placeholder (ADR-0091).
       const created = await this.createNewRecords(taxYear, drafts)

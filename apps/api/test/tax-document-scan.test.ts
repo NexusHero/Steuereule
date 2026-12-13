@@ -100,7 +100,7 @@ describe('the Rentenbezugsmitteilung (§ 22a EStG)', () => {
       ['rente', 'rentenbeginnJahr', '2015', 'A'],
     ])
     // The age at the start is not printed: named as not read, never guessed.
-    expect(res.taxDocument?.notRead).toEqual(['alterBeiRentenbeginn'])
+    expect(res.taxDocument?.notRead).toEqual(['alterBeiRentenbeginn', 'rentenfreibetrag'])
     const forB = await parse('pension', pension('Anna Muster'))
     expect(forB.drafts.every((d) => d.person === 'B')).toBe(true)
   })

@@ -159,6 +159,7 @@ describe('tariff sums from the tax core (#499)', () => {
 
   it('computes gift and inheritance tax, and checks the small business rule and trade tax', async () => {
     expect(await callTool('compute_gift_tax', { relation: 'child', onDeath: false, valueEur: 500000 })).toMatchObject({ ok: true, taxClass: 'I', taxEur: 11000 })
+    expect(await callTool('check_small_business', { year: 2025, founding: { monthsActive: 4 }, priorYearTurnoverEur: 0, currentYearTurnoverEur: 30000 })).toMatchObject({ ok: true, eligible: false, currentYearLimitEur: 25000 })
     expect(await callTool('check_small_business', { year: 2025, priorYearTurnoverEur: 26000, currentYearTurnoverEur: 10000 })).toMatchObject({ ok: true, eligible: false, crossed: 'prior_year' })
     // § 16 Abs. 1 GewStG: Messbetrag 1.942 € × 490 % = 9.515,80 €, to the cent.
     expect(await callTool('estimate_trade_tax', { year: 2025, profitEur: 80050, multiplierPercent: 490 })).toMatchObject({ ok: true, tradeTaxEur: 9515.8, netBurdenEur: 1747.8 })

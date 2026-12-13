@@ -15,6 +15,7 @@ export function pensionFieldAccess(pension: PensionRepository): ScreenAccess {
         rentenart: r?.rentenart ?? null,
         jahresbetrag: r?.jahresbetrag ?? null,
         rentenbeginnJahr: r?.rentenbeginnJahr ?? null,
+        rentenfreibetrag: r?.rentenfreibetrag ?? null,
         alterBeiRentenbeginn: r?.alterBeiRentenbeginn ?? null,
       }
     },

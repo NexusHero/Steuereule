@@ -473,6 +473,30 @@
       }
     },
     {
+      "id": "anlN.kz140",
+      "formular": "anlage-n",
+      "seite": 1,
+      "art": "euroCent",
+      "kasten": {
+        "x": 234,
+        "y": 554.9,
+        "breite": 144.7,
+        "hoehe": 15.9
+      }
+    },
+    {
+      "id": "anlN.kz335",
+      "formular": "anlage-n",
+      "seite": 3,
+      "art": "text",
+      "kasten": {
+        "x": 481.9,
+        "y": 261.9,
+        "breite": 40.7,
+        "hoehe": 15.9
+      }
+    },
+    {
       "id": "anlN.wegArt",
       "formular": "anlage-n",
       "seite": 2,

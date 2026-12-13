@@ -72,7 +72,7 @@ const PROFILES: Readonly<Record<string, { readonly joint: boolean; readonly seed
     joint: false,
     seed: async (env) => {
       env.interview.seed('u', YEAR, { job: 'Rente', kinder: 'Nein', familienstand: 'Ledig' })
-      env.pension.seed({ userId: 'u', taxYear: YEAR, rentenart: 'GesetzlicheRente', jahresbetrag: '24000', rentenbeginnJahr: '2015', alterBeiRentenbeginn: null })
+      env.pension.seed({ userId: 'u', taxYear: YEAR, rentenart: 'GesetzlicheRente', rentenfreibetrag: '7200', jahresbetrag: '24000', rentenbeginnJahr: '2015', alterBeiRentenbeginn: null })
       await env.masterData.save('u', NO_CHURCH)
     },
   },

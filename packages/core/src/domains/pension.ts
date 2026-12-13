@@ -57,8 +57,8 @@ export function usedTaxableShare(kind: PensionType): boolean {
   return kind !== 'PrivateRentenversicherung'
 }
 
-export type PensionFieldId = 'jahresbetrag' | 'rentenbeginnJahr' | 'alterBeiRentenbeginn'
-export const PENSION_FIELDS: readonly PensionFieldId[] = ['jahresbetrag', 'rentenbeginnJahr', 'alterBeiRentenbeginn']
+export type PensionFieldId = 'jahresbetrag' | 'rentenbeginnJahr' | 'alterBeiRentenbeginn' | 'rentenfreibetrag'
+export const PENSION_FIELDS: readonly PensionFieldId[] = ['jahresbetrag', 'rentenbeginnJahr', 'alterBeiRentenbeginn', 'rentenfreibetrag']
 export type PensionFieldState =
   | { readonly kind: 'offen' }
   | { readonly kind: 'unklar' }
@@ -69,6 +69,7 @@ export interface PensionData {
   readonly kind: PensionType | null
   readonly jahresbetrag: PensionFieldState
   readonly rentenbeginnJahr: PensionFieldState
+  readonly rentenfreibetrag?: PensionFieldState | undefined
   readonly alterBeiRentenbeginn: PensionFieldState
 }
 
@@ -77,6 +78,7 @@ export const EMPTY_PENSION: PensionData = {
   jahresbetrag: { kind: 'offen' },
   rentenbeginnJahr: { kind: 'offen' },
   alterBeiRentenbeginn: { kind: 'offen' },
+  rentenfreibetrag: { kind: 'offen' },
 }
 
 /** @pure-helper — input check: a whole non-negative euro amount. */
@@ -134,7 +136,7 @@ function incomeShareSource(alter: number, percent: number): string {
 }
 
 /** @pure-helper — maps the entered annual amount to a line item of the completeness calculation. */
-export function pensionAsCoreLineItem(pension: PensionData): Item | null {
+export function pensionAsCoreLineItem(pension: PensionData, taxYear?: number): Item | null {
   if (pension.kind === null || pension.jahresbetrag.kind !== 'erfasst') return null
   const jahresbetrag = pension.jahresbetrag.value
 
@@ -142,6 +144,18 @@ export function pensionAsCoreLineItem(pension: PensionData): Item | null {
     if (pension.rentenbeginnJahr.kind !== 'erfasst') return null
     const percent = taxableSharePercent(pension.rentenbeginnJahr.value)
     if (percent === null) return null
+    if (taxYear !== undefined && taxYear < pension.rentenbeginnJahr.value) return null
+    if (taxYear !== undefined && taxYear > pension.rentenbeginnJahr.value + 1) {
+      // § 22 Nr. 1 Satz 3 a aa EStG. Regular increases leave the fixed allowance unchanged.
+      const fixed = pension.rentenfreibetrag
+      if (fixed?.kind !== 'erfasst' || !isValidPensionAmount(fixed.value) || fixed.value > jahresbetrag) return null
+      return {
+        id: 'rente',
+        incomeType: 'Rente',
+        amount: jahresbetrag - fixed.value,
+        source: { kind: 'regel', rule: '§ 22 EStG — Jahresbetrag abzüglich festem Rentenfreibetrag' },
+      }
+    }
     return {
       id: 'rente',
       incomeType: 'Rente',
@@ -162,8 +176,8 @@ export function pensionAsCoreLineItem(pension: PensionData): Item | null {
 }
 
 /** @pure-helper — completeness status of the pension mask (what is entered, what is open). */
-export function pensionStatus(pension: PensionData, gated: readonly IncomeType[]): CalculationStatus {
-  const coreItems = pensionAsCoreLineItem(pension)
+export function pensionStatus(pension: PensionData, gated: readonly IncomeType[], taxYear?: number): CalculationStatus {
+  const coreItems = pensionAsCoreLineItem(pension, taxYear)
   const items: Item[] = coreItems === null ? [] : [coreItems]
   const openItems = coreItems === null ? 1 : 0
   return calculate({ items, openItems, conflicts: [], gated })

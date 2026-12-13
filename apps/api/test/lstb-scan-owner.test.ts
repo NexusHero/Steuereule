@@ -57,7 +57,7 @@ describe('whose LStB an upload in the chat is', () => {
     const res = await parse(lstbOf('Nora Sommer', '21.000,00'))
     expect(res.lstb).toMatchObject({ person: 'B', personUnclear: false })
     expect(res.stagedAction?.person).toBe('B')
-    await kit.service.applyBatch(USER, YEAR, { drafts: (res.lstb?.stagedActionIds ?? []).map((actionId) => ({ actionId })) })
+    for (const actionId of (res.lstb?.stagedActionIds ?? [])) await kit.service.applyBatch(USER, YEAR, { drafts: [{ actionId }] })
     const spouse = await kit.linkService.dataUser(USER, YEAR, 'B')
     expect((await kit.lstbRepo.findForUserAndYear(spouse, YEAR))?.bruttoarbeitslohn).toBe('21000')
     expect(await kit.lstbRepo.findForUserAndYear(USER, YEAR)).toBeNull()

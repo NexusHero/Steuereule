@@ -283,6 +283,8 @@ export const TOOL_ARG_SCHEMAS = {
     childAge: z.number().int().min(0).max(120).optional(),
   }),
   check_small_business: z.object({
+    founding: z.object({ monthsActive: z.number().int().min(1).max(12) }).optional(),
+    priorYearMonthsActive: z.number().int().min(1).max(12).optional(),
     year: z.number().int(),
     priorYearTurnoverEur: z.number().min(0).max(100_000_000),
     currentYearTurnoverEur: z.number().min(0).max(100_000_000),
@@ -355,7 +357,7 @@ export const TOOL_DESCRIPTIONS: Readonly<Record<ToolName, string>> = {
   compute_gift_tax:
     'Rechnet Schenkung- oder Erbschaftsteuer (ErbStG) für einen Erwerb: Steuerklasse und persönlicher Freibetrag nach dem Verhältnis (`relation`), bei Erbschaft (`onDeath: true`) der Versorgungsfreibetrag (Ehegatte, Kind mit `childAge`), Steuersatz mit Härteausgleich, und mit `priorGiftsEur` die Schenkungen derselben Person in den letzten zehn Jahren (§ 14). `valueEur` ist der Wert nach Schulden und nach Befreiungen wie Familienheim oder Hausrat, die du vorher klärst. Kein Ersatz für die Bewertung von Immobilien oder Betriebsvermögen.',
   check_small_business:
-    'Prüft die Kleinunternehmerregelung (§ 19 UStG): ab 2025 Vorjahresumsatz höchstens 25.000 € und laufendes Jahr höchstens 100.000 €, bis 2024 22.000 € und voraussichtlich 50.000 €. Sagt, welche Grenze überschritten ist.',
+    'Prüft die Kleinunternehmerregelung (§ 19 UStG): im Gründungsjahr founding.monthsActive angeben, ab 2025 dann höchstens 25.000 € tatsächlicher Umsatz. Bei Beginn im Vorjahr priorYearMonthsActive mitgeben. Im laufenden Betrieb ab 2025 Vorjahresumsatz höchstens 25.000 € und laufendes Jahr höchstens 100.000 €, bis 2024 22.000 € und voraussichtlich 50.000 €. Sagt, welche Grenze überschritten ist.',
   estimate_trade_tax:
     'Überschlägt die Gewerbesteuer: Gewinn plus Hinzurechnungen minus Kürzungen, auf 100 € abgerundet, minus 24.500 € Freibetrag (Einzelunternehmen, Personengesellschaft), × 3,5 % Messzahl × Hebesatz der Gemeinde, für das Erhebungsjahr `year` (es bestimmt den Mindesthebesatz: 200 %, ab 2027 280 %); dazu die Anrechnung auf die Einkommensteuer (§ 35 EStG, 4,0 × Messbetrag). Die Kappung der Anrechnung an der anteiligen Einkommensteuer ist nicht berücksichtigt; nenne es eine Überschlagsrechnung.',
   read_law_text:

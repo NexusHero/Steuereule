@@ -31,6 +31,7 @@ import {
   getAdvisorControllerListNotesResponseMock,
   getAdvisorControllerMarkConversationReadResponseMock,
   getAdvisorControllerOpeningResponseMock,
+  getAdvisorControllerPreviewBatchResponseMock,
   getAdvisorControllerRenameConversationResponseMock,
   getAdvisorControllerSaveSituationResponseMock,
   getAdvisorControllerSearchResponseMock,
@@ -67,6 +68,7 @@ import type {
   AdvisorSituationDto,
   ApplyBatchActionsDto,
   ApplyBatchActionsResponseDto,
+  BatchPreviewDto,
   ClearAdvisorConversationResponseDto,
   DeleteAdvisorNoteResponseDto,
   OwlCardsResponseDto,
@@ -91,7 +93,7 @@ import type {
   TranscriptDto
 } from './eulen-modus.schemas';
 
-export { getAdvisorControllerListModelsResponseMock, getAdvisorControllerSetConversationModelResponseMock, getAdvisorControllerGetSessionResponseMock, getAdvisorControllerClearConversationResponseMock, getAdvisorControllerSendMessageResponseMock, getAdvisorControllerStreamMessageResponseMock, getAdvisorControllerStopRunResponseMock, getAdvisorControllerConnectionResponseMock, getAdvisorControllerOpeningResponseMock, getAdvisorControllerSearchResponseMock, getAdvisorControllerSaveSituationResponseMock, getAdvisorControllerListNotesResponseMock, getAdvisorControllerCreateNoteResponseMock, getAdvisorControllerUpdateNoteResponseMock, getAdvisorControllerDeleteNoteResponseMock, getAdvisorControllerUndoNoteChangeResponseMock, getAdvisorControllerListConversationsResponseMock, getAdvisorControllerCreateConversationResponseMock, getAdvisorControllerRenameConversationResponseMock, getAdvisorControllerDeleteConversationResponseMock, getAdvisorControllerMarkConversationReadResponseMock, getAdvisorControllerSummarizeConversationResponseMock, getAdvisorControllerSetFeedbackResponseMock, getAdvisorControllerApplyBatchResponseMock, getAdvisorControllerApplyActionResponseMock, getAdvisorControllerUndoActionResponseMock, getAdvisorControllerDismissActionResponseMock, getOwlModeControllerGetPersonalDataConsentResponseMock, getOwlModeControllerSetPersonalDataConsentResponseMock, getOwlModeControllerGetSettingResponseMock, getOwlModeControllerSetSettingResponseMock, getOwlModeControllerGetCardsResponseMock, getReceiptParseControllerParseReceiptResponseMock, getReceiptParseControllerReassignResponseMock, getSpeechControllerTranscribeResponseMock } from './eulen-modus.faker';
+export { getAdvisorControllerListModelsResponseMock, getAdvisorControllerSetConversationModelResponseMock, getAdvisorControllerGetSessionResponseMock, getAdvisorControllerClearConversationResponseMock, getAdvisorControllerSendMessageResponseMock, getAdvisorControllerStreamMessageResponseMock, getAdvisorControllerStopRunResponseMock, getAdvisorControllerConnectionResponseMock, getAdvisorControllerOpeningResponseMock, getAdvisorControllerSearchResponseMock, getAdvisorControllerSaveSituationResponseMock, getAdvisorControllerListNotesResponseMock, getAdvisorControllerCreateNoteResponseMock, getAdvisorControllerUpdateNoteResponseMock, getAdvisorControllerDeleteNoteResponseMock, getAdvisorControllerUndoNoteChangeResponseMock, getAdvisorControllerListConversationsResponseMock, getAdvisorControllerCreateConversationResponseMock, getAdvisorControllerRenameConversationResponseMock, getAdvisorControllerDeleteConversationResponseMock, getAdvisorControllerMarkConversationReadResponseMock, getAdvisorControllerSummarizeConversationResponseMock, getAdvisorControllerSetFeedbackResponseMock, getAdvisorControllerPreviewBatchResponseMock, getAdvisorControllerApplyBatchResponseMock, getAdvisorControllerApplyActionResponseMock, getAdvisorControllerUndoActionResponseMock, getAdvisorControllerDismissActionResponseMock, getOwlModeControllerGetPersonalDataConsentResponseMock, getOwlModeControllerSetPersonalDataConsentResponseMock, getOwlModeControllerGetSettingResponseMock, getOwlModeControllerSetSettingResponseMock, getOwlModeControllerGetCardsResponseMock, getReceiptParseControllerParseReceiptResponseMock, getReceiptParseControllerReassignResponseMock, getSpeechControllerTranscribeResponseMock } from './eulen-modus.faker';
 
 
 export const getAdvisorControllerListModelsMockHandler = (overrideResponse?: AdvisorModelsDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }>>[0]) => Promise<AdvisorModelsDto> | AdvisorModelsDto), options?: RequestHandlerOptions) => {
@@ -380,6 +382,18 @@ export const getAdvisorControllerSetFeedbackMockHandler = (overrideResponse?: Ad
   }, options)
 }
 
+export const getAdvisorControllerPreviewBatchMockHandler = (overrideResponse?: BatchPreviewDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }, ApplyBatchActionsDto>>[0]) => Promise<BatchPreviewDto> | BatchPreviewDto), options?: RequestHandlerOptions) => {
+  return http.post<{ jahr: string }, ApplyBatchActionsDto>('*/v1/steuerjahre/:jahr/advisor/actions/preview-batch', async (info: Parameters<HttpResponseResolver<{ jahr: string }, ApplyBatchActionsDto>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAdvisorControllerPreviewBatchResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getAdvisorControllerApplyBatchMockHandler = (overrideResponse?: ApplyBatchActionsResponseDto | ((info: Parameters<HttpResponseResolver<{ jahr: string }, ApplyBatchActionsDto>>[0]) => Promise<ApplyBatchActionsResponseDto> | ApplyBatchActionsResponseDto), options?: RequestHandlerOptions) => {
   return http.post<{ jahr: string }, ApplyBatchActionsDto>('*/v1/steuerjahre/:jahr/advisor/actions/apply-batch', async (info: Parameters<HttpResponseResolver<{ jahr: string }, ApplyBatchActionsDto>>[0]) => {
 
@@ -568,6 +582,7 @@ export const getSteuerEuleAPIMock = () => [
   getAdvisorControllerMarkConversationReadMockHandler(),
   getAdvisorControllerSummarizeConversationMockHandler(),
   getAdvisorControllerSetFeedbackMockHandler(),
+  getAdvisorControllerPreviewBatchMockHandler(),
   getAdvisorControllerApplyBatchMockHandler(),
   getAdvisorControllerApplyActionMockHandler(),
   getAdvisorControllerUndoActionMockHandler(),

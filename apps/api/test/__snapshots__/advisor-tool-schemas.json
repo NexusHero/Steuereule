@@ -902,10 +902,29 @@
     "type": "function",
     "function": {
       "name": "check_small_business",
-      "description": "Prüft die Kleinunternehmerregelung (§ 19 UStG): ab 2025 Vorjahresumsatz höchstens 25.000 € und laufendes Jahr höchstens 100.000 €, bis 2024 22.000 € und voraussichtlich 50.000 €. Sagt, welche Grenze überschritten ist.",
+      "description": "Prüft die Kleinunternehmerregelung (§ 19 UStG): im Gründungsjahr founding.monthsActive angeben, ab 2025 dann höchstens 25.000 € tatsächlicher Umsatz. Bei Beginn im Vorjahr priorYearMonthsActive mitgeben. Im laufenden Betrieb ab 2025 Vorjahresumsatz höchstens 25.000 € und laufendes Jahr höchstens 100.000 €, bis 2024 22.000 € und voraussichtlich 50.000 €. Sagt, welche Grenze überschritten ist.",
       "parameters": {
         "type": "object",
         "properties": {
+          "founding": {
+            "type": "object",
+            "properties": {
+              "monthsActive": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              }
+            },
+            "required": [
+              "monthsActive"
+            ],
+            "additionalProperties": false
+          },
+          "priorYearMonthsActive": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
           "year": {
             "type": "integer",
             "minimum": -9007199254740991,

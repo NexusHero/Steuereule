@@ -1897,6 +1897,7 @@
     },
     "felder": {
       "jahresbetrag": "Jahresbetrag der Rente",
+      "rentenfreibetrag": "Steuerfreier Teil der Rente laut Bescheid in Euro (bei reiner Rentenanpassung unverändert)",
       "rentenbeginnJahr": "Jahr des Rentenbeginns",
       "alterBeiRentenbeginn": "Alter bei Rentenbeginn",
       "rentenbeginnDatum": "Beginn der Rente laut Mitteilung des Versicherers",
@@ -3129,6 +3130,10 @@
         "krankentaggeldArbeitgeberChf": "Beitrag des Arbeitgebers zur Krankentaggeldversicherung (CHF)",
         "nbuvArbeitgeberProzent": "Wie viel Prozent der NBUV-Prämie zahlt dein Arbeitgeber? (0 bis 100, 0 wenn du alles zahlst)",
         "nbuvArbeitgeberChf": "Beitrag des Arbeitgebers zur Nichtberufsunfallversicherung (CHF)",
+        "agreedDays": "Vereinbarte Arbeitstage im Jahr",
+        "roundTrips": "Tage mit Hin- und Rückfahrt zum Arbeitsort",
+        "nonReturnLimit": "Zulässige berufliche Nichtrückkehrtage",
+        "returnHelp": "Bei ganzjähriger Vollzeit sind 60 Tage zulässig. Bei drei von fünf Arbeitstagen sind es 36. Bei kürzerer Beschäftigung die individuelle Grenze prüfen. Ab 2026 sind Hin- und Rückfahrten an mindestens 20 % der vereinbarten Arbeitstage erforderlich.",
         "familienzulagenImBruttolohn": "Im Bruttolohn Ziffer 8 enthalten?",
         "familienzulagenImBruttolohnHilfe": "Nur dann wird die Zulage vom Bruttolohn abgezogen (Anlage N-Gre Zeile 8). Sonst gehört sie zum Kind (Maske Kinder).",
         "kvZuschussAnspruch": "Anspruch auf steuerfreie Zuschüsse oder Arbeitgeberbeiträge zur Krankenversicherung? (Anlage Vorsorgeaufwand Zeile 49)"
@@ -3503,6 +3508,11 @@
       "privacyBadge": "Als Gast startet hier kein Abruf eines Sprachmodells."
     },
     "workspace": {
+      "previewBatch": "Gemeinsame Wirkung prüfen",
+      "previewResult": "Änderung der Erstattung für {{year}} bei gemeinsamer Übernahme aller Entwürfe für dieses Jahr: {{amount}}. Noch nicht gespeichert.",
+      "checkSingle": "Prüfe unsichere Belegwerte einzeln. Danach kannst du die übrigen Angaben gemeinsam berechnen und übernehmen.",
+      "reviewValue": "Wert am Original prüfen",
+      "previewOpen": "Gemeinsame Wirkung offen. Prüfe fehlende Angaben oder geänderte Werte.",
       "topbar": {
         "title": "Die Eule",
         "privacyAria": "Datenschutz-Hinweis anzeigen",

@@ -1,5 +1,5 @@
 // Sections of employment income: Anlage N (Werbungskosten included) and Anlage N-Gre (Grenzgänger Schweiz).
-import { amountFromAnswer, formatEuro, type Answers } from '@steuereule/core'
+import { homeOfficeAllowance, amountFromAnswer, formatEuro, type Answers } from '@steuereule/core'
 import type { ChSalaryCertificateResponseDto, CommuteResponseDto, LstbResponseDto } from '@steuereule/api-client'
 import { anlageNWorkRows, copyOf, nGreRows as nGreRowsOf } from './liveFormRows'
 import { liveRowContextOf, type GlassFormRow, type GlassFormSection, type GlassLiveValues, type GlassRowContext } from './glassFormTypes'
@@ -97,12 +97,11 @@ export function anlageNSection(
     })
   }
   if (commute?.inputs && commute.inputs.homeOfficeDays > 0) {
-    const hoDays = Math.min(commute.inputs.homeOfficeDays, 210)
     anlageNRows.push({
       id: 'anlageN-ho-a',
-      line: 'Zeile 45 (Kz 335)',
+      line: `Zeile ${ctx.year === 2022 ? 45 : ctx.year >= 2025 ? 58 : 61} (Kz 335)`,
       label: tr('ausdruck.glasErklaerung.vordruck.n.homeoffice', { tage: commute.inputs.homeOfficeDays }),
-      value: formatEuro(hoDays * 6),
+      value: formatEuro(homeOfficeAllowance(ctx.year, commute.inputs.homeOfficeDays)),
       person: 'A',
       provenanceLabel: prov('commute', 'homeOfficeDays'),
       screen: 'commute',

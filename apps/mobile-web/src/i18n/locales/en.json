@@ -1897,6 +1897,7 @@
     },
     "felder": {
       "jahresbetrag": "Annual pension amount",
+      "rentenfreibetrag": "Tax-free pension amount from the assessment in euros (unchanged for regular increases)",
       "rentenbeginnJahr": "Year the pension started",
       "alterBeiRentenbeginn": "Age when the pension started",
       "rentenbeginnDatum": "Start of the pension per the insurer’s statement",
@@ -3129,6 +3130,10 @@
         "krankentaggeldArbeitgeberChf": "Employer contribution to the daily sickness insurance (CHF)",
         "nbuvArbeitgeberProzent": "What percentage of the non-occupational accident insurance premium does your employer pay? (0 to 100, 0 if you pay all)",
         "nbuvArbeitgeberChf": "Employer contribution to the non-occupational accident insurance (CHF)",
+        "agreedDays": "Contractual workdays in the year",
+        "roundTrips": "Days with a round trip to work",
+        "nonReturnLimit": "Allowed work-related non-return days",
+        "returnHelp": "A full year of full-time work allows 60 days, three days out of five allow 36. Check the individual limit for shorter contracts. From 2026, round trips are required on at least 20% of agreed workdays.",
         "familienzulagenImBruttolohn": "Included in gross salary, Ziffer 8?",
         "familienzulagenImBruttolohnHilfe": "Only then is the allowance deducted from the gross salary (Anlage N-Gre line 8). Otherwise it belongs to the child (Children mask).",
         "kvZuschussAnspruch": "Entitled to tax-free subsidies or employer contributions to health insurance? (Anlage Vorsorgeaufwand line 49)"
@@ -3503,6 +3508,11 @@
       "privacyBadge": "As a guest, no language model is called here."
     },
     "workspace": {
+      "previewBatch": "Preview combined effect",
+      "previewResult": "Change in the {{year}} refund if these drafts are applied together: {{amount}}. Nothing saved.",
+      "checkSingle": "Check uncertain values individually before calculating and applying the remaining changes together.",
+      "reviewValue": "Check against the original",
+      "previewOpen": "Combined effect unavailable. Check missing or changed values.",
       "topbar": {
         "title": "The Owl",
         "privacyAria": "Show the privacy note",

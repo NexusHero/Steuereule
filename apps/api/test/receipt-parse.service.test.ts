@@ -792,7 +792,7 @@ describe('childcare notices (ADR-0086)', () => {
       ['kind', child.id, 'childcareTo', '31.12.2024'],
     ])
     expect(res.assistantMessage?.content).toContain('tatsächlich gezahlt')
-    await h.advisorService.applyBatch('user-c1', 2024, { drafts: drafts.map((d) => ({ actionId: d.actionId })) })
+    for (const actionId of drafts.map((d) => d.actionId)) await h.advisorService.applyBatch('user-c1', 2024, { drafts: [{ actionId }] })
     expect((await h.childRepo.listForUserAndYear('user-c1', 2024))[0]).toMatchObject({ childcareFrom: '01.09.2024', childcareTo: '31.12.2024' })
   })
 

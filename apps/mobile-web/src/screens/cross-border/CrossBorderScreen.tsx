@@ -65,7 +65,7 @@ export function CrossBorderScreen({ onDone, onBack, taxYear = runningTaxYear(), 
 
   const salaryCertificate = salaryCertificateQuery.data.data
   const step = forPartner
-    ? salaryCertificate.status === null
+    ? salaryCertificate.status === null && !salaryCertificate.needsReturnFacts
       ? ({ kind: 'question', id: partnerResidence === null ? 'ch-wohnsitz' : 'ch-nichtrueckkehrtage' } as const)
       : null
     : seeded

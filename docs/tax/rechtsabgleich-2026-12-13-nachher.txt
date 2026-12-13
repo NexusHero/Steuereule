@@ -1,0 +1,166 @@
+{ year: 2022, diff: 0, examples: [], at48000: 11055 }
+{ year: 2023, diff: 0, examples: [], at48000: 10609 }
+{ year: 2024, diff: 0, examples: [], at48000: 10161 }
+{ year: 2025, diff: 0, examples: [], at48000: 9988 }
+{ year: 2026, diff: 0, examples: [], at48000: 9852 }
+{
+ "foundingCore": {
+  "eligible": false,
+  "priorYearLimitEur": 25000,
+  "currentYearLimitEur": 25000,
+  "crossed": "current_year"
+ },
+ "foundingTool": {
+  "eligible": false,
+  "priorYearLimitEur": 25000,
+  "currentYearLimitEur": 25000,
+  "crossed": "current_year"
+ },
+ "pensionEstimate": 20000,
+ "pensionWithoutNotice": null,
+ "pensionAdjusted": 20000,
+ "owedTrade": {
+  "tradeIncomeEur": 60000,
+  "baseAmountEur": 1242,
+  "tradeTaxEur": 4968,
+  "incomeTaxCreditEur": 4968,
+  "netBurdenEur": 0
+ },
+ "gift": {
+  "taxClass": "I",
+  "personalAllowanceEur": 500000,
+  "maintenanceAllowanceEur": 256000,
+  "taxableEur": 0,
+  "ratePercent": 0,
+  "totalTaxEur": 0,
+  "priorTaxEur": 0,
+  "taxEur": 0
+ },
+ "received": "2025-03-10",
+ "appeal": "2025-04-10",
+ "dailyUse": {
+  "taxFreeFrom": "2026-01-03",
+  "withinPeriod": true,
+  "ownUseExempt": false,
+  "taxable": true
+ },
+ "soli": [
+  0,
+  0.11,
+  77.35,
+  2750
+ ],
+ "child2022": 2728,
+ "adultMonths": 12,
+ "childcare": [
+  4000,
+  4800
+ ],
+ "turns14": 2400,
+ "household": {
+  "kind": "known",
+  "minijobReductionCents": 51000,
+  "servicesReductionCents": 400000,
+  "craftsmenReductionCents": 7000,
+  "totalReductionCents": 458000,
+  "minijobReductionEur": 510,
+  "servicesReductionEur": 4000,
+  "craftsmenReductionEur": 70,
+  "totalReductionEur": 4580
+ },
+ "burden": {
+  "kind": "known",
+  "reasonableBurdenCents": 353530,
+  "reasonableBurdenEur": 3535.3,
+  "deductibleCents": 146470,
+  "deductibleEur": 1464.7
+ },
+ "home": [
+  600,
+  1260
+ ],
+ "commute": [
+  1960,
+  2280
+ ],
+ "ch": [
+  "echter-grenzgaenger",
+  "echter-grenzgaenger",
+  "echter-grenzgaenger",
+  "kein-grenzgaenger"
+ ],
+ "ch2026": [
+  "kein-grenzgaenger",
+  "echter-grenzgaenger",
+  "kein-grenzgaenger"
+ ],
+ "founding": [
+  true,
+  false
+ ],
+ "cutoff": "2025-07-05",
+ "privateSale": [
+  true,
+  false
+ ],
+ "crypto": {
+  "taxFreeFrom": "2025-03-11",
+  "withinPeriod": true,
+  "ownUseExempt": false,
+  "taxable": true
+ },
+ "repairs": [
+  false,
+  true,
+  true
+ ],
+ "donations": [
+  {
+   "from": 1680,
+   "to": 1680
+  },
+  {
+   "from": 1680,
+   "to": 1680
+  }
+ ]
+}
+{
+ "monthlyRent": {
+  "kind": "not-computable",
+  "previousValue": null,
+  "missing": [
+   "second-home-period"
+  ]
+ },
+ "annualEquivalentAsControl": {
+  "kind": "not-computable",
+  "previousValue": null,
+  "missing": [
+   "second-home-period"
+  ]
+ },
+ "riester": [
+  {
+   "kind": "not-computable",
+   "previousValue": null,
+   "missing": [
+    "riester-allowances"
+   ]
+  },
+  {
+   "kind": "not-computable",
+   "previousValue": null,
+   "missing": [
+    "riester-allowances"
+   ]
+  }
+ ],
+ "ordinaryDonation": {
+  "kind": "computed",
+  "previousValue": null,
+  "beforeRefundEur": 874,
+  "afterRefundEur": 1937,
+  "deltaEur": 1063
+ }
+}

@@ -224,7 +224,7 @@ describe('KapitalService', () => {
       seedTaxYear()
       repository.seed({ userId: USER_ID, taxYear: YEAR, kapitalertraege: '5000' })
       interviewRepository.seed(USER_ID, YEAR, { ...BROKER, job: 'Rente', familienstand: 'Ledig', kinder: 'Nein', ausland: 'Nein' })
-      pension.seed({ userId: USER_ID, taxYear: YEAR, rentenart: 'GesetzlicheRente', jahresbetrag: '24000', rentenbeginnJahr: '2019', alterBeiRentenbeginn: null })
+      pension.seed({ userId: USER_ID, taxYear: YEAR, rentenart: 'GesetzlicheRente', rentenfreibetrag: '5280', jahresbetrag: '24000', rentenbeginnJahr: '2019', alterBeiRentenbeginn: null })
 
       const result = await service.getMostFavourableCheck(USER_ID, YEAR, 0)
       const estimate = await estimateOf()

@@ -16,7 +16,7 @@ export type TileProvenanceKind = 'beleg+eule' | 'eule' | 'nutzer'
 export interface CockpitBannerState {
   readonly appliedCount: number
   readonly screens: readonly Screen[]
-  readonly lastDeltaEur: number
+  readonly lastDeltaEur: number | null
   readonly timestamp: number
 }
 
