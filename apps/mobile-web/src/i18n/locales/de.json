@@ -15,6 +15,8 @@
     "skipLabel": "Weiter zur App"
   },
   "enrol": {
+    "checkInbox": "Postfach prüfen",
+    "saveTitle": "Schlüssel sichern",
     "copyKey": "Kopieren",
     "downloadKey": "Als Datei",
     "copiedKey": "Kopiert. Zwischenablage nach dem Speichern leeren.",
@@ -27,11 +29,11 @@
     "manual": "Selbst ausfüllen",
     "topics": "Weitere Themen",
     "protected": "Du meldest dich mit einem Passkey an. Füge auf einem zweiten Gerät einen weiteren Passkey hinzu, bevor du den letzten entfernst.",
-    "intro": "Passkey statt Passwort. Nutze Fingerabdruck, Gesicht oder PIN im eigenen Geräteprofil.",
+    "intro": "Passkey fürs eigene Gerät – per Gesicht, Fingerabdruck oder PIN.",
     "save": "Wiederherstellungsschlüssel sichern",
-    "keep": "Nur jetzt sichtbar. Datei unverschlüsselt. Getrennt vom Gerät sichern. Bei Verlust brauchst du Schlüssel und E-Mail. Gültig für 10 Jahre.",
+    "keep": "Wiederherstellung mit Schlüssel und E-Mail. Nur jetzt sichtbar, 10 Jahre gültig. Unverschlüsselte Datei getrennt sichern.",
     "exists": "Für diese E-Mail gibt es schon ein Konto. Melde dich an oder nutze die Wiederherstellung.",
-    "sent": "Code an {{email}} gesendet. 10 Minuten gültig.",
+    "sent": "{{email}} · 10 Minuten gültig",
     "code": "Code aus der E-Mail",
     "offline": "Wiederherstellungsschlüssel",
     "recover": "Passkey verloren?",
@@ -62,7 +64,7 @@
     "submitting": "Wird geprüft …",
     "register": "Neu hier? Konto anlegen",
     "guest": "Als Gast ansehen",
-    "guestNote": "Als Gast werden deine Angaben verschlüsselt gespeichert.",
+    "guestNote": "Gastdaten werden verschlüsselt gespeichert.",
     "twoFactor": {
       "heading": "Zweiter Faktor",
       "body": "Dein Konto ({{email}}) ist mit einem zweiten Faktor geschützt. Gib den Code aus deiner Authenticator-App ein.",
@@ -198,7 +200,7 @@
     "legal": {
       "beforeTerms": "Mit dem Anlegen akzeptierst du die ",
       "terms": "AGB",
-      "beforePrivacy": ". Wie wir deine Daten verarbeiten, steht in der ",
+      "beforePrivacy": ".\n",
       "privacy": "Datenschutzerklärung",
       "after": "."
     }
@@ -3734,7 +3736,7 @@
       "conflictSingle": "Wert wurde zwischenzeitlich manuell geändert.",
       "reconnecting": "Verbindung wird wiederhergestellt …",
       "failed": "nicht fertig geworden",
-      "emptyTitle": "Womit kann die Eule helfen?",
+      "emptyTitle": "Wie kann ich helfen?",
       "skills": {
         "label": "Arbeitsweisen",
         "aria": "Arbeitsweisen der Eule",
@@ -5705,6 +5707,7 @@
     "bestaetigen": "Meine Angaben prüfen & bestätigen"
   },
   "beta": {
+    "short": "Fehler möglich. Vor Abgabe prüfen.",
     "badge": "BETA",
     "badgeLabel": "BETA: Hinweis zur Testphase",
     "label": "Beta:",

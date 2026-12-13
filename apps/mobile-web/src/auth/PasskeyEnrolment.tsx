@@ -14,7 +14,9 @@ export function canEnrolPasskey() {
 }
 
 type Permit = { nonce: string; recoveryKey: string }
+export type EnrolStep = 'email' | 'code' | 'key' | 'existing'
 interface Props {
+  onStep?: (step: EnrolStep) => void
   email: string
   setEmail: (value: string) => void
   recovery?: boolean
@@ -23,7 +25,7 @@ interface Props {
   onLogin?: (() => void) | undefined
 }
 
-export function PasskeyEnrolment({ email, setEmail, recovery = false, onBack, onDone, onLogin }: Props) {
+export function PasskeyEnrolment({ onStep, email, setEmail, recovery = false, onBack, onDone, onLogin }: Props) {
   const { t: tr } = useTranslation(APP_NS)
   const t = useTheme()
   const client = useAuthClient()
@@ -39,6 +41,7 @@ export function PasskeyEnrolment({ email, setEmail, recovery = false, onBack, on
 
   function restart() {
     setSaveNotice('')
+    onStep?.('email')
     setPermit(null)
     setRequestId('')
     setExisting(false)
@@ -65,16 +68,20 @@ export function PasskeyEnrolment({ email, setEmail, recovery = false, onBack, on
           body: { email, recovery, requestId, code, ...(recovery ? { recoveryKey: key } : {}) },
         })
         if (response.data) {
+          onStep?.('key')
           setPermit(response.data)
           setKey('')
           setCode('')
         } else if (authErrorKey(response.error) === 'errEmailTaken') {
+          onStep?.('existing')
           setExisting(true)
         } else setError(tr(authErrorKey(response.error) === 'errTooManyAttempts' ? 'enrol.wait' : 'enrol.incorrect'))
       } else {
         const response = await client.$fetch<{ requestId: string }>('/enrol/request', { method: 'POST', body: { email, recovery } })
-        if (response.data) setRequestId(response.data.requestId)
-        else setError(tr(authErrorKey(response.error) === 'errTooManyAttempts' ? 'enrol.wait' : 'enrol.requestError'))
+        if (response.data) {
+          onStep?.('code')
+          setRequestId(response.data.requestId)
+        } else setError(tr(authErrorKey(response.error) === 'errTooManyAttempts' ? 'enrol.wait' : 'enrol.requestError'))
       }
     } catch {
       setError(tr(permit ? 'enrol.cancelled' : 'auth.errGeneric'))
@@ -87,7 +94,7 @@ export function PasskeyEnrolment({ email, setEmail, recovery = false, onBack, on
     <View style={{ gap: t.space.s3 }}>
       {permit ? (
         <>
-          <Text style={text}>{tr('enrol.save')}</Text>
+          {recovery ? <Text style={text}>{tr('enrol.save')}</Text> : null}
           <Text selectable style={{ ...text, backgroundColor: t.color.flaeche, padding: t.space.s3 }} testID="passkey-offline-key">
             {permit.recoveryKey}
           </Text>

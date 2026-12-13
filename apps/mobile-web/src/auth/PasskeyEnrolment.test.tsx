@@ -52,6 +52,10 @@ const click = (text: string) => fireEvent.click(screen.getByText(text))
 async function confirm(recovery = false) {
   click('E-Mail-Code anfordern')
   fireEvent.change(await screen.findByPlaceholderText('00000000'), { target: { value: '0012 3456' } })
+  if (!recovery) {
+    expect(screen.getByText('Postfach prüfen')).toBeTruthy()
+    expect(screen.queryByTestId('registrierung-rechtliches')).toBeNull()
+  }
   if (recovery) fireEvent.change(screen.getByPlaceholderText('xxxx-xxxx-…'), { target: { value: 'old-key' } })
   click('Code bestätigen')
 }
@@ -77,6 +81,10 @@ describe('passkey first', () => {
     const { addPasskey, check, onDone } = renderEntry(recovery)
     await confirm(recovery)
     await screen.findByText('offline-example')
+    if (!recovery) {
+      expect(screen.getByText('Schlüssel sichern')).toBeTruthy()
+      expect(screen.getByTestId('registrierung-rechtliches')).toBeTruthy()
+    }
     expect(check).toHaveBeenCalledWith({
       method: 'POST',
       body: {

@@ -206,7 +206,7 @@ async function guestAndMailLinks(browser, { apiOrigin, webOrigin, sql }) {
     // The registration: the beta notice, the legal line and its AGB link.
     await page.goto(`${webOrigin}/registrierung`, { waitUntil: 'networkidle' })
     const beta = await seeText(page, 'beta-hinweis', COPY.betaLabel, 'Row A (registration)')
-    if (!beta.includes(COPY.betaNotice)) fail(`Row A: the beta notice must say „${COPY.betaNotice}“, got „${beta}“`)
+    if (!beta.includes('Fehler möglich. Vor Abgabe prüfen.')) fail('Row A: missing registration warning')
     const legal = await seeText(page, 'registrierung-rechtliches', COPY.legalTerms, 'Row A')
     if (!legal.includes(COPY.legalPrivacy)) fail(`Row A: the legal line must name the „${COPY.legalPrivacy}“, got „${legal}“`)
     await byId(page, 'registrierung-rechtliches').locator('[data-testid="rechtliches-link-agb"]').click()

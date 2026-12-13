@@ -15,6 +15,8 @@
     "skipLabel": "Continue to the app"
   },
   "enrol": {
+    "checkInbox": "Check your inbox",
+    "saveTitle": "Save recovery key",
     "copyKey": "Copy",
     "downloadKey": "Download",
     "copiedKey": "Copied. Clear your clipboard after saving.",
@@ -27,11 +29,11 @@
     "manual": "Fill it in myself",
     "topics": "More topics",
     "protected": "You sign in with a passkey. Add another passkey on a second device before removing the last one.",
-    "intro": "Use a passkey instead of a password. Use your fingerprint, face or PIN in your own device profile.",
+    "intro": "Passkey for your own device – use face, fingerprint or PIN.",
     "save": "Save your recovery key",
-    "keep": "Shown once. File is unencrypted. Store separately from your device. If you lose all passkeys, you need this key and your email. Valid for 10 years.",
+    "keep": "Recover with this key and email. Shown once, valid 10 years. Store the unencrypted file separately.",
     "exists": "This address already has an account. Sign in or use recovery.",
-    "sent": "Code sent to {{email}}. Valid for 10 minutes.",
+    "sent": "{{email}} · Valid for 10 minutes",
     "code": "Email code",
     "offline": "Recovery key",
     "recover": "Lost your passkey?",
@@ -62,7 +64,7 @@
     "submitting": "Checking …",
     "register": "New here? Create account",
     "guest": "Look around as a guest",
-    "guestNote": "As a guest your details are stored encrypted.",
+    "guestNote": "Guest data is stored encrypted.",
     "twoFactor": {
       "heading": "Second factor",
       "body": "Your account ({{email}}) is protected by a second factor. Enter the code from your authenticator app.",
@@ -198,7 +200,7 @@
     "legal": {
       "beforeTerms": "By creating an account you accept the ",
       "terms": "terms",
-      "beforePrivacy": ". How we process your data is described in the ",
+      "beforePrivacy": ".\n",
       "privacy": "privacy policy",
       "after": "."
     }
@@ -3734,7 +3736,7 @@
       "conflictSingle": "The value was changed by hand in the meantime.",
       "reconnecting": "Restoring the connection …",
       "failed": "not finished",
-      "emptyTitle": "What can the owl help with?",
+      "emptyTitle": "How can I help?",
       "skills": {
         "label": "Ways of working",
         "aria": "The owl's ways of working",
@@ -5705,6 +5707,7 @@
     "bestaetigen": "Check & confirm my details"
   },
   "beta": {
+    "short": "Errors possible. Check before filing.",
     "badge": "BETA",
     "badgeLabel": "BETA: about the test phase",
     "label": "Beta:",

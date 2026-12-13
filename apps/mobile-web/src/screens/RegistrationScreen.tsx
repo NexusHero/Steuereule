@@ -1,4 +1,4 @@
-import { canEnrolPasskey, PasskeyEnrolment } from '../auth/PasskeyEnrolment'
+import { canEnrolPasskey, PasskeyEnrolment, type EnrolStep } from '../auth/PasskeyEnrolment'
 import { useState } from 'react'
 import { ScrollView, View, Text, Pressable, ActivityIndicator, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -34,6 +34,8 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
   const authClient = useAuthClient()
   const styles = makeStyles(t)
 
+  const [step, setStep] = useState<EnrolStep>('email')
+  const showTerms = step === 'email' || step === 'key'
   const [useKey, setUseKey] = useState(canEnrolPasskey)
   const [mail, setMail] = useState('')
   const [pass, setPass] = useState('')
@@ -96,15 +98,15 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} keyboardShouldPersistTaps="handled" testID="screen-container">
       {/* The lockup of the login, so the two doors to an account look like one product (#682). */}
-      <PageHeader tr={tr} t={t} showDivider={false} betaWrittenOut lockupIsHeading={false} />
+      <PageHeader tr={tr} t={t} showDivider={false} betaWrittenOut={showTerms} lockupIsHeading={false} />
       <Text style={styles.heading} role="heading" aria-level={1}>
-        {tr('registrierung.titleBefore')}
-        <Text>{tr('registrierung.titleMark')}</Text>
-        {tr('registrierung.titleAfter')}
+        {step === 'email' ? (
+          <>{tr('registrierung.titleBefore')}<Text>{tr('registrierung.titleMark')}</Text>{tr('registrierung.titleAfter')}</>
+        ) : tr(step === 'code' ? 'enrol.checkInbox' : step === 'key' ? 'enrol.saveTitle' : 'login.submit')}
       </Text>
 
       {useKey ? (
-        <PasskeyEnrolment email={mail} setEmail={setMail} onBack={() => setUseKey(false)} onDone={onDone} onLogin={onLogin} />
+        <PasskeyEnrolment onStep={setStep} email={mail} setEmail={setMail} onBack={() => setUseKey(false)} onDone={onDone} onLogin={onLogin} />
       ) : (
         <>
           <SocialSignInSection disabled={stage.kind === 'submitting'} onSignedIn={onDone} onError={setError} />
@@ -136,7 +138,7 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
           {canEnrolPasskey() ? <Button variant="ghost" onPress={() => setUseKey(true)}>{tr('enrol.prefer')}</Button> : null}
         </>
       )}
-      <Text style={styles.legalNote} testID="registrierung-rechtliches">
+      {showTerms ? <Text style={styles.legalNote} testID="registrierung-rechtliches">
         {tr('registrierung.legal.beforeTerms')}
         <LegalLink page="agb" onPage={onLegal} style={styles.legalLink}>
           {tr('registrierung.legal.terms')}
@@ -146,16 +148,16 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
           {tr('registrierung.legal.privacy')}
         </LegalLink>
         {tr('registrierung.legal.after')}
-      </Text>
+      </Text> : null}
 
-      {onLogin ? (
+      {onLogin && step === 'email' ? (
         <View style={styles.linksRow}>
           <Pressable accessibilityRole="link" onPress={onLogin}>
             <Text style={styles.link}>{tr('registrierung.backToLogin')}</Text>
           </Pressable>
         </View>
       ) : null}
-      <LegalLinks onPage={onLegal} />
+      <LegalLinks onPage={onLegal} termsAndPrivacyInline={showTerms} />
     </ScrollView>
   )
 }

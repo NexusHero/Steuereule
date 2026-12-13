@@ -32,7 +32,7 @@ export function PageHeader({ tr, t, showDivider, betaWrittenOut = false, lockupI
         </View>
         {betaWrittenOut ? null : <BetaBadge open={betaOpen} onToggle={() => setBetaOpen((open) => !open)} />}
       </View>
-      {betaWrittenOut || betaOpen ? <BetaNotice /> : null}
+      {betaWrittenOut || betaOpen ? <BetaNotice compact={betaWrittenOut} /> : null}
       {showDivider ? <View style={styles.headerDivider} /> : null}
     </View>
   )
