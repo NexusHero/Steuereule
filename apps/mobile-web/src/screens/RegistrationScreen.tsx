@@ -1,3 +1,4 @@
+import { canEnrolPasskey, PasskeyEnrolment } from '../auth/PasskeyEnrolment'
 import { useState } from 'react'
 import { ScrollView, View, Text, Pressable, ActivityIndicator, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -33,6 +34,7 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
   const authClient = useAuthClient()
   const styles = makeStyles(t)
 
+  const [useKey, setUseKey] = useState(canEnrolPasskey)
   const [mail, setMail] = useState('')
   const [pass, setPass] = useState('')
   const [errorMessage, setError] = useState('')
@@ -101,32 +103,39 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
         {tr('registrierung.titleAfter')}
       </Text>
 
-      <SocialSignInSection disabled={stage.kind === 'submitting'} onSignedIn={onDone} onError={setError} />
+      {useKey ? (
+        <PasskeyEnrolment email={mail} setEmail={setMail} onBack={() => setUseKey(false)} onDone={onDone} onLogin={onLogin} />
+      ) : (
+        <>
+          <SocialSignInSection disabled={stage.kind === 'submitting'} onSignedIn={onDone} onError={setError} />
 
-      <Feld label={tr('registrierung.emailLabel')}>
-        <Input type="email" value={mail} onChange={setMail} placeholder={tr('registrierung.emailPlaceholder')} autoComplete="email" testID="registrierung-email" />
-      </Feld>
-      <Feld label={tr('registrierung.passwordLabel')} error={errorMessage}>
-        <Input
-          type="password"
-          value={pass}
-          onChange={setPass}
-          placeholder={tr('registrierung.passwordPlaceholder')}
-          onSubmit={() => void create()}
-          autoComplete="new-password"
-          testID="registrierung-passwort"
-        />
-      </Feld>
-      <Button onPress={() => void create()} disabled={stage.kind === 'submitting'} testID="registrierung-submit">
-        {stage.kind === 'submitting' ? (
-          <View style={styles.submittingRow}>
-            <ActivityIndicator size="small" color={inkOnFunke(t)} />
-            <Text style={styles.submittingLabel}>{tr('registrierung.submitting')}</Text>
-          </View>
-        ) : (
-          tr('registrierung.submit')
-        )}
-      </Button>
+          <Feld label={tr('registrierung.emailLabel')}>
+            <Input type="email" value={mail} onChange={setMail} placeholder={tr('registrierung.emailPlaceholder')} autoComplete="email" testID="registrierung-email" />
+          </Feld>
+          <Feld label={tr('registrierung.passwordLabel')} error={errorMessage}>
+            <Input
+              type="password"
+              value={pass}
+              onChange={setPass}
+              placeholder={tr('registrierung.passwordPlaceholder')}
+              onSubmit={() => void create()}
+              autoComplete="new-password"
+              testID="registrierung-passwort"
+            />
+          </Feld>
+          <Button onPress={() => void create()} disabled={stage.kind === 'submitting'} testID="registrierung-submit">
+            {stage.kind === 'submitting' ? (
+              <View style={styles.submittingRow}>
+                <ActivityIndicator size="small" color={inkOnFunke(t)} />
+                <Text style={styles.submittingLabel}>{tr('registrierung.submitting')}</Text>
+              </View>
+            ) : (
+              tr('registrierung.submit')
+            )}
+          </Button>
+          {canEnrolPasskey() ? <Button variant="ghost" onPress={() => setUseKey(true)}>{tr('enrol.prefer')}</Button> : null}
+        </>
+      )}
       <Text style={styles.legalNote} testID="registrierung-rechtliches">
         {tr('registrierung.legal.beforeTerms')}
         <LegalLink page="agb" onPage={onLegal} style={styles.legalLink}>

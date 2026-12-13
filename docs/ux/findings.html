@@ -20,6 +20,7 @@
 <a class="brand" href="#content"><img src="../../images/steuereule-logo.svg" width="36" height="36" alt=""><strong>SteuerEule</strong></a>
 <nav class="nav" aria-label="Inhalt"><ul>
 <li><a class="nav-item" href="#teil0">Überblick</a></li>
+<li><a class="nav-item" href="#login-nachtest">Login und Eule</a></li>
 <li><a class="nav-item" href="#dialogbedarf">Was im Dialog fehlte</a></li>
 <li><a class="nav-item" href="#umsetzung">Umsetzung im PR</a></li>
 <li><a class="nav-item" href="#teil1">Testprotokoll</a></li>
@@ -59,6 +60,16 @@
 <li>Für jedes Jahr den <a href="#UX-057">Bescheidimport</a>, das Gespräch, die <a href="#UX-058">Frist</a> und die aktualisierte <a href="#UX-060">Prognose</a> gemeinsam kontrollieren.</li>
 </ul>
 </section>
+<h2 id="login-nachtest">Wieder zur Eule nach dem Gerätewechsel</h2>
+<p>13.12.2026 · Technischer UX-Nachtest mit erfundenen Daten, lokaler Mailpit-Inbox, Chromium, zwei virtuellen WebAuthn-Geräten und einer fest vorgegebenen Antwort der Eule. Die 73 bisherigen Kennungen und Bewertungen bleiben unverändert.</p>
+<div class="table"><table><thead><tr><th>Aufgabe</th><th>Beobachtung</th><th>Was noch zu prüfen ist</th></tr></thead><tbody>
+<tr><td>Erstes Konto am Rechner</td><td>Eine E-Mail-Adresse genügt im ersten Schritt. Nach dem achtstelligen Code folgen der separat aufzubewahrende Schlüssel und die Gerätebestätigung. Vorname und Nachname lassen sich anschließend erfassen, die Steuer-ID zurückstellen.</td><td>Der lange Wiederherstellungsschlüssel ist die anspruchsvollste Stelle. Testpersonen sollen zeigen, ob sie den Schlüssel sicher aufbewahren und später wiederfinden. Der Klick bestätigt nur ihre Absicht.</td></tr>
+<tr><td>Erneut anmelden</td><td>Nach dem Abmelden reichten der Passkey-Button und die Bestätigung am virtuellen Gerät. Die zunächst unpassende Trennung „oder mit E-Mail“ wurde hinter den Passkey verschoben.</td><td>Kein realer Zeitabstand von zwölf Monaten. Passkey-Auswahl im gemeinsamen Browserprofil sowie iCloud- und Android-Synchronisierung praktisch testen.</td></tr>
+<tr><td>Chat auf einem zweiten Gerät</td><td>Die Test-Eule bereitete 60 Homeoffice-Tage vor. Nach Wiederherstellung mit E-Mail-Code, bisherigem Schlüssel und neuem Passkey waren Nachricht und Entwurf im mobilen Browser wieder da. Eine berechenbare Erstattung lag in diesem leeren Fall nicht vor.</td><td>Der Test belegt den Wiedereinstieg. Er bewertet weder die fachliche Empfehlung noch die Qualität eines Live-Modells. Die Entwurfskarte lag teilweise unterhalb des sichtbaren Bereichs. Lesbarkeit mit größerer Schrift prüfen.</td></tr>
+<tr><td>Alternative mit Passwort</td><td>Wechsel aus der Registrierung behielt die Adresse. Bestätigungslink, Passwortanmeldung und Einrichtung des Authenticator-Codes führten bis zur Eule.</td><td>Auf demselben Smartphone erfordert die Authenticator-Einrichtung zusätzliche App-Wechsel. Mit Screenreader und ohne Kamera nachtesten.</td></tr>
+</tbody></table></div>
+<p><strong>UX-Urteil</strong> Für Menschen mit verfügbarer Geräteentsperrung entfällt beim Einstieg die separate Einrichtung einer Authenticator-App. Wer schon einen Passkey hatte, gewinnt bei der Rückkehr vor allem eine besser sichtbare Aktion. Noch offen bleiben Abbruchquote, Zeitgewinn und Supportaufwand. Die gemessene Browserlaufzeit enthält automatisierte Eingaben und ist keine Nutzerzeit.</p>
+<p>Reproduzierbarer Ablauf in <code>e2e/account/passkey-first.mjs</code>. Der Test setzt eine lokale Test-API mit <code>AI_FAKE_KI=1</code>, SMTP an eine isolierte Mailpit-Instanz, eine eigene Testdatenbank und das Web-Bundle voraus. Lokale Adressen über <code>WEB_ORIGIN</code>, <code>API_ORIGIN</code> und <code>MAILPIT_ORIGIN</code> angeben und <code>AI_FAKE_KI=1 pnpm --filter @steuereule/e2e passkey-first</code> ausführen. Keine Abgabe, Zahlung oder Änderung der KI-Limits.</p>
 <h2 id="teil0">Wo SteuerEule Zeit spart und wo Nutzer hängen bleiben</h2>
 <p>Die erste persönliche Schätzung brauchte im Test drei Betragsfelder. Vorher lagen auf dem E-Mail-Weg die Kontoeinrichtung und mehrere Wechsel zwischen Gastansicht und Anmeldung. Nach „Fertig“ fehlten noch neun Angaben für den Ausdruck. Für die Produktentscheidung sind deshalb drei Zeitpunkte wichtig – die erste Schätzung, die vollständige Erklärung und die tatsächliche Abgabe.</p>
 <p><strong>Empfohlene Reihenfolge.</strong> Zuerst den Gastweg und den Übergang zum Konto klären. Parallel den Fortschritt und die fehlenden Angaben über alle Ansichten abgleichen. Danach die manuelle Erfassung verkürzen und den Weg von der Prüfung zum Ausdruck vereinfachen. Eine verlässliche Zeitersparnis gegenüber anderen Produkten ist noch offen.</p>

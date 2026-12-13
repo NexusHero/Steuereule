@@ -14,6 +14,28 @@
   "splash": {
     "skipLabel": "Weiter zur App"
   },
+  "enrol": {
+    "protected": "Du meldest dich mit einem Passkey an. Füge auf einem zweiten Gerät einen weiteren Passkey hinzu, bevor du den letzten entfernst.",
+    "intro": "Mit einem Passkey meldest du dich künftig per Fingerabdruck, Gesicht oder Geräte-PIN an. Nutze dafür dein eigenes Geräteprofil.",
+    "save": "Speichere zuerst deinen persönlichen Wiederherstellungsschlüssel.",
+    "keep": "Du siehst ihn nur jetzt. Bewahre ihn getrennt vom Gerät auf. Zusammen mit deiner E-Mail brauchst du ihn, falls alle Passkeys verloren gehen. Er gilt zehn Jahre.",
+    "exists": "Für diese E-Mail gibt es schon ein Konto. Melde dich an oder nutze die Wiederherstellung.",
+    "sent": "Gib den achtstelligen Code aus der E-Mail an {{email}} ein. Er gilt zehn Minuten.",
+    "code": "Code aus der E-Mail",
+    "offline": "Wiederherstellungsschlüssel",
+    "recover": "Passkey verloren?",
+    "recoverIntro": "Probiere zuerst ein anderes Gerät mit deinem Passkey. Für die Wiederherstellung brauchst du deinen gespeicherten Schlüssel und Zugang zu deinem Postfach. Der neue Passkey ersetzt alle bisherigen Passkeys und beendet bestehende Sitzungen.",
+    "create": "Schlüssel gesichert – Passkey erstellen",
+    "check": "Code bestätigen",
+    "send": "E-Mail-Code anfordern",
+    "restart": "E-Mail ändern oder neuen Code anfordern",
+    "password": "Mit Passwort und Authenticator-App fortfahren",
+    "prefer": "Stattdessen Passkey einrichten",
+    "wait": "Zu viele Versuche. Bitte warte 15 Minuten.",
+    "incorrect": "Prüfe deine Angaben. Ist der Code abgelaufen, fordere einen neuen an.",
+    "requestError": "Prüfe die E-Mail-Adresse oder versuche es später erneut.",
+    "cancelled": "Passkey nicht eingerichtet. Versuche es erneut oder fordere einen neuen Code an."
+  },
   "login": {
     "passkey": "Mit Passkey anmelden",
     "passkeyFailed": "Anmeldung mit Passkey fehlgeschlagen. Versuch es erneut.",

@@ -1,0 +1,154 @@
+import { useState } from 'react'
+import { Platform, Text, View } from 'react-native'
+import { useTranslation } from 'react-i18next'
+import { Button, Feld, Input, useTheme } from '@steuereule/ui'
+import { APP_NS } from '../i18n/resources'
+import { authErrorKey } from './authErrors'
+import { useAuthClient } from './AuthClientProvider'
+
+export function canEnrolPasskey() {
+  return Platform.OS === 'web' && typeof PublicKeyCredential !== 'undefined' && globalThis.isSecureContext === true
+}
+
+type Permit = { nonce: string; recoveryKey: string }
+interface Props {
+  email: string
+  setEmail: (value: string) => void
+  recovery?: boolean
+  onBack: () => void
+  onDone: () => void
+  onLogin?: (() => void) | undefined
+}
+
+export function PasskeyEnrolment({ email, setEmail, recovery = false, onBack, onDone, onLogin }: Props) {
+  const { t: tr } = useTranslation(APP_NS)
+  const t = useTheme()
+  const client = useAuthClient()
+  const [requestId, setRequestId] = useState('')
+  const [code, setCode] = useState('')
+  const [key, setKey] = useState('')
+  const [permit, setPermit] = useState<Permit | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [existing, setExisting] = useState(false)
+  const text = { ...t.type.body, color: t.color.tinte }
+
+  function restart() {
+    setPermit(null)
+    setRequestId('')
+    setExisting(false)
+    setError('')
+    setCode('')
+    setKey('')
+  }
+
+  async function advance() {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      if (permit) {
+        const passkeys = client as unknown as {
+          passkey: { addPasskey(input: { context: string; createSession: true }): Promise<{ data?: unknown; error?: unknown }> }
+        }
+        const result = await passkeys.passkey.addPasskey({ context: permit.nonce, createSession: true })
+        if (result.error || !result.data) setError(tr('enrol.cancelled'))
+        else onDone()
+      } else if (requestId) {
+        const response = await client.$fetch<Permit>('/enrol/confirm', {
+          method: 'POST',
+          body: { email, recovery, requestId, code, ...(recovery ? { recoveryKey: key } : {}) },
+        })
+        if (response.data) {
+          setPermit(response.data)
+          setKey('')
+          setCode('')
+        } else if (authErrorKey(response.error) === 'errEmailTaken') {
+          setExisting(true)
+        } else setError(tr(authErrorKey(response.error) === 'errTooManyAttempts' ? 'enrol.wait' : 'enrol.incorrect'))
+      } else {
+        const response = await client.$fetch<{ requestId: string }>('/enrol/request', { method: 'POST', body: { email, recovery } })
+        if (response.data) setRequestId(response.data.requestId)
+        else setError(tr(authErrorKey(response.error) === 'errTooManyAttempts' ? 'enrol.wait' : 'enrol.requestError'))
+      }
+    } catch {
+      setError(tr(permit ? 'enrol.cancelled' : 'auth.errGeneric'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <View style={{ gap: t.space.s3 }}>
+      {permit ? (
+        <>
+          <Text style={text}>{tr('enrol.save')}</Text>
+          <Text selectable style={{ ...text, backgroundColor: t.color.flaeche, padding: t.space.s3 }} testID="passkey-offline-key">
+            {permit.recoveryKey}
+          </Text>
+          <Text style={{ ...t.type.small, color: t.color.tinte2 }}>{tr('enrol.keep')}</Text>
+        </>
+      ) : existing ? (
+        <>
+          <Text accessibilityRole="alert" style={text}>
+            {tr('enrol.exists')}
+          </Text>
+          {onLogin ? <Button onPress={onLogin}>{tr('registrierung.backToLogin')}</Button> : null}
+        </>
+      ) : requestId ? (
+        <>
+          <Text style={text}>{tr('enrol.sent', { email })}</Text>
+          <Feld label={tr('enrol.code')}>
+            <Input
+              value={code}
+              type="numeric"
+              autoComplete="one-time-code"
+              onChange={(v) => setCode(v.replace(/\s/g, ''))}
+              placeholder="00000000"
+            />
+          </Feld>
+          {recovery ? (
+            <Feld label={tr('enrol.offline')}>
+              <Input value={key} type="password" autoComplete="off" onChange={setKey} placeholder="xxxx-xxxx-…" />
+            </Feld>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <Text style={text}>{tr(recovery ? 'enrol.recoverIntro' : 'enrol.intro')}</Text>
+          <Feld label={tr('registrierung.emailLabel')}>
+            <Input
+              type="email"
+              value={email}
+              onChange={setEmail}
+              placeholder={tr('registrierung.emailPlaceholder')}
+              autoComplete="email"
+              testID={recovery ? 'passkey-recovery-email' : 'registrierung-email'}
+            />
+          </Feld>
+        </>
+      )}
+      {error ? (
+        <Text style={text} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
+      {!existing ? (
+        <Button
+          onPress={() => void advance()}
+          disabled={busy || (!permit && (requestId ? !/^\d{8}$/.test(code) || (recovery && !key.trim()) : !email.includes('@')))}
+        >
+          {tr(permit ? 'enrol.create' : requestId ? 'enrol.check' : 'enrol.send')}
+        </Button>
+      ) : null}
+      {requestId ? (
+        <Button variant="ghost" onPress={restart} disabled={busy}>
+          {tr('enrol.restart')}
+        </Button>
+      ) : null}
+      <Button variant="ghost" onPress={onBack} disabled={busy}>
+        {tr(recovery ? 'registrierung.backToLogin' : 'enrol.password')}
+      </Button>
+    </View>
+  )
+}

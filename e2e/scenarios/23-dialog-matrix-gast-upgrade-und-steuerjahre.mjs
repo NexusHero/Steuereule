@@ -51,6 +51,7 @@ export async function runScenario23(browser, webOrigin) {
   const email = `du+matrix.gastupgrade.${Date.now()}@beispiel.de`
   await page.locator('[data-testid="registrierung-email"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="registrierung-email"]').fill(email)
+  await page.getByText('Mit Passwort und Authenticator-App fortfahren', { exact: true }).click()
   await page.locator('[data-testid="registrierung-passwort"]').fill(TEST_PASSWORD)
   const signUpRequest = page.waitForRequest((request) => request.url().endsWith('/api/auth/sign-up/email'), { timeout: 10_000 })
   await page.locator('[data-testid="registrierung-submit"]').click()

@@ -14,6 +14,28 @@
   "splash": {
     "skipLabel": "Continue to the app"
   },
+  "enrol": {
+    "protected": "You sign in with a passkey. Add another passkey on a second device before removing the last one.",
+    "intro": "Use your fingerprint, face or device PIN to sign in with a passkey. Use your own device profile.",
+    "save": "Save your personal recovery key first.",
+    "keep": "Shown only once. Keep it separate from your device. If you lose all passkeys, you need this key and your email. Valid for ten years.",
+    "exists": "This address already has an account. Sign in or use recovery.",
+    "sent": "Enter the eight-digit code sent to {{email}}. It expires in ten minutes.",
+    "code": "Email code",
+    "offline": "Recovery key",
+    "recover": "Lost your passkey?",
+    "recoverIntro": "Try another device with your passkey first. Recovery requires your saved key and access to your inbox. The new passkey replaces all previous passkeys and signs out existing sessions.",
+    "create": "Key saved – create passkey",
+    "check": "Confirm code",
+    "send": "Request email code",
+    "restart": "Change email or request a new code",
+    "password": "Continue with password and authenticator app",
+    "prefer": "Set up a passkey instead",
+    "wait": "Too many attempts. Please wait 15 minutes.",
+    "incorrect": "Check your details. Request a new code if it expired.",
+    "requestError": "Check the email address or try again later.",
+    "cancelled": "Passkey not set up. Retry or request a new code."
+  },
   "login": {
     "passkey": "Sign in with a passkey",
     "passkeyFailed": "Passkey sign-in failed. Try again.",

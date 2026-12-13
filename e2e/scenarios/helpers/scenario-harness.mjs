@@ -65,6 +65,7 @@ export async function registerAndOnboard(
   const emailInput = page.locator('[data-testid="registrierung-email"]')
   await emailInput.waitFor({ state: 'visible', timeout: 10_000 })
   await emailInput.fill(email)
+  await page.getByText('Mit Passwort und Authenticator-App fortfahren', { exact: true }).click()
   await page.locator('[data-testid="registrierung-passwort"]').fill(password)
   // The API origin is whatever the page's sign-up call goes to: no scenario has to pass it in.
   const signUpRequest = page.waitForRequest((request) => request.url().endsWith('/api/auth/sign-up/email'), { timeout: 10_000 })

@@ -41,6 +41,19 @@ function renderSecurity() {
 }
 
 describe('SicherheitScreen (REQ-007)', () => {
+  it('does not ask a passwordless user to set up a password factor or remove the only key', async () => {
+    server.use(
+      http.get('*/api/auth/get-session', () => HttpResponse.json(signedInSession(false))),
+      http.get('*/api/auth/list-accounts', () => HttpResponse.json([])),
+      http.get('*/api/auth/passkey/list-user-passkeys', () => HttpResponse.json([{ id: 'key-1', name: 'Laptop' }])),
+    )
+    renderSecurity()
+    await screen.findByText(/Du meldest dich mit einem Passkey an/)
+    expect(screen.queryByTestId('sicherheit-empfehlung-zweiter-faktor')).toBeNull()
+    const remove = screen.getByText('Entfernen').closest('[role="button"], button')
+    expect(remove?.hasAttribute('disabled') || remove?.getAttribute('aria-disabled') === 'true').toBe(true)
+  })
+
   it('reads the off state from the session, not from local state', async () => {
     server.use(http.get('*/api/auth/get-session', () => HttpResponse.json(signedInSession(false))))
     renderSecurity()

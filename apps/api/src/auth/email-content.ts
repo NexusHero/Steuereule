@@ -32,7 +32,16 @@ const COPY: Record<EmailPurpose, { intro: string; action: string }> = {
 }
 
 /** The one wording of every transactional email, shared by all delivery channels. */
-export function renderEmail(email: Pick<VerificationEmail | ExistingAccountNotice | UnverifiedAccountWarning, 'subject' | 'url'>, purpose: EmailPurpose): EmailContent {
+export function renderEmail(email: Pick<VerificationEmail | ExistingAccountNotice | UnverifiedAccountWarning, 'subject' | 'url'> & { enrolmentCode?: string }, purpose: EmailPurpose): EmailContent {
+  if (purpose === 'verification' && email.enrolmentCode) {
+    const intro = 'Dein Code zur Einrichtung eines Passkeys bei SteuerEule'
+    const note = 'Der Code gilt zehn Minuten. Gib ihn nur in deiner geöffneten SteuerEule ein. Falls du ihn nicht angefordert hast, ignoriere diese Nachricht.'
+    return {
+      subject: email.subject,
+      text: [intro, email.enrolmentCode, note].join('\n\n'),
+      html: `<p>${intro}</p><p><strong>${escapeHtml(email.enrolmentCode)}</strong></p><p>${note}</p>`,
+    }
+  }
   const { intro, action } = COPY[purpose]
   return {
     subject: email.subject,

@@ -35,6 +35,7 @@ async function main() {
     // Row A — autofill on the sign-up and sign-in forms (AC 5).
     await page.goto(`${webOrigin}/registrierung`, { waitUntil: 'networkidle' })
     await expectAutocomplete(page, '[data-testid="registrierung-email"]', 'email', 'Registrierung E-Mail')
+    await page.getByText('Mit Passwort und Authenticator-App fortfahren', { exact: true }).click()
     await expectAutocomplete(page, '[data-testid="registrierung-passwort"]', 'new-password', 'Registrierung Passwort')
 
     await skipSplash(page, webOrigin)

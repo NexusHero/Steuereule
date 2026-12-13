@@ -13,6 +13,7 @@ export interface AuthErrorLike {
  */
 const CODE_TO_KEY: ReadonlyMap<string, string> = new Map([
   ['INVALID_EMAIL_OR_PASSWORD', 'errInvalidCredentials'],
+  ['ENROL_EXISTS', 'errEmailTaken'],
   ['USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL', 'errEmailTaken'],
   ['PASSWORD_TOO_SHORT', 'errPasswordTooShort'],
   ['PASSWORD_COMPROMISED', 'errPasswordCompromised'],

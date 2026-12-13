@@ -214,6 +214,7 @@ async function guestAndMailLinks(browser, { apiOrigin, webOrigin, sql }) {
     const email = `beta-states-guest-${Date.now()}@beispiel.de`
     await page.goto(`${webOrigin}/registrierung`, { waitUntil: 'networkidle' })
     await byId(page, 'registrierung-email').fill(email)
+    await page.getByText('Mit Passwort und Authenticator-App fortfahren', { exact: true }).click()
     await byId(page, 'registrierung-passwort').fill(PASSWORD)
     await waitForBucketHeadroom(AUTH_BUCKET, 'sign-up/email', TAG)
     await byId(page, 'registrierung-submit').click()
