@@ -1,3 +1,4 @@
+import { reminderPrefix } from '../auth/recovery-key.js'
 import { RETENTION } from '@steuereule/core'
 import type { PrismaClient } from '@prisma/client'
 import type { DeleteAccountResult } from './account-deletion.repository.js'
@@ -157,4 +158,46 @@ export async function sweepOldAuditRows(db: Db, now: Date): Promise<number> {
     where: { createdAt: { lt: cutoff }, ...(held.length > 0 ? { userId: { notIn: held.map((hold) => hold.userId) } } : {}) },
   })
   return count
+}
+
+// A short lease lets another worker retry if this instance stops during delivery.
+export async function sweepRecoveryReminders(
+  db: Pick<PrismaClient, 'user' | 'verification'>, now: Date, send: (address: string) => Promise<void>,
+): Promise<number> {
+  const prefix = reminderPrefix
+  const due = {
+    identifier: { startsWith: prefix },
+    expiresAt: { gt: now, lte: new Date(now.getTime() + 90 * DAY_MS) },
+    OR: [
+      { value: 'pending' },
+      { value: 'sending', updatedAt: { lt: new Date(now.getTime() - 3600000) } },
+      { value: 'retry-6h', updatedAt: { lte: new Date(now.getTime() - 6 * 3600000) } },
+      { value: 'retry-day', updatedAt: { lte: daysBefore(now, 1) } },
+      { value: 'retry-week', updatedAt: { lte: daysBefore(now, 7) } },
+    ],
+  }
+  const rows = await db.verification.findMany({ where: due, select: { id: true, identifier: true, value: true }, orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }], take: LIFECYCLE_BATCH })
+  let sent = 0
+  let failures = 0
+  for (const row of rows) {
+    const claim = await db.verification.updateMany({ where: { ...due, id: row.id }, data: { value: 'sending', updatedAt: now } })
+    if (!claim.count) continue
+    const where = { id: row.id, value: 'sending', updatedAt: now }
+    try {
+      const user = await db.user.findUnique({ where: { id: row.identifier.slice(prefix.length) }, select: { email: true, emailVerified: true } })
+      if (user?.emailVerified && user.email) {
+        await send(user.email)
+        sent++
+      }
+      await db.verification.deleteMany({ where })
+    } catch {
+      failures++
+      let retry = 'retry-week'
+      if (row.value === 'pending') retry = 'retry-6h'
+      else if (row.value === 'retry-6h') retry = 'retry-day'
+      await db.verification.updateMany({ where, data: { value: retry, updatedAt: now } })
+    }
+  }
+  if (failures) throw new Error('Recovery reminders failed: ' + failures)
+  return sent
 }

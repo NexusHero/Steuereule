@@ -131,3 +131,14 @@ describe('social sign-in in the native app', () => {
     expect(error).toBeTruthy()
   })
 })
+
+it.each(['apple', 'google'] as const)('guides retired %s users to their browser passkey', async provider => {
+  const { social, hook, $fetch } = setup()
+  apple.result = { status: 'ok', token: 'apple-id-token', nonce: 'raw-nonce' }
+  browser.result = { status: 'passkey-required' }
+  if (provider === 'apple') social.mockResolvedValueOnce({ data: { url: '', redirect: false }, error: { code: 'PASSKEY_REQUIRED' } })
+  let message: string | null = null
+  await act(async () => { message = await hook.result.current.signIn(provider) })
+  expect(message).toMatch(/Passkey im Browser/)
+  expect($fetch).not.toHaveBeenCalled()
+})

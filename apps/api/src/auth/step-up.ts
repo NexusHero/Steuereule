@@ -1,3 +1,4 @@
+import { providerRetired } from './recovery-key.js'
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
 import { disconnectAssistants } from './oauth-grant-models.js'
 import { ENROL_COOKIE } from './passkey-enrolment.js'
@@ -77,7 +78,7 @@ export const stepUpPlugin: BetterAuthPlugin = {
           if (current && ctx.path === '/passkey/delete-passkey') {
             const owner = current.user.id
             const accounts = await ctx.context.internalAdapter.findAccounts(owner)
-            if (accounts.length === 0) {
+            if (accounts.length === 0 || await providerRetired(ctx.context.internalAdapter, owner)) {
               const count = await ctx.context.adapter.count({ model: 'passkey', where: [{ field: 'userId', value: owner }] })
               if (count <= 1) throw new APIError('BAD_REQUEST', { code: 'LAST_PASSKEY', message: 'Richte zuerst einen weiteren Passkey ein.' })
             }

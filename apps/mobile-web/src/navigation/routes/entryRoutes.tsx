@@ -37,7 +37,8 @@ export function LoginRoute({ navigation, route }: NativeStackScreenProps<RootSta
       emailVerified={route.params?.bestaetigt === '1'}
       accountRemoved={route.params?.error === ACCOUNT_REMOVED_ERROR}
       verificationFailed={Boolean(route.params?.error) && route.params?.error !== ACCOUNT_REMOVED_ERROR && route.params?.sozial !== '1'}
-      socialSignInFailed={Boolean(route.params?.error) && route.params?.sozial === '1'}
+      providerRetired={route.params?.error === 'PASSKEY_REQUIRED' && route.params?.sozial === '1'}
+      socialSignInFailed={route.params?.error !== 'PASSKEY_REQUIRED' && Boolean(route.params?.error) && route.params?.sozial === '1'}
       onDone={() => {
         clearPendingVerification()
         resetSessionExpiry()

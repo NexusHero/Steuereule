@@ -1,3 +1,4 @@
+import { recoveryId, saveRecoveryKey, recoveryEndpoints, recordPasskeyProof } from './recovery-key.js'
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { Logger } from '@nestjs/common'
 import { disconnectAssistants } from './oauth-grant-models.js'
@@ -27,7 +28,6 @@ const invalid = () =>
     code: 'ENROL_INVALID',
     message: 'Einrichtung nicht möglich. Prüfe deine Angaben oder fordere einen neuen Code an.',
   })
-const recoveryId = (userId: string, keyDigest: string) => 'enrol-backup:' + digest(userId + ':' + keyDigest)
 const ticketId = (token: string) => 'enrol-ticket:' + digest(token)
 const valid = (row: { expiresAt: Date } | null | undefined) => row && new Date(row.expiresAt) > new Date()
 const ticket = z.object({
@@ -47,7 +47,14 @@ export function enrolmentPlugin(sender: EmailSender, web: string, limits: Resett
   }
   return {
     id: 'passkey-enrolment',
+    schema: { user: { fields: {
+      providerRetired: { type: 'boolean', defaultValue: false, input: false, required: false },
+      recoveryRevision: { type: 'string', input: false, required: false, returned: false },
+      recoveryExpiresAt: { type: 'date', input: false, required: false, returned: false },
+    } } },
+    hooks: { after: [recordPasskeyProof] },
     endpoints: {
+      ...recoveryEndpoints(sender, web, limit),
       enrolRequest: createAuthEndpoint('/enrol/request', { method: 'POST', body: requestBody }, async (ctx) => {
         if (await getSessionFromCtx(ctx)) throw invalid()
         const { email, recovery } = ctx.body
@@ -113,6 +120,11 @@ export function passkeyPlugin(webAppUrl: string, sender: EmailSender): BetterAut
     rpID: new URL(webAppUrl).hostname,
     rpName: 'SteuerEule',
     authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+    authentication: {
+      afterVerification({ verification }) {
+        if (!verification.authenticationInfo.userVerified) throw invalid()
+      },
+    },
     registration: {
       requireSession: false,
       async resolveUser({ ctx, context }) {
@@ -165,9 +177,7 @@ export function passkeyPlugin(webAppUrl: string, sender: EmailSender): BetterAut
           userId = (await db.createUser({ email: data.email, emailVerified: true, name: '' }, { method: 'passkey' })).id
         }
         // Only a digest is persisted. A replacement rotates the offline key.
-        const expiresAt = new Date()
-        expiresAt.setUTCFullYear(expiresAt.getUTCFullYear() + 10)
-        await db.createVerificationValue({ identifier: recoveryId(userId, data.next), value: 'saved', expiresAt })
+        await saveRecoveryKey(db, userId, data.next)
         ctx.setCookie(ENROL_COOKIE, '', { path: '/', maxAge: 0, httpOnly: true })
         return { userId }
       },

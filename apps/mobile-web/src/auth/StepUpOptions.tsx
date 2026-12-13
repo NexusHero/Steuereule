@@ -43,11 +43,13 @@ export function useStepUpMethods(): StepUpMethods | null {
           client.$fetch<unknown[]>('/passkey/list-user-passkeys', { method: 'GET' }),
         ])
         const providerIds = Array.isArray(accounts.data) ? accounts.data.map((account) => account.providerId) : null
+        const linked = PROVIDERS.filter(provider => providerIds?.includes(provider))
+        const session = linked.length ? await client.$fetch<{ user: { providerRetired?: boolean } }>('/get-session', { method: 'GET' }) : null
         if (!alive) return
         setMethods({
           password: providerIds === null || providerIds.includes('credential'),
           passkey: Array.isArray(passkeys.data) && passkeys.data.length > 0,
-          providers: PROVIDERS.filter((provider) => providerIds?.includes(provider) ?? false),
+          providers: session?.data?.user?.providerRetired ? [] : linked,
         })
       } catch {
         if (alive) setMethods({ password: true, passkey: false, providers: [] })
@@ -60,26 +62,26 @@ export function useStepUpMethods(): StepUpMethods | null {
   return methods
 }
 
-/** Whether the account has a password; null while unknown, true when the lookup fails (WEB-8). */
-export function useHasPassword(): boolean | null {
+export function useAccountKind(): 'password' | 'provider' | 'passkey' | null {
   const client = useOptionalAuthClient() as unknown as StepUpMethodsClientSurface | null
-  const [hasPassword, setHasPassword] = useState<boolean | null>(null)
+  const [kind, setKind] = useState<'password' | 'provider' | 'passkey' | null>(null)
   useEffect(() => {
     let alive = true
     if (client === null) return
-    void client
-      .$fetch<{ providerId: string }[]>('/list-accounts', { method: 'GET' })
-      .then((accounts) => {
-        if (alive) setHasPassword(Array.isArray(accounts.data) ? accounts.data.some((account) => account.providerId === 'credential') : true)
-      })
-      .catch(() => {
-        if (alive) setHasPassword(true)
-      })
-    return () => {
-      alive = false
-    }
+    void client.$fetch<{ providerId: string }[]>('/list-accounts', { method: 'GET' }).then(({ data }) => {
+      if (!alive) return
+      if (!Array.isArray(data) || data.some(a => a.providerId === 'credential')) setKind('password')
+      else setKind(data.length ? 'provider' : 'passkey')
+    }).catch(() => { if (alive) setKind('password') })
+    return () => { alive = false }
   }, [client])
-  return hasPassword
+  return kind
+}
+
+/** Preserve the password form when account lookup fails (WEB-8). */
+export function useHasPassword(): boolean | null {
+  const kind = useAccountKind()
+  return kind === null ? null : kind === 'password'
 }
 
 export interface PasswordlessStepUpOptionsProps {

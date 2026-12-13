@@ -1,3 +1,4 @@
+import { RECOVERY_SUBJECT } from '../auth/email-content.js'
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common'
 import { EMAIL_SENDER, type EmailSender } from '../auth/email-sender.js'
 import { LoggingEmailSender } from '../auth/logging-email-sender.js'
@@ -43,6 +44,13 @@ export class LifecycleSweepService implements OnModuleInit {
     if (now.getTime() - this.lastHourly >= HOUR_MS) {
       this.lastHourly = now.getTime()
       await this.step('legal holds', () => this.sweeps.sweepEndedLegalHolds((userId, at) => this.deletion.deleteAccount(userId, at), now))
+      if (!(this.email instanceof LoggingEmailSender)) {
+        await this.step('recovery reminders', () => this.sweeps.sweepRecoveryReminders(now, to =>
+          this.email.sendExistingAccountNotice({
+            to, kind: 'key-expiry', subject: RECOVERY_SUBJECT.reminder, url: resolveWebAppUrl() + '/login',
+          }),
+        ))
+      }
       await this.step('unverified accounts', () =>
         this.sweeps.sweepUnverifiedAccounts(
           {

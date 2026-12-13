@@ -37,6 +37,7 @@ export interface LoginScreenProps {
   /** Arrived from an expired or invalid verification link (`?error=`, WEB-5). */
   readonly verificationFailed?: boolean
   /** A Google/Apple sign-in came back with an error (WEB-33). */
+  readonly providerRetired?: boolean
   readonly socialSignInFailed?: boolean
   /** Arrived from the verification link of an account that no longer exists (`?error=ACCOUNT_REMOVED`, ADR-0030 §5). */
   readonly accountRemoved?: boolean
@@ -51,7 +52,7 @@ type Stage =
   | { readonly kind: 'two-factor'; readonly email: string }
   | { readonly kind: 'forgot' }
 
-export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, onLegal, startWithForgot = false, sessionExpired = false, emailVerified = false, verificationFailed = false, socialSignInFailed = false, accountRemoved = false }: LoginScreenProps) {
+export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, onLegal, startWithForgot = false, sessionExpired = false, emailVerified = false, verificationFailed = false, providerRetired = false, socialSignInFailed = false, accountRemoved = false }: LoginScreenProps) {
   const t = useTheme()
   const bp = useBreakpoint()
   const { t: tr } = useTranslation(APP_NS)
@@ -215,6 +216,9 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
         </View>
       ) : null}
 
+      {providerRetired ? (
+        <Text style={styles.outageBody} accessibilityRole="alert">{tr(canUsePasskey ? 'login.providerRetired' : 'auth.passkeyBrowser')}</Text>
+      ) : null}
       {canUsePasskey ? (
         <Button onPress={() => void loginWithPasskey()} disabled={stage.kind === 'submitting'}>
           {tr('login.passkey')}
