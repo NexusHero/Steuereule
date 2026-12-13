@@ -135,6 +135,18 @@ const APP_SIGN_IN_CALLBACK_PAGE = `<!doctype html>
  */
 export function startStaticServer(rootDir, port, host = '127.0.0.1', options = {}) {
   const baseHeaders = securityHeaders(originOf(options.apiOrigin))
+  const email = options.securityEmail
+  if (email && !/^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) {
+    throw new Error('Invalid public SECURITY_EMAIL')
+  }
+  const securityText = [
+    'Contact: https://github.com/NexusHero/Steuereule/security/advisories/new',
+    ...(email ? ['Contact: mailto:' + email] : []),
+    'Expires: 2027-11-30T00:00:00Z',
+    'Preferred-Languages: de, en',
+    'Policy: https://github.com/NexusHero/Steuereule/security/policy',
+    '',
+  ].join('\n')
   const fileCache = new Map()
   const association = appAssociation(options.appLinks)
   const associationFiles = new Map(
@@ -174,6 +186,11 @@ export function startStaticServer(rootDir, port, host = '127.0.0.1', options = {
     }
     // The association files: JSON at the exact path, never the SPA fallback (Apple and Google refuse a redirect or
     // HTML there). Not configured is a 404, so no app opens this host's links.
+    if (decodedPath === '/.well-known/security.txt') {
+      res.writeHead(200, { ...baseHeaders, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' })
+      res.end(req.method === 'HEAD' ? undefined : securityText)
+      return
+    }
     if (decodedPath.startsWith('/.well-known/')) {
       const body = associationFiles.get(decodedPath)
       res.writeHead(body ? 200 : 404, { ...baseHeaders, 'content-type': body ? 'application/json' : 'text/plain', 'cache-control': 'public, max-age=3600' })
@@ -284,7 +301,7 @@ if (isMain) {
     androidFingerprints: process.env.APP_LINKS_ANDROID_FINGERPRINTS,
   }
 
-  startStaticServer(root, port, host, { apiOrigin, appLinks })
+  startStaticServer(root, port, host, { apiOrigin, appLinks, securityEmail: process.env.SECURITY_EMAIL })
     .then(() => {
       console.log(`[static-server] serving ${root} at http://${host}:${port}${apiOrigin ? ` (CSP for API ${originOf(apiOrigin)})` : ' (no CSP: API origin unknown)'}`)
     })

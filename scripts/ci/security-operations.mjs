@@ -1,0 +1,79 @@
+import { readFileSync } from 'node:fs'
+
+// Renewal intervals are review policy. A record is an attestation, never an audit of the referenced material.
+export const controls = [
+  ['recovery', 'Recovery', 'SRE', 90, 'Full recovery rehearsal'],
+  ['staging', 'Operations', 'Platform', 90, 'Staging and cloud controls'],
+  ['release', 'Operations', 'Release', 90, 'Signed release and rollback'],
+  ['mfa', 'Operations', 'IAM', 90, 'Privileged MFA enforcement'],
+  ['dpia', 'Operations', 'Privacy', 365, 'Approved privacy assessment'],
+  ['incident', 'Operations', 'SRE', 90, 'Incident exercise'],
+  ['external', 'Independent', 'Security', 365, 'External assessment and retest'],
+  ['passkey', 'Operations', 'Web', 90, 'Web passkey acceptance'],
+  ['dashboard', 'Operations', 'Security', 30, 'Review dashboard and assign actions'],
+  ['access', 'Operations', 'IAM', 90, 'Access recertification'],
+  ['restore', 'Recovery', 'SRE', 35, 'Cloud SQL rehearsal'],
+  ['contact', 'Operations', 'Security', 90, 'Reporting channel receipt'],
+  ['notice', 'Operations', 'Release', 90, 'User notification rehearsal'],
+  ['retention', 'Recovery', 'Privacy', 90, 'Deletion and retention reconciliation'],
+  ['keys', 'Recovery', 'Platform', 90, 'Key lifecycle rehearsal'],
+  ['annual', 'Independent', 'Governance', 365, 'Independent annual review'],
+  ['monitoring', 'Operations', 'SRE', 90, 'Alert delivery and escalation'],
+  ['vendors', 'Operations', 'Privacy', 180, 'Supplier review'],
+  ['sdlc', 'Operations', 'Engineering', 90, 'Release control sampling'],
+  ['training', 'Operations', 'Engineering', 365, 'Staff training'],
+  ['ai', 'Operations', 'AI', 90, 'AI and MCP data boundaries'],
+  ['isms', 'Independent', 'Governance', 365, 'Certification readiness review'],
+]
+
+function recoveryPassed(record) {
+  for (const key of ['rtoMinutes', 'elapsedMinutes', 'rpoMinutes', 'lossMinutes']) {
+    if (!Number.isFinite(record[key]) || record[key] < 0) throw new Error('Invalid recovery metric: ' + key)
+  }
+  const required = ['freshProject', 'pointInTime', 'keys', 'fields', 'receipts', 'deletion', 'application', 'cleanup']
+  return record.elapsedMinutes > 0 && record.elapsedMinutes <= record.rtoMinutes &&
+    record.lossMinutes <= record.rpoMinutes && required.every(key => record.checks?.[key] === true)
+}
+
+export function assess(records, today) {
+  if (Array.isArray(records) || typeof records !== 'object') throw new Error('Expected evidence by control')
+  for (const key of Object.keys(records)) {
+    if (!controls.some(([id]) => id === key)) throw new Error('Unknown control: ' + key)
+  }
+  return controls.map(([id, area, role, days, name], index) => {
+    const priority = index < 7 ? 'P0' : index < 15 ? 'P1' : 'P2'
+    const row = { id, area, role, days, name, priority }
+    if (!Object.hasOwn(records, id)) return { ...row, status: 'missing', due: 'now' }
+    const record = records[id]
+    const { owner, reviewer, result, date, reference } = record
+    const timestamp = Date.parse(date)
+    if (![owner, reviewer, reference].every(value => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(value)) ||
+      owner.toLowerCase() === reviewer.toLowerCase() || !['pass', 'fail'].includes(result) ||
+      !Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== date || date > today) {
+      throw new Error('Invalid evidence: ' + id)
+    }
+    const due = new Date(timestamp + days * 86400000).toISOString().slice(0, 10)
+    const passed = result === 'pass' && (id !== 'recovery' || recoveryPassed(record))
+    return { ...row, owner, reference, due: passed ? due : 'now', status: !passed ? 'failed' : today >= due ? 'expired' : 'current' }
+  })
+}
+
+export function dashboard(rows) {
+  const lines = ['## Security operations', '', 'Reviewed records only. Verify the underlying reports before sign-off.', '']
+  for (const area of ['Operations', 'Recovery', 'Independent']) {
+    const group = rows.filter(row => row.area === area)
+    lines.push('- ' + area + ': ' + group.filter(row => row.status === 'current').length + '/' + group.length + ' current')
+  }
+  lines.push('', '|Priority|Control|Owner|Review days|Due UTC|Status|Record|', '|---|---|---|---|---|---|---|')
+  for (const row of rows) {
+    lines.push('| ' + [row.priority, row.id + ' — ' + row.name, row.owner ?? row.role, row.days, row.due, row.status, row.reference ?? '—'].join(' | ') + ' |')
+  }
+  return lines.join('\n')
+}
+
+if (import.meta.main) {
+  const records = JSON.parse(readFileSync(new URL('./security-evidence.json', import.meta.url), 'utf8'))
+  const rows = assess(records, new Date().toISOString().slice(0, 10))
+  console.log(dashboard(rows))
+  if (process.argv.includes('--require-current') && rows.some(row => row.status !== 'current')) process.exitCode = 1
+}

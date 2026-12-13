@@ -1,3 +1,4 @@
+import { SecurityNotices } from '../shared/SecurityNotices'
 import { useEffect, useState } from 'react'
 import { ScrollView, View, Text, ActivityIndicator } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -166,6 +167,7 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
         <Text style={styles.appbarTitle}>{tr('sicherheit.title')}</Text>
       </View>
 
+      <SecurityNotices />
       {sessionState.status === 'loading' ? (
         <ActivityIndicator size="large" color={t.color.tinte} accessibilityLabel={tr('sicherheit.loading')} />
       ) : sessionState.status === 'unknown' ? (

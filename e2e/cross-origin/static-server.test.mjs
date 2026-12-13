@@ -138,3 +138,21 @@ test('the sign-in callback opened in a browser says to open the app, sends no re
     server.close()
   }
 })
+
+test('security.txt publishes only configured contacts and supports HEAD', async () => {
+  for (const securityEmail of [undefined, 'reports@example.org']) {
+    const { server, url } = await serve({ securityEmail })
+    try {
+      const path = url + '/.well-known/security.txt'
+      const response = await fetch(path)
+      assert.equal(response.status, 200)
+      assert.match(response.headers.get('content-type'), /text\/plain; charset=utf-8/)
+      const body = await response.text()
+      assert.match(body, /Contact: https:\/\/github.com\/NexusHero\/Steuereule\/security\/advisories\/new/)
+      assert.equal(body.includes('mailto:reports@example.org'), !!securityEmail)
+      assert.ok(Date.parse(body.match(/Expires: (.+)/)[1]) > Date.now())
+      assert.equal(await (await fetch(path, { method: 'HEAD' })).text(), '')
+    } finally { server.close() }
+  }
+  await assert.rejects(serve({ securityEmail: 'x@example.org\nContact: bogus' }), /SECURITY_EMAIL/)
+})

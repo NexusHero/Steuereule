@@ -1,5 +1,6 @@
+import { SecurityNotices } from './shared/SecurityNotices'
 import { useState } from 'react'
-import { ScrollView, View, Text, Pressable, ActivityIndicator } from 'react-native'
+import { Platform, ScrollView, View, Text, Pressable, ActivityIndicator } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, Feld, Chip, inkOnFunke, useTheme, useBreakpoint } from '@steuereule/ui'
 import { APP_NS } from '../i18n/resources'
@@ -73,7 +74,28 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
 
   const ok = mail.includes('@') && pass.length >= MIN_PASSWORD_LENGTH
 
+  const canUsePasskey = Platform.OS === 'web' && typeof PublicKeyCredential !== 'undefined' && !isAssistantSignIn()
+  const [passkeyFailed, setPasskeyFailed] = useState(false)
+
+  async function loginWithPasskey() {
+    setPasskeyFailed(false)
+    setError('')
+    setFormTransportError(false)
+    setStage({ kind: 'submitting' })
+    try {
+      const client = authClient as unknown as { signIn: { passkey(): Promise<{ data?: unknown; error: unknown }> } }
+      const { data, error } = await client.signIn.passkey()
+      if (error || !data || isTwoFactorChallenge(data)) setPasskeyFailed(true)
+      else if (!continuesElsewhere(data)) onDone()
+    } catch {
+      setPasskeyFailed(true)
+    } finally {
+      setStage({ kind: 'form' })
+    }
+  }
+
   async function login() {
+    setPasskeyFailed(false)
     if (!ok) {
       setError(mail.includes('@') ? tr('login.errPass') : tr('login.errEmail'))
       return
@@ -127,6 +149,7 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
 
   const formColumn = (
     <View style={bp === 's' ? undefined : styles.formColumn}>
+      <SecurityNotices />
       <SocialSignInSection
         disabled={stage.kind === 'submitting'}
         onSignedIn={onDone}
@@ -177,6 +200,12 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
         </View>
       ) : null}
 
+      {canUsePasskey ? (
+        <Button variant="ghost" onPress={() => void loginWithPasskey()} disabled={stage.kind === 'submitting'}>
+          {tr('login.passkey')}
+        </Button>
+      ) : null}
+      {passkeyFailed ? <Text style={styles.outageBody} accessibilityRole="alert">{tr('login.passkeyFailed')}</Text> : null}
       <Feld label={tr('login.emailLabel')}>
         <Input type="email" value={mail} onChange={setMail} placeholder={tr('login.emailPlaceholder')} autoComplete="email" />
       </Feld>

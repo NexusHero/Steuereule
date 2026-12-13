@@ -40,6 +40,7 @@ afterEach(() => {
 
 function renderLogin(
   opts: {
+    passkey?: () => Promise<unknown>
     lng?: 'de' | 'en'
     onDone?: () => void
     onGuest?: () => void
@@ -51,7 +52,8 @@ function renderLogin(
     onLegal?: (page: LegalPage) => void
   } = {},
 ) {
-  const authClient = createAppAuthClient(BASE_URL)
+  const base = createAppAuthClient(BASE_URL)
+  const authClient = opts.passkey ? { signIn: { passkey: opts.passkey } } as unknown as typeof base : base
   // `exactOptionalPropertyTypes` treats `prop={undefined}` differently from omitting `prop`
   // entirely — spreading only the keys that actually apply is what genuinely omits
   // onGuest/onRegister for the embedded-usage tests, not just sets them to `undefined`.
@@ -1342,4 +1344,20 @@ describe('LoginScreen — legal footer (ADR-0050, § 5 DDG)', () => {
     renderLogin({ omitGuestAndRegister: true })
     expect(screen.queryByText('Impressum')).toBeNull()
   })
+})
+
+it.each([true, false])('web passkey sign-in finishes only on success (%s)', async (success) => {
+  vi.stubGlobal('PublicKeyCredential', vi.fn())
+  try {
+    const onDone = vi.fn()
+    const passkey = vi.fn().mockResolvedValue(success ? { data: { user: {} }, error: null } : { data: null, error: {} })
+    renderLogin({ onDone, passkey })
+    fireEvent.click(screen.getByText('Mit Passkey anmelden'))
+    if (success) await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    else {
+      await screen.findByText('Anmeldung mit Passkey fehlgeschlagen. Versuch es erneut.')
+      expect(onDone).not.toHaveBeenCalled()
+    }
+    expect(passkey).toHaveBeenCalledOnce()
+  } finally { vi.unstubAllGlobals() }
 })

@@ -2,7 +2,7 @@
 # tax-data instance of one environment into a throwaway instance, compare it with the repository's migrations
 # (scripts/ci/backup-drill-compare.sh), record how long the restore took, and delete the instance again.
 #
-# Started by hand only (Actions -> Backup drill -> Run workflow), never on a pull request or a push. The job is bound
+# Production starts by hand only (Actions -> Backup drill -> Run workflow), never on a pull request or a push. The job is bound
 # to the GitHub environment it drills, so that environment's protection rules apply (production: its required
 # reviewers approve the run). The Google side accepts the token only for the refs it accepts for a deploy: staging
 # from main, production from a release tag v* (infra/gcp/main.tf) — for production, choose the tag as the ref.
@@ -11,6 +11,8 @@
 name: Backup drill
 
 on:
+  schedule:
+    - cron: '27 5 7 * *'
   workflow_dispatch:
     inputs:
       environment:
@@ -33,15 +35,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: backup-drill-${{ inputs.environment }}
+  group: backup-drill-${{ inputs.environment || 'staging' }}
   cancel-in-progress: false
 
 jobs:
   drill:
+    if: github.event_name == 'workflow_dispatch' || vars.STAGING_BACKUP_DRILL == 'enabled'
     name: 'correctness: backup drill (restore the latest Cloud SQL backup, compare)'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
-    environment: ${{ inputs.environment }}
+    environment: ${{ inputs.environment || 'staging' }}
     permissions:
       contents: read
       id-token: write
@@ -60,7 +63,7 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U reference" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
-      ENVIRONMENT: ${{ inputs.environment }}
+      ENVIRONMENT: ${{ inputs.environment || 'staging' }}
       REQUESTED_BACKUP: ${{ inputs.backup_id }}
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
       REGION: ${{ vars.GCP_REGION }}
@@ -103,7 +106,7 @@ jobs:
         shell: bash
         env:
           REFERENCE_ADMIN_URL: postgresql://reference@127.0.0.1:5432/postgres
-          MIN_ACCOUNTS: ${{ inputs.min_accounts }}
+          MIN_ACCOUNTS: ${{ github.event_name == 'schedule' && 1 || inputs.min_accounts }}
         run: |
           RESTORED_URL="postgresql://steuereule:${DRILL_PASSWORD}@127.0.0.1:5433/steuereule" \
             scripts/ci/backup-drill-compare.sh | tee drill-compare.txt

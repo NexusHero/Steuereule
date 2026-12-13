@@ -32,4 +32,11 @@ echo "$site_headers" | grep -qi "^content-security-policy: " || {
   echo "::error::The marketing site answers without its Content-Security-Policy"
   exit 1
 }
+for host in "$web_url" "$site_url"; do
+  contact="$(curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$host/.well-known/security.txt")"
+  grep -Fxq "Contact: mailto:${SECURITY_EMAIL:?}" <<<"$contact" || {
+    echo "::error::Public reporting address missing from $host"
+    exit 1
+  }
+done
 echo "::notice::Deployed $API_IMAGE ($APP_VERSION) → $API_ORIGIN, $WEB_IMAGE → $WEB_ORIGIN"
