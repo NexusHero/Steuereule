@@ -14,6 +14,8 @@ CREATE TRIGGER inbox_draft_update AFTER UPDATE OF "userId", "steuerjahr", "rolle
   FOR EACH ROW WHEN (
     ((OLD.rolle = 'assistant' AND OLD."metaDaten" IS NOT NULL)
       OR (NEW.rolle = 'assistant' AND NEW."metaDaten" IS NOT NULL))
-    AND (OLD."userId", OLD.steuerjahr, OLD.rolle, OLD."metaDaten")
-      IS DISTINCT FROM (NEW."userId", NEW.steuerjahr, NEW.rolle, NEW."metaDaten")
+    AND (OLD."userId" IS DISTINCT FROM NEW."userId"
+      OR OLD.steuerjahr IS DISTINCT FROM NEW.steuerjahr
+      OR OLD.rolle IS DISTINCT FROM NEW.rolle
+      OR OLD."metaDaten" IS DISTINCT FROM NEW."metaDaten")
   ) EXECUTE FUNCTION invalidate_receipt_inbox();
