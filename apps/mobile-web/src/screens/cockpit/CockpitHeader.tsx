@@ -18,9 +18,7 @@ export function Appbar({ year, onYearChange, isRefreshing }: { readonly year: nu
   return (
     <View style={styles.appbar}>
       <View style={styles.appbarTitleReihe}>
-        {bp !== 's' ? null : <View style={{ backgroundColor: t.mode === 'dark' ? t.color.nacht : 'transparent', borderRadius: t.radius.s, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
-          <OwlMark size={34} />
-        </View>}
+        {bp === 's' ? <OwlMark size={36} /> : null}
         <Text style={styles.appbarTitle} accessibilityRole="header">{bp === 'l' ? tr('tabs.cockpit') : 'SteuerEule'}</Text>
         {isRefreshing ? <ActivityIndicator size="small" color={t.color.tinte2} accessibilityLabel={tr('cockpit.refreshing')} /> : null}
       </View>
