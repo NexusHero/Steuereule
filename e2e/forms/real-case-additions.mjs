@@ -597,6 +597,7 @@ async function main() {
       await call(couple.api, 'PUT', `/v1/steuerjahre/${YEAR}/lstb/bruttoarbeitslohn`, { kind: 'erfasst', value: 30000 })
       await call(couple.api, 'PUT', `/v1/steuerjahre/${YEAR}/lstb/bruttoarbeitslohn?person=B`, { kind: 'erfasst', value: 20000 })
       await p4.goto(`${webOrigin}/app`, { waitUntil: 'networkidle' })
+      await p4.getByTestId('cockpit-year').click()
       await p4.locator(tid(`jahr-${YEAR}`)).click()
       await visible(p4, 'cockpit-einkommen-personen', 'Row P (cockpit)')
       const split = await p4.locator(tid('cockpit-einkommen-personen')).innerText()

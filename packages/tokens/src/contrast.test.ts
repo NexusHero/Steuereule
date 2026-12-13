@@ -45,6 +45,9 @@ describe('WCAG 2.1 AA text-on-surface contrast (>= 4.5:1)', () => {
       assertContrast(`${mode}: funkeHell on nacht`, c.funkeHell, c.nacht)
 
       assertContrast(`${mode}: ink on funke`, inkOnFunke, c.funke)
+      assertContrast(`${mode}: primary action`, inkOnFunke, c.funkeAktion)
+      assertContrast(`${mode}: selected tab`, c.tinte, c.kiWeich)
+      expect(contrastRatio(c.ok, c.kiWeich)).toBeGreaterThanOrEqual(3)
 
       assertContrast(`${mode}: tinte on funkeWeich`, c.tinte, c.funkeWeich)
       assertContrast(`${mode}: tinte on okWeich`, c.tinte, c.okWeich)

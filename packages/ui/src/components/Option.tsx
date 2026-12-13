@@ -2,11 +2,12 @@ import { Pressable, Text, View, type ViewStyle, type TextStyle, type StyleProp }
 import { type ReactNode } from 'react'
 import { hapticLight } from '../lib/haptics'
 import { minTouchHeight } from '../lib/touch-target'
-import { inkOnFunke, useTheme, controlLine } from '../theme/useTheme'
+import { inkOnFunke, taskSurface, useTheme, controlLine } from '../theme/useTheme'
 import { fieldFill } from '../theme/ThemeProvider'
 import { CheckMark } from './CheckMark'
 
 export interface OptionProps {
+  readonly quiet?: boolean
   readonly selected?: boolean
   readonly onPress?: () => void
   readonly style?: StyleProp<ViewStyle>
@@ -18,7 +19,7 @@ export interface OptionProps {
 
 const MIN_HEIGHT = 52
 
-export function Option({ selected = false, onPress, style, children, icon, testID }: OptionProps) {
+export function Option({ selected = false, quiet = false, onPress, style, children, icon, testID }: OptionProps) {
   const t = useTheme()
   const container: ViewStyle = {
     width: '100%',
@@ -27,9 +28,8 @@ export function Option({ selected = false, onPress, style, children, icon, testI
     padding: t.space.s4,
     paddingRight: t.space.s6,
     marginBottom: t.space.s3,
-    // Quiet rows: a thin control line at rest (≥ 3:1, WCAG 1.4.11). The chosen one is
-    // unmistakable — full lime, ink contour and a check mark — never a soft tint alone (~1.1:1).
-    backgroundColor: selected ? t.color.funke : fieldFill(t),
+    // Selection always has a contour and check mark. Quiet rows use the task surface instead of lime.
+    backgroundColor: selected ? (quiet ? taskSurface(t) : t.color.funke) : fieldFill(t),
     borderWidth: t.space.kontur,
     borderColor: selected ? t.color.tinte : controlLine(t),
     borderRadius: t.radius.s,
@@ -39,7 +39,7 @@ export function Option({ selected = false, onPress, style, children, icon, testI
     fontFamily: t.font.text,
     fontWeight: t.weight.fett,
     fontSize: t.size.m,
-    color: selected ? inkOnFunke(t) : t.color.tinte,
+    color: selected && !quiet ? inkOnFunke(t) : t.color.tinte,
   }
   const row: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: t.space.s3 }
   // The check sits at the row's end, so the label keeps its place when chosen.

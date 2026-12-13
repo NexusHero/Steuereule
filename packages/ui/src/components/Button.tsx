@@ -15,19 +15,20 @@ export interface ButtonProps {
   readonly children: ReactNode
   /** A leading icon; decoration beside the label, which stays the button's name. */
   readonly icon?: ReactNode
+  readonly accessibilityLabel?: string
   readonly testID?: string
 }
 
 const MIN_HEIGHT = 52
 
-export function Button({ variant = 'primaer', disabled = false, onPress, style, children, icon, testID }: ButtonProps) {
+export function Button({ variant = 'primaer', disabled = false, onPress, style, children, icon, accessibilityLabel, testID }: ButtonProps) {
   const t = useTheme()
 
   const night = t.mode === 'dark' ? t.color.flaeche : t.color.nacht
   // A large soft lime turns olive on a dark page.
   const soft = t.mode === 'dark' ? t.color.flaeche : t.color.funkeWeich
   const bg: Record<ButtonVariant, string> = {
-    primaer: t.color.funke,
+    primaer: t.color.funkeAktion,
     ghost: t.color.flaeche,
     leise: soft,
     // On a dark page the night colour is the card's own: the button takes the quiet fill and an outline.
@@ -39,7 +40,7 @@ export function Button({ variant = 'primaer', disabled = false, onPress, style, 
   // screen. Secondary variants sit flat, with a quiet fill (ghost) or none at all.
   const primary = variant === 'primaer'
   const border: Record<ButtonVariant, string> = {
-    primaer: t.color.funke,
+    primaer: t.color.funkeAktion,
     // The fill is the card's own (one surface), so the outline and the label find it; the outline is the
     // hairline, not the control line, which WCAG 1.4.11 asks only of a control with nothing but an edge.
     ghost: t.color.linie,
@@ -74,6 +75,7 @@ export function Button({ variant = 'primaer', disabled = false, onPress, style, 
     <Pressable
       testID={testID}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       disabled={disabled}
       onPress={() => {
         if (variant === 'primaer') void hapticMedium()

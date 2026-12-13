@@ -44,13 +44,15 @@ describe('dark mode readability on lime (funke) surfaces', () => {
 
     expect(getComputedStyle(screen.getByText('Weiter')).color).toBe(DARK_INK_ON_FUNKE_RGB)
     expect(getComputedStyle(screen.getByText('Abbrechen')).color).toBe(DARK_TINTE_RGB)
-    // A chosen chip, option or tab sits on full lime again, so its state never rests on a soft tint.
+    // Chips and default options use lime. The selected tab has a neutral surface and an underline.
     expect(getComputedStyle(screen.getByText('Aktiv')).color).toBe(DARK_INK_ON_FUNKE_RGB)
     expect(getComputedStyle(screen.getByText('Inaktiv')).color).toBe(DARK_TINTE_RGB)
     expect(getComputedStyle(screen.getByText('Ja')).color).toBe(DARK_INK_ON_FUNKE_RGB)
     expect(getComputedStyle(screen.getByText('Nein')).color).toBe(DARK_TINTE_RGB)
     expect(getComputedStyle(screen.getByText('+80 €')).color).toBe(DARK_INK_ON_FUNKE_RGB)
-    expect(getComputedStyle(screen.getByText('Cockpit')).color).toBe(DARK_INK_ON_FUNKE_RGB)
+    expect(getComputedStyle(screen.getByText('Cockpit')).color).toBe(DARK_TINTE_RGB)
+    expect(getComputedStyle(screen.getByTestId('tab-indicator')).backgroundColor).toBe(rgbOf(modeTokens('dark').color.ok))
+    expect(getComputedStyle(screen.getByText('Weiter').closest('[role="button"]')!).backgroundColor).toBe(rgbOf(modeTokens('dark').color.funkeAktion))
     expect(getComputedStyle(screen.getByText('Profil')).color).toBe(DARK_TINTE2_RGB)
   })
 

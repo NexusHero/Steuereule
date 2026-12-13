@@ -10,7 +10,7 @@ export interface OwlMarkProps {
   /**
    * 'funke' (default) = lime owl for nacht grounds (splash, QR) — assets/marke-funke.svg.
    * 'tinte' = ink owl with lime-rimmed glasses for light grounds (login) — assets/marke-tinte.svg;
-   * follows the theme, so in "dunkel" the ink owl turns light on the dark ground.
+   * follows the theme, so in "dunkel" the owl switches to lime directly on the dark ground.
    */
   readonly variant?: 'funke' | 'tinte'
   readonly headStyle?: AnimatedStyle
