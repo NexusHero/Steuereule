@@ -5,7 +5,7 @@ import { END, START, StateGraph } from '@langchain/langgraph'
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import {
   checkAdvisorAnswer,
-  checkAdvisorInputBoundary,
+  routeAdvisorBoundary,
   describeModelFailure,
   evaluateAdvisorTurn,
   preparedDraftsSentence,
@@ -229,7 +229,7 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
     yield { event: 'status', data: { text: 'Eule prüft deine Akte & Paragraphen …' } }
 
     // Pre-LLM StBerG & prompt-injection boundary check
-    const boundary = checkAdvisorInputBoundary(request.message, request.digest)
+    const boundary = routeAdvisorBoundary(request.message, request.digest)
     if (boundary !== null) {
       yield* this.emitFallbackTurn(request, boundary)
       return

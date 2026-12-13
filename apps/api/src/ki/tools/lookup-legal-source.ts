@@ -1,4 +1,4 @@
-import { ADVISOR_LEGAL_SOURCES, adviceEvidenceForNorm } from '@steuereule/core'
+import { ADVISOR_LEGAL_SOURCES, adviceEvidenceForNorm, sourceApplies } from '@steuereule/core'
 import { normalizeSourceId, OWL_SOURCE_KEY_SET } from '../advisor-safety.js'
 import { TOOL_ARG_SCHEMAS } from '../advisor-tools.js'
 import { toolHandler } from './tool-call-context.js'
@@ -11,16 +11,13 @@ export const lookupLegalSourceTool = toolHandler(['lookup_legal_source'], (_call
     return
   }
   const year = ctx.request.digest.taxYear
-  if (year === 2022 && lookupArgs.sourceId === 'estg-4-5-6c') {
-    ctx.answer({ ok: false, error: 'Nr. 6c galt 2022 noch nicht.', applicable: adviceEvidenceForNorm(year, '4') })
-    return
-  }
   const sourceId = normalizeSourceId(lookupArgs.sourceId)
-  ctx.turn.sources.push(sourceId)
   const source = ADVISOR_LEGAL_SOURCES[sourceId]
-  if (year === 2022 && sourceId === 'estg-9-1') {
-    ctx.answer({ ok: true, source: { ...source, summary: 'Werbungskosten für 2022 mit dem damaligen Pauschbetrag vergleichen.' }, applicable: adviceEvidenceForNorm(year, '9a') })
+  const applicable = source.evidenceParagraph ? adviceEvidenceForNorm(year, source.evidenceParagraph) : null
+  if (!sourceApplies(source, year)) {
+    ctx.answer({ ok: false, error: 'Diese Quelle gilt nicht im angefragten Jahr.', year, applicable })
     return
   }
-  ctx.answer({ ok: true, source })
+  ctx.turn.sources.push(sourceId)
+  ctx.answer({ ok: true, source, ...(applicable ? { applicable } : {}) })
 })

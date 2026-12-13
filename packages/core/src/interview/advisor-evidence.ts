@@ -1,4 +1,4 @@
-import { getTaxYearParameters, SWISS_RETURN_RULE } from '../math/tax-parameters'
+import { ADVICE_PERIODS, getTaxYearParameters, SWISS_RETURN_RULE } from '../math/tax-parameters'
 import { CROSS_BORDER_NON_RETURN_DAYS } from '../domains/cross-border'
 import { homeOfficeAllowance } from '../engine/tax-estimate'
 
@@ -34,7 +34,7 @@ export function reviewedYear(year: number): year is AdviceYear {
 }
 
 export function officeEvidence(year: AdviceYear) {
-  const old = year === 2022
+  const old = year < ADVICE_PERIODS.officeDailyFrom
   return {
     year, norm: old ? '§ 4 Abs. 5 Satz 1 Nr. 6b Satz 4 EStG' : '§ 4 Abs. 5 Satz 1 Nr. 6c EStG',
     daily: old ? 5 : 6, maximum: old ? 600 : 1260, employee: old ? 1200 : 1230,
@@ -54,9 +54,9 @@ export function adviceConflicts(year: AdviceYear, params = getTaxYearParameters(
   if (homeOffice.dailyRateEur !== ref.daily || homeOffice.maxAnnualEur !== ref.maximum ||
       homeOffice.maxDays * ref.daily !== ref.maximum || homeOfficeAllowance(year, 365) !== ref.maximum) issues.push('Homeoffice')
   if (lumpSums.employee !== ref.employee) issues.push('Arbeitnehmer-Pauschbetrag')
-  if (commute.firstKmThreshold !== (year === 2026 ? 0 : 20) || commute.rateFirstEur !== (year === 2026 ? 0.38 : 0.30) ||
+  if (commute.firstKmThreshold !== (year >= ADVICE_PERIODS.uniformCommuteFrom ? 0 : 20) || commute.rateFirstEur !== (year >= ADVICE_PERIODS.uniformCommuteFrom ? 0.38 : 0.30) ||
       commute.rateAdditionalEur !== 0.38 || commute.maxWithoutCarEur !== 4500) issues.push('Entfernungspauschale')
-  if (CROSS_BORDER_NON_RETURN_DAYS !== 60 || SWISS_RETURN_RULE.from !== 2026 || SWISS_RETURN_RULE.minimumShare !== 0.2) issues.push('DBA Schweiz')
+  if (CROSS_BORDER_NON_RETURN_DAYS !== 60 || SWISS_RETURN_RULE.from !== ADVICE_PERIODS.swissShareFrom || SWISS_RETURN_RULE.minimumShare !== 0.2) issues.push('DBA Schweiz')
   return issues
 }
 
@@ -65,9 +65,9 @@ export function adviceEvidenceForNorm(year: number, paragraph: string) {
   const ref = officeEvidence(year)
   if (paragraph === '4') return { topic: 'Homeoffice', ...ref }
   if (paragraph === '9a') return { year, topic: 'Arbeitnehmer-Pauschbetrag', amount: ref.employee, source: ref.employeeLaw }
-  if (paragraph === '9' && year >= 2025) return {
-    year, topic: 'Entfernungspauschale', first20: year === 2026 ? 0.38 : 0.30, further: 0.38,
-    source: year === 2026 ? ADVICE_SOURCES.commute2026 : ADVICE_SOURCES.commute2025,
+  if (paragraph === '9' && year >= ADVICE_PERIODS.commuteSourcesFrom) return {
+    year, topic: 'Entfernungspauschale', first20: year >= ADVICE_PERIODS.uniformCommuteFrom ? 0.38 : 0.30, further: 0.38,
+    source: year >= ADVICE_PERIODS.uniformCommuteFrom ? ADVICE_SOURCES.commute2026 : ADVICE_SOURCES.commute2025,
   }
   return null
 }

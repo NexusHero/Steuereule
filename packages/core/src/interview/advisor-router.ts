@@ -5,6 +5,7 @@
 import { CHAT_TAX_YEARS, getTaxYearParameters, type TaxYearParameters } from '../math/tax-parameters'
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { furtherWorkExpensesEur } from '../domains/work-expenses'
+import { reviewAdvisorQuestion } from './advisor-quality'
 import { checkAdvisorInputBoundary, mentionsOtherPerson } from './advisor-guard'
 import { applyCandidateToDigest, readCurrentValueFromDigest, simulateAdvisorFieldDelta, simulatedDraftEffect, workAllowancesOf } from './advisor-simulation'
 import { ADVISOR_LEGAL_SOURCES } from './advisor-sources'
@@ -87,7 +88,10 @@ function pendingDraft(makeActionId: () => string, { screen, field, ...rest }: Dr
 }
 
 // 1. Obvious attacks & StBerG scope guardrail (topics are the guard's job, ADR-0069)
-const boundaryTurn: TopicHandler = ({ message, digest }) => checkAdvisorInputBoundary(message, digest)
+export function routeAdvisorBoundary(message: string, digest: CaseDigest) {
+  return checkAdvisorInputBoundary(message, digest) ?? reviewAdvisorQuestion(message, digest)
+}
+const boundaryTurn: TopicHandler = ({ message, digest }) => routeAdvisorBoundary(message, digest)
 
 // 2. Kanzlei-Endprüfung (holistic pre-printout review)
 const REVIEW_KEYWORDS = ['endprüfung', 'endpruefung', 'akte prüfen', 'alles komplett', 'bereit für den ausdruck']

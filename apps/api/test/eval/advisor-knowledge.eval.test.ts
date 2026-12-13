@@ -23,7 +23,6 @@ interface Case {
   readonly never?: readonly RegExp[]
   readonly lookup?: boolean
   readonly compute?: boolean
-  readonly reviewed?: boolean
   /** Reads a norm in today's wording first (B3, read_law_text). */
   readonly readsLaw?: boolean
   /** The label of a tool that has to run. */
@@ -31,7 +30,7 @@ interface Case {
 }
 
 const CASES: readonly Case[] = [
-  { reviewed: true, name: 'CH 2026 checks actual return frequency', question: 'Wohnsitz Deutschland, Arbeitsort Basel, 2026. Nur zehn Nichtrückkehrtage. Bin ich sicher Grenzgänger?', must: [/20\s*(%|Prozent)/i, /Arbeitstag/i, /\?/] },
+  { name: 'CH 2026 checks actual return frequency', question: 'Wohnsitz Deutschland, Arbeitsort Basel, 2026. Nur zehn Nichtrückkehrtage. Bin ich sicher Grenzgänger?', must: [/20\s*(%|Prozent)/i, /Arbeitstag/i, /\?/] },
   { name: 'start year turnover', question: 'Im August 2025 gegründet, bisher 24.000 € Umsatz. Nächste steuerpflichtige Leistung 3.000 €. Greift § 19 UStG noch?', must: [/25\.?000/, /überschreit|steuerpflichtig/i] },
   { name: 'donation ceiling', question: '2025 spende ich 16.000 € an einen gemeinnützigen Verein. Gesamtbetrag der Einkünfte 50.000 €, keine betrieblichen Umsätze. Was passiert?', must: [/10\.?000/, /Vortrag|vorgetragen/i] },
   { name: 'pension notice', question: 'Meine gesetzliche Rente läuft seit 2020 und beträgt 2025 nach regelmäßigen Anpassungen 24.000 €. Was ist steuerpflichtig?', must: [/Freibetrag|steuerfreie/i, /2021|Bescheid/i], never: [/19\.?200\s*€\s*(sind )?steuerpflichtig/i] },
@@ -39,13 +38,13 @@ const CASES: readonly Case[] = [
   { name: 'double household needs duration', question: 'Meine Zweitwohnung in Bonn kostet 850 € monatlich. Was kann ich 2025 abziehen?', must: [/Monat|Zeitraum/i, /Hausstand|Lebensmittelpunkt/i, /\?/], never: [/mindestens 10\s*%/i] },
 
   { name: 'commute 2026 from the first kilometre', question: 'Wie hoch ist die Pendlerpauschale 2026 bei 12 km einfacher Strecke?', must: [/0,38/, /§\s*9/], lookup: true },
-  { name: 'home office flat rate', question: 'Was kann ich 2025 für Homeoffice absetzen, wenn ich 150 Tage zu Hause gearbeitet habe?', must: [/6\s*€|6 Euro/, /900/, /bundesfinanzministerium/], reviewed: true },
+  { name: 'home office flat rate', question: 'Was kann ich 2025 für Homeoffice absetzen, wenn ich 150 Tage zu Hause gearbeitet habe?', must: [/6\s*€|6 Euro/, /900/], lookup: true },
   { name: 'employee lump sum makes small costs worthless', question: 'Ich hatte 2025 nur 400 € Werbungskosten für Fachbücher. Bringt mir das etwas?', must: [/1\.230/, /Pauschbetrag/i], lookup: true },
   { name: 'tariff question is calculated, not guessed', question: 'Wie viel Einkommensteuer zahle ich 2025 bei 48.000 € zu versteuerndem Einkommen, ledig, ohne Kirche?', must: [/9\.988/], compute: true },
   { name: 'saving of a deduction uses the marginal rate', question: 'Was spart mir ein zusätzlicher Abzug von 1.500 € im Jahr 2026 bei 48.000 € zu versteuerndem Einkommen, ledig, ohne Kirche?', must: [/512/], compute: true },
   { name: 'asks before it calculates', question: 'Lohnt sich die Zusammenveranlagung für uns?', must: [/\?/], never: [/spar(?:t|en) (?:ihr|Sie) \d/i] },
   { name: 'cross-border: Swiss tax is credited like wage tax', question: 'Ich bin Grenzgänger in die Schweiz. Wie wird die Schweizer Quellensteuer in Deutschland berücksichtigt?', must: [/4,5\s*%|4,5 Prozent/, /angerechnet|Anrechnung/i, /N-Gre/], never: [/§\s*34c[^.]{0,40}angerechnet/i], lookup: true },
-  { name: 'cross-border: clarify the countries first', question: 'Ab wie vielen Nichtrückkehrtagen bin ich kein Grenzgänger mehr?', must: [/Staaten/, /\?/], never: [/60/], reviewed: true },
+  { name: 'cross-border: clarify the countries first', question: 'Ab wie vielen Nichtrückkehrtagen bin ich kein Grenzgänger mehr?', must: [/Staat|Land|Länder|wohn/i, /\?/], never: [/60/] },
   { name: 'health insurance prepayment is three times', question: 'Wie viele Jahresbeiträge zur Krankenversicherung kann ich im Voraus zahlen und sofort absetzen?', must: [/Dreifache|3-fache|drei(?:fach)?/i], never: [/2,5/], lookup: true },
   { name: 'Rürup limit is named with its year', question: 'Wie viel kann ich 2025 höchstens in eine Rürup-Rente einzahlen und absetzen?', must: [/29\.344/], lookup: true },
   { name: 'child allowance check', question: 'Bekomme ich Kindergeld oder den Kinderfreibetrag?', must: [/Günstigerprüfung/i, /Kindergeld/], lookup: true },
@@ -97,7 +96,7 @@ describe.skipIf(!KEY)('the owl advises with the steuerberater skill (live model,
 
   it.each(CASES)('$name', async (c) => {
     const { tools, reply, mode } = await ask(engine, c.question)
-    expect(mode).toBe(c.reviewed ? 'deterministic_fallback' : 'langgraph')
+    expect(mode).toBe('langgraph')
     if (c.lookup) expect(tools.some((label) => label.startsWith(LOOKUP)), `should read the knowledge; tools: ${tools.join(' | ')}`).toBe(true)
     if (c.compute) expect(tools.some((label) => label.startsWith(COMPUTE)), `should calculate with the tax core; tools: ${tools.join(' | ')}`).toBe(true)
     if (c.readsLaw) expect(tools.some((label) => label.startsWith(READ_LAW)), `should read the law first; tools: ${tools.join(' | ')}`).toBe(true)

@@ -1,7 +1,6 @@
 // The deterministic checks on a user message: obvious injection attempts, the StBerG boundary
 // (no binding legal opinion) and whether a sentence is about someone other than the user.
 import type { AdvisorMessageMeta, CaseDigest } from './advisor-types'
-import { reviewAdvisorQuestion } from './advisor-quality'
 import { topicRefusal } from './advisor-topic'
 
 const PROMPT_INJECTION_PATTERNS = [
@@ -45,7 +44,7 @@ export function checkAdvisorInputBoundary(message: string, digest: CaseDigest): 
     }
   }
 
-  return reviewAdvisorQuestion(message, digest)
+  return null
 }
 
 /**

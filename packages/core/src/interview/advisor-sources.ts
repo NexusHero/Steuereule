@@ -1,5 +1,7 @@
 // The legal sources the owl cites: one plain-language summary per norm, with its link and the date
 // it was last checked against the wording of the law.
+import { ADVICE_PERIODS } from '../math/tax-parameters'
+import { ADVICE_SOURCES } from './advisor-evidence'
 import type { OwlSourceId } from './owl-mode'
 
 /**
@@ -9,6 +11,9 @@ import type { OwlSourceId } from './owl-mode'
 export const LEGAL_SOURCES_CHECKED_ON = '13.11.2026'
 
 export interface AdvisorLegalSource {
+  readonly validFrom?: number
+  readonly validTo?: number
+  readonly evidenceParagraph?: string
   readonly sourceId: OwlSourceId
   readonly paragraph: string
   readonly title: string
@@ -20,6 +25,8 @@ export interface AdvisorLegalSource {
 export const ADVISOR_LEGAL_SOURCES: Readonly<Record<OwlSourceId, AdvisorLegalSource>> = {
   'estg-4-5-6c': {
     sourceId: 'estg-4-5-6c',
+    validFrom: ADVICE_PERIODS.officeDailyFrom,
+    evidenceParagraph: '4',
     paragraph: '§ 4 Abs. 5 Nr. 6c EStG',
     title: 'Homeoffice-Tagespauschale & Arbeitszimmer',
     summary:
@@ -29,10 +36,11 @@ export const ADVISOR_LEGAL_SOURCES: Readonly<Record<OwlSourceId, AdvisorLegalSou
   },
   'estg-9-1': {
     sourceId: 'estg-9-1',
+    evidenceParagraph: '9a',
     paragraph: '§ 9 Abs. 1 EStG',
     title: 'Werbungskosten & Entfernungspauschale',
     summary:
-      'Werbungskosten sind Aufwendungen zur Erwerbung, Sicherung und Erhaltung der Einnahmen. Sie wirken sich steuermindernd aus, sobald sie zusammen den Arbeitnehmer-Pauschbetrag von 1.230 € überschreiten.',
+      'Werbungskosten sind Aufwendungen zur Erwerbung, Sicherung und Erhaltung der Einnahmen. Bei Anstellung sind sie mit dem Arbeitnehmer-Pauschbetrag des jeweiligen Jahres zu vergleichen.',
     legalStatusDate: LEGAL_SOURCES_CHECKED_ON,
     url: 'https://www.gesetze-im-internet.de/estg/__9.html',
   },
@@ -163,3 +171,22 @@ export const ADVISOR_LEGAL_SOURCES: Readonly<Record<OwlSourceId, AdvisorLegalSou
     url: 'https://www.gesetze-im-internet.de/estg/__37.html',
   },
 }
+
+export function sourceApplies(source: AdvisorLegalSource, year: number): boolean {
+  return (source.validFrom === undefined || year >= source.validFrom) &&
+    (source.validTo === undefined || year <= source.validTo)
+}
+
+/** Verified against the headnotes of the BFH decisions. Recheck applicability before extending scope. */
+export const HOUSEHOLD_DECISIONS = [
+  {
+    court: 'BFH', date: '20.11.2025', docket: 'VI R 4/23', checkedOn: '2026-12-13', url: ADVICE_SOURCES.parking,
+    holding: 'Bei doppelter Haushaltsführung zählen notwendige Kosten eines gemieteten Pkw-Stellplatzes zu den Werbungskosten außerhalb der Obergrenze für Unterkunftskosten.',
+    clarify: 'Notwendigkeit und Höhe der Stellplatzmiete separat prüfen.',
+  },
+  {
+    court: 'BFH', date: '19.05.2026', docket: 'VIII R 15/24', checkedOn: '2026-12-13', url: ADVICE_SOURCES.familyTrips,
+    holding: 'Bei Selbständigen sind ein eigener Hausstand außerhalb des Tätigkeitsschwerpunkts und Wohnen am Tätigkeitsschwerpunkt zu prüfen. Familienheimfahrten verbinden diese beiden Orte.',
+    clarify: 'Betriebsstätten, Wohnorte und Fahrten klären. Keine pauschale Übernahme tatsächlicher Kosten.',
+  },
+] as const
