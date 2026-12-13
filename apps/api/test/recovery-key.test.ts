@@ -1,11 +1,10 @@
-import { oauthProvider } from '@better-auth/oauth-provider'
-import { jwt, testUtils } from 'better-auth/plugins'
+import type { PrismaClient } from '@prisma/client'
+import { buildOptions } from '../src/auth/better-auth.js'
+import { testUtils } from 'better-auth/plugins'
 import { betterAuth } from 'better-auth'
 import { memoryAdapter } from 'better-auth/adapters/memory'
 import { expect, it, vi } from 'vitest'
 import type { EmailSender, VerificationEmail } from '../src/auth/email-sender.js'
-import { enrolmentPlugin, passkeyPlugin } from '../src/auth/passkey-enrolment.js'
-import { stepUpPlugin } from '../src/auth/step-up.js'
 import { createResettableRateLimitStorage } from '../src/auth/rate-limit-storage.js'
 import { MockAuthenticator, cookieNamed, ORIGIN } from './support/passkey-device.js'
 
@@ -18,11 +17,12 @@ async function account(provider?: string) {
     sendUnverifiedAccountWarning: vi.fn(), sendReminder: vi.fn(),
   }
   const limits = createResettableRateLimitStorage({ redisUrl: '' })
-  const auth = betterAuth({
-    baseURL: ORIGIN, secret: 'example-test-only-onboarding-secret-2026',
-    database: memoryAdapter({ user: [], account: [], session: [], verification: [], passkey: [], jwks: [], oauthAccessToken: [], oauthRefreshToken: [], oauthConsent: [] }),
-    plugins: [testUtils(), jwt(), oauthProvider({ loginPage: '/login', consentPage: '/consent' }), enrolmentPlugin(sender, ORIGIN, limits, 'lax'), passkeyPlugin(ORIGIN, sender), stepUpPlugin],
+  const options = buildOptions({
+    baseUrl: ORIGIN, webAppUrl: ORIGIN, prisma: {} as PrismaClient, trustedOrigins: [],
+    rateLimitStorage: limits, emailSender: sender, secret: 'example-test-only-onboarding-secret-2026',
+    databaseAdapter: memoryAdapter({ user: [], account: [], session: [], verification: [], passkey: [], jwks: [], oauthAccessToken: [], oauthRefreshToken: [], oauthConsent: [] }),
   })
+  const auth = betterAuth({ ...options, plugins: [...(options.plugins ?? []), testUtils()] })
   const device = new MockAuthenticator()
   const send = (path: string, body?: object, cookie = '') => auth.handler(new Request(ORIGIN + '/api/auth/' + path, {
     method: body ? 'POST' : 'GET', headers: { origin: ORIGIN, 'content-type': 'application/json', cookie },
@@ -65,7 +65,13 @@ async function account(provider?: string) {
   const { user } = await (await send('get-session', undefined, cookie)).json() as { user: { id: string } }
   const change = (step: string, key?: string) => send('enrol/key/' + step, { userId: user.id, key }, cookie)
   const migrate = (step: string, values: object = {}) => send('enrol/key/' + step, { userId: user.id, migrate: true, ...values }, cookie)
-  return { change, confirm, notify, recoveryKey, migrate, inbox }
+  async function removeOnlyPasskey() {
+    const list = await send('passkey/list-user-passkeys', undefined, cookie)
+    const keys = await list.json() as { id: string }[]
+    expect(keys).toHaveLength(1)
+    return send('passkey/delete-passkey', { id: keys[0]!.id }, cookie)
+  }
+  return { change, confirm, notify, recoveryKey, migrate, inbox, removeOnlyPasskey }
 }
 
 it('keeps the previous key until confirmation and issues only one replacement per generation', async () => {
@@ -99,7 +105,7 @@ it('requires a new device confirmation after five minutes', async () => {
 })
 
 it.each(['apple', 'google'])('keeps %s until the owner confirms the mailbox and saves a replacement method', async provider => {
-  const { change, migrate, inbox, confirm } = await account(provider)
+  const { change, migrate, inbox, confirm, removeOnlyPasskey, notify } = await account(provider)
   const before = await change('status')
   expect(await before.json()).toMatchObject({ providerRetired: false })
   const proposal = await migrate('prepare')
@@ -110,6 +116,10 @@ it.each(['apple', 'google'])('keeps %s until the owner confirms the mailbox and 
   expect((await migrate('replace', { key })).status).toBe(400)
   expect(await (await change('status')).json()).toMatchObject({ providerRetired: false })
   expect((await migrate('replace', { key, code })).status).toBe(200)
+  expect(notify).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: 'provider-retired' }))
+  const removal = await removeOnlyPasskey()
+  expect(removal.status).toBe(400)
+  expect(await removal.json()).toMatchObject({ code: 'LAST_PASSKEY' })
   expect(await (await change('status')).json()).toMatchObject({ providerRetired: true, expiresAt: expect.any(String) })
   expect((await confirm(key)).status).toBe(200)
 })

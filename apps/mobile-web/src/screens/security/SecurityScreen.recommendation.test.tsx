@@ -2,7 +2,8 @@
 // e-mail and password: a passkey is an additional, phishing-resistant way to sign in, and the password keeps working
 // beside it (better-auth: the twoFactor and passkey plugins are independent). So a passkey does not end the
 // recommendation, and the text says what each one does.
-import { describe, it, expect } from 'vitest'
+import * as downloads from '../../lib/browserDownload'
+import { describe, it, expect, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
 import { createAppAuthClient } from '../../auth/auth-client'
@@ -140,6 +141,13 @@ it('renews only after explicit confirmation and discards a cancelled proposal', 
   renderSecurity()
   fireEvent.click(await screen.findByText('Schlüssel erneuern'))
   await screen.findByText(key)
+  const download = vi.spyOn(downloads, 'triggerBrowserDownload').mockImplementationOnce(() => { throw Error('unavailable') }).mockImplementation(() => {})
+  try {
+    fireEvent.click(screen.getByText('Als Datei'))
+    await screen.findByText('Schlüssel markieren und manuell sichern.')
+    fireEvent.click(screen.getByText('Als Datei'))
+    expect(download).toHaveBeenLastCalledWith(expect.any(Blob), expect.stringMatching(/^SteuerEule-Recovery-.*\.txt$/))
+  } finally { download.mockRestore() }
   fireEvent.click(screen.getByText('Abbrechen'))
   expect(screen.queryByText(key)).toBeNull()
   expect(changes).toHaveLength(0)
@@ -188,7 +196,9 @@ it('explains provider retirement and activates passkey-only access after mailbox
     http.post('*/api/auth/enrol/key/status', () => HttpResponse.json({ expiresAt: null, providerRetired: false })),
     http.post('*/api/auth/enrol/key/prepare', () => HttpResponse.json({ key })),
     http.post('*/api/auth/enrol/key/replace', async ({ request }) => {
-      changes.push(await request.json())
+      const body = await request.json() as { code: string }
+      if (body.code !== '01234567') return HttpResponse.json({ code: 'INVALID' }, { status: 400 })
+      changes.push(body)
       return HttpResponse.json({ expiresAt: new Date(Date.now() + 365 * 86400000).toISOString(), providerRetired: true })
     }),
   )
@@ -198,9 +208,34 @@ it('explains provider retirement and activates passkey-only access after mailbox
   const activate = screen.getByText('Schlüssel gesichert und Anbieter-Anmeldung deaktivieren')
   fireEvent.click(activate)
   expect(changes).toHaveLength(0)
+  fireEvent.change(screen.getByPlaceholderText('00000000'), { target: { value: '88888888' } })
+  fireEvent.click(activate)
+  await screen.findByText(/Prüfe den Code/)
+  expect(changes).toHaveLength(0)
   fireEvent.change(screen.getByPlaceholderText('00000000'), { target: { value: '01234567' } })
   fireEvent.click(activate)
   await screen.findByText('Die Anmeldung mit Google oder Apple ist deaktiviert.')
   expect(changes).toEqual([{ userId: 'user-1', key, code: '01234567', migrate: true }])
   expect(screen.getByText('Schlüssel erneuern')).toBeTruthy()
+})
+
+it.each([403, 503])('retries status and reports an interrupted replacement with HTTP %s', async status => {
+  const key = 'abcd-efab-cdef-abcd-efab-cdef-abcd-efab'
+  let attempts = 0
+  server.use(
+    http.get('*/api/auth/get-session', () => HttpResponse.json(session(false))),
+    http.get('*/api/auth/list-accounts', () => HttpResponse.json([])),
+    http.get('*/api/auth/passkey/list-user-passkeys', () => HttpResponse.json([PASSKEY])),
+    http.post('*/api/auth/enrol/key/status', () => ++attempts === 1
+      ? HttpResponse.json({}, { status: 503 }) : HttpResponse.json({ expiresAt: new Date(Date.now() + 86400000).toISOString() })),
+    http.post('*/api/auth/enrol/key/prepare', () => HttpResponse.json({ key })),
+    http.post('*/api/auth/enrol/key/replace', () => HttpResponse.json({}, { status })),
+  )
+  renderSecurity()
+  fireEvent.click(await screen.findByText('Erneut prüfen'))
+  fireEvent.click(await screen.findByText('Schlüssel erneuern'))
+  fireEvent.click(await screen.findByText('Gespeichert und bisherigen Schlüssel ersetzen'))
+  await screen.findByText(status === 403 ? /Melde dich zuerst erneut/ : /Bewahre beide Schlüssel/)
+  expect(Boolean(screen.queryByText(key))).toBe(status === 503)
+  expect(screen.queryByText(/Neuer Schlüssel aktiviert/)).toBeNull()
 })
