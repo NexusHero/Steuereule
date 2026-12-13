@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { ScrollView, View, Text, Pressable, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Button, Chip, Feld, Input, inkOnFunke, useTheme, useBreakpoint, type UiTheme, controlLine } from '@steuereule/ui'
+import { Button, Chip, Feld, Input, taskSurface, useTheme, useBreakpoint, type UiTheme, controlLine } from '@steuereule/ui'
 import { ACCOUNT_FEES_FLAT_RATE_EUR, ISO_WEEKDAYS, calculateWorkdays, formatEuro, type GermanState } from '@steuereule/core'
 import { useCommuteControllerGet, useMasterDataControllerRead, type CommuteInputsDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
@@ -75,6 +76,7 @@ function WorkdaysForm({
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
+  const [more, setMore] = useState(false)
   const lessonPerson = partnerName === undefined ? 'A' : 'B'
   const form = useWorkdaysForm({ saved, prior, addressState, taxYear, partnerName, onDone })
   const { takenOver, moving, toggleWorkday: toggle, selectRegion, takeOverPriorYear, next, saveOnLeave, flushThen } = form
@@ -110,7 +112,7 @@ function WorkdaysForm({
       ) : null}
 
       <Text style={styles.sectionLabel}>{partnerName === undefined ? tr('arbeitstage.weekdays') : tr('arbeitstage.weekdaysPartner', { name: partnerName })}</Text>
-      <View style={styles.weekdayRow}>
+      <View style={[styles.weekdayRow, { gap: 3 }]}>
         {ISO_WEEKDAYS.map((tag) => (
           <Pressable
             key={tag}
@@ -126,16 +128,21 @@ function WorkdaysForm({
         ))}
       </View>
 
-      <Feld label={tr('arbeitstage.urlaub')} {...unreadableError(unreadable.vacation, tr('arbeitstage.zahlUnlesbar'))}>
-        <Input type="numeric" mono value={vacation} onChange={setVacation} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.urlaub')} testID="arbeitstage-urlaub" onBlur={saveOnLeave} />
-      </Feld>
-      <Feld label={tr('arbeitstage.krank')} {...unreadableError(unreadable.sick, tr('arbeitstage.zahlUnlesbar'))}>
-        <Input type="numeric" mono value={sick} onChange={setSick} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.krank')} testID="arbeitstage-krank" onBlur={saveOnLeave} />
-      </Feld>
-      <Feld label={tr('arbeitstage.homeoffice')} {...unreadableError(unreadable.homeOffice, tr('arbeitstage.zahlUnlesbar'))}>
-        <Input type="numeric" mono value={homeOffice} onChange={setHomeOffice} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.homeoffice')} testID="arbeitstage-homeoffice" onBlur={saveOnLeave} />
-        <MaskLessonHint taxYear={taxYear} screen="commute" field="homeOfficeDays" person={lessonPerson} />
-      </Feld>
+      <View style={bp === 's' ? undefined : { flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.s3 }}>
+        <View style={bp === 's' ? undefined : { flexGrow: 1, flexBasis: 140 }}>
+          <Feld label={tr('arbeitstage.urlaub')} {...unreadableError(unreadable.vacation, tr('arbeitstage.zahlUnlesbar'))}>
+            <Input type="numeric" mono value={vacation} onChange={setVacation} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.urlaub')} testID="arbeitstage-urlaub" onBlur={saveOnLeave} />      </Feld>
+        </View>
+        <View style={bp === 's' ? undefined : { flexGrow: 1, flexBasis: 140 }}>
+          <Feld label={tr('arbeitstage.krank')} {...unreadableError(unreadable.sick, tr('arbeitstage.zahlUnlesbar'))}>
+            <Input type="numeric" mono value={sick} onChange={setSick} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.krank')} testID="arbeitstage-krank" onBlur={saveOnLeave} />      </Feld>
+        </View>
+        <View style={bp === 's' ? undefined : { flexGrow: 1, flexBasis: 140 }}>
+          <Feld label={tr('arbeitstage.homeoffice')} {...unreadableError(unreadable.homeOffice, tr('arbeitstage.zahlUnlesbar'))}>
+            <Input type="numeric" mono value={homeOffice} onChange={setHomeOffice} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.homeoffice')} testID="arbeitstage-homeoffice" onBlur={saveOnLeave} />
+            <MaskLessonHint taxYear={taxYear} screen="commute" field="homeOfficeDays" person={lessonPerson} />      </Feld>
+        </View>
+      </View>
 
       <Feld label={tr('arbeitstage.feiertage.region')}>
         <RegionPicker region={region} onSelect={selectRegion} label={tr('arbeitstage.feiertage.region')} />
@@ -229,44 +236,52 @@ function WorkdaysForm({
       {secondTravel !== null && !travelInvalid ? <Row label={tr('arbeitstage.weg.fahrtage.pendlertageZweiter')} value={String(secondTravel)} /> : null}
       {allowance !== null ? <Row label={tr('arbeitstage.weg.pauschale')} value={formatEuro(allowance)} /> : null}
 
-      <Text style={styles.sectionLabel}>{tr('arbeitstage.weitere.titel')}</Text>
-      <Text style={styles.regionHint}>{tr('arbeitstage.weitere.hilfe')}</Text>
-      <Feld label={tr('arbeitstage.weitere.arbeitsmittel')} {...unreadableError(unreadable.tools, tr('betrag.unlesbar'))}>
-        <Input type="numeric" mono value={tools} onChange={setTools} placeholder="0" accessibilityLabel={tr('arbeitstage.weitere.arbeitsmittel')} testID="werbungskosten-arbeitsmittel" onBlur={saveOnLeave} />
-        <MaskLessonHint taxYear={taxYear} screen="commute" field="workEquipmentEur" person={lessonPerson} />
-      </Feld>
-      <Feld label={tr('arbeitstage.weitere.arbeitsmittelArt')}>
-        <Input type="text" value={toolsNote} onChange={setToolsNote} placeholder={tr('arbeitstage.weitere.arbeitsmittelArtPlaceholder')} accessibilityLabel={tr('arbeitstage.weitere.arbeitsmittelArt')} testID="werbungskosten-arbeitsmittel-art" onBlur={saveOnLeave} />
-      </Feld>
-      <Feld label={tr('arbeitstage.weitere.kontofuehrung')} {...unreadableError(unreadable.accountFees, tr('betrag.unlesbar'))}>
-        <Input type="numeric" mono value={accountFees} onChange={setAccountFees} placeholder={String(ACCOUNT_FEES_FLAT_RATE_EUR)} accessibilityLabel={tr('arbeitstage.weitere.kontofuehrung')} testID="werbungskosten-kontofuehrung" onBlur={saveOnLeave} />
-        {accountFees.trim() === '' ? (
-          <Button
-            variant="leise"
-            onPress={() => {
-              setAccountFees(String(ACCOUNT_FEES_FLAT_RATE_EUR))
-              saveOnLeave()
-            }}
-            testID="werbungskosten-kontofuehrung-pauschale"
-          >
-            {tr('arbeitstage.weitere.kontofuehrungPauschale', { betrag: ACCOUNT_FEES_FLAT_RATE_EUR })}
-          </Button>
-        ) : null}
-      </Feld>
-      <Feld label={tr('arbeitstage.weitere.verbaende')} {...unreadableError(unreadable.bodies, tr('betrag.unlesbar'))}>
-        <Input type="numeric" mono value={bodies} onChange={setBodies} placeholder="0" accessibilityLabel={tr('arbeitstage.weitere.verbaende')} testID="werbungskosten-verbaende" onBlur={saveOnLeave} />
-      </Feld>
-      <Feld label={tr('arbeitstage.weitere.verbaendeArt')}>
-        <Input type="text" value={bodiesNote} onChange={setBodiesNote} placeholder={tr('arbeitstage.weitere.verbaendeArtPlaceholder')} accessibilityLabel={tr('arbeitstage.weitere.verbaendeArt')} testID="werbungskosten-verbaende-art" onBlur={saveOnLeave} />
-      </Feld>
-      <Feld label={tr('arbeitstage.weitere.sonstiges')} {...unreadableError(unreadable.other, tr('betrag.unlesbar'))}>
-        <Input type="numeric" mono value={other} onChange={setOther} placeholder="0" accessibilityLabel={tr('arbeitstage.weitere.sonstiges')} testID="werbungskosten-sonstiges" onBlur={saveOnLeave} />
-        <MaskLessonHint taxYear={taxYear} screen="commute" field="otherWorkExpensesEur" person={lessonPerson} />
-      </Feld>
-      <Feld label={tr('arbeitstage.weitere.sonstigesArt')}>
-        <Input type="text" value={otherNote} onChange={setOtherNote} placeholder={tr('arbeitstage.weitere.sonstigesArtPlaceholder')} accessibilityLabel={tr('arbeitstage.weitere.sonstigesArt')} testID="werbungskosten-sonstiges-art" onBlur={saveOnLeave} />
-      </Feld>
+      {more || [bodies, bodiesNote, tools, toolsNote, accountFees, other, otherNote].some((value) => value !== '') ? (
+        <View>
+          <Text style={styles.sectionLabel}>{tr('arbeitstage.weitere.titel')}</Text>
+          <Text style={styles.regionHint}>{tr('arbeitstage.weitere.hilfe')}</Text>
+          <Feld label={tr('arbeitstage.weitere.arbeitsmittel')} {...unreadableError(unreadable.tools, tr('betrag.unlesbar'))}>
+            <Input type="numeric" mono value={tools} onChange={setTools} placeholder="0" accessibilityLabel={tr('arbeitstage.weitere.arbeitsmittel')} testID="werbungskosten-arbeitsmittel" onBlur={saveOnLeave} />
+            <MaskLessonHint taxYear={taxYear} screen="commute" field="workEquipmentEur" person={lessonPerson} />
+          </Feld>
+          <Feld label={tr('arbeitstage.weitere.arbeitsmittelArt')}>
+            <Input type="text" value={toolsNote} onChange={setToolsNote} placeholder={tr('arbeitstage.weitere.arbeitsmittelArtPlaceholder')} accessibilityLabel={tr('arbeitstage.weitere.arbeitsmittelArt')} testID="werbungskosten-arbeitsmittel-art" onBlur={saveOnLeave} />
+          </Feld>
+          <Feld label={tr('arbeitstage.weitere.kontofuehrung')} {...unreadableError(unreadable.accountFees, tr('betrag.unlesbar'))}>
+            <Input type="numeric" mono value={accountFees} onChange={setAccountFees} placeholder={String(ACCOUNT_FEES_FLAT_RATE_EUR)} accessibilityLabel={tr('arbeitstage.weitere.kontofuehrung')} testID="werbungskosten-kontofuehrung" onBlur={saveOnLeave} />
+            {accountFees.trim() === '' ? (
+              <Button
+                variant="leise"
+                onPress={() => {
+                  setAccountFees(String(ACCOUNT_FEES_FLAT_RATE_EUR))
+                  saveOnLeave()
+                }}
+                testID="werbungskosten-kontofuehrung-pauschale"
+              >
+                {tr('arbeitstage.weitere.kontofuehrungPauschale', { betrag: ACCOUNT_FEES_FLAT_RATE_EUR })}
+              </Button>
+            ) : null}
+          </Feld>
+          <Feld label={tr('arbeitstage.weitere.verbaende')} {...unreadableError(unreadable.bodies, tr('betrag.unlesbar'))}>
+            <Input type="numeric" mono value={bodies} onChange={setBodies} placeholder="0" accessibilityLabel={tr('arbeitstage.weitere.verbaende')} testID="werbungskosten-verbaende" onBlur={saveOnLeave} />
+          </Feld>
+          <Feld label={tr('arbeitstage.weitere.verbaendeArt')}>
+            <Input type="text" value={bodiesNote} onChange={setBodiesNote} placeholder={tr('arbeitstage.weitere.verbaendeArtPlaceholder')} accessibilityLabel={tr('arbeitstage.weitere.verbaendeArt')} testID="werbungskosten-verbaende-art" onBlur={saveOnLeave} />
+          </Feld>
+          <Feld label={tr('arbeitstage.weitere.sonstiges')} {...unreadableError(unreadable.other, tr('betrag.unlesbar'))}>
+            <Input type="numeric" mono value={other} onChange={setOther} placeholder="0" accessibilityLabel={tr('arbeitstage.weitere.sonstiges')} testID="werbungskosten-sonstiges" onBlur={saveOnLeave} />
+            <MaskLessonHint taxYear={taxYear} screen="commute" field="otherWorkExpensesEur" person={lessonPerson} />
+          </Feld>
+          <Feld label={tr('arbeitstage.weitere.sonstigesArt')}>
+            <Input type="text" value={otherNote} onChange={setOtherNote} placeholder={tr('arbeitstage.weitere.sonstigesArtPlaceholder')} accessibilityLabel={tr('arbeitstage.weitere.sonstigesArt')} testID="werbungskosten-sonstiges-art" onBlur={saveOnLeave} />
+          </Feld>
 
+        </View>
+      ) : (
+        <Button variant="leise" onPress={() => setMore(true)} testID="werbungskosten-weitere">
+          {tr('arbeitstage.weitere.titel')}
+        </Button>
+      )}
       <SaveFailedNotice visible={error !== null} error={error} />
 
       <OfficialFormLink screen="commute" taxYear={taxYear} />
@@ -343,6 +358,8 @@ function makeStyles(t: UiTheme) {
   const weekdayRow: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2, marginBottom: t.space.s4 }
   const weekday: ViewStyle = {
     minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: t.space.s2,
     paddingVertical: t.space.s2,
     borderWidth: t.space.kontur,
@@ -350,9 +367,9 @@ function makeStyles(t: UiTheme) {
     borderRadius: t.radius.s,
     alignItems: 'center',
   }
-  const weekdayActive: ViewStyle = { backgroundColor: t.color.funke }
+  const weekdayActive: ViewStyle = { backgroundColor: taskSurface(t), borderColor: t.color.tinte }
   const weekdayText: TextStyle = { ...t.type.small, color: t.color.tinte }
-  const weekdayActiveText: TextStyle = { ...t.type.label, color: inkOnFunke(t) }
+  const weekdayActiveText: TextStyle = { ...t.type.label, color: t.color.tinte }
   const resultBlock: ViewStyle = { marginTop: t.space.s4, padding: t.space.s4, backgroundColor: t.color.karte, borderWidth: t.space.kontur, borderColor: t.color.linie, borderRadius: t.radius.s }
   const resultRow: ViewStyle = { flexDirection: 'row', justifyContent: 'space-between', marginBottom: t.space.s2 }
   const resultLabel: TextStyle = { ...t.type.body, color: t.color.tinte2 }

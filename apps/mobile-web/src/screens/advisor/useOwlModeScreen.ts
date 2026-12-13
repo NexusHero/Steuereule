@@ -276,6 +276,7 @@ export function useOwlModeScreen({
 
   async function handleBatchApply(acceptCurrentValues = false) {
     if (pendingDrafts.length === 0 || alternativeGroups.length > 0) return
+    if (pendingDrafts.length > 1 && pendingDrafts.some((d) => d.confidenceStatus === 'pruefen')) return
     if (bridge) {
       const acknowledgedConflict = acceptCurrentValues ? (bridge.staleConflict ?? undefined) : undefined
       const ok = await bridge.applyAllPending(pendingDrafts, { stay: true, ...(acknowledgedConflict ? { acknowledgedConflict } : {}) })

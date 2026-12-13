@@ -110,7 +110,7 @@ describe('applying all drafts at once', () => {
     server.use(http.post('*/v1/steuerjahre/:jahr/advisor/actions/apply-batch', () => HttpResponse.json({ actions: [draft('d1'), draft('d2', 'lstb')] }, { status: 200 })))
     mount()
     click('apply-all')
-    await waitFor(() => expect(screen.getByTestId('banner').textContent).toBe('2:interview+lstb:50'))
+    await waitFor(() => expect(screen.getByTestId('banner').textContent).toBe('2:interview+lstb:null'))
   })
 
   it('goes to the cockpit when the user does not stay in the owl', async () => {
@@ -147,7 +147,7 @@ describe('applying all drafts at once', () => {
     click('apply-all')
     await waitFor(() => expect(screen.getByTestId('conflict').textContent).toBe('Ein Wert wurde geändert.|d1.spenden=80,*.alle=null'))
     click('apply-ack')
-    await waitFor(() => expect(screen.getByTestId('banner').textContent).toBe('2:interview+lstb:50'))
+    await waitFor(() => expect(screen.getByTestId('banner').textContent).toBe('2:interview+lstb:null'))
     expect(bodies[1]).toEqual({
       drafts: [
         { actionId: 'd1', acknowledgedCurrentValues: { spenden: '80', alle: null } },

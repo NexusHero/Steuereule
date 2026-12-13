@@ -87,6 +87,7 @@ describe('the effect on the tax, as the card says it', () => {
   it('names an effect that cannot be computed yet, with its hint', () => {
     renderInApp(<Card action={draft({ effect: 'not-computable', effectHint: 'Es fehlt das Jahreseinkommen.' })} />)
     expect(screen.getByTestId('advisor-action-effect-open')).toBeDefined()
+    expect(screen.queryByText(/Erstattung \(Simulation\)/)).toBeNull()
     expect(screen.getByTestId('advisor-action-effect-hint').textContent).toBe('Es fehlt das Jahreseinkommen.')
   })
 

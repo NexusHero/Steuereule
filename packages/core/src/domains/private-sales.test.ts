@@ -26,3 +26,10 @@ describe('private sales (§ 23 EStG)', () => {
     expect(() => checkPrivateSale({ kind: 'crypto', acquiredOn: '2025-03-16', soldOn: '2025-03-15' })).toThrow(RangeError)
   })
 })
+
+it('distinguishes daily use, rental and currency tokens', () => {
+  const dates = { acquiredOn: '2024-01-02', soldOn: '2026-01-02' }
+  expect(checkPrivateSale({ ...dates, kind: 'daily_use', soldOn: '2024-02-02' }).taxable).toBe(false)
+  expect(checkPrivateSale({ ...dates, kind: 'income_producing' }).taxable).toBe(true)
+  expect(checkPrivateSale({ ...dates, kind: 'crypto' }).taxable).toBe(false)
+})

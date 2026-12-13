@@ -51,6 +51,7 @@ async function main() {
     const banner = (level) => page.locator(`[data-testid="fristen-banner-${level}"]`)
     const openCockpit = async (year) => {
       await page.goto(`${webOrigin}/app`, { waitUntil: 'networkidle' })
+      await page.getByTestId('cockpit-year').click()
       await page.locator(`[data-testid="jahr-${year}"]`).click()
       await page.locator('[data-testid="cockpit-interview"], [data-testid="cockpit-weiter"], [data-testid="cockpit-kachel-lstb"]').first().waitFor({ state: 'visible', timeout: 15_000 })
     }
@@ -84,7 +85,7 @@ async function main() {
       openCockpit(YEAR),
     ])
     await deadlineOfYear.finished()
-    await page.locator(`[data-testid="jahr-${YEAR}"][aria-pressed="true"]`).waitFor({ state: 'visible', timeout: 10_000 })
+    await page.locator(`[data-testid="cockpit-year"][aria-label*="${YEAR}"]`).waitFor({ state: 'visible', timeout: 10_000 })
     await page.locator('[data-testid^="fristen-banner-"]').first().waitFor({ state: 'detached', timeout: 10_000 })
     if ((await page.locator('[data-testid^="fristen-banner-"]').count()) !== 0) fail('level "keine" must show no banner at all')
     await page.unroute(/\/v1\/steuerjahre\/\d+\/fristen$/)

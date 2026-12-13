@@ -49,7 +49,7 @@ async function main() {
     await submitLoginWithSecondFactor(page, email, TEST_PASSWORD, 'dark-mode')
 
     await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
-    await page.locator('[data-testid="cockpit-bescheid"]').waitFor({ state: 'visible', timeout: 10_000 })
+    await page.locator('[data-testid="cockpit-bescheid"], [data-testid="cockpit-start-owl"]').first().waitFor({ state: 'visible', timeout: 10_000 })
     await waitForBodyBackground(page, DARK_GRUND_RGB, 'Cockpit (system dark)')
     console.log('[dark-mode] ✅ Cockpit inherits dark grund under OS colorScheme="dark"')
 

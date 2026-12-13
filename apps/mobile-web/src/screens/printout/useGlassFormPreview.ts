@@ -120,6 +120,8 @@ export function useGlassFormPreview(year: number, activeFilter: string) {
     saveAcroField,
     partnerName,
     sections,
+    conflictingHousehold: isJoint && md?.familienstand === 'ledig',
+    loading: reads.some((query) => query.isLoading),
     totalRows: countRows(sections),
     visibleSections: visibleSectionsFor(sections, activeFilter),
   }

@@ -107,7 +107,7 @@ const LABELS: Readonly<Partial<Record<Screen, Readonly<Record<string, string>>>>
     wechselkursMonat: 'Zeitraum des Wechselkurses',
     nGreSonderfaelle: 'Sonderfälle der Anlage N-Gre',
   },
-  rente: { rentenart: 'Rentenart', jahresbetrag: 'Rentenbetrag im Jahr', rentenbeginnJahr: 'Rentenbeginn', alterBeiRentenbeginn: 'Alter bei Rentenbeginn' },
+  rente: { rentenart: 'Rentenart', jahresbetrag: 'Rentenbetrag im Jahr', rentenbeginnJahr: 'Rentenbeginn', alterBeiRentenbeginn: 'Alter bei Rentenbeginn', rentenfreibetrag: 'Steuerfreier Teil der Rente' },
   kapital: {
     kapitalertraege: 'Kapitalerträge',
     sparerPauschbetrag: 'Genutzter Sparer-Pauschbetrag',

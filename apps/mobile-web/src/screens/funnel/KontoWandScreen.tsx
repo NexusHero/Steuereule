@@ -1,7 +1,7 @@
 import { ScrollView, View, Text, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, useTheme, useBreakpoint, type UiTheme } from '@steuereule/ui'
-import { RETENTION } from '@steuereule/core'
+import { JOB_VALUES, RETENTION } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 
 export type FunnelPath = 'angestellte' | 'rente' | 'ch'
@@ -13,6 +13,7 @@ export function pathFromAnswers(answers: Readonly<Record<string, string | undefi
 }
 
 export interface AccountWallScreenProps {
+  readonly job?: string | undefined
   readonly path: FunnelPath
   readonly onRegister: () => void
   readonly onLogin: () => void
@@ -27,23 +28,27 @@ const STEPS: Record<FunnelPath, readonly string[]> = {
   ch: ['lohnausweis', 'nichtrueckkehrtage'],
 }
 
-export function AccountWallScreen({ path, onRegister, onLogin, onLater, pendingVerificationEmail = null }: AccountWallScreenProps) {
+export function AccountWallScreen({ job, path, onRegister, onLogin, onLater, pendingVerificationEmail = null }: AccountWallScreenProps) {
   const t = useTheme()
   const bp = useBreakpoint()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
+  const [, selfEmployed] = JOB_VALUES
+  const solo = job === selfEmployed
+  const mixed = job === 'Beides'
+  const steps = solo ? ['betrieb', 'lebenslagen', 'sonderausgaben'] : mixed ? [...STEPS[path], 'betrieb'] : STEPS[path]
 
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <Text style={styles.heading} accessibilityRole="header">
         {tr('funnel.kontoWand.titleBefore')}
-        <Text style={styles.mark}>{tr(`funnel.kontoWand.pfad.${path}`)}</Text>
+        <Text style={styles.mark}>{solo ? tr('interview.job.options.selbststaendig') : mixed ? tr('interview.job.options.beides') : tr(`funnel.kontoWand.pfad.${path}`)}</Text>
         {tr('funnel.kontoWand.titleAfter')}
       </Text>
 
       <Card>
         <Text style={styles.cardLabel}>{tr('funnel.kontoWand.nextLabel')}</Text>
-        {STEPS[path].map((step, index) => (
+        {steps.map((step, index) => (
           <View key={step} style={styles.stepRow}>
             <Text style={styles.stepNumber}>{index + 1}</Text>
             <Text style={styles.stepText}>{tr(`funnel.kontoWand.schritte.${step}`)}</Text>

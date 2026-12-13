@@ -113,19 +113,36 @@ export function registerReadTools(session: McpSession, deps: McpDeps): void {
 
   server.tool(
     'belege_auflisten',
-    'Listet die Belege im Posteingang ohne Dateinamen: belegId, Art, Jahr, Belegdatum, ob eine Datei dazu gespeichert ist (`hatDatei`) und die Felder, deren Herkunft der Beleg ist. Die belegId gibst du bei maske_eintragen als receiptId mit.',
+    'Listet die Belege im Posteingang ohne Dateinamen: belegId, Art, Jahr, Belegdatum, ob eine Datei dazu gespeichert ist (`hatDatei`) und die verknüpften Felder. zuordnungen nennt je Wert oder Vorschlag die Maske, das Feld, bei Person B die Person und ggf. die Datensatz-ID (instance). Die belegId gibst du bei maske_eintragen als receiptId mit.',
     { taxYear: taxYearArg() },
     async ({ taxYear }) => {
-      const [receipts, markings] = await Promise.all([deps.receipts.list(userId), deps.confirmation.list(userId, taxYear)])
-      const fieldsOf = (receiptId: string) =>
-        markings.filter((m) => 'receiptId' in m.provenance && m.provenance.receiptId === receiptId).map((m) => {
-          const { screen, field } = decomposeProvenanceKey(m.key)
-          return `${screen}.${field}`
-        })
+      const [receipts, markings, spouse] = await Promise.all([
+        deps.receipts.list(userId), deps.confirmation.list(userId, taxYear), deps.link?.spouseForAdvisor(userId, taxYear),
+      ])
+      const links = new Map<string, { screen: Screen; field: string; instance: string | null; person?: 'B'; art: 'wert' | 'vorschlag' }[]>()
+      const index = (marking: typeof markings[number], person?: 'B') => {
+        const add = (source: Provenance | undefined, art: 'wert' | 'vorschlag') => {
+          if (!source || !('receiptId' in source) || !source.receiptId) return
+          const entries = links.get(source.receiptId) ?? []
+          entries.push({ ...decomposeProvenanceKey(marking.key), ...(person ? { person } : {}), art })
+          links.set(source.receiptId, entries)
+        }
+        add(marking.provenance, 'wert')
+        add(marking.proposal?.provenance, 'vorschlag')
+      }
+      for (const marking of markings) index(marking)
+      if (spouse?.recordable) {
+        const partner = await deps.confirmation.list(spouse.spouseUserId, taxYear)
+        for (const marking of partner) index(marking, 'B')
+      }
       return json({
         belege: receipts
           .filter((r) => r.assignment.taxYear === undefined || r.assignment.taxYear === taxYear)
-          .map((r) => ({ belegId: r.id, art: r.kind, steuerjahr: r.assignment.taxYear ?? null, belegdatum: r.belegdatum, hatDatei: r.hasFile, felder: fieldsOf(r.id) })),
+          .map((r) => {
+            const zuordnungen = links.get(r.id) ?? []
+            const felder = zuordnungen.filter((link) => link.art === 'wert' && !link.person).map((link) => `${link.screen}.${link.field}`)
+            return { belegId: r.id, art: r.kind, steuerjahr: r.assignment.taxYear ?? null, belegdatum: r.belegdatum, hatDatei: r.hasFile, felder, zuordnungen }
+          }),
       })
     },
   )

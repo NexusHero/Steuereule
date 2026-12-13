@@ -346,6 +346,28 @@
       "spalte": null
     },
     {
+      "id": "anlN.kz140",
+      "formular": "anlage-n",
+      "seite": 1,
+      "zeile": "6",
+      "kennzahlen": [
+        "140"
+      ],
+      "label": "Lohnsteuer",
+      "spalte": null
+    },
+    {
+      "id": "anlN.kz335",
+      "formular": "anlage-n",
+      "seite": 3,
+      "zeile": "58",
+      "kennzahlen": [
+        "335"
+      ],
+      "label": "Für die berufliche Tätigkeit steht ein anderer Arbeitsplatz zur Verfügung: Anzahl der Kalendertage, an denen die berufliche Tätigkeit ganz oder überwiegend in der häuslichen Wohnung ausgeübt und keine erste Tätigkeitsstätte aufgesucht wurde – Diese Kalendertage dürfen nicht in Zeile 59 enthalten sein. –",
+      "spalte": null
+    },
+    {
       "id": "anlN.wegArt",
       "formular": "anlage-n",
       "seite": 2,

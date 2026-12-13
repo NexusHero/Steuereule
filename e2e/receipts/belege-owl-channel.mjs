@@ -280,7 +280,7 @@ async function main() {
     if ((await line('receipt-e2e-angebot-stand')) !== 'Nichts für die Erklärung: keine Rechnung') fail('the order confirmation should say that it is no invoice')
     await see('receipt-e2e-angebot-grund')
     if (!(await line('receipt-e2e-doppelt-dublette')).startsWith('Doppelt: schon am 18.11.2026 hochgeladen (spende-2025.pdf)')) fail('the copy should name its first upload')
-    if (!(await line('receipt-e2e-gefuellt-gefuellt')).startsWith('hat gefüllt: Spenden 3.135')) fail('the Beleg should list the value it filled')
+    if (!(await line('receipt-e2e-gefuellt-gefuellt')).startsWith('Beim Import übernommen · Spenden 3.135')) fail('the Beleg should list the value it filled')
     console.log(`[${TAG}] ✅ Belege — each card words its state, its year, a duplicate and what it filled`)
 
     // Delete: the values it filled are named, „Ja, Werte entfernen“ first; or only the Beleg goes.

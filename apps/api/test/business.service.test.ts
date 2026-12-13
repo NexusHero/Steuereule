@@ -414,6 +414,10 @@ describe('BusinessService (ADR-0101)', () => {
     await service.saveProfile('u', YEAR, A1, { confirmedKind: 'freiberuf', name: 'Übersetzungen', smallBusiness: false, vatPrepaymentsCents: 50_000 })
     const shop = await service.addBusiness('u', YEAR, 'A', 'Onlineshop')
     expect(shop).toMatchObject({ business: 2, name: 'Onlineshop', vatPrepaymentsCents: 50_000 })
+    expect(await service.bookingTargets('u', YEAR, 'A')).toMatchObject([
+      { person: 'A', business: 1, name: 'Übersetzungen' },
+      { person: 'A', business: 2, name: 'Onlineshop' },
+    ])
     const A2 = { person: 'A', business: 2 } as const
     await service.saveProfile('u', YEAR, A2, { confirmedKind: 'gewerbe', multiplierOverride: 400 })
     await service.quickEntry('u', YEAR, A1, [{ key: 'einnahmen_umsatzsteuerpflichtig', amountCents: 3_000_000 }])

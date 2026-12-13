@@ -76,7 +76,7 @@ describe('EulenModusScreen', () => {
   describe('the chat is the screen (#476 decisions 1 to 4)', () => {
     it('opens on the chat itself: the greeting, the quick starts and the composer, with no tab to switch to', () => {
       renderScreen()
-      expect(screen.getByTestId('advisor-empty-state').textContent).toContain('Womit kann die Eule helfen?')
+      expect(screen.getByTestId('advisor-empty-state').textContent).toContain('Wie kann ich helfen?')
       // Before the first message leaves: who receives it and what is removed first (WEB-25).
       expect(screen.getByTestId('advisor-privacy-notice').textContent).toContain('Google, Anthropic oder OpenAI')
       // Four quick starts under the centred input; the rest wait behind "Mehr …".

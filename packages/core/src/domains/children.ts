@@ -1,6 +1,6 @@
 import { isValidDate } from '../common/master-data'
 import { isSupportedIncomeTaxYear, type IncomeTaxYear } from '../math/tarif'
-import { getTaxYearParameters, type UnsupportedTaxYear } from '../math/tax-parameters'
+import { CHILD_BENEFIT_2022, getTaxYearParameters, type UnsupportedTaxYear } from '../math/tax-parameters'
 
 export const CHILD_RELATIONSHIPS = ['1', '2', '3'] as const
 export type ChildRelationship = (typeof CHILD_RELATIONSHIPS)[number]
@@ -59,8 +59,12 @@ export function claimMonths(birthDate: string, year: number): number {
  * same claim; where the foreign benefit is higher, the offset still stops at the German amount
  * (§ 31 Satz 6 EStG). The estimate adds exactly this (`monthlyChildBenefitClaim × claimMonths`).
  */
-export function childBenefitForComparison(birthDate: string, year: IncomeTaxYear): number {
-  return monthlyChildBenefitClaim(year) * claimMonths(birthDate, year)
+export function childBenefitForComparison(birthDate: string, year: IncomeTaxYear, rank = 1): number {
+  const months = claimMonths(birthDate, year)
+  const rates = CHILD_BENEFIT_2022
+  if (year !== rates.year || months === 0) return monthlyChildBenefitClaim(year) * months
+  const monthly = rank >= 4 ? rates.fourthOrLater : rank === 3 ? rates.third : monthlyChildBenefitClaim(year)
+  return monthly * months + rates.bonus
 }
 
 export interface DifferentialChildBenefitResult {

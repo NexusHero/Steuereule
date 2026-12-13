@@ -1,5 +1,5 @@
 export { ThemeProvider, ThemeContext, RaisedSurface, BesideNavigation, fieldFill, panelFill, type UiTheme, type ThemeProviderProps } from './theme/ThemeProvider'
-export { useTheme, inkOnFunke, controlLine, scrim } from './theme/useTheme'
+export { useTheme, taskSurface, inkOnFunke, controlLine, scrim } from './theme/useTheme'
 
 export { createI18n } from './i18n/createI18n'
 export { uiResources, UI_NS, type UiLocale } from './i18n/resources'

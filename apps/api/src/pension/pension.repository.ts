@@ -6,6 +6,7 @@ export interface PensionRecord {
   rentenart: string | null
   jahresbetrag: string | null
   rentenbeginnJahr: string | null
+  rentenfreibetrag?: string | null
   alterBeiRentenbeginn: string | null
 }
 

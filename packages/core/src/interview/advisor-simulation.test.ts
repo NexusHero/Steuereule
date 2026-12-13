@@ -123,6 +123,7 @@ describe('workAllowancesOf', () => {
 
   it('uses the 2022 limits of 5 € and 120 days', () => {
     const work = workAllowancesOf(withWork({ homeOfficeDays: 200 }, 2022))
+    expect(work.commuteDays).toBe(20) // 220 less 200 actual days, regardless of the tax cap
     expect(work.homeOfficeDays).toBe(120)
     expect(work.homeOfficeEur).toBe(600)
   })
@@ -256,8 +257,8 @@ describe('simulateAdvisorFieldDelta: what a new value does to the refund', () =>
 
   it('counts costs entered on the interview screens', () => {
     expect(delta('interview', 'umzug-kosten', '2500')).toBeGreaterThan(0)
-    expect(delta('interview', 'dhf-miete', '6000')).toBeGreaterThan(0)
-    expect(delta('interview', 'riester-betrag', '800')).toBeGreaterThan(0)
+    expect(notComputable(simulateAdvisorFieldDelta(base, 'interview', 'dhf-miete', '800')).missing).toEqual(['second-home-period'])
+    expect(notComputable(simulateAdvisorFieldDelta(base, 'interview', 'riester-betrag', '3000')).missing).toEqual(['riester-allowances'])
     expect(delta('interview', 'tage', '230')).toBeGreaterThan(0)
     expect(delta('interview', 'weg', '40')).toBeGreaterThan(0)
   })

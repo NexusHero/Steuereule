@@ -1,3 +1,4 @@
+import { canEnrolPasskey, PasskeyEnrolment, type EnrolStep } from '../auth/PasskeyEnrolment'
 import { useState } from 'react'
 import { ScrollView, View, Text, Pressable, ActivityIndicator, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -33,6 +34,9 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
   const authClient = useAuthClient()
   const styles = makeStyles(t)
 
+  const [step, setStep] = useState<EnrolStep>('email')
+  const showTerms = step === 'email' || step === 'key'
+  const [useKey, setUseKey] = useState(canEnrolPasskey)
   const [mail, setMail] = useState('')
   const [pass, setPass] = useState('')
   const [errorMessage, setError] = useState('')
@@ -79,8 +83,13 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
           {tr('registrierung.success.secondFactor')}
         </Text>
 
-        <Button onPress={onDone} style={styles.cta} testID="registrierung-success-weiter">
-          {tr('registrierung.success.cta')}
+        {onLogin && !verifiedForThisAccount ? (
+          <Button onPress={onLogin} style={styles.cta} testID="registrierung-success-login">
+            {tr('funnel.kontoWand.verify.login')}
+          </Button>
+        ) : null}
+        <Button variant={onLogin && !verifiedForThisAccount ? 'ghost' : 'leise'} onPress={onDone} style={styles.cta} testID="registrierung-success-weiter">
+          {tr(onLogin && !verifiedForThisAccount ? 'registrierung.success.gast' : 'registrierung.success.cta')}
         </Button>
       </ScrollView>
     )
@@ -89,40 +98,47 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} keyboardShouldPersistTaps="handled" testID="screen-container">
       {/* The lockup of the login, so the two doors to an account look like one product (#682). */}
-      <PageHeader tr={tr} t={t} showDivider={false} betaWrittenOut lockupIsHeading={false} />
+      <PageHeader tr={tr} t={t} showDivider={false} betaWrittenOut={showTerms} lockupIsHeading={false} />
       <Text style={styles.heading} role="heading" aria-level={1}>
-        {tr('registrierung.titleBefore')}
-        <Text>{tr('registrierung.titleMark')}</Text>
-        {tr('registrierung.titleAfter')}
+        {step === 'email' ? (
+          <>{tr('registrierung.titleBefore')}<Text>{tr('registrierung.titleMark')}</Text>{tr('registrierung.titleAfter')}</>
+        ) : tr(step === 'code' ? 'enrol.checkInbox' : step === 'key' ? 'enrol.saveTitle' : 'login.submit')}
       </Text>
 
-      <SocialSignInSection disabled={stage.kind === 'submitting'} onSignedIn={onDone} onError={setError} />
+      {useKey ? (
+        <PasskeyEnrolment onStep={setStep} email={mail} setEmail={setMail} onBack={() => setUseKey(false)} onDone={onDone} onLogin={onLogin} />
+      ) : (
+        <>
+          <SocialSignInSection disabled={stage.kind === 'submitting'} onSignedIn={onDone} onError={setError} />
 
-      <Feld label={tr('registrierung.emailLabel')}>
-        <Input type="email" value={mail} onChange={setMail} placeholder={tr('registrierung.emailPlaceholder')} autoComplete="email" testID="registrierung-email" />
-      </Feld>
-      <Feld label={tr('registrierung.passwordLabel')} error={errorMessage}>
-        <Input
-          type="password"
-          value={pass}
-          onChange={setPass}
-          placeholder={tr('registrierung.passwordPlaceholder')}
-          onSubmit={() => void create()}
-          autoComplete="new-password"
-          testID="registrierung-passwort"
-        />
-      </Feld>
-      <Button onPress={() => void create()} disabled={stage.kind === 'submitting'} testID="registrierung-submit">
-        {stage.kind === 'submitting' ? (
-          <View style={styles.submittingRow}>
-            <ActivityIndicator size="small" color={inkOnFunke(t)} />
-            <Text style={styles.submittingLabel}>{tr('registrierung.submitting')}</Text>
-          </View>
-        ) : (
-          tr('registrierung.submit')
-        )}
-      </Button>
-      <Text style={styles.legalNote} testID="registrierung-rechtliches">
+          <Feld label={tr('registrierung.emailLabel')}>
+            <Input type="email" value={mail} onChange={setMail} placeholder={tr('registrierung.emailPlaceholder')} autoComplete="email" testID="registrierung-email" />
+          </Feld>
+          <Feld label={tr('registrierung.passwordLabel')} error={errorMessage}>
+            <Input
+              type="password"
+              value={pass}
+              onChange={setPass}
+              placeholder={tr('registrierung.passwordPlaceholder')}
+              onSubmit={() => void create()}
+              autoComplete="new-password"
+              testID="registrierung-passwort"
+            />
+          </Feld>
+          <Button onPress={() => void create()} disabled={stage.kind === 'submitting'} testID="registrierung-submit">
+            {stage.kind === 'submitting' ? (
+              <View style={styles.submittingRow}>
+                <ActivityIndicator size="small" color={inkOnFunke(t)} />
+                <Text style={styles.submittingLabel}>{tr('registrierung.submitting')}</Text>
+              </View>
+            ) : (
+              tr('registrierung.submit')
+            )}
+          </Button>
+          {canEnrolPasskey() ? <Button variant="ghost" onPress={() => setUseKey(true)}>{tr('enrol.prefer')}</Button> : null}
+        </>
+      )}
+      {showTerms ? <Text style={styles.legalNote} testID="registrierung-rechtliches">
         {tr('registrierung.legal.beforeTerms')}
         <LegalLink page="agb" onPage={onLegal} style={styles.legalLink}>
           {tr('registrierung.legal.terms')}
@@ -132,16 +148,16 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
           {tr('registrierung.legal.privacy')}
         </LegalLink>
         {tr('registrierung.legal.after')}
-      </Text>
+      </Text> : null}
 
-      {onLogin ? (
+      {onLogin && step === 'email' ? (
         <View style={styles.linksRow}>
           <Pressable accessibilityRole="link" onPress={onLogin}>
             <Text style={styles.link}>{tr('registrierung.backToLogin')}</Text>
           </Pressable>
         </View>
       ) : null}
-      <LegalLinks onPage={onLegal} />
+      <LegalLinks onPage={onLegal} termsAndPrivacyInline={showTerms} />
     </ScrollView>
   )
 }

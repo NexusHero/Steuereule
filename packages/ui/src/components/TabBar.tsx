@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { Animated, Easing, Pressable, Text, View, type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
 import { theme as motionTokens } from '@steuereule/tokens'
 import { hapticSelection } from '../lib/haptics'
-import { inkOnFunke, useTheme, controlLine } from '../theme/useTheme'
+import { useTheme, controlLine } from '../theme/useTheme'
 import { TabBadge, tabName } from './TabBadge'
 import { useReducedMotion } from '../motion/useReducedMotion'
 
@@ -120,9 +120,10 @@ export function TabBar({ tabs, active, onChange, bottomInset = 0, style, testID 
               aria-current={an ? 'page' : undefined}
               style={[styles.tab, an && !activeLayout ? styles.tabActiveFallback : null]}
             >
+              {an ? <View aria-hidden pointerEvents="none" style={styles.indicator} testID="tab-indicator" /> : null}
               {tab.icon}
               <Text style={[styles.label, an ? styles.labelActive : null]}>{tab.label}</Text>
-              {tab.badge === undefined ? null : <TabBadge onAccent={an} />}
+              {tab.badge === undefined ? null : <TabBadge />}
             </Pressable>
           )
         })}
@@ -160,8 +161,8 @@ function makeStyles(t: ReturnType<typeof useTheme>) {
     // The measured tab x already includes the bar padding; a second offset here pushed the pill 6 px off its tab.
     left: 0,
     zIndex: 0,
-    // The active tab is unmistakable: a lime pill inside a control line (lime alone is ~1.3:1 on a white bar).
-    backgroundColor: t.color.funke,
+    // A neutral surface and a short underline reserve the bright fill for the main action.
+    backgroundColor: t.color.kiWeich,
     borderWidth: BAR_BORDER,
     borderColor: controlLine(t),
     borderRadius: t.radius.pille,
@@ -178,9 +179,13 @@ function makeStyles(t: ReturnType<typeof useTheme>) {
     borderRadius: t.radius.pille,
   }
   const tabActiveFallback: ViewStyle = {
-    backgroundColor: t.color.funke,
+    backgroundColor: t.color.kiWeich,
     borderWidth: BAR_BORDER,
     borderColor: controlLine(t),
+  }
+  const indicator: ViewStyle = {
+    position: 'absolute', bottom: 3, width: 16, height: 3,
+    borderRadius: t.radius.pille, backgroundColor: t.color.ok,
   }
   const label: TextStyle = {
     fontFamily: t.font.text,
@@ -188,7 +193,7 @@ function makeStyles(t: ReturnType<typeof useTheme>) {
     fontWeight: t.weight.fett,
     color: t.color.tinte2,
   }
-  const labelActive: TextStyle = { color: inkOnFunke(t), fontWeight: t.weight.schwer }
+  const labelActive: TextStyle = { color: t.color.tinte, fontWeight: t.weight.schwer }
 
-  return { bar, inner, pill, tab, tabActiveFallback, label, labelActive }
+  return { bar, inner, pill, tab, tabActiveFallback, indicator, label, labelActive }
 }

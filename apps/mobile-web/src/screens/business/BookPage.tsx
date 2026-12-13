@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 import { useTranslation } from 'react-i18next'
-import { Button, DateInput, Feld, germanDateToIso, Input, useTheme } from '@steuereule/ui'
+import { inkOnFunke, Button, DateInput, Feld, germanDateToIso, Input, useTheme } from '@steuereule/ui'
 import { findAccount, type BookingTaxKey } from '@steuereule/core'
 import {
   useBusinessControllerBook,
@@ -164,7 +165,7 @@ export function BookPage({ taxYear, person, business = 1, onBack }: BusinessPage
         </Section>
       ) : (
         <View style={{ alignSelf: 'flex-start', marginBottom: t.space.s3 }}>
-          <Button onPress={() => setAdding(true)} testID="buch-neu">
+          <Button onPress={() => setAdding(true)} icon={<StrokeIcon name="plus" color={inkOnFunke(t)} size={18} />} testID="buch-neu">
             {tr('business.buch.neu')}
           </Button>
         </View>

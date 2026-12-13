@@ -29,7 +29,7 @@ describe('PlausibilitaetScreen', () => {
     renderPlausibility()
 
     expect(await screen.findByText('Da ist noch etwas offen:')).toBeTruthy()
-    expect(screen.getByText('Lohnsteuerbescheinigung noch nicht vollständig.')).toBeTruthy()
+    expect(screen.getByText('Ergänze die Lohnsteuerbescheinigung. Du kannst sie scannen oder die Werte eingeben.')).toBeTruthy()
   })
 
   it('reports "einreichbar" once the LStB is complete and nothing is gated', async () => {

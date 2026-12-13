@@ -4,6 +4,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Card, useBreakpoint, useTheme } from '@steuereule/ui'
 import {
+  useBusinessControllerBusinesses,
+  useLinkControllerGet,
   useConfirmationControllerConfirmAnnex,
   useConfirmationControllerDecideProposal,
   useConfirmationControllerDecideTask,
@@ -15,6 +17,7 @@ import {
   type FieldProvenanceDto,
   invalidateTaxYear,
 } from '@steuereule/api-client'
+import { businessOfInstance } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { WageTaxAllowanceNotice } from '../shared/WageTaxAllowanceNotice'
 import { useConfirmAction } from '../../confirm/useConfirmAction'
@@ -53,8 +56,19 @@ function provenanceText(tr: Tr, h: ProvenanceDto): string {
   }
 }
 
-
-
+// Resolve names in the app, so a change of name never changes the stored posting target.
+function BookingTarget({ year, instance }: { year: number; instance: string }) {
+  const { t } = useTranslation(APP_NS)
+  const { person, business } = businessOfInstance(instance)
+  const profiles = useBusinessControllerBusinesses(year, person === 'B' ? { person } : undefined)
+  const household = useLinkControllerGet(year, { query: { enabled: person === 'B' } })
+  const name = profiles.data?.data.find((item) => item.business === business)?.name?.trim()
+  const partner = person === 'B' ? household.data?.data.personB?.firstName?.trim() : undefined
+  const who = partner || t('bestaetigung.buchung.person', { person })
+  return name
+    ? t('bestaetigung.buchung.benannt', { who, name, business })
+    : t('bestaetigung.buchung.ziel', { who, business })
+}
 
 export function ConfirmationScreen({ year, onBack, onOpenScreen }: ConfirmationScreenProps) {
   const bp = useBreakpoint()
@@ -181,11 +195,12 @@ export function ConfirmationScreen({ year, onBack, onOpenScreen }: ConfirmationS
               const id = w.person === 'B' ? `B-${w.key}` : w.key
               const decision = (d: 'annehmen' | 'verwerfen') => ({ decision: d, ...(w.person === 'B' ? { person: 'B' as const } : {}) })
               // A booking draft waits in an empty place: there is no value of the user to show beside it.
+              const instance = w.screen === 'buchung' && w.instance ? <BookingTarget year={year} instance={w.instance} /> : instanceText(t, w)
               const draftOnly = w.screen === 'buchung' && w.value === null && w.proposal !== null
               return (
               <View key={id} style={{ gap: theme.space.s1, marginTop: theme.space.s3 }}>
                 {w.person === 'B' ? <Text style={styles.hint}>{t('bestaetigung.personB')}</Text> : null}
-                {instanceText(t, w) ? <Text style={styles.hint} testID={`instanz-${id}`}>{instanceText(t, w)}</Text> : null}
+                {instance ? <Text style={styles.hint} testID={`instanz-${id}`}>{instance}</Text> : null}
                 <Text style={styles.sectionBody}>{fieldLabelText(t, w)}</Text>
                 {draftOnly ? null : (
                   <>

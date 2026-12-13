@@ -64,6 +64,17 @@ beforeEach(() => setViewportWidth(1024))
 afterEach(() => setViewportWidth(0))
 
 describe('the workbench never applies alternatives together (K1)', () => {
+  it('keeps uncertain receipts available for individual review', async () => {
+    const onApply = renderScreen([assistant('scan', { actions: [
+      draft('receipt-1', 'spenden-betrag', '500', { confidenceStatus: 'pruefen' }),
+      draft('receipt-2', 'homeoffice', '60'),
+    ] })])
+    const batch = screen.getByTestId('eule-batch-apply-btn')
+    expect(batch.getAttribute('aria-disabled') === 'true' || batch.hasAttribute('disabled')).toBe(true)
+    fireEvent.click(screen.getByTestId('draft-review-receipt-1'))
+    await waitFor(() => expect(onApply).toHaveBeenCalledWith('receipt-1'))
+  })
+
   it('disables the batch button and says to pick one of the paths', () => {
     renderScreen([TWO_PATHS])
     const batch = screen.getByTestId('eule-batch-apply-btn')
@@ -86,6 +97,17 @@ describe('the workbench never applies alternatives together (K1)', () => {
       assistant('a2', { action: draft('d2', 'spenden-betrag', '300') }),
     ])
     expect(screen.getByTestId('eule-batch-alternatives-hint')).toBeDefined()
+  })
+
+  it('allows individual review but blocks a batch containing an uncertain amount', () => {
+    const apply = renderScreen([assistant('a1', {
+      actions: [draft('d1', 'spenden-betrag', '100'), draft('d2', 'fortbildung-kosten', '300', { confidenceStatus: 'pruefen' })],
+    })])
+    const batch = screen.getByTestId('eule-batch-apply-btn')
+    expect(batch.getAttribute('aria-disabled') === 'true' || batch.hasAttribute('disabled')).toBe(true)
+    expect(screen.queryByTestId('draft-choose-d1')).toBeNull()
+    fireEvent.click(screen.getByTestId('draft-review-d2'))
+    expect(apply).toHaveBeenCalledWith('d2')
   })
 
   it('keeps the batch button for drafts that go together, and shows an open effect as open', () => {

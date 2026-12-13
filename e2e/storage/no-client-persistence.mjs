@@ -1,3 +1,4 @@
+import { revealLogin } from '../harness/disclosures.mjs'
 // Retroactive T1 pass for #323/#329 (Salih) — the ADR-0008 "never writes to client storage"
 // control, driven against a real browser and the real seeded stack.
 //
@@ -175,6 +176,7 @@ async function main() {
 
     // --- Flow 1: fresh account, real sign-in — ADR-0045 lands straight in the app shell ---
     await waitForRateLimit(AUTH_BUCKET, 'sign-in/email')
+    await revealLogin(page)
     await page.getByPlaceholder(COPY.loginEmailPlaceholder).fill(email)
     await page.getByPlaceholder(COPY.loginPasswordPlaceholder).fill(TEST_PASSWORD)
     await page.getByRole('button', { name: COPY.loginSubmit }).click()

@@ -1,3 +1,4 @@
+import { revealTopics } from '../harness/disclosures.mjs'
 // Scenario 08: Exhaustive Navigation, Guest Flow, Profile, Security, Privacy, Legal, Device & Responsive Breakpoints
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -94,19 +95,13 @@ export async function runScenario08(browser, webOrigin) {
   await page.locator('[data-testid="cockpit-interview"]').waitFor({ state: 'visible', timeout: 10_000 })
 
   const bescheidBtn = page.locator('[data-testid="cockpit-bescheid"]')
+  await revealTopics(page, bescheidBtn)
   await bescheidBtn.waitFor({ state: 'visible', timeout: 10_000 })
   await bescheidBtn.click()
   await page.locator('[data-testid="bescheid-heading"]').waitFor({ state: 'visible', timeout: 10_000 })
-  const anrechnungFeld = page.locator('[data-testid="bescheid-feld-anrechnung"]')
-  await anrechnungFeld.fill('16000')
-  await anrechnungFeld.blur()
   const steuerFeld = page.locator('[data-testid="bescheid-feld-festgesetzteSteuer"]')
   await steuerFeld.fill('15000')
   await steuerFeld.blur()
-  // The refund follows from both: offered, taken with one press (ADR-0101 §22).
-  await page.locator('[data-testid="bescheid-erstattung-vorschlag"]').waitFor({ state: 'visible', timeout: 10_000 })
-  await page.locator('[data-testid="bescheid-erstattung-uebernehmen"]').click()
-  await page.locator('[data-testid="bescheid-erstattung-vorschlag"]').waitFor({ state: 'detached', timeout: 10_000 })
   await page.locator('[data-testid="bescheid-zurueck"]').click()
   await page.locator('[data-testid="cockpit-interview"], [data-testid="cockpit-weiter"], [data-testid="cockpit-bescheid"]').first().waitFor({ state: 'visible', timeout: 10_000 })
 

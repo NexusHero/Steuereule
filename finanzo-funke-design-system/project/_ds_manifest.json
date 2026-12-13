@@ -487,6 +487,12 @@
       "definedIn": "tokens/colors.css"
     },
     {
+      "name": "--funke-aktion",
+      "value": "#c9f229",
+      "kind": "color",
+      "definedIn": "tokens/colors.css"
+    },
+    {
       "name": "--funke",
       "value": "#c9f229",
       "kind": "color",
@@ -782,6 +788,13 @@
     {
       "name": "--schleier",
       "value": "#000000",
+      "kind": "color",
+      "definedIn": "tokens/dunkel.css",
+      "scope": "[data-theme=\"dunkel\"]"
+    },
+    {
+      "name": "--funke-aktion",
+      "value": "#b1d248",
       "kind": "color",
       "definedIn": "tokens/dunkel.css",
       "scope": "[data-theme=\"dunkel\"]"

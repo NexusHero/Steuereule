@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, Chip, DateInput, Feld, Input, Option, useBreakpoint, useTheme, type InputAutoComplete } from '@steuereule/ui'
@@ -46,6 +47,7 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
   const styles = makePrivacyStyles(theme)
   const { t } = useTranslation(APP_NS)
   const { query, editor } = useMasterDataEditor()
+  const [onlyMissing, setOnlyMissing] = useState(false)
   if (query.isError) return <LoadFailedState bp={bp} error={query.error} onRetry={() => void query.refetch()} />
   if (!editor) return <LoadingState bp={bp} label={t('stammdaten.loading')} />
   const { autosave, setAutosave, unsaved, paused, status, form, set, message, leaveWarned, leaveOrWarn, cityPrefill, setCityPrefill, submit, saving } = editor
@@ -54,6 +56,8 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
   const taxOfficesOfPostalCode = suggestTaxOffices(form.plz)
   const taxOfficeSuggestions = taxOfficesOfPostalCode.includes(form.finanzamt.trim()) ? [] : taxOfficesOfPostalCode
   // A needed detail that is neither saved nor typed yet: its field says „fehlt“, its section counts it.
+  const compact = onlyMissing && status.missing.length > 0
+  const show = (field: DetailField) => !compact || status.missing.includes(field)
   const lacks = (field: DetailField) => status.missing.includes(field) && (form[field] ?? '') === ''
   const missingMark = (field: DetailField) => (lacks(field) ? { missing: t('stammdaten.fehlt') } : {})
   const readerOnly = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 } as const
@@ -130,123 +134,146 @@ export function MasterDataScreen({ onBack, taxYear, onRecordPartner, onOpenTaxCl
         {status.missing.length === 0 ? t('stammdaten.vollstaendig') : t('stammdaten.fehlendHinweis', { count: status.missing.length })}
       </Text>
 
-      {sectionHeading('person', t('stammdaten.abschnitt.person'), ['geburtsdatum'])}
-      {dateField('geburtsdatum')}
-      {textField('beruf')}
-      {sectionHeading('adresse', t('stammdaten.abschnitt.adresse'), ['strasse', 'hausnummer', 'plz', 'wohnort'])}
-      <AddressSearch
-        postalCode={form.plz}
-        testIDPrefix="stammdaten"
-        onPick={(address) => {
-          // The picked place is the user's choice, so the PLZ prefill must not treat the Ort as its own.
-          setCityPrefill(null)
-          set({
-            strasse: address.street,
-            plz: address.postalCode,
-            wohnort: address.city,
-            // A house number typed into the search wins; without one, what the form holds stays.
-            ...(address.houseNumber !== null ? { hausnummer: address.houseNumber, hausnummerZusatz: address.houseNumberSuffix ?? '' } : {}),
-          })
-        }}
-      />
-      {textField('strasse')}
-      <View style={{ flexDirection: 'row', gap: theme.space.s3 }}>
-        <View style={{ flex: 1, minWidth: 0 }}>{textField('hausnummer', 'numeric')}</View>
-        <View style={{ flex: 1, minWidth: 0 }}>{textField('hausnummerZusatz')}</View>
-      </View>
-      <View style={{ flexDirection: 'row', gap: theme.space.s3 }}>
-        <View style={{ flex: 1 }}>{textField('plz', 'numeric')}</View>
-        <View style={{ flex: 2 }}>{textField('wohnort')}</View>
-      </View>
-      <PostalCodeHint
-        plz={form.plz}
-        city={form.wohnort}
-        prefill={cityPrefill}
-        onChooseCity={(city) => {
-          set({ wohnort: city })
-          setCityPrefill(city)
-        }}
-        testIDPrefix="stammdaten"
-        showState
-        churchMember={form.religion !== null && form.religion !== 'VD'}
-      />
-
-      {sectionHeading('familie', t('stammdaten.abschnitt.familie'), ['familienstand', 'religion'])}
-      <Feld label={t('stammdaten.familienstand')} {...missingMark('familienstand')}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s2 }}>
-          {MARITAL_STATUSES.map((status_) => (
-            <Chip key={status_} active={form.familienstand === status_} onPress={() => set({ familienstand: status_ })} testID={`stammdaten-familienstand-${status_}`}>
-              {t(`stammdaten.familienstaende.${status_}`)}
-            </Chip>
-          ))}
-        </View>
-      </Feld>
-      {form.familienstand !== null && form.familienstand !== 'ledig' ? dateField('familienstandSeit') : null}
-      {form.familienstand === 'verheiratet' ? (
+      {status.missing.length > 0 ? (
+        <Button variant="ghost" testID="stammdaten-filter" onPress={() => setOnlyMissing(!onlyMissing)}>
+          {t(onlyMissing ? 'stammdaten.showAll' : 'stammdaten.showMissing')}
+        </Button>
+      ) : null}
+      {show('geburtsdatum') ? sectionHeading('person', t('stammdaten.abschnitt.person'), ['geburtsdatum']) : null}
+      {show('geburtsdatum') ? dateField('geburtsdatum') : null}
+      {!compact ? textField('beruf') : null}
+      {show('strasse') || show('hausnummer') || show('plz') || show('wohnort') ? (
+        <>
+          {sectionHeading('adresse', t('stammdaten.abschnitt.adresse'), ['strasse', 'hausnummer', 'plz', 'wohnort'])}
+          <AddressSearch
+            postalCode={form.plz}
+            testIDPrefix="stammdaten"
+            onPick={(address) => {
+              // The picked place is the user's choice, so the PLZ prefill must not treat the Ort as its own.
+              setCityPrefill(null)
+              set({
+                strasse: address.street,
+                plz: address.postalCode,
+                wohnort: address.city,
+                // A house number typed into the search wins; without one, what the form holds stays.
+                ...(address.houseNumber !== null ? { hausnummer: address.houseNumber, hausnummerZusatz: address.houseNumberSuffix ?? '' } : {}),
+              })
+            }}
+          />
+          {textField('strasse')}
+          <View style={{ flexDirection: 'row', gap: theme.space.s3 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>{textField('hausnummer', 'numeric')}</View>
+            <View style={{ flex: 1, minWidth: 0 }}>{textField('hausnummerZusatz')}</View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: theme.space.s3 }}>
+            <View style={{ flex: 1 }}>{textField('plz', 'numeric')}</View>
+            <View style={{ flex: 2 }}>{textField('wohnort')}</View>
+          </View>
+          <PostalCodeHint
+            plz={form.plz}
+            city={form.wohnort}
+            prefill={cityPrefill}
+            onChooseCity={(city) => {
+              set({ wohnort: city })
+              setCityPrefill(city)
+            }}
+            testIDPrefix="stammdaten"
+            showState
+            churchMember={form.religion !== null && form.religion !== 'VD'}
+          />
+        </>
+      ) : null}
+      {show('familienstand') || show('religion') ? sectionHeading('familie', t('stammdaten.abschnitt.familie'), ['familienstand', 'religion']) : null}
+      {show('familienstand') ? (
+        <>
+          <Feld label={t('stammdaten.familienstand')} {...missingMark('familienstand')}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s2 }}>
+              {MARITAL_STATUSES.map((status_) => (
+                <Chip key={status_} active={form.familienstand === status_} onPress={() => set({ familienstand: status_ })} testID={`stammdaten-familienstand-${status_}`}>
+                  {t(`stammdaten.familienstaende.${status_}`)}
+                </Chip>
+              ))}
+            </View>
+          </Feld>
+          {form.familienstand !== null && form.familienstand !== 'ledig' ? dateField('familienstandSeit') : null}
+        </>
+      ) : null}
+      {!compact && form.familienstand === 'verheiratet' ? (
         <TaxYearLinkSection
           taxYear={taxYear}
           {...(onRecordPartner ? { onRecordPartner: (area: PartnerArea, name: string) => leaveOrWarn(() => onRecordPartner(area, name)) } : {})}
         />
       ) : null}
-      {form.familienstand === 'verheiratet' && onOpenTaxClasses ? (
+      {!compact && form.familienstand === 'verheiratet' && onOpenTaxClasses ? (
         <Button variant="ghost" onPress={() => leaveOrWarn(onOpenTaxClasses)} testID="steuerklassen-rechner-oeffnen">
           {t('steuerklassenRechner.oeffnen')}
         </Button>
       ) : null}
 
-      <Feld label={t('stammdaten.religion')} {...missingMark('religion')}>
-        <Text style={styles.hint}>{t('stammdaten.religionHinweis')}</Text>
-        <ReligionPicker value={form.religion} onPick={(key) => set({ religion: key })} testIDPrefix="stammdaten" />
-      </Feld>
-      {form.religion !== null ? (
-        <Option
-          selected={form.religionConsent}
-          onPress={() => set({ religionConsent: !form.religionConsent })}
-          testID="stammdaten-einwilligung"
-        >
-          {t('stammdaten.einwilligung')}
-        </Option>
+      {show('religion') ? (
+        <>
+          <Feld label={t('stammdaten.religion')} {...missingMark('religion')}>
+            <Text style={styles.hint}>{t('stammdaten.religionHinweis')}</Text>
+            <ReligionPicker value={form.religion} onPick={(key) => set({ religion: key })} testIDPrefix="stammdaten" />
+          </Feld>
+          {form.religion !== null ? (
+            <Option
+              selected={form.religionConsent}
+              onPress={() => set({ religionConsent: !form.religionConsent })}
+              testID="stammdaten-einwilligung"
+            >
+              {t('stammdaten.einwilligung')}
+            </Option>
+          ) : null}
+        </>
       ) : null}
+      {show('iban') || show('finanzamt') ? sectionHeading('bank', t('stammdaten.abschnitt.bank'), ['iban', 'finanzamt']) : null}
+      {show('iban') ? (
+        <>
+          <Feld label={t('stammdaten.iban')} {...missingMark('iban')}>
+            <Input
+              mono
+              autoCapitalize="characters"
+              value={form.iban}
+              onChange={(value) => set({ iban: formatIban(value) })}
+              placeholder={IBAN_PLACEHOLDER}
+              accessibilityLabel={t('stammdaten.iban')}
+              testID="stammdaten-iban"
+            />
+          </Feld>
+          {ibanCheck !== 'empty' ? (
+            <Text style={ibanCheck === 'invalid' ? styles.errorNote : styles.hint} accessibilityLiveRegion="polite" testID="stammdaten-iban-pruefung">
+              {t(`stammdaten.ibanPruefung.${ibanCheck}`)}
+            </Text>
+          ) : null}
+          {bankNameForIban(form.iban) ? (
+            <Text style={styles.hint} testID="stammdaten-iban-bank">
+              {t('stammdaten.bankAusIban', { bank: bankNameForIban(form.iban) })}
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+      {!compact ? textField('kontoinhaber') : null}
+      {show('finanzamt') ? (
+        <>
+          {textField('finanzamt')}
+          {taxOfficeSuggestions.length > 0 ? (
+            <View style={{ gap: theme.space.s2, marginTop: -theme.space.s2, marginBottom: theme.space.s3 }} testID="stammdaten-finanzamt-vorschlaege">
+              <Text style={styles.hint}>{t(taxOfficeSuggestions.length === 1 ? 'stammdaten.finanzamtVorschlag.einer' : 'stammdaten.finanzamtVorschlag.mehrere')}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s2 }}>
+                {taxOfficeSuggestions.map((office, index) => (
+                  <Chip key={office} active={false} onPress={() => set({ finanzamt: office })} testID={`stammdaten-finanzamt-vorschlag-${index}`}>
+                    {office}
+                  </Chip>
+                ))}
+              </View>
+            </View>
+          ) : null}
+        </>
+      ) : null}
+      {!compact ? textField('telefon') : null}
 
-      {sectionHeading('bank', t('stammdaten.abschnitt.bank'), ['iban', 'finanzamt'])}
-      <Feld label={t('stammdaten.iban')} {...missingMark('iban')}>
-        <Input
-          mono
-          autoCapitalize="characters"
-          value={form.iban}
-          onChange={(value) => set({ iban: formatIban(value) })}
-          placeholder={IBAN_PLACEHOLDER}
-          accessibilityLabel={t('stammdaten.iban')}
-          testID="stammdaten-iban"
-        />
-      </Feld>
-      {ibanCheck !== 'empty' ? (
-        <Text style={ibanCheck === 'invalid' ? styles.errorNote : styles.hint} accessibilityLiveRegion="polite" testID="stammdaten-iban-pruefung">
-          {t(`stammdaten.ibanPruefung.${ibanCheck}`)}
-        </Text>
-      ) : null}
-      {bankNameForIban(form.iban) ? (
-        <Text style={styles.hint} testID="stammdaten-iban-bank">
-          {t('stammdaten.bankAusIban', { bank: bankNameForIban(form.iban) })}
-        </Text>
-      ) : null}
-      {textField('kontoinhaber')}
-      {textField('finanzamt')}
-      {taxOfficeSuggestions.length > 0 ? (
-        <View style={{ gap: theme.space.s2, marginTop: -theme.space.s2, marginBottom: theme.space.s3 }} testID="stammdaten-finanzamt-vorschlaege">
-          <Text style={styles.hint}>{t(taxOfficeSuggestions.length === 1 ? 'stammdaten.finanzamtVorschlag.einer' : 'stammdaten.finanzamtVorschlag.mehrere')}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.s2 }}>
-            {taxOfficeSuggestions.map((office, index) => (
-              <Chip key={office} active={false} onPress={() => set({ finanzamt: office })} testID={`stammdaten-finanzamt-vorschlag-${index}`}>
-                {office}
-              </Chip>
-            ))}
-          </View>
-        </View>
-      ) : null}
-      {textField('telefon')}
-
-      <EmployersMasterDataSection />
+      {!compact ? <EmployersMasterDataSection /> : null}
 
       {message && !saving ? (
         <Text style={message.kind === 'ok' ? styles.successNote : styles.errorNote} accessibilityLiveRegion="polite">

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
+import { StrokeIcon } from '../../icons/StrokeIcon'
 import { useTranslation } from 'react-i18next'
 import { Button, DateInput, Feld, germanDateToIso, Input, useTheme } from '@steuereule/ui'
 import {
@@ -351,7 +352,7 @@ export function AssetsPage({ taxYear, person, business = 1, onBack }: BusinessPa
           </Button>
         </Section>
       ) : (
-        <Button variant="ghost" onPress={() => setAdding(true)} testID="anlage-neu">
+        <Button variant="ghost" onPress={() => setAdding(true)} icon={<StrokeIcon name="plus" color={t.color.tinte} size={18} />} testID="anlage-neu">
           {tr('business.anlagen.neu')}
         </Button>
       )}

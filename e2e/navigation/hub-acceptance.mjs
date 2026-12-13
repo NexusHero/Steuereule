@@ -116,16 +116,28 @@ async function main() {
     await until(async () => (await call(user.api, 'GET', `/v1/steuerjahre/${YEAR}/interview`)).answers?.['spenden-betrag'], '250', 'AC 7: catalog sheet must save 250 €')
     console.log(`[${TAG}] ✅ AC 7 — LStB (2.100 €), Arbeitstage (33 km) and a catalog amount (250 €) survive closing the sheet`)
 
-    // 375 px: the tax-year chips stay inside the screen.
+    // 375 px: the year menu stays on screen and restores keyboard focus.
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto(`${webOrigin}/app`, { waitUntil: 'networkidle' })
+    const yearButton = page.getByTestId('cockpit-year')
+    await page.locator('[role="tab"][aria-current="page"]').getByTestId('tab-indicator').waitFor({ state: 'visible' })
+    await yearButton.click()
+    await page.getByTestId('cockpit-year-dismiss').click({ position: { x: 4, y: 4 } })
+    await page.getByRole('radiogroup').waitFor({ state: 'hidden' })
+    await page.locator('[data-testid="cockpit-year"]:focus').waitFor({ timeout: 5000 })
+    await page.keyboard.press('Enter')
+    await page.locator('[role="radio"][aria-checked="true"]:focus').waitFor({ timeout: 5000 })
+    await page.keyboard.press('ArrowDown')
+    await page.locator('[role="radio"][aria-checked="false"]:focus').waitFor({ timeout: 5000 })
     await page.locator('[data-testid="jahr-2026"]').waitFor({ state: 'visible', timeout: 10_000 })
     const overflow = await page.evaluate(() =>
       [...document.querySelectorAll('[data-testid^="jahr-"]')].map((el) => el.getBoundingClientRect().right).filter((right) => right > window.innerWidth + 0.5),
     )
-    if (overflow.length > 0) fail(`375 px: ${overflow.length} tax-year chips reach past the right edge`)
+    if (overflow.length > 0) fail(`375 px: ${overflow.length} tax-year options reach past the right edge`)
+    await page.keyboard.press('Escape')
+    await page.locator('[data-testid="cockpit-year"]:focus').waitFor({ timeout: 5000 })
     await page.setViewportSize({ width: 1280, height: 800 })
-    console.log(`[${TAG}] ✅ 375 px — every tax-year chip stays inside the screen`)
+    console.log(`[${TAG}] ✅ 375 px — tax-year menu fits and returns focus on Escape`)
 
     // AC 1 — typed input and scroll position survive a tab switch (a full-screen mask: the sheets are
     // modal, the tab bar is not reachable while one is open).
@@ -148,7 +160,7 @@ async function main() {
 
     await ctx.close()
     await user.api.dispose()
-    console.log(`[${TAG}] PASS — #443 AC 1, AC 6, AC 7 and the 375 px year chips verified in the browser.`)
+    console.log(`[${TAG}] PASS — #443 AC 1, AC 6, AC 7 and the 375 px year menu verified in the browser.`)
   } catch (error) {
     // Before the browser closes: what the page showed when the step failed (log and artifact).
     if (pageForSnapshot) await snapshotPage(pageForSnapshot, TAG)

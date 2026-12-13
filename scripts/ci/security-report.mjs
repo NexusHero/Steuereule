@@ -11,18 +11,23 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { inventory, missingBoms } from './asvs-evidence.mjs'
+
+const CONCLUSIONS = { success: 'passed', cancelled: 'cancelled', skipped: 'skipped', neutral: 'skipped' }
 const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN']
 
 /** The status of one check on the commit. The attempt that finished last decides, so a rerun counts. */
 export function checkStatus(runs, name) {
+  return checkEvidence(runs, name).status
+}
+
+function checkEvidence(runs, name) {
   const attempts = runs.filter((candidate) => candidate.name === name)
-  if (attempts.length === 0) return 'not run'
-  if (attempts.some((attempt) => attempt.status !== 'completed')) return 'pending'
+  if (attempts.length === 0) return { status: 'not run' }
+  if (attempts.some((attempt) => attempt.status !== 'completed')) return { status: 'pending' }
   const last = [...attempts].sort((a, b) => Date.parse(a.completed_at ?? 0) - Date.parse(b.completed_at ?? 0)).at(-1)
-  if (last.conclusion === 'success') return 'passed'
-  if (last.conclusion === 'cancelled') return 'cancelled'
-  if (last.conclusion === 'skipped' || last.conclusion === 'neutral') return 'skipped'
-  return 'failed'
+  const status = CONCLUSIONS[last.conclusion] ?? 'failed'
+  return { status, checkId: last.id, completedAt: last.completed_at }
 }
 
 /**
@@ -37,7 +42,7 @@ export function checkStatus(runs, name) {
  */
 export function evaluateRequirement(requirement, runs, exists) {
   const evidence = requirement.evidence.map((item) =>
-    item.check ? { ...item, status: checkStatus(runs, item.check) } : { ...item, status: exists(item.document) ? 'present' : 'missing' },
+    item.check ? { ...item, ...checkEvidence(runs, item.check) } : { ...item, status: exists(item.document) ? 'present' : 'missing' },
   )
   const checks = evidence.filter((item) => item.check)
   const documents = evidence.filter((item) => item.document)
@@ -154,11 +159,6 @@ export function advisoryAgeGaps(scans) {
   return [`${what}, the oldest for ${oldest} days; which ones is visible to maintainers under Security → Dependabot.`]
 }
 
-/** CycloneDX SBOM: format and number of components. */
-export function sbomSummary(bom) {
-  return { format: `${bom.bomFormat} ${bom.specVersion}`, components: (bom.components ?? []).length }
-}
-
 /** The result file of scripts/checks/dependency-audit.mjs. */
 export function auditSummary(result) {
   return { blocking: result.blocking.length, accepted: result.accepted, expired: result.expired.length, counts: result.counts }
@@ -167,12 +167,30 @@ export function auditSummary(result) {
 const STATUSES = ['covered', 'partly covered', 'failing', 'not verified', 'documented only', 'partly documented', 'open']
 
 export function buildReport({ catalogue, runs, exists, scans, accepted = new Set(), sha, repo, generatedAt = new Date().toISOString() }) {
-  const fromScans = { 'image-findings': imageFindingGaps(scans, accepted), 'advisory-age': advisoryAgeGaps(scans) }
+  const missing = missingBoms(scans.sbom)
+  const fromScans = {
+    'image-findings': imageFindingGaps(scans, accepted),
+    'advisory-age': advisoryAgeGaps(scans),
+    inventories: missing.length ? ['Missing or invalid inventories: ' + missing.join(', ')] : [],
+  }
   const requirements = catalogue.requirements.map((requirement) =>
     evaluateRequirement(requirement.openFromScans ? { ...requirement, open: [...requirement.open, ...fromScans[requirement.openFromScans]] } : requirement, runs, exists),
   )
+  const asvs = []
+  for (const requirement of requirements) {
+    for (const item of requirement.evidence) {
+      for (const id of item.asvs ?? []) {
+        const incomplete = requirement.openFromScans === 'inventories' && missing.length > 0
+        asvs.push({
+          id: 'v5.0.0-' + id, cra: requirement.id, check: item.check, tests: item.tests, scope: item.what,
+          checkId: item.checkId, completedAt: item.completedAt,
+          status: incomplete && item.status === 'passed' ? 'missing' : item.status,
+        })
+      }
+    }
+  }
   const counts = Object.fromEntries(STATUSES.map((status) => [status, requirements.filter((req) => req.status === status).length]))
-  return { source: catalogue.source, sha, repo, generatedAt, requirements, outsidePipeline: catalogue.outsidePipeline, scans, counts: { ...counts, total: requirements.length } }
+  return { source: catalogue.source, asvs, sha, repo, generatedAt, requirements, outsidePipeline: catalogue.outsidePipeline, scans, counts: { ...counts, total: requirements.length } }
 }
 
 const ICON = { covered: '✅', 'partly covered': '🟡', failing: '❌', 'not verified': '⏸️', 'documented only': '📄', 'partly documented': '📝', open: '⬜' }
@@ -238,6 +256,12 @@ export function renderMarkdown(report) {
     `> **This is not a conformity assessment.** It shows which Annex I requirements the automated checks of this commit back, which are only documented, and which are open. ${source.scope} The Regulation applies from ${source.applies}; the reporting obligations of Art. 14 apply from ${source.reportingApplies}.`,
   )
   out.push('')
+  if (report.snapshot) {
+    const { pending, checks, catalogueCommit, collection, run } = report.snapshot
+    out.push('**Evidence snapshot** · ' + checks + ' checks received · ' + pending + ' pending · collection ' + code(collection))
+    if (catalogueCommit) out.push('Catalogue and documents from ' + code(catalogueCommit) + ' · [report run](https://github.com/' + report.repo + '/actions/runs/' + run + ')')
+    out.push('')
+  }
   out.push('| Status | Requirements |')
   out.push('| --- | --- |')
   for (const status of STATUSES) out.push(`| ${ICON[status]} ${status} | ${counts[status]} |`)
@@ -250,6 +274,15 @@ export function renderMarkdown(report) {
     const checks = req.evidence.filter((item) => item.check)
     const passed = checks.filter((item) => item.status === 'passed').length
     out.push(`| ${req.id} | ${cell(req.text)} | ${ICON[req.status]} ${req.status} | ${checks.length ? `${passed}/${checks.length} passed` : '—'} | ${req.open.length ? cell(req.open.join(' ')) : '—'} |`)
+  }
+  out.push('')
+  out.push('### [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0/5.0/en) — selected evidence', '')
+  out.push('Results describe the mapped CI jobs and delivered artifacts only. No ASVS level is asserted. Unlisted controls remain unassessed.', '')
+  out.push('| ASVS | CRA Annex I | Evidence | Job result |', '| --- | --- | --- | --- |')
+  for (const row of report.asvs) {
+    const label = EVIDENCE_ICON[row.status] + ' ' + row.status
+    const result = Number.isSafeInteger(row.checkId) ? '[' + label + '](https://github.com/' + report.repo + '/runs/' + row.checkId + ')' : label
+    out.push('| ' + [row.id, row.cra, cell(row.scope), result].join(' | ') + ' |')
   }
   out.push('')
   out.push('### Outside the pipeline')
@@ -302,15 +335,30 @@ function filesMatching(dir, pattern) {
 }
 
 export function readScans(dir) {
-  const collect = (pattern, summarise) => Object.fromEntries(filesMatching(dir, pattern).map(({ name, json }) => [name, summarise(json)]))
-  const audit = filesMatching(dir, /^dependency-audit\.json$/)[0]
-  const alerts = filesMatching(dir, /^dependabot-alerts\.json$/)[0]
+  // Keep each input independent. A malformed artifact cannot suppress the other evidence.
+  const collect = (pattern, summarise) => {
+    const results = {}
+    for (const { name, json } of filesMatching(dir, pattern)) {
+      try {
+        const summary = summarise(json)
+        if (summary) results[name] = summary
+      } catch (error) {
+        if (!(error instanceof TypeError)) throw error
+        console.warn('Invalid evidence for ' + pattern.source)
+      }
+    }
+    return results
+  }
+  const audit = collect(/^dependency-audit\.json$/, result =>
+    [result?.blocking, result?.accepted, result?.expired].every(Array.isArray) && result.accepted.every(rule => rule?.name)
+      ? auditSummary(result) : null)
+  const alerts = collect(/^dependabot-alerts\.json$/, result => Array.isArray(result) ? alertSummary(result) : null)
   return {
-    ...(alerts && Array.isArray(alerts.json) ? { alerts: alertSummary(alerts.json) } : {}),
-    trivy: collect(/^trivy-.*\.json$/, trivySummary),
-    zap: collect(/^zap-.*\.json$/, zapSummary),
-    sbom: collect(/^sbom-.*\.cdx\.json$/, sbomSummary),
-    ...(audit ? { audit: auditSummary(audit.json) } : {}),
+    alerts: alerts['dependabot-alerts.json'],
+    trivy: collect(/^trivy-.*\.json$/, result => Array.isArray(result?.Results) ? trivySummary(result) : null),
+    zap: collect(/^zap-.*\.json$/, result => Array.isArray(result?.site) ? zapSummary(result) : null),
+    sbom: collect(/^sbom-.*\.cdx\.json$/, inventory),
+    audit: audit['dependency-audit.json'],
   }
 }
 
@@ -323,6 +371,8 @@ function main() {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
   const catalogue = JSON.parse(readFileSync(path.join(root, 'scripts/ci/cra-catalogue.json'), 'utf8'))
   const runs = JSON.parse(readFileSync(argument('runs'), 'utf8'))
+  const checks = runs.filter(run => !run.name.startsWith('overview:'))
+  const pending = checks.filter(run => run.status !== 'completed').length
   const out = argument('out') ?? '.'
   const report = buildReport({
     catalogue,
@@ -333,6 +383,11 @@ function main() {
     sha: argument('sha') ?? 'unknown',
     repo: argument('repo') ?? '',
   })
+  report.snapshot = {
+    pending, checks: checks.length, catalogueCommit: process.env.GITHUB_SHA ?? null,
+    collection: argument('collection') ?? 'local',
+    run: process.env.GITHUB_RUN_ID ?? null,
+  }
   mkdirSync(out, { recursive: true })
   writeFileSync(path.join(out, 'security-report.json'), `${JSON.stringify(report, null, 2)}\n`)
   writeFileSync(path.join(out, 'security-report.md'), renderMarkdown(report))

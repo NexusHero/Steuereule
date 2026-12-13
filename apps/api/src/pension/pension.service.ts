@@ -33,6 +33,7 @@ export function pensionDataFromRecord(record: PensionRecord | null): PensionData
     kind: record.rentenart !== null && isPensionType(record.rentenart) ? record.rentenart : null,
     jahresbetrag: deserializePensionField(record.jahresbetrag),
     rentenbeginnJahr: deserializePensionField(record.rentenbeginnJahr),
+    rentenfreibetrag: deserializePensionField(record.rentenfreibetrag ?? null),
     alterBeiRentenbeginn: deserializePensionField(record.alterBeiRentenbeginn),
   }
 }
@@ -87,9 +88,9 @@ export class PensionService {
     const answers = await this.answers(userId, taxYear)
     const gated = gatedIncomeTypes(answers, interviewOptions())
 
-    const coreItems = pensionAsCoreLineItem(data)
+    const coreItems = pensionAsCoreLineItem(data, taxYear)
     const items: PensionItemDto[] = coreItems === null ? [] : [itemToDto(coreItems)]
-    const status = pensionStatus(data, gated)
+    const status = pensionStatus(data, gated, taxYear)
 
     const statusDto: PensionStatusDto =
       status.kind === 'bestimmt'
@@ -108,6 +109,7 @@ export class PensionService {
       kind: data.kind,
       jahresbetrag: toFieldDto(data.jahresbetrag),
       rentenbeginnJahr: toFieldDto(data.rentenbeginnJahr),
+      rentenfreibetrag: toFieldDto(data.rentenfreibetrag ?? { kind: 'offen' }),
       alterBeiRentenbeginn: toFieldDto(data.alterBeiRentenbeginn),
       items,
       status: statusDto,

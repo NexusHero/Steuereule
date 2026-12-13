@@ -7,9 +7,22 @@ import type { BaseLanguageModelInput } from '@langchain/core/language_models/bas
 import { describe, expect, it } from 'vitest'
 import type { AdvisorAssessmentBrief, AdvisorTurnRequest } from '@steuereule/core'
 import { DEFAULT_AI_TURN_LIMITS, type AiRuntimeConfigService, type ResolvedAiSlotConfig } from '../src/llm/ai-runtime-config.service.js'
-import { buildCaseBlock } from '../src/ki/advisor-prompt.js'
+import { buildCaseBlock, describeTurnContext } from '../src/ki/advisor-prompt.js'
 import { LangGraphAdvisorEngine } from '../src/ki/langgraph-advisor.engine.js'
 import { SAMPLE_DIGEST as DIGEST } from './fixtures/sample-digest.js'
+
+it('keeps question-specific references out of the cached case and uses only user history', () => {
+  const first = { digest: DIGEST, message: 'Homeoffice 2022 Privattext' }
+  const next = { digest: DIGEST, message: 'Und wie war das 2024?', history: [
+    { role: 'user', content: first.message },
+    { role: 'assistant', content: 'Stellplatz' },
+  ] as const }
+  expect(buildCaseBlock(first)).toBe(buildCaseBlock(next))
+  expect(buildCaseBlock(first)).not.toContain('Geprüfte Teilfrage')
+  const context = describeTurnContext({ request: next })
+  expect(context).toContain('Geprüfte Teilfrage Homeoffice')
+  expect(context).not.toMatch(/Privattext|BFH-Fundstellen/)
+})
 
 /** Answers once, or fails; keeps every list of messages it was asked with. */
 class RecordingModel extends BaseChatModel {

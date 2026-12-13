@@ -74,7 +74,7 @@ describe('CapitalScreen states', () => {
     renderCapital()
     await screen.findByText('Kapital & Depot')
 
-    fireEvent.click(screen.getByText('Kann ich nicht lesen'))
+    fireEvent.click(screen.getByText('Unlesbar'))
 
     await waitFor(() => expect(bodies[0]).toEqual({ kind: 'unklar' }))
   })

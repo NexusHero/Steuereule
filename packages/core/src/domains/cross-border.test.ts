@@ -7,6 +7,7 @@ import {
   deserializeSalaryCertificateField,
   crossBorderFold,
   crossBorderStatus,
+  swissTreatyStatus,
   healthInsurerDeduction,
   SALARY_CERTIFICATE_FIELDS,
   openSalaryCertificateFields,
@@ -261,4 +262,16 @@ describe('Lohnausweis-mask persistence encoding — one truth (ADR-0033)', () =>
     expect(() => serializeSalaryCertificateField(1.5)).toThrow(RangeError)
     expect(() => deserializeSalaryCertificateField('kaputt')).toThrow(Error)
   })
+})
+
+it('separates the 2026 regular-return threshold from the individual non-return limit', () => {
+  const facts = { year: 2026, agreedDays: 200, roundTrips: 40, nonReturnLimit: 36 }
+  expect(swissTreatyStatus('Deutschland', 36, facts)).toBe('echter-grenzgaenger')
+  expect(swissTreatyStatus('Deutschland', 37, facts)).toBe('kein-grenzgaenger')
+  expect(swissTreatyStatus('Deutschland', 36, { ...facts, roundTrips: 39 })).toBe('kein-grenzgaenger')
+  expect(swissTreatyStatus('Deutschland', 36, { year: 2026 })).toBeNull()
+  expect(swissTreatyStatus('Deutschland', 36, { ...facts, roundTrips: 201 })).toBeNull()
+  expect(swissTreatyStatus('Deutschland', 0, { ...facts, nonReturnLimit: -1 })).toBeNull()
+  expect(swissTreatyStatus('Deutschland', 61, { year: 2026 })).toBe('kein-grenzgaenger')
+  expect(swissTreatyStatus('Deutschland', 60, { year: 2025 })).toBe('echter-grenzgaenger')
 })

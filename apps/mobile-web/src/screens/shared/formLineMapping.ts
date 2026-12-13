@@ -89,7 +89,7 @@ export function formLineForField(screen: Screen, field?: string): FormLineInfo {
         return { form: 'Anlage AV', line: 'Zeilen 4–20', label: 'Anlage AV · Zeilen 4–20' }
       }
       if (f === 'fortbildung' || f === 'fortbildung-kosten') {
-        return { form: 'Anlage N', line: 'Zeile 46', label: 'Anlage N · Zeile 46 (Fortbildung)' }
+        return { form: 'Anlage N', line: 'Kz 330', label: 'Anlage N · Kz 330 (Fortbildung)' }
       }
       if (f === 'umzug' || f === 'umzug-kosten') {
         return { form: 'Anlage N', line: 'Zeile 48', label: 'Anlage N · Zeile 48 (Umzugskosten)' }
@@ -236,8 +236,11 @@ export function maskTargetForAcroField(acroFieldId: string): AcroFieldJumpTarget
       if (key.startsWith('z42') || key.startsWith('z43')) {
         return { screen: 'commute', field: 'workEquipmentEur', label: 'Anlage N · Zeilen 42–43 (Arbeitsmittel)' }
       }
+      if (key === 'kz330') {
+        return { screen: 'interview', field: 'fortbildung-kosten', label: 'Anlage N · Fortbildungskosten (Kz 330)' }
+      }
       if (key.startsWith('z46') || key === 'fortbildung') {
-        return { screen: 'interview', field: 'fortbildung-kosten', label: 'Anlage N · Zeile 46 (Fortbildungskosten)' }
+        return { screen: 'interview', field: 'fortbildung-kosten', label: 'Anlage N · Kz 330 (Fortbildungskosten)' }
       }
       if (key.startsWith('z48')) {
         return { screen: 'interview', field: 'umzug-kosten', label: 'Anlage N · Zeile 48 (Weitere Werbungskosten)' }

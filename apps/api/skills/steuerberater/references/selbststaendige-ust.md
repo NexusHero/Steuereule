@@ -21,8 +21,9 @@
   (Bewirtungsbeleg mit Anlass/Teilnehmern), Geschenke bis 50 € netto/Empfänger/Jahr
   (ab 2024), Verpflegung nur Pauschalen, Arbeitszimmer/Homeoffice wie bei Arbeitnehmern.
 - **Abschreibung**: GWG ≤ 800 € sofort; Sammelposten 250–1.000 €; lineare AfA nach
-  AfA-Tabelle; degressive AfA für bewegliche WG angeschafft 04/2024–12/2024: 20 %
-  (Wachstumschancengesetz), 07/2025–12/2027: 30 % (Investitionssofortprogramm, prüfen).
+  AfA-Tabelle. § 7 Abs. 2 EStG für bewegliches Anlagevermögen, Anschaffung oder Herstellung
+  April–Dezember 2024 höchstens zweifacher linearer Satz und 20 %, Juli 2025–Dezember 2027
+  höchstens dreifacher linearer Satz und 30 %. Jeweils die niedrigere Grenze anwenden.
 - **Investitionsabzugsbetrag** § 7g: bis 50 % der voraussichtlichen Kosten, Gewinngrenze
   200.000 €, max. 200.000 € Summe; plus Sonderabschreibung 40 % (ab 2024). Starkes
   Gestaltungsmittel zur Gewinnglättung.
@@ -35,11 +36,16 @@
 
 ## Umsatzsteuer
 - **Kleinunternehmer § 19** (ab 2025): Vorjahr ≤ 25.000 € und laufendes Jahr ≤ 100.000 €.
-  Keine USt ausweisen („Steuerbefreit gemäß § 19 UStG“), kein Vorsteuerabzug. Verzicht
+  Gründung ab 2025 gesondert prüfen. Im Startjahr zählen 25.000 € tatsächlicher Gesamtumsatz
+  ohne Hochrechnung. Schon der überschreitende Umsatz ist bei sonst steuerpflichtigen Leistungen
+  vollständig steuerpflichtig. Frage nach Datum, Einzelumsatz und vorherigem Gesamtumsatz.
+  Bei anwendbarer Befreiung keine USt ausweisen („Steuerbefreit gemäß § 19 UStG“), kein Vorsteuerabzug. Verzicht
   (Option) bindet 5 Jahre — lohnt bei hohen Anfangsinvestitionen oder B2B-Kunden.
   Grundsätzlich keine USt-Jahreserklärung mehr für Kleinunternehmer (ab Besteuerungszeitraum 2024, nicht belegt, prüfen).
-- **Regelbesteuerung**: Voranmeldungen monatlich/vierteljährlich (Gründer: im Gründungsjahr
-  und Folgejahr vierteljährlich seit 2021–2026, prüfen); Dauerfristverlängerung (+1 Monat,
+- **Regelbesteuerung**: § 18 Abs. 2 UStG. 2021–2026 bei Gründung voraussichtliche Steuer,
+  im Folgejahr Steuer des verkürzten Vorjahres hochrechnen. 2025/26 über 9.000 € Steuer
+  monatlich, sonst vierteljährlich. Bis 2.000 € kann das Finanzamt befreien. Sonderpflichten prüfen.
+  Dauerfristverlängerung (+1 Monat,
   Sondervorauszahlung 1/11 bei monatlich).
 - **Rechnungspflichtangaben** § 14 Abs. 4; **E-Rechnung** im B2B: Empfang ab 01.01.2025
   Pflicht; Ausstellung Pflicht ab 2027 (Vorjahresumsatz > 800.000 €) bzw. 2028 für alle.
@@ -54,8 +60,9 @@
 - Gewinn + Hinzurechnungen (§ 8 GewStG, u. a. 25 % der Finanzierungsanteile über 200.000 €)
   − Kürzungen (§ 9) − Freibetrag 24.500 € (Personenunternehmen) × 3,5 % Messzahl ×
   Hebesatz der Gemeinde.
-- Anrechnung auf die ESt nach § 35: 4,0 × Messbetrag, max. tatsächlich gezahlte GewSt →
-  bei Hebesatz ≤ ~400 % praktisch vollständig neutralisiert.
+- Anrechnung auf die ESt nach § 35: 4,0 × Messbetrag, begrenzt durch tatsächlich zu zahlende
+  Gewerbesteuer und anteilige Einkommensteuer. Ohne die anteilige Einkommensteuer nur den
+  maximal möglichen Betrag nennen. Auch bei 400 % kann eine Belastung bleiben.
 
 ## Vorauszahlungen & Liquidität
 - ESt-Vorauszahlungen quartalsweise (10.03./10.06./10.09./10.12.); Herabsetzungsantrag bei

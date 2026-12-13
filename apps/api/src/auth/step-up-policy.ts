@@ -83,6 +83,8 @@ export const BETTER_AUTH_NO_STEP_UP: Readonly<Record<string, string>> = {
   '/native/sign-in/exchange': 'Completes an app sign-in: the one-time code with the PKCE verifier only the app holds.',
   '/sign-out': 'Ends the own session.',
   '/get-session': 'Reads the own session.',
+  '/enrol/request': 'Starts mailbox verification without signing in.',
+  '/enrol/confirm': 'Issues a single-use registration permit. Existing accounts require an offline recovery key.',
   '/verify-email': 'Confirms the address; does not sign in (ADR-0109 §11).',
   '/send-verification-email': 'Sends a link to the account’s own address; better-auth limiter.',
   '/request-password-reset': 'Mail to the account’s own address; limited per address and target (ADR-0109 §10).',

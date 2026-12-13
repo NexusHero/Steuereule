@@ -45,6 +45,7 @@ describe('RenteService', () => {
         rentenart: 'GesetzlicheRente',
         jahresbetrag: '20000',
         rentenbeginnJahr: '2020',
+        rentenfreibetrag: '4000',
         alterBeiRentenbeginn: null,
       })
 
@@ -84,11 +85,13 @@ describe('RenteService', () => {
     it('a complete gesetzliche Rente folds to its taxable share with Herkunft', async () => {
       await service.setPensionKind(USER_ID, TAX_YEAR, { kind: 'GesetzlicheRente' })
       await service.setField(USER_ID, TAX_YEAR, 'jahresbetrag', { kind: 'erfasst', value: 20000 })
-      const state = await service.setField(USER_ID, TAX_YEAR, 'rentenbeginnJahr', { kind: 'erfasst', value: 2020 })
+      const missing = await service.setField(USER_ID, TAX_YEAR, 'rentenbeginnJahr', { kind: 'erfasst', value: 2020 })
+      expect(missing.items).toHaveLength(0)
+      const state = await service.setField(USER_ID, TAX_YEAR, 'rentenfreibetrag', { kind: 'erfasst', value: 4000 })
 
       expect(state.status).toEqual({ kind: 'bestimmt', einnahmen: 16000, vorsorgeaufwand: 0, anrechnung: 0 })
       expect(state.items).toEqual([
-        { id: 'rente', amount: 16000, provenance: '§ 22 Nr. 1 Satz 3 Buchst. a Doppelbuchst. aa EStG — Besteuerungsanteil bei Rentenbeginn 2020: 80 %' },
+        { id: 'rente', amount: 16000, provenance: '§ 22 EStG — Jahresbetrag abzüglich festem Rentenfreibetrag' },
       ])
     })
 
@@ -114,7 +117,9 @@ describe('RenteService', () => {
       interviewRepository.seed(USER_ID, TAX_YEAR, { job: 'Rente', einkuenfte: 'Kapitalerträge', 'kap-depot': 'Krypto' })
       await service.setPensionKind(USER_ID, TAX_YEAR, { kind: 'GesetzlicheRente' })
       await service.setField(USER_ID, TAX_YEAR, 'jahresbetrag', { kind: 'erfasst', value: 20000 })
-      const state = await service.setField(USER_ID, TAX_YEAR, 'rentenbeginnJahr', { kind: 'erfasst', value: 2020 })
+      const missing = await service.setField(USER_ID, TAX_YEAR, 'rentenbeginnJahr', { kind: 'erfasst', value: 2020 })
+      expect(missing.items).toHaveLength(0)
+      const state = await service.setField(USER_ID, TAX_YEAR, 'rentenfreibetrag', { kind: 'erfasst', value: 4000 })
 
       expect(state.status).toMatchObject({ kind: 'offen', einnahmen: 16000, gated: ['Kapital'] })
     })

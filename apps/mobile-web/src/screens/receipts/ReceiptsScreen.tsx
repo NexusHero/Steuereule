@@ -1,5 +1,5 @@
 import { useReceiptAssignments } from './useReceiptAssignments'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { FlatList, ScrollView, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -104,6 +104,11 @@ export function ReceiptsScreen() {
   const header = (
     <>
       <Appbar open={open} />
+      {counts.unassigned > 0 ? (
+        <Text style={styles.deleteResultText} testID="belege-ohne-jahr">
+          {tr('cockpit.eingang.belege', { count: counts.unassigned })}
+        </Text>
+      ) : null}
       <UploadCard reader={reader} />
       {busy ? <Text accessibilityLiveRegion="polite">{tr('belege.sammel.busy')}</Text> : null}
       <SaveFailedNotice visible={failure !== null} error={failure?.error} />
@@ -203,7 +208,7 @@ function Appbar({ open }: { readonly open: number }) {
   return (
     <View style={s.appbar}>
       <Text style={s.appbarTitle} accessibilityRole="header">{tr('belege.appbarTitle')}</Text>
-      <Pill>{tr('belege.offen', { count: open })}</Pill>
+      {open > 0 ? <Pill>{tr('belege.offen', { count: open })}</Pill> : null}
     </View>
   )
 }
@@ -222,24 +227,44 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
   const uploadYear = useOptionalShellTaxYear() ?? defaultTaxYear()
   const failureMessage = useApiFailureMessage()
 
-  async function handleFileSelected(file: File | undefined) {
-    if (!file) return
-    setStatusMessage(null)
+  const queue = useRef<Promise<void>>(Promise.resolve())
+  const waiting = useRef(0)
+  const [failures, setFailures] = useState<string[]>([])
+
+  function enqueue(file: File) {
+    if (waiting.current === 0) {
+      setFailures([])
+      setStatusMessage(null)
+    }
+    waiting.current += 1
+    setUploading(true)
+    queue.current = queue.current.then(async () => {
+      try {
+        await handleFileSelected(file)
+      } catch {
+        setFailures((old) => [...old, file.name + ' · ' + tr('belege.upload.errorFailed')])
+      } finally {
+        waiting.current -= 1
+        if (!waiting.current) setUploading(false)
+      }
+    })
+  }
+
+  async function handleFileSelected(file: File) {
 
     const detectedMime = detectDocumentMimeType(new Uint8Array(0), file.type, file.name)
     if (detectedMime === null) {
       triggerSaveErrorHaptic()
-      setStatusMessage({ kind: 'error', text: tr('belege.upload.errorUnsupported') })
+      setFailures((old) => [...old, tr('belege.upload.errorUnsupported')])
       return
     }
 
-    setUploading(true)
     const stored = await storeReceipt(file, CreateReceiptDtoKind.Sonstiges)
-    setUploading(false)
     if (!stored.ok) {
       // WEB-10: a 413 names the 10 MB limit, a 429 says when to retry, only a dropped request blames the connection.
       triggerSaveErrorHaptic()
-      setStatusMessage({ kind: 'error', text: failureMessage(stored.error, { offline: tr('belege.upload.errorFailed') }) })
+      const failure = failureMessage(stored.error, { offline: tr('belege.upload.errorFailed') })
+      setFailures((old) => [...old, failure])
       return
     }
     setStatusMessage({ kind: 'ok', text: tr('belege.upload.success') })
@@ -252,7 +277,8 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
 
       <View style={s.uploadControls}>
         <ReceiptPickerButton
-          onFile={(file) => void handleFileSelected(file)}
+          multiple
+          onFile={enqueue}
           disabled={uploading}
           testID="belege-upload-cta"
           inputTestID="belege-file-input"
@@ -263,11 +289,12 @@ function UploadCard({ reader }: { readonly reader: ReceiptReader }) {
 
       <Text style={s.uploadBody} testID="belege-upload-grenze">{tr('belege.upload.limit')}</Text>
 
-      {statusMessage !== null && (
+      {statusMessage !== null && failures.length === 0 && (
         <Text style={statusMessage.kind === 'ok' ? s.uploadOkText : s.uploadErrText} accessibilityLiveRegion="polite" testID="belege-upload-status">
           {statusMessage.text}
         </Text>
       )}
+      {failures.length > 0 ? <Text style={s.uploadErrText} testID="belege-upload-status" accessibilityRole="alert">{failures.join('\n')}</Text> : null}
       <BescheidPicker reader={reader} />
       <BusinessReceiptUpload taxYear={uploadYear} onlyForSelfEmployed />
     </Card>
@@ -293,28 +320,29 @@ function FolderFilter({ counts, activeFolder, setActiveFolder }: {
 }) {
   const styles = makeStyles(useTheme())
   const { t: tr } = useTranslation(APP_NS)
+  const bp = useBreakpoint()
   if (counts.total === 0) return null
+  const folders = (['alle', 'einkuenfte', 'vorsorge', 'bescheide', 'weitere'] as const).map((folder) => {
+  const count = folder === 'alle' ? counts.total : counts.folders[folder]
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={styles.folderScroll}
-      contentContainerStyle={styles.folderRow}
-      testID="belege-ordner-filter"
+    <Chip
+      key={folder}
+      active={activeFolder === folder}
+      onPress={() => setActiveFolder(folder)}
+      testID={`belege-ordner-${folder}`}
     >
-      {(['alle', 'einkuenfte', 'vorsorge', 'bescheide', 'weitere'] as const).map((folder) => {
-        const count = folder === 'alle' ? counts.total : counts.folders[folder]
-        return (
-          <Chip
-            key={folder}
-            active={activeFolder === folder}
-            onPress={() => setActiveFolder(folder)}
-            testID={`belege-ordner-${folder}`}
-          >
-            {`${tr(FOLDER_LABEL_KEYS[folder])} (${count})`}
-          </Chip>
-        )
-      })}
+      {`${tr(FOLDER_LABEL_KEYS[folder])} (${count})`}
+    </Chip>
+  )
+})
+  return bp === 's' ? (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.folderScroll}
+      contentContainerStyle={styles.folderRow} testID="belege-ordner-filter">
+      {folders}
     </ScrollView>
+  ) : (
+    <View style={[styles.folderScroll, styles.folderRow, { flexWrap: 'wrap' }]} testID="belege-ordner-filter">
+      {folders}
+    </View>
   )
 }

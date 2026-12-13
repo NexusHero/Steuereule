@@ -159,6 +159,7 @@ exports[`the field access of every screen, characterised > assessment 1`] = `
 exports[`the field access of every screen, characterised > chLohnausweis 1`] = `
 {
   "afterEdges": {
+    "agreedDays": null,
     "ahv-beitraege": "12",
     "andere-leistungen": "12",
     "arbeitgeberName": null,
@@ -183,10 +184,12 @@ exports[`the field access of every screen, characterised > chLohnausweis 1`] = `
     "nbuvArbeitgeberChf": "12",
     "nbuvArbeitgeberProzent": "12",
     "nettolohn": "12",
+    "nonReturnLimit": null,
     "pkArbeitgeberChf": "12",
     "pkArbeitgeberGesamtChf": "12",
     "pkArbeitnehmerChf": "12",
     "quellensteuer": "12",
+    "roundTrips": null,
     "saeule3aChf": null,
     "sitzungsgelder": "12",
     "spesen": "12",
@@ -199,6 +202,7 @@ exports[`the field access of every screen, characterised > chLohnausweis 1`] = `
     "weitere-nebenleistungen": "12",
   },
   "afterSamples": {
+    "agreedDays": null,
     "ahv-beitraege": "12",
     "andere-leistungen": "12",
     "arbeitgeberName": "12",
@@ -223,10 +227,12 @@ exports[`the field access of every screen, characterised > chLohnausweis 1`] = `
     "nbuvArbeitgeberChf": "12",
     "nbuvArbeitgeberProzent": "12",
     "nettolohn": "12",
+    "nonReturnLimit": null,
     "pkArbeitgeberChf": "12",
     "pkArbeitgeberGesamtChf": "12",
     "pkArbeitnehmerChf": "12",
     "quellensteuer": "12",
+    "roundTrips": null,
     "saeule3aChf": "12",
     "sitzungsgelder": "12",
     "spesen": "12",
@@ -1055,12 +1061,14 @@ exports[`the field access of every screen, characterised > rente 1`] = `
     "jahresbetrag": null,
     "rentenart": null,
     "rentenbeginnJahr": "12",
+    "rentenfreibetrag": "12",
   },
   "afterSamples": {
     "alterBeiRentenbeginn": "12",
     "jahresbetrag": "12",
     "rentenart": "12",
     "rentenbeginnJahr": "12",
+    "rentenfreibetrag": "12",
   },
   "edges": [
     "rentenart = "gesetzlich" -> true",
@@ -1072,18 +1080,21 @@ exports[`the field access of every screen, characterised > rente 1`] = `
     "jahresbetrag": null,
     "rentenart": null,
     "rentenbeginnJahr": null,
+    "rentenfreibetrag": null,
   },
   "fields": [
     "rentenart",
     "jahresbetrag",
     "rentenbeginnJahr",
     "alterBeiRentenbeginn",
+    "rentenfreibetrag",
   ],
   "samples": [
     "rentenart = "12" -> true",
     "jahresbetrag = "12" -> true",
     "rentenbeginnJahr = "12" -> true",
     "alterBeiRentenbeginn = "12" -> true",
+    "rentenfreibetrag = "12" -> true",
   ],
   "withInstance": false,
 }

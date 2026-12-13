@@ -52,7 +52,7 @@ const COPY = {
   heading: 'Das können wir gerade nicht prüfen.',
   body: 'Wir können gerade nicht feststellen, ob du angemeldet bist. Versuch es noch mal.',
   retry: 'Noch mal versuchen',
-  login: 'Einloggen',
+  login: 'Mit Passkey anmelden',
 }
 
 /** Navigates straight to `/device` (AC-1's own route — no splash/login detour, matching how a

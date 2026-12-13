@@ -164,7 +164,7 @@ export async function run(ctx) {
     fail(`Row T4: "abgabe-veranlagungsart" should be visible once step 1 passes; the screen says: ${screenText}`)
   })
   const filingText = await textOf(page, tid('abgabe-veranlagungsart'))
-  if (!filingText.includes('Zusammenveranlagung') || !filingText.includes('Angaben für die Erklärung')) {
+  if (filingText.trim() !== 'Ihr habt Zusammenveranlagung gewählt.') {
     fail(`Row T4: the Abgabe should say the couple files jointly, got "${filingText}"`)
   }
   await visible(page, 'abgabe-vergleich-oeffnen', 'Row T4')

@@ -1,3 +1,4 @@
+import { revealTopics } from '../harness/disclosures.mjs'
 // Scenario 22: Deep Dialog Matrix — CRUD & Chip Permutations in Detail Screens
 // Tests ChildrenScreen multi-child CRUD & chip toggles, CapitalScreen owner toggles,
 // RentalScreen multi-object & AfA toggles, and AssessmentScreen (Bescheidvergleich) field/status/unclear interactions.
@@ -116,6 +117,7 @@ export async function runScenario22(browser, webOrigin) {
   console.log('[Scenario 22] Verified: the rental object and its rent are stored.')
 
   // --- 3. AssessmentScreen (Bescheidvergleich): Fields, Unlesbar Toggle & Date Frist ---
+  await revealTopics(page, page.getByTestId('cockpit-bescheid'))
   await page.locator('[data-testid="cockpit-bescheid"]').waitFor({ state: 'visible', timeout: 10_000 })
   await page.locator('[data-testid="cockpit-bescheid"]').click()
 
@@ -132,8 +134,8 @@ export async function runScenario22(browser, webOrigin) {
     await steuerInput.blur()
   })
 
-  // "Kann ich nicht lesen" on one field is a write of its own.
-  await awaitWrite(page, 'Scenario 22', { method: 'PUT', path: /\/steuerjahre\/2025\/bescheid\/feld\/[^/]+$/ }, () => page.locator('text=Kann ich nicht lesen').first().click())
+  // "Unlesbar" on one field is a write of its own.
+  await awaitWrite(page, 'Scenario 22', { method: 'PUT', path: /\/steuerjahre\/2025\/bescheid\/feld\/[^/]+$/ }, () => page.locator('text=Unlesbar').first().click())
   const assessment = await readStored(page, 'Scenario 22', savedDate, '/v1/steuerjahre/2025/bescheid')
   if (assessment.assessmentDate === null) fail('[Scenario 22] expected the date of the Bescheid stored')
 

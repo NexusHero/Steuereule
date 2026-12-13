@@ -270,6 +270,7 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
       rentenart: oneOf(PENSION_TYPES),
       jahresbetrag: amount,
       rentenbeginnJahr: integer(1950, 2100),
+      rentenfreibetrag: amount,
       alterBeiRentenbeginn: integer(0, 120),
     },
   },

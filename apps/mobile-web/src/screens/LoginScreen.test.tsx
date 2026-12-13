@@ -178,6 +178,25 @@ describe('LoginScreen', () => {
     expect(screen.getByTestId('passwort-vergessen-email')).toBeTruthy()
   })
 
+  it.each([true, false])('offers the switch from password reset to passkey recovery only in a secure context (%s)', (secure) => {
+    vi.stubGlobal('PublicKeyCredential', vi.fn())
+    vi.stubGlobal('isSecureContext', secure)
+    try {
+      renderLogin({ showDeviceQr: false })
+      fireEvent.change(screen.getByPlaceholderText('du@beispiel.de'), { target: { value: 'user@example.test' } })
+      fireEvent.click(screen.getByText('Passwort vergessen?'))
+      const link = 'Passkey-Konto? Mit Schlüssel wiederherstellen'
+      if (!secure) {
+        expect(screen.queryByText(link)).toBeNull()
+        expect(screen.getByTestId('passwort-vergessen-email')).toBeTruthy()
+        return
+      }
+      fireEvent.click(screen.getByText(link))
+      expect(screen.queryByTestId('passwort-vergessen-email')).toBeNull()
+      expect(screen.getByDisplayValue('user@example.test')).toBe(screen.getByTestId('passkey-recovery-email'))
+    } finally { vi.unstubAllGlobals() }
+  })
+
   it('shows an email error for an invalid address', () => {
     renderLogin()
     fireEvent.click(screen.getByText('Einloggen'))
@@ -208,7 +227,7 @@ describe('LoginScreen', () => {
   it('renders honest guest-mode copy that no longer claims device-only storage (de)', () => {
     renderLogin()
     expect(
-      screen.getByText('Als Gast werden deine Angaben verschlüsselt gespeichert.'),
+      screen.getByText('Gastdaten werden verschlüsselt gespeichert.'),
     ).toBeTruthy()
     expect(screen.queryByText(/nur auf diesem Gerät/)).toBeNull()
   })
@@ -216,7 +235,7 @@ describe('LoginScreen', () => {
   it('renders honest guest-mode copy that no longer claims device-only storage (en)', () => {
     renderLogin({ lng: 'en' })
     expect(
-      screen.getByText('As a guest your details are stored encrypted.'),
+      screen.getByText('Guest data is stored encrypted.'),
     ).toBeTruthy()
     expect(screen.queryByText(/this device only/)).toBeNull()
   })

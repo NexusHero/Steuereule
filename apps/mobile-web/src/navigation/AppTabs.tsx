@@ -11,7 +11,7 @@ import {
 } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Text, View, useWindowDimensions } from 'react-native'
-import { BesideNavigation, OwlGlyph, SideNav, TabBar, TAB_ICON_PATHS, inkOnFunke, sideNavWidth, tabBarClearance, useBreakpoint, useTheme, type TabItem } from '@steuereule/ui'
+import { BesideNavigation, OwlGlyph, SideNav, TabBar, TAB_ICON_PATHS, sideNavWidth, tabBarClearance, useBreakpoint, useTheme, type TabItem } from '@steuereule/ui'
 import { APP_NS } from '../i18n/resources'
 import { TabIcon } from '../icons/TabIcon'
 import { OwlMark } from '../marks/OwlMark'
@@ -128,9 +128,11 @@ function AppNavigation({ state, navigation, insets }: BottomTabBarProps) {
 
   const rail = form !== 'bar'
   const activeTab = TAB_ID_FOR_ROUTE[activeRouteName]
-  // The bar marks the picked tab with a lime pill, the rail with a quiet surface: the icon follows its ground.
-  const iconColor = (id: TabId) => (id === activeTab ? (rail ? t.color.tinte : inkOnFunke(t)) : t.color.tinte2)
-  const owlGround = activeTab === 'eule' ? (rail ? t.color.linieWeich : t.color.funke) : rail ? t.color.grund : t.color.karte
+  const iconColor = (id: TabId) => (id === activeTab ? t.color.tinte : t.color.tinte2)
+  const barGround = t.mode === 'dark' ? t.color.linieWeich : t.color.karte
+  const owlGround = rail
+    ? activeTab === 'eule' ? t.color.linieWeich : t.color.grund
+    : activeTab === 'eule' ? t.color.kiWeich : barGround
 
   const tabs: TabItem[] = [
     { id: 'cockpit', label: tr('tabs.cockpit'), icon: <TabIcon path={TAB_ICON_PATHS.cockpit} color={iconColor('cockpit')} /> },
@@ -182,7 +184,7 @@ function AppNavigation({ state, navigation, insets }: BottomTabBarProps) {
       // Without the written name the owl alone is the brand: then it is an image with that name
       // (a label on a plain group is not allowed, WCAG 4.1.2).
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.s3 }} {...(compact ? { role: 'img' as const, 'aria-label': `${tr('brand.steuer')}${tr('brand.eule')}` } : {})}>
-        <OwlMark size={30} variant="tinte" />
+        <OwlMark variant="tinte" size={30} />
         {compact ? null : <Text style={{ ...t.type.cardTitle, color: t.color.tinte }}>{`${tr('brand.steuer')}${tr('brand.eule')}`}</Text>}
       </View>
     )

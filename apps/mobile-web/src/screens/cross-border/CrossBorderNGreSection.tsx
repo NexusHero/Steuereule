@@ -18,7 +18,7 @@ const N_GRE_TEXT_FIELDS = ['arbeitgeberName', 'arbeitgeberStrasse', 'arbeitgeber
 const N_GRE_AMOUNTS_BEFORE_DAILY_BENEFIT = ['familienzulagenChf'] as const
 const N_GRE_AMOUNTS_AFTER_DAILY_BENEFIT = ['krankentaggeldChf', 'pkArbeitnehmerChf', 'pkArbeitgeberGesamtChf', 'pkArbeitgeberChf'] as const
 
-type NGreAmountField = (typeof N_GRE_AMOUNTS_BEFORE_DAILY_BENEFIT)[number] | (typeof N_GRE_AMOUNTS_AFTER_DAILY_BENEFIT)[number]
+type NGreAmountField = 'agreedDays' | 'roundTrips' | 'nonReturnLimit' | (typeof N_GRE_AMOUNTS_BEFORE_DAILY_BENEFIT)[number] | (typeof N_GRE_AMOUNTS_AFTER_DAILY_BENEFIT)[number]
 
 function NGreAmount({ field, nGre, onSet }: { readonly field: NGreAmountField; readonly nGre: NGreDetailsDto; readonly onSet: (data: PutNGreDto) => void }) {
   const { t: tr } = useTranslation(APP_NS)
@@ -70,6 +70,14 @@ export function NGreSection({
     <>
       <Text style={styles.sectionTitle}>{tr('grenzgaenger.nGre.title')}</Text>
       <Text style={styles.help}>{tr('grenzgaenger.nGre.help')}</Text>
+      <Text style={styles.help}>{tr('grenzgaenger.nGre.felder.returnHelp')}</Text>
+      <NGreAmount field="nonReturnLimit" nGre={nGre} onSet={onSet} />
+      {taxYear >= 2026 ? (
+        <>
+          <NGreAmount field="agreedDays" nGre={nGre} onSet={onSet} />
+          <NGreAmount field="roundTrips" nGre={nGre} onSet={onSet} />
+        </>
+      ) : null}
 
       {employers.length > 0 ? (
         <View style={styles.employerPickerBox} testID="ch-ngre-arbeitgeber-auswahl">

@@ -112,6 +112,18 @@ export class InterviewService {
     }
   }
 
+  /** All areas at the same revision, with one repository read and one household adoption. */
+  async areaStates(userId: string, taxYear: number) {
+    const { answers } = await this.getState(userId, taxYear)
+    const options = interviewOptions()
+    return ADMITTED_ENTRY_IDS.map((entry) => ({
+      entry,
+      answers,
+      nextStep: nextStepFor(ENTRIES[entry], answers as Answers, options),
+      openItems: remainingStepsFor(ENTRIES[entry], answers as Answers, options),
+    }))
+  }
+
   async postAnswer(userId: string, taxYear: number, dto: PostAnswerDto, kind: UserIdKind = 'session', personalOnly = false): Promise<PostAnswerResponseDto> {
     const rows = await this.repository.findAllForUserAndYear(userId, taxYear)
     const answers = answersFrom(rows)

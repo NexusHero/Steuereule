@@ -9,6 +9,7 @@ import {
   useLinkControllerGet,
   useMasterDataControllerRead,
   useWageTaxAllowanceControllerGet,
+  useYearHistoryControllerGet,
   type AnnexConfirmationDto,
   type CockpitSummaryDto,
 } from '@steuereule/api-client'
@@ -52,6 +53,7 @@ export function useCockpit(
     onOpenCapital = () => {},
     onOpenRental = () => {},
     onOpenKinder,
+    onOpenOwl,
     onOpenReceipts,
     onOpenPrintout,
     onOpenOfficialForm,
@@ -89,6 +91,9 @@ export function useCockpit(
   // A failed read cannot rule the duty out: the banner then says it is not known, never „freiwillig“.
   const deadlineFacts: FilingObligationFacts = { wageTaxAllowance: allowanceQuery.isError ? { mandatoryFiling: 'unklar' } : (wageTaxAllowance?.recorded ?? null) }
   // H5: the deadline banner waits for the answers — whether the deadline binds depends on them — and for the Freibetrag.
+  const history = useYearHistoryControllerGet({ query: { enabled: isSignedIn && year < runningTaxYear(), staleTime: 60_000 } })
+  const yearItem = history.data?.data.list.find((item) => item.year === year)
+  const assessed = isSignedIn && (yearItem?.kind === 'bescheid' || yearItem?.kind === 'eckjahr')
   const deadlineAnswers = interviewQuery.isPending || (isSignedIn && allowanceQuery.isPending) ? null : answers
   const path = interview?.nextStep.kind === 'done' ? pathFromAnswers(interview.answers) : null
   const personas = derivePersonas(answers, masterDataValue)
@@ -123,7 +128,11 @@ export function useCockpit(
     },
   }
   const isRefreshing = query.isFetching && !pulling
-  const missingCount = masterDataQuery.data?.data.missing?.length ?? null
+  // The print check can also require profile details outside the master-data form.
+  const formCount = masterDataValue?.missing?.length ?? null
+  const printCount = plausibility.missingForPrintout
+  const needsPrintReview = onOpenSubmission !== undefined && printCount !== null && printCount > (formCount ?? 0)
+  const missingCount = needsPrintReview ? printCount : formCount
   const missingDetails = missingCount ?? 0
   const masterData: MasterDataLink | null =
     // Stays reachable once complete: it is also the way back to the Veranlagungsart and the partner.
@@ -131,9 +140,9 @@ export function useCockpit(
       ? null
       : {
           label: missingDetails > 0 ? tr('cockpit.stammdatenErgaenzen', { anzahl: missingDetails }) : tr('cockpit.stammdatenAnsehen'),
-          onPress: onOpenMasterData,
+          onPress: needsPrintReview && formCount === 0 ? () => onOpenSubmission(year) : onOpenMasterData,
           missingCount,
-          requiredCount: masterDataQuery.data?.data.requiredCount ?? null,
+          requiredCount: needsPrintReview ? null : masterDataValue?.requiredCount ?? null,
         }
   const openTile = (tile: TileDefinition, revisit: boolean) => {
     // The next change of the estimate is attributed to this area (UX review H1, Wirkungszeile).
@@ -141,7 +150,7 @@ export function useCockpit(
     onOpenTile?.(tile, revisit)
   }
   const filedViaElster = summary?.filingPath === 'elster-ausfuellhilfe' && onOpenElsterHelp !== undefined
-  const submissionHandler = filedViaElster ? onOpenElsterHelp : (onOpenSubmission ?? onOpenPrintout)
+  const submissionHandler = !isSignedIn ? undefined : filedViaElster ? onOpenElsterHelp : (onOpenSubmission ?? onOpenPrintout)
   const step = tileFacts !== null ? nextStep(tileFacts) : null
   const stromStep = tileFacts !== null && onOpenStrom !== undefined ? nextOpenStep(answers, tileFacts, selfEmployment.options) : null
   const stromNext: Next | null =
@@ -151,19 +160,19 @@ export function useCockpit(
         ? // The printout stays locked while the master data lacks details: pointing to the Abgabe then is a dead end.
           masterData !== null && missingDetails > 0
           ? { label: masterData.label, onPress: masterData.onPress }
-          : { label: tr('cockpit.naechsterSchritt', { titel: tr('cockpit.abgabe.titel') }), onPress: () => submissionHandler?.(year) }
-        : { label: tr('cockpit.naechsterSchritt', { titel: stromStepTitle(stromStep, tr, partnerName) }), onPress: () => onOpenStrom(stromStep) }
+          : { label: tr('cockpit.abgabe.titel'), onPress: () => submissionHandler?.(year) }
+        : { label: stromStepTitle(stromStep, tr, partnerName), onPress: () => onOpenStrom(stromStep) }
   const next: Next | null = onOpenStrom !== undefined && tileFacts !== null ? stromNext :
     tileFacts !== null && step !== null
       ? step.kind === 'unknown'
         ? null
         : step.kind === 'tile'
         ? {
-            label: tr('cockpit.naechsterSchritt', { titel: tr(step.tile.titleKey) }),
+            label: tr(step.tile.titleKey),
             onPress: () => openTile(step.tile, tileRevisitFlag(step.tile, tileFacts.answers)),
           }
         : {
-            label: tr('cockpit.naechsterSchritt', { titel: tr('cockpit.abgabe.titel') }),
+            label: tr('cockpit.abgabe.titel'),
             onPress: () => submissionHandler?.(year),
           }
       : path !== null && onContinuePath && !sessionPending
@@ -174,6 +183,7 @@ export function useCockpit(
 
   const shared: CockpitEmptyProps = {
     progress,
+    ...(onOpenOwl ? { onOpenOwl } : {}),
     ...(onOpenReceipts ? { onOpenReceipts } : {}),
     year,
     onYearChange: setYear,
@@ -199,6 +209,7 @@ export function useCockpit(
     ...(onOpenKinder ? { onOpenKinder } : {}),
     ...(onOpenOfficialForm ? { onOpenOfficialForm: () => onOpenOfficialForm(year) } : {}),
     deadlineAnswers,
+    assessed,
     deadlineFacts,
     wageTaxAllowance,
     bp,

@@ -115,7 +115,7 @@ const CHEAP_ROUTES: Readonly<Record<string, { readonly why: string; readonly han
     handlers: [
       'listModels', 'setConversationModel', 'getSession', 'runEvents', 'stopRun', 'clearConversation', 'connection', 'opening', 'search', 'saveSituation',
       'listNotes', 'createNote', 'updateNote', 'deleteNote', 'undoNoteChange', 'listConversations', 'createConversation', 'renameConversation', 'markConversationRead',
-      'deleteConversation', 'setFeedback', 'applyBatch', 'applyAction', 'undoAction', 'dismissAction',
+      'deleteConversation', 'setFeedback', 'previewBatch', 'applyBatch', 'applyAction', 'undoAction', 'dismissAction',
     ],
   },
   BusinessController: {

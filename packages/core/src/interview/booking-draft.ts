@@ -5,6 +5,17 @@ import { USEFUL_LIVES, type AssetCategory, type DepreciationMethod } from '../do
 import { findAccount, type BookingTaxKey, type ChartOfAccounts } from '../domains/ledger/accounts'
 import { TAX_KEYS, isBookingDate, validateDraft, yearOf, type BookkeepingMode, type EntryDraft, type EntryDraftLine, type IsoDate } from '../domains/ledger/journal'
 
+// A provenance key separates its field with a dot. Keep the instance dot-free and
+// continue reading the former bN. prefix of receipt drafts and unprefixed A1 drafts.
+export function businessOfInstance(instance: string): { person: 'A' | 'B'; business: number } {
+  const match = /^(?:betrieb-([AB])([1-9]\d?)-|b([1-9]\d?)\.)/.exec(instance)
+  return { person: match?.[1] === 'B' ? 'B' : 'A', business: Number(match?.[2] ?? match?.[3] ?? 1) }
+}
+
+export function instanceForBusiness(business: number, reference: string, person: 'A' | 'B' = 'A'): string {
+  return person === 'A' && business === 1 ? reference : `betrieb-${person}${business}-${reference}`
+}
+
 /** The tax years a book can be kept for (ADR-0101 §4). */
 export const BOOKING_YEARS = [2022, 2023, 2024, 2025, 2026] as const
 

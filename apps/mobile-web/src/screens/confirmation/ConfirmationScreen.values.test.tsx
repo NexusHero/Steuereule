@@ -30,7 +30,7 @@ describe('ConfirmationScreen loading', () => {
     expect(await screen.findByText('Die Werte zum Prüfen konnten nicht geladen werden.')).toBeTruthy()
     healthy = true
     fireEvent.click(screen.getByText('Noch mal versuchen'))
-    expect(await screen.findByText('Alles bestätigt. Es gibt nichts mehr zu prüfen.')).toBeTruthy()
+    expect(await screen.findByText('Alles bestätigt.')).toBeTruthy()
   })
 
   it('goes back from the app bar', async () => {
@@ -180,6 +180,20 @@ describe('ConfirmationScreen Person B (ADR-0054)', () => {
 describe('ConfirmationScreen booking drafts of the assistant (#549)', () => {
   const booking = JSON.stringify({ date: '2025-05-02', documentNumber: 'Q-17', text: 'Büromaterial', lines: [{ account: '4930', side: 'debit', amount: 11900, taxKey: 'vst19' }, { account: '1200', side: 'credit', amount: 11900 }] })
 
+  it('shows the managed partner and the named business of the stored draft', async () => {
+    const instance = 'betrieb-B2-entwurf-1'
+    serve({ annexes: [{ annex: 'anlageEuer', unconfirmed: 0, values: [
+      value({ key: `buchung:${instance}.entry`, screen: 'buchung', instance, field: 'entry', value: null, confirmed: true, proposal: { value: booking, provenance: { kind: 'assistent', name: 'Claude' } } }),
+    ] }] } as ConfirmationResponseDto)
+    server.use(
+      http.get('*/v1/steuerjahre/2025/kopplung', () => HttpResponse.json({ personB: { firstName: 'Mira' } })),
+      http.get('*/v1/steuerjahre/2025/selbststaendig/betriebe', ({ request }) =>
+        HttpResponse.json(new URL(request.url).searchParams.get('person') === 'B' ? [{ business: 2, name: 'Onlineshop' }] : [])),
+    )
+    renderScreen()
+    expect(await screen.findByText('Mira · Onlineshop (Betrieb 2)')).toBeTruthy()
+  })
+
   it('shows the draft as a booking, says nothing is booked yet, and posts it only on Übernehmen', async () => {
     let decided: unknown = null
     serve({
@@ -192,6 +206,7 @@ describe('ConfirmationScreen booking drafts of the assistant (#549)', () => {
       ],
     } as ConfirmationResponseDto)
     server.use(
+      http.get('*/v1/steuerjahre/2025/selbststaendig/betriebe', () => HttpResponse.json([{ business: 1, name: null }])),
       http.put('*/v1/steuerjahre/2025/bestaetigung/vorschlaege/:key', async ({ request }) => {
         decided = await request.json()
         return HttpResponse.json({ annexes: [] })
@@ -199,6 +214,7 @@ describe('ConfirmationScreen booking drafts of the assistant (#549)', () => {
     )
     renderScreen()
     expect(await screen.findByText('Buchung')).toBeTruthy()
+    expect(screen.getByText('Person A · Betrieb 1')).toBeTruthy()
     expect(screen.getByText('Assistent: Claude schlägt diese Buchung vor: 02.05.2025 · Büromaterial · Beleg Q-17 · 119,00 €. Gebucht wird erst, wenn du sie übernimmst.')).toBeTruthy()
     // No raw JSON and no "Selbst eingetragen" for the empty place the draft waits in.
     expect(screen.queryByText(/"documentNumber"/)).toBeNull()

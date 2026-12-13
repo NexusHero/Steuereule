@@ -30,16 +30,16 @@ describe('small business rule (§ 19 UStG)', () => {
 describe('trade tax overview (GewStG, § 35 EStG)', () => {
   it('rounds, takes the allowance off, and credits 4,0 × the base amount', () => {
     // 80.050 € → 80.000 € − 24.500 € = 55.500 € × 3,5 % = 1.942 € base amount; × 400 % = 7.768 €.
-    expect(estimateTradeTax({ profitEur: 80_050, multiplierPercent: 400, personalCompany: true, year: 2025 })).toEqual({ tradeIncomeEur: 80_000, baseAmountEur: 1_942, tradeTaxEur: 7_768, incomeTaxCreditEur: 7_768, netBurdenEur: 0 })
+    expect(estimateTradeTax({ profitEur: 80_050, multiplierPercent: 400, personalCompany: true, year: 2025 })).toEqual({ tradeIncomeEur: 80_000, baseAmountEur: 1_942, tradeTaxEur: 7_768, maximumCreditEur: 7_768, incomeTaxCreditEur: null, netBurdenEur: null })
     // At 490 % the credit stays at 4,0 × 1.942 € = 7.768 € of 9.515,80 € (Messbetrag × Hebesatz to the cent, § 16 Abs. 1
     // GewStG, as tradeTaxReturn computes it; the overview used to drop the 0,80 €).
-    expect(estimateTradeTax({ profitEur: 80_050, multiplierPercent: 490, personalCompany: true, year: 2025 })).toMatchObject({ tradeTaxEur: 9_515.8, incomeTaxCreditEur: 7_768, netBurdenEur: 1_747.8 })
+    expect(estimateTradeTax({ profitEur: 80_050, multiplierPercent: 490, attributableIncomeTaxEur: 8000, personalCompany: true, year: 2025 })).toMatchObject({ tradeTaxEur: 9_515.8, incomeTaxCreditEur: 7_768, netBurdenEur: 1_747.8 })
   })
 
   it('is the Gewerbesteuer of the return, rounded to full 100 € in exact cents (§ 11 Abs. 1 Satz 3 GewStG)', () => {
     // 223,01 € − 123,01 € Kürzungen = 100 € → 3,5 % = 3,50 € → 3 € (R 14.1 Satz 3 GewStR) × 400 % = 12 €. As euro floats
     // the difference was 99,99999999999999 € and the overview found no Gewerbeertrag at all.
-    expect(estimateTradeTax({ profitEur: 223.01, deductionsEur: 123.01, multiplierPercent: 400, personalCompany: false, year: 2025 })).toEqual({ tradeIncomeEur: 100, baseAmountEur: 3, tradeTaxEur: 12, incomeTaxCreditEur: 0, netBurdenEur: 12 })
+    expect(estimateTradeTax({ profitEur: 223.01, deductionsEur: 123.01, multiplierPercent: 400, personalCompany: false, year: 2025 })).toEqual({ tradeIncomeEur: 100, baseAmountEur: 3, tradeTaxEur: 12, maximumCreditEur: 0, incomeTaxCreditEur: 0, netBurdenEur: 12 })
     const input = { profitEur: 61_234.56, additionsEur: 3_210.3, deductionsEur: 840.86, multiplierPercent: 435, year: 2025 }
     const full = tradeTaxReturn({ year: 2025, profitEur: input.profitEur, otherAdditionsEur: input.additionsEur, otherDeductionsEur: input.deductionsEur, multiplierPercent: 435 })
     expect(estimateTradeTax({ ...input, personalCompany: true })).toMatchObject({ tradeIncomeEur: full.roundedTradeIncomeEur, baseAmountEur: full.baseAmountEur, tradeTaxEur: full.tradeTaxEur })

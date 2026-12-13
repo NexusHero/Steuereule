@@ -1,3 +1,6 @@
+import { StrokeIcon } from '../icons/StrokeIcon'
+import { canEnrolPasskey, PasskeyEnrolment } from '../auth/PasskeyEnrolment'
+import { readPendingVerification } from '../auth/pendingVerification'
 import { SecurityNotices } from './shared/SecurityNotices'
 import { useState } from 'react'
 import { Platform, ScrollView, View, Text, Pressable, ActivityIndicator } from 'react-native'
@@ -55,7 +58,7 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
   const authClient = useAuthClient()
   const styles = makeLoginStyles(t)
 
-  const [mail, setMail] = useState('')
+  const [mail, setMail] = useState(() => emailVerified ? readPendingVerification() ?? '' : '')
   const [pass, setPass] = useState('')
   const [errorMessage, setError] = useState('')
   const [stage, setStage] = useState<Stage>(startWithForgot ? { kind: 'forgot' } : { kind: 'form' })
@@ -75,6 +78,9 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
   const ok = mail.includes('@') && pass.length >= MIN_PASSWORD_LENGTH
 
   const canUsePasskey = Platform.OS === 'web' && typeof PublicKeyCredential !== 'undefined' && !isAssistantSignIn()
+  const [more, setMore] = useState(emailVerified || socialSignInFailed || startWithForgot)
+  const expanded = !canUsePasskey || more
+  const [recovering, setRecovering] = useState(false)
   const [passkeyFailed, setPasskeyFailed] = useState(false)
 
   async function loginWithPasskey() {
@@ -139,6 +145,11 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
       <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} keyboardShouldPersistTaps="handled" testID="screen-container">
         <PageHeader tr={tr} t={t} showDivider={false} />
         <View style={bp === 's' ? undefined : styles.formColumn}>
+          {canUsePasskey && canEnrolPasskey() ? (
+            <Pressable style={{ minHeight: 44, justifyContent: 'center' }} accessibilityRole="link" onPress={() => { setStage({ kind: 'form' }); setRecovering(true) }}>
+              <Text style={styles.link}>{tr('enrol.passkeyInstead')}</Text>
+            </Pressable>
+          ) : null}
           <ForgotPasswordForm onBack={() => setStage({ kind: 'form' })} />
         </View>
       </ScrollView>
@@ -147,16 +158,20 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
 
   const passwordError = formTransportError ? '' : errorMessage
 
+  if (recovering) {
+    return (
+      <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} keyboardShouldPersistTaps="handled">
+        <View style={bp === 's' ? undefined : styles.formColumn}>
+          <Text style={styles.outageHeading} role="heading" aria-level={1}>{tr('enrol.recover')}</Text>
+          <PasskeyEnrolment email={mail} setEmail={setMail} recovery onBack={() => setRecovering(false)} onDone={onDone} />
+        </View>
+      </ScrollView>
+    )
+  }
+
   const formColumn = (
     <View style={bp === 's' ? undefined : styles.formColumn}>
       <SecurityNotices />
-      <SocialSignInSection
-        disabled={stage.kind === 'submitting'}
-        onSignedIn={onDone}
-        onError={setError}
-        showUnknownFallback={anySurfaceUnreachable}
-      />
-
       {emailVerified && !verificationFailed ? (
         <View style={styles.successBanner} accessibilityRole="alert" testID="email-bestaetigt">
           <Text style={styles.outageHeading}>{tr('login.verified.heading')}</Text>
@@ -201,18 +216,29 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
       ) : null}
 
       {canUsePasskey ? (
-        <Button variant="ghost" onPress={() => void loginWithPasskey()} disabled={stage.kind === 'submitting'}>
+        <Button onPress={() => void loginWithPasskey()} disabled={stage.kind === 'submitting'}>
           {tr('login.passkey')}
         </Button>
       ) : null}
-      {passkeyFailed ? <Text style={styles.outageBody} accessibilityRole="alert">{tr('login.passkeyFailed')}</Text> : null}
+      {onRegister && canUsePasskey ? (
+        <Button variant="ghost" style={{ marginTop: t.space.s3 }} onPress={onRegister} testID="login-register-link">
+          {tr('login.register')}
+        </Button>
+      ) : onRegister ? (
+        <View style={styles.linksRow}>
+          <Pressable accessibilityRole="link" onPress={onRegister} testID="login-register-link">
+            <Text style={styles.link}>{tr('login.register')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       <Feld label={tr('login.emailLabel')}>
         <Input type="email" value={mail} onChange={setMail} placeholder={tr('login.emailPlaceholder')} autoComplete="email" />
       </Feld>
       <Feld label={tr('login.passwordLabel')} error={passwordError}>
         <Input type="password" value={pass} onChange={setPass} placeholder="••••••••" autoComplete="current-password" onSubmit={() => void login()} />
       </Feld>
-      <Button onPress={() => void login()} disabled={stage.kind === 'submitting'}>
+      <Button {...(canUsePasskey ? { variant: 'ghost' as const } : {})} onPress={() => void login()} disabled={stage.kind === 'submitting'}>
         {stage.kind === 'submitting' ? (
           <View style={styles.submittingRow}>
             <ActivityIndicator size="small" color={inkOnFunke(t)} />
@@ -229,17 +255,36 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
         </Pressable>
       </View>
 
-      {onRegister ? (
+      {canUsePasskey ? (
         <View style={styles.linksRow}>
-          <Pressable accessibilityRole="link" onPress={onRegister} testID="login-register-link">
-            <Text style={styles.link}>{tr('login.register')}</Text>
+          <Pressable style={{ minHeight: 44, alignItems: 'center', flexDirection: 'row', gap: t.space.s2 }} accessibilityRole="button" aria-expanded={more} onPress={() => setMore(!more)} testID="login-more">
+            <Text style={styles.link}>{tr(more ? 'enrol.less' : 'enrol.other')}</Text>
+            <StrokeIcon name={more ? 'chevronUp' : 'chevronDown'} size={16} color={t.color.tinte} />
           </Pressable>
         </View>
+      ) : null}
+      {(expanded || passkeyFailed) && canUsePasskey && canEnrolPasskey() ? (
+        <View style={[styles.linksRow, { marginBottom: t.space.s3 }]}>
+          <Pressable accessibilityRole="link" onPress={() => setRecovering(true)}>
+            <Text style={styles.link}>{tr('enrol.recover')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {passkeyFailed ? <Text style={styles.outageBody} accessibilityRole="alert">{tr('login.passkeyFailed')}</Text> : null}
+      {expanded ? (
+        <SocialSignInSection
+          disabled={stage.kind === 'submitting'}
+          onSignedIn={onDone}
+          onError={setError}
+          showUnknownFallback={anySurfaceUnreachable}
+        />
       ) : null}
 
       {onGuest ? (
         <View style={{ alignItems: 'center', marginTop: t.space.s5 }}>
-          <Chip onPress={onGuest} testID="login-guest-link">{tr('login.guest')}</Chip>
+          <View style={{ alignSelf: 'center' }}>
+            <Chip onPress={onGuest} testID="login-guest-link">{tr('login.guest')}</Chip>
+          </View>
           <Text style={styles.guestNote}>{tr('login.guestNote')}</Text>
         </View>
       ) : null}

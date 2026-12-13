@@ -1,7 +1,8 @@
 import {
   crossBorderStatus,
   openSalaryCertificateFields,
-  CROSS_BORDER_NON_RETURN_DAYS,
+  swissTreatyStatus,
+  type SwissReturnFacts,
   type ChWohnsitz,
   type SalaryCertificateFieldId,
   type SalaryCertificateValues,
@@ -22,6 +23,7 @@ export interface PlausibilityFinding {
 }
 
 export interface CrossBorderPlausibilityInput {
+  readonly returnFacts?: SwissReturnFacts
   readonly residence: ChWohnsitz
   readonly nonReturnDays: number
   readonly exchangeRate: ExchangeRate
@@ -31,8 +33,10 @@ export interface CrossBorderPlausibilityInput {
 }
 
 export function checkCrossBorder(input: CrossBorderPlausibilityInput): PlausibilityFinding {
-  const status = crossBorderStatus(input.residence, input.nonReturnDays)
+  const status = input.returnFacts ? swissTreatyStatus(input.residence, input.nonReturnDays, input.returnFacts) : crossBorderStatus(input.residence, input.nonReturnDays)
   const points: PlausibilityPoint[] = []
+
+  if (status === null) return { submittable: false, points: [{ grad: 'offen', code: 'grenzgaenger-status' }] }
 
   if (input.exchangeRate.mode === 'tatsaechlich' && input.exchangeRate.receiptId === undefined) {
     points.push({ grad: 'widerspruch', code: 'wechselkurs-tatsaechlich-ohne-beleg' })
@@ -56,7 +60,7 @@ export function checkCrossBorder(input: CrossBorderPlausibilityInput): Plausibil
     points.push({ grad: 'widerspruch', code: 'zulagen-ohne-kinder' })
   }
 
-  if (input.residence === 'Deutschland' && input.nonReturnDays > CROSS_BORDER_NON_RETURN_DAYS) {
+  if (input.residence === 'Deutschland' && status === 'kein-grenzgaenger') {
     points.push({ grad: 'hinweis', code: 'grenzgaenger-status-verloren' })
   }
 

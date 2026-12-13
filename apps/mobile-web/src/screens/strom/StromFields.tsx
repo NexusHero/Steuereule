@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { View, Text, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, Option, useTheme, type UiTheme } from '@steuereule/ui'
@@ -39,6 +39,15 @@ export function StromFields({ steps, draft, onChange, copy, idPrefix, prior, mis
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
+  useEffect(() => {
+    const first = missing?.values().next().value
+    if (!first || typeof document === 'undefined') return
+    const label = document.getElementById('strom-label-' + first)
+    if (!label) return
+    label.tabIndex = -1
+    label.focus({ preventScroll: true })
+    label.scrollIntoView?.({ block: 'center' })
+  }, [missing])
   return (
     <View>
       {steps.map((id) => {
@@ -54,7 +63,7 @@ export function StromFields({ steps, draft, onChange, copy, idPrefix, prior, mis
             </View>
           )
         }
-        const isMissing = missing?.has(id) === true
+        const isMissing = missing?.has(id) === true && !String(draft[id] ?? '').trim()
         return (
           <View key={id} style={styles.field} testID={`strom-feld-${id}`}>
             <Text style={styles.label} nativeID={`strom-label-${id}`}>
@@ -63,14 +72,19 @@ export function StromFields({ steps, draft, onChange, copy, idPrefix, prior, mis
             {copy.help !== undefined && copy.help(id) !== '' ? <Text style={styles.help}>{copy.help(id)}</Text> : null}
             <GlossaryHint stepId={id} />
             {decl.form.kind === 'enum' ? (
-              decl.form.values.map((value) => (
-                <Option key={value} selected={draft[id] === value} onPress={() => onChange(id, value)} icon={interviewOptionIcon(id, value, draft[id] === value)} testID={`${idPrefix}-option-${id}-${value}`}>
-                  {copy.option(id, value)}
-                </Option>
-              ))
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.s3 }}>
+                {decl.form.values.map((value) => (
+                  <View key={value} style={{ flexGrow: 1, flexBasis: 240, minWidth: 0 }}>
+                    <Option quiet style={{ flexGrow: 1 }} selected={draft[id] === value} onPress={() => onChange(id, value)} icon={interviewOptionIcon(id, value, false)} testID={`${idPrefix}-option-${id}-${value}`}>
+                      {copy.option(id, value)}
+                    </Option>
+                  </View>
+                ))}
+              </View>
             ) : (
               <AmountField id={id} value={draft[id]} onChange={(v) => onChange(id, v)} label={copy.question(id)} idPrefix={idPrefix} prior={prior} />
             )}
+            {/* The Strom's topic pages answer Person A's interview; B's answers come from the catalogue's chip. */}
             {id === 'riester-einnahmen-vorjahr' && taxYear !== undefined && draft[id] === undefined ? (
               <RiesterIncomeSuggestion wageYear={taxYear - 1} person="A" onTake={(value) => onChange(id, String(value))} />
             ) : null}

@@ -1,3 +1,4 @@
+import { revealLogin, revealLoginOptions } from '../harness/disclosures.mjs'
 // Return-visit / re-authentication acceptance gate (#295's occasion) — the stakeholder's own
 // words: "Könnten wir auch einen schweren Test machen, wo man sich nicht einloggt, Browser neu
 // lädt und solche Szenen?" This is that test, real stack, real Chromium, no mocks.
@@ -258,6 +259,7 @@ async function assertLoginScreenHonest(page, apiOrigin, { expectHealthy, label }
     )
   }
 
+  await revealLoginOptions(page)
   const googleAvailable = await googleShouldBeAvailable(page, apiOrigin)
   const googleButtonVisible = await page.getByText(COPY.loginGoogle, { exact: true }).isVisible().catch(() => false)
   const googleUnknownVisible = await page.getByText(COPY.googleUnknown, { exact: true }).isVisible().catch(() => false)
@@ -293,6 +295,7 @@ async function assertLoginScreenHonest(page, apiOrigin, { expectHealthy, label }
  *  used to set is gone — `LoginScreen.tsx`'s `login()` now sets `formTransportError` instead, and
  *  the password field's own `fehler` is suppressed to `''` for as long as the banner is up). */
 async function assertLoginSubmitHonest(page, email, password, { expectHealthy, label }) {
+  await revealLogin(page)
   await page.getByPlaceholder(COPY.loginEmailPlaceholder).fill(email)
   await page.getByPlaceholder(COPY.loginPasswordPlaceholder).fill(password)
   await page.getByRole('button', { name: COPY.loginSubmit }).click()
@@ -389,6 +392,7 @@ async function testSignedInReload(browser, apiOrigin, webOrigin, sql) {
 
     await skipSplash(page, webOrigin)
     await waitForRateLimit(AUTH_BUCKET, 'sign-in/email')
+    // Existing accounts enter their address without expanding more options.
     await page.getByPlaceholder(COPY.loginEmailPlaceholder).fill(email)
     await page.getByPlaceholder(COPY.loginPasswordPlaceholder).fill(TEST_PASSWORD)
     await page.getByRole('button', { name: COPY.loginSubmit }).click()

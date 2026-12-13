@@ -1,3 +1,4 @@
+import { revealRegistration } from '../harness/disclosures.mjs'
 // Responsive breakpoint layout gate (ADR-0014).
 //
 // Proves that the useBreakpoint hook + screen-level structural switch produce the
@@ -96,7 +97,7 @@ const COPY = {
   registrierungEmailPlaceholder: 'du@beispiel.de',
   registrierungPasswordPlaceholder: 'Mindestens 12 Zeichen',
   registrierungSubmit: 'Konto anlegen',
-  registrierungSuccessCta: 'Weiter zu deinen Fragen',
+  registrierungSuccessCta: 'Bestätigt? Jetzt anmelden',
   // ADR-0045 (value-first funnel): a guest lands in the Minimal-Gate, then the Konto-Wand.
   job: 'Angestellt',
   nein: 'Nein',
@@ -416,6 +417,7 @@ async function measureRegistrierungSuccess(browser, width, label) {
     await page.getByText(COPY.register).click()
     const email = `kaan-177-e2e-${label}-${Date.now()}@example.com`
     await page.getByPlaceholder(COPY.registrierungEmailPlaceholder).fill(email)
+    await revealRegistration(page)
     await page.getByPlaceholder(COPY.registrierungPasswordPlaceholder).fill('a-fine-strong-password-1')
     await waitForRateLimit(AUTH_BUCKET, 'sign-up/email')
     await page.getByRole('button', { name: COPY.registrierungSubmit }).click()

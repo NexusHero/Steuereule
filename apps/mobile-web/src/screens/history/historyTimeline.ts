@@ -143,6 +143,7 @@ export function declaredAmount(item: YearListItemDto, entry: YearHistoryEntryDto
 export function filingTypeChange(data: YearHistoryResponseDto, year: number): YearListItemDto['filingType'] | null {
   const item = data.list.find((l) => l.year === year)
   const before = data.list.find((l) => l.year === year - 1)
+  if (data.years.some((entry) => (entry.year === year || entry.year === before?.year) && entry.missing.includes('veranlagungsart'))) return null
   return item && before && item.filingType !== before.filingType ? item.filingType : null
 }
 

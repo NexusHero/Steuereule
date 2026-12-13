@@ -55,14 +55,14 @@ interface ReceiptCardProps {
   readonly onConfirmDelete: (takeBackValues: boolean) => void
 }
 
-function ReceiptHeader({ receipt, holderYear }: { receipt: ReceiptResponseDto; holderYear: number }) {
+function ReceiptHeader({ receipt }: { receipt: ReceiptResponseDto }) {
   const { t: tr } = useTranslation(APP_NS)
   const s = makeStyles(useTheme())
   const kindKey = receipt.kind === null ? undefined : KIND_LABEL_KEYS[receipt.kind]
   const kindLabel = kindKey !== undefined ? tr(kindKey) : receipt.kind === null ? tr('belege.art.generic') : receipt.kind
   const folderCategory = receiptFolderOfKind(receipt.kind)
   // The folder shows the year the Beleg belongs to: the one it is assigned to, else the one its drafts went to.
-  const folderYear = (receipt.assignment.kind === 'zugeordnet' ? receipt.assignment.taxYear : null) ?? receipt.processing.draftsTaxYear ?? holderYear
+  const folderYear = (receipt.assignment.kind === 'zugeordnet' ? receipt.assignment.taxYear : null) ?? receipt.processing.draftsTaxYear
   return (
     <>
       <View style={s.cardHead}>
@@ -74,7 +74,7 @@ function ReceiptHeader({ receipt, holderYear }: { receipt: ReceiptResponseDto; h
       {/* One wrapped line of facts instead of a block each: folder, stored original, the two dates. */}
       <View style={s.metaRow}>
         <Text style={s.metaText} testID={`receipt-folder-${receipt.id}`}>
-          {`${folderYear} / ${tr(FOLDER_LABEL_KEYS[folderCategory])}`}
+          {folderYear != null ? `${folderYear} / ` : ''}{tr(FOLDER_LABEL_KEYS[folderCategory])}
         </Text>
         {receipt.belegdatum !== null && (
           <Text style={s.metaText}>
@@ -140,7 +140,7 @@ export function ReceiptCard({
 
   return (
     <Card style={s.receiptCard}>
-      <ReceiptHeader receipt={receipt} holderYear={holderYear} />
+      <ReceiptHeader receipt={receipt} />
       {/* What became of the Beleg (ADR-0097): from the server's state, never from a guess in the app. */}
       {reading ? (
         <Text style={s.processingText} accessibilityLiveRegion="polite" testID={`receipt-${receipt.id}-liest`}>

@@ -2,11 +2,14 @@ export interface VerificationEmail {
   to: string
   subject: string
   url: string
+  enrolmentCode?: string
+  recovery?: boolean
   token: string
 }
 
 /** Tells the owner of an address that someone tried to register with it. Carries no token: it is no way in. */
 export interface ExistingAccountNotice {
+  kind?: 'passkeys-replaced'
   to: string
   subject: string
   /** The web app's sign-in screen, where "forgot password" lives. */

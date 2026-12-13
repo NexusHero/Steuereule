@@ -38,7 +38,7 @@ import {
   type RentalSurplus,
   claimMonths,
   estimateMarriedCouple,
-  monthlyChildBenefitClaim,
+  childBenefitForComparison,
   laterAmountSteps,
   widenForLaterAmounts,
   householdServicesFromAnswers,
@@ -240,7 +240,7 @@ export class TaxEstimateService {
             ...(wage ? { wage } : {}),
             // The lines as entered: deductibleProvision cuts the 4 % for Krankengeld once, on the KV only (ADR-0101 §22).
             provision: selfPaidProvisionFromAnswers(answers),
-            donations: numbers.donations + childcare,
+            donations: numbers.donations, childcareDeductionEur: childcare,
             householdReductionEur,
             healthExpensesEur,
             singleParent,
@@ -256,7 +256,7 @@ export class TaxEstimateService {
     if (answers.ausland === CH_FOREIGN) {
       const values = salaryCertificateValuesFromRecord(chRecord)
       const exchangeRate = exchangeRateFromRecord(chRecord)
-      const status = crossBorderStatusFromAnswers(answers)
+      const status = crossBorderStatusFromAnswers(answers, year, chRecord)
       // Not a Grenzgänger (> 60 days without return, or living in Switzerland): the Swiss wage is exempt in
       // Germany with Progressionsvorbehalt (Art. 15, 24 DBA-CH); the estimate does not tax it (ADR-0088).
       if (status === 'kein-grenzgaenger') return { kind: 'nicht-moeglich', reason: 'kein-grenzgaenger' }
@@ -286,7 +286,7 @@ export class TaxEstimateService {
           healthInsuranceEur: Math.round(chfToEur(krankenkasseChf, exchangeRate.rate)) + (countsInterviewHealthInsurance(answers, krankenkasseChf > 0) ? numbers.healthCareContributions : 0),
           // Training, relocation and half the NBUV (ADR-0090) are Werbungskosten for a cross-border commuter.
           commuterAllowance: allowance + numbers.relocationCosts + numbers.trainingCosts + nGreAmounts.nbuvWorkExpenses.eur,
-          donations: numbers.donations + childcare,
+          donations: numbers.donations, childcareDeductionEur: childcare,
           householdReductionEur,
           healthExpensesEur,
           singleParent,
@@ -315,7 +315,7 @@ export class TaxEstimateService {
           sozialversicherung: deductibleSocialSecurity(state.sozialversicherung, lstbRecord),
           commuterAllowance: allowance,
           otherIncomeRelatedExpenses: numbers.relocationCosts + numbers.trainingCosts,
-          donations: numbers.donations + childcare,
+          donations: numbers.donations, childcareDeductionEur: childcare,
           selfPaidKvPv: numbers.healthCareContributions,
           householdReductionEur,
           healthExpensesEur,
@@ -366,7 +366,7 @@ export class TaxEstimateService {
   ): Promise<TaxEstimateStatus> {
     const { pension: record } = await this.cases.read(userId, year, ['pension'])
     const data = record ? pensionDataFromRecord(record) : null
-    const item = data ? pensionAsCoreLineItem(data) : null
+    const item = data ? pensionAsCoreLineItem(data, year) : null
     if (data === null || item === null || data.jahresbetrag.kind !== 'erfasst') return { kind: 'offen', missing: ['rente'] }
     const numbers = employeeFromAnswers(answers)
     const { children } = await this.cases.read(userId, year, ['children'])
@@ -382,7 +382,7 @@ export class TaxEstimateService {
         ...otherIncome,
         grossPensionEur: data.jahresbetrag.value,
         taxablePensionEur: item.amount,
-        donations: numbers.donations + childcare,
+        donations: numbers.donations, childcareDeductionEur: childcare,
         selfPaidKvPv: numbers.healthCareContributions,
         privatelyInsured: answers['kv-pv'] === 'Ja' && answers['kv-pv-art'] === 'Privat',
         ...(ownBusiness === null ? {} : pensionerBusinessInputs(ownBusiness, answers)),
@@ -440,15 +440,14 @@ export class TaxEstimateService {
     if (openRental.length > 0) return { kind: 'offen', missing: openRental }
     const { capital: capitalRecord } = await this.cases.read(link.personAUserId, year, ['capital'])
     const capital = flatRateCapital(capitalRecord, getTaxYearParameters(year).year)
+    const rankedChildren = [...kinder].sort((x, y) => x.geburtsdatum.localeCompare(y.geburtsdatum))
     const estimate = estimateMarriedCouple({
       year,
       ...businessInputs,
       // § 32 Abs. 6 Satz 5 EStG: a twelfth of the allowances for every month the child counts.
       childAllowanceEur: kinder.reduce((sum, k) => sum + Math.round((childTaxAllowance(year) * claimMonths(k.geburtsdatum, year)) / 12), 0),
       // § 31 Satz 4 EStG: allowance against Kindergeld for each child on its own, the oldest first.
-      childAllowances: [...kinder]
-        .sort((x, y) => x.geburtsdatum.localeCompare(y.geburtsdatum))
-        .map((k) => ({ allowanceEur: Math.round((childTaxAllowance(year) * claimMonths(k.geburtsdatum, year)) / 12), childBenefitEur: monthlyChildBenefitClaim(year) * claimMonths(k.geburtsdatum, year) })),
+      childAllowances: rankedChildren.map((k, index) => ({ allowanceEur: Math.round((childTaxAllowance(year) * claimMonths(k.geburtsdatum, year)) / 12), childBenefitEur: childBenefitForComparison(k.geburtsdatum, year, index + 1) })),
       // Anlage Kind Zeilen 27–29: what the parents pay for the children's basic insurance.
       childrenProvision: { healthBasicEur: kinder.reduce((sum, k) => sum + storedWholeEuros(k.healthBasicEur, 'kind.healthBasicEur'), 0), careEur: kinder.reduce((sum, k) => sum + storedWholeEuros(k.careEur, 'kind.careEur'), 0), otherEur: 0 },
       capitalIncomeEur: capital.incomeEur,
@@ -458,10 +457,11 @@ export class TaxEstimateService {
       a: a.spouse,
       b: b?.kind === 'ok' ? b.spouse : null,
       children: kinder.length,
-      childBenefit: kinder.reduce((sum, k) => sum + monthlyChildBenefitClaim(year) * claimMonths(k.geburtsdatum, year), 0),
+      childBenefit: rankedChildren.reduce((sum, k, index) => sum + childBenefitForComparison(k.geburtsdatum, year, index + 1), 0),
       rentalSurplus: surpluses.reduce((sum, s) => sum + (s.kind === 'known' ? s.surplusEur : 0), 0),
       // Childcare is the household's, recorded with the children of the user (A).
-      donations: a.donations + (b?.kind === 'ok' ? b.donations : 0) + childcareDeduction(kinder, year),
+      donations: a.donations + (b?.kind === 'ok' ? b.donations : 0),
+      childcareDeductionEur: childcareDeduction(kinder, year),
       churchTax: jointChurchTax(first, second),
       householdReductionEur,
       healthExpensesEur,
@@ -523,8 +523,9 @@ export class TaxEstimateService {
     const allowance = workExpensesAllowance(year, path)
     // Person B recorded by the user answers only the Grenzgänger questions, never the minimal gate.
     const answersCrossBorder = answers.ausland === CH_FOREIGN || answers['ch-wohnsitz'] !== undefined
-    if (chRecord && answersCrossBorder && crossBorderStatusFromAnswers(answers) === 'kein-grenzgaenger') return { kind: 'exempt' }
+    if (chRecord && answersCrossBorder && crossBorderStatusFromAnswers(answers, year, chRecord) === 'kein-grenzgaenger') return { kind: 'exempt' }
     if (chRecord && (answersCrossBorder || lstbRecord === null)) {
+      if (crossBorderStatusFromAnswers(answers, year, chRecord) === null) return { kind: 'offen', missing: ['grenzgaenger-status'] }
       const values = salaryCertificateValuesFromRecord(chRecord)
       const exchangeRate = exchangeRateFromRecord(chRecord)
       const nGre = chRecord.nGre
@@ -588,7 +589,7 @@ export class TaxEstimateService {
       // A spouse living on a pension (Anlage R): its taxable share counts in the couple's estimate (ADR-0088).
       const { pension: pensionRecord } = await this.cases.read(userId, year, ['pension'])
       if (pensionRecord?.rentenart) {
-        const item = pensionAsCoreLineItem(pensionDataFromRecord(pensionRecord))
+        const item = pensionAsCoreLineItem(pensionDataFromRecord(pensionRecord), year)
         if (item === null) return { kind: 'offen', missing: ['rente'] }
         return { kind: 'ok', donations: numbers.donations, laterCount, answers, spouse: { kind: 'pension', taxablePensionEur: item.amount } }
       }

@@ -74,6 +74,8 @@ export const TOOL_POLICIES: Readonly<Record<string, ToolPolicy>> = {
   aufgabe_fuer_nutzer: write('Aufgabe für den Nutzer'),
   aufgaben_auflisten: read('Eigene Aufgaben auflisten'),
   aufgabe_zuruecknehmen: remove('Eigene Aufgabe zurücknehmen'),
+  betriebe_auflisten: read('Betriebe für Buchungsentwürfe'),
+  beleg_auslesen: read('Belegtext auswerten'),
   buchung_entwerfen: write('Buchung entwerfen'),
   buchungsentwuerfe_auflisten: read('Eigene Buchungsentwürfe'),
   veranlagung_vergleichen: read('Veranlagungsarten aus den erfassten Zahlen vergleichen'),

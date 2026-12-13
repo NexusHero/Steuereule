@@ -12,7 +12,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 concurrency:
   group: law-watch
@@ -20,6 +19,9 @@ concurrency:
 
 jobs:
   law-watch:
+    permissions:
+      contents: read
+      issues: write
     name: Cited norms against gesetze-im-internet.de
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -83,4 +85,34 @@ jobs:
           number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
           if [ -n "$number" ]; then
             gh issue close "$number" --comment "gesetze-im-internet.de antwortet wieder; der Abgleich lief am $(date -u +%F)."
+          fi
+
+  advisor-publications:
+    name: Review primary publication indexes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      - name: Sample primary publication indexes
+        run: node scripts/checks/advisor-publications.mjs > "$RUNNER_TEMP/publications.md"
+      - name: Keep one open review issue for matches and gaps
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          report="$RUNNER_TEMP/publications.md"
+          if ! grep -Eq '^(- Check |\*\*Manual review required)' "$report"; then exit 0; fi
+          title="Rechtsquellen der Eule prüfen – Veröffentlichungen und Lücken"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+          if [ -z "$number" ]; then
+            gh issue create --title "$title" --body-file "$report"
+          elif [ "$(gh issue view "$number" --json body --jq .body)" != "$(cat "$report")" ]; then
+            gh issue edit "$number" --body-file "$report"
           fi
