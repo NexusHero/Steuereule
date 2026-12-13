@@ -68,6 +68,14 @@ describe('buildChart', () => {
     expect(model.max).toBeGreaterThanOrEqual(1196)
   })
 
+  it('keeps the assessed total when the breakdown is incomplete', () => {
+    const year = HISTORY_YEARS[2]!
+    const work = { ...year.werbungskosten.beide!, total: fig(1800), parts: { fahrtweg: 300, homeoffice: 0, arbeitsmittel: 0, sonstiges: 0 } }
+    const model = buildChart([{ ...year, werbungskosten: { ...year.werbungskosten, beide: work } }], 'werbungskosten', 'beide')
+    const bar = model.columns[0]!
+    expect(bar.kind === 'stack' && bar.segments).toContainEqual({ kind: 'summeLautBescheid', value: 1500 })
+  })
+
   it('stacks the Werbungskosten by part with the Pauschbetrag line, and an Eckjahr as one sum „laut Bescheid“', () => {
     const model = buildChart(HISTORY_YEARS, 'werbungskosten', 'A')
     const eck = model.columns[0]!

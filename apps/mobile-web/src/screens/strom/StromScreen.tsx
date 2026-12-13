@@ -338,6 +338,8 @@ function Summary({
             return (
               <View key={slugOf(s)} style={styles.row} testID={`strom-uebernommen-${slugOf(s)}`}>
                 <Text style={styles.rowText}>{titleOf(s)}</Text>
+                {effect === null ? <Text style={styles.rowText}>{tr('strom.fertig.keinEinzeleffekt')}</Text> : null}
+                {effect === 0 ? <Text style={styles.rowText}>{formatEuro(0)}</Text> : null}
                 {effect !== null && effect !== 0 ? <Text style={styles.effect}>{`${effect > 0 ? '+' : '−'}${formatEuro(Math.abs(effect))}`}</Text> : null}
               </View>
             )

@@ -86,6 +86,20 @@
         {
           "document": "docs/security/threat-model.html",
           "what": "§4.2 Resetting to the original state: what a user can remove or withdraw, and what stays (legal holds, backups, third parties)"
+        },
+        {
+          "check": "correctness: unit tests (no DB)",
+          "what": "Static server response policy on tested routes (HSTS, CSP, MIME, referrer and framing)",
+          "tests": [
+            "e2e/cross-origin/static-server.test.mjs"
+          ],
+          "asvs": [
+            "3.4.1",
+            "3.4.3",
+            "3.4.4",
+            "3.4.5",
+            "3.4.6"
+          ]
         }
       ],
       "open": [
@@ -169,6 +183,16 @@
         {
           "check": "security: secret scan (gitleaks)",
           "what": "No credentials in the repository history"
+        },
+        {
+          "check": "correctness: unit tests (no DB)",
+          "what": "Default cache policy on API responses",
+          "tests": [
+            "apps/api/test/no-store-default.test.ts"
+          ],
+          "asvs": [
+            "14.3.2"
+          ]
         }
       ],
       "open": []
@@ -227,6 +251,16 @@
         {
           "document": "docs/legal/record-of-processing.html",
           "what": "Draft record of processing activities (Art. 30 GDPR): purposes, data categories and erasure periods per activity"
+        },
+        {
+          "check": "security: ASVS policy evidence",
+          "what": "Documented retention periods and units match the product policy",
+          "tests": [
+            "scripts/ci/asvs-evidence.test.mjs"
+          ],
+          "asvs": [
+            "14.1.2"
+          ]
         }
       ],
       "open": [
@@ -388,18 +422,36 @@
             "apps/api/test/account-deletion-coverage.test.ts",
             "apps/api/test/account-deletion-crypto-shredding.test.ts"
           ]
+        },
+        {
+          "check": "correctness: unit tests (no DB)",
+          "what": "Retention settings and guest cleanup",
+          "tests": [
+            "apps/api/test/product-limits.lock.test.ts",
+            "apps/api/test/guest-retention.test.ts"
+          ],
+          "asvs": [
+            "14.2.7"
+          ]
         }
       ],
       "open": []
     },
     {
       "id": "II.1",
+      "openFromScans": "inventories",
       "part": "Annex I, Part II",
       "text": "Identify and document vulnerabilities and components, including an SBOM in a common machine-readable format.",
       "evidence": [
         {
           "check": "supply-chain: build, SBOM, container scan & bundle gate",
-          "what": "CycloneDX SBOMs of the repository and both images on every build"
+          "what": "CycloneDX SBOMs of the repository and both images on every build",
+          "asvs": [
+            "15.1.2"
+          ],
+          "tests": [
+            "scripts/ci/asvs-evidence.mjs"
+          ]
         },
         {
           "document": ".github/workflows/release.yml",
@@ -422,6 +474,16 @@
         {
           "document": ".github/dependabot.yml",
           "what": "Security updates are opened as they appear"
+        },
+        {
+          "check": "security: ASVS policy evidence",
+          "what": "Risk-tiered remediation deadlines in the published policy",
+          "tests": [
+            "scripts/ci/asvs-evidence.test.mjs"
+          ],
+          "asvs": [
+            "15.1.1"
+          ]
         }
       ],
       "open": [],
@@ -500,6 +562,13 @@
         {
           "document": "SECURITY.md",
           "what": "GitHub private reporting and public email in /.well-known/security.txt"
+        },
+        {
+          "check": "correctness: unit tests (no DB)",
+          "what": "Published security.txt matches the reporting policy",
+          "tests": [
+            "e2e/cross-origin/static-server.test.mjs"
+          ]
         }
       ],
       "open": [
@@ -541,6 +610,13 @@
         {
           "document": "apps/mobile-web/src/screens/shared/SecurityNotices.tsx",
           "what": "Approved public release messages on login and account security screens"
+        },
+        {
+          "check": "correctness: unit tests (no DB)",
+          "what": "Bilingual in-app release notices render in the selected language",
+          "tests": [
+            "apps/mobile-web/src/screens/shared/SecurityNotices.test.tsx"
+          ]
         }
       ],
       "open": [

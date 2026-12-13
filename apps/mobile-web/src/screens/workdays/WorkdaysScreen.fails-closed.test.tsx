@@ -37,6 +37,7 @@ describe('Arbeitstage fails closed (WEB-3)', () => {
     )
     const onDone = vi.fn()
     renderWorkdays({ onDone })
+    fireEvent.click(await screen.findByTestId('werbungskosten-weitere'))
     const tools = await screen.findByTestId('werbungskosten-arbeitsmittel')
     fireEvent.change(tools, { target: { value: '12x' } })
     fireEvent.blur(tools)

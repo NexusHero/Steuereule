@@ -51,6 +51,29 @@ describe('StammdatenScreen (ADR-0050)', () => {
     expect(await screen.findByText('In diesem Formular fehlen noch 9 Angaben für den Ausdruck.')).toBeTruthy()
   })
 
+  it('limits the missing view to the remaining bank field and restores the other sections', async () => {
+    server.use(http.get('*/v1/stammdaten', () => HttpResponse.json({ ...LEER, missing: ['iban'], beruf: 'Lehrer', familienstand: 'ledig' })))
+    renderScreen()
+    fireEvent.click(await screen.findByTestId('stammdaten-filter'))
+    expect(screen.getByTestId('stammdaten-iban')).toBeTruthy()
+    for (const field of ['strasse', 'geburtsdatum', 'plz', 'finanzamt', 'familienstand-ledig', 'religion-VD', 'beruf']) {
+      expect(screen.queryByTestId(`stammdaten-${field}`)).toBeNull()
+    }
+    fireEvent.click(screen.getByTestId('stammdaten-filter'))
+    expect(screen.getByDisplayValue('Lehrer')).toBeTruthy()
+  })
+
+  it('preserves optional entries when focusing on missing fields', async () => {
+    server.use(http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)))
+    renderScreen()
+    fireEvent.change(await screen.findByTestId('stammdaten-beruf'), { target: { value: 'Lehrer' } })
+    fireEvent.click(screen.getByTestId('stammdaten-filter'))
+    expect(screen.queryByTestId('stammdaten-beruf')).toBeNull()
+    expect(screen.getByTestId('stammdaten-strasse')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('stammdaten-filter'))
+    expect(screen.getByDisplayValue('Lehrer')).toBeTruthy()
+  })
+
   it('marks each missing field and counts them per section, until something is typed', async () => {
     server.use(http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)))
     renderScreen()

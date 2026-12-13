@@ -192,6 +192,8 @@ async function commuteMask(page, webOrigin, c, book, person) {
   await type(page, 'arbeitstage-km', book.take('commute', 'oneWayKm', person))
   await page.locator(tid(`arbeitstage-transport-${book.take('commute', 'transport', person)}`)).click()
   if (book.take('commute', 'shortestRouteConfirmed', person) === 'true') await page.locator(tid('arbeitstage-kuerzeste')).click()
+  const extras = page.locator(tid('werbungskosten-weitere'))
+  if (await extras.isVisible()) await extras.click()
   const fields = { travelDays: 'arbeitstage-fahrtage', homeOfficeDays: 'arbeitstage-homeoffice', workEquipmentEur: 'werbungskosten-arbeitsmittel', accountFeesEur: 'werbungskosten-kontofuehrung' }
   for (const [field, id] of Object.entries(fields)) {
     const value = book.take('commute', field, person)
@@ -308,6 +310,12 @@ async function selectionAndTopics(page, webOrigin, c, book) {
   for (const id of chosen) {
     const topic = TOPICS[id]
     await waitForStromStep(page, topic.slug)
+    if (id === 'haushalt-gate') {
+      await page.locator(tid('strom-handwerker')).click()
+      for (const field of topic.zero) {
+        if (await page.locator(tid(`katalog-input-${field}`)).count()) fail('Unrelated costs must be hidden in trades-only mode')
+      }
+    }
     for (const field of topic.fields ?? []) await type(page, `katalog-input-${field}`, book.take('interview', field))
     for (const field of topic.zero) if (await present(page, `katalog-input-${field}`, 1_000)) await type(page, `katalog-input-${field}`, '0')
     for (const field of topic.options ?? []) await page.locator(tid(`katalog-option-${field}-${book.take('interview', field)}`)).click()

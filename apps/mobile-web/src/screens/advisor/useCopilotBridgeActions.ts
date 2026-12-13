@@ -66,6 +66,7 @@ export function useCopilotBridgeActions({ taxYear, isAuthenticated, onModeChange
         const single = applied.length === 1 ? applied[0] : undefined
         const lastDeltaEur = single && single.effect !== 'not-computable' ? single.deltaEur : null
         setCockpitBanner({
+          taxYear,
           appliedCount: applied.length,
           screens,
           lastDeltaEur,
@@ -159,7 +160,7 @@ export function useCopilotBridgeActions({ taxYear, isAuthenticated, onModeChange
     undoSingleAction,
     provenanceByScreen,
     bestTileProvenance,
-    cockpitBanner,
+    cockpitBanner: cockpitBanner?.taxYear === taxYear ? cockpitBanner : null,
     setCockpitBanner,
   }
 }

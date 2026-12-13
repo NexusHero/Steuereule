@@ -58,6 +58,7 @@ export function TotpEnrollment({ onEnabled }: TotpEnrollmentProps) {
     return (
       <Card style={styles.card}>
         <Text style={styles.sectionTitle}>{tr('sicherheit.enable.passwordTitle')}</Text>
+        <Text style={styles.sectionBody}>{tr('sicherheit.enable.setupHinweis')}</Text>
         <Feld label={tr('sicherheit.password')} error={stage.error}>
           <Input type="password" value={password} onChange={setPassword} placeholder="••••••••" autoComplete="current-password" testID="zweifaktor-passwort" onSubmit={() => void submitPassword()} />
         </Feld>

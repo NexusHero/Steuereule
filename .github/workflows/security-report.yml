@@ -1,4 +1,4 @@
-# Security report (Cyber Resilience Act, Annex I): once the pipelines of a commit have finished, hold their
+# Security report (Cyber Resilience Act, Annex I): as each pipeline finishes, hold their
 # checks and scan results against scripts/ci/cra-catalogue.json and say, per requirement, what passing checks back,
 # what is only documented and what is open. The report goes to the job summary and to the artifact
 # `security-report` (Markdown and JSON, kept 90 days); on a pull request also to one comment, updated in place.
@@ -23,19 +23,16 @@ concurrency:
 
 jobs:
   report:
-    # The `overview:` prefix keeps this job out of its own wait below and out of the CI overview's counts.
+    # The `overview:` prefix keeps this job out of the CI overview's counts.
     name: 'overview: security report (CRA Annex I)'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    if: ${{ github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'push' }}
     permissions:
       contents: read
       checks: read
       actions: read
       # Dependabot alerts, for how long an advisory stays open (Annex I Part II (2)).
       security-events: read
-    outputs:
-      ready: ${{ steps.ready.outputs.ready }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       SHA: ${{ github.event.workflow_run.head_sha }}
@@ -43,49 +40,49 @@ jobs:
       EVENT: ${{ github.event.workflow_run.event }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Wait for every check of the commit
-        id: ready
+      - name: Capture the check snapshot
+        id: checks
         run: |
           set -euo pipefail
-          # Read with retries: one error page from the API must not fail the report (scripts/ci/gh-api-retry.sh).
           scripts/ci/gh-api-retry.sh "repos/$REPO/commits/$SHA/check-runs" --paginate \
-            --jq '.check_runs[] | {name, status, conclusion, completed_at}' | jq -s . > "$RUNNER_TEMP/runs.json"
-          PENDING=$(jq '[.[] | select((.name|startswith("overview:"))|not) | select(.status!="completed")] | length' "$RUNNER_TEMP/runs.json")
-          if [ "$PENDING" != "0" ]; then
-            echo "$PENDING checks still running; the last pipeline to finish writes the report."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          fi
+            --jq '.check_runs[] | {id, name, status, conclusion, completed_at}' | jq -s . > "$RUNNER_TEMP/checks.tmp"
+          mv "$RUNNER_TEMP/checks.tmp" "$RUNNER_TEMP/runs.json"
       - name: Download the scan results of the commit's runs
-        if: steps.ready.outputs.ready == 'true'
+        id: artifacts
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/scans"
-          gh api "repos/$REPO/actions/runs?head_sha=$SHA&per_page=100" --jq '.workflow_runs[].id' | while read -r RUN_ID; do
-            gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[] | select(.expired|not) | .name' |
+          scripts/ci/gh-api-retry.sh "repos/$REPO/actions/runs?head_sha=$SHA&event=$EVENT&per_page=100" --paginate --jq '.workflow_runs[] | select(.name == "Build & E2E" or .name == "Security") | .id' | while read -r RUN_ID; do
+            scripts/ci/gh-api-retry.sh "repos/$REPO/actions/runs/$RUN_ID/artifacts" --paginate --jq '.artifacts[] | select(.expired|not) | .name' |
               # Artifact names come from the pull request's runs: only the expected ones, and only characters
               # that cannot leave the scans folder (no slash), go into a path.
-              grep -E '^(cyclonedx-sbom|security-scan-results-[A-Za-z0-9_-]+)$' | while read -r NAME; do
+              while read -r NAME; do
+                [[ "$NAME" =~ ^(cyclonedx-sbom|security-scan-results-[A-Za-z0-9_-]+)$ ]] || continue
                 gh run download "$RUN_ID" --repo "$REPO" --name "$NAME" --dir "$RUNNER_TEMP/scans/$NAME" ||
                   echo "Could not download $NAME of run $RUN_ID; the report shows it as not delivered."
-              done || true
+              done
           done
           gh api --paginate "repos/$REPO/dependabot/alerts?per_page=100&state=open,fixed,dismissed,auto_dismissed" |
             jq -s 'add' > "$RUNNER_TEMP/scans/dependabot-alerts.json" ||
             { echo "Dependabot alerts not readable; the report shows them as not delivered."; rm -f "$RUNNER_TEMP/scans/dependabot-alerts.json"; }
           find "$RUNNER_TEMP/scans" -type f -name '*.json' | sort
-      - name: Write the report
-        if: steps.ready.outputs.ready == 'true'
+      - name: Write the report even if evidence collection failed
+        if: ${{ !cancelled() }}
+        env:
+          COLLECTION: ${{ steps.checks.outcome == 'success' && steps.artifacts.outcome == 'success' && 'completed' || 'incomplete' }}
         run: |
+          set -euo pipefail
+          if [[ ! -f "$RUNNER_TEMP/runs.json" ]]; then echo '[]' > "$RUNNER_TEMP/runs.json"; fi
           node scripts/ci/security-report.mjs --runs "$RUNNER_TEMP/runs.json" --scans "$RUNNER_TEMP/scans" \
-            --sha "$SHA" --repo "$REPO" --out "$RUNNER_TEMP/report"
+            --collection "$COLLECTION" --sha "$SHA" --repo "$REPO" --out "$RUNNER_TEMP/report"
           cat "$RUNNER_TEMP/report/security-report.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the report
-        if: steps.ready.outputs.ready == 'true'
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: security-report
+          if-no-files-found: error
           path: |
             ${{ runner.temp }}/report/security-report.md
             ${{ runner.temp }}/report/security-report.json
@@ -94,7 +91,7 @@ jobs:
   comment:
     name: 'overview: security report comment'
     needs: report
-    if: ${{ needs.report.outputs.ready == 'true' && github.event.workflow_run.event == 'pull_request' }}
+    if: ${{ github.event.workflow_run.event == 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -119,6 +116,9 @@ jobs:
           HEAD_SHA=$(gh api "repos/$REPO/pulls/$PR" --jq '.head.sha')
           [ "$HEAD_SHA" = "$SHA" ] || { echo "$SHA is no longer the head of #$PR; not posting."; exit 0; }
           BODY=$(cat "$RUNNER_TEMP/report/security-report.md")
+          if (( ${#BODY} > 60000 )); then
+            BODY=$(printf '<!-- security-report -->\nSecurity report for %s · [Full Markdown and JSON](%s/%s/actions/runs/%s)' "$SHA" "$GITHUB_SERVER_URL" "$REPO" "$GITHUB_RUN_ID")
+          fi
           CID=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
             --jq '.[] | select(.body|startswith("<!-- security-report -->")) | .id' | head -1)
           if [ -n "$CID" ]; then

@@ -112,6 +112,9 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
           trivyignores: .trivyignore
+      - name: Verify the three CycloneDX inventories (ASVS 15.1.2, CRA II.1)
+        if: ${{ !cancelled() }}
+        run: node scripts/ci/asvs-evidence.mjs
       - name: Upload CycloneDX SBOM artifacts (CRA /BSI TR-03183 compliance)
         # Also after a red container scan: the SBOM documents the components either way.
         if: ${{ !cancelled() }}

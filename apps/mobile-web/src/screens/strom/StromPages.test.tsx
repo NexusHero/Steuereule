@@ -63,6 +63,7 @@ describe('the basis page', () => {
     fireEvent.click(screen.getByTestId('interview-option-job-Angestellt'))
     fireEvent.click(screen.getByTestId('strom-weiter'))
     expect(await screen.findByTestId('strom-fehlt-ausland')).toBeTruthy()
+    expect(document.activeElement?.id).toBe('strom-label-ausland')
     expect(posts).toEqual([])
   })
 })
@@ -111,6 +112,7 @@ describe('the selection page', () => {
     const posts = recordPosts()
     const onSaved = vi.fn()
     wrap(<AuswahlPage taxYear={YEAR} stored={{ ...BASIS, spenden: 'Ja', 'spenden-betrag': '300' }} onSaved={onSaved} />)
+    expect(screen.getByTestId('strom-bisher-spenden').textContent).toContain('300')
     fireEvent.click(screen.getByTestId('strom-thema-spenden'))
     fireEvent.click(screen.getByTestId('strom-weiter'))
     expect(await screen.findByTestId('strom-abwaehlen')).toBeTruthy()
@@ -156,6 +158,28 @@ describe('a topic page', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
     expect(posts.map((p) => p.questionId)).toEqual(['kv-pv-art', 'kv-pv-betrag', 'pv-betrag', 'kv-wahl-betrag'])
     expect(effectOf(YEAR, 'krankenversicherung')).toBe(840)
+  })
+
+  it.each(['haushalt-dienstleistung-betrag', 'haushalt-minijob-betrag'])('protects an entered %s from the trades shortcut', (id) => {
+    wrap(<TopicPage taxYear={YEAR} stored={{ ...BASIS, 'haushalt-gate': 'Ja', [id]: '300' }} prior={{}} topic="haushalt-gate" slug="haushalt" onSaved={vi.fn()} />)
+    expect(screen.queryByTestId('strom-handwerker')).toBeNull()
+    expect((screen.getByTestId(`katalog-input-${id}`) as HTMLInputElement).value).toBe('300')
+  })
+
+  it('only records zero for the other household costs after explicit confirmation', async () => {
+    const posts = recordPosts()
+    const onSaved = vi.fn()
+    wrap(<TopicPage taxYear={YEAR} stored={{ ...BASIS, 'haushalt-gate': 'Ja', 'haushalt-handwerker-betrag': '350' }} prior={{}} topic="haushalt-gate" slug="haushalt" onSaved={onSaved} />)
+    fireEvent.click(screen.getByTestId('strom-handwerker'))
+    expect(screen.queryByTestId('katalog-input-haushalt-minijob-betrag')).toBeNull()
+    fireEvent.change(screen.getByTestId('katalog-input-haushalt-handwerker-rechnungsbetrag'), { target: { value: '800' } })
+    fireEvent.click(screen.getByTestId('strom-weiter'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(posts).toEqual([
+      { questionId: 'haushalt-dienstleistung-betrag', value: '0' },
+      { questionId: 'haushalt-handwerker-rechnungsbetrag', value: '800' },
+      { questionId: 'haushalt-minijob-betrag', value: '0' },
+    ])
   })
 
   it('"Später" marks the amounts that may wait and moves on', async () => {

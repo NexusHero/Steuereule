@@ -117,8 +117,8 @@ export function OwlModeDrafts({ owl, styles }: OwlModeDraftsProps) {
               )
             })}
           </View>
-          {needsReview ? (
-            <Text style={styles.help}>{tr('eule.workspace.checkSingle')}</Text>
+          {pendingDrafts.length > 1 ? (
+            <Text style={styles.help}>{tr(needsReview ? 'eule.workspace.checkSingle' : 'eule.workspace.checkBatch')}</Text>
           ) : null}
           {bridge && pendingDrafts.length > 1 && alternativeGroups.length === 0 && !needsReview ? (
             <JointPreview key={JSON.stringify([bridge.taxYear, ...pendingDrafts.map((d) => d.actionId)])} year={bridge.taxYear} ids={pendingDrafts.map((d) => d.actionId)} />

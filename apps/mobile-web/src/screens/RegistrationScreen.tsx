@@ -79,8 +79,13 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
           {tr('registrierung.success.secondFactor')}
         </Text>
 
-        <Button onPress={onDone} style={styles.cta} testID="registrierung-success-weiter">
-          {tr('registrierung.success.cta')}
+        {onLogin && !verifiedForThisAccount ? (
+          <Button onPress={onLogin} style={styles.cta} testID="registrierung-success-login">
+            {tr('funnel.kontoWand.verify.login')}
+          </Button>
+        ) : null}
+        <Button variant={onLogin && !verifiedForThisAccount ? 'ghost' : 'leise'} onPress={onDone} style={styles.cta} testID="registrierung-success-weiter">
+          {tr(onLogin && !verifiedForThisAccount ? 'registrierung.success.gast' : 'registrierung.success.cta')}
         </Button>
       </ScrollView>
     )

@@ -198,6 +198,26 @@ describe('BelegeScreen', () => {
     expect(uploadCalls).toBe(0)
   })
 
+  it('finishes reading the first receipt before starting the second upload', async () => {
+    const order: string[] = []
+    mockExtractDocumentText.mockResolvedValue({ kind: 'pdf', mimeType: 'application/pdf', text: 'Spendenbescheinigung 50,00 EUR', usedOcrFallback: false, pagesProcessed: 1 })
+    server.use(
+      receiptInboxHandler(() => []),
+      http.post('*/v1/belege/upload', () => {
+        order.push('upload')
+        return HttpResponse.json({ ...ASSIGNED, id: 'file-' + order.length }, { status: 201 })
+      }),
+      http.post('*/v1/belege/parse', () => {
+        order.push('parse')
+        return HttpResponse.json(parseResponse({ draftsTaxYear: 2025 }))
+      }),
+    )
+    renderReceipts()
+    const files = ['first.pdf', 'second.pdf'].map((name) => new File(['%PDF-1.4'], name, { type: 'application/pdf' }))
+    fireEvent.change(await screen.findByTestId('belege-file-input'), { target: { files } })
+    await waitFor(() => expect(order).toEqual(['upload', 'parse', 'upload', 'parse']))
+  })
+
   it('uploads a receipt and reads it right away with its drafts staged, like the chat (ADR-0097 §4)', async () => {
     let list: ReceiptResponseDto[] = []
     const parseBodies: unknown[] = []
@@ -218,6 +238,7 @@ describe('BelegeScreen', () => {
     renderReceipts()
     await screen.findByText('Noch keine Belege.')
 
+    expect(screen.getByTestId('belege-file-input').hasAttribute('multiple')).toBe(true)
     const pdfFile = new File(['%PDF-1.4\ntest'], 'lohnausweis-2026.pdf', { type: 'application/pdf' })
     fireEvent.change(screen.getByTestId('belege-file-input'), { target: { files: [pdfFile] } })
 
@@ -818,7 +839,7 @@ describe('BelegeScreen', () => {
     it('lists the values it filled, with their amount and year', async () => {
       mockReceipts([read('b-spende', 'spende.pdf', { state: 'uebernommen', reason: null, pending: 0, applied: 1, dismissed: 0, draftsTaxYear: 2025, open: false }, { filledFields: [SPENDE_FIELD] })])
       renderReceipts()
-      expect((await screen.findByTestId('receipt-b-spende-gefuellt')).textContent).toBe('hat gefüllt: Spenden 3.135\u00a0€ · Steuerjahr 2025')
+      expect((await screen.findByTestId('receipt-b-spende-gefuellt')).textContent).toBe('Beim Import übernommen · Spenden 3.135\u00a0€ · Steuerjahr 2025')
     })
 
     it('asks on delete whether its values go too, „ja“ first, and says what was taken back', async () => {

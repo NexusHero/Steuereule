@@ -286,7 +286,7 @@ async function main() {
       const guest = await ctxGuest.newPage()
       await skipSplash(guest, webOrigin)
       await guest.getByText('Als Gast ansehen').click()
-      await guest.getByText('Angestellt').waitFor({ state: 'visible', timeout: 10_000 })
+      await guest.getByText('Angestellt', { exact: true }).waitFor({ state: 'visible', timeout: 10_000 })
       // The Strom's basis page (ADR-0089): every question at once, picked by test id, then Weiter.
       const pick = (id, value) => guest.locator(`[data-testid="interview-option-${id}-${value}"]`).click({ force: true })
       await pick('job', 'Angestellt')

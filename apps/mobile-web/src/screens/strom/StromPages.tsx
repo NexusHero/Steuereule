@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Button, Option, useTheme, type UiTheme } from '@steuereule/ui'
 import {
   ENTRIES,
+  formatDraftValue,
   LATER_ALLOWED_STEPS,
   QUESTIONS,
   STROM_TOPICS,
@@ -206,11 +207,16 @@ export function AuswahlPage({ taxYear, stored, onSaved }: { readonly taxYear: nu
             {inGroup.map(({ id }) => {
               const kinds = topicKinds(id)
               const chosen = selection[id] !== undefined
+              const field = id === 'spenden' ? 'spenden-betrag' : id === 'fortbildung' ? 'fortbildung-kosten' : null
+              const amount = field && stored[field]
               return (
                 <View key={id}>
                   <Option selected={chosen} onPress={() => toggle(id)} testID={`strom-thema-${id}`}>
                     {tr(`strom.thema.${id}`)}
                   </Option>
+                  {chosen && field && amount && amount !== 'spaeter' ? (
+                    <Text style={styles.kindQuestion} testID={'strom-bisher-' + id}>{tr('strom.bisher', { wert: formatDraftValue('interview', field, amount) })}</Text>
+                  ) : null}
                   {chosen && kinds !== null ? (
                     <View style={styles.kinds} testID={`strom-arten-${id}`}>
                       <Text style={styles.kindQuestion}>{tr(`strom.art.${id}`)}</Text>
@@ -280,7 +286,11 @@ export function TopicPage({ taxYear, stored, prior, topic, slug, onSaved }: Topi
   const [result, setResult] = useState<SaveResult | null>(null)
   const { save, saving } = useStromSave(taxYear)
   const entry = topic === 'alleinerziehend' ? ENTRIES.alleinerziehend : topicEntry(topic)
-  const steps = topic === 'alleinerziehend' ? pageSteps(entry, draft) : topicPageSteps(topic, draft)
+  const [onlyTrades, setOnlyTrades] = useState(false)
+  const unrelated = ['haushalt-dienstleistung-betrag', 'haushalt-minijob-betrag'] as const
+  const canLimit = topic === 'haushalt-gate' && unrelated.every((id) => !draft[id] || draft[id] === 'spaeter' || draft[id] === '0')
+  const trades = canLimit && onlyTrades
+  const steps = topic === 'alleinerziehend' ? pageSteps(entry, draft) : topicPageSteps(topic, draft).filter((id) => !trades || !unrelated.some((other) => id === other))
 
   async function estimateNow(): Promise<number | null> {
     try {
@@ -296,7 +306,9 @@ export function TopicPage({ taxYear, stored, prior, topic, slug, onSaved }: Topi
   }
 
   async function send(values: Answers) {
-    const plan = answersToPost(entry, withoutEmpty(values), stored)
+    const confirmed = withoutEmpty(values)
+    if (trades) for (const id of unrelated) confirmed[id] = '0'
+    const plan = answersToPost(entry, confirmed, stored)
     if (!plan.complete) {
       setMissing(missingOf(steps, values))
       return
@@ -316,6 +328,7 @@ export function TopicPage({ taxYear, stored, prior, topic, slug, onSaved }: Topi
     for (const id of steps) {
       if (filled[id] === undefined && LATER_ALLOWED.has(id)) filled[id] = 'spaeter'
     }
+    if (trades) for (const id of unrelated) filled[id] = '0'
     const plan = answersToPost(entry, filled, stored)
     if (plan.complete) void send(filled)
     else onSaved()
@@ -328,6 +341,11 @@ export function TopicPage({ taxYear, stored, prior, topic, slug, onSaved }: Topi
         {heading}
       </Text>
       <SaveNotice result={result} />
+      {canLimit ? (
+        <Button variant={trades ? 'leise' : 'ghost'} testID="strom-handwerker" onPress={() => setOnlyTrades(!trades)} disabled={saving}>
+          {tr(trades ? 'strom.alleKosten' : 'strom.nurHandwerker')}
+        </Button>
+      ) : null}
       <StromFields
         steps={steps}
         draft={draft}

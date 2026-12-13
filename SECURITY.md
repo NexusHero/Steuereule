@@ -20,6 +20,7 @@ We read every report and answer in the advisory thread. There is no bug bounty.
 | Fix deployed, severity high | within 30 days of the assessment |
 | Fix deployed, severity medium or low | within 90 days of the assessment |
 
+These deadlines include third-party dependencies. Review routine library updates weekly with Dependabot.
 If a fix takes longer, the reporter hears why in the advisory thread, with a new date.
 
 ## Publishing a fixed vulnerability
@@ -44,12 +45,35 @@ are reachable through this application.
 ## What is already checked
 
 Every pull request runs secret scanning (gitleaks), static analysis (Semgrep with rules for NestJS and data
-protection, SonarQube Cloud), a dependency audit, container and infrastructure scans (Trivy), and a dynamic scan
+protection, CodeQL, SonarQube Cloud), a dependency audit, container and infrastructure scans (Trivy), and a dynamic scan
 of the production containers (OWASP ZAP). `docs/ci-pipeline.html` lists the checks and what each one proves.
 
-After the pipelines of a commit have finished, `security-report.yml` holds their results against Annex I of the
-Cyber Resilience Act and says which requirements passing checks back, which are only documented and which are
-open (`scripts/ci/cra-catalogue.json`). The report is evidence, not a conformity assessment.
+### Reading the evidence report
+
+After each monitored workflow finishes, including a failed run, open **Actions → Security report** for that
+commit. The latest snapshot updates the PR comment. The summary and the 90-day `security-report` artifact
+contain Markdown and machine-readable JSON. Archive a copy with the release record before GitHub retention ends.
+The report reads the catalogue and documents on the default branch. The snapshot records that revision
+separately from the commit whose checks ran. Changes to this reporting workflow take effect after merge.
+
+The catalogue maps all 22 CRA Annex I entries and a subset of
+[OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0/5.0/en). Each ASVS row describes only the
+evidence in scope. Use the job link and the test paths under the linked CRA entry to review it. A job result
+covers its whole suite. A failing suite needs investigation before attributing the failure to a requirement.
+The report makes no ASVS level, legal applicability or conformity determination.
+
+- The policy job checks the retention table against the product and checks the order of remediation deadlines.
+  Review the adequacy of the periods and actual deletion records separately.
+- The build and report reader check that all three expected CycloneDX inventories contain named, typed
+  components. This does not establish completeness of the dependency graph or origin of each package.
+- Pending checks, absent artifacts and interrupted evidence collection are visible. A snapshot can be
+  provisional. Review the most recent run for the commit after all pipelines finish. A failed collection
+  still fails the job and leaves its partial report in Actions.
+
+To reproduce locally with exported check metadata and optional downloaded evidence, run
+`node scripts/ci/security-report.mjs --runs runs.json --scans scans --sha COMMIT --repo OWNER/REPO --out report`.
+Use a JSON array of check runs with id, name, status, conclusion and completed_at. Omit the scans argument
+when no artifacts are available. Never commit raw scan results or private operational records.
 
 ## Operations and release evidence
 
@@ -126,12 +150,34 @@ records for the whole area and human sign-off on their substance.
 | contact | Verify both deployed security.txt responses and confirm a synthetic email is received and assigned. Check private GitHub reporting and mailbox coverage. |
 | passkey | With a test account, enroll in account security, sign out, sign in on a supported browser and confirm cancellation leaves the password option usable. Check a browser without WebAuthn. |
 | notice | For a security release add an approved entry with unique id and de/en text in apps/mobile-web/src/screens/shared/security-notices.json. State affected versions, fixed version and user action. Verify login and account security in both languages on the released build. Remove only after review. Arrange separate communication for users who cannot open the updated app. |
-| retention | Reconcile deletion jobs and storage settings with [RETENTION](packages/core/src/common/product-limits.ts). Check guest inactivity (30 days), ended login records (30 days), audit rows (3 years), payment and filing holds (8 and 4 years from year end), database backups (7), keystore backups (2), and receipt soft deletion (7 days). Sample synthetic records on both sides of each applicable cutoff. Review holds before release and reapply deletions after restores. |
+| retention | Reconcile deletion jobs and storage settings with [RETENTION](packages/core/src/common/product-limits.ts). Use the retention schedule below. Sample synthetic records on both sides of each applicable cutoff. Review holds before release and reapply deletions after restores. |
 | keys | Name a custodian and deputy for each key class. Track version, purpose, creation, planned rotation and retirement without key material. Rehearse rotation, restore and rollback on synthetic records. Retire only after dependency and retention review. Confirm deletion remains effective. |
 | vendors | Review hosting, model, email and monitoring providers every six months and on changes. Record data categories, regions, subprocessors, terms, retention, incident contact, deletion confirmation and exit plan. |
 | sdlc | Before design approval update the threat model and data inventory. Require peer review and relevant automated tests. Sample a release quarterly from change request through reviewed commit, CI, signed artifact, rollback plan and post-release review. |
 | training | At onboarding and annually run an exercise on synthetic data handling, private reporting, alert escalation and recovery. Record attendance privately and repeat missed or unsuccessful exercises. |
 | ai | Inventory model inputs, destinations, consent and retention for each feature. Treat model output as untrusted. Keep tool permissions scoped to the granted account and purpose. Require explicit human approval for consequential actions. Review revocation, provider changes and data minimization with synthetic cases against the [assistant assessment](docs/legal/agent-access-dpia-stberg.html). |
+
+### Retention schedule
+
+The ASVS policy check compares these periods and units with the product constants. The application's
+retention tests separately check enforcement. The receipt bucket has a seven-day soft-delete window.
+
+| Product setting | Amount | Unit | Starting point or scope |
+| --- | --- | --- | --- |
+| `guestDataDays` | 30 | days | Last guest write |
+| `guestCookieDays` | 180 | days | Guest cookie lifetime |
+| `sessionIdleDays` | 7 | days | Last session use |
+| `sessionAbsoluteDays` | 30 | days | Sign-in |
+| `databaseBackups` | 7 | backups | Application database |
+| `databasePitrDays` | 7 | days | Database recovery logs |
+| `keystoreBackups` | 2 | backups | Receipt key store |
+| `keystorePitrDays` | 1 | days | Key store recovery logs |
+| `legalHoldPaymentYears` | 8 | years | End of payment year |
+| `legalHoldFilingVersionYears` | 4 | years | End of submission year |
+| `auditLogYears` | 3 | years | Access event |
+| `endedLoginRecordDays` | 30 | days | End of login record |
+| `unverifiedAccountDays` | 30 | days | Registration, minimum |
+| `unverifiedWarningDays` | 7 | days | Warning, additional minimum condition |
 
 ### Independent confirmation
 

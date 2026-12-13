@@ -488,6 +488,8 @@ async function main() {
     await byId('verlauf-jetzt-anfangen').click()
     await page.waitForURL((u) => u.pathname === '/app' || u.pathname === '/app/', { timeout: 10_000 }).catch(() => fail('„2022 anfangen“ should open the cockpit'))
     await page.unroute('**/v1/steuerjahre/2022/abgabe-anderswo')
+    await see('cockpit-stammdaten')
+    if (await byId('cockpit-bescheid-stand').count()) fail('A new year must not claim to have an assessment')
     history = HISTORY
     console.log(`[${TAG}] ✅ Gap year — „Schon abgegeben?“ inline, then in „Jetzt wichtig“, no amount, „bis 31.12.2026 möglich“ after „Nein“, „2022 anfangen“ opens its cockpit`)
 
