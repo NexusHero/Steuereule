@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { betterAuth } from 'better-auth'
 import { memoryAdapter } from 'better-auth/adapters/memory'
 import { expect, it, vi } from 'vitest'
+import { disconnectAssistants } from '../src/auth/oauth-grant-models.js'
 import { renderEmail } from '../src/auth/email-content.js'
 import type { EmailSender, VerificationEmail } from '../src/auth/email-sender.js'
 import { enrolmentPlugin, passkeyPlugin } from '../src/auth/passkey-enrolment.js'
@@ -22,7 +23,7 @@ it.each(['http://localhost:8081', 'https://app.example.test'])('guides a new use
     baseURL: web,
     secret: 'example-test-only-onboarding-secret-2026',
     database: memoryAdapter({ user: users, account: [], session: [], verification: [], passkey: [] }),
-    plugins: [enrolmentPlugin(sender, web, limits, 'lax'), passkeyPlugin(web)],
+    plugins: [enrolmentPlugin(sender, web, limits, 'lax'), passkeyPlugin(web, sender)],
   })
   const post = (step: string, values: object) => auth.handler(new Request(web + '/api/auth/enrol/' + step, {
     method: 'POST',
@@ -49,4 +50,11 @@ it.each(['http://localhost:8081', 'https://app.example.test'])('guides a new use
   expect(await confirmed.json()).toMatchObject({ recoveryKey: expect.stringMatching(/^[a-f0-9]{4}(-[a-f0-9]{4}){7}$/) })
   // The account only exists once the person finishes the device dialog.
   expect(users).toHaveLength(0)
+})
+
+it('disconnects every assistant grant for the recovering user only', async () => {
+  const deleteMany = vi.fn().mockResolvedValue(1)
+  await disconnectAssistants({ deleteMany }, 'owner')
+  expect(deleteMany.mock.calls).toEqual(['oauthRefreshToken', 'oauthAccessToken', 'oauthConsent'].map((model) =>
+    [{ model, where: [{ field: 'userId', value: 'owner' }] }]))
 })

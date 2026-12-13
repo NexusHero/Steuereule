@@ -42,7 +42,7 @@ import { request as playwrightRequest } from 'playwright-core'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429, authoredText } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
-import { revealLogin } from '../harness/disclosures.mjs'
+import { revealLoginOptions } from '../harness/disclosures.mjs'
 import { skipSplash, submitLoginWithSecondFactor } from '../harness/flows.mjs'
 import { signInWithSecondFactor } from '../harness/second-factor.mjs'
 import { answerStepUpSecondFactor } from '../harness/step-up.mjs'
@@ -239,7 +239,7 @@ async function guestAndMailLinks(browser, { apiOrigin, webOrigin, sql }) {
       back.searchParams.set('error', 'access_denied')
       return route.fulfill({ status: 302, headers: { location: back.toString() } })
     })
-    await revealLogin(page)
+    await revealLoginOptions(page)
     const googleButton = page.getByRole('button', { name: COPY.google })
     await googleButton.waitFor({ state: 'visible', timeout: 10_000 })
     await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/social', TAG)

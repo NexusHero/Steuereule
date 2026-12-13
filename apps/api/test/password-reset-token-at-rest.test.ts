@@ -70,6 +70,16 @@ async function requestReset(kit: ReturnType<typeof setUp>): Promise<string> {
 }
 
 describe('password-reset token at rest', () => {
+  it('keeps the normal response but sends no password link to a passwordless user', async () => {
+    const kit = setUp()
+    kit.db.account = []
+    const response = await kit.post('/request-password-reset', { email: EMAIL, redirectTo: WEB + '/passwort-zuruecksetzen' })
+    expect(response.status).toBe(200)
+    expect(kit.mails).toHaveLength(0)
+    expect(kit.db.account).toHaveLength(0)
+    expect(kit.db.session).toHaveLength(0)
+  })
+
   it('stores no row from which the mailed token can be read', async () => {
     const kit = setUp()
     const token = await requestReset(kit)

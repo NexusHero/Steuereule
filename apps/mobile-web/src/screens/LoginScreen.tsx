@@ -145,6 +145,11 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
       <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} keyboardShouldPersistTaps="handled" testID="screen-container">
         <PageHeader tr={tr} t={t} showDivider={false} />
         <View style={bp === 's' ? undefined : styles.formColumn}>
+          {canUsePasskey && canEnrolPasskey() ? (
+            <Pressable style={{ minHeight: 44, justifyContent: 'center' }} accessibilityRole="link" onPress={() => { setStage({ kind: 'form' }); setRecovering(true) }}>
+              <Text style={styles.link}>{tr('enrol.passkeyInstead')}</Text>
+            </Pressable>
+          ) : null}
           <ForgotPasswordForm onBack={() => setStage({ kind: 'form' })} />
         </View>
       </ScrollView>
@@ -227,6 +232,29 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
         </View>
       ) : null}
 
+      <Feld label={tr('login.emailLabel')}>
+        <Input type="email" value={mail} onChange={setMail} placeholder={tr('login.emailPlaceholder')} autoComplete="email" />
+      </Feld>
+      <Feld label={tr('login.passwordLabel')} error={passwordError}>
+        <Input type="password" value={pass} onChange={setPass} placeholder="••••••••" autoComplete="current-password" onSubmit={() => void login()} />
+      </Feld>
+      <Button {...(canUsePasskey ? { variant: 'ghost' as const } : {})} onPress={() => void login()} disabled={stage.kind === 'submitting'}>
+        {stage.kind === 'submitting' ? (
+          <View style={styles.submittingRow}>
+            <ActivityIndicator size="small" color={inkOnFunke(t)} />
+            <Text style={styles.submittingLabel}>{tr('login.submitting')}</Text>
+          </View>
+        ) : (
+          tr('login.submit')
+        )}
+      </Button>
+
+      <View style={styles.linksRow}>
+        <Pressable accessibilityRole="link" onPress={() => setStage({ kind: 'forgot' })} testID="login-passwort-vergessen">
+          <Text style={styles.link}>{tr('login.forgot')}</Text>
+        </Pressable>
+      </View>
+
       {canUsePasskey ? (
         <View style={styles.linksRow}>
           <Pressable style={{ minHeight: 44, alignItems: 'center', flexDirection: 'row', gap: t.space.s2 }} accessibilityRole="button" aria-expanded={more} onPress={() => setMore(!more)} testID="login-more">
@@ -244,37 +272,12 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
       ) : null}
       {passkeyFailed ? <Text style={styles.outageBody} accessibilityRole="alert">{tr('login.passkeyFailed')}</Text> : null}
       {expanded ? (
-        <>
-          <SocialSignInSection
-            disabled={stage.kind === 'submitting'}
-            onSignedIn={onDone}
-            onError={setError}
-            showUnknownFallback={anySurfaceUnreachable}
-          />
-
-          <Feld label={tr('login.emailLabel')}>
-            <Input type="email" value={mail} onChange={setMail} placeholder={tr('login.emailPlaceholder')} autoComplete="email" />
-          </Feld>
-          <Feld label={tr('login.passwordLabel')} error={passwordError}>
-            <Input type="password" value={pass} onChange={setPass} placeholder="••••••••" autoComplete="current-password" onSubmit={() => void login()} />
-          </Feld>
-          <Button {...(canUsePasskey ? { variant: 'ghost' as const } : {})} onPress={() => void login()} disabled={stage.kind === 'submitting'}>
-            {stage.kind === 'submitting' ? (
-              <View style={styles.submittingRow}>
-                <ActivityIndicator size="small" color={inkOnFunke(t)} />
-                <Text style={styles.submittingLabel}>{tr('login.submitting')}</Text>
-              </View>
-            ) : (
-              tr('login.submit')
-            )}
-          </Button>
-
-          <View style={styles.linksRow}>
-            <Pressable accessibilityRole="link" onPress={() => setStage({ kind: 'forgot' })} testID="login-passwort-vergessen">
-              <Text style={styles.link}>{tr('login.forgot')}</Text>
-            </Pressable>
-          </View>
-        </>
+        <SocialSignInSection
+          disabled={stage.kind === 'submitting'}
+          onSignedIn={onDone}
+          onError={setError}
+          showUnknownFallback={anySurfaceUnreachable}
+        />
       ) : null}
 
       {onGuest ? (

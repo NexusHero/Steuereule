@@ -1,5 +1,7 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto'
-import { getCurrentAdapter } from '@better-auth/core/context'
+import { Logger } from '@nestjs/common'
+import { disconnectAssistants } from './oauth-grant-models.js'
+import { getCurrentAdapter, queueAfterTransactionHook } from '@better-auth/core/context'
 import { passkey } from '@better-auth/passkey'
 import type { BetterAuthPlugin } from 'better-auth'
 import { symmetricDecrypt, symmetricEncrypt } from 'better-auth/crypto'
@@ -61,7 +63,8 @@ export function enrolmentPlugin(sender: EmailSender, web: string, limits: Resett
         })
         await sender.sendVerificationEmail({
           to: email,
-          subject: 'SteuerEule – E-Mail bestätigen',
+          subject: recovery ? 'SteuerEule – Passkey wiederherstellen' : 'SteuerEule – E-Mail bestätigen',
+          recovery,
           url: web + '/login',
           token: code,
           enrolmentCode: code,
@@ -72,7 +75,7 @@ export function enrolmentPlugin(sender: EmailSender, web: string, limits: Resett
         if (await getSessionFromCtx(ctx)) throw invalid()
         const { email, recovery, requestId, code, recoveryKey } = ctx.body
         const db = ctx.context.internalAdapter
-        await limit('confirm', email, 10)
+        await limit('confirm', email + ':' + requestId, 10)
         const proof = await db.consumeVerificationValue(proofId(requestId, email, recovery, code))
         if (!valid(proof)) throw invalid()
         const existing = await db.findUserByEmail(email)
@@ -105,7 +108,7 @@ export function enrolmentPlugin(sender: EmailSender, web: string, limits: Resett
   }
 }
 
-export function passkeyPlugin(webAppUrl: string): BetterAuthPlugin {
+export function passkeyPlugin(webAppUrl: string, sender: EmailSender): BetterAuthPlugin {
   return passkey({
     rpID: new URL(webAppUrl).hostname,
     rpName: 'SteuerEule',
@@ -119,6 +122,7 @@ export function passkeyPlugin(webAppUrl: string): BetterAuthPlugin {
         if (!row || !valid(row)) throw invalid()
         const data = ticket.parse(JSON.parse(await symmetricDecrypt({ key: ctx.context.secret, data: row.value })))
         if (context !== data.nonce) throw invalid()
+        // The WebAuthn handle predates the user row. The credential ID links to the final userId.
         return { id: data.nonce, name: data.email, displayName: data.email }
       },
       async afterVerification({ ctx, user, context, verification }) {
@@ -141,7 +145,21 @@ export function passkeyPlugin(webAppUrl: string): BetterAuthPlugin {
             throw invalid()
           userId = data.owner
           await db.deleteUserSessions(userId)
-          await (await getCurrentAdapter(ctx.context.adapter)).deleteMany({ model: 'passkey', where: [{ field: 'userId', value: userId }] })
+          const adapter = await getCurrentAdapter(ctx.context.adapter)
+          await adapter.deleteMany({ model: 'passkey', where: [{ field: 'userId', value: userId }] })
+          await disconnectAssistants(adapter, userId)
+          await queueAfterTransactionHook(async () => {
+            try {
+              await sender.sendExistingAccountNotice({
+                to: data.email,
+                subject: 'SteuerEule – Deine Passkeys wurden ersetzt',
+                url: webAppUrl + '/login',
+                kind: 'passkeys-replaced',
+              })
+            } catch {
+              Logger.error('Passkey replacement notification could not be delivered', 'PasskeyRecovery')
+            }
+          })
         } else {
           if (existing) throw invalid()
           userId = (await db.createUser({ email: data.email, emailVerified: true, name: '' }, { method: 'passkey' })).id

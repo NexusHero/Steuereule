@@ -10,9 +10,12 @@ pnpm exec expo prebuild --platform "$platform" --no-install --clean
 case "$platform" in
   android)
     cd android
-    # When Gradle cannot resolve a plugin it names no reason; --info shows the repository answers. Only those lines
-    # are printed on failure; CI keeps the whole log as the artifact android-gradle-log.
-    if ! ./gradlew assembleDebug --no-daemon --stacktrace --info > "${RUNNER_TEMP:-/tmp}/gradle.log" 2>&1; then
+    # Expo regenerates gradle.properties with a 2 GiB heap, which D8 exhausts in mergeExtDexDebug.
+    # Limit concurrent workers while leaving room for the Kotlin daemon and the runner OS.
+    if ! ./gradlew assembleDebug --no-daemon --max-workers=2 \
+      '-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8' \
+      --stacktrace --info > "${RUNNER_TEMP:-/tmp}/gradle.log" 2>&1; then
+      grep -m 5 -E 'OutOfMemoryError|Java heap space' "${RUNNER_TEMP:-/tmp}/gradle.log" || true
       grep -E 'Resource missing|Could not (GET|HEAD|resolve)|Failed to get resource|status code|SSL|Connection|Connect to|timed out|Repository .* is disabled' "${RUNNER_TEMP:-/tmp}/gradle.log" | head -n 60 || true
       grep -A 30 'What went wrong' "${RUNNER_TEMP:-/tmp}/gradle.log" | head -n 80 || true
       exit 1
