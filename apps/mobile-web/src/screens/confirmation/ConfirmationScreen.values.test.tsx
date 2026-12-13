@@ -199,6 +199,7 @@ describe('ConfirmationScreen booking drafts of the assistant (#549)', () => {
     )
     renderScreen()
     expect(await screen.findByText('Buchung')).toBeTruthy()
+    expect(screen.getByText('Person A · Betrieb 1')).toBeTruthy()
     expect(screen.getByText('Assistent: Claude schlägt diese Buchung vor: 02.05.2025 · Büromaterial · Beleg Q-17 · 119,00 €. Gebucht wird erst, wenn du sie übernimmst.')).toBeTruthy()
     // No raw JSON and no "Selbst eingetragen" for the empty place the draft waits in.
     expect(screen.queryByText(/"documentNumber"/)).toBeNull()

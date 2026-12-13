@@ -1,7 +1,7 @@
 // How „Prüfen & bestätigen“ words a value (MCP-5, MCP-25): the field by its name, the record it belongs to, and
 // the value as its field type reads — never a raw field id, never a distance as euros.
 import type { TFunction } from 'i18next'
-import { QUESTIONS, fieldLabel as coreFieldLabel, fieldSpec, formatChf, formatEuro, formatEuroCents, formatNumber, parseBookingDraft, toGermanDate } from '@steuereule/core'
+import { businessOfInstance, QUESTIONS, fieldLabel as coreFieldLabel, fieldSpec, formatChf, formatEuro, formatEuroCents, formatNumber, parseBookingDraft, toGermanDate } from '@steuereule/core'
 import type { FieldProvenanceDto } from '@steuereule/api-client'
 
 type Tr = TFunction
@@ -28,7 +28,11 @@ export function fieldLabelText(tr: Tr, w: Field): string {
 
 /** Which record a value belongs to: the child, the rental object — by the name the user gave it. */
 export function instanceText(tr: Tr, w: Pick<FieldProvenanceDto, 'screen' | 'instance' | 'instanceLabel'>): string | null {
-  if (w.instance === null || w.screen === 'buchung') return null
+  if (w.instance === null) return null
+  if (w.screen === 'buchung') {
+    const { person, business } = businessOfInstance(w.instance)
+    return tr('bestaetigung.buchung.ziel', { person, business })
+  }
   const kind = w.screen === 'kind' ? 'kind' : w.screen === 'vermietung' ? 'vermietung' : 'sonst'
   const label = w.instanceLabel?.trim()
   return label ? tr(`bestaetigung.instanz.${kind}`, { name: label }) : tr(`bestaetigung.instanz.${kind}Ohne`)

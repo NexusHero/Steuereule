@@ -34,27 +34,36 @@ const text = (res: unknown): string => (res as { content: { text: string }[] }).
 const parsed = (res: unknown) => JSON.parse(text(res)) as Record<string, any>
 
 describe('booking drafts over MCP (#549)', () => {
-  let posted: { draftRef: string; value: string | null }[]
+  let posted: { ref: unknown; draftRef: string; value: string | null }[]
   let hasBook: boolean
+  let multiple: boolean
   let confirmation: ConfirmationService
   let audit: FakeAuditRepository
 
   const business = {
-    digest: async () => (hasBook ? { profitSoFarEur: 0, vatBalanceEur: null, openBankItems: 0, mode: 'euer' as const, kind: 'freiberuf' } : null),
-    bookingTarget: async () => ({ chart: 'SKR03' as const, mode: 'euer' as const, year: YEAR, lockedThrough: '2025-03-31', smallBusiness: false }),
+    bookingTargets: async (_u: string, _y: number, person: 'A' | 'B') =>
+      (hasBook ? (multiple ? [1, 2] : [1]) : []).map((business) => ({
+        person, business, chart: 'SKR03' as const, mode: 'euer' as const, year: YEAR, lockedThrough: '2025-03-31', smallBusiness: false,
+      })),
     acceptedDraft: async (_u: string, _y: number, _ref: unknown, draftRef: string) => posted.find((p) => p.draftRef === draftRef)?.value ?? null,
-    applyDraft: async (_u: string, _y: number, _ref: unknown, draftRef: string, value: string | null) => {
-      posted.push({ draftRef, value })
+    applyDraft: async (_u: string, _y: number, ref: unknown, draftRef: string, value: string | null) => {
+      posted.push({ draftRef, value, ref })
     },
   }
 
-  async function connect(assistant: AssistantSessionInfo = CLAUDE) {
+  async function connect(assistant: AssistantSessionInfo = CLAUDE, recordable?: boolean) {
     const connected = await connectMcpTools(
       (session, deps) => {
         registerBookingTools(session, deps)
         registerEntryTools(session, deps)
       },
-      { userId: USER, assistant, deps: { confirmation, audit: new AuditService(audit), business: business as never } },
+      { userId: USER, assistant, deps: {
+        confirmation, audit: new AuditService(audit), business,
+        link: {
+          spouseForAdvisor: async () => recordable === undefined ? null : { spouseUserId: 'partner', recordable, firstName: null, lastName: null },
+          dataUser: async () => 'partner',
+        },
+      } },
     )
     return connected.client
   }
@@ -62,6 +71,7 @@ describe('booking drafts over MCP (#549)', () => {
   beforeEach(() => {
     posted = []
     hasBook = true
+    multiple = false
     audit = new FakeAuditRepository()
     const access = { buchung: bookingFieldAccess(business as never) } as unknown as FieldAccess
     confirmation = new ConfirmationService(new FakeMarkingRepository(), access, new AuditService(audit))
@@ -79,6 +89,29 @@ describe('booking drafts over MCP (#549)', () => {
     expect(JSON.parse(open!.proposal!.value!)).toMatchObject({ documentNumber: 'Q-17', lines: [{ account: '4930' }, { account: '1200' }] })
     const overview = await confirmation.overview(USER, YEAR)
     expect(overview.annexes.find((a) => a.annex === 'anlageEuer')?.values[0]).toMatchObject({ screen: 'buchung', field: 'entry', proposal: { provenance: { kind: 'assistent', name: 'Claude' } } })
+  })
+
+  it('requires a choice and keeps the selected business through confirmation', async () => {
+    multiple = true
+    const client = await connect()
+    const list = parsed(await client.callTool({ name: 'betriebe_auflisten', arguments: { taxYear: YEAR } }))
+    expect(list.betriebe).toMatchObject([{ person: 'A', betrieb: 1 }, { person: 'A', betrieb: 2 }])
+    expect(parsed(await client.callTool({ name: 'buchung_entwerfen', arguments: draft() })).code).toBe('BUSINESS_REQUIRED')
+    expect(parsed(await client.callTool({ name: 'buchung_entwerfen', arguments: draft({ person: 'B', betrieb: 1 }) })).code).toBe('BUSINESS_UNKNOWN')
+    const { entwurf } = parsed(await client.callTool({ name: 'buchung_entwerfen', arguments: draft({ person: 'A', betrieb: 2 }) }))
+    expect(parsed(await client.callTool({ name: 'buchungsentwuerfe_auflisten', arguments: { taxYear: YEAR } })).entwuerfe).toMatchObject([{ entwurf, person: 'A', betrieb: 2 }])
+    await confirmation.decideProposal(USER, YEAR, `buchung:${entwurf}.entry`, 'annehmen')
+    expect(posted[0]?.ref).toEqual({ person: 'A', business: 2 })
+  })
+
+  it('offers B only for a managed partner and keeps the selected person when posting', async () => {
+    const separate = await connect(CLAUDE, false)
+    const args = draft({ person: 'B', betrieb: 1 })
+    expect(parsed(await separate.callTool({ name: 'buchung_entwerfen', arguments: args })).code).toBe('BUSINESS_UNKNOWN')
+    const joint = await connect(CLAUDE, true)
+    const { entwurf } = parsed(await joint.callTool({ name: 'buchung_entwerfen', arguments: args }))
+    await confirmation.decideProposal(USER, YEAR, `buchung:${entwurf}.entry`, 'annehmen')
+    expect(posted[0]?.ref).toEqual({ person: 'B', business: 1 })
   })
 
   it('posts the draft only when the user takes the proposal in the app', async () => {
@@ -127,7 +160,7 @@ describe('booking drafts over MCP (#549)', () => {
 
     const listed = parsed(await client.callTool({ name: 'buchungsentwuerfe_auflisten', arguments: { taxYear: YEAR } }))
     expect(listed.entwuerfe).toEqual([
-      { entwurf: first.entwurf, datum: '2025-05-02', belegnummer: 'Q-17', text: 'Büromaterial', summeCent: 11900, zeilen: [{ konto: '4930', seite: 'debit', betragCent: 11900, steuerschluessel: 'vst19' }, { konto: '1200', seite: 'credit', betragCent: 11900 }] },
+      { entwurf: first.entwurf, person: 'A', betrieb: 1, datum: '2025-05-02', belegnummer: 'Q-17', text: 'Büromaterial', summeCent: 11900, zeilen: [{ konto: '4930', seite: 'debit', betragCent: 11900, steuerschluessel: 'vst19' }, { konto: '1200', seite: 'credit', betragCent: 11900 }] },
     ])
   })
 

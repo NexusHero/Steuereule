@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { MAX_RECEIPT_FILE_BYTES } from '../../storage/magic-bytes.js'
 import type { McpDeps, McpSession } from '../mcp-session.js'
 import { instanceArg, maxTaxYear, MIN_TAX_YEAR, taxYearArg } from '../tool-args.js'
+import { readDocument } from './document-reader.js'
 import { json, refused } from '../tool-results.js'
 
 /** The base64 text of the largest file the upload takes (10 MB), with room for line breaks some clients insert. */
@@ -28,8 +29,18 @@ export function registerReceiptTools(session: McpSession, deps: McpDeps): void {
   const { server, userId, assistant } = session
 
   server.tool(
+    'beleg_auslesen',
+    'Erkennt die Belegart und schlägt Felder aus PDF-Text oder OCR-Text vor. Nur mit dem übergebenen Text, ohne Zugriff auf gespeicherte Dateien. Nichts wird eingetragen. Nach Prüfung maske_eintragen mit receiptId des zugehörigen Uploads verwenden.',
+    {
+      taxYear: taxYearArg(),
+      rawText: z.string().trim().min(1).max(32_000).describe('Text des Belegs aus der PDF-Textebene oder lokaler OCR, Zeilenumbrüche beibehalten'),
+    },
+    async ({ taxYear, rawText }) => json(readDocument(rawText, taxYear)),
+  )
+
+  server.tool(
     'beleg_hochladen',
-    'Lädt eine Belegdatei (PDF, JPEG, PNG, WebP oder XML-E-Rechnung, höchstens 10 MB) in den Beleg-Posteingang des Nutzers. Die Datei geht base64-kodiert in `dateiBase64`; die App erkennt die Art an ihrem Inhalt, nicht am Namen. Gibt die belegId zurück, die du bei maske_eintragen als receiptId angibst. Den Inhalt liest du selbst; die App liest die Datei nicht für dich aus. Eine falsch hochgeladene Datei nimmst du mit beleg_zuruecknehmen zurück.',
+    'Lädt eine Belegdatei (PDF, JPEG, PNG, WebP oder XML-E-Rechnung, höchstens 10 MB) in den Beleg-Posteingang des Nutzers. Die Datei geht base64-kodiert in `dateiBase64`; die App erkennt die Art an ihrem Inhalt, nicht am Namen. Gibt die belegId zurück, die du bei maske_eintragen als receiptId angibst. Für Feldvorschläge übergib den PDF- oder OCR-Text separat an beleg_auslesen. Eine falsch hochgeladene Datei nimmst du mit beleg_zuruecknehmen zurück.',
     {
       dateiBase64: z.string().min(8).max(MAX_RECEIPT_BASE64_LENGTH).describe('Die Datei, base64-kodiert (höchstens 10 MB vor der Kodierung)'),
       fileName: z.string().min(1).max(1024).describe('Dateiname des Belegs (z.B. spendenquittung.pdf); gespeichert werden höchstens 255 Zeichen. Er wird in der App angezeigt, aber nie an dich zurückgegeben'),

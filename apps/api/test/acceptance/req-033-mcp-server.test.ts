@@ -1,3 +1,5 @@
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
@@ -72,6 +74,43 @@ describe('REQ-033 — MCP-Server mit fachlichen Werkzeugen (ADR-0052 §3 / §5 /
 
     return { rawToken, tokenHash, clientId }
   }
+
+  it('checks a return and reads a receipt over Streamable HTTP', async () => {
+    const { userId } = await signUp('mcp-http@example.com')
+    const { rawToken } = await createAssistantToken(userId)
+    const client = new Client({ name: 'integration', version: '1' })
+    await client.connect(new StreamableHTTPClientTransport(new URL(baseUrl + '/mcp'), {
+      requestInit: { headers: { Authorization: 'Bearer ' + rawToken } },
+    }))
+    try {
+      const call = async (name: string, args: Record<string, unknown> = {}) => {
+        const res = await client.callTool({ name, arguments: { taxYear: YEAR, ...args } })
+        const text = (res.content as Array<{ text: string }>)[0]!.text
+        expect(res.isError, name + ' ' + text.slice(0, 200)).not.toBe(true)
+        return JSON.parse(text)
+      }
+      const { tools } = await client.listTools()
+      expect(tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(['beleg_auslesen', 'betriebe_auflisten']))
+      const initial = await call('pruefen')
+      expect(initial.fragen).toContainEqual(expect.objectContaining({
+        feld: 'religion', werTraegtEin: 'nur der Nutzer', hinweis: expect.stringContaining('kirchensteuerpflichtig'),
+      }))
+      const fields = {
+        job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig', beruf: 'IT & Software',
+        dhf: 'Nein', umzug: 'Nein', abfindung: 'Nein', lohnersatz: 'Nein', nebenjob: 'Nein',
+        einkuenfte: 'Nein', spenden: 'Nein', 'kv-pv': 'Nein', riester: 'Nein',
+        'vorauszahlungen-gate': 'Nein', 'haushalt-gate': 'Nein', 'gesundheit-gate': 'Nein',
+      }
+      expect(await call('maske_eintragen_stapel', { screen: 'interview', felder: fields })).toMatchObject({ abgelehnt: 0 })
+      expect(await call('offene_fragen')).toMatchObject({ openQuestions: 0, next: null, bereiche: [] })
+      expect((await call('steuerbericht')).interview.openQuestions).toBe(0)
+      const scan = await call('beleg_auslesen', { rawText: 'Monitor 480 EUR am 10.05.2025' })
+      expect(scan).toMatchObject({ screen: 'commute', felder: [{ feld: 'workEquipmentEur', wert: '480' }] })
+      expect(await call('betriebe_auflisten')).toMatchObject({ betriebe: [] })
+    } finally {
+      await client.close()
+    }
+  })
 
   it('connects to /mcp/sse, handles JSON-RPC tools, writes unconfirmed data, and verifies user confirmation flow', async () => {
     const { cookie, userId } = await signUp('mcp-user@example.com')

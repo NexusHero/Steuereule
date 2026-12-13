@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { checkBookingDraft, decomposeProvenanceKey, parseBookingDraft, provenanceKey, serializeBookingDraft, type BookingDraft } from '@steuereule/core'
-import { OWN_FIRST_BUSINESS } from '../../business/business.repository.js'
+import { businessOfInstance, instanceForBusiness, checkBookingDraft, decomposeProvenanceKey, parseBookingDraft, provenanceKey, serializeBookingDraft, type BookingDraft } from '@steuereule/core'
+import { z } from 'zod'
 import { TOOL_ARG_SCHEMAS } from '../../ki/advisor-tools.js'
 import { isOwnProvenance, provenanceOf, type McpDeps, type McpSession } from '../mcp-session.js'
 import { taxYearArg } from '../tool-args.js'
@@ -13,8 +13,11 @@ const BOOKING_FIELD = 'entry'
 
 /** A draft as the assistant reads it back: the booking itself, in cents, without anything else of the book. */
 function describeDraft(instance: string, draft: BookingDraft) {
+  const { person, business } = businessOfInstance(instance)
   return {
     entwurf: instance,
+    person,
+    betrieb: business,
     datum: draft.date,
     belegnummer: draft.documentNumber,
     text: draft.text,
@@ -33,6 +36,24 @@ export function registerBookingTools(session: McpSession, deps: McpDeps): void {
   const { server, userId, assistant } = session
   const business = deps.business
   if (!business) return
+  const targets = async (taxYear: number) => {
+    const spouse = await deps.link?.spouseForAdvisor(userId, taxYear)
+    const own = await business.bookingTargets(userId, taxYear, 'A')
+    return spouse?.recordable ? [...own, ...await business.bookingTargets(userId, taxYear, 'B')] : own
+  }
+
+  server.tool(
+    'betriebe_auflisten',
+    'Nennt die vorhandenen Betriebe für Buchungsentwürfe je Person mit Nummer und Kontenrahmen. Person und Nummer bei buchung_entwerfen angeben.',
+    { taxYear: taxYearArg() },
+    async ({ taxYear }) => json({
+      taxYear,
+      betriebe: (await targets(taxYear)).map(({ person, business, chart, mode, smallBusiness, lockedThrough }) => ({
+        person, betrieb: business, kontenrahmen: chart, gewinnermittlung: mode, kleinunternehmer: smallBusiness, festgeschriebenBis: lockedThrough,
+      })),
+    }),
+  )
+
   const draftArgs = TOOL_ARG_SCHEMAS.stage_booking_draft.shape
   // The parameters an external model reads (MCP-18); the in-app advisor's schema carries no descriptions.
   const draftShape = {
@@ -60,20 +81,31 @@ export function registerBookingTools(session: McpSession, deps: McpDeps): void {
 
   server.tool(
     'buchung_entwerfen',
-    'Bereitet für Selbstständige eine Buchung als Entwurf vor. Gebucht wird nichts: Der Entwurf wartet in der App unter „Prüfen & bestätigen“, bis der Nutzer ihn übernimmt oder verwirft. Beträge in ganzen Cent, `side` debit (Soll) oder credit (Haben), Konten aus dem Kontenrahmen des Buchs, `taxKey` z. B. ust19, ust7, vst19, vst7, kleinunternehmer, none; Bruttobeträge teilt die App selbst auf. Für ein Anlagegut `asset` mit Abschreibung. Die App prüft Konten, Steuerschlüssel, Ausgleich von Soll und Haben und die Festschreibung und nennt sonst den Grund. Eigene offene Entwürfe: buchungsentwuerfe_auflisten; zurücknehmen mit eintrag_zuruecknehmen (Maske "buchung", Feld "entry", instance = entwurf).',
-    { taxYear: taxYearArg(), ...draftShape },
-    async ({ taxYear, label, reason: _reason, ...raw }) => {
-      if ((await business.digest(userId, taxYear)) === null) return refused('NO_BOOK: Für dieses Jahr gibt es kein Buch (keine Selbstständigkeit oder noch nicht freigeschaltet).')
+    'Bereitet eine Buchung als Entwurf vor. Bei mehreren Betrieben zuerst betriebe_auflisten und das Ziel mit dem Nutzer klären. Gebucht wird nichts: Der Entwurf wartet in der App unter „Prüfen & bestätigen“, bis der Nutzer ihn übernimmt oder verwirft. Beträge in ganzen Cent, `side` debit (Soll) oder credit (Haben), Konten aus dem Kontenrahmen des Buchs, `taxKey` z. B. ust19, ust7, vst19, vst7, kleinunternehmer, none; Bruttobeträge teilt die App selbst auf. Für ein Anlagegut `asset` mit Abschreibung. Die App prüft Konten, Steuerschlüssel, Ausgleich von Soll und Haben und die Festschreibung und nennt sonst den Grund. Eigene offene Entwürfe: buchungsentwuerfe_auflisten; zurücknehmen mit eintrag_zuruecknehmen (Maske "buchung", Feld "entry", instance = entwurf).',
+    {
+      taxYear: taxYearArg(),
+      person: z.enum(['A', 'B']).optional().describe('Person aus betriebe_auflisten'),
+      betrieb: z.number().int().min(1).max(99).optional().describe('Betriebsnummer der Person aus betriebe_auflisten'),
+      ...draftShape,
+    },
+    async ({ taxYear, person, betrieb, label, reason: _reason, ...raw }) => {
+      const available = await targets(taxYear)
+      if (!available.length) return refused('NO_BOOK: Für dieses Jahr ist kein Betrieb eingerichtet. Bitte den Nutzer, das in der App zu prüfen.')
+      // Unqualified older clients only know A's first business. Never redirect a draft silently.
+      if (available.length > 1 && (person === undefined || betrieb === undefined)) {
+        return refused('BUSINESS_REQUIRED: Frage den Nutzer nach dem Ziel und gib person und betrieb aus betriebe_auflisten an.')
+      }
+      const target = available.find((b) => b.person === (person ?? 'A') && b.business === (betrieb ?? 1))
+      if (!target) return refused('BUSINESS_UNKNOWN: Wähle Person und Betrieb aus betriebe_auflisten.')
       const parsed = parseBookingDraft(JSON.stringify(raw))
       if (!parsed.ok) return refused(`INVALID_BOOKING: ${parsed.reason}`)
-      const target = await business.bookingTarget(userId, taxYear, OWN_FIRST_BUSINESS)
-      const check = checkBookingDraft(parsed.draft, { chart: target.chart, mode: target.mode, year: taxYear, lockedThrough: target.lockedThrough, smallBusiness: target.smallBusiness })
+      const check = checkBookingDraft(parsed.draft, target)
       if (!check.ok) return refused(`${check.code.toUpperCase()}: ${check.reason}`)
       // Count and file under one lock per assistant and year: calls in parallel stay under the cap (MCP-23).
       const filed = await deps.locks.withLock(`mcp-booking:${userId}:${taxYear}:${assistant.clientId}`, async () => {
         if ((await ownOpenDrafts(taxYear)).length >= MAX_OPEN_BOOKING_DRAFTS) return null
         // Each draft is its own booking: its reference is the instance the confirmation path posts it under.
-        const instance = `entwurf-${randomUUID().slice(0, 12)}`
+        const instance = instanceForBusiness(target.business, `entwurf-${randomUUID().slice(0, 12)}`, target.person)
         await deps.confirmation.fileProposal(userId, taxYear, provenanceKey('buchung', BOOKING_FIELD, instance), serializeBookingDraft(parsed.draft), provenanceOf(assistant))
         return instance
       })
