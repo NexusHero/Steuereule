@@ -116,6 +116,7 @@ describe('app haptics integration (Slice 7)', () => {
 
     // Switching tax year triggers hapticSelection (and does NOT falsely fire hapticSuccess).
     hapticSpies.hapticSuccess.mockClear()
+    fireEvent.click(screen.getByTestId('cockpit-year'))
     fireEvent.click(screen.getByTestId('jahr-2025'))
     await waitFor(() => expect(hapticSpies.hapticSelection).toHaveBeenCalledOnce())
     expect(hapticSpies.hapticSuccess).not.toHaveBeenCalled()

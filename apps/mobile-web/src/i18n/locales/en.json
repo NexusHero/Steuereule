@@ -2599,7 +2599,8 @@
     "refreshing": "Refreshing …",
     "answerQuestions": "Answer questions",
     "weiterMitDeinemWeg": "Continue with an account · {{pfad}}",
-    "naechsterSchritt": "Next step: {{titel}}",
+    "taskLabel": "Next task",
+    "taskContinue": "Continue",
     "kachel": {
       "status": {
         "offen": "Open",

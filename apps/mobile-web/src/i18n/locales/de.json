@@ -2599,7 +2599,8 @@
     "refreshing": "Wird aktualisiert …",
     "answerQuestions": "Fragen beantworten",
     "weiterMitDeinemWeg": "Mit Konto weitermachen · {{pfad}}",
-    "naechsterSchritt": "Nächster Schritt: {{titel}}",
+    "taskLabel": "Nächste Aufgabe",
+    "taskContinue": "Weiter",
     "kachel": {
       "status": {
         "offen": "Offen",

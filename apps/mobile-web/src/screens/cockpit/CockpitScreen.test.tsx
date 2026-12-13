@@ -232,8 +232,12 @@ describe('CockpitScreen', () => {
     renderCockpit()
 
     await screen.findByText('Erfasstes Einkommen')
-    expect(screen.getByText('Steuerjahr')).toBeTruthy()
-    expect(screen.getByText('2026 · läuft')).toBeTruthy()
+    expect(screen.getByText('SteuerEule')).toBeTruthy()
+    expect(screen.getByTestId('cockpit-year').getAttribute('aria-label')).toContain('2026 · läuft')
+    expect(screen.queryByTestId('jahr-2025')).toBeNull()
+    fireEvent.click(screen.getByTestId('cockpit-year'))
+    fireEvent.click(screen.getByTestId('cockpit-year-dismiss'))
+    expect(screen.queryByTestId('jahr-2025')).toBeNull()
   })
 
   it('shows "Fragen beantworten" as the primary CTA while items are open, and reaches the Minimal-Gate', async () => {
@@ -336,7 +340,7 @@ describe('CockpitScreen', () => {
 
     expect(await screen.findByText('Recorded income')).toBeTruthy()
     expect(screen.getByText('6 questions still open')).toBeTruthy()
-    expect(screen.getByText('Tax year')).toBeTruthy()
+    expect(screen.getByTestId('cockpit-year').getAttribute('aria-label')).toContain('Choose tax year')
     expect(screen.getByText('Answer questions')).toBeTruthy()
   })
 
@@ -361,8 +365,8 @@ describe('CockpitScreen', () => {
     )
     renderCockpit()
 
-    // Alle 5 Jahre wählbar, das aktuelle aktiv.
     await screen.findByText('Erfasstes Einkommen')
+    fireEvent.click(screen.getByTestId('cockpit-year'))
     for (const y of [2022, 2023, 2024, 2025, 2026]) {
       expect(screen.getByTestId(`jahr-${y}`)).toBeTruthy()
     }
@@ -487,7 +491,8 @@ describe('CockpitScreen — ways in', () => {
       const onContinuePath = vi.fn()
       renderCockpit({ isSignedIn: false, onContinuePath })
 
-      fireEvent.click(await screen.findByText(`Mit Konto weitermachen · ${label}`))
+      expect(await screen.findByText(`Mit Konto weitermachen · ${label}`)).toBeTruthy()
+      fireEvent.click(screen.getByTestId('cockpit-weiter'))
 
       expect(onContinuePath).toHaveBeenCalledWith(path)
     })
@@ -548,7 +553,7 @@ describe('CockpitScreen — ways in', () => {
       expect(screen.getByTestId('cockpit-kachel-einkuenfte-status').getAttribute('aria-label')).toBe('Offen')
 
       const nextButton = await screen.findByTestId('cockpit-weiter')
-      expect(nextButton.textContent).toContain('Nächster Schritt: Weitere Einkünfte')
+      expect(screen.getByTestId('cockpit-task').textContent).toContain('Weitere Einkünfte')
       await act(async () => {})
       fireEvent.click(nextButton)
       expect(onOpenTile).toHaveBeenCalledWith(expect.objectContaining({ id: 'einkuenfte' }), false)
@@ -579,8 +584,8 @@ describe('CockpitScreen — ways in', () => {
       const onOpenMasterData = vi.fn()
       renderCockpit({ isSignedIn: true, onOpenTile: vi.fn(), onOpenSubmission: vi.fn(), onOpenMasterData, onOpenStrom: vi.fn() })
 
-      await waitFor(() => expect(screen.getByTestId('cockpit-weiter').textContent).toContain('2 fehlen'))
-      expect(screen.getByTestId('cockpit-weiter').textContent).not.toContain('Abgabe vorbereiten')
+      await waitFor(() => expect(screen.getByTestId('cockpit-task').textContent).toContain('2 fehlen'))
+      expect(screen.getByTestId('cockpit-task').textContent).not.toContain('Abgabe vorbereiten')
       await act(async () => {})
       fireEvent.click(screen.getByTestId('cockpit-weiter'))
       expect(onOpenMasterData).toHaveBeenCalled()
@@ -617,7 +622,7 @@ describe('CockpitScreen — ways in', () => {
         expect(screen.getByTestId('cockpit-kachel-rente-status').getAttribute('aria-label')).toBe('Erledigt')
         expect(screen.getByTestId('cockpit-kachel-einkuenfte-status').getAttribute('aria-label')).toBe('Erledigt')
         expect(screen.getByTestId('cockpit-kachel-sonderausgaben-status').getAttribute('aria-label')).toBe('Erledigt')
-        expect(screen.getByTestId('cockpit-weiter').textContent).toContain('Nächster Schritt: Abgabe vorbereiten')
+        expect(screen.getByTestId('cockpit-task').textContent).toContain('Abgabe vorbereiten')
       })
       expect(screen.queryByTestId('cockpit-kachel-lstb')).toBeNull()
       expect(screen.queryByTestId('cockpit-kachel-arbeitsweg')).toBeNull()
@@ -736,6 +741,7 @@ describe('CockpitScreen — the chosen tax year belongs to the whole app', () =>
     renderCockpit({ onYearChange })
     await screen.findByText('Erfasstes Einkommen')
 
+    fireEvent.click(screen.getByTestId('cockpit-year'))
     fireEvent.click(screen.getByTestId('jahr-2025'))
 
     expect(onYearChange).toHaveBeenCalledWith(2025)
@@ -937,7 +943,7 @@ describe('CockpitScreen — the running year is a prepare mode (K2)', () => {
     renderCockpit()
 
     await screen.findByText('Erfasstes Einkommen')
-    // The chosen pill also carries a hidden ✓ (Chip), so only the label is compared.
+    fireEvent.click(screen.getByTestId('cockpit-year'))
     expect(screen.getByTestId('jahr-2026').textContent).toContain('2026 · läuft')
     expect(screen.getByTestId('jahr-2025').textContent).toBe('2025')
   })

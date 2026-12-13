@@ -304,11 +304,12 @@ export async function selectTaxYear2025(page) {
 
 /** Switches the Cockpit tax year to a given year and waits until the cockpit shows that year as the chosen one. */
 export async function selectTaxYear(page, year) {
+  await page.getByTestId('cockpit-year').click()
   const chip = page.locator(`[data-testid="jahr-${year}"]`)
   await chip.waitFor({ state: 'visible', timeout: 10_000 })
   await chip.click()
-  // A fixed pause passed just as well when the click did nothing; the chip says which year the cockpit is on.
-  await page.locator(`[data-testid="jahr-${year}"][aria-pressed="true"]`).waitFor({ state: 'visible', timeout: 10_000 })
+  // A fixed pause passed just as well when the click did nothing; the trigger says which year the cockpit is on.
+  await page.locator(`[data-testid="cockpit-year"][aria-label*="${year}"]`).waitFor({ state: 'visible', timeout: 10_000 })
 }
 
 /**

@@ -119,6 +119,7 @@ async function main() {
     // 375 px: the tax-year chips stay inside the screen.
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto(`${webOrigin}/app`, { waitUntil: 'networkidle' })
+    await page.getByTestId('cockpit-year').click()
     await page.locator('[data-testid="jahr-2026"]').waitFor({ state: 'visible', timeout: 10_000 })
     const overflow = await page.evaluate(() =>
       [...document.querySelectorAll('[data-testid^="jahr-"]')].map((el) => el.getBoundingClientRect().right).filter((right) => right > window.innerWidth + 0.5),

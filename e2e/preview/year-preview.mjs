@@ -55,6 +55,7 @@ async function main() {
     const prepaymentsPath = `/v1/steuerjahre/${running}/vorauszahlungen`
     const prepayments = await call(api, 'GET', prepaymentsPath)
     await page.route(`**${prepaymentsPath}`, (r) => r.fulfill(json({ ...prepayments, proposal: { ...prepayments.proposal, kind: 'reduce', differenceEur: -1200 } })))
+    await page.getByTestId('cockpit-year').click()
     await byId(`jahr-${running}`).click()
     await see('vorauszahlungen-hinweis')
     await see('cockpit-weitere-hinweise')

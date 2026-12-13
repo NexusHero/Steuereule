@@ -102,6 +102,7 @@ async function main() {
     const deadlines = new RegExp(`/v1/steuerjahre/${YEAR}/fristen$`)
     await page.route(deadlines, only('GET', answer503))
     await page.goto(`${webOrigin}/app`, { waitUntil: 'networkidle' })
+    await page.getByTestId('cockpit-year').click()
     await byId(`jahr-${YEAR}`).click()
     await expectContains('fristen-ladefehler', `${DE.fristenLadefehler} ${DE.server}`)
     if ((await page.locator('[data-testid^="fristen-banner-"]').count()) !== 0) fail('a deadline that did not load must not show a banner level')

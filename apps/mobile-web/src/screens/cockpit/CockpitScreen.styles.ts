@@ -28,21 +28,14 @@ export function makeStyles(t: UiTheme, bp: Breakpoint = 'l') {
   const screen: ViewStyle = t.layout.overview.narrow
   const wideScreen: ViewStyle = t.layout.overview.wide
   const appbar: ViewStyle = {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap',
     gap: t.space.s2,
     paddingBottom: t.space.s3,
   }
   const appbarTitleRow: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: t.space.s2 }
   const appbarTitle: TextStyle = {
-    ...t.type.title,
+    ...t.type.cardTitle,
     color: t.color.tinte,
-  }
-  // Full width under the title: the chips wrap inside the screen (#450 Teil 4), in two lines at 375 px.
-  const yearRow: ViewStyle = {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: t.space.s1,
-    width: '100%',
   }
   const progress: ViewStyle = { width: '100%', gap: t.space.s1, marginTop: t.space.s3 }
   const progressBar: ViewStyle = { flexDirection: 'row', gap: 4 }
@@ -106,7 +99,7 @@ export function makeStyles(t: UiTheme, bp: Breakpoint = 'l') {
   const incomeRow: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: t.space.s2, minHeight: 44 }
   const incomeLabel: TextStyle = { ...t.type.small, color: t.color.tinte2 }
   /** The result sits on the page ground (Graphit): no panel, the figure carries the weight. */
-  const hero: ViewStyle = { paddingVertical: t.space.s4, marginBottom: t.space.s4 }
+  const hero: ViewStyle = { paddingTop: t.space.s4, paddingBottom: t.space.s2 }
   const heroTop: ViewStyle = { flexDirection: 'row', alignItems: 'flex-start', gap: bp === 's' ? t.space.s1 : t.space.s2 }
   const heroTopFigure: ViewStyle = { flex: 1, minWidth: 0 }
   // A surface of its own, so the symbol reads as a button; wider than the 44 px a touch target needs.
@@ -256,5 +249,5 @@ export function makeStyles(t: UiTheme, bp: Breakpoint = 'l') {
   }
   const runningYearText: TextStyle = { ...t.type.small, color: t.color.tinte }
 
-  return { progress, progressBar, progressSegment, progressSegmentDone, progressText, runningYearNotice, runningYearText, screen, wideScreen, appbar, appbarTitleReihe: appbarTitleRow, appbarTitle, jahrReihe: yearRow, uebernahmeZeile: takeoverRow, uebernahmeZeileText: takeoverRowText, heading, help, cta, elsterHint, secondaryGrid, secondaryGridItem, secondaryGridLabel, churchNote, churchNoteLabel, missingToggleText, heroTop, heroTopFigure, detailsBadge, detailsRing, detailsRingSvg, detailsWord, detailsGap, detailsCount, detailsCountDone, detailsCountText, detailsCountDoneText, noticeStack, noticeToggle, incomeRow, incomeLabel, hero, emptyBlock, heroLabel, refundLabel, heroValue, heroValueLong, heroValueSmall, heroRange, effectLine, heroDivider, openItems, offenePosten: openItemCount, refundLater, missingEstimateRow, missingEstimateText, gatedHeading, gatedBody, euleBannerCard, euleBannerRow, euleBannerCopy, euleBannerTitle, euleBannerEffect, euleBannerProvenance, euleBannerDismissBtn, euleBannerDismissText }
+  return { progress, progressBar, progressSegment, progressSegmentDone, progressText, runningYearNotice, runningYearText, screen, wideScreen, appbar, appbarTitleReihe: appbarTitleRow, appbarTitle, uebernahmeZeile: takeoverRow, uebernahmeZeileText: takeoverRowText, heading, help, cta, elsterHint, secondaryGrid, secondaryGridItem, secondaryGridLabel, churchNote, churchNoteLabel, missingToggleText, heroTop, heroTopFigure, detailsBadge, detailsRing, detailsRingSvg, detailsWord, detailsGap, detailsCount, detailsCountDone, detailsCountText, detailsCountDoneText, noticeStack, noticeToggle, incomeRow, incomeLabel, hero, emptyBlock, heroLabel, refundLabel, heroValue, heroValueLong, heroValueSmall, heroRange, effectLine, heroDivider, openItems, offenePosten: openItemCount, refundLater, missingEstimateRow, missingEstimateText, gatedHeading, gatedBody, euleBannerCard, euleBannerRow, euleBannerCopy, euleBannerTitle, euleBannerEffect, euleBannerProvenance, euleBannerDismissBtn, euleBannerDismissText }
 }
