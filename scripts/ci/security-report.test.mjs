@@ -220,6 +220,13 @@ test('every check the catalogue names is a job of a workflow, so a renamed job c
       [...readFileSync(path.join(root, '.github/workflows', file), 'utf8').matchAll(/^ {4}name: '?(.+?)'?$/gm)].map((m) => m[1]),
     ),
   )
+  const groups = JSON.parse(readFileSync(path.join(root, 'e2e/gates.json'), 'utf8')).groups
+  const template = 'e2e: gates — ${{ matrix.group }}'
+  if (jobNames.has(template)) {
+    for (const [group, config] of Object.entries(groups)) {
+      if (config.fakeKi && config.stack) jobNames.add('e2e: gates — ' + group)
+    }
+  }
   const named = catalogue.requirements.flatMap((req) => req.evidence.filter((item) => item.check).map((item) => item.check))
   assert.deepEqual(named.filter((name) => !jobNames.has(name)), [])
 })
@@ -275,5 +282,17 @@ test('the CLI emits a partial Markdown and JSON report even when an artifact is 
   assert.match(md, /Dependency audit: no results delivered/)
   assert.equal(report.snapshot.pending, 1)
   assert.equal(report.counts.total, 22)
-  assert.equal(report.asvs.length, 10)
+  assert.equal(report.asvs.length, 15)
+})
+
+test('login evidence ties recovery to the browser job and keeps independent review separate', () => {
+  const name = 'e2e: gates — owl-fake-ki'
+  for (const [runs, expected] of [[[], 'not run'], [[run(name, 'failure')], 'failed'], [[run(name, 'success')], 'passed']]) {
+    const report = buildReport({ catalogue, runs, exists, scans: {}, sha: 'abc', repo: 'o/r' })
+    const record = report.asvs.find(row => row.id === 'v5.0.0-6.4.4')
+    assert.equal(record.cra, 'I.2d')
+    assert.equal(record.status, expected)
+    assert.ok(record.tests.includes('e2e/account/passkey-first.mjs'))
+    assert.match(renderMarkdown(report), /independent authentication review/i)
+  }
 })

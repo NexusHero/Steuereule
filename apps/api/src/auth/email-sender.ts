@@ -7,9 +7,9 @@ export interface VerificationEmail {
   token: string
 }
 
-/** Tells the owner of an address that someone tried to register with it. Carries no token: it is no way in. */
+/** Account notices and recovery reminders link only to sign-in. They never carry credentials. */
 export interface ExistingAccountNotice {
-  kind?: 'passkeys-replaced'
+  kind?: 'key-expiry' | 'key-renewed' | 'passkeys-replaced'
   to: string
   subject: string
   /** The web app's sign-in screen, where "forgot password" lives. */

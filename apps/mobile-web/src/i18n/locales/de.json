@@ -559,6 +559,24 @@
       "passwordTitle": "Passwort bestätigen",
       "confirm": "Deaktivieren"
     },
+    "key": {
+      "title": "Wiederherstellungsschlüssel",
+      "second": "Richte einen zweiten Passkey auf einem unabhängigen Gerät oder einem FIDO2-Sicherheitsschlüssel ein.",
+      "expiry": "Gültig bis {{date}}. Bewahre deinen Schlüssel getrennt vom Gerät auf.",
+      "soon": "Dein Schlüssel läuft bald ab. Erneuere ihn jetzt.",
+      "expired": "Dein Schlüssel ist abgelaufen.",
+      "legacy": "Bisheriger Schlüssel für ältere Passkey-Konten ohne angezeigtes Ablaufdatum",
+      "start": "Schlüssel erneuern",
+      "save": "Speichere den neuen Schlüssel offline. Erst mit deiner Bestätigung ersetzt er den bisherigen.",
+      "confirm": "Gespeichert und bisherigen Schlüssel ersetzen",
+      "cancel": "Abbrechen",
+      "failed": "Schlüssel konnte nicht geprüft werden. Prüfe deine Angaben und versuche es erneut.",
+      "uncertain": "Erneuerung nicht bestätigt. Bewahre beide Schlüssel auf und prüfe das Ablaufdatum erneut.",
+      "done": "Neuer Schlüssel aktiviert. Der bisherige ist ungültig.",
+      "fresh": "Melde dich zuerst erneut mit deinem Passkey an und öffne dann Sicherheit.",
+      "retry": "Erneut prüfen",
+      "web": "Öffne die Sicherheitseinstellungen im Browser, um den Schlüssel zu erneuern."
+    },
     "passkey": {
       "title": "Passkeys",
       "loading": "Wird geladen …",

@@ -58,3 +58,21 @@ it('disconnects every assistant grant for the recovering user only', async () =>
   expect(deleteMany.mock.calls).toEqual(['oauthRefreshToken', 'oauthAccessToken', 'oauthConsent'].map((model) =>
     [{ model, where: [{ field: 'userId', value: 'owner' }] }]))
 })
+
+it.each(['status', 'prepare', 'replace'])('requires sign-in for recovery key %s', async (step) => {
+  const web = 'https://app.example.test'
+  const sender: EmailSender = {
+    sendVerificationEmail: vi.fn(), sendPasswordResetEmail: vi.fn(), sendExistingAccountNotice: vi.fn(),
+    sendUnverifiedAccountWarning: vi.fn(), sendReminder: vi.fn(),
+  }
+  const auth = betterAuth({
+    baseURL: web, secret: 'example-test-only-onboarding-secret-2026',
+    database: memoryAdapter({ user: [], account: [], session: [], verification: [], passkey: [] }),
+    plugins: [enrolmentPlugin(sender, web, createResettableRateLimitStorage({ redisUrl: '' }), 'lax')],
+  })
+  const response = await auth.handler(new Request(web + '/api/auth/enrol/key/' + step, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Origin: web },
+    body: JSON.stringify({ userId: 'example', key: '1234-5678-1234-5678-1234-5678-1234-5678' }),
+  }))
+  expect(response.status).toBe(401)
+})

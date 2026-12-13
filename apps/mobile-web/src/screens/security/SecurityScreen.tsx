@@ -1,3 +1,4 @@
+import { RecoveryKey } from './RecoveryKey'
 import { SecurityNotices } from '../shared/SecurityNotices'
 import { useEffect, useState } from 'react'
 import { ScrollView, View, Text, ActivityIndicator } from 'react-native'
@@ -308,6 +309,10 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
               </Text>
             ) : null}
 
+            {passkeys?.length === 1 ? <Text style={styles.sectionBody}>{tr('sicherheit.key.second')}</Text> : null}
+            {keyOnly && sessionState.status === 'signed-in' ? (
+              <RecoveryKey key={sessionState.session.user.id} userId={sessionState.session.user.id} />
+            ) : null}
             {passkeys !== null && passkeys.length === 0 ? (
               <Text style={styles.sectionBody}>{tr('sicherheit.passkey.empty')}</Text>
             ) : null}

@@ -43,6 +43,13 @@ export class LifecycleSweepService implements OnModuleInit {
     if (now.getTime() - this.lastHourly >= HOUR_MS) {
       this.lastHourly = now.getTime()
       await this.step('legal holds', () => this.sweeps.sweepEndedLegalHolds((userId, at) => this.deletion.deleteAccount(userId, at), now))
+      if (!(this.email instanceof LoggingEmailSender)) {
+        await this.step('recovery reminders', () => this.sweeps.sweepRecoveryReminders(now, to =>
+          this.email.sendExistingAccountNotice({
+            to, kind: 'key-expiry', subject: 'SteuerEule – Wiederherstellungsschlüssel erneuern', url: resolveWebAppUrl() + '/login',
+          }),
+        ))
+      }
       await this.step('unverified accounts', () =>
         this.sweeps.sweepUnverifiedAccounts(
           {

@@ -559,6 +559,24 @@
       "passwordTitle": "Confirm your password",
       "confirm": "Disable"
     },
+    "key": {
+      "title": "Recovery key",
+      "second": "Add a second passkey on an independent device or a FIDO2 security key.",
+      "expiry": "Valid until {{date}}. Keep your key separate from your device.",
+      "soon": "Your key expires soon. Renew it now.",
+      "expired": "Your key has expired.",
+      "legacy": "Previous key for older passkey accounts without an expiry date",
+      "start": "Renew key",
+      "save": "Store the new key offline. It replaces the old key only after you confirm.",
+      "confirm": "I saved it, replace the previous key",
+      "cancel": "Cancel",
+      "failed": "Could not check the key. Check your details and try again.",
+      "uncertain": "Renewal unconfirmed. Keep both keys and check the expiry date again.",
+      "done": "New key activated. The previous key is invalid.",
+      "fresh": "Sign in again with your passkey and reopen Security.",
+      "retry": "Check again",
+      "web": "Open Security in your browser to renew the key."
+    },
     "passkey": {
       "title": "Passkeys",
       "loading": "Loading …",

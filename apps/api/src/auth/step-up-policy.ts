@@ -32,6 +32,8 @@ export type SensitiveAction =
 
 /** better-auth endpoints (paths under `/api/auth`) that need the step-up. */
 export const BETTER_AUTH_STEP_UP: Readonly<Record<string, SensitiveAction>> = {
+  '/enrol/key/prepare': 'creates-credential',
+  '/enrol/key/replace': 'creates-credential',
   '/passkey/generate-register-options': 'creates-credential',
   '/passkey/verify-registration': 'creates-credential',
   // A stolen session must not take a sign-in method away from the owner either (H2-19).
@@ -83,6 +85,7 @@ export const BETTER_AUTH_NO_STEP_UP: Readonly<Record<string, string>> = {
   '/native/sign-in/exchange': 'Completes an app sign-in: the one-time code with the PKCE verifier only the app holds.',
   '/sign-out': 'Ends the own session.',
   '/get-session': 'Reads the own session.',
+  '/enrol/key/status': 'Own key expiry, sign-in required.',
   '/enrol/request': 'Starts mailbox verification without signing in.',
   '/enrol/confirm': 'Issues a single-use registration permit. Existing accounts require an offline recovery key.',
   '/verify-email': 'Confirms the address; does not sign in (ADR-0109 §11).',

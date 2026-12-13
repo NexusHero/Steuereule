@@ -108,3 +108,58 @@ describe('SecurityScreen — second-factor recommendation', () => {
     await waitFor(() => expect(optionsCalls).toBe(1))
   })
 })
+
+it('recommends an independent passkey and warns before an offline key expires', async () => {
+  server.use(
+    http.get('*/api/auth/get-session', () => HttpResponse.json(session(false))),
+    http.get('*/api/auth/list-accounts', () => HttpResponse.json([])),
+    http.get('*/api/auth/passkey/list-user-passkeys', () => HttpResponse.json([PASSKEY])),
+    http.post('*/api/auth/enrol/key/status', () => HttpResponse.json({ expiresAt: new Date(Date.now() + 86400000).toISOString() })),
+  )
+  renderSecurity()
+  expect(await screen.findByText(/zweiten Passkey/)).toBeTruthy()
+  expect(await screen.findByText(/läuft bald ab/)).toBeTruthy()
+  expect(screen.getByText('Schlüssel erneuern')).toBeTruthy()
+})
+
+it('renews only after explicit confirmation and discards a cancelled proposal', async () => {
+  const expiry = new Date(Date.now() + 86400000 * 365).toISOString()
+  const key = 'abcd-efab-cdef-abcd-efab-cdef-abcd-efab'
+  const changes: unknown[] = []
+  server.use(
+    http.get('*/api/auth/get-session', () => HttpResponse.json(session(false))),
+    http.get('*/api/auth/list-accounts', () => HttpResponse.json([])),
+    http.get('*/api/auth/passkey/list-user-passkeys', () => HttpResponse.json([PASSKEY])),
+    http.post('*/api/auth/enrol/key/status', () => HttpResponse.json({ expiresAt: expiry })),
+    http.post('*/api/auth/enrol/key/prepare', () => HttpResponse.json({ key })),
+    http.post('*/api/auth/enrol/key/replace', async ({ request }) => {
+      changes.push(await request.json())
+      return HttpResponse.json({ expiresAt: expiry })
+    }),
+  )
+  renderSecurity()
+  fireEvent.click(await screen.findByText('Schlüssel erneuern'))
+  await screen.findByText(key)
+  fireEvent.click(screen.getByText('Abbrechen'))
+  expect(screen.queryByText(key)).toBeNull()
+  expect(changes).toHaveLength(0)
+  fireEvent.click(screen.getByText('Schlüssel erneuern'))
+  fireEvent.click(await screen.findByText('Gespeichert und bisherigen Schlüssel ersetzen'))
+  await screen.findByText('Neuer Schlüssel aktiviert. Der bisherige ist ungültig.')
+  expect(changes).toEqual([{ userId: 'user-1', key }])
+  expect(screen.queryByText(key)).toBeNull()
+})
+
+it('offers device confirmation when renewal requires a recent passkey sign-in', async () => {
+  server.use(
+    http.get('*/api/auth/get-session', () => HttpResponse.json(session(false))),
+    http.get('*/api/auth/list-accounts', () => HttpResponse.json([])),
+    http.get('*/api/auth/passkey/list-user-passkeys', () => HttpResponse.json([PASSKEY])),
+    http.post('*/api/auth/enrol/key/status', () => HttpResponse.json({ expiresAt: null })),
+    http.post('*/api/auth/enrol/key/prepare', () => HttpResponse.json({ code: 'PASSKEY_REQUIRED' }, { status: 403 })),
+  )
+  renderSecurity()
+  fireEvent.change(await screen.findByPlaceholderText('xxxx-xxxx-…'), { target: { value: 'abcd-efab-cdef-abcd-efab-cdef-abcd-efab' } })
+  fireEvent.click(screen.getByText('Schlüssel erneuern'))
+  expect(await screen.findByTestId('recovery-confirm-passkey')).toBeTruthy()
+})

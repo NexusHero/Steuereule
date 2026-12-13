@@ -7,6 +7,7 @@ export const LIFECYCLE_SWEEP_REPOSITORY = Symbol('LIFECYCLE_SWEEP_REPOSITORY')
 export interface LifecycleSweepRepository {
   sweepEndedLegalHolds(erase: (userId: string, now: Date) => Promise<DeleteAccountResult>, now: Date): Promise<{ released: number; erasedFor: number }>
   sweepUnverifiedAccounts(deps: UnverifiedSweepDeps, now: Date): Promise<UnverifiedSweepResult>
+  sweepRecoveryReminders(now: Date, send: (address: string) => Promise<void>): Promise<number>
   sweepEndedLoginRecords(now: Date): Promise<number>
   sweepOldAuditRows(now: Date): Promise<number>
 }
