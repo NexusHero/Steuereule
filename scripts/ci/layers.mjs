@@ -68,9 +68,16 @@ function entryPoints(markdown) {
 
 const entries = entryPoints(readFileSync(repo + 'architecture.md', 'utf8'))
 
-export function checkEntries(allowed, used, exported) {
+const screenBaseline = JSON.parse(readFileSync(new URL('./screen-baseline.json', import.meta.url), 'utf8'))
+
+export function checkEntries(allowed, used, exported, baseline = screenBaseline) {
   const problems = []
-  if (allowed.size > 42 || [...allowed.values()].flat().length > 63) problems.push('Use public/ for new screen entry points')
+  if (!Number.isSafeInteger(baseline.paths) || !Number.isSafeInteger(baseline.names)) throw Error("Invalid screen baseline")
+  const namesCount = [...allowed.values()].flat().length
+  if (allowed.size > baseline.paths || namesCount > baseline.names) problems.push('Use public/ for new screen entry points')
+  if (allowed.size < baseline.paths || namesCount < baseline.names) {
+    problems.push('Lower screen-baseline.json to match remaining entries (' + allowed.size + ' paths, ' + namesCount + ' names)')
+  }
   for (const [path, names] of allowed) {
     for (const name of names) {
       if (!exported.get(path)?.has(name)) problems.push(path + ' → ' + name + ' (missing export)')
