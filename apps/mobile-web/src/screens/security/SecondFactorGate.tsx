@@ -1,3 +1,4 @@
+import { OwlMark } from '../../marks/OwlMark'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -79,6 +80,7 @@ function SecondFactorSetup({ onEnabled }: { readonly onEnabled: () => void }) {
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="zweifaktor-pflicht">
       <Card style={styles.card}>
+        <OwlMark variant="tinte" size={36} />
         <Text style={styles.sectionTitle} role="heading" aria-level={1}>
           {tr('sicherheit.zweiterFaktorPflicht.title')}
         </Text>

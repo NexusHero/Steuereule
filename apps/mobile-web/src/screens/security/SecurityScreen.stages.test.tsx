@@ -104,12 +104,15 @@ describe('enabling two-factor', () => {
   })
 
   it('shows a wrong code on the code field and keeps the setup', async () => {
-    mocks.twoFactor.enable.mockResolvedValue({ totpURI: 'otpauth://x', backupCodes: ['a-1'] })
+    mocks.twoFactor.enable.mockResolvedValue({ totpURI: 'otpauth://totp/test?secret=ABCDEFGHIJKLMNOP', backupCodes: ['a-1'] })
     mocks.twoFactor.verifyTotp.mockResolvedValue('Dieser Code ist nicht richtig. Prüf die App und versuch es noch mal.')
     renderScreen()
     fireEvent.click(screen.getByTestId('zweifaktor-einrichten'))
     fireEvent.change(screen.getByTestId('zweifaktor-passwort'), { target: { value: 'pw' } })
     fireEvent.click(screen.getByTestId('zweifaktor-passwort-weiter'))
+    fireEvent.click(await screen.findByTestId('zweifaktor-manual'))
+    fireEvent.click(screen.getByTestId('zweifaktor-reveal-codes'))
+    fireEvent.click(screen.getByTestId('zweifaktor-saved'))
     await screen.findByTestId('zweifaktor-totp-uri')
 
     expect((screen.getByTestId('zweifaktor-code-bestaetigen') as HTMLButtonElement).disabled).toBe(true)

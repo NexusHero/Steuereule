@@ -38,7 +38,7 @@ export class McpService {
     const session: McpSession = { server, userId, assistant }
     const { deps } = this
     // First, so every tool registered below passes the one gate: limit, scope, audit with the assistant, error shape.
-    installToolGate(server, { userId, assistant, limiter: this.limiter, audit: deps.audit })
+    installToolGate(server, { userId, assistant, limiter: this.limiter, audit: deps.audit, writes: deps.writes })
 
     registerStatusTools(session, deps)
     registerReadTools(session, deps)

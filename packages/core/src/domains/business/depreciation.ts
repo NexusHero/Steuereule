@@ -259,6 +259,27 @@ export function assetSchedule(asset: DepreciableAsset, lastYear: number): AssetY
     const toMonth = year === disposalYear ? monthOf(asset.disposal?.date ?? '') : 12
     const months = Math.max(0, toMonth - fromMonth + 1)
     const specialEur = Math.min(book, special.get(year) ?? 0)
+    let regular = regularDepreciation(year, months, specialEur)
+    regular = Math.min(roundToCents(regular), roundToCents(book - specialEur))
+    book = roundToCents(book - specialEur - regular)
+    const disposal =
+      year === disposalYear && asset.disposal ? { date: asset.disposal.date, residualBookValueEur: book, proceedsEur: asset.disposal.proceedsEur } : null
+    rows.push({
+      assetId: asset.id,
+      year,
+      method: asset.method,
+      openingBookValueEur: opening,
+      depreciationEur: regular,
+      specialDepreciationEur: roundToCents(specialEur),
+      costReductionEur: costReduction,
+      closingBookValueEur: disposal ? 0 : book,
+      disposal,
+    })
+    if (disposal) break
+  }
+  return rows
+
+  function regularDepreciation(year: number, months: number, specialEur: number) {
     let regular = 0
     switch (asset.method) {
       case 'gwg':
@@ -296,24 +317,8 @@ export function assetSchedule(asset: DepreciableAsset, lastYear: number): AssetY
         regular = ((book - specialEur) * 0.05 * months) / 12
         break
     }
-    regular = Math.min(roundToCents(regular), roundToCents(book - specialEur))
-    book = roundToCents(book - specialEur - regular)
-    const disposal =
-      year === disposalYear && asset.disposal ? { date: asset.disposal.date, residualBookValueEur: book, proceedsEur: asset.disposal.proceedsEur } : null
-    rows.push({
-      assetId: asset.id,
-      year,
-      method: asset.method,
-      openingBookValueEur: opening,
-      depreciationEur: regular,
-      specialDepreciationEur: roundToCents(specialEur),
-      costReductionEur: costReduction,
-      closingBookValueEur: disposal ? 0 : book,
-      disposal,
-    })
-    if (disposal) break
+    return regular
   }
-  return rows
 }
 
 function validate(asset: DepreciableAsset): void {

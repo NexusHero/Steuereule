@@ -39,7 +39,7 @@ export function checkAdvisorInputBoundary(message: string, digest: CaseDigest): 
       replyText:
         'Eine verbindliche Rechtsauskunft im Sinne des Steuerberatungsgesetzes oder eine Vertretung beim Finanzamt kann ich nicht übernehmen. Ich erkläre dir aber die Rechtslage genau, rechne mit dir durch, was sie für deine Erklärung bedeutet, und bereite mit dir vor, was du dem Finanzamt schreibst.',
       meta: {
-        choices: ['Kanzlei-Endprüfung starten', 'Homeoffice-Pauschale prüfen', 'Spenden aus dem Vorjahr prüfen'],
+        choices: ['Erklärung vor Abgabe prüfen', 'Homeoffice-Pauschale prüfen', 'Spenden aus dem Vorjahr prüfen'],
       },
     }
   }

@@ -193,10 +193,20 @@ export type childrenControllerCreateResponse401 = {
   status: 401
 }
 
+export type childrenControllerCreateResponse409 = {
+  data: void
+  status: 409
+}
+
+export type childrenControllerCreateResponse428 = {
+  data: void
+  status: 428
+}
+
 export type childrenControllerCreateResponseSuccess = (childrenControllerCreateResponse201) & {
   headers: Headers;
 };
-export type childrenControllerCreateResponseError = (childrenControllerCreateResponse401) & {
+export type childrenControllerCreateResponseError = (childrenControllerCreateResponse401 | childrenControllerCreateResponse409 | childrenControllerCreateResponse428) & {
   headers: Headers;
 };
 
@@ -279,10 +289,20 @@ export type childrenControllerUpdateResponse401 = {
   status: 401
 }
 
+export type childrenControllerUpdateResponse409 = {
+  data: void
+  status: 409
+}
+
+export type childrenControllerUpdateResponse428 = {
+  data: void
+  status: 428
+}
+
 export type childrenControllerUpdateResponseSuccess = (childrenControllerUpdateResponse200) & {
   headers: Headers;
 };
-export type childrenControllerUpdateResponseError = (childrenControllerUpdateResponse401) & {
+export type childrenControllerUpdateResponseError = (childrenControllerUpdateResponse401 | childrenControllerUpdateResponse409 | childrenControllerUpdateResponse428) & {
   headers: Headers;
 };
 
@@ -367,10 +387,20 @@ export type childrenControllerDeleteResponse401 = {
   status: 401
 }
 
+export type childrenControllerDeleteResponse409 = {
+  data: void
+  status: 409
+}
+
+export type childrenControllerDeleteResponse428 = {
+  data: void
+  status: 428
+}
+
 export type childrenControllerDeleteResponseSuccess = (childrenControllerDeleteResponse200) & {
   headers: Headers;
 };
-export type childrenControllerDeleteResponseError = (childrenControllerDeleteResponse401) & {
+export type childrenControllerDeleteResponseError = (childrenControllerDeleteResponse401 | childrenControllerDeleteResponse409 | childrenControllerDeleteResponse428) & {
   headers: Headers;
 };
 

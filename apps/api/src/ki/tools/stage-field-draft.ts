@@ -103,19 +103,23 @@ export const stageFieldDraftTool = toolHandler(['stage_field_draft'], async (_ca
 
   // A new child is created from its draft: it needs the first name and the birth date (ADR-0091).
   // Further drafts of the same answer for that child (Kindergeld, Kita …) ride on the draft that creates it.
-  if (target.screen === 'kind' && isNewRecordId(instance)) {
-    const written = new Set([
-      cleanFieldName,
-      ...companionEntries.map(([name]) => name),
-      ...turn.pendingActions.filter((existing) => existing.screen === 'kind' && existing.instance === instance).flatMap((existing) => [existing.field, ...Object.keys(existing.companionFields ?? {})]),
-    ])
-    if (!written.has('firstName') || !written.has('geburtsdatum')) {
-      const error = 'NEW_RECORD_INCOMPLETE: Ein neues Kind lege ich mit Vorname (firstName) und Geburtsdatum (geburtsdatum) in einem Entwurf an, als Haupt- oder Begleitfeld; weitere Angaben zu diesem Kind folgen danach mit derselben `instance`. Frag den Nutzer nach Vorname und Geburtsdatum, wenn sie fehlen.'
-      refuseDraft(label, screen, error)
-      answer({ ok: false, error })
-      return
+  const incompleteChild = () => {
+    if (target.screen === 'kind' && isNewRecordId(instance)) {
+      const written = new Set([
+        cleanFieldName,
+        ...companionEntries.map(([name]) => name),
+        ...turn.pendingActions.filter((existing) => existing.screen === 'kind' && existing.instance === instance).flatMap((existing) => [existing.field, ...Object.keys(existing.companionFields ?? {})]),
+      ])
+      if (!written.has('firstName') || !written.has('geburtsdatum')) {
+        const error = 'NEW_RECORD_INCOMPLETE: Ein neues Kind lege ich mit Vorname (firstName) und Geburtsdatum (geburtsdatum) in einem Entwurf an, als Haupt- oder Begleitfeld; weitere Angaben zu diesem Kind folgen danach mit derselben `instance`. Frag den Nutzer nach Vorname und Geburtsdatum, wenn sie fehlen.'
+        refuseDraft(label, screen, error)
+        answer({ ok: false, error })
+        return true
+      }
     }
+    return false
   }
+  if (incompleteChild()) return
   // With the consent to personal data the values may carry a Steuer-ID or an IBAN (ADR-0091).
   if (!consent) {
     try {
@@ -134,23 +138,26 @@ export const stageFieldDraftTool = toolHandler(['stage_field_draft'], async (_ca
   const previousValue = sim?.previousValue ?? null
   turn.sources.push(sourceId)
 
-  const stagedAction: AdvisorActionProposal = {
-    actionId: ctx.makeActionId(),
-    status: 'pending',
-    screen: target.screen,
-    field: cleanField,
-    instance,
-    ...(forB ? { person } : {}),
-    ...(companionFields ? { companionFields } : {}),
-    label: record.handle && !label.includes(record.handle) ? `${label} (${record.handle})` : label,
-    previousValue,
-    expectedPreviousValue: previousValue,
-    newValue,
-    ...effect,
-    reason,
-    sourceId,
-    paragraph: ADVISOR_LEGAL_SOURCES[sourceId].paragraph,
+  const draftProposal = (): AdvisorActionProposal => {
+    return {
+      actionId: ctx.makeActionId(),
+      status: 'pending',
+      screen: target.screen,
+      field: cleanField,
+      instance,
+      ...(forB ? { person } : {}),
+      ...(companionFields ? { companionFields } : {}),
+      label: record.handle && !label.includes(record.handle) ? `${label} (${record.handle})` : label,
+      previousValue,
+      expectedPreviousValue: previousValue,
+      newValue,
+      ...effect,
+      reason,
+      sourceId,
+      paragraph: ADVISOR_LEGAL_SOURCES[sourceId].paragraph,
+    }
   }
+  const stagedAction = draftProposal()
 
   // Several drafts in one answer stand side by side; a second one for the same field is a correction.
   turn.pendingActions = [...turn.pendingActions.filter((existing) => draftKey(existing) !== draftKey(stagedAction)), stagedAction]

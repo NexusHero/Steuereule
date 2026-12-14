@@ -78,13 +78,17 @@ export function OauthConsentScreen({
   const clientInfo = clientInfoQuery.data?.data ?? null
   const clientKnown = clientInfo !== null
   const clientName = clientInfo?.name ?? tr('oauthConsent.clientUnknown')
-  // Without a client to look up (no client_id), there is nothing to check either: approving stays off.
-  const noClientToCheck = !clientKnown && !clientInfoQuery.isLoading && !clientInfoQuery.isFetching && !clientInfoQuery.isError
+  const lookupDestination = () => {
+    // Without a client to look up (no client_id), there is nothing to check either: approving stays off.
+    const absent = !clientKnown && !clientInfoQuery.isLoading && !clientInfoQuery.isFetching && !clientInfoQuery.isError
 
-  // The name is the assistant's own claim; where the approval leads is what it registered (see consentDestination).
-  const destinations = clientInfoQuery.data
-    ? consentDestinations(clientInfoQuery.data.data.redirectTargets ?? [], params.oauthQuery)
-    : []
+    // The name is the assistant's own claim; where the approval leads is what it registered (see consentDestination).
+    const targets = clientInfoQuery.data
+      ? consentDestinations(clientInfoQuery.data.data.redirectTargets ?? [], params.oauthQuery)
+      : []
+    return { noClientToCheck: absent, destinations: targets }
+  }
+  const { noClientToCheck, destinations } = lookupDestination()
   // While the lookup runs the destination is not on the screen yet, so approving waits for it: a slow
   // lookup must not let the user approve before seeing where the access goes.
   const lookingUpClient = clientInfoQuery.isFetching && clientInfoQuery.data === undefined
@@ -193,18 +197,9 @@ export function OauthConsentScreen({
     await handleDecision(true)
   }
 
-  return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Card style={styles.card}>
-        <Text style={styles.title}>{tr('oauthConsent.title')}</Text>
-
-        {lookingUpClient ? (
-          <View style={styles.loadingRow}>
-            <ActivityIndicator size="small" color={t.color.tinte} />
-            <Text style={styles.help}>{tr('oauthConsent.loading')}</Text>
-          </View>
-        ) : null}
-
+  const renderDestination = () => {
+    return (
+      <>
         <View style={styles.clientBox}>
           <Text style={styles.clientHeading}>
             <Text style={styles.boldText}>{clientName}</Text> {tr('oauthConsent.requestNotice')}
@@ -218,6 +213,49 @@ export function OauthConsentScreen({
             </Text>
           ) : null}
         </View>
+      </>
+    )
+  }
+  const renderStepUp = () => {
+    return (
+      stepUp ? (
+        <View style={styles.section} testID="oauth-stepup">
+          <Text style={styles.sectionHeading}>{tr('oauthConsent.stepUpTitle')}</Text>
+          <Text style={styles.help}>{tr('oauthConsent.stepUpBody')}</Text>
+          {/* MCP-11: an account without a password confirms with its passkey or provider, without signing out. */}
+          <StepUpChoices
+            testID="oauth-stepup-ohne-passwort"
+            secondFactorPassword={stepUp.secondFactor === true ? password : undefined}
+            onConfirmed={() => {
+              setStepUp(null)
+              setPassword('')
+              void handleDecision(true)
+            }}
+          >
+            <Feld label={tr('oauthConsent.stepUpPassword')} error={stepUp.error}>
+              <Input type="password" value={password} onChange={setPassword} autoComplete="current-password" testID="oauth-stepup-passwort" onSubmit={() => void confirmPassword()} />
+            </Feld>
+            <Button variant="primaer" disabled={submitting || !password} onPress={() => void confirmPassword()} testID="oauth-stepup-bestaetigen">
+              {submitting ? tr('oauthConsent.processing') : tr('oauthConsent.stepUpConfirm')}
+            </Button>
+          </StepUpChoices>
+        </View>
+      ) : null
+    )
+  }
+  return (
+    <ScrollView contentContainerStyle={styles.container}>
+      <Card style={styles.card}>
+        <Text style={styles.title}>{tr('oauthConsent.title')}</Text>
+
+        {lookingUpClient ? (
+          <View style={styles.loadingRow}>
+            <ActivityIndicator size="small" color={t.color.tinte} />
+            <Text style={styles.help}>{tr('oauthConsent.loading')}</Text>
+          </View>
+        ) : null}
+
+        {renderDestination()}
 
         <View style={styles.warningBox}>
           <Text style={styles.warningHeading}>{tr('oauthConsent.unverifiedHeading')}</Text>
@@ -278,29 +316,7 @@ export function OauthConsentScreen({
           </Text>
         ) : null}
 
-        {stepUp ? (
-          <View style={styles.section} testID="oauth-stepup">
-            <Text style={styles.sectionHeading}>{tr('oauthConsent.stepUpTitle')}</Text>
-            <Text style={styles.help}>{tr('oauthConsent.stepUpBody')}</Text>
-            {/* MCP-11: an account without a password confirms with its passkey or provider, without signing out. */}
-            <StepUpChoices
-              testID="oauth-stepup-ohne-passwort"
-              secondFactorPassword={stepUp.secondFactor === true ? password : undefined}
-              onConfirmed={() => {
-                setStepUp(null)
-                setPassword('')
-                void handleDecision(true)
-              }}
-            >
-              <Feld label={tr('oauthConsent.stepUpPassword')} error={stepUp.error}>
-                <Input type="password" value={password} onChange={setPassword} placeholder="••••••••" autoComplete="current-password" testID="oauth-stepup-passwort" onSubmit={() => void confirmPassword()} />
-              </Feld>
-              <Button variant="primaer" disabled={submitting || !password} onPress={() => void confirmPassword()} testID="oauth-stepup-bestaetigen">
-                {submitting ? tr('oauthConsent.processing') : tr('oauthConsent.stepUpConfirm')}
-              </Button>
-            </StepUpChoices>
-          </View>
-        ) : null}
+        {renderStepUp()}
 
         <View style={styles.actionRow}>
           <Button

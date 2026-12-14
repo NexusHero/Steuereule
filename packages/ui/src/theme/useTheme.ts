@@ -29,3 +29,10 @@ export function scrim(t: UiTheme): { readonly backgroundColor: string; readonly 
 export function taskSurface(t: UiTheme): string {
   return t.mode === 'dark' ? t.color.nachtKarte : t.color.kiWeich
 }
+
+/** The primary action card keeps its dark background in either theme. */
+export function actionCardColors(t: UiTheme) {
+  return t.mode === 'dark'
+    ? { surface: t.color.nachtKarte, ink: t.color.tinte, caption: t.color.tinte2 }
+    : { surface: t.color.tinte, ink: t.color.grund, caption: t.color.grund }
+}

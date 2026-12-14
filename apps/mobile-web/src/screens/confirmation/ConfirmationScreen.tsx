@@ -79,9 +79,13 @@ export function ConfirmationScreen({ year, onBack, onOpenScreen }: ConfirmationS
   const overview = useConfirmationControllerGet(year)
   // #650: where last year's values are taken over, the Freibetrag they support is said too.
   const wageTaxAllowance = useWageTaxAllowanceControllerGet(year).data?.data ?? null
-  const confirm = useConfirmationControllerConfirmAnnex()
-  const decide = useConfirmationControllerDecideProposal()
-  const decideTask = useConfirmationControllerDecideTask()
+  // The confirmation overview is the actual snapshot the user is reviewing. After
+  // a stale response the existing retry flow redraws it before another click.
+  const baseline = overview.data?.headers?.get?.('x-case-revision')
+  const options = baseline ? { request: { headers: { 'x-case-revision': baseline } } } : undefined
+  const confirm = useConfirmationControllerConfirmAnnex(options)
+  const decide = useConfirmationControllerDecideProposal(options)
+  const decideTask = useConfirmationControllerDecideTask(options)
   const confirmProposalDiscard = useConfirmAction('proposalDiscard')
   const confirmTaskDiscard = useConfirmAction('taskDiscard')
   const [error, setError] = useState<unknown>(null)

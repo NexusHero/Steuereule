@@ -348,9 +348,12 @@ export class YearHistoryService {
     }
 
     const eckjahr = status === 'extern-erledigt'
-    const assessedAll = filings.length > 0 && filings.every((f) => hasAssessedValues(f.assessment))
-    const filed = filings.some((f) => f.version !== null) || (status !== null && SUBMITTED.has(status))
-    const kind: YearKind = eckjahr ? 'eckjahr' : assessedAll ? 'bescheid' : filed ? 'eingereicht' : 'offen'
+    const yearKind = (): YearKind => {
+      const assessedAll = filings.length > 0 && filings.every((f) => hasAssessedValues(f.assessment))
+      const filed = filings.some((f) => f.version !== null) || (status !== null && SUBMITTED.has(status))
+      return eckjahr ? 'eckjahr' : assessedAll ? 'bescheid' : filed ? 'eingereicht' : 'offen'
+    }
+    const kind = yearKind()
     const input: YearHistoryInput = {
       year,
       filingType,

@@ -37,6 +37,17 @@ export class BusinessProfileService {
   }
 
   private toView(record: BusinessProfileRecord | null, ref: BusinessRef, bookExists: boolean): BusinessProfileView {
+    const taxFacts = () => {
+      return {
+        vatPrepaymentsCents: record?.vatPrepayments ? Number(record.vatPrepayments) : null,
+        vatPeriodFacts: parseJson<VatPeriodFacts>(record?.vatPeriodFacts ?? null, {}),
+        disposalFacts: parseJson<DisposalFacts | null>(record?.disposalFacts ?? null, null),
+        retainedFacts: parseJson<RetainedFacts | null>(record?.retainedFacts ?? null, null),
+        tradeTaxInputs: parseJson<TradeTaxInputs>(record?.tradeTaxInputs ?? null, {}),
+        lossFacts: parseJson<LossFacts>(record?.lossFacts ?? null, {}),
+        partnershipShares: parseJson<PartnershipShare[]>(record?.partnershipShares ?? null, []),
+      }
+    }
     return {
       person: ref.person,
       business: ref.business,
@@ -51,13 +62,7 @@ export class BusinessProfileService {
       municipalityAgs: record?.municipalityAgs ?? null,
       multiplierOverride: record?.multiplierOverride ? Number(record.multiplierOverride) : null,
       startDate: record?.startDate ?? null,
-      vatPrepaymentsCents: record?.vatPrepayments ? Number(record.vatPrepayments) : null,
-      vatPeriodFacts: parseJson<VatPeriodFacts>(record?.vatPeriodFacts ?? null, {}),
-      disposalFacts: parseJson<DisposalFacts | null>(record?.disposalFacts ?? null, null),
-      retainedFacts: parseJson<RetainedFacts | null>(record?.retainedFacts ?? null, null),
-      tradeTaxInputs: parseJson<TradeTaxInputs>(record?.tradeTaxInputs ?? null, {}),
-      lossFacts: parseJson<LossFacts>(record?.lossFacts ?? null, {}),
-      partnershipShares: parseJson<PartnershipShare[]>(record?.partnershipShares ?? null, []),
+      ...taxFacts(),
       bookExists,
     }
   }
@@ -112,6 +117,17 @@ export class BusinessProfileService {
     }
     // The fact objects merge key by key (WEB-30/WEB-31), against what is stored for the person.
     const stored = input.vatPeriodFacts || input.tradeTaxInputs || input.lossFacts ? await this.context.personRecord(userId, year, ref) : null
+    const taxFactUpdates = (): BusinessProfilePatch => {
+      return {
+        ...(input.vatPrepaymentsCents !== undefined ? { vatPrepayments: input.vatPrepaymentsCents === null ? null : String(input.vatPrepaymentsCents) } : {}),
+        ...(input.vatPeriodFacts !== undefined ? { vatPeriodFacts: input.vatPeriodFacts === null ? null : mergeFacts(stored?.vatPeriodFacts, input.vatPeriodFacts) } : {}),
+        ...(input.disposalFacts !== undefined ? { disposalFacts: input.disposalFacts === null ? null : JSON.stringify(input.disposalFacts) } : {}),
+        ...(input.retainedFacts !== undefined ? { retainedFacts: input.retainedFacts === null ? null : JSON.stringify(input.retainedFacts) } : {}),
+        ...(input.tradeTaxInputs !== undefined ? { tradeTaxInputs: input.tradeTaxInputs === null ? null : mergeFacts(stored?.tradeTaxInputs, input.tradeTaxInputs) } : {}),
+        ...(input.lossFacts !== undefined ? { lossFacts: input.lossFacts === null ? null : mergeFacts(stored?.lossFacts, input.lossFacts) } : {}),
+        ...(input.partnershipShares !== undefined ? { partnershipShares: input.partnershipShares === null ? null : JSON.stringify(input.partnershipShares) } : {}),
+      }
+    }
     const patch: BusinessProfilePatch = {
       ...(input.confirmedKind !== undefined ? { kind: input.confirmedKind } : {}),
       ...(input.professionAnswers !== undefined
@@ -129,13 +145,7 @@ export class BusinessProfileService {
       ...(input.municipalityAgs !== undefined ? { municipalityAgs: input.municipalityAgs } : {}),
       ...(input.multiplierOverride !== undefined ? { multiplierOverride: input.multiplierOverride === null ? null : String(input.multiplierOverride) } : {}),
       ...(input.startDate !== undefined ? { startDate: input.startDate } : {}),
-      ...(input.vatPrepaymentsCents !== undefined ? { vatPrepayments: input.vatPrepaymentsCents === null ? null : String(input.vatPrepaymentsCents) } : {}),
-      ...(input.vatPeriodFacts !== undefined ? { vatPeriodFacts: input.vatPeriodFacts === null ? null : mergeFacts(stored?.vatPeriodFacts, input.vatPeriodFacts) } : {}),
-      ...(input.disposalFacts !== undefined ? { disposalFacts: input.disposalFacts === null ? null : JSON.stringify(input.disposalFacts) } : {}),
-      ...(input.retainedFacts !== undefined ? { retainedFacts: input.retainedFacts === null ? null : JSON.stringify(input.retainedFacts) } : {}),
-      ...(input.tradeTaxInputs !== undefined ? { tradeTaxInputs: input.tradeTaxInputs === null ? null : mergeFacts(stored?.tradeTaxInputs, input.tradeTaxInputs) } : {}),
-      ...(input.lossFacts !== undefined ? { lossFacts: input.lossFacts === null ? null : mergeFacts(stored?.lossFacts, input.lossFacts) } : {}),
-      ...(input.partnershipShares !== undefined ? { partnershipShares: input.partnershipShares === null ? null : JSON.stringify(input.partnershipShares) } : {}),
+      ...taxFactUpdates(),
     }
     if (ref.business !== FIRST_BUSINESS) {
       // Person-wide facts live on the first business, whichever business the user saved them from.

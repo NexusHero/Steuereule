@@ -172,10 +172,20 @@ export type takeoverControllerTakeOverResponse401 = {
   status: 401
 }
 
+export type takeoverControllerTakeOverResponse409 = {
+  data: void
+  status: 409
+}
+
+export type takeoverControllerTakeOverResponse428 = {
+  data: void
+  status: 428
+}
+
 export type takeoverControllerTakeOverResponseSuccess = (takeoverControllerTakeOverResponse200) & {
   headers: Headers;
 };
-export type takeoverControllerTakeOverResponseError = (takeoverControllerTakeOverResponse401) & {
+export type takeoverControllerTakeOverResponseError = (takeoverControllerTakeOverResponse401 | takeoverControllerTakeOverResponse409 | takeoverControllerTakeOverResponse428) & {
   headers: Headers;
 };
 

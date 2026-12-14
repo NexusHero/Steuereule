@@ -27,54 +27,57 @@ export function anlageNSection(
   const persons: readonly ('A' | 'B')[] = isJoint ? ['A', 'B'] : ['A']
   const anlageNRows: GlassFormRow[] = []
 
-  if (lstb?.bruttoarbeitslohn.kind === 'erfasst' && lstb.bruttoarbeitslohn.value !== undefined) {
-    anlageNRows.push({
-      id: 'anlageN-brutto-a',
-      line: 'Zeile 6 (Kz 110)',
-      label: tr('ausdruck.glasErklaerung.vordruck.n.bruttoA'),
-      value: formatEuro(lstb.bruttoarbeitslohn.value),
-      person: 'A',
-      provenanceLabel: prov('lstb', 'bruttoarbeitslohn'),
-      screen: 'lstb',
-      field: 'bruttoarbeitslohn',
-    })
+  const addWageCertificates = () => {
+    if (lstb?.bruttoarbeitslohn.kind === 'erfasst' && lstb.bruttoarbeitslohn.value !== undefined) {
+      anlageNRows.push({
+        id: 'anlageN-brutto-a',
+        line: 'Zeile 6 (Kz 110)',
+        label: tr('ausdruck.glasErklaerung.vordruck.n.bruttoA'),
+        value: formatEuro(lstb.bruttoarbeitslohn.value),
+        person: 'A',
+        provenanceLabel: prov('lstb', 'bruttoarbeitslohn'),
+        screen: 'lstb',
+        field: 'bruttoarbeitslohn',
+      })
+    }
+    if (lstb?.lohnsteuer.kind === 'erfasst' && lstb.lohnsteuer.value !== undefined) {
+      anlageNRows.push({
+        id: 'anlageN-lst-a',
+        line: 'Zeile 7 (Kz 140)',
+        label: tr('ausdruck.glasErklaerung.vordruck.n.lstA'),
+        value: formatEuro(lstb.lohnsteuer.value),
+        person: 'A',
+        provenanceLabel: prov('lstb', 'lohnsteuer'),
+        screen: 'lstb',
+        field: 'lohnsteuer',
+      })
+    }
+    if (isJoint && lstbB?.bruttoarbeitslohn.kind === 'erfasst' && lstbB.bruttoarbeitslohn.value !== undefined) {
+      anlageNRows.push({
+        id: 'anlageN-brutto-b',
+        line: 'Zeile 6 (Person B)',
+        label: tr('ausdruck.glasErklaerung.vordruck.n.bruttoB', { partner: partnerName }),
+        value: formatEuro(lstbB.bruttoarbeitslohn.value),
+        person: 'B',
+        provenanceLabel: prov('lstb', 'bruttoarbeitslohn'),
+        screen: 'lstb',
+        field: 'bruttoarbeitslohn',
+      })
+    }
+    if (isJoint && lstbB?.lohnsteuer.kind === 'erfasst' && lstbB.lohnsteuer.value !== undefined) {
+      anlageNRows.push({
+        id: 'anlageN-lst-b',
+        line: 'Zeile 7 (Person B)',
+        label: tr('ausdruck.glasErklaerung.vordruck.n.lstB', { partner: partnerName }),
+        value: formatEuro(lstbB.lohnsteuer.value),
+        person: 'B',
+        provenanceLabel: prov('lstb', 'lohnsteuer'),
+        screen: 'lstb',
+        field: 'lohnsteuer',
+      })
+    }
   }
-  if (lstb?.lohnsteuer.kind === 'erfasst' && lstb.lohnsteuer.value !== undefined) {
-    anlageNRows.push({
-      id: 'anlageN-lst-a',
-      line: 'Zeile 7 (Kz 140)',
-      label: tr('ausdruck.glasErklaerung.vordruck.n.lstA'),
-      value: formatEuro(lstb.lohnsteuer.value),
-      person: 'A',
-      provenanceLabel: prov('lstb', 'lohnsteuer'),
-      screen: 'lstb',
-      field: 'lohnsteuer',
-    })
-  }
-  if (isJoint && lstbB?.bruttoarbeitslohn.kind === 'erfasst' && lstbB.bruttoarbeitslohn.value !== undefined) {
-    anlageNRows.push({
-      id: 'anlageN-brutto-b',
-      line: 'Zeile 6 (Person B)',
-      label: tr('ausdruck.glasErklaerung.vordruck.n.bruttoB', { partner: partnerName }),
-      value: formatEuro(lstbB.bruttoarbeitslohn.value),
-      person: 'B',
-      provenanceLabel: prov('lstb', 'bruttoarbeitslohn'),
-      screen: 'lstb',
-      field: 'bruttoarbeitslohn',
-    })
-  }
-  if (isJoint && lstbB?.lohnsteuer.kind === 'erfasst' && lstbB.lohnsteuer.value !== undefined) {
-    anlageNRows.push({
-      id: 'anlageN-lst-b',
-      line: 'Zeile 7 (Person B)',
-      label: tr('ausdruck.glasErklaerung.vordruck.n.lstB', { partner: partnerName }),
-      value: formatEuro(lstbB.lohnsteuer.value),
-      person: 'B',
-      provenanceLabel: prov('lstb', 'lohnsteuer'),
-      screen: 'lstb',
-      field: 'lohnsteuer',
-    })
-  }
+  addWageCertificates()
   // The ways and the further Werbungskosten stand on the form the printout puts them on (Anlage N or
   // N-Gre); only without printed values are they named from the commute mask, under Anlage N.
   const commuteFromMask = live.settled && !live.hasLive
@@ -132,45 +135,48 @@ export function anlageNSection(
       field: 'oneWayKm',
     })
   }
-  const fortbildung = amountFromAnswer(answers['fortbildung-kosten'])
-  if (!live.hasLive && fortbildung !== null && fortbildung > 0) {
-    anlageNRows.push({
-      id: 'anlageN-fortbildung',
-      line: 'Kz 330',
-      label: tr('ausdruck.glasErklaerung.vordruck.n.fortbildung'),
-      value: formatEuro(fortbildung),
-      person: 'A',
-      provenanceLabel: prov('interview', 'fortbildung-kosten'),
-      screen: 'interview',
-      field: 'fortbildung-kosten',
-    })
+  const addInterviewExpenses = () => {
+    const fortbildung = amountFromAnswer(answers['fortbildung-kosten'])
+    if (!live.hasLive && fortbildung !== null && fortbildung > 0) {
+      anlageNRows.push({
+        id: 'anlageN-fortbildung',
+        line: 'Kz 330',
+        label: tr('ausdruck.glasErklaerung.vordruck.n.fortbildung'),
+        value: formatEuro(fortbildung),
+        person: 'A',
+        provenanceLabel: prov('interview', 'fortbildung-kosten'),
+        screen: 'interview',
+        field: 'fortbildung-kosten',
+      })
+    }
+    const umzug = amountFromAnswer(answers['umzug-kosten'])
+    if (!live.hasLive && umzug !== null && umzug > 0) {
+      anlageNRows.push({
+        id: 'anlageN-umzug',
+        line: 'Zeile 48',
+        label: tr('ausdruck.glasErklaerung.vordruck.n.umzug'),
+        value: formatEuro(umzug),
+        person: 'A',
+        provenanceLabel: prov('interview', 'umzug-kosten'),
+        screen: 'interview',
+        field: 'umzug-kosten',
+      })
+    }
+    const dhfMiete = amountFromAnswer(answers['dhf-miete'])
+    if (dhfMiete !== null && dhfMiete > 0) {
+      anlageNRows.push({
+        id: 'anlageN-dhf',
+        line: 'Anlage N-DHF',
+        label: tr('ausdruck.glasErklaerung.vordruck.n.dhf'),
+        value: `${formatEuro(dhfMiete)} / Monat`,
+        person: 'A',
+        provenanceLabel: prov('interview', 'dhf-miete'),
+        screen: 'interview',
+        field: 'dhf-miete',
+      })
+    }
   }
-  const umzug = amountFromAnswer(answers['umzug-kosten'])
-  if (!live.hasLive && umzug !== null && umzug > 0) {
-    anlageNRows.push({
-      id: 'anlageN-umzug',
-      line: 'Zeile 48',
-      label: tr('ausdruck.glasErklaerung.vordruck.n.umzug'),
-      value: formatEuro(umzug),
-      person: 'A',
-      provenanceLabel: prov('interview', 'umzug-kosten'),
-      screen: 'interview',
-      field: 'umzug-kosten',
-    })
-  }
-  const dhfMiete = amountFromAnswer(answers['dhf-miete'])
-  if (dhfMiete !== null && dhfMiete > 0) {
-    anlageNRows.push({
-      id: 'anlageN-dhf',
-      line: 'Anlage N-DHF',
-      label: tr('ausdruck.glasErklaerung.vordruck.n.dhf'),
-      value: `${formatEuro(dhfMiete)} / Monat`,
-      person: 'A',
-      provenanceLabel: prov('interview', 'dhf-miete'),
-      screen: 'interview',
-      field: 'dhf-miete',
-    })
-  }
+  addInterviewExpenses()
   if (anlageNRows.length === 0) return null
   return {
     formId: 'anlageN',
@@ -235,34 +241,37 @@ export function nGreSection(
       field: 'ahvContributionsChf',
     })
   }
-  if (isJoint && chB && !nGreCopyB) {
-    const chGrossB = chB.fields.find((f) => f.id === 'bruttolohn-total')
-    const chQstB = chB.fields.find((f) => f.id === 'quellensteuer')
-    if (chGrossB?.kind === 'erfasst' && chGrossB.value !== undefined) {
-      nGreRows.push({
-        id: 'ngre-brutto-b',
-        line: 'Zeile 6 (Person B)',
-        label: tr('ausdruck.glasErklaerung.vordruck.nGre.bruttoB', { partner: partnerName }),
-        value: `${formatNumberIn(GERMAN, chGrossB.value)} CHF`,
-        person: 'B',
-        provenanceLabel: prov('chLohnausweis', 'grossWageChf'),
-        screen: 'chLohnausweis',
-        field: 'grossWageChf',
-      })
-    }
-    if (chQstB?.kind === 'erfasst' && chQstB.value !== undefined) {
-      nGreRows.push({
-        id: 'ngre-qst-b',
-        line: 'Zeile 24 (Person B)',
-        label: tr('ausdruck.glasErklaerung.vordruck.nGre.qstB', { partner: partnerName }),
-        value: `${formatNumberIn(GERMAN, chQstB.value)} CHF`,
-        person: 'B',
-        provenanceLabel: prov('chLohnausweis', 'withholdingTaxChf'),
-        screen: 'chLohnausweis',
-        field: 'withholdingTaxChf',
-      })
+  const addPartnerWages = () => {
+    if (isJoint && chB && !nGreCopyB) {
+      const chGrossB = chB.fields.find((f) => f.id === 'bruttolohn-total')
+      const chQstB = chB.fields.find((f) => f.id === 'quellensteuer')
+      if (chGrossB?.kind === 'erfasst' && chGrossB.value !== undefined) {
+        nGreRows.push({
+          id: 'ngre-brutto-b',
+          line: 'Zeile 6 (Person B)',
+          label: tr('ausdruck.glasErklaerung.vordruck.nGre.bruttoB', { partner: partnerName }),
+          value: `${formatNumberIn(GERMAN, chGrossB.value)} CHF`,
+          person: 'B',
+          provenanceLabel: prov('chLohnausweis', 'grossWageChf'),
+          screen: 'chLohnausweis',
+          field: 'grossWageChf',
+        })
+      }
+      if (chQstB?.kind === 'erfasst' && chQstB.value !== undefined) {
+        nGreRows.push({
+          id: 'ngre-qst-b',
+          line: 'Zeile 24 (Person B)',
+          label: tr('ausdruck.glasErklaerung.vordruck.nGre.qstB', { partner: partnerName }),
+          value: `${formatNumberIn(GERMAN, chQstB.value)} CHF`,
+          person: 'B',
+          provenanceLabel: prov('chLohnausweis', 'withholdingTaxChf'),
+          screen: 'chLohnausweis',
+          field: 'withholdingTaxChf',
+        })
+      }
     }
   }
+  addPartnerWages()
   if (nGreRows.length === 0) return null
   return {
     formId: 'anlageNGre',

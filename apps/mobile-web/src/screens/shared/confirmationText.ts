@@ -61,6 +61,10 @@ export function valueText(tr: Tr, w: Field, value: string | null): string {
   if (w.screen === 'rente' && w.field === 'rentenart') return tr(`rente.arten.${value}`, { defaultValue: value })
   if (w.screen === 'kapital' && w.field === 'inhaber') return tr(`kapital.inhaber.${value}`, { defaultValue: value })
   if (w.screen === 'kopplung' && w.field === 'filingType') return tr(`bestaetigung.werte.filingType.${value}`, { defaultValue: value })
+  return formatFieldValue(tr, w, value)
+}
+
+function formatFieldValue(tr: Tr, w: Field, value: string): string {
   const kind = fieldSpec(w.screen, w.field)?.value.kind
   const swiss = w.screen === 'chLohnausweis' || w.field.endsWith('Chf')
   switch (kind) {

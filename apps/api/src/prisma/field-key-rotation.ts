@@ -135,6 +135,18 @@ export async function rotateFieldEncryption(store: RotationStore, keys: KeysConf
         const ownerId = row[target.ownerColumn] ?? null
         const changed: Record<string, { from: string; to: string }> = {}
         let unreadable = false
+        const rotateSharedKey = (column: string, value: string | null) => {
+          const state = valueState(value, keys)
+          if (state === 'clear-text') count.clearText += 1
+          if (state === 'unknown-key') {
+            count.unknownKey += 1
+            unreadable = true
+          }
+          if (state === 'retired') {
+            if (options.check) count.retired += 1
+            else changed[column] = { from: value!, to: reEncrypt(value!, keys) }
+          }
+        }
         for (const column of target.columns) {
           const value = row[column] ?? null
           if (options.userKeyRing && value !== null && value !== '') {
@@ -175,16 +187,7 @@ export async function rotateFieldEncryption(store: RotationStore, keys: KeysConf
             }
             continue
           }
-          const state = valueState(value, keys)
-          if (state === 'clear-text') count.clearText += 1
-          if (state === 'unknown-key') {
-            count.unknownKey += 1
-            unreadable = true
-          }
-          if (state === 'retired') {
-            if (options.check) count.retired += 1
-            else changed[column] = { from: value!, to: reEncrypt(value!, keys) }
-          }
+          rotateSharedKey(column, value)
         }
         if (!options.check && !unreadable && Object.keys(changed).length > 0) {
           if (await store.write(target, id, changed)) count.reEncrypted += 1

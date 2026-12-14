@@ -189,15 +189,19 @@ export class ReceiptParseService implements OnModuleInit {
 
     const holder = decision.holder
     const response = await strategy.parse(userId, { ...dto, person: holderPerson(holder), holder })
-    const holderYear = response.draftsTaxYear ?? dto.taxYear
-    const linked = owned?.holderTaxYear === holderYear ? [...(owned.holders ?? [])] : []
-    const holders = dto.alsoFor === true ? [...linked.filter((h) => h !== holder), holder] : [holder, ...linked.slice(1).filter((h) => h !== holder)]
-    if (owned !== null) await this.receiptRepository.setHolders(userId, owned.id, holders, holderYear)
-    const assignment: DocumentAssignmentDto = {
-      holder: personDto(holder, members),
-      question: null,
-      alsoFor: otherNamedMembers(scope, printed, members, holder, holders, rawText).map((ref) => personDto(ref, members)),
+    const recordAssignment = async () => {
+      const holderYear = response.draftsTaxYear ?? dto.taxYear
+      const linked = owned?.holderTaxYear === holderYear ? [...(owned.holders ?? [])] : []
+      const holders = dto.alsoFor === true ? [...linked.filter((h) => h !== holder), holder] : [holder, ...linked.slice(1).filter((h) => h !== holder)]
+      if (owned !== null) await this.receiptRepository.setHolders(userId, owned.id, holders, holderYear)
+      const assignment: DocumentAssignmentDto = {
+        holder: personDto(holder, members),
+        question: null,
+        alsoFor: otherNamedMembers(scope, printed, members, holder, holders, rawText).map((ref) => personDto(ref, members)),
+      }
+      return assignment
     }
+    const assignment = await recordAssignment()
     return { ...response, assignment }
   }
 

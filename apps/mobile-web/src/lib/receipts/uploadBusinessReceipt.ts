@@ -1,18 +1,17 @@
-import { apiFetch } from '../../net/apiFetch'
-import { getApiClientBaseUrl, type ReceiptResponseDto, type uploadReceiptFile } from '@steuereule/api-client'
+import { sendReceiptUpload, getApiClientBaseUrl, type ReceiptResponseDto, type uploadReceiptFile } from '@steuereule/api-client'
 
 /**
  * Stores a business receipt (ADR-0101 §6): the upload carries the direction, which files the Beleg as
- * Geschaeftsbeleg. The shared client's upload has no such field yet, so the one request is made here;
- * the result has the shape `captureReceipt` expects of its `upload` dependency.
+ * Geschaeftsbeleg. Both upload forms use the same revision queue. Only the business form adds direction.
+ * The result has the shape `captureReceipt` expects of its `upload` dependency.
  */
 export const uploadBusinessReceipt =
   (direction: 'ausgabe' | 'einnahme'): typeof uploadReceiptFile =>
-  async (input) => {
+  async (input, options) => {
     const form = new FormData()
     form.append('file', input.file, input.fileName ?? 'beleg')
     form.append('direction', direction)
-    const response = await apiFetch(`${getApiClientBaseUrl()}/v1/belege/upload`, { method: 'POST', body: form, credentials: 'include' })
+    const response = await sendReceiptUpload(getApiClientBaseUrl(), form, options?.signal)
     const text = await response.text()
     let parsed: unknown = null
     try {

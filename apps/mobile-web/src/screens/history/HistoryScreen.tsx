@@ -267,7 +267,9 @@ function YearList({ data, onPick, links }: { readonly data: YearHistoryResponseD
     <View style={s.list} accessibilityLabel={tr('verlauf.zeile.liste')} testID="verlauf-jahre">
       {newestFirst(data.list).map((item, i) => {
         const entry = data.years.find((y) => y.year === item.year)
-        const status = yearStatus(item, entry, tr)
+        const status = item.year === heroYear
+            ? { text: tr('verlauf.zeile.nichtInApp', { datum: germanDate(item.deadline.endsOn) }), tone: null }
+            : yearStatus(item, entry, tr)
         const amount = yearAmount(item, entry)
         const phrase = events.get(item.year)
         const asks = asksFiledElsewhere(item) && item.year !== heroYear
@@ -354,7 +356,9 @@ function YearTable({ data, onPick, links }: { readonly data: YearHistoryResponse
         </View>
         {newestFirst(data.list).map((item) => {
           const entry = data.years.find((y) => y.year === item.year)
-          const status = yearStatus(item, entry, tr)
+          const status = item.year === heroYear
+            ? { text: tr('verlauf.zeile.nichtInApp', { datum: germanDate(item.deadline.endsOn) }), tone: null }
+            : yearStatus(item, entry, tr)
           const cells = [
             <Text style={s.rowYear}>{item.year}</Text>,
             <Text style={[s.rowStatus, status.tone === 'strong' ? s.textStrong : null]}>{status.text}</Text>,

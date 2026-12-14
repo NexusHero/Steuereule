@@ -1,3 +1,4 @@
+import { canPreview } from '../shared/guestPreview'
 import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, View, Text, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -72,24 +73,15 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
-  const interviewQuery = useInterviewControllerGetInterview(taxYear)
-  // The server's self-employment switch: with it on the Gewerbe gate is no step (ADR-0101 §20).
-  const capability = useSelfEmploymentCapability()
-  const options = capability.options
-  const priorQuery = useInterviewControllerGetInterview(taxYear - 1, undefined, { query: { retry: false, enabled: isSignedIn } })
-  const masterDataQuery = useMasterDataControllerRead({ query: { enabled: isSignedIn } })
-  const interview = interviewQuery.data?.data ?? null
-  const answers = (interview?.answers ?? {}) as Answers
-  // Last year's answers only offer values; a failed read offers none.
-  const prior = (priorQuery.data?.data.answers ?? {}) as Answers
-  const masterData = masterDataQuery.data?.data ?? null
-  const path = interview?.nextStep.kind === 'done' ? pathFromAnswers(answers) : null
-  const facts = useCockpitTileFacts(taxYear, isSignedIn, path, answers, masterData)
+  const { interviewQuery, capability, options, interview, answers, prior, masterDataQuery, facts } = useStromFacts(taxYear, isSignedIn)
   const requested = stepFromSlug(slug)
   const settled = interview !== null && !interviewQuery.isFetching
   // An unknown address (e.g. „weiter“ from the cockpit) leads to the step the user continues with,
   // once the answers and the masks' data are in — never a guess from a half-loaded state.
-  const continueAt = requested === null && settled ? (isSignedIn ? nextOpenStep(answers, facts, options) : { kind: 'basis' as const }) : null
+  const resumeStep = () => {
+    return requested === null && settled ? (isSignedIn ? nextOpenStep(answers, facts, options) : { kind: 'basis' as const }) : null
+  }
+  const continueAt = resumeStep()
   const step = requested ?? continueAt
   // After a save the next step is worked out from the fresh answers: the selection changes the plan.
   const [advanceFrom, setAdvanceFrom] = useState<StromStep | null>(null)
@@ -150,7 +142,7 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
   }
 
   return (
-    <ScrollView contentContainerStyle={bp === 's' ? t.layout.flow.narrow : t.layout.flow.wide} testID="screen-container">
+    <ScrollView contentContainerStyle={bp === 's' ? t.layout.flow.narrow : [t.layout.flow.wide, { alignSelf: 'center', marginLeft: 0 }]} testID="screen-container">
       <View style={styles.header}>
         {step.kind === 'fertig' ? <BackButtonSpacer /> : <BackButton accessibilityLabel={tr('strom.zurueck')} onPress={goBack} testID="strom-zurueck" />}
         <StepCount step={step} answers={answers} facts={facts} />
@@ -164,6 +156,7 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
             stored={answers}
             onSaved={(latest) => {
               if (isSignedIn) goNext()
+              else if (canPreview(taxYear, latest)) onExit()
               else onGuestBasisDone(pathFromAnswers(latest))
             }}
           />
@@ -199,7 +192,7 @@ function StepCount({ step, answers, facts }: { readonly step: StromStep; readonl
   // („1 von 1“) would be a number the app does not know yet. Name the step, and the total once it is known.
   const totalKnown = step.kind !== 'basis' || isBasisDone(answers, options)
   return (
-    <Text style={{ ...t.type.metaLarge, color: t.color.tinte2 }} numberOfLines={1} testID="strom-position">
+    <Text style={{ ...t.type.metaLarge, color: t.color.tinte2, flexShrink: 1, textAlign: 'center', marginHorizontal: t.space.s2 }} testID="strom-position">
       {totalKnown ? tr('strom.position', { index: position.index, total: position.total }) : tr('strom.positionOhneGesamt', { index: position.index })}
     </Text>
   )
@@ -216,8 +209,8 @@ function StepBar({ step, answers, facts, onPause }: { readonly step: StromStep; 
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        alignSelf: column.alignSelf,
-        marginLeft: column.marginLeft,
+        alignSelf: step.kind === 'maske' ? column.alignSelf : 'center',
+        marginLeft: step.kind === 'maske' ? column.marginLeft : 0,
         width: '100%',
         maxWidth: column.maxWidth,
         paddingHorizontal: t.space.s5,
@@ -389,4 +382,20 @@ function makeStyles(t: UiTheme) {
   const effect: TextStyle = { ...t.type.bodyStrong, color: t.color.tinte }
   const openButton: ViewStyle = { marginTop: t.space.s2 }
   return { header, maskFrame, hero, heroLabel, heroValue, list, listTitle, row, rowText, effect, openButton }
+}
+
+function useStromFacts(taxYear: number, isSignedIn: boolean) {
+  const interviewQuery = useInterviewControllerGetInterview(taxYear)
+  const capability = useSelfEmploymentCapability()
+  const options = capability.options
+  const priorQuery = useInterviewControllerGetInterview(taxYear - 1, undefined, { query: { retry: false, enabled: isSignedIn } })
+  const masterDataQuery = useMasterDataControllerRead({ query: { enabled: isSignedIn } })
+  const interview = interviewQuery.data?.data ?? null
+  const answers = (interview?.answers ?? {}) as Answers
+  // Last year's answers only offer values; a failed read offers none.
+  const prior = (priorQuery.data?.data.answers ?? {}) as Answers
+  const masterData = masterDataQuery.data?.data ?? null
+  const path = interview?.nextStep.kind === 'done' ? pathFromAnswers(answers) : null
+  const facts = useCockpitTileFacts(taxYear, isSignedIn, path, answers, masterData)
+  return { interviewQuery, capability, options, interview, answers, prior, masterDataQuery, facts }
 }

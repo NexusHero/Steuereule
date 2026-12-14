@@ -96,6 +96,7 @@ export function ChildFormCard({ form, styles, t, taxYear, married, partnerName, 
       ) : null}
       <Feld label={tr('kinder.form.geburtsdatumLabel')}>
         <DateInput
+          showFormatHint={false}
           value={geburtsdatum}
           onChange={setBirthDate}
           calendarLabel={tr('datum.kalender')}

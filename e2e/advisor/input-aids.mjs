@@ -42,7 +42,7 @@ async function main() {
     await skipSplash(page, webOrigin)
     await revealLogin(page)
     const loginEmail = page.getByPlaceholder(FLOW_COPY.loginEmailPlaceholder)
-    const loginPassword = page.getByPlaceholder(FLOW_COPY.loginPasswordPlaceholder)
+    const loginPassword = page.getByTestId('login-password')
     if ((await loginEmail.getAttribute('autocomplete')) !== 'email') fail('Login E-Mail: expected autocomplete="email"')
     if ((await loginPassword.getAttribute('autocomplete')) !== 'current-password') fail('Login Passwort: expected autocomplete="current-password"')
     await waitForBucketHeadroom(AUTH_BUCKET, 'sign-in/email', TAG)

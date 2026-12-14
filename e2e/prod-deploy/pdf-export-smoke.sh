@@ -51,8 +51,12 @@ curl --fail --silent --show-error -c "$JAR" -b "$JAR" \
   -X POST http://localhost:3000/api/auth/two-factor/verify-totp \
   -d "{\"code\":\"$(node e2e/harness/second-factor.mjs "$TOTP_SECRET")\"}" \
   > /dev/null
+REVISION=$(curl --fail --silent --show-error -b "$JAR" -D - -o /dev/null "http://localhost:3000/v1/profile" \
+  | awk 'tolower($1) == "x-case-revision:" {sub(/\r$/, "", $2); print $2}')
+test -n "$REVISION" || exit 1
 curl --fail --silent --show-error -c "$JAR" -b "$JAR" \
   -H "Content-Type: application/json" -H "Origin: http://localhost:8080" \
+  -H "X-Case-Revision: $REVISION" \
   -X PUT http://localhost:3000/v1/profile \
   -d '{"firstName":"Prod","lastName":"Deploy","steuerId":"02476291358","steuernummer":"18181508155"}' \
   > /dev/null

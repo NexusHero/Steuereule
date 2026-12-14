@@ -92,6 +92,22 @@ function WorkdaysForm({
   } = form.fields
   const { result, unreadable, anyUnreadable, datesValid, travelInvalid, firstTravel, secondTravel, allowance } = form.derived
 
+  const renderPreviousYear = () => {
+    return (
+      <>
+        {prior && !takenOver ? (
+          <Button variant="leise" onPress={takeOverPriorYear} style={styles.priorButton} testID="wie-vorjahr-arbeitsweg">
+            {tr('vorjahr.uebernehmen', { year: taxYear - 1 })}
+          </Button>
+        ) : null}
+        {takenOver ? (
+          <Text style={styles.regionHint} accessibilityLiveRegion="polite" testID="wie-vorjahr-markiert">
+            {tr('vorjahr.markiert', { year: taxYear - 1 })}
+          </Text>
+        ) : null}
+      </>
+    )
+  }
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <View style={styles.headerRow}>
@@ -100,16 +116,7 @@ function WorkdaysForm({
 
       <Text style={styles.heading}>{partnerName === undefined ? tr('arbeitstage.heading') : tr('arbeitstage.headingPartner', { name: partnerName })}</Text>
       <Text style={styles.help}>{tr('arbeitstage.help')}</Text>
-      {prior && !takenOver ? (
-        <Button variant="leise" onPress={takeOverPriorYear} style={styles.priorButton} testID="wie-vorjahr-arbeitsweg">
-          {tr('vorjahr.uebernehmen', { year: taxYear - 1 })}
-        </Button>
-      ) : null}
-      {takenOver ? (
-        <Text style={styles.regionHint} accessibilityLiveRegion="polite" testID="wie-vorjahr-markiert">
-          {tr('vorjahr.markiert', { year: taxYear - 1 })}
-        </Text>
-      ) : null}
+      {renderPreviousYear()}
 
       <Text style={styles.sectionLabel}>{partnerName === undefined ? tr('arbeitstage.weekdays') : tr('arbeitstage.weekdaysPartner', { name: partnerName })}</Text>
       <View style={[styles.weekdayRow, { gap: 3 }]}>

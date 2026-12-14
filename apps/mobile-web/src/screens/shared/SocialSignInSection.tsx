@@ -11,13 +11,14 @@ import { browserSignIn } from '../../lib/native/browserSignIn'
 import { isNativeApp } from '../../lib/native/platform'
 
 interface SocialSignInSectionProps {
+  readonly beforeEmail?: boolean
   readonly disabled: boolean
   readonly onSignedIn: () => void
   readonly onError: (message: string) => void
   readonly showUnknownFallback?: boolean
 }
 
-export function SocialSignInSection({ disabled, onSignedIn, onError, showUnknownFallback }: SocialSignInSectionProps) {
+export function SocialSignInSection({ beforeEmail, disabled, onSignedIn, onError, showUnknownFallback }: SocialSignInSectionProps) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
@@ -35,8 +36,6 @@ export function SocialSignInSection({ disabled, onSignedIn, onError, showUnknown
     else onSignedIn()
   }
 
-  // A round button with the provider's mark alone (Graphit). The words stay in the button, visually
-  // hidden: they are its name for assistive tech and for everything that looks for "Weiter mit Google".
   const providerButton = (provider: SocialProvider, label: string, icon: ReactElement, key: string) => {
     const off = isSubmitting || disabled
     return (
@@ -49,7 +48,7 @@ export function SocialSignInSection({ disabled, onSignedIn, onError, showUnknown
         style={({ pressed }) => [styles.providerButton, off ? styles.providerOff : null, pressed && !off ? styles.providerPressed : null]}
       >
         {icon}
-        <Text style={styles.visuallyHidden}>{label}</Text>
+        <Text style={styles.providerLabel}>{label}</Text>
       </Pressable>
     )
   }
@@ -62,7 +61,7 @@ export function SocialSignInSection({ disabled, onSignedIn, onError, showUnknown
           {googleAvailable === 'available' ? providerButton('google', tr('login.google'), <GoogleG />, 'google') : null}
           {appleAvailable === 'available' ? providerButton('apple', tr('login.apple'), <AppleG color={t.color.tinte} />, 'apple') : null}
         </View>
-        <SocialDivider />
+        {beforeEmail ? <SocialDivider /> : null}
       </>
     )
   }
@@ -78,7 +77,7 @@ export function SocialSignInSection({ disabled, onSignedIn, onError, showUnknown
             {googleAvailable === 'not-configured' ? tr('login.googleNotConfigured') : tr('login.googleUnknown')}
           </Text>
         </View>
-        <SocialDivider />
+        {beforeEmail ? <SocialDivider /> : null}
       </>
     )
   }
@@ -86,7 +85,7 @@ export function SocialSignInSection({ disabled, onSignedIn, onError, showUnknown
   return null
 }
 
-function SocialDivider() {
+export function SocialDivider() {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
@@ -100,10 +99,12 @@ function SocialDivider() {
 }
 
 function makeStyles(t: UiTheme) {
-  const socialButtons: ViewStyle = { flexDirection: 'row', justifyContent: 'center', gap: t.space.s4, marginBottom: t.space.s2 }
+  const socialButtons: ViewStyle = { gap: t.space.s3, marginBottom: t.space.s2 }
   const providerButton: ViewStyle = {
-    width: 56,
-    height: 56,
+    minHeight: 52,
+    paddingHorizontal: t.space.s3,
+    flexDirection: 'row',
+    gap: t.space.s2,
     borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
@@ -113,7 +114,7 @@ function makeStyles(t: UiTheme) {
   }
   const providerOff: ViewStyle = { opacity: 0.4 }
   const providerPressed: ViewStyle = { opacity: 0.7 }
-  const visuallyHidden: TextStyle = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 }
+  const providerLabel: TextStyle = { ...t.type.label, color: t.color.tinte, flexShrink: 1 }
   const socialFallback: ViewStyle = {
     minHeight: 52,
     flexDirection: 'row',
@@ -132,5 +133,5 @@ function makeStyles(t: UiTheme) {
   const dividerRow: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: t.space.s2, marginVertical: t.space.s4 }
   const dividerLine: ViewStyle = { flex: 1, height: 2, backgroundColor: t.color.linieWeich, borderRadius: 1 }
   const dividerLabel: TextStyle = { ...t.type.meta, color: t.color.tinte2 }
-  return { socialButtons, providerButton, providerOff, providerPressed, visuallyHidden, socialFallback, socialFallbackIcon, socialFallbackText, dividerRow, dividerLine, dividerLabel }
+  return { socialButtons, providerButton, providerOff, providerPressed, providerLabel, socialFallback, socialFallbackIcon, socialFallbackText, dividerRow, dividerLine, dividerLabel }
 }

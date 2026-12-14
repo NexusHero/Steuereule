@@ -16,6 +16,7 @@ export function configureApiClient(next: Partial<ApiClientConfig>): void {
 }
 
 export function resetApiClientConfig(): void {
+  resetCaseRevision()
   config = DEFAULT_CONFIG
 }
 
@@ -137,10 +138,12 @@ export const httpClient = async <T>(url: string, options: RequestInit = {}): Pro
   let response: Response
   let bodyText: string | null
   try {
-    response = await fetch(`${config.baseUrl}${url}`, {
+    const active = session
+    response = await active.send(url, {
       ...options,
       credentials: 'include',
     })
+    if (response.status === 428) active.requireUpdate()
     bodyText = NO_BODY_STATUSES.has(response.status) ? null : await response.text()
   } catch (error) {
     if (isAbort(error)) throw error
@@ -158,3 +161,89 @@ export const httpClient = async <T>(url: string, options: RequestInit = {}): Pro
 }
 
 export default httpClient
+
+const header = 'x-case-revision'
+
+const listeners = new Set<() => void>()
+
+export function onCaseConflict(listener: () => void) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+export function caseBlocked() {
+  return session.blocked
+}
+
+export function clientUpdateRequired() {
+  return session.updateRequired
+}
+
+class CaseSession {
+  blocked = false
+  updateRequired = false
+
+  requireUpdate() {
+    if (this !== session || this.updateRequired) return
+    this.updateRequired = true
+    this.blocked = true
+    for (const listener of listeners) listener()
+  }
+
+  token: string | null = null
+  pending: Promise<void> = Promise.resolve()
+
+  async send(url: string, options: RequestInit, baseUrl = config.baseUrl) {
+    const target = baseUrl + url
+    if (!/^\/v1\/(profile|belege|steuerjahre)(\/|\?|$)/.test(url)) return fetch(target, options)
+    if (!options.method || options.method === 'GET') {
+      const response = await fetch(target, options)
+      // A background refetch must never upgrade a draft based on an older snapshot.
+      if (response.ok) this.token ??= response.headers.get(header)
+      return response
+    }
+    const write = this.pending.then(async () => {
+      if (this !== session) throw new DOMException('Session changed', 'AbortError')
+      if (this.blocked && (!url.includes('/advisor/') || url.includes('/actions/'))) {
+        return new Response(JSON.stringify({ code: 'CASE_CHANGED' }), { status: 409, headers: { 'content-type': 'application/json' } })
+      }
+      const headers = new Headers(options.headers)
+      if (!headers.has(header)) headers.set(header, this.token ?? 'empty')
+      const response = await fetch(target, { ...options, headers })
+      if (response.status === 409) {
+        const problem = await response.clone().json().catch(() => null)
+        if (problem?.code === 'CASE_CHANGED' && this === session) {
+          this.blocked = true
+          for (const listener of listeners) listener()
+        }
+      }
+      // A newer snapshot reviewed in the owl or confirmation screen is local to that
+      // action. Its success cannot authorise an overwrite from an older open form.
+      if (response.ok && (!this.token || headers.get(header) === this.token)) {
+        this.token = response.headers.get(header) ?? this.token
+      }
+      return response
+    })
+    this.pending = write.then(() => undefined, () => undefined)
+    return write
+  }
+}
+
+let session = new CaseSession()
+
+export function resetCaseRevision() {
+  session = new CaseSession()
+  for (const listener of listeners) listener()
+}
+
+export async function sendReceiptUpload(baseUrl: string, body: FormData, signal?: AbortSignal | null) {
+  const active = session
+  const response = await active.send('/v1/belege/upload', {
+    method: 'POST', credentials: 'include', body, ...(signal ? { signal } : {}),
+  }, baseUrl)
+  if (response.status === 428) active.requireUpdate()
+  if (response.status === 401 || response.status === 409) {
+    config.onApiError?.(new ApiError(response.status, await response.clone().json().catch(() => null), response.headers))
+  }
+  return response
+}

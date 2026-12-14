@@ -15,7 +15,7 @@ const HERO_MIDDLE_MAX_CHARS = 9
 
 /** The details symbol's measures in px: on a phone it is no taller than the figure beside it. */
 export function detailsBadgeSize(bp: Breakpoint) {
-  return bp === 's' ? { ring: 32, icon: 16, width: 52, count: 18, pad: 4 } : { ring: 44, icon: 22, width: 72, count: 22, pad: 8 }
+  return bp === 's' ? { ring: 32, icon: 16, width: 86, count: 22, pad: 8 } : { ring: 44, icon: 22, width: 98, count: 24, pad: 8 }
 }
 
 /** Whether the approximate figure has to step down one type role on a phone to stay on one line. */
@@ -137,7 +137,7 @@ export function makeStyles(t: UiTheme, bp: Breakpoint = 'l') {
   const detailsCountDoneText: TextStyle = { ...detailsCountText, color: t.color.nacht }
   // Takes no room: it only separates the number from the word for whoever reads the text.
   const detailsGap: TextStyle = { position: 'absolute', left: 0, bottom: 0, ...t.type.meta }
-  const detailsWord: TextStyle = { ...t.type.meta, color: t.color.tinte, textAlign: 'center' }
+  const detailsWord: TextStyle = { ...t.type.small, color: t.color.tinte, textAlign: 'center' }
   const emptyBlock: ViewStyle = { alignItems: 'center', paddingVertical: t.space.s6 }
   const heroLabel: TextStyle = {
     ...t.type.meta,

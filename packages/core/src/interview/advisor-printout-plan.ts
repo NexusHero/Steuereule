@@ -349,44 +349,13 @@ function ruleGaps(code: string, read: (screen: Screen, field: string) => string 
       out.push(['lstb', 'zuschuesseKvPv'])
     }
   } else if (code.startsWith('regelArbeitsweg')) {
-    const first = (amount('commute', 'oneWayKm') ?? 0) > 0
-    const second = (amount('commute', 'secondOneWayKm') ?? 0) > 0
-    if (first && read('commute', 'shortestRouteConfirmed') !== 'true') out.push(['commute', 'shortestRouteConfirmed'])
-    if (second && read('commute', 'secondShortestRouteConfirmed') !== 'true') out.push(['commute', 'secondShortestRouteConfirmed'])
-    // Two employers in the year (a German certificate and a Swiss one): one way for the whole year
-    // is a guess. A period or a second way answers it.
-    const twoEmployers = amount('lstb', 'bruttoarbeitslohn') !== null && amount('chLohnausweis', 'bruttolohn-total') !== null
-    if (twoEmployers && first && !second && empty(read('commute', 'periodFrom')) && empty(read('commute', 'periodTo'))) out.push(['commute', 'periodFrom'])
+    checkCommute()
   } else if (code.startsWith('regelKrankenkasse')) {
     if ((amount('chLohnausweis', 'krankenkasseChf') ?? 0) > 0 && amount('chLohnausweis', 'krankenkasseZusatzChf') === null) out.push(['chLohnausweis', 'krankenkasseZusatzChf'])
   } else if (code.startsWith('regelKrankentaggeld')) {
-    // A recorded Swiss wage statement without the answer: a tax-free benefit may still sit in the wage (real-data run).
-    // Where the money came from decides the field (ADR-0072, Punkt 5): first the source, then the amount it needs.
-    const gross = amount('chLohnausweis', 'bruttolohn-total')
-    if ((gross ?? 0) <= 0) return out
-    const source = read('chLohnausweis', 'taggeldQuelle')
-    if (isDailyBenefitSource(source)) {
-      const field = dailyBenefitAmountField(source)
-      if (field !== null && amount('chLohnausweis', field) === null) out.push(['chLohnausweis', field])
-      return out
-    }
-    // Recorded before the question existed: 0 deducts nothing, an accident benefit names its source. A sickness
-    // amount may be the employer's continued pay, which is wage: asked again, with the AHV hint.
-    const sickness = amount('chLohnausweis', 'steuerfreiesKrankentaggeldChf')
-    const accident = amount('chLohnausweis', 'steuerfreiesUnfalltaggeldChf')
-    if (sickness === 0 || (sickness === null && accident !== null)) return out
-    const allowances = read('chLohnausweis', 'familienzulagenImBruttolohn') === 'true' ? (amount('chLohnausweis', 'familienzulagenChf') ?? 0) : 0
-    const hint = taxYear === undefined ? null : dailyBenefitHint(sickness, { taxYear, grossWageChf: gross, ahvContributionsChf: amount('chLohnausweis', 'ahv-beitraege'), familyAllowancesChf: allowances })
-    out.push(hint === null ? ['chLohnausweis', 'taggeldQuelle'] : ['chLohnausweis', 'taggeldQuelle', hint])
+    checkDailyBenefits()
   } else if (code.startsWith('regelArbeitgeberPraemien')) {
-    // Real-data run: „Krankentaggeld … vom Arbeitgeber übernommen“ was never read nor asked; it is wage.
-    if ((amount('chLohnausweis', 'bruttolohn-total') ?? 0) > 0) {
-      for (const [percent, chf] of [['krankentaggeldArbeitgeberProzent', 'krankentaggeldArbeitgeberChf'], ['nbuvArbeitgeberProzent', 'nbuvArbeitgeberChf']] as const) {
-        const share = read('chLohnausweis', percent)
-        if (empty(share)) out.push(['chLohnausweis', percent])
-        else if (share === '100' && !isInteger(read('chLohnausweis', chf))) out.push(['chLohnausweis', chf])
-      }
-    }
+    checkEmployerPremiums()
   } else if (code === 'regelStammdatenPersonB') {
     // Real-data run: both wages recorded, Person B never named, the N-Gre printed for A only.
     const wage = (amount('chLohnausweis', 'bruttolohn-total') ?? 0) > 0 || (amount('lstb', 'bruttoarbeitslohn') ?? 0) > 0
@@ -403,6 +372,49 @@ function ruleGaps(code: string, read: (screen: Screen, field: string) => string 
     else if (gate === 'Ja' && !isInteger(paid) && paid !== AMOUNT_LATER) out.push(['interview', 'vorauszahlungen-betrag'])
   }
   return out
+
+  function checkEmployerPremiums() {
+    // Real-data run: „Krankentaggeld … vom Arbeitgeber übernommen“ was never read nor asked; it is wage.
+    if ((amount('chLohnausweis', 'bruttolohn-total') ?? 0) > 0) {
+      for (const [percent, chf] of [['krankentaggeldArbeitgeberProzent', 'krankentaggeldArbeitgeberChf'], ['nbuvArbeitgeberProzent', 'nbuvArbeitgeberChf']] as const) {
+        const share = read('chLohnausweis', percent)
+        if (empty(share)) out.push(['chLohnausweis', percent])
+        else if (share === '100' && !isInteger(read('chLohnausweis', chf))) out.push(['chLohnausweis', chf])
+      }
+    }
+  }
+
+  function checkDailyBenefits() {
+    // A recorded Swiss wage statement without the answer: a tax-free benefit may still sit in the wage (real-data run).
+    // Where the money came from decides the field (ADR-0072, Punkt 5): first the source, then the amount it needs.
+    const gross = amount('chLohnausweis', 'bruttolohn-total')
+    if ((gross ?? 0) <= 0) return
+    const source = read('chLohnausweis', 'taggeldQuelle')
+    if (isDailyBenefitSource(source)) {
+      const field = dailyBenefitAmountField(source)
+      if (field !== null && amount('chLohnausweis', field) === null) out.push(['chLohnausweis', field])
+      return
+    }
+    // Recorded before the question existed: 0 deducts nothing, an accident benefit names its source. A sickness
+    // amount may be the employer's continued pay, which is wage: asked again, with the AHV hint.
+    const sickness = amount('chLohnausweis', 'steuerfreiesKrankentaggeldChf')
+    const accident = amount('chLohnausweis', 'steuerfreiesUnfalltaggeldChf')
+    if (sickness === 0 || (sickness === null && accident !== null)) return
+    const allowances = read('chLohnausweis', 'familienzulagenImBruttolohn') === 'true' ? (amount('chLohnausweis', 'familienzulagenChf') ?? 0) : 0
+    const hint = taxYear === undefined ? null : dailyBenefitHint(sickness, { taxYear, grossWageChf: gross, ahvContributionsChf: amount('chLohnausweis', 'ahv-beitraege'), familyAllowancesChf: allowances })
+    out.push(hint === null ? ['chLohnausweis', 'taggeldQuelle'] : ['chLohnausweis', 'taggeldQuelle', hint])
+  }
+
+  function checkCommute() {
+    const first = (amount('commute', 'oneWayKm') ?? 0) > 0
+    const second = (amount('commute', 'secondOneWayKm') ?? 0) > 0
+    if (first && read('commute', 'shortestRouteConfirmed') !== 'true') out.push(['commute', 'shortestRouteConfirmed'])
+    if (second && read('commute', 'secondShortestRouteConfirmed') !== 'true') out.push(['commute', 'secondShortestRouteConfirmed'])
+    // Two employers in the year (a German certificate and a Swiss one): one way for the whole year
+    // is a guess. A period or a second way answers it.
+    const twoEmployers = amount('lstb', 'bruttoarbeitslohn') !== null && amount('chLohnausweis', 'bruttolohn-total') !== null
+    if (twoEmployers && first && !second && empty(read('commute', 'periodFrom')) && empty(read('commute', 'periodTo'))) out.push(['commute', 'periodFrom'])
+  }
 }
 
 const empty = (value: string | null | undefined): boolean => value === null || value === undefined || value.trim() === ''
@@ -514,37 +526,16 @@ export function planPrintoutGaps(missing: readonly string[], ctx: PrintoutGapCon
     } else if (code === 'personB') {
       for (const [screen, field, required] of PERSON_B_FIELDS) if (empty(valueOf('B', screen, field))) ask({ code, person: 'B', screen, field }, required)
     } else if (code === 'kapital') {
-      const depot = valueOf('A', 'interview', 'kap-depot')
-      const known = depot === 'Deutscher Broker' || depot === 'Ausländischer Broker'
-      if (!known) ask({ code, person: 'A', screen: 'interview', field: 'kap-depot' })
-      else {
-        for (const field of mandatoryCapitalFields(classifyCapitalDepot(depot).kind)) {
-          if (field !== 'kapitalertraege' && !isInteger(valueOf('A', 'kapital', field))) ask({ code, person: 'A', screen: 'kapital', field })
-        }
-      }
-      // In a joint return the account's owner decides whose Anlage KAP it goes on (ADR-0054).
-      if (ctx.joint && empty(valueOf('A', 'kapital', 'inhaber'))) ask({ code, person: 'A', screen: 'kapital', field: 'inhaber' })
+      askCapitalQuestions(code)
     } else if (code === 'grenzgaenger' || code === 'grenzgaengerPersonB') {
       const person: AdvisorPerson = code === 'grenzgaenger' ? 'A' : 'B'
       for (const [screen, field] of crossBorderGaps((onScreen, name) => valueOf(person, onScreen, name))) ask({ code, person, screen, field })
     } else if (code === 'kinder') {
-      if (ctx.children.length === 0) {
-        ask({ code, person: 'A', screen: 'kind', field: 'firstName', record: 'neu' })
-        continue
-      }
-      const swissAllowance = (['A', 'B'] as const).some((person) => Number(valueOf(person, 'chLohnausweis', 'familienzulagenChf') ?? 0) > 0)
-      for (const record of ctx.children) {
-        // A child's soft fields follow its own hard ones, so one child is asked in one go.
-        const gaps = childGaps(ctx, (field) => valueOf('A', 'kind', field, record), swissAllowance)
-        for (const field of gaps.hard) ask({ code, person: 'A', screen: 'kind', field, record })
-        for (const field of gaps.soft) ask({ code, person: 'A', screen: 'kind', field, record }, false)
-      }
+      askChildQuestions(code)
     } else if (code === 'vermietung') {
       for (const record of ctx.rentals) for (const field of rentalGaps((name) => valueOf('A', 'vermietung', name, record))) ask({ code, person: 'A', screen: 'vermietung', field, record })
     } else if (code === 'riester') {
-      const kind = valueOf('A', 'interview', 'riester-art')
-      if (kind !== 'Unmittelbar' && kind !== 'Mittelbar') ask({ code, person: 'A', screen: 'interview', field: 'riester-art' })
-      else if (kind === 'Unmittelbar' && !isInteger(valueOf('A', 'interview', 'riester-einnahmen-vorjahr'))) ask({ code, person: 'A', screen: 'interview', field: 'riester-einnahmen-vorjahr' })
+      askRiesterQuestions(code)
     } else if (code === 'regelKindergeld') {
       // The form showed 0 € of Kindergeld in a year nobody had asked for it (real-data run).
       for (const record of ctx.children) if (empty(valueOf('A', 'kind', 'childBenefitClaimEur', record))) ask({ code, person: 'A', screen: 'kind', field: 'childBenefitClaimEur', record })
@@ -557,6 +548,39 @@ export function planPrintoutGaps(missing: readonly string[], ctx: PrintoutGapCon
     }
   }
   return { questions: [...questions.values()], unplanned }
+
+  function askChildQuestions(code: string) {
+    if (ctx.children.length === 0) {
+      ask({ code, person: 'A', screen: 'kind', field: 'firstName', record: 'neu' })
+      return
+    }
+    const swissAllowance = (['A', 'B'] as const).some((person) => Number(valueOf(person, 'chLohnausweis', 'familienzulagenChf') ?? 0) > 0)
+    for (const record of ctx.children) {
+      // A child's soft fields follow its own hard ones, so one child is asked in one go.
+      const gaps = childGaps(ctx, (field) => valueOf('A', 'kind', field, record), swissAllowance)
+      for (const field of gaps.hard) ask({ code, person: 'A', screen: 'kind', field, record })
+      for (const field of gaps.soft) ask({ code, person: 'A', screen: 'kind', field, record }, false)
+    }
+  }
+
+  function askCapitalQuestions(code: string) {
+    const depot = valueOf('A', 'interview', 'kap-depot')
+    const known = depot === 'Deutscher Broker' || depot === 'Ausländischer Broker'
+    if (!known) ask({ code, person: 'A', screen: 'interview', field: 'kap-depot' })
+    else {
+      for (const field of mandatoryCapitalFields(classifyCapitalDepot(depot).kind)) {
+        if (field !== 'kapitalertraege' && !isInteger(valueOf('A', 'kapital', field))) ask({ code, person: 'A', screen: 'kapital', field })
+      }
+    }
+    // In a joint return the account's owner decides whose Anlage KAP it goes on (ADR-0054).
+    if (ctx.joint && empty(valueOf('A', 'kapital', 'inhaber'))) ask({ code, person: 'A', screen: 'kapital', field: 'inhaber' })
+  }
+
+  function askRiesterQuestions(code: string) {
+    const kind = valueOf('A', 'interview', 'riester-art')
+    if (kind !== 'Unmittelbar' && kind !== 'Mittelbar') ask({ code, person: 'A', screen: 'interview', field: 'riester-art' })
+    else if (kind === 'Unmittelbar' && !isInteger(valueOf('A', 'interview', 'riester-einnahmen-vorjahr'))) ask({ code, person: 'A', screen: 'interview', field: 'riester-einnahmen-vorjahr' })
+  }
 }
 
 /** The next questions to ask: whole groups (one person, one child) in order while they fit, few per turn. */

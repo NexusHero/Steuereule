@@ -65,6 +65,7 @@ export function Button({ variant = 'primaer', disabled = false, onPress, style, 
     ...(primary && !disabled ? t.shadow.hart : null),
   }
   const label: TextStyle = {
+    textAlign: 'center',
     color: fg,
     fontFamily: t.font.text,
     fontWeight: t.weight.schwer,

@@ -346,3 +346,10 @@ describe('KinderScreen — married household and form details', () => {
     expect(onBack).toHaveBeenCalled()
   })
 })
+
+it('asks for actual care before the fourteenth birthday in the birthday year', () => {
+  renderView({ initialKinder: [{ ...LINA, geburtsdatum: '2011-03-01' }] })
+  fireEvent.click(screen.getByLabelText('Kind Lina bearbeiten'))
+  if (!screen.queryByTestId('kind-betreuung')) fireEvent.click(screen.getByTestId('kind-weitere-angaben'))
+  expect(screen.getByText(/nur die Kosten für Betreuung vor dem 14. Geburtstag/)).toBeTruthy()
+})

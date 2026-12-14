@@ -332,14 +332,74 @@ function YearDetail({
   const rows: DetailPart[] = []
   let figure: HistoryFigureDto | null | undefined
 
-  if (entry.tier === 'offen' && metric !== 'netto') {
-    figure = null
-    rows.push(
-      <Text key="offen" style={s.muted}>
-        {missingSentence(entry.missing, tr)}
-      </Text>,
-    )
-  } else if (metric === 'netto') {
+  const addRefund = () => {
+    const r = entry.erstattung
+    figure = r.amount
+    const assessed = r.amount.tier === 'bescheid'
+    if (assessed && r.declared !== null) rows.push({ label: tr('verlauf.detail.erklaert'), value: signedEuro(r.declared) })
+    rows.push({ label: tr(assessed ? 'verlauf.detail.lautBescheid' : 'verlauf.detail.geschaetzt'), value: signedFigureText(r.amount, open), sum: true, testID: 'verlauf-detail-erstattung' })
+    if (assessed && r.declared !== null && r.difference !== null) {
+      rows.push(
+        r.difference !== 0 ? (
+          { label: tr('verlauf.detail.geaendert'), value: signedEuro(r.difference) }
+        ) : (
+          <Text key="g" style={s.muted}>
+            {tr('verlauf.detail.wieErklaert')}
+          </Text>
+        ),
+      )
+    }
+    if (r.sumOfSingleFilings) {
+      rows.push(
+        <Text key="sum" style={s.muted}>
+          {tr('verlauf.detail.summeEinzeln')}
+        </Text>,
+      )
+    }
+    if (r.estimateBeforeAssessment !== null) {
+      const est = r.estimateBeforeAssessment
+      rows.push({ label: tr('verlauf.detail.schaetzungVorher'), value: `${signedEuro(est.from)} – ${signedEuro(est.to)}` })
+      const value = exactValue(r.amount)
+      if (value !== null) rows.push({ label: tr('verlauf.detail.treffer'), value: tr(value >= est.from && value <= est.to ? 'verlauf.detail.innerhalb' : 'verlauf.detail.ausserhalb') })
+    }
+    rows.push(<DeltaLine key="d" delta={r.amount.delta} unit="euro" lowerIsBetter={false} />)
+  }
+  const addWorkExpenses = () => {
+    const w = workFor(entry, person)
+    figure = w?.total
+    if (w) {
+      if (w.parts) {
+        rows.push({ label: tr('verlauf.teil.fahrtwegName'), value: formatEuro(w.parts.fahrtweg) })
+        rows.push({ label: tr('verlauf.teil.homeofficeName'), value: formatEuro(w.parts.homeoffice) })
+        rows.push({ label: tr('verlauf.teil.arbeitsmittelName'), value: formatEuro(w.parts.arbeitsmittel) })
+        if (w.parts.sonstiges > 0) rows.push({ label: tr('verlauf.teil.sonstigesName'), value: formatEuro(w.parts.sonstiges) })
+        rows.push({ label: tr('verlauf.detail.summe'), value: figureText(w.total, 'euro', open), sum: true })
+      } else {
+        rows.push({ label: tr('verlauf.detail.lautBescheid'), value: figureText(w.total, 'euro', open) })
+        rows.push(
+          <Text key="ohne" style={s.muted}>
+            {tr('verlauf.detail.ohneAufteilung')}
+          </Text>,
+        )
+      }
+      if (w.pauschbetrag !== null) rows.push({ label: tr(person === 'beide' && entry.persons.length > 1 ? 'verlauf.detail.pauschbetragZwei' : 'verlauf.detail.pauschbetrag', { jahr: year }), value: formatEuro(w.pauschbetrag) })
+      rows.push({ label: tr('verlauf.detail.angesetzt'), value: figureText(w.angesetzt, 'euro', open) })
+      const people: readonly ('A' | 'B')[] = person === 'beide' ? (entry.persons as ('A' | 'B')[]) : [person]
+      for (const p of people) {
+        const pw = workFor(entry, p)
+        if (pw?.belowLumpSum === true && pw.pauschbetrag !== null) {
+          rows.push(
+            <Text key={`u${p}`} style={s.muted}>
+              {entry.persons.length > 1 ? tr('verlauf.detail.unterPauschbetragPerson', { person: tr(`verlauf.person.${p}`), betrag: formatEuro(pw.pauschbetrag) }) : tr('verlauf.detail.unterPauschbetrag', { betrag: formatEuro(pw.pauschbetrag) })}
+            </Text>,
+          )
+        }
+      }
+      rows.push(<StatisticsLines key="stat" data={data} year={year} people={people} />)
+      rows.push(<DeltaLine key="d" delta={w.angesetzt.delta} unit="euro" lowerIsBetter={false} />)
+    }
+  }
+  const addNetIncome = () => {
     const net = netFor(entry, person)
     figure = net?.brutto
     if (!net || exactValue(net.brutto) === null) {
@@ -390,71 +450,20 @@ function YearDetail({
       if (person === 'beide') rows.push(<RealFigureLine key="real" data={data} year={year} />)
       rows.push(<DeltaLine key="d" delta={net.netto.delta} unit="euro" lowerIsBetter={false} />)
     }
+  }
+  if (entry.tier === 'offen' && metric !== 'netto') {
+    figure = null
+    rows.push(
+      <Text key="offen" style={s.muted}>
+        {missingSentence(entry.missing, tr)}
+      </Text>,
+    )
+  } else if (metric === 'netto') {
+    addNetIncome()
   } else if (metric === 'werbungskosten') {
-    const w = workFor(entry, person)
-    figure = w?.total
-    if (w) {
-      if (w.parts) {
-        rows.push({ label: tr('verlauf.teil.fahrtwegName'), value: formatEuro(w.parts.fahrtweg) })
-        rows.push({ label: tr('verlauf.teil.homeofficeName'), value: formatEuro(w.parts.homeoffice) })
-        rows.push({ label: tr('verlauf.teil.arbeitsmittelName'), value: formatEuro(w.parts.arbeitsmittel) })
-        if (w.parts.sonstiges > 0) rows.push({ label: tr('verlauf.teil.sonstigesName'), value: formatEuro(w.parts.sonstiges) })
-        rows.push({ label: tr('verlauf.detail.summe'), value: figureText(w.total, 'euro', open), sum: true })
-      } else {
-        rows.push({ label: tr('verlauf.detail.lautBescheid'), value: figureText(w.total, 'euro', open) })
-        rows.push(
-          <Text key="ohne" style={s.muted}>
-            {tr('verlauf.detail.ohneAufteilung')}
-          </Text>,
-        )
-      }
-      if (w.pauschbetrag !== null) rows.push({ label: tr(person === 'beide' && entry.persons.length > 1 ? 'verlauf.detail.pauschbetragZwei' : 'verlauf.detail.pauschbetrag', { jahr: year }), value: formatEuro(w.pauschbetrag) })
-      rows.push({ label: tr('verlauf.detail.angesetzt'), value: figureText(w.angesetzt, 'euro', open) })
-      const people: readonly ('A' | 'B')[] = person === 'beide' ? (entry.persons as ('A' | 'B')[]) : [person]
-      for (const p of people) {
-        const pw = workFor(entry, p)
-        if (pw?.belowLumpSum === true && pw.pauschbetrag !== null) {
-          rows.push(
-            <Text key={`u${p}`} style={s.muted}>
-              {entry.persons.length > 1 ? tr('verlauf.detail.unterPauschbetragPerson', { person: tr(`verlauf.person.${p}`), betrag: formatEuro(pw.pauschbetrag) }) : tr('verlauf.detail.unterPauschbetrag', { betrag: formatEuro(pw.pauschbetrag) })}
-            </Text>,
-          )
-        }
-      }
-      rows.push(<StatisticsLines key="stat" data={data} year={year} people={people} />)
-      rows.push(<DeltaLine key="d" delta={w.angesetzt.delta} unit="euro" lowerIsBetter={false} />)
-    }
+    addWorkExpenses()
   } else if (metric === 'erstattung') {
-    const r = entry.erstattung
-    figure = r.amount
-    const assessed = r.amount.tier === 'bescheid'
-    if (assessed && r.declared !== null) rows.push({ label: tr('verlauf.detail.erklaert'), value: signedEuro(r.declared) })
-    rows.push({ label: tr(assessed ? 'verlauf.detail.lautBescheid' : 'verlauf.detail.geschaetzt'), value: signedFigureText(r.amount, open), sum: true, testID: 'verlauf-detail-erstattung' })
-    if (assessed && r.declared !== null && r.difference !== null) {
-      rows.push(
-        r.difference !== 0 ? (
-          { label: tr('verlauf.detail.geaendert'), value: signedEuro(r.difference) }
-        ) : (
-          <Text key="g" style={s.muted}>
-            {tr('verlauf.detail.wieErklaert')}
-          </Text>
-        ),
-      )
-    }
-    if (r.sumOfSingleFilings) {
-      rows.push(
-        <Text key="sum" style={s.muted}>
-          {tr('verlauf.detail.summeEinzeln')}
-        </Text>,
-      )
-    }
-    if (r.estimateBeforeAssessment !== null) {
-      const est = r.estimateBeforeAssessment
-      rows.push({ label: tr('verlauf.detail.schaetzungVorher'), value: `${signedEuro(est.from)} – ${signedEuro(est.to)}` })
-      const value = exactValue(r.amount)
-      if (value !== null) rows.push({ label: tr('verlauf.detail.treffer'), value: tr(value >= est.from && value <= est.to ? 'verlauf.detail.innerhalb' : 'verlauf.detail.ausserhalb') })
-    }
-    rows.push(<DeltaLine key="d" delta={r.amount.delta} unit="euro" lowerIsBetter={false} />)
+    addRefund()
   } else {
     const q = entry.steuerquote
     figure = q.effective

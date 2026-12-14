@@ -308,10 +308,20 @@ export type businessControllerAddBusinessResponse403 = {
   status: 403
 }
 
+export type businessControllerAddBusinessResponse409 = {
+  data: void
+  status: 409
+}
+
+export type businessControllerAddBusinessResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerAddBusinessResponseSuccess = (businessControllerAddBusinessResponse200) & {
   headers: Headers;
 };
-export type businessControllerAddBusinessResponseError = (businessControllerAddBusinessResponse400 | businessControllerAddBusinessResponse401 | businessControllerAddBusinessResponse403) & {
+export type businessControllerAddBusinessResponseError = (businessControllerAddBusinessResponse400 | businessControllerAddBusinessResponse401 | businessControllerAddBusinessResponse403 | businessControllerAddBusinessResponse409 | businessControllerAddBusinessResponse428) & {
   headers: Headers;
 };
 
@@ -413,8 +423,13 @@ export type businessControllerRemoveBusinessResponse409 = {
   status: 409
 }
 
+export type businessControllerRemoveBusinessResponse428 = {
+  data: void
+  status: 428
+}
+
 ;
-export type businessControllerRemoveBusinessResponseError = (businessControllerRemoveBusinessResponse400 | businessControllerRemoveBusinessResponse401 | businessControllerRemoveBusinessResponse403 | businessControllerRemoveBusinessResponse409) & {
+export type businessControllerRemoveBusinessResponseError = (businessControllerRemoveBusinessResponse400 | businessControllerRemoveBusinessResponse401 | businessControllerRemoveBusinessResponse403 | businessControllerRemoveBusinessResponse409 | businessControllerRemoveBusinessResponse428) & {
   headers: Headers;
 };
 
@@ -796,10 +811,15 @@ export type businessControllerSaveProfileResponse409 = {
   status: 409
 }
 
+export type businessControllerSaveProfileResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerSaveProfileResponseSuccess = (businessControllerSaveProfileResponse200) & {
   headers: Headers;
 };
-export type businessControllerSaveProfileResponseError = (businessControllerSaveProfileResponse400 | businessControllerSaveProfileResponse401 | businessControllerSaveProfileResponse403 | businessControllerSaveProfileResponse409) & {
+export type businessControllerSaveProfileResponseError = (businessControllerSaveProfileResponse400 | businessControllerSaveProfileResponse401 | businessControllerSaveProfileResponse403 | businessControllerSaveProfileResponse409 | businessControllerSaveProfileResponse428) & {
   headers: Headers;
 };
 
@@ -1042,10 +1062,15 @@ export type businessControllerPostResponse409 = {
   status: 409
 }
 
+export type businessControllerPostResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerPostResponseSuccess = (businessControllerPostResponse200) & {
   headers: Headers;
 };
-export type businessControllerPostResponseError = (businessControllerPostResponse400 | businessControllerPostResponse401 | businessControllerPostResponse403 | businessControllerPostResponse409) & {
+export type businessControllerPostResponseError = (businessControllerPostResponse400 | businessControllerPostResponse401 | businessControllerPostResponse403 | businessControllerPostResponse409 | businessControllerPostResponse428) & {
   headers: Headers;
 };
 
@@ -1157,10 +1182,15 @@ export type businessControllerReverseResponse409 = {
   status: 409
 }
 
+export type businessControllerReverseResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerReverseResponseSuccess = (businessControllerReverseResponse200) & {
   headers: Headers;
 };
-export type businessControllerReverseResponseError = (businessControllerReverseResponse400 | businessControllerReverseResponse401 | businessControllerReverseResponse403 | businessControllerReverseResponse404 | businessControllerReverseResponse409) & {
+export type businessControllerReverseResponseError = (businessControllerReverseResponse400 | businessControllerReverseResponse401 | businessControllerReverseResponse403 | businessControllerReverseResponse404 | businessControllerReverseResponse409 | businessControllerReverseResponse428) & {
   headers: Headers;
 };
 
@@ -1269,10 +1299,15 @@ export type businessControllerQuickEntryResponse409 = {
   status: 409
 }
 
+export type businessControllerQuickEntryResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerQuickEntryResponseSuccess = (businessControllerQuickEntryResponse200) & {
   headers: Headers;
 };
-export type businessControllerQuickEntryResponseError = (businessControllerQuickEntryResponse400 | businessControllerQuickEntryResponse401 | businessControllerQuickEntryResponse403 | businessControllerQuickEntryResponse409) & {
+export type businessControllerQuickEntryResponseError = (businessControllerQuickEntryResponse400 | businessControllerQuickEntryResponse401 | businessControllerQuickEntryResponse403 | businessControllerQuickEntryResponse409 | businessControllerQuickEntryResponse428) & {
   headers: Headers;
 };
 
@@ -1379,10 +1414,15 @@ export type businessControllerLockResponse409 = {
   status: 409
 }
 
+export type businessControllerLockResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerLockResponseSuccess = (businessControllerLockResponse200) & {
   headers: Headers;
 };
-export type businessControllerLockResponseError = (businessControllerLockResponse400 | businessControllerLockResponse401 | businessControllerLockResponse403 | businessControllerLockResponse409) & {
+export type businessControllerLockResponseError = (businessControllerLockResponse400 | businessControllerLockResponse401 | businessControllerLockResponse403 | businessControllerLockResponse409 | businessControllerLockResponse428) & {
   headers: Headers;
 };
 
@@ -1484,10 +1524,20 @@ export type businessControllerImportBankResponse403 = {
   status: 403
 }
 
+export type businessControllerImportBankResponse409 = {
+  data: void
+  status: 409
+}
+
+export type businessControllerImportBankResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerImportBankResponseSuccess = (businessControllerImportBankResponse200) & {
   headers: Headers;
 };
-export type businessControllerImportBankResponseError = (businessControllerImportBankResponse400 | businessControllerImportBankResponse401 | businessControllerImportBankResponse403) & {
+export type businessControllerImportBankResponseError = (businessControllerImportBankResponse400 | businessControllerImportBankResponse401 | businessControllerImportBankResponse403 | businessControllerImportBankResponse409 | businessControllerImportBankResponse428) & {
   headers: Headers;
 };
 
@@ -1735,10 +1785,15 @@ export type businessControllerAcceptBankResponse409 = {
   status: 409
 }
 
+export type businessControllerAcceptBankResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerAcceptBankResponseSuccess = (businessControllerAcceptBankResponse200) & {
   headers: Headers;
 };
-export type businessControllerAcceptBankResponseError = (businessControllerAcceptBankResponse400 | businessControllerAcceptBankResponse401 | businessControllerAcceptBankResponse403 | businessControllerAcceptBankResponse404 | businessControllerAcceptBankResponse409) & {
+export type businessControllerAcceptBankResponseError = (businessControllerAcceptBankResponse400 | businessControllerAcceptBankResponse401 | businessControllerAcceptBankResponse403 | businessControllerAcceptBankResponse404 | businessControllerAcceptBankResponse409 | businessControllerAcceptBankResponse428) & {
   headers: Headers;
 };
 
@@ -1842,8 +1897,18 @@ export type businessControllerIgnoreBankResponse404 = {
   status: 404
 }
 
+export type businessControllerIgnoreBankResponse409 = {
+  data: void
+  status: 409
+}
+
+export type businessControllerIgnoreBankResponse428 = {
+  data: void
+  status: 428
+}
+
 ;
-export type businessControllerIgnoreBankResponseError = (businessControllerIgnoreBankResponse400 | businessControllerIgnoreBankResponse401 | businessControllerIgnoreBankResponse403 | businessControllerIgnoreBankResponse404) & {
+export type businessControllerIgnoreBankResponseError = (businessControllerIgnoreBankResponse400 | businessControllerIgnoreBankResponse401 | businessControllerIgnoreBankResponse403 | businessControllerIgnoreBankResponse404 | businessControllerIgnoreBankResponse409 | businessControllerIgnoreBankResponse428) & {
   headers: Headers;
 };
 
@@ -2084,10 +2149,20 @@ export type businessControllerCreateAssetResponse403 = {
   status: 403
 }
 
+export type businessControllerCreateAssetResponse409 = {
+  data: void
+  status: 409
+}
+
+export type businessControllerCreateAssetResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerCreateAssetResponseSuccess = (businessControllerCreateAssetResponse200) & {
   headers: Headers;
 };
-export type businessControllerCreateAssetResponseError = (businessControllerCreateAssetResponse400 | businessControllerCreateAssetResponse401 | businessControllerCreateAssetResponse403) & {
+export type businessControllerCreateAssetResponseError = (businessControllerCreateAssetResponse400 | businessControllerCreateAssetResponse401 | businessControllerCreateAssetResponse403 | businessControllerCreateAssetResponse409 | businessControllerCreateAssetResponse428) & {
   headers: Headers;
 };
 
@@ -2194,10 +2269,20 @@ export type businessControllerSetAssetFactsResponse404 = {
   status: 404
 }
 
+export type businessControllerSetAssetFactsResponse409 = {
+  data: void
+  status: 409
+}
+
+export type businessControllerSetAssetFactsResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerSetAssetFactsResponseSuccess = (businessControllerSetAssetFactsResponse200) & {
   headers: Headers;
 };
-export type businessControllerSetAssetFactsResponseError = (businessControllerSetAssetFactsResponse400 | businessControllerSetAssetFactsResponse401 | businessControllerSetAssetFactsResponse403 | businessControllerSetAssetFactsResponse404) & {
+export type businessControllerSetAssetFactsResponseError = (businessControllerSetAssetFactsResponse400 | businessControllerSetAssetFactsResponse401 | businessControllerSetAssetFactsResponse403 | businessControllerSetAssetFactsResponse404 | businessControllerSetAssetFactsResponse409 | businessControllerSetAssetFactsResponse428) & {
   headers: Headers;
 };
 
@@ -2306,10 +2391,20 @@ export type businessControllerDisposeAssetResponse404 = {
   status: 404
 }
 
+export type businessControllerDisposeAssetResponse409 = {
+  data: void
+  status: 409
+}
+
+export type businessControllerDisposeAssetResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerDisposeAssetResponseSuccess = (businessControllerDisposeAssetResponse200) & {
   headers: Headers;
 };
-export type businessControllerDisposeAssetResponseError = (businessControllerDisposeAssetResponse400 | businessControllerDisposeAssetResponse401 | businessControllerDisposeAssetResponse403 | businessControllerDisposeAssetResponse404) & {
+export type businessControllerDisposeAssetResponseError = (businessControllerDisposeAssetResponse400 | businessControllerDisposeAssetResponse401 | businessControllerDisposeAssetResponse403 | businessControllerDisposeAssetResponse404 | businessControllerDisposeAssetResponse409 | businessControllerDisposeAssetResponse428) & {
   headers: Headers;
 };
 
@@ -2418,10 +2513,15 @@ export type businessControllerBookDepreciationResponse409 = {
   status: 409
 }
 
+export type businessControllerBookDepreciationResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerBookDepreciationResponseSuccess = (businessControllerBookDepreciationResponse200) & {
   headers: Headers;
 };
-export type businessControllerBookDepreciationResponseError = (businessControllerBookDepreciationResponse400 | businessControllerBookDepreciationResponse401 | businessControllerBookDepreciationResponse403 | businessControllerBookDepreciationResponse409) & {
+export type businessControllerBookDepreciationResponseError = (businessControllerBookDepreciationResponse400 | businessControllerBookDepreciationResponse401 | businessControllerBookDepreciationResponse403 | businessControllerBookDepreciationResponse409 | businessControllerBookDepreciationResponse428) & {
   headers: Headers;
 };
 
@@ -2663,10 +2763,15 @@ export type businessControllerCarryForwardResponse409 = {
   status: 409
 }
 
+export type businessControllerCarryForwardResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerCarryForwardResponseSuccess = (businessControllerCarryForwardResponse200) & {
   headers: Headers;
 };
-export type businessControllerCarryForwardResponseError = (businessControllerCarryForwardResponse400 | businessControllerCarryForwardResponse401 | businessControllerCarryForwardResponse403 | businessControllerCarryForwardResponse409) & {
+export type businessControllerCarryForwardResponseError = (businessControllerCarryForwardResponse400 | businessControllerCarryForwardResponse401 | businessControllerCarryForwardResponse403 | businessControllerCarryForwardResponse409 | businessControllerCarryForwardResponse428) & {
   headers: Headers;
 };
 
@@ -2903,10 +3008,20 @@ export type businessControllerCompanyCarResponse403 = {
   status: 403
 }
 
+export type businessControllerCompanyCarResponse409 = {
+  data: void
+  status: 409
+}
+
+export type businessControllerCompanyCarResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerCompanyCarResponseSuccess = (businessControllerCompanyCarResponse200) & {
   headers: Headers;
 };
-export type businessControllerCompanyCarResponseError = (businessControllerCompanyCarResponse400 | businessControllerCompanyCarResponse401 | businessControllerCompanyCarResponse403) & {
+export type businessControllerCompanyCarResponseError = (businessControllerCompanyCarResponse400 | businessControllerCompanyCarResponse401 | businessControllerCompanyCarResponse403 | businessControllerCompanyCarResponse409 | businessControllerCompanyCarResponse428) & {
   headers: Headers;
 };
 
@@ -3013,10 +3128,15 @@ export type businessControllerBookCompanyCarResponse409 = {
   status: 409
 }
 
+export type businessControllerBookCompanyCarResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerBookCompanyCarResponseSuccess = (businessControllerBookCompanyCarResponse200) & {
   headers: Headers;
 };
-export type businessControllerBookCompanyCarResponseError = (businessControllerBookCompanyCarResponse400 | businessControllerBookCompanyCarResponse401 | businessControllerBookCompanyCarResponse403 | businessControllerBookCompanyCarResponse409) & {
+export type businessControllerBookCompanyCarResponseError = (businessControllerBookCompanyCarResponse400 | businessControllerBookCompanyCarResponse401 | businessControllerBookCompanyCarResponse403 | businessControllerBookCompanyCarResponse409 | businessControllerBookCompanyCarResponse428) & {
   headers: Headers;
 };
 
@@ -3259,10 +3379,15 @@ export type businessControllerAddPayrollRunResponse409 = {
   status: 409
 }
 
+export type businessControllerAddPayrollRunResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerAddPayrollRunResponseSuccess = (businessControllerAddPayrollRunResponse200) & {
   headers: Headers;
 };
-export type businessControllerAddPayrollRunResponseError = (businessControllerAddPayrollRunResponse400 | businessControllerAddPayrollRunResponse401 | businessControllerAddPayrollRunResponse403 | businessControllerAddPayrollRunResponse409) & {
+export type businessControllerAddPayrollRunResponseError = (businessControllerAddPayrollRunResponse400 | businessControllerAddPayrollRunResponse401 | businessControllerAddPayrollRunResponse403 | businessControllerAddPayrollRunResponse409 | businessControllerAddPayrollRunResponse428) & {
   headers: Headers;
 };
 
@@ -4772,10 +4897,20 @@ export type businessControllerSaveProcedureDocResponse403 = {
   status: 403
 }
 
+export type businessControllerSaveProcedureDocResponse409 = {
+  data: void
+  status: 409
+}
+
+export type businessControllerSaveProcedureDocResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerSaveProcedureDocResponseSuccess = (businessControllerSaveProcedureDocResponse200) & {
   headers: Headers;
 };
-export type businessControllerSaveProcedureDocResponseError = (businessControllerSaveProcedureDocResponse400 | businessControllerSaveProcedureDocResponse401 | businessControllerSaveProcedureDocResponse403) & {
+export type businessControllerSaveProcedureDocResponseError = (businessControllerSaveProcedureDocResponse400 | businessControllerSaveProcedureDocResponse401 | businessControllerSaveProcedureDocResponse403 | businessControllerSaveProcedureDocResponse409 | businessControllerSaveProcedureDocResponse428) & {
   headers: Headers;
 };
 
@@ -5028,10 +5163,15 @@ export type businessControllerTransmitEBilanzResponse409 = {
   status: 409
 }
 
+export type businessControllerTransmitEBilanzResponse428 = {
+  data: void
+  status: 428
+}
+
 export type businessControllerTransmitEBilanzResponseSuccess = (businessControllerTransmitEBilanzResponse200) & {
   headers: Headers;
 };
-export type businessControllerTransmitEBilanzResponseError = (businessControllerTransmitEBilanzResponse400 | businessControllerTransmitEBilanzResponse401 | businessControllerTransmitEBilanzResponse402 | businessControllerTransmitEBilanzResponse403 | businessControllerTransmitEBilanzResponse409) & {
+export type businessControllerTransmitEBilanzResponseError = (businessControllerTransmitEBilanzResponse400 | businessControllerTransmitEBilanzResponse401 | businessControllerTransmitEBilanzResponse402 | businessControllerTransmitEBilanzResponse403 | businessControllerTransmitEBilanzResponse409 | businessControllerTransmitEBilanzResponse428) & {
   headers: Headers;
 };
 

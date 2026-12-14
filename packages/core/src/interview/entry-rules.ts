@@ -289,21 +289,7 @@ export function draftFollowUps(screen: Screen, values: DraftValues): string[] {
       asks.push('Frag, an wie vielen Tagen der Nutzer die Arbeitsstätte tatsächlich aufgesucht hat (commute.travelDays), oder nach Urlaubs-, Krankheits- und Homeoffice-Tagen.')
     }
   }
-  if (screen === 'chLohnausweis') {
-    if (positive(values.krankenkasseChf) && !has('krankenkasseZusatzChf')) {
-      asks.push('Frag, ob im Krankenkassen-Betrag Zusatzversicherungen (VVG) stecken. krankenkasseChf ist nur die Grundversicherung nach KVG; den Zusatz legst du als chLohnausweis.krankenkasseZusatzChf an (0, wenn es keinen gibt).')
-    }
-    // The source, or an amount in either daily-benefit field, answers the one question.
-    if (positive(values['bruttolohn-total']) && !has('taggeldQuelle') && !has('steuerfreiesKrankentaggeldChf') && !has('steuerfreiesUnfalltaggeldChf')) {
-      asks.push(SICK_PAY_QUESTION)
-    }
-    const source = values.taggeldQuelle
-    if (isDailyBenefitSource(source)) {
-      const field = dailyBenefitAmountField(source)
-      const ask = amountFollowUp(source)
-      if (field !== null && !has(field) && ask !== null) asks.push(ask)
-    }
-  }
+  askSwissWageQuestions()
   if (screen === 'interview') {
     // „Kapitalerträge“ without its amount records nothing (real-data run: the gate set, the amount never asked).
     if ((values.einkuenfte === 'Kapitalerträge' || values.einkuenfte === 'Beides') && !has('kapitalertraege')) {
@@ -317,6 +303,24 @@ export function draftFollowUps(screen: Screen, values: DraftValues): string[] {
     }
   }
   return asks
+
+  function askSwissWageQuestions() {
+    if (screen === 'chLohnausweis') {
+      if (positive(values.krankenkasseChf) && !has('krankenkasseZusatzChf')) {
+        asks.push('Frag, ob im Krankenkassen-Betrag Zusatzversicherungen (VVG) stecken. krankenkasseChf ist nur die Grundversicherung nach KVG; den Zusatz legst du als chLohnausweis.krankenkasseZusatzChf an (0, wenn es keinen gibt).')
+      }
+      // The source, or an amount in either daily-benefit field, answers the one question.
+      if (positive(values['bruttolohn-total']) && !has('taggeldQuelle') && !has('steuerfreiesKrankentaggeldChf') && !has('steuerfreiesUnfalltaggeldChf')) {
+        asks.push(SICK_PAY_QUESTION)
+      }
+      const source = values.taggeldQuelle
+      if (isDailyBenefitSource(source)) {
+        const field = dailyBenefitAmountField(source)
+        const ask = amountFollowUp(source)
+        if (field !== null && !has(field) && ask !== null) asks.push(ask)
+      }
+    }
+  }
 }
 
 /** The means of transport as the commute mask stores it; null means not entered. */

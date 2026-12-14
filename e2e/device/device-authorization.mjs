@@ -160,7 +160,6 @@ const TEST_PASSWORD = 'Sicheres-Passwort-1!'
 const COPY = {
   splashSkip: 'Weiter zur App',
   loginEmailPlaceholder: 'du@beispiel.de',
-  loginPasswordPlaceholder: '••••••••',
   loginSubmit: 'Einloggen',
   approvalQuestion: 'Steht dieser Code gerade auf deinem Bildschirm?',
   approvalWarning:
@@ -332,7 +331,7 @@ async function main() {
     await skipSplash(pageB, webOrigin)
     await revealLogin(pageB)
     await pageB.getByPlaceholder(COPY.loginEmailPlaceholder).fill(email)
-    await pageB.getByPlaceholder(COPY.loginPasswordPlaceholder).fill(TEST_PASSWORD)
+    await pageB.getByTestId('login-password').fill(TEST_PASSWORD)
     await waitForRateLimit(AUTH_BUCKET, 'sign-in/email')
     await pageB.getByRole('button', { name: COPY.loginSubmit }).click()
     await completeSecondFactor(pageB, email, TEST_PASSWORD, 'device-authorization')

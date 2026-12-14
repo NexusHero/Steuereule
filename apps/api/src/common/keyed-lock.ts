@@ -1,3 +1,5 @@
+import type { RevisionStore } from './revision-store.js'
+
 /**
  * One writer at a time per key: "count, then create" and "check, then create" become one step for every caller
  * that takes the same key. The Prisma adapter (`prisma/transaction.ts`) holds a Postgres advisory lock for the
@@ -5,6 +7,7 @@
  * reads what the previous holder committed. Traces to: ADR-0052 amendment 9 (caps under a lock).
  */
 export interface KeyedLock {
+  readonly localRevisions?: RevisionStore
   withLock<T>(key: string, work: () => Promise<T>): Promise<T>
 }
 
@@ -16,7 +19,12 @@ export const KEYED_LOCK = Symbol('KEYED_LOCK')
  */
 export function inProcessKeyedLock(): KeyedLock {
   const tails = new Map<string, Promise<unknown>>()
+  const revisions = new Map<string, string>()
   return {
+    localRevisions: {
+      async current(owner) { return revisions.get(owner) ?? 'empty' },
+      async advance(owner, token) { revisions.set(owner, token) },
+    },
     async withLock<T>(key: string, work: () => Promise<T>): Promise<T> {
       const previous = tails.get(key) ?? Promise.resolve()
       const run = previous.then(work, work)

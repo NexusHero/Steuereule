@@ -10,11 +10,13 @@ import { WageTaxAllowanceNotice } from '../shared/WageTaxAllowanceNotice'
 import { YearPreviewHint, useYearPreviewHint } from '../shared/YearPreviewHint'
 import { DisclosureLabel } from '../shared/Glyphs'
 import { ConfirmationNotice, hasConfirmationNotice } from './CockpitNotices'
+import type { WageTaxAllowanceDto } from '@steuereule/api-client'
 import type { CockpitEmptyProps } from './cockpitTypes'
 import { makeStyles } from './CockpitScreen.styles'
 
 interface CockpitNoticeStackProps
-  extends Pick<CockpitEmptyProps, 'year' | 'isSignedIn' | 'wageTaxAllowance' | 'onOpenPrepayments' | 'onOpenYearPreview'> {
+  extends Pick<CockpitEmptyProps, 'year' | 'isSignedIn' | 'onOpenPrepayments' | 'onOpenYearPreview'> {
+  readonly wageTaxAllowance: WageTaxAllowanceDto | null
   /** What waits for the user's confirmation; only the cockpit with figures has it. */
   readonly confirmation?: {
     readonly annexes: readonly AnnexConfirmationDto[] | null

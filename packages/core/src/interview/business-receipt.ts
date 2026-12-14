@@ -141,30 +141,35 @@ export function bookingDraftFromReceipt(
   }
   const inputKey: BookingTaxKey = rate === 19 ? 'vst19' : rate === 7 ? 'vst7' : 'none'
   const net = rate === 0 ? read.grossCents : read.grossCents - vatFromGross(read.grossCents, rate)
-  const category = ASSET_WORDS.find(([re]) => re.test(read.description))?.[1]
-  let concept: AccountConceptId = 'other_operating_expenses'
-  let asset: BookingDraft['asset']
-  if (category !== undefined && net > IMMEDIATE_LIMIT_CENTS) {
-    if (net <= GWG_LIMIT_CENTS) {
-      concept = 'gwg'
-      asset = { label: read.description, method: 'gwg', category }
-      notes.push('Geringwertiges Wirtschaftsgut: im Jahr der Anschaffung voll abgeschrieben (§ 6 Abs. 2 EStG).')
-    } else {
-      concept = category === 'software' ? 'software' : 'office_equipment'
-      asset = { label: read.description, method: 'linear', category, usefulLifeYears: USEFUL_LIVES[category].years }
-      notes.push(`Anlagegut: lineare AfA über ${USEFUL_LIVES[category].years} Jahr(e) laut AfA-Tabelle (${USEFUL_LIVES[category].label}).`)
-    }
-  } else if (/büro|buero|papier|toner|stift|ordner/i.test(read.description)) concept = 'office_supplies'
-  else if (/telefon|mobilfunk|internet|dsl/i.test(read.description)) concept = 'phone'
-  else if (/fachbuch|zeitschrift|abo/i.test(read.description)) concept = 'literature'
-  else notes.push('Das Konto ist ein Vorschlag (sonstige betriebliche Aufwendungen); bitte prüfen.')
+  const expense = classifyExpense()
   return {
     ok: true,
     notes,
     draft: {
       ...base,
-      lines: [{ account: accountFor(context.chart, concept).number, side: 'debit', amount: read.grossCents, taxKey: inputKey }, { account: bank, side: 'credit', amount: read.grossCents }],
-      ...(asset ? { asset } : {}),
+      lines: [{ account: accountFor(context.chart, expense.concept).number, side: 'debit', amount: read.grossCents, taxKey: inputKey }, { account: bank, side: 'credit', amount: read.grossCents }],
+      ...(expense.asset ? { asset: expense.asset } : {}),
     },
+  }
+
+  function classifyExpense() {
+    const category = ASSET_WORDS.find(([re]) => re.test(read.description))?.[1]
+    let concept: AccountConceptId = 'other_operating_expenses'
+    let asset: BookingDraft['asset']
+    if (category !== undefined && net > IMMEDIATE_LIMIT_CENTS) {
+      if (net <= GWG_LIMIT_CENTS) {
+        concept = 'gwg'
+        asset = { label: read.description, method: 'gwg', category }
+        notes.push('Geringwertiges Wirtschaftsgut: im Jahr der Anschaffung voll abgeschrieben (§ 6 Abs. 2 EStG).')
+      } else {
+        concept = category === 'software' ? 'software' : 'office_equipment'
+        asset = { label: read.description, method: 'linear', category, usefulLifeYears: USEFUL_LIVES[category].years }
+        notes.push(`Anlagegut: lineare AfA über ${USEFUL_LIVES[category].years} Jahr(e) laut AfA-Tabelle (${USEFUL_LIVES[category].label}).`)
+      }
+    } else if (/büro|buero|papier|toner|stift|ordner/i.test(read.description)) concept = 'office_supplies'
+    else if (/telefon|mobilfunk|internet|dsl/i.test(read.description)) concept = 'phone'
+    else if (/fachbuch|zeitschrift|abo/i.test(read.description)) concept = 'literature'
+    else notes.push('Das Konto ist ein Vorschlag (sonstige betriebliche Aufwendungen); bitte prüfen.')
+    return { concept, asset }
   }
 }

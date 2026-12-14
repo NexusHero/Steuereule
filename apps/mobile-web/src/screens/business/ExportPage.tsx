@@ -67,6 +67,48 @@ export function ExportPage({ taxYear, person, business = 1, onBack, onOpenPage }
 
   const docData = doc.data?.data ?? null
   const xbrl = bilanz.data?.data ?? null
+  const renderBalanceExport = () => {
+    return (
+      <>
+        <Section title={tr('business.export.ebilanz')} testID="export-ebilanz">
+          <Text style={{ ...t.type.bodyStrong, color: t.color.tinte }} testID="ebilanz-nicht-uebermittelt">
+            {tr('business.export.ebilanzNichtUebermittelt')}
+          </Text>
+          {xbrl?.note ? <Note>{xbrl.note}</Note> : null}
+          {bilanz.isError ? (
+            <>
+              <ProblemNote problem={problemOf(bilanz.error)} testID="ebilanz-ladefehler" />
+              <Button variant="ghost" onPress={() => void bilanz.refetch()} testID="ebilanz-erneut">
+                {tr('apiFehler.retry')}
+              </Button>
+            </>
+          ) : null}
+          <View style={{ marginTop: t.space.s2, gap: t.space.s2 }}>
+            <Button variant="ghost" disabled={xbrl === null} onPress={() => void download(getBusinessControllerEBilanzFileUrl(taxYear, params), `e-bilanz-${taxYear}.xbrl`)} testID="ebilanz-datei">
+              {tr('business.export.ebilanzDatei')}
+            </Button>
+            {xbrl?.transmissionReady ? (
+              <>
+                <Button variant="ghost" onPress={() => void flight.run(() => send('validieren'))} disabled={flight.busy} testID="ebilanz-pruefen">
+                  {tr('business.export.ebilanzPruefen')}
+                </Button>
+                <Button onPress={() => confirmSend.ask(() => void flight.run(() => send('senden')), { jahr: taxYear })} disabled={flight.busy} testID="ebilanz-senden">
+                  {tr('business.export.ebilanzSenden')}
+                </Button>
+              </>
+            ) : null}
+          </View>
+          {transmission?.status === 'ok' ? (
+            <Note testID="ebilanz-ok">{transmission.mode === 'senden' ? tr('business.export.ebilanzGesendet', { ticket: transmission.ticket ?? '–' }) : tr('business.export.ebilanzPlausibel')}</Note>
+          ) : null}
+          {transmission?.status === 'abgelehnt' ? (
+            <Note tone="error" testID="ebilanz-abgelehnt">{[tr('business.export.ebilanzAbgelehnt'), ...(transmission.messages ?? [])].join(' ')}</Note>
+          ) : null}
+          {transmission?.status === 'nicht_eingerichtet' ? <Note tone="warn">{tr('business.export.ebilanzNichtEingerichtet')}</Note> : null}
+        </Section>
+      </>
+    )
+  }
   return (
     <BusinessFrame title={tr('business.seite.export')} onBack={onBack} testID="export-seite">
       {problem?.status === 402 ? (
@@ -123,42 +165,7 @@ export function ExportPage({ taxYear, person, business = 1, onBack, onOpenPage }
         ) : null}
       </Section>
 
-      <Section title={tr('business.export.ebilanz')} testID="export-ebilanz">
-        <Text style={{ ...t.type.bodyStrong, color: t.color.tinte }} testID="ebilanz-nicht-uebermittelt">
-          {tr('business.export.ebilanzNichtUebermittelt')}
-        </Text>
-        {xbrl?.note ? <Note>{xbrl.note}</Note> : null}
-        {bilanz.isError ? (
-          <>
-            <ProblemNote problem={problemOf(bilanz.error)} testID="ebilanz-ladefehler" />
-            <Button variant="ghost" onPress={() => void bilanz.refetch()} testID="ebilanz-erneut">
-              {tr('apiFehler.retry')}
-            </Button>
-          </>
-        ) : null}
-        <View style={{ marginTop: t.space.s2, gap: t.space.s2 }}>
-          <Button variant="ghost" disabled={xbrl === null} onPress={() => void download(getBusinessControllerEBilanzFileUrl(taxYear, params), `e-bilanz-${taxYear}.xbrl`)} testID="ebilanz-datei">
-            {tr('business.export.ebilanzDatei')}
-          </Button>
-          {xbrl?.transmissionReady ? (
-            <>
-              <Button variant="ghost" onPress={() => void flight.run(() => send('validieren'))} disabled={flight.busy} testID="ebilanz-pruefen">
-                {tr('business.export.ebilanzPruefen')}
-              </Button>
-              <Button onPress={() => confirmSend.ask(() => void flight.run(() => send('senden')), { jahr: taxYear })} disabled={flight.busy} testID="ebilanz-senden">
-                {tr('business.export.ebilanzSenden')}
-              </Button>
-            </>
-          ) : null}
-        </View>
-        {transmission?.status === 'ok' ? (
-          <Note testID="ebilanz-ok">{transmission.mode === 'senden' ? tr('business.export.ebilanzGesendet', { ticket: transmission.ticket ?? '–' }) : tr('business.export.ebilanzPlausibel')}</Note>
-        ) : null}
-        {transmission?.status === 'abgelehnt' ? (
-          <Note tone="error" testID="ebilanz-abgelehnt">{[tr('business.export.ebilanzAbgelehnt'), ...(transmission.messages ?? [])].join(' ')}</Note>
-        ) : null}
-        {transmission?.status === 'nicht_eingerichtet' ? <Note tone="warn">{tr('business.export.ebilanzNichtEingerichtet')}</Note> : null}
-      </Section>
+      {renderBalanceExport()}
       {confirmSend.dialog}
     </BusinessFrame>
   )

@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { type ComponentRef, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, Chip, DateInput, Feld, Input, Option, useBreakpoint, useTheme, type InputAutoComplete } from '@steuereule/ui'
+import { Switch, Button, Card, Chip, DateInput, Feld, Input, Option, useBreakpoint, useTheme, type InputAutoComplete } from '@steuereule/ui'
 import { bankNameForIban, checkIban, suggestTaxOffices, formatIban, toIsoDate, MARITAL_STATUSES } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { makePrivacyStyles } from '../privacy/styles'
 import { LoadFailedState, LoadingState } from '../shared/ScreenState'
+import { fieldsOf } from './mergeDraft'
 import { type MasterDataDraft } from './masterDataMapping'
 import { PostalCodeHint } from '../shared/PostalCodeHint'
 import { useMasterDataEditor } from './useMasterDataEditor'
@@ -49,19 +50,34 @@ export function MasterDataScreen(props: MasterDataScreenProps) {
   const { t } = useTranslation(APP_NS)
   const { query, editor } = useMasterDataEditor()
   const [onlyMissing, setOnlyMissing] = useState(false)
-  if (query.isError) return <LoadFailedState bp={bp} error={query.error} onRetry={() => void query.refetch()} />
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
+  useEffect(() => {
+    if (editor?.conflict) scroll.current?.scrollTo({ y: 0, animated: false })
+  }, [editor?.conflict])
+  if (query.isError && !editor) return <LoadFailedState bp={bp} error={query.error} onRetry={() => void query.refetch()} />
   if (!editor) return <LoadingState bp={bp} label={t('stammdaten.loading')} />
   const { conflict, status, message, leaveWarned, leaveOrWarn, submit, saving } = editor
   const readerOnly = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 } as const
   const fields = formFields(editor, onlyMissing, t, theme)
   const { compact, show, sectionHeading, dateField, textField } = fields
   return (
-    <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
+    <ScrollView ref={scroll} contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <View style={styles.appbar}>
         <BackButton accessibilityLabel={t('stammdaten.back')} onPress={() => leaveOrWarn(onBack)} testID="stammdaten-zurueck" />
         <Text style={styles.appbarTitle}>{t('stammdaten.title')}</Text>
       </View>
-      <SaveSettings editor={editor} reloading={query.isFetching} />
+      {conflict ? <ConflictComparison editor={editor} reloading={query.isFetching} /> : query.isError ? (
+        <View>
+          <Text accessibilityRole="alert" style={styles.errorNote}>{t('stammdaten.refreshFailed')}</Text>
+          <Button disabled={query.isFetching} onPress={() => void query.refetch()}>{t('stammdaten.refresh')}</Button>
+        </View>
+      ) : <SaveSettings editor={editor} />}
+      {message && (conflict || message.kind === 'review') ? (
+        <Text style={styles.hint} accessibilityLiveRegion="polite">{message.text}</Text>
+      ) : null}
+      {editor.undoChoice ? (
+        <Button variant="leise" onPress={editor.undoChoice}>{t('stammdaten.undoChoice')}</Button>
+      ) : null}
       {leaveWarned ? (
         <Text style={styles.errorNote} accessibilityRole="alert" testID="stammdaten-ungespeichert">
           {t('stammdaten.ungespeichertZurueck')}
@@ -87,7 +103,7 @@ export function MasterDataScreen(props: MasterDataScreenProps) {
 
       {!compact ? <EmployersMasterDataSection /> : null}
 
-      {message && !saving ? (
+      {message && !conflict && message.kind !== 'review' && !saving ? (
         <Text style={message.kind === 'ok' ? styles.successNote : styles.errorNote} accessibilityLiveRegion="polite">
           {message.text}
         </Text>
@@ -130,24 +146,79 @@ function EmployersMasterDataSection() {
 
 type Editor = NonNullable<ReturnType<typeof useMasterDataEditor>['editor']>
 
-function SaveSettings({ editor, reloading }: { editor: Editor; reloading: boolean }) {
+function displayValue(t: Translate, draft: MasterDataDraft, key: keyof MasterDataDraft) {
+  const raw = draft[key]
+  if (typeof raw === 'boolean') return raw ? t('stammdaten.consentYes') : t('stammdaten.consentNo')
+  if (!raw) return t('stammdaten.emptyValue')
+  if (key === 'familienstand') return t(`stammdaten.familienstaende.${raw}`)
+  if (key === 'religion') return t(`stammdaten.religionen.${raw}`)
+  return raw
+}
+
+function ConflictComparison({ editor, reloading }: { editor: Editor; reloading: boolean }) {
   const { t } = useTranslation(APP_NS)
-  const styles = makePrivacyStyles(useTheme())
-  const { conflict, discardAndReload, status, autosave, setAutosave, saving, unsaved, message, paused } = editor
-  if (conflict) return (
-    <View>
-      <Text accessibilityRole="alert" style={styles.errorNote}>{t('stammdaten.conflict')}</Text>
-      <Button variant="ghost" disabled={reloading} onPress={() => void discardAndReload()} testID="stammdaten-reload">
-        {t('stammdaten.discardReload')}
-      </Button>
+  const theme = useTheme()
+  const styles = makePrivacyStyles(theme)
+  const { reload, comparison, choose } = editor
+  const group = comparison?.disputed[0]
+  const heading = useRef<ComponentRef<typeof View>>(null)
+  useEffect(() => { heading.current?.focus() }, [group])
+  return (
+    <View style={{ gap: theme.space.s3, marginBottom: theme.space.s4 }}>
+      <View ref={heading} tabIndex={-1}>
+        {group ? (
+          <>
+            <Text accessibilityRole="header" style={styles.offerHeading}>
+              {t('stammdaten.resolve', { field: t(`stammdaten.compareLabel.${group}`), count: comparison.disputed.length })}
+            </Text>
+            <Text style={styles.hint}>{t('stammdaten.chooseHint')}</Text>
+          </>
+        ) : <Text accessibilityRole="alert" style={styles.errorNote}>{t('stammdaten.conflict')}</Text>}
+      </View>
+      {group && comparison ? (
+        <View>
+          <View style={{ gap: theme.space.s3 }}>
+            {(['local', 'remote'] as const).map(source => {
+              const draft = source === 'local' ? comparison.draft : comparison.remote
+              return (
+                <Card key={source} style={{ gap: theme.space.s2, padding: theme.space.s3 }}>
+                  {fieldsOf(group).map(key => (
+                    <Text key={key} style={{ ...theme.type.emphasis, color: theme.color.tinte }}>
+                      {fieldsOf(group).length === 1 ? displayValue(t, draft, key) : t('stammdaten.compareValue', {
+                        field: t(`stammdaten.compareLabel.${key}`),
+                        value: displayValue(t, draft, key),
+                      })}
+                    </Text>
+                  ))}
+                  <Button variant="ghost" disabled={reloading} onPress={() => choose(source)}>
+                    {source === 'local' ? t('stammdaten.keepLocal') : t('stammdaten.takeSaved')}
+                  </Button>
+                </Card>
+              )
+            })}
+          </View>
+        </View>
+      ) : (
+        <Button disabled={reloading} onPress={() => void reload('compare')}>{t('stammdaten.compare')}</Button>
+      )}
+      {!group ? (
+        <Button variant="ghost" disabled={reloading} onPress={() => void reload('discard')} testID="stammdaten-reload">
+          {t('stammdaten.discardReload')}
+        </Button>
+      ) : null}
     </View>
   )
-  if (!status.revision) return null
+}
+
+function SaveSettings({ editor }: { editor: Editor }) {
+  const { t } = useTranslation(APP_NS)
+  const theme = useTheme()
+  const styles = makePrivacyStyles(theme)
+  const { status, autosave, setAutosave, saving, unsaved, message, paused } = editor
+  if (!status.revision || message?.kind === 'review') return null
   return (
     <>
-      <Option role="switch" selected={autosave} onPress={() => setAutosave(!autosave)} testID="stammdaten-autosave">
-        {t('stammdaten.autosave')}
-      </Option>
+      <Switch label={t('stammdaten.autosave')} checked={autosave} onChange={setAutosave} testID="stammdaten-autosave" />
       {saving || (autosave && unsaved && !message) ? (
         <Text style={styles.hint} accessibilityLiveRegion="polite">
           {saving ? t('stammdaten.saving') : paused ? t('stammdaten.paused', { field: t(`stammdaten.pauseLabel.${paused}`) }) : t('stammdaten.waiting')}
@@ -221,6 +292,7 @@ function formFields(editor: Editor, onlyMissing: boolean, t: Translate, theme: T
   const dateField = (field: 'geburtsdatum' | 'familienstandSeit') => (
     <Feld label={t(`stammdaten.${field}`)} {...missingMark(field)}>
       <DateInput
+        showFormatHint={false}
         value={form[field]}
         onChange={(value) => set({ [field]: value })}
         calendarLabel={t('datum.kalender')}

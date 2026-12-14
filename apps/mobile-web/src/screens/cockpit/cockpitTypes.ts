@@ -1,5 +1,4 @@
-import type { Answers, Conflict, FilingObligationFacts, Notice } from '@steuereule/core'
-import type { WageTaxAllowanceDto } from '@steuereule/api-client'
+import type { Answers, Conflict, Notice } from '@steuereule/core'
 import type { Breakpoint } from '@steuereule/ui'
 import type { PartnerAreaParam } from '../../navigation/routes'
 import type { FunnelPath } from '../funnel/KontoWandScreen'
@@ -7,6 +6,7 @@ import type { StromStep } from '../strom/stromPlan'
 import type { TileDefinition, TileFacts } from './tiles'
 
 export interface CockpitScreenProps {
+  readonly previewActive?: boolean
   readonly taxYear?: number
   readonly isSignedIn?: boolean
   /** The session is still resolving: no guest „Weiter“ button for a user who may well be signed in. */
@@ -46,6 +46,7 @@ export interface Next {
 
 /** The way to the details for the return. */
 export interface MasterDataLink extends Next {
+  readonly forPrint?: boolean
   /** How many details are missing; null while that is not known. */
   readonly missingCount: number | null
   /** How many details the return needs in total; null while that is not known. */
@@ -89,12 +90,7 @@ export interface CockpitEmptyProps {
   readonly onOpenPrintout?: () => void
   readonly onOpenOfficialForm?: () => void
   readonly bp: Breakpoint
-  readonly assessed?: boolean
-  readonly deadlineAnswers: Answers | null
-  /** What besides the answers decides the duty to file: a recorded § 39a Freibetrag (#650). */
-  readonly deadlineFacts: FilingObligationFacts
-  /** The Freibetrag of § 39a EStG the year before supports; null while it loads, for a guest, or when it failed. */
-  readonly wageTaxAllowance: WageTaxAllowanceDto | null
+  readonly answers: Answers | null
   readonly progress: Progress | null
   readonly onOpenOwl?: () => void
   readonly onOpenReceipts?: () => void

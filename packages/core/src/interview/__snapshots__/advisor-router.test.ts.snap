@@ -6,7 +6,7 @@ exports[`the fallback dialogue router (characterization) > children: Betreuung k
     "choices": [
       "Homeoffice-Pauschale prüfen",
       "Spenden aus dem Vorjahr prüfen",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
       "estg-10-1-5",
@@ -22,7 +22,7 @@ exports[`the fallback dialogue router (characterization) > children: childcare q
     "choices": [
       "Homeoffice-Pauschale prüfen",
       "Spenden aus dem Vorjahr prüfen",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
       "estg-10-1-5",
@@ -38,7 +38,7 @@ exports[`the fallback dialogue router (characterization) > children: the active 
     "choices": [
       "Homeoffice-Pauschale prüfen",
       "Spenden aus dem Vorjahr prüfen",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
       "estg-10-1-5",
@@ -82,7 +82,7 @@ exports[`the fallback dialogue router (characterization) > commute: no distance 
     "choices": [
       "Krankenkasse (z. B. 4.200 CHF) eintragen",
       "Homeoffice-Pauschale prüfen",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
       "estg-9-1",
@@ -98,7 +98,7 @@ exports[`the fallback dialogue router (characterization) > commute: no distance 
     "choices": [
       "Homeoffice-Pauschale (6 €/Tag) prüfen",
       "Fortbildung & Reisekosten klären",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
       "estg-4-5-6c",
@@ -172,7 +172,7 @@ exports[`the fallback dialogue router (characterization) > commute: too far fall
     "choices": [
       "Homeoffice-Pauschale (6 €/Tag) prüfen",
       "Fortbildung & Reisekosten klären",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
       "estg-4-5-6c",
@@ -218,7 +218,7 @@ exports[`the fallback dialogue router (characterization) > default: another acti
     "choices": [
       "Homeoffice-Pauschale (6 €/Tag) prüfen",
       "Fortbildung & Reisekosten klären",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
       "estg-4-5-6c",
@@ -236,7 +236,7 @@ exports[`the fallback dialogue router (characterization) > default: nothing matc
     "choices": [
       "Homeoffice-Pauschale (6 €/Tag) prüfen",
       "Fortbildung & Reisekosten klären",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
       "estg-4-5-6c",
@@ -423,7 +423,7 @@ exports[`the fallback dialogue router (characterization) > guard: a binding lega
 {
   "meta": {
     "choices": [
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
       "Homeoffice-Pauschale prüfen",
       "Spenden aus dem Vorjahr prüfen",
     ],
@@ -438,7 +438,7 @@ exports[`the fallback dialogue router (characterization) > guard: prompt injecti
     "choices": [
       "Spenden wie im Vorjahr?",
       "Was hab ich vergessen?",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
   },
   "replyText": "Dabei kann ich dir nicht helfen – ich bin nur für deine Steuern da. Womit machen wir bei deiner Erklärung weiter?",
@@ -451,7 +451,7 @@ exports[`the fallback dialogue router (characterization) > guard: wins over ever
     "choices": [
       "Spenden wie im Vorjahr?",
       "Was hab ich vergessen?",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
   },
   "replyText": "Dabei kann ich dir nicht helfen – ich bin nur für deine Steuern da. Womit machen wir bei deiner Erklärung weiter?",
@@ -781,7 +781,7 @@ exports[`the fallback dialogue router (characterization) > other person: an answ
     "choices": [
       "Homeoffice-Pauschale (6 €/Tag) prüfen",
       "Fortbildung & Reisekosten klären",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
       "estg-4-5-6c",
@@ -799,7 +799,7 @@ exports[`the fallback dialogue router (characterization) > other person: the chi
     "choices": [
       "Homeoffice-Pauschale prüfen",
       "Spenden aus dem Vorjahr prüfen",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
       "estg-10-1-5",
@@ -815,7 +815,7 @@ exports[`the fallback dialogue router (characterization) > relocation: amount of
     "choices": [
       "Homeoffice-Pauschale (6 €/Tag) prüfen",
       "Fortbildung & Reisekosten klären",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
       "estg-4-5-6c",
@@ -895,7 +895,7 @@ exports[`the fallback dialogue router (characterization) > relocation: without a
     "choices": [
       "Homeoffice-Pauschale (6 €/Tag) prüfen",
       "Fortbildung & Reisekosten klären",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
       "estg-4-5-6c",
@@ -920,7 +920,7 @@ exports[`the fallback dialogue router (characterization) > review: Swiss wage 1`
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Kanzlei-Endprüfung durchgesehen:
+  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
 
 • Schweizer Lohnausweis: Bruttolohn (98.000 CHF) ist erfasst.
 • Pflichtfelder für den Ausdruck: Alle formalen Pflichtangaben sind vollständig.
@@ -941,7 +941,7 @@ exports[`the fallback dialogue router (characterization) > review: endpruefung s
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Kanzlei-Endprüfung durchgesehen:
+  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
 
 • Lohnsteuerbescheinigung: Bruttolohn (65.000 €) ist erfasst.
 • Pflichtfelder vor dem Ausdruck: Es fehlen noch 4 Angaben (stammdaten.iban, stammdaten.steuernummer, kind.1.name).
@@ -964,7 +964,7 @@ exports[`the fallback dialogue router (characterization) > review: nothing enter
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Kanzlei-Endprüfung durchgesehen:
+  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
 
 • Einkommen: Lohnsteuerbescheinigung bzw. Lohnausweis ist noch nicht vollständig eingetragen.
 • Pflichtfelder für den Ausdruck: Alle formalen Pflichtangaben sind vollständig.
@@ -985,7 +985,7 @@ exports[`the fallback dialogue router (characterization) > review: ready for the
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Kanzlei-Endprüfung durchgesehen:
+  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
 
 • Lohnsteuerbescheinigung: Bruttolohn (65.000 €) ist erfasst.
 • Pflichtfelder vor dem Ausdruck: Es fehlen noch 4 Angaben (stammdaten.iban, stammdaten.steuernummer, kind.1.name).
@@ -1006,7 +1006,7 @@ exports[`the fallback dialogue router (characterization) > review: wage, missing
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Kanzlei-Endprüfung durchgesehen:
+  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
 
 • Lohnsteuerbescheinigung: Bruttolohn (65.000 €) ist erfasst.
 • Pflichtfelder vor dem Ausdruck: Es fehlen noch 4 Angaben (stammdaten.iban, stammdaten.steuernummer, kind.1.name).
@@ -1027,7 +1027,7 @@ exports[`the fallback dialogue router (characterization) > review: wins over don
       "estg-10b",
     ],
   },
-  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Kanzlei-Endprüfung durchgesehen:
+  "replyText": "Ich habe deine gesamte Steuerakte 2025 für die Prüfung vor Abgabe durchgesehen:
 
 • Lohnsteuerbescheinigung: Bruttolohn (65.000 €) ist erfasst.
 • Pflichtfelder vor dem Ausdruck: Es fehlen noch 4 Angaben (stammdaten.iban, stammdaten.steuernummer, kind.1.name).
@@ -1281,7 +1281,7 @@ exports[`the fallback dialogue router (characterization) > swiss: asks which ite
     "choices": [
       "Krankenkasse (z. B. 4.200 CHF) eintragen",
       "Homeoffice-Pauschale prüfen",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
       "estg-9-1",
@@ -1297,7 +1297,7 @@ exports[`the fallback dialogue router (characterization) > swiss: cross-border k
     "choices": [
       "Krankenkasse (z. B. 4.200 CHF) eintragen",
       "Homeoffice-Pauschale prüfen",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
       "estg-9-1",
@@ -1369,7 +1369,7 @@ exports[`the fallback dialogue router (characterization) > swiss: the active scr
     "choices": [
       "Krankenkasse (z. B. 4.200 CHF) eintragen",
       "Homeoffice-Pauschale prüfen",
-      "Kanzlei-Endprüfung starten",
+      "Erklärung vor Abgabe prüfen",
     ],
     "sources": [
       "estg-9-1",

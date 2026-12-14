@@ -1,3 +1,4 @@
+import { openOwlActions } from '../../../test/owl-actions'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -60,6 +61,7 @@ function renderScreen(props: Partial<Parameters<typeof OwlModeScreen>[0]> = {}) 
 }
 
 function openWorkbench() {
+  openOwlActions()
   fireEvent.click(screen.getByTestId('eule-hints-pill'))
 }
 
@@ -91,11 +93,13 @@ describe('EulenModusScreen', () => {
     it('keeps the workbench closed until it is asked for, and says in the title bar how many hints wait', () => {
       renderScreen()
       expect(screen.queryByText('Homeoffice-Tagespauschale 6 €')).toBeNull()
-      expect(screen.getByTestId('eule-hints-pill').getAttribute('aria-label')).toContain('2 Hinweise')
+      expect(screen.getByTestId('eule-more').getAttribute('aria-label')).toContain('2 Hinweise')
+      openOwlActions()
       expect(screen.getByTestId('eule-hints-pill').getAttribute('aria-expanded')).toBe('false')
 
       openWorkbench()
       expect(screen.getByTestId('eule-workbench-sheet')).toBeDefined()
+      openOwlActions()
       expect(screen.getByTestId('eule-hints-pill').getAttribute('aria-expanded')).toBe('true')
     })
 
@@ -135,7 +139,7 @@ describe('EulenModusScreen', () => {
 
     it('says "no hints" instead of showing an empty count', () => {
       renderScreen({ initialCards: [] })
-      expect(screen.getByTestId('eule-hints-pill').getAttribute('aria-label')).toContain('Keine Hinweise')
+      expect(screen.getByTestId('eule-more').getAttribute('aria-label')).toContain('Keine Hinweise')
     })
   })
 
@@ -172,7 +176,7 @@ describe('EulenModusScreen', () => {
       expect(screen.queryByText('Du hast 50 Tage im Homeoffice gearbeitet.')).toBeNull()
     })
     // The count in the title bar follows.
-    expect(screen.getByTestId('eule-hints-pill').getAttribute('aria-label')).toContain('1 Hinweis')
+    expect(screen.getByTestId('eule-more').getAttribute('aria-label')).toContain('1 Hinweis')
   })
 
   it('signs every advisor surface with the owl (AiChip "Die Eule"), never the old B dot', async () => {
@@ -189,6 +193,7 @@ describe('EulenModusScreen', () => {
 
   describe('Berufsprofil — "Was machst du beruflich?" in the owl\'s settings', () => {
     function openSettings() {
+      openOwlActions()
       fireEvent.click(screen.getByTestId('eule-settings-btn'))
     }
 
@@ -236,6 +241,7 @@ describe('EulenModusScreen', () => {
       withSettings.unmount()
 
       renderScreen()
+      openOwlActions()
       expect(screen.queryByTestId('eule-settings-btn')).toBeNull()
     })
   })
@@ -249,6 +255,7 @@ describe('EulenModusScreen', () => {
     it('asks before it deletes, and says what stays', async () => {
       const onClear = vi.fn().mockResolvedValue(undefined)
       renderScreen({ initialMessages: MESSAGES, onClearConversation: onClear })
+      openOwlActions()
       fireEvent.click(screen.getByTestId('eule-settings-btn'))
       fireEvent.click(screen.getByTestId('eule-clear-conversation-btn'))
       expect(onClear).not.toHaveBeenCalled()
@@ -262,6 +269,7 @@ describe('EulenModusScreen', () => {
     it('can be called off', () => {
       const onClear = vi.fn()
       renderScreen({ initialMessages: MESSAGES, onClearConversation: onClear })
+      openOwlActions()
       fireEvent.click(screen.getByTestId('eule-settings-btn'))
       fireEvent.click(screen.getByTestId('eule-clear-conversation-btn'))
       fireEvent.click(screen.getByTestId('eule-clear-cancel-btn'))
@@ -272,6 +280,7 @@ describe('EulenModusScreen', () => {
     it('says so when the conversation could not be cleared, and keeps it', async () => {
       const onClear = vi.fn().mockRejectedValue(new Error('HTTP 409'))
       renderScreen({ initialMessages: MESSAGES, onClearConversation: onClear })
+      openOwlActions()
       fireEvent.click(screen.getByTestId('eule-settings-btn'))
       fireEvent.click(screen.getByTestId('eule-clear-conversation-btn'))
       fireEvent.click(screen.getByTestId('eule-clear-confirm-btn'))
@@ -281,6 +290,7 @@ describe('EulenModusScreen', () => {
 
     it('has nothing to clear in an empty chat', () => {
       renderScreen({ onClearConversation: vi.fn() })
+      openOwlActions()
       fireEvent.click(screen.getByTestId('eule-settings-btn'))
       expect(screen.getByTestId('eule-clear-conversation-btn').getAttribute('aria-disabled')).toBe('true')
     })
@@ -290,6 +300,7 @@ describe('EulenModusScreen', () => {
     it('keeps privacy one tap away in the title bar and says what the owl does and does not receive', () => {
       renderScreen()
       expect(screen.queryByTestId('eule-privacy-text')).toBeNull()
+      openOwlActions()
       fireEvent.click(screen.getByTestId('eule-privacy-badge'))
       const text = screen.getByTestId('eule-privacy-text').textContent ?? ''
       // True with and without the consent, and for „Direkt übernehmen“ (LEGAL-3).
@@ -333,7 +344,7 @@ describe('EulenModusScreen', () => {
       expect(await screen.findByTestId('advisor-action-card', {}, { timeout: 5000 })).toBeDefined()
       expect(screen.getByTestId('advisor-action-delta').textContent).toContain('Steuer-Effekt')
       // A draft waits: the title bar counts it.
-      expect(screen.getByTestId('eule-hints-pill').getAttribute('aria-label')).toContain('1 Entwurf')
+      expect(screen.getByTestId('eule-more').getAttribute('aria-label')).toContain('1 Entwurf')
 
       // 5. Click "Jetzt übernehmen" (1-click Apply)
       fireEvent.click(screen.getByTestId('advisor-action-apply-btn'))

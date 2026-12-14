@@ -268,98 +268,101 @@ export async function extractDocumentTextOnDevice(
   const createWorker = options.deps?.createTesseractWorker ?? defaultCreateTesseractWorker
 
   if (mimeType === ALLOWED_PDF_MIME) {
-    const loadPdfJs = options.deps?.loadPdfJs ?? defaultLoadPdfJs
-    const createCanvas = options.deps?.createCanvas ?? defaultCreateCanvas
-    const pdfjs = await loadPdfJs()
-    const pdfDoc = await pdfjs.getDocument({
-      data: bytes,
-      disableAutoFetch: true,
-      isEvalSupported: false,
-      ...(globalThis.location?.origin ? { wasmUrl: selfHostedPdfWasmUrl(globalThis.location.origin) } : {}),
-    }).promise
+    const readPdf = async (): Promise<DocumentOcrResult> => {
+      const loadPdfJs = options.deps?.loadPdfJs ?? defaultLoadPdfJs
+      const createCanvas = options.deps?.createCanvas ?? defaultCreateCanvas
+      const pdfjs = await loadPdfJs()
+      const pdfDoc = await pdfjs.getDocument({
+        data: bytes,
+        disableAutoFetch: true,
+        isEvalSupported: false,
+        ...(globalThis.location?.origin ? { wasmUrl: selfHostedPdfWasmUrl(globalThis.location.origin) } : {}),
+      }).promise
 
-    try {
-      // ZUGFeRD / Factur-X: the structured invoice beats any text read off the page.
-      const embedded = await embeddedInvoiceXml(pdfDoc)
-      if (embedded !== null) {
-        options.onProgress?.({ stage: 'done', progress: 1 })
-        return { kind: 'pdf', mimeType, text: embedded, usedOcrFallback: false, pagesProcessed: 0, einvoice: true }
-      }
-      const totalPages = Math.max(0, pdfDoc.numPages)
-      const textLimit = Math.min(totalPages, MAX_PDF_TEXT_PAGES)
-      const pageTexts: string[] = []
+      try {
+        // ZUGFeRD / Factur-X: the structured invoice beats any text read off the page.
+        const embedded = await embeddedInvoiceXml(pdfDoc)
+        if (embedded !== null) {
+          options.onProgress?.({ stage: 'done', progress: 1 })
+          return { kind: 'pdf', mimeType, text: embedded, usedOcrFallback: false, pagesProcessed: 0, einvoice: true }
+        }
+        const totalPages = Math.max(0, pdfDoc.numPages)
+        const textLimit = Math.min(totalPages, MAX_PDF_TEXT_PAGES)
+        const pageTexts: string[] = []
 
-      for (let pageNo = 1; pageNo <= textLimit; pageNo++) {
-        options.onProgress?.({ stage: 'pdf_text', page: pageNo, totalPages: textLimit })
-        const page = await pdfDoc.getPage(pageNo)
-        const content = await page.getTextContent()
-        const line = joinPdfTextItems(content.items)
-        if (line) pageTexts.push(line)
-      }
+        for (let pageNo = 1; pageNo <= textLimit; pageNo++) {
+          options.onProgress?.({ stage: 'pdf_text', page: pageNo, totalPages: textLimit })
+          const page = await pdfDoc.getPage(pageNo)
+          const content = await page.getTextContent()
+          const line = joinPdfTextItems(content.items)
+          if (line) pageTexts.push(line)
+        }
 
-      const combinedText = pageTexts.join('\n').trim()
-      if (countNonWhitespaceChars(combinedText) >= MIN_MEANINGFUL_TEXT_CHARS) {
+        const combinedText = pageTexts.join('\n').trim()
+        if (countNonWhitespaceChars(combinedText) >= MIN_MEANINGFUL_TEXT_CHARS) {
+          options.onProgress?.({ stage: 'done', progress: 1 })
+          return {
+            kind: 'pdf',
+            mimeType,
+            text: combinedText,
+            usedOcrFallback: false,
+            pagesProcessed: textLimit,
+          }
+        }
+
+        // Scanned / image-only PDF: render up to MAX_PDF_OCR_PAGES and OCR on-device
+        const ocrLimit = Math.min(totalPages, MAX_PDF_OCR_PAGES)
+        if (ocrLimit === 0) {
+          options.onProgress?.({ stage: 'done', progress: 1 })
+          return { kind: 'pdf', mimeType, text: combinedText, usedOcrFallback: false, pagesProcessed: 0 }
+        }
+
+        const ocrChunks: string[] = []
+        const worker = await createWorker('deu+eng', {
+          logger: (msg) => {
+            if (typeof msg.progress === 'number') {
+              options.onProgress?.({ stage: 'pdf_ocr_render', progress: msg.progress })
+            }
+          },
+        })
+        try {
+          // Tesseract's own page segmentation stays on: „sparse text“ dropped leading digits behind dot
+          // leaders („5.214,00“ read as „214,00“, scan corpus) and gained nothing on the real scans.
+          for (let pageNo = 1; pageNo <= ocrLimit; pageNo++) {
+            options.onProgress?.({ stage: 'pdf_ocr_render', page: pageNo, totalPages: ocrLimit })
+            const page = await pdfDoc.getPage(pageNo)
+            const size = page.getViewport({ scale: 1 })
+            const viewport = page.getViewport({ scale: ocrRenderScale(size.width, size.height) })
+            const canvas = createCanvas(viewport.width, viewport.height)
+            const ctx = canvas.getContext('2d')
+            if (!ctx) {
+              throw new Error('Could not obtain 2D canvas context for PDF OCR.')
+            }
+            await page.render({ canvasContext: ctx, viewport }).promise
+            // A scanned page is a photo of paper: flattened, turned upright, straightened and binarised like one.
+            const pixels = canvasPixels(ctx, canvas)
+            const text = (
+              pixels === null ? await recognizePage(worker, canvas) : await recognizePhoto(pixels, (prepared) => recognizePage(worker, grayToCanvas(prepared, createCanvas)))
+            ).trim()
+            if (text) ocrChunks.push(text)
+          }
+        } finally {
+          await worker.terminate().catch(() => {})
+        }
+
         options.onProgress?.({ stage: 'done', progress: 1 })
         return {
           kind: 'pdf',
           mimeType,
-          text: combinedText,
-          usedOcrFallback: false,
-          pagesProcessed: textLimit,
-        }
-      }
-
-      // Scanned / image-only PDF: render up to MAX_PDF_OCR_PAGES and OCR on-device
-      const ocrLimit = Math.min(totalPages, MAX_PDF_OCR_PAGES)
-      if (ocrLimit === 0) {
-        options.onProgress?.({ stage: 'done', progress: 1 })
-        return { kind: 'pdf', mimeType, text: combinedText, usedOcrFallback: false, pagesProcessed: 0 }
-      }
-
-      const ocrChunks: string[] = []
-      const worker = await createWorker('deu+eng', {
-        logger: (msg) => {
-          if (typeof msg.progress === 'number') {
-            options.onProgress?.({ stage: 'pdf_ocr_render', progress: msg.progress })
-          }
-        },
-      })
-      try {
-        // Tesseract's own page segmentation stays on: „sparse text“ dropped leading digits behind dot
-        // leaders („5.214,00“ read as „214,00“, scan corpus) and gained nothing on the real scans.
-        for (let pageNo = 1; pageNo <= ocrLimit; pageNo++) {
-          options.onProgress?.({ stage: 'pdf_ocr_render', page: pageNo, totalPages: ocrLimit })
-          const page = await pdfDoc.getPage(pageNo)
-          const size = page.getViewport({ scale: 1 })
-          const viewport = page.getViewport({ scale: ocrRenderScale(size.width, size.height) })
-          const canvas = createCanvas(viewport.width, viewport.height)
-          const ctx = canvas.getContext('2d')
-          if (!ctx) {
-            throw new Error('Could not obtain 2D canvas context for PDF OCR.')
-          }
-          await page.render({ canvasContext: ctx, viewport }).promise
-          // A scanned page is a photo of paper: flattened, turned upright, straightened and binarised like one.
-          const pixels = canvasPixels(ctx, canvas)
-          const text = (
-            pixels === null ? await recognizePage(worker, canvas) : await recognizePhoto(pixels, (prepared) => recognizePage(worker, grayToCanvas(prepared, createCanvas)))
-          ).trim()
-          if (text) ocrChunks.push(text)
+          text: ocrChunks.join('\n').trim() || combinedText,
+          usedOcrFallback: true,
+          pagesProcessed: ocrLimit,
         }
       } finally {
-        await worker.terminate().catch(() => {})
+        await pdfDoc.destroy?.().catch(() => {})
       }
-
-      options.onProgress?.({ stage: 'done', progress: 1 })
-      return {
-        kind: 'pdf',
-        mimeType,
-        text: ocrChunks.join('\n').trim() || combinedText,
-        usedOcrFallback: true,
-        pagesProcessed: ocrLimit,
-      }
-    } finally {
-      await pdfDoc.destroy?.().catch(() => {})
     }
+    return readPdf()
   }
 
   // Raster image (JPEG, PNG, WebP): run local WASM OCR via tesseract.js

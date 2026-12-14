@@ -73,20 +73,20 @@ export function useGlassFormPreview(year: number, activeFilter: string) {
   }
   const ctx: GlassRowContext = { year, isJoint, partnerName, tr: (key, options) => tr(key, options ?? {}), prov }
 
-  const md = masterDataQuery.data?.data ?? null
+  const md = readValue(masterDataQuery)
   const answers = (interviewQuery.data?.data.answers ?? {}) as Answers
   const answersB = (interviewBQuery.data?.data.answers ?? {}) as Answers
-  const lstb = lstbQuery.data?.data ?? null
-  const lstbB = lstbBQuery.data?.data ?? null
-  const commute = commuteQuery.data?.data ?? null
-  const commuteB = commuteBQuery.data?.data ?? null
-  const ch = chQuery.data?.data ?? null
-  const chB = chBQuery.data?.data ?? null
-  const kinderData = childrenQuery.data?.data ?? null
-  const cap = capitalQuery.data?.data ?? null
-  const rental = rentalQuery.data?.data ?? null
-  const pension = pensionQuery.data?.data ?? null
-  const pensionB = pensionBQuery.data?.data ?? null
+  const lstb = readValue(lstbQuery)
+  const lstbB = readValue(lstbBQuery)
+  const commute = readValue(commuteQuery)
+  const commuteB = readValue(commuteBQuery)
+  const ch = readValue(chQuery)
+  const chB = readValue(chBQuery)
+  const kinderData = readValue(childrenQuery)
+  const cap = readValue(capitalQuery)
+  const rental = readValue(rentalQuery)
+  const pension = readValue(pensionQuery)
+  const pensionB = readValue(pensionBQuery)
 
   // C-32: a failed read leaves its rows empty; the preview says so and offers one retry of the failed reads.
   const reads = [masterDataQuery, linkQuery, interviewQuery, lstbQuery, commuteQuery, chQuery, pensionQuery, capitalQuery, rentalQuery, childrenQuery, confirmationQuery, liveValuesQuery, lstbBQuery, commuteBQuery, chBQuery, pensionBQuery, interviewBQuery]
@@ -125,4 +125,8 @@ export function useGlassFormPreview(year: number, activeFilter: string) {
     totalRows: countRows(sections),
     visibleSections: visibleSectionsFor(sections, activeFilter),
   }
+}
+
+function readValue<T>(query: { readonly data?: { readonly data: T } | undefined }): T | null {
+  return query.data?.data ?? null
 }

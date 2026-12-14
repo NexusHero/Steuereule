@@ -118,20 +118,23 @@ function resultSteps(input: SummaryInput): SummaryStep[] {
   const steps: SummaryStep[] = []
   const add = (label: string, amount: string, kind: SummaryStepKind, detail?: string) => steps.push(detail === undefined ? { label, amount, kind } : { label, amount, kind, detail })
 
-  b?.persons?.forEach((person, i) => {
-    const name = input.persons[i] ?? `Person ${i === 0 ? 'A' : 'B'}`
-    add(`Einkünfte ${name}`, euro(person.incomeEur), 'plus', person.workExpensesEur > 0 ? `nach Werbungskosten von ${euro(person.workExpensesEur)}` : undefined)
-  })
-  if (b?.rentalSurplusEur !== undefined) add('Vermietung und Verpachtung', euro(b.rentalSurplusEur), 'plus')
-  if (e.business && e.business.selfEmployedEur !== 0) add('Selbstständige Arbeit', euro(e.business.selfEmployedEur), 'plus')
-  if (e.business && e.business.tradeEur !== 0) add('Gewerbebetrieb', euro(e.business.tradeEur), 'plus')
-  if (b) add('Summe der Einkünfte', euro(b.totalIncomeEur), 'subtotal')
+  const addTaxableIncomeSteps = () => {
+    b?.persons?.forEach((person, i) => {
+      const name = input.persons[i] ?? `Person ${i === 0 ? 'A' : 'B'}`
+      add(`Einkünfte ${name}`, euro(person.incomeEur), 'plus', person.workExpensesEur > 0 ? `nach Werbungskosten von ${euro(person.workExpensesEur)}` : undefined)
+    })
+    if (b?.rentalSurplusEur !== undefined) add('Vermietung und Verpachtung', euro(b.rentalSurplusEur), 'plus')
+    if (e.business && e.business.selfEmployedEur !== 0) add('Selbstständige Arbeit', euro(e.business.selfEmployedEur), 'plus')
+    if (e.business && e.business.tradeEur !== 0) add('Gewerbebetrieb', euro(e.business.tradeEur), 'plus')
+    if (b) add('Summe der Einkünfte', euro(b.totalIncomeEur), 'subtotal')
 
-  if (e.provision) add('Vorsorgeaufwendungen', euroRange(e.provision), 'minus')
-  if (e.specialExpenses !== undefined && e.specialExpenses > 0) add('Sonderausgaben', euro(e.specialExpenses), 'minus')
-  if (b && b.extraordinaryBurdenEur > 0) add('Außergewöhnliche Belastungen', euro(b.extraordinaryBurdenEur), 'minus', 'nach Abzug der zumutbaren Belastung')
-  if (b?.childAllowance?.used) add('Kinderfreibetrag', euro(b.childAllowance.allowanceEur), 'minus', `günstiger als das Kindergeld von ${euro(b.childAllowance.childBenefitEur)}, das der Steuer hinzugerechnet ist`)
-  if (e.taxableIncome) add('Zu versteuerndes Einkommen', euroRange(e.taxableIncome), 'subtotal')
+    if (e.provision) add('Vorsorgeaufwendungen', euroRange(e.provision), 'minus')
+    if (e.specialExpenses !== undefined && e.specialExpenses > 0) add('Sonderausgaben', euro(e.specialExpenses), 'minus')
+    if (b && b.extraordinaryBurdenEur > 0) add('Außergewöhnliche Belastungen', euro(b.extraordinaryBurdenEur), 'minus', 'nach Abzug der zumutbaren Belastung')
+    if (b?.childAllowance?.used) add('Kinderfreibetrag', euro(b.childAllowance.allowanceEur), 'minus', `günstiger als das Kindergeld von ${euro(b.childAllowance.childBenefitEur)}, das der Steuer hinzugerechnet ist`)
+    if (e.taxableIncome) add('Zu versteuerndes Einkommen', euroRange(e.taxableIncome), 'subtotal')
+  }
+  addTaxableIncomeSteps()
 
   if (b) add('Tarifliche Einkommensteuer', euroRange(b.tariffTax), 'plus', progressionNote(b.progressionIncomeEur))
   if (b && b.householdReductionEur > 0) add('Steuerermäßigung nach § 35a EStG', euro(b.householdReductionEur), 'minus')

@@ -84,7 +84,6 @@ export function LineInput({ label, stored, onCommit, testID }: { label: string; 
           setText(next)
           setUnreadable(false)
         }}
-        placeholder={tr('lstb.feld.placeholder')}
         onSubmit={commit}
         onBlur={commit}
         accessibilityLabel={`${label} (${tr('lstb.feld.einheit')})`}

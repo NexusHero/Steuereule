@@ -3,7 +3,7 @@ import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Chip, Feld, Input, Option, type UiTheme } from '@steuereule/ui'
 import { useState } from 'react'
-import { ANNUAL_AVERAGE_RATES, CHILDCARE_PROVIDER_WIDTH_PT, cutToPrintBox, fitsPrintBox, formatEuro } from '@steuereule/core'
+import { ageAtEndOfYear, ANNUAL_AVERAGE_RATES, CHILDCARE_PROVIDER_WIDTH_PT, cutToPrintBox, fitsPrintBox, formatEuro } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { type makeStyles } from './ChildrenScreen.styles'
 import { SpouseRelationshipField } from './SpouseRelationshipField'
@@ -23,6 +23,7 @@ export function ChildFormMoreDetails({ form, styles, t, married, partnerName, ta
   const { t: tr } = useTranslation(APP_NS)
   // The Kinderzulage is paid in francs; the field takes euros at the year's Jahresdurchschnittskurs (Anlage N-Gre).
   const rate = ANNUAL_AVERAGE_RATES[taxYear]
+  const birthdayYear = ageAtEndOfYear(form.geburtsdatum, taxYear) === 14
   const [francs, setFrancs] = useState('')
   const {
     childBenefit,
@@ -122,8 +123,8 @@ export function ChildFormMoreDetails({ form, styles, t, married, partnerName, ta
       <Feld label={tr('kinder.form.pvLabel')}>
         <Input value={pv} onChange={setPv} placeholder={tr('kinder.form.pvPlaceholder')} type="numeric" accessibilityLabel={tr('kinder.form.pv')} />
       </Feld>
-      <Feld label={tr('kinder.form.betreuungLabel')}>
-        <Input value={childcare} onChange={setChildcare} placeholder={tr('kinder.form.betreuungPlaceholder')} type="numeric" accessibilityLabel={tr('kinder.form.betreuung')} testID="kind-betreuung" />
+      <Feld label={tr(birthdayYear ? 'kinder.form.careBeforeBirthday' : 'kinder.form.betreuungLabel')}>
+        <Input value={childcare} onChange={setChildcare} placeholder={tr('kinder.form.betreuungPlaceholder')} type="numeric" accessibilityLabel={tr(birthdayYear ? 'kinder.form.careBeforeBirthday' : 'kinder.form.betreuung')} testID="kind-betreuung" />
       </Feld>
       <Feld label={tr('kinder.form.anbieterLabel')}>
         <Input

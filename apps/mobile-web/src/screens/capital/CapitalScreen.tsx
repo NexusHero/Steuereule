@@ -94,7 +94,7 @@ export function CapitalScreen({ onDone = () => {}, onBack, taxYear = runningTaxY
       <TaxDocumentUpload document="kapitalbescheinigung" taxYear={taxYear} testID="kapital-dokument" />
 
       <DepotNotice kind={response.depot.kind} withheld={withheldTax(response)} />
-      {response.depot.kind === 'unbekannt' ? (
+      {response.depot.kind === 'unbekannt' && !query.isFetching ? (
         <Button variant="ghost" onPress={() => setQuestionOpen(true)} testID="kapital-frage-beantworten">
           {tr('katalog.einkuenfteBeantworten')}
         </Button>

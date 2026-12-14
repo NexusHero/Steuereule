@@ -596,3 +596,25 @@ describe('parseLstbTextDeterministically – rows written „22. a)“', () => {
     expect(res.lines.zuschussPv.value).toBe(300)
   })
 })
+
+describe('conflicting and incomplete wage certificate lines', () => {
+  const empty = { line23: null, line23a: null, line23b: null, line25: null, line26: null, line27: null }
+  const input = { taxYear: 2025, line3Brutto: 100, line4Lohnsteuer: 101, svBreakdown: empty }
+
+  it('keeps the ambiguous gross wage distinct from tax that exceeds it', () => {
+    const { fields } = evaluateLstbExtraction({ ...input, hasAmbiguity: ['bruttoarbeitslohn', 'lohnsteuer'] })
+    expect(fields.bruttoarbeitslohn.reason).toBe('unreadable')
+    expect(fields.lohnsteuer.reason).toBe('plausibility_conflict')
+    expect(fields.sozialversicherung).toEqual({ value: null, status: 'pruefen', sourceLines: [], calculation: [], reason: 'missing' })
+  })
+
+  it('accepts a printed zero, including a zero without a pension contribution', () => {
+    const { fields } = evaluateLstbExtraction({ ...input, line4Lohnsteuer: 0, svBreakdown: { ...empty, line27: 0 } })
+    expect(fields.sozialversicherung).toMatchObject({ status: 'ok', value: 0, reason: null })
+  })
+
+  it('accepts exactly two complete contribution categories', () => {
+    const { fields } = evaluateLstbExtraction({ ...input, line4Lohnsteuer: 0, svBreakdown: { ...empty, line23: 8, line27: 2 } })
+    expect(fields.sozialversicherung).toMatchObject({ status: 'ok', value: 10, reason: null })
+  })
+})

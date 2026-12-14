@@ -3,9 +3,10 @@ import { type TextStyle, type ViewStyle } from 'react-native'
 import { WIDE_CONTENT_MAX_WIDTH, type UiTheme, controlLine } from '@steuereule/ui'
 
 export function makeStyles(t: UiTheme) {
-  const kiColor = t.color.tinte
-  const kiBg = t.color.karte
+  return { ...workspaceStyles(t), ...overviewStyles(t) }
+}
 
+function workspaceStyles(t: UiTheme) {
   return {
     root: { flex: 1, minHeight: 0, backgroundColor: t.color.grund } as ViewStyle,
     body: { flex: 1, minHeight: 0, flexDirection: 'row' } as ViewStyle,
@@ -204,6 +205,14 @@ export function makeStyles(t: UiTheme) {
       fontSize: t.size.s,
       color: t.color.tinte,
     } as TextStyle,
+  }
+}
+
+function overviewStyles(t: UiTheme) {
+  const kiColor = t.color.tinte
+  const kiBg = t.color.karte
+
+  return {
     hero: { flexDirection: 'row', alignItems: 'center', gap: t.space.s4, marginBottom: t.space.s5 } as ViewStyle,
     heroCopy: { flex: 1, flexShrink: 1 } as ViewStyle,
     heroTitle: {

@@ -28,3 +28,10 @@ describe('childcareDeductionEur', () => {
     expect(childcareDeductionEur(2025, 1000, '31.02.2010')).toBe(800)
   })
 })
+
+it('uses only the eligible costs supplied for care before the fourteenth birthday', () => {
+  expect(childcareDeductionEur(2025, 1000, '2011-03-01')).toBe(800)
+  expect(childcareDeductionEur(2026, 6000, '2011-03-01')).toBe(0)
+  expect(childcareDeductionEur(2025, -1)).toBe(0)
+  expect(childcareDeductionEur(2025, 0)).toBe(0)
+})

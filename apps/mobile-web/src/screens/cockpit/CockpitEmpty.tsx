@@ -1,3 +1,4 @@
+import { useYearNotices } from './useYearNotices'
 import { useState } from 'react'
 import { RefreshControl, ScrollView, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -13,13 +14,14 @@ import { CockpitNoticeStack } from './CockpitNoticeStack'
 import type { CockpitEmptyProps } from './cockpitTypes'
 
 export function CockpitEmpty(props: CockpitEmptyProps) {
-  const { year, onYearChange, refresh, isRefreshing, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenOfficialForm, deadlineAnswers, deadlineFacts, progress, bp } = props
+  const { year, onYearChange, refresh, isRefreshing, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenOfficialForm, progress, bp } = props
+  const { deadlineAnswers, deadlineFacts, assessed, wageTaxAllowance } = useYearNotices(year, props.isSignedIn, props.answers)
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t)
   const choice = bp === 's' ? { width: '100%' as const } : { flexGrow: 1, flexBasis: 200 }
   const [topics, setTopics] = useState(false)
-  const guided = props.isSignedIn && props.onOpenOwl && !next && tileFacts === null && !props.assessed && !props.filedViaElster
+  const guided = props.isSignedIn && props.onOpenOwl && !next && tileFacts === null && !assessed && !props.filedViaElster
   return (
     <ScrollView
       contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen}
@@ -27,7 +29,7 @@ export function CockpitEmpty(props: CockpitEmptyProps) {
       testID="screen-container"
     >
       <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
-      <YearNotices assessed={props.assessed === true} year={year} answers={deadlineAnswers} facts={deadlineFacts} />
+      <YearNotices assessed={assessed === true} year={year} answers={deadlineAnswers} facts={deadlineFacts} />
       <EuleBannerNotice />
       <View style={styles.emptyBlock}>
         <Text style={styles.heading}>{tr(guided ? 'enrol.begin' : 'cockpit.empty.heading')}</Text>
@@ -59,7 +61,7 @@ export function CockpitEmpty(props: CockpitEmptyProps) {
           {tr('cockpit.elsterHinweis')}
         </Text>
       ) : null}
-        <CockpitNoticeStack {...props} />
+        <CockpitNoticeStack wageTaxAllowance={wageTaxAllowance} {...props} />
         <CockpitWorkArea {...props} />
         {guided ? (
           <View style={{ width: '100%', maxWidth: COCKPIT_LAYOUT.startMaxWidth, paddingHorizontal: t.space.s4 }}>

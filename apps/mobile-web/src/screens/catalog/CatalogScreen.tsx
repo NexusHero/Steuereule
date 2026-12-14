@@ -270,6 +270,28 @@ function CatalogFlow({
   const hint = tr(`katalog.hints.${step}`, { defaultValue: '' })
   const handleBack = history.length > 0 ? back : onBack
 
+  const renderQuestion = () => {
+    return (
+      decl.form.kind === 'enum' ? (
+        decl.form.values.map((value) => (
+          <Option key={value} onPress={() => answer(step, value)} testID={`katalog-option-${step}-${value}`}>
+            {tr(`katalog.options.${value}`, { defaultValue: value })}
+          </Option>
+        ))
+      ) : (
+        <IntegerFollowUp
+          key={step}
+          step={step}
+          whole={decl.form.max <= 999}
+          storedValue={storedAmount(storedAnswers[step])}
+          onAnswer={(value) => answer(step, value)}
+          priorYear={taxYear - 1}
+          priorValue={PRIOR_YEAR_STEPS.has(step) ? priorAmount(priorAnswers[step]) : null}
+          {...(step === 'riester-einnahmen-vorjahr' ? { suggestion: (take: (value: number) => void) => <RiesterIncomeSuggestion wageYear={taxYear - 1} person={person} onTake={take} /> } : {})}
+        />
+      )
+    )
+  }
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <View style={styles.headerRow}>
@@ -306,24 +328,7 @@ function CatalogFlow({
         </Text>
       ) : null}
 
-      {decl.form.kind === 'enum' ? (
-        decl.form.values.map((value) => (
-          <Option key={value} onPress={() => answer(step, value)} testID={`katalog-option-${step}-${value}`}>
-            {tr(`katalog.options.${value}`, { defaultValue: value })}
-          </Option>
-        ))
-      ) : (
-        <IntegerFollowUp
-          key={step}
-          step={step}
-          whole={decl.form.max <= 999}
-          storedValue={storedAmount(storedAnswers[step])}
-          onAnswer={(value) => answer(step, value)}
-          priorYear={taxYear - 1}
-          priorValue={PRIOR_YEAR_STEPS.has(step) ? priorAmount(priorAnswers[step]) : null}
-          {...(step === 'riester-einnahmen-vorjahr' ? { suggestion: (take: (value: number) => void) => <RiesterIncomeSuggestion wageYear={taxYear - 1} person={person} onTake={take} /> } : {})}
-        />
-      )}
+      {renderQuestion()}
     </ScrollView>
   )
 }

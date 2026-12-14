@@ -100,7 +100,7 @@ describe('the engine and the topic guard (ADR-0069)', () => {
     expect(text).toMatch(/only here for your taxes/)
     expect(done.mode).toBe('deterministic_fallback')
     expect(done.topic).toEqual({ verdict: 'off_topic', category: 'programming', language: 'en' })
-    expect(done.meta.choices).toEqual(['Homeoffice-Pauschale', 'Was hab ich vergessen?', 'Kanzlei-Endprüfung starten'])
+    expect(done.meta.choices).toEqual(['Homeoffice-Pauschale', 'Was hab ich vergessen?', 'Erklärung vor Abgabe prüfen'])
     expect(done.meta.action).toBeUndefined()
   })
 

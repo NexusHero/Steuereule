@@ -522,43 +522,15 @@ const FALSE_WORDS = new Set(['false', 'nein', 'no', 'falsch'])
 
 function checkKind(kind: FieldValueKind, field: string, raw: string): FieldValueCheck {
   switch (kind.kind) {
-    case 'amount': {
-      const tidy = tidyAmount(raw, kind.signed === true)
-      if (tidy === null) return invalid(`„${raw}“ ist kein Betrag in ganzen Einheiten (Beispiel: 1200).`)
-      return Math.abs(Number(tidy)) <= kind.max ? valid(tidy) : invalid(`Der Betrag darf höchstens ${kind.max} sein.`)
-    }
-    case 'integer': {
-      if (!/^-?\d+$/.test(raw)) return invalid(`„${raw}“ ist keine ganze Zahl.`)
-      const n = Number(raw)
-      return n >= kind.min && n <= kind.max ? valid(String(n)) : invalid(`Erlaubt ist eine ganze Zahl von ${kind.min} bis ${kind.max}.`)
-    }
-    case 'decimal': {
-      const dotted = raw.replace(',', '.')
-      const places = kind.places ?? 2
-      if (!new RegExp(`^\\d+(\\.\\d{1,${places}})?$`).test(dotted)) return invalid(`„${raw}“ ist keine Zahl mit höchstens ${places} Nachkommastellen.`)
-      const n = Number(dotted)
-      return n >= kind.min && n <= kind.max ? valid(dotted) : invalid(`Erlaubt ist eine Zahl von ${kind.min} bis ${kind.max}.`)
-    }
-    case 'enum': {
-      const value = canonical(kind.values, raw)
-      return value !== null ? valid(value) : invalid(`Erlaubt ist genau einer dieser Werte: ${kind.values.join(', ')}.`)
-    }
-    case 'boolean': {
-      const word = raw.toLowerCase()
-      if (TRUE_WORDS.has(word)) return valid('true')
-      if (FALSE_WORDS.has(word)) return valid('false')
-      return invalid('Erlaubt ist „true“ oder „false“.')
-    }
-    case 'date': {
-      const iso = toIsoDate(raw)
-      return iso !== null ? valid(iso) : invalid('Erlaubt ist ein Datum der Form JJJJ-MM-TT.')
-    }
-    case 'weekdays': {
-      const days = [...new Set(raw.split(',').map((part) => part.trim()).filter((part) => part !== ''))]
-      return days.length > 0 && days.every((day) => /^[1-7]$/.test(day))
-        ? valid(days.join(','))
-        : invalid('Erlaubt sind Wochentage als Ziffern 1–7 mit Komma, Mo–Fr = „1,2,3,4,5“.')
-    }
+    case 'amount':
+    case 'integer':
+    case 'decimal':
+      return checkNumericField(kind, raw)
+    case 'enum':
+    case 'boolean':
+    case 'date':
+    case 'weekdays':
+      return checkChoiceOrDate(kind, raw)
     case 'pattern':
       return kind.pattern.test(raw) ? valid(raw) : invalid(`Erlaubt ist: ${kind.shape}.`)
     case 'digits': {
@@ -642,6 +614,53 @@ function describeShape(spec: FieldSpec): string {
       return form.kind === 'enum'
         ? `${spec.field} (${form.values.map((v) => `„${v}“`).join(' | ')})`
         : `${spec.field} (ganze Zahl ${form.min}–${form.max})`
+    }
+  }
+}
+
+function checkNumericField(kind: Extract<FieldValueKind, { kind: 'amount' | 'integer' | 'decimal' }>, raw: string): FieldValueCheck {
+  switch (kind.kind) {
+    case 'amount': {
+      const tidy = tidyAmount(raw, kind.signed === true)
+      if (tidy === null) return invalid(`„${raw}“ ist kein Betrag in ganzen Einheiten (Beispiel: 1200).`)
+      return Math.abs(Number(tidy)) <= kind.max ? valid(tidy) : invalid(`Der Betrag darf höchstens ${kind.max} sein.`)
+    }
+    case 'integer': {
+      if (!/^-?\d+$/.test(raw)) return invalid(`„${raw}“ ist keine ganze Zahl.`)
+      const n = Number(raw)
+      return n >= kind.min && n <= kind.max ? valid(String(n)) : invalid(`Erlaubt ist eine ganze Zahl von ${kind.min} bis ${kind.max}.`)
+    }
+    case 'decimal': {
+      const dotted = raw.replace(',', '.')
+      const places = kind.places ?? 2
+      if (!new RegExp(`^\\d+(\\.\\d{1,${places}})?$`).test(dotted)) return invalid(`„${raw}“ ist keine Zahl mit höchstens ${places} Nachkommastellen.`)
+      const n = Number(dotted)
+      return n >= kind.min && n <= kind.max ? valid(dotted) : invalid(`Erlaubt ist eine Zahl von ${kind.min} bis ${kind.max}.`)
+    }
+  }
+}
+
+function checkChoiceOrDate(kind: Extract<FieldValueKind, { kind: 'enum' | 'boolean' | 'date' | 'weekdays' }>, raw: string): FieldValueCheck {
+  switch (kind.kind) {
+    case 'enum': {
+      const value = canonical(kind.values, raw)
+      return value !== null ? valid(value) : invalid(`Erlaubt ist genau einer dieser Werte: ${kind.values.join(', ')}.`)
+    }
+    case 'boolean': {
+      const word = raw.toLowerCase()
+      if (TRUE_WORDS.has(word)) return valid('true')
+      if (FALSE_WORDS.has(word)) return valid('false')
+      return invalid('Erlaubt ist „true“ oder „false“.')
+    }
+    case 'date': {
+      const iso = toIsoDate(raw)
+      return iso !== null ? valid(iso) : invalid('Erlaubt ist ein Datum der Form JJJJ-MM-TT.')
+    }
+    case 'weekdays': {
+      const days = [...new Set(raw.split(',').map((part) => part.trim()).filter((part) => part !== ''))]
+      return days.length > 0 && days.every((day) => /^[1-7]$/.test(day))
+        ? valid(days.join(','))
+        : invalid('Erlaubt sind Wochentage als Ziffern 1–7 mit Komma, Mo–Fr = „1,2,3,4,5“.')
     }
   }
 }

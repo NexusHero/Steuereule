@@ -63,7 +63,7 @@ export function Input({
     borderWidth: isFocused ? 2 : t.space.kontur,
     borderColor: isFocused ? t.color.tinte : controlLine(t),
     borderRadius: t.radius.s,
-    fontFamily: mono ? t.font.mono : t.font.text,
+    fontFamily: mono && value !== '' ? t.font.mono : t.font.text,
     fontSize: mono ? t.size.l : t.size.m,
     ...(mono ? { letterSpacing: 0.04 * t.size.l, fontVariant: ['tabular-nums'] as const } : {}),
     ...((isFocused ? { outlineStyle: 'solid', outlineWidth: 3, outlineColor: t.color.funke, outlineOffset: 0 } : { outlineStyle: 'none', outlineWidth: 0 }) as any),

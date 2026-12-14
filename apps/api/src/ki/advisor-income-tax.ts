@@ -34,7 +34,7 @@ export interface IncomeTaxResult extends IncomeTaxFigures {
 function figures(year: number, taxableIncome: number, splitting: boolean, churchTaxRate: ChurchTaxFactor, wageReplacementEur: number): IncomeTaxFigures {
   const zvE = Math.floor(taxableIncome)
   const incomeTaxEur = progressionClauseTax(zvE, wageReplacementEur, year, splitting)
-  const limits = soliExemptionLimits(year as Parameters<typeof soliExemptionLimits>[0])
+  const limits = soliExemptionLimits(year)
   const soliEur = solidaritaetszuschlag(incomeTaxEur, splitting ? limits.joint : limits.single)
   const churchTaxEur = kirchensteuer(incomeTaxEur, churchTaxRate)
   return { taxableIncome: zvE, incomeTaxEur, soliEur, churchTaxEur, totalEur: incomeTaxEur + soliEur + churchTaxEur }

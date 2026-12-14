@@ -145,7 +145,7 @@ describe('InterviewScreen', () => {
 
   it('exposes progressbar semantics on the job question, correct for step 1 of 4', async () => {
     await renderOnJobQuestion()
-    const bar = screen.getByRole('progressbar')
+    const bar = screen.getByRole('progressbar', { name: 'Schritt 1 von 4' })
     expect(bar.getAttribute('aria-valuemin')).toBe('1')
     expect(bar.getAttribute('aria-valuemax')).toBe('4')
     expect(bar.getAttribute('aria-valuenow')).toBe('1')
@@ -430,7 +430,7 @@ describe('InterviewScreen', () => {
     fireEvent.click(screen.getByText('1 Kind'))
     await onMaritalStatusQuestion()
     expect(onDone).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByText('Verheiratet / eingetragene Lebenspartnerschaft'))
+    fireEvent.click(screen.getByText('Verheiratet oder in Lebenspartnerschaft'))
     // ADR-0088: married asks what Person B does; a retired B ends the gate.
     fireEvent.click(await screen.findByTestId('interview-option-partner-job-Rente'))
 
@@ -447,7 +447,7 @@ describe('InterviewScreen', () => {
     await onKinderQuestion()
     fireEvent.click(screen.getByText('1 Kind'))
     await onMaritalStatusQuestion()
-    fireEvent.click(screen.getByText('Verheiratet / eingetragene Lebenspartnerschaft'))
+    fireEvent.click(screen.getByText('Verheiratet oder in Lebenspartnerschaft'))
     fireEvent.click(await screen.findByTestId('interview-option-partner-job-Angestellt'))
     fireEvent.click(await screen.findByTestId('interview-option-partner-ausland-Ja, in die Schweiz'))
     // A Grenzgänger B is asked about a German job too (Echtdatentest 18.11.2026).

@@ -72,7 +72,7 @@ function renderLogin(
 
 function fillCredentials(email = 'a@b.de', password = 'geheim-123') {
   fireEvent.change(screen.getByPlaceholderText('du@beispiel.de'), { target: { value: email } })
-  fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: password } })
+  fireEvent.change(screen.getByTestId('login-password'), { target: { value: password } })
 }
 
 describe('LoginScreen', () => {
@@ -115,13 +115,11 @@ describe('LoginScreen', () => {
     expect(await screen.findByText('Weiter mit Google')).toBeTruthy()
   })
 
-  it('shows the provider as a round symbol button that keeps its words as its name (Graphit)', async () => {
+  it('shows a visible provider label beside its symbol', async () => {
     renderLogin()
     const google = await screen.findByRole('button', { name: 'Weiter mit Google' })
-    const style = getComputedStyle(google)
-    expect(style.width).toBe('56px')
-    expect(style.height).toBe('56px')
-    expect(style.borderTopLeftRadius).toBe('28px')
+    expect(google.textContent).toContain('Weiter mit Google')
+    expect(getComputedStyle(screen.getByText('Weiter mit Google')).opacity).not.toBe('0')
   })
 
   it('says BETA beside the name and nothing more at rest: no notice paragraph, no greeting line', async () => {
@@ -165,9 +163,10 @@ describe('LoginScreen', () => {
     expect(screen.getByText('Weiter mit Google')).toBeTruthy()
   })
 
-  it('renders the "or with email" divider between social and email form (DS auth.html)', async () => {
+  it('omits the email divider when there is no passkey above the form', async () => {
     renderLogin()
-    expect(await screen.findByText('oder mit E-Mail')).toBeTruthy()
+    await screen.findByText('Weiter mit Google')
+    expect(screen.queryByText('oder mit E-Mail')).toBeNull()
   })
 
   // The "forgot password" link is backed by a real reset flow (see login/ForgotPassword.test.tsx);
@@ -195,6 +194,13 @@ describe('LoginScreen', () => {
       expect(screen.queryByTestId('passwort-vergessen-email')).toBeNull()
       expect(screen.getByDisplayValue('user@example.test')).toBe(screen.getByTestId('passkey-recovery-email'))
     } finally { vi.unstubAllGlobals() }
+  })
+
+  it.each(['a@', '@test.de', 'a@@b.de', 'a@b', 'a b@example.org'])('explains a malformed address %s before attempting login', (email) => {
+    renderLogin()
+    fillCredentials(email)
+    fireEvent.click(screen.getByText('Einloggen'))
+    expect(screen.getByText('Das sieht noch nicht nach einer E-Mail aus.')).toBeTruthy()
   })
 
   it('shows an email error for an invalid address', () => {
@@ -298,7 +304,7 @@ describe('LoginScreen', () => {
       renderLogin({ onDone })
       fillCredentials()
       fireEvent.click(screen.getByText('Einloggen'))
-      fireEvent.change(await screen.findByPlaceholderText('123456'), { target: { value: '123456' } })
+      fireEvent.change(await screen.findByTestId('login-zweifaktor-code'), { target: { value: '123456' } })
       fireEvent.click(screen.getByText('Bestätigen'))
       await waitFor(() => expect(window.location.hash).toBe(CONSENT_FRAGMENT))
       expect(onDone).not.toHaveBeenCalled()
@@ -341,7 +347,7 @@ describe('LoginScreen', () => {
     await screen.findByText('Zweiter Faktor')
     expect(onDone).not.toHaveBeenCalled()
 
-    const totpInput = screen.getByPlaceholderText('123456')
+    const totpInput = screen.getByTestId('login-zweifaktor-code')
     expect(totpInput.getAttribute('inputmode')).toBe('numeric')
     fireEvent.change(totpInput, { target: { value: '123456' } })
     fireEvent.click(screen.getByText('Bestätigen'))
@@ -624,8 +630,7 @@ describe('LoginScreen', () => {
     await screen.findByPlaceholderText('du@beispiel.de')
     expect(screen.queryByText('Weiter mit Google')).toBeNull()
     expect(await screen.findByText('Google ist auf diesem Gerät nicht eingerichtet.')).toBeTruthy()
-    // The fallback notice takes the button's place — the divider still has content above it.
-    expect(screen.queryByText('oder mit E-Mail')).not.toBeNull()
+    expect(screen.queryByText('oder mit E-Mail')).toBeNull()
   })
 
   it('does not offer Google sign-in while the capability probe is still unanswered', async () => {

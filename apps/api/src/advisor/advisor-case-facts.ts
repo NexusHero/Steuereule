@@ -143,24 +143,52 @@ export class AdvisorCaseFacts {
         ? commuteRecord.homeOfficeDays
         : homeOfficeDaysFromInterview(answerMap)
 
+    const wageFacts = (): Pick<CaseDigest, 'lstbPersonA' | 'crossBorder'> => {
+      return {
+        lstbPersonA: {
+          grossWageEur: parseNum(lstbRecord?.bruttoarbeitslohn),
+          wageTaxEur: parseNum(lstbRecord?.lohnsteuer),
+          socialSecurityEur: parseNum(lstbRecord?.sozialversicherung),
+        },
+        crossBorder: {
+          isCrossBorderCh: answerMap['ausland'] === 'Ja, in die Schweiz',
+          grossWageChf: parseNum(chRecord?.fields['bruttolohn-total']),
+          withholdingTaxChf: parseNum(chRecord?.fields['quellensteuer']),
+          pillar3aChf: parseNum(chRecord?.saeule3aChf),
+          healthInsuranceChf: parseNum(chRecord?.krankenkasseChf),
+          dailySicknessBenefitChf: parseNum(chRecord?.nGre?.krankentaggeldChf),
+          nonReturnDays: parseNum(answerMap['ch-nichtrueckkehrtage']),
+        },
+      }
+    }
+    const expenseFacts = (): Pick<CaseDigest, 'catalogExpenses'> => {
+      return {
+        catalogExpenses: {
+          hasTraining: answerMap['fortbildung'] === 'Ja' || answerMap['katalog_fortbildung'] === 'ja',
+          trainingCostsEur: answerMap['fortbildung'] === 'Ja' ? amountFromAnswer(answerMap['fortbildung-kosten']) : null,
+          relocationCostsEur: answerMap['umzug'] === 'Ja' ? amountFromAnswer(answerMap['umzug-kosten']) : null,
+          donationsEur:
+            answerMap['spenden'] === 'Ja'
+              ? amountFromAnswer(answerMap['spenden-betrag'])
+              : amountFromAnswer(answerMap['katalog_spenden']),
+          selfPaidKvPvEur: answerMap['kv-pv'] === 'Ja' ? amountFromAnswer(answerMap['kv-pv-betrag']) : null,
+          riesterEur: answerMap['riester'] === 'Ja' ? amountFromAnswer(answerMap['riester-betrag']) : null,
+          doubleHouseholdRentEur: answerMap['dhf'] === 'Ja' ? amountFromAnswer(answerMap['dhf-miete']) : null,
+          workExpenses: {
+            professionalBodiesEur: commuteRecord?.professionalBodiesEur ?? null,
+            workEquipmentEur: commuteRecord?.workEquipmentEur ?? null,
+            accountFeesEur: commuteRecord?.accountFeesEur ?? null,
+            otherWorkExpensesEur: commuteRecord?.otherWorkExpensesEur ?? null,
+          },
+          childcareDeductionEur: children.reduce((sum, k) => sum + childcareDeductionEur(taxYear, k.childcareEur ? Number(k.childcareEur) : null, k.geburtsdatum), 0),
+        },
+      }
+    }
     const digest: CaseDigest = {
       taxYear,
       filingStatus: answerMap['partner'] === 'Ja' ? 'zusammen' : 'einzel',
       profession,
-      lstbPersonA: {
-        grossWageEur: parseNum(lstbRecord?.bruttoarbeitslohn),
-        wageTaxEur: parseNum(lstbRecord?.lohnsteuer),
-        socialSecurityEur: parseNum(lstbRecord?.sozialversicherung),
-      },
-      crossBorder: {
-        isCrossBorderCh: answerMap['ausland'] === 'Ja, in die Schweiz',
-        grossWageChf: parseNum(chRecord?.fields['bruttolohn-total']),
-        withholdingTaxChf: parseNum(chRecord?.fields['quellensteuer']),
-        pillar3aChf: parseNum(chRecord?.saeule3aChf),
-        healthInsuranceChf: parseNum(chRecord?.krankenkasseChf),
-        dailySicknessBenefitChf: parseNum(chRecord?.nGre?.krankentaggeldChf),
-        nonReturnDays: parseNum(answerMap['ch-nichtrueckkehrtage']),
-      },
+      ...wageFacts(),
       commuteAndWorkdays: {
         // The Arbeitstage mask counts the year's own calendar, holidays and leave; the interview's answer is the fallback.
         workdays: workdaysFromMask(taxYear, commuteRecord) ?? parseNum(answerMap['tage']) ?? 220,
@@ -169,25 +197,7 @@ export class AdvisorCaseFacts {
         distanceKm: commuteRecord?.oneWayKm ?? parseNum(answerMap['weg']),
         meansOfTransport: { transport: commuteRecord?.transport ?? null, secondTransport: commuteRecord?.secondTransport ?? null },
       },
-      catalogExpenses: {
-        hasTraining: answerMap['fortbildung'] === 'Ja' || answerMap['katalog_fortbildung'] === 'ja',
-        trainingCostsEur: answerMap['fortbildung'] === 'Ja' ? amountFromAnswer(answerMap['fortbildung-kosten']) : null,
-        relocationCostsEur: answerMap['umzug'] === 'Ja' ? amountFromAnswer(answerMap['umzug-kosten']) : null,
-        donationsEur:
-          answerMap['spenden'] === 'Ja'
-            ? amountFromAnswer(answerMap['spenden-betrag'])
-            : amountFromAnswer(answerMap['katalog_spenden']),
-        selfPaidKvPvEur: answerMap['kv-pv'] === 'Ja' ? amountFromAnswer(answerMap['kv-pv-betrag']) : null,
-        riesterEur: answerMap['riester'] === 'Ja' ? amountFromAnswer(answerMap['riester-betrag']) : null,
-        doubleHouseholdRentEur: answerMap['dhf'] === 'Ja' ? amountFromAnswer(answerMap['dhf-miete']) : null,
-        workExpenses: {
-          professionalBodiesEur: commuteRecord?.professionalBodiesEur ?? null,
-          workEquipmentEur: commuteRecord?.workEquipmentEur ?? null,
-          accountFeesEur: commuteRecord?.accountFeesEur ?? null,
-          otherWorkExpensesEur: commuteRecord?.otherWorkExpensesEur ?? null,
-        },
-        childcareDeductionEur: children.reduce((sum, k) => sum + childcareDeductionEur(taxYear, k.childcareEur ? Number(k.childcareEur) : null, k.geburtsdatum), 0),
-      },
+      ...expenseFacts(),
       childrenCount: children.length,
       childrenAges: children.map((child) => ageAtEndOfYear(child.geburtsdatum, taxYear)).filter((age): age is number => age !== null),
       rentalObjectsCount: rentals.length,

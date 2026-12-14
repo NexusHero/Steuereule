@@ -193,10 +193,20 @@ export type rentalControllerCreateResponse401 = {
   status: 401
 }
 
+export type rentalControllerCreateResponse409 = {
+  data: void
+  status: 409
+}
+
+export type rentalControllerCreateResponse428 = {
+  data: void
+  status: 428
+}
+
 export type rentalControllerCreateResponseSuccess = (rentalControllerCreateResponse201) & {
   headers: Headers;
 };
-export type rentalControllerCreateResponseError = (rentalControllerCreateResponse401) & {
+export type rentalControllerCreateResponseError = (rentalControllerCreateResponse401 | rentalControllerCreateResponse409 | rentalControllerCreateResponse428) & {
   headers: Headers;
 };
 
@@ -278,10 +288,20 @@ export type rentalControllerSetFieldResponse401 = {
   status: 401
 }
 
+export type rentalControllerSetFieldResponse409 = {
+  data: void
+  status: 409
+}
+
+export type rentalControllerSetFieldResponse428 = {
+  data: void
+  status: 428
+}
+
 export type rentalControllerSetFieldResponseSuccess = (rentalControllerSetFieldResponse200) & {
   headers: Headers;
 };
-export type rentalControllerSetFieldResponseError = (rentalControllerSetFieldResponse401) & {
+export type rentalControllerSetFieldResponseError = (rentalControllerSetFieldResponse401 | rentalControllerSetFieldResponse409 | rentalControllerSetFieldResponse428) & {
   headers: Headers;
 };
 
@@ -368,10 +388,20 @@ export type rentalControllerSetAddressResponse401 = {
   status: 401
 }
 
+export type rentalControllerSetAddressResponse409 = {
+  data: void
+  status: 409
+}
+
+export type rentalControllerSetAddressResponse428 = {
+  data: void
+  status: 428
+}
+
 export type rentalControllerSetAddressResponseSuccess = (rentalControllerSetAddressResponse200) & {
   headers: Headers;
 };
-export type rentalControllerSetAddressResponseError = (rentalControllerSetAddressResponse401) & {
+export type rentalControllerSetAddressResponseError = (rentalControllerSetAddressResponse401 | rentalControllerSetAddressResponse409 | rentalControllerSetAddressResponse428) & {
   headers: Headers;
 };
 

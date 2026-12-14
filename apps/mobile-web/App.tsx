@@ -1,15 +1,16 @@
 // The composition root: the app's long-lived clients and the providers around the root navigator. The routes
 // live in src/navigation (RootNavigator and navigation/routes).
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import * as RN from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import { I18nextProvider } from 'react-i18next'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import { ThemeProvider, useTheme } from '@steuereule/ui'
-import { configureApiClient } from '@steuereule/api-client'
+import { Button, ThemeProvider, useTheme } from '@steuereule/ui'
+import { configureApiClient, resetCaseRevision, caseBlocked, clientUpdateRequired, onCaseConflict } from '@steuereule/api-client'
 import { createAppI18n } from './src/i18n/app-i18n'
 import { createAppAuthClient } from './src/auth/auth-client'
+import { useAccountSession } from './src/auth/useAccountSession'
 import { AuthClientProvider } from './src/auth/AuthClientProvider'
 import { APP_QUERY_DEFAULTS } from './src/query-client'
 import { useServerTaxYearSync } from './src/config/useServerTaxYearSync'
@@ -40,6 +41,39 @@ configureApiClient({ baseUrl: apiBaseUrl, onApiError: watchForSessionExpiry })
 
 const authClient = createAppAuthClient(apiBaseUrl, fetchImpl)
 
+function SessionBoundary() {
+  const { state } = useAccountSession()
+  const owner = state.status === 'signed-in' ? state.session.user.id : state.status === 'signed-out' ? null : undefined
+  const last = useRef<string | null | undefined>(undefined)
+  useEffect(() => {
+    if (owner === undefined) return
+    if (last.current !== undefined && last.current !== owner) resetCaseRevision()
+    last.current = owner
+  }, [owner])
+  return null
+}
+
+function ConflictBanner({ reload }: { reload: () => void }) {
+  const t = useTheme()
+  const blocked = useSyncExternalStore(onCaseConflict, caseBlocked, caseBlocked)
+  const update = useSyncExternalStore(onCaseConflict, clientUpdateRequired, clientUpdateRequired)
+  if (!blocked) return null
+  const german = i18n.language.startsWith('de')
+  return (
+    <RN.View style={{ padding: 12, backgroundColor: t.color.grund }}>
+      <RN.Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ ...t.type.small, color: t.color.tinte }}>
+        {update ? (german
+          ? 'Nicht gespeichert. Kopiere deine Eingaben. Aktualisiere die App oder lade die Webseite neu und prüfe deine Angaben vor dem Speichern.'
+          : 'Not saved. Copy your edits. Update the app or reload the page and review your changes before saving.')
+          : german
+          ? 'Deine Steuerdaten wurden anderswo geändert. Speichern ist pausiert. Kopiere deine Eingaben vor dem Neuladen, sonst gehen sie verloren.'
+          : 'Your tax data changed elsewhere. Saving is paused. Copy your edits before reloading or they will be lost.'}
+      </RN.Text>
+      <Button onPress={reload}>{german ? 'Neu laden' : 'Reload'}</Button>
+    </RN.View>
+  )
+}
+
 export default function App() {
   useEffect(() => {
     syncHapticsPreferenceFromStorage()
@@ -55,6 +89,7 @@ export default function App() {
           <AppearanceProvider>
             <ThemeBridge>
               <AuthClientProvider client={authClient} apiBaseUrl={apiBaseUrl}>
+                <SessionBoundary />
                 <SubmissionGateProvider>
                   <ThemedShellFrame>
                     {/* The lock and the gates are drawn by every layer that can be on top (NativeGates, guardedSheetRoute). */}
@@ -94,10 +129,18 @@ function ThemeBridge({ children }: { readonly children: ReactNode }) {
 function ThemedShellFrame({ children }: { readonly children: ReactNode }) {
   const t = useTheme()
   useDocumentChrome()
+  const [generation, setGeneration] = useState(0)
+  function reload() {
+    if (RN.Platform.OS === 'web') return window.location.reload()
+    resetCaseRevision()
+    queryClient.clear()
+    setGeneration(current => current + 1)
+  }
 
   return (
     <RN.View style={{ flex: 1, backgroundColor: t.color.grund }}>
-      {children}
+      <ConflictBanner reload={reload} />
+      <RN.View key={generation} style={{ flex: 1 }}>{children}</RN.View>
       <StatusBar style={t.mode === 'dark' ? 'light' : 'dark'} />
     </RN.View>
   )

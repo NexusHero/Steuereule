@@ -7,7 +7,9 @@ export function study(rows) {
   let points = 0
   let allTasks = 0
   let criticalFailures = 0
-  for (const { tasks, sus, critical } of rows) {
+  for (const row of rows) {
+    if (!row || Object.keys(row).some(key => !['tasks', 'sus', 'critical'].includes(key))) throw new Error('Only anonymous observations are allowed')
+    const { tasks, sus, critical } = row
     if (!Array.isArray(tasks) || tasks.length !== 6 || tasks.some(value => typeof value !== 'boolean')
       || !Array.isArray(sus) || sus.length !== 10 || sus.some(value => !Number.isInteger(value) || value < 1 || value > 5)
       || typeof critical !== 'boolean') throw new Error('Incomplete or invalid observation')
@@ -20,11 +22,12 @@ export function study(rows) {
   const completion = completed / (participants * 6)
   const sus = points * 2.5 / participants
   const eligible = participants >= 10 && allTasks / participants >= 0.9 && completion >= 0.95 && sus >= 90 && !criticalFailures
-  return { participants, allTasks, completion, sus, criticalFailures, eligible }
+  const meetsStretchTarget = eligible && participants >= 20 && completion >= 0.98
+  return { participants, allTasks, completion, sus, criticalFailures, eligible, meetsStretchTarget }
 }
 
 if (import.meta.main) {
   const report = study(JSON.parse(readFileSync(0, 'utf8')))
   console.log(report)
-  if (!report.eligible) process.exitCode = 1
+  if (!(process.argv.includes('--stretch') ? report.meetsStretchTarget : report.eligible)) process.exitCode = 1
 }

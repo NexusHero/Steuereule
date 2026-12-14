@@ -238,14 +238,7 @@ export function decideDocumentHolder(input: AssignmentInput): AssignmentDecision
   const aNameless = !members.some((m) => m.ref === 'A' && hasName(m))
 
   // A mask of someone who cannot hold this document (a Lohnausweis in a child's mask) is no upload area.
-  if (input.area !== undefined && inScope(scope, input.area)) {
-    const area = input.area
-    if (printedName === null || named?.ref === area) return { kind: 'assigned', holder: area }
-    if (named !== null) return ask('contradiction', inScope(scope, named.ref) ? named.ref : area)
-    const areaMember = members.find((m) => m.ref === area)
-    if (areaMember !== undefined && hasName(areaMember)) return ask('contradiction', area)
-    return area === 'A' ? ask('confirmSelf', 'A') : { kind: 'assigned', holder: area }
-  }
+  if (input.area !== undefined && inScope(scope, input.area)) return assignmentInArea(input.area)
 
   if (eligible.length > 1) return ask('which', named !== null && inScope(scope, named.ref) ? named.ref : null)
   if (eligible.length === 0) return ask('unknown', null)
@@ -253,6 +246,14 @@ export function decideDocumentHolder(input: AssignmentInput): AssignmentDecision
   if (printedName === null || named?.ref === only.ref) return { kind: 'assigned', holder: only.ref }
   if (only.ref === 'A' && aNameless && named === null) return ask('confirmSelf', 'A')
   return ask('unknown', null)
+
+  function assignmentInArea(area: NonNullable<AssignmentInput['area']>): AssignmentDecision {
+    if (printedName === null || named?.ref === area) return { kind: 'assigned', holder: area }
+    if (named !== null) return ask('contradiction', inScope(scope, named.ref) ? named.ref : area)
+    const areaMember = members.find((m) => m.ref === area)
+    if (areaMember !== undefined && hasName(areaMember)) return ask('contradiction', area)
+    return area === 'A' ? ask('confirmSelf', 'A') : { kind: 'assigned', holder: area }
+  }
 }
 
 /**

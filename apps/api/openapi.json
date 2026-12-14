@@ -35,6 +35,14 @@
                   "$ref": "#/components/schemas/ProfileResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           }
         },
@@ -44,7 +52,17 @@
       },
       "put": {
         "operationId": "ProfileController_putProfile",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -64,6 +82,14 @@
                   "$ref": "#/components/schemas/ProfileResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "400": {
@@ -75,6 +101,12 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -110,6 +142,14 @@
                   ],
                   "nullable": true
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           }
@@ -156,6 +196,14 @@
                   "$ref": "#/components/schemas/LstbResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -191,6 +239,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -212,10 +269,24 @@
                   "$ref": "#/components/schemas/LstbResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -259,6 +330,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -280,10 +360,24 @@
                   "$ref": "#/components/schemas/LstbResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -328,6 +422,14 @@
                   "$ref": "#/components/schemas/LstbChurchTaxDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -363,6 +465,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -384,10 +495,24 @@
                   "$ref": "#/components/schemas/LstbChurchTaxDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -432,6 +557,14 @@
                   "$ref": "#/components/schemas/LstbLinesResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -467,6 +600,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -488,10 +630,24 @@
                   "$ref": "#/components/schemas/LstbLinesResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -536,6 +692,14 @@
                   "$ref": "#/components/schemas/LstbEmployerDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -571,6 +735,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -592,10 +765,24 @@
                   "$ref": "#/components/schemas/LstbEmployerDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -640,6 +827,14 @@
                   "$ref": "#/components/schemas/LstbSubsidiesDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -675,6 +870,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -696,10 +900,24 @@
                   "$ref": "#/components/schemas/LstbSubsidiesDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -730,6 +948,14 @@
                   "$ref": "#/components/schemas/LinkResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -751,6 +977,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -772,6 +1007,14 @@
                   "$ref": "#/components/schemas/LinkResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "400": {
@@ -782,6 +1025,12 @@
           },
           "403": {
             "description": "Only Person A sets the Veranlagungsart."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -801,6 +1050,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -822,6 +1080,14 @@
                   "$ref": "#/components/schemas/LinkResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -829,6 +1095,12 @@
           },
           "403": {
             "description": "Person B joined with an own account; only they edit their data."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -848,6 +1120,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -869,10 +1150,24 @@
                   "$ref": "#/components/schemas/LinkResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Requires account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -892,6 +1187,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -903,10 +1207,24 @@
                   "$ref": "#/components/schemas/LinkResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Requires account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -924,6 +1242,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -935,6 +1262,14 @@
                   "$ref": "#/components/schemas/LinkResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -942,6 +1277,12 @@
           },
           "404": {
             "description": "NO_CONSENT_GIVEN: the caller gave no consent for this year."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -962,6 +1303,14 @@
                   "$ref": "#/components/schemas/MasterDataResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -974,7 +1323,17 @@
       },
       "put": {
         "operationId": "MasterDataController_save",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -994,6 +1353,14 @@
                   "$ref": "#/components/schemas/MasterDataResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "400": {
@@ -1004,6 +1371,9 @@
           },
           "409": {
             "description": "Another editor has changed the master data."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1047,6 +1417,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/ChSalaryCertificateResponseDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -1095,6 +1473,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1116,10 +1503,24 @@
                   "$ref": "#/components/schemas/ChSalaryCertificateResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1153,6 +1554,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1174,7 +1584,21 @@
                   "$ref": "#/components/schemas/ChSalaryCertificateResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1208,6 +1632,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1229,7 +1662,21 @@
                   "$ref": "#/components/schemas/ChSalaryCertificateResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1263,6 +1710,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1284,7 +1740,21 @@
                   "$ref": "#/components/schemas/ChSalaryCertificateResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1318,6 +1788,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1339,7 +1818,21 @@
                   "$ref": "#/components/schemas/ChSalaryCertificateResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1372,6 +1865,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1393,7 +1895,21 @@
                   "$ref": "#/components/schemas/ChSalaryCertificateResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1488,6 +2004,14 @@
                   "$ref": "#/components/schemas/InterviewStateDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -1525,6 +2049,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1546,6 +2079,14 @@
                   "$ref": "#/components/schemas/PostAnswerResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "400": {
@@ -1556,6 +2097,9 @@
           },
           "409": {
             "description": "questionId is not reachable given the answers stored so far — nothing was persisted."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1599,6 +2143,14 @@
                   "$ref": "#/components/schemas/CommuteResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -1633,6 +2185,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1654,10 +2215,24 @@
                   "$ref": "#/components/schemas/CommuteResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1702,6 +2277,14 @@
                   "$ref": "#/components/schemas/PensionResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -1739,6 +2322,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1760,10 +2352,24 @@
                   "$ref": "#/components/schemas/PensionResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1807,6 +2413,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1828,10 +2443,24 @@
                   "$ref": "#/components/schemas/PensionResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1863,6 +2492,14 @@
                   "$ref": "#/components/schemas/CapitalResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -1887,6 +2524,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1908,10 +2554,24 @@
                   "$ref": "#/components/schemas/CapitalResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1942,6 +2602,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1963,10 +2632,24 @@
                   "$ref": "#/components/schemas/CapitalResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2013,6 +2696,14 @@
                   "nullable": true
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           }
         },
@@ -2045,6 +2736,14 @@
                   "$ref": "#/components/schemas/RentalResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -2069,6 +2768,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -2080,10 +2788,24 @@
                   "$ref": "#/components/schemas/RentalResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2124,6 +2846,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2145,10 +2876,24 @@
                   "$ref": "#/components/schemas/RentalResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2177,6 +2922,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2198,10 +2952,24 @@
                   "$ref": "#/components/schemas/RentalResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2232,6 +3000,14 @@
                   "$ref": "#/components/schemas/ChildrenResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -2253,6 +3029,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2274,10 +3059,24 @@
                   "$ref": "#/components/schemas/ChildrenResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Requires account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2306,6 +3105,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2327,10 +3135,24 @@
                   "$ref": "#/components/schemas/ChildrenResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Requires account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2357,6 +3179,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -2368,10 +3199,24 @@
                   "$ref": "#/components/schemas/ChildrenResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Requires account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2392,6 +3237,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2413,6 +3267,14 @@
                   "$ref": "#/components/schemas/SubmissionResultDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "400": {
@@ -2426,6 +3288,9 @@
           },
           "409": {
             "description": "`SUBMISSION_NOT_ALLOWED` (Eckjahr or closed year) or `SUBMISSION_HAS_ASSESSMENT` (a Bescheid is recorded)."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2444,11 +3309,28 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
           "204": {
-            "description": "The submission is undone: the filed version is removed and the year is `entwurf` again."
+            "description": "The submission is undone: the filed version is removed and the year is `entwurf` again.",
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
+            }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
@@ -2458,6 +3340,9 @@
           },
           "409": {
             "description": "`SUBMISSION_HAS_ASSESSMENT`: a Bescheid is recorded, the submission stays."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2488,6 +3373,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/AssessmentResponseDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -2523,6 +3416,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2544,7 +3446,21 @@
                   "$ref": "#/components/schemas/AssessmentResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2565,6 +3481,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2586,7 +3511,21 @@
                   "$ref": "#/components/schemas/AssessmentResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2607,6 +3546,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2628,7 +3576,21 @@
                   "$ref": "#/components/schemas/AssessmentResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2649,6 +3611,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2670,7 +3641,21 @@
                   "$ref": "#/components/schemas/AssessmentResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2691,6 +3676,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2712,10 +3706,21 @@
                   "$ref": "#/components/schemas/AssessmentResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "409": {
             "description": "The Bescheid has no Einspruch."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2745,6 +3750,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/TaxEstimateDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -2804,6 +3817,14 @@
                     "$ref": "#/components/schemas/BusinessListItemDto"
                   }
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -2868,6 +3889,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2888,6 +3918,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/BusinessProfileDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -2913,6 +3951,12 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2963,6 +4007,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -2998,6 +4051,9 @@
                 }
               }
             }
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3050,6 +4106,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/BusinessCataloguesDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -3127,6 +4191,14 @@
                   "$ref": "#/components/schemas/BusinessProfileDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "400": {
@@ -3190,6 +4262,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -3210,6 +4291,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/BusinessProfileDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -3245,6 +4334,9 @@
                 }
               }
             }
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3296,6 +4388,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/BookDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -3362,6 +4462,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -3382,6 +4491,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/JournalEntryDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -3417,6 +4534,9 @@
                 }
               }
             }
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3466,6 +4586,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -3486,6 +4615,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/JournalEntryDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -3531,6 +4668,9 @@
                 }
               }
             }
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3573,6 +4713,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -3596,6 +4745,14 @@
                     "$ref": "#/components/schemas/JournalEntryDto"
                   }
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -3631,6 +4788,9 @@
                 }
               }
             }
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3672,6 +4832,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -3692,6 +4861,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/BookDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -3727,6 +4904,9 @@
                 }
               }
             }
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3769,6 +4949,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -3789,6 +4978,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/BankImportResultDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -3814,6 +5011,12 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3868,6 +5071,14 @@
                     "$ref": "#/components/schemas/BankTransactionDto"
                   }
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -3942,6 +5153,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -3962,6 +5182,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/JournalEntryDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -4007,6 +5235,9 @@
                 }
               }
             }
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -4056,6 +5287,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -4091,6 +5331,12 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -4143,6 +5389,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/AssetsResponseDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -4207,6 +5461,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -4227,6 +5490,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/FixedAssetDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -4252,6 +5523,12 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -4301,6 +5578,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -4321,6 +5607,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/FixedAssetDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -4356,6 +5650,12 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -4405,6 +5705,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -4425,6 +5734,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/FixedAssetDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -4460,6 +5777,12 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -4502,6 +5825,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -4515,6 +5847,14 @@
                     "$ref": "#/components/schemas/JournalEntryDto"
                   }
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -4550,6 +5890,9 @@
                 }
               }
             }
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -4602,6 +5945,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/ClosingDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -4668,6 +6019,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -4678,6 +6038,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/JournalEntryDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -4713,6 +6081,9 @@
                 }
               }
             }
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -4765,6 +6136,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/CompanyCarBookFactsDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -4831,6 +6210,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -4851,6 +6239,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/CompanyCarResultDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -4876,6 +6272,12 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -4917,6 +6319,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -4940,6 +6351,14 @@
                     "$ref": "#/components/schemas/JournalEntryDto"
                   }
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -4975,6 +6394,9 @@
                 }
               }
             }
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -5026,6 +6448,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/PayrollOverviewDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -5090,6 +6520,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -5110,6 +6549,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/JournalEntryDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -5145,6 +6592,9 @@
                 }
               }
             }
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -5196,6 +6646,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/SpecialTariffsDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -5273,6 +6731,14 @@
                   "$ref": "#/components/schemas/VatPrepaymentsDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "400": {
@@ -5349,6 +6815,14 @@
                   "$ref": "#/components/schemas/VatReturnDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "400": {
@@ -5424,6 +6898,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/TradeTaxDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -5519,6 +7001,14 @@
                   "$ref": "#/components/schemas/HebesatzLookupDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "400": {
@@ -5595,6 +7085,14 @@
                   "$ref": "#/components/schemas/LossesDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "400": {
@@ -5670,6 +7168,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/ElsterFormListDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -5795,6 +7301,14 @@
                   "$ref": "#/components/schemas/ElsterHelpDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "400": {
@@ -5902,6 +7416,14 @@
                   "format": "binary"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "400": {
@@ -5998,6 +7520,14 @@
                   "$ref": "#/components/schemas/ProcedureDocDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "400": {
@@ -6061,6 +7591,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -6081,6 +7620,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/ProcedureDocDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -6106,6 +7653,12 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -6157,6 +7710,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/EBilanzDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -6233,6 +7794,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -6253,6 +7823,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/EBilanzTransmissionDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -6298,6 +7876,9 @@
                 }
               }
             }
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -6350,6 +7931,14 @@
                 "schema": {
                   "type": "string"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -6523,6 +8112,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/UnlockStatusDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -6835,6 +8432,14 @@
                   "$ref": "#/components/schemas/PrepaymentStateDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -6857,6 +8462,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -6878,10 +8492,24 @@
                   "$ref": "#/components/schemas/PrepaymentStateDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -7005,6 +8633,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/AdvisorSessionResponseDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -7984,6 +9620,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -8005,10 +9650,24 @@
                   "$ref": "#/components/schemas/ApplyBatchActionsResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Requires account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -8037,6 +9696,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -8048,10 +9716,24 @@
                   "$ref": "#/components/schemas/AdvisorActionMutationResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Requires account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -8080,6 +9762,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -8091,10 +9782,24 @@
                   "$ref": "#/components/schemas/AdvisorActionMutationResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Requires account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -8280,6 +9985,14 @@
                   "$ref": "#/components/schemas/OwlCardsResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -8312,14 +10025,37 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
           "200": {
-            "description": "Card successfully dismissed."
+            "description": "Card successfully dismissed.",
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
+            }
           },
           "401": {
             "description": "Requires account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -8350,6 +10086,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/ConfirmationResponseDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -8394,6 +10138,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -8415,6 +10168,14 @@
                   "$ref": "#/components/schemas/ConfirmationResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -8422,6 +10183,9 @@
           },
           "409": {
             "description": "CONFIRMATION_STALE: a value changed since it was shown, or one came in; nothing was confirmed."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -8451,6 +10215,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -8472,6 +10245,14 @@
                   "$ref": "#/components/schemas/ConfirmationResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -8479,6 +10260,12 @@
           },
           "404": {
             "description": "No open proposal for this field."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -8509,6 +10296,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -8530,6 +10326,14 @@
                   "$ref": "#/components/schemas/ConfirmationResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -8537,6 +10341,12 @@
           },
           "404": {
             "description": "No open task with this id in this tax year."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -8592,6 +10402,14 @@
                   "$ref": "#/components/schemas/ReceiptPageResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           }
         },
@@ -8602,7 +10420,17 @@
       },
       "post": {
         "operationId": "ReceiptController_create",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -8622,7 +10450,21 @@
                   "$ref": "#/components/schemas/ReceiptResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -8633,7 +10475,17 @@
     "/v1/belege/upload": {
       "post": {
         "operationId": "ReceiptController_upload",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -8682,7 +10534,21 @@
                   "$ref": "#/components/schemas/ReceiptResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -8702,6 +10568,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -8723,10 +10598,24 @@
                   "$ref": "#/components/schemas/ReceiptResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "404": {
             "description": "No such Beleg for this account — nothing was persisted."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -8755,6 +10644,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -8766,10 +10664,24 @@
                   "$ref": "#/components/schemas/DeleteReceiptResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "404": {
             "description": "No such Beleg for this account — nothing was deleted."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -8823,6 +10735,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -8844,10 +10765,24 @@
                   "$ref": "#/components/schemas/ReassignReceiptResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Requires account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -8892,6 +10827,15 @@
               "example": 2022,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -8913,6 +10857,14 @@
                   "$ref": "#/components/schemas/FiledElsewhereResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "400": {
@@ -8923,6 +10875,9 @@
           },
           "409": {
             "description": "The year already has data in the app."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -9620,6 +11575,14 @@
                   "$ref": "#/components/schemas/TransmissionStateDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -9641,6 +11604,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -9651,6 +11623,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/TransmissionResultDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -9668,6 +11648,9 @@
           },
           "422": {
             "description": "`RETURN_INCOMPLETE` with `details.missing`."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           },
           "429": {
             "description": "Too many sends for this account."
@@ -9690,6 +11673,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -9701,6 +11693,14 @@
                   "$ref": "#/components/schemas/TransmissionCheckDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -9708,6 +11708,12 @@
           },
           "404": {
             "description": "`TRANSMISSION_UNAVAILABLE`: the electronic filing is not set up on this deployment (ADR-0127). Or no measured templates exist for this tax year."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           },
           "429": {
             "description": "Too many checks for this account."
@@ -9734,7 +11740,15 @@
         ],
         "responses": {
           "200": {
-            "description": "The return as the tax administration would receive it, as a PDF. Nothing is sent."
+            "description": "The return as the tax administration would receive it, as a PDF. Nothing is sent.",
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
+            }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
@@ -9773,7 +11787,15 @@
         ],
         "responses": {
           "200": {
-            "description": "The transmission protocol of the sent year: the proof of filing."
+            "description": "The transmission protocol of the sent year: the proof of filing.",
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
+            }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
@@ -9845,6 +11867,14 @@
                   ],
                   "nullable": true
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           }
@@ -9918,6 +11948,14 @@
                   "$ref": "#/components/schemas/TaxClassComparisonDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           }
         },
@@ -9949,6 +11987,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/DeadlinesResponseDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           }
@@ -9982,6 +12028,14 @@
                   "$ref": "#/components/schemas/RolloverResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -10014,6 +12068,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -10025,10 +12088,24 @@
                   "$ref": "#/components/schemas/RolloverResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10060,6 +12137,14 @@
                   "$ref": "#/components/schemas/WageTaxAllowanceDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -10082,6 +12167,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -10093,6 +12187,14 @@
                   "$ref": "#/components/schemas/WageTaxAllowanceDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -10100,6 +12202,9 @@
           },
           "409": {
             "description": "NO_WAGE_TAX_ALLOWANCE: there is no Freibetrag to apply for."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10118,6 +12223,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -10129,10 +12243,24 @@
                   "$ref": "#/components/schemas/WageTaxAllowanceDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10163,6 +12291,14 @@
                   "$ref": "#/components/schemas/NoticeRetrievalStateDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -10184,6 +12320,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -10195,6 +12340,14 @@
                   "$ref": "#/components/schemas/NoticeRetrievalResultDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -10203,8 +12356,14 @@
           "404": {
             "description": "`NOTICE_RETRIEVAL_UNAVAILABLE`: the retrieval is not set up on this deployment (ADR-0128)."
           },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
           "422": {
             "description": "`TAX_ID_MISSING`: the profile has no tax ID to ask with."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           },
           "429": {
             "description": "Too many retrievals for this account."
@@ -10237,6 +12396,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/YearPreviewDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -10275,6 +12442,14 @@
                   "$ref": "#/components/schemas/HouseholdResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
@@ -10298,6 +12473,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -10319,7 +12503,21 @@
                   "$ref": "#/components/schemas/HouseholdResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10348,6 +12546,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -10359,7 +12566,21 @@
                   "$ref": "#/components/schemas/HouseholdResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10381,6 +12602,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -10392,7 +12622,21 @@
                   "$ref": "#/components/schemas/HouseholdResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10421,6 +12665,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -10432,7 +12685,21 @@
                   "$ref": "#/components/schemas/HouseholdResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10460,6 +12727,15 @@
               "example": 2026,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -10481,7 +12757,21 @@
                   "$ref": "#/components/schemas/HouseholdResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10820,6 +13110,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/PrefillYearResponseDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },

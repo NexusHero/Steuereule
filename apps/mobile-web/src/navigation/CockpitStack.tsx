@@ -1,3 +1,4 @@
+import { useIsFocused } from '@react-navigation/native'
 import { useEffect, useState } from 'react'
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useInterviewControllerGetInterview } from '@steuereule/api-client'
@@ -48,6 +49,7 @@ function CockpitHomeRoute({ navigation }: Props<'CockpitHome'>) {
   const { taxYear, setTaxYear, setFunnelPath, setPendingPath, setPartner, consumeStartInterview, onOpenConfirmation, switchToTab } =
     useShellState()
   const { state: sessionState } = useAccountSession()
+  const focused = useIsFocused()
   const [redirecting, setRedirecting] = useState(() => consumeStartInterview())
 
   useEffect(() => {
@@ -60,6 +62,7 @@ function CockpitHomeRoute({ navigation }: Props<'CockpitHome'>) {
 
   return (
     <CockpitScreen
+      previewActive={focused}
       key={taxYear}
       taxYear={taxYear}
       isSignedIn={sessionState.status === 'signed-in'}
