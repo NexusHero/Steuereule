@@ -1,13 +1,4 @@
 {
-  "apps/mobile-web/src/lib/documentOcr.ts eslint(complexity)": [
-    43
-  ],
-  "apps/mobile-web/src/lib/documentOcrCore.ts eslint(complexity)": [
-    41
-  ],
-  "apps/mobile-web/src/lib/receipts/captureReceipt.ts eslint(complexity)": [
-    31
-  ],
   "apps/mobile-web/src/screens/advisor/AdvisorChatAnswerExtras.tsx eslint(complexity)": [
     52
   ],
@@ -94,13 +85,6 @@
   ],
   "apps/mobile-web/src/screens/security/SecurityScreen.tsx eslint(max-lines-per-function)": [
     324
-  ],
-  "apps/mobile-web/src/screens/shared/confirmationText.ts eslint(complexity)": [
-    33
-  ],
-  "apps/mobile-web/src/screens/shared/formLineMapping.ts eslint(complexity)": [
-    84,
-    83
   ],
   "apps/mobile-web/src/screens/strom/StromScreen.tsx eslint(complexity)": [
     42

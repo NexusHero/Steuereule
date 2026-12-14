@@ -136,25 +136,28 @@ export async function captureReceipt(file: File, options: CaptureReceiptOptions)
   if (extracted.text.trim().length === 0) return deviceFailure(deps, options, file.name, receiptId, 'empty_text')
 
   const kind: DetectedDocumentKind | 'geschaeftsbeleg' = options.kind ?? classifyDocumentKind(extracted.text)
-  const payload: ParseReceiptDto = {
-    taxYear: options.taxYear,
-    kind,
-    fileName: file.name,
-    rawText: extracted.text,
-    textSource: extracted.einvoice ? 'einvoice' : extracted.kind === 'pdf' && !extracted.usedOcrFallback ? 'pdf_text' : 'ocr',
-    stageDraft: options.stageDraft ?? true,
-    ...(options.expectedKind !== undefined ? { expectedKind: options.expectedKind } : {}),
-    ...(options.mask !== undefined ? { mask: options.mask } : {}),
-    ...(options.allowDuplicate === true ? { allowDuplicate: true } : {}),
-    ...(receiptId !== null ? { receiptId } : {}),
-    ...(options.person === 'B' ? { person: 'B' } : {}),
-    ...(options.area !== undefined ? { area: options.area } : {}),
-    ...(options.holder !== undefined ? { holder: options.holder } : {}),
-    ...(options.alsoFor === true ? { alsoFor: true } : {}),
-    ...(options.inChat === true ? { inChat: true } : {}),
-    ...(options.direction !== undefined ? { direction: options.direction } : {}),
-    ...(options.business !== undefined && options.business > 1 ? { business: options.business } : {}),
+  const parseRequest = (): ParseReceiptDto => {
+    return {
+      taxYear: options.taxYear,
+      kind,
+      fileName: file.name,
+      rawText: extracted.text,
+      textSource: extracted.einvoice ? 'einvoice' : extracted.kind === 'pdf' && !extracted.usedOcrFallback ? 'pdf_text' : 'ocr',
+      stageDraft: options.stageDraft ?? true,
+      ...(options.expectedKind !== undefined ? { expectedKind: options.expectedKind } : {}),
+      ...(options.mask !== undefined ? { mask: options.mask } : {}),
+      ...(options.allowDuplicate === true ? { allowDuplicate: true } : {}),
+      ...(receiptId !== null ? { receiptId } : {}),
+      ...(options.person === 'B' ? { person: 'B' } : {}),
+      ...(options.area !== undefined ? { area: options.area } : {}),
+      ...(options.holder !== undefined ? { holder: options.holder } : {}),
+      ...(options.alsoFor === true ? { alsoFor: true } : {}),
+      ...(options.inChat === true ? { inChat: true } : {}),
+      ...(options.direction !== undefined ? { direction: options.direction } : {}),
+      ...(options.business !== undefined && options.business > 1 ? { business: options.business } : {}),
+    }
   }
+  const payload = parseRequest()
 
   options.onPhase?.('parsing')
   try {
