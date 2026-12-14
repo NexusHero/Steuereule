@@ -26,6 +26,32 @@ export const controls = [
   ['isms', 'Independent', 'Governance', 365, 'Certification readiness review'],
 ]
 
+// Technical checks can support a review. None can attest to an operator's decision.
+const reviews = {
+  recovery: ['Restore comparison and elapsed-time checks', 'Verify the full application, keys and loss window on the restored service'],
+  staging: ['Deployment workflow', 'Check the deployed environment and effective permissions'],
+  release: ['Release workflow', 'Verify the signature and exercise rollback on the deployed artifact'],
+  mfa: ['Account security acceptance tests', 'Check enforcement for privileged production identities'],
+  dpia: [null, 'Obtain the approved assessment for the current data flows'],
+  incident: [null, 'Review a timed incident exercise and the corrective actions'],
+  external: [null, 'Obtain the independent report and confirmation of retest'],
+  passkey: ['Passkey browser tests', 'Verify supported physical devices and recovery'],
+  dashboard: ['Weekly status report', 'Assign owners and verify follow-up'],
+  access: ['Row isolation tests', 'Recertify actual privileged grants and remove obsolete access'],
+  restore: ['Backup drill workflow', 'Review the recovery point, restored data and cleanup'],
+  contact: [null, 'Verify receipt by the designated security contact'],
+  notice: [null, 'Rehearse delivery and verify recipients and timing'],
+  retention: ['Export and deletion acceptance tests', 'Reconcile current retention rules with actual backups'],
+  keys: ['Per-user encryption and deletion tests', 'Witness key rotation and restored access with approved keys'],
+  annual: [null, 'Obtain an independent annual assessment'],
+  monitoring: [null, 'Confirm alert delivery to the on-call role and escalation'],
+  vendors: [null, 'Review supplier contracts and current processing locations'],
+  sdlc: ['Quality and supply-chain workflows', 'Sample actual releases against required approvals'],
+  training: [null, 'Verify training records for the current staff'],
+  ai: ['Advisor and MCP acceptance tests', 'Review the configured providers and approved data boundaries'],
+  isms: [null, 'Obtain an independent readiness assessment and track remaining actions'],
+}
+
 const recoveryChecks = ['freshProject', 'pointInTime', 'keys', 'fields', 'receipts', 'deletion', 'application', 'cleanup']
 const commonFields = ['owner', 'reviewer', 'result', 'date', 'reference']
 const recoveryFields = [...commonFields, 'rtoMinutes', 'elapsedMinutes', 'rpoMinutes', 'lossMinutes', 'checks']
@@ -53,7 +79,8 @@ export function assess(records, today) {
   }
   return controls.map(([id, area, role, days, name], index) => {
     const priority = index < 7 ? 'P0' : index < 15 ? 'P1' : 'P2'
-    const row = { id, area, role, days, name, priority }
+    const [check, review] = reviews[id]
+    const row = { id, area, role, days, name, priority, check, review, automation: check ? 'partial' : 'manual' }
     if (!Object.hasOwn(records, id)) return { ...row, status: 'missing', due: 'now' }
     const record = records[id]
     if (!onlyFields(record, id === 'recovery' ? recoveryFields : commonFields)) throw new Error('Invalid evidence fields for ' + id)
@@ -91,6 +118,8 @@ export function dashboard(rows) {
   for (const row of rows) {
     lines.push('| ' + [row.priority, row.id + ' — ' + row.name, row.role, row.days, row.due, row.status].join(' | ') + ' |')
   }
+  lines.push('', '### Independent verification', '', '|Control|Supporting check|Review required|', '|---|---|---|')
+  for (const row of rows) lines.push('| ' + [row.id, row.check ?? 'Manual', row.review].join(' | ') + ' |')
   return lines.join('\n')
 }
 

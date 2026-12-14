@@ -56,3 +56,14 @@ test('evidence rejects unstructured data and shared CI output contains no person
   assert.doesNotMatch(report, /operator|reviewer|OPS-42/)
   assert.match(report, /IAM/)
 })
+
+test('every operational review names the available automation and the independent decision still required', () => {
+  const rows = assess({}, today)
+  for (const row of rows) {
+    assert.ok(['partial', 'manual'].includes(row.automation))
+    assert.ok(row.review.length > 10)
+  }
+  assert.equal(rows.find(row => row.id === 'restore').automation, 'partial')
+  assert.equal(rows.find(row => row.id === 'external').automation, 'manual')
+  assert.match(dashboard(rows), /Independent verification/)
+})

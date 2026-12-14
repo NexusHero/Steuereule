@@ -145,7 +145,7 @@ describe('InterviewScreen', () => {
 
   it('exposes progressbar semantics on the job question, correct for step 1 of 4', async () => {
     await renderOnJobQuestion()
-    const bar = screen.getByRole('progressbar')
+    const bar = screen.getByRole('progressbar', { name: 'Schritt 1 von 4' })
     expect(bar.getAttribute('aria-valuemin')).toBe('1')
     expect(bar.getAttribute('aria-valuemax')).toBe('4')
     expect(bar.getAttribute('aria-valuenow')).toBe('1')

@@ -39,10 +39,10 @@ export function compareDraft(base: MasterDataDraft, local: MasterDataDraft, remo
   return { draft, remote, version, disputed }
 }
 
-export function decide(comparison: Comparison, useRemote: boolean): Comparison {
+export function decide(comparison: Comparison, source: 'local' | 'remote'): Comparison {
   const [first, ...disputed] = comparison.disputed
   const draft = { ...comparison.draft }
-  if (first && useRemote) copyGroup(draft, comparison.remote, first)
+  if (first && source === 'remote') copyGroup(draft, comparison.remote, first)
   return { ...comparison, draft, disputed }
 }
 

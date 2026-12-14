@@ -51,6 +51,13 @@ async function assertScreenAccessible(page, screenName) {
   console.log(`[a11y-audit] PASS: ${screenName} (0 blocking WCAG 2.2 AA violations)`)
 }
 
+async function activateNext(page, button) {
+  await button.waitFor()
+  await page.keyboard.press('Tab')
+  if (!await button.evaluate(element => element === document.activeElement)) fail('Tab did not reach the conflict action')
+  await page.keyboard.press('Enter')
+}
+
 async function checkConcurrentEditors(page, ctx, origin) {
   const other = await ctx.newPage()
   const details = origin + '/app/profil/stammdaten'
@@ -64,14 +71,14 @@ async function checkConcurrentEditors(page, ctx, origin) {
   await other.close()
   await field(page, 'speichern').click()
   const compare = page.getByRole('button', { name: 'Änderungen vergleichen' })
-  await compare.press('Enter')
+  await activateNext(page, compare)
   const keep = page.getByRole('button', { name: 'Meinen Entwurf behalten' })
   await keep.waitFor()
   await assertScreenAccessible(page, 'Master data conflict')
   await page.setViewportSize({ width: 390, height: 844 })
   await assertScreenAccessible(page, 'Master data conflict on a phone')
   if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) fail('Comparison overflows the viewport')
-  await keep.press('Enter')
+  await activateNext(page, keep)
   await field(page, 'speichern').press('Enter')
   await page.getByText('Gespeichert.', { exact: true }).waitFor()
   await page.reload({ waitUntil: 'networkidle' })

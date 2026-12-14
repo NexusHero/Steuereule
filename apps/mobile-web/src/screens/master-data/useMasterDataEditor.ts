@@ -27,7 +27,7 @@ export function useMasterDataEditor() {
   const query = useMasterDataControllerRead()
   const save = useMasterDataControllerSave()
   const [draft, setDraft] = useState<MasterDataDraft | null>(null)
-  const [message, setMessage] = useState<{ kind: 'ok' | 'fehler'; text: string } | null>(null)
+  const [message, setMessage] = useState<{ kind: 'ok' | 'fehler' | 'review'; text: string } | null>(null)
   const [cityPrefill, setCityPrefill] = useState<string | null>(null)
   // NM-10: leaving with unsaved changes asks once instead of dropping them silently.
   const [leaveWarned, setLeaveWarned] = useState(false)
@@ -36,6 +36,7 @@ export function useMasterDataEditor() {
   // Opt in per open form, never silently carry the choice over to another visit.
   const baseline = useRef<string | undefined>(undefined)
   const original = useRef<MasterDataDraft | null>(null)
+  const [previous, setPrevious] = useState<{ choice: Comparison; base: MasterDataDraft; version: string | undefined; local: MasterDataDraft } | null>(null)
   const [comparison, setComparison] = useState<Comparison | null>(null)
   const [conflict, setConflict] = useState(false)
   const [autosave, setAutosave] = useState(false)
@@ -70,6 +71,7 @@ export function useMasterDataEditor() {
       original.current = form
     }
     setComparison(null)
+    setPrevious(null)
     setMessage(null)
     setNewerDraft(false)
     setLeaveWarned(false)
@@ -97,6 +99,7 @@ export function useMasterDataEditor() {
     const sent = religionWaits ? { ...form, religion: status.religion, religionConsent: status.religion !== null } : form
     if (inFlight.current || conflict) return
     setNewerDraft(false)
+    setPrevious(null)
     inFlight.current = true
     const submitted = revision.current
     const version = draft ? baseline.current : status.revision
@@ -151,10 +154,12 @@ export function useMasterDataEditor() {
     setConflict(false)
     setCityPrefill(null)
     setLeaveWarned(false)
-    setMessage({ kind: 'ok', text: t('stammdaten.merged') })
+    setMessage({ kind: 'review', text: t('stammdaten.merged') })
   }
 
-  async function reload(keepEdits: boolean) {
+  async function reload(mode: 'compare' | 'discard') {
+    setPrevious(null)
+    setMessage(null)
     const before = revision.current
     const result = await query.refetch()
     if (before !== revision.current) {
@@ -165,7 +170,7 @@ export function useMasterDataEditor() {
       setMessage({ kind: 'fehler', text: t('stammdaten.reloadFailed') })
       return
     }
-    if (keepEdits) {
+    if (mode === 'compare') {
       if (original.current) apply(compareDraft(original.current, form, toDraft(result.data.data), result.data.data.revision))
       return
     }
@@ -178,10 +183,24 @@ export function useMasterDataEditor() {
     setCityPrefill(null)
   }
 
-  function choose(useRemote: boolean) {
-    if (comparison) apply(decide(comparison, useRemote))
+  function choose(source: 'local' | 'remote') {
+    if (!comparison || !original.current) return
+    setPrevious({ choice: comparison, base: original.current, version: baseline.current, local: form })
+    apply(decide(comparison, source))
+  }
+
+  function undoChoice() {
+    if (!previous || inFlight.current) return
+    original.current = previous.base
+    baseline.current = previous.version
+    setDraft(previous.local)
+    setComparison(previous.choice)
+    setConflict(true)
+    setAutosave(false)
+    setPrevious(null)
+    setMessage(null)
   }
 
   const notice = newerDraft && !autosave ? { kind: 'fehler' as const, text: t('stammdaten.newerDraft') } : message
-  return { query, editor: { conflict, comparison, choose, reload, autosave, setAutosave, unsaved, paused, status, form, set, message: notice, leaveWarned, leaveOrWarn, cityPrefill, setCityPrefill, submit, saving: save.isPending } }
+  return { query, editor: { conflict, comparison, choose, undoChoice: previous ? undoChoice : null, reload, autosave, setAutosave, unsaved, paused, status, form, set, message: notice, leaveWarned, leaveOrWarn, cityPrefill, setCityPrefill, submit, saving: save.isPending } }
 }

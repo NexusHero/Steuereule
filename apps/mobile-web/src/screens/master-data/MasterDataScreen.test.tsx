@@ -37,6 +37,7 @@ function renderScreen(taxYear?: number, onOpenTaxClasses?: () => void) {
     </AuthClientProvider>,
     { client: queryClient },
   )
+  return queryClient
 }
 
 function input(testId: string, value: string) {
@@ -875,7 +876,10 @@ it('combines unrelated edits and lets the user resolve a conflicting field befor
   input('stammdaten-beruf', 'Arzt')
   input('stammdaten-strasse', 'Ring')
   fireEvent.click(screen.getByTestId('stammdaten-speichern'))
-  fireEvent.click(await screen.findByText('Änderungen vergleichen'))
+  const compare = await screen.findByText('Änderungen vergleichen')
+  expect(document.activeElement?.textContent).toContain('Die Stammdaten wurden inzwischen')
+  expect(document.activeElement).not.toBe(document.body)
+  fireEvent.click(compare)
   const choose = await screen.findByText('Gespeicherten Wert übernehmen')
   expect(screen.getByText(/Lehrer/)).toBeTruthy()
   expect(screen.getByText(/Arzt/)).toBeTruthy()
@@ -913,4 +917,54 @@ it('preserves typing during a save of an unchanged form and during the subsequen
   finish()
   await screen.findByText(/Du hast beim Laden weitergeschrieben/)
   expect((screen.getByTestId('stammdaten-beruf') as HTMLInputElement).value).toBe('Fachärztin')
+})
+
+it('offers a retry instead of promising autosave when a background refresh fails', async () => {
+  let offline = false
+  server.use(http.get('*/v1/stammdaten', () => offline ? HttpResponse.error() : HttpResponse.json(LEER)))
+  const client = renderScreen()
+  fireEvent.click(await screen.findByTestId('stammdaten-autosave'))
+  input('stammdaten-beruf', 'Entwurf')
+  offline = true
+  await client.refetchQueries({ queryKey: ['/v1/stammdaten'] })
+  const retry = await screen.findByText('Aktuellen Stand erneut laden')
+  expect(screen.queryByText('Änderungen werden gleich gespeichert.')).toBeNull()
+  offline = false
+  fireEvent.click(retry)
+  await waitFor(() => expect(screen.queryByText('Aktuellen Stand erneut laden')).toBeNull())
+  expect((screen.getByTestId('stammdaten-beruf') as HTMLInputElement).value).toBe('Entwurf')
+})
+
+it('keeps consent and account details with their own group through a second conflict', async () => {
+  const submitted: unknown[] = []
+  server.use(
+    http.get('*/v1/stammdaten', () => HttpResponse.json(submitted.length ? {
+      ...LEER, revision: String(submitted.length), religion: 'RK', kontoinhaber: 'Anna',
+      telefon: submitted.length === 2 ? '040123' : null,
+    } : LEER)),
+    http.put('*/v1/stammdaten', async ({ request }) => {
+      submitted.push(await request.json())
+      return submitted.length < 3
+        ? HttpResponse.json({ code: 'MASTER_DATA_CHANGED' }, { status: 409 })
+        : HttpResponse.json({ ...LEER, revision: 'three' })
+    }),
+  )
+  renderScreen()
+  fireEvent.click(await screen.findByText('Evangelisch'))
+  input('stammdaten-iban', 'DE89370400440532013000')
+  const save = () => fireEvent.click(screen.getByTestId('stammdaten-speichern'))
+  save()
+  fireEvent.click(await screen.findByText('Änderungen vergleichen'))
+  fireEvent.click(await screen.findByText('Gespeicherten Wert übernehmen'))
+  fireEvent.click(await screen.findByText('Meinen Entwurf behalten'))
+  fireEvent.click(await screen.findByText('Auswahl rückgängig machen'))
+  expect(screen.getByText('Gespeicherten Wert übernehmen')).toBeTruthy()
+  fireEvent.click(screen.getByText('Meinen Entwurf behalten'))
+  save()
+  fireEvent.click(await screen.findByText('Änderungen vergleichen'))
+  await screen.findByText(/Änderungen zusammengeführt/)
+  save()
+  await waitFor(() => expect(submitted[2]).toMatchObject({
+    revision: '2', religion: 'RK', religionConsent: true, iban: 'DE89370400440532013000', kontoinhaber: null, telefon: '040123',
+  }))
 })

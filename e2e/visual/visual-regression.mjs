@@ -42,6 +42,7 @@ const SCREENS = [
   { name: 'eule', path: '/app/eule' },
   { name: 'belege', path: '/app/belege' },
   { name: 'profil', path: '/app/profil' },
+  { name: 'stammdaten-conflict', path: '/app/profil/stammdaten', prepare: showComparison },
   { name: 'impressum', path: '/rechtliches/impressum' },
 ]
 /** Content that changes from run to run (e-mail, today's deadline text, version strings, the date an untitled conversation is listed under). */
@@ -85,6 +86,33 @@ function compare(name, current) {
   return { name, kind: 'equal' }
 }
 
+// Use a deterministic second editor for screenshots. The accessibility gate
+// covers the corresponding round trip through two real browser tabs.
+async function showComparison(page) {
+  const pattern = '**/v1/stammdaten'
+  await page.route(pattern, async route => {
+    const method = route.request().method()
+    if (method === 'PUT') return route.fulfill({ status: 409, json: { code: 'MASTER_DATA_CHANGED' } })
+    if (method !== 'GET') return route.continue()
+    const response = await route.fetch()
+    const saved = await response.json()
+    await route.fulfill({ response, json: { ...saved, beruf: 'Lehrerin', revision: 'visual-two' } })
+  })
+  try {
+    await page.locator('[data-testid="stammdaten-beruf"]').fill('Autorin')
+    await page.locator('[data-testid="stammdaten-speichern"]').click()
+    await page.getByRole('button', { name: 'Änderungen vergleichen' }).click()
+    const action = page.getByRole('button', { name: 'Gespeicherten Wert übernehmen' })
+    await action.waitFor()
+    const box = await action.boundingBox()
+    if (!box || box.x < 0 || box.x + box.width > page.viewportSize().width || box.height < 24) {
+      fail('Conflict action must fit the viewport and have a usable target')
+    }
+  } finally {
+    await page.unroute(pattern)
+  }
+}
+
 async function main() {
   if (OUT) mkdirSync(OUT, { recursive: true })
   const { apiOrigin, webOrigin, sql, stop } = await startStack()
@@ -103,6 +131,7 @@ async function main() {
         await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
         for (const screen of SCREENS) {
           await page.goto(`${webOrigin}${screen.path}`, { waitUntil: 'networkidle' })
+          await screen.prepare?.(page)
           await page.addStyleTag({ content: FREEZE_CSS })
           await page.evaluate(() => document.fonts.ready)
           await page.waitForTimeout(400)

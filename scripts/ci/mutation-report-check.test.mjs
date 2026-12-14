@@ -24,7 +24,7 @@ test('the shipped configurations name the files the gate is about', () => {
 
 test('the wide run leaves the single estimate to its own gate and mutates files that exist', () => {
   const wide = JSON.parse(readFileSync(new URL('../../packages/core/stryker.wide.config.json', import.meta.url), 'utf8'))
-  assert.ok(wide.mutate.length > 0)
+  assert.ok(wide.mutate.includes('src/domains/childcare.ts'))
   assert.ok(!wide.mutate.includes('src/engine/tax-estimate.ts'))
   for (const file of wide.mutate) readFileSync(new URL(`../../packages/core/${file}`, import.meta.url))
   // Its report must not overwrite the report of the single estimate's run.
