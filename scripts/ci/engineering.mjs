@@ -1,6 +1,8 @@
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { readFileSync } from 'node:fs'
+import { realpathSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { relative, isAbsolute, sep } from 'node:path'
 import { checkLayers } from './layers.mjs'
 import { checkBundle } from './web-budget.mjs'
 
@@ -12,13 +14,22 @@ export function reductions(baseline, current) {
   return regressions(current, baseline)
 }
 
+function measurementRoot(directory) {
+  const resolved = realpathSync(directory)
+  for (const allowed of [new URL('../../', import.meta.url), tmpdir()]) {
+    const child = relative(realpathSync(allowed), resolved)
+    if (child && !isAbsolute(child) && child !== '..' && !child.startsWith('..' + sep)) return resolved
+  }
+  throw new Error('Expected a directory inside the checkout or temporary directory')
+}
+
 function complexity(directory) {
   const sources = ['apps/api/src', 'apps/mobile-web/src', 'packages/core/src', 'packages/tarif/src']
   const root = new URL('../../', import.meta.url)
   const cli = fileURLToPath(new URL('node_modules/oxlint/bin/oxlint', root))
   const config = fileURLToPath(new URL('./complexity.json', import.meta.url))
   const result = spawnSync(process.execPath, [cli, '-c', config, '-f', 'json', ...(directory ? ['.'] : sources)], {
-    cwd: directory ?? root, encoding: 'utf8',
+    cwd: directory ? measurementRoot(directory) : root, encoding: 'utf8',
   })
   if (![0, 1].includes(result.status)) throw result.error ?? new Error(result.stderr)
   const { diagnostics, number_of_files: files } = JSON.parse(result.stdout)
