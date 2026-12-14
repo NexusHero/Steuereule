@@ -1,10 +1,8 @@
-import { randomUUID } from 'node:crypto'
 import { Inject, Injectable, Logger, type CallHandler, type ExecutionContext, type NestInterceptor } from '@nestjs/common'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { defer, lastValueFrom, tap } from 'rxjs'
 import { currentDatabaseIdentity } from './database-identity.js'
-import { RevisionStore } from './revision-store.js'
-import { KEYED_LOCK, type KeyedLock } from './keyed-lock.js'
+import { CaseWrites } from './case-writes.js'
 import { ConflictError, PreconditionRequiredError } from './domain-error.js'
 import { caseRoute, revisionHeader } from './case-contract.js'
 
@@ -23,12 +21,27 @@ function checkPresence(request: FastifyRequest) {
   }
 }
 
+// Remote retrieval, submission and provider calls must never keep a PostgreSQL
+// transaction open across the network. The upload is additive and cannot replace a receipt.
+function externalOperation(path: string) {
+  return path === '/v1/belege/upload' || /\/(uebermittlung|belegabruf|bescheid\/abholung)(\/|$)/.test(path)
+}
+
+function validate(path: string, supplied: string | string[], reply: FastifyReply) {
+  return (current: string) => {
+    if (supplied === current) return
+    if (path.includes('/advisor/actions/') && path.includes('apply')) {
+      reply.header(revisionHeader, current)
+      throw new ConflictError('ADVISOR_CASE_CHANGED', 'Steuerdaten wurden zwischenzeitlich geändert. Bitte vor der Übernahme prüfen.')
+    }
+    if (path.includes('/bestaetigung/')) throw new ConflictError('CONFIRMATION_STALE', 'Bitte die aktualisierten Angaben prüfen.')
+    throw new ConflictError('CASE_CHANGED', 'Die Daten wurden inzwischen geändert. Bitte neu laden.')
+  }
+}
+
 @Injectable()
 export class CaseRevisionInterceptor implements NestInterceptor {
-  constructor(
-    @Inject(KEYED_LOCK) private readonly lock: KeyedLock,
-    @Inject(RevisionStore) private readonly store: RevisionStore,
-  ) {}
+  constructor(@Inject(CaseWrites) private readonly writes: CaseWrites) {}
 
   intercept(context: ExecutionContext, next: CallHandler) {
     if (context.getType() !== 'http') return next.handle()
@@ -55,20 +68,14 @@ export class CaseRevisionInterceptor implements NestInterceptor {
       // Read the token before the payload. A concurrent commit can cause a conservative
       // conflict, never a new token paired with an older payload.
       if (!writing) {
-        reply.header(revisionHeader, await this.store.current(owner))
+        reply.header(revisionHeader, await this.writes.current(owner))
         return lastValueFrom(next.handle())
       }
-      return this.lock.withLock('case-revision:' + owner, async () => {
-        const supplied = request.headers[revisionHeader]
-        if (supplied !== undefined && supplied !== await this.store.current(owner)) {
-          throw new ConflictError('CASE_CHANGED', 'Die Daten wurden inzwischen geändert. Bitte neu laden.')
-        }
-        const result = await lastValueFrom(next.handle())
-        const revision = randomUUID()
-        await this.store.advance(owner, revision)
-        reply.header(revisionHeader, revision)
-        return result
-      })
+      const supplied = request.headers[revisionHeader]
+      const check = supplied === undefined ? undefined : validate(path, supplied, reply)
+      const { result, revision } = await this.writes.write(owner, () => lastValueFrom(next.handle()), check, externalOperation(path))
+      if (revision) reply.header(revisionHeader, revision)
+      return result
     })
   }
 }

@@ -1,3 +1,7 @@
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { createHash } from 'node:crypto'
+import { setTimeout as delay } from 'node:timers/promises'
 import { Logger } from '@nestjs/common'
 import { describe, it, expect, vi } from 'vitest'
 import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
@@ -19,6 +23,9 @@ describe('Conditional writes on the real HTTP and database adapters', () => {
     env: { CORS_ALLOWED_ORIGINS: 'https://allowed.example.com' },
     cleanup: async () => {
       vi.unstubAllEnvs()
+      await prisma.oauthAccessToken.deleteMany()
+      await prisma.oauthConsent.deleteMany()
+      await prisma.oauthClient.deleteMany()
       await prisma.session.deleteMany()
       await prisma.account.deleteMany()
       await prisma.user.deleteMany({ where: { name: 'Revision Test' } })
@@ -54,6 +61,57 @@ describe('Conditional writes on the real HTTP and database adapters', () => {
       expect(events).toEqual([['legacy_master_put'], ['legacy_master_put']])
     } finally {
       warnings.mockRestore()
+    }
+  })
+
+  it('does not hold a ten-second database transaction while receiving a file', async () => {
+    const { cookie } = await signUp(crypto.randomUUID() + '@example.com', { name: 'Revision Test' })
+    const form = new FormData()
+    form.append('file', new Blob(['%PDF-1.4\n%%EOF'], { type: 'application/pdf' }), 'receipt.pdf')
+    const multipart = new Response(form)
+    const bytes = new Uint8Array(await multipart.arrayBuffer())
+    const body = new ReadableStream({
+      async start(controller) {
+        controller.enqueue(bytes.slice(0, -20))
+        await delay(11000)
+        controller.enqueue(bytes.slice(-20))
+        controller.close()
+      },
+    })
+    const options = { method: 'POST', headers: { cookie, 'content-type': multipart.headers.get('content-type')! }, body, duplex: 'half' as const }
+    const response = await fetch(baseUrl + '/v1/belege/upload', options)
+    expect(response.status).toBe(201)
+    expect(response.headers.get('x-case-revision')).toBeTruthy()
+  })
+
+  it('a change through an assistant invalidates an open app form', async () => {
+    const { cookie, userId } = await signUp(crypto.randomUUID() + '@example.com', { name: 'Revision Test' })
+    const url = baseUrl + '/v1/steuerjahre/2025/lstb'
+    const initial = await fetch(url, { headers: { cookie } })
+    const clientId = crypto.randomUUID()
+    const token = crypto.randomUUID()
+    const scopes = ['openid', 'steuerdaten:read', 'steuerdaten:write']
+    await prisma.oauthClient.create({ data: { userId, clientId, scopes, name: 'Test', redirectUris: ['http://localhost:8081/callback'] } })
+    await prisma.oauthConsent.create({ data: { userId, clientId, scopes, resources: [], requestedUserInfoClaims: [] } })
+    await prisma.oauthAccessToken.create({ data: {
+      userId, clientId, scopes, token: createHash('sha256').update(token).digest('base64url'), expiresAt: new Date(Date.now() + 60000),
+    } })
+    const client = new Client({ name: 'integration', version: '1' })
+    await client.connect(new StreamableHTTPClientTransport(new URL(baseUrl + '/mcp'), {
+      requestInit: { headers: { Authorization: 'Bearer ' + token } },
+    }))
+    try {
+      const result = await client.callTool({ name: 'maske_eintragen', arguments: {
+        taxYear: 2025, screen: 'lstb', field: 'bruttoarbeitslohn', value: '75000',
+      } })
+      expect(result.isError).not.toBe(true)
+      const save = await fetch(url + '/bruttoarbeitslohn', {
+        method: 'PUT', headers: { cookie, 'content-type': 'application/json', 'x-case-revision': initial.headers.get('x-case-revision')! },
+        body: JSON.stringify({ kind: 'erfasst', value: 50000 }),
+      })
+      expect(save.status).toBe(409)
+    } finally {
+      await client.close()
     }
   })
 })

@@ -2840,10 +2840,20 @@ export type advisorControllerUndoActionResponse401 = {
   status: 401
 }
 
+export type advisorControllerUndoActionResponse409 = {
+  data: void
+  status: 409
+}
+
+export type advisorControllerUndoActionResponse428 = {
+  data: void
+  status: 428
+}
+
 export type advisorControllerUndoActionResponseSuccess = (advisorControllerUndoActionResponse200) & {
   headers: Headers;
 };
-export type advisorControllerUndoActionResponseError = (advisorControllerUndoActionResponse401) & {
+export type advisorControllerUndoActionResponseError = (advisorControllerUndoActionResponse401 | advisorControllerUndoActionResponse409 | advisorControllerUndoActionResponse428) & {
   headers: Headers;
 };
 

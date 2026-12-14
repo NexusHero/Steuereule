@@ -1,3 +1,4 @@
+import { CaseWrites } from '../common/case-writes.js'
 import { RevisionStore } from '../common/revision-store.js'
 import { PostgresRevisionStore } from './revision-store.prisma.js'
 import { Module } from '@nestjs/common'
@@ -14,6 +15,7 @@ import { KeystoreModule } from '../keystore/keystore.module.js'
 @Module({
   imports: [KeystoreModule],
   providers: [
+    CaseWrites,
     {
       provide: RevisionStore,
       inject: [KEYED_LOCK, ENCRYPTED_PRISMA],
@@ -36,6 +38,6 @@ import { KeystoreModule } from '../keystore/keystore.module.js'
     // The same keys the encrypted client uses; the owl's Redis run log derives its key from them (H2-9).
     { provide: FIELD_ENCRYPTION_KEYS, useFactory: () => resolveFieldEncryptionKey() },
   ],
-  exports: [RevisionStore, PrismaService, ENCRYPTED_PRISMA, TRANSACTION_RUNNER, KEYED_LOCK, FIELD_ENCRYPTION_KEYS],
+  exports: [CaseWrites, RevisionStore, PrismaService, ENCRYPTED_PRISMA, TRANSACTION_RUNNER, KEYED_LOCK, FIELD_ENCRYPTION_KEYS],
 })
 export class PrismaModule {}

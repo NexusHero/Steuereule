@@ -8,7 +8,7 @@ export function caseRoute(url: string) {
   const path = url.split('?')[0]!
   if (/^\/v1\/(profile|stammdaten|belege)(\/|$)/.test(path)) return path !== '/v1/belege/parse'
   if (!path.startsWith('/v1/steuerjahre/')) return false
-  if (path.includes('/advisor/')) return /\/actions\/.*apply/.test(path)
+  if (path.includes('/advisor/')) return /\/actions\/.*(apply|undo)/.test(path)
   return !/\/(aktive-zeit|checkout|ausdruck)(\/|$)/.test(path)
 }
 

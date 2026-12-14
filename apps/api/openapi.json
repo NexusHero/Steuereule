@@ -9754,6 +9754,15 @@
               "example": 2025,
               "type": "number"
             }
+          },
+          {
+            "name": "x-case-revision",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -9765,10 +9774,24 @@
                   "$ref": "#/components/schemas/AdvisorActionMutationResponseDto"
                 }
               }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
+              }
             }
           },
           "401": {
             "description": "Requires account."
+          },
+          "409": {
+            "description": "Revision conflict. Reload before editing again."
+          },
+          "428": {
+            "description": "Revision required when enforcement is enabled."
           }
         },
         "tags": [

@@ -1,3 +1,4 @@
+import type { CaseWrites } from '../common/case-writes.js'
 import type { HistoryAnalysisReader } from '../advisor/history-analysis.port.js'
 import type { YearPreviewReader } from '../advisor/year-preview.port.js'
 import type { Provenance } from '@steuereule/core'
@@ -53,6 +54,7 @@ export interface McpDeps {
   readonly masterData: MasterDataRepository
   readonly audit: AuditService
   /** Caps counted and filled under one lock per account and year (MCP-23, H2-20). */
+  readonly writes: CaseWrites
   readonly locks: KeyedLock
   /** Check and delete of an own record in one transaction (H2-28). */
   readonly transactions: TransactionRunner

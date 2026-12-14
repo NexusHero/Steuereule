@@ -1,3 +1,4 @@
+import { CaseWrites } from '../common/case-writes.js'
 import { Module, type FactoryProvider, type InjectionToken, type Type } from '@nestjs/common'
 import { PrismaModule } from '../prisma/prisma.module.js'
 import { AuthModule } from '../auth/auth.module.js'
@@ -68,6 +69,7 @@ export const MCP_DEP_TOKENS: { readonly [K in keyof McpDeps]-?: Type<NonNullable
   profiles: PROFILE_REPOSITORY,
   masterData: MASTER_DATA_REPOSITORY,
   audit: AuditService,
+  writes: CaseWrites,
   locks: KEYED_LOCK,
   transactions: TRANSACTION_RUNNER,
   admission: UploadAdmission,

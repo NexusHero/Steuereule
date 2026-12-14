@@ -1,3 +1,4 @@
+import type { CaseWrites } from '../common/case-writes.js'
 import { Logger } from '@nestjs/common'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import type { z } from 'zod'
@@ -18,6 +19,7 @@ import { BUDGET_REFUSALS, normalisedResult, rateLimitRefusal, refusalOfError, re
  */
 
 export interface ToolGateContext {
+  readonly writes: CaseWrites
   readonly userId: string
   readonly assistant: AssistantSessionInfo
   readonly limiter: Pick<McpRateLimiter, 'takeToolCallEverywhere' | 'takeBudget' | 'limits'>
@@ -62,7 +64,12 @@ export function installToolGate(server: McpServer, context: ToolGateContext): vo
           const budget = await limiter.takeBudget(policy.budget, userId)
           if (!budget.ok) return refused(BUDGET_REFUSALS[policy.budget](budget.retryAfterSeconds))
         }
-        return normalisedResult(await runWithAuditSource(source, () => handler(args, extra)))
+        const run = async () => normalisedResult(await runWithAuditSource(source, () => handler(args, extra)))
+        if (policy.kind === 'read' || policy.budget === 'checkoutLink') return await run()
+        // The assistant reads inside its action. A batch can accept a subset,
+        // so advance even for a normal result reporting rejected fields.
+        const { result } = await context.writes.write(userId, run, undefined, policy.budget === 'receiptUpload')
+        return result
       } catch (error) {
         return refusalOfError(error, (message) => logger.error(`${name}: ${message}`))
       }
