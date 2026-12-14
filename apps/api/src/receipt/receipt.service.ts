@@ -1,15 +1,16 @@
+import { ReceiptPageIndex, indexReceipts } from './receipt-page-index.js'
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
-import { ISO_DATE_PATTERN, PRODUCT_LIMITS, assignmentFromData, isReceiptType, receiptFolderOfKind, type ReceiptAssignment, type ReceiptFolder, type ReceiptType } from '@steuereule/core'
+import { ISO_DATE_PATTERN, PRODUCT_LIMITS, assignmentFromData, isReceiptType, type ReceiptAssignment, type ReceiptFolder, type ReceiptType } from '@steuereule/core'
 import { DOCUMENT_STAGING, type DocumentStaging } from './document-staging.port.js'
 import type { ReceiptDraftRecord } from './document-staging.port.js'
 import { ConflictError, InvalidInputError, NotFoundError, UnavailableError, UnprocessableError } from '../common/domain-error.js'
 import { AuditService } from '../audit/audit.service.js'
 import { draftsByReceipt, duplicateDto, filledFieldsOf, originalsByContent, processingOf } from './receipt-state.js'
-import { RECEIPT_REPOSITORY, type ReceiptFacts, type ReceiptRecord, type ReceiptRepository } from './receipt.repository.js'
+import { RECEIPT_REPOSITORY, type ReceiptRecord, type ReceiptRepository } from './receipt.repository.js'
 import { detectAllowedReceiptMimeType, type AllowedReceiptMimeType } from '../storage/magic-bytes.js'
 import { STORAGE_PORT, type StoragePort, type StoredReceiptMeta } from '../storage/storage.port.js'
 import { MALWARE_SCANNER, type MalwareScanner, type ScanVerdict } from '../malware-scan/malware-scanner.js'
-import type { DeleteReceiptResponseDto, ReceiptCountsDto, ReceiptPageResponseDto, ReceiptProposalDto, ReceiptResponseDto } from './dto/receipt-response.dto.js'
+import type { DeleteReceiptResponseDto, ReceiptPageResponseDto, ReceiptResponseDto } from './dto/receipt-response.dto.js'
 import type { CreateReceiptDto } from './dto/create-receipt.dto.js'
 import type { SetAssignmentDto } from './dto/set-assignment.dto.js'
 import type { AssignmentDto } from './dto/assignment.dto.js'
@@ -140,27 +141,12 @@ function decodeReceiptCursor(cursor: string): { createdAt: Date; id: string } {
   throw new InvalidInputError('RECEIPT_CURSOR_INVALID', 'Der Cursor ist ungültig.')
 }
 
-/** What the inbox shows beside the page, counted over every Beleg (the screen counted over the whole list before). */
-function countsOf(facts: readonly ReceiptFacts[], drafts: ReadonlyMap<string, ReceiptDraftRecord[]>): ReceiptCountsDto {
-  const folders = { einkuenfte: 0, vorsorge: 0, bescheide: 0, weitere: 0 }
-  const proposals: ReceiptProposalDto[] = []
-  let open = 0
-  let unassigned = 0
-  for (const fact of facts) {
-    folders[receiptFolderOfKind(fact.kind)] += 1
-    if (processingOf(fact, drafts.get(fact.id) ?? []).open) open += 1
-    const assignment = assignmentFromData(fact)
-    if (assignment.kind !== 'zugeordnet') unassigned += 1
-    if (assignment.kind === 'vorgeschlagen') proposals.push({ id: fact.id, taxYear: assignment.proposal.taxYear })
-  }
-  return { total: facts.length, open, unassigned, folders, proposals }
-}
-
 const NOTHING_DERIVED: DerivedReceiptFacts = { drafts: [] }
 
 /** Application logic for the Beleg-Posteingang: userId-scoped reads/writes, encrypted binary storage, and derived-Zuordnung mapping. */
 @Injectable()
 export class ReceiptService {
+  private readonly pages = new ReceiptPageIndex()
   private readonly logger = new Logger(ReceiptService.name)
 
   constructor(
@@ -174,8 +160,9 @@ export class ReceiptService {
   ) {}
 
   /** The drafts of every tax year per Beleg; empty without the owl (a module that does not wire it). */
-  private async draftsPerReceipt(userId: string): Promise<Map<string, ReceiptDraftRecord[]>> {
-    return draftsByReceipt((await this.staging?.receiptDrafts(userId)) ?? [])
+  private async draftsPerReceipt(userId: string, messageIds?: readonly string[]): Promise<Map<string, ReceiptDraftRecord[]>> {
+    if (messageIds?.length === 0) return new Map()
+    return draftsByReceipt((await this.staging?.receiptDrafts(userId, messageIds)) ?? [])
   }
 
   /** Whether the Beleg exists and belongs to the caller (ownership check for parse/confirm). */
@@ -197,32 +184,45 @@ export class ReceiptService {
     return rows.map((row) => toReceiptResponse(row, { drafts: drafts.get(row.id) ?? [], original: originals.get(row.id) }))
   }
 
-  /**
-   * One page of the inbox with the counts the screen shows. The counts come from the light facts of every
-   * Beleg (no file name to decrypt, no file joined); only the page itself is read in full and enriched.
-   */
+  /** Only a filtered or partial result needs a separate account-wide count. */
   async listPage(userId: string, query: { readonly limit: number; readonly cursor?: string | undefined; readonly folder?: ReceiptFolder | undefined }): Promise<ReceiptPageResponseDto> {
     const after = query.cursor === undefined ? undefined : decodeReceiptCursor(query.cursor)
-    const facts = await this.repository.listFactsForUser(userId)
-    if (facts.length === 0) return { items: [], nextCursor: null, counts: countsOf([], new Map()) }
-    // The audit row joins the reads: one round instead of two (OPS-4).
-    const [drafts, keys, rows] = await Promise.all([
-      this.draftsPerReceipt(userId),
-      this.storage.listContentKeys(userId),
-      this.repository.findPageForUser(userId, { limit: query.limit + 1, ...(after ? { after } : {}), ...(query.folder ? { folder: query.folder } : {}) }),
-      this.auditService.append({ userId, action: 'READ', resource: 'beleg' }),
-    ])
-    const page = rows.slice(0, query.limit)
-    const last = page[page.length - 1]
-    const originals = originalsByContent(facts, keys)
-    const originalRecords = await this.originalRecords(userId, page, originals)
-    return {
-      items: page.map((row) => {
-        const original = originals.get(row.id)
-        return toReceiptResponse(row, { drafts: drafts.get(row.id) ?? [], original: original ? originalRecords.get(original.id) : undefined })
-      }),
-      nextCursor: rows.length > query.limit && last ? encodeReceiptCursor(last) : null,
-      counts: countsOf(facts, drafts),
+    const revision = await this.repository.inboxRevision?.(userId) ?? null
+    const previous = after ? this.pages.get(userId, revision) : undefined
+    const build = previous ? undefined : this.pages.begin(userId, revision)
+    try {
+      const rows = await this.repository.findPageForUser(userId, {
+        limit: query.limit + 1,
+        ...(after ? { after } : {}),
+        ...(query.folder ? { folder: query.folder } : {}),
+      })
+      const page = rows.slice(0, query.limit)
+      const last = page.at(-1)
+      // If the unfiltered first page fits, its rows already contain all facts for the counts.
+      const complete = !after && !query.folder && rows.length <= query.limit
+      if (complete && !rows.length) return { items: [], nextCursor: null, counts: indexReceipts([], [], new Map()).counts }
+
+      const messageIds = previous ? [...new Set(page.flatMap(row => previous.messages.get(row.id) ?? []))] : undefined
+      const [drafts, facts, keys] = await Promise.all([
+        this.draftsPerReceipt(userId, messageIds),
+        previous || complete ? page : this.repository.listFactsForUser(userId),
+        previous ? [] : this.storage.listContentKeys(userId),
+        this.auditService.append({ userId, action: 'READ', resource: 'beleg' }),
+      ])
+      const index = previous ?? indexReceipts(facts, keys, drafts)
+      const { originals, counts } = index
+      const originalRecords = await this.originalRecords(userId, page, originals)
+      if (rows.length > query.limit) build?.publish(index)
+      return {
+        items: page.map((row) => {
+          const original = originals.get(row.id)
+          return toReceiptResponse(row, { drafts: drafts.get(row.id) ?? [], original: original ? originalRecords.get(original.id) : undefined })
+        }),
+        nextCursor: rows.length > query.limit && last ? encodeReceiptCursor(last) : null,
+        counts,
+      }
+    } finally {
+      build?.finish()
     }
   }
 
@@ -230,6 +230,7 @@ export class ReceiptService {
   private async originalRecords(userId: string, page: readonly ReceiptRecord[], originals: ReadonlyMap<string, { readonly id: string }>): Promise<Map<string, ReceiptRecord>> {
     const known = new Map(page.map((row) => [row.id, row]))
     const wanted = [...new Set(page.flatMap((row) => originals.get(row.id)?.id ?? []))].filter((id) => !known.has(id))
+    if (!wanted.length) return known
     for (const row of await this.repository.findManyByIdsForUser(userId, wanted)) known.set(row.id, row)
     return known
   }
@@ -242,6 +243,7 @@ export class ReceiptService {
       ...(dto.zahlungsdatum !== undefined ? { zahlungsdatum: dto.zahlungsdatum } : {}),
     }, MAX_RECEIPTS_PER_ACCOUNT)
     if (record === null) throw receiptQuotaExceeded()
+    this.pages.clear(userId)
     return toReceiptResponse(record, NOTHING_DERIVED)
   }
 
@@ -275,6 +277,7 @@ export class ReceiptService {
       ...(input.uploadedByClientId !== undefined ? { uploadedByClientId: input.uploadedByClientId } : {}),
     }, MAX_RECEIPTS_PER_ACCOUNT)
     if (record === null) throw receiptQuotaExceeded()
+    this.pages.clear(userId)
 
     try {
       const storedMeta = await this.storage.put({
@@ -302,6 +305,9 @@ export class ReceiptService {
       await this.storage.delete(userId, record.id).catch(() => false)
       await this.repository.deleteForUser(userId, record.id).catch(() => {})
       throw error
+    } finally {
+      // A concurrent first page may have seen the row before its file or rollback.
+      this.pages.clear(userId)
     }
   }
 
@@ -358,6 +364,7 @@ export class ReceiptService {
     if (record === null) {
       throw new NotFoundError('BELEG_NOT_FOUND', `Beleg "${id}" does not exist for this account.`)
     }
+    this.pages.clear(userId)
     const drafts = (await this.draftsPerReceipt(userId)).get(id) ?? []
     return toReceiptResponse(record, { drafts })
   }
@@ -370,6 +377,7 @@ export class ReceiptService {
     const { takenBack, withdrawn } = options.takeBackValues === true ? await this.takeBack(userId, id) : { takenBack: 0, withdrawn: 0 }
     await this.storage.delete(userId, id)
     await this.repository.deleteForUser(userId, id)
+    this.pages.clear(userId)
     return { deleted: true, takenBack, withdrawn }
   }
 

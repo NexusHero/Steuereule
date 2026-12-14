@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Inject, Put, UseGuards } from '@nestjs/common'
-import { ApiBadRequestResponse, ApiBody, ApiOkResponse, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger'
+import { ApiConflictResponse, ApiBadRequestResponse, ApiBody, ApiOkResponse, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { RequiresAccount } from '../auth/requires-account.guard.js'
 import { UserContextGuard } from '../auth/user-context.guard.js'
@@ -27,6 +27,7 @@ export class MasterDataController {
   @RequiresAccount()
   @ApiBody({ type: PutMasterDataDto })
   @ApiOkResponse({ type: MasterDataResponseDto })
+  @ApiConflictResponse({ description: 'Another editor has changed the master data.' })
   @ApiBadRequestResponse({ description: 'Invalid field, or a religion without explicit consent (Art. 9 DSGVO).' })
   @ApiUnauthorizedResponse({ description: 'Guest session — this endpoint requires a signed-in account.' })
   save(@CurrentUser() userId: string, @Body() dto: PutMasterDataDto): Promise<MasterDataResponseDto> {

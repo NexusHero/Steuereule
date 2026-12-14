@@ -12,7 +12,11 @@ import type { StoredContentKey } from '../storage/storage.port.js'
 /** The drafts grouped by the Beleg they came from. */
 export function draftsByReceipt(drafts: readonly ReceiptDraftRecord[]): Map<string, ReceiptDraftRecord[]> {
   const grouped = new Map<string, ReceiptDraftRecord[]>()
-  for (const draft of drafts) grouped.set(draft.receiptId, [...(grouped.get(draft.receiptId) ?? []), draft])
+  for (const draft of drafts) {
+    const group = grouped.get(draft.receiptId)
+    if (group) group.push(draft)
+    else grouped.set(draft.receiptId, [draft])
+  }
   return grouped
 }
 

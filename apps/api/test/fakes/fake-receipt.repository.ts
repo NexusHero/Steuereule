@@ -18,6 +18,16 @@ export class FakeReceiptRepository implements ReceiptRepository {
   private readonly rows: ReceiptRecord[] = []
   private seq = 0
 
+  private readonly revisions = new Map<string, number>()
+
+  private changed(userId: string) {
+    this.revisions.set(userId, (this.revisions.get(userId) ?? 0) + 1)
+  }
+
+  async inboxRevision(userId: string) {
+    return String(this.revisions.get(userId) ?? 0)
+  }
+
   findAllForUser(userId: string): Promise<ReceiptRecord[]> {
     return Promise.resolve(
       this.rows
@@ -71,6 +81,7 @@ export class FakeReceiptRepository implements ReceiptRepository {
       createdAt: now,
       updatedAt: now,
     }
+    this.changed(record.userId)
     this.rows.push(record)
     return Promise.resolve(record)
   }
@@ -84,6 +95,7 @@ export class FakeReceiptRepository implements ReceiptRepository {
       proposalDismissed: data.proposalDismissed,
       updatedAt: new Date(),
     }
+    this.changed(userId)
     this.rows[index] = updated
     return Promise.resolve(updated)
   }
@@ -92,6 +104,7 @@ export class FakeReceiptRepository implements ReceiptRepository {
     const index = this.rows.findIndex((row) => row.userId === userId && row.id === id)
     if (index === -1) return Promise.resolve(null)
     const updated: ReceiptRecord = { ...this.rows[index]!, holders: [...holders], holderTaxYear: holders.length > 0 ? taxYear : null, updatedAt: new Date() }
+    this.changed(userId)
     this.rows[index] = updated
     return Promise.resolve(updated)
   }
@@ -100,6 +113,7 @@ export class FakeReceiptRepository implements ReceiptRepository {
     const index = this.rows.findIndex((row) => row.userId === userId && row.id === id)
     if (index === -1) return Promise.resolve(null)
     const updated: ReceiptRecord = { ...this.rows[index]!, kind, updatedAt: new Date() }
+    this.changed(userId)
     this.rows[index] = updated
     return Promise.resolve(updated)
   }
@@ -116,6 +130,7 @@ export class FakeReceiptRepository implements ReceiptRepository {
       ...(data.taxYear !== undefined ? { taxYear: data.taxYear } : {}),
       updatedAt: new Date(),
     }
+    this.changed(userId)
     this.rows[index] = updated
     return Promise.resolve(updated)
   }
@@ -123,6 +138,7 @@ export class FakeReceiptRepository implements ReceiptRepository {
   deleteForUser(userId: string, id: string): Promise<boolean> {
     const index = this.rows.findIndex((row) => row.userId === userId && row.id === id)
     if (index === -1) return Promise.resolve(false)
+    this.changed(userId)
     this.rows.splice(index, 1)
     return Promise.resolve(true)
   }
@@ -130,6 +146,7 @@ export class FakeReceiptRepository implements ReceiptRepository {
   setFileMeta(userId: string, id: string, fileMeta: ReceiptFileMetaRecord | null): void {
     const index = this.rows.findIndex((row) => row.userId === userId && row.id === id)
     if (index === -1) return
+    this.changed(userId)
     this.rows[index] = {
       ...this.rows[index]!,
       fileMeta,
@@ -139,6 +156,7 @@ export class FakeReceiptRepository implements ReceiptRepository {
 
   /** Test seam: seed a record directly, bypassing create()'s audit side-effects. */
   seed(record: ReceiptRecord): void {
+    this.changed(record.userId)
     this.rows.push(record)
   }
 

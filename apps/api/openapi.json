@@ -1001,6 +1001,9 @@
           },
           "401": {
             "description": "Guest session — this endpoint requires a signed-in account."
+          },
+          "409": {
+            "description": "Another editor has changed the master data."
           }
         },
         "tags": [
@@ -11631,6 +11634,10 @@
       "MasterDataResponseDto": {
         "type": "object",
         "properties": {
+          "revision": {
+            "type": "string",
+            "description": "Send back unchanged on PUT, including the empty form."
+          },
           "geburtsdatum": {
             "type": "string",
             "nullable": true
@@ -11745,6 +11752,10 @@
       "PutMasterDataDto": {
         "type": "object",
         "properties": {
+          "revision": {
+            "type": "string",
+            "description": "Revision returned by GET. A stale revision fails with 409."
+          },
           "geburtsdatum": {
             "type": "string",
             "nullable": true,

@@ -765,6 +765,20 @@ describe('donation receipts add up, never twice (§ 10b, ADR-0080)', () => {
     expect(dated.assistantMessage?.content ?? '').not.toContain('Wann wurde die Spende gezahlt?')
   })
 
+  it('keeps the older receipt’s staged fields on a continuation page', async () => {
+    const h = buildTestHarness([], false)
+    const inbox = new ReceiptService(h.receiptRepo, new AuditService(new FakeAuditRepository()), new InMemoryStorageAdapter(), new FakeMalwareScanner(), h.staging)
+    const user = 'page-drafts'
+    const receipt = await h.receiptRepo.create(user, { fileName: 'donation.pdf' })
+    await h.parseService.parseReceipt(user, { taxYear: 2024, fileName: receipt.fileName, receiptId: receipt.id, rawText: other })
+    await h.receiptRepo.create(user, { fileName: 'newer.pdf' })
+    const first = await inbox.listPage(user, { limit: 1 })
+    expect(first.items[0]?.fileName).toBe('newer.pdf')
+    const second = await inbox.listPage(user, { limit: 1, cursor: first.nextCursor! })
+    expect(second.items[0]?.processing.pending).toBeGreaterThan(0)
+    expect(second.items).toEqual((await inbox.list(user)).filter(row => row.id === receipt.id))
+  })
+
   it('counts a partner’s own receipt and a copy of a donation already counted only once', async () => {
     const h = buildTestHarness([], false)
     await h.parseService.parseReceipt('user-d2', { taxYear: 2024, fileName: 'a.pdf', rawText: copy })

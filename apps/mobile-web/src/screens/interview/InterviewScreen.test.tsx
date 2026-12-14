@@ -60,7 +60,7 @@ async function renderOnJobQuestion(opts: Parameters<typeof renderInterview>[0] =
 // entirely and names the screen just as unambiguously). Each names exactly one screen, so a
 // mis-wired branch fails loudly instead of a generic "something is on screen" assertion passing
 // by accident. `find*` (not `get*`): every screen mount now waits on the GET.
-const onJobQuestion = () => screen.findByText('Bei mehreren: die Hauptquelle.')
+const onJobQuestion = () => screen.findByText('Wähle die passende Tätigkeit. Weitere Einnahmen kannst du später ergänzen.')
 const onForeignQuestion = () => screen.findByText('Für Grenzgänger in die Schweiz gelten eigene Regeln.')
 const onKinderQuestion = () => screen.findByText('Wir vergleichen Kindergeld und Kinderfreibetrag.')
 const onMaritalStatusQuestion = () => screen.findByText('Entscheidet, ob ihr gemeinsam abgeben könnt.')
@@ -131,7 +131,7 @@ describe('InterviewScreen', () => {
     mockInterviewState({ answers: { job: 'Angestellt', ausland: 'Nein' }, nextStep: { kind: 'question', id: 'kinder' }, openItems: 1 })
     renderInterview()
     await onKinderQuestion()
-    expect(screen.queryByText('Bei mehreren: die Hauptquelle.')).toBeNull()
+    expect(screen.queryByText('Wähle die passende Tätigkeit. Weitere Einnahmen kannst du später ergänzen.')).toBeNull()
   })
 
   it('opens on the job question — heading, help text, all four options, step 1/4', async () => {
@@ -532,13 +532,13 @@ describe('InterviewScreen', () => {
   describe('i18n (ADR-0006) — English switches the label, not the persisted domain value', () => {
     it('renders the job question in English', async () => {
       renderInterview({ lng: 'en' })
-      await screen.findByText('If several: the main source.')
+      await screen.findByText('Choose the option that fits. You can add other income later.')
       expect(screen.getByText('Employed')).toBeTruthy()
     })
 
     it('answering in English still drives the same graph branch (Selbstständig -> Gewerbe gate)', async () => {
       renderInterview({ lng: 'en' })
-      await screen.findByText('If several: the main source.')
+      await screen.findByText('Choose the option that fits. You can add other income later.')
       fireEvent.click(screen.getByText('Self-employed'))
       expect(await screen.findByText("We don't calculate self-employment yet.")).toBeTruthy()
     })

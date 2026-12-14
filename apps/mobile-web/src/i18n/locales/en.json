@@ -1453,6 +1453,20 @@
       "codeUnbekannt": "We do not know this code. Check the spelling.",
       "einladungErstellen": "Create an invitation code for your partner"
     },
+    "autosave": "Automatically save my details in this form",
+    "saving": "Saving…",
+    "waiting": "Changes will be saved shortly.",
+    "paused": "Autosave paused. Please check {{field}}.",
+    "conflict": "Your details changed elsewhere. Your draft is still here. Autosave is off.",
+    "discardReload": "Discard draft and load current details",
+    "pauseLabel": {
+      "iban": "IBAN",
+      "plz": "Postal code",
+      "geburtsdatum": "Date of birth",
+      "familienstandSeit": "Marital status since",
+      "religion": "Consent to religion details"
+    },
+    "newerDraft": "Your latest changes are still unsaved.",
     "ungespeichertZurueck": "Unsaved changes. Save or go back again to discard.",
     "vollstaendig": "Everything there for the printout.",
     "saveError": {
@@ -1698,7 +1712,7 @@
       "titleBefore": "Where did your ",
       "titleMark": "money",
       "titleAfter": " come from in {{taxYear}}?",
-      "help": "If several: the main source.",
+      "help": "Choose the option that fits. You can add other income later.",
       "options": {
         "angestellt": "Employed",
         "selbststaendig": "Self-employed",
@@ -1806,7 +1820,7 @@
     "gewerbe": {
       "heading": "We don't calculate self-employment yet.",
       "body1": "Self-employed returns need EÜR, Anlage G/S and VAT. This part of SteuerEule can’t do that yet.",
-      "body2": "What works today: preparing. For \"Both\" we collect your employee part completely — filing only happens once your business return is in too. A tax return is indivisible.",
+      "body2": "What works today: preparing. For “Employed and self-employed” we collect your employee part completely — filing only happens once your business return is in too. A tax return is indivisible.",
       "prepareEmployeePart": "Prepare the employee part — filing waits for the business return"
     },
     "chOnly": {
@@ -2176,6 +2190,7 @@
     "ladefehler": "Your filing deadline could not be loaded."
   },
   "shared": {
+    "loadingScreen": "Loading screen …",
     "saveFailed": "At least one entry was not saved. Check your connection and enter it again — or tap again to continue anyway.",
     "schreiben": {
       "kopieren": "Copy",
@@ -2604,6 +2619,7 @@
     "ausdruckOffenListe_other": "{{count}} details are still missing for the printout: {{liste}}."
   },
   "cockpit": {
+    "filedDetails": "Review personal details for future returns",
     "loading": "Loading your Cockpit …",
     "bereicheFehler": "Some areas could not be loaded just now. Their state is unknown, not open.",
     "loadError": {
@@ -3042,6 +3058,7 @@
       "zahlungsdatum": "Payment date"
     },
     "ordner": {
+      "empty": "No receipts in this folder.",
       "alle": "All folders",
       "einkuenfte": "Income & wages",
       "vorsorge": "Pension & health",
@@ -3049,6 +3066,10 @@
       "weitere": "Other expenses"
     },
     "sammel": {
+      "failedReceipt": "Could not assign {{fileName}}.",
+      "busy": "Assigning…",
+      "retry": "Retry ({{count}})",
+      "result": "Assigned {{done}} of {{total}}.",
       "text_one": "{{count}} proposal only needs your yes.",
       "text_other": "{{count}} proposals only need your yes.",
       "cta_one": "Assign {{count}} proposal",
@@ -4915,7 +4936,7 @@
     "titel": "Self-employed {{year}}",
     "gesperrt": {
       "titel": "Not unlocked yet",
-      "text": "Self-employment is not unlocked for this account or year. Answer „Self-employed“ or „Both“ in the interview."
+      "text": "Self-employment is not unlocked for this account or year. Answer „Self-employed“ or “Employed and self-employed” in the interview."
     },
     "ladefehler": {
       "titel": "That did not load",

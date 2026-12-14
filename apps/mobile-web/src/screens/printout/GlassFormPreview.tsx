@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, useTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import type { Screen } from '@steuereule/core'
-import { AcroFormLiveViewer, type AcroFormPdfLoader, type PreviewPositions } from './AcroFormLiveViewer'
+import type { AcroFormPdfLoader, PreviewPositions } from './AcroFormLiveViewer'
 import { useGlassFormPreview } from './useGlassFormPreview'
 import { makeStyles } from './GlassFormPreviewStyles'
 import { GlassFormPreviewCollapsed } from './GlassFormPreviewCollapsed'
@@ -14,6 +14,10 @@ import { GlassFormPreviewFilterRow } from './GlassFormPreviewFilterRow'
 import { GlassFormPreviewSectionCard } from './GlassFormPreviewSectionCard'
 
 export type { GlassFormRow } from './glassFormTypes'
+
+const AcroFormLiveViewer = lazy(async () => ({
+  default: (await import('./AcroFormLiveViewer')).AcroFormLiveViewer,
+}))
 
 export interface GlassFormPreviewProps {
   readonly year: number
@@ -127,18 +131,20 @@ function GlassFormPreviewBody({
       ) : null}
 
       {viewMode === 'acroform' ? (
-        <AcroFormLiveViewer
-          positions={positions}
-          key={year}
-          year={year}
-          initialForm={initialAcroForm}
-          supplementalRows={sections.filter((section) => section.formId === 'anlageN').flatMap((section) => section.rows).filter((row) => row.field === 'lohnsteuer' || row.field === 'homeOfficeDays')}
-          liveForms={liveForms}
-          highlightedFieldId={highlightedAcroFieldId}
-          loader={acroFormLoader}
-          onInspectField={onInspectField}
-          {...(directEntry ? { onSaveAcroField: saveAcroField } : {})}
-        />
+        <Suspense fallback={<Text accessibilityLiveRegion="polite" style={t.type.body}>{tr('ausdruck.acroViewer.laedt')}</Text>}>
+          <AcroFormLiveViewer
+            positions={positions}
+            key={year}
+            year={year}
+            initialForm={initialAcroForm}
+            supplementalRows={sections.filter((section) => section.formId === 'anlageN').flatMap((section) => section.rows).filter((row) => row.field === 'lohnsteuer' || row.field === 'homeOfficeDays')}
+            liveForms={liveForms}
+            highlightedFieldId={highlightedAcroFieldId}
+            loader={acroFormLoader}
+            onInspectField={onInspectField}
+            {...(directEntry ? { onSaveAcroField: saveAcroField } : {})}
+          />
+        </Suspense>
       ) : null}
 
       {!loading && sections.length > 1 ? (

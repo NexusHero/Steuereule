@@ -15,6 +15,39 @@ const YEAR = 2025
 let browser
 const pdf = async (name, lines) => ({ name, mimeType: 'application/pdf', buffer: await renderTextPdf(browser, lines) })
 
+async function retryPartialAssignment(page, api) {
+  const create = (fileName) => call(api, 'POST', '/v1/belege', { fileName, zahlungsdatum: '2025-03-10' })
+  const first = await create('eins.pdf')
+  const second = await create('zwei.pdf')
+  await page.reload({ waitUntil: 'networkidle' })
+  const path = (id) => '/v1/belege/' + id + '/zuordnung'
+  const attempts = []
+  const pattern = '**/v1/belege/*/zuordnung'
+  await page.route(pattern, async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
+    const url = new URL(route.request().url()).pathname
+    attempts.push(url)
+    if (url === path(second.id) && attempts.filter((v) => v === url).length === 1) {
+      return route.fulfill({ status: 503, json: { statusCode: 503 } })
+    }
+    return route.continue()
+  })
+  try {
+    await page.locator('[data-testid="belege-alle-zuordnen"]').click()
+    const error = page.locator(`[data-testid="assignment-failed-${second.id}"]`)
+    await error.getByText('Zuordnung für zwei.pdf fehlgeschlagen.', { exact: true }).waitFor({ state: 'visible' })
+    await page.getByText('1 von 2 zugeordnet.', { exact: true }).waitFor({ state: 'visible' })
+    await page.getByText('Erneut versuchen (1)', { exact: true }).click()
+    await error.waitFor({ state: 'detached' })
+    await until(async () => (await call(api, 'GET', '/v1/belege')).counts.unassigned, 0, 'both receipts assigned')
+    if (attempts.length !== 3 || attempts[2] !== path(second.id) || !attempts.includes(path(first.id))) {
+      fail('Retry must only resubmit the failed receipt')
+    }
+  } finally {
+    await page.unroute(pattern)
+  }
+}
+
 async function main() {
   const { apiOrigin, webOrigin, sql, stop } = await startStack()
   browser = await launchBrowser()
@@ -48,6 +81,8 @@ async function main() {
     await page.locator(`[data-testid="receipt-delete-confirm-${receiptId}"]`).click()
     await page.locator(`[data-testid="receipt-preview-${receiptId}"]`).waitFor({ state: 'detached', timeout: 15_000 })
     console.log(`[${TAG}] ✅ delete — only after the confirmation`)
+
+    await retryPartialAssignment(page, api)
 
     // --- LStB scan ---------------------------------------------------------------------------------
     const lstb = async () => call(api, 'GET', `/v1/steuerjahre/${YEAR}/lstb`)

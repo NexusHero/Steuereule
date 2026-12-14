@@ -54,12 +54,23 @@ export function assess(records, today) {
     }
     const due = new Date(timestamp + days * 86400000).toISOString().slice(0, 10)
     const passed = result === 'pass' && (id !== 'recovery' || recoveryPassed(record))
-    return { ...row, owner, reference, due: passed ? due : 'now', status: !passed ? 'failed' : today >= due ? 'expired' : 'current' }
+    const status = !passed ? 'failed' : today >= due ? 'expired' : 'current'
+    const dueSoon = status === 'current' && Date.parse(due) - Date.parse(today) <= 7 * 86400000
+    return { ...row, owner, reference, due: passed ? due : 'now', dueSoon, status }
   })
+}
+
+export function actions(rows) {
+  return rows.filter(row => row.status !== 'current' || row.dueSoon)
+    .map(({ id, priority, role, due, status }) => ({ id, priority, role, due, status }))
 }
 
 export function dashboard(rows) {
   const lines = ['## Security operations', '', 'Reviewed records only. Verify the underlying reports before sign-off.', '']
+  const blockers = rows.filter(row => row.priority === 'P0' && row.status !== 'current')
+  const renewals = rows.filter(row => row.dueSoon).sort((a, b) => a.due.localeCompare(b.due))
+  lines.push('- P0 outstanding: ' + blockers.length + (blockers.length ? ' (' + blockers.map(row => row.id).join(', ') + ')' : ''))
+  lines.push('- Due within 7 days: ' + (renewals.map(row => row.id).join(', ') || 'none'))
   for (const area of ['Operations', 'Recovery', 'Independent']) {
     const group = rows.filter(row => row.area === area)
     lines.push('- ' + area + ': ' + group.filter(row => row.status === 'current').length + '/' + group.length + ' current')
@@ -74,6 +85,6 @@ export function dashboard(rows) {
 if (import.meta.main) {
   const records = JSON.parse(readFileSync(new URL('./security-evidence.json', import.meta.url), 'utf8'))
   const rows = assess(records, new Date().toISOString().slice(0, 10))
-  console.log(dashboard(rows))
+  console.log(process.argv.includes('--actions') ? JSON.stringify(actions(rows), null, 2) : dashboard(rows))
   if (process.argv.includes('--require-current') && rows.some(row => row.status !== 'current')) process.exitCode = 1
 }

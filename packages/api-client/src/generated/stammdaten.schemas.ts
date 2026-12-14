@@ -44,6 +44,8 @@ export const MasterDataResponseDtoFamilienstand = {
 } as const;
 
 export interface MasterDataResponseDto {
+  /** Send back unchanged on PUT, including the empty form. */
+  revision?: string;
   /** @nullable */
   geburtsdatum: string | null;
   /** @nullable */
@@ -118,6 +120,8 @@ export const PutMasterDataDtoFamilienstand = {
 } as const;
 
 export interface PutMasterDataDto {
+  /** Revision returned by GET. A stale revision fails with 409. */
+  revision?: string;
   /**
      * YYYY-MM-DD
      * @nullable

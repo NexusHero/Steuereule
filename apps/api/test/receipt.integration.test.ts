@@ -17,6 +17,12 @@ import { validationExceptionFactory } from '../src/common/validation-exception-f
 import { PrismaService } from '../src/prisma/prisma.service.js'
 import { RECEIPT_REPOSITORY, type ReceiptRepository } from '../src/receipt/receipt.repository.js'
 import { extractSessionCookie } from './support/build-test-app.js'
+import { ReceiptService } from '../src/receipt/receipt.service.js'
+import { AuditService } from '../src/audit/audit.service.js'
+import { DOCUMENT_STAGING } from '../src/receipt/document-staging.port.js'
+import { MALWARE_SCANNER } from '../src/malware-scan/malware-scanner.js'
+import { STORAGE_PORT } from '../src/storage/storage.port.js'
+import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../src/prisma/encrypted-prisma.provider.js'
 import { asDatabaseUser, fixtureClient } from './support/database-fixture.js'
 
 /** Recovers the trusted userId the app minted, from the raw `Set-Cookie`/`Cookie` pair. */
@@ -269,6 +275,53 @@ describe('POST/GET /v1/belege — real Postgres (ADR-007/008)', () => {
 
   // Review of ADR-0108: the row cap used to count first and create afterwards, so requests in parallel all
   // read a count below the cap and all created their row. Counting and creating are now one step per account.
+  it('cascades the inbox revision when a bulk delete also removes its anchor', async () => {
+    const userId = 'bulk-inbox-delete'
+    const db = fixtureClient(app.get<EncryptedPrismaClient>(ENCRYPTED_PRISMA))
+    for (const fileName of ['a.pdf', 'b.pdf', 'c.pdf']) await db.receipt.create({ data: { userId, fileName } })
+    expect(await prisma.receiptInboxRevision.count({ where: { userId } })).toBe(1)
+    await prisma.receipt.deleteMany({ where: { userId } })
+    expect(await prisma.receiptInboxRevision.count({ where: { userId } })).toBe(0)
+  })
+
+  it('refreshes a draft created between pages on both warmed API instances', async () => {
+    const user = 'page-version-fixture'
+    const makeWorker = () => asDatabaseUser(user, new ReceiptService(
+      app.get(RECEIPT_REPOSITORY), app.get(AuditService), app.get(STORAGE_PORT), app.get(MALWARE_SCANNER), app.get(DOCUMENT_STAGING),
+    ))
+    const workers = [makeWorker(), makeWorker()] as const
+    const [first, second] = workers
+    await first.create(user, { fileName: 'one.pdf' })
+    await first.create(user, { fileName: 'two.pdf' })
+    const page = await first.listPage(user, { limit: 1 })
+    await second.listPage(user, { limit: 1 })
+    const query = { limit: 1, cursor: page.nextCursor! }
+    const item = (await second.listPage(user, query)).items[0]!
+    expect(item.processing.pending).toBe(0)
+    const db = fixtureClient(app.get<EncryptedPrismaClient>(ENCRYPTED_PRISMA))
+    const action = { receiptId: item.id, actionId: 'draft', field: 'spenden-betrag', status: 'pending', screen: 'interview', label: 'Spenden', newValue: '30' }
+    try {
+      const revision = async () => (await prisma.receiptInboxRevision.findUniqueOrThrow({ where: { userId: user } })).revision
+      const before = await revision()
+      for (const role of ['user', 'assistant']) {
+        const message = await db.advisorChatMessage.create({ data: { userId: user, role, content: 'chat', taxYear: 2025 } })
+        await db.advisorChatMessage.update({ where: { id: message.id }, data: { taxYear: 2024 } })
+        await db.advisorChatMessage.delete({ where: { id: message.id } })
+      }
+      expect(await revision()).toBe(before)
+      const row = await db.advisorChatMessage.create({ data: {
+        userId: user, role: 'assistant', content: 'test', taxYear: 2025, metaJson: JSON.stringify({ action }),
+      } })
+      for (const worker of workers) expect((await worker.listPage(user, query)).items[0]?.processing.pending).toBe(1)
+      await db.advisorChatMessage.update({ where: { id: row.id }, data: { metaJson: JSON.stringify({ action: { ...action, status: 'dismissed' } }) } })
+      for (const worker of workers) expect((await worker.listPage(user, query)).items[0]?.processing.pending).toBe(0)
+      await first.setAssignment(user, item.id, { taxYear: 2025 })
+      expect((await second.listPage(user, query)).counts.unassigned).toBe(1)
+    } finally {
+      await prisma.advisorChatMessage.deleteMany({ where: { userId: user } })
+    }
+  })
+
   it('ADR-0108: creates in parallel stop exactly at the row cap, per account', async () => {
     const repository = app.get<ReceiptRepository>(RECEIPT_REPOSITORY)
     const cap = 3

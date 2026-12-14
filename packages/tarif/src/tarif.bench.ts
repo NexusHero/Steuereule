@@ -14,7 +14,7 @@ describe('Tarif & Tax Engine Throughput Benchmark', () => {
     solidaritySurcharge(15_000, 2026)
   })
 
-  bench('full tax calculation loop (100 distinct income tiers)', () => {
+  bench('income tax and solidarity surcharge (91 income tiers)', () => {
     for (let income = 10_000; income <= 100_000; income += 1_000) {
       const tax = incomeTax(income, 2026)
       const soli = solidaritySurcharge(tax, 2026)

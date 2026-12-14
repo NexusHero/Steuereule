@@ -97,7 +97,7 @@ export function incomeTax(taxableIncome: number, year: number): number {
 export function splittingTariff(incomeA: number, incomeB: number, year: number): number {
   assertTaxableIncome(incomeA)
   assertTaxableIncome(incomeB)
-  assertSupportedYear(year)
+  // incomeTax validates the year for the shared tariff.
   const half = Math.floor((incomeA + incomeB) / 2)
   return 2 * incomeTax(half, year)
 }

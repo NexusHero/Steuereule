@@ -87,6 +87,8 @@ export const RECEIPT_REPOSITORY = Symbol('RECEIPT_REPOSITORY')
 
 /** The persistence seam for Beleg / Receipt. */
 export interface ReceiptRepository {
+  /** Missing support or no revision disables index reuse. */
+  inboxRevision?(userId: string): Promise<string | null>
   findAllForUser(userId: string): Promise<ReceiptRecord[]>
   findByIdForUser(userId: string, id: string): Promise<ReceiptRecord | null>
   /** The facts of every Beleg of the user, newest first: the base of the inbox counts. */

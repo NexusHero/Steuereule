@@ -40,8 +40,8 @@ export class AdvisorDocumentStaging implements DocumentStaging {
     return this.names.knownNamesForScrubbing(userId, taxYear)
   }
 
-  receiptDrafts(userId: string): Promise<ReceiptDraftRecord[]> {
-    return this.lookup.receiptDrafts(userId)
+  receiptDrafts(userId: string, messageIds?: readonly string[]): Promise<ReceiptDraftRecord[]> {
+    return this.lookup.receiptDrafts(userId, messageIds)
   }
 
   stageReceiptProposal(userId: string, taxYear: number, input: ReceiptProposalInput): Promise<StagedDraft> {

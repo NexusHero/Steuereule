@@ -5,10 +5,8 @@ import {
   annexNGreAmounts,
   pensionAsCoreLineItem,
   employeeFromAnswers,
-  furtherWorkExpensesEur,
   countsInterviewHealthInsurance,
   childcareDeductionEur,
-  calculateWorkdays,
   chfToEur,
   gatedIncomeTypes,
   isUnpricedCircumstance,
@@ -17,7 +15,6 @@ import {
   roundToCents,
   taxEstimateEmployee,
   taxEstimatePensioner,
-  homeOfficeAllowance,
   churchMembership,
   germanStateOfPostalCode,
   type ChurchTaxInput,
@@ -58,17 +55,14 @@ import {
   childTaxAllowance,
   getTaxYearParameters,
   isSupportedIncomeTaxYear,
-  effectivePublicHolidays,
   deserializeRentalRepairs,
   immediatelyDeductibleRepairsEur,
 } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { PERSON_B_CONSENT_MISSING } from '../common/partner-consent-missing.js'
 import { appendReadAudit, jointPartnerOf } from '../common/read-audit.js'
-import type { CommuteInputs } from '../commute/commute.repository.js'
 import type { MasterDataRecord } from '../master-data/master-data.repository.js'
-import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader.js'
-import { allowanceOverWays } from '../commute/ways-to-work.js'
+import { TAX_CASE_READER, type TaxCaseReader, type TaxCaseRecords } from '../tax-case/tax-case.reader.js'
 import { crossBorderStatusFromAnswers, salaryCertificateValuesFromRecord, exchangeRateFromRecord, nGreInputFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { answersFrom } from '../interview/answers.js'
 import { lstbLineValuesFrom, wageTaxCertificateDataFrom } from '../lstb/lstb-data.js'
@@ -77,6 +71,8 @@ import { churchTaxDtoFrom, subsidiesDtoFrom } from '../lstb/lstb.service.js'
 import type { WageTaxCertificateRecord } from '../lstb/lstb.repository.js'
 import { declaresSelfEmployment, interviewOptions, selfEmploymentEnabled } from '../config/self-employment.js'
 import { BusinessService } from '../business/business.service.js'
+import { workExpensesAllowance } from './estimate-work-expenses.js'
+export { commuterAllowanceFrom, enteredEmployeeWorkExpenses, workExpenseParts } from './estimate-work-expenses.js'
 import { storedWholeEuros } from './stored-amounts.js'
 
 export type TaxEstimateStatus =
@@ -94,6 +90,8 @@ export type TaxEstimateStatus =
 
 /** What the estimate reads from the book of the self-employed. */
 export type BusinessEstimateSource = Pick<BusinessService, 'estimateInput'>
+
+type EstimateInputs = Pick<TaxCaseRecords, 'wageTaxCertificate' | 'interviewRows' | 'salaryStatement' | 'masterData' | 'commute'>
 
 const CH_FOREIGN = 'Ja, in die Schweiz'
 
@@ -115,10 +113,12 @@ export class TaxEstimateService {
    * other services run inside their own reads and writes; those keep their own audit rows.
    */
   async readForUser(userId: string, year: number): Promise<TaxEstimateStatus> {
-    const status = await this.getState(userId, year)
-    const { interviewRows, coupling } = await this.cases.read(userId, year, ['interviewRows', 'coupling'])
-    // Without an answer there is no figure to read: the estimate is open from the first question.
-    if (interviewRows.length > 0) await appendReadAudit(this.audit, userId, 'steuerschaetzung', [jointPartnerOf(coupling, userId)])
+    const inputs = await this.inputs(userId, year)
+    const status = await this.estimate(userId, year, inputs)
+    if (inputs.interviewRows.length > 0) {
+      const { coupling } = await this.cases.read(userId, year, ['coupling'])
+      await appendReadAudit(this.audit, userId, 'steuerschaetzung', [jointPartnerOf(coupling, userId)])
+    }
     return status
   }
 
@@ -132,18 +132,26 @@ export class TaxEstimateService {
   }
 
   async getState(userId: string, year: number): Promise<TaxEstimateStatus> {
-    const status = await this.calculate(userId, year)
+    return this.estimate(userId, year, await this.inputs(userId, year))
+  }
+
+  private inputs(userId: string, year: number): Promise<EstimateInputs> {
+    return this.cases.read(userId, year, ['wageTaxCertificate', 'interviewRows', 'salaryStatement', 'masterData', 'commute'])
+  }
+
+  private async estimate(userId: string, year: number, inputs: EstimateInputs): Promise<TaxEstimateStatus> {
+    const status = await this.calculate(userId, year, inputs)
     if (status.kind !== 'spanne') return status
     // The business path passed the prepayments into the core already (ADR-0101): never twice.
     if (status.prepayments !== undefined) return status
     // Prepayments the tax office set for the year count against the tax like withheld wage tax (§ 36
     // Abs. 2 Nr. 1 EStG); in a joint return there is one assessment, so they are asked once, of Person A.
-    const prepayments = amountAnswer(answersFrom((await this.cases.read(userId, year, ['interviewRows'])).interviewRows), 'vorauszahlungen')
+    const prepayments = amountAnswer(answersFrom(inputs.interviewRows), 'vorauszahlungen')
     if (prepayments === 0) return status
     return { ...status, prepayments, result: { from: roundToCents(status.result.from + prepayments), to: roundToCents(status.result.to + prepayments) } }
   }
 
-  private async calculate(userId: string, year: number): Promise<TaxEstimateStatus> {
+  private async calculate(userId: string, year: number, inputs: EstimateInputs): Promise<TaxEstimateStatus> {
     return withSpan('tax_estimate.calculate', async () => {
       const {
         wageTaxCertificate: lstbRecord,
@@ -151,14 +159,14 @@ export class TaxEstimateService {
         salaryStatement: chRecord,
         masterData,
         commute: path,
-      } = await this.cases.read(userId, year, ['wageTaxCertificate', 'interviewRows', 'salaryStatement', 'masterData', 'commute'])
+      } = inputs
     const answers = answersFrom(interviewRows)
 
     // Employees and pensioners get an estimate; the self-employed only with the switch on (ADR-0101, REQ-015).
     const selfEmployed = selfEmploymentEnabled() && declaresSelfEmployment(answers)
     if (!selfEmployed && answers.job !== 'Angestellt' && answers.job !== 'Rente') return { kind: 'nicht-moeglich', reason: 'nur-angestellte' }
     if (masterData?.familienstand === 'verheiratet' || answers.familienstand === 'Verheiratet') {
-      return this.marriedCouple(userId, year)
+      return this.marriedCouple(userId, year, inputs)
     }
     if (gatedIncomeTypes(answers, interviewOptions()).length > 0 || specialCircumstance(answers, selfEmployed && answers.job === 'Selbstständig')) {
       return { kind: 'nicht-moeglich', reason: 'besondere-lebenslage' }
@@ -182,7 +190,10 @@ export class TaxEstimateService {
     const numbers = employeeFromAnswers(answers)
     const allowance = workExpensesAllowance(year, path)
     // Kinderbetreuung is a Sonderausgabe like the donations (§ 10 Abs. 1 Nr. 5 EStG, ADR-0076).
-    const childcare = await this.childcareDeduction(userId, year)
+    const { children } = await this.cases.read(userId, year, ['children'])
+    const childcare = childcareDeduction(children, year)
+    const recordedChildren = children.length
+    const eligibleChildren = childrenForRelief(answers, recordedChildren)
     const laterCount = countLaterAmounts(answers)
     // § 24b EStG: not married, at least one child, and no other adult in the household (Abs. 3).
     const singleParent =
@@ -193,15 +204,14 @@ export class TaxEstimateService {
         answers.familienstand === 'Verwitwet') &&
       answers['ae-weitere-person'] !== 'Ja' &&
       answers['ae-haushaltsgemeinschaft'] !== 'Ja'
-    const singleParentChildren = singleParent ? await this.childrenForRelief(userId, year, answers) : 0
-    const recordedChildren = (await this.cases.read(userId, year, ['children'])).children.length
+    const singleParentChildren = singleParent ? eligibleChildren : 0
     const childrenBracket = burdenChildrenBracket(answers.kinder, recordedChildren)
     // § 35a has caps only for the years of the tax parameters; for another year there is no estimate.
     const household = householdServicesFromAnswers(answers, year)
     if (household.kind === 'unsupported-year') return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
     const householdReductionEur = household.totalReductionEur
     const healthExpensesEur = extraordinaryBurdenFromAnswers(answers)
-    const churchTax = churchTaxInput(masterData, lstbRecord, 'own', await this.childrenForChurchTax(userId, year, answers))
+    const churchTax = churchTaxInput(masterData, lstbRecord, 'own', eligibleChildren)
 
     // Self-employed without a job (ADR-0101): the profit is the income, the provision paid outside a wage.
     if (ownBusiness !== null && answers.job === 'Selbstständig') {
@@ -359,9 +369,11 @@ export class TaxEstimateService {
     const item = data ? pensionAsCoreLineItem(data, year) : null
     if (data === null || item === null || data.jahresbetrag.kind !== 'erfasst') return { kind: 'offen', missing: ['rente'] }
     const numbers = employeeFromAnswers(answers)
-    const childcare = await this.childcareDeduction(userId, year)
-    const recordedChildren = (await this.cases.read(userId, year, ['children'])).children.length
-    const church = churchTaxInput(masterData, null, 'own', await this.childrenForChurchTax(userId, year, answers))
+    const { children } = await this.cases.read(userId, year, ['children'])
+    const childcare = childcareDeduction(children, year)
+    const recordedChildren = children.length
+    const eligibleChildren = childrenForRelief(answers, recordedChildren)
+    const church = churchTaxInput(masterData, null, 'own', eligibleChildren)
     const household = householdServicesFromAnswers(answers, year)
     if (household.kind === 'unsupported-year') return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
     return withEstimateExtras(
@@ -383,54 +395,28 @@ export class TaxEstimateService {
     )
   }
 
-  /** § 24b Abs. 2 Satz 2: the recorded children, else what the interview says (1 or "2 oder mehr" → 2). */
-  /** The deductible childcare of all recorded children (80 %, at most 4.800 € each from 2025). */
-  private async childcareDeduction(userId: string, year: number): Promise<number> {
-    const { children } = await this.cases.read(userId, year, ['children'])
-    return children.reduce((sum, k) => sum + childcareDeductionEur(year, k.childcareEur ? Number(k.childcareEur) : null, k.geburtsdatum), 0)
-  }
-
-  private async childrenForRelief(userId: string, year: number, answers: Answers): Promise<number> {
-    const recorded = (await this.cases.read(userId, year, ['children'])).children.length
-    if (recorded > 0) return recorded
-    return answers.kinder === '2 oder mehr' ? 2 : 1
-  }
-
-  /** § 51a Abs. 2 EStG: children with a Kinderfreibetrag — the recorded ones, else what the interview says. */
-  private async childrenForChurchTax(userId: string, year: number, answers: Answers): Promise<number> {
-    if (answers.kinder === undefined || answers.kinder === 'Nein') return 0
-    return this.childrenForRelief(userId, year, answers)
-  }
-
   /** ADR-0054: a couple's estimate from both spouses' figures — only once the joint return for the year is set up. */
-  private async marriedCouple(userId: string, year: number): Promise<TaxEstimateStatus> {
+  private async marriedCouple(userId: string, year: number, inputs: EstimateInputs): Promise<TaxEstimateStatus> {
     const { coupling: link } = await this.cases.read(userId, year, ['coupling'])
     if (!link || link.filingType !== 'zusammen') return { kind: 'offen', missing: ['veranlagungsart'] }
     // Decision 3: a couple's figure needs both; without Person B's consent for the year there is none, rather
     // than one that counts B as having no income.
     if (link.personBWithheld) return { kind: 'offen', missing: [PERSON_B_CONSENT_MISSING] }
+    const person = (id: string) => id === userId ? inputs : this.inputs(id, year)
+    const [first, second] = await Promise.all([person(link.personAUserId), link.personBUserId ? person(link.personBUserId) : null])
     const [a, b] = await Promise.all([
-      this.income(link.personAUserId, year),
-      link.personBUserId ? this.income(link.personBUserId, year, () => this.businessOfPersonB(link, year)) : Promise.resolve(null),
+      this.income(link.personAUserId, year, first),
+      second && link.personBUserId ? this.income(link.personBUserId, year, second, () => this.businessOfPersonB(link, year)) : null,
     ])
     if (a.kind === 'exempt' || b?.kind === 'exempt') return { kind: 'nicht-moeglich', reason: 'kein-grenzgaenger' }
     const missing = [...(a?.kind === 'offen' ? a.missing : []), ...(b?.kind === 'offen' ? b.missing.map((f) => `personB.${f}`) : [])]
     if (a.kind === 'none') missing.unshift('einkommen')
     if (a.kind === 'ok' && wageReplacementFrom(a.answers) === null) missing.push('lohnersatz-betrag')
     if (missing.length > 0 || a.kind !== 'ok') return { kind: 'offen', missing }
-    const [{ children: kinder, rentals: properties, masterData: sdA }, sdB] = await Promise.all([
-      this.cases.read(link.personAUserId, year, ['children', 'rentals', 'masterData']),
-      link.personBUserId ? this.cases.read(link.personBUserId, year, ['masterData']).then((c) => c.masterData) : Promise.resolve(null),
-    ])
-    const [lstbA, lstbB] = await Promise.all([
-      this.cases.read(link.personAUserId, year, ['wageTaxCertificate']).then((c) => c.wageTaxCertificate),
-      link.personBUserId ? this.cases.read(link.personBUserId, year, ['wageTaxCertificate']).then((c) => c.wageTaxCertificate) : Promise.resolve(null),
-    ])
+    const { children: kinder, rentals: properties } = await this.cases.read(link.personAUserId, year, ['children', 'rentals'])
     // § 35a, the child allowances and the capital rules exist only for the years of the tax parameters; the
     // core gives no estimate for the others either.
     if (!isSupportedIncomeTaxYear(year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
-    const churchA = churchTaxInput(sdA, lstbA, 'with-spouse-line', 0)
-    const churchB = churchTaxInput(sdB ?? sdA, lstbB, 'with-spouse-line', 0)
     const bAnswers = b?.kind === 'ok' || b?.kind === 'none' ? b.answers : {}
     const householdReductionEur = jointHouseholdReduction(a.answers, bAnswers, year)
     const healthExpensesEur = extraordinaryBurdenFromAnswers(a.answers) + extraordinaryBurdenFromAnswers(bAnswers)
@@ -475,14 +461,8 @@ export class TaxEstimateService {
       rentalSurplus: surpluses.reduce((sum, s) => sum + (s.kind === 'known' ? s.surplusEur : 0), 0),
       // Childcare is the household's, recorded with the children of the user (A).
       donations: a.donations + (b?.kind === 'ok' ? b.donations : 0),
-      childcareDeductionEur: await this.childcareDeduction(userId, year),
-      churchTax: {
-        state: churchA.state,
-        postalCode: churchA.postalCode,
-        a: { membership: churchA.membership, withheld: churchA.withheld },
-        // Person B's confession is their own; without master data for B it is unknown, never "none".
-        b: { membership: sdB ? churchB.membership : { kind: 'unknown' }, withheld: churchB.withheld },
-      },
+      childcareDeductionEur: childcareDeduction(kinder, year),
+      churchTax: jointChurchTax(first, second),
       householdReductionEur,
       healthExpensesEur,
       childrenBracket: burdenChildrenBracket(a.answers.kinder ?? bAnswers.kinder, kinder.length),
@@ -515,6 +495,7 @@ export class TaxEstimateService {
   private async income(
     userId: string,
     year: number,
+    inputs: EstimateInputs,
     ownBusiness: () => Promise<unknown> = () => this.businessOf(userId, year),
   ): Promise<
     | {
@@ -535,7 +516,7 @@ export class TaxEstimateService {
       interviewRows,
       salaryStatement: chRecord,
       commute: path,
-    } = await this.cases.read(userId, year, ['wageTaxCertificate', 'interviewRows', 'salaryStatement', 'commute'])
+    } = inputs
     const answers = answersFrom(interviewRows)
     const laterCount = countLaterAmounts(answers)
     const numbers = employeeFromAnswers(answers)
@@ -759,6 +740,18 @@ function countLaterAmounts(answers: Answers): number {
   return laterAmountSteps(answers).length
 }
 
+function jointChurchTax(first: EstimateInputs, second: EstimateInputs | null) {
+  const churchA = churchTaxInput(first.masterData, first.wageTaxCertificate, 'with-spouse-line', 0)
+  const churchB = churchTaxInput(second?.masterData ?? first.masterData, second?.wageTaxCertificate ?? null, 'with-spouse-line', 0)
+  return {
+    state: churchA.state,
+    postalCode: churchA.postalCode,
+    a: { membership: churchA.membership, withheld: churchA.withheld },
+    // Person B's confession is their own; without master data for B it is unknown, never "none".
+    b: { membership: second?.masterData ? churchB.membership : { kind: 'unknown' as const }, withheld: churchB.withheld },
+  }
+}
+
 function jointHouseholdReduction(a: Answers, b: Answers, year: IncomeTaxYear): number {
   return jointHouseholdServicesFromAnswers(a, b, year).totalReductionEur
 }
@@ -810,82 +803,9 @@ function wageReplacementFrom(answers: Answers): number | null {
   return amountFromAnswer(answers['lohnersatz-betrag'])
 }
 
-/**
- * The Werbungskosten parts as the estimate counts them (ADR-0098 §2): the Entfernungspauschale, the
- * Homeoffice-Pauschale, the Arbeitsmittel, and the rest (professional bodies, account fees, other
- * costs, a move and training). Their sum is what `taxEstimateEmployee` gets as Werbungskosten.
- */
-export function workExpenseParts(
-  year: number,
-  path: CommuteInputs | null,
-  answers: Answers,
-): { fahrtweg: number; homeoffice: number; arbeitsmittel: number; sonstiges: number } | null {
-  const numbers = employeeFromAnswers(answers)
-  const arbeitsmittel = path?.workEquipmentEur ?? 0
-  const fahrtweg = commuterAllowanceFrom(year, path)
-  if (fahrtweg === null) return null
-  return {
-    fahrtweg,
-    homeoffice: homeOfficeAllowanceFrom(year, path),
-    arbeitsmittel,
-    sonstiges: furtherWorkExpensesEur(path) - arbeitsmittel + numbers.relocationCosts + numbers.trainingCosts,
-  }
-}
-
 /** What the estimate reports when the stored commute cannot be priced: the user fixes it on the commute screen. */
 function commuteOpen(): { kind: 'offen'; missing: string[] } {
   return { kind: 'offen', missing: ['entfernungspauschale'] }
-}
-
-/**
- * The Werbungskosten the commute screen holds (Entfernungspauschale, Homeoffice-Pauschale, Arbeitsmittel and
- * the rest); null when the Entfernungspauschale cannot be priced.
- */
-/**
- * The work expenses an employee entered, before the Arbeitnehmer-Pauschbetrag is compared with them: ways to
- * work, home office, further work expenses, relocation and training. Null when the stored ways to work cannot
- * be priced. The preview of the running year reads it for the hint on the lump sum (ADR-0129).
- */
-export function enteredEmployeeWorkExpenses(year: number, path: CommuteInputs | null, answers: Answers): number | null {
-  const allowance = workExpensesAllowance(year, path)
-  if (allowance === null) return null
-  const numbers = employeeFromAnswers(answers)
-  return allowance + numbers.relocationCosts + numbers.trainingCosts
-}
-
-function workExpensesAllowance(year: number, path: CommuteInputs | null): number | null {
-  const commute = commuterAllowanceFrom(year, path)
-  return commute === null ? null : commute + homeOfficeAllowanceFrom(year, path) + furtherWorkExpensesEur(path)
-}
-
-/**
- * The Entfernungspauschale of the stored commute: 0 without a commute or without a way to work. Null when the
- * stored days contradict each other or the core rejects the inputs (a RangeError: no weekday, a distance it
- * cannot price, a year without rates). That is an open item for the user, never 0: a 0 would shrink the
- * refund without a word. Any other error is a bug and propagates.
- */
-export function commuterAllowanceFrom(year: number, path: CommuteInputs | null): number | null {
-  if (path === null) return 0
-  try {
-    const days = calculateWorkdays({
-      year,
-      workdays: path.workdays,
-      vacationDays: path.vacationDays,
-      sickDays: path.sickDays,
-      homeOfficeDays: path.homeOfficeDays,
-      publicHolidays: effectivePublicHolidays(year, path),
-    })
-    if (days.kind !== 'bestimmt') return null
-    return allowanceOverWays(year, path, days.commuteDays) ?? 0
-  } catch (error) {
-    if (error instanceof RangeError) return null
-    throw error
-  }
-}
-
-/** Homeoffice-Pauschale from the home-office days of the Arbeitstage mask (#450 Teil 6). */
-function homeOfficeAllowanceFrom(year: number, path: CommuteInputs | null): number {
-  return path?.homeOfficeDays ? homeOfficeAllowance(year, path.homeOfficeDays) : 0
 }
 
 function withEstimateExtras(estimate: TaxEstimate, laterCount: number): TaxEstimateStatus {
@@ -929,4 +849,14 @@ function churchTaxInput(
 function amountAnswer(answers: Answers, gate: 'vorauszahlungen'): number {
   if (answers[`${gate}-gate`] !== 'Ja') return 0
   return storedWholeEuros(answers[`${gate}-betrag`], `${gate}-betrag`)
+}
+
+/** Use the same records for childcare, relief and the church tax estimate. */
+function childcareDeduction(children: TaxCaseRecords['children'], year: number): number {
+  return children.reduce((sum, child) => sum + childcareDeductionEur(year, child.childcareEur ? Number(child.childcareEur) : null, child.geburtsdatum), 0)
+}
+
+function childrenForRelief(answers: Answers, recorded: number): number {
+  if (answers.kinder === undefined || answers.kinder === 'Nein') return 0
+  return recorded || (answers.kinder === '2 oder mehr' ? 2 : 1)
 }

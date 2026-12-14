@@ -37,6 +37,7 @@ import { revealRegistration } from '../harness/disclosures.mjs'
 //
 // Exits non-zero on the first failed assertion — merge gate, not a report.
 
+import { collectBootMetrics, reportBootMetrics } from './boot-metrics.mjs'
 import { chromium } from 'playwright-core'
 import { waitForBucketHeadroom } from '../harness/rate-limit.mjs'
 
@@ -437,8 +438,12 @@ async function main() {
     const pageErrors = []
     page.on('pageerror', (error) => pageErrors.push(error.message))
 
-    // Prove the web bundle boots
+    // Record startup and the first keyboard interaction before changing viewport.
+    await collectBootMetrics(page)
     await page.goto(WEB_ORIGIN, { waitUntil: 'networkidle' })
+    await page.keyboard.press('Tab')
+    await page.getByTestId('login-register-link').waitFor({ state: 'visible' })
+    await reportBootMetrics(page)
     if (pageErrors.length > 0) {
       fail(`Web bundle threw at boot: ${pageErrors.join('; ')}`)
     }

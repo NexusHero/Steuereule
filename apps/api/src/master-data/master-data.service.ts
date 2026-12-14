@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { InvalidInputError } from '../common/domain-error.js'
+import { ConflictError, InvalidInputError } from '../common/domain-error.js'
 import { normalizeIban } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import type { PutMasterDataDto, MasterDataResponseDto } from './dto/master-data.dto.js'
@@ -47,6 +47,9 @@ export class MasterDataService {
       throw new InvalidInputError('RELIGION_CONSENT_REQUIRED', 'religion requires religionConsent = true (Art. 9 DSGVO).')
     }
     const previous = await this.repository.findByUserId(userId)
+    if (dto.revision !== undefined && dto.revision !== revisionOf(previous)) {
+      throw new ConflictError('MASTER_DATA_CHANGED', 'Master data changed in another editor.')
+    }
     // The form does not know the yes/no an assistant may have set (ADR-0052 amendment 3): it stays.
     const record = { religionEinwilligungAm: null, kirchensteuerpflichtig: previous?.kirchensteuerpflichtig ?? null } as MasterDataRecord
     for (const field of MASTER_DATA_FIELDS) {
@@ -57,7 +60,7 @@ export class MasterDataService {
     const religion = record.religion
     record.religionEinwilligungAm =
       religion === null ? null : previous?.religion === religion ? (previous.religionEinwilligungAm ?? now) : now
-    return toResponse(await this.repository.save(userId, record))
+    return toResponse(await this.repository.save(userId, record, previous?.updatedAt ?? null))
   }
 }
 
@@ -66,9 +69,14 @@ function trimOrNull(value: string | null | undefined): string | null {
   return trimmed ? trimmed : null
 }
 
+function revisionOf(record: MasterDataRecord | null) {
+  return record?.updatedAt?.toISOString() ?? 'empty'
+}
+
 export function toResponse(record: MasterDataRecord | null): MasterDataResponseDto {
   const response = {} as MasterDataResponseDto
   for (const field of MASTER_DATA_FIELDS) response[field] = record?.[field] ?? null
+  response.revision = revisionOf(record)
   response.missing = REQUIRED_FOR_PRINTOUT.filter((field) => response[field] === null)
   response.requiredCount = REQUIRED_FOR_PRINTOUT.length
   return response

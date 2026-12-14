@@ -25,7 +25,7 @@ export interface DocumentStaging {
   /** Every name that must not reach a model, for scrubbing a document's text before it is read. */
   knownNamesForScrubbing(userId: string, taxYear: number): Promise<string[]>
   /** The drafts of every tax year that came from a Beleg, metadata only (ADR-0097): for its processing state. */
-  receiptDrafts(userId: string): Promise<ReceiptDraftRecord[]>
+  receiptDrafts(userId: string, messageIds?: readonly string[]): Promise<ReceiptDraftRecord[]>
   stageReceiptProposal(userId: string, taxYear: number, input: ReceiptProposalInput): Promise<StagedDraft>
   stageBookingProposal(userId: string, taxYear: number, input: BookingProposalInput): Promise<StagedDraft>
   stageLstbScanBatch(userId: string, taxYear: number, input: LstbScanBatchInput): Promise<StagedDrafts>
@@ -61,6 +61,7 @@ export interface StagedDrafts {
  * what it writes and where it stands. Never the text of a message.
  */
 export interface ReceiptDraftRecord {
+  readonly messageId?: string
   readonly receiptId: string
   readonly taxYear: number
   readonly actionId: string

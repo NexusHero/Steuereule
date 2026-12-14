@@ -11,6 +11,11 @@ on:
     - cron: '23 3 * * *'
   workflow_dispatch:
     inputs:
+      target:
+        description: Acceptance profile (design-100 needs 100 users and 60 seconds, peak-500 is for dedicated staging only)
+        type: choice
+        options: [standard, design-100]
+        default: standard
       users:
         description: Number of virtual users in the budgeted step (100 offer about 50 requests a second, the design target of docs/sre/capacity-model.html plus a margin)
         default: '100'
@@ -63,6 +68,7 @@ jobs:
       # Pull requests and pushes run a small load (catches a regression without costing a full run);
       # the nightly and manual runs use the design-target size. 500 users offer about 250 requests a second, which one
       # API process on a shared 4-vCPU runner does not serve (about 100 requests a second were measured), so 500 is not a budget.
+      LOADTEST_TARGET: ${{ inputs.target || 'standard' }}
       LOADTEST_USERS: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && '50' || inputs.users || '100' }}
       LOADTEST_SECONDS: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && '20' || inputs.seconds || '60' }}
       LOADTEST_COOKIES: /tmp/loadtest-cookies.txt
@@ -97,14 +103,19 @@ jobs:
       - name: Boot the real server
         working-directory: apps/api
         run: |
-          node --import tsx dist/main.js > /tmp/steuereule-api-load.log 2>&1 &
+          node --import ./scripts/load-profile.mjs --import tsx dist/main.js > /tmp/steuereule-api-load.log 2>&1 &
           echo $! > /tmp/steuereule-api-load.pid
           curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors --retry-connrefused "${API_ORIGIN}/v1/health/ready"
       - name: Many-user load at the design target (p95 of every endpoint <= 1000 ms, 0.5 % errors at most)
         run: >-
           node scripts/loadtest/multi-user.mjs --cookies "${LOADTEST_COOKIES}" --users "${LOADTEST_USERS}"
           --seconds "${LOADTEST_SECONDS}" --think 1000-3000 --url "${API_ORIGIN}" --origin "${WEB_ORIGIN}"
-          --pid "$(cat /tmp/steuereule-api-load.pid)" --max-p95 1000 --max-error-rate 0.5
+          --pid "$(cat /tmp/steuereule-api-load.pid)" --target "$LOADTEST_TARGET" --max-p95 1000 --max-error-rate 0.5
+      - name: Summarize pool acquisition (including pool.query), query and event loop timings
+        if: always()
+        run: |
+          echo 'Pool acquisition includes pool.query. Query timings include client and transport. All times in milliseconds.' >> "$GITHUB_STEP_SUMMARY"
+          grep '^LOAD_PROFILE ' /tmp/steuereule-api-load.log >> "$GITHUB_STEP_SUMMARY" || true
       # Reports where the single process saturates (offered vs achieved rate, server and generator CPU). The latency is
       # printed and not gated: past the ceiling it is queueing in a closed loop. Errors still fail the run.
       - name: Ceiling (report only, 250 and 500 users, errors at most 0.5 %)

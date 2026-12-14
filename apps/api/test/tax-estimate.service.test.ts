@@ -216,7 +216,12 @@ describe('SteuerschaetzungService', () => {
       id: 'o1', userId: 'a', taxYear: 2025, mieteinnahmen: '14400', anschaffungskosten: '280000', baujahr: '1995', werbungskosten: '3200',
     } as never)
 
+    const certificates = vi.spyOn(lstb, 'findForUserAndYear')
+    const interviews = vi.spyOn(interview, 'findAllForUserAndYear')
     const status = range(await service.getState('a', 2025))
+    for (const reads of [certificates, interviews]) {
+      expect(reads.mock.calls.map(([id]) => id).sort()).toEqual(['a', 'spouse_a_2025'])
+    }
     expect(status.jointAssessment).toBe(true)
     expect(status.anrechnung).toBe(9890 + 10420)
     const withoutRent = range(await (async () => {
@@ -548,9 +553,16 @@ describe('SteuerschaetzungService', () => {
       const parent = setup()
       parent.interview.seed('u', 2025, single)
       parent.lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' })
-      const withRelief = range(await parent.service.getState('u', 2025))
+      const childReads = vi.spyOn(parent.kinder, 'listForUserAndYear')
+      const reads = vi.spyOn(parent.interview, 'findAllForUserAndYear')
+      const withRelief = range(await parent.service.readForUser('u', 2025))
+      expect(reads).toHaveBeenCalledTimes(1)
 
+      expect(childReads).toHaveBeenCalledTimes(1)
       expect(without.taxableIncome.from - withRelief.taxableIncome.from).toBe(4260 + 240)
+      parent.interview.seed('u', 2025, { ...single, 'vorauszahlungen-gate': 'Ja', 'vorauszahlungen-betrag': '120' })
+      expect(range(await parent.service.readForUser('u', 2025)).prepayments).toBe(120)
+      expect(reads).toHaveBeenCalledTimes(2)
     })
 
     it('grants no relief when another adult lives in the household (§ 24b Abs. 3)', async () => {

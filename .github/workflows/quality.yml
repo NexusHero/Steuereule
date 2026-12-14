@@ -83,6 +83,10 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Lint (oxlint --deny-warnings, ADR-0019 — auto-discovered config, exit code asserted)
         run: pnpm lint
+      - name: Check function complexity and verify acceptance rules
+        run: |
+          node --test scripts/ci/engineering.test.mjs scripts/ci/usability.test.mjs scripts/loadtest/performance-budget.test.mjs
+          node scripts/ci/engineering.mjs check
 
   # Real gate: typecheck and test every workspace package in the monorepo (no-DB
   # unit/pure-logic suite — DB-requiring tests live in the `integration` job below,
