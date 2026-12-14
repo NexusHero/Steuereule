@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { checkBundle } from './web-budget.mjs'
 
@@ -12,7 +13,11 @@ export function reductions(baseline, current) {
 
 function complexity() {
   const sources = ['apps/api/src', 'apps/mobile-web/src', 'packages/core/src', 'packages/tarif/src']
-  const result = spawnSync('node_modules/.bin/oxlint', ['-c', 'scripts/ci/complexity.json', '-f', 'json', ...sources], { encoding: 'utf8' })
+  const root = new URL('../../', import.meta.url)
+  const cli = fileURLToPath(new URL('node_modules/oxlint/bin/oxlint', root))
+  const result = spawnSync(process.execPath, [cli, '-c', 'scripts/ci/complexity.json', '-f', 'json', ...sources], {
+    cwd: root, encoding: 'utf8',
+  })
   if (![0, 1].includes(result.status)) throw result.error ?? new Error(result.stderr)
   const { diagnostics, number_of_files: files } = JSON.parse(result.stdout)
   if (!Number.isInteger(files) || files <= 0 || (result.status && !diagnostics.length)) throw new Error('Empty lint result')
@@ -25,7 +30,7 @@ function complexity() {
     counts[key] ??= []
     counts[key].push(Number(match[1] ?? match[2]))
   }
-  return Object.fromEntries(Object.keys(counts).sort().map(key => [key, counts[key].sort((a,b) => b-a)]))
+  return Object.fromEntries(Object.keys(counts).sort((a, b) => a.localeCompare(b, 'en')).map(key => [key, counts[key].sort((a,b) => b-a)]))
 }
 
 if (import.meta.main) {

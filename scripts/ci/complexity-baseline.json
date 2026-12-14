@@ -63,14 +63,14 @@
   "apps/mobile-web/src/lib/receipts/captureReceipt.ts eslint(complexity)": [
     31
   ],
-  "apps/mobile-web/src/screens/LoginScreen.tsx eslint(complexity)": [
-    64
-  ],
   "apps/mobile-web/src/screens/advisor/AdvisorChatAnswerExtras.tsx eslint(complexity)": [
     52
   ],
   "apps/mobile-web/src/screens/advisor/AdvisorChatPanel.styles.ts eslint(max-lines-per-function)": [
     496
+  ],
+  "apps/mobile-web/src/screens/advisor/chat/ProposalCards.tsx eslint(complexity)": [
+    35
   ],
   "apps/mobile-web/src/screens/advisor/OwlModeChat.tsx eslint(complexity)": [
     53
@@ -80,9 +80,6 @@
   ],
   "apps/mobile-web/src/screens/advisor/OwlModeScreen.styles.ts eslint(max-lines-per-function)": [
     423
-  ],
-  "apps/mobile-web/src/screens/advisor/chat/ProposalCards.tsx eslint(complexity)": [
-    35
   ],
   "apps/mobile-web/src/screens/advisor/useCopilotBridgeReceipts.ts eslint(complexity)": [
     42
@@ -118,6 +115,9 @@
   "apps/mobile-web/src/screens/history/HistoryDevelopment.tsx eslint(complexity)": [
     59
   ],
+  "apps/mobile-web/src/screens/LoginScreen.tsx eslint(complexity)": [
+    64
+  ],
   "apps/mobile-web/src/screens/oauth/OauthConsentScreen.tsx eslint(complexity)": [
     40
   ],
@@ -131,12 +131,12 @@
   "apps/mobile-web/src/screens/printout/AcroFormLiveViewer.tsx eslint(max-lines-per-function)": [
     427
   ],
-  "apps/mobile-web/src/screens/printout/PrintoutScreen.tsx eslint(complexity)": [
-    53
-  ],
   "apps/mobile-web/src/screens/printout/glassFormEmploymentRows.ts eslint(complexity)": [
     52,
     31
+  ],
+  "apps/mobile-web/src/screens/printout/PrintoutScreen.tsx eslint(complexity)": [
+    53
   ],
   "apps/mobile-web/src/screens/printout/useGlassFormPreview.ts eslint(complexity)": [
     46
@@ -166,11 +166,11 @@
   "apps/mobile-web/src/screens/tax-class-comparison/TaxClassComparisonScreen.tsx eslint(complexity)": [
     37
   ],
-  "apps/mobile-web/src/screens/workdays/WorkdaysScreen.tsx eslint(complexity)": [
-    31
-  ],
   "apps/mobile-web/src/screens/workdays/useWorkdaysForm.ts eslint(complexity)": [
     67
+  ],
+  "apps/mobile-web/src/screens/workdays/WorkdaysScreen.tsx eslint(complexity)": [
+    31
   ],
   "packages/core/src/domains/business/depreciation.ts eslint(complexity)": [
     41
