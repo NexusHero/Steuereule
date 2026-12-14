@@ -8,7 +8,7 @@ import type { GermanState } from '../common/postal-codes'
 import type { Range } from '../common/range'
 import { deductibleProvision, type PersonProvision, type ProvisionDeduction } from '../domains/provision'
 import type { SingleCapital } from '../domains/capital'
-import { estimateCase, type IncomeFacts } from './assess-income'
+import { estimateCase, type IncomeFacts } from './estimate-case'
 import { flatTaxOnCapital } from './capital-flat-tax'
 import { crossBorderOtherProvision, socialSecurityProvision } from './estimate-parts'
 import { creditBasis, type BusinessEstimate, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
@@ -538,7 +538,7 @@ function estimate(input: SingleEstimateInput): TaxEstimate {
     capitalTax: () => flatTaxOnCapital(input.year, [{ amountEur: capitalIncome, membership: church?.membership }], church, church !== undefined && church.membership.kind !== 'unknown'),
     churchOnIncome: ({ taxableIncome }) => church ? estimateChurchTax(input.year, church, taxableIncome, reductionEur) : undefined,
     bankChurchTax: input.capital?.churchTaxWithheldEur,
-    paidLessIncomeTax: tax => input.alreadyPaid(tax) + capitalWithheld + prepaid,
+    balanceBeforeSoli: tax => input.alreadyPaid(tax) + capitalWithheld + prepaid,
     income: facts,
   })
   const { taxableIncome, incomeTax: incomeTaxOwed, soli: soliRange, credited } = assessed

@@ -9,7 +9,8 @@ import type { SpecialTariffFacts } from '../domains/business/special-tariffs'
 import { isSupportedIncomeTaxYear, type IncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { deductibleProvision, type ChildrenProvision, type PersonProvision } from '../domains/provision'
-import { estimateCase, type IncomeFacts, type ChildAllowanceClaim } from './assess-income'
+import type { ChildAllowanceClaim } from './assess-income'
+import { estimateCase, type IncomeFacts } from './estimate-case'
 import { flatTaxOnCapital } from './capital-flat-tax'
 import { crossBorderOtherProvision, socialSecurityProvision } from './estimate-parts'
 import { businessTotal, creditBasis, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
@@ -291,7 +292,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
     provision,
     capitalTax: () => capitalFlatTaxOfCouple(input, year),
     bankChurchTax: input.capitalChurchTaxWithheldEur,
-    paidLessIncomeTax: tax => credit + prepaidSoli - tax,
+    balanceBeforeSoli: tax => credit + prepaidSoli - tax,
     churchOnIncome: liability => {
       const { zve, allowanceEur: allowance } = liability
       // Kirchensteuer is measured on the tax after the child allowances, without the § 35 credit (§ 51a Abs. 2 Satz 3 EStG).
