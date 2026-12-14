@@ -7,6 +7,7 @@ import { APP_NS } from '../../i18n/resources'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
 import { prefillCity } from '../shared/postalCodePrefill'
+import { compareDraft, decide, type Comparison } from './mergeDraft'
 import { toDraft, zuPutDto, type MasterDataDraft } from './masterDataMapping'
 
 function autosaveIssue(draft: MasterDataDraft) {
@@ -34,6 +35,8 @@ export function useMasterDataEditor() {
 
   // Opt in per open form, never silently carry the choice over to another visit.
   const baseline = useRef<string | undefined>(undefined)
+  const original = useRef<MasterDataDraft | null>(null)
+  const [comparison, setComparison] = useState<Comparison | null>(null)
   const [conflict, setConflict] = useState(false)
   const [autosave, setAutosave] = useState(false)
   const [newerDraft, setNewerDraft] = useState(false)
@@ -49,7 +52,7 @@ export function useMasterDataEditor() {
     return () => clearTimeout(timeout)
   }, [draft, schedule])
 
-  if (!query.isSuccess) return { query, editor: null }
+  if (!query.data) return { query, editor: null }
 
   const status = query.data.data
   const form = draft ?? toDraft(status)
@@ -62,7 +65,11 @@ export function useMasterDataEditor() {
     leave()
   }
   const set = (patch: Partial<MasterDataDraft>) => {
-    if (!draft) baseline.current = status.revision
+    if (!draft) {
+      baseline.current = status.revision
+      original.current = form
+    }
+    setComparison(null)
     setMessage(null)
     setNewerDraft(false)
     setLeaveWarned(false)
@@ -98,6 +105,7 @@ export function useMasterDataEditor() {
       {
         onSettled: () => { inFlight.current = false },
         onSuccess: (response) => {
+          original.current = toDraft(response.data)
           baseline.current = response.data.revision
           queryClient.setQueryData(query.queryKey, response)
           if (submitted !== revision.current) {
@@ -113,6 +121,10 @@ export function useMasterDataEditor() {
           // NM-07: a 400 names the inputs, a dropped connection the connection; 401/429/500 say what they are.
           triggerSaveErrorHaptic()
           if (isApiError(error) && error.status === 409) {
+            if (!draft && submitted === revision.current) {
+              setDraft(form)
+              original.current = form
+            }
             setConflict(true)
             setAutosave(false)
             setMessage(null)
@@ -127,10 +139,38 @@ export function useMasterDataEditor() {
     )
   }
 
-  async function discardAndReload() {
+  function apply(next: Comparison) {
+    if (next.disputed.length > 0) {
+      setComparison(next)
+      return
+    }
+    baseline.current = next.version
+    original.current = next.remote
+    setDraft(next.draft)
+    setComparison(null)
+    setConflict(false)
+    setCityPrefill(null)
+    setLeaveWarned(false)
+    setMessage({ kind: 'ok', text: t('stammdaten.merged') })
+  }
+
+  async function reload(keepEdits: boolean) {
+    const before = revision.current
     const result = await query.refetch()
-    if (!result.isSuccess) return
+    if (before !== revision.current) {
+      setMessage({ kind: 'fehler', text: t('stammdaten.compareAgain') })
+      return
+    }
+    if (!result.isSuccess || !result.data.data.revision) {
+      setMessage({ kind: 'fehler', text: t('stammdaten.reloadFailed') })
+      return
+    }
+    if (keepEdits) {
+      if (original.current) apply(compareDraft(original.current, form, toDraft(result.data.data), result.data.data.revision))
+      return
+    }
     setDraft(null)
+    setComparison(null)
     setConflict(false)
     setNewerDraft(false)
     setMessage(null)
@@ -138,6 +178,10 @@ export function useMasterDataEditor() {
     setCityPrefill(null)
   }
 
+  function choose(useRemote: boolean) {
+    if (comparison) apply(decide(comparison, useRemote))
+  }
+
   const notice = newerDraft && !autosave ? { kind: 'fehler' as const, text: t('stammdaten.newerDraft') } : message
-  return { query, editor: { conflict, discardAndReload, autosave, setAutosave, unsaved, paused, status, form, set, message: notice, leaveWarned, leaveOrWarn, cityPrefill, setCityPrefill, submit, saving: save.isPending } }
+  return { query, editor: { conflict, comparison, choose, reload, autosave, setAutosave, unsaved, paused, status, form, set, message: notice, leaveWarned, leaveOrWarn, cityPrefill, setCityPrefill, submit, saving: save.isPending } }
 }

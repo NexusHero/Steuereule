@@ -14,6 +14,7 @@
     "src/domains/provision.ts",
     "src/domains/church-tax.ts",
     "src/domains/children.ts",
+    "src/domains/childcare.ts",
     "src/domains/pension.ts",
     "src/domains/rental.ts",
     "src/domains/capital.ts"

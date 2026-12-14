@@ -93,3 +93,8 @@ describe('progressionClauseTax', () => {
     expect(() => progressionClauseTax(50_000, -1, 2025)).not.toThrow()
   })
 })
+
+it('rejects unsupported years even when the progression calculation has no positive base', () => {
+  expect(() => progressionClauseTax(0, 100, 1900)).toThrow(RangeError)
+  expect(() => progressionClauseTax(500, -600, 1900, true)).toThrow(RangeError)
+})

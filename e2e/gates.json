@@ -240,7 +240,7 @@
     {
       "id": "a11y-bfsg-wcag-audit",
       "group": "a11y",
-      "name": "BFSG / WCAG 2.1 AA Accessibility Gate (@axe-core/playwright across key screens)",
+      "name": "BFSG / WCAG 2.2 AA Accessibility Gate (@axe-core/playwright across key screens)",
       "commands": [
         "node e2e/a11y/bfsg-wcag-audit.mjs"
       ]

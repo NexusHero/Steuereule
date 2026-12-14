@@ -6,6 +6,7 @@ import { bankNameForIban, checkIban, suggestTaxOffices, formatIban, toIsoDate, M
 import { APP_NS } from '../../i18n/resources'
 import { makePrivacyStyles } from '../privacy/styles'
 import { LoadFailedState, LoadingState } from '../shared/ScreenState'
+import { fieldsOf } from './mergeDraft'
 import { type MasterDataDraft } from './masterDataMapping'
 import { PostalCodeHint } from '../shared/PostalCodeHint'
 import { useMasterDataEditor } from './useMasterDataEditor'
@@ -49,7 +50,7 @@ export function MasterDataScreen(props: MasterDataScreenProps) {
   const { t } = useTranslation(APP_NS)
   const { query, editor } = useMasterDataEditor()
   const [onlyMissing, setOnlyMissing] = useState(false)
-  if (query.isError) return <LoadFailedState bp={bp} error={query.error} onRetry={() => void query.refetch()} />
+  if (query.isError && !editor) return <LoadFailedState bp={bp} error={query.error} onRetry={() => void query.refetch()} />
   if (!editor) return <LoadingState bp={bp} label={t('stammdaten.loading')} />
   const { conflict, status, message, leaveWarned, leaveOrWarn, submit, saving } = editor
   const readerOnly = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 } as const
@@ -133,11 +134,41 @@ type Editor = NonNullable<ReturnType<typeof useMasterDataEditor>['editor']>
 function SaveSettings({ editor, reloading }: { editor: Editor; reloading: boolean }) {
   const { t } = useTranslation(APP_NS)
   const styles = makePrivacyStyles(useTheme())
-  const { conflict, discardAndReload, status, autosave, setAutosave, saving, unsaved, message, paused } = editor
+  const { conflict, reload, comparison, choose, status, autosave, setAutosave, saving, unsaved, message, paused } = editor
+  const group = comparison?.disputed[0]
   if (conflict) return (
     <View>
       <Text accessibilityRole="alert" style={styles.errorNote}>{t('stammdaten.conflict')}</Text>
-      <Button variant="ghost" disabled={reloading} onPress={() => void discardAndReload()} testID="stammdaten-reload">
+      {group && comparison ? (
+        <View>
+          <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.hint}>
+            {t('stammdaten.resolve', { field: t(`stammdaten.${group}`), count: comparison.disputed.length })}
+          </Text>
+          {fieldsOf(group).map(key => {
+            const value = (draft: MasterDataDraft) => {
+              const raw = draft[key]
+              if (typeof raw === 'boolean') return raw ? t('stammdaten.consentYes') : t('stammdaten.consentNo')
+              if (!raw) return t('stammdaten.emptyValue')
+              if (key === 'familienstand') return t(`stammdaten.familienstaende.${raw}`)
+              if (key === 'religion') return t(`stammdaten.religionen.${raw}`)
+              return raw
+            }
+            return (
+              <Text key={key} style={styles.hint}>
+                {t('stammdaten.compareValue', {
+                  field: key === 'religionConsent' ? t('stammdaten.pauseLabel.religion') : t(`stammdaten.${key}`),
+                  mine: value(comparison.draft), saved: value(comparison.remote),
+                })}
+              </Text>
+            )
+          })}
+          <Button disabled={reloading} onPress={() => choose(false)}>{t('stammdaten.keepLocal')}</Button>
+          <Button disabled={reloading} onPress={() => choose(true)}>{t('stammdaten.takeSaved')}</Button>
+        </View>
+      ) : (
+        <Button disabled={reloading} onPress={() => void reload(true)}>{t('stammdaten.compare')}</Button>
+      )}
+      <Button variant="ghost" disabled={reloading} onPress={() => void reload(false)} testID="stammdaten-reload">
         {t('stammdaten.discardReload')}
       </Button>
     </View>

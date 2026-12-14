@@ -1,4 +1,4 @@
-// BFSG (Barrierefreiheitsstärkungsgesetz) & WCAG 2.1 AA Accessibility Gate
+// BFSG (Barrierefreiheitsstärkungsgesetz) & WCAG 2.2 AA Accessibility Gate
 //
 // Runs @axe-core/playwright against key SteuerEule screens (Login, Registration, Cockpit,
 // SteuerEule Advisor & Chat, Belege, Profil) to block critical/serious semantic and
@@ -19,7 +19,7 @@ import {
 
 // React-Native-Web renders root view wrappers without a native HTML <main> landmark and
 // controls contrast via design-system tokens tested in @steuereule/ui. We enforce all
-// interactive, semantic, ARIA, form-label, and keyboard WCAG 2.1 A/AA rules.
+// interactive, semantic, ARIA, form-label, and keyboard WCAG 2.2 A/AA rules.
 const DISABLED_RNW_STRUCTURAL_RULES = [
   'landmark-one-main',
   'page-has-heading-one',
@@ -30,7 +30,7 @@ const DISABLED_RNW_STRUCTURAL_RULES = [
 async function assertScreenAccessible(page, screenName) {
   await page.waitForTimeout(250)
   const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .disableRules(DISABLED_RNW_STRUCTURAL_RULES)
     .analyze()
 
@@ -46,14 +46,43 @@ async function assertScreenAccessible(page, screenName) {
           v.nodes.map((n) => `      target: ${JSON.stringify(n.target)} html: ${n.html}`).join('\n'),
       )
       .join('\n')
-    fail(`[a11y-audit] BFSG/WCAG 2.1 AA violation on screen "${screenName}":\n${details}`)
+    fail(`[a11y-audit] BFSG/WCAG 2.2 AA violation on screen "${screenName}":\n${details}`)
   }
-  console.log(`[a11y-audit] PASS: ${screenName} (0 blocking WCAG 2.1 AA violations)`)
+  console.log(`[a11y-audit] PASS: ${screenName} (0 blocking WCAG 2.2 AA violations)`)
+}
+
+async function checkConcurrentEditors(page, ctx, origin) {
+  const other = await ctx.newPage()
+  const details = origin + '/app/profil/stammdaten'
+  const field = (target, key) => target.locator('[data-testid="stammdaten-' + key + '"]')
+  await Promise.all([page, other].map(tab => tab.goto(details, { waitUntil: 'networkidle' })))
+  await field(page, 'beruf').fill('Autorin')
+  await field(other, 'beruf').fill('Lehrerin')
+  await field(other, 'telefon').fill('040123456')
+  await field(other, 'speichern').click()
+  await other.getByText('Gespeichert.', { exact: true }).waitFor()
+  await other.close()
+  await field(page, 'speichern').click()
+  const compare = page.getByRole('button', { name: 'Änderungen vergleichen' })
+  await compare.press('Enter')
+  const keep = page.getByRole('button', { name: 'Meinen Entwurf behalten' })
+  await keep.waitFor()
+  await assertScreenAccessible(page, 'Master data conflict')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await assertScreenAccessible(page, 'Master data conflict on a phone')
+  if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) fail('Comparison overflows the viewport')
+  await keep.press('Enter')
+  await field(page, 'speichern').press('Enter')
+  await page.getByText('Gespeichert.', { exact: true }).waitFor()
+  await page.reload({ waitUntil: 'networkidle' })
+  if ((await field(page, 'beruf').inputValue()) !== 'Autorin' || (await field(page, 'telefon').inputValue()) !== '040123456') {
+    fail('The choice and the unrelated change must both survive a reload')
+  }
 }
 
 async function main() {
   console.log('='.repeat(80))
-  console.log('STARTING BFSG / WCAG 2.1 AA ACCESSIBILITY AUDIT (@axe-core/playwright)')
+  console.log('STARTING BFSG / WCAG 2.2 AA ACCESSIBILITY AUDIT (@axe-core/playwright)')
   console.log('='.repeat(80))
 
   const stack = await startStack()
@@ -105,9 +134,11 @@ async function main() {
     await page.locator('text=Hannah Barrierefrei').waitFor({ state: 'visible', timeout: 10_000 })
     await assertScreenAccessible(page, 'ProfilScreen')
 
+    await checkConcurrentEditors(page, ctx, stack.webOrigin)
+
     await ctx.close()
     console.log('\n' + '='.repeat(80))
-    console.log('BFSG / WCAG 2.1 AA ACCESSIBILITY AUDIT PASSED ON ALL KEY SCREENS!')
+    console.log('BFSG / WCAG 2.2 AA ACCESSIBILITY AUDIT PASSED ON ALL KEY SCREENS!')
     console.log('='.repeat(80) + '\n')
   } finally {
     await closeBrowser(browser)

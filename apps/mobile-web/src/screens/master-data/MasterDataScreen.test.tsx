@@ -856,3 +856,61 @@ it('keeps the draft and pauses autosave on a conflicting write from another edit
   await waitFor(() => expect((screen.getByTestId('stammdaten-strasse') as HTMLInputElement).value).toBe('Gespeichert'))
   expect(screen.getByTestId('stammdaten-autosave').getAttribute('aria-checked')).toBe('false')
 })
+
+it('combines unrelated edits and lets the user resolve a conflicting field before saving the new revision', async () => {
+  const submitted: unknown[] = []
+  server.use(
+    http.get('*/v1/stammdaten', () => HttpResponse.json(submitted.length
+      ? { ...LEER, revision: 'two', beruf: 'Lehrer', telefon: '040123' }
+      : { ...LEER, revision: 'one' })),
+    http.put('*/v1/stammdaten', async ({ request }) => {
+      submitted.push(await request.json())
+      return submitted.length === 1
+        ? HttpResponse.json({ code: 'MASTER_DATA_CHANGED' }, { status: 409 })
+        : HttpResponse.json({ ...LEER, revision: 'three' })
+    }),
+  )
+  renderScreen()
+  await screen.findByTestId('stammdaten-beruf')
+  input('stammdaten-beruf', 'Arzt')
+  input('stammdaten-strasse', 'Ring')
+  fireEvent.click(screen.getByTestId('stammdaten-speichern'))
+  fireEvent.click(await screen.findByText('Änderungen vergleichen'))
+  const choose = await screen.findByText('Gespeicherten Wert übernehmen')
+  expect(screen.getByText(/Lehrer/)).toBeTruthy()
+  expect(screen.getByText(/Arzt/)).toBeTruthy()
+  expect(submitted).toHaveLength(1)
+  fireEvent.click(choose)
+  await screen.findByText('Änderungen zusammengeführt. Prüfe deine Angaben und speichere sie.')
+  fireEvent.click(screen.getByTestId('stammdaten-speichern'))
+  await waitFor(() => expect(submitted[1]).toMatchObject({ revision: 'two', beruf: 'Lehrer', telefon: '040123', strasse: 'Ring' }))
+})
+
+it('preserves typing during a save of an unchanged form and during the subsequent comparison', async () => {
+  let release!: () => void
+  const pause = new Promise<void>(resolve => { release = resolve })
+  server.use(
+    http.get('*/v1/stammdaten', () => HttpResponse.json(LEER)),
+    http.put('*/v1/stammdaten', async () => {
+      await pause
+      return HttpResponse.json({ code: 'MASTER_DATA_CHANGED' }, { status: 409 })
+    }),
+  )
+  renderScreen()
+  fireEvent.click(await screen.findByTestId('stammdaten-speichern'))
+  input('stammdaten-beruf', 'Ärztin')
+  release()
+  const compare = await screen.findByText('Änderungen vergleichen')
+  expect((screen.getByTestId('stammdaten-beruf') as HTMLInputElement).value).toBe('Ärztin')
+  let finish!: () => void
+  const hold = new Promise<void>(resolve => { finish = resolve })
+  server.use(http.get('*/v1/stammdaten', async () => {
+    await hold
+    return HttpResponse.json({ ...LEER, revision: 'new', telefon: '040123' })
+  }))
+  fireEvent.click(compare)
+  input('stammdaten-beruf', 'Fachärztin')
+  finish()
+  await screen.findByText(/Du hast beim Laden weitergeschrieben/)
+  expect((screen.getByTestId('stammdaten-beruf') as HTMLInputElement).value).toBe('Fachärztin')
+})

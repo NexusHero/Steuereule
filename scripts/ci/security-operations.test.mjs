@@ -49,3 +49,10 @@ test('handoff excludes reports and reviewer details and retains only work due', 
     id: 'incident', priority: 'P0', role: 'SRE', due: 'now', status: 'failed',
   })
 })
+
+test('evidence rejects unstructured data and shared CI output contains no personal identifiers', () => {
+  assert.throws(() => assess({ access: { ...record, notes: 'private' } }, today))
+  const report = dashboard(assess({ access: record }, today))
+  assert.doesNotMatch(report, /operator|reviewer|OPS-42/)
+  assert.match(report, /IAM/)
+})

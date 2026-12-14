@@ -131,6 +131,7 @@ export function progressionClause(tariff: (taxableIncome: number) => number, tax
  * the Splittingtarif of the year (`progressionClause`); a negative amount (benefits repaid) lowers the rate.
  */
 export function progressionClauseTax(taxableIncome: number, exemptIncome: number, year: number, splitting = false): number {
+  assertSupportedYear(year)
   return progressionClause((value: number) => (splitting ? splittingTariff(value, 0, year) : incomeTax(value, year)), taxableIncome, exemptIncome)
 }
 
