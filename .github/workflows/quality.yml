@@ -507,7 +507,7 @@ jobs:
         # limiter would share its counters across all test files and they would throttle each other.
         env:
           REDIS_URL: redis://localhost:6379
-        run: pnpm --filter @steuereule/api exec vitest run --config vitest.integration.config.ts test/advisor-run-log.redis.integration.test.ts
+        run: pnpm --filter @steuereule/api exec vitest run --config vitest.integration.config.ts test/advisor-run-log.redis.integration.test.ts test/replicas.integration.test.ts
 
   # Real gate (#221, and the register-ownership decision landing via #251) — turns
   # docs/requirements/register.html and docs/adr/ from a
