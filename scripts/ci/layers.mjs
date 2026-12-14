@@ -25,7 +25,10 @@ export function packages(root) {
 export function checkInventory(markdown, inventory) {
   const actual = [...markdown.matchAll(/^\| `([^\x60]+)` \| `([^\x60]+)` \|/gm)].map(([,path,name]) => path + ' ' + name)
   const expected = inventory.map(({ path, name }) => path + ' ' + name)
-  if (actual.sort().join('\n') !== expected.sort().join('\n')) throw Error('architecture.md package list differs from workspace manifests')
+  const declared = new Set(actual)
+  if (actual.length !== expected.length || expected.some(entry => !declared.has(entry))) {
+    throw Error('architecture.md package list differs from workspace manifests')
+  }
   for (const rule of rules) if (!markdown.split('\n').includes(rule)) throw Error('architecture.md missing rule ' + rule)
 }
 
