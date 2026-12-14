@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { type ComponentRef, useEffect, useRef, useState } from 'react'
 import { ConnectionChip, type ConnectionView } from './chat/ConnectionStatus'
-import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { Platform, Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
@@ -61,14 +61,29 @@ export function OwlTopBar({
   const count = hintCount + draftCount
 
   const [menuOpen, setMenuOpen] = useState(false)
+  const moreButton = useRef<ComponentRef<typeof Pressable>>(null)
+  useEffect(() => {
+    if (!menuOpen || Platform.OS !== 'web' || typeof window === 'undefined') return
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return
+      event.preventDefault()
+      event.stopPropagation()
+      setMenuOpen(false)
+      moreButton.current?.focus()
+    }
+    window.addEventListener('keydown', dismiss, true)
+    return () => window.removeEventListener('keydown', dismiss, true)
+  }, [menuOpen])
+
   const choose = (action: () => void) => () => {
     setMenuOpen(false)
     action()
   }
 
-  const iconButton = (icon: StrokeIconName, label: string, onPress: () => void, testID: string, extra?: { readonly expanded?: boolean; readonly badge?: number; readonly badgeTestID?: string; readonly text?: string | undefined }) => (
+  const iconButton = (icon: StrokeIconName, label: string, onPress: () => void, testID: string, extra?: { readonly expanded?: boolean; readonly badge?: number; readonly buttonRef?: typeof moreButton; readonly badgeTestID?: string; readonly text?: string | undefined }) => (
     <Pressable
       accessibilityRole="button"
+      ref={extra?.buttonRef}
       accessibilityLabel={label}
       aria-expanded={extra?.expanded}
       onPress={onPress}
@@ -114,7 +129,7 @@ export function OwlTopBar({
           </Pressable>
         ) : null}
         {iconButton(menuOpen ? 'chevronUp' : 'chevronDown', [tr('eule.workspace.topbar.more'), waiting].join(', '), () => setMenuOpen(!menuOpen), 'eule-more', {
-          expanded: menuOpen, badge: count, badgeTestID: 'eule-hints-count', text: compact ? undefined : tr('eule.workspace.topbar.more'),
+          buttonRef: moreButton, expanded: menuOpen, badge: count, badgeTestID: 'eule-hints-count', text: compact ? undefined : tr('eule.workspace.topbar.more'),
         })}
       </View>
       {menuOpen ? (
@@ -130,8 +145,13 @@ export function OwlTopBar({
 
 function makeStyles(t: UiTheme) {
   return {
-    actions: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end' } as ViewStyle,
+    actions: {
+      position: 'absolute', top: '100%', right: t.space.s2, zIndex: 1,
+      backgroundColor: t.color.karte, borderRadius: t.radius.s, borderColor: t.color.linieFeld,
+      borderWidth: 1, padding: t.space.s2, alignItems: 'flex-start',
+    } as ViewStyle,
     bar: {
+      zIndex: 1,
       flexWrap: 'wrap',
       flexDirection: 'row',
       alignItems: 'center',

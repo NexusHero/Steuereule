@@ -78,9 +78,7 @@ export function ContextRing({ context, onSummarize, busy = false }: ContextRingP
             transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}
           />
         </Svg>
-        <Text style={styles.ringFigure}>{tr('advisor.chat.context.caption')}</Text>
-        {/* The figure beside the ring: a ring alone, nearly empty, read as a loading spinner (#682). */}
-        <Text style={styles.ringFigure} aria-hidden testID="advisor-context-figure">
+        <Text style={styles.ringFigure} testID="advisor-context-figure">
           {tr('advisor.chat.context.figure', { percent })}
         </Text>
       </Pressable>

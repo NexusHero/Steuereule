@@ -2477,8 +2477,7 @@
       "fehlt": "Bitte Vorname und Geburtsdatum eintragen.",
       "datumFalsch": "Bitte das Geburtsdatum als TT.MM.JJJJ eintragen.",
       "fehler": "Das hat nicht geklappt. Prüf die Verbindung und versuch es noch einmal.",
-      "ladefehler": "Die Angaben zu deinem Partner konnten nicht geladen werden.",
-      "datumPlaceholder": "TT.MM.JJJJ"
+      "ladefehler": "Die Angaben zu deinem Partner konnten nicht geladen werden."
     },
     "alleinerziehend": {
       "titel": "Alleinerziehend"
@@ -4010,7 +4009,7 @@
         "retry": "Noch einmal mit dem Sprachmodell versuchen"
       },
       "context": {
-        "aria": "Kontext dieses Gesprächs: {{percent}} % belegt",
+        "aria": "Verlauf {{percent}} % des Gesprächskontexts belegt",
         "title": "Kontext: {{percent}} % belegt",
         "bodyOk": "So viel vom Verlauf liest die Eule wörtlich mit. Ist der Kontext voll, fasst sie den älteren Teil zusammen.",
         "bodySoon": "Der Kontext ist fast voll. Vor einer der nächsten Antworten fasst die Eule den älteren Teil zusammen; du siehst weiter alle Nachrichten.",
@@ -4020,8 +4019,7 @@
         "failed": "Das Zusammenfassen hat nicht geklappt. Versuch es noch einmal.",
         "divider": "Älterer Verlauf zusammengefasst",
         "dividerHelp": "Ab hier liest die Eule statt der Nachrichten darüber diese Zusammenfassung:",
-        "figure": "{{percent}} %",
-        "caption": "Verlauf"
+        "figure": "Verlauf {{percent}} %"
       },
       "situation": {
         "title": "Unsere Situation",

@@ -65,6 +65,18 @@ describe('the owl screen puts the chat first (#476, chat-first)', () => {
     expect(screen.getByTestId('eule-search-sheet')).toBeDefined()
   })
 
+  it('overlays the chat and returns focus to More on Escape', () => {
+    setViewportWidth(375)
+    renderScreen()
+    const more = screen.getByTestId('eule-more')
+    openOwlActions()
+    expect(getComputedStyle(screen.getByTestId('eule-actions')).position).toBe('absolute')
+    screen.getByTestId('eule-privacy-badge').focus()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('eule-actions')).toBeNull()
+    expect(document.activeElement).toBe(more)
+  })
+
   it.each([768, 1440])('keeps settings accessible at %i pixels and labels the menu item visibly', (width) => {
     setViewportWidth(width)
     renderScreen({ onClearConversation: vi.fn() })

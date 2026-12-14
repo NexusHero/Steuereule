@@ -122,6 +122,7 @@ export function SubmissionMarker({ year, submission }: SubmissionMarkerProps) {
             <Text style={s.body}>{tr('cockpit.abgabeMarke.text', { jahr: year })}</Text>
             <Feld label={tr('cockpit.abgabeMarke.datum')}>
               <DateInput
+                showFormatHint={false}
                 value={dateText}
                 onChange={setDateText}
                 calendarLabel={tr('datum.kalender')}

@@ -192,7 +192,7 @@ function StepCount({ step, answers, facts }: { readonly step: StromStep; readonl
   // („1 von 1“) would be a number the app does not know yet. Name the step, and the total once it is known.
   const totalKnown = step.kind !== 'basis' || isBasisDone(answers, options)
   return (
-    <Text style={{ ...t.type.metaLarge, color: t.color.tinte2 }} numberOfLines={1} testID="strom-position">
+    <Text style={{ ...t.type.metaLarge, color: t.color.tinte2, flexShrink: 1, textAlign: 'center', marginHorizontal: t.space.s2 }} testID="strom-position">
       {totalKnown ? tr('strom.position', { index: position.index, total: position.total }) : tr('strom.positionOhneGesamt', { index: position.index })}
     </Text>
   )

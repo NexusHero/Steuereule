@@ -395,7 +395,7 @@ async function main() {
 
     // Row I — the context ring in the composer: says how full the conversation is; too short to summarise.
     // Beside the ring the share stands as a figure too, not only as an arc (design audit #682).
-    if (!/^\d+ %$/.test((await textOf(page, 'advisor-context-figure')).trim())) fail('Row I: the ring should show its share as a figure')
+    if (!/^Verlauf \d+ %$/.test((await textOf(page, 'advisor-context-figure')).trim())) fail('Row I: the ring should show its share as a figure')
     await byId(page, 'advisor-context-ring').click()
     await see(page, 'advisor-context-popover', 'Row I')
     if (!/\d %/.test(await textOf(page, 'advisor-context-percent'))) fail('Row I: the ring should name how full the context is')

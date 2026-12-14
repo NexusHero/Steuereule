@@ -276,8 +276,9 @@ async function main() {
       await narrow.page.getByTestId('eule-more').click()
       await narrow.page.locator('[data-testid="eule-hints-pill"]').click()
       await narrow.page.locator('[data-testid="eule-workbench-sheet"]').waitFor({ state: 'visible', timeout: 10_000 })
-      await narrow.page.getByTestId('eule-more').click()
-      await narrow.page.locator('[data-testid="eule-hints-pill"]').click({ force: true }).catch(() => {})
+      const sheet = narrow.page.getByTestId('eule-workbench-sheet')
+      await sheet.getByTestId('sheet-schliessen').click()
+      await sheet.waitFor({ state: 'hidden' })
       await narrow.ctx.close()
     }
     console.log(`[${TAG}] ✅ Row F — tablet and phone: the chat answers, the workbench opens as a sheet on request`)

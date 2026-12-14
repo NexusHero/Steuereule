@@ -292,6 +292,7 @@ function formFields(editor: Editor, onlyMissing: boolean, t: Translate, theme: T
   const dateField = (field: 'geburtsdatum' | 'familienstandSeit') => (
     <Feld label={t(`stammdaten.${field}`)} {...missingMark(field)}>
       <DateInput
+        showFormatHint={false}
         value={form[field]}
         onChange={(value) => set({ [field]: value })}
         calendarLabel={t('datum.kalender')}

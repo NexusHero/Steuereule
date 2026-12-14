@@ -115,6 +115,7 @@ export function PersonBForm({ taxYear, personB, onSaved }: { readonly taxYear: n
       </Feld>
       <Feld label={t('stammdaten.personB.geburtsdatum')}>
         <DateInput
+          showFormatHint={false}
           value={birthDateB}
           onChange={(geburtsdatum) => edit({ geburtsdatum })}
           calendarLabel={t('datum.kalender')}

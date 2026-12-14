@@ -38,6 +38,7 @@ export function ChildFormOtherParent({ form, styles }: ChildFormOtherParentProps
       </Feld>
       <Feld label={tr('kinder.form.geburtsdatumLabel')}>
         <DateInput
+          showFormatHint={false}
           value={opBirthDate}
           onChange={setOpBirthDate}
           calendarLabel={tr('datum.kalender')}
@@ -66,6 +67,7 @@ export function ChildFormOtherParent({ form, styles }: ChildFormOtherParentProps
       {ae === 'Verstorben' ? (
         <Feld label={tr('kinder.andererElternteil.todestagLabel')}>
           <DateInput
+            showFormatHint={false}
             value={opDiedOn}
             onChange={setOpDiedOn}
             calendarLabel={tr('datum.kalender')}
