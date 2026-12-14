@@ -196,6 +196,13 @@ describe('LoginScreen', () => {
     } finally { vi.unstubAllGlobals() }
   })
 
+  it.each(['a@', '@test.de', 'a@@b.de', 'a@b', 'a b@example.org'])('explains a malformed address %s before attempting login', (email) => {
+    renderLogin()
+    fillCredentials(email)
+    fireEvent.click(screen.getByText('Einloggen'))
+    expect(screen.getByText('Das sieht noch nicht nach einer E-Mail aus.')).toBeTruthy()
+  })
+
   it('shows an email error for an invalid address', () => {
     renderLogin()
     fireEvent.click(screen.getByText('Einloggen'))

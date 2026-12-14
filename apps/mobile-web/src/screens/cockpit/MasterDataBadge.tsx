@@ -84,10 +84,9 @@ export function MasterDataBadge({ masterData }: { readonly masterData: MasterDat
           </View>
         )}
       </Animated.View>
-      {/* A space between the number and the word: a tool that reads the visible text gets „8 fehlen“, as the name has it (WCAG 2.5.3). */}
+      {/* A space between the number and the word: a tool that reads the visible text gets „8 Angaben fehlen“, as the name has it (WCAG 2.5.3). */}
       {missingCount === null ? null : <Text style={styles.detailsGap}> </Text>}
       <Text style={styles.detailsWord}>{word}</Text>
-      {masterData.forPrint ? <Text style={styles.detailsWord}>{tr('cockpit.forPrint')}</Text> : null}
     </Pressable>
   )
 }

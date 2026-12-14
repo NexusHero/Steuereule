@@ -39,7 +39,7 @@ export function SecondaryActions({
   const action = (label: string, short: string, onPress: () => void, testID: string, icon: IconName) => (
     <Pressable key={testID} accessibilityRole="button" aria-label={labelInName(label, short)} onPress={onPress} testID={testID} style={styles.secondaryGridItem}>
       <Icon name={icon} size={24} />
-      <Text style={styles.secondaryGridLabel} numberOfLines={1}>{short}</Text>
+      <Text style={styles.secondaryGridLabel}>{short}</Text>
     </Pressable>
   )
   // Once tiles show, Kapital, Vermietung and Kinder are tiles or under „Weitere Themen“: only without

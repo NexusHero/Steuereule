@@ -61,6 +61,7 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
 
   const [mail, setMail] = useState(() => emailVerified ? readPendingVerification() ?? '' : '')
   const [pass, setPass] = useState('')
+  const [emailError, setEmailError] = useState('')
   const [errorMessage, setError] = useState('')
   const [stage, setStage] = useState<Stage>(startWithForgot ? { kind: 'forgot' } : { kind: 'form' })
 
@@ -69,7 +70,8 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
     anySurfaceUnreachable, apiUnreachableAutoRetrying,
   } = useLoginAvailability(showDeviceQr, bp, onDone)
 
-  const ok = mail.includes('@') && pass.length >= MIN_PASSWORD_LENGTH
+  const email = mail.trim()
+  const validEmail = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email)
 
   const canUsePasskey = passkeyAvailable()
   const [more, setMore] = useState(emailVerified || socialSignInFailed || startWithForgot)
@@ -96,22 +98,26 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
 
   async function login() {
     setPasskeyFailed(false)
-    if (!ok) {
-      setError(mail.includes('@') ? tr('login.errPass') : tr('login.errEmail'))
-      return
-    }
     setError('')
     setFormTransportError(false)
+    if (!validEmail) {
+      setEmailError(tr('login.errEmail'))
+      return
+    }
+    if (pass.length < MIN_PASSWORD_LENGTH) {
+      setError(tr('login.errPass'))
+      return
+    }
     setStage({ kind: 'submitting' })
     try {
-      const { data, error } = await authClient.signIn.email({ email: mail, password: pass })
+      const { data, error } = await authClient.signIn.email({ email, password: pass })
       if (error || !data) {
         setStage({ kind: 'form' })
         setError(tr(`auth.${authErrorKey(error)}`))
         return
       }
       if (isTwoFactorChallenge(data)) {
-        setStage({ kind: 'two-factor', email: mail })
+        setStage({ kind: 'two-factor', email })
         return
       }
       // Signed in for an assistant's connection: the client is already on its way to the consent.
@@ -215,8 +221,8 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
   const renderPasswordLogin = () => {
     return (
       <>
-        <Feld label={tr('login.emailLabel')}>
-          <Input type="email" value={mail} onChange={setMail} placeholder={tr('login.emailPlaceholder')} autoComplete="email" />
+        <Feld label={tr('login.emailLabel')} error={emailError}>
+          <Input type="email" value={mail} onChange={(value) => { setEmailError(''); setMail(value) }} placeholder={tr('login.emailPlaceholder')} autoComplete="email" />
         </Feld>
         <Feld label={tr('login.passwordLabel')} error={passwordError}>
           <Input type="password" value={pass} onChange={setPass} testID="login-password" autoComplete="current-password" onSubmit={() => void login()} />

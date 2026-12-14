@@ -740,6 +740,8 @@ describe('CockpitScreen — ways in', () => {
       expect(screen.queryByTestId('cockpit-kinder')).toBeNull()
       expect(screen.getByTestId('cockpit-bescheid')).toBeTruthy()
       expect(screen.getByTestId('cockpit-ausdruck')).toBeTruthy()
+      expect(screen.getByTestId('cockpit-formular').textContent).toContain('Vordruck')
+      expect(screen.getByTestId('cockpit-formular').getAttribute('aria-label')).toContain('Amtlicher Vordruck')
       fireEvent.click(screen.getByTestId('cockpit-formular'))
       expect(onOpenOfficialForm).toHaveBeenCalledWith(TAX_YEAR)
     })
@@ -827,7 +829,7 @@ describe('CockpitScreen — the personal details the return needs, asked early',
     )
     const review = vi.fn()
     renderCockpit({ isSignedIn: true, onOpenSubmission: review, onOpenMasterData: vi.fn() })
-    fireEvent.click(await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 2 fehlen für den Ausdruck' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 2 Angaben fehlen für den Ausdruck' }))
     expect(review).toHaveBeenCalledWith(TAX_YEAR)
   })
 
@@ -839,7 +841,7 @@ describe('CockpitScreen — the personal details the return needs, asked early',
     )
     const open = vi.fn()
     renderCockpit({ isSignedIn: true, onOpenSubmission: vi.fn(), onOpenMasterData: open })
-    fireEvent.click(await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 2 fehlen für den Ausdruck' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 2 Angaben fehlen für den Ausdruck' }))
     expect(open).toHaveBeenCalledOnce()
   })
 
@@ -849,17 +851,17 @@ describe('CockpitScreen — the personal details the return needs, asked early',
     const onOpenMasterData = vi.fn()
     renderCockpit({ onOpenMasterData })
 
-    const badge = await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 3 fehlen' })
+    const badge = await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 3 Angaben fehlen' })
     expect(screen.getByTestId('cockpit-stammdaten-anzahl').textContent).toBe('3')
     // the number says what it counts
-    expect(badge.textContent).toBe('3 fehlen')
+    expect(badge.textContent).toBe('3 Angaben fehlen')
     fireEvent.click(badge)
     expect(onOpenMasterData).toHaveBeenCalledOnce()
   })
 
   it.each([
-    [['iban'], 'Angaben für die Erklärung ergänzen · 1 fehlt'],
-    [['iban', 'finanzamt'], 'Angaben für die Erklärung ergänzen · 2 fehlen'],
+    [['iban'], 'Angaben für die Erklärung ergänzen · 1 Angabe fehlt'],
+    [['iban', 'finanzamt'], 'Angaben für die Erklärung ergänzen · 2 Angaben fehlen'],
     [[], 'Angaben für die Erklärung vollständig · 0 fertig'],
   ])('names the symbol with the words it shows (WCAG 2.5.3) for %j', async (missing, name) => {
     mockCockpit(LOADED_SUMMARY)
@@ -869,7 +871,7 @@ describe('CockpitScreen — the personal details the return needs, asked early',
     const badge = await screen.findByRole('button', { name })
     // what is visible, read as one text, stands in the name word for word
     expect(name.endsWith(badge.textContent ?? '')).toBe(true)
-    expect(badge.textContent).toMatch(/^\d+ \S+$/)
+    expect(badge.textContent).toMatch(/^(0 fertig|1 Angabe fehlt|\d+ Angaben fehlen)$/)
   })
 
   it('shows a lime 0 once every detail is there and keeps the way back to the details', async () => {

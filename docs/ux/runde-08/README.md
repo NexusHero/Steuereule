@@ -28,7 +28,16 @@ Chromium mit synthetischen Konten und Steuerdaten. Die grauen Flächen verdecken
 | Verlauf | [Mobil](history320-nachher.png) | [Desktop](history1280-nachher.png) |
 | Eule | [Mobil](eule320-nachher.png) | [Desktop](eule1280-nachher.png) |
 
+## Vordruck im Cockpit
+
+Der sichtbare Name lautet „Vordruck“, der zugängliche Name „Amtlicher Vordruck“. Die Karte hatte bei 320, 375 und 1280 px jeweils dieselbe Scroll- und Innenbreite.
+
+| [320 px](vordruck320-nachher.png) | [375 px](vordruck375-nachher.png) | [1280 px](vordruck1280-nachher.png) |
+| --- | --- | --- |
+| ![Vordruck auf einem kleinen Handy](vordruck320-nachher.png) | ![Vordruck auf dem Handy](vordruck375-nachher.png) | ![Vordruck am Desktop](vordruck1280-nachher.png) |
+
 ## Eule bei 375 px
+
 
 | Menü geschlossen | Menü geöffnet |
 | --- | --- |

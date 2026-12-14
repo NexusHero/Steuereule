@@ -19,8 +19,8 @@ export function Switch({ label, checked, onChange, testID }: SwitchProps) {
       style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.s3, minHeight: 48, padding: t.space.s1,
         borderRadius: t.radius.s, borderWidth: 2, borderColor: focused ? t.color.tinte : 'transparent' }}>
       <Text style={{ ...t.type.body, flex: 1, color: t.color.tinte }}>{label}</Text>
-      <View style={{ width: 48, height: 28, padding: 3, borderRadius: t.radius.pille, alignItems: checked ? 'flex-end' : 'flex-start', backgroundColor: checked ? t.color.funke : t.color.tinte2 }}>
-        <View style={{ width: 22, height: 22, borderRadius: t.radius.pille, backgroundColor: checked ? inkOnFunke(t) : t.color.karte }} />
+      <View style={{ width: 48, height: 28, padding: 2, borderWidth: 1, borderColor: t.color.linieFeld, borderRadius: t.radius.pille, alignItems: checked ? 'flex-end' : 'flex-start', backgroundColor: checked ? t.color.funke : t.color.linieWeich }}>
+        <View style={{ width: 22, height: 22, borderRadius: t.radius.pille, backgroundColor: checked ? inkOnFunke(t) : t.color.tinte }} />
       </View>
     </Pressable>
   )

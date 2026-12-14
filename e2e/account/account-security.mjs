@@ -16,13 +16,13 @@ import { revealLogin } from '../harness/disclosures.mjs'
 //           sending it), follow the link the mail carries (the API callback, which redirects to
 //           /passwort-zuruecksetzen), set a new password, sign in with it; the used link is refused.
 // The e-mail verification banner has its own gate (e2e/visibility/visibility-refetch.mjs).
-import { createHash, createHmac, randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { request as playwrightRequest } from 'playwright-core'
 import { launchBrowser, closeBrowser, newContextAtBreakpoint, guardAgainst429 } from '../harness/browser.mjs'
 import { startStack } from '../harness/stack.mjs'
 import { fail, waitForBucketHeadroom } from '../harness/rate-limit.mjs'
 import { skipSplash, signUpOutOfBand, submitLogin, submitLoginWithSecondFactor } from '../harness/flows.mjs'
-import { completeSetupInBrowser } from '../harness/second-factor.mjs'
+import { completeSetupInBrowser, totpCode } from '../harness/second-factor.mjs'
 import { verifyEmailSql, whereEmail } from '../harness/email-hash.mjs'
 
 const AUTH_BUCKET = { windowMs: 10_000, max: 3, shared: true }
@@ -55,22 +55,6 @@ async function browserSignIn(browser, webOrigin, email, breakpoint = 'l', { comp
   if (complete) await submitLoginWithSecondFactor(page, email, PASSWORD, TAG)
   else await submitLogin(page, email, PASSWORD)
   return { ctx, page }
-}
-
-/** RFC 6238 TOTP (SHA-1, 30 s, 6 digits) from an otpauth:// URI. */
-function totp(uri, offsetSteps = 0) {
-  const secret = new URL(uri).searchParams.get('secret')
-  if (!secret) fail(`no secret in ${uri}`)
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
-  let bits = ''
-  for (const ch of secret.replace(/(?<!=)=+$/, '').toUpperCase()) bits += alphabet.indexOf(ch).toString(2).padStart(5, '0')
-  const key = Buffer.from(bits.match(/.{8}/g).map((b) => Number.parseInt(b, 2)))
-  const counter = Buffer.alloc(8)
-  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + offsetSteps))
-  const hmac = createHmac('sha1', key).update(counter).digest()
-  const offset = hmac[hmac.length - 1] & 0xf
-  const code = (hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000
-  return String(code).padStart(6, '0')
 }
 
 async function waitForCallback(page, box) {
@@ -107,7 +91,7 @@ async function main() {
       if (refused.status() !== 403 || refusal?.code !== 'SECOND_FACTOR_SETUP_REQUIRED') {
         fail(`Row B: an account without its second factor must be refused 403 SECOND_FACTOR_SETUP_REQUIRED, got ${refused.status()} ${JSON.stringify(refusal)}`)
       }
-      const { uri, backupCodes } = await completeSetupInBrowser(page, alice, PASSWORD, TAG)
+      const { secret, backupCodes } = await completeSetupInBrowser(page, alice, PASSWORD, TAG)
       await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
       // Row A — Profil bearbeiten.
       await page.goto(`${webOrigin}/app/profil`, { waitUntil: 'networkidle' })
@@ -141,12 +125,12 @@ async function main() {
       const second = await browserSignIn(browser, webOrigin, alice, 'l', { complete: false })
       const codeInput = second.page.locator('[data-testid="login-zweifaktor-code"]')
       await codeInput.waitFor({ state: 'visible', timeout: 15_000 })
-      const wrong = totp(uri) === '000000' ? '111111' : '000000'
+      const wrong = totpCode(secret) === '000000' ? '111111' : '000000'
       await codeInput.fill(wrong)
       await second.page.locator('[data-testid="login-zweifaktor-bestaetigen"]').click()
       await second.page.locator('[role="alert"]').first().waitFor({ state: 'visible', timeout: 10_000 })
       if (new URL(second.page.url()).pathname === '/app') fail('Row B: a wrong TOTP code must not sign in')
-      await codeInput.fill(totp(uri))
+      await codeInput.fill(totpCode(secret))
       await second.page.locator('[data-testid="login-zweifaktor-bestaetigen"]').click()
       await second.page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 })
       await second.ctx.close()

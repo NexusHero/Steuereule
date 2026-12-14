@@ -180,7 +180,7 @@ function LoadedLinkSection({
       ) : filingType === 'zusammen' ? (
         <View>
           {issued ? (
-            <Text style={{ ...theme.type.meta, color: theme.color.tinte2, marginBottom: theme.space.s2 }} testID="kopplung-code-anzeige">
+            <Text style={{ ...theme.type.figure, color: theme.color.tinte, marginBottom: theme.space.s2 }} testID="kopplung-code-anzeige">
               {invitationNotice(issued.code, issued.validUntil, t)}
             </Text>
           ) : invitationOpen ? (

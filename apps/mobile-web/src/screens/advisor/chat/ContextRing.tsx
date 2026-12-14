@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { Circle, Svg } from 'react-native-svg'
 import { useTranslation } from 'react-i18next'
-import { Button, useTheme, type UiTheme } from '@steuereule/ui'
+import { Button, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
 import { APP_NS } from '../../../i18n/resources'
 import { makeSidePanelStyles } from './sidePanelStyles'
 import { DisclosureLabel } from '../../shared/Glyphs'
@@ -39,6 +39,7 @@ export function ContextRing({ context, onSummarize, busy = false }: ContextRingP
   const { t: tr } = useTranslation(APP_NS)
   const [open, setOpen] = useState(false)
   const [state, setState] = useState<'idle' | 'working' | 'failed'>('idle')
+  const narrow = useBreakpoint() === 's'
   const percent = Math.max(0, Math.min(100, Math.round(context.percent)))
   const color = context.level === 'ok' ? t.color.tinte2 : context.level === 'warn' ? t.color.warn : t.color.fehler
 
@@ -79,7 +80,7 @@ export function ContextRing({ context, onSummarize, busy = false }: ContextRingP
           />
         </Svg>
         <Text style={styles.ringFigure} testID="advisor-context-figure">
-          {tr('advisor.chat.context.figure', { percent })}
+          {tr(narrow ? 'advisor.chat.context.short' : 'advisor.chat.context.figure', { percent })}
         </Text>
       </Pressable>
 

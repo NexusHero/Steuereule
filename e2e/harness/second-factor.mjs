@@ -122,6 +122,14 @@ export async function completeSetupInBrowser(page, email, password, tag, timeout
   if (!secret) fail('manual setup key missing')
   await page.getByTestId('zweifaktor-reveal-codes').click()
   const backupCodes = (await page.locator('[data-testid="zweifaktor-backup-codes"]').innerText()).split(/\s+/).filter(Boolean)
+  // Check real browser fonts. A DOM shim does not resolve React Native Web's injected font rules.
+  for (const item of [page.getByTestId('zweifaktor-totp-uri'), page.getByTestId('zweifaktor-backup-codes').locator(':scope > *').first()]) {
+    const readable = await item.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return /mono/i.test(style.fontFamily) && parseFloat(style.fontSize) >= 16
+    })
+    if (!readable) fail('Setup key and recovery codes must use normal-size monospace text')
+  }
   await page.getByTestId('zweifaktor-saved').click()
   secrets.set(email, secret)
   await waitForBucketHeadroom(PER_PATH_BUCKET, 'two-factor/verify-totp', tag)

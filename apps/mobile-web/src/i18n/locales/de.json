@@ -2828,8 +2828,8 @@
     "stammdatenErgaenzenKurz": "Angaben für die Erklärung ergänzen",
     "stammdatenVollstaendig": "Angaben für die Erklärung vollständig",
     "stammdatenKurz": {
-      "fehlen_one": "fehlt",
-      "fehlen_other": "fehlen",
+      "fehlen_one": "Angabe fehlt",
+      "fehlen_other": "Angaben fehlen",
       "vollstaendig": "fertig",
       "unbekannt": "Angaben"
     },
@@ -2892,7 +2892,7 @@
     },
     "kurz": {
       "bescheid": "Bescheid",
-      "formular": "Amtlicher Vordruck",
+      "formular": "Vordruck",
       "kapital": "Kapital",
       "vermietung": "Vermietung",
       "kinder": "Kinder",
@@ -2902,7 +2902,7 @@
     "checkKapital": "Kapital & Depot",
     "checkVermietung": "Vermietung",
     "checkKinder": "Kinder",
-    "amtlichesFormular": "Amtliches Formular",
+    "amtlichesFormular": "Amtlicher Vordruck",
     "jahrAuswahl": "Steuerjahr wählen",
     "jahrLaeuft": "{{jahr}} · läuft",
     "laufendesJahr": "{{jahr}} läuft noch. Sammle Belege und Homeoffice-Tage — abgeben kannst du ab Januar {{abgabeAb}}.",
@@ -3816,7 +3816,7 @@
       "heading": "Steuer-Assistent",
       "help": "Fragen zu Werbungskosten, Freibeträgen oder Belegen.",
       "inputPlaceholder": "Frag deine Eule (z. B. Fortbildung, Laptop, Spenden, Endprüfung) …",
-      "inputPlaceholderShort": "Frage …",
+      "inputPlaceholderShort": "Frag die Eule",
       "sendButton": "Fragen",
       "thinking": "Eule prüft deine Akte & Paragraphen …",
       "stopButton": "Stopp",
@@ -4009,7 +4009,7 @@
         "retry": "Noch einmal mit dem Sprachmodell versuchen"
       },
       "context": {
-        "aria": "Verlauf {{percent}} % des Gesprächskontexts belegt",
+        "aria": "Verlauf {{percent}} % des Gesprächsspeichers belegt",
         "title": "Kontext: {{percent}} % belegt",
         "bodyOk": "So viel vom Verlauf liest die Eule wörtlich mit. Ist der Kontext voll, fasst sie den älteren Teil zusammen.",
         "bodySoon": "Der Kontext ist fast voll. Vor einer der nächsten Antworten fasst die Eule den älteren Teil zusammen; du siehst weiter alle Nachrichten.",
@@ -4019,7 +4019,8 @@
         "failed": "Das Zusammenfassen hat nicht geklappt. Versuch es noch einmal.",
         "divider": "Älterer Verlauf zusammengefasst",
         "dividerHelp": "Ab hier liest die Eule statt der Nachrichten darüber diese Zusammenfassung:",
-        "figure": "Verlauf {{percent}} %"
+        "figure": "Verlauf {{percent}} %",
+        "short": "{{percent}} %"
       },
       "situation": {
         "title": "Unsere Situation",
