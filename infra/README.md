@@ -224,6 +224,12 @@ and the API refuses to start with a value it would otherwise ignore.
   STARTTLS; the mails carry login links, so the API sends none without TLS and a verified server certificate, on
   every run), `SMTP_CA_CERT` (path to the PEM of a private CA that signed the SMTP server certificate; not needed
   for a provider with a publicly trusted certificate; when set, only this CA is trusted), `EMAIL_FROM_NAME`.
+- Keep `REQUIRE_WRITE_REVISION` unset or false through 31 March 2027 (ADR-0131).
+  Before enabling it, verify delivery of server warning logs from all replicas.
+  Count one event per request for `legacy_master_put` and `unversioned_case_write`.
+  Both counts must stay at zero for 30 consecutive days. Require API owner approval,
+  a migration notice and minimum versions on all supported clients. Setting the flag
+  to true returns HTTP 428 for missing revisions. Revert to false to restore compatibility.
 - Self-employment (ADR-0101): `SELBSTSTAENDIGE_ENABLED`, `ELSTER_SUPPLIED_LINES_DIR`,
   `ELSTER_TRANSMISSION_ENABLED`, `ELSTER_ERIC_CLI`, `ELSTER_CERT_PATH`, `ELSTER_HERSTELLER_ID` (the PIN is the
   secret `ELSTER_CERT_PIN`).
