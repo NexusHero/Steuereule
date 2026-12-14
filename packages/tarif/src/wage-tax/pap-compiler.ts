@@ -64,7 +64,8 @@ const TAG_NAME_CHAR = /[A-Za-z]/
 
 /** The tags of the document, left to right, each read in one pass: outside a quoted value only `>` ends a tag. */
 function* tagsOf(source: string): Generator<RawTag> {
-  for (let index = source.indexOf('<'); index !== -1; index = source.indexOf('<', index + 1)) {
+  let index = source.indexOf('<')
+  while (index !== -1) {
     let at = index + 1
     const closing = source[at] === '/'
     if (closing) at++
@@ -82,7 +83,7 @@ function* tagsOf(source: string): Generator<RawTag> {
     }
     if (at >= source.length) throw new SyntaxError(`<${name}> is not ended by >`)
     yield { index, end: at + 1, closing, name, inside: source.slice(insideStart, at) }
-    index = at
+    index = source.indexOf('<', at + 1)
   }
 }
 

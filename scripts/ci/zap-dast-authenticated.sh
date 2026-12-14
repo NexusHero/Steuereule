@@ -44,7 +44,7 @@ curl --fail --silent --show-error -c "$JAR" -b "$JAR" -H 'Content-Type: applicat
   -d "{\"code\":\"$(node e2e/harness/second-factor.mjs "$TOTP_SECRET")\"}" >/dev/null
 REVISION=$(curl --fail --silent --show-error -b "$JAR" -D - -o /dev/null "$API/v1/profile" \
   | awk 'tolower($1) == "x-case-revision:" {sub(/\r$/, "", $2); print $2}')
-test -n "$REVISION" || exit 1
+[[ -n "$REVISION" ]] || exit 1
 curl --fail --silent --show-error -b "$JAR" -H 'Content-Type: application/json' -H "Origin: $WEB" \
   -H "X-Case-Revision: $REVISION" \
   -X PUT "$API/v1/profile" \
