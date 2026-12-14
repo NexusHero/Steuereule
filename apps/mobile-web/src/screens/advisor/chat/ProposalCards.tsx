@@ -35,7 +35,6 @@ function FieldProposalCard({ action, drafts, receiptLinked, onSelectSource, styl
   const [busyStatus, setBusyStatus] = useState<AdvisorActionProposal['status'] | null>(null)
   const isBusy = busyStatus === action.status
   const legalSource = ADVISOR_LEGAL_SOURCES[action.sourceId]
-  const showPauschbetrag = isWithinEmployeeAllowance(action)
   const companions = Object.entries(action.companionFields ?? {})
 
   async function handleApply() {
@@ -73,32 +72,7 @@ function FieldProposalCard({ action, drafts, receiptLinked, onSelectSource, styl
 
   return (
     <View style={styles.actionCard} testID={`${testIDPrefix}-card`}>
-      <View style={styles.actionHeader}>
-        <Text style={styles.actionLabel}>{action.label}</Text>
-        {action.effect === 'not-computable' ? (
-          <Text style={styles.pauschbetragBadge} testID={`${testIDPrefix}-effect-open`}>
-            {tr('advisor.chat.effectOpen')}
-          </Text>
-        ) : action.effect === 'computed' && action.deltaEur < 0 ? (
-          <Text style={styles.pauschbetragBadge} testID={`${testIDPrefix}-delta-negative`}>
-            {tr('advisor.chat.taxEffectNegative', { amount: formatEuro(Math.abs(action.deltaEur)) })}
-          </Text>
-        ) : action.effect === 'computed' && action.deltaEur === 0 ? (
-          <Text style={styles.pauschbetragBadge} testID={`${testIDPrefix}-effect-none`}>
-            {tr('advisor.chat.effectNone')}
-          </Text>
-        ) : action.deltaEur > 0 ? (
-          <Text style={styles.actionDeltaBadge} testID={`${testIDPrefix}-delta`}>
-            {tr('advisor.chat.taxEffect', {
-              amount: formatEuro(action.deltaEur),
-            })}
-          </Text>
-        ) : showPauschbetrag ? (
-          <Text style={styles.pauschbetragBadge} testID={`${testIDPrefix}-pauschbetrag-badge`}>
-            {tr('advisor.chat.pauschbetragBadge')}
-          </Text>
-        ) : null}
-      </View>
+      <ProposalEffect action={action} styles={styles} testIDPrefix={testIDPrefix} />
 
       {action.effect === 'not-computable' && action.effectHint ? (
         <Text style={styles.actionReason} testID={`${testIDPrefix}-effect-hint`}>
@@ -354,3 +328,36 @@ function companionLabel(screen: Screen, field: string): string {
   return label === null ? line : `${label} (${line})`
 }
 
+
+function ProposalEffect({ action, styles, testIDPrefix }: Pick<FieldProposalCardProps, 'action' | 'styles' | 'testIDPrefix'>) {
+  const { t: tr } = useTranslation(APP_NS)
+  const showPauschbetrag = isWithinEmployeeAllowance(action)
+  return (
+    <View style={styles.actionHeader}>
+      <Text style={styles.actionLabel}>{action.label}</Text>
+      {action.effect === 'not-computable' ? (
+        <Text style={styles.pauschbetragBadge} testID={`${testIDPrefix}-effect-open`}>
+          {tr('advisor.chat.effectOpen')}
+        </Text>
+      ) : action.effect === 'computed' && action.deltaEur < 0 ? (
+        <Text style={styles.pauschbetragBadge} testID={`${testIDPrefix}-delta-negative`}>
+          {tr('advisor.chat.taxEffectNegative', { amount: formatEuro(Math.abs(action.deltaEur)) })}
+        </Text>
+      ) : action.effect === 'computed' && action.deltaEur === 0 ? (
+        <Text style={styles.pauschbetragBadge} testID={`${testIDPrefix}-effect-none`}>
+          {tr('advisor.chat.effectNone')}
+        </Text>
+      ) : action.deltaEur > 0 ? (
+        <Text style={styles.actionDeltaBadge} testID={`${testIDPrefix}-delta`}>
+          {tr('advisor.chat.taxEffect', {
+            amount: formatEuro(action.deltaEur),
+          })}
+        </Text>
+      ) : showPauschbetrag ? (
+        <Text style={styles.pauschbetragBadge} testID={`${testIDPrefix}-pauschbetrag-badge`}>
+          {tr('advisor.chat.pauschbetragBadge')}
+        </Text>
+      ) : null}
+    </View>
+  )
+}

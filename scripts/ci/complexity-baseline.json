@@ -1,25 +1,4 @@
 {
-  "apps/mobile-web/src/screens/advisor/AdvisorChatAnswerExtras.tsx eslint(complexity)": [
-    52
-  ],
-  "apps/mobile-web/src/screens/advisor/AdvisorChatPanel.styles.ts eslint(max-lines-per-function)": [
-    496
-  ],
-  "apps/mobile-web/src/screens/advisor/chat/ProposalCards.tsx eslint(complexity)": [
-    35
-  ],
-  "apps/mobile-web/src/screens/advisor/OwlModeChat.tsx eslint(complexity)": [
-    53
-  ],
-  "apps/mobile-web/src/screens/advisor/OwlModeScreen.connected.tsx eslint(complexity)": [
-    59
-  ],
-  "apps/mobile-web/src/screens/advisor/OwlModeScreen.styles.ts eslint(max-lines-per-function)": [
-    423
-  ],
-  "apps/mobile-web/src/screens/advisor/useCopilotBridgeReceipts.ts eslint(complexity)": [
-    42
-  ],
   "apps/mobile-web/src/screens/business/BusinessHome.tsx eslint(complexity)": [
     58
   ],

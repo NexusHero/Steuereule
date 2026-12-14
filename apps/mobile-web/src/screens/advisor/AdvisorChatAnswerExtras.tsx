@@ -29,7 +29,6 @@ interface AdvisorChatAnswerExtrasProps {
 export function AdvisorChatAnswerExtras({ msg, isLast, chat, drafts, model, stream, styles }: AdvisorChatAnswerExtrasProps) {
   const { t: tr } = useTranslation(APP_NS)
   const { setSelectedSource, send, handleSubmit, canReplace, continueAfterConsent, regenerate } = chat
-  const { onInspectMask, receiptLinkedActionIds, onUndoNoteChange, onAcceptSituationSuggestion } = drafts
   // A source the text already cites is a chip there; listing it again below read as a doubled answer (#682).
   const inText = citedSources(msg.content)
   const extraSources = (msg.meta?.sources ?? []).filter((srcId) => !inText.has(srcId))
@@ -80,6 +79,43 @@ export function AdvisorChatAnswerExtras({ msg, isLast, chat, drafts, model, stre
         </View>
       ) : null}
 
+      <AnswerDrafts msg={msg} drafts={drafts} chat={chat} styles={styles} />
+
+      {/* The owl needed personal data without consent: ask once, explicitly (ADR-0091) */}
+      {msg.meta?.personalDataConsentRequest === true ? <PersonalDataConsentCard provider={model.chatModel?.provider ?? model.models?.standard?.provider ?? null} onGranted={isLast && canReplace ? continueAfterConsent : undefined} /> : null}
+
+      {/* The model did not answer: the rules did, and the reason stays with the answer (#487) */}
+      {msg.meta?.modelFailure ? (
+        <ModelFailureNotice
+          failure={msg.meta.modelFailure}
+          answeredByRules
+          onRetry={isLast && canReplace ? regenerate : undefined}
+        />
+      ) : null}
+
+      {/* What the check of the finished answer found: said by the app, the text stays as written */}
+      {msg.meta?.notices && msg.meta.notices.length > 0 ? (
+        <View style={styles.notStagedBox} testID="advisor-answer-notices" accessibilityRole="alert">
+          <Text style={styles.notStagedTitle}>{tr('advisor.chat.notices.title')}</Text>
+          {msg.meta.notices.map((notice) => (
+            <Text key={notice.kind} style={styles.notStagedLine} testID={`advisor-answer-notice-${notice.kind}`}>
+              {notice.text}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+
+      <AnswerChanges msg={msg} drafts={drafts} chat={chat} styles={styles} />
+    </>
+  )
+}
+
+function AnswerDrafts({ msg, drafts, chat, styles }: Pick<AdvisorChatAnswerExtrasProps, 'msg' | 'drafts' | 'chat' | 'styles'>) {
+  const { t: tr } = useTranslation(APP_NS)
+  const { setSelectedSource } = chat
+  const { onInspectMask, receiptLinkedActionIds } = drafts
+  return (
+    <>
       {/* Single Action Proposal Card */}
       {msg.meta?.action ? (
         <ActionProposalCardView
@@ -128,31 +164,15 @@ export function AdvisorChatAnswerExtras({ msg, isLast, chat, drafts, model, stre
           ))}
         </View>
       ) : null}
+    </>
+  )
+}
 
-      {/* The owl needed personal data without consent: ask once, explicitly (ADR-0091) */}
-      {msg.meta?.personalDataConsentRequest === true ? <PersonalDataConsentCard provider={model.chatModel?.provider ?? model.models?.standard?.provider ?? null} onGranted={isLast && canReplace ? continueAfterConsent : undefined} /> : null}
-
-      {/* The model did not answer: the rules did, and the reason stays with the answer (#487) */}
-      {msg.meta?.modelFailure ? (
-        <ModelFailureNotice
-          failure={msg.meta.modelFailure}
-          answeredByRules
-          onRetry={isLast && canReplace ? regenerate : undefined}
-        />
-      ) : null}
-
-      {/* What the check of the finished answer found: said by the app, the text stays as written */}
-      {msg.meta?.notices && msg.meta.notices.length > 0 ? (
-        <View style={styles.notStagedBox} testID="advisor-answer-notices" accessibilityRole="alert">
-          <Text style={styles.notStagedTitle}>{tr('advisor.chat.notices.title')}</Text>
-          {msg.meta.notices.map((notice) => (
-            <Text key={notice.kind} style={styles.notStagedLine} testID={`advisor-answer-notice-${notice.kind}`}>
-              {notice.text}
-            </Text>
-          ))}
-        </View>
-      ) : null}
-
+function AnswerChanges({ msg, drafts, chat, styles }: Pick<AdvisorChatAnswerExtrasProps, 'msg' | 'drafts' | 'chat' | 'styles'>) {
+  const { setSelectedSource } = chat
+  const { onUndoNoteChange, onAcceptSituationSuggestion } = drafts
+  return (
+    <>
       {msg.meta?.turbo ? <TurboSummary count={turboAppliedCount(msg.meta.action, msg.meta.actions)} /> : null}
 
       {/* What the owl noted, replaced or forgot in this answer; each change can be taken back */}

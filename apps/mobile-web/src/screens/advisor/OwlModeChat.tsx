@@ -70,6 +70,56 @@ export function OwlModeChat({
   const lastAnswer = displayedMessages.filter((message) => message.role === 'assistant').at(-1)
   // The message of the running turn is known before it is stored: its masking shows while the owl still thinks.
   const lastSaid = bridge?.pendingUserMessage ?? displayedMessages.filter((message) => message.role === 'user').at(-1)
+  const chatReceipts = (): NonNullable<React.ComponentProps<typeof AdvisorChatPanel>['receipts']> => {
+    return {
+          onAttachReceipt: handleAttachReceipt,
+          // The promise is handed on: the chat reads several files one after another and has to know when one is done.
+          onAttachReceiptFile: bridge ? async (file) => void (await bridge.captureReceiptFile(file)) : undefined,
+          receiptProgress: bridge?.receiptPhase ? tr(`advisor.chat.receiptProgress.${bridge.receiptPhase}`) : null,
+          receiptNotice: bridge?.receiptNotice ?? null,
+          receiptQueuePaused: bridge?.documentQuestion != null,
+          onReceiptBatchStart: bridge?.startReceiptBatch,
+          receiptResults:
+            bridge && bridge.receiptResults.length > 0 ? (
+              <ChatReceiptResults results={bridge.receiptResults} openYear={bridge.taxYear} onSwitchYear={bridge.switchTaxYear} onClose={bridge.clearReceiptResults} />
+            ) : undefined,
+          receiptAssignment:
+            bridge && (bridge.documentQuestion !== null || bridge.documentHolder !== null || bridge.lastParsedReceipt !== null) ? (
+              <>
+                {bridge.documentQuestion !== null || bridge.documentHolder !== null ? <ChatDocumentAssignment bridge={bridge} /> : null}
+                {/* The way back from the chat to the document: its original lies in the Belege tab. */}
+                {bridge.lastParsedReceipt !== null && switchToTab ? (
+                  <Pressable accessibilityRole="button" onPress={() => switchToTab('Receipts')} testID="eule-receipt-result-belege">
+                    <Text style={styles.help}>{tr('eule.workspace.receiptInInbox')}</Text>
+                  </Pressable>
+                ) : null}
+              </>
+            ) : undefined,
+          receiptSources: bridge ? (
+            <StoredReceiptPicker
+              onRead={bridge.readStoredReceipt}
+              disabled={bridge.parsingReceipt}
+              {...(switchToTab ? { onOpenReceipts: () => switchToTab('Receipts') } : {})}
+            />
+          ) : undefined,
+          isParsingReceipt: bridge?.parsingReceipt,
+    }
+  }
+  const chatStream = (): NonNullable<React.ComponentProps<typeof AdvisorChatPanel>['stream']> => {
+    return {
+          isSending: effectiveSending,
+          streamSteps: bridge?.streamSteps,
+          streamedText: bridge?.streamedText,
+          streamedReasoning: bridge?.streamedReasoning,
+          pendingUserMessage: bridge?.pendingUserMessage,
+          reconnecting: bridge?.reconnecting,
+          chatError: bridge?.chatError,
+          basisMode: bridge?.basisMode,
+          onStop: bridge?.stopStreaming,
+          abortedTurn: bridge?.abortedTurn,
+          plan: bridge?.plan,
+    }
+  }
   return (
     <AdvisorChatPanel
       onOpenConversation={canConverse ? () => setConversationOpen(true) : undefined}
@@ -102,19 +152,7 @@ export function OwlModeChat({
       onSummarize={onSummarize}
       variant="page"
       onSendMessage={handleSendChat}
-      stream={{
-        isSending: effectiveSending,
-        streamSteps: bridge?.streamSteps,
-        streamedText: bridge?.streamedText,
-        streamedReasoning: bridge?.streamedReasoning,
-        pendingUserMessage: bridge?.pendingUserMessage,
-        reconnecting: bridge?.reconnecting,
-        chatError: bridge?.chatError,
-        basisMode: bridge?.basisMode,
-        onStop: bridge?.stopStreaming,
-        abortedTurn: bridge?.abortedTurn,
-        plan: bridge?.plan,
-      }}
+      stream={chatStream()}
       drafts={{
         ...drafts,
         onApplyAction: handleApplyAction,
@@ -124,39 +162,7 @@ export function OwlModeChat({
         receiptLinkedActionIds: bridge?.receiptLinkedActionIds,
         onAcceptSituationSuggestion: onSaveSituation ? (text) => onSaveSituation(situationWith(situation, text)) : undefined,
       }}
-      receipts={{
-        onAttachReceipt: handleAttachReceipt,
-        // The promise is handed on: the chat reads several files one after another and has to know when one is done.
-        onAttachReceiptFile: bridge ? async (file) => void (await bridge.captureReceiptFile(file)) : undefined,
-        receiptProgress: bridge?.receiptPhase ? tr(`advisor.chat.receiptProgress.${bridge.receiptPhase}`) : null,
-        receiptNotice: bridge?.receiptNotice ?? null,
-        receiptQueuePaused: bridge?.documentQuestion != null,
-        onReceiptBatchStart: bridge?.startReceiptBatch,
-        receiptResults:
-          bridge && bridge.receiptResults.length > 0 ? (
-            <ChatReceiptResults results={bridge.receiptResults} openYear={bridge.taxYear} onSwitchYear={bridge.switchTaxYear} onClose={bridge.clearReceiptResults} />
-          ) : undefined,
-        receiptAssignment:
-          bridge && (bridge.documentQuestion !== null || bridge.documentHolder !== null || bridge.lastParsedReceipt !== null) ? (
-            <>
-              {bridge.documentQuestion !== null || bridge.documentHolder !== null ? <ChatDocumentAssignment bridge={bridge} /> : null}
-              {/* The way back from the chat to the document: its original lies in the Belege tab. */}
-              {bridge.lastParsedReceipt !== null && switchToTab ? (
-                <Pressable accessibilityRole="button" onPress={() => switchToTab('Receipts')} testID="eule-receipt-result-belege">
-                  <Text style={styles.help}>{tr('eule.workspace.receiptInInbox')}</Text>
-                </Pressable>
-              ) : null}
-            </>
-          ) : undefined,
-        receiptSources: bridge ? (
-          <StoredReceiptPicker
-            onRead={bridge.readStoredReceipt}
-            disabled={bridge.parsingReceipt}
-            {...(switchToTab ? { onOpenReceipts: () => switchToTab('Receipts') } : {})}
-          />
-        ) : undefined,
-        isParsingReceipt: bridge?.parsingReceipt,
-      }}
+      receipts={chatReceipts()}
       compact={compact}
     />
   )

@@ -4,6 +4,10 @@ import { type UiTheme, controlLine } from '@steuereule/ui'
 import { CHAT_COLUMN_MAX_WIDTH } from './AdvisorChatPanel'
 
 export function makeStyles(t: UiTheme) {
+  return { ...messageStyles(t), ...proposalStyles(t), ...composerStyles(t) }
+}
+
+function messageStyles(t: UiTheme) {
   return {
     container: {
       marginTop: t.space.s2,
@@ -185,6 +189,11 @@ export function makeStyles(t: UiTheme) {
       fontSize: t.size.s,
       color: t.color.tinte,
     } as TextStyle,
+  }
+}
+
+function proposalStyles(t: UiTheme) {
+  return {
     actionCard: {
       marginTop: t.space.s3,
       padding: t.space.s4,
@@ -369,6 +378,11 @@ export function makeStyles(t: UiTheme) {
       flexDirection: 'row',
       gap: t.space.s2,
     } as ViewStyle,
+  }
+}
+
+function composerStyles(t: UiTheme) {
+  return {
     lawModal: {
       padding: t.space.s4,
       borderRadius: t.radius.m,

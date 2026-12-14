@@ -71,66 +71,11 @@ export function ConnectedOwlModeScreen({ onDone = () => {}, onBack, taxYear = ru
   const bridge = useOptionalCopilotBridge()
   const settingQuery = useOwlModeControllerGetSetting()
   const cardsQuery = useOwlModeControllerGetCards(taxYear)
-  // Null = the conversation used last; the server decides which one that is (#481).
-  const [localConversationId, setLocalConversationId] = useState<string | null>(null)
-  const conversationId = bridge ? bridge.conversationId : localConversationId
-  const selectConversation = (id: string | null) => (bridge ? bridge.setConversationId(id) : setLocalConversationId(id))
-  const sessionQuery = useAdvisorControllerGetSession(taxYear, conversationId ? { conversationId } : undefined, { query: { retry: false } })
-  // The conversation on screen is read: what the owl answered there no longer waits, here or on another
-  // device. Only while the owl is in view; its screen stays mounted behind the other tabs.
-  const owlVisible = useOwlVisible()
-  const markRead = useAdvisorControllerMarkConversationRead()
-  const markReadMutate = markRead.mutate
-  const openSessionData = sessionQuery.data?.data
-  const unreadOpenId = openSessionData?.conversations?.find((c) => c.id === openSessionData.conversationId)?.unread === true ? openSessionData.conversationId : null
-  useEffect(() => {
-    if (!owlVisible || unreadOpenId === null) return
-    markReadMutate(
-      { jahr: taxYear, conversationId: unreadOpenId },
-      {
-        onSuccess: () => {
-          void queryClient.invalidateQueries({ queryKey: getAdvisorControllerGetSessionQueryKey(taxYear) })
-          void queryClient.invalidateQueries({ queryKey: getAdvisorControllerListConversationsQueryKey(taxYear) })
-        },
-      },
-    )
-  }, [owlVisible, unreadOpenId, taxYear, markReadMutate, queryClient])
-  const { partnerName, ownName, jointReturn } = useDraftOwners(
-    taxYear,
-    sessionQuery.data?.data.messages as unknown as readonly AdvisorChatMessageView[] | undefined,
-  )
-  // The server decided which conversation is open: the bridge files this conversation's answer under its id.
-  const adoptConversationId = bridge?.adoptConversationId
-  const openConversationId = sessionQuery.data?.data.conversationId
-  useEffect(() => {
-    if (adoptConversationId && openConversationId !== undefined) adoptConversationId(openConversationId)
-  }, [adoptConversationId, openConversationId])
-  const searchConversations = useCallback(
-    async (query: string) => {
-      const response = await advisorControllerSearch(taxYear, { q: query })
-      return response.data
-    },
-    [taxYear],
-  )
-  // A new, empty conversation: the owl opens it herself when the case changed since her last opening (ADR-0067 §11).
-  const openSession = sessionQuery.data?.data
-  const openIsEmpty = openSession !== undefined && openSession.messages.length === 0 && !(bridge?.streaming ?? false)
-  // Asked per conversation: each new one is opened (or not) by the state of the case at that moment.
-  const openingQuery = useAdvisorControllerOpening(taxYear, {
-    query: { queryKey: [...getAdvisorControllerOpeningQueryKey(taxYear), openSession?.conversationId ?? null], retry: false, enabled: openIsEmpty, staleTime: 0 },
-  })
-  const openingState = openingQuery.data?.data
-  const openedConversationsRef = useRef(new Set<string>())
-  const sendStreaming = bridge?.sendStreamingMessage
-  const openConversationIdForOpening = openSession?.conversationId
-  useEffect(() => {
-    if (!sendStreaming || !openIsEmpty || openingState?.shouldOpen !== true || openConversationIdForOpening === undefined) return
-    // One attempt per conversation: a failed opening must not be retried on every render.
-    if (openedConversationsRef.current.has(openConversationIdForOpening)) return
-    openedConversationsRef.current.add(openConversationIdForOpening)
-    void sendStreaming(OPENING_MESSAGE, undefined, { quickAction: 'opening' })
-  }, [sendStreaming, openIsEmpty, openingState?.shouldOpen, openConversationIdForOpening])
-  // Whether the owl reaches its model, asked again every minute while the screen is open (#488).
+  const {
+    conversationId, selectConversation, sessionQuery, partnerName, ownName, jointReturn,
+    searchConversations,
+  } = useConversationSession(taxYear, bridge, queryClient)
+  const { openingState } = useOpening(taxYear, bridge, sessionQuery)
   const connectionQuery = useAdvisorControllerConnection(taxYear, { query: { retry: false, refetchInterval: 60_000, refetchOnWindowFocus: true } })
   const connectionView: ConnectionView = connectionQuery.isError
     ? { kind: 'offline' }
@@ -219,6 +164,72 @@ export function ConnectedOwlModeScreen({ onDone = () => {}, onBack, taxYear = ru
   const session = sessionQuery.data?.data
   const serverMessages = session ? (session.messages as unknown as readonly AdvisorChatMessageView[]) : undefined
 
+  const openingOptions = () => {
+    return (
+    openingState
+      ? {
+          stage: openingState.stage,
+          ...(!openingState.shouldOpen && openingState.lastOpening
+            ? { lastOpeningAt: openingState.lastOpening.createdAt, onOpenLast: () => selectConversation(openingState.lastOpening!.conversationId) }
+            : {}),
+        }
+      : undefined
+    )
+  }
+  const draftActions = (): NonNullable<React.ComponentProps<typeof OwlModeScreenView>['drafts']> => {
+    return {
+          partnerName,
+          ownName,
+          jointReturn,
+          onApplyAction: async (actionId) => {
+            if (bridge) {
+              await bridge.applySingleAction(actionId)
+              return
+            }
+            await applyActionMutation.mutateAsync({ jahr: taxYear, actionId })
+            await invalidate()
+          },
+          onDismissAction: reported(
+            async (actionId: string) => {
+              await dismissActionMutation.mutateAsync({ jahr: taxYear, actionId })
+              await invalidate()
+            },
+            { rethrow: true },
+          ),
+          onUndoAction: async (actionId) => {
+            if (bridge) {
+              await bridge.undoSingleAction(actionId)
+              return
+            }
+            await undoActionMutation.mutateAsync({ jahr: taxYear, actionId })
+            await invalidate()
+          },
+          onRateMessage: async (messageId, rating, reason) => {
+            await setFeedbackMutation.mutateAsync({
+              jahr: taxYear,
+              messageId,
+              data: { rating, ...(reason !== undefined ? { reason } : {}) },
+            })
+            await queryClient.invalidateQueries({ queryKey: getAdvisorControllerGetSessionQueryKey(taxYear) })
+          },
+          onUndoNoteChange: async (messageId, index) => {
+            await undoNoteChangeMutation.mutateAsync({ jahr: taxYear, messageId, index })
+            await invalidate()
+          },
+    }
+  }
+  const modelOptions = (): NonNullable<React.ComponentProps<typeof OwlModeScreenView>['model']> => {
+    return {
+          models: modelsQuery.data?.data ?? null,
+          chatModel: session?.conversations?.find((c) => c.id === session.conversationId)?.chatModel ?? null,
+          onPickModel: session
+            ? reported(async (model: Parameters<NonNullable<NonNullable<OwlModeScreenProps['model']>['onPickModel']>>[0]) => {
+                await setConversationModelMutation.mutateAsync({ jahr: taxYear, conversationId: session.conversationId, data: model ?? { provider: null, model: null } })
+                await invalidate()
+              })
+            : undefined,
+    }
+  }
   return (
     <OwlVoiceContext.Provider value={owlVoice}>
     <SaveFailedNotice visible={actionError !== null} error={actionError} />
@@ -270,29 +281,11 @@ export function ConnectedOwlModeScreen({ onDone = () => {}, onBack, taxYear = ru
         await saveSituationMutation.mutateAsync({ jahr: taxYear, data: { text } })
         await invalidate()
       }}
-      opening={
-        openingState
-          ? {
-              stage: openingState.stage,
-              ...(!openingState.shouldOpen && openingState.lastOpening
-                ? { lastOpeningAt: openingState.lastOpening.createdAt, onOpenLast: () => selectConversation(openingState.lastOpening!.conversationId) }
-                : {}),
-            }
-          : undefined
-      }
+      opening={openingOptions()}
       connection={connectionView}
       onRecheckConnection={() => connectionQuery.refetch()}
       conversations={session?.conversations}
-      model={{
-        models: modelsQuery.data?.data ?? null,
-        chatModel: session?.conversations?.find((c) => c.id === session.conversationId)?.chatModel ?? null,
-        onPickModel: session
-          ? reported(async (model: Parameters<NonNullable<NonNullable<OwlModeScreenProps['model']>['onPickModel']>>[0]) => {
-              await setConversationModelMutation.mutateAsync({ jahr: taxYear, conversationId: session.conversationId, data: model ?? { provider: null, model: null } })
-              await invalidate()
-            })
-          : undefined,
-      }}
+      model={modelOptions()}
       onSearchConversations={searchConversations}
       activeConversationId={session?.conversationId ?? null}
       onSelectConversation={(id) => selectConversation(id)}
@@ -332,47 +325,78 @@ export function ConnectedOwlModeScreen({ onDone = () => {}, onBack, taxYear = ru
         await invalidate()
         return true
       }}
-      drafts={{
-        partnerName,
-        ownName,
-        jointReturn,
-        onApplyAction: async (actionId) => {
-          if (bridge) {
-            await bridge.applySingleAction(actionId)
-            return
-          }
-          await applyActionMutation.mutateAsync({ jahr: taxYear, actionId })
-          await invalidate()
-        },
-        onDismissAction: reported(
-          async (actionId: string) => {
-            await dismissActionMutation.mutateAsync({ jahr: taxYear, actionId })
-            await invalidate()
-          },
-          { rethrow: true },
-        ),
-        onUndoAction: async (actionId) => {
-          if (bridge) {
-            await bridge.undoSingleAction(actionId)
-            return
-          }
-          await undoActionMutation.mutateAsync({ jahr: taxYear, actionId })
-          await invalidate()
-        },
-        onRateMessage: async (messageId, rating, reason) => {
-          await setFeedbackMutation.mutateAsync({
-            jahr: taxYear,
-            messageId,
-            data: { rating, ...(reason !== undefined ? { reason } : {}) },
-          })
-          await queryClient.invalidateQueries({ queryKey: getAdvisorControllerGetSessionQueryKey(taxYear) })
-        },
-        onUndoNoteChange: async (messageId, index) => {
-          await undoNoteChangeMutation.mutateAsync({ jahr: taxYear, messageId, index })
-          await invalidate()
-        },
-      }}
+      drafts={draftActions()}
     />
     </OwlVoiceContext.Provider>
   )
+}
+
+type CopilotBridge = ReturnType<typeof useOptionalCopilotBridge>
+
+function useConversationSession(taxYear: number, bridge: CopilotBridge, queryClient: ReturnType<typeof useQueryClient>) {
+  // Null = the conversation used last; the server decides which one that is (#481).
+  const [localConversationId, setLocalConversationId] = useState<string | null>(null)
+  const conversationId = bridge ? bridge.conversationId : localConversationId
+  const selectConversation = (id: string | null) => (bridge ? bridge.setConversationId(id) : setLocalConversationId(id))
+  const sessionQuery = useAdvisorControllerGetSession(taxYear, conversationId ? { conversationId } : undefined, { query: { retry: false } })
+  // The conversation on screen is read: what the owl answered there no longer waits, here or on another
+  // device. Only while the owl is in view; its screen stays mounted behind the other tabs.
+  const owlVisible = useOwlVisible()
+  const markRead = useAdvisorControllerMarkConversationRead()
+  const markReadMutate = markRead.mutate
+  const openSessionData = sessionQuery.data?.data
+  const unreadOpenId = openSessionData?.conversations?.find((c) => c.id === openSessionData.conversationId)?.unread === true ? openSessionData.conversationId : null
+  useEffect(() => {
+    if (!owlVisible || unreadOpenId === null) return
+    markReadMutate(
+      { jahr: taxYear, conversationId: unreadOpenId },
+      {
+        onSuccess: () => {
+          void queryClient.invalidateQueries({ queryKey: getAdvisorControllerGetSessionQueryKey(taxYear) })
+          void queryClient.invalidateQueries({ queryKey: getAdvisorControllerListConversationsQueryKey(taxYear) })
+        },
+      },
+    )
+  }, [owlVisible, unreadOpenId, taxYear, markReadMutate, queryClient])
+  const { partnerName, ownName, jointReturn } = useDraftOwners(
+    taxYear,
+    sessionQuery.data?.data.messages as unknown as readonly AdvisorChatMessageView[] | undefined,
+  )
+  // The server decided which conversation is open: the bridge files this conversation's answer under its id.
+  const adoptConversationId = bridge?.adoptConversationId
+  const openConversationId = sessionQuery.data?.data.conversationId
+  useEffect(() => {
+    if (adoptConversationId && openConversationId !== undefined) adoptConversationId(openConversationId)
+  }, [adoptConversationId, openConversationId])
+  const searchConversations = useCallback(
+    async (query: string) => {
+      const response = await advisorControllerSearch(taxYear, { q: query })
+      return response.data
+    },
+    [taxYear],
+  )
+  return { conversationId, selectConversation, sessionQuery, partnerName, ownName, jointReturn, searchConversations }
+}
+
+function useOpening(taxYear: number, bridge: CopilotBridge, sessionQuery: ReturnType<typeof useConversationSession>['sessionQuery']) {
+  // A new, empty conversation: the owl opens it herself when the case changed since her last opening (ADR-0067 §11).
+  const openSession = sessionQuery.data?.data
+  const openIsEmpty = openSession !== undefined && openSession.messages.length === 0 && !(bridge?.streaming ?? false)
+  // Asked per conversation: each new one is opened (or not) by the state of the case at that moment.
+  const openingQuery = useAdvisorControllerOpening(taxYear, {
+    query: { queryKey: [...getAdvisorControllerOpeningQueryKey(taxYear), openSession?.conversationId ?? null], retry: false, enabled: openIsEmpty, staleTime: 0 },
+  })
+  const openingState = openingQuery.data?.data
+  const openedConversationsRef = useRef(new Set<string>())
+  const sendStreaming = bridge?.sendStreamingMessage
+  const openConversationIdForOpening = openSession?.conversationId
+  useEffect(() => {
+    if (!sendStreaming || !openIsEmpty || openingState?.shouldOpen !== true || openConversationIdForOpening === undefined) return
+    // One attempt per conversation: a failed opening must not be retried on every render.
+    if (openedConversationsRef.current.has(openConversationIdForOpening)) return
+    openedConversationsRef.current.add(openConversationIdForOpening)
+    void sendStreaming(OPENING_MESSAGE, undefined, { quickAction: 'opening' })
+  }, [sendStreaming, openIsEmpty, openingState?.shouldOpen, openConversationIdForOpening])
+  // Whether the owl reaches its model, asked again every minute while the screen is open (#488).
+  return { openingState }
 }
