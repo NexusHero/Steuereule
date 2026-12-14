@@ -1,4 +1,16 @@
 {
+  "guestEstimate": {
+    "title": "First estimate for {{year}}",
+    "intro": "Enter three annual amounts in euros from your wage tax certificate. They stay on this device and are discarded when you leave this preview.",
+    "gross": "Gross pay (line 3)",
+    "tax": "Wage tax (line 4)",
+    "social": "Social insurance (sum of lines 23, 25, 26 and 27)",
+    "number": "Enter a valid amount.",
+    "invalid": "Check your gross pay and deductions. The amounts are inconsistent.",
+    "assumptions": "Rough estimate for a single employee without children. The solidarity surcharge is estimated. Church tax, additional income and individual expenses are excluded.",
+    "account": "Create an account for a detailed estimate",
+    "edit": "Change basic answers"
+  },
   "brand": {
     "steuer": "Steuer",
     "eule": "Eule"

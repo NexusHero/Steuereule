@@ -1,3 +1,4 @@
+import { canPreview } from '../shared/guestPreview'
 import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, View, Text, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -155,6 +156,7 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
             stored={answers}
             onSaved={(latest) => {
               if (isSignedIn) goNext()
+              else if (canPreview(taxYear, latest)) onExit()
               else onGuestBasisDone(pathFromAnswers(latest))
             }}
           />

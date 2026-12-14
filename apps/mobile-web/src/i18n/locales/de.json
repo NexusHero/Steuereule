@@ -1,4 +1,16 @@
 {
+  "guestEstimate": {
+    "title": "Erste Schätzung für {{year}}",
+    "intro": "Gib drei Jahresbeträge in Euro aus deiner Lohnsteuerbescheinigung ein. Sie bleiben auf diesem Gerät und verfallen beim Verlassen der Vorschau.",
+    "gross": "Bruttoarbeitslohn (Zeile 3)",
+    "tax": "Lohnsteuer (Zeile 4)",
+    "social": "Sozialversicherung (Summe aus 23, 25, 26 und 27)",
+    "number": "Gib einen gültigen Betrag ein.",
+    "invalid": "Prüfe den Bruttolohn und die Abzüge. Die Beträge passen nicht zusammen.",
+    "assumptions": "Grobe Vorschau für eine alleinstehende Person ohne Kinder. Der Solidaritätszuschlag ist geschätzt. Kirchensteuer, weitere Einkünfte und individuelle Ausgaben sind nicht berücksichtigt.",
+    "account": "Mit Konto genauer berechnen",
+    "edit": "Basisangaben ändern"
+  },
   "brand": {
     "steuer": "Steuer",
     "eule": "Eule"

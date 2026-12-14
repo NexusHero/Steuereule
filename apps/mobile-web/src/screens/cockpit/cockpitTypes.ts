@@ -7,6 +7,7 @@ import type { StromStep } from '../strom/stromPlan'
 import type { TileDefinition, TileFacts } from './tiles'
 
 export interface CockpitScreenProps {
+  readonly previewActive?: boolean
   readonly taxYear?: number
   readonly isSignedIn?: boolean
   /** The session is still resolving: no guest „Weiter“ button for a user who may well be signed in. */
