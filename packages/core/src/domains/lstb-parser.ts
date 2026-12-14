@@ -257,18 +257,7 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
   const bruttoRounded = line3 !== null ? Math.round(line3) : null
   const lohnsteuerRounded = line4 !== null ? Math.round(line4) : null
 
-  // Plausibility check via shared domain rule wageTaxCertificateStatus
-  let certData: WageTaxCertificateData = EMPTY_WAGE_TAX_CERTIFICATE
-  if (bruttoRounded !== null && isValidAmount(bruttoRounded)) {
-    certData = setWageTaxCertificateField(certData, 'bruttoarbeitslohn', { kind: 'erfasst', value: bruttoRounded })
-  }
-  if (lohnsteuerRounded !== null && isValidAmount(lohnsteuerRounded)) {
-    certData = setWageTaxCertificateField(certData, 'lohnsteuer', { kind: 'erfasst', value: lohnsteuerRounded })
-  }
-  if (svRounded !== null && isValidAmount(svRounded)) {
-    certData = setWageTaxCertificateField(certData, 'sozialversicherung', { kind: 'erfasst', value: svRounded })
-  }
-  const certStatus = wageTaxCertificateStatus(certData)
+  const certStatus = certificateStatus(bruttoRounded, lohnsteuerRounded, svRounded)
   const lstExceedsBrutto =
     bruttoRounded !== null &&
     lohnsteuerRounded !== null &&
@@ -282,118 +271,11 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
       (certStatus.kind === 'widerspruch' &&
         certStatus.conflicts.some((c) => c.kind === 'sozialversicherung-uebersteigt-brutto')))
 
-  let bruttoField: LstbExtractedField
-  if (bruttoRounded === null) {
-    bruttoField = {
-      value: null,
-      status: 'pruefen',
-      sourceLines: ['3'],
-      calculation: [],
-      reason: unreadableSet.has('bruttoarbeitslohn') ? 'unreadable' : 'missing',
-    }
-  } else if (unreadableSet.has('bruttoarbeitslohn') || ambiguousSet.has('bruttoarbeitslohn')) {
-    bruttoField = {
-      value: bruttoRounded,
-      status: 'pruefen',
-      sourceLines: ['3'],
-      calculation: [{ line: '3', amount: line3! }],
-      reason: 'unreadable',
-    }
-  } else {
-    bruttoField = {
-      value: bruttoRounded,
-      status: lstExceedsBrutto || svExceedsBrutto ? 'pruefen' : 'ok',
-      sourceLines: ['3'],
-      calculation: [{ line: '3', amount: line3! }],
-      reason: lstExceedsBrutto || svExceedsBrutto ? 'plausibility_conflict' : null,
-    }
-  }
+  const bruttoField = grossWage()
 
-  let lohnsteuerField: LstbExtractedField
-  if (lohnsteuerRounded === null) {
-    lohnsteuerField = {
-      value: null,
-      status: 'pruefen',
-      sourceLines: ['4'],
-      calculation: [],
-      reason: unreadableSet.has('lohnsteuer') ? 'unreadable' : 'missing',
-    }
-  } else if (lstExceedsBrutto) {
-    lohnsteuerField = {
-      value: lohnsteuerRounded,
-      status: 'pruefen',
-      sourceLines: ['4'],
-      calculation: [{ line: '4', amount: line4! }],
-      reason: 'plausibility_conflict',
-    }
-  } else if (unreadableSet.has('lohnsteuer') || ambiguousSet.has('lohnsteuer')) {
-    lohnsteuerField = {
-      value: lohnsteuerRounded,
-      status: 'pruefen',
-      sourceLines: ['4'],
-      calculation: [{ line: '4', amount: line4! }],
-      reason: 'unreadable',
-    }
-  } else {
-    lohnsteuerField = {
-      value: lohnsteuerRounded,
-      status: 'ok',
-      sourceLines: ['4'],
-      calculation: [{ line: '4', amount: line4! }],
-      reason: null,
-    }
-  }
+  const lohnsteuerField = wageTax()
 
-  let svField: LstbExtractedField
-  if (svRounded === null) {
-    svField = {
-      value: null,
-      status: 'pruefen',
-      sourceLines: [],
-      calculation: [],
-      reason: unreadableSet.has('sozialversicherung') ? 'unreadable' : 'missing',
-    }
-  } else {
-    const sourceLines = svEntries.map((e) => e.line)
-    const calculation = svEntries.map((e) => ({ line: e.line, amount: e.amount }))
-
-    if (svExceedsBrutto) {
-      svField = {
-        value: svRounded,
-        status: 'pruefen',
-        sourceLines,
-        calculation,
-        reason: 'plausibility_conflict',
-      }
-    } else if (unreadableSet.has('sozialversicherung') || ambiguousSet.has('sozialversicherung')) {
-      svField = {
-        value: svRounded,
-        status: 'pruefen',
-        sourceLines,
-        calculation,
-        reason: 'unreadable',
-      }
-    } else if ((svCategoriesPresent.size < 2 && svRounded > 0) || svCategoriesPresent.has('kv') !== svCategoriesPresent.has('pv') || (svRounded > 0 && !svCategoriesPresent.has('rv'))) {
-      // One category alone, health without nursing care (they are withheld together), or no pension line
-      // beside the others: a line is missing. A scan that read lines 25 and 26 only gave about half the
-      // sum as if it were complete (real-data run); whoever truly pays no pension insurance confirms it.
-      svField = {
-        value: svRounded,
-        status: 'pruefen',
-        sourceLines,
-        calculation,
-        reason: 'partial_sv_lines',
-      }
-    } else {
-      svField = {
-        value: svRounded,
-        status: 'ok',
-        sourceLines,
-        calculation,
-        reason: null,
-      }
-    }
-  }
+  const svField = socialInsurance()
 
   const unresolvedFields = (
     [
@@ -434,6 +316,122 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
     svBreakdown,
     lines,
     unresolvedFields,
+  }
+
+  function socialInsurance(): LstbExtractedField {
+    if (svRounded === null) {
+      return {
+        value: null,
+        status: 'pruefen',
+        sourceLines: [],
+        calculation: [],
+        reason: unreadableSet.has('sozialversicherung') ? 'unreadable' : 'missing',
+      }
+    } else {
+      const sourceLines = svEntries.map((e) => e.line)
+      const calculation = svEntries.map((e) => ({ line: e.line, amount: e.amount }))
+
+      if (svExceedsBrutto) {
+        return {
+          value: svRounded,
+          status: 'pruefen',
+          sourceLines,
+          calculation,
+          reason: 'plausibility_conflict',
+        }
+      } else if (unreadableSet.has('sozialversicherung') || ambiguousSet.has('sozialversicherung')) {
+        return {
+          value: svRounded,
+          status: 'pruefen',
+          sourceLines,
+          calculation,
+          reason: 'unreadable',
+        }
+      } else if ((svCategoriesPresent.size < 2 && svRounded > 0) || svCategoriesPresent.has('kv') !== svCategoriesPresent.has('pv') || (svRounded > 0 && !svCategoriesPresent.has('rv'))) {
+        // One category alone, health without nursing care (they are withheld together), or no pension line
+        // beside the others: a line is missing. A scan that read lines 25 and 26 only gave about half the
+        // sum as if it were complete (real-data run); whoever truly pays no pension insurance confirms it.
+        return {
+          value: svRounded,
+          status: 'pruefen',
+          sourceLines,
+          calculation,
+          reason: 'partial_sv_lines',
+        }
+      } else {
+        return {
+          value: svRounded,
+          status: 'ok',
+          sourceLines,
+          calculation,
+          reason: null,
+        }
+      }
+    }
+  }
+
+  function wageTax(): LstbExtractedField {
+    if (lohnsteuerRounded === null) {
+      return {
+        value: null,
+        status: 'pruefen',
+        sourceLines: ['4'],
+        calculation: [],
+        reason: unreadableSet.has('lohnsteuer') ? 'unreadable' : 'missing',
+      }
+    } else if (lstExceedsBrutto) {
+      return {
+        value: lohnsteuerRounded,
+        status: 'pruefen',
+        sourceLines: ['4'],
+        calculation: [{ line: '4', amount: line4! }],
+        reason: 'plausibility_conflict',
+      }
+    } else if (unreadableSet.has('lohnsteuer') || ambiguousSet.has('lohnsteuer')) {
+      return {
+        value: lohnsteuerRounded,
+        status: 'pruefen',
+        sourceLines: ['4'],
+        calculation: [{ line: '4', amount: line4! }],
+        reason: 'unreadable',
+      }
+    } else {
+      return {
+        value: lohnsteuerRounded,
+        status: 'ok',
+        sourceLines: ['4'],
+        calculation: [{ line: '4', amount: line4! }],
+        reason: null,
+      }
+    }
+  }
+
+  function grossWage(): LstbExtractedField {
+    if (bruttoRounded === null) {
+      return {
+        value: null,
+        status: 'pruefen',
+        sourceLines: ['3'],
+        calculation: [],
+        reason: unreadableSet.has('bruttoarbeitslohn') ? 'unreadable' : 'missing',
+      }
+    } else if (unreadableSet.has('bruttoarbeitslohn') || ambiguousSet.has('bruttoarbeitslohn')) {
+      return {
+        value: bruttoRounded,
+        status: 'pruefen',
+        sourceLines: ['3'],
+        calculation: [{ line: '3', amount: line3! }],
+        reason: 'unreadable',
+      }
+    } else {
+      return {
+        value: bruttoRounded,
+        status: lstExceedsBrutto || svExceedsBrutto ? 'pruefen' : 'ok',
+        sourceLines: ['3'],
+        calculation: [{ line: '3', amount: line3! }],
+        reason: lstExceedsBrutto || svExceedsBrutto ? 'plausibility_conflict' : null,
+      }
+    }
   }
 }
 
@@ -551,36 +549,9 @@ function classifyLine(rawLine: string): MatchedRowKey | null {
   if (/^(?:zeile\s+)?0?6(?![\d,]|\.\d)(?:\b|[.)])/.test(foldedRow) && /kirchen/.test(foldedRow)) return '6'
   if (/^(?:zeile\s+)?0?7(?![\d,]|\.\d)(?:\b|[.)])/.test(foldedRow) && /kirchen/.test(foldedRow)) return '7'
 
-  if (/^(?:Zeile\s+)?23\s*a(?![\d])(?:\b|[.)])/i.test(line) || /^23\.\s*a\)/i.test(line)) return '23a'
-  if (/^(?:Zeile\s+)?23\s*b(?![\d])(?:\b|[.)])/i.test(line) || /^23\.\s*b\)/i.test(line)) return '23b'
-  if (/^23\.?\s+(?:\S+\s*)?a\)\s*zur\s+gesetzlichen\s+Rente/i.test(line)) return '23a'
-  if (/^23\.?\s+(?:\S+\s*)?b\)/i.test(line)) return '23b'
-  if (/^(?:Zeile\s+)?23(?!\s*[ab])(?![\d,]|\.\d)(?:\b|[.)])/i.test(line)) return '23'
-  if (/^(?:Zeile\s+)?25(?![\d,]|\.\d)(?:\b|[.)])/i.test(line)) return '25'
-  if (/^(?:Zeile\s+)?26(?![\d,]|\.\d)(?:\b|[.)])/i.test(line)) return '26'
-  if (/^(?:Zeile\s+)?27(?![\d,]|\.\d)(?:\b|[.)])/i.test(line)) return '27'
-  if (/^(?:Zeile\s+)?0?3(?![\d,]|\.\d)(?:\b|[.)])/i.test(line)) return '3'
-  if (/^(?:Zeile\s+)?0?4(?![\d,]|\.\d)(?:\b|[.)])/i.test(line)) return '4'
+  return employeeContributionRow(line) ?? rowByHeading(line)
 
-  // Other numbered certificate rows act as lookahead stoppers (strictly followed by whitespace/letter/paren, not decimals)
-  if (/^(?:Zeile\s+)?(?:[1256789]|1\d|2[0189]|3\d)[a-c]?(?:\.?)(?=\s+[A-Za-zÄÖÜäöüß(]|\s*$)/i.test(line)) {
-    return 'other'
-  }
 
-  // Keyword fallbacks when OCR dropped the row number
-  if (/\bBruttoarbeitslohn\b/i.test(line) && !/\bohnen?\b/i.test(line)) return '3'
-  if (/\bEinbehaltene\s+Lohnsteuer\b/i.test(line)) return '4'
-  // "word … word" searches go through text-scan: as `/a.*b/` they are quadratic on a line repeating `a`.
-  if (occursInOrder(line, /Arbeitnehmeranteil/i, /Rentenversicherung/i) && !/Arbeitgeber/i.test(line)) return '23a'
-  if (/berufsständische/i.test(line) && /Arbeitnehmer/i.test(line)) return '23b'
-  const folded = foldOcr(line)
-  if (occursInOrder(folded, /arbeitnehmerbeitr/, /gesetzlichen\s+krankenvers/)) return '25'
-  if (occursInOrder(folded, /arbeitnehmerbeitr/, /sozialen\s+pflegevers/)) return '26'
-  if (occursInOrder(folded, /arbeitnehmerbeitr/, /arbeits.{0,2}osenvers/)) return '27'
-  if (wordThenWord(folded, /einbehalten/, /^solidaritatszuschlag/)) return '5'
-  if (wordThenWord(folded, /einbehalten/, /^kirchensteuer/)) return /ehegatte|lebenspartner/.test(folded) ? '7' : '6'
-
-  return null
 }
 
 type SubRowKey = '22a' | '22b' | '23a' | '23b' | '24a' | '24b' | '24c'
@@ -947,4 +918,55 @@ export function capOcrSourcedExtraction(result: LstbExtractionResult): LstbExtra
     lines,
     unresolvedFields: (Object.keys(fields) as WageTaxCertificateFieldId[]).filter((id) => fields[id].status === 'pruefen'),
   }
+}
+
+function employeeContributionRow(line: string): MatchedRowKey | null {
+  if (/^(?:Zeile\s+)?23\s*a(?![\d])(?:\b|[.)])/i.test(line) || /^23\.\s*a\)/i.test(line)) return '23a'
+  if (/^(?:Zeile\s+)?23\s*b(?![\d])(?:\b|[.)])/i.test(line) || /^23\.\s*b\)/i.test(line)) return '23b'
+  if (/^23\.?\s+(?:\S+\s*)?a\)\s*zur\s+gesetzlichen\s+Rente/i.test(line)) return '23a'
+  if (/^23\.?\s+(?:\S+\s*)?b\)/i.test(line)) return '23b'
+  if (/^(?:Zeile\s+)?23(?!\s*[ab])(?![\d,]|\.\d)(?:\b|[.)])/i.test(line)) return '23'
+  if (/^(?:Zeile\s+)?25(?![\d,]|\.\d)(?:\b|[.)])/i.test(line)) return '25'
+  if (/^(?:Zeile\s+)?26(?![\d,]|\.\d)(?:\b|[.)])/i.test(line)) return '26'
+  if (/^(?:Zeile\s+)?27(?![\d,]|\.\d)(?:\b|[.)])/i.test(line)) return '27'
+  if (/^(?:Zeile\s+)?0?3(?![\d,]|\.\d)(?:\b|[.)])/i.test(line)) return '3'
+  if (/^(?:Zeile\s+)?0?4(?![\d,]|\.\d)(?:\b|[.)])/i.test(line)) return '4'
+
+  // Other numbered certificate rows act as lookahead stoppers (strictly followed by whitespace/letter/paren, not decimals)
+  if (/^(?:Zeile\s+)?(?:[1256789]|1\d|2[0189]|3\d)[a-c]?(?:\.?)(?=\s+[A-Za-zÄÖÜäöüß(]|\s*$)/i.test(line)) {
+    return 'other'
+  }
+  return null
+}
+
+function rowByHeading(line: string): MatchedRowKey | null {
+  // Keyword fallbacks when OCR dropped the row number
+  if (/\bBruttoarbeitslohn\b/i.test(line) && !/\bohnen?\b/i.test(line)) return '3'
+  if (/\bEinbehaltene\s+Lohnsteuer\b/i.test(line)) return '4'
+  // "word … word" searches go through text-scan: as `/a.*b/` they are quadratic on a line repeating `a`.
+  if (occursInOrder(line, /Arbeitnehmeranteil/i, /Rentenversicherung/i) && !/Arbeitgeber/i.test(line)) return '23a'
+  if (/berufsständische/i.test(line) && /Arbeitnehmer/i.test(line)) return '23b'
+  const folded = foldOcr(line)
+  if (occursInOrder(folded, /arbeitnehmerbeitr/, /gesetzlichen\s+krankenvers/)) return '25'
+  if (occursInOrder(folded, /arbeitnehmerbeitr/, /sozialen\s+pflegevers/)) return '26'
+  if (occursInOrder(folded, /arbeitnehmerbeitr/, /arbeits.{0,2}osenvers/)) return '27'
+  if (wordThenWord(folded, /einbehalten/, /^solidaritatszuschlag/)) return '5'
+  if (wordThenWord(folded, /einbehalten/, /^kirchensteuer/)) return /ehegatte|lebenspartner/.test(folded) ? '7' : '6'
+
+  return null
+}
+
+function certificateStatus(bruttoRounded: number | null, lohnsteuerRounded: number | null, svRounded: number | null) {
+  // Plausibility check via shared domain rule wageTaxCertificateStatus
+  let certData: WageTaxCertificateData = EMPTY_WAGE_TAX_CERTIFICATE
+  if (bruttoRounded !== null && isValidAmount(bruttoRounded)) {
+    certData = setWageTaxCertificateField(certData, 'bruttoarbeitslohn', { kind: 'erfasst', value: bruttoRounded })
+  }
+  if (lohnsteuerRounded !== null && isValidAmount(lohnsteuerRounded)) {
+    certData = setWageTaxCertificateField(certData, 'lohnsteuer', { kind: 'erfasst', value: lohnsteuerRounded })
+  }
+  if (svRounded !== null && isValidAmount(svRounded)) {
+    certData = setWageTaxCertificateField(certData, 'sozialversicherung', { kind: 'erfasst', value: svRounded })
+  }
+  return wageTaxCertificateStatus(certData)
 }

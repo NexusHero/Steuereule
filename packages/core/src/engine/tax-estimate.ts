@@ -461,7 +461,7 @@ export function taxEstimateSelfEmployed(e: SelfEmployedEstimateInput): TaxEstima
   })
 }
 
-function estimate(input: {
+interface SingleEstimateInput {
   readonly year: IncomeTaxYear
   readonly einnahmen: number
   readonly werbungskosten: number
@@ -489,7 +489,9 @@ function estimate(input: {
   readonly wageIncome?: boolean | undefined
   readonly rentalSurplusEur?: number | undefined
   readonly capital?: SingleCapital | undefined
-}): TaxEstimate {
+}
+
+function assessSingleIncome(input: SingleEstimateInput) {
   const params = getTaxYearParameters(input.year)
   const furtherChildren = Math.max(0, Math.floor(input.singleParentChildren ?? 1) - 1)
   const singleParentRelief = input.singleParent
@@ -528,6 +530,11 @@ function estimate(input: {
     householdReductionEur: reductionEur,
     capitalFlatTax: capital.incomeTax,
   })
+  return { otherIncome, rentalSurplus, church, reductionEur, capital, progression, assessed }
+}
+
+function estimate(input: SingleEstimateInput): TaxEstimate {
+  const { otherIncome, rentalSurplus, church, reductionEur, capital, progression, assessed } = assessSingleIncome(input)
   const { taxableIncome, incomeTax: incomeTaxOwed, soli: soliRange, credited } = assessed
   const onIncome = church ? estimateChurchTax(input.year, church, taxableIncome, reductionEur) : undefined
   const churchTax = withCapitalChurchTax(onIncome, capital.churchTax, input.capital?.churchTaxWithheldEur)

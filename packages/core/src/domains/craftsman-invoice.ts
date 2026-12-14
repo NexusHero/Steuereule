@@ -114,18 +114,7 @@ function statedLabour(text: string): number | null {
 export function parseCraftsmanInvoice(text: string): CraftsmanInvoiceRead {
   const lines = (text ?? '').split(/\r?\n/)
   // A sentence about the labour share („Rechnungsbetrag von … sind … Lohnkosten“) is no total line.
-  const totals = lines.filter((l) => !/lohn|arbeitskosten/i.test(l))
-  const totalLine = totals.filter((l) => TOTAL_WITH_VAT.test(l)).at(-1) ?? totals.filter((l) => TOTAL.test(l) && !NET.test(l)).at(-1)
-  const total = totalLine ? lastAmount(totalLine) : null
-  const netLine = lines.filter((l) => NET.test(l)).at(-1) ?? (lines.some((l) => TOTAL_WITH_VAT.test(l)) ? lines.find((l) => TOTAL.test(l) && !TOTAL_WITH_VAT.test(l)) : undefined)
-  const net = netLine ? lastAmount(netLine) : null
-  const printedRate = /(\d{1,2})[,.]00\s*%/.exec(lines.filter((l) => /ust|mwst|mehrwert/i.test(l) && !/\b0[,.]00\s*%/.test(l)).join(' '))
-  const vatRate =
-    total !== null && net !== null && net > 0
-      ? Math.max(0, Math.round((total / net - 1) * 100) / 100)
-      : printedRate?.[1]
-        ? Number(printedRate[1]) / 100
-        : null
+  const { total, vatRate } = invoiceTotals(lines)
 
   const labourPositions = labourBlocks(lines)
 
@@ -154,4 +143,20 @@ export function looksLikeCraftsmanInvoice(text: string): boolean {
   if (!text) return false
   const read = parseCraftsmanInvoice(text)
   return read.labourEur !== null && read.invoiceTotalEur !== null
+}
+
+function invoiceTotals(lines: string[]) {
+  const totals = lines.filter((l) => !/lohn|arbeitskosten/i.test(l))
+  const totalLine = totals.filter((l) => TOTAL_WITH_VAT.test(l)).at(-1) ?? totals.filter((l) => TOTAL.test(l) && !NET.test(l)).at(-1)
+  const total = totalLine ? lastAmount(totalLine) : null
+  const netLine = lines.filter((l) => NET.test(l)).at(-1) ?? (lines.some((l) => TOTAL_WITH_VAT.test(l)) ? lines.find((l) => TOTAL.test(l) && !TOTAL_WITH_VAT.test(l)) : undefined)
+  const net = netLine ? lastAmount(netLine) : null
+  const printedRate = /(\d{1,2})[,.]00\s*%/.exec(lines.filter((l) => /ust|mwst|mehrwert/i.test(l) && !/\b0[,.]00\s*%/.test(l)).join(' '))
+  const vatRate =
+    total !== null && net !== null && net > 0
+      ? Math.max(0, Math.round((total / net - 1) * 100) / 100)
+      : printedRate?.[1]
+        ? Number(printedRate[1]) / 100
+        : null
+  return { total, vatRate }
 }

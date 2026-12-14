@@ -215,14 +215,7 @@ function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
   }
 }
 
-/**
- * A ranged estimate for a married couple filing jointly (ADR-0054): splitting tariff, the Kindergeld /
- * Kinderfreibetrag comparison, Soli on the tax after child allowances, rental surplus as income and
- * Kirchensteuer as a range. Never a point value (product ADR-015).
- */
-export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstimate {
-  const year = input.year
-  if (!isSupportedIncomeTaxYear(year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
+function assessJointIncome(input: MarriedEstimateInput, year: IncomeTaxYear) {
   const params = getTaxYearParameters(year)
   const spouses = [input.a, ...(input.b ? [input.b] : [])].map((s) => spouseFigures(s, year))
   const businessA = input.business?.a
@@ -274,6 +267,18 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
     householdReductionEur: input.householdReductionEur ?? 0,
     capitalFlatTax: capital.incomeTax,
   })
+  return { spouses, businessA, businessB, provisionLines, provision, withheld, progression, capital, claims, assessed }
+}
+
+/**
+ * A ranged estimate for a married couple filing jointly (ADR-0054): splitting tariff, the Kindergeld /
+ * Kinderfreibetrag comparison, Soli on the tax after child allowances, rental surplus as income and
+ * Kirchensteuer as a range. Never a point value (product ADR-015).
+ */
+export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstimate {
+  const year = input.year
+  if (!isSupportedIncomeTaxYear(year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
+  const { spouses, businessA, businessB, provisionLines, provision, withheld, progression, capital, claims, assessed } = assessJointIncome(input, year)
   const { zve, incomeTax, soli, losses, allowanceEur: allowance, usedAllowanceEur: usedAllowance, usedBenefitEur: usedBenefit } = assessed
   const income = assessed.sumOfIncomeEur
   const childAllowanceUsed = usedAllowance > 0

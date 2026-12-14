@@ -123,8 +123,8 @@ export function parseBookingDraft(raw: string): { readonly ok: true; readonly dr
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return { ok: false, reason: 'Der Buchungsentwurf ist kein Objekt.' }
   const draft = value as Record<string, unknown>
   if (typeof draft.date !== 'string' || !isBookingDate(draft.date)) return { ok: false, reason: 'Das Buchungsdatum ist JJJJ-MM-TT.' }
-  if (typeof draft.documentNumber !== 'string' || draft.documentNumber.trim() === '' || draft.documentNumber.length > 40) return { ok: false, reason: 'Die Belegnummer fehlt.' }
-  if (typeof draft.text !== 'string' || draft.text.trim() === '' || draft.text.length > MAX_TEXT) return { ok: false, reason: `Der Buchungstext fehlt oder ist länger als ${MAX_TEXT} Zeichen.` }
+  if (!isBookingText(draft.documentNumber, 40)) return { ok: false, reason: 'Die Belegnummer fehlt.' }
+  if (!isBookingText(draft.text, MAX_TEXT)) return { ok: false, reason: `Der Buchungstext fehlt oder ist länger als ${MAX_TEXT} Zeichen.` }
   if (draft.receiptRef !== undefined && draft.receiptRef !== null && typeof draft.receiptRef !== 'string') return { ok: false, reason: 'Der Belegverweis ist ein Text.' }
   // The ten-day rule (§ 11 Abs. 1 Satz 2, Abs. 2 Satz 2 EStG): a regular payment around the turn of the
   // year is booked in the year it was paid and counts in the EÜR of the year it belongs to; the EÜR of
@@ -132,7 +132,7 @@ export function parseBookingDraft(raw: string): { readonly ok: true; readonly dr
   let regularPayment: { dueDate: string; periodYear: number } | undefined
   if (draft.regularPayment !== undefined && draft.regularPayment !== null) {
     const rp = draft.regularPayment as { dueDate?: unknown; periodYear?: unknown }
-    if (typeof rp.dueDate !== 'string' || !isBookingDate(rp.dueDate) || typeof rp.periodYear !== 'number' || !Number.isInteger(rp.periodYear)) {
+    if (!isRegularPayment(rp)) {
       return { ok: false, reason: 'Eine regelmäßig wiederkehrende Zahlung braucht ihr Fälligkeitsdatum und das Jahr, zu dem sie gehört.' }
     }
     regularPayment = { dueDate: rp.dueDate, periodYear: rp.periodYear }
@@ -195,4 +195,12 @@ export function checkBookingDraft(draft: BookingDraft, target: BookingTarget): B
     }
   }
   return { ok: true }
+}
+
+function isRegularPayment(rp: { dueDate?: unknown; periodYear?: unknown }): rp is { dueDate: string; periodYear: number } {
+  return !(typeof rp.dueDate !== 'string' || !isBookingDate(rp.dueDate) || typeof rp.periodYear !== 'number' || !Number.isInteger(rp.periodYear))
+}
+
+function isBookingText(value: unknown, limit: number): value is string {
+  return typeof value === 'string' && value.trim() !== '' && value.length <= limit
 }

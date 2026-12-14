@@ -202,13 +202,7 @@ export function translateExpression(expression: string, names: Names): string {
       if (!BIG_DECIMAL_MEMBERS.has(token.text)) throw new SyntaxError(`BigDecimal.${token.text} is not implemented`)
       out += token.text
     } else if (token.kind === 'name' && token.text === 'new') {
-      // `new BigDecimal(12096)`: of a whole number the same value as valueOf. Of a fraction Java would take the
-      // binary value of the double, which valueOf does not; that case is refused.
-      const literal = tokens[i + 3]
-      if (next() !== 'BigDecimal' || tokens[i + 2]?.text !== '(' || literal?.kind !== 'number' || literal.text.includes('.') || tokens[i + 4]?.text !== ')') {
-        throw new SyntaxError(`unsupported constructor in "${expression}"`)
-      }
-      out += `BigDecimal.valueOf(${literal.text})`
+      out += decimalConstructor()
       i += 5
       continue
     } else if (token.kind === 'name' && token.text === 'BigDecimal') {
@@ -227,22 +221,38 @@ export function translateExpression(expression: string, names: Names): string {
       out += token.text
     } else if (token.kind === 'name') {
       throw new SyntaxError(`"${token.text}" is not declared (in "${expression}")`)
-    } else if (token.text === '==' || token.text === '!=') {
-      out += ` ${token.text}= `
-    } else if (token.text === '-' && (previous === undefined || ['(', ',', '=', '==', '!=', '<', '>', '<=', '>=', '&&', '||'].includes(previous))) {
-      out += '-'
-    } else if (['=', '<', '>', '<=', '>=', '&&', '||', '+', '-', '*', '/'].includes(token.text)) {
-      out += ` ${token.text} `
-    } else if (token.text === ',') {
-      out += ', '
-    } else if (token.text === '{' || token.text === '}') {
-      out += token.text === '{' ? '[' : ']'
     } else {
-      out += token.text
+      out += operatorText(token.text, previous)
     }
     i += 1
   }
   return out
+
+  function operatorText(text: string, previous: string | undefined) {
+    if (text === '==' || text === '!=') {
+      return ` ${text}= `
+    } else if (text === '-' && (previous === undefined || ['(', ',', '=', '==', '!=', '<', '>', '<=', '>=', '&&', '||'].includes(previous))) {
+      return '-'
+    } else if (['=', '<', '>', '<=', '>=', '&&', '||', '+', '-', '*', '/'].includes(text)) {
+      return ` ${text} `
+    } else if (text === ',') {
+      return ', '
+    } else if (text === '{' || text === '}') {
+      return text === '{' ? '[' : ']'
+    } else {
+      return text
+    }
+  }
+
+  function decimalConstructor() {
+    // `new BigDecimal(12096)`: of a whole number the same value as valueOf. Of a fraction Java would take the
+    // binary value of the double, which valueOf does not; that case is refused.
+    const literal = tokens[i + 3]
+    if (next() !== 'BigDecimal' || tokens[i + 2]?.text !== '(' || literal?.kind !== 'number' || literal.text.includes('.') || tokens[i + 4]?.text !== ')') {
+      throw new SyntaxError(`unsupported constructor in "${expression}"`)
+    }
+    return `BigDecimal.valueOf(${literal.text})`
+  }
 }
 
 function readVariables(pap: XmlNode): Variable[] {

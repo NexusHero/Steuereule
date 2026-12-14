@@ -171,52 +171,5 @@
   ],
   "apps/mobile-web/src/screens/workdays/WorkdaysScreen.tsx eslint(complexity)": [
     31
-  ],
-  "packages/core/src/domains/business/depreciation.ts eslint(complexity)": [
-    41
-  ],
-  "packages/core/src/domains/business/elster-lines/supplied.ts eslint(complexity)": [
-    31
-  ],
-  "packages/core/src/domains/craftsman-invoice.ts eslint(complexity)": [
-    35
-  ],
-  "packages/core/src/domains/document-assignment.ts eslint(complexity)": [
-    32
-  ],
-  "packages/core/src/domains/lstb-parser.ts eslint(complexity)": [
-    55,
-    43
-  ],
-  "packages/core/src/engine/married-estimate.ts eslint(complexity)": [
-    51
-  ],
-  "packages/core/src/engine/tax-estimate.ts eslint(complexity)": [
-    39
-  ],
-  "packages/core/src/interview/advisor-printout-plan.ts eslint(complexity)": [
-    58,
-    42
-  ],
-  "packages/core/src/interview/advisor-simulation.ts eslint(complexity)": [
-    50
-  ],
-  "packages/core/src/interview/advisor-tasks.ts eslint(complexity)": [
-    37
-  ],
-  "packages/core/src/interview/booking-draft.ts eslint(complexity)": [
-    35
-  ],
-  "packages/core/src/interview/business-receipt.ts eslint(complexity)": [
-    34
-  ],
-  "packages/core/src/interview/entry-rules.ts eslint(complexity)": [
-    31
-  ],
-  "packages/core/src/interview/field-catalog.ts eslint(complexity)": [
-    44
-  ],
-  "packages/tarif/src/wage-tax/pap-compiler.ts eslint(complexity)": [
-    37
   ]
 }
