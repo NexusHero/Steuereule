@@ -1,3 +1,5 @@
+import { fork } from 'node:child_process'
+import { once } from 'node:events'
 import { describe, expect, it } from 'vitest'
 import { baseUrl, prisma, signUp, useAcceptanceServer } from './support/acceptance-server.js'
 import { DEVICE_CODE_THROTTLE } from '../src/rate-limit/rate-limit.js'
@@ -16,11 +18,16 @@ describe.skipIf(!process.env.REDIS_URL)('two API replicas', () => {
   })
 
   it('shares session, committed case, write lock, pending device and request budget', async () => {
-    const { buildApp } = await import('../src/main.js')
-    const second = await buildApp()
+    const second = fork(new URL('./support/replica-process.ts', import.meta.url), {
+      execArgv: ['--import', 'tsx'],
+      env: { ...process.env, VITEST: 'true' },
+    })
     try {
-      await second.listen(0, '127.0.0.1')
-      const peer = await second.getUrl()
+      const peer = await new Promise<string>((resolve, reject) => {
+        second.once('message', resolve)
+        second.once('error', reject)
+        second.once('exit', code => reject(new Error('Replica exited before listening with code ' + code)))
+      })
       const { cookie } = await signUp(crypto.randomUUID() + '@example.com', { name: 'Replica Test' })
       const route = '/v1/steuerjahre/2025/lstb'
       const read = await fetch(baseUrl + route, { headers: { cookie } })
@@ -47,7 +54,11 @@ describe.skipIf(!process.env.REDIS_URL)('two API replicas', () => {
       for (let n = 1; n < DEVICE_CODE_THROTTLE.limit; n++) expect((await mint(baseUrl)).status).toBe(201)
       expect((await mint(peer)).status).toBe(429)
     } finally {
-      await second.close()
+      if (second.connected) {
+        const exit = once(second, 'exit')
+        second.disconnect()
+        expect((await exit)[0]).toBe(0)
+      }
     }
   })
 })
