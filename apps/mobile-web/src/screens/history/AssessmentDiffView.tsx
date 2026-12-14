@@ -71,6 +71,69 @@ export function AssessmentDiffView({ diff, deadline, submittedOn, assessmentDate
     .filter((x): x is string => x !== null)
     .join(' · ')
 
+  const renderFormDetails = () => {
+    return (
+      <>
+        <Pressable accessibilityRole="button" aria-expanded={formOpen} onPress={() => setFormOpen((v) => !v)} style={s.more} testID={`${testID}-formular`}>
+          <Text style={s.moreText}>
+            {formOpen
+              ? tr('verlauf.abgleich.formularZu')
+              : diff.counts.same > 0
+                ? tr('verlauf.abgleich.weitere', { count: diff.counts.same })
+                : tr('verlauf.abgleich.alleAnsehen')}
+          </Text>
+        </Pressable>
+        {formOpen ? (
+          <View style={s.form} testID={`${testID}-formularansicht`}>
+            {footnote !== '' ? <Text style={[s.foot, s.formQuote]}>{footnote}</Text> : null}
+            {diff.generalExplanations.map((text) => (
+              <Text key={text} style={[s.quote, s.formQuote]}>{tr('verlauf.zitat', { text })}</Text>
+            ))}
+            {diff.groups.map((g) => (
+              <View key={g.group}>
+                <Text style={s.group}>{tr(`verlauf.abgleich.gruppe.${g.group}`)}</Text>
+                {g.rows.map((r) => (
+                  <FormRow key={r.position} row={r} label={label(r.position, r.label)} totalTone={toneOf(total)} />
+                ))}
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </>
+    )
+  }
+  const renderAssessmentSummary = () => {
+    return (
+      <>
+        <View style={s.head}>
+          <View style={s.flex}>
+            <View style={s.figureLine}>
+              <Text
+                style={[s.figure, total === null ? null : toneText(s, toneOf(total))]}
+                accessibilityLabel={total === null ? tr('verlauf.abgleich.wirkungUnbekannt') : tr('verlauf.abgleich.wirkungGesamtA11y', { wert: signedEuro(total) })}
+                testID={`${testID}-wirkung`}
+              >
+                {total === null ? '–' : signedEuro(total)}
+              </Text>
+              {diff.effectsDifferFromTotal && diff.singleEffectsSum !== null && total !== null ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={tr('verlauf.abgleich.warumSumme')}
+                  aria-expanded={whyOpen}
+                  onPress={() => setWhyOpen((v) => !v)}
+                  style={s.info}
+                  testID={`${testID}-nichtlinear-umschalten`}
+                >
+                  <Icon name="info" size={16} color={typeof s.infoGlyph.color === 'string' ? s.infoGlyph.color : t.color.tinte2} />
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+          {deadline !== null ? <DeadlineChip deadline={deadline} onPrepareAppeal={onPrepareAppeal} testID={testID} /> : null}
+        </View>
+      </>
+    )
+  }
   return (
     <View style={s.card} testID={testID} accessibilityLiveRegion="polite">
       {title !== null ? (
@@ -95,32 +158,7 @@ export function AssessmentDiffView({ diff, deadline, submittedOn, assessmentDate
         </>
       ) : (
         <>
-          <View style={s.head}>
-            <View style={s.flex}>
-              <View style={s.figureLine}>
-                <Text
-                  style={[s.figure, total === null ? null : toneText(s, toneOf(total))]}
-                  accessibilityLabel={total === null ? tr('verlauf.abgleich.wirkungUnbekannt') : tr('verlauf.abgleich.wirkungGesamtA11y', { wert: signedEuro(total) })}
-                  testID={`${testID}-wirkung`}
-                >
-                  {total === null ? '–' : signedEuro(total)}
-                </Text>
-                {diff.effectsDifferFromTotal && diff.singleEffectsSum !== null && total !== null ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={tr('verlauf.abgleich.warumSumme')}
-                    aria-expanded={whyOpen}
-                    onPress={() => setWhyOpen((v) => !v)}
-                    style={s.info}
-                    testID={`${testID}-nichtlinear-umschalten`}
-                  >
-                    <Icon name="info" size={16} color={typeof s.infoGlyph.color === 'string' ? s.infoGlyph.color : t.color.tinte2} />
-                  </Pressable>
-                ) : null}
-              </View>
-            </View>
-            {deadline !== null ? <DeadlineChip deadline={deadline} onPrepareAppeal={onPrepareAppeal} testID={testID} /> : null}
-          </View>
+          {renderAssessmentSummary()}
           {/* Under the figure across the full width: beside the deadline chip it broke into two lines on a phone. */}
           {refundRow && refundRow.declared !== null && refundRow.assessed !== null && refundRow.declared !== refundRow.assessed ? (
             <Text style={s.muted}>{tr('verlauf.abgleich.erstattung', { erklaert: formatNumber(refundRow.declared), festgesetzt: formatEuro(refundRow.assessed) })}</Text>
@@ -137,31 +175,7 @@ export function AssessmentDiffView({ diff, deadline, submittedOn, assessmentDate
             ))}
           </View>
 
-          <Pressable accessibilityRole="button" aria-expanded={formOpen} onPress={() => setFormOpen((v) => !v)} style={s.more} testID={`${testID}-formular`}>
-            <Text style={s.moreText}>
-              {formOpen
-                ? tr('verlauf.abgleich.formularZu')
-                : diff.counts.same > 0
-                  ? tr('verlauf.abgleich.weitere', { count: diff.counts.same })
-                  : tr('verlauf.abgleich.alleAnsehen')}
-            </Text>
-          </Pressable>
-          {formOpen ? (
-            <View style={s.form} testID={`${testID}-formularansicht`}>
-              {footnote !== '' ? <Text style={[s.foot, s.formQuote]}>{footnote}</Text> : null}
-              {diff.generalExplanations.map((text) => (
-                <Text key={text} style={[s.quote, s.formQuote]}>{tr('verlauf.zitat', { text })}</Text>
-              ))}
-              {diff.groups.map((g) => (
-                <View key={g.group}>
-                  <Text style={s.group}>{tr(`verlauf.abgleich.gruppe.${g.group}`)}</Text>
-                  {g.rows.map((r) => (
-                    <FormRow key={r.position} row={r} label={label(r.position, r.label)} totalTone={toneOf(total)} />
-                  ))}
-                </View>
-              ))}
-            </View>
-          ) : null}
+          {renderFormDetails()}
           {/* While the Einspruchsfrist runs: the letter for what the Bescheid took away, as a draft. */}
           {deadline?.running && assessmentDate ? (
             <AppealDraftCard taxYear={diff.year} assessmentDate={assessmentDate} positions={appealPositions(own)} testID={`${testID}-einspruch-entwurf`} />

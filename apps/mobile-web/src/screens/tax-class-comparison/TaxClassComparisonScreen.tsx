@@ -53,19 +53,9 @@ export function TaxClassComparisonScreen({ onBack, onAnswerTaxClasses, taxYear =
   const shownA = typedA ?? (prefill?.grossA == null ? '' : formatNumber(prefill.grossA))
   const shownB = typedB ?? (prefill?.grossB == null ? '' : formatNumber(prefill.grossB))
 
-  return (
-    <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
-      <View style={styles.headerRow}>
-        {onBack ? <BackButton accessibilityLabel={tr('steuerklassenRechner.back')} onPress={onBack} /> : <BackButtonSpacer />}
-      </View>
-      <Text style={styles.heading} accessibilityRole="header">
-        {tr('steuerklassenRechner.heading', { jahr: taxYear })}
-      </Text>
-      <Text style={styles.intro} testID="zeitpunkt-hinweis">
-        {tr('steuerklassenRechner.intro')}
-      </Text>
-
-      {dto?.kind === 'nicht-moeglich' ? null : (
+  const renderTaxClasses = () => {
+    return (
+      dto?.kind === 'nicht-moeglich' ? null : (
         <View style={styles.inputs}>
           <WageInput
             label={tr('steuerklassenRechner.bruttoA')}
@@ -89,7 +79,22 @@ export function TaxClassComparisonScreen({ onBack, onAnswerTaxClasses, taxYear =
             </Text>
           ) : null}
         </View>
-      )}
+      )
+    )
+  }
+  return (
+    <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
+      <View style={styles.headerRow}>
+        {onBack ? <BackButton accessibilityLabel={tr('steuerklassenRechner.back')} onPress={onBack} /> : <BackButtonSpacer />}
+      </View>
+      <Text style={styles.heading} accessibilityRole="header">
+        {tr('steuerklassenRechner.heading', { jahr: taxYear })}
+      </Text>
+      <Text style={styles.intro} testID="zeitpunkt-hinweis">
+        {tr('steuerklassenRechner.intro')}
+      </Text>
+
+      {renderTaxClasses()}
 
       {query.isPending ? <LoadingState bp={bp} label={tr('steuerklassenRechner.loading')} /> : null}
       {query.isError ? (

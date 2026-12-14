@@ -98,28 +98,13 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
   const unlock = status.data.data.status
   const price = store.active ? store.price : priceText(status.data.data.price, i18n.language)
   const missing = check.data.data.missing
-  const married = missing.includes('ehegatte')
-  const riester = missing.includes('riester')
-  const kinder = missing.includes('kinder')
+  const {
+    married, riester, kinder, rental, capital, crossBorder,
+    annexes, unconfirmed, personBUnconfirmed, tooLong, unprintable, partnerConsentMissing,
+    masterDataMissing, locked, personAPrints,
+  } = printoutGaps(missing)
   // Which of the children's details are missing; an API that does not name them gets the general hint.
   const childFields = check.data.data.missingChildFields ?? []
-  const rental = missing.includes('vermietung')
-  const capital = missing.includes('kapital')
-  const crossBorder = missing.includes('grenzgaenger')
-  const annexes = missing.filter((key) => key.startsWith('anlage'))
-  const unconfirmed = missing.filter((key) => key.startsWith('unbestaetigt.') && key !== 'unbestaetigt.personB').map((key) => key.slice('unbestaetigt.'.length))
-  const personBUnconfirmed = missing.includes('unbestaetigt.personB')
-  // Values too long for their box at the 10 pt the forms require (ADR-0085): named, to be shortened.
-  const tooLong = missing.filter((key) => key.startsWith('zuLang.')).map((key) => key.slice('zuLang.'.length))
-  // Characters the official form cannot print (outside its font's character set, e.g. „Ł“ or an emoji): named, to be replaced.
-  const unprintable = missing.filter((key) => key.startsWith('nichtDruckbar.')).map((key) => key.slice('nichtDruckbar.'.length))
-  // Decision 3: Person B (own account) has not agreed to this joint year; nothing of B may be read or printed.
-  const partnerConsentMissing = missing.includes('personB.zustimmung')
-  const ownWay = new Set(['ehegatte', 'riester', 'kinder', 'vermietung', 'kapital', 'grenzgaenger', 'personADruckt', 'personB.zustimmung'])
-  const masterDataMissing = missing.some((key) => !ownWay.has(key) && !key.startsWith('anlage') && !key.startsWith('unbestaetigt.') && !key.startsWith('zuLang.') && !key.startsWith('nichtDruckbar.'))
-  const locked = missing.length > 0
-  // ADR-0054: Person B of a joint return never prints or pays; Person A does (WEB-15).
-  const personAPrints = missing.includes('personADruckt')
 
   function refused(source: unknown) {
     const refusal = checkoutRefusalOf(source)
@@ -166,26 +151,41 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
     }
   }
 
-  return (
-    <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
-      <View style={styles.appbar}>
-        <BackButton accessibilityLabel={t('ausdruck.back')} onPress={onBack} testID="ausdruck-zurueck" />
-        <Text style={styles.appbarTitle}>{t('ausdruck.title', { jahr: year })}</Text>
-      </View>
-      <Text style={styles.sectionBody}>{t('ausdruck.intro')}</Text>
-
-      <GlassFormPreview year={year} onInspectField={(screen) => onOpenMask(printoutMaskFor(screen))} />
-
-      {personAPrints ? (
-        <Card style={{ marginBottom: theme.space.s4 }} testID="ausdruck-person-a-druckt">
-          <Text style={styles.sectionTitle}>{t('ausdruckPersonB.titel')}</Text>
-          <Text style={styles.sectionBody}>{t('ausdruckPersonB.text')}</Text>
-          <Button variant="ghost" onPress={onConfirm} testID="ausdruck-person-b-bestaetigen">
-            {t('ausdruckPersonB.bestaetigen')}
+  const renderPreview = () => {
+    return (
+      stepUpFor ? (
+        <StepUpInline
+          testID="ausdruck-stepup"
+          onConfirmed={() => {
+            const again = stepUpFor
+            setStepUpFor(null)
+            void download(again)
+          }}
+          onCancel={() => setStepUpFor(null)}
+        />
+      ) : null
+    )
+  }
+  const renderOpenDetails = () => {
+    return (
+      unlock === 'offen' && !personAPrints ? (
+        <View style={{ gap: theme.space.s2 }}>
+          <Button onPress={pay} disabled={checkout.isPending || locked || phase === 'confirming' || store.state === 'purchasing' || store.state === 'confirmed'} testID="ausdruck-bezahlen">
+            {t(store.active ? 'native.purchase.button' : 'ausdruck.freischalten')}
           </Button>
-        </Card>
-      ) : null}
-      {locked && !personAPrints ? (
+          {store.active ? <StorePurchaseNotice state={store.state} year={year} /> : null}
+          <Text style={styles.hint} testID="ausdruck-preis">
+            {price ? t('zahlung.preis', { preis: price, year }) : t('zahlung.preisUnbekannt')}
+          </Text>
+          <BetaNotice />
+          <LegalLinks />
+        </View>
+      ) : null
+    )
+  }
+  const renderLockedPrintout = () => {
+    return (
+      locked && !personAPrints ? (
         <Card style={{ marginBottom: theme.space.s4 }}>
           <Text style={styles.sectionTitle}>{t('ausdruck.fehlendTitel')}</Text>
           {masterDataMissing ? <Text style={styles.sectionBody}>{t('ausdruck.fehlendAngaben')}</Text> : null}
@@ -267,7 +267,29 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
             </>
           ) : null}
         </Card>
+      ) : null
+    )
+  }
+  return (
+    <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
+      <View style={styles.appbar}>
+        <BackButton accessibilityLabel={t('ausdruck.back')} onPress={onBack} testID="ausdruck-zurueck" />
+        <Text style={styles.appbarTitle}>{t('ausdruck.title', { jahr: year })}</Text>
+      </View>
+      <Text style={styles.sectionBody}>{t('ausdruck.intro')}</Text>
+
+      <GlassFormPreview year={year} onInspectField={(screen) => onOpenMask(printoutMaskFor(screen))} />
+
+      {personAPrints ? (
+        <Card style={{ marginBottom: theme.space.s4 }} testID="ausdruck-person-a-druckt">
+          <Text style={styles.sectionTitle}>{t('ausdruckPersonB.titel')}</Text>
+          <Text style={styles.sectionBody}>{t('ausdruckPersonB.text')}</Text>
+          <Button variant="ghost" onPress={onConfirm} testID="ausdruck-person-b-bestaetigen">
+            {t('ausdruckPersonB.bestaetigen')}
+          </Button>
+        </Card>
       ) : null}
+      {renderLockedPrintout()}
 
       {phase === 'cancelled' ? (
         <Text style={styles.hint} accessibilityLiveRegion="polite" testID="zahlung-abgebrochen">
@@ -297,19 +319,7 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
 
       {unlock === 'nicht-verfuegbar' ? <Text style={styles.sectionBody}>{t('ausdruck.nichtVerfuegbar')}</Text> : null}
 
-      {unlock === 'offen' && !personAPrints ? (
-        <View style={{ gap: theme.space.s2 }}>
-          <Button onPress={pay} disabled={checkout.isPending || locked || phase === 'confirming' || store.state === 'purchasing' || store.state === 'confirmed'} testID="ausdruck-bezahlen">
-            {t(store.active ? 'native.purchase.button' : 'ausdruck.freischalten')}
-          </Button>
-          {store.active ? <StorePurchaseNotice state={store.state} year={year} /> : null}
-          <Text style={styles.hint} testID="ausdruck-preis">
-            {price ? t('zahlung.preis', { preis: price, year }) : t('zahlung.preisUnbekannt')}
-          </Text>
-          <BetaNotice />
-          <LegalLinks />
-        </View>
-      ) : null}
+      {renderOpenDetails()}
 
       {unlock === 'freigeschaltet' ? (
         <>
@@ -327,17 +337,7 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
         </>
       ) : null}
 
-      {stepUpFor ? (
-        <StepUpInline
-          testID="ausdruck-stepup"
-          onConfirmed={() => {
-            const again = stepUpFor
-            setStepUpFor(null)
-            void download(again)
-          }}
-          onCancel={() => setStepUpFor(null)}
-        />
-      ) : null}
+      {renderPreview()}
       {message ? (
         <Text style={message.kind === 'ok' ? styles.successNote : styles.errorNote} accessibilityLiveRegion="polite" {...(message.kind === 'fehler' ? { accessibilityRole: 'alert' as const } : {})}>
           {message.text}
@@ -355,4 +355,32 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
       </View>
     </ScrollView>
   )
+}
+
+function printoutGaps(missing: readonly string[]) {
+  const married = missing.includes('ehegatte')
+  const riester = missing.includes('riester')
+  const kinder = missing.includes('kinder')
+  const rental = missing.includes('vermietung')
+  const capital = missing.includes('kapital')
+  const crossBorder = missing.includes('grenzgaenger')
+  const annexes = missing.filter((key) => key.startsWith('anlage'))
+  const unconfirmed = missing.filter((key) => key.startsWith('unbestaetigt.') && key !== 'unbestaetigt.personB').map((key) => key.slice('unbestaetigt.'.length))
+  const personBUnconfirmed = missing.includes('unbestaetigt.personB')
+  // Values too long for their box at the 10 pt the forms require (ADR-0085): named, to be shortened.
+  const tooLong = missing.filter((key) => key.startsWith('zuLang.')).map((key) => key.slice('zuLang.'.length))
+  // Characters the official form cannot print (outside its font's character set, e.g. „Ł“ or an emoji): named, to be replaced.
+  const unprintable = missing.filter((key) => key.startsWith('nichtDruckbar.')).map((key) => key.slice('nichtDruckbar.'.length))
+  // Decision 3: Person B (own account) has not agreed to this joint year; nothing of B may be read or printed.
+  const partnerConsentMissing = missing.includes('personB.zustimmung')
+  const ownWay = new Set(['ehegatte', 'riester', 'kinder', 'vermietung', 'kapital', 'grenzgaenger', 'personADruckt', 'personB.zustimmung'])
+  const masterDataMissing = missing.some((key) => !ownWay.has(key) && !key.startsWith('anlage') && !key.startsWith('unbestaetigt.') && !key.startsWith('zuLang.') && !key.startsWith('nichtDruckbar.'))
+  const locked = missing.length > 0
+  // ADR-0054: Person B of a joint return never prints or pays; Person A does (WEB-15).
+  const personAPrints = missing.includes('personADruckt')
+  return {
+    married, riester, kinder, rental, capital, crossBorder,
+    annexes, unconfirmed, personBUnconfirmed, tooLong, unprintable, partnerConsentMissing,
+    masterDataMissing, locked, personAPrints,
+  }
 }

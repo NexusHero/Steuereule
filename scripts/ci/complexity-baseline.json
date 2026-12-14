@@ -1,35 +1,9 @@
 {
-  "apps/mobile-web/src/screens/filing-type-comparison/FilingTypeComparisonScreen.tsx eslint(complexity)": [
-    33
-  ],
-  "apps/mobile-web/src/screens/history/AssessmentDiffView.tsx eslint(complexity)": [
-    41
-  ],
-  "apps/mobile-web/src/screens/history/HistoryDevelopment.tsx eslint(complexity)": [
-    59
-  ],
   "apps/mobile-web/src/screens/LoginScreen.tsx eslint(complexity)": [
     64
   ],
   "apps/mobile-web/src/screens/oauth/OauthConsentScreen.tsx eslint(complexity)": [
     40
-  ],
-  "apps/mobile-web/src/screens/printout/AcroFormLiveViewer.tsx eslint(complexity)": [
-    65,
-    38
-  ],
-  "apps/mobile-web/src/screens/printout/AcroFormLiveViewer.tsx eslint(max-lines-per-function)": [
-    427
-  ],
-  "apps/mobile-web/src/screens/printout/glassFormEmploymentRows.ts eslint(complexity)": [
-    52,
-    31
-  ],
-  "apps/mobile-web/src/screens/printout/PrintoutScreen.tsx eslint(complexity)": [
-    53
-  ],
-  "apps/mobile-web/src/screens/printout/useGlassFormPreview.ts eslint(complexity)": [
-    46
   ],
   "apps/mobile-web/src/screens/security/RecoveryKey.tsx eslint(complexity)": [
     47
@@ -39,11 +13,5 @@
   ],
   "apps/mobile-web/src/screens/security/SecurityScreen.tsx eslint(max-lines-per-function)": [
     324
-  ],
-  "apps/mobile-web/src/screens/submission/SubmissionScreen.tsx eslint(complexity)": [
-    46
-  ],
-  "apps/mobile-web/src/screens/tax-class-comparison/TaxClassComparisonScreen.tsx eslint(complexity)": [
-    37
   ]
 }

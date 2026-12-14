@@ -62,6 +62,35 @@ export function FilingTypeComparisonScreen({
 
   const query = useFilingTypeComparisonControllerGetComparison(taxYear, params, { query: { enabled: ready } })
 
+  const renderFilingOptions = () => {
+    return (
+      married === null ? (
+        <Text style={styles.hinweis} accessibilityRole="alert" testID="vergleich-familienstand-unbekannt">
+          {tr('veranlagungsartenvergleich.familienstandUnbekannt')}
+        </Text>
+      ) : married ? (
+        <View style={styles.inputBlock}>
+          <Text style={styles.label}>{tr('veranlagungsartenvergleich.partnerEinkommenLabel')}</Text>
+          <Input
+            type="numeric"
+            mono
+            value={zveB}
+            onChange={setZveB}
+            placeholder={tr('veranlagungsartenvergleich.partnerEinkommenPlaceholder')}
+            testID="zveb-input"
+            accessibilityLabel={tr('veranlagungsartenvergleich.partnerEinkommenLabel')}
+          />
+          {zveBInvalid ? (
+            <Text style={styles.hinweis} accessibilityRole="alert" testID="zveb-ungueltig">
+              {tr('veranlagungsartenvergleich.ungueltig')}
+            </Text>
+          ) : null}
+        </View>
+      ) : (
+        <Text style={styles.hinweis}>{tr('veranlagungsartenvergleich.nichtVerheiratet')}</Text>
+      )
+    )
+  }
   const content = (
     <>
       {!embedded ? (
@@ -86,31 +115,7 @@ export function FilingTypeComparisonScreen({
         </>
       )}
 
-      {married === null ? (
-        <Text style={styles.hinweis} accessibilityRole="alert" testID="vergleich-familienstand-unbekannt">
-          {tr('veranlagungsartenvergleich.familienstandUnbekannt')}
-        </Text>
-      ) : married ? (
-        <View style={styles.inputBlock}>
-          <Text style={styles.label}>{tr('veranlagungsartenvergleich.partnerEinkommenLabel')}</Text>
-          <Input
-            type="numeric"
-            mono
-            value={zveB}
-            onChange={setZveB}
-            placeholder={tr('veranlagungsartenvergleich.partnerEinkommenPlaceholder')}
-            testID="zveb-input"
-            accessibilityLabel={tr('veranlagungsartenvergleich.partnerEinkommenLabel')}
-          />
-          {zveBInvalid ? (
-            <Text style={styles.hinweis} accessibilityRole="alert" testID="zveb-ungueltig">
-              {tr('veranlagungsartenvergleich.ungueltig')}
-            </Text>
-          ) : null}
-        </View>
-      ) : (
-        <Text style={styles.hinweis}>{tr('veranlagungsartenvergleich.nichtVerheiratet')}</Text>
-      )}
+      {renderFilingOptions()}
 
       {ready && query.isPending ? <LoadingState bp={bp} label={tr('veranlagungsartenvergleich.loading')} /> : null}
       {/* NC-08: the failure only once the request failed, never beside „Lädt“. */}
