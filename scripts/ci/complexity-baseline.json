@@ -1,17 +1,1 @@
-{
-  "apps/mobile-web/src/screens/LoginScreen.tsx eslint(complexity)": [
-    64
-  ],
-  "apps/mobile-web/src/screens/oauth/OauthConsentScreen.tsx eslint(complexity)": [
-    40
-  ],
-  "apps/mobile-web/src/screens/security/RecoveryKey.tsx eslint(complexity)": [
-    47
-  ],
-  "apps/mobile-web/src/screens/security/SecurityScreen.tsx eslint(complexity)": [
-    61
-  ],
-  "apps/mobile-web/src/screens/security/SecurityScreen.tsx eslint(max-lines-per-function)": [
-    324
-  ]
-}
+{}

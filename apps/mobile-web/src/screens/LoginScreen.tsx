@@ -64,21 +64,14 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
   const [errorMessage, setError] = useState('')
   const [stage, setStage] = useState<Stage>(startWithForgot ? { kind: 'forgot' } : { kind: 'form' })
 
-  const deviceQrEnabled = showDeviceQr && bp !== 's'
-  const { state: qrState, requestNewCode: requestNewQrCode, autoRetryStatus } = useDeviceQrCode(onDone, deviceQrEnabled)
-
-  const [formTransportError, setFormTransportError] = useState(false)
-  const qrUnreachable = qrState.kind === 'error' && qrState.reason === 'unreachable'
-  const capabilitiesUnreachable = useSocialSignInAvailable('google') === 'unreachable'
-
-  const apiUnreachable = formTransportError || (qrUnreachable && capabilitiesUnreachable)
-
-  const anySurfaceUnreachable = qrUnreachable || capabilitiesUnreachable || formTransportError
-  const apiUnreachableAutoRetrying = autoRetryStatus === 'scheduled'
+  const {
+    qrState, requestNewQrCode, autoRetryStatus, formTransportError, setFormTransportError, apiUnreachable,
+    anySurfaceUnreachable, apiUnreachableAutoRetrying,
+  } = useLoginAvailability(showDeviceQr, bp, onDone)
 
   const ok = mail.includes('@') && pass.length >= MIN_PASSWORD_LENGTH
 
-  const canUsePasskey = Platform.OS === 'web' && typeof PublicKeyCredential !== 'undefined' && !isAssistantSignIn()
+  const canUsePasskey = passkeyAvailable()
   const [more, setMore] = useState(emailVerified || socialSignInFailed || startWithForgot)
   const expanded = !canUsePasskey || more
   const [recovering, setRecovering] = useState(false)
@@ -169,129 +162,157 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
       </ScrollView>
     )
   }
+  const renderOtherWays = () => {
+    return (
+      <>
+        {canUsePasskey ? (
+          <View style={styles.linksRow}>
+            <Pressable style={{ minHeight: 44, alignItems: 'center', flexDirection: 'row', gap: t.space.s2 }} accessibilityRole="button" aria-expanded={more} onPress={() => setMore(!more)} testID="login-more">
+              <Text style={styles.link}>{tr(more ? 'enrol.less' : 'enrol.other')}</Text>
+              <StrokeIcon name={more ? 'chevronUp' : 'chevronDown'} size={16} color={t.color.tinte} />
+            </Pressable>
+          </View>
+        ) : null}
+        {(expanded || passkeyFailed) && canUsePasskey && canEnrolPasskey() ? (
+          <View style={[styles.linksRow, { marginBottom: t.space.s3 }]}>
+            <Pressable accessibilityRole="link" onPress={() => setRecovering(true)}>
+              <Text style={styles.link}>{tr('enrol.recover')}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {passkeyFailed ? <Text style={styles.outageBody} accessibilityRole="alert">{tr('login.passkeyFailed')}</Text> : null}
+        {expanded ? (
+          <SocialSignInSection
+            disabled={stage.kind === 'submitting'}
+            onSignedIn={onDone}
+            onError={setError}
+            showUnknownFallback={anySurfaceUnreachable}
+          />
+        ) : null}
+
+        {onGuest ? (
+          <View style={{ alignItems: 'center', marginTop: t.space.s5 }}>
+            <View style={{ alignSelf: 'center' }}>
+              <Chip onPress={onGuest} testID="login-guest-link">{tr('login.guest')}</Chip>
+            </View>
+            <Text style={styles.guestNote}>{tr('login.guestNote')}</Text>
+          </View>
+        ) : null}
+      </>
+    )
+  }
+  const renderPasswordLogin = () => {
+    return (
+      <>
+        <Feld label={tr('login.emailLabel')}>
+          <Input type="email" value={mail} onChange={setMail} placeholder={tr('login.emailPlaceholder')} autoComplete="email" />
+        </Feld>
+        <Feld label={tr('login.passwordLabel')} error={passwordError}>
+          <Input type="password" value={pass} onChange={setPass} placeholder="••••••••" autoComplete="current-password" onSubmit={() => void login()} />
+        </Feld>
+        <Button {...(canUsePasskey ? { variant: 'ghost' as const } : {})} onPress={() => void login()} disabled={stage.kind === 'submitting'}>
+          {stage.kind === 'submitting' ? (
+            <View style={styles.submittingRow}>
+              <ActivityIndicator size="small" color={inkOnFunke(t)} />
+              <Text style={styles.submittingLabel}>{tr('login.submitting')}</Text>
+            </View>
+          ) : (
+            tr('login.submit')
+          )}
+        </Button>
+
+        <View style={styles.linksRow}>
+          <Pressable accessibilityRole="link" onPress={() => setStage({ kind: 'forgot' })} testID="login-passwort-vergessen">
+            <Text style={styles.link}>{tr('login.forgot')}</Text>
+          </Pressable>
+        </View>
+      </>
+    )
+  }
+  const renderPasskeyEntry = () => {
+    return (
+      <>
+        {canUsePasskey ? (
+          <Button onPress={() => void loginWithPasskey()} disabled={stage.kind === 'submitting'}>
+            {tr('login.passkey')}
+          </Button>
+        ) : null}
+        {onRegister && canUsePasskey ? (
+          <Button variant="ghost" style={{ marginTop: t.space.s3 }} onPress={onRegister} testID="login-register-link">
+            {tr('login.register')}
+          </Button>
+        ) : onRegister ? (
+          <View style={styles.linksRow}>
+            <Pressable accessibilityRole="link" onPress={onRegister} testID="login-register-link">
+              <Text style={styles.link}>{tr('login.register')}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+      </>
+    )
+  }
+  const renderAccountNotices = () => {
+    return (
+      <>
+        {emailVerified && !verificationFailed ? (
+          <View style={styles.successBanner} accessibilityRole="alert" testID="email-bestaetigt">
+            <Text style={styles.outageHeading}>{tr('login.verified.heading')}</Text>
+            <Text style={styles.outageBody}>{tr('login.verified.body')}</Text>
+          </View>
+        ) : null}
+
+        {accountRemoved ? (
+          <View style={styles.outageBanner} accessibilityRole="alert" testID="konto-entfernt">
+            <Text style={styles.outageHeading}>{tr('login.accountRemoved.heading')}</Text>
+            <Text style={styles.outageBody}>{tr('login.accountRemoved.body')}</Text>
+            {onRegister ? <Button variant="ghost" onPress={onRegister} testID="konto-entfernt-registrieren">{tr('login.accountRemoved.register')}</Button> : null}
+          </View>
+        ) : null}
+
+        {verificationFailed ? (
+          <View style={styles.outageBanner} accessibilityRole="alert" testID="email-link-abgelaufen">
+            <Text style={styles.outageHeading}>{tr('login.verifyFailed.heading')}</Text>
+            <Text style={styles.outageBody}>{tr('login.verifyFailed.body')}</Text>
+          </View>
+        ) : null}
+
+        {socialSignInFailed ? (
+          <View style={styles.outageBanner} accessibilityRole="alert" testID="sozial-anmeldung-fehlgeschlagen">
+            <Text style={styles.outageBody}>{tr('login.socialFailed')}</Text>
+          </View>
+        ) : null}
+
+        {sessionExpired ? (
+          <View style={styles.outageBanner} accessibilityRole="alert" testID="anmeldung-abgelaufen">
+            <Text style={styles.outageBody}>{tr('apiFehler.sessionExpiredBanner')}</Text>
+          </View>
+        ) : null}
+
+        {apiUnreachable ? (
+          <View style={styles.outageBanner} accessibilityRole="alert">
+            <Text style={styles.outageHeading}>{tr('login.apiUnreachable.heading')}</Text>
+            <Text style={styles.outageBody}>
+              {apiUnreachableAutoRetrying ? tr('login.apiUnreachable.bodyRetrying') : tr('login.apiUnreachable.body')}
+            </Text>
+          </View>
+        ) : null}
+
+        {providerRetired ? (
+          <Text style={styles.outageBody} accessibilityRole="alert">{tr(canUsePasskey ? 'login.providerRetired' : 'auth.passkeyBrowser')}</Text>
+        ) : null}
+      </>
+    )
+  }
 
   const formColumn = (
     <View style={bp === 's' ? undefined : styles.formColumn}>
       <SecurityNotices />
-      {emailVerified && !verificationFailed ? (
-        <View style={styles.successBanner} accessibilityRole="alert" testID="email-bestaetigt">
-          <Text style={styles.outageHeading}>{tr('login.verified.heading')}</Text>
-          <Text style={styles.outageBody}>{tr('login.verified.body')}</Text>
-        </View>
-      ) : null}
+      {renderAccountNotices()}
+      {renderPasskeyEntry()}
 
-      {accountRemoved ? (
-        <View style={styles.outageBanner} accessibilityRole="alert" testID="konto-entfernt">
-          <Text style={styles.outageHeading}>{tr('login.accountRemoved.heading')}</Text>
-          <Text style={styles.outageBody}>{tr('login.accountRemoved.body')}</Text>
-          {onRegister ? <Button variant="ghost" onPress={onRegister} testID="konto-entfernt-registrieren">{tr('login.accountRemoved.register')}</Button> : null}
-        </View>
-      ) : null}
+      {renderPasswordLogin()}
 
-      {verificationFailed ? (
-        <View style={styles.outageBanner} accessibilityRole="alert" testID="email-link-abgelaufen">
-          <Text style={styles.outageHeading}>{tr('login.verifyFailed.heading')}</Text>
-          <Text style={styles.outageBody}>{tr('login.verifyFailed.body')}</Text>
-        </View>
-      ) : null}
-
-      {socialSignInFailed ? (
-        <View style={styles.outageBanner} accessibilityRole="alert" testID="sozial-anmeldung-fehlgeschlagen">
-          <Text style={styles.outageBody}>{tr('login.socialFailed')}</Text>
-        </View>
-      ) : null}
-
-      {sessionExpired ? (
-        <View style={styles.outageBanner} accessibilityRole="alert" testID="anmeldung-abgelaufen">
-          <Text style={styles.outageBody}>{tr('apiFehler.sessionExpiredBanner')}</Text>
-        </View>
-      ) : null}
-
-      {apiUnreachable ? (
-        <View style={styles.outageBanner} accessibilityRole="alert">
-          <Text style={styles.outageHeading}>{tr('login.apiUnreachable.heading')}</Text>
-          <Text style={styles.outageBody}>
-            {apiUnreachableAutoRetrying ? tr('login.apiUnreachable.bodyRetrying') : tr('login.apiUnreachable.body')}
-          </Text>
-        </View>
-      ) : null}
-
-      {providerRetired ? (
-        <Text style={styles.outageBody} accessibilityRole="alert">{tr(canUsePasskey ? 'login.providerRetired' : 'auth.passkeyBrowser')}</Text>
-      ) : null}
-      {canUsePasskey ? (
-        <Button onPress={() => void loginWithPasskey()} disabled={stage.kind === 'submitting'}>
-          {tr('login.passkey')}
-        </Button>
-      ) : null}
-      {onRegister && canUsePasskey ? (
-        <Button variant="ghost" style={{ marginTop: t.space.s3 }} onPress={onRegister} testID="login-register-link">
-          {tr('login.register')}
-        </Button>
-      ) : onRegister ? (
-        <View style={styles.linksRow}>
-          <Pressable accessibilityRole="link" onPress={onRegister} testID="login-register-link">
-            <Text style={styles.link}>{tr('login.register')}</Text>
-          </Pressable>
-        </View>
-      ) : null}
-
-      <Feld label={tr('login.emailLabel')}>
-        <Input type="email" value={mail} onChange={setMail} placeholder={tr('login.emailPlaceholder')} autoComplete="email" />
-      </Feld>
-      <Feld label={tr('login.passwordLabel')} error={passwordError}>
-        <Input type="password" value={pass} onChange={setPass} placeholder="••••••••" autoComplete="current-password" onSubmit={() => void login()} />
-      </Feld>
-      <Button {...(canUsePasskey ? { variant: 'ghost' as const } : {})} onPress={() => void login()} disabled={stage.kind === 'submitting'}>
-        {stage.kind === 'submitting' ? (
-          <View style={styles.submittingRow}>
-            <ActivityIndicator size="small" color={inkOnFunke(t)} />
-            <Text style={styles.submittingLabel}>{tr('login.submitting')}</Text>
-          </View>
-        ) : (
-          tr('login.submit')
-        )}
-      </Button>
-
-      <View style={styles.linksRow}>
-        <Pressable accessibilityRole="link" onPress={() => setStage({ kind: 'forgot' })} testID="login-passwort-vergessen">
-          <Text style={styles.link}>{tr('login.forgot')}</Text>
-        </Pressable>
-      </View>
-
-      {canUsePasskey ? (
-        <View style={styles.linksRow}>
-          <Pressable style={{ minHeight: 44, alignItems: 'center', flexDirection: 'row', gap: t.space.s2 }} accessibilityRole="button" aria-expanded={more} onPress={() => setMore(!more)} testID="login-more">
-            <Text style={styles.link}>{tr(more ? 'enrol.less' : 'enrol.other')}</Text>
-            <StrokeIcon name={more ? 'chevronUp' : 'chevronDown'} size={16} color={t.color.tinte} />
-          </Pressable>
-        </View>
-      ) : null}
-      {(expanded || passkeyFailed) && canUsePasskey && canEnrolPasskey() ? (
-        <View style={[styles.linksRow, { marginBottom: t.space.s3 }]}>
-          <Pressable accessibilityRole="link" onPress={() => setRecovering(true)}>
-            <Text style={styles.link}>{tr('enrol.recover')}</Text>
-          </Pressable>
-        </View>
-      ) : null}
-      {passkeyFailed ? <Text style={styles.outageBody} accessibilityRole="alert">{tr('login.passkeyFailed')}</Text> : null}
-      {expanded ? (
-        <SocialSignInSection
-          disabled={stage.kind === 'submitting'}
-          onSignedIn={onDone}
-          onError={setError}
-          showUnknownFallback={anySurfaceUnreachable}
-        />
-      ) : null}
-
-      {onGuest ? (
-        <View style={{ alignItems: 'center', marginTop: t.space.s5 }}>
-          <View style={{ alignSelf: 'center' }}>
-            <Chip onPress={onGuest} testID="login-guest-link">{tr('login.guest')}</Chip>
-          </View>
-          <Text style={styles.guestNote}>{tr('login.guestNote')}</Text>
-        </View>
-      ) : null}
+      {renderOtherWays()}
 
       {onLegal ? <LegalLinks onPage={onLegal} /> : null}
     </View>
@@ -388,4 +409,23 @@ function TwoFactorChallenge({ email, onDone }: { readonly email: string; readonl
 function continuesElsewhere(data: unknown): boolean {
   const answer = data as { readonly redirect?: unknown; readonly url?: unknown }
   return answer.redirect === true && typeof answer.url === 'string' && answer.url.length > 0
+}
+
+function useLoginAvailability(showDeviceQr: boolean, bp: ReturnType<typeof useBreakpoint>, onDone: LoginScreenProps['onDone']) {
+  const deviceQrEnabled = showDeviceQr && bp !== 's'
+  const { state: qrState, requestNewCode: requestNewQrCode, autoRetryStatus } = useDeviceQrCode(onDone, deviceQrEnabled)
+
+  const [formTransportError, setFormTransportError] = useState(false)
+  const qrUnreachable = qrState.kind === 'error' && qrState.reason === 'unreachable'
+  const capabilitiesUnreachable = useSocialSignInAvailable('google') === 'unreachable'
+
+  const apiUnreachable = formTransportError || (qrUnreachable && capabilitiesUnreachable)
+
+  const anySurfaceUnreachable = qrUnreachable || capabilitiesUnreachable || formTransportError
+  const apiUnreachableAutoRetrying = autoRetryStatus === 'scheduled'
+  return { qrState, requestNewQrCode, autoRetryStatus, formTransportError, setFormTransportError, apiUnreachable, anySurfaceUnreachable, apiUnreachableAutoRetrying }
+}
+
+function passkeyAvailable() {
+  return Platform.OS === 'web' && typeof PublicKeyCredential !== 'undefined' && !isAssistantSignIn()
 }
