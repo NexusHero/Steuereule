@@ -53,7 +53,7 @@ curl --fail --silent --show-error -c "$JAR" -b "$JAR" \
   > /dev/null
 REVISION=$(curl --fail --silent --show-error -b "$JAR" -D - -o /dev/null "http://localhost:3000/v1/profile" \
   | awk 'tolower($1) == "x-case-revision:" {sub(/\r$/, "", $2); print $2}')
-test -n "$REVISION" || exit 1
+[[ -n "$REVISION" ]] || exit 1
 curl --fail --silent --show-error -c "$JAR" -b "$JAR" \
   -H "Content-Type: application/json" -H "Origin: http://localhost:8080" \
   -H "X-Case-Revision: $REVISION" \

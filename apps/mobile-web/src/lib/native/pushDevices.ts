@@ -47,7 +47,9 @@ export interface PushDeviceApi {
   readonly unregister: (token: string) => Promise<void>
 }
 
-export function createPushDeviceManager(system: PushDeviceSystem, api: PushDeviceApi = { register: registerPushDevice, unregister: unregisterPushDevice }): PushDeviceManager {
+const deviceApi: PushDeviceApi = { register: registerPushDevice, unregister: unregisterPushDevice }
+
+export function createPushDeviceManager(system: PushDeviceSystem, api: PushDeviceApi = deviceApi): PushDeviceManager {
   let current: string | null = null
 
   async function send(token: string, platform: NativePlatform): Promise<void> {
