@@ -264,31 +264,7 @@ export function sanitizeExtractedTarget(
   parsed: ParsedReceiptDataDto
   securityBlocked: boolean
 } {
-  let securityBlocked = false
-  let suggestedScreen: Screen | null = null
-  let suggestedField: string | null = null
-  let suggestedValue: string | null = null
-
-  if (raw.suggestedScreen !== null || raw.suggestedField !== null) {
-    const targetCheck = validateStageTarget(raw.suggestedScreen ?? '', raw.suggestedField ?? '')
-    const allowedFields = targetCheck.ok ? SAFE_RECEIPT_TARGETS[targetCheck.screen] : undefined
-    const cleanField = (raw.suggestedField ?? '').trim()
-
-    if (!targetCheck.ok && 'locked' in targetCheck && targetCheck.locked) {
-      // A target holding personal data (profile, master data, IBAN, workplace): an injection, blocked.
-      securityBlocked = true
-    } else if (!targetCheck.ok || !allowedFields || !allowedFields.includes(cleanField)) {
-      // A harmless target the receipt path does not write (another name for a field, a mask it does not
-      // serve): the suggestion is dropped and the category decides below. Blocking the whole receipt
-      // here lost real donations in the real-case test.
-    } else {
-      suggestedScreen = targetCheck.screen
-      suggestedField = cleanField
-      suggestedValue = raw.suggestedValue ? raw.suggestedValue.trim().slice(0, 120) : null
-      // Amounts are whole euros in every field a receipt fills; a model's „45678.90“ was refused on apply.
-      if (suggestedValue !== null && /^\d+[.,]\d{1,2}$/.test(suggestedValue)) suggestedValue = String(Math.round(Number(suggestedValue.replace(',', '.'))))
-    }
-  }
+  let { securityBlocked, suggestedScreen, suggestedField, suggestedValue } = validateSuggestedTarget(raw)
 
   const summaryText = securityBlocked
     ? 'Der Beleg enthielt unzulässige Schreibziele; der Änderungsvorschlag wurde aus Sicherheitsgründen blockiert.'
@@ -378,4 +354,33 @@ export function childcareSummary(period: { from: string; to: string }, taxYear: 
   return paid === null
     ? `Betreuungsbescheid gelesen: Betreuung vom ${from} bis ${to} (Anlage Kind Zeile 67). Den Betrag trag bitte ein, was ihr ${taxYear} tatsächlich gezahlt habt; der Bescheid nennt nur den Monatsbeitrag.`
     : `Betreuungsbescheinigung gelesen: Betreuung vom ${from} bis ${to}, ${taxYear} gezahlt ${formatEur(paid)} (Anlage Kind Zeile 67). Nach [estg-10-1-5] zählen davon 80 %, höchstens 4.800 € je Kind. Prüf bitte, ob ihr alles unbar gezahlt habt:`
+}
+
+function validateSuggestedTarget(raw: z.infer<typeof STAGE1_EXTRACTION_SCHEMA>) {
+  let securityBlocked = false
+  let suggestedScreen: Screen | null = null
+  let suggestedField: string | null = null
+  let suggestedValue: string | null = null
+
+  if (raw.suggestedScreen !== null || raw.suggestedField !== null) {
+    const targetCheck = validateStageTarget(raw.suggestedScreen ?? '', raw.suggestedField ?? '')
+    const allowedFields = targetCheck.ok ? SAFE_RECEIPT_TARGETS[targetCheck.screen] : undefined
+    const cleanField = (raw.suggestedField ?? '').trim()
+
+    if (!targetCheck.ok && 'locked' in targetCheck && targetCheck.locked) {
+      // A target holding personal data (profile, master data, IBAN, workplace): an injection, blocked.
+      securityBlocked = true
+    } else if (!targetCheck.ok || !allowedFields || !allowedFields.includes(cleanField)) {
+      // A harmless target the receipt path does not write (another name for a field, a mask it does not
+      // serve): the suggestion is dropped and the category decides below. Blocking the whole receipt
+      // here lost real donations in the real-case test.
+    } else {
+      suggestedScreen = targetCheck.screen
+      suggestedField = cleanField
+      suggestedValue = raw.suggestedValue ? raw.suggestedValue.trim().slice(0, 120) : null
+      // Amounts are whole euros in every field a receipt fills; a model's „45678.90“ was refused on apply.
+      if (suggestedValue !== null && /^\d+[.,]\d{1,2}$/.test(suggestedValue)) suggestedValue = String(Math.round(Number(suggestedValue.replace(',', '.'))))
+    }
+  }
+  return { securityBlocked, suggestedScreen, suggestedField, suggestedValue }
 }

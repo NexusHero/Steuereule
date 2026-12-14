@@ -47,16 +47,19 @@ export class PayrollService {
       if (earlier + bavSupportEur > BAV_SUPPORT_MAX_EUR) throw new InvalidInputError('PAYROLL_BAV_SUPPORT', `Der Förderbetrag ist höchstens ${BAV_SUPPORT_MAX_EUR} € im Jahr je Arbeitnehmer (§ 100 Abs. 2 EStG).`)
     }
     if (mini?.overLimit) throw new InvalidInputError('PAYROLL_MINIJOB_OVER_LIMIT', `Über ${minijobLimitEur(year, input.month)} € im Monat ist es kein Minijob; trag die Werte aus der Lohnabrechnung ein.`)
-    const amounts = {
-      kind: input.kind,
-      grossEur: input.grossEur,
-      wageTaxEur: mini ? 0 : (input.wageTaxEur ?? 0),
-      soliEur: mini ? 0 : (input.soliEur ?? 0),
-      churchTaxEur: mini ? 0 : (input.churchTaxEur ?? 0),
-      employeeSocialEur: mini ? mini.employeeRvEur : (input.employeeSocialEur ?? 0),
-      employerSocialEur: mini ? mini.employerTotalEur : (input.employerSocialEur ?? 0),
-      employerFlatTaxEur: round2(flat.flatWageTaxEur + flat.flat37bTaxEur + flat.flatChurchTaxEur),
+    const payrollAmounts = () => {
+      return {
+        kind: input.kind,
+        grossEur: input.grossEur,
+        wageTaxEur: mini ? 0 : (input.wageTaxEur ?? 0),
+        soliEur: mini ? 0 : (input.soliEur ?? 0),
+        churchTaxEur: mini ? 0 : (input.churchTaxEur ?? 0),
+        employeeSocialEur: mini ? mini.employeeRvEur : (input.employeeSocialEur ?? 0),
+        employerSocialEur: mini ? mini.employerTotalEur : (input.employerSocialEur ?? 0),
+        employerFlatTaxEur: round2(flat.flatWageTaxEur + flat.flat37bTaxEur + flat.flatChurchTaxEur),
+      }
     }
+    const amounts = payrollAmounts()
     const lines = payrollEntryLines(amounts)
     if (!lines.ok) throw new InvalidInputError('PAYROLL_AMOUNTS', lines.reason)
     const { chart, mode, profile } = await this.context.frame(userId, year, ref)

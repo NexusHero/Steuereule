@@ -420,51 +420,61 @@ export class PrintoutService {
 
     const donationsAmount = amountFromAnswer(answers['spenden-betrag'])
 
+    const deductions = () => {
+      return {
+        specialExpenses: donationsAmount !== null ? { donations: String(donationsAmount) } : null,
+        healthInsurance: healthInsurances(answers, ch),
+        singleParent: {
+          otherPerson: answers['ae-weitere-person'] ?? null,
+          householdCommunity: answers['ae-haushaltsgemeinschaft'] ?? null,
+        },
+        householdAndHealth: {
+          healthCostsEur: answers['gesundheit-gate'] === 'Ja' ? amountOf(answers['gesundheit-betrag']) : null,
+          healthReimbursedEur: answers['gesundheit-gate'] === 'Ja' ? amountOf(answers['gesundheit-erstattung']) : null,
+          minijobEur: answers['haushalt-gate'] === 'Ja' ? amountOf(answers['haushalt-minijob-betrag']) : null,
+          servicesEur: answers['haushalt-gate'] === 'Ja' ? amountOf(answers['haushalt-dienstleistung-betrag']) : null,
+          craftsmenLabourEur: answers['haushalt-gate'] === 'Ja' ? amountOf(answers['haushalt-handwerker-betrag']) : null,
+          craftsmenInvoicesEur: answers['haushalt-gate'] === 'Ja' ? amountOf(answers['haushalt-handwerker-rechnungsbetrag']) : null,
+        },
+        riester:
+          answers['riester'] === 'Ja'
+            ? { kind: answers['riester-art'] ?? null, incomeLastYear: answers['riester-einnahmen-vorjahr'] ?? null }
+            : null,
+      }
+    }
+    const incomeAndIdentity = () => {
+      return {
+        taxYear: year,
+        profile: {
+          firstName: profile?.firstName ?? null,
+          lastName: profile?.lastName ?? null,
+          steuerId: profile?.steuerId ?? null,
+          steuernummer: profile?.steuernummer ?? null,
+        },
+        masterData: masterData ? { ...masterData, religion: religionForReturn(masterData) } : masterData,
+        lohnsteuer: lstb?.lohnsteuer ?? null,
+        bruttoarbeitslohn: lstb?.bruttoarbeitslohn ?? null,
+        pension: pension ? { rentenart: pension.rentenart, jahresbetrag: pension.jahresbetrag } : null,
+        capital: capital
+          ? {
+              depot: classifyCapitalDepot(answers['kap-depot']).kind,
+              kapitalertraege: capital.kapitalertraege,
+              sparerPauschbetrag: capital.sparerPauschbetrag,
+              kapitalertragsteuer: capital.kapitalertragsteuer,
+              solidaritaetszuschlag: capital.solidaritaetszuschlag,
+              kirchensteuer: capital.kirchensteuer,
+              inhaber: capital.inhaber ?? null,
+            }
+          : null,
+        chSalaryCertificate: chSalaryCertificateFacts(ch, answers),
+      }
+    }
     const printed = printoutValues({
-      taxYear: year,
-      profile: {
-        firstName: profile?.firstName ?? null,
-        lastName: profile?.lastName ?? null,
-        steuerId: profile?.steuerId ?? null,
-        steuernummer: profile?.steuernummer ?? null,
-      },
-      masterData: masterData ? { ...masterData, religion: religionForReturn(masterData) } : masterData,
-      lohnsteuer: lstb?.lohnsteuer ?? null,
-      bruttoarbeitslohn: lstb?.bruttoarbeitslohn ?? null,
-      pension: pension ? { rentenart: pension.rentenart, jahresbetrag: pension.jahresbetrag } : null,
-      capital: capital
-        ? {
-            depot: classifyCapitalDepot(answers['kap-depot']).kind,
-            kapitalertraege: capital.kapitalertraege,
-            sparerPauschbetrag: capital.sparerPauschbetrag,
-            kapitalertragsteuer: capital.kapitalertragsteuer,
-            solidaritaetszuschlag: capital.solidaritaetszuschlag,
-            kirchensteuer: capital.kirchensteuer,
-            inhaber: capital.inhaber ?? null,
-          }
-        : null,
-      chSalaryCertificate: chSalaryCertificateFacts(ch, answers),
+      ...incomeAndIdentity(),
       rental: rentalFacts.length > 0 ? rentalFacts : null,
       kinder: childrenFacts.length > 0 ? childrenFacts : null,
       link: link ? { filingType: link.filingType, personB: personBFacts } : null,
-      specialExpenses: donationsAmount !== null ? { donations: String(donationsAmount) } : null,
-      healthInsurance: healthInsurances(answers, ch),
-      singleParent: {
-        otherPerson: answers['ae-weitere-person'] ?? null,
-        householdCommunity: answers['ae-haushaltsgemeinschaft'] ?? null,
-      },
-      householdAndHealth: {
-        healthCostsEur: answers['gesundheit-gate'] === 'Ja' ? amountOf(answers['gesundheit-betrag']) : null,
-        healthReimbursedEur: answers['gesundheit-gate'] === 'Ja' ? amountOf(answers['gesundheit-erstattung']) : null,
-        minijobEur: answers['haushalt-gate'] === 'Ja' ? amountOf(answers['haushalt-minijob-betrag']) : null,
-        servicesEur: answers['haushalt-gate'] === 'Ja' ? amountOf(answers['haushalt-dienstleistung-betrag']) : null,
-        craftsmenLabourEur: answers['haushalt-gate'] === 'Ja' ? amountOf(answers['haushalt-handwerker-betrag']) : null,
-        craftsmenInvoicesEur: answers['haushalt-gate'] === 'Ja' ? amountOf(answers['haushalt-handwerker-rechnungsbetrag']) : null,
-      },
-      riester:
-        answers['riester'] === 'Ja'
-          ? { kind: answers['riester-art'] ?? null, incomeLastYear: answers['riester-einnahmen-vorjahr'] ?? null }
-          : null,
+      ...deductions(),
       commute: commuteFacts(year, commute),
       childrenAnswered: answers['kinder'] !== undefined && answers['kinder'] !== 'Nein',
       lifeSituations: lifeSituationsFrom(answers),

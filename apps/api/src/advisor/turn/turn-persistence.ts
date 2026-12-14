@@ -72,17 +72,22 @@ export class TurnRecorder {
     // A finished answer waits to be read until the user has the conversation open (again). A stopped or
     // failed one is no answer to come back for.
     if (status === 'complete') await this.advisorRepo.updateConversation(this.turn.conversationId, this.userId, { answeredAt: new Date() })
-    this.logger.log(
-      JSON.stringify({
-        msg: 'advisor_turn',
-        traceId: runId,
-        status,
+    const engineLogFields = () => {
+      return {
         engine: meta.engine?.mode ?? null,
         provider: meta.engine?.provider ?? null,
         model: meta.engine?.model ?? null,
         topicVerdict: meta.engine?.topic?.verdict ?? null,
         topicCategory: meta.engine?.topic && 'category' in meta.engine.topic ? meta.engine.topic.category : null,
         topicUnavailable: meta.engine?.topic && 'reason' in meta.engine.topic ? meta.engine.topic.reason : null,
+      }
+    }
+    this.logger.log(
+      JSON.stringify({
+        msg: 'advisor_turn',
+        traceId: runId,
+        status,
+        ...engineLogFields(),
         firstTokenMs: this.firstTokenMs,
         durationMs: usageRecord.durationMs,
         inputTokens: usage?.inputTokens ?? null,

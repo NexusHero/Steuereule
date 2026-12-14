@@ -74,22 +74,29 @@ export class VatService {
     const priorEntries = prior.flatMap((b) => b.vatEntries)
     const priorVat = priorEntries.length === 0 ? null : this.vatOf({ chart: 'SKR03', mode: 'euer', entries: priorEntries, lockedThrough: null }, profile, year - 1).result.vatOfYearEur
     const priorMonths = start !== null && Number(start.slice(0, 4)) === year - 1 ? 12 - Number(start.slice(5, 7)) + 1 : 12
-    // A founder's expected VAT: what is booked so far, over the months since the start (§ 18 Abs. 2 Satz 6 UStG).
-    const lastMonth = Math.max(Number(start?.slice(5, 7) ?? 1), ...entries.filter((e) => e.date.startsWith(String(year))).map((e) => Number(e.date.slice(5, 7))))
-    const monthsSoFar = Math.max(1, lastMonth - Number(start?.slice(5, 7) ?? 1) + 1)
-    const derived = founding
-      ? vatFilingPeriod({ year, founding: { expectedVatEur: (this.vatOf({ chart: 'SKR03', mode: 'euer', entries, lockedThrough: null }, profile, year).result.vatOfYearEur * 12) / monthsSoFar } })
-      : vatFilingPeriod({ year, priorYearVatEur: priorVat ?? 0, priorYearMonthsActive: priorMonths, chooseMonthly: facts.chooseMonthly })
+    const filingPeriod = () => {
+      // A founder's expected VAT: what is booked so far, over the months since the start (§ 18 Abs. 2 Satz 6 UStG).
+      const lastMonth = Math.max(Number(start?.slice(5, 7) ?? 1), ...entries.filter((e) => e.date.startsWith(String(year))).map((e) => Number(e.date.slice(5, 7))))
+      const monthsSoFar = Math.max(1, lastMonth - Number(start?.slice(5, 7) ?? 1) + 1)
+      return founding
+        ? vatFilingPeriod({ year, founding: { expectedVatEur: (this.vatOf({ chart: 'SKR03', mode: 'euer', entries, lockedThrough: null }, profile, year).result.vatOfYearEur * 12) / monthsSoFar } })
+        : vatFilingPeriod({ year, priorYearVatEur: priorVat ?? 0, priorYearMonthsActive: priorMonths, chooseMonthly: facts.chooseMonthly })
+    }
+    const derived = filingPeriod()
     const period = facts.period ?? derived.period
     const extension = facts.extension === true
-    const priorProfile = prior.find((b) => b.ref.business === FIRST_BUSINESS)?.profile ?? null
-    // The year before's own Voranmeldungen (one level back is enough for its Sondervorauszahlung).
-    const specialPrepaymentBasis =
-      period === 'monat' && extension && facts.specialPrepaymentEur === undefined && prior.length > 0 && depth === 0
-        ? priorProfile?.vatPrepayments
-          ? eur(Number(priorProfile.vatPrepayments))
-          : await this.priorPrepaymentsTotal(userId, year - 1, person, depth + 1)
-        : null
+    const priorPrepaymentBasis = async () => {
+      const priorProfile = prior.find((b) => b.ref.business === FIRST_BUSINESS)?.profile ?? null
+      // The year before's own Voranmeldungen (one level back is enough for its Sondervorauszahlung).
+      return (
+        period === 'monat' && extension && facts.specialPrepaymentEur === undefined && prior.length > 0 && depth === 0
+          ? priorProfile?.vatPrepayments
+            ? eur(Number(priorProfile.vatPrepayments))
+            : await this.priorPrepaymentsTotal(userId, year - 1, person, depth + 1)
+          : null
+      )
+    }
+    const specialPrepaymentBasis = await priorPrepaymentBasis()
     // § 47 Abs. 1 UStDV: 1/11 of the sum of last year's Vorauszahlungen: as entered for that year, else its Voranmeldungen.
     const priorPrepaymentsEur = specialPrepaymentBasis ?? Math.max(0, priorVat ?? 0)
     const specialPrepaymentEur = period === 'monat' && extension ? (facts.specialPrepaymentEur ?? specialPrepayment({ priorYearPrepaymentsEur: priorPrepaymentsEur, priorYearMonthsActive: priorMonths })) : null
