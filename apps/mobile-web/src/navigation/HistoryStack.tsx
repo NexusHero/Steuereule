@@ -1,12 +1,14 @@
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack'
 import { useAccountSession } from '../auth/useAccountSession'
 import { HistoryScreen } from '../screens/history/HistoryScreen'
-import { HistoryYearScreen } from '../screens/history/HistoryYearScreen'
-import { HistoryDevelopmentScreen } from '../screens/history/HistoryDevelopmentScreen'
-import { HistoryDocumentsScreen } from '../screens/history/HistoryDocumentsScreen'
 import { useShellState } from './ShellState'
 import { guardedStackRoute } from './guardedRoute'
 import type { HistoryStackParamList } from './routes'
+import { deferredScreen } from './deferredScreen'
+
+const HistoryYearScreen = deferredScreen('HistoryYearScreen', async () => (await import('../screens/history/HistoryYearScreen')).HistoryYearScreen)
+const HistoryDevelopmentScreen = deferredScreen('HistoryDevelopmentScreen', async () => (await import('../screens/history/HistoryDevelopmentScreen')).HistoryDevelopmentScreen)
+const HistoryDocumentsScreen = deferredScreen('HistoryDocumentsScreen', async () => (await import('../screens/history/HistoryDocumentsScreen')).HistoryDocumentsScreen)
 
 const Stack = createNativeStackNavigator<HistoryStackParamList>()
 

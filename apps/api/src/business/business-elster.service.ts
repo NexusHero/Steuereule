@@ -101,6 +101,72 @@ export class BusinessElsterService {
   ): { byLine: (id: string, euerKeys: readonly EuerKey[]) => number | string | null; unnumbered: ElsterLineValue[] } {
     const profit = personProfitEur ?? profitOf(ledger, year)
     const unnumbered = (rows: readonly [string, string, number | string | null][]): ElsterLineValue[] => rows.map(([id, label, value]) => ({ id, zeile: null, kennzahlen: [], label, column: null, value }))
+    const tradeTaxValues = (): { byLine: (id: string, euerKeys: readonly EuerKey[]) => number | string | null; unnumbered: ElsterLineValue[] } => {
+      const trade = this.tax.tradeTaxOf(ledger, profile, year)
+      if (trade.status !== 'berechnet') return { byLine: () => null, unnumbered: [] }
+      // The inputs the computation used: the user's, the open financing items from the book.
+      const inputs = trade.inputs
+      // The fields the ELSTER help of the Gewerbesteuererklärung names (catalogue, `zeile: null`).
+      const municipality = profile?.municipalityAgs ? this.hebesaetze.byAgs(year, profile.municipalityAgs)?.municipality.name : undefined
+      const byId: Record<string, number | string | null> = {
+        'gewst.betriebsstaette': profile?.municipalityAgs ? `${municipality ?? 'Gemeinde'} (AGS ${profile.municipalityAgs})` : null,
+        'gewst.gewinn': profit,
+        'gewst.hinzurechnung-entgelte-schulden': inputs.financing?.debtChargesEur ?? null,
+        'gewst.kuerzung-grundbesitz-einheitswert': inputs.einheitswertEur ?? null,
+      }
+      return {
+        byLine: (id) => byId[id] ?? null,
+        unnumbered: unnumbered([
+          ['gewst.gewinn', 'Gewinn aus Gewerbebetrieb', profit],
+          ['gewst.hinzurechnungen', 'Hinzurechnungen (§ 8 GewStG)', trade.result.additionsEur],
+          ['gewst.kuerzungen', 'Kürzungen (§ 9 GewStG)', trade.result.deductionsEur],
+          ['gewst.gewerbeverlust', 'Abgezogener Gewerbeverlust (§ 10a GewStG)', trade.result.lossUsedEur],
+        ]),
+      }
+    }
+    const incomeValues = (): { byLine: (id: string, euerKeys: readonly EuerKey[]) => number | string | null; unnumbered: ElsterLineValue[] } => {
+      const isTrade = form === 'anlage-g'
+      if ((profile?.kind === 'gewerbe') !== isTrade) return { byLine: () => null, unnumbered: [] }
+      const trade = this.tax.tradeTaxOf(ledger, profile, year)
+      const disposal = this.tax.specialOf(ledger, profile, year, trade.status === 'berechnet' ? trade.result.tradeTaxEur : 0).disposal
+      const rows: [string, string, number | string | null][] = [
+        [isTrade ? 'anlage-g.gewinn' : 'anlage-s.gewinn', isTrade ? 'Gewinn aus Gewerbebetrieb' : 'Gewinn aus freiberuflicher Tätigkeit', profit],
+        ...(disposal !== null && disposal.taxableGainEur > 0 ? ([[isTrade ? 'anlage-g.veraeusserungsgewinn' : 'anlage-s.veraeusserungsgewinn', 'Veräußerungs- oder Aufgabegewinn (§ 16 EStG) nach Freibetrag', disposal.taxableGainEur]] as [string, string, number][]) : []),
+        ...(isTrade && trade.status === 'berechnet'
+          ? ([
+              ['anlage-g.messbetrag', 'Gewerbesteuer-Messbetrag (§ 35 EStG)', trade.result.baseAmountEur],
+              ['anlage-g.gewerbesteuer', 'Tatsächlich zu zahlende Gewerbesteuer (§ 35 EStG)', trade.result.tradeTaxEur],
+            ] as [string, string, number][])
+          : []),
+      ]
+      // With lines read off Mein ELSTER (ADR-0101 §22) each value has its place; otherwise the amounts stand alone.
+      const byId = new Map(rows.map(([id, , v]) => [id, v]))
+      return { byLine: (id) => byId.get(id) ?? null, unnumbered: unnumbered(rows) }
+    }
+    const vatValues = (): { byLine: (id: string, euerKeys: readonly EuerKey[]) => number | string | null; unnumbered: ElsterLineValue[] } => {
+      const { figures, result } = this.vat.vatOf(ledger, profile, year)
+      // Each kind of input tax on its own line: invoices, EU acquisitions, § 13b (§ 15 Abs. 1 Satz 1 Nr. 1, 3, 4 UStG).
+      const deducts = !profile?.smallBusiness
+      const igTax = round2((figures.intraEuAcquisitionNetEur.standard ?? 0) * 0.19 + (figures.intraEuAcquisitionNetEur.reduced ?? 0) * 0.07)
+      const rc13bTax = round2(result.reverseChargeVatEur - igTax)
+      const byId: Record<string, number | null> = {
+        'ust.umsatz-19': figures.taxableNetEur.standard ?? 0,
+        'ust.umsatz-7': figures.taxableNetEur.reduced ?? 0,
+        'ust.steuerfrei-ig-lieferung': figures.taxFreeWithDeductionEur || null,
+        'ust.steuerfrei-ohne-vorsteuerabzug-4': figures.taxFreeWithoutDeductionEur || null,
+        'ust.13b-leistungen-eu': figures.reverseChargeEuServicesNetEur || null,
+        'ust.13b-andere-leistungen': figures.reverseChargeOtherNetEur || null,
+        'ust.berechnung-steuer-13b': rc13bTax || null,
+        'ust.vorsteuer-rechnungen': deducts ? figures.inputVatEur : 0,
+        'ust.vorsteuer-ig-erwerb': deducts && igTax !== 0 ? igTax : null,
+        'ust.vorsteuer-13b': deducts && rc13bTax !== 0 ? rc13bTax : null,
+        'ust.verbleibende-umsatzsteuer': result.vatOfYearEur,
+        'ust.vorauszahlungssoll': result.prepaymentsEur,
+        'ust.abschlusszahlung': result.balanceEur,
+        'ust.kleinunternehmer-umsatz-jahr': profile?.smallBusiness ? figures.smallBusinessTurnoverEur : null,
+      }
+      return { byLine: (id) => byId[id] ?? null, unnumbered: unnumbered(Object.entries(byId).map(([id, v]) => [id, id, v])) }
+    }
     switch (form) {
       case 'anlage-euer': {
         if (ledger.mode !== 'euer') return { byLine: () => null, unnumbered: [] }
@@ -113,71 +179,14 @@ export class BusinessElsterService {
         }
       }
       case 'ust-2-a': {
-        const { figures, result } = this.vat.vatOf(ledger, profile, year)
-        // Each kind of input tax on its own line: invoices, EU acquisitions, § 13b (§ 15 Abs. 1 Satz 1 Nr. 1, 3, 4 UStG).
-        const deducts = !profile?.smallBusiness
-        const igTax = round2((figures.intraEuAcquisitionNetEur.standard ?? 0) * 0.19 + (figures.intraEuAcquisitionNetEur.reduced ?? 0) * 0.07)
-        const rc13bTax = round2(result.reverseChargeVatEur - igTax)
-        const byId: Record<string, number | null> = {
-          'ust.umsatz-19': figures.taxableNetEur.standard ?? 0,
-          'ust.umsatz-7': figures.taxableNetEur.reduced ?? 0,
-          'ust.steuerfrei-ig-lieferung': figures.taxFreeWithDeductionEur || null,
-          'ust.steuerfrei-ohne-vorsteuerabzug-4': figures.taxFreeWithoutDeductionEur || null,
-          'ust.13b-leistungen-eu': figures.reverseChargeEuServicesNetEur || null,
-          'ust.13b-andere-leistungen': figures.reverseChargeOtherNetEur || null,
-          'ust.berechnung-steuer-13b': rc13bTax || null,
-          'ust.vorsteuer-rechnungen': deducts ? figures.inputVatEur : 0,
-          'ust.vorsteuer-ig-erwerb': deducts && igTax !== 0 ? igTax : null,
-          'ust.vorsteuer-13b': deducts && rc13bTax !== 0 ? rc13bTax : null,
-          'ust.verbleibende-umsatzsteuer': result.vatOfYearEur,
-          'ust.vorauszahlungssoll': result.prepaymentsEur,
-          'ust.abschlusszahlung': result.balanceEur,
-          'ust.kleinunternehmer-umsatz-jahr': profile?.smallBusiness ? figures.smallBusinessTurnoverEur : null,
-        }
-        return { byLine: (id) => byId[id] ?? null, unnumbered: unnumbered(Object.entries(byId).map(([id, v]) => [id, id, v])) }
+        return vatValues()
       }
       case 'anlage-s':
       case 'anlage-g': {
-        const isTrade = form === 'anlage-g'
-        if ((profile?.kind === 'gewerbe') !== isTrade) return { byLine: () => null, unnumbered: [] }
-        const trade = this.tax.tradeTaxOf(ledger, profile, year)
-        const disposal = this.tax.specialOf(ledger, profile, year, trade.status === 'berechnet' ? trade.result.tradeTaxEur : 0).disposal
-        const rows: [string, string, number | string | null][] = [
-          [isTrade ? 'anlage-g.gewinn' : 'anlage-s.gewinn', isTrade ? 'Gewinn aus Gewerbebetrieb' : 'Gewinn aus freiberuflicher Tätigkeit', profit],
-          ...(disposal !== null && disposal.taxableGainEur > 0 ? ([[isTrade ? 'anlage-g.veraeusserungsgewinn' : 'anlage-s.veraeusserungsgewinn', 'Veräußerungs- oder Aufgabegewinn (§ 16 EStG) nach Freibetrag', disposal.taxableGainEur]] as [string, string, number][]) : []),
-          ...(isTrade && trade.status === 'berechnet'
-            ? ([
-                ['anlage-g.messbetrag', 'Gewerbesteuer-Messbetrag (§ 35 EStG)', trade.result.baseAmountEur],
-                ['anlage-g.gewerbesteuer', 'Tatsächlich zu zahlende Gewerbesteuer (§ 35 EStG)', trade.result.tradeTaxEur],
-              ] as [string, string, number][])
-            : []),
-        ]
-        // With lines read off Mein ELSTER (ADR-0101 §22) each value has its place; otherwise the amounts stand alone.
-        const byId = new Map(rows.map(([id, , v]) => [id, v]))
-        return { byLine: (id) => byId.get(id) ?? null, unnumbered: unnumbered(rows) }
+        return incomeValues()
       }
       case 'gewst-1-a': {
-        const trade = this.tax.tradeTaxOf(ledger, profile, year)
-        if (trade.status !== 'berechnet') return { byLine: () => null, unnumbered: [] }
-        // The inputs the computation used: the user's, the open financing items from the book.
-        const inputs = trade.inputs
-        // The fields the ELSTER help of the Gewerbesteuererklärung names (catalogue, `zeile: null`).
-        const municipality = profile?.municipalityAgs ? this.hebesaetze.byAgs(year, profile.municipalityAgs)?.municipality.name : undefined
-        const byId: Record<string, number | string | null> = {
-          'gewst.betriebsstaette': profile?.municipalityAgs ? `${municipality ?? 'Gemeinde'} (AGS ${profile.municipalityAgs})` : null,
-          'gewst.gewinn': profit,
-          'gewst.hinzurechnung-entgelte-schulden': inputs.financing?.debtChargesEur ?? null,
-          'gewst.kuerzung-grundbesitz-einheitswert': inputs.einheitswertEur ?? null,
-        }
-        return {
-          byLine: (id) => byId[id] ?? null,
-          unnumbered: unnumbered([
-            ['gewst.gewinn', 'Gewinn aus Gewerbebetrieb', profit],
-            ['gewst.hinzurechnungen', 'Hinzurechnungen (§ 8 GewStG)', trade.result.additionsEur],
-            ['gewst.kuerzungen', 'Kürzungen (§ 9 GewStG)', trade.result.deductionsEur],
-            ['gewst.gewerbeverlust', 'Abgezogener Gewerbeverlust (§ 10a GewStG)', trade.result.lossUsedEur],
-          ]),
-        }
+        return tradeTaxValues()
       }
       case 'anlage-sonstiges':
       case 'est-1-a': {

@@ -195,10 +195,20 @@ export type capitalControllerSetOwnerResponse401 = {
   status: 401
 }
 
+export type capitalControllerSetOwnerResponse409 = {
+  data: void
+  status: 409
+}
+
+export type capitalControllerSetOwnerResponse428 = {
+  data: void
+  status: 428
+}
+
 export type capitalControllerSetOwnerResponseSuccess = (capitalControllerSetOwnerResponse200) & {
   headers: Headers;
 };
-export type capitalControllerSetOwnerResponseError = (capitalControllerSetOwnerResponse401) & {
+export type capitalControllerSetOwnerResponseError = (capitalControllerSetOwnerResponse401 | capitalControllerSetOwnerResponse409 | capitalControllerSetOwnerResponse428) & {
   headers: Headers;
 };
 
@@ -281,10 +291,20 @@ export type capitalControllerSetFieldResponse401 = {
   status: 401
 }
 
+export type capitalControllerSetFieldResponse409 = {
+  data: void
+  status: 409
+}
+
+export type capitalControllerSetFieldResponse428 = {
+  data: void
+  status: 428
+}
+
 export type capitalControllerSetFieldResponseSuccess = (capitalControllerSetFieldResponse200) & {
   headers: Headers;
 };
-export type capitalControllerSetFieldResponseError = (capitalControllerSetFieldResponse401) & {
+export type capitalControllerSetFieldResponseError = (capitalControllerSetFieldResponse401 | capitalControllerSetFieldResponse409 | capitalControllerSetFieldResponse428) & {
   headers: Headers;
 };
 

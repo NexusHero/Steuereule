@@ -224,6 +224,12 @@ and the API refuses to start with a value it would otherwise ignore.
   STARTTLS; the mails carry login links, so the API sends none without TLS and a verified server certificate, on
   every run), `SMTP_CA_CERT` (path to the PEM of a private CA that signed the SMTP server certificate; not needed
   for a provider with a publicly trusted certificate; when set, only this CA is trusted), `EMAIL_FROM_NAME`.
+- Production requires a revision by default (ADR-0131). Publish compatible web and native
+  builds before rolling out the API. Remove any override that sets `REQUIRE_WRITE_REVISION` to `false`.
+  Clients must send the observed `X-Case-Revision` or the master data revision in the body.
+  On HTTP 428, copy unsaved input, update the app or reload the page and review before saving.
+  Watch `legacy_master_put` and `unversioned_case_write` across replicas. An emergency rollback
+  to `false` allows unversioned overwrites. Development and tests opt in with `true`.
 - Self-employment (ADR-0101): `SELBSTSTAENDIGE_ENABLED`, `ELSTER_SUPPLIED_LINES_DIR`,
   `ELSTER_TRANSMISSION_ENABLED`, `ELSTER_ERIC_CLI`, `ELSTER_CERT_PATH`, `ELSTER_HERSTELLER_ID` (the PIN is the
   secret `ELSTER_CERT_PIN`).

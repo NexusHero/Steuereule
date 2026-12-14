@@ -1,3 +1,4 @@
+import { CaseWrites } from '../../src/common/case-writes.js'
 // The one way the MCP tests build the server's collaborators and talk to it: `McpDeps` from fakes plus what a
 // test overrides, an in-memory client, and `call(name, args)` with the answer already read.
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
@@ -51,6 +52,7 @@ export function mcpTestDeps(overrides: Partial<McpDeps> = {}): McpDeps {
     profiles: notGiven('profiles'),
     masterData: notGiven('masterData'),
     audit: new AuditService(new FakeAuditRepository()),
+    writes: new CaseWrites(inProcessKeyedLock(), { current: async () => 'initial', advance: async () => undefined }),
     locks: inProcessKeyedLock(),
     transactions: passThroughTransactionRunner,
     admission: uploadAdmission(),
@@ -120,7 +122,7 @@ export async function connectMcpService(options: McpTestOptions = {}): Promise<M
 export async function connectMcpTools(register: (session: McpSession, deps: McpDeps) => void, options: McpTestOptions = {}): Promise<McpTestClient & { readonly server: McpServer; readonly deps: McpDeps }> {
   const deps = mcpTestDeps(options.deps)
   const session: McpSession = { server: new McpServer({ name: 'test', version: '1.0.0' }), userId: options.userId ?? 'user-test', assistant: options.assistant ?? ALL_SCOPES_ASSISTANT }
-  installToolGate(session.server, { userId: session.userId, assistant: session.assistant, limiter: options.limiter ?? new McpRateLimiter(), audit: deps.audit })
+  installToolGate(session.server, { userId: session.userId, assistant: session.assistant, limiter: options.limiter ?? new McpRateLimiter(), audit: deps.audit, writes: deps.writes })
   register(session, deps)
   return { ...(await connectMcpClient(session.server)), server: session.server, deps }
 }

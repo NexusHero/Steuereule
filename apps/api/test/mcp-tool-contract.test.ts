@@ -1,3 +1,4 @@
+import { CaseWrites } from '../src/common/case-writes.js'
 // The lock of beta P4: every tool the MCP server registers, booted in-process with every optional service, is
 // checked for the same contract — a policy with a declared scope that the gate enforces, bounded arguments and a
 // bounded `taxYear`, annotations, every failure as `isError` with a code and a next step (never an internal
@@ -41,6 +42,7 @@ function everyDep(stand: (name: keyof McpDeps) => never, audit: AuditService): R
     profiles: stand('profiles'),
     masterData: stand('masterData'),
     audit,
+    writes: new CaseWrites(inProcessKeyedLock(), { current: async () => 'initial', advance: async () => undefined }),
     locks: inProcessKeyedLock(),
     transactions: passThroughTransactionRunner,
     admission: { acquireShared: async () => async () => undefined },

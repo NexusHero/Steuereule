@@ -49,35 +49,11 @@ export function detectDocumentMimeType(
   if (bytes.length >= 4 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
     return 'image/png'
   }
-  if (
-    bytes.length >= 12 &&
-    bytes[0] === 0x52 &&
-    bytes[1] === 0x49 &&
-    bytes[2] === 0x46 &&
-    bytes[3] === 0x46 &&
-    bytes[8] === 0x57 &&
-    bytes[9] === 0x45 &&
-    bytes[10] === 0x42 &&
-    bytes[11] === 0x50
-  ) {
-    return 'image/webp'
-  }
+  if (isWebP(bytes)) return 'image/webp'
 
   if (looksLikeInvoiceXml(bytes)) return ALLOWED_XML_MIME
 
-  const normalizedMime = fallbackMimeType?.split(';')[0]?.trim().toLowerCase()
-  if (normalizedMime === ALLOWED_XML_MIME || normalizedMime === 'text/xml') return ALLOWED_XML_MIME
-  if (normalizedMime === ALLOWED_PDF_MIME || (normalizedMime && ALLOWED_IMAGE_MIMES.has(normalizedMime))) {
-    return normalizedMime
-  }
-
-  const lowerName = fileName?.trim().toLowerCase() ?? ''
-  if (lowerName.endsWith('.pdf')) return ALLOWED_PDF_MIME
-  if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) return 'image/jpeg'
-  if (lowerName.endsWith('.png')) return 'image/png'
-  if (lowerName.endsWith('.webp')) return 'image/webp'
-  if (lowerName.endsWith('.xml')) return ALLOWED_XML_MIME
-  return null
+  return mimeFromMetadata(fallbackMimeType, fileName)
 }
 
 /** The first bytes are an XML document whose root is an invoice (no BOM, or a UTF-8 one). */
@@ -173,4 +149,34 @@ export function joinPdfTextItems(items: readonly PdfTextItem[]): string {
 
 export function countNonWhitespaceChars(text: string): number {
   return text.replace(/\s+/g, '').length
+}
+
+function mimeFromMetadata(fallbackMimeType?: string, fileName?: string): string | null {
+  const normalizedMime = fallbackMimeType?.split(';')[0]?.trim().toLowerCase()
+  if (normalizedMime === ALLOWED_XML_MIME || normalizedMime === 'text/xml') return ALLOWED_XML_MIME
+  if (normalizedMime === ALLOWED_PDF_MIME || (normalizedMime && ALLOWED_IMAGE_MIMES.has(normalizedMime))) {
+    return normalizedMime
+  }
+
+  const lowerName = fileName?.trim().toLowerCase() ?? ''
+  if (lowerName.endsWith('.pdf')) return ALLOWED_PDF_MIME
+  if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) return 'image/jpeg'
+  if (lowerName.endsWith('.png')) return 'image/png'
+  if (lowerName.endsWith('.webp')) return 'image/webp'
+  if (lowerName.endsWith('.xml')) return ALLOWED_XML_MIME
+  return null
+}
+
+function isWebP(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  )
 }

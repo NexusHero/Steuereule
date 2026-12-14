@@ -122,31 +122,9 @@ export function RecoveryKey({ userId, provider, onRetired }: { userId: string; p
     } finally { setBusy(false) }
   }
 
-  return (
-    <View style={{ gap: t.space.s3 }}>
-      {status?.providerRetired ? <Text style={text}>{tr('sicherheit.key.retired')}</Text> : null}
-      {migrate ? <Text style={text}>{tr('sicherheit.key.warning')}</Text> : null}
-      {!migrate && status ? <Text style={text}>{tr('sicherheit.key.title')}</Text> : null}
-      {expiry ? <Text style={text}>{tr('sicherheit.key.expiry', { date: expiry.toLocaleDateString(i18n.language) })}</Text> : null}
-      {days <= 90 ? <Text accessibilityRole="alert" style={text}>{tr(days <= 0 ? 'sicherheit.key.expired' : 'sicherheit.key.soon')}</Text> : null}
-      {notice ? <Text accessibilityLiveRegion="polite" style={text}>{notice}</Text> : null}
-      {needsDevice ? (
-        <PasswordlessStepUpOptions methods={{ password: false, passkey: true, providers: [] }}
-          testID="recovery-confirm" onConfirmed={() => void prepare()} />
-      ) : null}
-      {!status && notice ? <Button onPress={() => setRetry(n => n + 1)}>{tr('sicherheit.key.retry')}</Button> : null}
-      {status && Platform.OS !== 'web' ? <Text style={text}>{tr('sicherheit.key.web')}</Text> : null}
-      {status && Platform.OS === 'web' && !proposal && !needsDevice ? (
-        <>
-          {!expiry && !migrate ? (
-            <Feld label={tr('sicherheit.key.legacy')}>
-              <Input type="password" autoComplete="off" value={previous} onChange={setPrevious} placeholder={tr('sicherheit.key.legacyPlaceholder')} />
-            </Feld>
-          ) : null}
-          <Button variant="ghost" disabled={busy || (!migrate && !expiry && !previous)} onPress={() => void prepare()}>{tr(migrate ? 'sicherheit.key.switch' : 'sicherheit.key.start')}</Button>
-        </>
-      ) : null}
-      {proposal ? (
+  const renderKeyProposal = () => {
+    return (
+      proposal ? (
         <>
           {!checking ? <>
           <Text style={text}>{tr(migrate ? 'sicherheit.key.keep' : 'sicherheit.key.save')}</Text>
@@ -179,7 +157,46 @@ export function RecoveryKey({ userId, provider, onRetired }: { userId: string; p
           ) : null}
           <Button variant="ghost" disabled={busy} onPress={clearProposal}>{tr('sicherheit.key.cancel')}</Button>
         </>
-      ) : null}
+      ) : null
+    )
+  }
+  const renderIssueKey = () => {
+    return (
+      status && Platform.OS === 'web' && !proposal && !needsDevice ? (
+        <>
+          {!expiry && !migrate ? (
+            <Feld label={tr('sicherheit.key.legacy')}>
+              <Input type="password" autoComplete="off" value={previous} onChange={setPrevious} placeholder={tr('sicherheit.key.legacyPlaceholder')} />
+            </Feld>
+          ) : null}
+          <Button variant="ghost" disabled={busy || (!migrate && !expiry && !previous)} onPress={() => void prepare()}>{tr(migrate ? 'sicherheit.key.switch' : 'sicherheit.key.start')}</Button>
+        </>
+      ) : null
+    )
+  }
+  const renderRecoveryStatus = () => {
+    return (
+      <>
+        {status?.providerRetired ? <Text style={text}>{tr('sicherheit.key.retired')}</Text> : null}
+        {migrate ? <Text style={text}>{tr('sicherheit.key.warning')}</Text> : null}
+        {!migrate && status ? <Text style={text}>{tr('sicherheit.key.title')}</Text> : null}
+        {expiry ? <Text style={text}>{tr('sicherheit.key.expiry', { date: expiry.toLocaleDateString(i18n.language) })}</Text> : null}
+        {days <= 90 ? <Text accessibilityRole="alert" style={text}>{tr(days <= 0 ? 'sicherheit.key.expired' : 'sicherheit.key.soon')}</Text> : null}
+        {notice ? <Text accessibilityLiveRegion="polite" style={text}>{notice}</Text> : null}
+        {needsDevice ? (
+          <PasswordlessStepUpOptions methods={{ password: false, passkey: true, providers: [] }}
+            testID="recovery-confirm" onConfirmed={() => void prepare()} />
+        ) : null}
+        {!status && notice ? <Button onPress={() => setRetry(n => n + 1)}>{tr('sicherheit.key.retry')}</Button> : null}
+        {status && Platform.OS !== 'web' ? <Text style={text}>{tr('sicherheit.key.web')}</Text> : null}
+      </>
+    )
+  }
+  return (
+    <View style={{ gap: t.space.s3 }}>
+      {renderRecoveryStatus()}
+      {renderIssueKey()}
+      {renderKeyProposal()}
     </View>
   )
 }

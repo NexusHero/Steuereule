@@ -176,10 +176,15 @@ export type wageTaxAllowanceControllerRecordResponse409 = {
   status: 409
 }
 
+export type wageTaxAllowanceControllerRecordResponse428 = {
+  data: void
+  status: 428
+}
+
 export type wageTaxAllowanceControllerRecordResponseSuccess = (wageTaxAllowanceControllerRecordResponse200) & {
   headers: Headers;
 };
-export type wageTaxAllowanceControllerRecordResponseError = (wageTaxAllowanceControllerRecordResponse401 | wageTaxAllowanceControllerRecordResponse409) & {
+export type wageTaxAllowanceControllerRecordResponseError = (wageTaxAllowanceControllerRecordResponse401 | wageTaxAllowanceControllerRecordResponse409 | wageTaxAllowanceControllerRecordResponse428) & {
   headers: Headers;
 };
 
@@ -261,10 +266,20 @@ export type wageTaxAllowanceControllerRemoveResponse401 = {
   status: 401
 }
 
+export type wageTaxAllowanceControllerRemoveResponse409 = {
+  data: void
+  status: 409
+}
+
+export type wageTaxAllowanceControllerRemoveResponse428 = {
+  data: void
+  status: 428
+}
+
 export type wageTaxAllowanceControllerRemoveResponseSuccess = (wageTaxAllowanceControllerRemoveResponse200) & {
   headers: Headers;
 };
-export type wageTaxAllowanceControllerRemoveResponseError = (wageTaxAllowanceControllerRemoveResponse401) & {
+export type wageTaxAllowanceControllerRemoveResponseError = (wageTaxAllowanceControllerRemoveResponse401 | wageTaxAllowanceControllerRemoveResponse409 | wageTaxAllowanceControllerRemoveResponse428) & {
   headers: Headers;
 };
 

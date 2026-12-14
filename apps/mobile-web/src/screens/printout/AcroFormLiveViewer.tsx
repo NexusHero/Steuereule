@@ -38,216 +38,110 @@ export type { AcroAnnotationBox, AcroFormPdfLoader } from './useAcroFormTemplate
  * (`useAcroFormTemplate`, once per year and form), the page is opened and drawn by `usePdfPage`; this
  * component holds the view state: form, copy, page, zoom, the focused field and the expert-mode drafts.
  */
-export function AcroFormLiveViewer({
-  positions,
-  supplementalRows = [],
-  year,
-  initialForm,
-  liveForms,
-  highlightedFieldId,
-  onInspectField,
-  onSaveAcroField,
-  loader = DEFAULT_ACRO_FORM_LOADER,
-}: AcroFormViewerProps & { readonly loader?: AcroFormPdfLoader | undefined }) {
-  const t = useTheme()
-  const styles = makeStyles(t)
-  // The parent owns this in-memory position for as long as the preview remains mounted.
-  const [position] = useState(() => initialForm || highlightedFieldId ? undefined : positions?.get(year))
-  const [selectedForm, setSelectedForm] = useState<string>(initialForm ?? position?.id ?? 'est-1-a')
-  const [requestedPage, setPageNumber] = useState<number>(position?.page ?? 1)
-  const [zoom, setZoom] = useState<number>(position?.scale ?? 1.25)
-  const [fitToWidth, setFitToWidth] = useState(position?.scale == null)
-  useEffect(() => {
-    if (!initialForm && !highlightedFieldId) {
-      positions?.set(year, { id: selectedForm, page: requestedPage, scale: fitToWidth ? null : zoom })
-    }
-  }, [initialForm, highlightedFieldId, positions, year, selectedForm, requestedPage, fitToWidth, zoom])
-  const [focusedField, setFocusedField] = useState<string | null>(highlightedFieldId ?? null)
-  const [draftValues, setDraftValues] = useState<Record<string, string>>({})
-  const [savingField, setSavingField] = useState<string | null>(null)
-  const [feedback, setFeedback] = useState<{ readonly field: string; readonly before: string; readonly after: string; readonly outcome: AcroSaveOutcome } | null>(null)
-  const savingRef = useRef(false)
-  const [copyIndex, setCopyIndex] = useState(0)
-  const { t: tr } = useTranslation(APP_NS)
-  const failureMessage = useApiFailureMessage()
-  const canvasHostRef = useRef<ViewInstance | null>(null)
-  const template = useAcroFormTemplate(year, selectedForm, loader)
-  const { pageNumber, numPages, pageSize, annotations, rendering, image, error: pageError, retry: retryPage } = usePdfPage(
-    template.data,
-    requestedPage,
-    zoom,
-    canvasHostRef,
-  )
-  // A failed template is shown until a retry is on its way, as the page's own failure is.
-  const templateError = template.isError && !template.isFetching ? template.error : null
-  const error = templateError ?? pageError
-  const loading = template.isFetching || rendering
-  const retry = () => {
-    if (template.isError) void template.refetch()
-    else retryPage()
-  }
+export function AcroFormLiveViewer(props: AcroFormViewerProps & { readonly loader?: AcroFormPdfLoader | undefined }) {
+  const { year, onSaveAcroField, onInspectField } = props
+  const viewer = useAcroViewer(props)
+  const {
+    t, styles, selectedForm, setSelectedForm, setPageNumber, zoom,
+    setZoom, fitToWidth, setFitToWidth, focusedField, draftValues, setDraftValues,
+    savingField, feedback, tr, failureMessage, canvasHostRef, pageNumber,
+    numPages, pageSize, annotations, image, error, loading,
+    retry, activeFormMeta, copies, copy, additions, liveValues,
+    selectCopy, filledCountOnForm, selectedFieldMeta, focusedSpec, canEdit, storedText,
+    commit, feedbackText,
+  } = viewer
 
-  useEffect(() => {
-    if (highlightedFieldId) {
-      setFocusedField(highlightedFieldId)
-    }
-  }, [highlightedFieldId])
-
-  const activeFormMeta = OFFICIAL_VORDRUCKE.find((f) => f.id === selectedForm) ?? OFFICIAL_VORDRUCKE[0]!
-  const copies = liveForms.find((form) => form.formular === selectedForm)?.instances ?? []
-  const copy = copies[Math.min(copyIndex, Math.max(0, copies.length - 1))]
-  const additions = supplementalRows.filter((row) => !copy?.person || (row.person ?? 'A') === copy.person)
-  const liveValues: Readonly<Record<string, string | true>> = copy?.values ?? {}
-  const copyContext: AcroInstanceContext = { person: copy?.person ?? null, entityId: copy?.entityId ?? null, copies: Math.max(1, copies.length) }
-  /** A draft belongs to one copy: switching the copy or the form starts clean. */
-  const selectCopy = (index: number) => {
-    setFocusedField(null)
-    setCopyIndex(index)
-    setDraftValues({})
-    setFeedback(null)
-  }
-  const filledCountOnForm = annotations.filter((a) => liveValues[a.fieldName] !== undefined).length
-  const selectedFieldMeta = focusedField ? maskTargetForAcroField(focusedField) : null
-  const focusedSpec = focusedField ? acroEditSpec(focusedField, copyContext) : null
-  const canEdit = (fieldId: string): boolean =>
-    onSaveAcroField !== undefined && liveValues[fieldId] !== true && isEditable(acroEditSpec(fieldId, copyContext))
-  const storedText = (fieldId: string): string => {
-    const stored = liveValues[fieldId]
-    return typeof stored === 'string' ? stored : ''
-  }
-  const dropDraft = (fieldId: string) =>
-    setDraftValues((prev) => {
-      const { [fieldId]: _dropped, ...rest } = prev
-      return rest
-    })
-
-  /** One save path for Enter, the button and leaving the inline field; never two saves at once. */
-  async function commit(fieldId: string) {
-    const draft = draftValues[fieldId]
-    if (!onSaveAcroField || draft === undefined || savingRef.current) return
-    if (draft.trim() === storedText(fieldId)) {
-      dropDraft(fieldId)
-      return
-    }
-    savingRef.current = true
-    setSavingField(fieldId)
-    setFeedback(null)
-    let outcome: AcroSaveOutcome
-    try {
-      outcome = await onSaveAcroField(fieldId, draft, copyContext)
-    } catch {
-      outcome = { kind: 'failed' }
-    } finally {
-      savingRef.current = false
-      setSavingField(null)
-    }
-    // An invalid input stays for correcting; otherwise the stored value is the truth again
-    // (the new one after a save, the previous one after a failure).
-    if (outcome.kind !== 'invalid') dropDraft(fieldId)
-    setFeedback({ field: fieldId, before: storedText(fieldId), after: draft.trim(), outcome })
-  }
-
-  const feedbackText = (outcome: AcroSaveOutcome): string | null => {
-    switch (outcome.kind) {
-      case 'saved':
-        return tr('ausdruck.direkteingabe.gespeichert')
-      case 'cleared':
-        return tr('ausdruck.direkteingabe.geleert')
-      case 'invalid':
-        return tr(`ausdruck.direkteingabe.ungueltig.${outcome.reason}`)
-      case 'failed':
-        // C-33: a 429 names its wait, a lost session says so; the previous value stays.
-        return outcome.error === undefined ? tr('ausdruck.direkteingabe.fehler') : `${tr('ausdruck.direkteingabe.fehler')} ${failureMessage(outcome.error, { unknown: '' })}`.trim()
-      case 'not-editable':
-        return tr('ausdruck.direkteingabe.nurMaske')
-    }
-  }
-
-  return (
-    <Card style={styles.card}>
-      <View style={styles.toolbar}>
-        <View style={styles.titleColumn}>
-          <Text style={styles.title}>{tr('ausdruck.acroViewer.titel', { vordruck: activeFormMeta.title })}</Text>
-          <Text style={styles.subtitle}>
-            {tr('ausdruck.acroViewer.seitenInfo', {
-              seite: pageNumber,
-              seiten: numPages,
-              felder: annotations.length,
-              befuellt: filledCountOnForm,
-              hinweis: onSaveAcroField ? tr('ausdruck.acroViewer.hinweisDirekteingabe') : tr('ausdruck.acroViewer.hinweisMaske'),
-            })}
-          </Text>
+  const renderToolbar = () => {
+    return (
+      <>
+        <View style={styles.toolbar}>
+          <View style={styles.titleColumn}>
+            <Text style={styles.title}>{tr('ausdruck.acroViewer.titel', { vordruck: activeFormMeta.title })}</Text>
+            <Text style={styles.subtitle}>
+              {tr('ausdruck.acroViewer.seitenInfo', {
+                seite: pageNumber,
+                seiten: numPages,
+                felder: annotations.length,
+                befuellt: filledCountOnForm,
+                hinweis: onSaveAcroField ? tr('ausdruck.acroViewer.hinweisDirekteingabe') : tr('ausdruck.acroViewer.hinweisMaske'),
+              })}
+            </Text>
+          </View>
+          <View style={styles.controlsRow}>
+            <Pressable
+              accessibilityRole="button"
+              disabled={pageNumber <= 1}
+              onPress={() => setPageNumber(Math.max(1, pageNumber - 1))}
+              style={[styles.controlBtn, pageNumber <= 1 ? styles.controlBtnDisabled : null]}
+            >
+              <Text style={styles.controlBtnText}>{tr('ausdruck.acroViewer.seiteZurueck')}</Text>
+            </Pressable>
+            <Text style={styles.pageIndicator}>{`${pageNumber} / ${numPages}`}</Text>
+            <Pressable
+              accessibilityRole="button"
+              disabled={pageNumber >= numPages}
+              onPress={() => setPageNumber(Math.min(numPages, pageNumber + 1))}
+              style={[styles.controlBtn, pageNumber >= numPages ? styles.controlBtnDisabled : null]}
+            >
+              <Text style={styles.controlBtnText}>{tr('ausdruck.acroViewer.seiteWeiter')}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setFitToWidth(false)
+                setZoom((z) => (z >= 1.75 ? 1.0 : Number((z + 0.25).toFixed(2))))
+              }}
+              style={styles.controlBtn}
+            >
+              <Text style={styles.controlBtnText}>{`Zoom ${Math.round(zoom * 100)} %`}</Text>
+            </Pressable>
+          </View>
         </View>
-        <View style={styles.controlsRow}>
-          <Pressable
-            accessibilityRole="button"
-            disabled={pageNumber <= 1}
-            onPress={() => setPageNumber(Math.max(1, pageNumber - 1))}
-            style={[styles.controlBtn, pageNumber <= 1 ? styles.controlBtnDisabled : null]}
-          >
-            <Text style={styles.controlBtnText}>{tr('ausdruck.acroViewer.seiteZurueck')}</Text>
-          </Pressable>
-          <Text style={styles.pageIndicator}>{`${pageNumber} / ${numPages}`}</Text>
-          <Pressable
-            accessibilityRole="button"
-            disabled={pageNumber >= numPages}
-            onPress={() => setPageNumber(Math.min(numPages, pageNumber + 1))}
-            style={[styles.controlBtn, pageNumber >= numPages ? styles.controlBtnDisabled : null]}
-          >
-            <Text style={styles.controlBtnText}>{tr('ausdruck.acroViewer.seiteWeiter')}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              setFitToWidth(false)
-              setZoom((z) => (z >= 1.75 ? 1.0 : Number((z + 0.25).toFixed(2))))
-            }}
-            style={styles.controlBtn}
-          >
-            <Text style={styles.controlBtnText}>{`Zoom ${Math.round(zoom * 100)} %`}</Text>
-          </Pressable>
-        </View>
-      </View>
 
-      <View style={styles.formChipsRow}>
-        {OFFICIAL_VORDRUCKE.map((form) => (
-          <Chip
-            key={form.id}
-            active={selectedForm === form.id}
-            onPress={() => {
-              setSelectedForm(form.id)
-              setPageNumber(1)
-              selectCopy(0)
-            }}
-          >
-            {form.short}
-          </Chip>
-        ))}
-      </View>
-
-      {copies.length > 1 ? (
-        <View style={styles.formChipsRow} testID="acro-copies">
-          {copies.map((instance, index) => (
-            <Chip key={instance.entityId ?? `${instance.person ?? 'x'}-${index}`} active={copy === instance} onPress={() => selectCopy(index)}>
-              {copyLabel(instance, index, tr)}
+        <View style={styles.formChipsRow}>
+          {OFFICIAL_VORDRUCKE.map((form) => (
+            <Chip
+              key={form.id}
+              active={selectedForm === form.id}
+              onPress={() => {
+                setSelectedForm(form.id)
+                setPageNumber(1)
+                selectCopy(0)
+              }}
+            >
+              {form.short}
             </Chip>
           ))}
         </View>
-      ) : null}
 
-      {selectedForm === 'anlage-n' && additions.length > 0 ? (
-        <View style={{ gap: t.space.s1 }} testID="acro-supplement">
-          <Text style={styles.inspectorTitle}>{tr('formular.ergaenzendeWerte')}</Text>
-          {additions.map((row) => (
-            <Pressable key={row.id} disabled={!onInspectField} accessibilityRole={onInspectField ? 'button' : 'text'}
-              style={{ minHeight: 44, justifyContent: 'center' }}
-              onPress={() => onInspectField?.(row.screen, row.field, row.person === 'B' ? 'B' : 'A')}>
-              <Text style={styles.inspectorValue}>{row.label} · {row.value}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-      {selectedFieldMeta && focusedField ? (
+        {copies.length > 1 ? (
+          <View style={styles.formChipsRow} testID="acro-copies">
+            {copies.map((instance, index) => (
+              <Chip key={instance.entityId ?? `${instance.person ?? 'x'}-${index}`} active={copy === instance} onPress={() => selectCopy(index)}>
+                {copyLabel(instance, index, tr)}
+              </Chip>
+            ))}
+          </View>
+        ) : null}
+
+        {selectedForm === 'anlage-n' && additions.length > 0 ? (
+          <View style={{ gap: t.space.s1 }} testID="acro-supplement">
+            <Text style={styles.inspectorTitle}>{tr('formular.ergaenzendeWerte')}</Text>
+            {additions.map((row) => (
+              <Pressable key={row.id} disabled={!onInspectField} accessibilityRole={onInspectField ? 'button' : 'text'}
+                style={{ minHeight: 44, justifyContent: 'center' }}
+                onPress={() => onInspectField?.(row.screen, row.field, row.person === 'B' ? 'B' : 'A')}>
+                <Text style={styles.inspectorValue}>{row.label} · {row.value}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </>
+    )
+  }
+  const renderInspector = () => {
+    return (
+      selectedFieldMeta && focusedField ? (
         <View style={styles.inspectorBar}>
           <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 240 }}>
             <Text style={styles.inspectorTitle}>
@@ -329,7 +223,13 @@ export function AcroFormLiveViewer({
             </Pressable>
           ) : null}
         </View>
-      ) : null}
+      ) : null
+    )
+  }
+  return (
+    <Card style={styles.card}>
+      {renderToolbar()}
+      {renderInspector()}
 
       {loading ? <Text style={styles.statusText}>{tr('ausdruck.acroViewer.laedt')}</Text> : null}
       {error !== null ? (
@@ -383,106 +283,7 @@ export function AcroFormLiveViewer({
             )}
           </View>
 
-          {annotations.map((annot) => {
-            const [x1, y1, x2, y2] = annot.rect
-            const left = Math.min(x1, x2) * zoom
-            const width = Math.abs(x2 - x1) * zoom
-            const height = Math.abs(y2 - y1) * zoom
-            const top = (pageSize.height - Math.max(y1, y2)) * zoom
-            const rawVal = draftValues[annot.fieldName] ?? liveValues[annot.fieldName]
-            const displayVal = rawVal === true ? '✕' : rawVal ?? '' // adherence-allow: the cross of a ticked box, as on the official form
-            const isFilled = rawVal !== undefined && rawVal !== ''
-            const isFocused = focusedField === annot.fieldName
-            const target = maskTargetForAcroField(annot.fieldName)
-            // In expert mode every field shows what it is: editable here, computed, or only in its mask.
-            const spec = onSaveAcroField ? acroEditSpec(annot.fieldName, copyContext) : null
-            const editableHere = canEdit(annot.fieldName)
-            const computed = spec?.kind === 'derived'
-            const alignRight = annot.textAlignment === 2
-            const alignCenter = annot.textAlignment === 1 || rawVal === true
-
-            return (
-              <Pressable
-                key={annot.fieldName}
-                accessibilityRole="button"
-                accessibilityLabel={`${target.label}${displayVal ? `: ${displayVal}` : ''}${
-                  editableHere ? ` · ${tr('formular.legende.editierbar')}` : computed ? ` · ${tr('formular.legende.berechnet')}` : ''
-                }`}
-                onPress={() => {
-                  setFocusedField(annot.fieldName)
-                  // In expert mode a click only selects the field: editable ones open in place, the
-                  // others show why they are locked; leaving for the mask is the inspector's button.
-                  if (onInspectField && !onSaveAcroField) {
-                    onInspectField(target.screen, target.field, target.person ?? copy?.person ?? 'A')
-                  }
-                }}
-                style={{
-                  position: 'absolute',
-                  left,
-                  top,
-                  width: Math.max(12, width),
-                  height: Math.max(12, height),
-                  justifyContent: 'center',
-                  paddingHorizontal: 2,
-                  // Room for the ✎ / ∑ marker inside the box, so it is never clipped at the page edge.
-                  paddingLeft: editableHere || computed ? 16 : 2,
-                  borderWidth: isFocused || editableHere ? 2 : 1,
-                  borderStyle: computed ? 'dashed' : 'solid',
-                  borderColor: isFocused || editableHere ? t.color.funkeTinte : computed ? t.color.tinte2 : isFilled ? t.color.tinte : 'rgba(37, 99, 235, 0.35)',
-                  backgroundColor: isFocused
-                    ? 'rgba(201, 242, 41, 0.32)'
-                    : editableHere
-                      ? 'rgba(201, 242, 41, 0.22)'
-                      : computed
-                        ? 'rgba(13, 15, 8, 0.05)'
-                        : isFilled
-                          ? // In expert mode only editable fields carry the Funke tint, so they stand out.
-                            onSaveAcroField
-                            ? 'rgba(13, 15, 8, 0.03)'
-                            : 'rgba(201, 242, 41, 0.14)'
-                          : 'rgba(37, 99, 235, 0.04)',
-                }}
-                testID={editableHere ? `acro-field-editable-${annot.fieldName}` : computed ? `acro-field-computed-${annot.fieldName}` : undefined}
-              >
-                {editableHere || computed ? (
-                  <Text aria-hidden={true} style={styles.fieldBadge}>
-                    {editableHere ? '✎' : '∑'}
-                  </Text>
-                ) : null}
-                {isFocused && canEdit(annot.fieldName) ? (
-                  <TextInput
-                    accessibilityLabel={tr('ausdruck.direkteingabe.inlineLabel', { field: annot.fieldName })}
-                    value={String(displayVal)}
-                    inputMode={acroEditSpec(annot.fieldName, copyContext)?.kind === 'direct' ? 'numeric' : 'text'}
-                    editable={savingField !== annot.fieldName}
-                    onChangeText={(next) => setDraftValues((prev) => ({ ...prev, [annot.fieldName]: next }))}
-                    onSubmitEditing={() => void commit(annot.fieldName)}
-                    onBlur={() => void commit(annot.fieldName)}
-                    style={{
-                      ...t.type.meta,
-                      color: '#0D0F08',
-                      fontWeight: '700',
-                      padding: 0,
-                      margin: 0,
-                      textAlign: alignRight ? 'right' : 'left',
-                    }}
-                  />
-                ) : (
-                  <Text
-                    numberOfLines={1}
-                    style={{
-                      ...t.type.meta,
-                      color: '#0D0F08',
-                      fontWeight: isFilled ? '700' : '400',
-                      textAlign: alignCenter ? 'center' : alignRight ? 'right' : 'left',
-                    }}
-                  >
-                    {displayVal}
-                  </Text>
-                )}
-              </Pressable>
-            )
-          })}
+          <AcroFields viewer={viewer} actions={props} />
         </View>
       </View>
       <NativeFormShare year={year} />
@@ -642,4 +443,255 @@ function copyLabel(instance: LiveFormInstanceDto, index: number, tr: TFunction<t
   const street = instance.values['anlV.strasse']
   if (typeof street === 'string') return tr('ausdruck.exemplar.objekt', { name: street })
   return tr('ausdruck.exemplar.allgemein', { nummer: index + 1 })
+}
+
+function useAcroViewer({
+  positions,
+  supplementalRows = [],
+  year,
+  initialForm,
+  liveForms,
+  highlightedFieldId,
+  onSaveAcroField,
+  loader = DEFAULT_ACRO_FORM_LOADER,
+}: AcroFormViewerProps & { readonly loader?: AcroFormPdfLoader | undefined }) {
+  const t = useTheme()
+  const styles = makeStyles(t)
+  // The parent owns this in-memory position for as long as the preview remains mounted.
+  const [position] = useState(() => initialForm || highlightedFieldId ? undefined : positions?.get(year))
+  const [selectedForm, setSelectedForm] = useState<string>(initialForm ?? position?.id ?? 'est-1-a')
+  const [requestedPage, setPageNumber] = useState<number>(position?.page ?? 1)
+  const [zoom, setZoom] = useState<number>(position?.scale ?? 1.25)
+  const [fitToWidth, setFitToWidth] = useState(position?.scale == null)
+  useEffect(() => {
+    if (!initialForm && !highlightedFieldId) {
+      positions?.set(year, { id: selectedForm, page: requestedPage, scale: fitToWidth ? null : zoom })
+    }
+  }, [initialForm, highlightedFieldId, positions, year, selectedForm, requestedPage, fitToWidth, zoom])
+  const [focusedField, setFocusedField] = useState<string | null>(highlightedFieldId ?? null)
+  const [draftValues, setDraftValues] = useState<Record<string, string>>({})
+  const [savingField, setSavingField] = useState<string | null>(null)
+  const [feedback, setFeedback] = useState<{ readonly field: string; readonly before: string; readonly after: string; readonly outcome: AcroSaveOutcome } | null>(null)
+  const savingRef = useRef(false)
+  const [copyIndex, setCopyIndex] = useState(0)
+  const { t: tr } = useTranslation(APP_NS)
+  const failureMessage = useApiFailureMessage()
+  const canvasHostRef = useRef<ViewInstance | null>(null)
+  const template = useAcroFormTemplate(year, selectedForm, loader)
+  const { pageNumber, numPages, pageSize, annotations, rendering, image, error: pageError, retry: retryPage } = usePdfPage(
+    template.data,
+    requestedPage,
+    zoom,
+    canvasHostRef,
+  )
+  // A failed template is shown until a retry is on its way, as the page's own failure is.
+  const templateError = template.isError && !template.isFetching ? template.error : null
+  const error = templateError ?? pageError
+  const loading = template.isFetching || rendering
+  const retry = () => {
+    if (template.isError) void template.refetch()
+    else retryPage()
+  }
+
+  useEffect(() => {
+    if (highlightedFieldId) {
+      setFocusedField(highlightedFieldId)
+    }
+  }, [highlightedFieldId])
+
+  const activeFormMeta = OFFICIAL_VORDRUCKE.find((f) => f.id === selectedForm) ?? OFFICIAL_VORDRUCKE[0]!
+  const copies = liveForms.find((form) => form.formular === selectedForm)?.instances ?? []
+  const copy = copies[Math.min(copyIndex, Math.max(0, copies.length - 1))]
+  const additions = supplementalRows.filter((row) => !copy?.person || (row.person ?? 'A') === copy.person)
+  const liveValues: Readonly<Record<string, string | true>> = copy?.values ?? {}
+  const copyContext: AcroInstanceContext = { person: copy?.person ?? null, entityId: copy?.entityId ?? null, copies: Math.max(1, copies.length) }
+  /** A draft belongs to one copy: switching the copy or the form starts clean. */
+  const selectCopy = (index: number) => {
+    setFocusedField(null)
+    setCopyIndex(index)
+    setDraftValues({})
+    setFeedback(null)
+  }
+  const filledCountOnForm = annotations.filter((a) => liveValues[a.fieldName] !== undefined).length
+  const selectedFieldMeta = focusedField ? maskTargetForAcroField(focusedField) : null
+  const focusedSpec = focusedField ? acroEditSpec(focusedField, copyContext) : null
+  const canEdit = (fieldId: string): boolean =>
+    onSaveAcroField !== undefined && liveValues[fieldId] !== true && isEditable(acroEditSpec(fieldId, copyContext))
+  const storedText = (fieldId: string): string => {
+    const stored = liveValues[fieldId]
+    return typeof stored === 'string' ? stored : ''
+  }
+  const dropDraft = (fieldId: string) =>
+    setDraftValues((prev) => {
+      const { [fieldId]: _dropped, ...rest } = prev
+      return rest
+    })
+
+  /** One save path for Enter, the button and leaving the inline field; never two saves at once. */
+  async function commit(fieldId: string) {
+    const draft = draftValues[fieldId]
+    if (!onSaveAcroField || draft === undefined || savingRef.current) return
+    if (draft.trim() === storedText(fieldId)) {
+      dropDraft(fieldId)
+      return
+    }
+    savingRef.current = true
+    setSavingField(fieldId)
+    setFeedback(null)
+    let outcome: AcroSaveOutcome
+    try {
+      outcome = await onSaveAcroField(fieldId, draft, copyContext)
+    } catch {
+      outcome = { kind: 'failed' }
+    } finally {
+      savingRef.current = false
+      setSavingField(null)
+    }
+    // An invalid input stays for correcting; otherwise the stored value is the truth again
+    // (the new one after a save, the previous one after a failure).
+    if (outcome.kind !== 'invalid') dropDraft(fieldId)
+    setFeedback({ field: fieldId, before: storedText(fieldId), after: draft.trim(), outcome })
+  }
+
+  const feedbackText = (outcome: AcroSaveOutcome): string | null => {
+    switch (outcome.kind) {
+      case 'saved':
+        return tr('ausdruck.direkteingabe.gespeichert')
+      case 'cleared':
+        return tr('ausdruck.direkteingabe.geleert')
+      case 'invalid':
+        return tr(`ausdruck.direkteingabe.ungueltig.${outcome.reason}`)
+      case 'failed':
+        // C-33: a 429 names its wait, a lost session says so; the previous value stays.
+        return outcome.error === undefined ? tr('ausdruck.direkteingabe.fehler') : `${tr('ausdruck.direkteingabe.fehler')} ${failureMessage(outcome.error, { unknown: '' })}`.trim()
+      case 'not-editable':
+        return tr('ausdruck.direkteingabe.nurMaske')
+    }
+  }
+
+  return {
+    t, styles, selectedForm, setSelectedForm, setPageNumber, zoom,
+    setZoom, fitToWidth, setFitToWidth, focusedField, setFocusedField, draftValues,
+    setDraftValues, savingField, feedback, tr, failureMessage, canvasHostRef,
+    pageNumber, numPages, pageSize, annotations, image, error,
+    loading, retry, activeFormMeta, copies, copy, additions,
+    liveValues, copyContext, selectCopy, filledCountOnForm, selectedFieldMeta, focusedSpec,
+    canEdit, storedText, commit, feedbackText,
+  }
+}
+
+function AcroFields({ viewer, actions }: { viewer: ReturnType<typeof useAcroViewer>; actions: AcroFormViewerProps }) {
+  const { onSaveAcroField, onInspectField } = actions
+  const {
+    t, styles, zoom, focusedField, setFocusedField, draftValues,
+    setDraftValues, savingField, tr, pageSize, annotations, copy,
+    liveValues, copyContext, canEdit, commit,
+  } = viewer
+  return (
+    annotations.map((annot) => {
+      const [x1, y1, x2, y2] = annot.rect
+      const left = Math.min(x1, x2) * zoom
+      const width = Math.abs(x2 - x1) * zoom
+      const height = Math.abs(y2 - y1) * zoom
+      const top = (pageSize.height - Math.max(y1, y2)) * zoom
+      const rawVal = draftValues[annot.fieldName] ?? liveValues[annot.fieldName]
+      const displayVal = rawVal === true ? '✕' : rawVal ?? '' // adherence-allow: the cross of a ticked box, as on the official form
+      const isFilled = rawVal !== undefined && rawVal !== ''
+      const isFocused = focusedField === annot.fieldName
+      const target = maskTargetForAcroField(annot.fieldName)
+      // In expert mode every field shows what it is: editable here, computed, or only in its mask.
+      const spec = onSaveAcroField ? acroEditSpec(annot.fieldName, copyContext) : null
+      const editableHere = canEdit(annot.fieldName)
+      const computed = spec?.kind === 'derived'
+      const alignRight = annot.textAlignment === 2
+      const alignCenter = annot.textAlignment === 1 || rawVal === true
+
+      const fieldAppearance = () => {
+        return {
+          paddingLeft: editableHere || computed ? 16 : 2,
+          borderWidth: isFocused || editableHere ? 2 : 1,
+          borderStyle: computed ? 'dashed' : 'solid',
+          borderColor: isFocused || editableHere ? t.color.funkeTinte : computed ? t.color.tinte2 : isFilled ? t.color.tinte : 'rgba(37, 99, 235, 0.35)',
+          backgroundColor: isFocused
+            ? 'rgba(201, 242, 41, 0.32)'
+            : editableHere
+              ? 'rgba(201, 242, 41, 0.22)'
+              : computed
+                ? 'rgba(13, 15, 8, 0.05)'
+                : isFilled
+                  ? // In expert mode only editable fields carry the Funke tint, so they stand out.
+                    onSaveAcroField
+                    ? 'rgba(13, 15, 8, 0.03)'
+                    : 'rgba(201, 242, 41, 0.14)'
+                  : 'rgba(37, 99, 235, 0.04)',
+        } as const
+      }
+      return (
+        <Pressable
+          key={annot.fieldName}
+          accessibilityRole="button"
+          accessibilityLabel={`${target.label}${displayVal ? `: ${displayVal}` : ''}${
+            editableHere ? ` · ${tr('formular.legende.editierbar')}` : computed ? ` · ${tr('formular.legende.berechnet')}` : ''
+          }`}
+          onPress={() => {
+            setFocusedField(annot.fieldName)
+            // In expert mode a click only selects the field: editable ones open in place, the
+            // others show why they are locked; leaving for the mask is the inspector's button.
+            if (onInspectField && !onSaveAcroField) {
+              onInspectField(target.screen, target.field, target.person ?? copy?.person ?? 'A')
+            }
+          }}
+          style={{
+            position: 'absolute',
+            left,
+            top,
+            width: Math.max(12, width),
+            height: Math.max(12, height),
+            justifyContent: 'center',
+            paddingHorizontal: 2,
+            // Room for the ✎ / ∑ marker inside the box, so it is never clipped at the page edge.
+            ...fieldAppearance(),
+          }}
+          testID={editableHere ? `acro-field-editable-${annot.fieldName}` : computed ? `acro-field-computed-${annot.fieldName}` : undefined}
+        >
+          {editableHere || computed ? (
+            <Text aria-hidden={true} style={styles.fieldBadge}>
+              {editableHere ? '✎' : '∑'}
+            </Text>
+          ) : null}
+          {isFocused && canEdit(annot.fieldName) ? (
+            <TextInput
+              accessibilityLabel={tr('ausdruck.direkteingabe.inlineLabel', { field: annot.fieldName })}
+              value={String(displayVal)}
+              inputMode={acroEditSpec(annot.fieldName, copyContext)?.kind === 'direct' ? 'numeric' : 'text'}
+              editable={savingField !== annot.fieldName}
+              onChangeText={(next) => setDraftValues((prev) => ({ ...prev, [annot.fieldName]: next }))}
+              onSubmitEditing={() => void commit(annot.fieldName)}
+              onBlur={() => void commit(annot.fieldName)}
+              style={{
+                ...t.type.meta,
+                color: '#0D0F08',
+                fontWeight: '700',
+                padding: 0,
+                margin: 0,
+                textAlign: alignRight ? 'right' : 'left',
+              }}
+            />
+          ) : (
+            <Text
+              numberOfLines={1}
+              style={{
+                ...t.type.meta,
+                color: '#0D0F08',
+                fontWeight: isFilled ? '700' : '400',
+                textAlign: alignCenter ? 'center' : alignRight ? 'right' : 'left',
+              }}
+            >
+              {displayVal}
+            </Text>
+          )}
+        </Pressable>
+      )
+    })
+  )
 }

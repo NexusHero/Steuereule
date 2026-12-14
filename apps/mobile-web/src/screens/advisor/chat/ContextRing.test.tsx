@@ -10,7 +10,7 @@ function renderRing(props: Partial<ContextRingProps> = {}) {
 describe('ContextRing (#481)', () => {
   it('names how full the context is, for screen readers too', () => {
     renderRing()
-    expect(screen.getByTestId('advisor-context-ring').getAttribute('aria-label')).toContain('42 %')
+    expect(screen.getByTestId('advisor-context-ring').getAttribute('aria-label')).toContain('Verlauf 42 %')
     expect(screen.queryByTestId('advisor-context-popover')).toBeNull()
   })
 

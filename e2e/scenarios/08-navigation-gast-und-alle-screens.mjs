@@ -25,15 +25,29 @@ export async function runScenario08(browser, webOrigin) {
   await guestButton.waitFor({ state: 'visible', timeout: 10_000 })
   await guestButton.click()
 
-  // A guest starts on the Strom's basis page (ADR-0089); after it the account wall follows.
+  // The simple employee preview stays local. Only the explicit account action opens the wall.
   await answerBasis(guestPage, { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' })
 
-  await guestPage.locator('text=Dein Weg:').waitFor({ state: 'visible', timeout: 10_000 })
+  const field = (name) => guestPage.locator(`[data-testid="guest-${name}"]`)
+  const writes = []
+  const track = request => {
+    if (request.method() !== 'GET' && request.url().includes('/v1/steuerjahre/')) writes.push(request.method())
+  }
+  await field('gross').waitFor()
+  guestPage.on('request', track)
+  await field('gross').fill('50000')
+  await field('tax').fill('8000')
+  await field('social').fill('10000')
+  await field('estimate').waitFor()
+  if (await guestPage.getByTestId('cockpit-erstattung-mit-konto').isVisible()) {
+    throw new Error('The local preview still claims that an account is needed for an estimate')
+  }
+  guestPage.off('request', track)
+  if (writes.length) throw new Error('Guest preview wrote to the tax case')
+  await guestPage.locator('[data-testid="cockpit-weiter"]').click()
   await guestPage.locator('[data-testid="konto-wand-spaeter"]').click()
-  await guestPage.locator('[data-testid="cockpit-weiter"], [data-testid="cockpit-bescheid"]').first().waitFor({ state: 'visible', timeout: 10_000 })
-  // The estimate needs an account: a guest reads that, not a load failure (design audit #682).
-  await guestPage.locator('[data-testid="cockpit-erstattung-mit-konto"]').waitFor({ state: 'visible', timeout: 10_000 })
-  if (await guestPage.locator('[data-testid="cockpit-erstattung-fehler"]').count()) throw new Error('a guest should not see the estimate as failed')
+  await field('gross').waitFor()
+  if (await field('gross').inputValue()) throw new Error('Guest amounts survived leaving the preview')
   await guestCtx.close()
 
   const ctx = await newContextAtBreakpoint(browser, 'l', { acceptDownloads: true })
@@ -56,7 +70,7 @@ export async function runScenario08(browser, webOrigin) {
 
   await page.getByRole('tab', { name: 'Eule' }).click()
   // #476: the chat owns the screen; the privacy notice moved from the page into the top bar.
-  await page.getByTestId('eule-privacy-badge').waitFor({ state: 'visible', timeout: 10_000 })
+  await page.getByTestId('eule-more').waitFor({ state: 'visible', timeout: 10_000 })
 
   await page.getByRole('tab', { name: 'Belege' }).click()
   await page.locator('[data-testid="belege-upload-card"]').waitFor({ state: 'visible', timeout: 10_000 })

@@ -625,7 +625,7 @@ describe('App', () => {
       expect(screen.queryByText('Als Gast ansehen')).toBeNull()
 
       fireEvent.change(screen.getByPlaceholderText('du@beispiel.de'), { target: { value: 'phone@beispiel.de' } })
-      fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'geheim-123' } })
+      fireEvent.change(screen.getByTestId('login-password'), { target: { value: 'geheim-123' } })
       fireEvent.click(screen.getByText('Einloggen'))
 
       // The URL never changed underneath this — no navigation happened, the same mounted
@@ -1023,7 +1023,7 @@ describe('App', () => {
       fireEvent.click(await screen.findByText('Ich hab schon ein Konto'))
       await screen.findByText('Einloggen')
       fireEvent.change(screen.getByPlaceholderText('du@beispiel.de'), { target: { value: 'lena@beispiel.de' } })
-      fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'geheim-123' } })
+      fireEvent.change(screen.getByTestId('login-password'), { target: { value: 'geheim-123' } })
       fireEvent.click(screen.getByText('Einloggen'))
 
       expect(await screen.findByTestId('kapital-weiter')).toBeTruthy()
@@ -1228,7 +1228,7 @@ describe('App', () => {
       fireEvent.click(screen.getByText('Ich hab schon ein Konto'))
       await screen.findByText('Einloggen')
       fireEvent.change(screen.getByPlaceholderText('du@beispiel.de'), { target: { value: 'lena@beispiel.de' } })
-      fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'geheim-123' } })
+      fireEvent.change(screen.getByTestId('login-password'), { target: { value: 'geheim-123' } })
       fireEvent.click(screen.getByText('Einloggen'))
 
       expect(await screen.findByText('Zwei-Faktor-Authentifizierung')).toBeTruthy()

@@ -26,25 +26,64 @@ export const controls = [
   ['isms', 'Independent', 'Governance', 365, 'Certification readiness review'],
 ]
 
+// Technical checks can support a review. None can attest to an operator's decision.
+const reviews = {
+  recovery: ['Restore comparison and elapsed-time checks', 'Verify the full application, keys and loss window on the restored service'],
+  staging: ['Deployment workflow', 'Check the deployed environment and effective permissions'],
+  release: ['Release workflow', 'Verify the signature and exercise rollback on the deployed artifact'],
+  mfa: ['Account security acceptance tests', 'Check enforcement for privileged production identities'],
+  dpia: [null, 'Obtain the approved assessment for the current data flows'],
+  incident: [null, 'Review a timed incident exercise and the corrective actions'],
+  external: [null, 'Obtain the independent report and confirmation of retest'],
+  passkey: ['Passkey browser tests', 'Verify supported physical devices and recovery'],
+  dashboard: ['Weekly status report', 'Assign owners and verify follow-up'],
+  access: ['Row isolation tests', 'Recertify actual privileged grants and remove obsolete access'],
+  restore: ['Backup drill workflow', 'Review the recovery point, restored data and cleanup'],
+  contact: [null, 'Verify receipt by the designated security contact'],
+  notice: [null, 'Rehearse delivery and verify recipients and timing'],
+  retention: ['Export and deletion acceptance tests', 'Reconcile current retention rules with actual backups'],
+  keys: ['Per-user encryption and deletion tests', 'Witness key rotation and restored access with approved keys'],
+  annual: [null, 'Obtain an independent annual assessment'],
+  monitoring: [null, 'Confirm alert delivery to the on-call role and escalation'],
+  vendors: [null, 'Review supplier contracts and current processing locations'],
+  sdlc: ['Quality and supply-chain workflows', 'Sample actual releases against required approvals'],
+  training: [null, 'Verify training records for the current staff'],
+  ai: ['Advisor and MCP acceptance tests', 'Review the configured providers and approved data boundaries'],
+  isms: [null, 'Obtain an independent readiness assessment and track remaining actions'],
+}
+
+const recoveryChecks = ['freshProject', 'pointInTime', 'keys', 'fields', 'receipts', 'deletion', 'application', 'cleanup']
+const commonFields = ['owner', 'reviewer', 'result', 'date', 'reference']
+const recoveryFields = [...commonFields, 'rtoMinutes', 'elapsedMinutes', 'rpoMinutes', 'lossMinutes', 'checks']
+
+function onlyFields(value, allowed) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) &&
+    Object.keys(value).every(key => allowed.includes(key))
+}
+
 function recoveryPassed(record) {
+  if (record.checks !== undefined && (!onlyFields(record.checks, recoveryChecks) ||
+    Object.values(record.checks).some(value => typeof value !== 'boolean'))) throw new Error('Invalid recovery checklist')
   for (const key of ['rtoMinutes', 'elapsedMinutes', 'rpoMinutes', 'lossMinutes']) {
     if (!Number.isFinite(record[key]) || record[key] < 0) throw new Error('Invalid recovery metric: ' + key)
   }
-  const required = ['freshProject', 'pointInTime', 'keys', 'fields', 'receipts', 'deletion', 'application', 'cleanup']
+
   return record.elapsedMinutes > 0 && record.elapsedMinutes <= record.rtoMinutes &&
-    record.lossMinutes <= record.rpoMinutes && required.every(key => record.checks?.[key] === true)
+    record.lossMinutes <= record.rpoMinutes && recoveryChecks.every(key => record.checks?.[key] === true)
 }
 
 export function assess(records, today) {
-  if (Array.isArray(records) || typeof records !== 'object') throw new Error('Expected evidence by control')
+  if (records === null || Array.isArray(records) || typeof records !== 'object') throw new Error('Expected evidence by control')
   for (const key of Object.keys(records)) {
-    if (!controls.some(([id]) => id === key)) throw new Error('Unknown control: ' + key)
+    if (!controls.some(([id]) => id === key)) throw new Error('Unknown control identifier')
   }
   return controls.map(([id, area, role, days, name], index) => {
     const priority = index < 7 ? 'P0' : index < 15 ? 'P1' : 'P2'
-    const row = { id, area, role, days, name, priority }
+    const [check, review] = reviews[id]
+    const row = { id, area, role, days, name, priority, check, review, automation: check ? 'partial' : 'manual' }
     if (!Object.hasOwn(records, id)) return { ...row, status: 'missing', due: 'now' }
     const record = records[id]
+    if (!onlyFields(record, id === 'recovery' ? recoveryFields : commonFields)) throw new Error('Invalid evidence fields for ' + id)
     const { owner, reviewer, result, date, reference } = record
     const timestamp = Date.parse(date)
     if (![owner, reviewer, reference].every(value => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(value)) ||
@@ -75,10 +114,12 @@ export function dashboard(rows) {
     const group = rows.filter(row => row.area === area)
     lines.push('- ' + area + ': ' + group.filter(row => row.status === 'current').length + '/' + group.length + ' current')
   }
-  lines.push('', '|Priority|Control|Owner|Review days|Due UTC|Status|Record|', '|---|---|---|---|---|---|---|')
+  lines.push('', '|Priority|Control|Role|Review days|Due UTC|Status|', '|---|---|---|---|---|---|')
   for (const row of rows) {
-    lines.push('| ' + [row.priority, row.id + ' — ' + row.name, row.owner ?? row.role, row.days, row.due, row.status, row.reference ?? '—'].join(' | ') + ' |')
+    lines.push('| ' + [row.priority, row.id + ' — ' + row.name, row.role, row.days, row.due, row.status].join(' | ') + ' |')
   }
+  lines.push('', '### Independent verification', '', '|Control|Supporting check|Review required|', '|---|---|---|')
+  for (const row of rows) lines.push('| ' + [row.id, row.check ?? 'Manual', row.review].join(' | ') + ' |')
   return lines.join('\n')
 }
 

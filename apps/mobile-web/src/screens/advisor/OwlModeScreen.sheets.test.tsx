@@ -1,3 +1,4 @@
+import { openOwlActions } from '../../../test/owl-actions'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import type { AdvisorActionProposal, AdvisorChatMessageView } from '@steuereule/core'
@@ -46,6 +47,7 @@ function renderScreen(props: Partial<Parameters<typeof OwlModeScreen>[0]> = {}) 
 
 /** With drafts waiting, a wide screen may open the workbench by itself: press the pill only if it is still closed. */
 function openWorkbenchIfClosed() {
+  openOwlActions()
   if (screen.getByTestId('eule-hints-pill').getAttribute('aria-expanded') !== 'true') fireEvent.click(screen.getByTestId('eule-hints-pill'))
 }
 
@@ -57,11 +59,13 @@ afterEach(() => setViewportWidth(0))
 describe('every sheet of the owl closes again', () => {
   it('closes the privacy note, the settings and the session summary with their close button', () => {
     renderScreen({ onToggleOptIn: vi.fn(), optInEnabled: true })
+    openOwlActions()
     fireEvent.click(screen.getByTestId('eule-privacy-badge'))
     expect(screen.getByTestId('eule-privacy-sheet')).toBeDefined()
     closeSheet()
     expect(screen.queryByTestId('eule-privacy-sheet')).toBeNull()
 
+    openOwlActions()
     fireEvent.click(screen.getByTestId('eule-settings-btn'))
     expect(screen.getByTestId('eule-settings-sheet')).toBeDefined()
     closeSheet()
@@ -157,6 +161,7 @@ describe('every sheet of the owl closes again', () => {
   it('closes the workbench sheet over the chat on a tablet', () => {
     setViewportWidth(1024)
     renderScreen()
+    openOwlActions()
     fireEvent.click(screen.getByTestId('eule-hints-pill'))
     expect(screen.getByTestId('eule-workbench-sheet')).toBeDefined()
     closeSheet()

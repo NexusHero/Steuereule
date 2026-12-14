@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto'
 import { resolveKeystoreMasterKeys, type KeystoreMasterKeys } from '../keystore/keystore-config.js'
 import type { UserKeyStore, WrappedUserKey } from '../keystore/user-key-store.js'
+import { currentDatabaseIdentity, type DatabaseIdentity } from '../common/database-identity.js'
 import { ownerOf } from '../common/person-ids.js'
 
 const DEK_LENGTH_BYTES = 32
@@ -76,7 +77,19 @@ export class PerUserFieldKeyRing implements UserKeyStore {
   private readonly keyStore: UserKeyStore
   private readonly masterKeysProvider: () => KeystoreMasterKeys
   private readonly cacheTtlMs: number
-  private readonly cache = new Map<string, CacheEntry>()
+  // The identity object is fresh for each request. Another replica may destroy a key
+  // at any time, so never reuse derived bytes in a later request for the same owner.
+  private scopes = new WeakMap<DatabaseIdentity, Map<string, CacheEntry>>()
+
+  private get cache(): Map<string, CacheEntry> {
+    const scope = currentDatabaseIdentity()
+    if (!scope) return new Map()
+    const active = this.scopes.get(scope)
+    if (active) return active
+    const entries = new Map<string, CacheEntry>()
+    this.scopes.set(scope, entries)
+    return entries
+  }
 
   constructor(options: PerUserFieldKeyRingOptions) {
     this.keyStore = options.keyStore
@@ -109,7 +122,7 @@ export class PerUserFieldKeyRing implements UserKeyStore {
 
   clearCache(): void {
     for (const entry of this.cache.values()) entry.subkey.fill(0)
-    this.cache.clear()
+    this.scopes = new WeakMap()
   }
 
   private deriveKek(masterKey: Buffer, userId: string): Buffer {

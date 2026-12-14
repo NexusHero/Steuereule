@@ -67,7 +67,7 @@ describe('StromScreen', () => {
   it('names the first step without a total while the basis is unanswered, with the total once it is saved', async () => {
     serve({})
     const first = renderStrom('basis', () => {})
-    expect((await screen.findByTestId('strom-position')).textContent).toBe('Schritt 1')
+    expect((await screen.findByTestId('strom-position')).textContent).toBe('Schritt 1 · Basisfragen')
     first.unmount()
 
     serve(BASIS)

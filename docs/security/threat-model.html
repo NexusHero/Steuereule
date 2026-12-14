@@ -295,7 +295,10 @@
 <li><strong>Mail to an address the caller enters is limited per client address only on sign-up.</strong> A password reset is also limited per target address; sign-up and the verification mail are not.</li>
 <li><strong>No limit across users on requests to gesetze-im-internet.de</strong>; the cache is per instance.</li>
 </ul>
-      </article>
+      <h2 id="concurrent-edits">Concurrent personal details and review data</h2>
+<p>Two signed-in devices can submit changes to one profile. A stale full replacement could erase changes or combine sensitive data and unrelated consent. The repository checks the expected version on write. The form handles conflicting versions through an explicit comparison. Group related fields and ask before overwriting either side. See <a href="../adr/0131-consistent-drafts-and-receipt-pages.html#comparison">ADR-0131</a>. A legacy request without a version still has no protection against stale writes.</p>
+<p>The engineering workflow processes review records separately from customer data. Restrict records to the fields in <code>scripts/ci/security-operations.mjs</code>. Use role aliases and opaque references. The shared dashboard displays roles and due dates, omitting reviewer identities and report references. Keep private operational reports outside the repository. The checks validate the record format and review dates. Responsible reviewers still need to verify the underlying evidence.</p>
+</article>
       <p class="back"><a href="../documents.html">All documents</a></p>
       
     </main>

@@ -1,7 +1,22 @@
 {
+  "guestEstimate": {
+    "title": "Erste Schätzung für {{year}}",
+    "intro": "Gib drei Jahresbeträge in Euro aus deiner Lohnsteuerbescheinigung ein. Sie bleiben auf diesem Gerät und verfallen beim Verlassen der Vorschau.",
+    "gross": "Bruttoarbeitslohn (Zeile 3)",
+    "tax": "Lohnsteuer (Zeile 4)",
+    "social": "Sozialversicherung (Summe aus 23, 25, 26 und 27)",
+    "number": "Gib einen gültigen Betrag ein.",
+    "invalid": "Prüfe den Bruttolohn und die Abzüge. Die Beträge passen nicht zusammen.",
+    "assumptions": "Grobe Vorschau für eine alleinstehende Person ohne Kinder. Der Solidaritätszuschlag ist geschätzt. Kirchensteuer, weitere Einkünfte und individuelle Ausgaben sind nicht berücksichtigt.",
+    "account": "Mit Konto genauer berechnen",
+    "edit": "Basisangaben ändern"
+  },
   "brand": {
     "steuer": "Steuer",
     "eule": "Eule"
+  },
+  "stepIndicator": {
+    "position": "Schritt {{index}} von {{total}}"
   },
   "tabs": {
     "cockpit": "Cockpit",
@@ -287,7 +302,7 @@
         "lohnausweis": "Schweizer Lohnausweis übernehmen",
         "nichtrueckkehrtage": "Nichtrückkehrtage zählen"
       },
-      "honest": "Für deine persönliche Schätzung und den Ausdruck brauchst du ein Konto. Halte für die Einrichtung eine Authenticator-App bereit. Vor dem Ausdruck prüfst du deine Angaben und siehst, ob eine Freischaltung nötig ist. Die Abgabe erfolgt separat.",
+      "honest": "Für die persönliche Berechnung und den Ausdruck brauchst du ein Konto. Wähle einen Passkey oder ein Passwort mit Authenticator-App. Vor dem Ausdruck prüfst du deine Angaben und siehst, ob eine Freischaltung nötig ist. Die Abgabe erfolgt separat.",
       "register": "Konto anlegen und weitermachen",
       "login": "Ich hab schon ein Konto",
       "later": "Später, zum Cockpit",
@@ -548,12 +563,26 @@
       "start": "Zwei-Faktor aktivieren",
       "passwordTitle": "Passwort bestätigen",
       "confirm": "Weiter",
-      "setupHinweis": "Bei der Einrichtung bestätigst du dein Passwort erneut. Halte deine Authenticator-App bereit.",
+      "setupHinweis": "Bestätige dein Passwort, damit nur du die Authenticator-App mit deinem Konto verbinden kannst.",
       "setupTitle": "In deine Authenticator-App eintragen",
       "qrLabel": "QR-Code zum Einrichten der Zwei-Faktor-Authentifizierung",
-      "backupCodes": "Backup-Codes (gut aufbewahren — für den Fall, dass du die App nicht zur Hand hast):",
+      "backupCodes": "Mit einem Ersatzcode kommst du ohne Authenticator-App ins Konto. Bewahre die Codes getrennt vom Passwort auf. Kopiere sie nur auf einem privaten Gerät.",
       "codeLabel": "Code aus der App",
-      "verify": "Code bestätigen"
+      "verify": "Code bestätigen",
+      "stepPassword": "1 von 2",
+      "stepCode": "2 von 2",
+      "sixDigits": "6 Ziffern",
+      "showKey": "Schlüssel zum Abtippen anzeigen",
+      "hideKey": "Schlüssel ausblenden",
+      "copyKey": "Schlüssel kopieren",
+      "showCodes": "Ersatzcodes anzeigen",
+      "hideCodes": "Ersatzcodes ausblenden",
+      "copyCodes": "Ersatzcodes kopieren",
+      "saved": "Ich habe die Codes gesichert",
+      "download": "Als Textdatei speichern",
+      "copied": "Kopiert.",
+      "copyFailed": "Kopieren fehlgeschlagen. Markiere den Text selbst.",
+      "saveFailed": "Speichern fehlgeschlagen. Kopiere die Codes."
     },
     "disable": {
       "explainer": "Der zweite Faktor wird entfernt. Dafür musst du dein Passwort erneut eingeben.",
@@ -1458,7 +1487,39 @@
     "waiting": "Änderungen werden gleich gespeichert.",
     "paused": "Automatisches Speichern pausiert. Prüfe das Feld „{{field}}“.",
     "conflict": "Die Stammdaten wurden inzwischen an anderer Stelle geändert. Dein Entwurf ist noch hier. Automatisches Speichern ist aus.",
+    "compare": "Änderungen vergleichen",
+    "chooseHint": "Welche Angabe möchtest du behalten? Erst nach deiner Prüfung wird gespeichert.",
+    "resolve": "{{field}} · {{count}} offen",
+    "compareValue": "{{field}} · {{value}}",
+    "undoChoice": "Auswahl rückgängig machen",
+    "keepLocal": "Meinen Entwurf behalten",
+    "takeSaved": "Gespeicherten Wert übernehmen",
+    "merged": "Änderungen zusammengeführt. Prüfe deine Angaben und speichere sie.",
+    "reloadFailed": "Laden fehlgeschlagen. Dein Entwurf bleibt erhalten. Versuche es erneut.",
+    "emptyValue": "Nicht angegeben",
+    "consentYes": "Erteilt",
+    "consentNo": "Nicht erteilt",
+    "compareAgain": "Du hast beim Laden weitergeschrieben. Vergleiche die Änderungen erneut.",
+    "refreshFailed": "Der gespeicherte Stand konnte nicht aktualisiert werden. Automatisches Speichern pausiert.",
+    "refresh": "Aktuellen Stand erneut laden",
     "discardReload": "Entwurf verwerfen und aktuellen Stand laden",
+    "compareLabel": {
+      "geburtsdatum": "Geburtsdatum",
+      "strasse": "Straße",
+      "hausnummer": "Hausnummer",
+      "hausnummerZusatz": "Zusatz",
+      "plz": "Postleitzahl",
+      "wohnort": "Wohnort",
+      "beruf": "Beruf",
+      "religion": "Religion",
+      "religionConsent": "Einwilligung",
+      "familienstand": "Familienstand",
+      "familienstandSeit": "Seit",
+      "iban": "IBAN",
+      "kontoinhaber": "Kontoinhaber",
+      "finanzamt": "Finanzamt",
+      "telefon": "Telefon"
+    },
     "pauseLabel": {
       "iban": "IBAN",
       "plz": "Postleitzahl",
@@ -1771,7 +1832,7 @@
       "help": "Entscheidet, ob ihr gemeinsam abgeben könnt.",
       "options": {
         "ledig": "Ledig",
-        "verheiratet": "Verheiratet / eingetragene Lebenspartnerschaft",
+        "verheiratet": "Verheiratet oder in Lebenspartnerschaft",
         "geschieden": "Geschieden oder dauernd getrennt",
         "verwitwet": "Verwitwet"
       }
@@ -1883,13 +1944,16 @@
       "summe": "Summe Arbeitnehmeranteile: {{betrag}} €",
       "summeHinweis": "Zeilen 23, 25, 26 und 27",
       "loading": "Zeilen werden geladen …",
-      "loadError": "Die Zeilen konnten nicht geladen werden."
+      "loadError": "Die Zeilen konnten nicht geladen werden.",
+      "expand": "Stattdessen einzeln eintragen",
+      "collapse": "Einzelzeilen ausblenden"
     },
     "feld": {
       "placeholder": "z. B. 1250",
       "placeholderCent": "Euro mit Cent, z. B. 123,45",
       "unklar": "Unlesbar",
-      "einheit": "Ganzzahlige Euro"
+      "einheit": "Ganzzahlige Euro",
+      "whenUnreadable": "Wähle „Unlesbar“ nur, wenn du den Wert auf dem Beleg nicht erkennen kannst."
     },
     "zustand": {
       "unvollstaendig": "Noch {{offen}} offen, {{unklar}} unlesbar.",
@@ -1976,8 +2040,7 @@
       "help": "Wie auf der Lohnsteuerbescheinigung. Daran erkennt der Verlauf einen Jobwechsel.",
       "label": "Name des Arbeitgebers",
       "loading": "Arbeitgeber wird geladen …",
-      "loadError": "Der Arbeitgeber konnte nicht geladen werden.",
-      "placeholder": "Muster GmbH"
+      "loadError": "Der Arbeitgeber konnte nicht geladen werden."
     }
   },
   "rente": {
@@ -2339,7 +2402,7 @@
     "zurueck": "Zurück",
     "pause": "Später weiter",
     "position": "Schritt {{index}} von {{total}}",
-    "positionOhneGesamt": "Schritt {{index}}",
+    "positionOhneGesamt": "Schritt {{index}} · Basisfragen",
     "bisher": "Bereits erfasst · {{wert}}",
     "nurHandwerker": "Nur Handwerker · keine weiteren Haushaltskosten",
     "alleKosten": "Weitere Haushaltskosten eintragen",
@@ -2414,8 +2477,7 @@
       "fehlt": "Bitte Vorname und Geburtsdatum eintragen.",
       "datumFalsch": "Bitte das Geburtsdatum als TT.MM.JJJJ eintragen.",
       "fehler": "Das hat nicht geklappt. Prüf die Verbindung und versuch es noch einmal.",
-      "ladefehler": "Die Angaben zu deinem Partner konnten nicht geladen werden.",
-      "datumPlaceholder": "TT.MM.JJJJ"
+      "ladefehler": "Die Angaben zu deinem Partner konnten nicht geladen werden."
     },
     "alleinerziehend": {
       "titel": "Alleinerziehend"
@@ -2647,7 +2709,8 @@
       "ergebnisLabel": "Voraussichtliches Ergebnis",
       "ausgeglichen": "Weder Nachzahlung noch Erstattung: Es fällt keine Steuer an.",
       "ergebnisSpanne": "{{nachzahlung}} Nachzahlung bis {{erstattung}} Erstattung",
-      "proPerson": "Du {{du}} · {{name}} {{partner}}"
+      "proPerson": "Du {{du}} · {{name}} {{partner}}",
+      "sourceHint": "So entsteht die Zahl"
     },
     "refreshing": "Wird aktualisiert …",
     "answerQuestions": "Fragen beantworten",
@@ -2765,8 +2828,8 @@
     "stammdatenErgaenzenKurz": "Angaben für die Erklärung ergänzen",
     "stammdatenVollstaendig": "Angaben für die Erklärung vollständig",
     "stammdatenKurz": {
-      "fehlen_one": "fehlt",
-      "fehlen_other": "fehlen",
+      "fehlen_one": "Angabe fehlt",
+      "fehlen_other": "Angaben fehlen",
       "vollstaendig": "fertig",
       "unbekannt": "Angaben"
     },
@@ -2829,7 +2892,7 @@
     },
     "kurz": {
       "bescheid": "Bescheid",
-      "formular": "Formular",
+      "formular": "Vordruck",
       "kapital": "Kapital",
       "vermietung": "Vermietung",
       "kinder": "Kinder",
@@ -2839,7 +2902,7 @@
     "checkKapital": "Kapital & Depot",
     "checkVermietung": "Vermietung",
     "checkKinder": "Kinder",
-    "amtlichesFormular": "Amtliches Formular",
+    "amtlichesFormular": "Amtlicher Vordruck",
     "jahrAuswahl": "Steuerjahr wählen",
     "jahrLaeuft": "{{jahr}} · läuft",
     "laufendesJahr": "{{jahr}} läuft noch. Sammle Belege und Homeoffice-Tage — abgeben kannst du ab Januar {{abgabeAb}}.",
@@ -2913,7 +2976,8 @@
     },
     "elsterHinweis": "Bei Selbstständigkeit über Mein ELSTER abgeben. Die Ausfüllhilfe zeigt die Einträge und kann eine separate Freischaltung erfordern.",
     "weitereHinweise_one": "Weiterer Hinweis",
-    "weitereHinweise_other": "Weitere Hinweise ({{count}})"
+    "weitereHinweise_other": "Weitere Hinweise ({{count}})",
+    "forPrint": "für den Ausdruck"
   },
   "belegZuordnung": {
     "frage": {
@@ -3495,6 +3559,7 @@
       "pvLabel": "Pflegeversicherung des Kindes, die ihr zahlt (€ im Jahr, optional)",
       "pv": "Pflegeversicherung des Kindes",
       "pvPlaceholder": "z.B. 0",
+      "careBeforeBirthday": "Trag nur die Kosten für Betreuung vor dem 14. Geburtstag ein (ohne Essen, in €, optional). Bei einer Behinderung können Ausnahmen gelten.",
       "betreuungLabel": "Bezahlte Kinderbetreuung ohne Essen (Kita, Hort, Tagesmutter, €/Jahr, optional)",
       "betreuung": "Kinderbetreuungskosten",
       "betreuungPlaceholder": "z.B. 739",
@@ -3645,7 +3710,8 @@
         "panelClose": "Werkbank schließen",
         "privacyLabel": "Datenschutz",
         "hintsLabel": "Hinweise",
-        "settingsLabel": "Einstellungen"
+        "settingsLabel": "Einstellungen",
+        "more": "Mehr"
       },
       "checkBatch": "Prüfe die Beträge und den Eigenanteil vor der Übernahme. Einzelne Schätzungen lassen sich nicht zu einer Gesamtwirkung addieren.",
       "checkSingle": "Mindestens ein Wert muss geprüft werden. Prüfe und übernimm diese Vorschläge einzeln.",
@@ -3750,7 +3816,7 @@
       "heading": "Steuer-Assistent",
       "help": "Fragen zu Werbungskosten, Freibeträgen oder Belegen.",
       "inputPlaceholder": "Frag deine Eule (z. B. Fortbildung, Laptop, Spenden, Endprüfung) …",
-      "inputPlaceholderShort": "Frag deine Eule …",
+      "inputPlaceholderShort": "Frag die Eule",
       "sendButton": "Fragen",
       "thinking": "Eule prüft deine Akte & Paragraphen …",
       "stopButton": "Stopp",
@@ -3762,7 +3828,7 @@
       "savingsPlanChip": "Sparplan: Was lasse ich liegen?",
       "assessmentChip": "Steuerbescheid prüfen",
       "homeOfficeChip": "Homeoffice vs. Arbeitszimmer",
-      "finalReviewChip": "Kanzlei-Endprüfung",
+      "finalReviewChip": "Erklärung vor Abgabe prüfen",
       "trainingChip": "Fortbildung & Reisekosten klären",
       "donationsChip": "Spenden aus dem Vorjahr prüfen",
       "chipsMore": "Mehr …",
@@ -3803,9 +3869,9 @@
       "failed": "nicht fertig geworden",
       "emptyTitle": "Wie kann ich helfen?",
       "skills": {
-        "label": "Arbeitsweisen",
-        "aria": "Arbeitsweisen der Eule",
-        "title": "Arbeitsweisen",
+        "label": "So fragt die Eule",
+        "aria": "So fragt die Eule",
+        "title": "So fragt die Eule",
         "help": "Eine Arbeitsweise für die Eule, die du an- und ausschaltest. Sie ändert, wie die Eule fragt, nicht was sie eintragen darf. Im Chat startest du das Berater-Interview auch mit /grill-me.",
         "unknownCommand": "Den Befehl /{{command}} gibt es nicht. Verfügbar: {{commands}}",
         "on": "An",
@@ -3825,7 +3891,7 @@
         "submit": "Antworten senden"
       },
       "turbo": {
-        "label": "Direkt übernehmen",
+        "label": "Änderungen sofort eintragen",
         "aria": "Änderungen direkt übernehmen",
         "hintOff": "Aus: Die Eule bereitet Änderungen vor und wartet auf deinen Klick.",
         "hintOn": "An: Die Eule übernimmt Änderungen sofort und beschreibt sie. Jede lässt sich rückgängig machen.",
@@ -3943,7 +4009,7 @@
         "retry": "Noch einmal mit dem Sprachmodell versuchen"
       },
       "context": {
-        "aria": "Kontext dieses Gesprächs: {{percent}} % belegt",
+        "aria": "Verlauf {{percent}} % des Gesprächsspeichers belegt",
         "title": "Kontext: {{percent}} % belegt",
         "bodyOk": "So viel vom Verlauf liest die Eule wörtlich mit. Ist der Kontext voll, fasst sie den älteren Teil zusammen.",
         "bodySoon": "Der Kontext ist fast voll. Vor einer der nächsten Antworten fasst die Eule den älteren Teil zusammen; du siehst weiter alle Nachrichten.",
@@ -3953,13 +4019,14 @@
         "failed": "Das Zusammenfassen hat nicht geklappt. Versuch es noch einmal.",
         "divider": "Älterer Verlauf zusammengefasst",
         "dividerHelp": "Ab hier liest die Eule statt der Nachrichten darüber diese Zusammenfassung:",
-        "figure": "{{percent}} %"
+        "figure": "Verlauf {{percent}} %",
+        "short": "{{percent}} %"
       },
       "situation": {
         "title": "Unsere Situation",
         "help": "Was kein Formular fragt: Familie, Pläne, Veränderungen. Die Eule liest das in jedem Gespräch mit. Namen, Adressen und Steuernummern werden beim Speichern entfernt.",
         "chip": "Situation: {{summary}}",
-        "chipEmpty": "Situation ergänzen",
+        "chipEmpty": "Situation ergänzen · Familie und Pläne",
         "chipAria": "{{label}}: eure Situation und die Notizen der Eule öffnen",
         "dialogTitle": "Was die Eule über euch weiß",
         "dialogClose": "Schließen",

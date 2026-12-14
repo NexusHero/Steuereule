@@ -204,10 +204,20 @@ export type linkControllerSetResponse403 = {
   status: 403
 }
 
+export type linkControllerSetResponse409 = {
+  data: void
+  status: 409
+}
+
+export type linkControllerSetResponse428 = {
+  data: void
+  status: 428
+}
+
 export type linkControllerSetResponseSuccess = (linkControllerSetResponse200) & {
   headers: Headers;
 };
-export type linkControllerSetResponseError = (linkControllerSetResponse400 | linkControllerSetResponse401 | linkControllerSetResponse403) & {
+export type linkControllerSetResponseError = (linkControllerSetResponse400 | linkControllerSetResponse401 | linkControllerSetResponse403 | linkControllerSetResponse409 | linkControllerSetResponse428) & {
   headers: Headers;
 };
 
@@ -295,10 +305,20 @@ export type linkControllerUpdatePersonBResponse403 = {
   status: 403
 }
 
+export type linkControllerUpdatePersonBResponse409 = {
+  data: void
+  status: 409
+}
+
+export type linkControllerUpdatePersonBResponse428 = {
+  data: void
+  status: 428
+}
+
 export type linkControllerUpdatePersonBResponseSuccess = (linkControllerUpdatePersonBResponse200) & {
   headers: Headers;
 };
-export type linkControllerUpdatePersonBResponseError = (linkControllerUpdatePersonBResponse401 | linkControllerUpdatePersonBResponse403) & {
+export type linkControllerUpdatePersonBResponseError = (linkControllerUpdatePersonBResponse401 | linkControllerUpdatePersonBResponse403 | linkControllerUpdatePersonBResponse409 | linkControllerUpdatePersonBResponse428) & {
   headers: Headers;
 };
 
@@ -381,10 +401,20 @@ export type linkControllerJoinWithCodeResponse401 = {
   status: 401
 }
 
+export type linkControllerJoinWithCodeResponse409 = {
+  data: void
+  status: 409
+}
+
+export type linkControllerJoinWithCodeResponse428 = {
+  data: void
+  status: 428
+}
+
 export type linkControllerJoinWithCodeResponseSuccess = (linkControllerJoinWithCodeResponse200) & {
   headers: Headers;
 };
-export type linkControllerJoinWithCodeResponseError = (linkControllerJoinWithCodeResponse401) & {
+export type linkControllerJoinWithCodeResponseError = (linkControllerJoinWithCodeResponse401 | linkControllerJoinWithCodeResponse409 | linkControllerJoinWithCodeResponse428) & {
   headers: Headers;
 };
 
@@ -467,10 +497,20 @@ export type linkControllerConsentResponse401 = {
   status: 401
 }
 
+export type linkControllerConsentResponse409 = {
+  data: void
+  status: 409
+}
+
+export type linkControllerConsentResponse428 = {
+  data: void
+  status: 428
+}
+
 export type linkControllerConsentResponseSuccess = (linkControllerConsentResponse200) & {
   headers: Headers;
 };
-export type linkControllerConsentResponseError = (linkControllerConsentResponse401) & {
+export type linkControllerConsentResponseError = (linkControllerConsentResponse401 | linkControllerConsentResponse409 | linkControllerConsentResponse428) & {
   headers: Headers;
 };
 
@@ -557,10 +597,20 @@ export type linkControllerWithdrawConsentResponse404 = {
   status: 404
 }
 
+export type linkControllerWithdrawConsentResponse409 = {
+  data: void
+  status: 409
+}
+
+export type linkControllerWithdrawConsentResponse428 = {
+  data: void
+  status: 428
+}
+
 export type linkControllerWithdrawConsentResponseSuccess = (linkControllerWithdrawConsentResponse200) & {
   headers: Headers;
 };
-export type linkControllerWithdrawConsentResponseError = (linkControllerWithdrawConsentResponse401 | linkControllerWithdrawConsentResponse404) & {
+export type linkControllerWithdrawConsentResponseError = (linkControllerWithdrawConsentResponse401 | linkControllerWithdrawConsentResponse404 | linkControllerWithdrawConsentResponse409 | linkControllerWithdrawConsentResponse428) & {
   headers: Headers;
 };
 

@@ -29,7 +29,7 @@ const REFUSAL_BY_LANGUAGE: Readonly<Record<string, string>> = {
   pl: 'W tym nie mogę ci pomóc – jestem tu tylko do spraw twoich podatków. Czym zajmiemy się w twoim zeznaniu?',
 }
 
-const GENERAL_CHOICES = ['Was hab ich vergessen?', 'Kanzlei-Endprüfung starten'] as const
+const GENERAL_CHOICES = ['Was hab ich vergessen?', 'Erklärung vor Abgabe prüfen'] as const
 
 /** The answer to an off-topic message: one fixed sentence and the open hints of the case to go on with. */
 export function topicRefusal(language: string, digest: CaseDigest): { readonly replyText: string; readonly meta: AdvisorMessageMeta } {

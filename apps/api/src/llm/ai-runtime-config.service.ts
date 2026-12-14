@@ -233,18 +233,13 @@ export class EnvAiRuntimeConfigService implements AiRuntimeConfigService {
 
   private resolveApiKey(provider: AiProviderKind, slot: AiTaskSlot): string | null {
     if (provider === 'deterministic' || provider === 'fake') return null
-    if (slot === 'vision_ocr' && this.env.AI_VISION_API_KEY?.trim()) {
-      return this.env.AI_VISION_API_KEY.trim()
-    }
-    if (slot === 'advisor_chat' && this.env.AI_ADVISOR_API_KEY?.trim()) {
-      return this.env.AI_ADVISOR_API_KEY.trim()
-    }
-    if (slot === 'fallback' && this.env.AI_FALLBACK_API_KEY?.trim()) {
-      return this.env.AI_FALLBACK_API_KEY.trim()
-    }
-    if (slot === 'advisor_guard' && this.env.AI_GUARD_API_KEY?.trim()) {
-      return this.env.AI_GUARD_API_KEY.trim()
-    }
+    const key = {
+      vision_ocr: this.env.AI_VISION_API_KEY,
+      advisor_chat: this.env.AI_ADVISOR_API_KEY,
+      fallback: this.env.AI_FALLBACK_API_KEY,
+      advisor_guard: this.env.AI_GUARD_API_KEY,
+    }[slot]?.trim()
+    if (key) return key
 
     switch (provider) {
       case 'google-genai':
@@ -277,24 +272,7 @@ export class EnvAiRuntimeConfigService implements AiRuntimeConfigService {
       return { slot, enabled: false, provider: 'deterministic', model: DEFAULT_MODEL_BY_PROVIDER.deterministic, apiKey: null }
     }
 
-    let explicitProvider: AiProviderKind | null = null
-    let explicitModel: string | undefined
-
-    if (slot === 'advisor_guard') {
-      explicitProvider = normalizeProvider(this.env.AI_GUARD_PROVIDER) ?? normalizeProvider(this.env.AI_ADVISOR_PROVIDER)
-      explicitModel = this.env.AI_GUARD_MODEL?.trim() || undefined
-    } else if (slot === 'advisor_chat') {
-      explicitProvider = normalizeProvider(this.env.AI_ADVISOR_PROVIDER)
-      explicitModel = this.env.AI_ADVISOR_MODEL?.trim() || undefined
-    } else if (slot === 'vision_ocr') {
-      explicitProvider =
-        normalizeProvider(this.env.AI_VISION_PROVIDER) ?? normalizeProvider(this.env.AI_ADVISOR_PROVIDER)
-      explicitModel = this.env.AI_VISION_MODEL?.trim() || undefined
-    } else {
-      explicitProvider =
-        normalizeProvider(this.env.AI_FALLBACK_PROVIDER) ?? normalizeProvider(this.env.AI_ADVISOR_PROVIDER)
-      explicitModel = this.env.AI_FALLBACK_MODEL?.trim() || undefined
-    }
+    const { explicitProvider, explicitModel } = this.slotOverrides(slot)
 
     const provider = explicitProvider ?? this.inferProvider()
     const apiKey = this.resolveApiKey(provider, slot)
@@ -317,9 +295,7 @@ export class EnvAiRuntimeConfigService implements AiRuntimeConfigService {
     // product decision (#481): thoroughness over the last seconds. `auto` hands the choice back.
     const thinkingLevel: AiThinkingLevel | undefined =
       rawLevel === 'auto' ? undefined : (AI_THINKING_LEVELS as readonly string[]).includes(rawLevel ?? '') ? (rawLevel as AiThinkingLevel) : DEFAULT_THINKING_LEVEL
-    const rawTemp = this.env.AI_TEMPERATURE?.trim()
-    const parsedTemp = rawTemp ? Number.parseFloat(rawTemp) : undefined
-    const temperature = parsedTemp !== undefined && Number.isFinite(parsedTemp) ? parsedTemp : undefined
+    const temperature = parseTemperature(this.env.AI_TEMPERATURE)
 
     if (slot === 'advisor_guard') {
       // A verdict, not prose: no creativity, no long thinking, and a short leash.
@@ -356,4 +332,32 @@ export class EnvAiRuntimeConfigService implements AiRuntimeConfigService {
       ...(slot === 'advisor_chat' && thinkingLevel !== undefined ? { thinkingLevel } : {}),
     }
   }
+
+  private slotOverrides(slot: AiTaskSlot) {
+    let explicitProvider: AiProviderKind | null = null
+    let explicitModel: string | undefined
+
+    if (slot === 'advisor_guard') {
+      explicitProvider = normalizeProvider(this.env.AI_GUARD_PROVIDER) ?? normalizeProvider(this.env.AI_ADVISOR_PROVIDER)
+      explicitModel = this.env.AI_GUARD_MODEL?.trim() || undefined
+    } else if (slot === 'advisor_chat') {
+      explicitProvider = normalizeProvider(this.env.AI_ADVISOR_PROVIDER)
+      explicitModel = this.env.AI_ADVISOR_MODEL?.trim() || undefined
+    } else if (slot === 'vision_ocr') {
+      explicitProvider =
+        normalizeProvider(this.env.AI_VISION_PROVIDER) ?? normalizeProvider(this.env.AI_ADVISOR_PROVIDER)
+      explicitModel = this.env.AI_VISION_MODEL?.trim() || undefined
+    } else {
+      explicitProvider =
+        normalizeProvider(this.env.AI_FALLBACK_PROVIDER) ?? normalizeProvider(this.env.AI_ADVISOR_PROVIDER)
+      explicitModel = this.env.AI_FALLBACK_MODEL?.trim() || undefined
+    }
+    return { explicitProvider, explicitModel }
+  }
+}
+
+function parseTemperature(setting: string | undefined): number | undefined {
+  const rawTemp = setting?.trim()
+  const parsedTemp = rawTemp ? Number.parseFloat(rawTemp) : undefined
+  return parsedTemp !== undefined && Number.isFinite(parsedTemp) ? parsedTemp : undefined
 }

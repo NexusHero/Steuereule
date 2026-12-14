@@ -404,7 +404,7 @@ export class AdvisorDrafts {
     const conflicts = await this.collectStaleConflicts(taxYear, drafts.map((draft) => ({
       actionId: draft.action.actionId, dataUserId: draft.dataUserId, writes: this.writePlan(draft, undefined),
     })))
-    if (conflicts.length) throw new ConflictError('ADVISOR_ACTION_STALE_CONFLICT', 'Zwischenzeitlich geänderte Felder zuerst prüfen.')
+    if (conflicts.length) throw new ConflictError('ADVISOR_ACTION_STALE_CONFLICT', 'Zwischenzeitlich geänderte Felder zuerst prüfen.', { conflicts })
     return this.previewer.previewTogether(userId, taxYear, actions.map((action) => ({
       screen: action.screen, instance: action.instance, ...(action.person ? { person: action.person } : {}),
       values: [...Object.entries(action.companionFields ?? {}), [action.field, action.newValue]] as [string, string][],

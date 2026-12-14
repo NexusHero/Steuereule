@@ -123,31 +123,37 @@ export function useCopilotBridgeReceipts({ taxYear, isAuthenticated, setOpenChat
         })
         setLastParsedReceipt(result.response)
         setAssignmentFile({ file, receiptId: result.receiptId, kind: result.kind, rawText: result.rawText })
-        // „Für wen?“ (ADR-0092): nothing was read for anyone; the user answers first.
-        const assignment = result.response.assignment ?? null
-        if (assignment?.question) {
-          setDocumentQuestion({
-            question: assignment.question,
-            printed: detailsFromDocument(printedPersonDetails(result.kind, result.rawText, assignment.question.printedName)),
-          })
-        } else if (assignment?.holder) {
-          setDocumentHolder({ holder: assignment.holder, alsoFor: assignment.alsoFor })
+        const showDocumentAssignment = () => {
+          // „Für wen?“ (ADR-0092): nothing was read for anyone; the user answers first.
+          const assignment = result.response.assignment ?? null
+          if (assignment?.question) {
+            setDocumentQuestion({
+              question: assignment.question,
+              printed: detailsFromDocument(printedPersonDetails(result.kind, result.rawText, assignment.question.printedName)),
+            })
+          } else if (assignment?.holder) {
+            setDocumentHolder({ holder: assignment.holder, alsoFor: assignment.alsoFor })
+          }
         }
-        const certificate = result.response.chLohnausweis ?? result.response.chLetter ?? null
-        const owned = certificate ?? result.response.lstb ?? null
-        const isLstb = certificate === null && result.response.lstb != null
-        if (owned?.personNotRecordable) {
-          setReceiptNotice(tr(isLstb ? 'advisor.chat.lstbPersonBOwnAccount' : 'advisor.chat.certificatePersonBOwnAccount'))
+        showDocumentAssignment()
+        const showReceiptNotice = () => {
+          const certificate = result.response.chLohnausweis ?? result.response.chLetter ?? null
+          const owned = certificate ?? result.response.lstb ?? null
+          const isLstb = certificate === null && result.response.lstb != null
+          if (owned?.personNotRecordable) {
+            setReceiptNotice(tr(isLstb ? 'advisor.chat.lstbPersonBOwnAccount' : 'advisor.chat.certificatePersonBOwnAccount'))
+          }
+          // A receipt that is read but records nothing (a cosmetic operation, an invoice counted already) says why.
+          if (result.response.stagedAction == null && result.response.parsed.vendorCategory === 'krankheitskosten') {
+            setReceiptNotice(result.response.parsed.summary)
+          }
+          // A health statement says in its own words what it holds; „nothing recognised“ and „another
+          // tax year“ are said by the file's line, from the server's state (ADR-0097 §3, §5).
+          if (result.kind === 'chKrankenkasse' && result.response.stagedAction == null && result.response.assignment?.question == null) {
+            setReceiptNotice(result.response.parsed.summary)
+          }
         }
-        // A receipt that is read but records nothing (a cosmetic operation, an invoice counted already) says why.
-        if (result.response.stagedAction == null && result.response.parsed.vendorCategory === 'krankheitskosten') {
-          setReceiptNotice(result.response.parsed.summary)
-        }
-        // A health statement says in its own words what it holds; „nothing recognised“ and „another
-        // tax year“ are said by the file's line, from the server's state (ADR-0097 §3, §5).
-        if (result.kind === 'chKrankenkasse' && result.response.stagedAction == null && result.response.assignment?.question == null) {
-          setReceiptNotice(result.response.parsed.summary)
-        }
+        showReceiptNotice()
         const stagedId = result.response.stagedAction?.actionId
         if (stagedId) {
           setReceiptLinkedActionIds((prev) => new Set(prev).add(stagedId))

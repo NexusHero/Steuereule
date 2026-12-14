@@ -297,7 +297,7 @@ async function assertLoginScreenHonest(page, apiOrigin, { expectHealthy, label }
 async function assertLoginSubmitHonest(page, email, password, { expectHealthy, label }) {
   await revealLogin(page)
   await page.getByPlaceholder(COPY.loginEmailPlaceholder).fill(email)
-  await page.getByPlaceholder(COPY.loginPasswordPlaceholder).fill(password)
+  await page.getByTestId('login-password').fill(password)
   await page.getByRole('button', { name: COPY.loginSubmit }).click()
 
   if (expectHealthy) {
@@ -394,7 +394,7 @@ async function testSignedInReload(browser, apiOrigin, webOrigin, sql) {
     await waitForRateLimit(AUTH_BUCKET, 'sign-in/email')
     // Existing accounts enter their address without expanding more options.
     await page.getByPlaceholder(COPY.loginEmailPlaceholder).fill(email)
-    await page.getByPlaceholder(COPY.loginPasswordPlaceholder).fill(TEST_PASSWORD)
+    await page.getByTestId('login-password').fill(TEST_PASSWORD)
     await page.getByRole('button', { name: COPY.loginSubmit }).click()
     await completeSecondFactor(page, email, TEST_PASSWORD, 'return-visit')
     // ADR-0045: a signed-in account goes straight to the app (no onboarding) — the tab shell is

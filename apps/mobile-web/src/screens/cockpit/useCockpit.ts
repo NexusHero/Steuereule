@@ -1,16 +1,12 @@
 import { useState } from 'react'
 import type { TFunction } from 'i18next'
 import { hapticSelection, type Breakpoint } from '@steuereule/ui'
-import type { Answers, FilingObligationFacts } from '@steuereule/core'
+import type { Answers } from '@steuereule/core'
 import {
   useCockpitControllerGetCockpitSummary,
-  useConfirmationControllerGet,
   useInterviewControllerGetInterview,
   useLinkControllerGet,
   useMasterDataControllerRead,
-  useWageTaxAllowanceControllerGet,
-  useYearHistoryControllerGet,
-  type AnnexConfirmationDto,
   type CockpitSummaryDto,
 } from '@steuereule/api-client'
 import type { APP_NS } from '../../i18n/resources'
@@ -35,8 +31,6 @@ export type CockpitView =
       readonly kind: 'loaded'
       readonly shared: CockpitEmptyProps
       readonly summary: CockpitSummaryDto
-      readonly confirmation: readonly AnnexConfirmationDto[] | null
-      readonly assistantTaskCount: number
       readonly onOpenConfirmation?: () => void
     }
 
@@ -79,29 +73,9 @@ export function useCockpit(
   const query = useCockpitControllerGetCockpitSummary(year)
   const selfEmployment = useSelfEmploymentCapability()
   const [pulling, setPulling] = useState(false)
-  const confirmationQuery = useConfirmationControllerGet(year)
-  const interviewQuery = useInterviewControllerGetInterview(year)
-  const masterDataQuery = useMasterDataControllerRead()
-  const masterDataValue = masterDataQuery.data?.data ?? null
-  const interview = interviewQuery.data?.data ?? null
-  const answers = (interview?.answers ?? {}) as Answers
-  // #650: a recorded § 39a Freibetrag makes the return mandatory (§ 46 Abs. 2 Nr. 4 EStG); a guest has none.
-  const allowanceQuery = useWageTaxAllowanceControllerGet(year, { query: { enabled: isSignedIn } })
-  const wageTaxAllowance = allowanceQuery.data?.data ?? null
-  // A failed read cannot rule the duty out: the banner then says it is not known, never „freiwillig“.
-  const deadlineFacts: FilingObligationFacts = { wageTaxAllowance: allowanceQuery.isError ? { mandatoryFiling: 'unklar' } : (wageTaxAllowance?.recorded ?? null) }
-  // H5: the deadline banner waits for the answers — whether the deadline binds depends on them — and for the Freibetrag.
-  const history = useYearHistoryControllerGet({ query: { enabled: isSignedIn && year < runningTaxYear(), staleTime: 60_000 } })
-  const yearItem = history.data?.data.list.find((item) => item.year === year)
-  const assessed = isSignedIn && (yearItem?.kind === 'bescheid' || yearItem?.kind === 'eckjahr')
-  const deadlineAnswers = interviewQuery.isPending || (isSignedIn && allowanceQuery.isPending) ? null : answers
-  const path = interview?.nextStep.kind === 'done' ? pathFromAnswers(interview.answers) : null
-  const personas = derivePersonas(answers, masterDataValue)
-  const linkQuery = useLinkControllerGet(year, { query: { enabled: isSignedIn && path !== null && personas.has('verheiratet') } })
-  const linkData = linkQuery.data?.data ?? null
-  const isJointMarried = personas.has('verheiratet') && linkData?.filingType === 'zusammen' && !linkData.personBHasOwnAccount
-  const partnerName = linkData?.personB?.firstName?.trim() || tr('cockpit.bereich.partnerFallback')
-  const tileFacts = useCockpitTileFacts(year, isSignedIn, path, answers, masterDataValue)
+  const facts = useFilingFacts(year)
+  const { interviewQuery, masterDataValue, answers, path } = facts
+  const { isJointMarried, partnerName, tileFacts } = useHouseholdTiles(year, isSignedIn, facts, tr)
   const plausibility = usePlausibility(year, { enabled: isSignedIn })
   const findings: PlausibilityFindings =
     plausibility.status === 'ready'
@@ -128,22 +102,27 @@ export function useCockpit(
     },
   }
   const isRefreshing = query.isFetching && !pulling
-  // The print check can also require profile details outside the master-data form.
-  const formCount = masterDataValue?.missing?.length ?? null
-  const printCount = plausibility.missingForPrintout
-  const needsPrintReview = onOpenSubmission !== undefined && printCount !== null && printCount > (formCount ?? 0)
-  const missingCount = needsPrintReview ? printCount : formCount
-  const missingDetails = missingCount ?? 0
-  const masterData: MasterDataLink | null =
-    // Stays reachable once complete: it is also the way back to the Veranlagungsart and the partner.
-    onOpenMasterData === undefined
-      ? null
-      : {
-          label: missingDetails > 0 ? tr('cockpit.stammdatenErgaenzen', { anzahl: missingDetails }) : tr('cockpit.stammdatenAnsehen'),
-          onPress: needsPrintReview && formCount === 0 ? () => onOpenSubmission(year) : onOpenMasterData,
-          missingCount,
-          requiredCount: needsPrintReview ? null : masterDataValue?.requiredCount ?? null,
-        }
+  const masterDataProgress = () => {
+    // The print check can also require profile details outside the master-data form.
+    const formCount = masterDataValue?.missing?.length ?? null
+    const printCount = plausibility.missingForPrintout
+    const needsPrintReview = onOpenSubmission !== undefined && printCount !== null && printCount > (formCount ?? 0)
+    const missingCount = needsPrintReview ? printCount : formCount
+    const remaining = missingCount ?? 0
+    const link: MasterDataLink | null =
+      // Stays reachable once complete: it is also the way back to the Veranlagungsart and the partner.
+      onOpenMasterData === undefined
+        ? null
+        : {
+            label: remaining > 0 ? tr('cockpit.stammdatenErgaenzen', { anzahl: remaining }) : tr('cockpit.stammdatenAnsehen'),
+            onPress: needsPrintReview && formCount === 0 ? () => onOpenSubmission(year) : onOpenMasterData,
+            missingCount,
+            forPrint: needsPrintReview,
+            requiredCount: needsPrintReview ? null : masterDataValue?.requiredCount ?? null,
+          }
+    return { masterData: link, missingDetails: remaining }
+  }
+  const { masterData, missingDetails } = masterDataProgress()
   const openTile = (tile: TileDefinition, revisit: boolean) => {
     // The next change of the estimate is attributed to this area (UX review H1, Wirkungszeile).
     rememberOpenedArea(year, tile.id)
@@ -151,77 +130,100 @@ export function useCockpit(
   }
   const filedViaElster = summary?.filingPath === 'elster-ausfuellhilfe' && onOpenElsterHelp !== undefined
   const submissionHandler = !isSignedIn ? undefined : filedViaElster ? onOpenElsterHelp : (onOpenSubmission ?? onOpenPrintout)
-  const step = tileFacts !== null ? nextStep(tileFacts) : null
-  const stromStep = tileFacts !== null && onOpenStrom !== undefined ? nextOpenStep(answers, tileFacts, selfEmployment.options) : null
-  const stromNext: Next | null =
-    tileFacts === null || onOpenStrom === undefined || stromStep === null
-      ? null
-      : stromStep.kind === 'fertig'
-        ? // The printout stays locked while the master data lacks details: pointing to the Abgabe then is a dead end.
-          masterData !== null && missingDetails > 0
-          ? { label: masterData.label, onPress: masterData.onPress }
-          : { label: tr('cockpit.abgabe.titel'), onPress: () => submissionHandler?.(year) }
-        : { label: stromStepTitle(stromStep, tr, partnerName), onPress: () => onOpenStrom(stromStep) }
-  const next: Next | null = onOpenStrom !== undefined && tileFacts !== null ? stromNext :
-    tileFacts !== null && step !== null
-      ? step.kind === 'unknown'
+  const nextTask = (): Next | null => {
+    const step = tileFacts !== null ? nextStep(tileFacts) : null
+    const stromStep = tileFacts !== null && onOpenStrom !== undefined ? nextOpenStep(answers, tileFacts, selfEmployment.options) : null
+    const stromNext: Next | null =
+      tileFacts === null || onOpenStrom === undefined || stromStep === null
         ? null
-        : step.kind === 'tile'
-        ? {
-            label: tr(step.tile.titleKey),
-            onPress: () => openTile(step.tile, tileRevisitFlag(step.tile, tileFacts.answers)),
-          }
-        : {
-            label: tr('cockpit.abgabe.titel'),
-            onPress: () => submissionHandler?.(year),
-          }
-      : path !== null && onContinuePath && !sessionPending
-        ? { label: tr('cockpit.weiterMitDeinemWeg', { pfad: tr(`funnel.kontoWand.pfad.${path}`) }), onPress: () => onContinuePath(path) }
-        : null
+        : stromStep.kind === 'fertig'
+          ? // The printout stays locked while the master data lacks details: pointing to the Abgabe then is a dead end.
+            masterData !== null && missingDetails > 0
+            ? { label: masterData.label, onPress: masterData.onPress }
+            : { label: tr('cockpit.abgabe.titel'), onPress: () => submissionHandler?.(year) }
+          : { label: stromStepTitle(stromStep, tr, partnerName), onPress: () => onOpenStrom(stromStep) }
+    return ( onOpenStrom !== undefined && tileFacts !== null ? stromNext :
+      tileFacts !== null && step !== null
+        ? step.kind === 'unknown'
+          ? null
+          : step.kind === 'tile'
+          ? {
+              label: tr(step.tile.titleKey),
+              onPress: () => openTile(step.tile, tileRevisitFlag(step.tile, tileFacts.answers)),
+            }
+          : {
+              label: tr('cockpit.abgabe.titel'),
+              onPress: () => submissionHandler?.(year),
+            }
+        : path !== null && onContinuePath && !sessionPending
+          ? { label: tr('cockpit.weiterMitDeinemWeg', { pfad: tr(`funnel.kontoWand.pfad.${path}`) }), onPress: () => onContinuePath(path) }
+          : null
+    )
+  }
+  const next = nextTask()
 
   const progress = stromProgress(answers, tileFacts, selfEmployment.options)
 
-  const shared: CockpitEmptyProps = {
-    progress,
-    ...(onOpenOwl ? { onOpenOwl } : {}),
-    ...(onOpenReceipts ? { onOpenReceipts } : {}),
-    year,
-    onYearChange: setYear,
-    refresh,
-    isRefreshing,
-    next,
-    tileFacts,
-    isSignedIn,
-    isJointMarried,
-    partnerName,
-    findings,
-    filedViaElster,
-    onOpenTile: openTile,
-    ...(onOpenPartner ? { onOpenPartner } : {}),
-    ...(submissionHandler ? { onOpenSubmission: () => submissionHandler(year), onOpenPrintout: () => submissionHandler(year) } : {}),
-    masterData,
-    onOpenInterview,
-    onOpenAssessment,
-    ...(onOpenPrepayments ? { onOpenPrepayments: () => onOpenPrepayments(year) } : {}),
-    ...(onOpenYearPreview ? { onOpenYearPreview: () => onOpenYearPreview(year) } : {}),
-    onOpenCapital,
-    onOpenRental,
-    ...(onOpenKinder ? { onOpenKinder } : {}),
-    ...(onOpenOfficialForm ? { onOpenOfficialForm: () => onOpenOfficialForm(year) } : {}),
-    deadlineAnswers,
-    assessed,
-    deadlineFacts,
-    wageTaxAllowance,
-    bp,
+  const sharedCockpitProps = (): CockpitEmptyProps => {
+    return {
+      progress,
+      ...(onOpenOwl ? { onOpenOwl } : {}),
+      ...(onOpenReceipts ? { onOpenReceipts } : {}),
+      year,
+      onYearChange: setYear,
+      refresh,
+      isRefreshing,
+      next,
+      tileFacts,
+      isSignedIn,
+      isJointMarried,
+      partnerName,
+      findings,
+      filedViaElster,
+      onOpenTile: openTile,
+      ...(onOpenPartner ? { onOpenPartner } : {}),
+      ...(submissionHandler ? { onOpenSubmission: () => submissionHandler(year), onOpenPrintout: () => submissionHandler(year) } : {}),
+      masterData,
+      onOpenInterview,
+      onOpenAssessment,
+      ...(onOpenPrepayments ? { onOpenPrepayments: () => onOpenPrepayments(year) } : {}),
+      ...(onOpenYearPreview ? { onOpenYearPreview: () => onOpenYearPreview(year) } : {}),
+      onOpenCapital,
+      onOpenRental,
+      ...(onOpenKinder ? { onOpenKinder } : {}),
+      ...(onOpenOfficialForm ? { onOpenOfficialForm: () => onOpenOfficialForm(year) } : {}),
+      answers: interviewQuery.isPending ? null : answers,
+      bp,
+    }
   }
+  const shared = sharedCockpitProps()
 
   if (summary === null) return { kind: 'empty', shared }
   return {
     kind: 'loaded',
     shared,
     summary,
-    confirmation: confirmationQuery.data?.data.annexes ?? null,
-    assistantTaskCount: (confirmationQuery.data?.data.tasks ?? []).length,
     ...(onOpenConfirmation ? { onOpenConfirmation: () => onOpenConfirmation(year) } : {}),
   }
+}
+
+function useFilingFacts(year: number) {
+  const interviewQuery = useInterviewControllerGetInterview(year)
+  const masterDataQuery = useMasterDataControllerRead()
+  const masterDataValue = masterDataQuery.data?.data ?? null
+  const interview = interviewQuery.data?.data ?? null
+  const answers = (interview?.answers ?? {}) as Answers
+  const path = interview?.nextStep.kind === 'done' ? pathFromAnswers(interview.answers) : null
+  return { interviewQuery, masterDataValue, answers, path }
+}
+
+function useHouseholdTiles(year: number, isSignedIn: boolean, facts: ReturnType<typeof useFilingFacts>, tr: TFunction<typeof APP_NS>) {
+  const { answers, masterDataValue, path } = facts
+  const personas = derivePersonas(answers, masterDataValue)
+  const linkQuery = useLinkControllerGet(year, { query: { enabled: isSignedIn && path !== null && personas.has('verheiratet') } })
+  const linkData = linkQuery.data?.data ?? null
+  const isJointMarried = personas.has('verheiratet') && linkData?.filingType === 'zusammen' && !linkData.personBHasOwnAccount
+  const partnerName = linkData?.personB?.firstName?.trim() || tr('cockpit.bereich.partnerFallback')
+  const tileFacts = useCockpitTileFacts(year, isSignedIn, path, answers, masterDataValue)
+  return { isJointMarried, partnerName, tileFacts }
 }

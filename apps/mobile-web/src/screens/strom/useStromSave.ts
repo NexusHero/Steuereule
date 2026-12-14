@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { StromPost } from '@steuereule/core'
 import {
   useInterviewControllerPostAnswer,
+  getCapitalControllerGetQueryKey,
   getCockpitControllerGetCockpitSummaryQueryKey,
   getInterviewControllerGetInterviewQueryKey,
   getTaxEstimateControllerGetQueryKey,
@@ -25,6 +26,10 @@ export function useStromSave(taxYear: number): { readonly save: (posts: readonly
     try {
       for (const post of posts) {
         await postAnswer.mutateAsync({ jahr: taxYear, data: { questionId: post.questionId, value: post.value } })
+        // A prefetched depot can still say 'unknown' after the interview has recorded it.
+        if (post.questionId === 'kap-depot') {
+          await queryClient.invalidateQueries({ queryKey: getCapitalControllerGetQueryKey(taxYear), refetchType: 'all' })
+        }
       }
     } catch (error) {
       triggerSaveErrorHaptic()

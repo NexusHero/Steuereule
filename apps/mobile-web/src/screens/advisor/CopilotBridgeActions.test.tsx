@@ -41,6 +41,7 @@ function Probe() {
       <button data-testid="apply-all-leave" onClick={() => void bridge.applyAllPending(drafts)} />
       <button data-testid="apply-none" onClick={() => void bridge.applyAllPending([])} />
       <button data-testid="apply-ack" onClick={() => void bridge.applyAllPending(drafts, { stay: true, acknowledgedConflict: bridge.staleConflict ?? undefined })} />
+      <button data-testid="apply-reviewed" onClick={() => void bridge.applySingleAction('d1', 'reviewed')} />
       <button data-testid="apply-one" onClick={() => void bridge.applySingleAction('d1')} />
       <button data-testid="undo-one" onClick={() => void bridge.undoSingleAction('d1')} />
       <button data-testid="parse" onClick={() => void bridge.parseReceipt({ fileName: 'beleg.pdf', rawText: 'Rechnung 12,00 EUR' })} />
@@ -261,4 +262,57 @@ describe('reading a receipt for the chat', () => {
     await waitFor(() => expect(screen.getByTestId('error').textContent).not.toBe('none'))
     expect(screen.getByTestId('parsed').textContent).toBe('none')
   })
+})
+
+it('previews changed values and sends the observed revision only after explicit acceptance', async () => {
+  const calls: (string | null)[] = []
+  const previews: unknown[] = []
+  server.use(
+    http.post('*/v1/steuerjahre/:jahr/advisor/actions/apply-batch', ({ request }) => {
+      calls.push(request.headers.get('x-case-revision'))
+      if (calls.length === 1) return HttpResponse.json({ code: 'ADVISOR_CASE_CHANGED', message: 'Geändert' },
+        { status: 409, headers: { 'x-case-revision': 'changed' } })
+      return HttpResponse.json({ actions: [draft('d1')] })
+    }),
+    http.post('*/v1/steuerjahre/:jahr/advisor/actions/preview-batch', async ({ request }) => {
+      previews.push(await request.json())
+      return HttpResponse.json({ code: 'ADVISOR_ACTION_STALE_CONFLICT',
+        details: { conflicts: [{ actionId: 'd1', key: 'spenden', currentValue: '85' }] } }, { status: 409 })
+    }),
+  )
+  mount()
+  click('apply-all')
+  await waitFor(() => expect(screen.getByTestId('conflict').textContent).toBe('Geändert|d1.spenden=85'))
+  expect(previews).toEqual([{ drafts: [{ actionId: 'd1' }, { actionId: 'd2' }] }])
+  expect(calls).toHaveLength(1)
+  expect(calls[0]).not.toBe('changed')
+  click('apply-ack')
+  await waitFor(() => expect(calls[1]).toBe('changed'))
+})
+
+it.each(['offline', 'server'])('keeps the original conflict when preview fails (%s)', async failure => {
+  let previews = 0
+  server.use(
+    http.post('*/v1/steuerjahre/:jahr/advisor/actions/:id/apply', () =>
+      HttpResponse.json({ code: 'ADVISOR_CASE_CHANGED', message: 'Geändert' }, { status: 409, headers: { 'x-case-revision': 'next' } })),
+    http.post('*/v1/steuerjahre/:jahr/advisor/actions/preview-batch', () => {
+      previews++
+      return failure === 'offline' ? HttpResponse.error() : HttpResponse.json({}, { status: 503 })
+    }),
+  )
+  mount()
+  click('apply-one')
+  await waitFor(() => expect(screen.getByTestId('conflict').textContent).toBe('Geändert|'))
+  expect(previews).toBe(1)
+})
+
+it('uses the revision shown with a single draft when the user chooses it', async () => {
+  let sent: string | null = null
+  server.use(http.post('*/v1/steuerjahre/:jahr/advisor/actions/d1/apply', ({ request }) => {
+    sent = request.headers.get('x-case-revision')
+    return HttpResponse.json({ action: draft('d1') })
+  }))
+  mount()
+  click('apply-reviewed')
+  await waitFor(() => expect(sent).toBe('reviewed'))
 })

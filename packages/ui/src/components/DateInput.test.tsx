@@ -119,3 +119,10 @@ describe('DateInput', () => {
     expect(screen.queryByTestId('datum-kalender-dialog')).toBeNull()
   })
 })
+
+it('controls the format hint independently of the translated label', () => {
+  renderUi(<DateInput value="" onChange={() => {}} calendarLabel="Calendar" accessibilityLabel="Date (DD.MM.YYYY)" testID="default-format" />)
+  renderUi(<DateInput value="" onChange={() => {}} calendarLabel="Calendar" accessibilityLabel="Date" showFormatHint={false} testID="no-format" />)
+  expect(screen.getByTestId('default-format').getAttribute('placeholder')).toBe('TT.MM.JJJJ')
+  expect(screen.getByTestId('no-format').getAttribute('placeholder')).toBeNull()
+})

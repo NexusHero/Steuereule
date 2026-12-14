@@ -49,3 +49,21 @@ test('handoff excludes reports and reviewer details and retains only work due', 
     id: 'incident', priority: 'P0', role: 'SRE', due: 'now', status: 'failed',
   })
 })
+
+test('evidence rejects unstructured data and shared CI output contains no personal identifiers', () => {
+  assert.throws(() => assess({ access: { ...record, notes: 'private' } }, today))
+  const report = dashboard(assess({ access: record }, today))
+  assert.doesNotMatch(report, /operator|reviewer|OPS-42/)
+  assert.match(report, /IAM/)
+})
+
+test('every operational review names the available automation and the independent decision still required', () => {
+  const rows = assess({}, today)
+  for (const row of rows) {
+    assert.ok(['partial', 'manual'].includes(row.automation))
+    assert.ok(row.review.length > 10)
+  }
+  assert.equal(rows.find(row => row.id === 'restore').automation, 'partial')
+  assert.equal(rows.find(row => row.id === 'external').automation, 'manual')
+  assert.match(dashboard(rows), /Independent verification/)
+})

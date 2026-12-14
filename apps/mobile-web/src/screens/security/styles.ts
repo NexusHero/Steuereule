@@ -12,8 +12,8 @@ export function makeSecurityStyles(t: UiTheme) {
   const nachtTitle: TextStyle = { ...t.type.emphasis, color: t.color.tinte, marginBottom: t.space.s2 }
   const nachtBody: TextStyle = { ...t.type.small, color: t.color.tinte }
   const status: TextStyle = { ...t.type.small, color: t.color.tinte, marginTop: t.space.s2 }
-  const secret: TextStyle = { ...t.type.meta, color: t.color.tinte2, marginTop: t.space.s3, marginBottom: t.space.s3 }
-  const codes: TextStyle = { ...t.type.metaLarge, color: t.color.tinte, marginBottom: t.space.s4 }
+  const secret: TextStyle = { ...t.type.figure, color: t.color.tinte, marginTop: t.space.s3, marginBottom: t.space.s3 }
+  const codes: TextStyle = { ...t.type.figure, color: t.color.tinte, marginBottom: t.space.s4 }
   const card: ViewStyle = { marginTop: t.space.s4 }
   const qrRow: ViewStyle = { alignItems: 'center', justifyContent: 'center', marginVertical: t.space.s3 }
 

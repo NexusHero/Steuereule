@@ -285,39 +285,7 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
       // Words, thoughts and messages are counted by the loop; what the tools changed in the owl's state is kept in `found`.
       yield* followAgentRun<AdvisorStreamEvent, OwlStateUpdate>(stream, progress, (update) => noteUpdate(found, update))
     } catch (error) {
-      const aborted = budget.abortReason()
-      // A failed model call used to vanish into the fallback; operations need to see why (#476).
-      if (aborted !== 'client') {
-        this.logger.warn(
-          `advisor turn failed (${slotConfig.provider}/${slotConfig.model}, ${aborted ?? 'error'}): ${error instanceof Error ? error.message.slice(0, 500) : String(error).slice(0, 500)}`,
-        )
-      }
-      // Nobody is listening any more; persisting a turn for a closed connection would only cost money.
-      if (aborted === 'client') return
-      const failure = classifyModelFailure(error, aborted === 'timeout' ? 'timeout' : 'error', slotConfig.provider)
-      if (progress.streamedTokenCount === 0 && canFailOver && failure.reason !== 'blocked') {
-        const next = await this.slots.failover(slotConfig, request.depth)
-        if (next) {
-          yield { event: 'status', data: { text: `${providerName(slotConfig.provider)} antwortet nicht. Die Eule fragt ${providerName(next.config.provider)} …` } }
-          for await (const ev of this.runModelTurn(request, { ...run, slot: next.config, model: next.model, canFailOver: false, emptyRetries: 1 })) {
-            yield ev.event === 'done' ? { event: 'done', data: { ...(ev.data as AdvisorTurnResult), primaryFailure: failure } } : ev
-          }
-          return
-        }
-      }
-      if (progress.streamedTokenCount === 0) {
-        yield* this.emitFallbackTurn(request, undefined, failure)
-        return
-      }
-      // Half an answer must not be stored as if it were complete: the client discards it.
-      yield {
-        event: 'error',
-        data: {
-          code: aborted === 'timeout' ? 'ADVISOR_TURN_TIMEOUT' : 'ADVISOR_TURN_FAILED',
-          message: `Die Antwort ist unterwegs abgebrochen. ${describeModelFailure(failure.reason).text}`,
-          failure,
-        },
-      }
+      yield* recover.call(this, error)
       return
     }
 
@@ -326,15 +294,19 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
 
     // Found in the real case: a turn came back with nothing at all, not even after the nudge, and the stock
     // sentence below made it look answered. Ask once more; if it stays silent, say so (ADR-0084).
-    const nothingAtAll =
-      replyText.length === 0 &&
-      progress.streamedTokenCount === 0 &&
-      pendingActions.length === 0 &&
-      pendingTwoPaths === null &&
-      choices.length === 0 &&
-      questionRound === null &&
-      noteChanges.length === 0 &&
-      interviewChanges.length === 0
+    const hasNoResponse = () => {
+      return (
+        replyText.length === 0 &&
+        progress.streamedTokenCount === 0 &&
+        pendingActions.length === 0 &&
+        pendingTwoPaths === null &&
+        choices.length === 0 &&
+        questionRound === null &&
+        noteChanges.length === 0 &&
+        interviewChanges.length === 0
+      )
+    }
+    const nothingAtAll = hasNoResponse()
     if (nothingAtAll) {
       this.logger.warn(`advisor turn came back empty (${slotConfig.provider}/${slotConfig.model}), ${emptyRetries > 0 ? 'asking again' : 'giving up'}`)
       if (emptyRetries > 0) {
@@ -370,22 +342,25 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
       // The opening's figures are the app's own calculation, so naming them is backed.
       computedFigures: [...computedFiguresOf(progress.messages), ...(request.opening?.figures.map((figure) => figure.amountEur) ?? [])],
     })
-    const meta: AdvisorMessageMeta = {
-      ...(choices.length > 0 ? { choices } : {}),
-      ...(questionRound ? { questionRound } : {}),
-      ...(situationSuggestions.length > 0 ? { situationSuggestions } : {}),
-      // One draft keeps its place as `action`; several travel as `actions` and are reviewed together.
-      ...(pendingActions.length === 1 ? { action: pendingActions[0]! } : {}),
-      ...(pendingActions.length > 1 ? { actions: pendingActions } : {}),
-      ...(pendingTwoPaths ? { twoPaths: pendingTwoPaths } : {}),
-      ...(sources.length > 0 ? { sources } : {}),
-      ...(notStaged.length > 0 ? { notStaged } : {}),
-      // The owl asked for the consent, or for a field the consent would open: the chat shows the consent card (ADR-0091).
-      ...(request.personalDataConsent !== true && (consentRequested || rejectedDrafts.some((draft) => draft.consentRequired)) ? { personalDataConsentRequest: true as const } : {}),
-      ...(notices.length > 0 ? { notices } : {}),
-      ...(noteChanges.length > 0 ? { noteChanges } : {}),
-      ...(interviewChanges.length > 0 ? { interviewChanges } : {}),
+    const answerMetadata = (): AdvisorMessageMeta => {
+      return {
+        ...(choices.length > 0 ? { choices } : {}),
+        ...(questionRound ? { questionRound } : {}),
+        ...(situationSuggestions.length > 0 ? { situationSuggestions } : {}),
+        // One draft keeps its place as `action`; several travel as `actions` and are reviewed together.
+        ...(pendingActions.length === 1 ? { action: pendingActions[0]! } : {}),
+        ...(pendingActions.length > 1 ? { actions: pendingActions } : {}),
+        ...(pendingTwoPaths ? { twoPaths: pendingTwoPaths } : {}),
+        ...(sources.length > 0 ? { sources } : {}),
+        ...(notStaged.length > 0 ? { notStaged } : {}),
+        // The owl asked for the consent, or for a field the consent would open: the chat shows the consent card (ADR-0091).
+        ...(request.personalDataConsent !== true && (consentRequested || rejectedDrafts.some((draft) => draft.consentRequired)) ? { personalDataConsentRequest: true as const } : {}),
+        ...(notices.length > 0 ? { notices } : {}),
+        ...(noteChanges.length > 0 ? { noteChanges } : {}),
+        ...(interviewChanges.length > 0 ? { interviewChanges } : {}),
+      }
     }
+    const meta = answerMetadata()
 
     if (meta.choices && meta.choices.length > 0) {
       yield { event: 'choices', data: { choices: meta.choices } }
@@ -408,6 +383,43 @@ export class LangGraphAdvisorEngine implements AdvisorEnginePort {
       timings,
     }
     yield { event: 'done', data: result }
+
+    async function* recover(this: LangGraphAdvisorEngine, error: unknown): AsyncIterable<AdvisorStreamEvent> {
+      const aborted = budget.abortReason()
+      // A failed model call used to vanish into the fallback; operations need to see why (#476).
+      if (aborted !== 'client') {
+        this.logger.warn(
+          `advisor turn failed (${slotConfig.provider}/${slotConfig.model}, ${aborted ?? 'error'}): ${error instanceof Error ? error.message.slice(0, 500) : String(error).slice(0, 500)}`,
+        )
+      }
+      // Nobody is listening any more; persisting a turn for a closed connection would only cost money.
+      if (aborted === 'client') return
+      const failure = classifyModelFailure(error, aborted === 'timeout' ? 'timeout' : 'error', slotConfig.provider)
+      if (progress.streamedTokenCount === 0 && canFailOver && failure.reason !== 'blocked') {
+        const next = await this.slots.failover(slotConfig, request.depth)
+        if (next) {
+          yield { event: 'status', data: { text: `${providerName(slotConfig.provider)} antwortet nicht. Die Eule fragt ${providerName(next.config.provider)} …` } }
+          for await (const ev of this.runModelTurn(request, { ...run, slot: next.config, model: next.model, canFailOver: false, emptyRetries: 1 })) {
+            yield ev.event === 'done' ? { event: 'done', data: { ...(ev.data as AdvisorTurnResult), primaryFailure: failure } } : ev
+          }
+          return
+        }
+      }
+      if (progress.streamedTokenCount === 0) {
+        yield* this.emitFallbackTurn(request, undefined, failure)
+        return
+      }
+      // Half an answer must not be stored as if it were complete: the client discards it.
+      yield {
+        event: 'error',
+        data: {
+          code: aborted === 'timeout' ? 'ADVISOR_TURN_TIMEOUT' : 'ADVISOR_TURN_FAILED',
+          message: `Die Antwort ist unterwegs abgebrochen. ${describeModelFailure(failure.reason).text}`,
+          failure,
+        },
+      }
+      return
+    }
   }
 
   /**

@@ -254,16 +254,19 @@ export class LinkService {
 
     const spouseUserId = row.personBUserId
 
-    if (data.firstName !== undefined || data.lastName !== undefined || data.steuerId !== undefined) {
-      const existing = await this.profileRepository.findByUserId(spouseUserId)
-      await this.profileRepository.upsert(spouseUserId, {
-        // One rule for every field (WEB-29): absent keeps what is stored, null clears it.
-        firstName: data.firstName !== undefined ? (data.firstName ?? '') : (existing?.firstName ?? ''),
-        lastName: data.lastName !== undefined ? (data.lastName ?? '') : (existing?.lastName ?? ''),
-        steuerId: data.steuerId !== undefined ? data.steuerId : existing?.steuerId ?? null,
-        steuernummer: existing?.steuernummer ?? null,
-      })
+    const saveSpouseProfile = async () => {
+      if (data.firstName !== undefined || data.lastName !== undefined || data.steuerId !== undefined) {
+        const existing = await this.profileRepository.findByUserId(spouseUserId)
+        await this.profileRepository.upsert(spouseUserId, {
+          // One rule for every field (WEB-29): absent keeps what is stored, null clears it.
+          firstName: data.firstName !== undefined ? (data.firstName ?? '') : (existing?.firstName ?? ''),
+          lastName: data.lastName !== undefined ? (data.lastName ?? '') : (existing?.lastName ?? ''),
+          steuerId: data.steuerId !== undefined ? data.steuerId : existing?.steuerId ?? null,
+          steuernummer: existing?.steuernummer ?? null,
+        })
+      }
     }
+    await saveSpouseProfile()
 
     if (data.geburtsdatum !== undefined || data.religion !== undefined || data.beruf !== undefined) {
       const previous = (await this.masterDataRepository.findByUserId(spouseUserId)) ?? emptyMasterData()

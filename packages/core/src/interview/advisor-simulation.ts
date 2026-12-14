@@ -183,25 +183,7 @@ function refundBaseline(digest: CaseDigest, needsDistance: boolean): RefundBasel
 
 /** The stored value of a field as the digest holds it; null when it is not entered or the digest does not carry it. */
 export function readCurrentValueFromDigest(digest: CaseDigest, screen: Screen, field: string): string | null {
-  if (screen === 'interview') {
-    if (field === 'spenden-betrag') return digest.catalogExpenses.donationsEur !== null ? String(digest.catalogExpenses.donationsEur) : null
-    if (field === 'gesundheit-betrag') {
-      const health = digest.furtherFacts?.healthCostsEur
-      return health !== null && health !== undefined ? String(health) : null
-    }
-    if (field === 'spenden') return digest.catalogExpenses.donationsEur && digest.catalogExpenses.donationsEur > 0 ? 'Ja' : 'Nein'
-    if (field === 'homeoffice') return digest.commuteAndWorkdays.homeOfficeAnswer
-    if (field === 'weg') return digest.commuteAndWorkdays.distanceKm !== null ? String(digest.commuteAndWorkdays.distanceKm) : null
-    if (field === 'tage') return digest.commuteAndWorkdays.workdays !== null ? String(digest.commuteAndWorkdays.workdays) : null
-    if (field === 'fortbildung') return digest.catalogExpenses.hasTraining ? 'Ja' : 'Nein'
-    if (field === 'fortbildung-kosten') {
-      const costs = digest.catalogExpenses.trainingCostsEur
-      return costs !== null && costs !== undefined ? String(costs) : null
-    }
-    if (field === 'umzug-kosten') return digest.catalogExpenses.relocationCostsEur !== null ? String(digest.catalogExpenses.relocationCostsEur) : null
-    if (field === 'dhf-miete') return digest.catalogExpenses.doubleHouseholdRentEur !== null ? String(digest.catalogExpenses.doubleHouseholdRentEur) : null
-    if (field === 'riester-betrag') return digest.catalogExpenses.riesterEur !== null ? String(digest.catalogExpenses.riesterEur) : null
-  }
+  if (screen === 'interview') return interviewValue(digest, field)
   if (screen === 'lstb') {
     if (field === 'bruttoarbeitslohn') return digest.lstbPersonA.grossWageEur !== null ? String(digest.lstbPersonA.grossWageEur) : null
     if (field === 'lohnsteuer') return digest.lstbPersonA.wageTaxEur !== null ? String(digest.lstbPersonA.wageTaxEur) : null
@@ -379,4 +361,25 @@ export function missingInputsHint(missing: readonly SimulationInput[]): string {
 export function simulatedDraftEffect(sim: AdvisorFieldSimulation): SimulatedDraftEffect {
   if (sim.kind === 'computed') return { beforeRefundEur: sim.beforeRefundEur, afterRefundEur: sim.afterRefundEur, deltaEur: sim.deltaEur }
   return { beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, effect: 'not-computable', effectHint: missingInputsHint(sim.missing) }
+}
+
+function interviewValue(digest: CaseDigest, field: string): string | null {
+  if (field === 'spenden-betrag') return digest.catalogExpenses.donationsEur !== null ? String(digest.catalogExpenses.donationsEur) : null
+  if (field === 'gesundheit-betrag') {
+    const health = digest.furtherFacts?.healthCostsEur
+    return health !== null && health !== undefined ? String(health) : null
+  }
+  if (field === 'spenden') return digest.catalogExpenses.donationsEur && digest.catalogExpenses.donationsEur > 0 ? 'Ja' : 'Nein'
+  if (field === 'homeoffice') return digest.commuteAndWorkdays.homeOfficeAnswer
+  if (field === 'weg') return digest.commuteAndWorkdays.distanceKm !== null ? String(digest.commuteAndWorkdays.distanceKm) : null
+  if (field === 'tage') return digest.commuteAndWorkdays.workdays !== null ? String(digest.commuteAndWorkdays.workdays) : null
+  if (field === 'fortbildung') return digest.catalogExpenses.hasTraining ? 'Ja' : 'Nein'
+  if (field === 'fortbildung-kosten') {
+    const costs = digest.catalogExpenses.trainingCostsEur
+    return costs !== null && costs !== undefined ? String(costs) : null
+  }
+  if (field === 'umzug-kosten') return digest.catalogExpenses.relocationCostsEur !== null ? String(digest.catalogExpenses.relocationCostsEur) : null
+  if (field === 'dhf-miete') return digest.catalogExpenses.doubleHouseholdRentEur !== null ? String(digest.catalogExpenses.doubleHouseholdRentEur) : null
+  if (field === 'riester-betrag') return digest.catalogExpenses.riesterEur !== null ? String(digest.catalogExpenses.riesterEur) : null
+  return null
 }

@@ -274,6 +274,7 @@ function DateEditor({ date, onSet }: { readonly date: string | null; readonly on
       <View style={s.feldRow}>
         <View style={{ flex: 1 }}>
           <DateInput
+            showFormatHint={false}
             value={text}
             onChange={(value) => {
               setText(value)

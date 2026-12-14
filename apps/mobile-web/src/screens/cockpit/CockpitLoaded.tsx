@@ -1,7 +1,8 @@
+import { useYearNotices } from './useYearNotices'
 import { RefreshControl, ScrollView, View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, useTheme } from '@steuereule/ui'
-import { useTaxEstimateControllerGet, type TaxEstimateDto, type AnnexConfirmationDto, type CockpitSummaryDto } from '@steuereule/api-client'
+import { useTaxEstimateControllerGet, type TaxEstimateDto, useConfirmationControllerGet, type CockpitSummaryDto } from '@steuereule/api-client'
 import { APP_NS } from '../../i18n/resources'
 import { SubmissionMarker } from './SubmissionMarker'
 import { isRunningTaxYear } from '../../config/taxYear'
@@ -21,13 +22,13 @@ import type { CockpitEmptyProps } from './cockpitTypes'
 
 export interface CockpitLoadedProps extends CockpitEmptyProps {
   readonly summary: CockpitSummaryDto
-  readonly confirmation: readonly AnnexConfirmationDto[] | null
-  readonly assistantTaskCount: number
   readonly onOpenConfirmation?: () => void
 }
 
 export function CockpitLoaded(props: CockpitLoadedProps) {
-  const { summary, year, onYearChange, confirmation, onOpenConfirmation, refresh, isRefreshing, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenPrintout, onOpenOfficialForm, deadlineAnswers, deadlineFacts, progress, bp } = props
+  const { summary, year, onYearChange, onOpenConfirmation, refresh, isRefreshing, next, tileFacts, onOpenInterview, onOpenAssessment, onOpenCapital, onOpenRental, onOpenKinder, onOpenPrintout, onOpenOfficialForm, progress, bp } = props
+  const confirmation = useConfirmation(year, summary.status, onOpenConfirmation)
+  const { deadlineAnswers, deadlineFacts, assessed, wageTaxAllowance } = useYearNotices(year, props.isSignedIn, props.answers)
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const styles = makeStyles(t, bp)
@@ -60,7 +61,6 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
     >
       <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
       {filed ? marker : null}
-      <YearNotices assessed={props.assessed === true} year={year} answers={deadlineAnswers} facts={deadlineFacts} />
       <EuleBannerNotice />
       <View style={styles.hero}>
         {/* What is still missing stands level with the figure it belongs to. */}
@@ -86,6 +86,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
           }}
         />
       </View>
+      <YearNotices assessed={assessed === true} year={year} answers={deadlineAnswers} facts={deadlineFacts} />
       {filed && props.masterData ? (
         <Button variant="ghost" onPress={props.masterData.onPress} testID="cockpit-stammdaten">
           {tr('cockpit.filedDetails')}
@@ -105,8 +106,9 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
         </Text>
       ) : null}
       <CockpitNoticeStack
+        wageTaxAllowance={wageTaxAllowance}
         {...props}
-        confirmation={{ annexes: confirmation, taskCount: props.assistantTaskCount, status, ...(onOpenConfirmation ? { onOpen: onOpenConfirmation } : {}) }}
+        confirmation={confirmation}
         invitePrepayments={(estimate?.prepayments ?? 0) > 0}
       />
       <CockpitWorkArea {...props} hasPositiveRefund={estimate?.kind === 'spanne' && (estimate.result?.from ?? 0) > 0} estimateMissing={estimateMissingItems(estimate)} />
@@ -129,4 +131,9 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
 function submissionMarker({ isSignedIn, onOpenPrintout, year, summary }: CockpitLoadedProps) {
   if (!isSignedIn || !onOpenPrintout || isRunningTaxYear(year)) return null
   return <SubmissionMarker key={year} year={year} submission={summary.submission ?? null} />
+}
+
+function useConfirmation(year: number, status: CockpitSummaryDto['status'], onOpenConfirmation: CockpitLoadedProps['onOpenConfirmation']) {
+  const confirmation = useConfirmationControllerGet(year).data?.data
+  return { annexes: confirmation?.annexes ?? null, taskCount: confirmation?.tasks?.length ?? 0, status, ...(onOpenConfirmation ? { onOpen: onOpenConfirmation } : {}) }
 }

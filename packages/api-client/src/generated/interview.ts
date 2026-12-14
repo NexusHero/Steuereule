@@ -220,10 +220,15 @@ export type interviewControllerPostAnswerResponse409 = {
   status: 409
 }
 
+export type interviewControllerPostAnswerResponse428 = {
+  data: void
+  status: 428
+}
+
 export type interviewControllerPostAnswerResponseSuccess = (interviewControllerPostAnswerResponse200) & {
   headers: Headers;
 };
-export type interviewControllerPostAnswerResponseError = (interviewControllerPostAnswerResponse400 | interviewControllerPostAnswerResponse401 | interviewControllerPostAnswerResponse409) & {
+export type interviewControllerPostAnswerResponseError = (interviewControllerPostAnswerResponse400 | interviewControllerPostAnswerResponse401 | interviewControllerPostAnswerResponse409 | interviewControllerPostAnswerResponse428) & {
   headers: Headers;
 };
 

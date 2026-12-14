@@ -97,73 +97,9 @@ export function SubmissionScreen({
     onOpenTile(target, revisit)
   }
 
-  return (
-    <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
-      <View style={styles.headerRow}>
-        {onBack ? <BackButton accessibilityLabel={tr('abgabe.back')} onPress={onBack} testID="abgabe-zurueck" /> : <BackButtonSpacer />}
-      </View>
-
-      <Text style={styles.heading}>{tr('abgabe.heading')}</Text>
-
-      {isRunningYear ? (
-        // K2: the running year has no official forms yet — say so before the user works through it.
-        <View style={styles.runningYearNotice} testID="abgabe-laufendes-jahr">
-          <Text style={styles.runningYearText}>{tr('cockpit.laufendesJahr', { jahr: taxYear, abgabeAb: taxYear + 1 })}</Text>
-        </View>
-      ) : null}
-
-      <Card variant="default" style={styles.sectionCard}>
-        <Text style={styles.sectionTitle}>{tr('abgabe.schrittPlausibilitaet')}</Text>
-        {!hasConflicts && notices.length === 0 && plausibility.missingForPrintout === 0 ? (
-          <Text style={styles.okText}>{tr('abgabe.plausibilitaetOk')}</Text>
-        ) : null}
-        {/* „Alles klar“ never stands while the printout still lacks details: the same count the Prüfung page shows. */}
-        {!hasConflicts && plausibility.missingForPrintout !== null && plausibility.missingForPrintout > 0 ? (
-          <MissingForPrintout
-            count={plausibility.missingForPrintout}
-            fields={plausibility.missingPrintoutFields}
-            style={styles.openText}
-            testID="abgabe-ausdruck-offen"
-          />
-        ) : null}
-
-        {onOpenMasterData && (masterDataQuery.data?.data.missing?.length ?? 0) > 0 ? (
-          <Button testID="abgabe-angaben" onPress={onOpenMasterData}>{tr('cockpit.stammdatenErgaenzenKurz')}</Button>
-        ) : null}
-        <FindingList
-          titleKey="abgabe.widerspruchBlockiert"
-          messagePrefix="plausibilitaet.widerspruch"
-          items={conflicts}
-          isBlocker
-          answers={answers}
-          onOpenTile={openFindingTile}
-          styles={styles}
-          tr={tr}
-        />
-
-        <FindingList
-          titleKey="abgabe.hinweisPruefen"
-          messagePrefix="plausibilitaet.hinweis"
-          items={notices}
-          isBlocker={false}
-          answers={answers}
-          onOpenTile={openFindingTile}
-          styles={styles}
-          tr={tr}
-        />
-
-        {!hasConflicts && notices.length > 0 && !noticesConfirmed ? (
-          <Button
-            onPress={() => confirmNotices(taxYear, notices.map((n) => n.kind))}
-            style={styles.confirmBtn}
-            testID="gate-warnung-bestaetigen"
-          >
-            {tr('abgabe.warnungenBestaetigen')}
-          </Button>
-        ) : null}
-      </Card>
-
-      {step1Passed && isJointFiling ? (
+  const renderJointFiling = () => {
+    return (
+      step1Passed && isJointFiling ? (
         <Card variant="default" style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>{tr('abgabe.schrittVergleich')}</Text>
           <Text style={styles.filingTypeText} testID="abgabe-veranlagungsart">{tr('abgabe.zusammenErfasst')}</Text>
@@ -180,9 +116,12 @@ export function SubmissionScreen({
             </Button>
           )}
         </Card>
-      ) : null}
-
-      {viaElster ? (
+      ) : null
+    )
+  }
+  const renderFilingPath = () => {
+    return (
+      viaElster ? (
         <>
           <Text style={styles.elsterHint} testID="abgabe-elster-hinweis">
             {tr('abgabe.elsterHinweis')}
@@ -195,7 +134,85 @@ export function SubmissionScreen({
         <Button onPress={() => onOpenPrintout(taxYear)} disabled={!canOpenPrintout} style={styles.printBtn} testID="abgabe-zum-ausdruck">
           {tr('abgabe.zumAusdruck')}
         </Button>
-      )}
+      )
+    )
+  }
+  const renderSubmissionCheck = () => {
+    return (
+      <>
+        <Card variant="default" style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>{tr('abgabe.schrittPlausibilitaet')}</Text>
+          {!hasConflicts && notices.length === 0 && plausibility.missingForPrintout === 0 ? (
+            <Text style={styles.okText}>{tr('abgabe.plausibilitaetOk')}</Text>
+          ) : null}
+          {/* „Alles klar“ never stands while the printout still lacks details: the same count the Prüfung page shows. */}
+          {!hasConflicts && plausibility.missingForPrintout !== null && plausibility.missingForPrintout > 0 ? (
+            <MissingForPrintout
+              count={plausibility.missingForPrintout}
+              fields={plausibility.missingPrintoutFields}
+              style={styles.openText}
+              testID="abgabe-ausdruck-offen"
+            />
+          ) : null}
+
+          {onOpenMasterData && (masterDataQuery.data?.data.missing?.length ?? 0) > 0 ? (
+            <Button testID="abgabe-angaben" onPress={onOpenMasterData}>{tr('cockpit.stammdatenErgaenzenKurz')}</Button>
+          ) : null}
+          <FindingList
+            titleKey="abgabe.widerspruchBlockiert"
+            messagePrefix="plausibilitaet.widerspruch"
+            items={conflicts}
+            isBlocker
+            answers={answers}
+            onOpenTile={openFindingTile}
+            styles={styles}
+            tr={tr}
+          />
+
+          <FindingList
+            titleKey="abgabe.hinweisPruefen"
+            messagePrefix="plausibilitaet.hinweis"
+            items={notices}
+            isBlocker={false}
+            answers={answers}
+            onOpenTile={openFindingTile}
+            styles={styles}
+            tr={tr}
+          />
+
+          {!hasConflicts && notices.length > 0 && !noticesConfirmed ? (
+            <Button
+              onPress={() => confirmNotices(taxYear, notices.map((n) => n.kind))}
+              style={styles.confirmBtn}
+              testID="gate-warnung-bestaetigen"
+            >
+              {tr('abgabe.warnungenBestaetigen')}
+            </Button>
+          ) : null}
+        </Card>
+      </>
+    )
+  }
+  return (
+    <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
+      <View style={styles.headerRow}>
+        {onBack ? <BackButton accessibilityLabel={tr('abgabe.back')} onPress={onBack} testID="abgabe-zurueck" /> : <BackButtonSpacer />}
+      </View>
+
+      <Text style={styles.heading}>{tr('abgabe.heading')}</Text>
+
+      {isRunningYear ? (
+        // K2: the running year has no official forms yet — say so before the user works through it.
+        <View style={styles.runningYearNotice} testID="abgabe-laufendes-jahr">
+          <Text style={styles.runningYearText}>{tr('cockpit.laufendesJahr', { jahr: taxYear, abgabeAb: taxYear + 1 })}</Text>
+        </View>
+      ) : null}
+
+      {renderSubmissionCheck()}
+
+      {renderJointFiling()}
+
+      {renderFilingPath()}
     </ScrollView>
   )
 }

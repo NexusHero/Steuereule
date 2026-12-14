@@ -220,10 +220,20 @@ export type chSalaryCertificateControllerSetFieldResponse401 = {
   status: 401
 }
 
+export type chSalaryCertificateControllerSetFieldResponse409 = {
+  data: void
+  status: 409
+}
+
+export type chSalaryCertificateControllerSetFieldResponse428 = {
+  data: void
+  status: 428
+}
+
 export type chSalaryCertificateControllerSetFieldResponseSuccess = (chSalaryCertificateControllerSetFieldResponse200) & {
   headers: Headers;
 };
-export type chSalaryCertificateControllerSetFieldResponseError = (chSalaryCertificateControllerSetFieldResponse401) & {
+export type chSalaryCertificateControllerSetFieldResponseError = (chSalaryCertificateControllerSetFieldResponse401 | chSalaryCertificateControllerSetFieldResponse409 | chSalaryCertificateControllerSetFieldResponse428) & {
   headers: Headers;
 };
 
@@ -312,10 +322,22 @@ export type chSalaryCertificateControllerSetRemarksResponse200 = {
   status: 200
 }
 
+export type chSalaryCertificateControllerSetRemarksResponse409 = {
+  data: void
+  status: 409
+}
+
+export type chSalaryCertificateControllerSetRemarksResponse428 = {
+  data: void
+  status: 428
+}
+
 export type chSalaryCertificateControllerSetRemarksResponseSuccess = (chSalaryCertificateControllerSetRemarksResponse200) & {
   headers: Headers;
 };
-;
+export type chSalaryCertificateControllerSetRemarksResponseError = (chSalaryCertificateControllerSetRemarksResponse409 | chSalaryCertificateControllerSetRemarksResponse428) & {
+  headers: Headers;
+};
 
 export const getChSalaryCertificateControllerSetRemarksUrl = (jahr: number,
     params?: ChSalaryCertificateControllerSetRemarksParams,) => {
@@ -352,7 +374,7 @@ export const chSalaryCertificateControllerSetRemarks = async (jahr: number,
 
 export const getChSalaryCertificateControllerSetRemarksMutationKey = () => ['chSalaryCertificateControllerSetRemarks'] as const;
 
-export const getChSalaryCertificateControllerSetRemarksMutationOptions = <TError = unknown,
+export const getChSalaryCertificateControllerSetRemarksMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chSalaryCertificateControllerSetRemarks>>, TError,ChSalaryCertificateControllerSetRemarksMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof chSalaryCertificateControllerSetRemarks>>, TError,ChSalaryCertificateControllerSetRemarksMutationVariables, TContext> => {
 
@@ -381,10 +403,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ChSalaryCertificateControllerSetRemarksMutationResult = NonNullable<Awaited<ReturnType<typeof chSalaryCertificateControllerSetRemarks>>>
     export type ChSalaryCertificateControllerSetRemarksMutationBody = PutRemarksDto
-    export type ChSalaryCertificateControllerSetRemarksMutationError = unknown
+    export type ChSalaryCertificateControllerSetRemarksMutationError = void
     export type ChSalaryCertificateControllerSetRemarksMutationVariables = {jahr: number;data: PutRemarksDto;params?: ChSalaryCertificateControllerSetRemarksParams}
 
-    export const useChSalaryCertificateControllerSetRemarks = <TError = unknown,
+    export const useChSalaryCertificateControllerSetRemarks = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chSalaryCertificateControllerSetRemarks>>, TError,ChSalaryCertificateControllerSetRemarksMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof chSalaryCertificateControllerSetRemarks>>,
@@ -400,10 +422,22 @@ export type chSalaryCertificateControllerSetProvisionResponse200 = {
   status: 200
 }
 
+export type chSalaryCertificateControllerSetProvisionResponse409 = {
+  data: void
+  status: 409
+}
+
+export type chSalaryCertificateControllerSetProvisionResponse428 = {
+  data: void
+  status: 428
+}
+
 export type chSalaryCertificateControllerSetProvisionResponseSuccess = (chSalaryCertificateControllerSetProvisionResponse200) & {
   headers: Headers;
 };
-;
+export type chSalaryCertificateControllerSetProvisionResponseError = (chSalaryCertificateControllerSetProvisionResponse409 | chSalaryCertificateControllerSetProvisionResponse428) & {
+  headers: Headers;
+};
 
 export const getChSalaryCertificateControllerSetProvisionUrl = (jahr: number,
     params?: ChSalaryCertificateControllerSetProvisionParams,) => {
@@ -440,7 +474,7 @@ export const chSalaryCertificateControllerSetProvision = async (jahr: number,
 
 export const getChSalaryCertificateControllerSetProvisionMutationKey = () => ['chSalaryCertificateControllerSetProvision'] as const;
 
-export const getChSalaryCertificateControllerSetProvisionMutationOptions = <TError = unknown,
+export const getChSalaryCertificateControllerSetProvisionMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chSalaryCertificateControllerSetProvision>>, TError,ChSalaryCertificateControllerSetProvisionMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof chSalaryCertificateControllerSetProvision>>, TError,ChSalaryCertificateControllerSetProvisionMutationVariables, TContext> => {
 
@@ -469,10 +503,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ChSalaryCertificateControllerSetProvisionMutationResult = NonNullable<Awaited<ReturnType<typeof chSalaryCertificateControllerSetProvision>>>
     export type ChSalaryCertificateControllerSetProvisionMutationBody = PutProvisionDto
-    export type ChSalaryCertificateControllerSetProvisionMutationError = unknown
+    export type ChSalaryCertificateControllerSetProvisionMutationError = void
     export type ChSalaryCertificateControllerSetProvisionMutationVariables = {jahr: number;data: PutProvisionDto;params?: ChSalaryCertificateControllerSetProvisionParams}
 
-    export const useChSalaryCertificateControllerSetProvision = <TError = unknown,
+    export const useChSalaryCertificateControllerSetProvision = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chSalaryCertificateControllerSetProvision>>, TError,ChSalaryCertificateControllerSetProvisionMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof chSalaryCertificateControllerSetProvision>>,
@@ -488,10 +522,22 @@ export type chSalaryCertificateControllerSetNGreResponse200 = {
   status: 200
 }
 
+export type chSalaryCertificateControllerSetNGreResponse409 = {
+  data: void
+  status: 409
+}
+
+export type chSalaryCertificateControllerSetNGreResponse428 = {
+  data: void
+  status: 428
+}
+
 export type chSalaryCertificateControllerSetNGreResponseSuccess = (chSalaryCertificateControllerSetNGreResponse200) & {
   headers: Headers;
 };
-;
+export type chSalaryCertificateControllerSetNGreResponseError = (chSalaryCertificateControllerSetNGreResponse409 | chSalaryCertificateControllerSetNGreResponse428) & {
+  headers: Headers;
+};
 
 export const getChSalaryCertificateControllerSetNGreUrl = (jahr: number,
     params?: ChSalaryCertificateControllerSetNGreParams,) => {
@@ -528,7 +574,7 @@ export const chSalaryCertificateControllerSetNGre = async (jahr: number,
 
 export const getChSalaryCertificateControllerSetNGreMutationKey = () => ['chSalaryCertificateControllerSetNGre'] as const;
 
-export const getChSalaryCertificateControllerSetNGreMutationOptions = <TError = unknown,
+export const getChSalaryCertificateControllerSetNGreMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chSalaryCertificateControllerSetNGre>>, TError,ChSalaryCertificateControllerSetNGreMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof chSalaryCertificateControllerSetNGre>>, TError,ChSalaryCertificateControllerSetNGreMutationVariables, TContext> => {
 
@@ -557,10 +603,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ChSalaryCertificateControllerSetNGreMutationResult = NonNullable<Awaited<ReturnType<typeof chSalaryCertificateControllerSetNGre>>>
     export type ChSalaryCertificateControllerSetNGreMutationBody = PutNGreDto
-    export type ChSalaryCertificateControllerSetNGreMutationError = unknown
+    export type ChSalaryCertificateControllerSetNGreMutationError = void
     export type ChSalaryCertificateControllerSetNGreMutationVariables = {jahr: number;data: PutNGreDto;params?: ChSalaryCertificateControllerSetNGreParams}
 
-    export const useChSalaryCertificateControllerSetNGre = <TError = unknown,
+    export const useChSalaryCertificateControllerSetNGre = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chSalaryCertificateControllerSetNGre>>, TError,ChSalaryCertificateControllerSetNGreMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof chSalaryCertificateControllerSetNGre>>,
@@ -576,10 +622,22 @@ export type chSalaryCertificateControllerSetExchangeRateResponse200 = {
   status: 200
 }
 
+export type chSalaryCertificateControllerSetExchangeRateResponse409 = {
+  data: void
+  status: 409
+}
+
+export type chSalaryCertificateControllerSetExchangeRateResponse428 = {
+  data: void
+  status: 428
+}
+
 export type chSalaryCertificateControllerSetExchangeRateResponseSuccess = (chSalaryCertificateControllerSetExchangeRateResponse200) & {
   headers: Headers;
 };
-;
+export type chSalaryCertificateControllerSetExchangeRateResponseError = (chSalaryCertificateControllerSetExchangeRateResponse409 | chSalaryCertificateControllerSetExchangeRateResponse428) & {
+  headers: Headers;
+};
 
 export const getChSalaryCertificateControllerSetExchangeRateUrl = (jahr: number,
     params?: ChSalaryCertificateControllerSetExchangeRateParams,) => {
@@ -616,7 +674,7 @@ export const chSalaryCertificateControllerSetExchangeRate = async (jahr: number,
 
 export const getChSalaryCertificateControllerSetExchangeRateMutationKey = () => ['chSalaryCertificateControllerSetExchangeRate'] as const;
 
-export const getChSalaryCertificateControllerSetExchangeRateMutationOptions = <TError = unknown,
+export const getChSalaryCertificateControllerSetExchangeRateMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chSalaryCertificateControllerSetExchangeRate>>, TError,ChSalaryCertificateControllerSetExchangeRateMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof chSalaryCertificateControllerSetExchangeRate>>, TError,ChSalaryCertificateControllerSetExchangeRateMutationVariables, TContext> => {
 
@@ -645,10 +703,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ChSalaryCertificateControllerSetExchangeRateMutationResult = NonNullable<Awaited<ReturnType<typeof chSalaryCertificateControllerSetExchangeRate>>>
     export type ChSalaryCertificateControllerSetExchangeRateMutationBody = PutExchangeRateDto
-    export type ChSalaryCertificateControllerSetExchangeRateMutationError = unknown
+    export type ChSalaryCertificateControllerSetExchangeRateMutationError = void
     export type ChSalaryCertificateControllerSetExchangeRateMutationVariables = {jahr: number;data: PutExchangeRateDto;params?: ChSalaryCertificateControllerSetExchangeRateParams}
 
-    export const useChSalaryCertificateControllerSetExchangeRate = <TError = unknown,
+    export const useChSalaryCertificateControllerSetExchangeRate = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chSalaryCertificateControllerSetExchangeRate>>, TError,ChSalaryCertificateControllerSetExchangeRateMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof chSalaryCertificateControllerSetExchangeRate>>,
@@ -664,10 +722,22 @@ export type chSalaryCertificateControllerSetCrossBorderFactsResponse200 = {
   status: 200
 }
 
+export type chSalaryCertificateControllerSetCrossBorderFactsResponse409 = {
+  data: void
+  status: 409
+}
+
+export type chSalaryCertificateControllerSetCrossBorderFactsResponse428 = {
+  data: void
+  status: 428
+}
+
 export type chSalaryCertificateControllerSetCrossBorderFactsResponseSuccess = (chSalaryCertificateControllerSetCrossBorderFactsResponse200) & {
   headers: Headers;
 };
-;
+export type chSalaryCertificateControllerSetCrossBorderFactsResponseError = (chSalaryCertificateControllerSetCrossBorderFactsResponse409 | chSalaryCertificateControllerSetCrossBorderFactsResponse428) & {
+  headers: Headers;
+};
 
 export const getChSalaryCertificateControllerSetCrossBorderFactsUrl = (jahr: number,
     params: ChSalaryCertificateControllerSetCrossBorderFactsParams,) => {
@@ -704,7 +774,7 @@ export const chSalaryCertificateControllerSetCrossBorderFacts = async (jahr: num
 
 export const getChSalaryCertificateControllerSetCrossBorderFactsMutationKey = () => ['chSalaryCertificateControllerSetCrossBorderFacts'] as const;
 
-export const getChSalaryCertificateControllerSetCrossBorderFactsMutationOptions = <TError = unknown,
+export const getChSalaryCertificateControllerSetCrossBorderFactsMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chSalaryCertificateControllerSetCrossBorderFacts>>, TError,ChSalaryCertificateControllerSetCrossBorderFactsMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof chSalaryCertificateControllerSetCrossBorderFacts>>, TError,ChSalaryCertificateControllerSetCrossBorderFactsMutationVariables, TContext> => {
 
@@ -733,10 +803,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ChSalaryCertificateControllerSetCrossBorderFactsMutationResult = NonNullable<Awaited<ReturnType<typeof chSalaryCertificateControllerSetCrossBorderFacts>>>
     export type ChSalaryCertificateControllerSetCrossBorderFactsMutationBody = PutCrossBorderFactsDto
-    export type ChSalaryCertificateControllerSetCrossBorderFactsMutationError = unknown
+    export type ChSalaryCertificateControllerSetCrossBorderFactsMutationError = void
     export type ChSalaryCertificateControllerSetCrossBorderFactsMutationVariables = {jahr: number;data: PutCrossBorderFactsDto;params: ChSalaryCertificateControllerSetCrossBorderFactsParams}
 
-    export const useChSalaryCertificateControllerSetCrossBorderFacts = <TError = unknown,
+    export const useChSalaryCertificateControllerSetCrossBorderFacts = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chSalaryCertificateControllerSetCrossBorderFacts>>, TError,ChSalaryCertificateControllerSetCrossBorderFactsMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof chSalaryCertificateControllerSetCrossBorderFacts>>,

@@ -68,6 +68,21 @@ describe('BestaetigungScreen (REQ-032, ADR-0052 §6/§7)', () => {
     expect(screen.getByText('Assistent: Claude schlägt 4.800 € statt 4.750 € vor.')).toBeTruthy()
   })
 
+  it('sends the revision of the displayed overview when confirming an annex', async () => {
+    let revision: string | null = null
+    server.use(
+      http.get('*/v1/steuerjahre/2025/bestaetigung', () =>
+        HttpResponse.json(WITH_VALUES, { headers: { 'x-case-revision': 'shown' } })),
+      http.put('*/v1/steuerjahre/2025/bestaetigung/anlagen/anlageN', ({ request }) => {
+        revision = request.headers.get('x-case-revision')
+        return HttpResponse.json({ annexes: [] })
+      }),
+    )
+    renderScreen()
+    fireEvent.click(await screen.findByTestId('bestaetige-anlageN'))
+    await waitFor(() => expect(revision).toBe('shown'))
+  })
+
   it('confirming the Anlage sends exactly the unconfirmed values shown, with their versions (MCP-4)', async () => {
     let confirmed: unknown = null
     server.use(

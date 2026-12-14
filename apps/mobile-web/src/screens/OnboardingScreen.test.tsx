@@ -243,7 +243,7 @@ describe('OnboardingScreen', () => {
     const back = screen.getByLabelText('Zurück')
     expect(back.getAttribute('role')).toBe('button')
 
-    const bar = screen.getByRole('progressbar')
+    const bar = screen.getByRole('progressbar', { name: 'Schritt 2 von 3' })
     expect(bar.getAttribute('aria-valuemin')).toBe('1')
     expect(bar.getAttribute('aria-valuemax')).toBe('3')
     expect(bar.getAttribute('aria-valuenow')).toBe('2')

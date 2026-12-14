@@ -13,6 +13,8 @@ export interface DateInputProps {
   /** Spoken name of the calendar button, e.g. "Kalender öffnen". */
   readonly calendarLabel: string
   readonly accessibilityLabel?: string
+  /** Disable when the field label already explains the date format. */
+  readonly showFormatHint?: boolean
   readonly testID?: string
   /** Earliest and latest day the calendar offers, `YYYY-MM-DD`. Typing is not restricted. */
   readonly min?: string
@@ -116,7 +118,7 @@ function formatIsoDay(year: number, month: number, day: number): string {
  * A date field that can be typed (the dots set themselves) or picked: on the web a button opens the
  * SteuerEule calendar dialog in the Funke design system. Native platforms get the typed field only.
  */
-export function DateInput({ value, onChange, calendarLabel, accessibilityLabel, testID, min, max, autoComplete, onBlur, onSubmit }: DateInputProps) {
+export function DateInput({ value, onChange, calendarLabel, accessibilityLabel, showFormatHint = true, testID, min, max, autoComplete, onBlur, onSubmit }: DateInputProps) {
   const t = useTheme()
   const calendar = useRef<HTMLInputElement | null>(null)
   const currentIso = germanDateToIso(value)
@@ -256,7 +258,7 @@ export function DateInput({ value, onChange, calendarLabel, accessibilityLabel, 
             type="numeric"
             value={value}
             onChange={(next) => onChange(maskGermanDate(next, value))}
-            placeholder={PLACEHOLDER}
+            {...(showFormatHint ? { placeholder: PLACEHOLDER } : {})}
             {...(accessibilityLabel ? { accessibilityLabel } : {})}
             {...(testID ? { testID } : {})}
             {...(autoComplete ? { autoComplete } : {})}

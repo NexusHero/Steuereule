@@ -56,46 +56,20 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
   const [vacation, setVacation] = useState(textFrom(saved?.vacationDays))
   const [sick, setSick] = useState(textFrom(saved?.sickDays))
   const [homeOffice, setHomeOffice] = useState(textFrom(saved?.homeOfficeDays))
-  const [km, setKmText] = useState(textFrom(saved?.oneWayKm))
-  // ADR-0093: days actually travelled replace the derived commute days; the shortest-route confirmation
-  // belongs to one km value and is withdrawn whenever that value changes.
-  const [travelDays, setTravelDays] = useState(daysText(saved?.travelDays))
-  const [shortest, setShortest] = useState(saved?.shortestRouteConfirmed === true)
-  const [secondTravelDays, setSecondTravelDays] = useState(daysText(saved?.secondTravelDays))
-  const [secondShortest, setSecondShortest] = useState(saved?.secondShortestRouteConfirmed === true)
-  function setKm(value: string) {
-    setKmText(value)
-    setShortest(false)
-  }
-  const [transport, setTransport] = useState<Transport | null>(saved?.transport ?? null)
-  const [workplace, setWorkplace] = useState(saved?.workplace ?? '')
-  // A change of job during the year (ADR-0079): the first way ends, a second one starts.
-  const [changed, setChanged] = useState(saved?.secondOneWayKm != null || Boolean(saved?.periodTo))
-  const [firstUntil, setFirstUntil] = useState(saved?.periodTo ?? '')
-  const [secondKm, setSecondKmText] = useState(textFrom(saved?.secondOneWayKm))
-  function setSecondKm(value: string) {
-    setSecondKmText(value)
-    setSecondShortest(false)
-  }
-  const [secondTransport, setSecondTransport] = useState<Transport | null>(saved?.secondTransport ?? null)
-  const [secondWorkplace, setSecondWorkplace] = useState(saved?.secondWorkplace ?? '')
-  const [secondFrom, setSecondFrom] = useState(saved?.secondFrom ?? '')
+  const {
+    km, travelDays, setTravelDays, shortest, setShortest, secondTravelDays,
+    setSecondTravelDays, secondShortest, setSecondShortest, setKm, transport, setTransport,
+    workplace, setWorkplace, changed, setChanged, firstUntil, setFirstUntil,
+    secondKm, setSecondKm, secondTransport, setSecondTransport, secondWorkplace, setSecondWorkplace,
+    secondFrom, setSecondFrom,
+  } = useCommuteRoutes(saved)
   // Further Werbungskosten of this person (ADR-0076): amount and, where the form asks, what it was.
-  const [bodies, setBodies] = useState(textFrom(saved?.professionalBodiesEur))
-  const [bodiesNote, setBodiesNote] = useState(saved?.professionalBodiesNote ?? '')
-  const [tools, setTools] = useState(textFrom(saved?.workEquipmentEur))
-  const [toolsNote, setToolsNote] = useState(saved?.workEquipmentNote ?? '')
-  const [accountFees, setAccountFees] = useState(textFrom(saved?.accountFeesEur))
-  const [other, setOther] = useState(textFrom(saved?.otherWorkExpensesEur))
-  const [otherNote, setOtherNote] = useState(saved?.otherWorkExpensesNote ?? '')
-  const savedRegion = (saved?.publicHolidayRegion as HolidayRegion | null | undefined) ?? null
-  const [region, setRegion] = useState<HolidayRegion | null>(savedRegion ?? addressState)
-  const [regionFromAddress, setRegionFromAddress] = useState(savedRegion === null && addressState !== null)
-  const [publicHolidays, setPublicHolidays] = useState(() =>
-    saved?.publicHolidays == null && savedRegion === null && addressState !== null
-      ? String(holidaysOnWorkdays(taxYear, addressState, (saved?.workdays as IsoWeekday[] | undefined) ?? [1, 2, 3, 4, 5]))
-      : textFrom(saved?.publicHolidays),
-  )
+  const {
+    bodies, setBodies, bodiesNote, setBodiesNote, tools, setTools,
+    toolsNote, setToolsNote, accountFees, setAccountFees, other, setOther,
+    otherNote, setOtherNote,
+  } = useWorkExpenses(saved)
+  const { region, setRegion, regionFromAddress, setRegionFromAddress, publicHolidays, setPublicHolidays } = useHolidayRegion(saved, addressState, taxYear)
   const [takenOver, setTakenOver] = useState(false)
 
   // F4: suggest the holidays that fall on the chosen working days; the user confirms or corrects them.
@@ -160,16 +134,20 @@ export function useWorkdaysForm({ saved, prior, addressState, taxYear, partnerNa
   const secondTravel = changed ? travelDaysOf(secondTravelDays) : null
   const firstTo = changed ? dateOrNull(firstUntil) : null
   const secondFromDate = dateOrNull(secondFrom)
-  // Stated days must fit the working weekdays of the way's period (server: FAHRTAGE_WIDERSPRUCH).
-  const travelInvalid =
-    (travelDays.trim() !== '' && (firstTravel === null || firstTravel > Math.min(366, weekdaysInPeriod(taxYear, workdays, null, firstTo)))) ||
-    (changed && secondTravelDays.trim() !== '' && (secondTravel === null || secondTravel > Math.min(366, weekdaysInPeriod(taxYear, workdays, secondFromDate, null))))
-  const ways = [
-    ...(oneWayKm !== null && transport !== null ? [{ oneWayKm, withCar: transport === 'pkw', from: null, to: firstTo, days: firstTravel }] : []),
-    ...(secondOneWayKm !== null && secondTransport !== null ? [{ oneWayKm: secondOneWayKm, withCar: secondTransport === 'pkw', from: secondFromDate, to: null, days: secondTravel }] : []),
-  ]
-  const allowance = result?.kind === 'bestimmt' && ways.length > 0 && datesValid ? allowanceOrNull(taxYear, workdays, result.commuteDays, ways) : null
-  const blocked = result?.kind === 'widerspruch' || !datesValid || travelInvalid || anyUnreadable
+  const checkCommute = () => {
+    // Stated days must fit the working weekdays of the way's period (server: FAHRTAGE_WIDERSPRUCH).
+    const invalidDays =
+      (travelDays.trim() !== '' && (firstTravel === null || firstTravel > Math.min(366, weekdaysInPeriod(taxYear, workdays, null, firstTo)))) ||
+      (changed && secondTravelDays.trim() !== '' && (secondTravel === null || secondTravel > Math.min(366, weekdaysInPeriod(taxYear, workdays, secondFromDate, null))))
+    const ways = [
+      ...(oneWayKm !== null && transport !== null ? [{ oneWayKm, withCar: transport === 'pkw', from: null, to: firstTo, days: firstTravel }] : []),
+      ...(secondOneWayKm !== null && secondTransport !== null ? [{ oneWayKm: secondOneWayKm, withCar: secondTransport === 'pkw', from: secondFromDate, to: null, days: secondTravel }] : []),
+    ]
+    const deduction = result?.kind === 'bestimmt' && ways.length > 0 && datesValid ? allowanceOrNull(taxYear, workdays, result.commuteDays, ways) : null
+    const invalid = result?.kind === 'widerspruch' || !datesValid || invalidDays || anyUnreadable
+    return { allowance: deduction, blocked: invalid, travelInvalid: invalidDays }
+  }
+  const { allowance, blocked, travelInvalid } = checkCommute()
 
   const formData = () => ({
     workdays: [...workdays],
@@ -354,4 +332,65 @@ function note(s: string): string | null {
 function int(s: string): number {
   const n = Number(s)
   return Number.isInteger(n) && n >= 0 ? n : 0
+}
+
+function useCommuteRoutes(saved: WorkdaysFormInput['saved']) {
+  const [km, setKmText] = useState(textFrom(saved?.oneWayKm))
+  // ADR-0093: days actually travelled replace the derived commute days; the shortest-route confirmation
+  // belongs to one km value and is withdrawn whenever that value changes.
+  const [travelDays, setTravelDays] = useState(daysText(saved?.travelDays))
+  const [shortest, setShortest] = useState(saved?.shortestRouteConfirmed === true)
+  const [secondTravelDays, setSecondTravelDays] = useState(daysText(saved?.secondTravelDays))
+  const [secondShortest, setSecondShortest] = useState(saved?.secondShortestRouteConfirmed === true)
+  function setKm(value: string) {
+    setKmText(value)
+    setShortest(false)
+  }
+  const [transport, setTransport] = useState<Transport | null>(saved?.transport ?? null)
+  const [workplace, setWorkplace] = useState(saved?.workplace ?? '')
+  // A change of job during the year (ADR-0079): the first way ends, a second one starts.
+  const [changed, setChanged] = useState(saved?.secondOneWayKm != null || Boolean(saved?.periodTo))
+  const [firstUntil, setFirstUntil] = useState(saved?.periodTo ?? '')
+  const [secondKm, setSecondKmText] = useState(textFrom(saved?.secondOneWayKm))
+  function setSecondKm(value: string) {
+    setSecondKmText(value)
+    setSecondShortest(false)
+  }
+  const [secondTransport, setSecondTransport] = useState<Transport | null>(saved?.secondTransport ?? null)
+  const [secondWorkplace, setSecondWorkplace] = useState(saved?.secondWorkplace ?? '')
+  const [secondFrom, setSecondFrom] = useState(saved?.secondFrom ?? '')
+  return {
+    km, travelDays, setTravelDays, shortest, setShortest, secondTravelDays,
+    setSecondTravelDays, secondShortest, setSecondShortest, setKm, transport, setTransport,
+    workplace, setWorkplace, changed, setChanged, firstUntil, setFirstUntil,
+    secondKm, setSecondKm, secondTransport, setSecondTransport, secondWorkplace, setSecondWorkplace,
+    secondFrom, setSecondFrom,
+  }
+}
+
+function useWorkExpenses(saved: WorkdaysFormInput['saved']) {
+  const [bodies, setBodies] = useState(textFrom(saved?.professionalBodiesEur))
+  const [bodiesNote, setBodiesNote] = useState(saved?.professionalBodiesNote ?? '')
+  const [tools, setTools] = useState(textFrom(saved?.workEquipmentEur))
+  const [toolsNote, setToolsNote] = useState(saved?.workEquipmentNote ?? '')
+  const [accountFees, setAccountFees] = useState(textFrom(saved?.accountFeesEur))
+  const [other, setOther] = useState(textFrom(saved?.otherWorkExpensesEur))
+  const [otherNote, setOtherNote] = useState(saved?.otherWorkExpensesNote ?? '')
+  return {
+    bodies, setBodies, bodiesNote, setBodiesNote, tools, setTools,
+    toolsNote, setToolsNote, accountFees, setAccountFees, other, setOther,
+    otherNote, setOtherNote,
+  }
+}
+
+function useHolidayRegion(saved: WorkdaysFormInput['saved'], addressState: WorkdaysFormInput['addressState'], taxYear: number) {
+  const savedRegion = (saved?.publicHolidayRegion as HolidayRegion | null | undefined) ?? null
+  const [region, setRegion] = useState<HolidayRegion | null>(savedRegion ?? addressState)
+  const [regionFromAddress, setRegionFromAddress] = useState(savedRegion === null && addressState !== null)
+  const [publicHolidays, setPublicHolidays] = useState(() =>
+    saved?.publicHolidays == null && savedRegion === null && addressState !== null
+      ? String(holidaysOnWorkdays(taxYear, addressState, (saved?.workdays as IsoWeekday[] | undefined) ?? [1, 2, 3, 4, 5]))
+      : textFrom(saved?.publicHolidays),
+  )
+  return { region, setRegion, regionFromAddress, setRegionFromAddress, publicHolidays, setPublicHolidays }
 }

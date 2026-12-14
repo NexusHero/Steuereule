@@ -8,6 +8,7 @@ export type DomainErrorKind =
   | 'rate-limited'
   | 'too-large'
   | 'payment-required'
+  | 'precondition-required'
   | 'unprocessable'
 
 /** A failure of the application core, free of any transport concern; the HTTP mapping lives in DomainErrorFilter. */
@@ -71,4 +72,8 @@ export class PaymentRequiredError extends DomainError {
 /** The request is well-formed, but the case is not in a state that allows it yet (HTTP 422), e.g. a printout that still lacks data. */
 export class UnprocessableError extends DomainError {
   readonly kind = 'unprocessable'
+}
+
+export class PreconditionRequiredError extends DomainError {
+  readonly kind = 'precondition-required'
 }

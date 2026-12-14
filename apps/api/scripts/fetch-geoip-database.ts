@@ -10,6 +10,26 @@ export interface FetchGeoIpDatabaseOptions {
   now?: () => Date
 }
 
+async function download(sourceUrl: string): Promise<Buffer> {
+  const response = await fetch(sourceUrl)
+  if (!response.ok) {
+    throw new Error(`fetch-geoip-database: ${sourceUrl} responded ${response.status} ${response.statusText}`)
+  }
+  return Buffer.from(await response.arrayBuffer())
+}
+
+// A truncated response from the data host can interrupt an otherwise reproducible build.
+// Retry once, before checksum verification. Never retry a checksum or HTTP failure.
+async function downloadComplete(sourceUrl: string): Promise<Buffer> {
+  try {
+    return await download(sourceUrl)
+  } catch (error) {
+    const cause = error instanceof TypeError ? error.cause : null
+    if (!cause || typeof cause !== 'object' || !('code' in cause) || cause.code !== 'UND_ERR_RES_CONTENT_LENGTH_MISMATCH') throw error
+    return download(sourceUrl)
+  }
+}
+
 export async function fetchGeoIpDatabase(options: FetchGeoIpDatabaseOptions): Promise<void> {
   const { sourceUrl, expectedSha256, licence, outputCsvPath, now = () => new Date() } = options
   // The operator names the source; it is asked only over https, so the pinned checksum is checked
@@ -18,12 +38,7 @@ export async function fetchGeoIpDatabase(options: FetchGeoIpDatabaseOptions): Pr
     throw new Error(`fetch-geoip-database: GEOIP_SOURCE_URL must be an https URL, got ${JSON.stringify(sourceUrl)}`)
   }
 
-  const response = await fetch(sourceUrl)
-  if (!response.ok) {
-    throw new Error(`fetch-geoip-database: ${sourceUrl} responded ${response.status} ${response.statusText}`)
-  }
-  const downloaded = Buffer.from(await response.arrayBuffer())
-
+  const downloaded = await downloadComplete(sourceUrl)
   const actualSha256 = createHash('sha256').update(downloaded).digest('hex')
   if (actualSha256 !== expectedSha256) {
     throw new Error(

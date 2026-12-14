@@ -203,10 +203,15 @@ export type filedElsewhereControllerAnswerResponse409 = {
   status: 409
 }
 
+export type filedElsewhereControllerAnswerResponse428 = {
+  data: void
+  status: 428
+}
+
 export type filedElsewhereControllerAnswerResponseSuccess = (filedElsewhereControllerAnswerResponse200) & {
   headers: Headers;
 };
-export type filedElsewhereControllerAnswerResponseError = (filedElsewhereControllerAnswerResponse400 | filedElsewhereControllerAnswerResponse401 | filedElsewhereControllerAnswerResponse409) & {
+export type filedElsewhereControllerAnswerResponseError = (filedElsewhereControllerAnswerResponse400 | filedElsewhereControllerAnswerResponse401 | filedElsewhereControllerAnswerResponse409 | filedElsewhereControllerAnswerResponse428) & {
   headers: Headers;
 };
 

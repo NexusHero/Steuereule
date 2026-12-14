@@ -84,6 +84,58 @@ export function PensionerScreen({ onDone = () => {}, onBack, taxYear = runningTa
   const showsPensionStartYear = response.kind !== null && response.kind !== 'PrivateRentenversicherung'
   const showsAlter = response.kind === 'PrivateRentenversicherung'
 
+  const renderPensionStart = () => {
+    return (
+      <>
+        {showsPensionStartYear ? (
+          <UnclearableNumberField
+            label={tr('rente.felder.rentenbeginnJahr')}
+            whole
+            state={response.rentenbeginnJahr}
+            placeholder={tr('rente.feld.placeholder')}
+            unclearLabel={tr('rente.feld.unklar')}
+            onRecorded={(value) => send('rentenbeginnJahr', { kind: 'erfasst', value })}
+            onUnclear={() => send('rentenbeginnJahr', { kind: 'unklar' })}
+          />
+        ) : null}
+        {showsPensionStartYear && response.rentenbeginnJahr.kind === 'erfasst' && taxYear > (response.rentenbeginnJahr.value ?? taxYear) + 1 ? (
+          <UnclearableNumberField
+            label={tr('rente.felder.rentenfreibetrag')}
+            state={response.rentenfreibetrag ?? { kind: 'offen' }}
+            placeholder={tr('rente.feld.placeholder')}
+            unclearLabel={tr('rente.feld.unklar')}
+            onRecorded={(value) => send('rentenfreibetrag', { kind: 'erfasst', value })}
+            onUnclear={() => send('rentenfreibetrag', { kind: 'unklar' })}
+          />
+        ) : null}
+      </>
+    )
+  }
+  const renderRetirementAge = () => {
+    return (
+      showsAlter && birthDate !== null ? (
+        <Feld label={tr('rente.felder.rentenbeginnDatum')}>
+          <DateInput
+            value={startText}
+            onChange={setStartText}
+            onBlur={() => {
+              if (derivedAge === null) return
+              if (response.alterBeiRentenbeginn.kind === 'erfasst' && response.alterBeiRentenbeginn.value === derivedAge) return
+              send('alterBeiRentenbeginn', { kind: 'erfasst', value: derivedAge })
+            }}
+            calendarLabel={tr('datum.kalender')}
+            accessibilityLabel={tr('rente.felder.rentenbeginnDatum')}
+            testID="rente-rentenbeginn-datum"
+          />
+          {derivedAge !== null ? (
+            <Text style={styles.help} testID="rente-alter-berechnet">
+              {tr('rente.felder.alterBerechnet', { alter: derivedAge, geburtsdatum: isoDateToGerman(birthDate) })}
+            </Text>
+          ) : null}
+        </Feld>
+      ) : null
+    )
+  }
   return (
     <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
       <View style={styles.headerRow}>
@@ -122,48 +174,8 @@ export function PensionerScreen({ onDone = () => {}, onBack, taxYear = runningTa
           onTake={(value) => send('jahresbetrag', { kind: 'erfasst', value })}
         />
       ) : null}
-      {showsPensionStartYear ? (
-        <UnclearableNumberField
-          label={tr('rente.felder.rentenbeginnJahr')}
-          whole
-          state={response.rentenbeginnJahr}
-          placeholder={tr('rente.feld.placeholder')}
-          unclearLabel={tr('rente.feld.unklar')}
-          onRecorded={(value) => send('rentenbeginnJahr', { kind: 'erfasst', value })}
-          onUnclear={() => send('rentenbeginnJahr', { kind: 'unklar' })}
-        />
-      ) : null}
-      {showsPensionStartYear && response.rentenbeginnJahr.kind === 'erfasst' && taxYear > (response.rentenbeginnJahr.value ?? taxYear) + 1 ? (
-        <UnclearableNumberField
-          label={tr('rente.felder.rentenfreibetrag')}
-          state={response.rentenfreibetrag ?? { kind: 'offen' }}
-          placeholder={tr('rente.feld.placeholder')}
-          unclearLabel={tr('rente.feld.unklar')}
-          onRecorded={(value) => send('rentenfreibetrag', { kind: 'erfasst', value })}
-          onUnclear={() => send('rentenfreibetrag', { kind: 'unklar' })}
-        />
-      ) : null}
-      {showsAlter && birthDate !== null ? (
-        <Feld label={tr('rente.felder.rentenbeginnDatum')}>
-          <DateInput
-            value={startText}
-            onChange={setStartText}
-            onBlur={() => {
-              if (derivedAge === null) return
-              if (response.alterBeiRentenbeginn.kind === 'erfasst' && response.alterBeiRentenbeginn.value === derivedAge) return
-              send('alterBeiRentenbeginn', { kind: 'erfasst', value: derivedAge })
-            }}
-            calendarLabel={tr('datum.kalender')}
-            accessibilityLabel={tr('rente.felder.rentenbeginnDatum')}
-            testID="rente-rentenbeginn-datum"
-          />
-          {derivedAge !== null ? (
-            <Text style={styles.help} testID="rente-alter-berechnet">
-              {tr('rente.felder.alterBerechnet', { alter: derivedAge, geburtsdatum: isoDateToGerman(birthDate) })}
-            </Text>
-          ) : null}
-        </Feld>
-      ) : null}
+      {renderPensionStart()}
+      {renderRetirementAge()}
       {showsAlter ? (
         <UnclearableNumberField
           label={tr('rente.felder.alterBeiRentenbeginn')}

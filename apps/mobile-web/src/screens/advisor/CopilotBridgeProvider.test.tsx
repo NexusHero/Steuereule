@@ -1,3 +1,4 @@
+import { openOwlActions } from '../../../test/owl-actions'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -467,12 +468,13 @@ describe('Slice 4: CopilotBridgeProvider & 3-Breakpoint OwlMode Workspace', () =
     expect(screen.getByTestId('eule-chat-main')).toBeTruthy()
     expect(screen.getByTestId('advisor-chat-input')).toBeTruthy()
     expect(screen.getByTestId('eule-draft-stage')).toBeTruthy()
-    expect(screen.getByTestId('eule-hints-pill').getAttribute('aria-label')).toContain('1 Entwurf')
+    expect(screen.getByTestId('eule-more').getAttribute('aria-label')).toContain('1 Entwurf')
 
     // Closing it is the reader's choice and it stays closed; the chat remains.
     fireEvent.click(screen.getByTestId('eule-workbench-close'))
     expect(screen.queryByTestId('eule-workbench-panel')).toBeNull()
     expect(screen.getByTestId('advisor-chat-input')).toBeTruthy()
+    openOwlActions()
     fireEvent.click(screen.getByTestId('eule-hints-pill'))
     expect(screen.getByTestId('eule-workbench-panel')).toBeTruthy()
     unmount()
@@ -487,6 +489,7 @@ describe('Slice 4: CopilotBridgeProvider & 3-Breakpoint OwlMode Workspace', () =
     await screen.findByTestId('advisor-action-card')
     expect(screen.queryByTestId('eule-workbench-sheet')).toBeNull()
     expect(screen.queryByTestId('eule-workbench-panel')).toBeNull()
+    openOwlActions()
     fireEvent.click(screen.getByTestId('eule-hints-pill'))
     expect(await screen.findByTestId('eule-workbench-sheet')).toBeTruthy()
     expect(screen.getByTestId('eule-draft-stage')).toBeTruthy()
@@ -503,6 +506,7 @@ describe('Slice 4: CopilotBridgeProvider & 3-Breakpoint OwlMode Workspace', () =
     expect(screen.getByTestId('advisor-chat-input')).toBeTruthy()
     expect(screen.queryByTestId('eule-workbench-sheet')).toBeNull()
     expect(screen.queryByRole('tab')).toBeNull()
+    openOwlActions()
     fireEvent.click(screen.getByTestId('eule-hints-pill'))
     expect(await screen.findByTestId('eule-workbench-sheet')).toBeTruthy()
   })
@@ -938,6 +942,7 @@ describe('Slice 4: CopilotBridgeProvider & 3-Breakpoint OwlMode Workspace', () =
     )
 
     // On a phone the workbench is a sheet: open it, inspect each mask inline and return to the drafts.
+    openOwlActions(await screen.findByTestId('eule-more'))
     fireEvent.click(await screen.findByTestId('eule-hints-pill'))
     for (const m of masksToTest) {
       fireEvent.click(await screen.findByTestId(`draft-inspect-act-${m.screen}`))
@@ -952,6 +957,7 @@ describe('Slice 4: CopilotBridgeProvider & 3-Breakpoint OwlMode Workspace', () =
     }
 
     // The chat is the screen underneath: its composer sends straight away, no dock to maximize.
+    openOwlActions()
     fireEvent.click(screen.getByTestId('eule-hints-pill'))
     expect(screen.queryByTestId('eule-workbench-sheet')).toBeNull()
     let streamRequests = 0

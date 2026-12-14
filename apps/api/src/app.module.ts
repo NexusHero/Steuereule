@@ -1,3 +1,5 @@
+import { PrismaModule } from './prisma/prisma.module.js'
+import { CaseRevisionInterceptor } from './common/case-revision.interceptor.js'
 import { Module } from '@nestjs/common'
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core'
 import { DatabaseIdentityInterceptor } from './auth/database-identity.interceptor.js'
@@ -63,6 +65,7 @@ import { YearPreviewPortsModule } from './year-preview/year-preview-ports.module
 
 @Module({
   imports: [
+    PrismaModule,
     // The counters live on the shared rate-limit storage, so a limit holds across Cloud Run instances (ADR-0109).
     ThrottlerModule.forRootAsync({
       inject: [BETTER_AUTH_BUNDLE],
@@ -130,6 +133,7 @@ import { YearPreviewPortsModule } from './year-preview/year-preview-ports.module
   providers: [
     // First global interceptor, so the outermost one: every handler and interceptor runs as the request's user (P11).
     { provide: APP_INTERCEPTOR, useClass: DatabaseIdentityInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: CaseRevisionInterceptor },
     { provide: APP_FILTER, useClass: UnexpectedErrorFilter },
     { provide: APP_FILTER, useClass: DomainErrorFilter },
   ],

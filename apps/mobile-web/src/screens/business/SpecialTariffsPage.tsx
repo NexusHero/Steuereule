@@ -88,6 +88,31 @@ export function SpecialTariffsPage({ taxYear, person, business = 1, onBack }: Bu
   const currentMethod = method ?? stored?.method ?? 'fuenftel'
   const currentAllowance = allowance ?? stored?.allowance ?? false
 
+  const renderRetainedEarnings = () => {
+    return (
+      <>
+        <Section title={tr('business.sonder.thesaurierung')}>
+          <Note>{tr('business.sonder.thesaurierungHinweis')}</Note>
+          {field('requestedEur', storedRetained?.requestedEur)}
+          {field('carriedForwardEur', storedRetained?.carriedForwardEur)}
+          {field('withdrawalsForRetainedTaxEur', storedRetained?.withdrawalsForRetainedTaxEur)}
+          <Button variant="ghost" onPress={() => void saveRetained()} disabled={editor.saving} testID="sonder-thesaurierung-speichern">
+            {tr('business.sonder.speichern')}
+          </Button>
+          {computed?.retainedOnlyBilanz ? <Note tone="warn" testID="sonder-nur-bilanz">{tr('business.sonder.nurBilanz')}</Note> : null}
+          {computed?.retained ? (
+            <View testID="sonder-thesaurierung-ergebnis">
+              <Figure label={tr('business.sonder.nichtEntnommen')} value={plainEuro(computed.retained.nonWithdrawnEur)} />
+              <Figure label={tr('business.sonder.beguenstigt')} value={plainEuro(computed.retained.favouredEur)} />
+              <Figure strong label={tr('business.sonder.thesaurierungSteuer', { satz: String(Math.round(computed.retained.rate * 10_000) / 100).replace('.', ',') })} value={plainEuro(computed.retained.taxEur)} />
+              {computed.retained.recaptureEur > 0 ? <Figure label={tr('business.sonder.nachversteuerung')} value={plainEuro(computed.retained.recaptureEur)} /> : null}
+              <Figure label={tr('business.sonder.vortrag')} value={plainEuro(computed.retained.nextCarriedForwardEur)} />
+            </View>
+          ) : null}
+        </Section>
+      </>
+    )
+  }
   return (
     <BusinessFrame title={tr('business.seite.sondertarife')} onBack={onBack} testID="sondertarife-seite">
       <ProblemNote problem={editor.problem} />
@@ -130,25 +155,7 @@ export function SpecialTariffsPage({ taxYear, person, business = 1, onBack }: Bu
         ) : null}
       </Section>
 
-      <Section title={tr('business.sonder.thesaurierung')}>
-        <Note>{tr('business.sonder.thesaurierungHinweis')}</Note>
-        {field('requestedEur', storedRetained?.requestedEur)}
-        {field('carriedForwardEur', storedRetained?.carriedForwardEur)}
-        {field('withdrawalsForRetainedTaxEur', storedRetained?.withdrawalsForRetainedTaxEur)}
-        <Button variant="ghost" onPress={() => void saveRetained()} disabled={editor.saving} testID="sonder-thesaurierung-speichern">
-          {tr('business.sonder.speichern')}
-        </Button>
-        {computed?.retainedOnlyBilanz ? <Note tone="warn" testID="sonder-nur-bilanz">{tr('business.sonder.nurBilanz')}</Note> : null}
-        {computed?.retained ? (
-          <View testID="sonder-thesaurierung-ergebnis">
-            <Figure label={tr('business.sonder.nichtEntnommen')} value={plainEuro(computed.retained.nonWithdrawnEur)} />
-            <Figure label={tr('business.sonder.beguenstigt')} value={plainEuro(computed.retained.favouredEur)} />
-            <Figure strong label={tr('business.sonder.thesaurierungSteuer', { satz: String(Math.round(computed.retained.rate * 10_000) / 100).replace('.', ',') })} value={plainEuro(computed.retained.taxEur)} />
-            {computed.retained.recaptureEur > 0 ? <Figure label={tr('business.sonder.nachversteuerung')} value={plainEuro(computed.retained.recaptureEur)} /> : null}
-            <Figure label={tr('business.sonder.vortrag')} value={plainEuro(computed.retained.nextCarriedForwardEur)} />
-          </View>
-        ) : null}
-      </Section>
+      {renderRetainedEarnings()}
     </BusinessFrame>
   )
 }

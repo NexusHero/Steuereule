@@ -72,10 +72,15 @@ export type submissionControllerSubmitResponse409 = {
   status: 409
 }
 
+export type submissionControllerSubmitResponse428 = {
+  data: void
+  status: 428
+}
+
 export type submissionControllerSubmitResponseSuccess = (submissionControllerSubmitResponse200) & {
   headers: Headers;
 };
-export type submissionControllerSubmitResponseError = (submissionControllerSubmitResponse400 | submissionControllerSubmitResponse401 | submissionControllerSubmitResponse404 | submissionControllerSubmitResponse409) & {
+export type submissionControllerSubmitResponseError = (submissionControllerSubmitResponse400 | submissionControllerSubmitResponse401 | submissionControllerSubmitResponse404 | submissionControllerSubmitResponse409 | submissionControllerSubmitResponse428) & {
   headers: Headers;
 };
 
@@ -168,10 +173,15 @@ export type submissionControllerWithdrawResponse409 = {
   status: 409
 }
 
+export type submissionControllerWithdrawResponse428 = {
+  data: void
+  status: 428
+}
+
 export type submissionControllerWithdrawResponseSuccess = (submissionControllerWithdrawResponse204) & {
   headers: Headers;
 };
-export type submissionControllerWithdrawResponseError = (submissionControllerWithdrawResponse401 | submissionControllerWithdrawResponse404 | submissionControllerWithdrawResponse409) & {
+export type submissionControllerWithdrawResponseError = (submissionControllerWithdrawResponse401 | submissionControllerWithdrawResponse404 | submissionControllerWithdrawResponse409 | submissionControllerWithdrawResponse428) & {
   headers: Headers;
 };
 

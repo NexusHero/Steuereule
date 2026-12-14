@@ -225,10 +225,20 @@ export type lstbScanControllerConfirmScanResponse401 = {
   status: 401
 }
 
+export type lstbScanControllerConfirmScanResponse409 = {
+  data: void
+  status: 409
+}
+
+export type lstbScanControllerConfirmScanResponse428 = {
+  data: void
+  status: 428
+}
+
 export type lstbScanControllerConfirmScanResponseSuccess = (lstbScanControllerConfirmScanResponse200) & {
   headers: Headers;
 };
-export type lstbScanControllerConfirmScanResponseError = (lstbScanControllerConfirmScanResponse401) & {
+export type lstbScanControllerConfirmScanResponseError = (lstbScanControllerConfirmScanResponse401 | lstbScanControllerConfirmScanResponse409 | lstbScanControllerConfirmScanResponse428) & {
   headers: Headers;
 };
 
@@ -320,10 +330,20 @@ export type lstbControllerSetFieldResponse401 = {
   status: 401
 }
 
+export type lstbControllerSetFieldResponse409 = {
+  data: void
+  status: 409
+}
+
+export type lstbControllerSetFieldResponse428 = {
+  data: void
+  status: 428
+}
+
 export type lstbControllerSetFieldResponseSuccess = (lstbControllerSetFieldResponse200) & {
   headers: Headers;
 };
-export type lstbControllerSetFieldResponseError = (lstbControllerSetFieldResponse401) & {
+export type lstbControllerSetFieldResponseError = (lstbControllerSetFieldResponse401 | lstbControllerSetFieldResponse409 | lstbControllerSetFieldResponse428) & {
   headers: Headers;
 };
 
@@ -543,10 +563,20 @@ export type lstbControllerSetChurchTaxResponse401 = {
   status: 401
 }
 
+export type lstbControllerSetChurchTaxResponse409 = {
+  data: void
+  status: 409
+}
+
+export type lstbControllerSetChurchTaxResponse428 = {
+  data: void
+  status: 428
+}
+
 export type lstbControllerSetChurchTaxResponseSuccess = (lstbControllerSetChurchTaxResponse200) & {
   headers: Headers;
 };
-export type lstbControllerSetChurchTaxResponseError = (lstbControllerSetChurchTaxResponse401) & {
+export type lstbControllerSetChurchTaxResponseError = (lstbControllerSetChurchTaxResponse401 | lstbControllerSetChurchTaxResponse409 | lstbControllerSetChurchTaxResponse428) & {
   headers: Headers;
 };
 
@@ -764,10 +794,20 @@ export type lstbControllerSetLinesResponse401 = {
   status: 401
 }
 
+export type lstbControllerSetLinesResponse409 = {
+  data: void
+  status: 409
+}
+
+export type lstbControllerSetLinesResponse428 = {
+  data: void
+  status: 428
+}
+
 export type lstbControllerSetLinesResponseSuccess = (lstbControllerSetLinesResponse200) & {
   headers: Headers;
 };
-export type lstbControllerSetLinesResponseError = (lstbControllerSetLinesResponse401) & {
+export type lstbControllerSetLinesResponseError = (lstbControllerSetLinesResponse401 | lstbControllerSetLinesResponse409 | lstbControllerSetLinesResponse428) & {
   headers: Headers;
 };
 
@@ -985,10 +1025,20 @@ export type lstbControllerSetEmployerResponse401 = {
   status: 401
 }
 
+export type lstbControllerSetEmployerResponse409 = {
+  data: void
+  status: 409
+}
+
+export type lstbControllerSetEmployerResponse428 = {
+  data: void
+  status: 428
+}
+
 export type lstbControllerSetEmployerResponseSuccess = (lstbControllerSetEmployerResponse200) & {
   headers: Headers;
 };
-export type lstbControllerSetEmployerResponseError = (lstbControllerSetEmployerResponse401) & {
+export type lstbControllerSetEmployerResponseError = (lstbControllerSetEmployerResponse401 | lstbControllerSetEmployerResponse409 | lstbControllerSetEmployerResponse428) & {
   headers: Headers;
 };
 
@@ -1206,10 +1256,20 @@ export type lstbControllerSetSubsidiesResponse401 = {
   status: 401
 }
 
+export type lstbControllerSetSubsidiesResponse409 = {
+  data: void
+  status: 409
+}
+
+export type lstbControllerSetSubsidiesResponse428 = {
+  data: void
+  status: 428
+}
+
 export type lstbControllerSetSubsidiesResponseSuccess = (lstbControllerSetSubsidiesResponse200) & {
   headers: Headers;
 };
-export type lstbControllerSetSubsidiesResponseError = (lstbControllerSetSubsidiesResponse401) & {
+export type lstbControllerSetSubsidiesResponseError = (lstbControllerSetSubsidiesResponse401 | lstbControllerSetSubsidiesResponse409 | lstbControllerSetSubsidiesResponse428) & {
   headers: Headers;
 };
 

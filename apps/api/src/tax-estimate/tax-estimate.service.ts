@@ -196,14 +196,7 @@ export class TaxEstimateService {
     const eligibleChildren = childrenForRelief(answers, recordedChildren)
     const laterCount = countLaterAmounts(answers)
     // § 24b EStG: not married, at least one child, and no other adult in the household (Abs. 3).
-    const singleParent =
-      answers.kinder !== undefined &&
-      answers.kinder !== 'Nein' &&
-      (answers.familienstand === 'Ledig' ||
-        answers.familienstand === 'Geschieden oder getrennt' ||
-        answers.familienstand === 'Verwitwet') &&
-      answers['ae-weitere-person'] !== 'Ja' &&
-      answers['ae-haushaltsgemeinschaft'] !== 'Ja'
+    const singleParent = isSingleParent(answers)
     const singleParentChildren = singleParent ? eligibleChildren : 0
     const childrenBracket = burdenChildrenBracket(answers.kinder, recordedChildren)
     // § 35a has caps only for the years of the tax parameters; for another year there is no estimate.
@@ -215,31 +208,81 @@ export class TaxEstimateService {
 
     // Self-employed without a job (ADR-0101): the profit is the income, the provision paid outside a wage.
     if (ownBusiness !== null && answers.job === 'Selbstständig') {
-      // A Midijob or a job beside the business (ADR-0101 §22): its wage tax certificate is the wage.
-      let wage: { gross: number; wageTax: number; soliWithheldEur: SoliWithheld; socialSecurity: number; workExpensesEur: number } | undefined
-      if (answers.nebenjob === 'Midijob' || answers.nebenjob === 'Nebenjob') {
-        const side = wageTaxCertificateStatus(wageTaxCertificateDataFrom(lstbRecord))
-        if (side.kind === 'unvollstaendig') return { kind: 'offen', missing: [...side.open, ...side.unclear] }
-        if (side.kind === 'widerspruch') return { kind: 'offen', missing: side.conflicts.map((w) => w.kind) }
-        if (allowance === null) return commuteOpen()
-        wage = {
-          gross: side.bruttoarbeitslohn,
-          wageTax: side.lohnsteuer,
-          ...soliWithheld(lstbRecord),
-          socialSecurity: deductibleSocialSecurity(side.sozialversicherung, lstbRecord),
-          workExpensesEur: allowance + numbers.relocationCosts + numbers.trainingCosts,
+      const selfEmployedEstimate = (): TaxEstimateStatus => {
+        // A Midijob or a job beside the business (ADR-0101 §22): its wage tax certificate is the wage.
+        let wage: { gross: number; wageTax: number; soliWithheldEur: SoliWithheld; socialSecurity: number; workExpensesEur: number } | undefined
+        if (answers.nebenjob === 'Midijob' || answers.nebenjob === 'Nebenjob') {
+          const side = wageTaxCertificateStatus(wageTaxCertificateDataFrom(lstbRecord))
+          if (side.kind === 'unvollstaendig') return { kind: 'offen', missing: [...side.open, ...side.unclear] }
+          if (side.kind === 'widerspruch') return { kind: 'offen', missing: side.conflicts.map((w) => w.kind) }
+          if (allowance === null) return commuteOpen()
+          wage = {
+            gross: side.bruttoarbeitslohn,
+            wageTax: side.lohnsteuer,
+            ...soliWithheld(lstbRecord),
+            socialSecurity: deductibleSocialSecurity(side.sozialversicherung, lstbRecord),
+            workExpensesEur: allowance + numbers.relocationCosts + numbers.trainingCosts,
+          }
         }
+        return withPrepayments(
+          withEstimateExtras(
+            taxEstimateSelfEmployed({
+              year,
+              ...businessInputs,
+              ...otherIncome,
+              business: ownBusiness.business,
+              ...(wage ? { wage } : {}),
+              // The lines as entered: deductibleProvision cuts the 4 % for Krankengeld once, on the KV only (ADR-0101 §22).
+              provision: selfPaidProvisionFromAnswers(answers),
+              donations: numbers.donations, childcareDeductionEur: childcare,
+              householdReductionEur,
+              healthExpensesEur,
+              singleParent,
+              singleParentChildren,
+              childrenBracket,
+              churchTax,
+            }),
+            laterCount,
+          ),
+        )
       }
-      return withPrepayments(
-        withEstimateExtras(
-          taxEstimateSelfEmployed({
+      return selfEmployedEstimate()
+    }
+
+    if (answers.ausland === CH_FOREIGN) {
+      const crossBorderEstimate = (): TaxEstimateStatus => {
+        const values = salaryCertificateValuesFromRecord(chRecord)
+        const exchangeRate = exchangeRateFromRecord(chRecord)
+        const status = crossBorderStatusFromAnswers(answers, year, chRecord)
+        // Not a Grenzgänger (> 60 days without return, or living in Switzerland): the Swiss wage is exempt in
+        // Germany with Progressionsvorbehalt (Art. 15, 24 DBA-CH); the estimate does not tax it (ADR-0088).
+        if (status === 'kein-grenzgaenger') return { kind: 'nicht-moeglich', reason: 'kein-grenzgaenger' }
+        const nGre = chRecord?.nGre
+        const missing = [
+          ...(status === null ? ['grenzgaenger-status'] : openSalaryCertificateFields(values, status)),
+          ...(exchangeRate === null ? ['wechselkurs'] : []),
+          ...(nGre?.pkArbeitnehmerChf === null || nGre?.pkArbeitnehmerChf === undefined ? ['pk-obligatorium'] : []),
+        ]
+        if (missing.length > 0 || exchangeRate === null || !chRecord) return { kind: 'offen', missing }
+        if (allowance === null) return commuteOpen()
+        const nGreAmounts = annexNGreAmounts(nGreInputFromRecord(chRecord, exchangeRate))
+        const rows = nGreAmounts.eur
+        const krankenkasseChf = chRecord?.krankenkasseChf === null || chRecord?.krankenkasseChf === undefined ? 0 : Number(chRecord.krankenkasseChf)
+        // A change of job during the year: the German employer's certificate counts as well (ADR-0079).
+        const germanWage = completeGermanWage(lstbRecord)
+        return withPrepayments(withEstimateExtras(
+          taxEstimateCrossBorder({
             year,
             ...businessInputs,
             ...otherIncome,
-            business: ownBusiness.business,
-            ...(wage ? { wage } : {}),
-            // The lines as entered: deductibleProvision cuts the 4 % for Krankengeld once, on the KV only (ADR-0101 §22).
-            provision: selfPaidProvisionFromAnswers(answers),
+            ...(germanWage ? { germanWage: { gross: germanWage.bruttoarbeitslohn, wageTax: germanWage.lohnsteuer, ...soliWithheld(lstbRecord), socialSecurity: deductibleSocialSecurity(germanWage.sozialversicherung, lstbRecord) } } : {}),
+            wageEur: rows.z23,
+            withholdingTaxEur: rows.z25,
+            retirementProvisionEur: rows.z85,
+            otherProvisionEur: rows.z82,
+            healthInsuranceEur: Math.round(chfToEur(krankenkasseChf, exchangeRate.rate)) + (countsInterviewHealthInsurance(answers, krankenkasseChf > 0) ? numbers.healthCareContributions : 0),
+            // Training, relocation and half the NBUV (ADR-0090) are Werbungskosten for a cross-border commuter.
+            commuterAllowance: allowance + numbers.relocationCosts + numbers.trainingCosts + nGreAmounts.nbuvWorkExpenses.eur,
             donations: numbers.donations, childcareDeductionEur: childcare,
             householdReductionEur,
             healthExpensesEur,
@@ -247,57 +290,13 @@ export class TaxEstimateService {
             singleParentChildren,
             childrenBracket,
             churchTax,
+            // The daily benefit of the accident insurance (UVG/SUVA) left the wage (Zeile 10) and raises the tax rate (§ 32b EStG).
+            wageReplacementEur: wageReplacement + rows.z10,
           }),
           laterCount,
-        ),
-      )
-    }
-
-    if (answers.ausland === CH_FOREIGN) {
-      const values = salaryCertificateValuesFromRecord(chRecord)
-      const exchangeRate = exchangeRateFromRecord(chRecord)
-      const status = crossBorderStatusFromAnswers(answers, year, chRecord)
-      // Not a Grenzgänger (> 60 days without return, or living in Switzerland): the Swiss wage is exempt in
-      // Germany with Progressionsvorbehalt (Art. 15, 24 DBA-CH); the estimate does not tax it (ADR-0088).
-      if (status === 'kein-grenzgaenger') return { kind: 'nicht-moeglich', reason: 'kein-grenzgaenger' }
-      const nGre = chRecord?.nGre
-      const missing = [
-        ...(status === null ? ['grenzgaenger-status'] : openSalaryCertificateFields(values, status)),
-        ...(exchangeRate === null ? ['wechselkurs'] : []),
-        ...(nGre?.pkArbeitnehmerChf === null || nGre?.pkArbeitnehmerChf === undefined ? ['pk-obligatorium'] : []),
-      ]
-      if (missing.length > 0 || exchangeRate === null || !chRecord) return { kind: 'offen', missing }
-      if (allowance === null) return commuteOpen()
-      const nGreAmounts = annexNGreAmounts(nGreInputFromRecord(chRecord, exchangeRate))
-      const rows = nGreAmounts.eur
-      const krankenkasseChf = chRecord?.krankenkasseChf === null || chRecord?.krankenkasseChf === undefined ? 0 : Number(chRecord.krankenkasseChf)
-      // A change of job during the year: the German employer's certificate counts as well (ADR-0079).
-      const germanWage = completeGermanWage(lstbRecord)
-      return withPrepayments(withEstimateExtras(
-        taxEstimateCrossBorder({
-          year,
-          ...businessInputs,
-          ...otherIncome,
-          ...(germanWage ? { germanWage: { gross: germanWage.bruttoarbeitslohn, wageTax: germanWage.lohnsteuer, ...soliWithheld(lstbRecord), socialSecurity: deductibleSocialSecurity(germanWage.sozialversicherung, lstbRecord) } } : {}),
-          wageEur: rows.z23,
-          withholdingTaxEur: rows.z25,
-          retirementProvisionEur: rows.z85,
-          otherProvisionEur: rows.z82,
-          healthInsuranceEur: Math.round(chfToEur(krankenkasseChf, exchangeRate.rate)) + (countsInterviewHealthInsurance(answers, krankenkasseChf > 0) ? numbers.healthCareContributions : 0),
-          // Training, relocation and half the NBUV (ADR-0090) are Werbungskosten for a cross-border commuter.
-          commuterAllowance: allowance + numbers.relocationCosts + numbers.trainingCosts + nGreAmounts.nbuvWorkExpenses.eur,
-          donations: numbers.donations, childcareDeductionEur: childcare,
-          householdReductionEur,
-          healthExpensesEur,
-          singleParent,
-          singleParentChildren,
-          childrenBracket,
-          churchTax,
-          // The daily benefit of the accident insurance (UVG/SUVA) left the wage (Zeile 10) and raises the tax rate (§ 32b EStG).
-          wageReplacementEur: wageReplacement + rows.z10,
-        }),
-        laterCount,
-      ))
+        ))
+      }
+      return crossBorderEstimate()
     }
 
     const state = wageTaxCertificateStatus(wageTaxCertificateDataFrom(lstbRecord))
@@ -425,14 +424,18 @@ export class TaxEstimateService {
       this.businessOf(link.personAUserId, year),
       this.businessOfPersonB(link, year),
     ])
-    const businessInputs =
-      businessA === null && businessB === null
-        ? {}
-        : {
-            business: { a: businessA?.business, b: businessB?.business },
-            // One Feststellung for the couple's joint assessment: what both bring forward.
-            losses: { carriedForwardEur: (businessA?.losses.carriedForwardEur ?? 0) + (businessB?.losses.carriedForwardEur ?? 0) },
-          }
+    const jointBusinessInputs = () => {
+      return (
+        businessA === null && businessB === null
+          ? {}
+          : {
+              business: { a: businessA?.business, b: businessB?.business },
+              // One Feststellung for the couple's joint assessment: what both bring forward.
+              losses: { carriedForwardEur: (businessA?.losses.carriedForwardEur ?? 0) + (businessB?.losses.carriedForwardEur ?? 0) },
+            }
+      )
+    }
+    const businessInputs = jointBusinessInputs()
     // Building costs without a year of completion leave the AfA rate open, and an acquisition in the year
     // without its month leaves its twelfths open (§ 7 Abs. 1 Satz 4 EStG): no figure rather than a guessed AfA.
     const surpluses = properties.map((o) => rentalSurplus(o, year))
@@ -441,35 +444,38 @@ export class TaxEstimateService {
     const { capital: capitalRecord } = await this.cases.read(link.personAUserId, year, ['capital'])
     const capital = flatRateCapital(capitalRecord, getTaxYearParameters(year).year)
     const rankedChildren = [...kinder].sort((x, y) => x.geburtsdatum.localeCompare(y.geburtsdatum))
-    const estimate = estimateMarriedCouple({
-      year,
-      ...businessInputs,
-      // § 32 Abs. 6 Satz 5 EStG: a twelfth of the allowances for every month the child counts.
-      childAllowanceEur: kinder.reduce((sum, k) => sum + Math.round((childTaxAllowance(year) * claimMonths(k.geburtsdatum, year)) / 12), 0),
-      // § 31 Satz 4 EStG: allowance against Kindergeld for each child on its own, the oldest first.
-      childAllowances: rankedChildren.map((k, index) => ({ allowanceEur: Math.round((childTaxAllowance(year) * claimMonths(k.geburtsdatum, year)) / 12), childBenefitEur: childBenefitForComparison(k.geburtsdatum, year, index + 1) })),
-      // Anlage Kind Zeilen 27–29: what the parents pay for the children's basic insurance.
-      childrenProvision: { healthBasicEur: kinder.reduce((sum, k) => sum + storedWholeEuros(k.healthBasicEur, 'kind.healthBasicEur'), 0), careEur: kinder.reduce((sum, k) => sum + storedWholeEuros(k.careEur, 'kind.careEur'), 0), otherEur: 0 },
-      capitalIncomeEur: capital.incomeEur,
-      capitalTaxWithheldEur: capital.withheldEur,
-      capitalIncomeOfBEur: capital.incomeOfBEur,
-      capitalChurchTaxWithheldEur: capital.churchTaxWithheldEur,
-      a: a.spouse,
-      b: b?.kind === 'ok' ? b.spouse : null,
-      children: kinder.length,
-      childBenefit: rankedChildren.reduce((sum, k, index) => sum + childBenefitForComparison(k.geburtsdatum, year, index + 1), 0),
-      rentalSurplus: surpluses.reduce((sum, s) => sum + (s.kind === 'known' ? s.surplusEur : 0), 0),
-      // Childcare is the household's, recorded with the children of the user (A).
-      donations: a.donations + (b?.kind === 'ok' ? b.donations : 0),
-      childcareDeductionEur: childcareDeduction(kinder, year),
-      churchTax: jointChurchTax(first, second),
-      householdReductionEur,
-      healthExpensesEur,
-      childrenBracket: burdenChildrenBracket(a.answers.kinder ?? bAnswers.kinder, kinder.length),
-      // Each spouse's benefits, and what a Swiss accident insurance paid with the wage (N-Gre Zeile 10).
-      wageReplacementEur:
-        (wageReplacementFrom(a.answers) ?? 0) + (wageReplacementFrom(bAnswers) ?? 0) + (a.accidentBenefitEur ?? 0) + (b?.kind === 'ok' ? (b.accidentBenefitEur ?? 0) : 0),
-    })
+    const jointEstimate = () => {
+      return estimateMarriedCouple({
+        year,
+        ...businessInputs,
+        // § 32 Abs. 6 Satz 5 EStG: a twelfth of the allowances for every month the child counts.
+        childAllowanceEur: kinder.reduce((sum, k) => sum + Math.round((childTaxAllowance(year) * claimMonths(k.geburtsdatum, year)) / 12), 0),
+        // § 31 Satz 4 EStG: allowance against Kindergeld for each child on its own, the oldest first.
+        childAllowances: rankedChildren.map((k, index) => ({ allowanceEur: Math.round((childTaxAllowance(year) * claimMonths(k.geburtsdatum, year)) / 12), childBenefitEur: childBenefitForComparison(k.geburtsdatum, year, index + 1) })),
+        // Anlage Kind Zeilen 27–29: what the parents pay for the children's basic insurance.
+        childrenProvision: { healthBasicEur: kinder.reduce((sum, k) => sum + storedWholeEuros(k.healthBasicEur, 'kind.healthBasicEur'), 0), careEur: kinder.reduce((sum, k) => sum + storedWholeEuros(k.careEur, 'kind.careEur'), 0), otherEur: 0 },
+        capitalIncomeEur: capital.incomeEur,
+        capitalTaxWithheldEur: capital.withheldEur,
+        capitalIncomeOfBEur: capital.incomeOfBEur,
+        capitalChurchTaxWithheldEur: capital.churchTaxWithheldEur,
+        a: a.spouse,
+        b: b?.kind === 'ok' ? b.spouse : null,
+        children: kinder.length,
+        childBenefit: rankedChildren.reduce((sum, k, index) => sum + childBenefitForComparison(k.geburtsdatum, year, index + 1), 0),
+        rentalSurplus: surpluses.reduce((sum, s) => sum + (s.kind === 'known' ? s.surplusEur : 0), 0),
+        // Childcare is the household's, recorded with the children of the user (A).
+        donations: a.donations + (b?.kind === 'ok' ? b.donations : 0),
+        childcareDeductionEur: childcareDeduction(kinder, year),
+        churchTax: jointChurchTax(first, second),
+        householdReductionEur,
+        healthExpensesEur,
+        childrenBracket: burdenChildrenBracket(a.answers.kinder ?? bAnswers.kinder, kinder.length),
+        // Each spouse's benefits, and what a Swiss accident insurance paid with the wage (N-Gre Zeile 10).
+        wageReplacementEur:
+          (wageReplacementFrom(a.answers) ?? 0) + (wageReplacementFrom(bAnswers) ?? 0) + (a.accidentBenefitEur ?? 0) + (b?.kind === 'ok' ? (b.accidentBenefitEur ?? 0) : 0),
+      })
+    }
+    const estimate = jointEstimate()
     if (estimate.kind !== 'spanne') return { kind: 'nicht-moeglich', reason: estimate.reason }
     const { childAllowanceUsed: _k, churchTax, ...range } = estimate
     const laterCount = a.laterCount + (b && b.kind !== 'offen' ? b.laterCount : 0)
@@ -497,20 +503,7 @@ export class TaxEstimateService {
     year: number,
     inputs: EstimateInputs,
     ownBusiness: () => Promise<unknown> = () => this.businessOf(userId, year),
-  ): Promise<
-    | {
-        kind: 'ok'
-        spouse: SpouseIncome
-        donations: number
-        laterCount: number
-        answers: Answers
-        /** Daily benefit of the Swiss accident insurance taken out of the wage: under the progression clause (§ 32b EStG). */
-        accidentBenefitEur?: number
-      }
-    | { kind: 'offen'; missing: string[] }
-    | { kind: 'none'; laterCount: number; answers: Answers }
-    | { kind: 'exempt' }
-  > {
+  ): Promise<IndividualIncome> {
     const {
       wageTaxCertificate: lstbRecord,
       interviewRows,
@@ -525,65 +518,68 @@ export class TaxEstimateService {
     const answersCrossBorder = answers.ausland === CH_FOREIGN || answers['ch-wohnsitz'] !== undefined
     if (chRecord && answersCrossBorder && crossBorderStatusFromAnswers(answers, year, chRecord) === 'kein-grenzgaenger') return { kind: 'exempt' }
     if (chRecord && (answersCrossBorder || lstbRecord === null)) {
-      if (crossBorderStatusFromAnswers(answers, year, chRecord) === null) return { kind: 'offen', missing: ['grenzgaenger-status'] }
-      const values = salaryCertificateValuesFromRecord(chRecord)
-      const exchangeRate = exchangeRateFromRecord(chRecord)
-      const nGre = chRecord.nGre
-      const missing = [...(exchangeRate === null ? ['wechselkurs'] : []), ...(nGre.pkArbeitnehmerChf === null ? ['pk-obligatorium'] : [])]
-      if (values['bruttolohn-total'] === undefined) missing.unshift('bruttolohn-total')
-      if (missing.length > 0 || exchangeRate === null) return { kind: 'offen', missing }
-      if (allowance === null) return commuteOpen()
-      const nGreAmounts = annexNGreAmounts(nGreInputFromRecord(chRecord, exchangeRate))
-      const rows = nGreAmounts.eur
-      const krankenkasseChf = chRecord.krankenkasseChf === null || chRecord.krankenkasseChf === undefined ? 0 : Number(chRecord.krankenkasseChf)
-      // A German certificate that is there but not complete must not silently drop out of a job-change year.
-      if (lstbRecord !== null && hasAnyLstbValue(lstbRecord) && completeGermanWage(lstbRecord) === null) {
-        const state = wageTaxCertificateStatus(wageTaxCertificateDataFrom(lstbRecord))
-        return { kind: 'offen', missing: state.kind === 'unvollstaendig' ? [...state.open, ...state.unclear] : state.kind === 'widerspruch' ? state.conflicts.map((w) => w.kind) : [] }
-      }
-      const germanWage = completeGermanWage(lstbRecord)
-      const swissHealthEur = Math.round(chfToEur(krankenkasseChf, exchangeRate.rate)) + (countsInterviewHealthInsurance(answers, krankenkasseChf > 0) ? numbers.healthCareContributions : 0)
-      const supplementaryEur = Math.round(chfToEur(nGre.krankenkasseZusatzChf ? Number(nGre.krankenkasseZusatzChf) : 0, exchangeRate.rate))
-      const swissProvision = swissProvisionLines(nGreAmounts, swissHealthEur, supplementaryEur, nGre.kvZuschussAnspruch === true)
-      const germanProvision = germanWage ? germanProvisionLines(lstbRecord) : null
-      const crossBorder = {
-        // As the tax office converts: the CHF total at the rate, the wage rounded down, the credit up (ADR-0094).
-        wageEur: nGreAmounts.assessed.wageEur,
-        swissWithholdingEur: nGreAmounts.assessed.withholdingTaxEur,
-        pensionContributionsEur: rows.z85,
-        otherProvisionEur: rows.z82,
-        commuteAllowance: allowance + numbers.relocationCosts + numbers.trainingCosts + nGreAmounts.nbuvWorkExpenses.eur,
-        selfPaidHealthCare: Math.round(chfToEur(krankenkasseChf, exchangeRate.rate)) + (countsInterviewHealthInsurance(answers, krankenkasseChf > 0) ? numbers.healthCareContributions : 0),
-      }
-      if (germanWage) {
-        // A change of job during the year: both employers' wages and both credits (ADR-0079).
+      const swissEmployment = (): IndividualIncome => {
+        if (crossBorderStatusFromAnswers(answers, year, chRecord) === null) return { kind: 'offen', missing: ['grenzgaenger-status'] }
+        const values = salaryCertificateValuesFromRecord(chRecord)
+        const exchangeRate = exchangeRateFromRecord(chRecord)
+        const nGre = chRecord.nGre
+        const missing = [...(exchangeRate === null ? ['wechselkurs'] : []), ...(nGre.pkArbeitnehmerChf === null ? ['pk-obligatorium'] : [])]
+        if (values['bruttolohn-total'] === undefined) missing.unshift('bruttolohn-total')
+        if (missing.length > 0 || exchangeRate === null) return { kind: 'offen', missing }
+        if (allowance === null) return commuteOpen()
+        const nGreAmounts = annexNGreAmounts(nGreInputFromRecord(chRecord, exchangeRate))
+        const rows = nGreAmounts.eur
+        const krankenkasseChf = chRecord.krankenkasseChf === null || chRecord.krankenkasseChf === undefined ? 0 : Number(chRecord.krankenkasseChf)
+        // A German certificate that is there but not complete must not silently drop out of a job-change year.
+        if (lstbRecord !== null && hasAnyLstbValue(lstbRecord) && completeGermanWage(lstbRecord) === null) {
+          const state = wageTaxCertificateStatus(wageTaxCertificateDataFrom(lstbRecord))
+          return { kind: 'offen', missing: state.kind === 'unvollstaendig' ? [...state.open, ...state.unclear] : state.kind === 'widerspruch' ? state.conflicts.map((w) => w.kind) : [] }
+        }
+        const germanWage = completeGermanWage(lstbRecord)
+        const swissHealthEur = Math.round(chfToEur(krankenkasseChf, exchangeRate.rate)) + (countsInterviewHealthInsurance(answers, krankenkasseChf > 0) ? numbers.healthCareContributions : 0)
+        const supplementaryEur = Math.round(chfToEur(nGre.krankenkasseZusatzChf ? Number(nGre.krankenkasseZusatzChf) : 0, exchangeRate.rate))
+        const swissProvision = swissProvisionLines(nGreAmounts, swissHealthEur, supplementaryEur, nGre.kvZuschussAnspruch === true)
+        const germanProvision = germanWage ? germanProvisionLines(lstbRecord) : null
+        const crossBorder = {
+          // As the tax office converts: the CHF total at the rate, the wage rounded down, the credit up (ADR-0094).
+          wageEur: nGreAmounts.assessed.wageEur,
+          swissWithholdingEur: nGreAmounts.assessed.withholdingTaxEur,
+          pensionContributionsEur: rows.z85,
+          otherProvisionEur: rows.z82,
+          commuteAllowance: allowance + numbers.relocationCosts + numbers.trainingCosts + nGreAmounts.nbuvWorkExpenses.eur,
+          selfPaidHealthCare: Math.round(chfToEur(krankenkasseChf, exchangeRate.rate)) + (countsInterviewHealthInsurance(answers, krankenkasseChf > 0) ? numbers.healthCareContributions : 0),
+        }
+        if (germanWage) {
+          // A change of job during the year: both employers' wages and both credits (ADR-0079).
+          return {
+            kind: 'ok',
+            donations: numbers.donations,
+            laterCount,
+            answers,
+            accidentBenefitEur: rows.z10,
+            spouse: {
+              kind: 'mixed',
+              grossWage: germanWage.bruttoarbeitslohn,
+              wageTax: germanWage.lohnsteuer,
+              socialSecurity: deductibleSocialSecurity(germanWage.sozialversicherung, lstbRecord),
+              ...crossBorder,
+              ...soliWithheld(lstbRecord),
+              // Exact only with the lines of the German certificate; otherwise the range stays.
+              ...(germanProvision ? { provision: addProvision(germanProvision, swissProvision) } : {}),
+            },
+          }
+        }
         return {
           kind: 'ok',
           donations: numbers.donations,
           laterCount,
           answers,
           accidentBenefitEur: rows.z10,
-          spouse: {
-            kind: 'mixed',
-            grossWage: germanWage.bruttoarbeitslohn,
-            wageTax: germanWage.lohnsteuer,
-            socialSecurity: deductibleSocialSecurity(germanWage.sozialversicherung, lstbRecord),
-            ...crossBorder,
-            ...soliWithheld(lstbRecord),
-            // Exact only with the lines of the German certificate; otherwise the range stays.
-            ...(germanProvision ? { provision: addProvision(germanProvision, swissProvision) } : {}),
-          },
+          // The same figures as a change-of-job year, so both get the NBUV half and count the Swiss KV once (ADR-0090).
+          spouse: { kind: 'crossBorder', ...crossBorder, provision: swissProvision },
         }
       }
-      return {
-        kind: 'ok',
-        donations: numbers.donations,
-        laterCount,
-        answers,
-        accidentBenefitEur: rows.z10,
-        // The same figures as a change-of-job year, so both get the NBUV half and count the Swiss KV once (ADR-0090).
-        spouse: { kind: 'crossBorder', ...crossBorder, provision: swissProvision },
-      }
+      return swissEmployment()
     }
     if (lstbRecord === null) {
       // A spouse living on a pension (Anlage R): its taxable share counts in the couple's estimate (ADR-0088).
@@ -860,3 +856,29 @@ function childrenForRelief(answers: Answers, recorded: number): number {
   if (answers.kinder === undefined || answers.kinder === 'Nein') return 0
   return recorded || (answers.kinder === '2 oder mehr' ? 2 : 1)
 }
+
+function isSingleParent(answers: Answers): boolean {
+  return (
+    answers.kinder !== undefined &&
+    answers.kinder !== 'Nein' &&
+    (answers.familienstand === 'Ledig' ||
+      answers.familienstand === 'Geschieden oder getrennt' ||
+      answers.familienstand === 'Verwitwet') &&
+    answers['ae-weitere-person'] !== 'Ja' &&
+    answers['ae-haushaltsgemeinschaft'] !== 'Ja'
+  )
+}
+
+type IndividualIncome =
+    | {
+        kind: 'ok'
+        spouse: SpouseIncome
+        donations: number
+        laterCount: number
+        answers: Answers
+        /** Daily benefit of the Swiss accident insurance taken out of the wage: under the progression clause (§ 32b EStG). */
+        accidentBenefitEur?: number
+      }
+    | { kind: 'offen'; missing: string[] }
+    | { kind: 'none'; laterCount: number; answers: Answers }
+    | { kind: 'exempt' }

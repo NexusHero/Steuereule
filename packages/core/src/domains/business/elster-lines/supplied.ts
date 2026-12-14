@@ -40,23 +40,28 @@ export function parseSuppliedLines(raw: string, sha256 = ''): { readonly ok: tru
   if (year === null) errors.push(`„year“ ist eines von ${ELSTER_YEARS.join(', ')}.`)
   if (typeof v.source !== 'string' || v.source.trim().length < 10) errors.push('„source“ sagt, wo und wann die Zeilen abgelesen wurden.')
   if (!Array.isArray(v.lines) || v.lines.length === 0) errors.push('„lines“ ist eine nicht leere Liste.')
-  const lines: ElsterLine[] = []
-  const seen = new Set<string>()
-  for (const [index, row] of (Array.isArray(v.lines) ? v.lines : []).entries()) {
-    const r = row as { id?: unknown; zeile?: unknown; kennzahlen?: unknown; label?: unknown }
-    const at = `Zeile ${index + 1}`
-    if (typeof r.id !== 'string' || (form !== null && !SUPPLIED_LINE_IDS[form].includes(r.id))) errors.push(`${at}: „id“ ist einer von ${form ? SUPPLIED_LINE_IDS[form].join(', ') : '…'}.`)
-    else if (seen.has(r.id)) errors.push(`${at}: „${r.id}“ steht doppelt.`)
-    if (typeof r.zeile !== 'string' || !/^\d{1,3}[a-z]?$/.test(r.zeile)) errors.push(`${at}: „zeile“ ist eine Zeilennummer wie "4" oder "96a".`)
-    if (!Array.isArray(r.kennzahlen) || r.kennzahlen.some((k) => typeof k !== 'string' || !/^\d{2,3}$/.test(k))) errors.push(`${at}: „kennzahlen“ ist eine Liste zwei- bis dreistelliger Kennzahlen.`)
-    if (typeof r.label !== 'string' || r.label.trim() === '') errors.push(`${at}: „label“ ist die Beschriftung aus Mein ELSTER.`)
-    if (errors.length === 0 && form !== null && year !== null) {
-      seen.add(r.id as string)
-      lines.push({ id: r.id as string, form, year, zeile: r.zeile as string, kennzahlen: r.kennzahlen as string[], label: (r.label as string).trim(), euerKeys: [] })
-    }
-  }
+  const lines = validateRows()
   if (errors.length > 0 || form === null || year === null) return { ok: false, errors }
   return { ok: true, supplied: { form, year, source: (v.source as string).trim(), lines, sha256 } }
+
+  function validateRows() {
+    const accepted: ElsterLine[] = []
+    const seen = new Set<string>()
+    for (const [index, row] of (Array.isArray(v.lines) ? v.lines : []).entries()) {
+      const r = row as { id?: unknown; zeile?: unknown; kennzahlen?: unknown; label?: unknown }
+      const at = `Zeile ${index + 1}`
+      if (typeof r.id !== 'string' || (form !== null && !SUPPLIED_LINE_IDS[form].includes(r.id))) errors.push(`${at}: „id“ ist einer von ${form ? SUPPLIED_LINE_IDS[form].join(', ') : '…'}.`)
+      else if (seen.has(r.id)) errors.push(`${at}: „${r.id}“ steht doppelt.`)
+      if (typeof r.zeile !== 'string' || !/^\d{1,3}[a-z]?$/.test(r.zeile)) errors.push(`${at}: „zeile“ ist eine Zeilennummer wie "4" oder "96a".`)
+      if (!Array.isArray(r.kennzahlen) || r.kennzahlen.some((k) => typeof k !== 'string' || !/^\d{2,3}$/.test(k))) errors.push(`${at}: „kennzahlen“ ist eine Liste zwei- bis dreistelliger Kennzahlen.`)
+      if (typeof r.label !== 'string' || r.label.trim() === '') errors.push(`${at}: „label“ ist die Beschriftung aus Mein ELSTER.`)
+      if (errors.length === 0 && form !== null && year !== null) {
+        seen.add(r.id as string)
+        accepted.push({ id: r.id as string, form, year, zeile: r.zeile as string, kennzahlen: r.kennzahlen as string[], label: (r.label as string).trim(), euerKeys: [] })
+      }
+    }
+    return accepted
+  }
 }
 
 const registry = new Map<string, SuppliedLines>()

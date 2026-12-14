@@ -54,7 +54,7 @@ export function MasterDataBadge({ masterData }: { readonly masterData: MasterDat
   const progress = detailsProgress(missingCount, requiredCount)
   const word = missingCount === null ? tr('cockpit.stammdatenKurz.unbekannt') : done ? tr('cockpit.stammdatenKurz.vollstaendig') : tr('cockpit.stammdatenKurz.fehlen', { count: missingCount })
   // The name carries what the symbol shows, word for word (WCAG 2.5.3, label in name).
-  const label = missingCount === null ? masterData.label : `${done ? tr('cockpit.stammdatenVollstaendig') : tr('cockpit.stammdatenErgaenzenKurz')} · ${missingCount} ${word}`
+  const label = missingCount === null ? masterData.label : `${done ? tr('cockpit.stammdatenVollstaendig') : tr('cockpit.stammdatenErgaenzenKurz')} · ${missingCount} ${word}${masterData.forPrint ? ` ${tr('cockpit.forPrint')}` : ''}`
   const centre = size.ring / 2
   return (
     <Pressable accessibilityRole="button" aria-label={label} onPress={masterData.onPress} style={styles.detailsBadge} testID="cockpit-stammdaten">
@@ -84,7 +84,7 @@ export function MasterDataBadge({ masterData }: { readonly masterData: MasterDat
           </View>
         )}
       </Animated.View>
-      {/* A space between the number and the word: a tool that reads the visible text gets „8 fehlen“, as the name has it (WCAG 2.5.3). */}
+      {/* A space between the number and the word: a tool that reads the visible text gets „8 Angaben fehlen“, as the name has it (WCAG 2.5.3). */}
       {missingCount === null ? null : <Text style={styles.detailsGap}> </Text>}
       <Text style={styles.detailsWord}>{word}</Text>
     </Pressable>

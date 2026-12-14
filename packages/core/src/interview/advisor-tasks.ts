@@ -52,20 +52,7 @@ export function unusedSavingsLevers(digest: CaseDigest): readonly SavingsLever[]
   const add = (id: string, label: string, state: SavingsLever['state'] = 'unused') => levers.push({ id, label, state })
   const { commuteAndWorkdays: work, catalogExpenses: costs } = digest
 
-  if (work.distanceKm === null || work.workdays === null) add('arbeitsweg', 'Arbeitsweg: Entfernung oder Arbeitstage fehlen')
-  if (work.homeOfficeDays === null || work.homeOfficeDays === 0) add('homeoffice', 'Homeoffice-Tagespauschale: keine Tage angegeben')
-  if (!costs.hasTraining) add('fortbildung', 'Fortbildung: nichts angegeben')
-  else if (costs.trainingCostsEur === null || costs.trainingCostsEur === undefined) add('fortbildung-betrag', 'Fortbildung: Kosten fehlen')
-  if (costs.donationsEur === null) add('spenden', 'Spenden: nichts angegeben')
-  if (costs.selfPaidKvPvEur === null) add('vorsorge', 'Selbst gezahlte Kranken- und Pflegeversicherung: nichts angegeben')
-  if (costs.riesterEur === null) add('riester', 'Riester oder Basisrente: nichts angegeben')
-  if (costs.relocationCostsEur === null) add('umzug', 'Beruflicher Umzug: nichts angegeben')
-  if (costs.doubleHouseholdRentEur === null) add('doppelte-haushaltsfuehrung', 'Doppelte Haushaltsführung: nichts angegeben')
-  if (digest.capitalGainEur === null) add('kapital', 'Kapitalerträge: nichts angegeben (Freistellungsauftrag, Günstigerprüfung, Verluste)')
-  if (digest.childrenCount > 0) add('kinder', 'Kinder: Betreuungskosten, Schulgeld, Günstigerprüfung, Entlastungsbetrag', 'unknown')
-  if (digest.filingStatus === 'zusammen') add('veranlagungsart', 'Veranlagungsart: Zusammen- gegen Einzelveranlagung rechnen', 'unknown')
-  if (digest.crossBorder.isCrossBorderCh) add('grenzgaenger', 'Grenzgänger: Quellensteuer, AHV, Pensionskasse, Krankenversicherung, Vorauszahlungen des Jahres (Kachel Vorauszahlungen)', 'unknown')
-  if (digest.rentalObjectsCount > 0) add('vermietung', 'Vermietung: AfA, Erhaltungsaufwand verteilen, alle Werbungskosten', 'unknown')
+  suggestMissingFacts()
 
   // Expenses just under the lump sum: a few forgotten items lift them over it. Far over it: the
   // wage tax allowance brings the money monthly instead of with the notice.
@@ -103,6 +90,23 @@ export function unusedSavingsLevers(digest: CaseDigest): readonly SavingsLever[]
   add('pflege-behinderung', 'Pflege, Behinderung (Pauschbeträge)', 'unknown')
   add('vorjahre', 'Offene Vorjahre: freiwillige Erklärung bis vier Jahre zurück', 'unknown')
   return levers
+
+  function suggestMissingFacts() {
+    if (work.distanceKm === null || work.workdays === null) add('arbeitsweg', 'Arbeitsweg: Entfernung oder Arbeitstage fehlen')
+    if (work.homeOfficeDays === null || work.homeOfficeDays === 0) add('homeoffice', 'Homeoffice-Tagespauschale: keine Tage angegeben')
+    if (!costs.hasTraining) add('fortbildung', 'Fortbildung: nichts angegeben')
+    else if (costs.trainingCostsEur === null || costs.trainingCostsEur === undefined) add('fortbildung-betrag', 'Fortbildung: Kosten fehlen')
+    if (costs.donationsEur === null) add('spenden', 'Spenden: nichts angegeben')
+    if (costs.selfPaidKvPvEur === null) add('vorsorge', 'Selbst gezahlte Kranken- und Pflegeversicherung: nichts angegeben')
+    if (costs.riesterEur === null) add('riester', 'Riester oder Basisrente: nichts angegeben')
+    if (costs.relocationCostsEur === null) add('umzug', 'Beruflicher Umzug: nichts angegeben')
+    if (costs.doubleHouseholdRentEur === null) add('doppelte-haushaltsfuehrung', 'Doppelte Haushaltsführung: nichts angegeben')
+    if (digest.capitalGainEur === null) add('kapital', 'Kapitalerträge: nichts angegeben (Freistellungsauftrag, Günstigerprüfung, Verluste)')
+    if (digest.childrenCount > 0) add('kinder', 'Kinder: Betreuungskosten, Schulgeld, Günstigerprüfung, Entlastungsbetrag', 'unknown')
+    if (digest.filingStatus === 'zusammen') add('veranlagungsart', 'Veranlagungsart: Zusammen- gegen Einzelveranlagung rechnen', 'unknown')
+    if (digest.crossBorder.isCrossBorderCh) add('grenzgaenger', 'Grenzgänger: Quellensteuer, AHV, Pensionskasse, Krankenversicherung, Vorauszahlungen des Jahres (Kachel Vorauszahlungen)', 'unknown')
+    if (digest.rentalObjectsCount > 0) add('vermietung', 'Vermietung: AfA, Erhaltungsaufwand verteilen, alle Werbungskosten', 'unknown')
+  }
 }
 
 /**

@@ -5,6 +5,7 @@
 // is wrong in both transcriptions. The literal BMF Steuerrechner values are in bmf-reference.<year>.json
 // (reference.test.ts). The PAP's Lohnsteuer part is not transcribed here: the wage tax runs the BMF pseudocode itself
 // (wage-tax/generated/, checked in wage-tax/pap-generated.test.ts and wage-tax-reference.test.ts).
+import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { PAP_TARIFFS, papIncomeTax, papSoliInCents, papTariff } from './__fixtures__/bmf-pap'
 import { incomeTax, soliExemptionLimits, solidaritySurcharge, solidaritySurchargeInCents, splittingTariff } from './tarif'
@@ -116,4 +117,21 @@ it('2023: incomeTax(78.069 €) is 22.816 €, not 22.815 € (zone 4, exact cen
   expect(incomeTax(78_069, 2023)).toBe(22_816)
   expect(incomeTax(101_719, 2023)).toBe(Math.floor((101_719 * 42 - 997_298) / 100))
   expect(splittingTariff(156_138, 0, 2023)).toBe(2 * 22_816)
+})
+
+// 20,000 distinct joint totals per year. Generate the split in integer cents
+// so the reference never adds two rounded floating-point amounts.
+it.each(YEARS)('%i: cent splits and surcharge agree with the independent PAP transcription', (year) => {
+  const pap = PAP_TARIFFS[year]
+  const limits = soliExemptionLimits(year)
+  const [offsets] = fc.sample(fc.array(fc.integer({ min: 0, max: 3999 }), { minLength: 20_000, maxLength: 20_000 }), { seed: year, numRuns: 1 })
+  for (const [index, offset] of offsets!.entries()) {
+    const cents = index * 4000 + offset
+    const share = Math.floor(cents * offset / 4000)
+    const expected = papIncomeTax(cents / 100, 2, pap)
+    const actual = splittingTariff(share / 100, (cents - share) / 100, year)
+    if (actual !== expected || solidaritySurchargeInCents(actual, limits.joint) !== papSoliInCents(expected, 2, pap)) {
+      throw new Error('PAP mismatch for ' + year + ' at ' + cents + ' cents with first share ' + share)
+    }
+  }
 })

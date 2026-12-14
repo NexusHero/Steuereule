@@ -84,7 +84,6 @@ const COPY = {
   familienstand: 'Ledig',
   kontoWandLater: 'Später, zum Cockpit',
   loginEmailPlaceholder: 'du@beispiel.de',
-  loginPasswordPlaceholder: '••••••••',
   loginSubmit: 'Einloggen',
   loginGoogleButton: 'Weiter mit Google',
   tabCockpit: 'Cockpit',
@@ -279,7 +278,7 @@ async function loginFlow(browser, webOrigin, { email, password }, target) {
     })
 
     await page.getByPlaceholder(COPY.loginEmailPlaceholder).fill(email)
-    await page.getByPlaceholder(COPY.loginPasswordPlaceholder).fill(password)
+    await page.getByTestId('login-password').fill(password)
     await page.getByRole('button', { name: COPY.loginSubmit }).click()
 
     // The account was just registered and its address cannot be verified here (the mail goes to a real inbox),

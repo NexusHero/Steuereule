@@ -109,26 +109,34 @@ export async function answerCodePromptInBrowser(page, email, timeout = 15_000) {
 
 /**
  * The gate an account without its second factor meets after signing in (`zweifaktor-pflicht`): the password, the QR
- * code with its URI, the first code. Reads the secret off the URI the page shows, like an authenticator app, and
- * returns `{ uri, secret, backupCodes }` for a gate that goes on to use them.
+ * manual key, the first code. Reveals the manual key and the backup codes on demand and
+ * returns `{ secret, backupCodes }` for a gate that goes on to use them.
  */
 export async function completeSetupInBrowser(page, email, password, tag, timeout = 15_000) {
   await page.locator('[data-testid="zweifaktor-pflicht"]').waitFor({ state: 'visible', timeout })
   await waitForBucketHeadroom(PER_PATH_BUCKET, 'two-factor/enable', tag)
   await page.locator('[data-testid="zweifaktor-passwort"]').fill(password)
   await page.locator('[data-testid="zweifaktor-passwort-weiter"]').click()
-  const uri = page.locator('[data-testid="zweifaktor-totp-uri"]')
-  await uri.waitFor({ state: 'visible', timeout })
-  const otpauthUri = (await uri.innerText()).trim()
-  const secret = new URL(otpauthUri).searchParams.get('secret')
-  if (!secret) fail('the setup page shows no secret in its otpauth URI')
+  await page.getByTestId('zweifaktor-manual').click()
+  const secret = (await page.getByTestId('zweifaktor-totp-uri').innerText()).replace(/\s/g, '')
+  if (!secret) fail('manual setup key missing')
+  await page.getByTestId('zweifaktor-reveal-codes').click()
   const backupCodes = (await page.locator('[data-testid="zweifaktor-backup-codes"]').innerText()).split(/\s+/).filter(Boolean)
+  // Check real browser fonts. A DOM shim does not resolve React Native Web's injected font rules.
+  for (const item of [page.getByTestId('zweifaktor-totp-uri'), page.getByTestId('zweifaktor-backup-codes').locator(':scope > *').first()]) {
+    const readable = await item.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return /mono/i.test(style.fontFamily) && parseFloat(style.fontSize) >= 16
+    })
+    if (!readable) fail('Setup key and recovery codes must use normal-size monospace text')
+  }
+  await page.getByTestId('zweifaktor-saved').click()
   secrets.set(email, secret)
   await waitForBucketHeadroom(PER_PATH_BUCKET, 'two-factor/verify-totp', tag)
   await page.locator('[data-testid="zweifaktor-code"]').fill(totpCode(secret))
   await page.locator('[data-testid="zweifaktor-code-bestaetigen"]').click()
   await page.locator('[data-testid="zweifaktor-pflicht"]').waitFor({ state: 'detached', timeout })
-  return { uri: otpauthUri, secret, backupCodes }
+  return { secret, backupCodes }
 }
 
 // `node e2e/harness/second-factor.mjs <secret>` prints the code now, for the curl steps of the workflows that set

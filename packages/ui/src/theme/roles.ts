@@ -27,7 +27,7 @@ export type TypeRole =
   | 'labelStrong'
   | 'caption'
   | 'captionStrong'
-  // Mono (Geist Mono) — metadata and tabular figures
+  // Metadata in text face, tabular figures in Geist Mono
   | 'meta' // uppercase kicker / metadata
   | 'metaLarge'
   | 'figure' // a mono value inside running layout
@@ -57,8 +57,8 @@ export const TYPE: Readonly<Record<TypeRole, TextStyle>> = {
   caption: { fontFamily: font.text, fontSize: size.xs },
   captionStrong: { fontFamily: font.text, fontWeight: weight.fett, fontSize: size.xs },
 
-  meta: { fontFamily: font.mono, fontSize: size.xs },
-  metaLarge: { fontFamily: font.mono, fontSize: size.s },
+  meta: { fontFamily: font.text, fontSize: size.xs },
+  metaLarge: { fontFamily: font.text, fontSize: size.s },
   figure: { fontFamily: font.mono, fontSize: size.m },
   figureStrong: { fontFamily: font.mono, fontWeight: weight.schwer, fontSize: size.l },
   code: { fontFamily: font.mono, fontWeight: weight.schwer, fontSize: size['3xl'] },

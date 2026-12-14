@@ -1066,3 +1066,16 @@ describe('LstbScreen — the further lines of a scanned certificate', () => {
   })
 })
 
+
+it('counts typed wages immediately and keeps optional itemisation reachable without committing a field', async () => {
+  renderLstb()
+  const gross = await screen.findByTestId('lstb-bruttoarbeitslohn')
+  fireEvent.change(gross, { target: { value: '50000' } })
+  fireEvent.change(screen.getByTestId('lstb-lohnsteuer'), { target: { value: '7000' } })
+  fireEvent.change(screen.getByTestId('lstb-sozialversicherung'), { target: { value: '9000' } })
+  expect(screen.getByText('Alles erfasst')).toBeTruthy()
+  fireEvent.change(gross, { target: { value: '' } })
+  expect(screen.getByText('Noch 1 offen, 0 unlesbar.')).toBeTruthy()
+  fireEvent.click(await screen.findByTestId('lstb-lines-toggle'))
+  expect(await screen.findByTestId('lstb-zeilen-rvArbeitnehmer')).toBeTruthy()
+})

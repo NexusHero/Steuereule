@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { AssessmentScreen } from '../screens/assessment/AssessmentScreen'
 import { PrepaymentScreen } from '../screens/prepayment/PrepaymentScreen'
-import { YearPreviewScreen } from '../screens/preview/YearPreviewScreen'
 import { CapitalScreen } from '../screens/capital/CapitalScreen'
 import { RentalScreen } from '../screens/rental/RentalScreen'
 import { ChildrenScreen } from '../screens/children/ChildrenScreen'
@@ -11,22 +10,21 @@ import { LstbScreen } from '../screens/lstb/LstbScreen'
 import { WorkdaysScreen } from '../screens/workdays/WorkdaysScreen'
 import { CrossBorderScreen } from '../screens/cross-border/CrossBorderScreen'
 import { PensionerScreen } from '../screens/pension/PensionerScreen'
-import type { BusinessScreenProps } from '../screens/business/BusinessScreen'
 import { isBusinessPage, parentPage } from '../screens/business/businessPages'
-import { useQuery } from '@tanstack/react-query'
-import { useBreakpoint } from '@steuereule/ui'
-import { useTranslation } from 'react-i18next'
-import { APP_NS } from '../i18n/resources'
 import { OfficialFormScreen } from '../screens/printout/OfficialFormScreen'
 import type { Screen } from '@steuereule/core'
 import { rememberReturnTo } from '../screens/funnel/sessionMemory'
 import { useLinkControllerGet } from '@steuereule/api-client'
-import { LoadingState, LoadFailedState } from '../screens/shared/ScreenState'
+import { LoadFailedState } from '../screens/shared/ScreenState'
 import { useShellState } from './ShellState'
 import { RequiresAccount } from './RequiresAccount'
 import { CockpitSheet } from './CockpitSheet'
 import { useYearGuard } from './guards'
 import { paymentReturnOf, type CockpitStackParamList, type PartnerAreaParam } from './routes'
+import { deferredScreen } from './deferredScreen'
+
+const BusinessScreen = deferredScreen('BusinessScreen', async () => (await import('../screens/business/BusinessScreen')).BusinessScreen)
+const YearPreviewScreen = deferredScreen('YearPreviewScreen', async () => (await import('../screens/preview/YearPreviewScreen')).YearPreviewScreen)
 
 const PARTNER_AREAS: readonly PartnerAreaParam[] = ['lstb', 'arbeitsweg', 'schweiz', 'rente']
 
@@ -281,20 +279,4 @@ export function BusinessRoute({ navigation, route }: Props<'Business'>) {
       />
     </RequiresAccount>
   )
-}
-
-// Keep the business book and its specialist screens out of the initial web bundle.
-// An interrupted download can be retried without reloading the application.
-function BusinessScreen(props: BusinessScreenProps) {
-  const bp = useBreakpoint()
-  const { t } = useTranslation(APP_NS)
-  const screen = useQuery({
-    queryKey: ['screen', 'business'],
-    queryFn: async () => (await import('../screens/business/BusinessScreen')).BusinessScreen,
-    staleTime: Infinity,
-  })
-  if (screen.isError) return <LoadFailedState bp={bp} error={screen.error} onRetry={() => void screen.refetch()} />
-  if (!screen.data) return <LoadingState bp={bp} label={t('shared.loadingScreen')} />
-  const Loaded = screen.data
-  return <Loaded {...props} />
 }

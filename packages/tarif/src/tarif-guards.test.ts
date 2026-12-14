@@ -1,7 +1,7 @@
 // The input guards of the tariff functions: mutation testing showed that removing any of them went unnoticed.
 // A guard that is missing lets NaN or a negative amount through into a tax figure.
 import { describe, expect, it } from 'vitest'
-import { capitalFlatTax, incomeTax, churchTaxAmount, progressionClauseTax, solidaritySurcharge, solidaritySurchargeInCents, splittingTariff } from './tarif'
+import { zoneBoundaries, soliExemptionLimits, capitalFlatTax, incomeTax, churchTaxAmount, progressionClauseTax, solidaritySurcharge, solidaritySurchargeInCents, splittingTariff } from './tarif'
 
 describe('incomeTax', () => {
   it('names what is wrong with the input', () => {
@@ -78,10 +78,9 @@ describe('churchTaxAmount', () => {
 })
 
 describe('capitalFlatTax', () => {
-  it('is 0 for income that is not a positive finite number, or a year without a tariff', () => {
+  it('is 0 for income that is not a positive finite number', () => {
     expect(capitalFlatTax(Number.NaN, 2025)).toBe(0)
     expect(capitalFlatTax(-100, 2025)).toBe(0)
-    expect(capitalFlatTax(1_000, 2021)).toBe(0)
     expect(capitalFlatTax(1_000, 2025)).toBe(250)
   })
 })
@@ -92,4 +91,19 @@ describe('progressionClauseTax', () => {
     expect(() => progressionClauseTax(50_000, Number.POSITIVE_INFINITY, 2025)).toThrow('exemptIncome must be a finite number')
     expect(() => progressionClauseTax(50_000, -1, 2025)).not.toThrow()
   })
+})
+
+it('rejects unsupported years even when the progression calculation has no positive base', () => {
+  expect(() => progressionClauseTax(0, 100, 1900)).toThrow(RangeError)
+  expect(() => progressionClauseTax(500, -600, 1900, true)).toThrow(RangeError)
+})
+
+it.each([1900, 2021, 2025.5, Number.NaN])('all public year calculations refuse %s before returning a value', year => {
+  expect(() => capitalFlatTax(0, year)).toThrow(RangeError)
+  expect(() => capitalFlatTax(1000, year)).toThrow(RangeError)
+  expect(() => incomeTax(0, year)).toThrow(RangeError)
+  expect(() => splittingTariff(0, 0, year)).toThrow(RangeError)
+  expect(() => progressionClauseTax(0, 0, year)).toThrow(RangeError)
+  expect(() => soliExemptionLimits(year)).toThrow(RangeError)
+  expect(() => zoneBoundaries(year)).toThrow(RangeError)
 })
