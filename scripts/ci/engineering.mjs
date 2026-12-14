@@ -11,12 +11,13 @@ export function reductions(baseline, current) {
   return regressions(current, baseline)
 }
 
-function complexity() {
+function complexity(directory) {
   const sources = ['apps/api/src', 'apps/mobile-web/src', 'packages/core/src', 'packages/tarif/src']
   const root = new URL('../../', import.meta.url)
   const cli = fileURLToPath(new URL('node_modules/oxlint/bin/oxlint', root))
-  const result = spawnSync(process.execPath, [cli, '-c', 'scripts/ci/complexity.json', '-f', 'json', ...sources], {
-    cwd: root, encoding: 'utf8',
+  const config = fileURLToPath(new URL('./complexity.json', import.meta.url))
+  const result = spawnSync(process.execPath, [cli, '-c', config, '-f', 'json', ...(directory ? ['.'] : sources)], {
+    cwd: directory ?? root, encoding: 'utf8',
   })
   if (![0, 1].includes(result.status)) throw result.error ?? new Error(result.stderr)
   const { diagnostics, number_of_files: files } = JSON.parse(result.stdout)
@@ -36,7 +37,7 @@ function complexity() {
 if (import.meta.main) {
   const mode = process.argv[2]
   if (mode === 'bundle') checkBundle()
-  else if (mode === 'measure') console.log(JSON.stringify(complexity(), null, 2))
+  else if (mode === 'measure') console.log(JSON.stringify(complexity(process.argv[3]), null, 2))
   else if (mode === 'check') {
     const baseline = JSON.parse(readFileSync(new URL('./complexity-baseline.json', import.meta.url)))
     const current = complexity()

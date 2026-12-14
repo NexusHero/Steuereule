@@ -1,3 +1,5 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -25,12 +27,27 @@ test('reports improvements that require a tighter baseline, including removed fi
   assert.deepEqual(reductions(limits, { page: [48] }), ['page', 'removed'])
 })
 
-test('measure works outside the repository and orders paths consistently without a shell', () => {
+function measure(...args) {
   const script = fileURLToPath(new URL('./engineering.mjs', import.meta.url))
-  const result = execFileSync(process.execPath, [script, 'measure'], {
+  const result = execFileSync(process.execPath, [script, 'measure', ...args], {
     cwd: tmpdir(), env: { ...process.env, PATH: '' }, encoding: 'utf8',
   })
-  const paths = Object.keys(JSON.parse(result))
-  assert.ok(paths.length > 0)
-  assert.deepEqual(paths, paths.toSorted((a, b) => a.localeCompare(b, 'en')))
+  return JSON.parse(result)
+}
+
+test('measure works outside the repository and orders paths consistently without a shell', (t) => {
+  const fixture = mkdtempSync(join(tmpdir(), 'engineering fixture '))
+  t.after(() => rmSync(fixture, { recursive: true, force: true }))
+  const branches = Array.from({ length: 31 }, (_, i) => `  if (value === ${i}) return ${i}`).join('\n')
+  for (const name of ['zebra', 'Apple']) {
+    writeFileSync(join(fixture, name + '.ts'), `export function classify(value: number) {\n${branches}\n  return -1\n}\n`)
+  }
+  assert.deepEqual(Object.entries(measure(fixture)), [
+    ['Apple.ts eslint(complexity)', [32]],
+    ['zebra.ts eslint(complexity)', [32]],
+  ])
+})
+
+test('production TypeScript has no complexity or length exceptions', () => {
+  assert.deepEqual(measure(), {})
 })
