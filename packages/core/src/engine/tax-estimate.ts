@@ -491,7 +491,18 @@ interface SingleEstimateInput {
   readonly capital?: SingleCapital | undefined
 }
 
-function assessSingleIncome(input: SingleEstimateInput) {
+/** Assessment and the inputs reused to reconcile the estimate with amounts already paid. */
+interface SingleAssessment {
+  readonly otherIncome: number
+  readonly rentalSurplus: number
+  readonly church: SingleEstimateInput['churchTax']
+  readonly reductionEur: number
+  readonly capital: ReturnType<typeof flatTaxOnCapital>
+  readonly progression: number
+  readonly assessed: ReturnType<typeof assessIncome>
+}
+
+function assessSingleIncome(input: SingleEstimateInput): SingleAssessment {
   const params = getTaxYearParameters(input.year)
   const furtherChildren = Math.max(0, Math.floor(input.singleParentChildren ?? 1) - 1)
   const singleParentRelief = input.singleParent

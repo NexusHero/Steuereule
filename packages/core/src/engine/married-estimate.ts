@@ -215,7 +215,21 @@ function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
   }
 }
 
-function assessJointIncome(input: MarriedEstimateInput, year: IncomeTaxYear) {
+/** Assessment and the inputs reused to reconcile the estimate with amounts already paid. */
+interface JointAssessment {
+  readonly spouses: readonly SpouseFigures[]
+  readonly businessA: BusinessIncome | undefined
+  readonly businessB: BusinessIncome | undefined
+  readonly provisionLines: ReturnType<typeof deductibleProvision> | null
+  readonly provision: SpouseFigures['provision']
+  readonly withheld: ReturnType<typeof withheldChurchTax>
+  readonly capital: ReturnType<typeof capitalFlatTaxOfCouple>
+  readonly claims: MarriedEstimateInput['childAllowances']
+  readonly progression: number
+  readonly assessed: ReturnType<typeof assessIncome>
+}
+
+function assessJointIncome(input: MarriedEstimateInput, year: IncomeTaxYear): JointAssessment {
   const params = getTaxYearParameters(year)
   const spouses = [input.a, ...(input.b ? [input.b] : [])].map((s) => spouseFigures(s, year))
   const businessA = input.business?.a

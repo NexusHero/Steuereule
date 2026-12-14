@@ -233,7 +233,7 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
 
   // Employee SV sum: lines (23a + 23b) OR (23), plus 25 (KV), 26 (PV), 27 (ALV).
   // Never includes lines 22a/22b (employer share).
-  const svEntries: { line: string; amount: number; category: 'rv' | 'kv' | 'pv' | 'alv' }[] = []
+  const svEntries: Contribution[] = []
   if (sv23a !== null || sv23b !== null) {
     if (sv23a !== null) svEntries.push({ line: '23a', amount: sv23a, category: 'rv' })
     if (sv23b !== null) svEntries.push({ line: '23b', amount: sv23b, category: 'rv' })
@@ -244,7 +244,6 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
   if (sv26 !== null) svEntries.push({ line: '26', amount: sv26, category: 'pv' })
   if (sv27 !== null) svEntries.push({ line: '27', amount: sv27, category: 'alv' })
 
-  const svCategoriesPresent = new Set(svEntries.map((e) => e.category))
   // The app's sum (ADR-0093): each line in whole euros as the mask holds it, then added. The lines are
   // drafted beside the sum, and taking them over stores exactly this sum.
   const svRounded =
@@ -271,11 +270,11 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
       (certStatus.kind === 'widerspruch' &&
         certStatus.conflicts.some((c) => c.kind === 'sozialversicherung-uebersteigt-brutto')))
 
-  const bruttoField = grossWage()
-
-  const lohnsteuerField = wageTax()
-
-  const svField = socialInsurance()
+  const flags = (id: 'bruttoarbeitslohn' | 'lohnsteuer' | 'sozialversicherung', conflict: boolean): ScanFlags =>
+    ({ unreadable: unreadableSet.has(id), ambiguous: ambiguousSet.has(id), conflict })
+  const bruttoField = wageField('3', line3, flags('bruttoarbeitslohn', lstExceedsBrutto || svExceedsBrutto))
+  const lohnsteuerField = wageField('4', line4, flags('lohnsteuer', lstExceedsBrutto))
+  const svField = socialInsurance(svEntries, svRounded, flags('sozialversicherung', svExceedsBrutto))
 
   const unresolvedFields = (
     [
@@ -317,122 +316,46 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
     lines,
     unresolvedFields,
   }
+}
 
-  function socialInsurance(): LstbExtractedField {
-    if (svRounded === null) {
-      return {
-        value: null,
-        status: 'pruefen',
-        sourceLines: [],
-        calculation: [],
-        reason: unreadableSet.has('sozialversicherung') ? 'unreadable' : 'missing',
-      }
-    } else {
-      const sourceLines = svEntries.map((e) => e.line)
-      const calculation = svEntries.map((e) => ({ line: e.line, amount: e.amount }))
+interface Contribution {
+  readonly line: string
+  readonly amount: number
+  readonly category: 'rv' | 'kv' | 'pv' | 'alv'
+}
 
-      if (svExceedsBrutto) {
-        return {
-          value: svRounded,
-          status: 'pruefen',
-          sourceLines,
-          calculation,
-          reason: 'plausibility_conflict',
-        }
-      } else if (unreadableSet.has('sozialversicherung') || ambiguousSet.has('sozialversicherung')) {
-        return {
-          value: svRounded,
-          status: 'pruefen',
-          sourceLines,
-          calculation,
-          reason: 'unreadable',
-        }
-      } else if ((svCategoriesPresent.size < 2 && svRounded > 0) || svCategoriesPresent.has('kv') !== svCategoriesPresent.has('pv') || (svRounded > 0 && !svCategoriesPresent.has('rv'))) {
-        // One category alone, health without nursing care (they are withheld together), or no pension line
-        // beside the others: a line is missing. A scan that read lines 25 and 26 only gave about half the
-        // sum as if it were complete (real-data run); whoever truly pays no pension insurance confirms it.
-        return {
-          value: svRounded,
-          status: 'pruefen',
-          sourceLines,
-          calculation,
-          reason: 'partial_sv_lines',
-        }
-      } else {
-        return {
-          value: svRounded,
-          status: 'ok',
-          sourceLines,
-          calculation,
-          reason: null,
-        }
-      }
-    }
+interface ScanFlags {
+  readonly unreadable: boolean
+  readonly ambiguous: boolean
+  readonly conflict: boolean
+}
+
+function wageField(line: '3' | '4', amount: number | null, flags: ScanFlags): LstbExtractedField {
+  const sourceLines = [line]
+  if (amount === null) {
+    return { value: null, status: 'pruefen', sourceLines, calculation: [], reason: flags.unreadable ? 'unreadable' : 'missing' }
   }
+  // An uncertain gross amount takes priority over a derived conflict. For tax the conflict comes first.
+  const uncertain = flags.unreadable || flags.ambiguous
+  const reason = flags.conflict && (line === '4' || !uncertain) ? 'plausibility_conflict' : uncertain ? 'unreadable' : null
+  return { value: Math.round(amount), status: reason === null ? 'ok' : 'pruefen', sourceLines, calculation: [{ line, amount }], reason }
+}
 
-  function wageTax(): LstbExtractedField {
-    if (lohnsteuerRounded === null) {
-      return {
-        value: null,
-        status: 'pruefen',
-        sourceLines: ['4'],
-        calculation: [],
-        reason: unreadableSet.has('lohnsteuer') ? 'unreadable' : 'missing',
-      }
-    } else if (lstExceedsBrutto) {
-      return {
-        value: lohnsteuerRounded,
-        status: 'pruefen',
-        sourceLines: ['4'],
-        calculation: [{ line: '4', amount: line4! }],
-        reason: 'plausibility_conflict',
-      }
-    } else if (unreadableSet.has('lohnsteuer') || ambiguousSet.has('lohnsteuer')) {
-      return {
-        value: lohnsteuerRounded,
-        status: 'pruefen',
-        sourceLines: ['4'],
-        calculation: [{ line: '4', amount: line4! }],
-        reason: 'unreadable',
-      }
-    } else {
-      return {
-        value: lohnsteuerRounded,
-        status: 'ok',
-        sourceLines: ['4'],
-        calculation: [{ line: '4', amount: line4! }],
-        reason: null,
-      }
-    }
+function socialInsurance(entries: readonly Contribution[], value: number | null, flags: ScanFlags): LstbExtractedField {
+  if (value === null) {
+    return { value, status: 'pruefen', sourceLines: [], calculation: [], reason: flags.unreadable ? 'unreadable' : 'missing' }
   }
-
-  function grossWage(): LstbExtractedField {
-    if (bruttoRounded === null) {
-      return {
-        value: null,
-        status: 'pruefen',
-        sourceLines: ['3'],
-        calculation: [],
-        reason: unreadableSet.has('bruttoarbeitslohn') ? 'unreadable' : 'missing',
-      }
-    } else if (unreadableSet.has('bruttoarbeitslohn') || ambiguousSet.has('bruttoarbeitslohn')) {
-      return {
-        value: bruttoRounded,
-        status: 'pruefen',
-        sourceLines: ['3'],
-        calculation: [{ line: '3', amount: line3! }],
-        reason: 'unreadable',
-      }
-    } else {
-      return {
-        value: bruttoRounded,
-        status: lstExceedsBrutto || svExceedsBrutto ? 'pruefen' : 'ok',
-        sourceLines: ['3'],
-        calculation: [{ line: '3', amount: line3! }],
-        reason: lstExceedsBrutto || svExceedsBrutto ? 'plausibility_conflict' : null,
-      }
-    }
+  const categories = new Set(entries.map((entry) => entry.category))
+  const sourceLines = entries.map((entry) => entry.line)
+  const calculation = entries.map(({ line, amount }) => ({ line, amount }))
+  const field = { value, sourceLines, calculation }
+  if (flags.conflict) return { ...field, status: 'pruefen', reason: 'plausibility_conflict' }
+  if (flags.unreadable || flags.ambiguous) return { ...field, status: 'pruefen', reason: 'unreadable' }
+  // Health and nursing care belong together. A positive total without pension requires confirmation.
+  if ((value > 0 && (categories.size < 2 || !categories.has('rv'))) || categories.has('kv') !== categories.has('pv')) {
+    return { ...field, status: 'pruefen', reason: 'partial_sv_lines' }
   }
+  return { ...field, status: 'ok', reason: null }
 }
 
 /** Whole euros of printed amounts added in cents, half up — the rounding of the mask (`wholeEurosFrom`). */
@@ -549,7 +472,7 @@ function classifyLine(rawLine: string): MatchedRowKey | null {
   if (/^(?:zeile\s+)?0?6(?![\d,]|\.\d)(?:\b|[.)])/.test(foldedRow) && /kirchen/.test(foldedRow)) return '6'
   if (/^(?:zeile\s+)?0?7(?![\d,]|\.\d)(?:\b|[.)])/.test(foldedRow) && /kirchen/.test(foldedRow)) return '7'
 
-  return employeeContributionRow(line) ?? rowByHeading(line)
+  return rowByNumber(line) ?? rowByHeading(line)
 
 
 }
@@ -920,7 +843,7 @@ export function capOcrSourcedExtraction(result: LstbExtractionResult): LstbExtra
   }
 }
 
-function employeeContributionRow(line: string): MatchedRowKey | null {
+function rowByNumber(line: string): MatchedRowKey | null {
   if (/^(?:Zeile\s+)?23\s*a(?![\d])(?:\b|[.)])/i.test(line) || /^23\.\s*a\)/i.test(line)) return '23a'
   if (/^(?:Zeile\s+)?23\s*b(?![\d])(?:\b|[.)])/i.test(line) || /^23\.\s*b\)/i.test(line)) return '23b'
   if (/^23\.?\s+(?:\S+\s*)?a\)\s*zur\s+gesetzlichen\s+Rente/i.test(line)) return '23a'
