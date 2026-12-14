@@ -70,7 +70,7 @@ export class AdvisorService {
     const greeting =
       openCount > 0
         ? `Hallo! Ich habe deine Steuerakte ${taxYear} durchgesehen und ${openCount} konkrete Spar-${openCount === 1 ? 'Chance' : 'Chancen'} vorbereitet. Wollen wir sie kurz gemeinsam klären oder möchtest du eine eigene Frage stellen?`
-        : `Hallo! Deine Steuerakte ${taxYear} sieht bereits sehr aufgeräumt aus. Frag mich jederzeit zu Abzügen, Belegen, Paragraphen oder starte die Kanzlei-Endprüfung vor dem Ausdruck.`
+        : `Hallo! Deine Steuerakte ${taxYear} sieht bereits sehr aufgeräumt aus. Frag mich jederzeit zu Abzügen, Belegen, Paragraphen oder starte die Prüfung vor Abgabe vor dem Ausdruck.`
 
     return {
       enabled: setting.enabled,
@@ -84,7 +84,7 @@ export class AdvisorService {
       situation,
       messages: history.filter((m) => !m.meta?.replaced).map(toMessageDto),
       quickChips: [
-        'Kanzlei-Endprüfung starten',
+        'Erklärung vor Abgabe prüfen',
         'Homeoffice vs. Arbeitszimmer prüfen',
         'Fortbildung & Reisekosten klären',
         'Spenden aus dem Vorjahr prüfen',

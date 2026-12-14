@@ -51,7 +51,7 @@ describe('topicRefusal', () => {
     expect(refusal.meta.choices).toHaveLength(TOPIC_REFUSAL_MAX_CHOICES)
 
     const empty = topicRefusal('de', digestWith([]))
-    expect(empty.meta.choices).toEqual(['Was hab ich vergessen?', 'Kanzlei-Endprüfung starten'])
+    expect(empty.meta.choices).toEqual(['Was hab ich vergessen?', 'Erklärung vor Abgabe prüfen'])
   })
 
   it('proposes nothing that could change the return', () => {

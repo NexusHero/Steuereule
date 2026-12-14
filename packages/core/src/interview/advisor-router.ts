@@ -93,8 +93,8 @@ export function routeAdvisorBoundary(message: string, digest: CaseDigest) {
 }
 const boundaryTurn: TopicHandler = ({ message, digest }) => routeAdvisorBoundary(message, digest)
 
-// 2. Kanzlei-Endprüfung (holistic pre-printout review)
-const REVIEW_KEYWORDS = ['endprüfung', 'endpruefung', 'akte prüfen', 'alles komplett', 'bereit für den ausdruck']
+// 2. Prüfung vor Abgabe (holistic pre-printout review)
+const REVIEW_KEYWORDS = ['erklärung vor abgabe prüfen', 'endprüfung', 'endpruefung', 'akte prüfen', 'alles komplett', 'bereit für den ausdruck']
 
 function reviewStatusLines(digest: CaseDigest): string[] {
   const missingCount = digest.printoutMissingFields.length
@@ -128,7 +128,7 @@ function reviewStatusLines(digest: CaseDigest): string[] {
 const reviewTurn: TopicHandler = ({ lower, digest }) => {
   if (!includesAny(lower, REVIEW_KEYWORDS)) return null
   return {
-    replyText: `Ich habe deine gesamte Steuerakte ${digest.taxYear} für die Kanzlei-Endprüfung durchgesehen:\n\n${reviewStatusLines(digest).join('\n')}\n\nNach [estg-9-1] und [estg-10b] empfehle ich, vor der Freigabe noch die offenen Spar-Chancen kurz zu klären.`,
+    replyText: `Ich habe deine gesamte Steuerakte ${digest.taxYear} für die Prüfung vor Abgabe durchgesehen:\n\n${reviewStatusLines(digest).join('\n')}\n\nNach [estg-9-1] und [estg-10b] empfehle ich, vor der Freigabe noch die offenen Spar-Chancen kurz zu klären.`,
     meta: {
       sources: ['estg-9-1', 'estg-10b'],
       choices:
@@ -480,7 +480,7 @@ function crossBorderQuestion(): AdvisorFallbackTurn {
     replyText: `Für deinen Schweizer Lohnausweis und die Anlage N-Gre achte ich besonders auf drei Hebel: die Anrechnung der max. 4,5 % CH-Quellensteuer, die Herausrechnung steuerfreier Familienzulagen und den Abzug deiner Schweizer Kranken- und Krankentaggeldversicherung ([estg-9-1]). Welchen Posten wollen wir uns ansehen?`,
     meta: {
       sources: ['estg-9-1'],
-      choices: ['Krankenkasse (z. B. 4.200 CHF) eintragen', 'Homeoffice-Pauschale prüfen', 'Kanzlei-Endprüfung starten'],
+      choices: ['Krankenkasse (z. B. 4.200 CHF) eintragen', 'Homeoffice-Pauschale prüfen', 'Erklärung vor Abgabe prüfen'],
     },
   }
 }
@@ -499,7 +499,7 @@ function childrenAnswer(): AdvisorFallbackTurn {
     replyText: `Für jedes erfasste Kind prüft das Finanzamt automatisch die Günstigerprüfung zwischen gezahltem Kindergeld und den Kinderfreibeträgen. Zusätzlich sind Kinderbetreuungskosten (Kita, Tagesmutter, Hort bis 14 Jahre) nach [estg-10-1-5] zu 80 % (bis 4.800 € je Kind) als Sonderausgaben abziehbar, sofern du per Überweisung gezahlt hast.`,
     meta: {
       sources: ['estg-10-1-5'],
-      choices: ['Homeoffice-Pauschale prüfen', 'Spenden aus dem Vorjahr prüfen', 'Kanzlei-Endprüfung starten'],
+      choices: ['Homeoffice-Pauschale prüfen', 'Spenden aus dem Vorjahr prüfen', 'Erklärung vor Abgabe prüfen'],
     },
   }
 }
@@ -513,7 +513,7 @@ function generalAnswer(digest: CaseDigest): AdvisorFallbackTurn {
     replyText: `Ich habe deine Akte ${digest.taxYear} im Blick. Sag mir einfach, welche Ausgaben du hattest — zum Beispiel Homeoffice-Tage ([estg-4-5-6c]), Fortbildung und Dienstreisen ([estg-9-1-4a]), Arbeitsmittel wie Laptop oder Fachliteratur ([estg-9-1-6]) oder Spenden ([estg-10b]). Ich rechne dir vorab die genaue Steuerwirkung aus, bevor wir etwas eintragen.`,
     meta: {
       sources: ['estg-4-5-6c', 'estg-9-1-6', 'estg-10b'],
-      choices: ['Homeoffice-Pauschale (6 €/Tag) prüfen', 'Fortbildung & Reisekosten klären', 'Kanzlei-Endprüfung starten'],
+      choices: ['Homeoffice-Pauschale (6 €/Tag) prüfen', 'Fortbildung & Reisekosten klären', 'Erklärung vor Abgabe prüfen'],
     },
   }
 }
