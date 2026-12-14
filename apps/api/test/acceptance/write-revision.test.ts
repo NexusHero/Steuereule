@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common'
 import { describe, it, expect, vi } from 'vitest'
 import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
 
@@ -44,8 +45,15 @@ describe('Conditional writes on the real HTTP and database adapters', () => {
     const put = () => fetch(baseUrl + '/v1/stammdaten', {
       method: 'PUT', headers: { cookie, 'content-type': 'application/json' }, body: '{}',
     })
-    expect((await put()).status).toBe(200)
-    vi.stubEnv('REQUIRE_WRITE_REVISION', 'true')
-    expect((await put()).status).toBe(428)
+    const warnings = vi.spyOn(Logger.prototype, 'warn')
+    try {
+      expect((await put()).status).toBe(200)
+      vi.stubEnv('REQUIRE_WRITE_REVISION', 'true')
+      expect((await put()).status).toBe(428)
+      const events = warnings.mock.calls.filter(([event]) => event === 'legacy_master_put')
+      expect(events).toEqual([['legacy_master_put'], ['legacy_master_put']])
+    } finally {
+      warnings.mockRestore()
+    }
   })
 })

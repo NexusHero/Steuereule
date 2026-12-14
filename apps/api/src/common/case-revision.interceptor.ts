@@ -15,7 +15,8 @@ function checkPresence(request: FastifyRequest) {
   const body = request.body as { revision?: unknown } | undefined
   if (request.routeOptions.url === '/v1/stammdaten' && typeof body?.revision === 'string') return
   // Count one event per request. No URI parameters, user, payload or revision.
-  log.log(request.routeOptions.url === '/v1/stammdaten' ? 'legacy_master_put' : 'unversioned_case_write')
+  // The HTTP server enables only warn and error in production.
+  log.warn(request.routeOptions.url === '/v1/stammdaten' ? 'legacy_master_put' : 'unversioned_case_write')
   // Earliest 31 March 2027, after 30 zero days and explicit release approval (ADR-0131).
   if (process.env.REQUIRE_WRITE_REVISION === 'true') {
     throw new PreconditionRequiredError('REVISION_REQUIRED', 'Bitte neu laden.')

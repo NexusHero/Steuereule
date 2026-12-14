@@ -138,7 +138,7 @@ export const httpClient = async <T>(url: string, options: RequestInit = {}): Pro
   let response: Response
   let bodyText: string | null
   try {
-    response = await caseFetch(url, {
+    response = await session.send(url, {
       ...options,
       credentials: 'include',
     })
@@ -166,8 +166,8 @@ class CaseSession {
   token: string | null = null
   pending: Promise<void> = Promise.resolve()
 
-  async send(url: string, options: RequestInit) {
-    const target = config.baseUrl + url
+  async send(url: string, options: RequestInit, baseUrl = config.baseUrl) {
+    const target = baseUrl + url
     if (!/^\/v1\/(profile|belege|steuerjahre)(\/|\?|$)/.test(url)) return fetch(target, options)
     if (!options.method || options.method === 'GET') {
       const response = await fetch(target, options)
@@ -194,10 +194,12 @@ export function resetCaseRevision() {
   session = new CaseSession()
 }
 
-export async function caseFetch(url: string, options: RequestInit) {
-  const response = await session.send(url, options)
-  if (response.status === 409 && url === '/v1/belege/upload') {
-    config.onApiError?.(new ApiError(409, await response.clone().json().catch(() => null), response.headers))
+export async function sendReceiptUpload(baseUrl: string, body: FormData, signal?: AbortSignal | null) {
+  const response = await session.send('/v1/belege/upload', {
+    method: 'POST', credentials: 'include', body, ...(signal ? { signal } : {}),
+  }, baseUrl)
+  if (response.status === 401 || response.status === 409) {
+    config.onApiError?.(new ApiError(response.status, await response.clone().json().catch(() => null), response.headers))
   }
   return response
 }
