@@ -51,7 +51,16 @@ if (import.meta.main) {
   if (mode === 'bundle') checkBundle()
   else if (mode === 'measure') console.log(JSON.stringify(complexity(process.argv[3]), null, 2))
   else if (mode === 'check') {
-    checkLayers()
+    try {
+      const problems = checkLayers()
+      if (problems.length) {
+        console.error(problems.join('\n'))
+        process.exit(1)
+      }
+    } catch (error) {
+      console.error(error.message)
+      process.exit(1)
+    }
     const baseline = JSON.parse(readFileSync(new URL('./complexity-baseline.json', import.meta.url)))
     const current = complexity()
     const failures = regressions(baseline, current)

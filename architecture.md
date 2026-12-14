@@ -17,6 +17,8 @@ Die API übernimmt Autorisierung, Persistenz und Transaktionen. Der Domänenkern
 ## Schichten
 
 ```
+packages/core -> only packages/tarif
+apps/* -> !other apps
 packages/core -> !apps/api, !apps/mobile-web
 packages/ui -> !apps
 screens -> own, shared, public
