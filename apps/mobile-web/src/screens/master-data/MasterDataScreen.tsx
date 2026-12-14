@@ -1,5 +1,5 @@
 import { type ComponentRef, useEffect, useRef, useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, Chip, DateInput, Feld, Input, Option, useBreakpoint, useTheme, type InputAutoComplete } from '@steuereule/ui'
 import { bankNameForIban, checkIban, suggestTaxOffices, formatIban, toIsoDate, MARITAL_STATUSES } from '@steuereule/core'
@@ -212,14 +212,20 @@ function ConflictComparison({ editor, reloading }: { editor: Editor; reloading: 
 
 function SaveSettings({ editor }: { editor: Editor }) {
   const { t } = useTranslation(APP_NS)
-  const styles = makePrivacyStyles(useTheme())
+  const theme = useTheme()
+  const styles = makePrivacyStyles(theme)
   const { status, autosave, setAutosave, saving, unsaved, message, paused } = editor
   if (!status.revision || message?.kind === 'review') return null
   return (
     <>
-      <Option role="switch" selected={autosave} onPress={() => setAutosave(!autosave)} testID="stammdaten-autosave">
-        {t('stammdaten.autosave')}
-      </Option>
+      <Pressable accessibilityRole="switch" aria-checked={autosave} accessibilityState={{ checked: autosave }}
+        accessibilityLabel={t('stammdaten.autosave')} onPress={() => setAutosave(!autosave)} testID="stammdaten-autosave"
+        style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.s3, minHeight: 48 }}>
+        <Text style={{ ...theme.type.body, flex: 1, color: theme.color.tinte }}>{t('stammdaten.autosave')}</Text>
+        <View style={{ width: 48, height: 28, padding: 3, borderRadius: theme.radius.pille, alignItems: autosave ? 'flex-end' : 'flex-start', backgroundColor: autosave ? theme.color.funke : theme.color.tinte2 }}>
+          <View style={{ width: 22, height: 22, borderRadius: theme.radius.pille, backgroundColor: autosave ? theme.color.nacht : theme.color.karte }} />
+        </View>
+      </Pressable>
       {saving || (autosave && unsaved && !message) ? (
         <Text style={styles.hint} accessibilityLiveRegion="polite">
           {saving ? t('stammdaten.saving') : paused ? t('stammdaten.paused', { field: t(`stammdaten.pauseLabel.${paused}`) }) : t('stammdaten.waiting')}

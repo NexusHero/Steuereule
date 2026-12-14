@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pressable, Text } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { HerkunftsChip, useTheme } from '@steuereule/ui'
 import { formatEuro, UNCERTAINTY_PER_ITEM } from '@steuereule/core'
@@ -38,7 +38,10 @@ export function NumericHero({
           {tr('cockpit.hero.proPerson', { du: formatEuro(byPerson.a), name: partnerName, partner: formatEuro(byPerson.b) })}
         </Text>
       ) : null}
-      <HerkunftsChip source={source} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: t.space.s1 }}>
+        <HerkunftsChip source={source} />
+        <Text style={styles.help}>{tr('cockpit.hero.sourceHint')}</Text>
+      </View>
     </>
   )
   // Under the refund the income is one line; how it came about is a tap away.

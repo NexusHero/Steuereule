@@ -93,8 +93,14 @@ describe('SecondFactorGate', () => {
 
     fireEvent.change(await screen.findByPlaceholderText('••••••••'), { target: { value: 'correct-password' } })
     fireEvent.click(screen.getByText('Weiter'))
-    await screen.findByText(TOTP_URI)
-    fireEvent.change(screen.getByPlaceholderText('123456'), { target: { value: '123456' } })
+    await screen.findByTestId('zweifaktor-qr-wrapper')
+    expect(screen.queryByText(TOTP_URI)).toBeNull()
+    expect(screen.queryByTestId('zweifaktor-backup-codes')).toBeNull()
+    fireEvent.click(screen.getByTestId('zweifaktor-manual'))
+    expect(screen.getByText('ABCD EFGH IJKL MNOP')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('zweifaktor-reveal-codes'))
+    fireEvent.click(screen.getByTestId('zweifaktor-saved'))
+    fireEvent.change(screen.getByTestId('zweifaktor-code'), { target: { value: '123456' } })
     fireEvent.click(screen.getByText('Code bestätigen'))
 
     await screen.findByText('die App')

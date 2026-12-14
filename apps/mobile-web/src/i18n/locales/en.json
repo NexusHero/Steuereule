@@ -302,7 +302,7 @@
         "lohnausweis": "Take over your Swiss Lohnausweis",
         "nichtrueckkehrtage": "Count your non-return days"
       },
-      "honest": "A personal estimate and printout require an account. Have an authenticator app ready. Before printing, review your details and check whether activation is needed. Filing is a separate step.",
+      "honest": "Choose a passkey or a password with an authenticator app for your account. You need an account for the detailed calculation and printout. Before printing, review your details and check whether you need to unlock printing. Filing is separate.",
       "register": "Create account and continue",
       "login": "I already have an account",
       "later": "Later, to the cockpit",
@@ -563,12 +563,26 @@
       "start": "Enable two-factor",
       "passwordTitle": "Confirm your password",
       "confirm": "Continue",
-      "setupHinweis": "You will confirm your password again during setup. Have your authenticator app ready.",
+      "setupHinweis": "Confirm your password so only you can link an authenticator app to your account.",
       "setupTitle": "Add to your authenticator app",
       "qrLabel": "QR code to set up two-factor authentication",
-      "backupCodes": "Backup codes (keep them safe — for when you don’t have the app to hand):",
+      "backupCodes": "A backup code lets you sign in without your authenticator app. Keep the codes separate from your password. Only copy them on a private device.",
       "codeLabel": "Code from the app",
-      "verify": "Confirm code"
+      "verify": "Confirm code",
+      "stepPassword": "1 of 2",
+      "stepCode": "2 of 2",
+      "sixDigits": "6 digits",
+      "showKey": "Show manual setup key",
+      "hideKey": "Hide key",
+      "copyKey": "Copy key",
+      "showCodes": "Show backup codes",
+      "hideCodes": "Hide backup codes",
+      "copyCodes": "Copy backup codes",
+      "saved": "I have saved the codes",
+      "download": "Save as a text file",
+      "copied": "Copied.",
+      "copyFailed": "Could not copy. Select the text manually.",
+      "saveFailed": "Could not save. Copy the codes."
     },
     "disable": {
       "explainer": "The second factor will be removed. You must enter your password again to do this.",
@@ -1930,18 +1944,22 @@
       "summe": "Sum of employee shares: {{betrag}} €",
       "summeHinweis": "Lines 23, 25, 26 and 27",
       "loading": "Loading lines …",
-      "loadError": "The lines could not be loaded."
+      "loadError": "The lines could not be loaded.",
+      "expand": "Enter individual amounts instead",
+      "collapse": "Hide individual lines"
     },
     "feld": {
       "placeholder": "e.g. 1250",
       "placeholderCent": "Euro and cents, e.g. 123.45",
       "unklar": "Unreadable",
-      "einheit": "Whole euros"
+      "einheit": "Whole euros",
+      "whenUnreadable": "Use “Unreadable” only if you cannot read the value on your certificate."
     },
     "zustand": {
       "unvollstaendig": "Still {{offen}} open, {{unklar}} unreadable.",
       "widerspruch": "This doesn't add up:",
-      "vollstaendig": "All entered"
+      "vollstaendig": "All entered",
+      "noneOpen": "0 remaining"
     },
     "widerspruch": {
       "lohnsteuer-uebersteigt-brutto": "The withheld income tax exceeds the gross pay.",
@@ -2694,7 +2712,8 @@
       "ergebnisLabel": "Expected result",
       "ausgeglichen": "Neither a back payment nor a refund: no tax is due.",
       "ergebnisSpanne": "{{nachzahlung}} back payment to {{erstattung}} refund",
-      "proPerson": "You {{du}} · {{name}} {{partner}}"
+      "proPerson": "You {{du}} · {{name}} {{partner}}",
+      "sourceHint": "How this is calculated"
     },
     "refreshing": "Refreshing …",
     "answerQuestions": "Answer questions",
@@ -2876,7 +2895,7 @@
     },
     "kurz": {
       "bescheid": "Assessment",
-      "formular": "Form",
+      "formular": "Official form",
       "kapital": "Capital",
       "vermietung": "Rental",
       "kinder": "Children",
@@ -2960,7 +2979,8 @@
     },
     "elsterHinweis": "File via Mein ELSTER if self-employed. The filing guide shows entries and may need separate activation.",
     "weitereHinweise_one": "One more note",
-    "weitereHinweise_other": "More notes ({{count}})"
+    "weitereHinweise_other": "More notes ({{count}})",
+    "forPrint": "for printing"
   },
   "belegZuordnung": {
     "frage": {
@@ -3810,7 +3830,7 @@
       "savingsPlanChip": "Savings plan: what am I missing?",
       "assessmentChip": "Check my tax assessment",
       "homeOfficeChip": "Home office vs. study",
-      "finalReviewChip": "Final review by the firm",
+      "finalReviewChip": "Check return before filing",
       "trainingChip": "Sort out training & travel costs",
       "donationsChip": "Check last year's donations",
       "chipsMore": "More …",
@@ -3851,9 +3871,9 @@
       "failed": "not finished",
       "emptyTitle": "How can I help?",
       "skills": {
-        "label": "Ways of working",
-        "aria": "The owl's ways of working",
-        "title": "Ways of working",
+        "label": "How the owl asks",
+        "aria": "How the owl asks",
+        "title": "How the owl asks",
         "help": "A way of working for the owl that you switch on and off. It changes how she asks, not what she may enter. In the chat, /grill-me starts the advisor interview too.",
         "unknownCommand": "There is no command /{{command}}. Available: {{commands}}",
         "on": "On",
@@ -3873,7 +3893,7 @@
         "submit": "Send answers"
       },
       "turbo": {
-        "label": "Apply directly",
+        "label": "Apply changes immediately",
         "aria": "Apply changes directly",
         "hintOff": "Off: the owl prepares changes and waits for your click.",
         "hintOn": "On: the owl applies changes at once and describes them. Each can be undone.",
@@ -4001,13 +4021,14 @@
         "failed": "Summarising did not work. Please try again.",
         "divider": "Earlier conversation summarised",
         "dividerHelp": "From here on the owl reads this summary instead of the messages above:",
-        "figure": "{{percent}} %"
+        "figure": "{{percent}} %",
+        "caption": "History"
       },
       "situation": {
         "title": "Our situation",
         "help": "What no form asks: family, plans, changes. The owl reads this in every conversation. Names, addresses and tax numbers are removed when saved.",
         "chip": "Situation: {{summary}}",
-        "chipEmpty": "Add your situation",
+        "chipEmpty": "Add context · Family and plans",
         "chipAria": "{{label}}: open your situation and the owl’s notes",
         "dialogTitle": "What the owl knows about you",
         "dialogClose": "Close",

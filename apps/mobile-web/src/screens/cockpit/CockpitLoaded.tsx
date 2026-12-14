@@ -60,7 +60,6 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
     >
       <Appbar year={year} onYearChange={onYearChange} isRefreshing={isRefreshing} />
       {filed ? marker : null}
-      <YearNotices assessed={props.assessed === true} year={year} answers={deadlineAnswers} facts={deadlineFacts} />
       <EuleBannerNotice />
       <View style={styles.hero}>
         {/* What is still missing stands level with the figure it belongs to. */}
@@ -86,6 +85,7 @@ export function CockpitLoaded(props: CockpitLoadedProps) {
           }}
         />
       </View>
+      <YearNotices assessed={props.assessed === true} year={year} answers={deadlineAnswers} facts={deadlineFacts} />
       {filed && props.masterData ? (
         <Button variant="ghost" onPress={props.masterData.onPress} testID="cockpit-stammdaten">
           {tr('cockpit.filedDetails')}

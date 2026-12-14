@@ -90,8 +90,14 @@ describe('SicherheitScreen (REQ-007)', () => {
     fireEvent.change(password, { target: { value: 'correct-password' } })
     fireEvent.click(screen.getByText('Weiter'))
 
-    // Setup shows the real totpURI (a scannable QR) + backup codes, and asks for one code.
-    await screen.findByText(TOTP_URI)
+    // Only the QR is visible until the user asks for manual entry or backup codes.
+    await screen.findByTestId('zweifaktor-qr-wrapper')
+    expect(screen.queryByText(TOTP_URI)).toBeNull()
+    expect(screen.queryByTestId('zweifaktor-backup-codes')).toBeNull()
+    fireEvent.click(screen.getByTestId('zweifaktor-manual'))
+    expect(screen.getByText('ABCD EFGH IJKL MNOP')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('zweifaktor-reveal-codes'))
+    fireEvent.click(screen.getByTestId('zweifaktor-saved'))
     const qrWrapper = screen.getByTestId('zweifaktor-qr-wrapper')
     expect(qrWrapper.style.alignItems).toBe('center')
     expect(qrWrapper.style.justifyContent).toBe('center')
@@ -99,7 +105,7 @@ describe('SicherheitScreen (REQ-007)', () => {
     expect(screen.getByText(/333-444/)).toBeTruthy()
     expect(enableCalled).toBe(true)
 
-    const totpInput = screen.getByPlaceholderText('123456')
+    const totpInput = screen.getByTestId('zweifaktor-code')
     expect(totpInput.getAttribute('inputmode')).toBe('numeric')
     fireEvent.change(totpInput, { target: { value: '123456' } })
     fireEvent.click(screen.getByText('Code bestätigen'))

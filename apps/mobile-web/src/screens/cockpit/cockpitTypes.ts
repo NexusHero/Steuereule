@@ -47,6 +47,7 @@ export interface Next {
 
 /** The way to the details for the return. */
 export interface MasterDataLink extends Next {
+  readonly forPrint?: boolean
   /** How many details are missing; null while that is not known. */
   readonly missingCount: number | null
   /** How many details the return needs in total; null while that is not known. */

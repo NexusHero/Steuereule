@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
-import { Feld, Input, useTheme } from '@steuereule/ui'
+import { Button, Feld, Input, useTheme } from '@steuereule/ui'
 import {
   getLstbControllerGetLinesQueryKey,
   getLstbControllerGetLstbQueryKey,
@@ -28,6 +28,7 @@ export function euroCentsFrom(text: string): number | null {
 }
 
 export interface SocialInsuranceLinesProps {
+  readonly hasTotal?: boolean
   readonly taxYear: number
   readonly params: { readonly person: 'B' } | undefined
   /** usePendingMutations().track of the screen, so leaving waits for the save and shows a failure. */
@@ -35,16 +36,19 @@ export interface SocialInsuranceLinesProps {
 }
 
 /** LStB Zeilen 22–27, 24c and 5 (ADR-0093): the single social-security lines; the app sums 23+25+26+27. */
-export function SocialInsuranceLines({ taxYear, params, track }: SocialInsuranceLinesProps) {
+export function SocialInsuranceLines({ hasTotal, taxYear, params, track }: SocialInsuranceLinesProps) {
   const { t: tr } = useTranslation(APP_NS)
   const s = makeStyles(useTheme())
   const queryClient = useQueryClient()
   const query = useLstbControllerGetLines(taxYear, params)
   const save = useLstbControllerSetLines()
+  const [expanded, setExpanded] = useState<boolean | null>(null)
 
   if (query.isPending) return <Text style={s.help}>{tr('lstb.zeilen.loading')}</Text>
   if (query.isError) return <InlineLoadFailure what={tr('lstb.zeilen.loadError')} error={query.error} onRetry={() => void query.refetch()} testID="lstb-zeilen-ladefehler" />
   const stored = query.data.data
+  // Preserve partial entries and the editable source of an automatically summed amount.
+  const showLines = expanded ?? (!hasTotal || WHOLE_LINES.some((line) => stored[line] != null))
 
   function commit(line: keyof LstbLinesDto, value: number | null) {
     if (stored[line] === value) return
@@ -62,15 +66,20 @@ export function SocialInsuranceLines({ taxYear, params, track }: SocialInsurance
     <View style={s.section}>
       <Text style={s.heading}>{tr('lstb.zeilen.heading')}</Text>
       <Text style={s.help}>{tr('lstb.zeilen.help')}</Text>
-      {WHOLE_LINES.map((line) => (
-        <LineInput
-          key={line}
-          label={tr(`lstb.zeilen.${line}`)}
-          stored={stored[line]}
-          onCommit={(v) => commit(line, v)}
-          testID={`lstb-zeilen-${line}`}
-        />
-      ))}
+      <Button variant="ghost" testID="lstb-lines-toggle" onPress={() => setExpanded(!showLines)}>
+        {tr(showLines ? 'lstb.zeilen.collapse' : 'lstb.zeilen.expand')}
+      </Button>
+      <View style={showLines ? undefined : { display: 'none' }}>
+        {WHOLE_LINES.map((line) => (
+          <LineInput
+            key={line}
+            label={tr(`lstb.zeilen.${line}`)}
+            stored={stored[line]}
+            onCommit={(v) => commit(line, v)}
+            testID={`lstb-zeilen-${line}`}
+          />
+        ))}
+      </View>
       <EuroCentsInput
         label={tr('lstb.zeilen.solidaritaetszuschlag')}
         stored={stored.solidaritaetszuschlag}

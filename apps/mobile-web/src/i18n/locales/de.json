@@ -302,7 +302,7 @@
         "lohnausweis": "Schweizer Lohnausweis übernehmen",
         "nichtrueckkehrtage": "Nichtrückkehrtage zählen"
       },
-      "honest": "Für deine persönliche Schätzung und den Ausdruck brauchst du ein Konto. Halte für die Einrichtung eine Authenticator-App bereit. Vor dem Ausdruck prüfst du deine Angaben und siehst, ob eine Freischaltung nötig ist. Die Abgabe erfolgt separat.",
+      "honest": "Für die persönliche Berechnung und den Ausdruck brauchst du ein Konto. Wähle einen Passkey oder ein Passwort mit Authenticator-App. Vor dem Ausdruck prüfst du deine Angaben und siehst, ob eine Freischaltung nötig ist. Die Abgabe erfolgt separat.",
       "register": "Konto anlegen und weitermachen",
       "login": "Ich hab schon ein Konto",
       "later": "Später, zum Cockpit",
@@ -563,12 +563,26 @@
       "start": "Zwei-Faktor aktivieren",
       "passwordTitle": "Passwort bestätigen",
       "confirm": "Weiter",
-      "setupHinweis": "Bei der Einrichtung bestätigst du dein Passwort erneut. Halte deine Authenticator-App bereit.",
+      "setupHinweis": "Bestätige dein Passwort, damit nur du die Authenticator-App mit deinem Konto verbinden kannst.",
       "setupTitle": "In deine Authenticator-App eintragen",
       "qrLabel": "QR-Code zum Einrichten der Zwei-Faktor-Authentifizierung",
-      "backupCodes": "Backup-Codes (gut aufbewahren — für den Fall, dass du die App nicht zur Hand hast):",
+      "backupCodes": "Mit einem Ersatzcode kommst du ohne Authenticator-App ins Konto. Bewahre die Codes getrennt vom Passwort auf. Kopiere sie nur auf einem privaten Gerät.",
       "codeLabel": "Code aus der App",
-      "verify": "Code bestätigen"
+      "verify": "Code bestätigen",
+      "stepPassword": "1 von 2",
+      "stepCode": "2 von 2",
+      "sixDigits": "6 Ziffern",
+      "showKey": "Schlüssel zum Abtippen anzeigen",
+      "hideKey": "Schlüssel ausblenden",
+      "copyKey": "Schlüssel kopieren",
+      "showCodes": "Ersatzcodes anzeigen",
+      "hideCodes": "Ersatzcodes ausblenden",
+      "copyCodes": "Ersatzcodes kopieren",
+      "saved": "Ich habe die Codes gesichert",
+      "download": "Als Textdatei speichern",
+      "copied": "Kopiert.",
+      "copyFailed": "Kopieren fehlgeschlagen. Markiere den Text selbst.",
+      "saveFailed": "Speichern fehlgeschlagen. Kopiere die Codes."
     },
     "disable": {
       "explainer": "Der zweite Faktor wird entfernt. Dafür musst du dein Passwort erneut eingeben.",
@@ -1930,18 +1944,22 @@
       "summe": "Summe Arbeitnehmeranteile: {{betrag}} €",
       "summeHinweis": "Zeilen 23, 25, 26 und 27",
       "loading": "Zeilen werden geladen …",
-      "loadError": "Die Zeilen konnten nicht geladen werden."
+      "loadError": "Die Zeilen konnten nicht geladen werden.",
+      "expand": "Stattdessen einzeln eintragen",
+      "collapse": "Einzelzeilen ausblenden"
     },
     "feld": {
       "placeholder": "z. B. 1250",
       "placeholderCent": "Euro mit Cent, z. B. 123,45",
       "unklar": "Unlesbar",
-      "einheit": "Ganzzahlige Euro"
+      "einheit": "Ganzzahlige Euro",
+      "whenUnreadable": "Wähle „Unlesbar“ nur, wenn du den Wert auf dem Beleg nicht erkennen kannst."
     },
     "zustand": {
       "unvollstaendig": "Noch {{offen}} offen, {{unklar}} unlesbar.",
       "widerspruch": "Das passt nicht zusammen:",
-      "vollstaendig": "Alles erfasst"
+      "vollstaendig": "Alles erfasst",
+      "noneOpen": "0 offen"
     },
     "widerspruch": {
       "lohnsteuer-uebersteigt-brutto": "Die Lohnsteuer ist höher als der Bruttoarbeitslohn.",
@@ -2694,7 +2712,8 @@
       "ergebnisLabel": "Voraussichtliches Ergebnis",
       "ausgeglichen": "Weder Nachzahlung noch Erstattung: Es fällt keine Steuer an.",
       "ergebnisSpanne": "{{nachzahlung}} Nachzahlung bis {{erstattung}} Erstattung",
-      "proPerson": "Du {{du}} · {{name}} {{partner}}"
+      "proPerson": "Du {{du}} · {{name}} {{partner}}",
+      "sourceHint": "So entsteht die Zahl"
     },
     "refreshing": "Wird aktualisiert …",
     "answerQuestions": "Fragen beantworten",
@@ -2876,7 +2895,7 @@
     },
     "kurz": {
       "bescheid": "Bescheid",
-      "formular": "Formular",
+      "formular": "Amtlicher Vordruck",
       "kapital": "Kapital",
       "vermietung": "Vermietung",
       "kinder": "Kinder",
@@ -2960,7 +2979,8 @@
     },
     "elsterHinweis": "Bei Selbstständigkeit über Mein ELSTER abgeben. Die Ausfüllhilfe zeigt die Einträge und kann eine separate Freischaltung erfordern.",
     "weitereHinweise_one": "Weiterer Hinweis",
-    "weitereHinweise_other": "Weitere Hinweise ({{count}})"
+    "weitereHinweise_other": "Weitere Hinweise ({{count}})",
+    "forPrint": "für den Ausdruck"
   },
   "belegZuordnung": {
     "frage": {
@@ -3810,7 +3830,7 @@
       "savingsPlanChip": "Sparplan: Was lasse ich liegen?",
       "assessmentChip": "Steuerbescheid prüfen",
       "homeOfficeChip": "Homeoffice vs. Arbeitszimmer",
-      "finalReviewChip": "Kanzlei-Endprüfung",
+      "finalReviewChip": "Erklärung vor Abgabe prüfen",
       "trainingChip": "Fortbildung & Reisekosten klären",
       "donationsChip": "Spenden aus dem Vorjahr prüfen",
       "chipsMore": "Mehr …",
@@ -3851,9 +3871,9 @@
       "failed": "nicht fertig geworden",
       "emptyTitle": "Wie kann ich helfen?",
       "skills": {
-        "label": "Arbeitsweisen",
-        "aria": "Arbeitsweisen der Eule",
-        "title": "Arbeitsweisen",
+        "label": "So fragt die Eule",
+        "aria": "So fragt die Eule",
+        "title": "So fragt die Eule",
         "help": "Eine Arbeitsweise für die Eule, die du an- und ausschaltest. Sie ändert, wie die Eule fragt, nicht was sie eintragen darf. Im Chat startest du das Berater-Interview auch mit /grill-me.",
         "unknownCommand": "Den Befehl /{{command}} gibt es nicht. Verfügbar: {{commands}}",
         "on": "An",
@@ -3873,7 +3893,7 @@
         "submit": "Antworten senden"
       },
       "turbo": {
-        "label": "Direkt übernehmen",
+        "label": "Änderungen sofort eintragen",
         "aria": "Änderungen direkt übernehmen",
         "hintOff": "Aus: Die Eule bereitet Änderungen vor und wartet auf deinen Klick.",
         "hintOn": "An: Die Eule übernimmt Änderungen sofort und beschreibt sie. Jede lässt sich rückgängig machen.",
@@ -4001,13 +4021,14 @@
         "failed": "Das Zusammenfassen hat nicht geklappt. Versuch es noch einmal.",
         "divider": "Älterer Verlauf zusammengefasst",
         "dividerHelp": "Ab hier liest die Eule statt der Nachrichten darüber diese Zusammenfassung:",
-        "figure": "{{percent}} %"
+        "figure": "{{percent}} %",
+        "caption": "Verlauf"
       },
       "situation": {
         "title": "Unsere Situation",
         "help": "Was kein Formular fragt: Familie, Pläne, Veränderungen. Die Eule liest das in jedem Gespräch mit. Namen, Adressen und Steuernummern werden beim Speichern entfernt.",
         "chip": "Situation: {{summary}}",
-        "chipEmpty": "Situation ergänzen",
+        "chipEmpty": "Situation ergänzen · Familie und Pläne",
         "chipAria": "{{label}}: eure Situation und die Notizen der Eule öffnen",
         "dialogTitle": "Was die Eule über euch weiß",
         "dialogClose": "Schließen",

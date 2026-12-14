@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, View, Text, Pressable, type ViewStyle, type TextStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -13,7 +13,7 @@ import {
   type LstbFieldDto,
   type LstbResponseDto,
 } from '@steuereule/api-client'
-import { formatEuro } from '@steuereule/core'
+import { formatEuro, wageTaxCertificateStatus, type WageTaxCertificateFieldState } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { formatCalculation } from '../../lib/lstb/formatCalculation'
 import { runningTaxYear } from '../../config/taxYear'
@@ -59,6 +59,16 @@ export function LstbScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear
   const setField = useLstbControllerSetField()
   const scan = useLstbScan({ taxYear, person: expectedPerson })
   const stagedScan = scan.stagedScan
+  const [typed, setTyped] = useState<Partial<Record<FieldId, string>>>({})
+  const report = useCallback((id: FieldId, value?: string) => {
+    setTyped((prev) => {
+      if (value === prev[id]) return prev
+      const next = { ...prev }
+      if (value === undefined) delete next[id]
+      else next[id] = value
+      return next
+    })
+  }, [])
   const { track, flushThen: finish, saveFailed, saveError, clearSaveError } = usePendingMutations()
   const trackField = useTrackField(track, clearSaveError)
 
@@ -87,6 +97,7 @@ export function LstbScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear
       </View>
       <Text style={styles.heading}>{partnerName === undefined ? tr('lstb.heading') : tr('lstb.headingPartner', { name: partnerName })}</Text>
       <Text style={styles.help}>{tr('lstb.help')}</Text>
+      <Text style={styles.help}>{tr('lstb.feld.whenUnreadable')}</Text>
 
       <View style={bp === 'l' ? { flexDirection: 'row', flexWrap: 'wrap', columnGap: t.space.s5 } : undefined}>
         <View style={bp === 'l' ? { flexGrow: 1, flexBasis: 370 } : undefined}>
@@ -106,6 +117,7 @@ export function LstbScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear
             return (
               <LstbFieldEditor
                 key={field.id}
+                report={report}
                 fieldId={field.id}
                 label={tr(field.labelKey)}
                 state={response[field.id]}
@@ -121,14 +133,14 @@ export function LstbScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear
             )
           })}
 
-          <StateNotice response={response} />
+          <StateNotice response={response} typed={stagedScan ? {} : typed} />
 
           <EmployerLine taxYear={taxYear} params={params} track={(p) => trackField('arbeitgeber', p)} />
         </View>
         <View style={bp === 'l' ? { flexGrow: 1, flexBasis: 370 } : undefined}>
           <ChurchTaxLines taxYear={taxYear} params={params} track={(p) => trackField('kirchensteuer', p)} />
           <SubsidyLine taxYear={taxYear} params={params} track={(p) => trackField('zuschuesse', p)} />
-          <SocialInsuranceLines taxYear={taxYear} params={params} track={(p) => trackField('zeilen', p)} />
+          <SocialInsuranceLines hasTotal={hasSocialTotal(response, typed)} taxYear={taxYear} params={params} track={(p) => trackField('zeilen', p)} />
         </View>
       </View>
 
@@ -144,6 +156,7 @@ export function LstbScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear
 
 function LstbFieldEditor({
   fieldId,
+  report,
   label,
   state,
   stagedDraft,
@@ -155,6 +168,7 @@ function LstbFieldEditor({
   onUnclear,
   hint,
 }: {
+  readonly report: (field: FieldId, text?: string) => void
   readonly hint?: string
   readonly fieldId: FieldId
   readonly label: string
@@ -175,8 +189,9 @@ function LstbFieldEditor({
   const serverValue = state.kind === 'erfasst' ? state.value : null
 
   useEffect(() => {
+    report(fieldId)
     setText(serverValue === null ? '' : String(serverValue))
-  }, [state.kind, serverValue])
+  }, [state.kind, serverValue, report, fieldId])
 
   function commit() {
     // Zero-Write guarantee: never auto-PUT while a scanned LStB draft is staged
@@ -231,11 +246,11 @@ function LstbFieldEditor({
             if (stagedDraft !== null) {
               onStagedChange(next)
             } else {
+              report(fieldId, next)
               setText(next)
               setUnreadable(false)
             }
           }}
-          placeholder={tr('lstb.feld.placeholder')}
           onSubmit={commit}
           onBlur={commit}
           accessibilityLabel={`${label} (${tr('lstb.feld.einheit')})`}
@@ -245,6 +260,7 @@ function LstbFieldEditor({
           <Pressable
             accessibilityRole="button"
             onPress={() => {
+              report(fieldId)
               setText('')
               setUnreadable(false)
               onUnclear()
@@ -264,14 +280,41 @@ function LstbFieldEditor({
   )
 }
 
-function StateNotice({ response }: { readonly response: LstbResponseDto }) {
+type TypedFields = Partial<Record<FieldId, string>>
+
+function hasSocialTotal(response: LstbResponseDto, typed: TypedFields) {
+  return typed.sozialversicherung === undefined
+    ? response.sozialversicherung.kind === 'erfasst'
+    : typeof wholeEurosOrUnreadable(typed.sozialversicherung) === 'number'
+}
+
+function liveState(response: LstbResponseDto, typed: TypedFields) {
+  if (Object.keys(typed).length === 0) return response.state
+  function field(id: FieldId): WageTaxCertificateFieldState {
+    const input = typed[id]
+    if (input !== undefined) {
+      const value = wholeEurosOrUnreadable(input)
+      return typeof value === 'number' ? { kind: 'erfasst', value } : { kind: 'offen' }
+    }
+    const saved = response[id]
+    if (saved.kind === 'erfasst') return saved.value === undefined ? { kind: 'offen' } : { kind: 'erfasst', value: saved.value }
+    return { kind: saved.kind }
+  }
+  return wageTaxCertificateStatus({
+    bruttoarbeitslohn: field('bruttoarbeitslohn'),
+    lohnsteuer: field('lohnsteuer'),
+    sozialversicherung: field('sozialversicherung'),
+  })
+}
+
+function StateNotice({ response, typed }: { response: LstbResponseDto; typed: TypedFields }) {
   const t = useTheme()
   const { t: tr } = useTranslation(APP_NS)
   const s = makeStyles(t)
-  const z = response.state
+  const z = liveState(response, typed)
 
   if (z.kind === 'vollstaendig') {
-    return <Text style={s.zustandOk}>{tr('lstb.zustand.vollstaendig')}</Text>
+    return <Text style={s.zustandOk} accessibilityLiveRegion="polite">{tr(Object.keys(typed).length ? 'lstb.zustand.noneOpen' : 'lstb.zustand.vollstaendig')}</Text>
   }
   if (z.kind === 'widerspruch') {
     return (

@@ -827,7 +827,7 @@ describe('CockpitScreen — the personal details the return needs, asked early',
     )
     const review = vi.fn()
     renderCockpit({ isSignedIn: true, onOpenSubmission: review, onOpenMasterData: vi.fn() })
-    fireEvent.click(await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 2 fehlen' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 2 fehlen für den Ausdruck' }))
     expect(review).toHaveBeenCalledWith(TAX_YEAR)
   })
 
@@ -839,7 +839,7 @@ describe('CockpitScreen — the personal details the return needs, asked early',
     )
     const open = vi.fn()
     renderCockpit({ isSignedIn: true, onOpenSubmission: vi.fn(), onOpenMasterData: open })
-    fireEvent.click(await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 2 fehlen' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Angaben für die Erklärung ergänzen · 2 fehlen für den Ausdruck' }))
     expect(open).toHaveBeenCalledOnce()
   })
 
