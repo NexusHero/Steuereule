@@ -141,7 +141,6 @@ const COPY = {
   registrierungSubmit: 'Konto anlegen',
   registrierungSuccessHeading: 'Schau in dein Postfach.',
   loginEmailPlaceholder: 'du@beispiel.de',
-  loginPasswordPlaceholder: '••••••••',
   loginSubmit: 'Einloggen',
   verifyHeading: 'Bitte bestätige noch deine E-Mail.',
 }

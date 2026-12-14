@@ -336,6 +336,7 @@ describe('HistoryScreen — a year without data (ADR-0099 §1)', () => {
     )
     renderHistory()
     await screen.findByTestId('verlauf-jetzt-frage')
+    expect(text('verlauf-jahr-2022')).not.toContain('Schon abgegeben?')
     expect(label('verlauf-jetzt-inhalt')).toBe('2022: Schon abgegeben? Nicht in der App. Abgeben geht bis 31.12.2026.')
     expect(text('verlauf-jetzt')).not.toMatch(/€/)
     expect(screen.queryByTestId('verlauf-frage-2022')).toBeNull()

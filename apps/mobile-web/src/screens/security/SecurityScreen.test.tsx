@@ -86,7 +86,7 @@ describe('SicherheitScreen (REQ-007)', () => {
     fireEvent.click(screen.getByText('Zwei-Faktor aktivieren'))
 
     // Password re-confirmation before the server mints a secret.
-    const password = await screen.findByPlaceholderText('••••••••')
+    const password = await screen.findByTestId('zweifaktor-passwort')
     fireEvent.change(password, { target: { value: 'correct-password' } })
     fireEvent.click(screen.getByText('Weiter'))
 
@@ -131,7 +131,7 @@ describe('SicherheitScreen (REQ-007)', () => {
     expect(screen.getByText('Aktiv')).toBeTruthy()
 
     fireEvent.click(screen.getByText('Zwei-Faktor deaktivieren'))
-    const password = await screen.findByPlaceholderText('••••••••')
+    const password = await screen.findByTestId('zweifaktor-passwort')
     fireEvent.change(password, { target: { value: 'correct-password' } })
     fireEvent.click(screen.getByText('Deaktivieren'))
 

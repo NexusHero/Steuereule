@@ -1073,7 +1073,7 @@ it('counts typed wages immediately and keeps optional itemisation reachable with
   fireEvent.change(gross, { target: { value: '50000' } })
   fireEvent.change(screen.getByTestId('lstb-lohnsteuer'), { target: { value: '7000' } })
   fireEvent.change(screen.getByTestId('lstb-sozialversicherung'), { target: { value: '9000' } })
-  expect(screen.getByText('0 offen')).toBeTruthy()
+  expect(screen.getByText('Alles erfasst')).toBeTruthy()
   fireEvent.change(gross, { target: { value: '' } })
   expect(screen.getByText('Noch 1 offen, 0 unlesbar.')).toBeTruthy()
   fireEvent.click(await screen.findByTestId('lstb-lines-toggle'))

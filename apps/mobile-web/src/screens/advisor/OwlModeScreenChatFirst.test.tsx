@@ -1,3 +1,4 @@
+import { openOwlActions } from '../../../test/owl-actions'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -64,12 +65,14 @@ describe('the owl screen puts the chat first (#476, chat-first)', () => {
     expect(screen.getByTestId('eule-search-sheet')).toBeDefined()
   })
 
-  it.each([768, 1440])('keeps settings accessible at %i pixels and only labels the wide button visually', (width) => {
+  it.each([768, 1440])('keeps settings accessible at %i pixels and labels the menu item visibly', (width) => {
     setViewportWidth(width)
     renderScreen({ onClearConversation: vi.fn() })
+    expect(screen.queryByTestId('eule-actions')).toBeNull()
+    openOwlActions()
     const button = screen.getByTestId('eule-settings-btn')
     expect(button.getAttribute('aria-label')).toBe('Einstellungen der Eule öffnen')
-    expect(button.textContent?.includes('Einstellungen')).toBe(width === 1440)
+    expect(button.textContent).toContain('Einstellungen')
   })
 
   it('shows the conversations as a drawer from the left below desktop width', () => {

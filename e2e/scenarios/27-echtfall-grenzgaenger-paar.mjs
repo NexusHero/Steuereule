@@ -338,6 +338,7 @@ async function capitalMask(page, webOrigin, c, book) {
 async function occupation(page, webOrigin, book) {
   const beruf = book.take('interview', 'beruf')
   await page.goto(`${webOrigin}/app/eule`, { waitUntil: 'networkidle' })
+  await page.getByTestId('eule-more').click()
   await page.locator(tid('eule-settings-btn')).click()
   if (await present(page, 'beruf-aendern', 2_000)) await page.locator(tid('beruf-aendern')).click()
   await visible(page, 'beruf-picker')

@@ -256,7 +256,7 @@ export function DateInput({ value, onChange, calendarLabel, accessibilityLabel, 
             type="numeric"
             value={value}
             onChange={(next) => onChange(maskGermanDate(next, value))}
-            placeholder={PLACEHOLDER}
+            {...(accessibilityLabel?.includes('TT.MM.JJJJ') ? {} : { placeholder: PLACEHOLDER })}
             {...(accessibilityLabel ? { accessibilityLabel } : {})}
             {...(testID ? { testID } : {})}
             {...(autoComplete ? { autoComplete } : {})}

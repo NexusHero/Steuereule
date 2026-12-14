@@ -115,7 +115,7 @@ async function login(page, webOrigin, email) {
   if (await skip.count()) await skip.click()
   await revealLogin(page)
   await page.getByPlaceholder('du@beispiel.de').fill(email)
-  await page.getByPlaceholder('••••••••').fill(PASSWORD)
+  await page.getByTestId('login-password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Einloggen' }).click()
   await completeSecondFactor(page, email, PASSWORD, 'navigation')
   await page.waitForURL((u) => u.pathname.startsWith('/app'), { timeout: 15_000 })

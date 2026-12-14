@@ -178,6 +178,7 @@ async function main() {
     console.log(`[${TAG}] ✅ Row A — top bar, legal status under the chat, empty state, composer; sidebar open beside the chat with conversations only, collapsed it stays collapsed`)
 
     // Row B — the privacy notice moved behind the badge.
+    await page.getByTestId('eule-more').click()
     await byId(page, 'eule-privacy-badge').click()
     await see(page, 'eule-privacy-sheet', 'Row B')
     if ((await textOf(page, 'eule-privacy-text')).length < 40) fail('Row B: the privacy sheet should explain what reaches the model')
@@ -205,6 +206,7 @@ async function main() {
     console.log(`[${TAG}] ✅ Row C — thumbs up, then down with a reason; stored with the answer`)
 
     // Row D — clear the conversation: cancel, a failed attempt, then for real.
+    await page.getByTestId('eule-more').click()
     await byId(page, 'eule-settings-btn').click()
     await byId(page, 'eule-clear-conversation-btn').click()
     await see(page, 'eule-clear-confirm', 'Row D')

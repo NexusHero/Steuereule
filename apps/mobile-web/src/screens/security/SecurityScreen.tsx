@@ -99,7 +99,7 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
                 }}
               >
                 <Feld label={tr('sicherheit.password')} error={stage.error}>
-                  <Input type="password" value={password} onChange={setPassword} placeholder="••••••••" autoComplete="current-password" testID="passkey-passwort" onSubmit={() => void submitPasskeyPassword()} />
+                  <Input type="password" value={password} onChange={setPassword} autoComplete="current-password" testID="passkey-passwort" onSubmit={() => void submitPasskeyPassword()} />
                 </Feld>
                 <Button onPress={() => void submitPasskeyPassword()} disabled={stage.busy || !password} testID="passkey-passwort-bestaetigen">
                   {stage.busy ? tr('sicherheit.busy') : tr('sicherheit.stepUp.confirm')}
@@ -158,7 +158,7 @@ export function SecurityScreen({ onBack }: SecurityScreenProps) {
           ) : (
             <>
               <Feld label={tr('sicherheit.password')} error={stage.error}>
-                <Input type="password" value={password} onChange={setPassword} placeholder="••••••••" autoComplete="current-password" testID="zweifaktor-passwort" onSubmit={() => void submitDisablePassword()} />
+                <Input type="password" value={password} onChange={setPassword} autoComplete="current-password" testID="zweifaktor-passwort" onSubmit={() => void submitDisablePassword()} />
               </Feld>
               <Button onPress={() => void submitDisablePassword()} disabled={stage.busy || !password} testID="zweifaktor-abschalten-bestaetigen">
                 {stage.busy ? tr('sicherheit.busy') : tr('sicherheit.disable.confirm')}

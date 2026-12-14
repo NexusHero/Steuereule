@@ -91,7 +91,7 @@ async function turnLimitHasRoom(label) {
 async function openEule(page) {
   watchChat(page)
   await page.getByRole('tab', { name: 'Eule' }).click()
-  await page.locator('[data-testid="eule-privacy-badge"]').waitFor({ state: 'visible', timeout: 15_000 })
+  await page.locator('[data-testid="eule-more"]').waitFor({ state: 'visible', timeout: 15_000 })
   await chatIsFree(page, 'openEule')
 }
 
@@ -273,8 +273,10 @@ async function main() {
       if (await narrow.page.locator('[data-testid="eule-workbench-sheet"]').isVisible().catch(() => false)) {
         fail(`Row F (${bp}): the workbench must not cover the chat by itself`)
       }
+      await narrow.page.getByTestId('eule-more').click()
       await narrow.page.locator('[data-testid="eule-hints-pill"]').click()
       await narrow.page.locator('[data-testid="eule-workbench-sheet"]').waitFor({ state: 'visible', timeout: 10_000 })
+      await narrow.page.getByTestId('eule-more').click()
       await narrow.page.locator('[data-testid="eule-hints-pill"]').click({ force: true }).catch(() => {})
       await narrow.ctx.close()
     }

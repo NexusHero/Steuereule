@@ -314,7 +314,7 @@ function StateNotice({ response, typed }: { response: LstbResponseDto; typed: Ty
   const z = liveState(response, typed)
 
   if (z.kind === 'vollstaendig') {
-    return <Text style={s.zustandOk} accessibilityLiveRegion="polite">{tr(Object.keys(typed).length ? 'lstb.zustand.noneOpen' : 'lstb.zustand.vollstaendig')}</Text>
+    return <Text style={s.zustandOk} accessibilityLiveRegion="polite">{tr('lstb.zustand.vollstaendig')}</Text>
   }
   if (z.kind === 'widerspruch') {
     return (

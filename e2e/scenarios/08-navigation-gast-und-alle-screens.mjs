@@ -67,7 +67,7 @@ export async function runScenario08(browser, webOrigin) {
 
   await page.getByRole('tab', { name: 'Eule' }).click()
   // #476: the chat owns the screen; the privacy notice moved from the page into the top bar.
-  await page.getByTestId('eule-privacy-badge').waitFor({ state: 'visible', timeout: 10_000 })
+  await page.getByTestId('eule-more').waitFor({ state: 'visible', timeout: 10_000 })
 
   await page.getByRole('tab', { name: 'Belege' }).click()
   await page.locator('[data-testid="belege-upload-card"]').waitFor({ state: 'visible', timeout: 10_000 })

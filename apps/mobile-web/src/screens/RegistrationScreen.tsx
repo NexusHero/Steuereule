@@ -109,7 +109,7 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
         <PasskeyEnrolment onStep={setStep} email={mail} setEmail={setMail} onBack={() => setUseKey(false)} onDone={onDone} onLogin={onLogin} />
       ) : (
         <>
-          <SocialSignInSection disabled={stage.kind === 'submitting'} onSignedIn={onDone} onError={setError} />
+          <SocialSignInSection beforeEmail disabled={stage.kind === 'submitting'} onSignedIn={onDone} onError={setError} />
 
           <Feld label={tr('registrierung.emailLabel')}>
             <Input type="email" value={mail} onChange={setMail} placeholder={tr('registrierung.emailPlaceholder')} autoComplete="email" testID="registrierung-email" />
@@ -135,7 +135,7 @@ export function RegistrationScreen({ onDone, onLogin, onLegal }: RegistrationScr
               tr('registrierung.submit')
             )}
           </Button>
-          {canEnrolPasskey() ? <Button variant="ghost" onPress={() => setUseKey(true)}>{tr('enrol.prefer')}</Button> : null}
+          {canEnrolPasskey() ? <Button variant="ghost" style={{ marginTop: t.space.s3 }} onPress={() => setUseKey(true)}>{tr('enrol.prefer')}</Button> : null}
         </>
       )}
       {showTerms ? <Text style={styles.legalNote} testID="registrierung-rechtliches">

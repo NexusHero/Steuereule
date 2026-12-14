@@ -45,7 +45,7 @@ export async function runScenario24(browser, webOrigin) {
   // the panel is on screen, and a message typed meanwhile meets a busy composer (e2e/harness/chat-idle.mjs).
   watchChat(page)
   await page.getByRole('tab', { name: 'Eule' }).click()
-  await page.locator('[data-testid="eule-privacy-badge"]').waitFor({ state: 'visible', timeout: 10_000 })
+  await page.locator('[data-testid="eule-more"]').waitFor({ state: 'visible', timeout: 10_000 })
   // The chat is the screen at every width (#476): no tab to switch to, no split to wait for.
   await page.locator('[data-testid="advisor-chat-panel"]').waitFor({ state: 'visible', timeout: 10_000 })
 

@@ -1832,7 +1832,7 @@
       "help": "Decides whether you can file jointly.",
       "options": {
         "ledig": "Single",
-        "verheiratet": "Married / registered partnership",
+        "verheiratet": "Married or in a civil partnership",
         "geschieden": "Divorced or permanently separated",
         "verwitwet": "Widowed"
       }
@@ -1958,8 +1958,7 @@
     "zustand": {
       "unvollstaendig": "Still {{offen}} open, {{unklar}} unreadable.",
       "widerspruch": "This doesn't add up:",
-      "vollstaendig": "All entered",
-      "noneOpen": "0 remaining"
+      "vollstaendig": "All entered"
     },
     "widerspruch": {
       "lohnsteuer-uebersteigt-brutto": "The withheld income tax exceeds the gross pay.",
@@ -2041,8 +2040,7 @@
       "help": "As on the wage tax certificate. The history uses it to spot a change of job.",
       "label": "Name of the employer",
       "loading": "Loading the employer …",
-      "loadError": "The employer could not be loaded.",
-      "placeholder": "Example Ltd"
+      "loadError": "The employer could not be loaded."
     }
   },
   "rente": {
@@ -2404,7 +2402,7 @@
     "zurueck": "Back",
     "pause": "Continue later",
     "position": "Step {{index}} of {{total}}",
-    "positionOhneGesamt": "Step {{index}}",
+    "positionOhneGesamt": "Step {{index}} · Basics",
     "bisher": "Previously recorded · {{wert}}",
     "nurHandwerker": "Tradespeople only · no other household costs",
     "alleKosten": "Enter other household expenses",
@@ -3713,7 +3711,8 @@
         "panelClose": "Close the workbench",
         "privacyLabel": "Privacy",
         "hintsLabel": "Hints",
-        "settingsLabel": "Settings"
+        "settingsLabel": "Settings",
+        "more": "More"
       },
       "checkBatch": "Check amounts and out-of-pocket costs before applying. Individual estimates do not add up to a combined effect.",
       "checkSingle": "One or more values need review. Check and apply these proposals individually.",
@@ -3818,7 +3817,7 @@
       "heading": "Tax Assistant",
       "help": "Questions about work expenses, allowances or receipts.",
       "inputPlaceholder": "Ask your Owl (e.g. training, laptop, donations, final review) …",
-      "inputPlaceholderShort": "Ask your owl …",
+      "inputPlaceholderShort": "Ask …",
       "sendButton": "Ask",
       "thinking": "Owl is checking your tax file & legal sections …",
       "stopButton": "Stop",

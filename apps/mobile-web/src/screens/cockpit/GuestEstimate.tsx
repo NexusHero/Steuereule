@@ -41,7 +41,7 @@ export function GuestEstimate({ year, onAccount, onEdit }: { year: number; onAcc
   return (
     <Card>
       <View style={{ gap: theme.space.s3 }}>
-        <Text accessibilityRole="header" style={{ ...theme.type.figureStrong, color: theme.color.tinte }}>{t('guestEstimate.title', { year })}</Text>
+        <Text accessibilityRole="header" style={{ ...theme.type.cardTitle, color: theme.color.tinte }}>{t('guestEstimate.title', { year })}</Text>
         <Text style={body}>{t('guestEstimate.intro')}</Text>
         {fields.map((field) => {
           const label = t(labels[field])

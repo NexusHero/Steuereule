@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ConnectionChip, type ConnectionView } from './chat/ConnectionStatus'
 import { Pressable, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -59,18 +60,23 @@ export function OwlTopBar({
   const waiting = [hints, drafts].filter((part): part is string => part !== null).join(' · ') || tr('eule.workspace.topbar.hintsNone')
   const count = hintCount + draftCount
 
-  // On a wide screen the controls carry their name beside the icon: three bare icons read as puzzles (#682).
-  const iconButton = (icon: StrokeIconName, label: string, onPress: () => void, testID: string, extra?: { readonly expanded?: boolean; readonly badge?: number; readonly badgeTestID?: string; readonly text?: string }) => (
+  const [menuOpen, setMenuOpen] = useState(false)
+  const choose = (action: () => void) => () => {
+    setMenuOpen(false)
+    action()
+  }
+
+  const iconButton = (icon: StrokeIconName, label: string, onPress: () => void, testID: string, extra?: { readonly expanded?: boolean; readonly badge?: number; readonly badgeTestID?: string; readonly text?: string | undefined }) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       aria-expanded={extra?.expanded}
       onPress={onPress}
-      style={(state) => [styles.icon, extra?.text && !compact ? styles.iconLabelled : null, (state as { hovered?: boolean }).hovered ? styles.iconHover : null, extra?.expanded ? styles.iconActive : null]}
+      style={(state) => [styles.icon, extra?.text ? styles.iconLabelled : null, (state as { hovered?: boolean }).hovered ? styles.iconHover : null, extra?.expanded ? styles.iconActive : null]}
       testID={testID}
     >
       <StrokeIcon name={icon} color={t.color.tinte} />
-      {extra?.text && !compact ? <Text style={styles.iconText}>{extra.text}</Text> : null}
+      {extra?.text ? <Text style={styles.iconText}>{extra.text}</Text> : null}
       {extra?.badge ? (
         <View style={styles.badge} testID={extra.badgeTestID}>
           <Text style={styles.badgeText}>{extra.badge > 9 ? '9+' : String(extra.badge)}</Text>
@@ -107,17 +113,26 @@ export function OwlTopBar({
             </Text>
           </Pressable>
         ) : null}
-        {iconButton('lock', tr('eule.workspace.topbar.privacyAria'), onOpenPrivacy, 'eule-privacy-badge', { text: tr('eule.workspace.topbar.privacyLabel') })}
-        {iconButton('bulb', `${tr('eule.workspace.topbar.hintsAria')}: ${waiting}`, onTogglePanel, 'eule-hints-pill', { expanded: panelOpen, badge: count, badgeTestID: 'eule-hints-count', text: tr('eule.workspace.topbar.hintsLabel') })}
-        {onOpenSettings ? iconButton('settings', tr('eule.workspace.topbar.settingsAria'), onOpenSettings, 'eule-settings-btn', { text: tr('eule.workspace.topbar.settingsLabel') }) : null}
+        {iconButton(menuOpen ? 'chevronUp' : 'chevronDown', [tr('eule.workspace.topbar.more'), waiting].join(', '), () => setMenuOpen(!menuOpen), 'eule-more', {
+          expanded: menuOpen, badge: count, badgeTestID: 'eule-hints-count', text: compact ? undefined : tr('eule.workspace.topbar.more'),
+        })}
       </View>
+      {menuOpen ? (
+        <View style={styles.actions} testID="eule-actions">
+          {iconButton('lock', tr('eule.workspace.topbar.privacyAria'), choose(onOpenPrivacy), 'eule-privacy-badge', { text: tr('eule.workspace.topbar.privacyLabel') })}
+          {iconButton('bulb', `${tr('eule.workspace.topbar.hintsAria')}: ${waiting}`, choose(onTogglePanel), 'eule-hints-pill', { expanded: panelOpen, text: tr('eule.workspace.topbar.hintsLabel') })}
+          {onOpenSettings ? iconButton('settings', tr('eule.workspace.topbar.settingsAria'), choose(onOpenSettings), 'eule-settings-btn', { text: tr('eule.workspace.topbar.settingsLabel') }) : null}
+        </View>
+      ) : null}
     </View>
   )
 }
 
 function makeStyles(t: UiTheme) {
   return {
+    actions: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end' } as ViewStyle,
     bar: {
+      flexWrap: 'wrap',
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',

@@ -388,7 +388,7 @@ async function signInOnSecondPage(context, signInEmail, password) {
     await page2.goto(`${WEB_ORIGIN}/login`, { waitUntil: 'networkidle' })
     await revealLogin(page2)
     await page2.getByPlaceholder('du@beispiel.de').fill(signInEmail)
-    await page2.getByPlaceholder('••••••••').fill(password)
+    await page2.getByTestId('login-password').fill(password)
     await waitForRateLimitHeadroom('/sign-in/email')
     const signInResponse = page2.waitForResponse(
       (response) => response.url().includes('/api/auth/sign-in/email'),

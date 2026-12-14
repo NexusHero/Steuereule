@@ -456,7 +456,7 @@ function makeStyles(t: UiTheme) {
   const statusPillOptional: ViewStyle = { ...statusPillBase, borderWidth: 1, borderColor: t.color.linieWeich }
   const statusLater: TextStyle = { ...statusBase, color: t.color.warn }
   const statusOptional: TextStyle = { ...statusBase, color: t.color.tinte2 }
-  const groupHeadingRow: ViewStyle = { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: t.space.s2 }
+  const groupHeadingRow: ViewStyle = { marginTop: t.space.s3, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: t.space.s2 }
   const rowList: ViewStyle = {
     width: '100%',
     borderWidth: t.space.kontur,

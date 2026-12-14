@@ -15,7 +15,7 @@ import { useTwoFactor } from '../auth/useTwoFactor'
 import { PageHeader } from './shared/PageHeader'
 import { DeviceQrColumn } from './login/DeviceQrColumn'
 import { makeLoginStyles } from './login/loginStyles'
-import { SocialSignInSection } from './shared/SocialSignInSection'
+import { SocialDivider, SocialSignInSection } from './shared/SocialSignInSection'
 import { ForgotPasswordForm } from './login/ForgotPasswordForm'
 import { LegalLinks } from './legal/LegalLinks'
 import type { LegalPage } from './legal/texts'
@@ -190,6 +190,17 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
           />
         ) : null}
 
+        {onRegister && canUsePasskey ? (
+          <Button variant="ghost" style={{ marginTop: t.space.s3 }} onPress={onRegister} testID="login-register-link">
+            {tr('login.register')}
+          </Button>
+        ) : onRegister ? (
+          <View style={styles.linksRow}>
+            <Pressable accessibilityRole="link" onPress={onRegister} testID="login-register-link">
+              <Text style={styles.link}>{tr('login.register')}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {onGuest ? (
           <View style={{ alignItems: 'center', marginTop: t.space.s5 }}>
             <View style={{ alignSelf: 'center' }}>
@@ -208,7 +219,7 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
           <Input type="email" value={mail} onChange={setMail} placeholder={tr('login.emailPlaceholder')} autoComplete="email" />
         </Feld>
         <Feld label={tr('login.passwordLabel')} error={passwordError}>
-          <Input type="password" value={pass} onChange={setPass} placeholder="••••••••" autoComplete="current-password" onSubmit={() => void login()} />
+          <Input type="password" value={pass} onChange={setPass} testID="login-password" autoComplete="current-password" onSubmit={() => void login()} />
         </Feld>
         <Button {...(canUsePasskey ? { variant: 'ghost' as const } : {})} onPress={() => void login()} disabled={stage.kind === 'submitting'}>
           {stage.kind === 'submitting' ? (
@@ -237,17 +248,7 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
             {tr('login.passkey')}
           </Button>
         ) : null}
-        {onRegister && canUsePasskey ? (
-          <Button variant="ghost" style={{ marginTop: t.space.s3 }} onPress={onRegister} testID="login-register-link">
-            {tr('login.register')}
-          </Button>
-        ) : onRegister ? (
-          <View style={styles.linksRow}>
-            <Pressable accessibilityRole="link" onPress={onRegister} testID="login-register-link">
-              <Text style={styles.link}>{tr('login.register')}</Text>
-            </Pressable>
-          </View>
-        ) : null}
+        {canUsePasskey ? <SocialDivider /> : null}
       </>
     )
   }
@@ -392,7 +393,7 @@ function TwoFactorChallenge({ email, onDone }: { readonly email: string; readonl
         {useBackupCode ? (
           <Input type="text" value={code} onChange={setCode} autoComplete="one-time-code" onSubmit={() => void submit()} accessibilityLabel={tr('login.twoFactor.backupLabel')} testID="login-zweifaktor-backup-code" />
         ) : (
-          <Input type="numeric" value={code} onChange={setCode} placeholder="123456" autoComplete="one-time-code" onSubmit={() => void submit()} accessibilityLabel={tr('login.twoFactor.codeLabel')} testID="login-zweifaktor-code" />
+          <Input type="numeric" value={code} onChange={setCode} autoComplete="one-time-code" onSubmit={() => void submit()} accessibilityLabel={tr('login.twoFactor.codeLabel')} testID="login-zweifaktor-code" />
         )}
       </Feld>
       <Button onPress={() => void submit()} disabled={busy || !code} testID="login-zweifaktor-bestaetigen">

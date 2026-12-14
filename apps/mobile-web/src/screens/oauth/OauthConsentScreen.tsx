@@ -233,7 +233,7 @@ export function OauthConsentScreen({
             }}
           >
             <Feld label={tr('oauthConsent.stepUpPassword')} error={stepUp.error}>
-              <Input type="password" value={password} onChange={setPassword} placeholder="••••••••" autoComplete="current-password" testID="oauth-stepup-passwort" onSubmit={() => void confirmPassword()} />
+              <Input type="password" value={password} onChange={setPassword} autoComplete="current-password" testID="oauth-stepup-passwort" onSubmit={() => void confirmPassword()} />
             </Feld>
             <Button variant="primaer" disabled={submitting || !password} onPress={() => void confirmPassword()} testID="oauth-stepup-bestaetigen">
               {submitting ? tr('oauthConsent.processing') : tr('oauthConsent.stepUpConfirm')}

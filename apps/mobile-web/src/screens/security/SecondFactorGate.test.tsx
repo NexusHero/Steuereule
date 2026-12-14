@@ -91,7 +91,7 @@ describe('SecondFactorGate', () => {
     expect(screen.queryByText('die App')).toBeNull()
     expect(screen.getByText(/zweiter Faktor/i)).toBeTruthy()
 
-    fireEvent.change(await screen.findByPlaceholderText('••••••••'), { target: { value: 'correct-password' } })
+    fireEvent.change(await screen.findByTestId('zweifaktor-passwort'), { target: { value: 'correct-password' } })
     fireEvent.click(screen.getByText('Weiter'))
     await screen.findByTestId('zweifaktor-qr-wrapper')
     expect(screen.queryByText(TOTP_URI)).toBeNull()

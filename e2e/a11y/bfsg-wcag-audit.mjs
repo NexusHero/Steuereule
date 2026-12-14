@@ -123,11 +123,12 @@ async function main() {
 
     // 3. OwlModeScreen: the chat as the main surface, then the workbench opened from the title bar
     await page.getByRole('tab', { name: 'Eule' }).click()
-    await page.locator('[data-testid="eule-privacy-badge"]').waitFor({ state: 'visible', timeout: 10_000 })
+    await page.locator('[data-testid="eule-more"]').waitFor({ state: 'visible', timeout: 10_000 })
     await page.locator('[data-testid="advisor-chat-panel"]').waitFor({ state: 'visible', timeout: 10_000 })
     await assertScreenAccessible(page, 'OwlModeScreen (AdvisorChatPanel)')
 
     // The workbench (hints, drafts) opens from the title bar (#476); audit it where it is shown.
+    await page.getByTestId('eule-more').click()
     await page.locator('[data-testid="eule-hints-pill"]').click()
     await page.locator('[data-testid="eule-workbench-panel"], [data-testid="eule-workbench-sheet"]').first().waitFor({ state: 'visible', timeout: 10_000 })
     await assertScreenAccessible(page, 'OwlModeScreen (Hinweise)')

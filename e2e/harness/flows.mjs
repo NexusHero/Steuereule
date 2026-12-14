@@ -26,7 +26,6 @@ import { answerCodePromptInBrowser, completeSetupInBrowser, hasSecondFactor } fr
 export const FLOW_COPY = {
   splashSkip: 'Weiter zur App',
   loginEmailPlaceholder: 'du@beispiel.de',
-  loginPasswordPlaceholder: '••••••••',
   loginSubmit: 'Einloggen',
   // ADR-0045: the onboarding walk is gone for guests/returning accounts; this placeholder is the
   // SAME string the Profil edit form uses for the first name (i18n `profil.firstNamePlaceholder`).
@@ -49,7 +48,7 @@ export async function skipSplash(page, webOrigin) {
 export async function submitLogin(page, email, password) {
   await revealLogin(page)
   await page.getByPlaceholder(FLOW_COPY.loginEmailPlaceholder).fill(email)
-  await page.getByPlaceholder(FLOW_COPY.loginPasswordPlaceholder).fill(password)
+  await page.getByTestId('login-password').fill(password)
   await page.getByRole('button', { name: FLOW_COPY.loginSubmit }).click()
 }
 

@@ -60,11 +60,11 @@ export function TotpEnrollment({ onEnabled }: TotpEnrollmentProps) {
   if (stage.kind === 'password') {
     return (
       <Card style={styles.card}>
-        <Text style={styles.sectionTitle}>{tr('sicherheit.enable.stepPassword')}</Text>
+        <Text style={{ ...t.type.small, color: t.color.tinte2 }}>{tr('sicherheit.enable.stepPassword')}</Text>
         <Text style={styles.sectionTitle}>{tr('sicherheit.enable.passwordTitle')}</Text>
         <Text style={styles.sectionBody}>{tr('sicherheit.enable.setupHinweis')}</Text>
         <Feld label={tr('sicherheit.password')} error={stage.error}>
-          <Input type="password" value={password} onChange={setPassword} placeholder="••••••••" autoComplete="current-password" testID="zweifaktor-passwort" onSubmit={() => void submitPassword()} />
+          <Input type="password" value={password} onChange={setPassword} autoComplete="current-password" testID="zweifaktor-passwort" onSubmit={() => void submitPassword()} />
         </Feld>
         <Button onPress={() => void submitPassword()} disabled={stage.busy || !password} testID="zweifaktor-passwort-weiter">
           {stage.busy ? tr('sicherheit.busy') : tr('sicherheit.enable.confirm')}
@@ -74,7 +74,7 @@ export function TotpEnrollment({ onEnabled }: TotpEnrollmentProps) {
   }
   return (
     <Card style={styles.card}>
-      <Text style={styles.sectionTitle}>{tr('sicherheit.enable.stepCode')}</Text>
+      <Text style={{ ...t.type.small, color: t.color.tinte2 }}>{tr('sicherheit.enable.stepCode')}</Text>
       <Text style={styles.sectionTitle}>{tr('sicherheit.enable.setupTitle')}</Text>
       <View style={styles.qrRow} testID="zweifaktor-qr-wrapper">
         <QrMark value={stage.setup.totpURI} size={168} accessibilityLabel={tr('sicherheit.enable.qrLabel')} />

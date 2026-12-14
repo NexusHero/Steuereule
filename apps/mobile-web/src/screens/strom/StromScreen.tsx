@@ -142,7 +142,7 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
   }
 
   return (
-    <ScrollView contentContainerStyle={bp === 's' ? t.layout.flow.narrow : t.layout.flow.wide} testID="screen-container">
+    <ScrollView contentContainerStyle={bp === 's' ? t.layout.flow.narrow : [t.layout.flow.wide, { alignSelf: 'center', marginLeft: 0 }]} testID="screen-container">
       <View style={styles.header}>
         {step.kind === 'fertig' ? <BackButtonSpacer /> : <BackButton accessibilityLabel={tr('strom.zurueck')} onPress={goBack} testID="strom-zurueck" />}
         <StepCount step={step} answers={answers} facts={facts} />
@@ -209,8 +209,8 @@ function StepBar({ step, answers, facts, onPause }: { readonly step: StromStep; 
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        alignSelf: column.alignSelf,
-        marginLeft: column.marginLeft,
+        alignSelf: step.kind === 'maske' ? column.alignSelf : 'center',
+        marginLeft: step.kind === 'maske' ? column.marginLeft : 0,
         width: '100%',
         maxWidth: column.maxWidth,
         paddingHorizontal: t.space.s5,

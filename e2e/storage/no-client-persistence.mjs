@@ -178,7 +178,7 @@ async function main() {
     await waitForRateLimit(AUTH_BUCKET, 'sign-in/email')
     await revealLogin(page)
     await page.getByPlaceholder(COPY.loginEmailPlaceholder).fill(email)
-    await page.getByPlaceholder(COPY.loginPasswordPlaceholder).fill(TEST_PASSWORD)
+    await page.getByTestId('login-password').fill(TEST_PASSWORD)
     await page.getByRole('button', { name: COPY.loginSubmit }).click()
     await completeSecondFactor(page, email, TEST_PASSWORD, 'no-client-persistence')
     await page.waitForURL((u) => u.pathname === '/app', { timeout: 15_000 }).catch(() => {

@@ -1,7 +1,7 @@
 import { type ComponentRef, useEffect, useRef, useState } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, Chip, DateInput, Feld, Input, Option, useBreakpoint, useTheme, type InputAutoComplete } from '@steuereule/ui'
+import { Switch, Button, Card, Chip, DateInput, Feld, Input, Option, useBreakpoint, useTheme, type InputAutoComplete } from '@steuereule/ui'
 import { bankNameForIban, checkIban, suggestTaxOffices, formatIban, toIsoDate, MARITAL_STATUSES } from '@steuereule/core'
 import { APP_NS } from '../../i18n/resources'
 import { makePrivacyStyles } from '../privacy/styles'
@@ -218,14 +218,7 @@ function SaveSettings({ editor }: { editor: Editor }) {
   if (!status.revision || message?.kind === 'review') return null
   return (
     <>
-      <Pressable accessibilityRole="switch" aria-checked={autosave} accessibilityState={{ checked: autosave }}
-        accessibilityLabel={t('stammdaten.autosave')} onPress={() => setAutosave(!autosave)} testID="stammdaten-autosave"
-        style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space.s3, minHeight: 48 }}>
-        <Text style={{ ...theme.type.body, flex: 1, color: theme.color.tinte }}>{t('stammdaten.autosave')}</Text>
-        <View style={{ width: 48, height: 28, padding: 3, borderRadius: theme.radius.pille, alignItems: autosave ? 'flex-end' : 'flex-start', backgroundColor: autosave ? theme.color.funke : theme.color.tinte2 }}>
-          <View style={{ width: 22, height: 22, borderRadius: theme.radius.pille, backgroundColor: autosave ? theme.color.nacht : theme.color.karte }} />
-        </View>
-      </Pressable>
+      <Switch label={t('stammdaten.autosave')} checked={autosave} onChange={setAutosave} testID="stammdaten-autosave" />
       {saving || (autosave && unsaved && !message) ? (
         <Text style={styles.hint} accessibilityLiveRegion="polite">
           {saving ? t('stammdaten.saving') : paused ? t('stammdaten.paused', { field: t(`stammdaten.pauseLabel.${paused}`) }) : t('stammdaten.waiting')}

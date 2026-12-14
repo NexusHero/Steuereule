@@ -1,3 +1,4 @@
+import { openOwlActions } from '../../../test/owl-actions'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
@@ -51,6 +52,7 @@ function renderScreen(messages: readonly AdvisorChatMessageView[], onApplyAction
       </ThemeProvider>
     </I18nextProvider>,
   )
+  openOwlActions()
   fireEvent.click(screen.getByTestId('eule-hints-pill'))
   return onApplyAction
 }

@@ -109,7 +109,7 @@ export async function answerCodePromptInBrowser(page, email, timeout = 15_000) {
 
 /**
  * The gate an account without its second factor meets after signing in (`zweifaktor-pflicht`): the password, the QR
- * code with its URI, the first code. Reads the secret off the URI the page shows, like an authenticator app, and
+ * manual key, the first code. Reveals the manual key and the backup codes on demand and
  * returns `{ secret, backupCodes }` for a gate that goes on to use them.
  */
 export async function completeSetupInBrowser(page, email, password, tag, timeout = 15_000) {

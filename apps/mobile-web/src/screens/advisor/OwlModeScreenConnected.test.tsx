@@ -1,3 +1,4 @@
+import { openOwlActions } from '../../../test/owl-actions'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
@@ -198,6 +199,7 @@ describe('the connected owl screen (no copilot bridge)', () => {
   it('clears the conversation after the confirmation', async () => {
     recordRoutes()
     renderConnected()
+    openOwlActions(await screen.findByTestId('eule-more'))
     fireEvent.click(await screen.findByTestId('eule-settings-btn'))
     fireEvent.click(screen.getByTestId('eule-clear-conversation-btn'))
     fireEvent.click(screen.getByTestId('eule-clear-confirm-btn'))
@@ -207,6 +209,7 @@ describe('the connected owl screen (no copilot bridge)', () => {
   it('turns the opt-in off through the settings', async () => {
     recordRoutes()
     renderConnected()
+    openOwlActions(await screen.findByTestId('eule-more'))
     fireEvent.click(await screen.findByTestId('eule-settings-btn'))
     fireEvent.click(screen.getByTestId('eulen-modus-opt-in'))
     await waitFor(() => expect(callTo('PUT', 'einstellung')).toBeDefined())
@@ -217,6 +220,7 @@ describe('the connected owl screen (no copilot bridge)', () => {
     refuse.add('PUT einstellung')
     refuse.add('POST conversations')
     renderConnected()
+    openOwlActions(await screen.findByTestId('eule-more'))
     fireEvent.click(await screen.findByTestId('eule-settings-btn'))
     fireEvent.click(screen.getByTestId('eulen-modus-opt-in'))
     expect((await screen.findByTestId('speichern-fehlgeschlagen')).textContent).toContain('Bei uns ist gerade etwas schiefgelaufen.')
@@ -256,6 +260,7 @@ describe('the connected owl screen (no copilot bridge)', () => {
       ),
     )
     renderConnected()
+    openOwlActions(await screen.findByTestId('eule-more'))
     fireEvent.click(await screen.findByTestId('eule-settings-btn'))
     fireEvent.click(await screen.findByText('IT & Software'))
     await waitFor(() => expect(callTo('POST', 'antworten')?.body).toMatchObject({ questionId: 'beruf', value: 'IT & Software' }))
@@ -304,6 +309,7 @@ describe('the connected owl screen (no copilot bridge)', () => {
       }),
     )
     renderConnected()
+    openOwlActions(await screen.findByTestId('eule-more'))
     fireEvent.click(await screen.findByTestId('eule-hints-pill'))
     fireEvent.click(await screen.findByText('Stimmt nicht'))
     await waitFor(() => expect(callTo('POST', 'verwerfen')?.body).toBe('fp-1'))
@@ -317,6 +323,7 @@ describe('the connected owl screen (no copilot bridge)', () => {
       ),
     )
     const known = renderConnected()
+    openOwlActions(await screen.findByTestId('eule-more'))
     fireEvent.click(await screen.findByTestId('eule-settings-btn'))
     expect((await screen.findByTestId('beruf-summary')).textContent).toContain('Pflege & Gesundheit')
     known.unmount()
@@ -327,6 +334,7 @@ describe('the connected owl screen (no copilot bridge)', () => {
       ),
     )
     renderConnected()
+    openOwlActions(await screen.findByTestId('eule-more'))
     fireEvent.click(await screen.findByTestId('eule-settings-btn'))
     expect(await screen.findByTestId('beruf-picker')).toBeDefined()
   })
@@ -382,6 +390,7 @@ describe('the connected owl screen (no copilot bridge)', () => {
       ),
     )
     renderConnected()
+    openOwlActions(await screen.findByTestId('eule-more'))
     fireEvent.click(await screen.findByTestId('eule-hints-pill'))
     expect(await screen.findByText('Pauschale')).toBeDefined()
     expect(screen.getByText('Arbeitszimmer')).toBeDefined()
@@ -426,6 +435,7 @@ describe('the connected owl screen (no copilot bridge)', () => {
     fireEvent.change(screen.getByTestId('eule-conversation-rename-input'), { target: { value: 'Neu' } })
     fireEvent.click(screen.getByTestId('eule-conversation-rename-save'))
     expect(await screen.findByTestId('eule-conversation-failed')).toBeDefined()
+    openOwlActions()
     fireEvent.click(screen.getByTestId('eule-settings-btn'))
     fireEvent.click(screen.getByTestId('eule-clear-conversation-btn'))
     fireEvent.click(screen.getByTestId('eule-clear-confirm-btn'))

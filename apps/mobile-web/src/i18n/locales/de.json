@@ -1832,7 +1832,7 @@
       "help": "Entscheidet, ob ihr gemeinsam abgeben könnt.",
       "options": {
         "ledig": "Ledig",
-        "verheiratet": "Verheiratet / eingetragene Lebenspartnerschaft",
+        "verheiratet": "Verheiratet oder in Lebenspartnerschaft",
         "geschieden": "Geschieden oder dauernd getrennt",
         "verwitwet": "Verwitwet"
       }
@@ -1958,8 +1958,7 @@
     "zustand": {
       "unvollstaendig": "Noch {{offen}} offen, {{unklar}} unlesbar.",
       "widerspruch": "Das passt nicht zusammen:",
-      "vollstaendig": "Alles erfasst",
-      "noneOpen": "0 offen"
+      "vollstaendig": "Alles erfasst"
     },
     "widerspruch": {
       "lohnsteuer-uebersteigt-brutto": "Die Lohnsteuer ist höher als der Bruttoarbeitslohn.",
@@ -2041,8 +2040,7 @@
       "help": "Wie auf der Lohnsteuerbescheinigung. Daran erkennt der Verlauf einen Jobwechsel.",
       "label": "Name des Arbeitgebers",
       "loading": "Arbeitgeber wird geladen …",
-      "loadError": "Der Arbeitgeber konnte nicht geladen werden.",
-      "placeholder": "Muster GmbH"
+      "loadError": "Der Arbeitgeber konnte nicht geladen werden."
     }
   },
   "rente": {
@@ -2404,7 +2402,7 @@
     "zurueck": "Zurück",
     "pause": "Später weiter",
     "position": "Schritt {{index}} von {{total}}",
-    "positionOhneGesamt": "Schritt {{index}}",
+    "positionOhneGesamt": "Schritt {{index}} · Basisfragen",
     "bisher": "Bereits erfasst · {{wert}}",
     "nurHandwerker": "Nur Handwerker · keine weiteren Haushaltskosten",
     "alleKosten": "Weitere Haushaltskosten eintragen",
@@ -3713,7 +3711,8 @@
         "panelClose": "Werkbank schließen",
         "privacyLabel": "Datenschutz",
         "hintsLabel": "Hinweise",
-        "settingsLabel": "Einstellungen"
+        "settingsLabel": "Einstellungen",
+        "more": "Mehr"
       },
       "checkBatch": "Prüfe die Beträge und den Eigenanteil vor der Übernahme. Einzelne Schätzungen lassen sich nicht zu einer Gesamtwirkung addieren.",
       "checkSingle": "Mindestens ein Wert muss geprüft werden. Prüfe und übernimm diese Vorschläge einzeln.",
@@ -3818,7 +3817,7 @@
       "heading": "Steuer-Assistent",
       "help": "Fragen zu Werbungskosten, Freibeträgen oder Belegen.",
       "inputPlaceholder": "Frag deine Eule (z. B. Fortbildung, Laptop, Spenden, Endprüfung) …",
-      "inputPlaceholderShort": "Frag deine Eule …",
+      "inputPlaceholderShort": "Frage …",
       "sendButton": "Fragen",
       "thinking": "Eule prüft deine Akte & Paragraphen …",
       "stopButton": "Stopp",
