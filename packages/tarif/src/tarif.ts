@@ -19,7 +19,8 @@ export function isChurchTaxFactor(value: number): value is ChurchTaxFactor {
   return CHURCH_TAX_FACTORS.includes(value)
 }
 
-export function soliExemptionLimits(year: IncomeTaxYear): SoliExemptionLimits {
+export function soliExemptionLimits(year: number): SoliExemptionLimits {
+  assertSupportedYear(year)
   return SOLI_EXEMPTION_LIMITS[year]
 }
 
@@ -27,7 +28,8 @@ export function isSupportedIncomeTaxYear(year: number): year is IncomeTaxYear {
   return Number.isInteger(year) && Object.prototype.hasOwnProperty.call(TAX_YEARS, year)
 }
 
-export function zoneBoundaries(year: IncomeTaxYear): readonly [number, number, number] {
+export function zoneBoundaries(year: number): readonly [number, number, number] {
+  assertSupportedYear(year)
   const c = TAX_YEARS[year]
   return [c.zone2Upper, c.zone3Upper, c.zone4Upper]
 }
@@ -168,7 +170,8 @@ export function solidaritySurchargeInCents(assessmentBasis: number, exemptionLim
 
 /** § 32d Abs. 1 EStG: 25 % of capital income not taxed at source, in whole euros (rounded down). */
 export function capitalFlatTax(capitalIncomeEur: number, year: number): number {
-  if (!Number.isFinite(capitalIncomeEur) || capitalIncomeEur <= 0 || !isSupportedIncomeTaxYear(year)) return 0
+  assertSupportedYear(year)
+  if (!Number.isFinite(capitalIncomeEur) || capitalIncomeEur <= 0) return 0
   return Math.floor(Math.floor(capitalIncomeEur) * 0.25)
 }
 

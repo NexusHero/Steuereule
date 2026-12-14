@@ -1,4 +1,4 @@
-import type { MasterDataDraft } from './masterDataMapping'
+import { zuPutDto, type MasterDataDraft } from './masterDataMapping'
 
 // Consent belongs to a specific religion. Likewise never combine a bank account,
 // street number or marital status with the other editor's related fields.
@@ -29,12 +29,16 @@ function copyGroup(target: MasterDataDraft, source: MasterDataDraft, group: Grou
 }
 
 export function compareDraft(base: MasterDataDraft, local: MasterDataDraft, remote: MasterDataDraft, version: string): Comparison {
+  // Compare what the API receives, but retain the user's spelling in the draft.
+  const before = zuPutDto(base)
+  const mine = zuPutDto(local)
+  const saved = zuPutDto(remote)
   const draft = { ...local }
   const disputed: Group[] = []
   for (const group of Object.keys(groups) as Group[]) {
-    const same = (a: MasterDataDraft, b: MasterDataDraft) => groups[group].every(key => a[key] === b[key])
-    if (same(local, base)) copyGroup(draft, remote, group)
-    else if (!same(remote, base) && !same(local, remote)) disputed.push(group)
+    const same = (a: typeof before, b: typeof before) => groups[group].every(key => a[key] === b[key])
+    if (same(mine, before)) copyGroup(draft, remote, group)
+    else if (!same(saved, before) && !same(mine, saved)) disputed.push(group)
   }
   return { draft, remote, version, disputed }
 }

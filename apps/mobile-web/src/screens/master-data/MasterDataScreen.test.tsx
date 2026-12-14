@@ -968,3 +968,27 @@ it('keeps consent and account details with their own group through a second conf
     revision: '2', religion: 'RK', religionConsent: true, iban: 'DE89370400440532013000', kontoinhaber: null, telefon: '040123',
   }))
 })
+
+it('uses the saved value when a local change is only whitespace and keeps independent changes', async () => {
+  const submitted: unknown[] = []
+  server.use(
+    http.get('*/v1/stammdaten', () => HttpResponse.json(submitted.length
+      ? { ...LEER, revision: 'new', beruf: 'Autorin' }
+      : { ...LEER, beruf: 'Lehrerin' })),
+    http.put('*/v1/stammdaten', async ({ request }) => {
+      submitted.push(await request.json())
+      return submitted.length === 1
+        ? HttpResponse.json({ code: 'MASTER_DATA_CHANGED' }, { status: 409 })
+        : HttpResponse.json({ ...LEER, revision: 'saved' })
+    }),
+  )
+  renderScreen()
+  await screen.findByTestId('stammdaten-beruf')
+  input('stammdaten-beruf', 'Lehrerin ')
+  input('stammdaten-telefon', '040123')
+  fireEvent.click(screen.getByTestId('stammdaten-speichern'))
+  fireEvent.click(await screen.findByText('Änderungen vergleichen'))
+  await screen.findByText(/Änderungen zusammengeführt/)
+  fireEvent.click(screen.getByTestId('stammdaten-speichern'))
+  await waitFor(() => expect(submitted[1]).toMatchObject({ beruf: 'Autorin', telefon: '040123', revision: 'new' }))
+})

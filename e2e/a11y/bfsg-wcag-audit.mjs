@@ -51,6 +51,7 @@ async function assertScreenAccessible(page, screenName) {
   console.log(`[a11y-audit] PASS: ${screenName} (0 blocking WCAG 2.2 AA violations)`)
 }
 
+// Each comparison focuses its heading. One Tab must reach the first decision without a detour.
 async function activateNext(page, button) {
   await button.waitFor()
   await page.keyboard.press('Tab')

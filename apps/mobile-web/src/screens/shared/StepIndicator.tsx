@@ -16,7 +16,7 @@ export function StepIndicator({ step, total }: StepIndicatorProps) {
   return (
     <View
       accessibilityRole="progressbar"
-      accessibilityLabel={tr('strom.position', { index: current, total })}
+      accessibilityLabel={tr('stepIndicator.position', { index: current, total })}
       aria-valuemin={1}
       aria-valuemax={total}
       aria-valuenow={current}

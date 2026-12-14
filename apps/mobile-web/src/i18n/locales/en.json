@@ -3,6 +3,9 @@
     "steuer": "Steuer",
     "eule": "Eule"
   },
+  "stepIndicator": {
+    "position": "Step {{index}} of {{total}}"
+  },
   "tabs": {
     "cockpit": "Cockpit",
     "eule": "Owl",
@@ -1474,6 +1477,23 @@
     "refreshFailed": "Could not refresh the saved details. Autosave is paused.",
     "refresh": "Retry loading saved details",
     "discardReload": "Discard draft and load current details",
+    "compareLabel": {
+      "geburtsdatum": "Date of birth",
+      "strasse": "Street",
+      "hausnummer": "House number",
+      "hausnummerZusatz": "Suffix",
+      "plz": "Postal code",
+      "wohnort": "City",
+      "beruf": "Occupation",
+      "religion": "Religion",
+      "religionConsent": "Consent",
+      "familienstand": "Marital status",
+      "familienstandSeit": "Since",
+      "iban": "IBAN",
+      "kontoinhaber": "Account holder",
+      "finanzamt": "Tax office",
+      "telefon": "Phone"
+    },
     "pauseLabel": {
       "iban": "IBAN",
       "plz": "Postal code",
@@ -3510,6 +3530,7 @@
       "pvLabel": "Long-term care insurance you pay for the child (€ per year, optional)",
       "pv": "Child's long-term care insurance",
       "pvPlaceholder": "e.g. 0",
+      "careBeforeBirthday": "Enter only costs for care before the 14th birthday (excluding meals, in €, optional). Exceptions may apply for children with a disability.",
       "betreuungLabel": "Childcare paid, excluding meals (daycare, after-school care, childminder, €/year, optional)",
       "betreuung": "Childcare costs",
       "betreuungPlaceholder": "e.g. 739",

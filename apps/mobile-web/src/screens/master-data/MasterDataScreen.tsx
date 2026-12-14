@@ -166,15 +166,17 @@ function ConflictComparison({ editor, reloading }: { editor: Editor; reloading: 
   return (
     <View style={{ gap: theme.space.s3, marginBottom: theme.space.s4 }}>
       <View ref={heading} tabIndex={-1}>
-        <Text accessibilityRole="alert" style={group ? styles.hint : styles.errorNote}>
-          {group ? t('stammdaten.chooseHint') : t('stammdaten.conflict')}
-        </Text>
+        {group ? (
+          <>
+            <Text accessibilityRole="header" style={styles.offerHeading}>
+              {t('stammdaten.resolve', { field: t(`stammdaten.compareLabel.${group}`), count: comparison.disputed.length })}
+            </Text>
+            <Text style={styles.hint}>{t('stammdaten.chooseHint')}</Text>
+          </>
+        ) : <Text accessibilityRole="alert" style={styles.errorNote}>{t('stammdaten.conflict')}</Text>}
       </View>
       {group && comparison ? (
         <View>
-          <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.offerHeading}>
-            {t('stammdaten.resolve', { field: t(`stammdaten.${group}`), count: comparison.disputed.length })}
-          </Text>
           <View style={{ gap: theme.space.s3 }}>
             {(['local', 'remote'] as const).map(source => {
               const draft = source === 'local' ? comparison.draft : comparison.remote
@@ -183,7 +185,7 @@ function ConflictComparison({ editor, reloading }: { editor: Editor; reloading: 
                   {fieldsOf(group).map(key => (
                     <Text key={key} style={{ ...theme.type.emphasis, color: theme.color.tinte }}>
                       {fieldsOf(group).length === 1 ? displayValue(t, draft, key) : t('stammdaten.compareValue', {
-                        field: key === 'religionConsent' ? t('stammdaten.pauseLabel.religion') : t(`stammdaten.${key}`),
+                        field: t(`stammdaten.compareLabel.${key}`),
                         value: displayValue(t, draft, key),
                       })}
                     </Text>

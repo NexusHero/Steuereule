@@ -7,6 +7,7 @@ import { APP_NS } from '../../i18n/resources'
 import { useApiFailureMessage } from '../../net/apiFailure'
 import { triggerSaveErrorHaptic } from '../shared/saveFeedback'
 import { prefillCity } from '../shared/postalCodePrefill'
+import { useConflictResolution } from './useConflictResolution'
 import { compareDraft, decide, type Comparison } from './mergeDraft'
 import { toDraft, zuPutDto, type MasterDataDraft } from './masterDataMapping'
 
@@ -27,7 +28,7 @@ export function useMasterDataEditor() {
   const query = useMasterDataControllerRead()
   const save = useMasterDataControllerSave()
   const [draft, setDraft] = useState<MasterDataDraft | null>(null)
-  const [message, setMessage] = useState<{ kind: 'ok' | 'fehler' | 'review'; text: string } | null>(null)
+  const [message, setMessage] = useState<{ kind: 'ok' | 'fehler'; text: string } | null>(null)
   const [cityPrefill, setCityPrefill] = useState<string | null>(null)
   // NM-10: leaving with unsaved changes asks once instead of dropping them silently.
   const [leaveWarned, setLeaveWarned] = useState(false)
@@ -36,9 +37,7 @@ export function useMasterDataEditor() {
   // Opt in per open form, never silently carry the choice over to another visit.
   const baseline = useRef<string | undefined>(undefined)
   const original = useRef<MasterDataDraft | null>(null)
-  const [previous, setPrevious] = useState<{ choice: Comparison; base: MasterDataDraft; version: string | undefined; local: MasterDataDraft } | null>(null)
-  const [comparison, setComparison] = useState<Comparison | null>(null)
-  const [conflict, setConflict] = useState(false)
+  const { previous, comparison, conflict, reviewing, dispatch } = useConflictResolution()
   const [autosave, setAutosave] = useState(false)
   const [newerDraft, setNewerDraft] = useState(false)
   const inFlight = useRef(false)
@@ -70,8 +69,7 @@ export function useMasterDataEditor() {
       baseline.current = status.revision
       original.current = form
     }
-    setComparison(null)
-    setPrevious(null)
+    dispatch({ type: 'edit' })
     setMessage(null)
     setNewerDraft(false)
     setLeaveWarned(false)
@@ -99,7 +97,7 @@ export function useMasterDataEditor() {
     const sent = religionWaits ? { ...form, religion: status.religion, religionConsent: status.religion !== null } : form
     if (inFlight.current || conflict) return
     setNewerDraft(false)
-    setPrevious(null)
+    dispatch({ type: 'reset' })
     inFlight.current = true
     const submitted = revision.current
     const version = draft ? baseline.current : status.revision
@@ -128,7 +126,7 @@ export function useMasterDataEditor() {
               setDraft(form)
               original.current = form
             }
-            setConflict(true)
+            dispatch({ type: 'conflict' })
             setAutosave(false)
             setMessage(null)
             return
@@ -142,23 +140,18 @@ export function useMasterDataEditor() {
     )
   }
 
-  function apply(next: Comparison) {
-    if (next.disputed.length > 0) {
-      setComparison(next)
-      return
-    }
+  function apply(next: Comparison, undo: typeof previous = null) {
+    dispatch({ type: 'compare', next, previous: undo })
+    if (next.disputed.length > 0) return
     baseline.current = next.version
     original.current = next.remote
     setDraft(next.draft)
-    setComparison(null)
-    setConflict(false)
     setCityPrefill(null)
     setLeaveWarned(false)
-    setMessage({ kind: 'review', text: t('stammdaten.merged') })
+    setMessage(null)
   }
 
   async function reload(mode: 'compare' | 'discard') {
-    setPrevious(null)
     setMessage(null)
     const before = revision.current
     const result = await query.refetch()
@@ -171,12 +164,15 @@ export function useMasterDataEditor() {
       return
     }
     if (mode === 'compare') {
-      if (original.current) apply(compareDraft(original.current, form, toDraft(result.data.data), result.data.data.revision))
+      if (!original.current) {
+        setMessage({ kind: 'fehler', text: t('stammdaten.reloadFailed') })
+        return
+      }
+      apply(compareDraft(original.current, form, toDraft(result.data.data), result.data.data.revision))
       return
     }
     setDraft(null)
-    setComparison(null)
-    setConflict(false)
+    dispatch({ type: 'reset' })
     setNewerDraft(false)
     setMessage(null)
     setLeaveWarned(false)
@@ -185,8 +181,7 @@ export function useMasterDataEditor() {
 
   function choose(source: 'local' | 'remote') {
     if (!comparison || !original.current) return
-    setPrevious({ choice: comparison, base: original.current, version: baseline.current, local: form })
-    apply(decide(comparison, source))
+    apply(decide(comparison, source), { choice: comparison, base: original.current, version: baseline.current, local: form })
   }
 
   function undoChoice() {
@@ -194,13 +189,12 @@ export function useMasterDataEditor() {
     original.current = previous.base
     baseline.current = previous.version
     setDraft(previous.local)
-    setComparison(previous.choice)
-    setConflict(true)
+    dispatch({ type: 'undo' })
     setAutosave(false)
-    setPrevious(null)
     setMessage(null)
   }
 
-  const notice = newerDraft && !autosave ? { kind: 'fehler' as const, text: t('stammdaten.newerDraft') } : message
+  const notice = reviewing ? { kind: 'review' as const, text: t('stammdaten.merged') }
+    : newerDraft && !autosave ? { kind: 'fehler' as const, text: t('stammdaten.newerDraft') } : message
   return { query, editor: { conflict, comparison, choose, undoChoice: previous ? undoChoice : null, reload, autosave, setAutosave, unsaved, paused, status, form, set, message: notice, leaveWarned, leaveOrWarn, cityPrefill, setCityPrefill, submit, saving: save.isPending } }
 }

@@ -29,8 +29,8 @@ describe('childcareDeductionEur', () => {
   })
 })
 
-it('includes the year of the fourteenth birthday and stops in the following year', () => {
-  expect(childcareDeductionEur(2025, 6000, '2011-03-01')).toBe(4800)
+it('uses only the eligible costs supplied for care before the fourteenth birthday', () => {
+  expect(childcareDeductionEur(2025, 1000, '2011-03-01')).toBe(800)
   expect(childcareDeductionEur(2026, 6000, '2011-03-01')).toBe(0)
   expect(childcareDeductionEur(2025, -1)).toBe(0)
   expect(childcareDeductionEur(2025, 0)).toBe(0)

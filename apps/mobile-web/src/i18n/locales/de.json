@@ -3,6 +3,9 @@
     "steuer": "Steuer",
     "eule": "Eule"
   },
+  "stepIndicator": {
+    "position": "Schritt {{index}} von {{total}}"
+  },
   "tabs": {
     "cockpit": "Cockpit",
     "eule": "Eule",
@@ -1474,6 +1477,23 @@
     "refreshFailed": "Der gespeicherte Stand konnte nicht aktualisiert werden. Automatisches Speichern pausiert.",
     "refresh": "Aktuellen Stand erneut laden",
     "discardReload": "Entwurf verwerfen und aktuellen Stand laden",
+    "compareLabel": {
+      "geburtsdatum": "Geburtsdatum",
+      "strasse": "Straße",
+      "hausnummer": "Hausnummer",
+      "hausnummerZusatz": "Zusatz",
+      "plz": "Postleitzahl",
+      "wohnort": "Wohnort",
+      "beruf": "Beruf",
+      "religion": "Religion",
+      "religionConsent": "Einwilligung",
+      "familienstand": "Familienstand",
+      "familienstandSeit": "Seit",
+      "iban": "IBAN",
+      "kontoinhaber": "Kontoinhaber",
+      "finanzamt": "Finanzamt",
+      "telefon": "Telefon"
+    },
     "pauseLabel": {
       "iban": "IBAN",
       "plz": "Postleitzahl",
@@ -3510,6 +3530,7 @@
       "pvLabel": "Pflegeversicherung des Kindes, die ihr zahlt (€ im Jahr, optional)",
       "pv": "Pflegeversicherung des Kindes",
       "pvPlaceholder": "z.B. 0",
+      "careBeforeBirthday": "Trag nur die Kosten für Betreuung vor dem 14. Geburtstag ein (ohne Essen, in €, optional). Bei einer Behinderung können Ausnahmen gelten.",
       "betreuungLabel": "Bezahlte Kinderbetreuung ohne Essen (Kita, Hort, Tagesmutter, €/Jahr, optional)",
       "betreuung": "Kinderbetreuungskosten",
       "betreuungPlaceholder": "z.B. 739",
