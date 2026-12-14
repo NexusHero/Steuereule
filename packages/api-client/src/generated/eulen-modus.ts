@@ -2647,10 +2647,20 @@ export type advisorControllerApplyBatchResponse401 = {
   status: 401
 }
 
+export type advisorControllerApplyBatchResponse409 = {
+  data: void
+  status: 409
+}
+
+export type advisorControllerApplyBatchResponse428 = {
+  data: void
+  status: 428
+}
+
 export type advisorControllerApplyBatchResponseSuccess = (advisorControllerApplyBatchResponse200) & {
   headers: Headers;
 };
-export type advisorControllerApplyBatchResponseError = (advisorControllerApplyBatchResponse401) & {
+export type advisorControllerApplyBatchResponseError = (advisorControllerApplyBatchResponse401 | advisorControllerApplyBatchResponse409 | advisorControllerApplyBatchResponse428) & {
   headers: Headers;
 };
 
@@ -2733,10 +2743,20 @@ export type advisorControllerApplyActionResponse401 = {
   status: 401
 }
 
+export type advisorControllerApplyActionResponse409 = {
+  data: void
+  status: 409
+}
+
+export type advisorControllerApplyActionResponse428 = {
+  data: void
+  status: 428
+}
+
 export type advisorControllerApplyActionResponseSuccess = (advisorControllerApplyActionResponse200) & {
   headers: Headers;
 };
-export type advisorControllerApplyActionResponseError = (advisorControllerApplyActionResponse401) & {
+export type advisorControllerApplyActionResponseError = (advisorControllerApplyActionResponse401 | advisorControllerApplyActionResponse409 | advisorControllerApplyActionResponse428) & {
   headers: Headers;
 };
 
@@ -3497,10 +3517,20 @@ export type owlModeControllerDismissCardResponse401 = {
   status: 401
 }
 
+export type owlModeControllerDismissCardResponse409 = {
+  data: void
+  status: 409
+}
+
+export type owlModeControllerDismissCardResponse428 = {
+  data: void
+  status: 428
+}
+
 export type owlModeControllerDismissCardResponseSuccess = (owlModeControllerDismissCardResponse200) & {
   headers: Headers;
 };
-export type owlModeControllerDismissCardResponseError = (owlModeControllerDismissCardResponse401) & {
+export type owlModeControllerDismissCardResponseError = (owlModeControllerDismissCardResponse401 | owlModeControllerDismissCardResponse409 | owlModeControllerDismissCardResponse428) & {
   headers: Headers;
 };
 
@@ -3669,10 +3699,20 @@ export type receiptParseControllerReassignResponse401 = {
   status: 401
 }
 
+export type receiptParseControllerReassignResponse409 = {
+  data: void
+  status: 409
+}
+
+export type receiptParseControllerReassignResponse428 = {
+  data: void
+  status: 428
+}
+
 export type receiptParseControllerReassignResponseSuccess = (receiptParseControllerReassignResponse200) & {
   headers: Headers;
 };
-export type receiptParseControllerReassignResponseError = (receiptParseControllerReassignResponse401) & {
+export type receiptParseControllerReassignResponseError = (receiptParseControllerReassignResponse401 | receiptParseControllerReassignResponse409 | receiptParseControllerReassignResponse428) & {
   headers: Headers;
 };
 

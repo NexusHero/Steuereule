@@ -199,10 +199,15 @@ export type confirmationControllerConfirmAnnexResponse409 = {
   status: 409
 }
 
+export type confirmationControllerConfirmAnnexResponse428 = {
+  data: void
+  status: 428
+}
+
 export type confirmationControllerConfirmAnnexResponseSuccess = (confirmationControllerConfirmAnnexResponse200) & {
   headers: Headers;
 };
-export type confirmationControllerConfirmAnnexResponseError = (confirmationControllerConfirmAnnexResponse401 | confirmationControllerConfirmAnnexResponse409) & {
+export type confirmationControllerConfirmAnnexResponseError = (confirmationControllerConfirmAnnexResponse401 | confirmationControllerConfirmAnnexResponse409 | confirmationControllerConfirmAnnexResponse428) & {
   headers: Headers;
 };
 
@@ -292,10 +297,20 @@ export type confirmationControllerDecideProposalResponse404 = {
   status: 404
 }
 
+export type confirmationControllerDecideProposalResponse409 = {
+  data: void
+  status: 409
+}
+
+export type confirmationControllerDecideProposalResponse428 = {
+  data: void
+  status: 428
+}
+
 export type confirmationControllerDecideProposalResponseSuccess = (confirmationControllerDecideProposalResponse200) & {
   headers: Headers;
 };
-export type confirmationControllerDecideProposalResponseError = (confirmationControllerDecideProposalResponse401 | confirmationControllerDecideProposalResponse404) & {
+export type confirmationControllerDecideProposalResponseError = (confirmationControllerDecideProposalResponse401 | confirmationControllerDecideProposalResponse404 | confirmationControllerDecideProposalResponse409 | confirmationControllerDecideProposalResponse428) & {
   headers: Headers;
 };
 
@@ -385,10 +400,20 @@ export type confirmationControllerDecideTaskResponse404 = {
   status: 404
 }
 
+export type confirmationControllerDecideTaskResponse409 = {
+  data: void
+  status: 409
+}
+
+export type confirmationControllerDecideTaskResponse428 = {
+  data: void
+  status: 428
+}
+
 export type confirmationControllerDecideTaskResponseSuccess = (confirmationControllerDecideTaskResponse200) & {
   headers: Headers;
 };
-export type confirmationControllerDecideTaskResponseError = (confirmationControllerDecideTaskResponse401 | confirmationControllerDecideTaskResponse404) & {
+export type confirmationControllerDecideTaskResponseError = (confirmationControllerDecideTaskResponse401 | confirmationControllerDecideTaskResponse404 | confirmationControllerDecideTaskResponse409 | confirmationControllerDecideTaskResponse428) & {
   headers: Headers;
 };
 

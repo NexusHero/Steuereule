@@ -429,6 +429,8 @@ export const API_PRODUCTION_SETTINGS: readonly ProductionSetting[] = [
   { name: 'GUEST_UPLOAD_BYTES_PER_DAY_TOTAL', source: 'operator', need: 'optional', format: 'bytes all guests together may upload per day', check: wholeNumber(1) },
 
   // ── Self-employment (ADR-0101) ─────────────────────────────────────────────────────────────
+  // ADR-0131. No earlier than 31 March 2027, after 30 zero days for both migration counters and release approval.
+  { name: 'REQUIRE_WRITE_REVISION', source: 'operator', need: 'optional', format: 'require the case revision (default false)', check: oneOf('true', 'false') },
   { name: 'SELBSTSTAENDIGE_ENABLED', source: 'operator', need: 'optional', format: 'on/off switch of the self-employment path (default on)', check: oneOf(...SWITCH_WORDS, 'ja', 'nein') },
   { name: 'ELSTER_SUPPLIED_LINES_DIR', source: 'operator', need: 'optional', format: 'directory of the Anlage S/G line files (default: the files in the image)', check: existingDirectory },
   { name: 'ELSTER_TRANSMISSION_ENABLED', source: 'operator', need: 'optional', format: 'on/off switch of the E-Bilanz transmission (default off); on needs the four ELSTER values below', check: onOff },

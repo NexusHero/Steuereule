@@ -1,4 +1,5 @@
 import './config/env-snapshot.js'
+import { documentRevisions } from './common/case-contract.js'
 import { assertFakeKiNotInProduction } from './llm/fake-ki-env.js'
 import { installProviderRejectionGuard } from './llm/provider-rejections.js'
 import 'reflect-metadata'
@@ -90,6 +91,7 @@ export async function buildApp(): Promise<NestFastifyApplication> {
       .setVersion('1.0')
       .build()
     const document = SwaggerModule.createDocument(app, config)
+    documentRevisions(document)
     SwaggerModule.setup('docs', app, document)
   }
 

@@ -209,10 +209,20 @@ export type commuteControllerPutResponse401 = {
   status: 401
 }
 
+export type commuteControllerPutResponse409 = {
+  data: void
+  status: 409
+}
+
+export type commuteControllerPutResponse428 = {
+  data: void
+  status: 428
+}
+
 export type commuteControllerPutResponseSuccess = (commuteControllerPutResponse200) & {
   headers: Headers;
 };
-export type commuteControllerPutResponseError = (commuteControllerPutResponse401) & {
+export type commuteControllerPutResponseError = (commuteControllerPutResponse401 | commuteControllerPutResponse409 | commuteControllerPutResponse428) & {
   headers: Headers;
 };
 

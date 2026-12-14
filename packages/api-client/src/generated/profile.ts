@@ -186,10 +186,20 @@ export type profileControllerPutProfileResponse400 = {
   status: 400
 }
 
+export type profileControllerPutProfileResponse409 = {
+  data: void
+  status: 409
+}
+
+export type profileControllerPutProfileResponse428 = {
+  data: void
+  status: 428
+}
+
 export type profileControllerPutProfileResponseSuccess = (profileControllerPutProfileResponse200) & {
   headers: Headers;
 };
-export type profileControllerPutProfileResponseError = (profileControllerPutProfileResponse400) & {
+export type profileControllerPutProfileResponseError = (profileControllerPutProfileResponse400 | profileControllerPutProfileResponse409 | profileControllerPutProfileResponse428) & {
   headers: Headers;
 };
 
@@ -218,7 +228,7 @@ export const profileControllerPutProfile = async (putProfileDto: PutProfileDto, 
 
 export const getProfileControllerPutProfileMutationKey = () => ['profileControllerPutProfile'] as const;
 
-export const getProfileControllerPutProfileMutationOptions = <TError = ValidationErrorDto,
+export const getProfileControllerPutProfileMutationOptions = <TError = ValidationErrorDto | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof profileControllerPutProfile>>, TError,ProfileControllerPutProfileMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof profileControllerPutProfile>>, TError,ProfileControllerPutProfileMutationVariables, TContext> => {
 
@@ -247,10 +257,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ProfileControllerPutProfileMutationResult = NonNullable<Awaited<ReturnType<typeof profileControllerPutProfile>>>
     export type ProfileControllerPutProfileMutationBody = PutProfileDto
-    export type ProfileControllerPutProfileMutationError = ValidationErrorDto
+    export type ProfileControllerPutProfileMutationError = ValidationErrorDto | void
     export type ProfileControllerPutProfileMutationVariables = {data: PutProfileDto}
 
-    export const useProfileControllerPutProfile = <TError = ValidationErrorDto,
+    export const useProfileControllerPutProfile = <TError = ValidationErrorDto | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof profileControllerPutProfile>>, TError,ProfileControllerPutProfileMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof profileControllerPutProfile>>,

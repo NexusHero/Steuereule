@@ -192,10 +192,20 @@ export type prepaymentControllerPutResponse401 = {
   status: 401
 }
 
+export type prepaymentControllerPutResponse409 = {
+  data: void
+  status: 409
+}
+
+export type prepaymentControllerPutResponse428 = {
+  data: void
+  status: 428
+}
+
 export type prepaymentControllerPutResponseSuccess = (prepaymentControllerPutResponse200) & {
   headers: Headers;
 };
-export type prepaymentControllerPutResponseError = (prepaymentControllerPutResponse401) & {
+export type prepaymentControllerPutResponseError = (prepaymentControllerPutResponse401 | prepaymentControllerPutResponse409 | prepaymentControllerPutResponse428) & {
   headers: Headers;
 };
 

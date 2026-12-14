@@ -1,5 +1,5 @@
 import type { CreateReceiptDtoKind, ReceiptResponseDto } from './generated/belege.schemas'
-import { getApiClientBaseUrl } from './http-client'
+import { caseFetch, getApiClientBaseUrl } from './http-client'
 
 export interface UploadReceiptFileInput {
   readonly file: Blob
@@ -50,7 +50,7 @@ export async function uploadReceiptFile(
   if (input.belegdatum !== undefined) form.append('belegdatum', input.belegdatum)
   if (input.zahlungsdatum !== undefined) form.append('zahlungsdatum', input.zahlungsdatum)
 
-  const response = await fetch(`${getApiClientBaseUrl()}/v1/belege/upload`, {
+  const response = await caseFetch('/v1/belege/upload', {
     method: 'POST',
     body: form,
     credentials: 'include',

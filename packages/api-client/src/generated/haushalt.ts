@@ -188,10 +188,22 @@ export type householdControllerAdoptChildrenResponse200 = {
   status: 200
 }
 
+export type householdControllerAdoptChildrenResponse409 = {
+  data: void
+  status: 409
+}
+
+export type householdControllerAdoptChildrenResponse428 = {
+  data: void
+  status: 428
+}
+
 export type householdControllerAdoptChildrenResponseSuccess = (householdControllerAdoptChildrenResponse200) & {
   headers: Headers;
 };
-;
+export type householdControllerAdoptChildrenResponseError = (householdControllerAdoptChildrenResponse409 | householdControllerAdoptChildrenResponse428) & {
+  headers: Headers;
+};
 
 export const getHouseholdControllerAdoptChildrenUrl = (jahr: number,) => {
 
@@ -219,7 +231,7 @@ export const householdControllerAdoptChildren = async (jahr: number,
 
 export const getHouseholdControllerAdoptChildrenMutationKey = () => ['householdControllerAdoptChildren'] as const;
 
-export const getHouseholdControllerAdoptChildrenMutationOptions = <TError = unknown,
+export const getHouseholdControllerAdoptChildrenMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof householdControllerAdoptChildren>>, TError,HouseholdControllerAdoptChildrenMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof householdControllerAdoptChildren>>, TError,HouseholdControllerAdoptChildrenMutationVariables, TContext> => {
 
@@ -248,10 +260,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type HouseholdControllerAdoptChildrenMutationResult = NonNullable<Awaited<ReturnType<typeof householdControllerAdoptChildren>>>
     export type HouseholdControllerAdoptChildrenMutationBody = AdoptChildrenDto
-    export type HouseholdControllerAdoptChildrenMutationError = unknown
+    export type HouseholdControllerAdoptChildrenMutationError = void
     export type HouseholdControllerAdoptChildrenMutationVariables = {jahr: number;data: AdoptChildrenDto}
 
-    export const useHouseholdControllerAdoptChildren = <TError = unknown,
+    export const useHouseholdControllerAdoptChildren = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof householdControllerAdoptChildren>>, TError,HouseholdControllerAdoptChildrenMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof householdControllerAdoptChildren>>,
@@ -267,10 +279,22 @@ export type householdControllerLeaveResponse200 = {
   status: 200
 }
 
+export type householdControllerLeaveResponse409 = {
+  data: void
+  status: 409
+}
+
+export type householdControllerLeaveResponse428 = {
+  data: void
+  status: 428
+}
+
 export type householdControllerLeaveResponseSuccess = (householdControllerLeaveResponse200) & {
   headers: Headers;
 };
-;
+export type householdControllerLeaveResponseError = (householdControllerLeaveResponse409 | householdControllerLeaveResponse428) & {
+  headers: Headers;
+};
 
 export const getHouseholdControllerLeaveUrl = (jahr: number,
     personId: string,) => {
@@ -299,7 +323,7 @@ export const householdControllerLeave = async (jahr: number,
 
 export const getHouseholdControllerLeaveMutationKey = () => ['householdControllerLeave'] as const;
 
-export const getHouseholdControllerLeaveMutationOptions = <TError = unknown,
+export const getHouseholdControllerLeaveMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof householdControllerLeave>>, TError,HouseholdControllerLeaveMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof householdControllerLeave>>, TError,HouseholdControllerLeaveMutationVariables, TContext> => {
 
@@ -328,10 +352,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type HouseholdControllerLeaveMutationResult = NonNullable<Awaited<ReturnType<typeof householdControllerLeave>>>
 
-    export type HouseholdControllerLeaveMutationError = unknown
+    export type HouseholdControllerLeaveMutationError = void
     export type HouseholdControllerLeaveMutationVariables = {jahr: number;personId: string}
 
-    export const useHouseholdControllerLeave = <TError = unknown,
+    export const useHouseholdControllerLeave = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof householdControllerLeave>>, TError,HouseholdControllerLeaveMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof householdControllerLeave>>,
@@ -347,10 +371,22 @@ export type householdControllerEndPartnerResponse200 = {
   status: 200
 }
 
+export type householdControllerEndPartnerResponse409 = {
+  data: void
+  status: 409
+}
+
+export type householdControllerEndPartnerResponse428 = {
+  data: void
+  status: 428
+}
+
 export type householdControllerEndPartnerResponseSuccess = (householdControllerEndPartnerResponse200) & {
   headers: Headers;
 };
-;
+export type householdControllerEndPartnerResponseError = (householdControllerEndPartnerResponse409 | householdControllerEndPartnerResponse428) & {
+  headers: Headers;
+};
 
 export const getHouseholdControllerEndPartnerUrl = (jahr: number,) => {
 
@@ -377,7 +413,7 @@ export const householdControllerEndPartner = async (jahr: number, options?: Para
 
 export const getHouseholdControllerEndPartnerMutationKey = () => ['householdControllerEndPartner'] as const;
 
-export const getHouseholdControllerEndPartnerMutationOptions = <TError = unknown,
+export const getHouseholdControllerEndPartnerMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof householdControllerEndPartner>>, TError,HouseholdControllerEndPartnerMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof householdControllerEndPartner>>, TError,HouseholdControllerEndPartnerMutationVariables, TContext> => {
 
@@ -406,10 +442,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type HouseholdControllerEndPartnerMutationResult = NonNullable<Awaited<ReturnType<typeof householdControllerEndPartner>>>
 
-    export type HouseholdControllerEndPartnerMutationError = unknown
+    export type HouseholdControllerEndPartnerMutationError = void
     export type HouseholdControllerEndPartnerMutationVariables = {jahr: number}
 
-    export const useHouseholdControllerEndPartner = <TError = unknown,
+    export const useHouseholdControllerEndPartner = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof householdControllerEndPartner>>, TError,HouseholdControllerEndPartnerMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof householdControllerEndPartner>>,
@@ -425,10 +461,22 @@ export type householdControllerDeleteResponse200 = {
   status: 200
 }
 
+export type householdControllerDeleteResponse409 = {
+  data: void
+  status: 409
+}
+
+export type householdControllerDeleteResponse428 = {
+  data: void
+  status: 428
+}
+
 export type householdControllerDeleteResponseSuccess = (householdControllerDeleteResponse200) & {
   headers: Headers;
 };
-;
+export type householdControllerDeleteResponseError = (householdControllerDeleteResponse409 | householdControllerDeleteResponse428) & {
+  headers: Headers;
+};
 
 export const getHouseholdControllerDeleteUrl = (jahr: number,
     personId: string,) => {
@@ -457,7 +505,7 @@ export const householdControllerDelete = async (jahr: number,
 
 export const getHouseholdControllerDeleteMutationKey = () => ['householdControllerDelete'] as const;
 
-export const getHouseholdControllerDeleteMutationOptions = <TError = unknown,
+export const getHouseholdControllerDeleteMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof householdControllerDelete>>, TError,HouseholdControllerDeleteMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof householdControllerDelete>>, TError,HouseholdControllerDeleteMutationVariables, TContext> => {
 
@@ -486,10 +534,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type HouseholdControllerDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof householdControllerDelete>>>
 
-    export type HouseholdControllerDeleteMutationError = unknown
+    export type HouseholdControllerDeleteMutationError = void
     export type HouseholdControllerDeleteMutationVariables = {jahr: number;personId: string}
 
-    export const useHouseholdControllerDelete = <TError = unknown,
+    export const useHouseholdControllerDelete = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof householdControllerDelete>>, TError,HouseholdControllerDeleteMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof householdControllerDelete>>,
@@ -505,10 +553,22 @@ export type householdControllerAnswerResponse200 = {
   status: 200
 }
 
+export type householdControllerAnswerResponse409 = {
+  data: void
+  status: 409
+}
+
+export type householdControllerAnswerResponse428 = {
+  data: void
+  status: 428
+}
+
 export type householdControllerAnswerResponseSuccess = (householdControllerAnswerResponse200) & {
   headers: Headers;
 };
-;
+export type householdControllerAnswerResponseError = (householdControllerAnswerResponse409 | householdControllerAnswerResponse428) & {
+  headers: Headers;
+};
 
 export const getHouseholdControllerAnswerUrl = (jahr: number,
     id: string,) => {
@@ -538,7 +598,7 @@ export const householdControllerAnswer = async (jahr: number,
 
 export const getHouseholdControllerAnswerMutationKey = () => ['householdControllerAnswer'] as const;
 
-export const getHouseholdControllerAnswerMutationOptions = <TError = unknown,
+export const getHouseholdControllerAnswerMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof householdControllerAnswer>>, TError,HouseholdControllerAnswerMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof householdControllerAnswer>>, TError,HouseholdControllerAnswerMutationVariables, TContext> => {
 
@@ -567,10 +627,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type HouseholdControllerAnswerMutationResult = NonNullable<Awaited<ReturnType<typeof householdControllerAnswer>>>
     export type HouseholdControllerAnswerMutationBody = AnswerCandidateDto
-    export type HouseholdControllerAnswerMutationError = unknown
+    export type HouseholdControllerAnswerMutationError = void
     export type HouseholdControllerAnswerMutationVariables = {jahr: number;id: string;data: AnswerCandidateDto}
 
-    export const useHouseholdControllerAnswer = <TError = unknown,
+    export const useHouseholdControllerAnswer = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof householdControllerAnswer>>, TError,HouseholdControllerAnswerMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof householdControllerAnswer>>,

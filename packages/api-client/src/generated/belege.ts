@@ -200,10 +200,22 @@ export type receiptControllerCreateResponse201 = {
   status: 201
 }
 
+export type receiptControllerCreateResponse409 = {
+  data: void
+  status: 409
+}
+
+export type receiptControllerCreateResponse428 = {
+  data: void
+  status: 428
+}
+
 export type receiptControllerCreateResponseSuccess = (receiptControllerCreateResponse201) & {
   headers: Headers;
 };
-;
+export type receiptControllerCreateResponseError = (receiptControllerCreateResponse409 | receiptControllerCreateResponse428) & {
+  headers: Headers;
+};
 
 export const getReceiptControllerCreateUrl = () => {
 
@@ -230,7 +242,7 @@ export const receiptControllerCreate = async (createReceiptDto: CreateReceiptDto
 
 export const getReceiptControllerCreateMutationKey = () => ['receiptControllerCreate'] as const;
 
-export const getReceiptControllerCreateMutationOptions = <TError = unknown,
+export const getReceiptControllerCreateMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiptControllerCreate>>, TError,ReceiptControllerCreateMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof receiptControllerCreate>>, TError,ReceiptControllerCreateMutationVariables, TContext> => {
 
@@ -259,10 +271,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ReceiptControllerCreateMutationResult = NonNullable<Awaited<ReturnType<typeof receiptControllerCreate>>>
     export type ReceiptControllerCreateMutationBody = CreateReceiptDto
-    export type ReceiptControllerCreateMutationError = unknown
+    export type ReceiptControllerCreateMutationError = void
     export type ReceiptControllerCreateMutationVariables = {data: CreateReceiptDto}
 
-    export const useReceiptControllerCreate = <TError = unknown,
+    export const useReceiptControllerCreate = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiptControllerCreate>>, TError,ReceiptControllerCreateMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof receiptControllerCreate>>,
@@ -278,10 +290,22 @@ export type receiptControllerUploadResponse201 = {
   status: 201
 }
 
+export type receiptControllerUploadResponse409 = {
+  data: void
+  status: 409
+}
+
+export type receiptControllerUploadResponse428 = {
+  data: void
+  status: 428
+}
+
 export type receiptControllerUploadResponseSuccess = (receiptControllerUploadResponse201) & {
   headers: Headers;
 };
-;
+export type receiptControllerUploadResponseError = (receiptControllerUploadResponse409 | receiptControllerUploadResponse428) & {
+  headers: Headers;
+};
 
 export const getReceiptControllerUploadUrl = () => {
 
@@ -322,7 +346,7 @@ if(receiptControllerUploadBody.direction !== undefined) {
 
 export const getReceiptControllerUploadMutationKey = () => ['receiptControllerUpload'] as const;
 
-export const getReceiptControllerUploadMutationOptions = <TError = unknown,
+export const getReceiptControllerUploadMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiptControllerUpload>>, TError,ReceiptControllerUploadMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof receiptControllerUpload>>, TError,ReceiptControllerUploadMutationVariables, TContext> => {
 
@@ -351,10 +375,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ReceiptControllerUploadMutationResult = NonNullable<Awaited<ReturnType<typeof receiptControllerUpload>>>
     export type ReceiptControllerUploadMutationBody = ReceiptControllerUploadBody
-    export type ReceiptControllerUploadMutationError = unknown
+    export type ReceiptControllerUploadMutationError = void
     export type ReceiptControllerUploadMutationVariables = {data: ReceiptControllerUploadBody}
 
-    export const useReceiptControllerUpload = <TError = unknown,
+    export const useReceiptControllerUpload = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiptControllerUpload>>, TError,ReceiptControllerUploadMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof receiptControllerUpload>>,
@@ -375,10 +399,20 @@ export type receiptControllerSetAssignmentResponse404 = {
   status: 404
 }
 
+export type receiptControllerSetAssignmentResponse409 = {
+  data: void
+  status: 409
+}
+
+export type receiptControllerSetAssignmentResponse428 = {
+  data: void
+  status: 428
+}
+
 export type receiptControllerSetAssignmentResponseSuccess = (receiptControllerSetAssignmentResponse200) & {
   headers: Headers;
 };
-export type receiptControllerSetAssignmentResponseError = (receiptControllerSetAssignmentResponse404) & {
+export type receiptControllerSetAssignmentResponseError = (receiptControllerSetAssignmentResponse404 | receiptControllerSetAssignmentResponse409 | receiptControllerSetAssignmentResponse428) & {
   headers: Headers;
 };
 
@@ -461,10 +495,20 @@ export type receiptControllerDeleteResponse404 = {
   status: 404
 }
 
+export type receiptControllerDeleteResponse409 = {
+  data: void
+  status: 409
+}
+
+export type receiptControllerDeleteResponse428 = {
+  data: void
+  status: 428
+}
+
 export type receiptControllerDeleteResponseSuccess = (receiptControllerDeleteResponse200) & {
   headers: Headers;
 };
-export type receiptControllerDeleteResponseError = (receiptControllerDeleteResponse404) & {
+export type receiptControllerDeleteResponseError = (receiptControllerDeleteResponse404 | receiptControllerDeleteResponse409 | receiptControllerDeleteResponse428) & {
   headers: Headers;
 };
 

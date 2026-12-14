@@ -202,10 +202,15 @@ export type masterDataControllerSaveResponse409 = {
   status: 409
 }
 
+export type masterDataControllerSaveResponse428 = {
+  data: void
+  status: 428
+}
+
 export type masterDataControllerSaveResponseSuccess = (masterDataControllerSaveResponse200) & {
   headers: Headers;
 };
-export type masterDataControllerSaveResponseError = (masterDataControllerSaveResponse400 | masterDataControllerSaveResponse401 | masterDataControllerSaveResponse409) & {
+export type masterDataControllerSaveResponseError = (masterDataControllerSaveResponse400 | masterDataControllerSaveResponse401 | masterDataControllerSaveResponse409 | masterDataControllerSaveResponse428) & {
   headers: Headers;
 };
 

@@ -1,13 +1,13 @@
 // The composition root: the app's long-lived clients and the providers around the root navigator. The routes
 // live in src/navigation (RootNavigator and navigation/routes).
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import * as RN from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import { I18nextProvider } from 'react-i18next'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { ThemeProvider, useTheme } from '@steuereule/ui'
-import { configureApiClient } from '@steuereule/api-client'
+import { configureApiClient, resetCaseRevision } from '@steuereule/api-client'
 import { createAppI18n } from './src/i18n/app-i18n'
 import { createAppAuthClient } from './src/auth/auth-client'
 import { AuthClientProvider } from './src/auth/AuthClientProvider'
@@ -36,9 +36,37 @@ syncHapticsPreferenceFromStorage()
 const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3000'
 // Before the first request: in the native app this swaps in the fetch with version headers and bearer session.
 const { fetchImpl } = bootNativeApp({ apiBaseUrl })
-configureApiClient({ baseUrl: apiBaseUrl, onApiError: watchForSessionExpiry })
+let conflictShown = false
+configureApiClient({
+  baseUrl: apiBaseUrl,
+  onApiError(error) {
+    watchForSessionExpiry(error)
+    if (error.code !== 'CASE_CHANGED' || conflictShown) return
+    conflictShown = true
+    const message = i18n.language.startsWith('de')
+      ? 'Deine Steuerdaten wurden an anderer Stelle geändert. Diese Änderung wurde nicht gespeichert. Sichere deine Eingaben und lade die App neu.'
+      : 'Your tax data changed elsewhere. This change was not saved. Copy your edits before reloading the app.'
+    if (RN.Platform.OS === 'web') window.alert(message)
+    else RN.Alert.alert(message)
+  },
+})
 
 const authClient = createAppAuthClient(apiBaseUrl, fetchImpl)
+
+function SessionBoundary() {
+  const { data, isPending } = authClient.useSession()
+  const owner = data?.user.id
+  const last = useRef<string | null | undefined>(undefined)
+  useEffect(() => {
+    if (isPending) return
+    if (last.current !== undefined && last.current !== (owner ?? null)) {
+      resetCaseRevision()
+      conflictShown = false
+    }
+    last.current = owner ?? null
+  }, [owner, isPending])
+  return null
+}
 
 export default function App() {
   useEffect(() => {
@@ -50,6 +78,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
+        <SessionBoundary />
         <ServerTaxYearSync />
         <I18nextProvider i18n={i18n}>
           <AppearanceProvider>

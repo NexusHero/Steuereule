@@ -193,10 +193,22 @@ export type assessmentControllerSetFieldResponse200 = {
   status: 200
 }
 
+export type assessmentControllerSetFieldResponse409 = {
+  data: void
+  status: 409
+}
+
+export type assessmentControllerSetFieldResponse428 = {
+  data: void
+  status: 428
+}
+
 export type assessmentControllerSetFieldResponseSuccess = (assessmentControllerSetFieldResponse200) & {
   headers: Headers;
 };
-;
+export type assessmentControllerSetFieldResponseError = (assessmentControllerSetFieldResponse409 | assessmentControllerSetFieldResponse428) & {
+  headers: Headers;
+};
 
 export const getAssessmentControllerSetFieldUrl = (jahr: number,
     feld: string,) => {
@@ -226,7 +238,7 @@ export const assessmentControllerSetField = async (jahr: number,
 
 export const getAssessmentControllerSetFieldMutationKey = () => ['assessmentControllerSetField'] as const;
 
-export const getAssessmentControllerSetFieldMutationOptions = <TError = unknown,
+export const getAssessmentControllerSetFieldMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assessmentControllerSetField>>, TError,AssessmentControllerSetFieldMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof assessmentControllerSetField>>, TError,AssessmentControllerSetFieldMutationVariables, TContext> => {
 
@@ -255,10 +267,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type AssessmentControllerSetFieldMutationResult = NonNullable<Awaited<ReturnType<typeof assessmentControllerSetField>>>
     export type AssessmentControllerSetFieldMutationBody = PutAssessmentFieldDto
-    export type AssessmentControllerSetFieldMutationError = unknown
+    export type AssessmentControllerSetFieldMutationError = void
     export type AssessmentControllerSetFieldMutationVariables = {jahr: number;feld: string;data: PutAssessmentFieldDto}
 
-    export const useAssessmentControllerSetField = <TError = unknown,
+    export const useAssessmentControllerSetField = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assessmentControllerSetField>>, TError,AssessmentControllerSetFieldMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof assessmentControllerSetField>>,
@@ -274,10 +286,22 @@ export type assessmentControllerSetDateResponse200 = {
   status: 200
 }
 
+export type assessmentControllerSetDateResponse409 = {
+  data: void
+  status: 409
+}
+
+export type assessmentControllerSetDateResponse428 = {
+  data: void
+  status: 428
+}
+
 export type assessmentControllerSetDateResponseSuccess = (assessmentControllerSetDateResponse200) & {
   headers: Headers;
 };
-;
+export type assessmentControllerSetDateResponseError = (assessmentControllerSetDateResponse409 | assessmentControllerSetDateResponse428) & {
+  headers: Headers;
+};
 
 export const getAssessmentControllerSetDateUrl = (jahr: number,) => {
 
@@ -305,7 +329,7 @@ export const assessmentControllerSetDate = async (jahr: number,
 
 export const getAssessmentControllerSetDateMutationKey = () => ['assessmentControllerSetDate'] as const;
 
-export const getAssessmentControllerSetDateMutationOptions = <TError = unknown,
+export const getAssessmentControllerSetDateMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assessmentControllerSetDate>>, TError,AssessmentControllerSetDateMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof assessmentControllerSetDate>>, TError,AssessmentControllerSetDateMutationVariables, TContext> => {
 
@@ -334,10 +358,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type AssessmentControllerSetDateMutationResult = NonNullable<Awaited<ReturnType<typeof assessmentControllerSetDate>>>
     export type AssessmentControllerSetDateMutationBody = SetAssessmentDateDto
-    export type AssessmentControllerSetDateMutationError = unknown
+    export type AssessmentControllerSetDateMutationError = void
     export type AssessmentControllerSetDateMutationVariables = {jahr: number;data: SetAssessmentDateDto}
 
-    export const useAssessmentControllerSetDate = <TError = unknown,
+    export const useAssessmentControllerSetDate = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assessmentControllerSetDate>>, TError,AssessmentControllerSetDateMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof assessmentControllerSetDate>>,
@@ -353,10 +377,22 @@ export type assessmentControllerSetStatusResponse200 = {
   status: 200
 }
 
+export type assessmentControllerSetStatusResponse409 = {
+  data: void
+  status: 409
+}
+
+export type assessmentControllerSetStatusResponse428 = {
+  data: void
+  status: 428
+}
+
 export type assessmentControllerSetStatusResponseSuccess = (assessmentControllerSetStatusResponse200) & {
   headers: Headers;
 };
-;
+export type assessmentControllerSetStatusResponseError = (assessmentControllerSetStatusResponse409 | assessmentControllerSetStatusResponse428) & {
+  headers: Headers;
+};
 
 export const getAssessmentControllerSetStatusUrl = (jahr: number,) => {
 
@@ -384,7 +420,7 @@ export const assessmentControllerSetStatus = async (jahr: number,
 
 export const getAssessmentControllerSetStatusMutationKey = () => ['assessmentControllerSetStatus'] as const;
 
-export const getAssessmentControllerSetStatusMutationOptions = <TError = unknown,
+export const getAssessmentControllerSetStatusMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assessmentControllerSetStatus>>, TError,AssessmentControllerSetStatusMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof assessmentControllerSetStatus>>, TError,AssessmentControllerSetStatusMutationVariables, TContext> => {
 
@@ -413,10 +449,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type AssessmentControllerSetStatusMutationResult = NonNullable<Awaited<ReturnType<typeof assessmentControllerSetStatus>>>
     export type AssessmentControllerSetStatusMutationBody = SetAssessmentStatusDto
-    export type AssessmentControllerSetStatusMutationError = unknown
+    export type AssessmentControllerSetStatusMutationError = void
     export type AssessmentControllerSetStatusMutationVariables = {jahr: number;data: SetAssessmentStatusDto}
 
-    export const useAssessmentControllerSetStatus = <TError = unknown,
+    export const useAssessmentControllerSetStatus = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assessmentControllerSetStatus>>, TError,AssessmentControllerSetStatusMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof assessmentControllerSetStatus>>,
@@ -432,10 +468,22 @@ export type assessmentControllerSetAppealResponse200 = {
   status: 200
 }
 
+export type assessmentControllerSetAppealResponse409 = {
+  data: void
+  status: 409
+}
+
+export type assessmentControllerSetAppealResponse428 = {
+  data: void
+  status: 428
+}
+
 export type assessmentControllerSetAppealResponseSuccess = (assessmentControllerSetAppealResponse200) & {
   headers: Headers;
 };
-;
+export type assessmentControllerSetAppealResponseError = (assessmentControllerSetAppealResponse409 | assessmentControllerSetAppealResponse428) & {
+  headers: Headers;
+};
 
 export const getAssessmentControllerSetAppealUrl = (jahr: number,) => {
 
@@ -463,7 +511,7 @@ export const assessmentControllerSetAppeal = async (jahr: number,
 
 export const getAssessmentControllerSetAppealMutationKey = () => ['assessmentControllerSetAppeal'] as const;
 
-export const getAssessmentControllerSetAppealMutationOptions = <TError = unknown,
+export const getAssessmentControllerSetAppealMutationOptions = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assessmentControllerSetAppeal>>, TError,AssessmentControllerSetAppealMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
 ): UseMutationOptions<Awaited<ReturnType<typeof assessmentControllerSetAppeal>>, TError,AssessmentControllerSetAppealMutationVariables, TContext> => {
 
@@ -492,10 +540,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type AssessmentControllerSetAppealMutationResult = NonNullable<Awaited<ReturnType<typeof assessmentControllerSetAppeal>>>
     export type AssessmentControllerSetAppealMutationBody = SetAppealDto
-    export type AssessmentControllerSetAppealMutationError = unknown
+    export type AssessmentControllerSetAppealMutationError = void
     export type AssessmentControllerSetAppealMutationVariables = {jahr: number;data: SetAppealDto}
 
-    export const useAssessmentControllerSetAppeal = <TError = unknown,
+    export const useAssessmentControllerSetAppeal = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assessmentControllerSetAppeal>>, TError,AssessmentControllerSetAppealMutationVariables, TContext>, request?: SecondParameter<typeof httpClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof assessmentControllerSetAppeal>>,
@@ -516,10 +564,15 @@ export type assessmentControllerSetAppealOutcomeResponse409 = {
   status: 409
 }
 
+export type assessmentControllerSetAppealOutcomeResponse428 = {
+  data: void
+  status: 428
+}
+
 export type assessmentControllerSetAppealOutcomeResponseSuccess = (assessmentControllerSetAppealOutcomeResponse200) & {
   headers: Headers;
 };
-export type assessmentControllerSetAppealOutcomeResponseError = (assessmentControllerSetAppealOutcomeResponse409) & {
+export type assessmentControllerSetAppealOutcomeResponseError = (assessmentControllerSetAppealOutcomeResponse409 | assessmentControllerSetAppealOutcomeResponse428) & {
   headers: Headers;
 };
 
@@ -718,9 +771,19 @@ export type noticeRetrievalControllerRetrieveResponse404 = {
   status: 404
 }
 
+export type noticeRetrievalControllerRetrieveResponse409 = {
+  data: void
+  status: 409
+}
+
 export type noticeRetrievalControllerRetrieveResponse422 = {
   data: void
   status: 422
+}
+
+export type noticeRetrievalControllerRetrieveResponse428 = {
+  data: void
+  status: 428
 }
 
 export type noticeRetrievalControllerRetrieveResponse429 = {
@@ -731,7 +794,7 @@ export type noticeRetrievalControllerRetrieveResponse429 = {
 export type noticeRetrievalControllerRetrieveResponseSuccess = (noticeRetrievalControllerRetrieveResponse200) & {
   headers: Headers;
 };
-export type noticeRetrievalControllerRetrieveResponseError = (noticeRetrievalControllerRetrieveResponse401 | noticeRetrievalControllerRetrieveResponse404 | noticeRetrievalControllerRetrieveResponse422 | noticeRetrievalControllerRetrieveResponse429) & {
+export type noticeRetrievalControllerRetrieveResponseError = (noticeRetrievalControllerRetrieveResponse401 | noticeRetrievalControllerRetrieveResponse404 | noticeRetrievalControllerRetrieveResponse409 | noticeRetrievalControllerRetrieveResponse422 | noticeRetrievalControllerRetrieveResponse428 | noticeRetrievalControllerRetrieveResponse429) & {
   headers: Headers;
 };
 

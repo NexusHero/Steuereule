@@ -1,0 +1,73 @@
+import { randomUUID } from 'node:crypto'
+import { Inject, Injectable, Logger, type CallHandler, type ExecutionContext, type NestInterceptor } from '@nestjs/common'
+import type { FastifyReply, FastifyRequest } from 'fastify'
+import { defer, lastValueFrom, tap } from 'rxjs'
+import { currentDatabaseIdentity } from './database-identity.js'
+import { RevisionStore } from './revision-store.js'
+import { KEYED_LOCK, type KeyedLock } from './keyed-lock.js'
+import { ConflictError, PreconditionRequiredError } from './domain-error.js'
+import { caseRoute, revisionHeader } from './case-contract.js'
+
+const log = new Logger('CaseRevision')
+
+function checkPresence(request: FastifyRequest) {
+  if (request.headers[revisionHeader] !== undefined) return
+  const body = request.body as { revision?: unknown } | undefined
+  if (request.routeOptions.url === '/v1/stammdaten' && typeof body?.revision === 'string') return
+  // Count one event per request. No URI parameters, user, payload or revision.
+  log.log(request.routeOptions.url === '/v1/stammdaten' ? 'legacy_master_put' : 'unversioned_case_write')
+  // Earliest 31 March 2027, after 30 zero days and explicit release approval (ADR-0131).
+  if (process.env.REQUIRE_WRITE_REVISION === 'true') {
+    throw new PreconditionRequiredError('REVISION_REQUIRED', 'Bitte neu laden.')
+  }
+}
+
+@Injectable()
+export class CaseRevisionInterceptor implements NestInterceptor {
+  constructor(
+    @Inject(KEYED_LOCK) private readonly lock: KeyedLock,
+    @Inject(RevisionStore) private readonly store: RevisionStore,
+  ) {}
+
+  intercept(context: ExecutionContext, next: CallHandler) {
+    if (context.getType() !== 'http') return next.handle()
+    const http = context.switchToHttp()
+    const request = http.getRequest<FastifyRequest>()
+    const identity = currentDatabaseIdentity()
+    const owner = identity?.kind === 'user' ? identity.userId : null
+    const path = request.routeOptions.url
+    if (!owner || !path || !caseRoute(path)) return next.handle()
+    const reply = http.getResponse<FastifyReply>()
+    const writing = !['GET', 'HEAD'].includes(request.method)
+    if (writing) checkPresence(request)
+    // Preserve the form's own baseline through background reads and the three-way merge.
+    if (path === '/v1/stammdaten') {
+      const header = request.headers[revisionHeader]
+      if (writing && typeof header === 'string' && request.body && typeof request.body === 'object') {
+        const body = request.body as { revision?: string }
+        if (body.revision !== undefined && body.revision !== header) throw new ConflictError('MASTER_DATA_CHANGED', 'Bitte neu laden.')
+        body.revision = header
+      }
+      return next.handle().pipe(tap((value: { revision: string }) => { reply.header(revisionHeader, value.revision) }))
+    }
+    return defer(async () => {
+      // Read the token before the payload. A concurrent commit can cause a conservative
+      // conflict, never a new token paired with an older payload.
+      if (!writing) {
+        reply.header(revisionHeader, await this.store.current(owner))
+        return lastValueFrom(next.handle())
+      }
+      return this.lock.withLock('case-revision:' + owner, async () => {
+        const supplied = request.headers[revisionHeader]
+        if (supplied !== undefined && supplied !== await this.store.current(owner)) {
+          throw new ConflictError('CASE_CHANGED', 'Die Daten wurden inzwischen geändert. Bitte neu laden.')
+        }
+        const result = await lastValueFrom(next.handle())
+        const revision = randomUUID()
+        await this.store.advance(owner, revision)
+        reply.header(revisionHeader, revision)
+        return result
+      })
+    })
+  }
+}

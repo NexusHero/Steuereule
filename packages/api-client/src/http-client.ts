@@ -16,6 +16,7 @@ export function configureApiClient(next: Partial<ApiClientConfig>): void {
 }
 
 export function resetApiClientConfig(): void {
+  resetCaseRevision()
   config = DEFAULT_CONFIG
 }
 
@@ -137,7 +138,7 @@ export const httpClient = async <T>(url: string, options: RequestInit = {}): Pro
   let response: Response
   let bodyText: string | null
   try {
-    response = await fetch(`${config.baseUrl}${url}`, {
+    response = await caseFetch(url, {
       ...options,
       credentials: 'include',
     })
@@ -158,3 +159,45 @@ export const httpClient = async <T>(url: string, options: RequestInit = {}): Pro
 }
 
 export default httpClient
+
+const header = 'x-case-revision'
+
+class CaseSession {
+  token: string | null = null
+  pending: Promise<void> = Promise.resolve()
+
+  async send(url: string, options: RequestInit) {
+    const target = config.baseUrl + url
+    if (!/^\/v1\/(profile|belege|steuerjahre)(\/|\?|$)/.test(url)) return fetch(target, options)
+    if (!options.method || options.method === 'GET') {
+      const response = await fetch(target, options)
+      // A background refetch must never upgrade a draft based on an older snapshot.
+      if (response.ok) this.token ??= response.headers.get(header)
+      return response
+    }
+    const write = this.pending.then(async () => {
+      if (this !== session) throw new DOMException('Session changed', 'AbortError')
+      const headers = new Headers(options.headers)
+      if (!headers.has(header)) headers.set(header, this.token ?? 'empty')
+      const response = await fetch(target, { ...options, headers })
+      if (response.ok) this.token = response.headers.get(header) ?? this.token
+      return response
+    })
+    this.pending = write.then(() => undefined, () => undefined)
+    return write
+  }
+}
+
+let session = new CaseSession()
+
+export function resetCaseRevision() {
+  session = new CaseSession()
+}
+
+export async function caseFetch(url: string, options: RequestInit) {
+  const response = await session.send(url, options)
+  if (response.status === 409 && url === '/v1/belege/upload') {
+    config.onApiError?.(new ApiError(409, await response.clone().json().catch(() => null), response.headers))
+  }
+  return response
+}

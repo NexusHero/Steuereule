@@ -2,7 +2,7 @@ import { type ArgumentsHost, Catch, type ExceptionFilter, HttpStatus, Logger } f
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { DomainError, type DomainErrorKind } from './domain-error.js'
 
-const HTTP_MAPPING: Record<DomainErrorKind, { status: HttpStatus; reason: string }> = {
+const HTTP_MAPPING: Record<DomainErrorKind, { status: HttpStatus | 428; reason: string }> = {
   'invalid-input': { status: HttpStatus.BAD_REQUEST, reason: 'Bad Request' },
   'not-found': { status: HttpStatus.NOT_FOUND, reason: 'Not Found' },
   conflict: { status: HttpStatus.CONFLICT, reason: 'Conflict' },
@@ -12,6 +12,7 @@ const HTTP_MAPPING: Record<DomainErrorKind, { status: HttpStatus; reason: string
   'rate-limited': { status: HttpStatus.TOO_MANY_REQUESTS, reason: 'Too Many Requests' },
   'too-large': { status: HttpStatus.PAYLOAD_TOO_LARGE, reason: 'Payload Too Large' },
   'payment-required': { status: HttpStatus.PAYMENT_REQUIRED, reason: 'Payment Required' },
+  'precondition-required': { status: 428, reason: 'Precondition Required' },
   unprocessable: { status: HttpStatus.UNPROCESSABLE_ENTITY, reason: 'Unprocessable Entity' },
 }
 

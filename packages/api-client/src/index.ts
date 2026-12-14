@@ -229,6 +229,7 @@ export type {
 export {
   configureApiClient,
   resetApiClientConfig,
+  resetCaseRevision,
   getApiClientBaseUrl,
   type ApiClientConfig,
   ApiError,

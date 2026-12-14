@@ -211,10 +211,20 @@ export type pensionControllerSetPensionKindResponse401 = {
   status: 401
 }
 
+export type pensionControllerSetPensionKindResponse409 = {
+  data: void
+  status: 409
+}
+
+export type pensionControllerSetPensionKindResponse428 = {
+  data: void
+  status: 428
+}
+
 export type pensionControllerSetPensionKindResponseSuccess = (pensionControllerSetPensionKindResponse200) & {
   headers: Headers;
 };
-export type pensionControllerSetPensionKindResponseError = (pensionControllerSetPensionKindResponse401) & {
+export type pensionControllerSetPensionKindResponseError = (pensionControllerSetPensionKindResponse401 | pensionControllerSetPensionKindResponse409 | pensionControllerSetPensionKindResponse428) & {
   headers: Headers;
 };
 
@@ -306,10 +316,20 @@ export type pensionControllerSetFieldResponse401 = {
   status: 401
 }
 
+export type pensionControllerSetFieldResponse409 = {
+  data: void
+  status: 409
+}
+
+export type pensionControllerSetFieldResponse428 = {
+  data: void
+  status: 428
+}
+
 export type pensionControllerSetFieldResponseSuccess = (pensionControllerSetFieldResponse200) & {
   headers: Headers;
 };
-export type pensionControllerSetFieldResponseError = (pensionControllerSetFieldResponse401) & {
+export type pensionControllerSetFieldResponseError = (pensionControllerSetFieldResponse401 | pensionControllerSetFieldResponse409 | pensionControllerSetFieldResponse428) & {
   headers: Headers;
 };
 
