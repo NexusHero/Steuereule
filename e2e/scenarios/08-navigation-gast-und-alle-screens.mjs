@@ -39,6 +39,9 @@ export async function runScenario08(browser, webOrigin) {
   await field('tax').fill('8000')
   await field('social').fill('10000')
   await field('estimate').waitFor()
+  if (await guestPage.getByTestId('cockpit-erstattung-mit-konto').isVisible()) {
+    throw new Error('The local preview still claims that an account is needed for an estimate')
+  }
   guestPage.off('request', track)
   if (writes.length) throw new Error('Guest preview wrote to the tax case')
   await guestPage.locator('[data-testid="cockpit-weiter"]').click()

@@ -128,7 +128,15 @@ async function main() {
     await assertScreenAccessible(page, 'OwlModeScreen (AdvisorChatPanel)')
 
     // The workbench (hints, drafts) opens from the title bar (#476); audit it where it is shown.
-    await page.getByTestId('eule-more').click()
+    const more = page.getByTestId('eule-more')
+    const actions = page.getByTestId('eule-actions')
+    await more.click()
+    await actions.waitFor({ state: 'visible' })
+    await actions.getByTestId('eule-privacy-badge').focus()
+    await page.keyboard.press('Escape')
+    await actions.waitFor({ state: 'hidden' })
+    if (!await more.evaluate((button) => document.activeElement === button)) fail('Escape must return focus to More')
+    await more.click()
     await page.locator('[data-testid="eule-hints-pill"]').click()
     await page.locator('[data-testid="eule-workbench-panel"], [data-testid="eule-workbench-sheet"]').first().waitFor({ state: 'visible', timeout: 10_000 })
     await assertScreenAccessible(page, 'OwlModeScreen (Hinweise)')
