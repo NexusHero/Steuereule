@@ -28,6 +28,7 @@ export interface StaleFieldConflict {
 }
 
 export interface StaleConflictState {
+  readonly revision?: string
   readonly actionIds: readonly string[]
   readonly message: string
   /** Fields that changed under the draft, with the value the server saw — re-sent to re-baseline. */

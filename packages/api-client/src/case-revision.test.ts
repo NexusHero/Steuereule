@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { httpClient, resetApiClientConfig, resetCaseRevision } from './http-client'
+import { caseBlocked, onCaseConflict, httpClient, resetApiClientConfig, resetCaseRevision } from './http-client'
 import { uploadReceiptFile } from './receipt-files'
 
 afterEach(() => {
@@ -32,4 +32,23 @@ it('does not silently retry or upgrade a stale write, and drops queued requests 
   resetCaseRevision()
   await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
   expect(send).toHaveBeenCalledTimes(2)
+})
+
+it('keeps the reload notice active and blocks further writes after a case conflict', async () => {
+  const notify = vi.fn()
+  const stop = onCaseConflict(notify)
+  const send = vi.fn().mockResolvedValueOnce(Response.json({ code: 'CASE_CHANGED' }, { status: 409 }))
+  vi.stubGlobal('fetch', send)
+  try {
+    for (const path of [url, '/v1/steuerjahre/2024/lstb']) {
+      await expect(httpClient(path, { method: 'PUT' })).rejects.toMatchObject({ status: 409 })
+      expect(caseBlocked()).toBe(true)
+    }
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(notify).toHaveBeenCalledTimes(1)
+    resetCaseRevision()
+    expect(caseBlocked()).toBe(false)
+  } finally {
+    stop()
+  }
 })

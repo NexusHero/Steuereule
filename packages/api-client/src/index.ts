@@ -230,6 +230,8 @@ export {
   configureApiClient,
   resetApiClientConfig,
   resetCaseRevision,
+  onCaseConflict,
+  caseBlocked,
   sendReceiptUpload,
   getApiClientBaseUrl,
   type ApiClientConfig,

@@ -162,7 +162,19 @@ export default httpClient
 
 const header = 'x-case-revision'
 
+const listeners = new Set<() => void>()
+
+export function onCaseConflict(listener: () => void) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+export function caseBlocked() {
+  return session.blocked
+}
+
 class CaseSession {
+  blocked = false
   token: string | null = null
   pending: Promise<void> = Promise.resolve()
 
@@ -177,9 +189,19 @@ class CaseSession {
     }
     const write = this.pending.then(async () => {
       if (this !== session) throw new DOMException('Session changed', 'AbortError')
+      if (this.blocked && (!url.includes('/advisor/') || url.includes('/actions/'))) {
+        return new Response(JSON.stringify({ code: 'CASE_CHANGED' }), { status: 409, headers: { 'content-type': 'application/json' } })
+      }
       const headers = new Headers(options.headers)
       if (!headers.has(header)) headers.set(header, this.token ?? 'empty')
       const response = await fetch(target, { ...options, headers })
+      if (response.status === 409) {
+        const problem = await response.clone().json().catch(() => null)
+        if (problem?.code === 'CASE_CHANGED' && this === session) {
+          this.blocked = true
+          for (const listener of listeners) listener()
+        }
+      }
       if (response.ok) this.token = response.headers.get(header) ?? this.token
       return response
     })
@@ -192,6 +214,7 @@ let session = new CaseSession()
 
 export function resetCaseRevision() {
   session = new CaseSession()
+  for (const listener of listeners) listener()
 }
 
 export async function sendReceiptUpload(baseUrl: string, body: FormData, signal?: AbortSignal | null) {

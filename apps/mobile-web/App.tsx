@@ -1,15 +1,16 @@
 // The composition root: the app's long-lived clients and the providers around the root navigator. The routes
 // live in src/navigation (RootNavigator and navigation/routes).
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import * as RN from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import { I18nextProvider } from 'react-i18next'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import { ThemeProvider, useTheme } from '@steuereule/ui'
-import { configureApiClient, resetCaseRevision } from '@steuereule/api-client'
+import { Button, ThemeProvider, useTheme } from '@steuereule/ui'
+import { configureApiClient, resetCaseRevision, caseBlocked, onCaseConflict } from '@steuereule/api-client'
 import { createAppI18n } from './src/i18n/app-i18n'
 import { createAppAuthClient } from './src/auth/auth-client'
+import { useAccountSession } from './src/auth/useAccountSession'
 import { AuthClientProvider } from './src/auth/AuthClientProvider'
 import { APP_QUERY_DEFAULTS } from './src/query-client'
 import { useServerTaxYearSync } from './src/config/useServerTaxYearSync'
@@ -36,36 +37,37 @@ syncHapticsPreferenceFromStorage()
 const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:3000'
 // Before the first request: in the native app this swaps in the fetch with version headers and bearer session.
 const { fetchImpl } = bootNativeApp({ apiBaseUrl })
-let conflictShown = false
-configureApiClient({
-  baseUrl: apiBaseUrl,
-  onApiError(error) {
-    watchForSessionExpiry(error)
-    if (error.code !== 'CASE_CHANGED' || conflictShown) return
-    conflictShown = true
-    const message = i18n.language.startsWith('de')
-      ? 'Deine Steuerdaten wurden an anderer Stelle geändert. Diese Änderung wurde nicht gespeichert. Sichere deine Eingaben und lade die App neu.'
-      : 'Your tax data changed elsewhere. This change was not saved. Copy your edits before reloading the app.'
-    if (RN.Platform.OS === 'web') window.alert(message)
-    else RN.Alert.alert(message)
-  },
-})
+configureApiClient({ baseUrl: apiBaseUrl, onApiError: watchForSessionExpiry })
 
 const authClient = createAppAuthClient(apiBaseUrl, fetchImpl)
 
 function SessionBoundary() {
-  const { data, isPending } = authClient.useSession()
-  const owner = data?.user.id
+  const { state } = useAccountSession()
+  const owner = state.status === 'signed-in' ? state.session.user.id : state.status === 'signed-out' ? null : undefined
   const last = useRef<string | null | undefined>(undefined)
   useEffect(() => {
-    if (isPending) return
-    if (last.current !== undefined && last.current !== (owner ?? null)) {
-      resetCaseRevision()
-      conflictShown = false
-    }
-    last.current = owner ?? null
-  }, [owner, isPending])
+    if (owner === undefined) return
+    if (last.current !== undefined && last.current !== owner) resetCaseRevision()
+    last.current = owner
+  }, [owner])
   return null
+}
+
+function ConflictBanner({ reload }: { reload: () => void }) {
+  const t = useTheme()
+  const blocked = useSyncExternalStore(onCaseConflict, caseBlocked, caseBlocked)
+  if (!blocked) return null
+  const german = i18n.language.startsWith('de')
+  return (
+    <RN.View style={{ padding: 12, backgroundColor: t.color.grund }}>
+      <RN.Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ ...t.type.small, color: t.color.tinte }}>
+        {german
+          ? 'Deine Steuerdaten wurden anderswo geändert. Speichern ist pausiert. Kopiere deine Eingaben vor dem Neuladen, sonst gehen sie verloren.'
+          : 'Your tax data changed elsewhere. Saving is paused. Copy your edits before reloading or they will be lost.'}
+      </RN.Text>
+      <Button onPress={reload}>{german ? 'Neu laden' : 'Reload'}</Button>
+    </RN.View>
+  )
 }
 
 export default function App() {
@@ -78,12 +80,12 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <SessionBoundary />
         <ServerTaxYearSync />
         <I18nextProvider i18n={i18n}>
           <AppearanceProvider>
             <ThemeBridge>
               <AuthClientProvider client={authClient} apiBaseUrl={apiBaseUrl}>
+                <SessionBoundary />
                 <SubmissionGateProvider>
                   <ThemedShellFrame>
                     {/* The lock and the gates are drawn by every layer that can be on top (NativeGates, guardedSheetRoute). */}
@@ -123,10 +125,18 @@ function ThemeBridge({ children }: { readonly children: ReactNode }) {
 function ThemedShellFrame({ children }: { readonly children: ReactNode }) {
   const t = useTheme()
   useDocumentChrome()
+  const [generation, setGeneration] = useState(0)
+  function reload() {
+    if (RN.Platform.OS === 'web') return window.location.reload()
+    resetCaseRevision()
+    queryClient.clear()
+    setGeneration(current => current + 1)
+  }
 
   return (
     <RN.View style={{ flex: 1, backgroundColor: t.color.grund }}>
-      {children}
+      <ConflictBanner reload={reload} />
+      <RN.View key={generation} style={{ flex: 1 }}>{children}</RN.View>
       <StatusBar style={t.mode === 'dark' ? 'light' : 'dark'} />
     </RN.View>
   )

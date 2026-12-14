@@ -5,6 +5,8 @@ import type { AdvisorActionProposal, Screen } from '@steuereule/core'
 import {
   advisorControllerApplyAction,
   advisorControllerApplyBatch,
+  advisorControllerPreviewBatch,
+  type ApiError,
   advisorControllerUndoAction,
   getAdvisorControllerGetSessionQueryKey,
 } from '@steuereule/api-client'
@@ -14,6 +16,23 @@ import { apiErrorText } from './chat/apiErrorText'
 import { advisorFailureText } from './chat/advisorFailureText'
 import type { CockpitBannerState, CopilotMode, OwlViewMode, StaleConflictState, TileProvenanceKind } from './CopilotBridge.types'
 import { acknowledgedValuesFor, bestProvenance, extractStaleConflicts, provenanceAfterApply } from './CopilotBridgeHelpers'
+
+// Account-level conflicts arrive before the field comparison. Read the draft preview
+// without writing. Only the user's acknowledgement can submit the observed revision.
+async function draftConflict(error: ApiError, year: number, actionIds: string[], fallback: string): Promise<StaleConflictState> {
+  const revision = error.code === 'ADVISOR_CASE_CHANGED' ? error.headers.get('x-case-revision') : null
+  let conflicts = extractStaleConflicts(error.body)
+  if (revision) {
+    try {
+      await advisorControllerPreviewBatch(year, { drafts: actionIds.map(actionId => ({ actionId })) })
+    } catch (previewError) {
+      if (isApiError(previewError) && previewError.code === 'ADVISOR_ACTION_STALE_CONFLICT') {
+        conflicts = extractStaleConflicts(previewError.body)
+      }
+    }
+  }
+  return { actionIds, message: apiErrorText(error.body) ?? fallback, conflicts, ...(revision ? { revision } : {}) }
+}
 
 export interface UseCopilotBridgeActionsInput {
   readonly taxYear: number
@@ -52,12 +71,13 @@ export function useCopilotBridgeActions({ taxYear, isAuthenticated, onModeChange
       setStaleConflict(null)
       setOpenChatError(null)
       try {
+        const revision = options?.acknowledgedConflict?.revision
         const res = await advisorControllerApplyBatch(taxYear, {
           drafts: drafts.map((d) => {
             const acknowledgedCurrentValues = acknowledgedValuesFor(d.actionId, options?.acknowledgedConflict)
             return acknowledgedCurrentValues ? { actionId: d.actionId, acknowledgedCurrentValues } : { actionId: d.actionId }
           }),
-        })
+        }, ...(revision ? [{ headers: { 'x-case-revision': revision } }] : []))
 
         const applied = res.data.actions as unknown as readonly AdvisorActionProposal[]
         recordAppliedActions(applied)
@@ -79,11 +99,7 @@ export function useCopilotBridgeActions({ taxYear, isAuthenticated, onModeChange
         return true
       } catch (error) {
         if (apiErrorStatus(error) === 409 && isApiError(error)) {
-          setStaleConflict({
-            actionIds: drafts.map((d) => d.actionId),
-            message: apiErrorText(error.body) ?? tr('advisor.chat.conflictBatch'),
-            conflicts: extractStaleConflicts(error.body),
-          })
+          setStaleConflict(await draftConflict(error, taxYear, drafts.map((d) => d.actionId), tr('advisor.chat.conflictBatch')))
           await queryClient.invalidateQueries({ queryKey: getAdvisorControllerGetSessionQueryKey(taxYear) })
           return false
         }
@@ -112,11 +128,7 @@ export function useCopilotBridgeActions({ taxYear, isAuthenticated, onModeChange
         return true
       } catch (error) {
         if (apiErrorStatus(error) === 409 && isApiError(error)) {
-          setStaleConflict({
-            actionIds: [actionId],
-            message: apiErrorText(error.body) ?? tr('advisor.chat.conflictSingle'),
-            conflicts: extractStaleConflicts(error.body),
-          })
+          setStaleConflict(await draftConflict(error, taxYear, [actionId], tr('advisor.chat.conflictSingle')))
           return false
         }
         // A draft that cannot be written must say so; a button that does nothing is the worst answer.
