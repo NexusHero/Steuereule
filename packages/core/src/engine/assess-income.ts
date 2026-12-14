@@ -4,7 +4,7 @@
 // (tariff, exemption limit, loss limits, § 33 brackets), the persons, the relief of a single parent and the
 // children whose allowance is compared with the Kindergeld. What a profile is made of (wage, pension, Swiss
 // wage), the church tax and the credits stay with the two estimates.
-import { euroFromCents, type Cents } from '../common/cents'
+import { roundToCents, euroFromCents, type Cents } from '../common/cents'
 import { DONATION_LIMITS } from '../math/tax-parameters'
 import type { Range } from '../common/range'
 import { withSpecialTariffs, type SpecialTariffFacts } from '../domains/business/special-tariffs'
@@ -12,7 +12,9 @@ import type { BurdenChildrenBracket } from '../domains/extraordinary-burdens'
 import { applyHouseholdTaxReduction } from '../domains/household-services'
 import { incomeTax as basicTariff, soliExemptionLimits, soliOnFlatTax, solidaritaetszuschlagInCents, splittingTariff, type IncomeTaxYear } from '../math/tarif'
 import { afterTradeTaxCredit, businessTotal, creditPerson, lossesOfYear, type BusinessIncome, type LossCarry } from './business-income'
-import { extraordinaryBurdenDeduction } from './estimate-parts'
+import type { EstimateChurchTax } from '../domains/church-tax'
+import type { flatTaxOnCapital } from './capital-flat-tax'
+import { churchTaxBalance, withCapitalChurchTax, extraordinaryBurdenDeduction } from './estimate-parts'
 
 /** One child's side of the comparison of § 31 Satz 4 EStG. */
 export interface ChildAllowanceClaim {
@@ -139,4 +141,38 @@ export function assessIncome(input: AssessmentInput) {
     /** § 51a Abs. 2 EStG: the basis of the church tax of a couple, after all child allowances and § 35a, without § 35 (Satz 3). */
     churchBasisAt: (z: number) => applyHouseholdTaxReduction(afterAllAllowances(z), input.householdReductionEur),
   }
+}
+
+type Assessment = ReturnType<typeof assessIncome>
+type CapitalTax = ReturnType<typeof flatTaxOnCapital>
+
+export type IncomeFacts = Omit<AssessmentInput, 'provision' | 'capitalFlatTax'>
+
+interface EstimatePlan<T extends EstimateChurchTax | undefined> {
+  readonly income: IncomeFacts
+  readonly provision: Range
+  readonly capitalTax: () => CapitalTax
+  readonly churchOnIncome: (assessment: Assessment) => T
+  readonly bankChurchTax: number | undefined
+  /** Includes wage and capital credits, withheld Soli and both advance payments. */
+  readonly paidLessIncomeTax: (tax: number) => number
+}
+
+/** Preserve the inverse endpoints: a high liability gives the low end of the refund. */
+function reconcile(assessment: Assessment, paidLessTax: (tax: number) => number, church: Range): Range {
+  const { incomeTax, soli } = assessment
+  return {
+    from: roundToCents(paidLessTax(incomeTax.to) - soli.to + church.from),
+    to: roundToCents(paidLessTax(incomeTax.from) - soli.from + church.to),
+  }
+}
+
+/** § 36 EStG. A single return supplies one person. Both filing types use the same liability and settlement stages. */
+export function estimateCase<T extends EstimateChurchTax | undefined>(plan: EstimatePlan<T>) {
+  const { income, provision } = plan
+  const capital = plan.capitalTax()
+  const assessment = assessIncome({ ...income, provision, capitalFlatTax: capital.incomeTax })
+  const churchTax = withCapitalChurchTax(plan.churchOnIncome(assessment), capital.churchTax, plan.bankChurchTax)
+  const result = reconcile(assessment, plan.paidLessIncomeTax, churchTaxBalance(churchTax))
+  return { assessment, capital, settlement: { churchTax, result } }
 }

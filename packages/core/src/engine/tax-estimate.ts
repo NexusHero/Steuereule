@@ -1,4 +1,3 @@
-import { roundToCents } from '../common/cents'
 import { incomeTax, isSupportedIncomeTaxYear, soliExemptionLimits, solidaritaetszuschlag, type IncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 import { applyHouseholdTaxReduction } from '../domains/household-services'
@@ -9,9 +8,9 @@ import type { GermanState } from '../common/postal-codes'
 import type { Range } from '../common/range'
 import { deductibleProvision, type PersonProvision, type ProvisionDeduction } from '../domains/provision'
 import type { SingleCapital } from '../domains/capital'
-import { assessIncome } from './assess-income'
+import { estimateCase, type IncomeFacts } from './assess-income'
 import { flatTaxOnCapital } from './capital-flat-tax'
-import { churchTaxBalance, crossBorderOtherProvision, socialSecurityProvision, withCapitalChurchTax } from './estimate-parts'
+import { crossBorderOtherProvision, socialSecurityProvision } from './estimate-parts'
 import { creditBasis, type BusinessEstimate, type BusinessIncome, type LossCarry, type Prepayments } from './business-income'
 
 /** What the estimate needs to know about the church tax of one person. */
@@ -491,18 +490,7 @@ interface SingleEstimateInput {
   readonly capital?: SingleCapital | undefined
 }
 
-/** Assessment and the inputs reused to reconcile the estimate with amounts already paid. */
-interface SingleAssessment {
-  readonly otherIncome: number
-  readonly rentalSurplus: number
-  readonly church: SingleEstimateInput['churchTax']
-  readonly reductionEur: number
-  readonly capital: ReturnType<typeof flatTaxOnCapital>
-  readonly progression: number
-  readonly assessed: ReturnType<typeof assessIncome>
-}
-
-function assessSingleIncome(input: SingleEstimateInput): SingleAssessment {
+function singleIncome(input: SingleEstimateInput) {
   const params = getTaxYearParameters(input.year)
   const furtherChildren = Math.max(0, Math.floor(input.singleParentChildren ?? 1) - 1)
   const singleParentRelief = input.singleParent
@@ -515,21 +503,16 @@ function assessSingleIncome(input: SingleEstimateInput): SingleAssessment {
   const churchTaxPaid = input.churchTax?.membership.kind === 'member' ? (input.churchTax.withheld ?? 0) : 0
   const reductionEur = input.householdReductionEur ?? 0
   const progression = input.progressionIncomeEur ?? 0
-  // § 32d Abs. 1 EStG: capital income the return taxes bears the flat rate on top of the tariff, outside the zvE.
-  const church = input.churchTax
-  const capitalIncome = Math.max(0, input.capital?.incomeEur ?? 0)
-  const capital = flatTaxOnCapital(input.year, [{ amountEur: capitalIncome, membership: church?.membership }], church, church !== undefined && church.membership.kind !== 'unknown')
-  const assessed = assessIncome({
+  return {
     year: input.year,
     filing: 'einzel',
-    people: [{ incomeEur: otherIncome, business: input.business }],
+    people: [{ incomeEur: otherIncome, business: input.business }] as const,
     rentalSurplusEur: rentalSurplus,
     // § 24b is deducted from the Summe der Einkünfte, so it lowers the zvE as well (#450 Teil 6).
     singleParentReliefEur: singleParentRelief,
     losses: input.losses,
     healthExpensesEur: input.healthExpensesEur,
     childrenBracket: input.childrenBracket ?? '0',
-    provision: input.provision,
     specialExpensesEur: (input.childcareDeductionEur ?? 0) + churchTaxPaid,
     specialExpensesLumpSum: input.specialExpensesLumpSum,
     donationsEur: input.donations,
@@ -539,23 +522,28 @@ function assessSingleIncome(input: SingleEstimateInput): SingleAssessment {
     // A single person's estimate makes no comparison of § 31 EStG: the Kindergeld stays, no allowance is deducted.
     childClaims: [],
     householdReductionEur: reductionEur,
-    capitalFlatTax: capital.incomeTax,
-  })
-  return { otherIncome, rentalSurplus, church, reductionEur, capital, progression, assessed }
+  } satisfies IncomeFacts
 }
 
 function estimate(input: SingleEstimateInput): TaxEstimate {
-  const { otherIncome, rentalSurplus, church, reductionEur, capital, progression, assessed } = assessSingleIncome(input)
-  const { taxableIncome, incomeTax: incomeTaxOwed, soli: soliRange, credited } = assessed
-  const onIncome = church ? estimateChurchTax(input.year, church, taxableIncome, reductionEur) : undefined
-  const churchTax = withCapitalChurchTax(onIncome, capital.churchTax, input.capital?.churchTaxWithheldEur)
-  const churchBalance = churchTaxBalance(churchTax)
-  // § 36 Abs. 2 Nr. 2 EStG: Kapitalertragsteuer and the Soli on it, as the banks withheld them.
+  const facts = singleIncome(input)
+  const { rentalSurplusEur: rentalSurplus, progressionEur: progression, householdReductionEur: reductionEur } = facts
+  // § 32d Abs. 1 EStG: capital income the return taxes bears the flat rate on top of the tariff, outside the zvE.
+  const church = input.churchTax
+  const capitalIncome = Math.max(0, input.capital?.incomeEur ?? 0)
   const capitalWithheld = input.capital?.withheldEur ?? 0
   const prepaid = (input.prepayments?.incomeTaxEur ?? 0) + (input.prepayments?.soliEur ?? 0)
+  const { assessment: assessed, capital, settlement } = estimateCase({
+    provision: input.provision,
+    capitalTax: () => flatTaxOnCapital(input.year, [{ amountEur: capitalIncome, membership: church?.membership }], church, church !== undefined && church.membership.kind !== 'unknown'),
+    churchOnIncome: ({ taxableIncome }) => church ? estimateChurchTax(input.year, church, taxableIncome, reductionEur) : undefined,
+    bankChurchTax: input.capital?.churchTaxWithheldEur,
+    paidLessIncomeTax: tax => input.alreadyPaid(tax) + capitalWithheld + prepaid,
+    income: facts,
+  })
+  const { taxableIncome, incomeTax: incomeTaxOwed, soli: soliRange, credited } = assessed
+  const { churchTax, result } = settlement
   const withBusiness = input.business !== undefined || input.losses !== undefined || input.prepayments !== undefined
-  // The Soli, the § 35 credit and the church tax carry cents; their sum is rounded so it is an amount in cents again.
-  const settle = roundToCents
   return {
     kind: 'spanne',
     werbungskosten: input.werbungskosten,
@@ -565,13 +553,10 @@ function estimate(input: SingleEstimateInput): TaxEstimate {
     incomeTax: incomeTaxOwed,
     solidaritaetszuschlag: soliRange,
     anrechnung: input.anrechnung + capitalWithheld + (input.prepayments?.incomeTaxEur ?? 0),
-    result: {
-      from: settle(input.alreadyPaid(incomeTaxOwed.to) + capitalWithheld + prepaid - soliRange.to + churchBalance.from),
-      to: settle(input.alreadyPaid(incomeTaxOwed.from) + capitalWithheld + prepaid - soliRange.from + churchBalance.to),
-    },
+    result,
     ...(churchTax ? { churchTax } : {}),
     breakdown: {
-      persons: [{ incomeEur: otherIncome, workExpensesEur: input.werbungskosten, creditedTaxEur: input.anrechnung, ...(input.wageIncome ? { grossWageEur: input.einnahmen, wageTaxEur: input.anrechnung } : {}), ...(input.soliWithheld ? { soliWithheld: input.soliWithheld } : {}) }],
+      persons: [{ incomeEur: facts.people[0].incomeEur, workExpensesEur: input.werbungskosten, creditedTaxEur: input.anrechnung, ...(input.wageIncome ? { grossWageEur: input.einnahmen, wageTaxEur: input.anrechnung } : {}), ...(input.soliWithheld ? { soliWithheld: input.soliWithheld } : {}) }],
       ...(rentalSurplus !== 0 ? { rentalSurplusEur: rentalSurplus } : {}),
       totalIncomeEur: assessed.sumOfIncomeEur,
       extraordinaryBurdenEur: assessed.deductibleBurdenEur,
