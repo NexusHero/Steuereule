@@ -22,19 +22,19 @@ export class CaseWrites {
     return revision
   }
 
-  async write<T>(owner: string, work: () => Promise<T>, check?: (current: string) => void, external = false) {
+  async write<T>(owner: string, work: () => Promise<T>, check?: (current: string) => void | 'preserve-baseline', external = false) {
     const key = 'case-revision:' + owner
     if (external) {
       // Append-only uploads and external services have their own acceptance rules.
       // No pool connection or account lock while a client streams a document.
       const baseline = await this.current(owner)
-      check?.(baseline)
+      const preserveBaseline = check?.(baseline) === 'preserve-baseline'
       const result = await work()
       const revision = await this.lock.withLock(key, async () => {
         const unchanged = baseline === await this.current(owner)
         const next = await this.advance(owner)
         // Keep the tab on its old baseline if another writer committed during the upload.
-        return unchanged ? next : undefined
+        return unchanged && !preserveBaseline ? next : undefined
       })
       return { result, revision }
     }

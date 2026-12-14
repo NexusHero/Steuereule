@@ -42,7 +42,11 @@ TOTP_SECRET=$(node -e 'process.stdout.write(new URL(JSON.parse(process.argv[1]).
 curl --fail --silent --show-error -c "$JAR" -b "$JAR" -H 'Content-Type: application/json' -H "Origin: $WEB" \
   -X POST "$API/api/auth/two-factor/verify-totp" \
   -d "{\"code\":\"$(node e2e/harness/second-factor.mjs "$TOTP_SECRET")\"}" >/dev/null
+REVISION=$(curl --fail --silent --show-error -b "$JAR" -D - -o /dev/null "$API/v1/profile" \
+  | awk 'tolower($1) == "x-case-revision:" {sub(/\r$/, "", $2); print $2}')
+test -n "$REVISION" || exit 1
 curl --fail --silent --show-error -b "$JAR" -H 'Content-Type: application/json' -H "Origin: $WEB" \
+  -H "X-Case-Revision: $REVISION" \
   -X PUT "$API/v1/profile" \
   -d '{"firstName":"Zap","lastName":"Dast","steuerId":"02476291358","steuernummer":"18181508155"}' >/dev/null
 

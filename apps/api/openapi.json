@@ -60,7 +60,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -106,7 +106,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -247,7 +247,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -286,7 +286,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -338,7 +338,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -377,7 +377,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -473,7 +473,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -512,7 +512,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -608,7 +608,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -647,7 +647,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -743,7 +743,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -782,7 +782,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -878,7 +878,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -917,7 +917,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -985,7 +985,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1030,7 +1030,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1058,7 +1058,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1100,7 +1100,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1128,7 +1128,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1167,7 +1167,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1195,7 +1195,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -1224,7 +1224,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1250,7 +1250,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -1282,7 +1282,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1331,7 +1331,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1373,7 +1373,7 @@
             "description": "Another editor has changed the master data."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1481,7 +1481,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1520,7 +1520,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1562,7 +1562,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1598,7 +1598,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1640,7 +1640,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1676,7 +1676,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1718,7 +1718,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1754,7 +1754,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1796,7 +1796,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1832,7 +1832,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -1873,7 +1873,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -1909,7 +1909,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2057,7 +2057,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2099,7 +2099,7 @@
             "description": "questionId is not reachable given the answers stored so far — nothing was persisted."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2193,7 +2193,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2232,7 +2232,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2330,7 +2330,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2369,7 +2369,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2421,7 +2421,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2460,7 +2460,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2532,7 +2532,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2571,7 +2571,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2610,7 +2610,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2649,7 +2649,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2776,7 +2776,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -2805,7 +2805,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2854,7 +2854,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2893,7 +2893,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -2930,7 +2930,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -2969,7 +2969,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3037,7 +3037,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -3076,7 +3076,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3113,7 +3113,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -3152,7 +3152,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3187,7 +3187,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -3216,7 +3216,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3245,7 +3245,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -3290,7 +3290,7 @@
             "description": "`SUBMISSION_NOT_ALLOWED` (Eckjahr or closed year) or `SUBMISSION_HAS_ASSESSMENT` (a Bescheid is recorded)."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3317,7 +3317,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -3342,7 +3342,7 @@
             "description": "`SUBMISSION_HAS_ASSESSMENT`: a Bescheid is recorded, the submission stays."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3424,7 +3424,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -3460,7 +3460,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3489,7 +3489,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -3525,7 +3525,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3554,7 +3554,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -3590,7 +3590,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3619,7 +3619,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -3655,7 +3655,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3684,7 +3684,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -3720,7 +3720,7 @@
             "description": "The Bescheid has no Einspruch."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -3897,7 +3897,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -3956,7 +3956,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -4015,7 +4015,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -4053,7 +4053,7 @@
             }
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -4270,7 +4270,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -4336,7 +4336,7 @@
             }
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -4470,7 +4470,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -4536,7 +4536,7 @@
             }
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -4594,7 +4594,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -4670,7 +4670,7 @@
             }
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -4721,7 +4721,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -4790,7 +4790,7 @@
             }
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -4840,7 +4840,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -4906,7 +4906,7 @@
             }
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -4957,7 +4957,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -5016,7 +5016,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -5161,7 +5161,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -5237,7 +5237,7 @@
             }
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -5295,7 +5295,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -5336,7 +5336,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -5469,7 +5469,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -5528,7 +5528,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -5586,7 +5586,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -5655,7 +5655,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -5713,7 +5713,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -5782,7 +5782,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -5833,7 +5833,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -5892,7 +5892,7 @@
             }
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -6027,7 +6027,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -6083,7 +6083,7 @@
             }
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -6218,7 +6218,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -6277,7 +6277,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -6327,7 +6327,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -6396,7 +6396,7 @@
             }
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -6528,7 +6528,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -6594,7 +6594,7 @@
             }
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -7599,7 +7599,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -7658,7 +7658,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -7802,7 +7802,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -7878,7 +7878,7 @@
             }
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -8470,7 +8470,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -8509,7 +8509,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -8633,6 +8633,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/AdvisorSessionResponseDto"
                 }
+              }
+            },
+            "headers": {
+              "x-case-revision": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Case revision for the next write"
               }
             }
           },
@@ -9620,7 +9628,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -9659,7 +9667,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -9696,7 +9704,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -9725,7 +9733,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -9762,7 +9770,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -9791,7 +9799,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10025,7 +10033,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -10047,7 +10055,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10138,7 +10146,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -10177,7 +10185,7 @@
             "description": "CONFIRMATION_STALE: a value changed since it was shown, or one came in; nothing was confirmed."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10215,7 +10223,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -10257,7 +10265,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10296,7 +10304,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -10338,7 +10346,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10420,7 +10428,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -10456,7 +10464,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10475,7 +10483,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -10540,7 +10548,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10568,7 +10576,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -10607,7 +10615,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10644,7 +10652,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -10673,7 +10681,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10735,7 +10743,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -10774,7 +10782,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -10827,7 +10835,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -10869,7 +10877,7 @@
             "description": "The year already has data in the app."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -11604,7 +11612,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -11642,7 +11650,7 @@
             "description": "`RETURN_INCOMPLETE` with `details.missing`."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           },
           "429": {
             "description": "Too many sends for this account."
@@ -11673,7 +11681,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -11705,7 +11713,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           },
           "429": {
             "description": "Too many checks for this account."
@@ -12068,7 +12076,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -12097,7 +12105,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -12167,7 +12175,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -12196,7 +12204,7 @@
             "description": "NO_WAGE_TAX_ALLOWANCE: there is no Freibetrag to apply for."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -12223,7 +12231,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -12252,7 +12260,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -12320,7 +12328,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -12355,7 +12363,7 @@
             "description": "`TAX_ID_MISSING`: the profile has no tax ID to ask with."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           },
           "429": {
             "description": "Too many retrievals for this account."
@@ -12473,7 +12481,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -12509,7 +12517,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -12546,7 +12554,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -12572,7 +12580,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -12602,7 +12610,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -12628,7 +12636,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -12665,7 +12673,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "responses": {
@@ -12691,7 +12699,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [
@@ -12727,7 +12735,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Send the last observed case revision. Optional during migration. Master data also accepts the body revision."
+            "description": "Send the last observed case revision. Required in production. Master data also accepts the body revision."
           }
         ],
         "requestBody": {
@@ -12763,7 +12771,7 @@
             "description": "Revision conflict. Reload before editing again."
           },
           "428": {
-            "description": "Revision required when enforcement is enabled."
+            "description": "Update the app or reload the page to obtain a revision."
           }
         },
         "tags": [

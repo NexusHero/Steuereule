@@ -115,13 +115,14 @@ export function useCopilotBridgeActions({ taxYear, isAuthenticated, onModeChange
 
   const [applyFailure, setApplyFailure] = useState<{ readonly actionId: string; readonly message: string } | null>(null)
   const applySingleAction = useCallback(
-    async (actionId: string): Promise<boolean> => {
+    async (actionId: string, revision?: string | null): Promise<boolean> => {
       if (!isAuthenticated) return false
       setApplyFailure(null)
       setStaleConflict(null)
       setOpenChatError(null)
       try {
-        const res = await advisorControllerApplyAction(taxYear, actionId)
+        const res = await advisorControllerApplyAction(taxYear, actionId,
+          ...(revision ? [{ headers: { 'x-case-revision': revision } }] : []))
         const action = res.data.action as unknown as AdvisorActionProposal
         recordAppliedActions([action])
         await invalidateTaxYear(queryClient, taxYear)

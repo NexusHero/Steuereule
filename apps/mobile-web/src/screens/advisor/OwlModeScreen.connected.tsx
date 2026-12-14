@@ -183,7 +183,7 @@ export function ConnectedOwlModeScreen({ onDone = () => {}, onBack, taxYear = ru
           jointReturn,
           onApplyAction: async (actionId) => {
             if (bridge) {
-              await bridge.applySingleAction(actionId)
+              await bridge.applySingleAction(actionId, sessionQuery.data?.headers?.get('x-case-revision'))
               return
             }
             await applyActionMutation.mutateAsync({ jahr: taxYear, actionId })

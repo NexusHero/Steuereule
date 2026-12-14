@@ -52,3 +52,30 @@ it('keeps the reload notice active and blocks further writes after a case confli
     stop()
   }
 })
+
+it('keeps an older form pinned after a reviewed action on a newer draft', async () => {
+  const tokens: (string | null)[] = []
+  vi.stubGlobal('fetch', async (_: string, options: RequestInit) => {
+    tokens.push(new Headers(options.headers).get(header))
+    return reply(String(tokens.length))
+  })
+  await httpClient(url)
+  await httpClient('/v1/steuerjahre/2025/advisor/actions/d1/apply', { method: 'POST', headers: { [header]: 'reviewed' } })
+  await httpClient(url, { method: 'PUT' })
+  expect(tokens).toEqual([null, 'reviewed', '1'])
+})
+
+it('notifies the app when an old master data request needs a client update', async () => {
+  const notify = vi.fn()
+  const stop = onCaseConflict(notify)
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ code: 'REVISION_REQUIRED' }, { status: 428 })))
+  try {
+    await expect(httpClient('/v1/stammdaten', { method: 'PUT' })).rejects.toMatchObject({ status: 428 })
+    expect(caseBlocked()).toBe(true)
+    expect(notify).toHaveBeenCalledTimes(1)
+    resetCaseRevision()
+    expect(caseBlocked()).toBe(false)
+  } finally {
+    stop()
+  }
+})

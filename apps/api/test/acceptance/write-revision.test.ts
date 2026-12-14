@@ -64,6 +64,39 @@ describe('Conditional writes on the real HTTP and database adapters', () => {
     }
   })
 
+  it('rejects legacy writes by default in production and explains how to recover', async () => {
+    const { cookie } = await signUp(crypto.randomUUID() + '@example.com', { name: 'Revision Test' })
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('REQUIRE_WRITE_REVISION', undefined)
+    const put = (path: string) => fetch(baseUrl + '/v1/' + path, {
+      method: 'PUT', headers: { cookie, 'content-type': 'application/json' }, body: '{}',
+    })
+    for (const route of ['stammdaten', 'profile']) {
+      const response = await put(route)
+      expect(response.status).toBe(428)
+      expect(await response.json()).toMatchObject({ code: 'REVISION_REQUIRED', message: expect.stringContaining('aktualisieren') })
+    }
+    vi.stubEnv('REQUIRE_WRITE_REVISION', 'false')
+    expect((await put('stammdaten')).status).toBe(200)
+  })
+
+  it('accepts a new upload after another edit without upgrading the old form', async () => {
+    const { cookie } = await signUp(crypto.randomUUID() + '@example.com', { name: 'Revision Test' })
+    const url = baseUrl + '/v1/steuerjahre/2025/lstb'
+    const initial = await fetch(url, { headers: { cookie } })
+    const headers = { cookie, 'x-case-revision': initial.headers.get('x-case-revision')! }
+    const save = () => fetch(url + '/bruttoarbeitslohn', {
+      method: 'PUT', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(amount),
+    })
+    expect((await save()).ok).toBe(true)
+    const body = new FormData()
+    body.append('file', new Blob(['%PDF-1.4\n%%EOF'], { type: 'application/pdf' }), 'receipt.pdf')
+    const upload = await fetch(baseUrl + '/v1/belege/upload', { method: 'POST', headers, body })
+    expect(upload.status).toBe(201)
+    expect(upload.headers.has('x-case-revision')).toBe(false)
+    expect((await save()).status).toBe(409)
+  })
+
   it('does not hold a ten-second database transaction while receiving a file', async () => {
     const { cookie } = await signUp(crypto.randomUUID() + '@example.com', { name: 'Revision Test' })
     const form = new FormData()

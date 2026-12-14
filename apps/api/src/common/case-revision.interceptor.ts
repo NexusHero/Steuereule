@@ -15,9 +15,10 @@ function checkPresence(request: FastifyRequest) {
   // Count one event per request. No URI parameters, user, payload or revision.
   // The HTTP server enables only warn and error in production.
   log.warn(request.routeOptions.url === '/v1/stammdaten' ? 'legacy_master_put' : 'unversioned_case_write')
-  // Earliest 31 March 2027, after 30 zero days and explicit release approval (ADR-0131).
-  if (process.env.REQUIRE_WRITE_REVISION === 'true') {
-    throw new PreconditionRequiredError('REVISION_REQUIRED', 'Bitte neu laden.')
+  const required = process.env.REQUIRE_WRITE_REVISION ?? String(process.env.NODE_ENV === 'production')
+  if (required === 'true') {
+    throw new PreconditionRequiredError('REVISION_REQUIRED',
+      'Nicht gespeichert. Bitte Eingaben kopieren, die App aktualisieren oder die Webseite neu laden und die Angaben erneut prüfen.')
   }
 }
 
@@ -30,6 +31,8 @@ function externalOperation(path: string) {
 function validate(path: string, supplied: string | string[], reply: FastifyReply) {
   return (current: string) => {
     if (supplied === current) return
+    // A multipart upload creates a new receipt. It cannot replace an existing field.
+    if (path === '/v1/belege/upload') return 'preserve-baseline' as const
     if (path.includes('/advisor/actions/') && path.includes('apply')) {
       reply.header(revisionHeader, current)
       throw new ConflictError('ADVISOR_CASE_CHANGED', 'Steuerdaten wurden zwischenzeitlich geändert. Bitte vor der Übernahme prüfen.')
@@ -50,7 +53,7 @@ export class CaseRevisionInterceptor implements NestInterceptor {
     const identity = currentDatabaseIdentity()
     const owner = identity?.kind === 'user' ? identity.userId : null
     const path = request.routeOptions.url
-    if (!owner || !path || !caseRoute(path)) return next.handle()
+    if (!owner || !path || !caseRoute(path, request.method)) return next.handle()
     const reply = http.getResponse<FastifyReply>()
     const writing = !['GET', 'HEAD'].includes(request.method)
     if (writing) checkPresence(request)

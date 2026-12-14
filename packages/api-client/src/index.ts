@@ -232,6 +232,7 @@ export {
   resetCaseRevision,
   onCaseConflict,
   caseBlocked,
+  clientUpdateRequired,
   sendReceiptUpload,
   getApiClientBaseUrl,
   type ApiClientConfig,

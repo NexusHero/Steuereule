@@ -138,10 +138,12 @@ export const httpClient = async <T>(url: string, options: RequestInit = {}): Pro
   let response: Response
   let bodyText: string | null
   try {
-    response = await session.send(url, {
+    const active = session
+    response = await active.send(url, {
       ...options,
       credentials: 'include',
     })
+    if (response.status === 428) active.requireUpdate()
     bodyText = NO_BODY_STATUSES.has(response.status) ? null : await response.text()
   } catch (error) {
     if (isAbort(error)) throw error
@@ -173,8 +175,21 @@ export function caseBlocked() {
   return session.blocked
 }
 
+export function clientUpdateRequired() {
+  return session.updateRequired
+}
+
 class CaseSession {
   blocked = false
+  updateRequired = false
+
+  requireUpdate() {
+    if (this !== session || this.updateRequired) return
+    this.updateRequired = true
+    this.blocked = true
+    for (const listener of listeners) listener()
+  }
+
   token: string | null = null
   pending: Promise<void> = Promise.resolve()
 
@@ -202,7 +217,11 @@ class CaseSession {
           for (const listener of listeners) listener()
         }
       }
-      if (response.ok) this.token = response.headers.get(header) ?? this.token
+      // A newer snapshot reviewed in the owl or confirmation screen is local to that
+      // action. Its success cannot authorise an overwrite from an older open form.
+      if (response.ok && (!this.token || headers.get(header) === this.token)) {
+        this.token = response.headers.get(header) ?? this.token
+      }
       return response
     })
     this.pending = write.then(() => undefined, () => undefined)
@@ -218,9 +237,11 @@ export function resetCaseRevision() {
 }
 
 export async function sendReceiptUpload(baseUrl: string, body: FormData, signal?: AbortSignal | null) {
-  const response = await session.send('/v1/belege/upload', {
+  const active = session
+  const response = await active.send('/v1/belege/upload', {
     method: 'POST', credentials: 'include', body, ...(signal ? { signal } : {}),
   }, baseUrl)
+  if (response.status === 428) active.requireUpdate()
   if (response.status === 401 || response.status === 409) {
     config.onApiError?.(new ApiError(response.status, await response.clone().json().catch(() => null), response.headers))
   }

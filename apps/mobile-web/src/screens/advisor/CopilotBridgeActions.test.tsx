@@ -41,6 +41,7 @@ function Probe() {
       <button data-testid="apply-all-leave" onClick={() => void bridge.applyAllPending(drafts)} />
       <button data-testid="apply-none" onClick={() => void bridge.applyAllPending([])} />
       <button data-testid="apply-ack" onClick={() => void bridge.applyAllPending(drafts, { stay: true, acknowledgedConflict: bridge.staleConflict ?? undefined })} />
+      <button data-testid="apply-reviewed" onClick={() => void bridge.applySingleAction('d1', 'reviewed')} />
       <button data-testid="apply-one" onClick={() => void bridge.applySingleAction('d1')} />
       <button data-testid="undo-one" onClick={() => void bridge.undoSingleAction('d1')} />
       <button data-testid="parse" onClick={() => void bridge.parseReceipt({ fileName: 'beleg.pdf', rawText: 'Rechnung 12,00 EUR' })} />
@@ -303,4 +304,15 @@ it.each(['offline', 'server'])('keeps the original conflict when preview fails (
   click('apply-one')
   await waitFor(() => expect(screen.getByTestId('conflict').textContent).toBe('Geändert|'))
   expect(previews).toBe(1)
+})
+
+it('uses the revision shown with a single draft when the user chooses it', async () => {
+  let sent: string | null = null
+  server.use(http.post('*/v1/steuerjahre/:jahr/advisor/actions/d1/apply', ({ request }) => {
+    sent = request.headers.get('x-case-revision')
+    return HttpResponse.json({ action: draft('d1') })
+  }))
+  mount()
+  click('apply-reviewed')
+  await waitFor(() => expect(sent).toBe('reviewed'))
 })

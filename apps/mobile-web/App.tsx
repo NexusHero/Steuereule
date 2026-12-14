@@ -7,7 +7,7 @@ import { I18nextProvider } from 'react-i18next'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { Button, ThemeProvider, useTheme } from '@steuereule/ui'
-import { configureApiClient, resetCaseRevision, caseBlocked, onCaseConflict } from '@steuereule/api-client'
+import { configureApiClient, resetCaseRevision, caseBlocked, clientUpdateRequired, onCaseConflict } from '@steuereule/api-client'
 import { createAppI18n } from './src/i18n/app-i18n'
 import { createAppAuthClient } from './src/auth/auth-client'
 import { useAccountSession } from './src/auth/useAccountSession'
@@ -56,12 +56,16 @@ function SessionBoundary() {
 function ConflictBanner({ reload }: { reload: () => void }) {
   const t = useTheme()
   const blocked = useSyncExternalStore(onCaseConflict, caseBlocked, caseBlocked)
+  const update = useSyncExternalStore(onCaseConflict, clientUpdateRequired, clientUpdateRequired)
   if (!blocked) return null
   const german = i18n.language.startsWith('de')
   return (
     <RN.View style={{ padding: 12, backgroundColor: t.color.grund }}>
       <RN.Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ ...t.type.small, color: t.color.tinte }}>
-        {german
+        {update ? (german
+          ? 'Nicht gespeichert. Kopiere deine Eingaben. Aktualisiere die App oder lade die Webseite neu und prüfe deine Angaben vor dem Speichern.'
+          : 'Not saved. Copy your edits. Update the app or reload the page and review your changes before saving.')
+          : german
           ? 'Deine Steuerdaten wurden anderswo geändert. Speichern ist pausiert. Kopiere deine Eingaben vor dem Neuladen, sonst gehen sie verloren.'
           : 'Your tax data changed elsewhere. Saving is paused. Copy your edits before reloading or they will be lost.'}
       </RN.Text>

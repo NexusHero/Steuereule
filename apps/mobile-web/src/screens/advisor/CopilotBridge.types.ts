@@ -133,7 +133,7 @@ export interface CopilotBridgeContextValue {
     drafts: readonly AdvisorActionProposal[],
     options?: { readonly acknowledgedConflict?: StaleConflictState | undefined; /** Stay in the owl instead of jumping to the cockpit. */ readonly stay?: boolean | undefined },
   ) => Promise<boolean>
-  readonly applySingleAction: (actionId: string) => Promise<boolean>
+  readonly applySingleAction: (actionId: string, revision?: string | null) => Promise<boolean>
   /** Why the last single apply was refused (the API's German reason), for the card of that draft. */
   readonly applyFailure: { readonly actionId: string; readonly message: string } | null
   readonly undoSingleAction: (actionId: string) => Promise<boolean>
