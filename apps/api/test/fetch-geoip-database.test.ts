@@ -31,6 +31,27 @@ describe('fetchGeoIpDatabase', () => {
     vi.unstubAllGlobals()
   })
 
+  it.each([true, false])('retries a truncated response exactly once and publishes only a verified file (recovered %s)', async recovered => {
+    const broken = () => new Response(new ReadableStream({
+      start(controller) {
+        controller.error(new TypeError('terminated', { cause: { code: 'UND_ERR_RES_CONTENT_LENGTH_MISMATCH' } }))
+      },
+    }))
+    const fetch = vi.fn().mockResolvedValueOnce(broken()).mockImplementation(() => recovered ? new Response(CSV) : broken())
+    vi.stubGlobal('fetch', fetch)
+    const result = fetchGeoIpDatabase({
+      sourceUrl: 'https://example.invalid/streets.csv', licence: 'ODbL', expectedSha256: sha256(Buffer.from(CSV)), outputCsvPath,
+    })
+    if (recovered) {
+      await result
+      expect(readFileSync(outputCsvPath, 'utf8')).toBe(CSV)
+    } else {
+      await expect(result).rejects.toThrow('terminated')
+      expect(readdirSync(dir)).toEqual([])
+    }
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
   it('writes the CSV and a manifest recording source/licence/checksum/fetchedAt', async () => {
     const body = Buffer.from(CSV)
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body, { status: 200 })))
