@@ -23,7 +23,7 @@ function measurementRoot(directory) {
   throw new Error('Expected a directory inside the checkout or temporary directory')
 }
 
-function complexity(directory) {
+export function complexity(directory) {
   const sources = ['apps/api/src', 'apps/mobile-web/src', 'packages/core/src', 'packages/tarif/src']
   const root = new URL('../../', import.meta.url)
   const cli = fileURLToPath(new URL('node_modules/oxlint/bin/oxlint', root))
@@ -49,7 +49,13 @@ function complexity(directory) {
 if (import.meta.main) {
   const mode = process.argv[2]
   if (mode === 'bundle') checkBundle()
-  else if (mode === 'measure') console.log(JSON.stringify(complexity(process.argv[3]), null, 2))
+  else if (mode === 'measure') {
+    if (process.argv.length !== 3) {
+      console.error('measure does not accept a directory')
+      process.exit(1)
+    }
+    console.log(JSON.stringify(complexity(), null, 2))
+  }
   else if (mode === 'check') {
     try {
       const problems = checkLayers()
