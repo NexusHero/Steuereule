@@ -1,19 +1,4 @@
 {
-  "apps/mobile-web/src/screens/business/BusinessHome.tsx eslint(complexity)": [
-    58
-  ],
-  "apps/mobile-web/src/screens/business/ExportPage.tsx eslint(complexity)": [
-    33
-  ],
-  "apps/mobile-web/src/screens/business/SpecialTariffsPage.tsx eslint(complexity)": [
-    32
-  ],
-  "apps/mobile-web/src/screens/catalog/CatalogScreen.tsx eslint(complexity)": [
-    31
-  ],
-  "apps/mobile-web/src/screens/children/useChildForm.ts eslint(complexity)": [
-    55
-  ],
   "apps/mobile-web/src/screens/filing-type-comparison/FilingTypeComparisonScreen.tsx eslint(complexity)": [
     33
   ],
@@ -28,9 +13,6 @@
   ],
   "apps/mobile-web/src/screens/oauth/OauthConsentScreen.tsx eslint(complexity)": [
     40
-  ],
-  "apps/mobile-web/src/screens/pension/PensionerScreen.tsx eslint(complexity)": [
-    35
   ],
   "apps/mobile-web/src/screens/printout/AcroFormLiveViewer.tsx eslint(complexity)": [
     65,
@@ -58,19 +40,10 @@
   "apps/mobile-web/src/screens/security/SecurityScreen.tsx eslint(max-lines-per-function)": [
     324
   ],
-  "apps/mobile-web/src/screens/strom/StromScreen.tsx eslint(complexity)": [
-    42
-  ],
   "apps/mobile-web/src/screens/submission/SubmissionScreen.tsx eslint(complexity)": [
     46
   ],
   "apps/mobile-web/src/screens/tax-class-comparison/TaxClassComparisonScreen.tsx eslint(complexity)": [
     37
-  ],
-  "apps/mobile-web/src/screens/workdays/useWorkdaysForm.ts eslint(complexity)": [
-    67
-  ],
-  "apps/mobile-web/src/screens/workdays/WorkdaysScreen.tsx eslint(complexity)": [
-    31
   ]
 }

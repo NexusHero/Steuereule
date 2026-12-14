@@ -97,10 +97,7 @@ export function BusinessHome({
   const bank = useBusinessControllerBank(taxYear, params, { query: { enabled: profile.isSuccess } })
   // What the year's Umsatzsteuer comes to stands beside its page; a failed read leaves the row without a figure.
   const vat = useBusinessControllerVat(taxYear, params, { query: { enabled: profile.isSuccess, retry: false } })
-  // A joint return keeps one business per spouse (`?person=`): the switch exists only for such a couple.
-  const household = useLinkControllerGet(taxYear, { query: { enabled: onChangePerson !== undefined } })
-  const couple = household.data !== undefined && household.data.data.filingType === 'zusammen' && !household.data.data.personBHasOwnAccount
-  const partnerName = household.data?.data.personB?.firstName?.trim() || null
+  const { household, couple, partnerName } = useBusinessHousehold(taxYear, onChangePerson !== undefined)
   // Several businesses of one person (ADR-0101 §22): a Freiberuf beside a Gewerbe, two Gewerbebetriebe.
   const businesses = useBusinessControllerBusinesses(taxYear, personParams(person), { query: { enabled: onChangeBusiness !== undefined && profile.isSuccess } })
   const add = useBusinessControllerAddBusiness()
@@ -126,11 +123,15 @@ export function BusinessHome({
   const kind = p.confirmedKind === null ? tr('business.status.nichtBestaetigt') : tr(`business.art.${p.confirmedKind}`)
   const mode = p.mode === 'euer' ? tr('business.modus.euer') : tr('business.modus.bilanz')
 
-  const open: { readonly key: string; readonly text: string; readonly page: BusinessPage; readonly tone?: 'error' }[] = []
-  if (brokenChain) open.push({ key: 'kette', text: tr('business.offen.kette'), page: 'buch', tone: 'error' })
-  if (p.confirmedKind === null) open.push({ key: 'art', text: tr('business.offen.art'), page: 'profil' })
-  if (entries !== null && entries.entries.length === 0) open.push({ key: 'buchungen', text: tr('business.offen.keineBuchungen'), page: p.mode === 'euer' ? 'erfassung' : 'buch' })
-  if (openBank > 0) open.push({ key: 'bank', text: tr('business.offen.bank', { count: openBank }), page: 'bank' })
+  const openTasks = () => {
+    const tasks: { readonly key: string; readonly text: string; readonly page: BusinessPage; readonly tone?: 'error' }[] = []
+    if (brokenChain) tasks.push({ key: 'kette', text: tr('business.offen.kette'), page: 'buch', tone: 'error' })
+    if (p.confirmedKind === null) tasks.push({ key: 'art', text: tr('business.offen.art'), page: 'profil' })
+    if (entries !== null && entries.entries.length === 0) tasks.push({ key: 'buchungen', text: tr('business.offen.keineBuchungen'), page: p.mode === 'euer' ? 'erfassung' : 'buch' })
+    if (openBank > 0) tasks.push({ key: 'bank', text: tr('business.offen.bank', { count: openBank }), page: 'bank' })
+    return tasks
+  }
+  const open = openTasks()
 
   // The one number of the area: the year's profit (or loss) as the book stands, in euros.
   const closed = closing.data?.data ?? null
@@ -149,7 +150,10 @@ export function BusinessHome({
       </BusinessFrame>
     )
   }
-  const profitEur = closed === null ? null : closed.euer !== null ? closed.euer.profit.profitEur : closed.bilanz !== null ? closed.bilanz.incomeStatement.profit / 100 : null
+  const bookProfit = () => {
+    return closed === null ? null : closed.euer !== null ? closed.euer.profit.profitEur : closed.bilanz !== null ? closed.bilanz.incomeStatement.profit / 100 : null
+  }
+  const profitEur = bookProfit()
   const facts: Facts = { gewerbe: p.confirmedKind !== 'freiberuf', euer: p.mode === 'euer' }
   const vatBalance = p.smallBusiness || vat.data === undefined ? null : vat.data.data.result.balanceEur
   const groupTitle = { laufend: tr('business.gruppe.laufend'), steuern: tr('business.gruppe.steuern'), betrieb: tr('business.gruppe.betrieb'), abgabe: tr('business.gruppe.abgabe') }
@@ -161,20 +165,32 @@ export function BusinessHome({
     if (page === 'umsatzsteuer') return vatBalance === null ? null : `${vatBalance < 0 ? tr('business.ust.erstattung') : tr('business.ust.nachzahlung')} ${plainEuro(Math.abs(vatBalance))}`
     return null
   }
-  return (
-    <BusinessFrame title={title} onBack={onBack} testID="selbststaendig-uebersicht">
-      {onChangePerson && household.isError ? <ProblemNote problem={problemOf(household.error)} testID="business-person-fehler" /> : null}
-      {couple && onChangePerson ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2, marginBottom: t.space.s3 }} testID="business-person">
-          <Choice selected={person === 'A'} onPress={() => onChangePerson('A')} testID="business-person-A">
-            {tr('business.person.A')}
-          </Choice>
-          <Choice selected={person === 'B'} onPress={() => onChangePerson('B')} testID="business-person-B">
-            {partnerName ?? tr('business.person.B')}
-          </Choice>
-        </View>
-      ) : null}
-      {onChangeBusiness ? (
+  const renderBookSummary = () => {
+    return (
+      <Section>
+        <Text style={{ ...t.type.small, color: t.color.tinte2 }} testID="business-status">
+          {tr('business.status.zeile', { art: kind, modus: mode, konten: p.chart })}
+        </Text>
+        {profitEur !== null ? (
+          <Text style={{ ...t.type.figureStrong, color: t.color.tinte, fontVariant: ['tabular-nums'] }} testID="business-gewinn">
+            {profitEur < 0 ? tr('business.status.verlust', { betrag: plainEuro(Math.abs(profitEur)) }) : tr('business.status.gewinn', { betrag: plainEuro(profitEur) })}
+          </Text>
+        ) : null}
+        {closed?.euer ? (
+          <View style={{ marginTop: t.space.s2 }} testID="business-zahlen">
+            <Figure label={tr('business.erfassung.einnahmen')} value={plainCents(closed.euer.totals.einnahmen)} />
+            <Figure label={tr('business.erfassung.ausgaben')} value={plainCents(closed.euer.totals.ausgaben)} />
+          </View>
+        ) : null}
+        {entries === null && !book.isError ? <Text style={{ ...t.type.small, color: t.color.tinte2 }}>{tr('business.status.buchLaedt')}</Text> : null}
+        {book.isError ? <ProblemNote problem={problemOf(book.error)} testID="business-buch-fehler" /> : null}
+        {bank.isError ? <ProblemNote problem={problemOf(bank.error)} testID="business-bank-fehler" /> : null}
+      </Section>
+    )
+  }
+  const renderBusinessPicker = () => {
+    return (
+      onChangeBusiness ? (
         <View style={{ marginBottom: t.space.s4 }} testID="business-betriebe">
           <Text style={{ ...t.type.small, color: t.color.tinte2, marginBottom: t.space.s1 }}>{tr('business.betriebe.titel')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2 }}>
@@ -224,26 +240,24 @@ export function BusinessHome({
             </View>
           ) : null}
         </View>
+      ) : null
+    )
+  }
+  return (
+    <BusinessFrame title={title} onBack={onBack} testID="selbststaendig-uebersicht">
+      {onChangePerson && household.isError ? <ProblemNote problem={problemOf(household.error)} testID="business-person-fehler" /> : null}
+      {couple && onChangePerson ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.space.s2, marginBottom: t.space.s3 }} testID="business-person">
+          <Choice selected={person === 'A'} onPress={() => onChangePerson('A')} testID="business-person-A">
+            {tr('business.person.A')}
+          </Choice>
+          <Choice selected={person === 'B'} onPress={() => onChangePerson('B')} testID="business-person-B">
+            {partnerName ?? tr('business.person.B')}
+          </Choice>
+        </View>
       ) : null}
-      <Section>
-        <Text style={{ ...t.type.small, color: t.color.tinte2 }} testID="business-status">
-          {tr('business.status.zeile', { art: kind, modus: mode, konten: p.chart })}
-        </Text>
-        {profitEur !== null ? (
-          <Text style={{ ...t.type.figureStrong, color: t.color.tinte, fontVariant: ['tabular-nums'] }} testID="business-gewinn">
-            {profitEur < 0 ? tr('business.status.verlust', { betrag: plainEuro(Math.abs(profitEur)) }) : tr('business.status.gewinn', { betrag: plainEuro(profitEur) })}
-          </Text>
-        ) : null}
-        {closed?.euer ? (
-          <View style={{ marginTop: t.space.s2 }} testID="business-zahlen">
-            <Figure label={tr('business.erfassung.einnahmen')} value={plainCents(closed.euer.totals.einnahmen)} />
-            <Figure label={tr('business.erfassung.ausgaben')} value={plainCents(closed.euer.totals.ausgaben)} />
-          </View>
-        ) : null}
-        {entries === null && !book.isError ? <Text style={{ ...t.type.small, color: t.color.tinte2 }}>{tr('business.status.buchLaedt')}</Text> : null}
-        {book.isError ? <ProblemNote problem={problemOf(book.error)} testID="business-buch-fehler" /> : null}
-        {bank.isError ? <ProblemNote problem={problemOf(bank.error)} testID="business-bank-fehler" /> : null}
-      </Section>
+      {renderBusinessPicker()}
+      {renderBookSummary()}
 
       {/* § 37 Abs. 3 EStG: a profit that falls or rises is the usual reason to adjust the prepayments (#652). */}
       {isRunningTaxYear(taxYear) ? <PrepaymentHint taxYear={taxYear} invite onOpen={() => onOpenPage('est-vorauszahlungen')} testID="business-vorauszahlungen-hinweis" /> : null}
@@ -292,4 +306,12 @@ export function BusinessHome({
       })}
     </BusinessFrame>
   )
+}
+
+function useBusinessHousehold(taxYear: number, canChangePerson: boolean) {
+  // A joint return keeps one business per spouse (`?person=`): the switch exists only for such a couple.
+  const household = useLinkControllerGet(taxYear, { query: { enabled: canChangePerson } })
+  const couple = household.data !== undefined && household.data.data.filingType === 'zusammen' && !household.data.data.personBHasOwnAccount
+  const partnerName = household.data?.data.personB?.firstName?.trim() || null
+  return { household, couple, partnerName }
 }

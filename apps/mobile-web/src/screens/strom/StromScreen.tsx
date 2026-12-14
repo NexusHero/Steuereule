@@ -72,24 +72,15 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
   const t = useTheme()
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
-  const interviewQuery = useInterviewControllerGetInterview(taxYear)
-  // The server's self-employment switch: with it on the Gewerbe gate is no step (ADR-0101 §20).
-  const capability = useSelfEmploymentCapability()
-  const options = capability.options
-  const priorQuery = useInterviewControllerGetInterview(taxYear - 1, undefined, { query: { retry: false, enabled: isSignedIn } })
-  const masterDataQuery = useMasterDataControllerRead({ query: { enabled: isSignedIn } })
-  const interview = interviewQuery.data?.data ?? null
-  const answers = (interview?.answers ?? {}) as Answers
-  // Last year's answers only offer values; a failed read offers none.
-  const prior = (priorQuery.data?.data.answers ?? {}) as Answers
-  const masterData = masterDataQuery.data?.data ?? null
-  const path = interview?.nextStep.kind === 'done' ? pathFromAnswers(answers) : null
-  const facts = useCockpitTileFacts(taxYear, isSignedIn, path, answers, masterData)
+  const { interviewQuery, capability, options, interview, answers, prior, masterDataQuery, facts } = useStromFacts(taxYear, isSignedIn)
   const requested = stepFromSlug(slug)
   const settled = interview !== null && !interviewQuery.isFetching
   // An unknown address (e.g. „weiter“ from the cockpit) leads to the step the user continues with,
   // once the answers and the masks' data are in — never a guess from a half-loaded state.
-  const continueAt = requested === null && settled ? (isSignedIn ? nextOpenStep(answers, facts, options) : { kind: 'basis' as const }) : null
+  const resumeStep = () => {
+    return requested === null && settled ? (isSignedIn ? nextOpenStep(answers, facts, options) : { kind: 'basis' as const }) : null
+  }
+  const continueAt = resumeStep()
   const step = requested ?? continueAt
   // After a save the next step is worked out from the fresh answers: the selection changes the plan.
   const [advanceFrom, setAdvanceFrom] = useState<StromStep | null>(null)
@@ -389,4 +380,20 @@ function makeStyles(t: UiTheme) {
   const effect: TextStyle = { ...t.type.bodyStrong, color: t.color.tinte }
   const openButton: ViewStyle = { marginTop: t.space.s2 }
   return { header, maskFrame, hero, heroLabel, heroValue, list, listTitle, row, rowText, effect, openButton }
+}
+
+function useStromFacts(taxYear: number, isSignedIn: boolean) {
+  const interviewQuery = useInterviewControllerGetInterview(taxYear)
+  const capability = useSelfEmploymentCapability()
+  const options = capability.options
+  const priorQuery = useInterviewControllerGetInterview(taxYear - 1, undefined, { query: { retry: false, enabled: isSignedIn } })
+  const masterDataQuery = useMasterDataControllerRead({ query: { enabled: isSignedIn } })
+  const interview = interviewQuery.data?.data ?? null
+  const answers = (interview?.answers ?? {}) as Answers
+  // Last year's answers only offer values; a failed read offers none.
+  const prior = (priorQuery.data?.data.answers ?? {}) as Answers
+  const masterData = masterDataQuery.data?.data ?? null
+  const path = interview?.nextStep.kind === 'done' ? pathFromAnswers(answers) : null
+  const facts = useCockpitTileFacts(taxYear, isSignedIn, path, answers, masterData)
+  return { interviewQuery, capability, options, interview, answers, prior, masterDataQuery, facts }
 }

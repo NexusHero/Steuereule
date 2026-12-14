@@ -313,35 +313,50 @@ export function useChildForm({ taxYear, initialKinder, onAddChild, onSaveChild, 
 
 /** The form's fields for a stored child, or for a new one (null): what `fillForm` puts in the form. */
 export function formValuesOf(k: ChildItem | null, suggestedLastName: string, married: boolean): ChildFormValues {
+  const otherParentDetails = () => {
+    return {
+      ae: k?.otherParent ?? null,
+      opName: k?.otherParentName ?? '',
+      opBirthDate: isoToGerman(k?.otherParentBirthDate ?? null),
+      opAddress: k?.otherParentAddress ?? '',
+      opKind: k?.otherParentKind ?? null,
+      opDiedOn: isoToGerman(k?.otherParentDiedOn ?? null),
+      registered: k?.registeredWithMeAllYear ?? null,
+      childBenefitToMe: k?.childBenefitToMeAllYear ?? null,
+    }
+  }
+  const benefitAndCare = () => {
+    return {
+      childBenefit: k?.childBenefitClaimEur ?? '',
+      // A share derived from a parent's Lohnausweis is shown as a hint, not stored as the child's own amount.
+      swissAllowance: k?.swissFamilyAllowanceDerived ? '' : (k?.swissFamilyAllowanceEur ?? ''),
+      swissPayer: k?.swissFamilyAllowancePayer ?? null,
+      kvBasis: k?.healthBasicEur ?? '',
+      pv: k?.careEur ?? '',
+      healthAbroad: k?.healthInsuranceAbroad === true,
+      childcare: k?.childcareEur ?? '',
+      childcareProvider: k?.childcareProvider ?? '',
+      childcareFrom: k?.childcareFrom ?? '',
+    }
+  }
+  const childIdentity = () => {
+    return {
+      firstName: k?.firstName ?? '',
+      lastName: k?.lastName ?? suggestedLastName,
+      geburtsdatum: isoToGerman(k?.geburtsdatum ?? null),
+      taxId: k?.taxId ?? '',
+    }
+  }
   return {
-    firstName: k?.firstName ?? '',
-    lastName: k?.lastName ?? suggestedLastName,
-    geburtsdatum: isoToGerman(k?.geburtsdatum ?? null),
-    taxId: k?.taxId ?? '',
-    childBenefit: k?.childBenefitClaimEur ?? '',
-    // A share derived from a parent's Lohnausweis is shown as a hint, not stored as the child's own amount.
-    swissAllowance: k?.swissFamilyAllowanceDerived ? '' : (k?.swissFamilyAllowanceEur ?? ''),
-    swissPayer: k?.swissFamilyAllowancePayer ?? null,
-    kvBasis: k?.healthBasicEur ?? '',
-    pv: k?.careEur ?? '',
-    healthAbroad: k?.healthInsuranceAbroad === true,
-    childcare: k?.childcareEur ?? '',
-    childcareProvider: k?.childcareProvider ?? '',
-    childcareFrom: k?.childcareFrom ?? '',
+    ...childIdentity(),
+    ...benefitAndCare(),
     childcareTo: k?.childcareTo ?? '',
     relationship: k?.kinship ?? null,
     // A couple's new child is usually theirs together (UX review H3): pre-select it, never „Keines“.
     relationshipB: k ? (k.kinshipB ?? null) : married ? '1' : null,
     familyBenefitsOffice: k?.familyBenefitsOffice ?? '',
     inland: k?.domesticResidenceAllYear ?? null,
-    ae: k?.otherParent ?? null,
-    opName: k?.otherParentName ?? '',
-    opBirthDate: isoToGerman(k?.otherParentBirthDate ?? null),
-    opAddress: k?.otherParentAddress ?? '',
-    opKind: k?.otherParentKind ?? null,
-    opDiedOn: isoToGerman(k?.otherParentDiedOn ?? null),
-    registered: k?.registeredWithMeAllYear ?? null,
-    childBenefitToMe: k?.childBenefitToMeAllYear ?? null,
+    ...otherParentDetails(),
   }
 }
 
