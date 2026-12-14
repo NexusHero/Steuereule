@@ -21,6 +21,7 @@
     "check:better-auth": "node scripts/checks/better-auth-version-check.mjs"
   },
   "devDependencies": {
+    "@babel/parser": "7.29.15",
     "@vitest/coverage-v8": "^4.1.12",
     "oxlint": "^1.95.0",
     "turbo": "^2.11.13",

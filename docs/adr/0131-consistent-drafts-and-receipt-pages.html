@@ -61,5 +61,7 @@
     </main>
   </div>
   <script src="../assets/site.js"></script>
+<h2 id="module-boundaries">Module boundaries and cockpit reads</h2>
+<p>Keep domain logic independent of both clients and keep UI primitives independent of application code. A screen area exposes named exports at the module paths listed in architecture.md. Importing one screen must not eagerly load all others through a single barrel. CI verifies the imports and the package list in architecture.md. A container owns year selection, shared navigation and the interview used for the next task. The groups displaying assessment and confirmation data read those facts through the query client. This keeps local read state out of the parent navigation contract.</p>
 </body>
 </html>

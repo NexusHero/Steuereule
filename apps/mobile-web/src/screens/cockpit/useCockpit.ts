@@ -1,16 +1,12 @@
 import { useState } from 'react'
 import type { TFunction } from 'i18next'
 import { hapticSelection, type Breakpoint } from '@steuereule/ui'
-import type { Answers, FilingObligationFacts } from '@steuereule/core'
+import type { Answers } from '@steuereule/core'
 import {
   useCockpitControllerGetCockpitSummary,
-  useConfirmationControllerGet,
   useInterviewControllerGetInterview,
   useLinkControllerGet,
   useMasterDataControllerRead,
-  useWageTaxAllowanceControllerGet,
-  useYearHistoryControllerGet,
-  type AnnexConfirmationDto,
   type CockpitSummaryDto,
 } from '@steuereule/api-client'
 import type { APP_NS } from '../../i18n/resources'
@@ -35,8 +31,6 @@ export type CockpitView =
       readonly kind: 'loaded'
       readonly shared: CockpitEmptyProps
       readonly summary: CockpitSummaryDto
-      readonly confirmation: readonly AnnexConfirmationDto[] | null
-      readonly assistantTaskCount: number
       readonly onOpenConfirmation?: () => void
     }
 
@@ -79,8 +73,8 @@ export function useCockpit(
   const query = useCockpitControllerGetCockpitSummary(year)
   const selfEmployment = useSelfEmploymentCapability()
   const [pulling, setPulling] = useState(false)
-  const facts = useFilingFacts(year, isSignedIn)
-  const { confirmationQuery, interviewQuery, masterDataValue, answers, wageTaxAllowance, deadlineFacts, assessed, deadlineAnswers, path } = facts
+  const facts = useFilingFacts(year)
+  const { interviewQuery, masterDataValue, answers, path } = facts
   const { isJointMarried, partnerName, tileFacts } = useHouseholdTiles(year, isSignedIn, facts, tr)
   const plausibility = usePlausibility(year, { enabled: isSignedIn })
   const findings: PlausibilityFindings =
@@ -198,10 +192,7 @@ export function useCockpit(
       onOpenRental,
       ...(onOpenKinder ? { onOpenKinder } : {}),
       ...(onOpenOfficialForm ? { onOpenOfficialForm: () => onOpenOfficialForm(year) } : {}),
-      deadlineAnswers,
-      assessed,
-      deadlineFacts,
-      wageTaxAllowance,
+      answers: interviewQuery.isPending ? null : answers,
       bp,
     }
   }
@@ -212,31 +203,18 @@ export function useCockpit(
     kind: 'loaded',
     shared,
     summary,
-    confirmation: confirmationQuery.data?.data.annexes ?? null,
-    assistantTaskCount: (confirmationQuery.data?.data.tasks ?? []).length,
     ...(onOpenConfirmation ? { onOpenConfirmation: () => onOpenConfirmation(year) } : {}),
   }
 }
 
-function useFilingFacts(year: number, isSignedIn: boolean) {
-  const confirmationQuery = useConfirmationControllerGet(year)
+function useFilingFacts(year: number) {
   const interviewQuery = useInterviewControllerGetInterview(year)
   const masterDataQuery = useMasterDataControllerRead()
   const masterDataValue = masterDataQuery.data?.data ?? null
   const interview = interviewQuery.data?.data ?? null
   const answers = (interview?.answers ?? {}) as Answers
-  // #650: a recorded § 39a Freibetrag makes the return mandatory (§ 46 Abs. 2 Nr. 4 EStG); a guest has none.
-  const allowanceQuery = useWageTaxAllowanceControllerGet(year, { query: { enabled: isSignedIn } })
-  const wageTaxAllowance = allowanceQuery.data?.data ?? null
-  // A failed read cannot rule the duty out: the banner then says it is not known, never „freiwillig“.
-  const deadlineFacts: FilingObligationFacts = { wageTaxAllowance: allowanceQuery.isError ? { mandatoryFiling: 'unklar' } : (wageTaxAllowance?.recorded ?? null) }
-  // H5: the deadline banner waits for the answers — whether the deadline binds depends on them — and for the Freibetrag.
-  const history = useYearHistoryControllerGet({ query: { enabled: isSignedIn && year < runningTaxYear(), staleTime: 60_000 } })
-  const yearItem = history.data?.data.list.find((item) => item.year === year)
-  const assessed = isSignedIn && (yearItem?.kind === 'bescheid' || yearItem?.kind === 'eckjahr')
-  const deadlineAnswers = interviewQuery.isPending || (isSignedIn && allowanceQuery.isPending) ? null : answers
   const path = interview?.nextStep.kind === 'done' ? pathFromAnswers(interview.answers) : null
-  return { confirmationQuery, interviewQuery, masterDataValue, answers, wageTaxAllowance, deadlineFacts, assessed, deadlineAnswers, path }
+  return { interviewQuery, masterDataValue, answers, path }
 }
 
 function useHouseholdTiles(year: number, isSignedIn: boolean, facts: ReturnType<typeof useFilingFacts>, tr: TFunction<typeof APP_NS>) {

@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
+import { checkLayers } from './layers.mjs'
 import { checkBundle } from './web-budget.mjs'
 
 export function regressions(baseline, current) {
@@ -39,6 +40,7 @@ if (import.meta.main) {
   if (mode === 'bundle') checkBundle()
   else if (mode === 'measure') console.log(JSON.stringify(complexity(process.argv[3]), null, 2))
   else if (mode === 'check') {
+    checkLayers()
     const baseline = JSON.parse(readFileSync(new URL('./complexity-baseline.json', import.meta.url)))
     const current = complexity()
     const failures = regressions(baseline, current)

@@ -1,5 +1,4 @@
-import type { Answers, Conflict, FilingObligationFacts, Notice } from '@steuereule/core'
-import type { WageTaxAllowanceDto } from '@steuereule/api-client'
+import type { Answers, Conflict, Notice } from '@steuereule/core'
 import type { Breakpoint } from '@steuereule/ui'
 import type { PartnerAreaParam } from '../../navigation/routes'
 import type { FunnelPath } from '../funnel/KontoWandScreen'
@@ -91,12 +90,7 @@ export interface CockpitEmptyProps {
   readonly onOpenPrintout?: () => void
   readonly onOpenOfficialForm?: () => void
   readonly bp: Breakpoint
-  readonly assessed?: boolean
-  readonly deadlineAnswers: Answers | null
-  /** What besides the answers decides the duty to file: a recorded § 39a Freibetrag (#650). */
-  readonly deadlineFacts: FilingObligationFacts
-  /** The Freibetrag of § 39a EStG the year before supports; null while it loads, for a guest, or when it failed. */
-  readonly wageTaxAllowance: WageTaxAllowanceDto | null
+  readonly answers: Answers | null
   readonly progress: Progress | null
   readonly onOpenOwl?: () => void
   readonly onOpenReceipts?: () => void

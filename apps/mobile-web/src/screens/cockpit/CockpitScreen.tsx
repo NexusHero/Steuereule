@@ -37,9 +37,9 @@ export function CockpitScreen(props: CockpitScreenProps) {
       />
     )
   }
-  const { year, deadlineAnswers, onYearChange, isRefreshing } = view.shared
+  const { year, answers,  onYearChange, isRefreshing } = view.shared
   if (props.previewActive && props.isSignedIn === false && !props.sessionPending &&
-      props.onContinuePath && canPreview(year, deadlineAnswers)) {
+      props.onContinuePath && canPreview(year, answers)) {
     const styles = makeStyles(theme, bp)
     return (
       <ScrollView contentContainerStyle={bp === 's' ? styles.screen : styles.wideScreen} testID="screen-container">
@@ -56,8 +56,6 @@ export function CockpitScreen(props: CockpitScreenProps) {
         <CockpitLoaded
           {...view.shared}
           summary={view.summary}
-          confirmation={view.confirmation}
-          assistantTaskCount={view.assistantTaskCount}
           {...(view.onOpenConfirmation ? { onOpenConfirmation: view.onOpenConfirmation } : {})}
         />
       )}
