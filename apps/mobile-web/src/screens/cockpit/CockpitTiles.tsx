@@ -57,28 +57,21 @@ export function useCockpitTileFacts(
 
   // Tiles whose query is still loading or failed: their status is unknown, so none is shown (honest states).
   // A failed one is also named as failed (WEB-45, NC-06): never „offen“, never the next step.
-  const unknown = (q: { readonly isPending: boolean; readonly isError: boolean }) => q.isPending || q.isError
   const pendingTiles = new Set<TileId>()
   const failedTiles = new Set<TileId>()
-  const failed = (id: TileId, on: boolean, q: { readonly isError: boolean }) => {
-    if (on && q.isError) failedTiles.add(id)
+  const track = (id: TileId, relevant: boolean, query: { isPending: boolean; isError: boolean }) => {
+    if (!relevant) return
+    if (query.isError) failedTiles.add(id)
+    if (query.isPending || query.isError) pendingTiles.add(id)
   }
-  failed('lstb', path === 'angestellte' || path === 'ch', lstb)
-  failed('ch', path === 'ch', ch)
-  failed('rente', path === 'rente', pension)
-  failed('arbeitsweg', path !== 'rente', commute)
-  failed('kapital', true, capital)
-  failed('vermietung', true, rental)
-  failed('kinder', hasChildren, children)
-  failed('selbststaendig', selfEmployment, business)
-  if ((path === 'angestellte' || path === 'ch') && unknown(lstb)) pendingTiles.add('lstb')
-  if (path === 'ch' && unknown(ch)) pendingTiles.add('ch')
-  if (path === 'rente' && unknown(pension)) pendingTiles.add('rente')
-  if (path !== 'rente' && unknown(commute)) pendingTiles.add('arbeitsweg')
-  if (unknown(capital)) pendingTiles.add('kapital')
-  if (unknown(rental)) pendingTiles.add('vermietung')
-  if (hasChildren && unknown(children)) pendingTiles.add('kinder')
-  if (selfEmployment && unknown(business)) pendingTiles.add('selbststaendig')
+  track('lstb', path === 'angestellte' || path === 'ch', lstb)
+  track('ch', path === 'ch', ch)
+  track('rente', path === 'rente', pension)
+  track('arbeitsweg', path !== 'rente', commute)
+  track('kapital', true, capital)
+  track('vermietung', true, rental)
+  track('kinder', hasChildren, children)
+  track('selbststaendig', selfEmployment, business)
 
   return {
     path,
@@ -86,13 +79,13 @@ export function useCockpitTileFacts(
     masterData: masterData ?? null,
     ...(pendingTiles.size > 0 ? { pendingTiles } : {}),
     ...(failedTiles.size > 0 ? { failedTiles } : {}),
-    lstb: lstb.data?.data ?? null,
-    ch: ch.data?.data ?? null,
-    pension: pension.data?.data ?? null,
-    commute: commute.data?.data ?? null,
-    capital: capital.data?.data ?? null,
-    rental: rental.data?.data ?? null,
-    children: children.data?.data ?? null,
+    lstb: queryValue(lstb),
+    ch: queryValue(ch),
+    pension: queryValue(pension),
+    commute: queryValue(commute),
+    capital: queryValue(capital),
+    rental: queryValue(rental),
+    children: queryValue(children),
     partner,
     ...(selfEmployment ? { selfEmployment: true, business: business.data?.data ?? null } : {}),
   }
@@ -118,19 +111,23 @@ function usePartnerFacts(year: number, married: boolean, answers: Answers): Part
   if (!married) return undefined
   if (link.isPending || link.isError) return { joint: false, name: null, birthDate: null, pending: true, ...(link.isError ? { failed: true } : {}) }
   if (!joint) return null
-  const unknown = (q: { readonly isPending: boolean; readonly isError: boolean }, on: boolean) => on && (q.isPending || q.isError)
-  const pending = unknown(lstb, employed) || unknown(commute, employed) || unknown(ch, swiss) || unknown(pension, married && job === 'Rente')
-  const failedB = (employed && (lstb.isError || commute.isError)) || (swiss && ch.isError) || (married && job === 'Rente' && pension.isError)
+  const activeQueries = [
+    ...(employed ? [lstb, commute] : []),
+    ...(swiss ? [ch] : []),
+    ...(married && job === 'Rente' ? [pension] : []),
+  ]
+  const pending = activeQueries.some((q) => q.isPending || q.isError)
+  const failedB = activeQueries.some((q) => q.isError)
   return {
     joint: true,
     name: linkData.personB?.firstName ?? null,
     birthDate: linkData.personB?.geburtsdatum ?? null,
     ...(pending ? { pending: true } : {}),
     ...(failedB ? { failed: true } : {}),
-    lstb: lstb.data?.data ?? null,
-    commute: commute.data?.data ?? null,
-    ch: ch.data?.data ?? null,
-    pension: pension.data?.data ?? null,
+    lstb: queryValue(lstb),
+    commute: queryValue(commute),
+    ch: queryValue(ch),
+    pension: queryValue(pension),
   }
 }
 
@@ -527,4 +524,8 @@ function makeStyles(t: UiTheme) {
     moreToggle,
     moreToggleText,
   }
+}
+
+function queryValue<T>(query: { readonly data?: { readonly data: T } | undefined }): T | null {
+  return query.data?.data ?? null
 }

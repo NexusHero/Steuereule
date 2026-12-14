@@ -14,13 +14,6 @@
   "apps/mobile-web/src/screens/children/useChildForm.ts eslint(complexity)": [
     55
   ],
-  "apps/mobile-web/src/screens/cockpit/CockpitTiles.tsx eslint(complexity)": [
-    50,
-    40
-  ],
-  "apps/mobile-web/src/screens/cockpit/useCockpit.ts eslint(complexity)": [
-    98
-  ],
   "apps/mobile-web/src/screens/filing-type-comparison/FilingTypeComparisonScreen.tsx eslint(complexity)": [
     33
   ],
