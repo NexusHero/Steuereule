@@ -1,3 +1,4 @@
+import { outputValue } from '../money.js'
 import {
   looksLikeCraftsmanInvoice, parseCraftsmanInvoice, classifyDocumentKind, parseAssessmentNotice, parseCapitalCertificate, parseChHealthStatement, parseChPensionStatement,
   parseChPremiumLetter, parseChSalaryCertificateText, readLstbBundle,
@@ -12,7 +13,7 @@ type Values = Record<string, string | number | undefined | null>
 export function readDocument(rawText: string, taxYear: number) {
   const art = classifyDocumentKind(rawText)
   function result(screen: Screen | null, year: number | null, values: Values) {
-    const felder = Object.entries(values).flatMap(([feld, value]) => value == null ? [] : [{ feld, wert: String(value) }])
+    const felder = Object.entries(values).flatMap(([feld, value]) => value == null ? [] : [{ feld, wert: outputValue(screen, feld, value) }])
     const jahreskonflikt = year !== null && year !== taxYear
     const message = jahreskonflikt
       ? 'Das Belegjahr weicht ab. Kläre vor dem Eintragen das Steuerjahr.'
@@ -27,7 +28,7 @@ export function readDocument(rawText: string, taxYear: number) {
       const { extraction: read, splitRequired } = readLstbBundle(rawText)
       if (splitRequired) return { ...result('lstb', null, {}), hinweis: 'Bitte die Bescheinigungen einzeln prüfen. Person, Jahr, Zeitraum, Steuerklasse und Beträge abgleichen.' }
       const entries = Object.entries({ ...read.fields, ...read.lines })
-      const pruefen = entries.flatMap(([feld, item]) => item.status !== 'ok' && item.value !== null ? [{ feld, wert: String(item.value), grund: item.reason }] : [])
+      const pruefen = entries.flatMap(([feld, item]) => item.status !== 'ok' && item.value !== null ? [{ feld, wert: outputValue('lstb', feld, item.value), grund: item.reason }] : [])
       const safe = result('lstb', read.taxYear, Object.fromEntries(entries.filter(([, item]) => item.status === 'ok').map(([field, item]) => [field, item.value])))
       return { ...safe, pruefen, hinweis: pruefen.length ? safe.hinweis + ' Unklare Zeilen unter „pruefen“ am Original abgleichen.' : safe.hinweis }
     }
@@ -54,7 +55,7 @@ export function readDocument(rawText: string, taxYear: number) {
       const read = parseChSalaryCertificateText(rawText)
       const entries = Object.entries(read.fields)
       const pruefen = entries.flatMap(([feld, item]) =>
-        item.status === 'pruefen' ? [{ feld, wert: String(item.value), grund: item.reason }] : [],
+        item.status === 'pruefen' ? [{ feld, wert: outputValue('chLohnausweis', feld, item.value), grund: item.reason }] : [],
       )
       const safe = result('chLohnausweis', read.taxYear, {
         ...Object.fromEntries(entries.filter(([, item]) => item.status === 'ok').map(([field, item]) => [field, item.value])),
@@ -85,7 +86,7 @@ export function readDocument(rawText: string, taxYear: number) {
       const read = parseChHealthStatement(rawText)
       return {
         ...result(null, read.taxYear, {}),
-        versicherte: read.insured.map(({ premiumCents, selfBorneCents }) => ({ praemieChf: premiumCents / 100, selbstGetragenChf: selfBorneCents / 100 })),
+        versicherte: read.insured.map(({ premiumCents, selfBorneCents }) => ({ praemieRappen: premiumCents, selbstGetragenRappen: selfBorneCents })),
       }
     }
     case 'auto': {

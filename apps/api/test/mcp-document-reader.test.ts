@@ -10,19 +10,19 @@ import { connectMcpTools } from './support/mcp-client.js'
 // Short excerpts of the synthetic document layouts in packages/core/src/domains.
 describe('beleg_auslesen', () => {
   it.each([
-    ['kapitalbescheinigung', 'kapital', 'kapitalertraege', '3413',
+    ['kapitalbescheinigung', 'kapital', 'kapitalertraege', { cent: 341300 },
       'Steuerbescheinigung für Privatkunden\nfür 2025\nKapitalerträge nach § 20 EStG\nHöhe der Kapitalerträge 3.412,57 EUR\nKapitalertragsteuer 603,14 EUR'],
-    ['rentenbezug', 'rente', 'jahresbetrag', '18235',
+    ['rentenbezug', 'rente', 'jahresbetrag', { cent: 1823500 },
       'Deutsche Rentenversicherung Bund\nMitteilung über die an die Finanzverwaltung gemeldeten Rentenbezüge (§ 22a EStG)\nfür das Jahr 2025\nLeistungsart: Regelaltersrente\nRentenbetrag im Jahr 2025: 18.234,56 EUR'],
-    ['vorauszahlungsbescheid', 'vorauszahlung', 'amount1', '1250',
+    ['vorauszahlungsbescheid', 'vorauszahlung', 'amount1', { cent: 125000 },
       'Bescheid über Vorauszahlungen zur Einkommensteuer für 2025\n10.03.2025 1.250,00 € 0,00 € 100,00 €'],
-    ['steuerbescheid', 'assessment', 'erstattung', '809',
+    ['steuerbescheid', 'assessment', 'erstattung', { cent: 80900 },
       'Bescheid für 2025 über Einkommensteuer\nfestgesetzt werden 12.170,00 €\nErstattung 809,00 €\nzu versteuerndes Einkommen 71.271'],
-    ['chLohnausweis', 'chLohnausweis', 'bruttolohn-total', '103800',
+    ['chLohnausweis', 'chLohnausweis', 'bruttolohn-total', { rappen: 10380000 },
       'Lohnausweis - Certificat de salaire - Certificato di salario\n8 Bruttolohn total / Rente - Salaire brut total / Rente = 103.800\n9. Beiträge AHV/IV/EO/ALV/NBUV - 6.900'],
-    ['chPensionskasse', 'chLohnausweis', 'pkArbeitnehmerChf', '2600',
+    ['chPensionskasse', 'chLohnausweis', 'pkArbeitnehmerChf', { rappen: 260000 },
       'Pensionskasse Beispiel\nNachweis obligatorischer und überobligatorischer Beiträge\nBeiträge Arbeitnehmer Arbeitgeber\nDavon Beiträge BVG\nSparbeitrag BVG (obligatorischer Anteil)  2\'000.00  2\'000.00\nRisikobeitrag BVG (obligatorischer Anteil)  600.00  600.00'],
-    ['chPraemien', 'chLohnausweis', 'nbuvArbeitgeberChf', '498.15',
+    ['chPraemien', 'chLohnausweis', 'nbuvArbeitgeberChf', { rappen: 49815 },
       'Bestätigung Krankentaggeld- und Nichtberufsunfallversicherung 2025\nWir bestätigen Ihnen hiermit, dass die Firma folgende Prämien zur Krankentaggeld- und\nNichtberufsunfallversicherung im Jahr 2025 für Sie geleistet hat:\nKrankentaggeld: 412,35 CHF\nNichtberufsunfall: 498,15 CHF'],
   ] as const)('maps %s into catalogue fields', (art, screen, feld, wert, text) => {
     const result = reader.readDocument(text, 2025)
@@ -49,14 +49,14 @@ describe('beleg_auslesen', () => {
   it('uses the invoice labour and travel lines even when the bill names computer hardware', () => {
     const rows = 'Hardware für Wallbox\nArbeitslohn inkl. MwSt. 300,00 EUR\nAnfahrt inkl. MwSt. 50,00 EUR\nEndsumme in EUR 940,00 EUR'
     const result = reader.readDocument('Rechnung vom 12.06.2025\n' + rows, 2025)
-    expect(result).toMatchObject({ kategorie: 'handwerker', betragEur: 940, felder: [{ feld: 'haushalt-handwerker-betrag', wert: '350' }] })
+    expect(result).toMatchObject({ kategorie: 'handwerker', betragEur: 940, felder: [{ feld: 'haushalt-handwerker-betrag', wert: { cent: 35000 } }] })
     expect(reader.readDocument('Auftragsbestätigung\n' + rows, 2025)).toMatchObject({ felder: [], arbeitskostenEur: null })
   })
 
   it('keeps Swiss premiums separate until the household is matched', () => {
     const text = 'Helsana Versicherungen AG\nAuszug fur die Steuererklarung 2025\nMia Beispiel, 01.02.1990, Versicherten Nr. 100 000 001\nTotal selbstgetragene Krankheits- und Unfallkosten 120.50\n01.01.2025 - 30.06.2025 Pramie Grundversicherung (KVG) 2\'001.00'
     const result = reader.readDocument(text, 2025)
-    expect(result).toMatchObject({ art: 'chKrankenkasse', felder: [], versicherte: [{ praemieChf: 2001, selbstGetragenChf: 120.5 }] })
+    expect(result).toMatchObject({ art: 'chKrankenkasse', felder: [], versicherte: [{ praemieRappen: 200100, selbstGetragenRappen: 12050 }] })
     expect(JSON.stringify(result)).not.toContain('Mia')
   })
 

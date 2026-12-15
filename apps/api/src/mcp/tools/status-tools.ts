@@ -1,3 +1,4 @@
+import { reportAmounts, inputValue, type EntryValue } from '../money.js'
 import { z } from 'zod'
 import { type Screen } from '@steuereule/core'
 import { ConflictError } from '../../common/domain-error.js'
@@ -80,21 +81,21 @@ export function registerReportTools(session: McpSession, deps: McpDeps): void {
     'steuerbericht',
     'Liefert den Stand der Erklärung zum Weitersagen an den Nutzer: die Schätzung der App (Erstattung oder Nachzahlung), was für den Ausdruck fehlt, was der Nutzer noch bestätigen muss, offene Interview-Fragen und die nächsten Schritte. Nach einer Reihe von Einträgen aufrufen (teilt sich ein kleines Kontingent mit ausdruck_vorpruefung und pruefen) und dem Nutzer eine verständliche Zusammenfassung geben.',
     { taxYear: taxYearArg() },
-    async ({ taxYear }) => json(await report.report(userId, taxYear)),
+    async ({ taxYear }) => json(reportAmounts(await report.report(userId, taxYear))),
   )
 
   server.tool(
     'schaetzung_aufschluesseln',
     'Zeigt den Rechenweg der App-Schätzung: Einkünfte und Werbungskosten je Person, Vorsorge nach Zeilen, Sonderausgaben, Kinderfreibetrag gegen Kindergeld, zu versteuerndes Einkommen, tarifliche Steuer, § 35a, hinzugerechnetes Kindergeld, Abgeltungsteuer, Soli, Anrechnung, Vorauszahlungen und Ergebnis. Nutze es, um dem Nutzer das Ergebnis zu erklären und Abweichungen zu einem Bescheid zu finden, statt selbst nachzurechnen.',
     { taxYear: taxYearArg() },
-    async ({ taxYear }) => json(await report.breakdown(userId, taxYear)),
+    async ({ taxYear }) => json(reportAmounts(await report.breakdown(userId, taxYear))),
   )
 
   server.tool(
     'bescheid_abgleichen',
     'Vergleicht einen eingetragenen Steuerbescheid mit der abgegebenen Erklärung (der eingefrorenen Fassung, nicht der heutigen Schätzung): je Position der Wert der Erklärung, der Wert des Bescheids, die Abweichung und was sie für sich an der Erstattung ändert, dazu die Einspruchsfrist. Vorher die Werte des Bescheids in die Maske "assessment" eintragen (Positionen und assessmentDate; maske_felder zeigt sie). Ohne abgegebene Erklärung oder ohne eingetragenen Bescheid antwortet es mit einem Hinweis.',
     { taxYear: taxYearArg() },
-    async ({ taxYear }) => json(await report.compareAssessment(userId, taxYear)),
+    async ({ taxYear }) => json(reportAmounts(await report.compareAssessment(userId, taxYear))),
   )
 
   server.tool(
@@ -115,12 +116,14 @@ export function registerReportTools(session: McpSession, deps: McpDeps): void {
   )
 
   /** An entry of a simulation, checked like a real one: target, value and whose data it would be. */
-  async function trialEntry(taxYear: number, entry: { screen: Screen; instance?: string | undefined; field: string; value: string; person?: 'A' | 'B' | undefined }): Promise<{ ok: true; entry: SimulationEntry } | { ok: false; error: string }> {
+  async function trialEntry(taxYear: number, entry: { screen: Screen; instance?: string | undefined; field: string; value: EntryValue; person?: 'A' | 'B' | undefined }): Promise<{ ok: true; entry: SimulationEntry } | { ok: false; error: string }> {
     // Art. 9 DSGVO (#543): what the assistant may not write, it may not try out either.
     if (isUserOnly(entry.screen, entry.field)) return { ok: false, error: USER_ONLY_REFUSAL }
     const target = validateStageTarget(entry.screen, entry.field, true)
     if (!target.ok) return { ok: false, error: target.error }
-    const checked = checkStageValue(entry.screen, entry.field, entry.value)
+    const parsed = inputValue(entry.screen, entry.field, entry.value)
+    if (!parsed.ok) return parsed
+    const checked = checkStageValue(entry.screen, entry.field, parsed.text)
     if (!checked.ok) return { ok: false, error: checked.error }
     const whose = await dataUserFor(deps.link, userId, taxYear, entry.screen, entry.field.trim(), entry.person)
     if (!whose.ok) return whose
@@ -145,7 +148,7 @@ export function registerReportTools(session: McpSession, deps: McpDeps): void {
     async ({ taxYear, ...entry }) => {
       const prepared = await trialEntry(taxYear, entry)
       if (!prepared.ok) return refused(forAssistant(prepared.error))
-      return json(await report.simulateEntries(userId, taxYear, [prepared.entry]))
+      return json(reportAmounts(await report.simulateEntries(userId, taxYear, [prepared.entry])))
     },
   )
 
@@ -163,7 +166,7 @@ export function registerReportTools(session: McpSession, deps: McpDeps): void {
         if (!prepared.ok) return refused(forAssistant(prepared.error).replace(/^([A-Z_]+): /, `$1: ${entry.screen}.${entry.field}: `))
         entries.push(prepared.entry)
       }
-      return json(await report.simulateEntries(userId, taxYear, entries))
+      return json(reportAmounts(await report.simulateEntries(userId, taxYear, entries)))
     },
   )
 }

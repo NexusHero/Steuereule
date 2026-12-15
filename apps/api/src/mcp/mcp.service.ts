@@ -34,7 +34,7 @@ export class McpService {
 
   createServer(userId: string, assistant: AssistantSessionInfo): McpServer {
     // The workflow in a few lines on `initialize`, so a client knows where to start (MCP-10).
-    const server = new McpServer({ name: 'SteuerEule MCP Server', version: '1.0.0' }, { instructions: SERVER_INSTRUCTIONS })
+    const server = new McpServer({ name: 'SteuerEule MCP Server', version: '2.0.0' }, { instructions: SERVER_INSTRUCTIONS })
     const session: McpSession = { server, userId, assistant }
     const { deps } = this
     // First, so every tool registered below passes the one gate: limit, scope, audit with the assistant, error shape.

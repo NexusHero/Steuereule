@@ -19,7 +19,7 @@ describe('what the assistant reads back (ADR-0052 amendment 3, #542)', () => {
   })
 
   it('amounts and choices read in plain', () => {
-    expect(readView(spec('lstb', 'bruttoarbeitslohn'), '78564', 2024)).toEqual({ wert: '78564' })
+    expect(readView(spec('lstb', 'bruttoarbeitslohn'), '78564', 2024)).toEqual({ wert: { cent: 7856400 } })
     expect(readView(spec('interview', 'job'), 'Angestellt', 2024)).toEqual({ wert: 'Angestellt' })
     expect(readView(spec('lstb', 'lohnsteuer'), null, 2024)).toEqual({ wert: null })
   })

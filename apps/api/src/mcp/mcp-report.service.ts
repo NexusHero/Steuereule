@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
-import { buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparison, progressionClauseFrom, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type Answers, type EntryStepId, type Screen } from '@steuereule/core'
+import { sumEuroAmounts, buildRecordHandles, ENTRY_RULE_CODES, fieldsOfScreen, filingTypeComparison, progressionClauseFrom, provenanceKey, QUESTIONS, SCREENS, type AdvisorEstimateReading, type Answers, type EntryStepId, type Screen } from '@steuereule/core'
 import { estimateReadingFrom } from '../advisor/advisor-case-digest.js'
 import { describePrintoutGap } from '../advisor/advisor-printout-gaps.js'
 import { buildPrintoutPlan } from '../advisor/advisor-printout-plan.js'
@@ -247,7 +247,7 @@ export class McpReportService {
     for (const figure of COMPARED_FIGURES) {
       const a = (now as Record<string, unknown>)[figure]
       const b = (before as Record<string, unknown>)[figure]
-      if (typeof a === 'number' && typeof b === 'number') change[figure] = Math.round((a - b) * 100) / 100
+      if (typeof a === 'number' && typeof b === 'number') change[figure] = sumEuroAmounts(a, -b)
     }
     return {
       ok: true,
@@ -365,7 +365,7 @@ export class McpReportService {
         if (before.kind === 'computed' && after.kind === 'computed') {
           const beforeRefundEur = midpoint(before.result)
           const afterRefundEur = midpoint(after.result)
-          result = { ok: true, beforeRefundEur, afterRefundEur, deltaEur: afterRefundEur - beforeRefundEur, ...(after.churchTaxOpen ? { hinweis: CHURCH_TAX_STAYS_OPEN } : {}) }
+          result = { ok: true, beforeRefundEur, afterRefundEur, deltaEur: sumEuroAmounts(afterRefundEur, -beforeRefundEur), ...(after.churchTaxOpen ? { hinweis: CHURCH_TAX_STAYS_OPEN } : {}) }
         } else if (after.kind === 'computed') {
           result = { ok: false, reason: 'Mit dieser Angabe wird die Schätzung erstmals möglich; einen Unterschied zu vorher gibt es noch nicht.' }
         } else {

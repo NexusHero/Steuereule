@@ -35,7 +35,7 @@ export interface SchemaFieldEncryptionConfig extends Omit<ExtensionConfig, 'dmmf
 
 type Path = string
 
-function getAtPath(obj: unknown, path: Path): unknown {
+export function getAtPath(obj: unknown, path: Path): unknown {
   let cur: unknown = obj
   for (const part of path.split('.')) {
     if (cur === null || cur === undefined || typeof cur !== 'object') return undefined
@@ -44,7 +44,7 @@ function getAtPath(obj: unknown, path: Path): unknown {
   return cur
 }
 
-function setAtPath(obj: unknown, path: Path, value: unknown): void {
+export function setAtPath(obj: unknown, path: Path, value: unknown): void {
   const parts = path.split('.')
   const key = parts.pop()
   if (key === undefined) return
@@ -174,7 +174,7 @@ export function resolveWriteOwner(model: string, args: unknown, fieldPath: Path)
 
 type FieldConfig = DMMFModels[string]['fields'][string]
 
-interface QueryContext {
+export interface QueryContext {
   readonly model?: string
   readonly operation: string
   readonly args: Record<string, unknown>

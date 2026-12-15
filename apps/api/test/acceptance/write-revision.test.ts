@@ -135,7 +135,7 @@ describe('Conditional writes on the real HTTP and database adapters', () => {
     }))
     try {
       const result = await client.callTool({ name: 'maske_eintragen', arguments: {
-        taxYear: 2025, screen: 'lstb', field: 'bruttoarbeitslohn', value: '75000',
+        taxYear: 2025, screen: 'lstb', field: 'bruttoarbeitslohn', value: { cent: 7500000 },
       } })
       expect(result.isError).not.toBe(true)
       const save = await fetch(url + '/bruttoarbeitslohn', {

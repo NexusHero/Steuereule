@@ -2,6 +2,7 @@ import type { FactoryProvider } from '@nestjs/common'
 import { PrismaClient } from '@prisma/client'
 import { PerUserFieldKeyRing } from '../keystore/per-user-field-encryption.js'
 import { USER_KEY_STORE, type UserKeyStore } from '../keystore/user-key-store.js'
+import { taxMoneyStorage } from './tax-money-storage.js'
 import { resolvePerUserFieldEncryptionStage, schemaFieldEncryption } from './field-encryption.js'
 import { publishEmailHashSalt, resolveFieldEncryptionKey } from './field-encryption-key.js'
 import { PrismaService } from './prisma.service.js'
@@ -24,7 +25,7 @@ export const encryptedPrismaProvider: FactoryProvider<EncryptedPrismaClient> = {
     publishEmailHashSalt()
     const stage = resolvePerUserFieldEncryptionStage()
     const userKeyRing = stage === 'off' || !keyStore ? undefined : keyStore instanceof PerUserFieldKeyRing ? keyStore : new PerUserFieldKeyRing({ keyStore })
-    const extended = prisma.$extends(schemaFieldEncryption({ encryptionKey, decryptionKeys, userKeyRing, writePerUser: stage === 'write' }))
+    const extended = prisma.$extends(taxMoneyStorage()).$extends(schemaFieldEncryption({ encryptionKey, decryptionKeys, userKeyRing, writePerUser: stage === 'write' }))
     return transactionAwareClient(extended as unknown as PrismaClient)
   },
 }

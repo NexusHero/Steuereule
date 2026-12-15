@@ -1,3 +1,5 @@
+import { decomposeProvenanceKey } from '@steuereule/core'
+import { outputValue } from '../money.js'
 import type { McpDeps, McpSession } from '../mcp-session.js'
 import { taxYearArg } from '../tool-args.js'
 import { json, refused } from '../tool-results.js'
@@ -26,7 +28,10 @@ export function registerPrefillTools(session: McpSession, deps: McpDeps): void {
           art: report.kind,
           gemeldetAm: report.reportedOn,
           version: report.version,
-          felder: plan.values.filter((v) => v.reportId === report.id).map((v) => ({ key: v.key, wert: v.value })),
+          felder: plan.values.filter((v) => v.reportId === report.id).map((v) => {
+            const { screen, field } = decomposeProvenanceKey(v.key)
+            return { key: v.key, wert: outputValue(screen, field, v.value) }
+          }),
           nichtUebernommen: plan.notTakenOver.find((n) => n.reportId === report.id)?.reason ?? null,
         })),
         abweichungen: deviations.map((d) => ({ key: d.key, gemeldet: d.reported, eingetragen: d.entered })),

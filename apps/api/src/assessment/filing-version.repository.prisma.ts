@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
-import { isAssessmentPositionId, isValidAssessmentPositionAmount, type AssessmentPositionValues, type Range } from '@steuereule/core'
+import { majorText, minorAmount, isAssessmentPositionId, isValidAssessmentPositionAmount, type AssessmentPositionValues, type Range } from '@steuereule/core'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
 import type { FilingVersionRecord, FilingVersionRepository } from './filing-version.repository.js'
 
@@ -13,18 +13,24 @@ export function decodeFilingPositions(json: string): { positions: AssessmentPosi
   } catch {
     return { positions: {}, estimateAtSubmission: null }
   }
-  const raw = (parsed ?? {}) as { positions?: Record<string, unknown>; estimateAtSubmission?: { from?: unknown; to?: unknown } | null }
+  const raw = (parsed ?? {}) as { unit?: unknown; positions?: Record<string, unknown>; estimateAtSubmission?: { from?: unknown; to?: unknown } | null }
+  if (raw.unit !== undefined && raw.unit !== 'cent') throw new RangeError('Unsupported filing unit')
+  const major = (amount: number) => raw.unit === 'cent' ? Number(majorText(amount)) : amount
   const positions: Record<string, number> = {}
   for (const [id, value] of Object.entries(raw.positions ?? {})) {
-    if (isAssessmentPositionId(id) && typeof value === 'number' && isValidAssessmentPositionAmount(id, value)) positions[id] = value
+    if (isAssessmentPositionId(id) && typeof value === 'number' && isValidAssessmentPositionAmount(id, major(value))) positions[id] = major(value)
   }
   const e = raw.estimateAtSubmission
-  const estimateAtSubmission = e && typeof e.from === 'number' && typeof e.to === 'number' ? { from: e.from, to: e.to } : null
+  const estimateAtSubmission = e && typeof e.from === 'number' && typeof e.to === 'number' ? { from: major(e.from), to: major(e.to) } : null
   return { positions: positions as AssessmentPositionValues, estimateAtSubmission }
 }
 
 export function encodeFilingPositions(positions: AssessmentPositionValues, estimateAtSubmission: Range | null): string {
-  return JSON.stringify({ positions, estimateAtSubmission })
+  return JSON.stringify({
+    unit: 'cent',
+    positions: Object.fromEntries(Object.entries(positions).map(([field, amount]) => [field, minorAmount(amount)])),
+    estimateAtSubmission: estimateAtSubmission && { from: minorAmount(estimateAtSubmission.from), to: minorAmount(estimateAtSubmission.to) },
+  })
 }
 
 function toRecord(row: Row): FilingVersionRecord {

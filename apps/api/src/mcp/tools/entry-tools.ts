@@ -1,3 +1,4 @@
+import { inputValue, unitInfo, type EntryValue } from '../money.js'
 import { Logger } from '@nestjs/common'
 import { describeFieldForPrompt, fieldsOfScreen, PERSON_B_SCREENS, provenanceKey, type Provenance, type Screen } from '@steuereule/core'
 import { z } from 'zod'
@@ -40,7 +41,7 @@ export function registerEntryTools(session: McpSession, deps: McpDeps): void {
    * field, booking mask, catalogue value rules). The user's own assistant may write personal fields
    * (ADR-0052 §8). What is stored is the catalogue's tidied value ("50.000" → "50000") under the trimmed name.
    */
-  async function writeField(entry: { taxYear: number; screen: Screen; instance?: string | undefined; field: string; value: string | null; receiptId?: string | undefined; person?: 'A' | 'B' | undefined }): Promise<{ ok: true; key: string; result: string } | { ok: false; error: string }> {
+  async function writeField(entry: { taxYear: number; screen: Screen; instance?: string | undefined; field: string; value: EntryValue | null; receiptId?: string | undefined; person?: 'A' | 'B' | undefined }): Promise<{ ok: true; key: string; result: string } | { ok: false; error: string }> {
     const { taxYear, screen, instance, value, receiptId, person } = entry
     // Art. 9 DSGVO: the confession is the user's to enter, with the consent in the app (amendment 3, 7).
     if (isUserOnly(screen, entry.field)) return { ok: false, error: USER_ONLY_REFUSAL }
@@ -49,7 +50,9 @@ export function registerEntryTools(session: McpSession, deps: McpDeps): void {
     const field = entry.field.trim()
     let cleanValue: string | null = null
     if (value !== null) {
-      const checked = checkStageValue(screen, field, value)
+      const parsed = inputValue(screen, field, value)
+      if (!parsed.ok) return parsed
+      const checked = checkStageValue(screen, field, parsed.text)
       if (!checked.ok) return { ok: false, error: checked.error }
       cleanValue = checked.value
     }
@@ -81,7 +84,7 @@ export function registerEntryTools(session: McpSession, deps: McpDeps): void {
       screen: screenArg('Die Erfassungsmaske (z.B. lstb, interview, kind, vermietung); ihre Felder nennt maske_felder'),
       instance: instanceArg('Datensatz-ID bei Masken mit mehreren Datensätzen (Kind: kinder_auflisten, Vermietung: vermietungen_auflisten)').optional(),
       field: fieldArg('Der Feldbezeichner (z.B. bruttoarbeitslohn, mieteinnahmen), wie maske_felder ihn nennt'),
-      value: valueArg('Der einzutragende Wert als String in der Form, die maske_felder nennt, oder null zum Leeren').nullable(),
+      value: valueArg('Geld als {cent: ganze Zahl} oder {rappen: ganze Zahl}, sonst String in der Form, die maske_felder nennt, oder null zum Leeren').nullable(),
       receiptId: receiptIdArg().optional(),
       person: personArg().optional(),
     },
@@ -100,7 +103,7 @@ export function registerEntryTools(session: McpSession, deps: McpDeps): void {
       taxYear: taxYearArg(),
       screen: screenArg(),
       instance: instanceArg('Datensatz-ID bei Masken mit mehreren Datensätzen (z.B. Kind)').optional(),
-      felder: boundedRecord(z.string().max(MAX_FIELD_LENGTH), valueArg('Wert oder null').nullable(), MAX_BATCH_FIELDS).describe(`Feldbezeichner → Wert (String oder null zum Leeren), 1 bis ${MAX_BATCH_FIELDS} Felder`),
+      felder: boundedRecord(z.string().max(MAX_FIELD_LENGTH), valueArg('Wert oder null').nullable(), MAX_BATCH_FIELDS).describe(`Feldbezeichner → Wert (Geldobjekt, String oder null zum Leeren), 1 bis ${MAX_BATCH_FIELDS} Felder`),
       receiptId: receiptIdArg().optional(),
       person: personArg().optional(),
     },
@@ -132,7 +135,7 @@ export function registerEntryTools(session: McpSession, deps: McpDeps): void {
         screen,
         braucht_instance: specs.some((spec) => spec.perInstance),
         je_person: PERSON_B_SCREENS.has(screen),
-        felder: specs.map((spec) => ({ feld: spec.field, beschreibung: forExternalAssistant(describeFieldForPrompt(spec)) })),
+        felder: specs.map((spec) => ({ feld: spec.field, ...unitInfo(screen, spec.field), beschreibung: forExternalAssistant(describeFieldForPrompt(spec)) })),
       })
     },
   )

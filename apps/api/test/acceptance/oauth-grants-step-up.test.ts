@@ -90,7 +90,7 @@ describe('assistant connections and step-up (ADR-0106 D2/D5)', () => {
       const read = () => client.callTool({ name: 'maske_lesen', arguments: { taxYear: 2025, screen: 'lstb', nurGefuellte: true } })
       const before = await read()
       expect(before.isError).not.toBe(true)
-      const denied = await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: 2025, screen: 'lstb', field: 'lohnsteuer', value: '730' } })
+      const denied = await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: 2025, screen: 'lstb', field: 'lohnsteuer', value: { cent: 73000 } } })
       expect(denied.isError).toBe(true)
       expect(JSON.stringify(denied.content)).toContain('MISSING_SCOPE')
       expect((await read()).content).toEqual(before.content)

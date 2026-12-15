@@ -1,3 +1,4 @@
+import { unitInfo } from '../money.js'
 import { tryFilingState } from '../../advisor/history-analysis.port.js'
 import { z } from 'zod'
 import { ANNUAL_AVERAGE_RATES, describeFieldForPrompt, fieldsOfScreen, OFFICIAL_MONTHLY_CHF_PER_EUR, officialMonthlyRateOf, SCREENS } from '@steuereule/core'
@@ -52,7 +53,7 @@ export function registerComfortTools(session: McpSession, deps: McpDeps): void {
         fieldsOfScreen(screen)
           .filter((spec) => isAiWritable(screen, spec.field, true) && !isUserOnly(screen, spec.field))
           // The same wording for the external assistant as maske_felder: no tool of the in-app advisor (H2-25).
-          .map((spec) => ({ screen, feld: spec.field, beschreibung: forExternalAssistant(describeFieldForPrompt(spec)) }))
+          .map((spec) => ({ screen, feld: spec.field, ...unitInfo(screen, spec.field), beschreibung: forExternalAssistant(describeFieldForPrompt(spec)) }))
           .filter((entry) => entry.beschreibung.toLowerCase().includes(needle)),
       )
       return json({ stichwort, treffer: treffer.slice(0, 25), ...(treffer.length > 25 ? { weitere: treffer.length - 25 } : {}) })

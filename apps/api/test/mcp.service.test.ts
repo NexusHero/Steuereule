@@ -212,6 +212,21 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     expect(getText(res)).toContain('UNKNOWN_FIELD')
   })
 
+  it('requires the matching integer unit through the MCP protocol, including individual failures in a batch', async () => {
+    const client = await connectClient()
+    const base = { screen: 'lstb', field: 'lohnsteuer', taxYear: YEAR }
+    for (const value of ['100', 100, { rappen: 100 }, { cent: 0.1 }, { cent: 10, rappen: 20 }]) {
+      const wrong = await client.callTool({ name: 'maske_eintragen', arguments: { ...base, value } })
+      expect(wrong.isError).toBe(true)
+    }
+    const result = await client.callTool({ name: 'maske_eintragen_stapel', arguments: {
+      screen: 'lstb', taxYear: YEAR, felder: { lohnsteuer: { cent: 12345 }, bruttoarbeitslohn: { rappen: 100000 } },
+    } })
+    expect(JSON.parse(getText(result))).toMatchObject({ geschrieben: 1, abgelehnt: 1 })
+    const read = await client.callTool({ name: 'maske_lesen', arguments: { screen: 'lstb', taxYear: YEAR, nurGefuellte: true } })
+    expect(JSON.parse(getText(read)).felder).toMatchObject([{ feld: 'lohnsteuer', wert: { cent: 12345 } }])
+  })
+
   it('maske_eintragen refuses a value the field cannot hold', async () => {
     const client = await connectClient()
     const res = await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: 'viel Geld' } })
@@ -229,14 +244,14 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
 
     expect(JSON.parse(getText(await client.callTool({ name: 'steuerbericht', arguments: { taxYear: YEAR } }))).taxYear).toBe(YEAR)
     expect(JSON.parse(getText(await client.callTool({ name: 'offene_fragen', arguments: { taxYear: YEAR } }))).next.id).toBe('job')
-    const sim = await client.callTool({ name: 'auswirkung_simulieren', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: '50000' } })
-    expect(JSON.parse(getText(sim)).deltaEur).toBe(150)
+    const sim = await client.callTool({ name: 'auswirkung_simulieren', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: { cent: 5000000 } } })
+    expect(JSON.parse(getText(sim)).deltaCent).toBe(15000)
   })
 
   it('auswirkung_simulieren writes on trial, so it needs the write scope and refuses a read-only assistant', async () => {
     const report = { simulateEntries: vi.fn() }
     const client = await connectWith({ report: report as never }, { ...ALL_SCOPES_ASSISTANT, scopes: ['steuerdaten:read'] })
-    const res = await client.callTool({ name: 'auswirkung_simulieren', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: '50000' } })
+    const res = await client.callTool({ name: 'auswirkung_simulieren', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: { cent: 5000000 } } })
     expect((res as { isError?: boolean }).isError).toBe(true)
     expect(getText(res)).toContain('steuerdaten:write')
     expect(report.simulateEntries).not.toHaveBeenCalled()
@@ -246,8 +261,8 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     const report = { simulateEntries: vi.fn().mockResolvedValue({ ok: true, beforeRefundEur: 0, afterRefundEur: 10, deltaEur: 10 }) }
     const link = { spouseForAdvisor: async () => ({ spouseUserId: 'shadow-b', recordable: true, firstName: null, lastName: null }), dataUser: async () => 'shadow-b' }
     const client = await connectWith({ report: report as never, link: link as never })
-    const eintraege = [{ screen: 'chLohnausweis', field: 'krankenkasseChf', value: '3.593', person: 'A' }, { screen: 'chLohnausweis', field: 'krankenkasseChf', value: '3593', person: 'B' }]
-    expect(JSON.parse(getText(await client.callTool({ name: 'szenario_simulieren', arguments: { taxYear: YEAR, eintraege } }))).deltaEur).toBe(10)
+    const eintraege = [{ screen: 'chLohnausweis', field: 'krankenkasseChf', value: { rappen: 359300 }, person: 'A' }, { screen: 'chLohnausweis', field: 'krankenkasseChf', value: { rappen: 359300 }, person: 'B' }]
+    expect(JSON.parse(getText(await client.callTool({ name: 'szenario_simulieren', arguments: { taxYear: YEAR, eintraege } }))).deltaCent).toBe(1000)
     expect(report.simulateEntries).toHaveBeenCalledWith(USER, YEAR, [expect.objectContaining({ field: 'krankenkasseChf', value: '3593', dataUserId: USER }), expect.objectContaining({ dataUserId: 'shadow-b' })])
     const bad = await client.callTool({ name: 'szenario_simulieren', arguments: { taxYear: YEAR, eintraege: [{ screen: 'lstb', field: 'gibtEsNicht', value: '1', person: 'A' }] } })
     expect(JSON.parse(getText(bad)).ok).toBe(false)
@@ -273,14 +288,14 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     it('keeps Person B on the link from an uploaded receipt to a managed partner’s value', async () => {
       const client = await clientWith(recordedB)
       const { belegId } = JSON.parse(getText(await client.callTool({ name: 'beleg_hochladen', arguments: { fileName: 'b.pdf', dateiBase64: PDF_BASE64 } })))
-      await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: '800', person: 'B', receiptId: belegId } })
+      await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: { cent: 80000 }, person: 'B', receiptId: belegId } })
       const list = JSON.parse(getText(await client.callTool({ name: 'belege_auflisten', arguments: { taxYear: YEAR } })))
       expect(list.belege).toMatchObject([{ belegId, zuordnungen: [{ person: 'B', screen: 'lstb', field: 'lohnsteuer' }] }])
     })
 
     it('writes Person B’s value into her data, unconfirmed', async () => {
       const client = await clientWith(recordedB)
-      const res = await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: '42000', person: 'B' } })
+      const res = await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: { cent: 4200000 }, person: 'B' } })
       expect(JSON.parse(getText(res)).ergebnis).toBe('geschrieben')
       expect((await lstbRepo.findForUserAndYear(SHADOW_B, YEAR))?.bruttoarbeitslohn).toBe('42000')
       expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn ?? null).toBeNull()
@@ -288,14 +303,14 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
 
     it('asks for the person on a mask that exists twice in a joint return', async () => {
       const client = await clientWith(recordedB)
-      const res = await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: '42000' } })
+      const res = await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: { cent: 4200000 } } })
       expect((res as { isError?: boolean }).isError).toBe(true)
       expect(getText(res)).toContain('PERSON_REQUIRED')
     })
 
     it('refuses Person B without a joint return, and on a joint mask', async () => {
       const none = await clientWith({ spouseForAdvisor: async () => null, dataUser: async () => USER })
-      expect(getText(await none.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: '1', person: 'B' } }))).toContain('NO_PERSON_B')
+      expect(getText(await none.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: { cent: 100 }, person: 'B' } }))).toContain('NO_PERSON_B')
       const joint = await clientWith(recordedB)
       expect(getText(await joint.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'kapital', field: 'inhaber', value: 'gemeinsam', person: 'B' } }))).toContain('JOINT_SCREEN')
     })
@@ -408,7 +423,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
 
     it('a second client that only shares the name is another assistant: it neither takes the entry back nor reads it as its own', async () => {
       const first = await connectClient()
-      await first.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: '700' } })
+      await first.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: { cent: 70000 } } })
       expect((await confirmationService.list(USER, YEAR))[0]?.provenance).toMatchObject({ kind: 'assistent', name: 'Claude', clientId: 'client-claude' })
       const twin = await connectClient({ ...ALL_SCOPES_ASSISTANT, clientId: 'client-twin' })
       const refused = await twin.callTool({ name: 'eintrag_zuruecknehmen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer' } })
@@ -420,7 +435,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
 
     it('eintrag_zuruecknehmen clears its own unconfirmed value and refuses one the user entered', async () => {
       const client = await connectClient()
-      await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: '700' } })
+      await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: { cent: 70000 } } })
       const res = await client.callTool({ name: 'eintrag_zuruecknehmen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer' } })
       expect(JSON.parse(getText(res))).toMatchObject({ ok: true, ergebnis: 'zurueckgenommen' })
       expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.lohnsteuer ?? null).toBeNull()
@@ -434,7 +449,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
       const client = await clientWithChildren()
       const created = JSON.parse(getText(await client.callTool({ name: 'kind_anlegen', arguments: { taxYear: YEAR, firstName: 'Zeynep', lastName: 'Sevinc', geburtsdatum: '2022-06-14' } })))
       expect((await confirmationService.list(USER, YEAR)).filter((m) => m.key.startsWith(`kind:${created.instance}.`)).every((m) => !m.confirmed && m.provenance.kind === 'assistent')).toBe(true)
-      await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'kind', instance: created.instance, field: 'childcareEur', value: '616' } })
+      await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'kind', instance: created.instance, field: 'childcareEur', value: { cent: 61600 } } })
       const res = await client.callTool({ name: 'kind_entfernen', arguments: { taxYear: YEAR, instance: created.instance } })
       expect(JSON.parse(getText(res))).toMatchObject({ ok: true })
       expect(await childRepo.listForUserAndYear(USER, YEAR)).toEqual([])
@@ -466,7 +481,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
       for (const value of ['9600', '12000']) {
         const { instance } = JSON.parse(getText(await client.callTool({ name: 'vermietung_anlegen', arguments: { taxYear: YEAR } })))
         const { belegId } = JSON.parse(getText(await client.callTool({ name: 'beleg_hochladen', arguments: { fileName: value + '.pdf', dateiBase64: PDF_BASE64, taxYear: YEAR } })))
-        await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'vermietung', instance, field: 'mieteinnahmen', value, receiptId: belegId } })
+        await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'vermietung', instance, field: 'mieteinnahmen', value: { cent: Number(value) * 100 }, receiptId: belegId } })
         expected.push(expect.objectContaining({ belegId, felder: ['vermietung.mieteinnahmen'], zuordnungen: [{ screen: 'vermietung', field: 'mieteinnahmen', instance, art: 'wert' }] }))
       }
       const list = JSON.parse(getText(await client.callTool({ name: 'belege_auflisten', arguments: { taxYear: YEAR } })))
@@ -478,7 +493,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
       const client = await clientWithRentals()
       const created = JSON.parse(getText(await client.callTool({ name: 'vermietung_anlegen', arguments: { taxYear: YEAR } })))
       expect(created).toMatchObject({ ok: true, nummer: 1 })
-      await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'vermietung', instance: created.instance, field: 'mieteinnahmen', value: '9600' } })
+      await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'vermietung', instance: created.instance, field: 'mieteinnahmen', value: { cent: 960000 } } })
       expect((await rentalRepo.listForUserAndYear(USER, YEAR))[0]?.mieteinnahmen).toBe('9600')
       const listed = JSON.parse(getText(await client.callTool({ name: 'vermietungen_auflisten', arguments: { taxYear: YEAR } })))
       expect(listed.objekte).toEqual([{ instance: created.instance, nummer: 1 }])
@@ -587,13 +602,13 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
       expect(names.felder.lastName).toMatchObject({ ergebnis: 'geschrieben' })
       expect(await profileRepo.findByUserId(USER)).toMatchObject({ firstName: 'Suhay', lastName: 'Sevinc' })
       await lstbRepo.setField(USER, YEAR, 'lohnsteuer', '700')
-      const mixed = JSON.parse(getText(await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: YEAR, screen: 'lstb', felder: { lohnsteuer: '720', bruttoarbeitslohn: '65000' } } })))
+      const mixed = JSON.parse(getText(await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: YEAR, screen: 'lstb', felder: { lohnsteuer: { cent: 72000 }, bruttoarbeitslohn: { cent: 6500000 } } } })))
       expect(mixed).toMatchObject({ geschrieben: 1, vorschlaege: 1, abgelehnt: 0 })
     })
 
     it('writes many fields of one mask in one call and answers per field', async () => {
       const client = await connectClient()
-      const res = await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: YEAR, screen: 'lstb', felder: { bruttoarbeitslohn: '65.000', lohnsteuer: '12000', gibtEsNicht: '1', kirchensteuer: 'viel' } } })
+      const res = await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: YEAR, screen: 'lstb', felder: { bruttoarbeitslohn: { cent: 6500000 }, lohnsteuer: { cent: 1200000 }, gibtEsNicht: '1', kirchensteuer: 'viel' } } })
       const parsed = JSON.parse(getText(res))
       expect(parsed.geschrieben).toBe(2)
       expect(parsed.abgelehnt).toBe(2)
@@ -606,7 +621,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     it('keeps the user’s value and files a proposal, like the single entry', async () => {
       await lstbRepo.setField(USER, YEAR, 'lohnsteuer', '700')
       const client = await connectClient()
-      const parsed = JSON.parse(getText(await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: YEAR, screen: 'lstb', felder: { lohnsteuer: '720' } } })))
+      const parsed = JSON.parse(getText(await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: YEAR, screen: 'lstb', felder: { lohnsteuer: { cent: 72000 } } } })))
       expect(parsed.felder.lohnsteuer.ergebnis).toBe('vorschlag')
       expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.lohnsteuer).toBe('700')
     })
@@ -616,7 +631,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
       const many = Object.fromEntries(Array.from({ length: 61 }, (_, i) => [`f${i}`, '1']))
       expect((await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: YEAR, screen: 'lstb', felder: many } }) as { isError?: boolean }).isError).toBe(true)
       const readOnly = await connectClient({ ...ALL_SCOPES_ASSISTANT, scopes: ['steuerdaten:read'] })
-      expect((await readOnly.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: YEAR, screen: 'lstb', felder: { lohnsteuer: '1' } } }) as { isError?: boolean }).isError).toBe(true)
+      expect((await readOnly.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: YEAR, screen: 'lstb', felder: { lohnsteuer: { cent: 100 } } } }) as { isError?: boolean }).isError).toBe(true)
     })
   })
 
@@ -769,13 +784,13 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     await masterDataRepo.save(USER, { geburtsdatum: '1985-05-15', strasse: 'Musterweg', hausnummer: '1', hausnummerZusatz: null, plz: '78176', wohnort: 'Blumberg', beruf: 'Entwickler', religion: 'RK', familienstand: 'verheiratet', familienstandSeit: null, iban: null, kontoinhaber: null, finanzamt: null, telefon: null, religionEinwilligungAm: null })
     await lstbRepo.setField(USER, YEAR, 'lohnsteuer', '700')
     const client = await connectClient()
-    await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: '65000' } })
-    await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: '720' } })
+    await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: { cent: 6500000 } } })
+    await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: { cent: 72000 } } })
 
     const lstb = JSON.parse(getText(await client.callTool({ name: 'maske_lesen', arguments: { taxYear: YEAR, screen: 'lstb', nurGefuellte: true } })))
     expect(lstb.felder).toEqual([
-      { feld: 'bruttoarbeitslohn', wert: '65000', stand: 'unbestaetigt', herkunft: 'du' },
-      { feld: 'lohnsteuer', wert: '700', stand: 'vorschlag-offen', herkunft: 'nutzer', vorschlag: { wert: '720', herkunft: 'du' } },
+      { feld: 'bruttoarbeitslohn', wert: { cent: 6500000 }, stand: 'unbestaetigt', herkunft: 'du' },
+      { feld: 'lohnsteuer', wert: { cent: 70000 }, stand: 'vorschlag-offen', herkunft: 'nutzer', vorschlag: { wert: { cent: 72000 }, herkunft: 'du' } },
     ])
 
     const text = getText(await client.callTool({ name: 'maske_lesen', arguments: { taxYear: YEAR, screen: 'stammdaten' } }))
@@ -791,7 +806,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     const client = await connectClient()
     expect(getText(await client.callTool({ name: 'maske_lesen', arguments: { taxYear: YEAR, screen: 'kind' } }))).toContain('RECORD_REQUIRED')
     const other = await connectClient({ ...ALL_SCOPES_ASSISTANT, clientId: 'client-gemini', clientName: 'Gemini' })
-    await other.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: '700' } })
+    await other.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: { cent: 70000 } } })
     const text = getText(await client.callTool({ name: 'maske_lesen', arguments: { taxYear: YEAR, screen: 'lstb', nurGefuellte: true } }))
     expect(JSON.parse(text).felder[0]).toMatchObject({ herkunft: 'anderer-assistent' })
     expect(text).not.toContain('Gemini')
@@ -811,7 +826,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     const rawText = 'Ausdruck der elektronischen Lohnsteuerbescheinigung für 2024\n3. Bruttoarbeitslohn 54.320,00\n4. Einbehaltene Lohnsteuer 9.100,00'
     const result = JSON.parse(getText(await client.callTool({ name: 'beleg_auslesen', arguments: { taxYear: YEAR, rawText } })))
     expect(result).toMatchObject({ art: 'lstb', screen: 'lstb', belegjahr: 2024, jahreskonflikt: true })
-    expect(result.felder).toContainEqual({ feld: 'bruttoarbeitslohn', wert: '54320' })
+    expect(result.felder).toContainEqual({ feld: 'bruttoarbeitslohn', wert: { cent: 5432000 } })
     expect(await confirmationService.list(USER, YEAR)).toEqual([])
     expect(await receiptService.list(USER)).toEqual([])
   })
@@ -820,7 +835,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     await lstbRepo.setField(USER, YEAR, 'bruttoarbeitslohn', '60000')
     const client = await connectClient()
     const { belegId } = JSON.parse(getText(await client.callTool({ name: 'beleg_hochladen', arguments: { fileName: 'a.pdf', dateiBase64: PDF_BASE64 } })))
-    await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: '65000', receiptId: belegId } })
+    await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'bruttoarbeitslohn', value: { cent: 6500000 }, receiptId: belegId } })
     const list = JSON.parse(getText(await client.callTool({ name: 'belege_auflisten', arguments: { taxYear: YEAR } })))
     expect(list.belege).toMatchObject([{ belegId, felder: [], zuordnungen: [{ screen: 'lstb', field: 'bruttoarbeitslohn', instance: null, art: 'vorschlag' }] }])
   })
@@ -828,7 +843,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
   it('belege_auflisten lists receipts without their file names', async () => {
     const client = await connectClient()
     const created = JSON.parse(getText(await client.callTool({ name: 'beleg_hochladen', arguments: { dateiBase64: PDF_BASE64, fileName: 'Sevinc_Lohnausweis.pdf', taxYear: YEAR } })))
-    await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: '700', receiptId: created.belegId } })
+    await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: { cent: 70000 }, receiptId: created.belegId } })
     const text = getText(await client.callTool({ name: 'belege_auflisten', arguments: { taxYear: YEAR } }))
     expect(JSON.parse(text).belege).toEqual([expect.objectContaining({ belegId: created.belegId, steuerjahr: YEAR, felder: ['lstb.lohnsteuer'] })])
     expect(text).not.toContain('Sevinc')
@@ -842,7 +857,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
         taxYear: YEAR,
         screen: 'lstb',
         field: 'bruttoarbeitslohn',
-        value: '65000',
+        value: { cent: 6500000 },
       },
     })
     const text = getText(res)
@@ -861,9 +876,9 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     expect(marking?.provenance).toEqual({ kind: 'assistent', name: 'Claude', clientId: 'client-claude' })
   })
 
-  it('maske_eintragen stores the value as the catalogue tidied it, under the trimmed field name', async () => {
+  it('maske_eintragen reads whole cents under the trimmed field name', async () => {
     const client = await connectClient()
-    const res = await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: ' bruttoarbeitslohn ', value: '50.000' } })
+    const res = await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: ' bruttoarbeitslohn ', value: { cent: 5000000 } } })
     expect(JSON.parse(getText(res)).schluessel).toBe('lstb.bruttoarbeitslohn')
     expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe('50000')
   })
@@ -879,7 +894,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
         taxYear: YEAR,
         screen: 'lstb',
         field: 'bruttoarbeitslohn',
-        value: '65000',
+        value: { cent: 6500000 },
       },
     })
     const parsed = JSON.parse(getText(res))
@@ -942,7 +957,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
     const client = await connectClient()
     const own = JSON.parse(getText(await client.callTool({ name: 'beleg_hochladen', arguments: { dateiBase64: PDF_BASE64, fileName: 'a.pdf' } }))).belegId as string
     const used = JSON.parse(getText(await client.callTool({ name: 'beleg_hochladen', arguments: { dateiBase64: PDF_BASE64, fileName: 'b.pdf' } }))).belegId as string
-    await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: '700', receiptId: used } })
+    await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: { cent: 70000 }, receiptId: used } })
     const users = await receiptService.upload(USER, { buffer: Buffer.from(PDF_BASE64, 'base64'), fileName: 'mine.pdf' })
 
     expect(JSON.parse(getText(await client.callTool({ name: 'beleg_zuruecknehmen', arguments: { belegId: own } })))).toMatchObject({ ok: true, entfernt: own })
@@ -956,10 +971,10 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
   // H2-22: the origin "from receipt X" holds only for a receipt of the account.
   it('maske_eintragen refuses a receiptId that is not one of the caller’s receipts', async () => {
     const client = await connectClient()
-    const res = await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: '700', receiptId: 'made-up' } })
+    const res = await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: YEAR, screen: 'lstb', field: 'lohnsteuer', value: { cent: 70000 }, receiptId: 'made-up' } })
     expect(res.isError).toBe(true)
     expect(getText(res)).toContain('RECEIPT_NOT_FOUND')
-    const batch = await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: YEAR, screen: 'lstb', felder: { lohnsteuer: '700' }, receiptId: 'made-up' } })
+    const batch = await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: YEAR, screen: 'lstb', felder: { lohnsteuer: { cent: 70000 } }, receiptId: 'made-up' } })
     expect(getText(batch)).toContain('RECEIPT_NOT_FOUND')
   })
 
@@ -991,7 +1006,7 @@ describe('McpService (ADR-0052 §3 / §5 / §8 / §12)', () => {
         taxYear: YEAR,
         screen: 'lstb',
         field: 'bruttoarbeitslohn',
-        value: '50000',
+        value: { cent: 5000000 },
       },
     })
     expect(writeRes.isError).toBe(true)

@@ -27,7 +27,7 @@ describe('meldungen_vom_finanzamt', () => {
     expect(answer.isError).toBe(false)
     expect(answer.body).toEqual({
       steuerjahr: 2025,
-      meldungen: [{ id: 'm1', art: 'lohnsteuerbescheinigung', gemeldetAm: '2026-02-20', version: 1, felder: [{ key: 'lstb.bruttoarbeitslohn', wert: '48000' }], nichtUebernommen: null }],
+      meldungen: [{ id: 'm1', art: 'lohnsteuerbescheinigung', gemeldetAm: '2026-02-20', version: 1, felder: [{ key: 'lstb.bruttoarbeitslohn', wert: { cent: 4800000 } }], nichtUebernommen: null }],
       abweichungen: [{ key: 'lstb.bruttoarbeitslohn', gemeldet: '48000', eingetragen: '47500' }],
     })
     expect(answer.text).not.toContain('Geheime')

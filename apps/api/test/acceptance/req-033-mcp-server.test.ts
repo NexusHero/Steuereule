@@ -81,7 +81,7 @@ describe('REQ-033 — MCP-Server mit fachlichen Werkzeugen (ADR-0052 §3 / §5 /
           }
           if (path === 'mcp') {
             for (const [screen, values] of [['interview', personal], ['lstb', wage]] as const) {
-              const felder = Object.fromEntries(Object.entries(values).map(([field, value]) => [field, String(value)]))
+              const felder = Object.fromEntries(Object.entries(values).map(([field, value]) => [field, screen === 'lstb' ? { cent: Number(value) * 100 } : String(value)]))
               const res = await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: year, screen, felder } })
               expect(res.isError).not.toBe(true)
               expect(JSON.parse((res.content as { text: string }[])[0]!.text)).toMatchObject({ abgelehnt: 0 })
@@ -185,7 +185,7 @@ describe('REQ-033 — MCP-Server mit fachlichen Werkzeugen (ADR-0052 §3 / §5 /
       expect(await call('offene_fragen')).toMatchObject({ openQuestions: 0, next: null, bereiche: [] })
       expect((await call('steuerbericht')).interview.openQuestions).toBe(0)
       const scan = await call('beleg_auslesen', { rawText: 'Monitor 480 EUR am 10.05.2025' })
-      expect(scan).toMatchObject({ screen: 'commute', felder: [{ feld: 'workEquipmentEur', wert: '480' }] })
+      expect(scan).toMatchObject({ screen: 'commute', felder: [{ feld: 'workEquipmentEur', wert: { cent: 48000 } }] })
       expect(await call('betriebe_auflisten')).toMatchObject({ betriebe: [] })
     } finally {
       await client.close()
@@ -310,7 +310,7 @@ describe('REQ-033 — MCP-Server mit fachlichen Werkzeugen (ADR-0052 §3 / §5 /
             taxYear: YEAR,
             screen: 'lstb',
             field: 'bruttoarbeitslohn',
-            value: '75000',
+            value: { cent: 7500000 },
           },
         },
       }

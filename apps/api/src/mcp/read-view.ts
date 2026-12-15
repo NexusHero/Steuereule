@@ -1,3 +1,4 @@
+import { outputValue } from './money.js'
 import { lookupPostalCode, type FieldSpec } from '@steuereule/core'
 
 /**
@@ -51,7 +52,7 @@ export function readView(spec: FieldSpec, raw: string | null, taxYear: number): 
   const empty = raw === null || raw === ''
   switch (readModeOf(spec)) {
     case 'plain':
-      return { wert: empty ? null : raw }
+      return { wert: empty ? null : outputValue(spec.screen, spec.field, raw) }
     case 'age':
       return { gesetzt: !empty, alterJahre: ageAtYearEnd(raw, taxYear) }
     case 'state':

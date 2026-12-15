@@ -104,7 +104,7 @@ describe('the comparison tools over MCP', () => {
     const children = { list: vi.fn(async () => ({ kinder: [{ id: 'k1', firstName: 'Lio' }] })) }
     const client = await connect(['steuerdaten:read'], { report, rentals, children, audit: { append: async (e: { resource: string }) => void audited.push(e.resource) } })
 
-    expect(JSON.parse(text(await client.callTool({ name: 'veranlagung_vergleichen', arguments: { taxYear: 2025 } })))).toEqual({ ok: true, differenzEur: -900 })
+    expect(JSON.parse(text(await client.callTool({ name: 'veranlagung_vergleichen', arguments: { taxYear: 2025 } })))).toEqual({ ok: true, differenzCent: -90000 })
     const years = JSON.parse(text(await client.callTool({ name: 'vorjahr_vergleichen', arguments: { taxYear: 2025 } })))
     expect(years).toMatchObject({ ok: true, vorjahr: 2024, datensaetze: { vermietungsobjekte: { vorjahr: 2, diesesJahr: 1 }, kinder: { vorjahr: 1, diesesJahr: 1 } } })
     expect(JSON.stringify(years)).not.toContain('Lio')
@@ -124,7 +124,7 @@ describe('verlauf_auswerten over MCP (ADR-0126 §8)', () => {
     const historyAnalysis = { read: vi.fn(async () => reading) }
     const deps = { historyAnalysis, audit: { append: async (e: { resource: string }) => void audited.push(e.resource) } }
     const { client } = await connectMcpTools(registerComparisonTools, { userId: 'u', assistant: { clientId: 'c', clientName: 'Claude', scopes: ['steuerdaten:read'] }, deps: deps as never })
-    expect(JSON.parse(text(await client.callTool({ name: 'verlauf_auswerten', arguments: {} })))).toEqual(reading)
+    expect(JSON.parse(text(await client.callTool({ name: 'verlauf_auswerten', arguments: {} })))).toEqual({ years: [{ ...reading.years[0], splitting: { better: 'zusammen', advantageCent: 150000 } }] })
     expect(historyAnalysis.read).toHaveBeenCalledWith('u')
     expect(audited).toEqual(['verlauf_auswerten'])
 
@@ -145,12 +145,16 @@ describe('vorschau_lesen over MCP (ADR-0129)', () => {
     levers: [{ id: 'spende' as const, exampleEur: 100, saving: { from: 28, to: 34 } }],
   }
 
-  it('returns the preview unchanged with the read scope, and audits the call', async () => {
+  it('returns the preview in cents with the read scope, and audits the call', async () => {
     const audited: string[] = []
     const yearPreview = { read: vi.fn(async () => reading) }
     const deps = { yearPreview, audit: { append: async (e: { resource: string }) => void audited.push(e.resource) } }
     const { client } = await connectMcpTools(registerComparisonTools, { userId: 'u', assistant: { clientId: 'c', clientName: 'Claude', scopes: ['steuerdaten:read'] }, deps: deps as never })
-    expect(JSON.parse(text(await client.callTool({ name: 'vorschau_lesen', arguments: {} })))).toEqual(reading)
+    expect(JSON.parse(text(await client.callTool({ name: 'vorschau_lesen', arguments: {} })))).toEqual({
+      ...reading,
+      estimate: { ...reading.estimate, result: { fromCent: 31000, toCent: 54000 }, incomeTax: { fromCent: 910000, toCent: 933000 }, taxableIncome: { fromCent: 4720000, toCent: 4790000 } },
+      levers: [{ id: 'spende', exampleCent: 10000, saving: { fromCent: 2800, toCent: 3400 } }],
+    })
     expect(yearPreview.read).toHaveBeenCalledWith('u')
     expect(audited).toEqual(['vorschau_lesen'])
 
