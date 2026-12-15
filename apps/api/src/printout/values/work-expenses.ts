@@ -1,4 +1,4 @@
-import { workExpenseLine } from '@steuereule/core'
+import { workExpenseCents, euroFromCents } from '@steuereule/core'
 // The commute (Entfernungspauschale) and the further Werbungskosten, shared by Anlage N and Anlage N-Gre.
 import type { ChSalaryCertificateFacts, CommuteFacts, WaysInForm, WorkExpenseFacts } from './facts.js'
 import type { Fields } from './section.js'
@@ -14,8 +14,8 @@ function workExpenseValues(raw: WorkExpenseFacts | null | undefined, prefix: 'an
   if (!raw) return {}
   const x = {
     ...raw,
-    workEquipmentEur: workExpenseLine(raw.workEquipmentEur), professionalBodiesEur: workExpenseLine(raw.professionalBodiesEur),
-    accountFeesEur: workExpenseLine(raw.accountFeesEur), otherWorkExpensesEur: workExpenseLine(raw.otherWorkExpensesEur),
+    workEquipmentEur: euroFromCents(workExpenseCents(raw.workEquipmentEur)), professionalBodiesEur: euroFromCents(workExpenseCents(raw.professionalBodiesEur)),
+    accountFeesEur: euroFromCents(workExpenseCents(raw.accountFeesEur)), otherWorkExpensesEur: euroFromCents(workExpenseCents(raw.otherWorkExpensesEur)),
   }
   const lines = WORK_EXPENSE_LINES[prefix]
   const values: Record<string, string> = {}

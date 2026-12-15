@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 import { exactRappenFromText } from '@steuereule/core'
 import { describe, expect, it, vi } from 'vitest'
 import { AMOUNT_LATER, UNCERTAINTY_PER_ITEM } from '@steuereule/core'
@@ -183,7 +184,7 @@ describe('SteuerschaetzungService', () => {
 
   it('adds the further Werbungskosten from the commute mask (ADR-0076)', async () => {
     const path: CommuteInputs = { workdays: [1, 2, 3, 4, 5], vacationDays: 30, sickDays: 5, homeOfficeDays: 20, oneWayKm: 30, transport: 'pkw', workplace: null }
-    const { lstb, interview, service } = setup({ ...path, professionalBodiesEur: 120, workEquipmentEur: 110, accountFeesEur: 16, otherWorkExpensesEur: 40 })
+    const { lstb, interview, service } = setup({ ...path, professionalBodiesEur: centsFromEuro(120), workEquipmentEur: centsFromEuro(110), accountFeesEur: centsFromEuro(16), otherWorkExpensesEur: centsFromEuro(40) })
     interview.seed('u', 2025, EMPLOYED)
     lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '45000', lohnsteuer: '6100', sozialversicherung: '9200' })
 

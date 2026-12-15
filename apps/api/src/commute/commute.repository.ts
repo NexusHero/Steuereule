@@ -1,16 +1,16 @@
-import type { IsoWeekday } from '@steuereule/core'
+import type { Cents, IsoWeekday } from '@steuereule/core'
 
 export type MeansOfTransport = 'pkw' | 'oepnv' | 'andere'
 export const MEANS_OF_TRANSPORT: readonly MeansOfTransport[] = ['pkw', 'oepnv', 'andere']
 
 /** Further Werbungskosten of this person (ADR-0076); on save, undefined keeps what is stored. */
 export interface WorkExpenses {
-  readonly professionalBodiesEur?: number | null
+  readonly professionalBodiesEur?: Cents | null
   readonly professionalBodiesNote?: string | null
-  readonly workEquipmentEur?: number | null
+  readonly workEquipmentEur?: Cents | null
   readonly workEquipmentNote?: string | null
-  readonly accountFeesEur?: number | null
-  readonly otherWorkExpensesEur?: number | null
+  readonly accountFeesEur?: Cents | null
+  readonly otherWorkExpensesEur?: Cents | null
   readonly otherWorkExpensesNote?: string | null
 }
 

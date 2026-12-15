@@ -11,5 +11,5 @@ export function moneyCount(unit: MoneyUnit) {
 }
 
 // A route moves only with its request DTOs, repository, readback and derived lines.
-const integerRoutes = new Set(['lstb', 'lstb-zeilen', 'lstb-kirchensteuer', 'lstb-zuschuesse', 'ch-lohnausweis'])
+const integerRoutes = new Set(['lstb', 'lstb-zeilen', 'lstb-kirchensteuer', 'lstb-zuschuesse', 'ch-lohnausweis', 'arbeitsweg'])
 export const usesIntegerMoney = (route: string | undefined) => integerRoutes.has(route ?? '')

@@ -83,14 +83,14 @@ describe('days travelled and the shortest route', () => {
     await write('commute.travelDays', '205')
     const stated = await service.getState('u', YEAR)
     expect(stated.workdays?.commuteDays).toBe(205)
-    expect(stated.commuterAllowance).toBe(Math.round(205 * (20 * 0.3 + 10 * 0.38)))
+    expect(stated.commuterAllowance).toBe(100 * Math.round(205 * (20 * 0.3 + 10 * 0.38)))
   })
 
   it('a way claimed for one employer period gives nothing for the rest of the year', async () => {
     const { commute } = setup()
     const service = new CommuteService(commute)
     const state = await service.save('u', YEAR, { ...BASE, periodFrom: '01.09.2024', travelDays: 40 })
-    expect(state.commuterAllowance).toBe(Math.round(40 * (20 * 0.3 + 10 * 0.38)))
+    expect(state.commuterAllowance).toBe(100 * Math.round(40 * (20 * 0.3 + 10 * 0.38)))
     const derived = await service.save('u', YEAR, { ...BASE, periodFrom: '01.09.2024', travelDays: null })
     expect(derived.workdays?.commuteDays).toBeLessThan(90)
   })

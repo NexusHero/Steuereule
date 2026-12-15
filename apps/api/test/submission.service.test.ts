@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 import { exactRappenFromText } from '@steuereule/core'
 // Fast, no-DB tier (ADR-0004): the Abgabe (ADR-0098 §8) against fakes. The user prints the forms, files
 // them himself and says so in the cockpit; the version frozen then is what the Bescheid-Abgleich compares.
@@ -35,7 +36,7 @@ const commute = (workEquipmentEur: number): CommuteInputs => ({
   oneWayKm: null,
   transport: null,
   workplace: null,
-  workEquipmentEur,
+  workEquipmentEur: centsFromEuro(workEquipmentEur),
 })
 
 function setup() {

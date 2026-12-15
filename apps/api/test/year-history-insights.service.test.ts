@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // Fast, no-DB tier (ADR-0004): the parts of the Verlauf that year-history.service.test.ts leaves out, against
 // fakes. Two single returns of a couple (one Abgleich per person, B's one-column Bescheid read against the next
 // joint year), the checklist „Kommt jedes Jahr wieder“ fed from commute, children, Anlagen and receipt drafts,
@@ -225,9 +226,9 @@ describe('YearHistoryService · „Kommt jedes Jahr wieder“ from every source'
       transport: null,
       workplace: null,
       travelDays: 180,
-      workEquipmentEur: 300,
-      accountFeesEur: 16,
-      professionalBodiesEur: 120,
+      workEquipmentEur: centsFromEuro(300),
+      accountFeesEur: centsFromEuro(16),
+      professionalBodiesEur: centsFromEuro(120),
     } as unknown as CommuteInputs)
     ctx.lstb.seed({ userId: USER, taxYear: 2025, bruttoarbeitslohn: '48000', lohnsteuer: '6000', sozialversicherung: '9600', kirchensteuer: '420' })
     void ctx.children.create(USER, 2025, { firstName: 'Kim', lastName: 'Beispiel', geburtsdatum: '2019-02-01', childcareEur: '2400', healthBasicEur: '180' })

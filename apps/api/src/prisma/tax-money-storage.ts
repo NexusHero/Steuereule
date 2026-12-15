@@ -16,7 +16,7 @@ function rowOf(root: unknown, path: string, model: string): Record<string, unkno
 
 // Repositories that consume the encrypted scalar codec directly keep Prisma's
 // String shape at the physical boundary and expose branded integers to services.
-const typedRepositories = new Set(['Lstb', 'ChSalaryCertificate'])
+const typedRepositories = new Set(['Lstb', 'ChSalaryCertificate', 'Commute'])
 
 /** Outside both encryption schemes so no unit information is ever written in the clear. */
 export function moneyInterceptor() {

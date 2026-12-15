@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 import { CallbackManagerForLLMRun } from '@langchain/core/callbacks/manager'
 import { BaseChatModel, type BaseChatModelCallOptions, type BindToolsInput } from '@langchain/core/language_models/chat_models'
 import { AIMessage, AIMessageChunk, type BaseMessage } from '@langchain/core/messages'
@@ -299,7 +300,7 @@ describe('ReceiptParseService — Two-Stage Receipt Isolation (#446 Slice 3)', (
 
   it('adds a second work-tool receipt to the year’s total instead of replacing it', async () => {
     const h = buildTestHarness([], false)
-    await h.commuteRepo.save('user-r5', 2025, { workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0, oneWayKm: null, transport: null, workplace: null, workEquipmentEur: 110 })
+    await h.commuteRepo.save('user-r5', 2025, { workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0, oneWayKm: null, transport: null, workplace: null, workEquipmentEur: centsFromEuro(110) })
     const res = await h.parseService.parseReceipt('user-r5', { taxYear: 2025, fileName: 'monitor.pdf', rawText: 'Hardware Monitor 240 EUR vom 2025-07-03' })
     expect(res.stagedAction).toMatchObject({ field: 'workEquipmentEur', previousValue: '110', newValue: '350' })
   })

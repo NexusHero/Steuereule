@@ -1,3 +1,4 @@
+import { euroFromCents } from '@steuereule/core'
 import { statementFrancs } from '../ch-salary-certificate/salary-certificate-data.js'
 import { wageText } from '@steuereule/core'
 import {
@@ -186,10 +187,10 @@ export class AdvisorCaseFacts {
           riesterEur: answerMap['riester'] === 'Ja' ? amountFromAnswer(answerMap['riester-betrag']) : null,
           doubleHouseholdRentEur: answerMap['dhf'] === 'Ja' ? amountFromAnswer(answerMap['dhf-miete']) : null,
           workExpenses: {
-            professionalBodiesEur: commuteRecord?.professionalBodiesEur ?? null,
-            workEquipmentEur: commuteRecord?.workEquipmentEur ?? null,
-            accountFeesEur: commuteRecord?.accountFeesEur ?? null,
-            otherWorkExpensesEur: commuteRecord?.otherWorkExpensesEur ?? null,
+            professionalBodiesEur: commuteRecord?.professionalBodiesEur == null ? null : euroFromCents(commuteRecord.professionalBodiesEur),
+            workEquipmentEur: commuteRecord?.workEquipmentEur == null ? null : euroFromCents(commuteRecord.workEquipmentEur),
+            accountFeesEur: commuteRecord?.accountFeesEur == null ? null : euroFromCents(commuteRecord.accountFeesEur),
+            otherWorkExpensesEur: commuteRecord?.otherWorkExpensesEur == null ? null : euroFromCents(commuteRecord.otherWorkExpensesEur),
           },
           childcareDeductionEur: children.reduce((sum, k) => sum + childcareDeductionEur(taxYear, k.childcareEur ? Number(k.childcareEur) : null, k.geburtsdatum), 0),
         },

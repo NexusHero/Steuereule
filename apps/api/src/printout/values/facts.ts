@@ -1,3 +1,4 @@
+import type { Cents } from '@steuereule/core'
 // The stored facts `printoutValues` reads, as the printout service collects them (ADR-0050).
 import type { CapitalDepotClassification, CapitalFieldId, CrossBorderStatus, HealthInsurance } from '@steuereule/core'
 
@@ -165,12 +166,12 @@ export interface SecondWayFacts {
 export type WaysInForm = 'all' | 'first' | 'second'
 
 export interface WorkExpenseFacts {
-  professionalBodiesEur: number | null
+  professionalBodiesEur: Cents | null
   professionalBodiesNote: string | null
-  workEquipmentEur: number | null
+  workEquipmentEur: Cents | null
   workEquipmentNote: string | null
-  accountFeesEur: number | null
-  otherWorkExpensesEur: number | null
+  accountFeesEur: Cents | null
+  otherWorkExpensesEur: Cents | null
   otherWorkExpensesNote: string | null
 }
 

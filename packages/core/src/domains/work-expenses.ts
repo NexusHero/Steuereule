@@ -1,4 +1,4 @@
-import { centsFromEuro, euroFromCents, roundHalfUp } from '../common/cents'
+import { type Cents, asCents, WHOLE_EURO, centsFromEuro, euroFromCents, roundHalfUp } from '../common/cents'
 
 /**
  * Werbungskosten beyond the commute and the home office (ADR-0076), per person: professional bodies
@@ -6,11 +6,22 @@ import { centsFromEuro, euroFromCents, roundHalfUp } from '../common/cents'
  * Exact receipt amounts until the annual field is complete. The estimate adds them to the commute and home-office allowances
  * and compares the total with the Arbeitnehmer-Pauschbetrag as before.
  */
-export interface WorkExpenseAmounts {
-  readonly professionalBodiesEur?: number | null | undefined
-  readonly workEquipmentEur?: number | null | undefined
-  readonly accountFeesEur?: number | null | undefined
-  readonly otherWorkExpensesEur?: number | null | undefined
+export interface WorkExpenseAmounts<Amount extends number = number> {
+  readonly professionalBodiesEur?: Amount | null | undefined
+  readonly workEquipmentEur?: Amount | null | undefined
+  readonly accountFeesEur?: Amount | null | undefined
+  readonly otherWorkExpensesEur?: Amount | null | undefined
+}
+
+/** @pure-helper Keep receipts exact until the completed line is rounded for assessment or print. */
+export function workExpenseCents(value: Cents | null | undefined): Cents {
+  return roundHalfUp(value ?? asCents(0), WHOLE_EURO)
+}
+
+/** @pure-helper The same four completed expense lines as the printed tax return. */
+export function furtherWorkExpenseCents(x: WorkExpenseAmounts<Cents> | null | undefined): Cents {
+  return asCents(workExpenseCents(x?.professionalBodiesEur) + workExpenseCents(x?.workEquipmentEur) +
+    workExpenseCents(x?.accountFeesEur) + workExpenseCents(x?.otherWorkExpensesEur))
 }
 
 /** The tax offices accept 16 € account fees a year without proof. */
@@ -18,7 +29,7 @@ export const ACCOUNT_FEES_FLAT_RATE_EUR = 16
 
 /** @pure-helper Converts a completed expense line to whole euros for the return and estimate. */
 export function workExpenseLine(value: number | null | undefined): number {
-  return euroFromCents(roundHalfUp(centsFromEuro(value ?? 0), centsFromEuro(1)))
+  return euroFromCents(workExpenseCents(centsFromEuro(value ?? 0)))
 }
 
 /** Kz 380: account fees and other further Werbungskosten together. */

@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // ADR-0050 — the Formular-Ausdruck: field values from stored facts, and the renderer
 // against the real checked-in templates. Positions come from felder-2025.json, measured
 // by scripts/vordrucke/vermessen.mjs — never typed by hand.
@@ -209,12 +210,12 @@ describe('ausdruckWerte', () => {
     })
 
     const WORK_EXPENSES = {
-      professionalBodiesEur: 120,
+      professionalBodiesEur: centsFromEuro(120),
       professionalBodiesNote: 'Gewerkschaft',
-      workEquipmentEur: 110,
+      workEquipmentEur: centsFromEuro(110),
       workEquipmentNote: 'Berufskleidung',
-      accountFeesEur: 16,
-      otherWorkExpensesEur: 40,
+      accountFeesEur: centsFromEuro(16),
+      otherWorkExpensesEur: centsFromEuro(40),
       otherWorkExpensesNote: 'Bewerbungen',
     }
 
@@ -688,7 +689,7 @@ describe('ausdruckWerte', () => {
           workdaysPerWeek: 5, daysOff: 25, commuteDays: 180, oneWayKm: 12, withCar: true, workplace: '78000 Musterstadt',
           from: '01.01.2025', to: '31.10.2025',
           second: { daysOff: 5, commuteDays: 36, oneWayKm: 80, withCar: true, workplace: '4058 Basel', from: '01.11.2025', to: '31.12.2025' },
-          workExpenses: { professionalBodiesEur: null, professionalBodiesNote: null, workEquipmentEur: null, workEquipmentNote: null, accountFeesEur: 16, otherWorkExpensesEur: null, otherWorkExpensesNote: null },
+          workExpenses: { professionalBodiesEur: null, professionalBodiesNote: null, workEquipmentEur: null, workEquipmentNote: null, accountFeesEur: centsFromEuro(16), otherWorkExpensesEur: null, otherWorkExpensesNote: null },
         },
       })
       expect(values).toMatchObject({
@@ -723,7 +724,7 @@ describe('ausdruckWerte', () => {
         chSalaryCertificate: CH,
         commute: {
           workdaysPerWeek: 5, daysOff: 35, commuteDays: 226, oneWayKm: 80, withCar: true, workplace: '4058 Basel',
-          workExpenses: { professionalBodiesEur: null, professionalBodiesNote: null, workEquipmentEur: 110, workEquipmentNote: null, accountFeesEur: 16, otherWorkExpensesEur: null, otherWorkExpensesNote: null },
+          workExpenses: { professionalBodiesEur: null, professionalBodiesNote: null, workEquipmentEur: centsFromEuro(110), workEquipmentNote: null, accountFeesEur: centsFromEuro(16), otherWorkExpensesEur: null, otherWorkExpensesNote: null },
         },
       })
       expect(values).toMatchObject({ 'anlNGre.z49Text': 'Arbeitsmittel', 'anlNGre.z49Eur': '110', 'anlNGre.kz320': '110', 'anlNGre.z57Text': 'Kontoführungsgebühren', 'anlNGre.z58Text': '50 % der Beiträge zur Nichtberufsunfallversicherung', 'anlNGre.z58Eur': '187', 'anlNGre.kz380': String(16 + 187) })

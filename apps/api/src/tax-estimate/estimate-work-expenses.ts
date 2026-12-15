@@ -1,4 +1,4 @@
-import { type Answers, workExpenseLine, commuteIncomplete, calculateWorkdays, effectivePublicHolidays, employeeFromAnswers, furtherWorkExpensesEur, homeOfficeAllowance } from '@steuereule/core'
+import { type Answers, euroFromCents, workExpenseCents, commuteIncomplete, calculateWorkdays, effectivePublicHolidays, employeeFromAnswers, furtherWorkExpenseCents, homeOfficeAllowance } from '@steuereule/core'
 import type { CommuteInputs } from '../commute/commute.repository.js'
 import { allowanceOverWays } from '../commute/ways-to-work.js'
 
@@ -13,14 +13,14 @@ export function workExpenseParts(
   answers: Answers,
 ): { fahrtweg: number; homeoffice: number; arbeitsmittel: number; sonstiges: number } | null {
   const numbers = employeeFromAnswers(answers)
-  const arbeitsmittel = workExpenseLine(path?.workEquipmentEur)
+  const arbeitsmittel = euroFromCents(workExpenseCents(path?.workEquipmentEur))
   const fahrtweg = commuterAllowanceFrom(year, path)
   if (fahrtweg === null) return null
   return {
     fahrtweg,
     homeoffice: homeOfficeAllowanceFrom(year, path),
     arbeitsmittel,
-    sonstiges: furtherWorkExpensesEur(path) - arbeitsmittel + numbers.relocationCosts + numbers.trainingCosts,
+    sonstiges: euroFromCents(furtherWorkExpenseCents(path)) - arbeitsmittel + numbers.relocationCosts + numbers.trainingCosts,
   }
 }
 
@@ -38,7 +38,7 @@ export function enteredEmployeeWorkExpenses(year: number, path: CommuteInputs | 
 
 export function workExpensesAllowance(year: number, path: CommuteInputs | null): number | null {
   const commute = commuterAllowanceFrom(year, path)
-  return commute === null ? null : commute + homeOfficeAllowanceFrom(year, path) + furtherWorkExpensesEur(path)
+  return commute === null ? null : commute + homeOfficeAllowanceFrom(year, path) + euroFromCents(furtherWorkExpenseCents(path))
 }
 
 /**

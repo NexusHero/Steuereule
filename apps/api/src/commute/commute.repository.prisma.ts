@@ -1,3 +1,4 @@
+import { loadCents, storeCents } from '../prisma/tax-money.js'
 import { Inject, Injectable } from '@nestjs/common'
 import type { IsoWeekday } from '@steuereule/core'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
@@ -39,8 +40,6 @@ interface CommuteRow {
   secondShortestRouteConfirmed?: boolean | null
 }
 
-const workAmount = (raw: string | null | undefined): number | null => (raw !== null && raw !== undefined && /^\d+(?:\.\d{1,2})?$/.test(raw) ? Number(raw) : null)
-
 function inputsFrom(row: CommuteRow): CommuteInputs {
   return {
     workdays: row.workdays === '' ? [] : row.workdays.split(',').map((tag) => Number(tag) as IsoWeekday),
@@ -58,7 +57,7 @@ function inputsFrom(row: CommuteRow): CommuteInputs {
     workplace: row.workplace,
     publicHolidays: row.publicHolidays ?? null,
     publicHolidayRegion: row.publicHolidayRegion ?? null,
-    ...Object.fromEntries(WORK_EXPENSE_AMOUNT_FIELDS.map((f) => [f, workAmount(row[f])])),
+    ...Object.fromEntries(WORK_EXPENSE_AMOUNT_FIELDS.map((f) => [f, loadCents(row[f])])),
     ...Object.fromEntries(WORK_EXPENSE_NOTE_FIELDS.map((f) => [f, row[f] ?? null])),
     periodFrom: row.periodFrom ?? null,
     periodTo: row.periodTo ?? null,
@@ -96,7 +95,7 @@ export class PrismaCommuteRepository implements CommuteRepository {
       publicHolidayRegion: inputs.publicHolidayRegion ?? null,
       // Further Werbungskosten: a save that does not carry them keeps what is stored.
       ...Object.fromEntries(
-        WORK_EXPENSE_AMOUNT_FIELDS.filter((f) => inputs[f] !== undefined).map((f) => [f, inputs[f] === null ? null : String(inputs[f])]),
+        WORK_EXPENSE_AMOUNT_FIELDS.filter((f) => inputs[f] !== undefined).map((f) => [f, storeCents(inputs[f] ?? null)]),
       ),
       ...Object.fromEntries(WORK_EXPENSE_NOTE_FIELDS.filter((f) => inputs[f] !== undefined).map((f) => [f, inputs[f] ?? null])),
       // The period and the second way: likewise kept when a save does not carry them.

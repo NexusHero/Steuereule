@@ -1,5 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
-import { calculateWorkdays, validCommutePeriods, commuteIncomplete, effectivePublicHolidays } from '@steuereule/core'
+import { centsFromEuro, type Cents, calculateWorkdays, validCommutePeriods, commuteIncomplete, effectivePublicHolidays } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 import { AuditService } from '../audit/audit.service.js'
 import { appendReadAudit } from '../common/read-audit.js'
@@ -10,7 +10,7 @@ import { allowanceOverWays, assertTravelDaysFit, waysToWork } from './ways-to-wo
 export interface CommuteStatus {
   readonly inputs: CommuteInputs | null
   readonly workdays: { readonly weekdays: number; readonly workdays: number; readonly commuteDays: number } | null
-  readonly commuterAllowance: number | null
+  readonly commuterAllowance: Cents | null
 }
 
 /** Stores the commute facts and derives Pendlertage and Entfernungspauschale from the core. */
@@ -57,5 +57,5 @@ function status(taxYear: number, inputs: CommuteInputs, reading = false): Commut
   const allowance = open || !ways?.length ? null : allowanceOverWays(taxYear, inputs)
   // Stated travel days stand in for the derived ones wherever the days are shown (ADR-0093).
   const commuteDays = ways?.length ? ways.reduce((sum, way) => sum + way.days, 0) : result.commuteDays
-  return { inputs, workdays: { weekdays, workdays, commuteDays }, commuterAllowance: allowance }
+  return { inputs, workdays: { weekdays, workdays, commuteDays }, commuterAllowance: allowance === null ? null : centsFromEuro(allowance) }
 }

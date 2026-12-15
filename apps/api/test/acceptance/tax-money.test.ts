@@ -1,3 +1,4 @@
+import { PrismaCommuteRepository } from '../../src/commute/commute.repository.prisma.js'
 import { PrismaChSalaryCertificateRepository } from '../../src/ch-salary-certificate/ch-salary-certificate.repository.prisma.js'
 import { PrismaLstbRepository } from '../../src/lstb/lstb.repository.prisma.js'
 import { decryptStringSync, encryptStringSync } from '@47ng/cloak'
@@ -56,6 +57,44 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     } finally {
       await owner.$disconnect()
     }
+  })
+
+  it('keeps expense cents at the commute repository boundary in either HTTP version', async () => {
+    const { userId, cookie } = await signUp('minor-commute@example.com')
+    const root = baseUrl + '/v1/steuerjahre/2025/arbeitsweg'
+    const legacy = { cookie, 'content-type': 'application/json' }
+    const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
+    const repository = new PrismaCommuteRepository(prisma)
+    const inputs = {
+      workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0,
+      oneWayKm: 10, transport: 'pkw', workplace: null, travelDays: 210,
+    }
+    const put = (workEquipmentEur: unknown, headers: typeof legacy) => fetch(root, {
+      method: 'PUT', headers, body: JSON.stringify({ ...inputs, workEquipmentEur }),
+    })
+    for (const headers of [legacy, tagged]) {
+      const expected = headers === legacy ? 1234.01 : { cent: 123401 }
+      const result = await put(expected, headers)
+      expect(result.status).toBe(200)
+      expect(await result.json()).toMatchObject({ inputs: { workEquipmentEur: expected }, commuterAllowance: headers === legacy ? 630 : { cent: 63000 } })
+      expect(await repository.findForUserAndYear(userId, 2025)).toMatchObject({ workEquipmentEur: 123401, travelDays: 210 })
+      for (const read of [legacy, tagged]) {
+        expect(await (await fetch(root, { headers: read })).json()).toMatchObject({
+          inputs: { workEquipmentEur: read === legacy ? 1234.01 : { cent: 123401 } },
+        })
+      }
+    }
+    const owner = new PrismaClient({ adapter: createDatabaseAdapter() })
+    try {
+      const row = await owner.commute.findFirstOrThrow({ where: { userId, taxYear: 2025 } })
+      const keys = rotationKeys(resolveFieldEncryptionKey(process.env))
+      expect(decryptStringSync(row.workEquipmentEur!, keys.encryptionKey)).toBe('ct1:123401')
+    } finally {
+      await owner.$disconnect()
+    }
+    expect((await put({ rappen: 123401 }, tagged)).status).toBe(400)
+    expect((await put({ cent: 100000001 }, tagged)).status).toBe(400)
+    expect((await put(0.001, legacy)).status).toBe(400)
   })
 
   it('keeps individual rappen in the Swiss certificate, N-Gre and encrypted columns across both versions', async () => {

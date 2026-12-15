@@ -1,4 +1,4 @@
-import { fitsPrintBox, GERMAN_DATE_PATTERN, WORKPLACE_WIDTH_PT, type IsoWeekday } from '@steuereule/core'
+import { exactCentsFromText, fitsPrintBox, GERMAN_DATE_PATTERN, WORKPLACE_WIDTH_PT, type IsoWeekday } from '@steuereule/core'
 import { InvalidInputError } from '../common/domain-error.js'
 import { MEANS_OF_TRANSPORT, WORK_EXPENSE_AMOUNT_FIELDS, WORK_EXPENSE_NOTE_FIELDS, type CommuteInputs, type MeansOfTransport } from './commute.repository.js'
 
@@ -22,11 +22,12 @@ function parseBoundedInt(raw: string | null, min: number, max: number, label: st
 
 const workExpense: FieldParser = (value, field) => {
   if (value === null) return null
-  const raw = value.trim()
-  if (!/^\d+(?:\.\d{1,2})?$/.test(raw) || Number(raw) > 1_000_000) {
+  const raw = value.trim().replace(/^0+(?=\d)/, '')
+  const amount = /^\d{1,7}(?:\.\d{1,2})?$/.test(raw) ? exactCentsFromText(raw) : null
+  if (amount === null || amount > 100_000_000) {
     throw new InvalidInputError('FIELD_VALUE_INVALID', field + ' expects a non-negative amount with at most two decimal places.')
   }
-  return Number(raw)
+  return amount
 }
 
 const integerBetween = (min: number, max: number): FieldParser => (value, field) => parseBoundedInt(value, min, max, field)

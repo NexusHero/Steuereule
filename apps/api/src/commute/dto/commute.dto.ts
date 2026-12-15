@@ -1,7 +1,7 @@
-import { moneyUnit } from '../../common/money-unit.js'
+import { moneyCount } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { GERMAN_DATE_PATTERN } from '@steuereule/core'
-import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator'
+import { type Cents, GERMAN_DATE_PATTERN } from '@steuereule/core'
+import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator'
 import { MEANS_OF_TRANSPORT, type MeansOfTransport } from '../commute.repository.js'
 
 export class CommuteInputsDto {
@@ -94,12 +94,12 @@ export class CommuteInputsDto {
   @MaxLength(8)
   publicHolidayRegion?: string | null
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, nullable: true, example: 110, description: 'Werbungskosten Kz 310: professional bodies, e.g. a trade union. Exact to cents. Omitted keeps what is stored.' })
+  @ApiPropertyOptional({ ...moneyCount('cent'), nullable: true, example: 110, description: 'Werbungskosten Kz 310: professional bodies, e.g. a trade union. Exact to cents. Omitted keeps what is stored.' })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  @Max(1_000_000)
-  professionalBodiesEur?: number | null
+  @Max(100_000_000)
+  professionalBodiesEur?: Cents | null
 
   @ApiPropertyOptional({ type: String, nullable: true, example: 'Berufskleidung', description: 'Which bodies (Anlage N Zeile 53).' })
   @IsOptional()
@@ -107,12 +107,12 @@ export class CommuteInputsDto {
   @MaxLength(100)
   professionalBodiesNote?: string | null
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, nullable: true, example: 110, description: 'Werbungskosten Kz 320: work tools and typical work clothing. Exact to cents. Omitted keeps what is stored.' })
+  @ApiPropertyOptional({ ...moneyCount('cent'), nullable: true, example: 110, description: 'Werbungskosten Kz 320: work tools and typical work clothing. Exact to cents. Omitted keeps what is stored.' })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  @Max(1_000_000)
-  workEquipmentEur?: number | null
+  @Max(100_000_000)
+  workEquipmentEur?: Cents | null
 
   @ApiPropertyOptional({ type: String, nullable: true, example: 'Berufskleidung', description: 'What the work tools were (Anlage N Zeile 54).' })
   @IsOptional()
@@ -120,19 +120,19 @@ export class CommuteInputsDto {
   @MaxLength(100)
   workEquipmentNote?: string | null
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, nullable: true, example: 110, description: 'Werbungskosten Kz 380: account fees (16 € a year are accepted without proof). Exact to cents. Omitted keeps what is stored.' })
+  @ApiPropertyOptional({ ...moneyCount('cent'), nullable: true, example: 110, description: 'Werbungskosten Kz 380: account fees (16 € a year are accepted without proof). Exact to cents. Omitted keeps what is stored.' })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  @Max(1_000_000)
-  accountFeesEur?: number | null
+  @Max(100_000_000)
+  accountFeesEur?: Cents | null
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, nullable: true, example: 110, description: 'Werbungskosten Kz 380: other expenses, e.g. applications. Exact to cents. Omitted keeps what is stored.' })
+  @ApiPropertyOptional({ ...moneyCount('cent'), nullable: true, example: 110, description: 'Werbungskosten Kz 380: other expenses, e.g. applications. Exact to cents. Omitted keeps what is stored.' })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsInt()
   @Min(0)
-  @Max(1_000_000)
-  otherWorkExpensesEur?: number | null
+  @Max(100_000_000)
+  otherWorkExpensesEur?: Cents | null
 
   @ApiPropertyOptional({ type: String, nullable: true, example: 'Berufskleidung', description: 'What the other expenses were (Anlage N Zeile 63).' })
   @IsOptional()
@@ -216,6 +216,6 @@ export class CommuteResponseDto {
   @ApiProperty({ type: () => WorkdaysDto, nullable: true })
   workdays!: WorkdaysDto | null
 
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, description: 'Entfernungspauschale in whole euros; null until distance and means of travel are known.' })
-  commuterAllowance!: number | null
+  @ApiProperty({ ...moneyCount('cent'), nullable: true, description: 'Entfernungspauschale in whole euros; null until distance and means of travel are known.' })
+  commuterAllowance!: Cents | null
 }
