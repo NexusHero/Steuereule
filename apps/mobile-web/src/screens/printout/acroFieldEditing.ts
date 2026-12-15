@@ -156,7 +156,7 @@ export function acroEditSpec(acroFieldId: string, context: AcroInstanceContext =
   return null
 }
 
-export type InvalidReason = 'amount' | 'text' | 'postalCode' | 'taxId' | 'required'
+export type InvalidReason = 'decimal' | 'amount' | 'text' | 'postalCode' | 'taxId' | 'required'
 
 export type ParsedInput<T> =
   | { readonly kind: 'value'; readonly value: T }
@@ -170,9 +170,9 @@ const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/
 /** Parses what the user typed into an editable form field with that field's rule. */
 export function parseAcroInput(spec: EditableAcroField, raw: string): ParsedInput<number | string> {
   if (spec.kind === 'direct') {
-    if (spec.endpoint === 'lstb' && spec.field === 'lohnsteuer' && raw.trim()) {
+    if (spec.endpoint === 'lstb' && raw.trim()) {
       const value = parseGermanAmount(raw)
-      return value === null ? { kind: 'invalid', reason: 'amount' } : { kind: 'value', value }
+      return value === null ? { kind: 'invalid', reason: 'decimal' } : { kind: 'value', value }
     }
     const amount = parseWholeAmount(raw)
     return amount.kind === 'invalid' ? { kind: 'invalid', reason: 'amount' } : amount

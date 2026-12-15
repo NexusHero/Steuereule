@@ -11,13 +11,13 @@ export interface WageTaxCertificateRecord {
   bruttoarbeitslohn: string | null
   lohnsteuer: string | null
   sozialversicherung: string | null
-  /** LStB Zeile 6, whole euros as string; null/absent = not entered (ADR-0063). */
+  /** LStB Zeile 6, euros with cents as string; null/absent = not entered (ADR-0063). */
   kirchensteuer?: string | null
   /** LStB Zeile 7 (konfessionsverschiedene Ehe). */
   kirchensteuerEhegatte?: string | null
-  /** LStB Zeile 24 a–c: tax-free employer subsidies to health and care insurance, whole euros (ADR-0090). */
+  /** LStB Zeile 24 a–c: tax-free employer subsidies to health and care insurance, euros with cents (ADR-0090). */
   zuschuesseKvPv?: string | null
-  /** Zeilen 23, 22, 25, 26, 27 and 24c, whole euros (ADR-0093). */
+  /** Zeilen 23, 22, 25, 26, 27 and 24c, euros with cents (ADR-0093). */
   rvArbeitnehmer?: string | null
   rvArbeitgeber?: string | null
   kvArbeitnehmer?: string | null

@@ -24,7 +24,6 @@ import { printedPersonDetails, receiptFilingYear, readLstbBundle, splitLstbCerti
 import { captureReceipt, type CapturePhase } from '../../../lib/receipts/captureReceipt'
 import { createHolderFromDocument, detailsFromDocument, takeNameIntoProfile, type NewHolderDetails } from '../../../lib/receipts/documentAssignment'
 import { euroCentsFrom } from '../SocialInsuranceLines'
-import { wholeEurosFrom } from '../../shared/wholeEuros'
 import {
   buildEmployerDraft,
   buildFieldDraft,
@@ -216,8 +215,8 @@ export function useLstbScan({ taxYear, person }: { readonly taxYear: number; rea
         actionIds: lstbScan.stagedActionIds,
         fields: {
           bruttoarbeitslohn: buildFieldDraft(lstbScan.fields.bruttoarbeitslohn),
-          lohnsteuer: buildFieldDraft(lstbScan.fields.lohnsteuer, true),
-          sozialversicherung: buildFieldDraft(lstbScan.fields.sozialversicherung, true),
+          lohnsteuer: buildFieldDraft(lstbScan.fields.lohnsteuer),
+          sozialversicherung: buildFieldDraft(lstbScan.fields.sozialversicherung),
         },
         lines: buildLineDrafts(lstbScan.lines),
         employer: buildEmployerDraft(lstbScan.employer),
@@ -238,7 +237,7 @@ export function useLstbScan({ taxYear, person }: { readonly taxYear: number; rea
             ...prev,
             fields: {
               ...prev.fields,
-              [fieldId]: { ...prev.fields[fieldId], text: nextText, confirmed: (fieldId !== 'bruttoarbeitslohn' ? euroCentsFrom(nextText) : wholeEurosFrom(nextText)) !== null },
+              [fieldId]: { ...prev.fields[fieldId], text: nextText, confirmed: euroCentsFrom(nextText) !== null },
             },
           },
     )

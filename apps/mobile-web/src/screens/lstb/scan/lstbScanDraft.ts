@@ -7,7 +7,6 @@ import type {
   LstbExtractedLinesDto,
 } from '@steuereule/api-client'
 import { LSTB_SCAN_LINES, wageTaxCertificateStatus, type LstbScanLine, type WageTaxCertificateStatus } from '@steuereule/core'
-import { wholeEurosFrom } from '../../shared/wholeEuros'
 import { euroCentsFrom } from '../SocialInsuranceLines'
 
 /** Client-side model of a staged LStB scan (#444): what was read, how sure, and what the user confirmed. */
@@ -86,8 +85,8 @@ export function buildEmployerDraft(employer: LstbExtractedEmployerDto | undefine
   return { text: employer.value, status: employer.status, confirmed: employer.status === 'ok', reason: employer.reason }
 }
 
-export function buildFieldDraft(field: LstbExtractedFieldDto, withCents = false): StagedFieldDraft {
-  const text = field.value !== null && Number.isFinite(field.value) ? String(withCents ? field.value : Math.round(field.value)).replace('.', ',') : ''
+export function buildFieldDraft(field: LstbExtractedFieldDto): StagedFieldDraft {
+  const text = field.value !== null && Number.isFinite(field.value) ? String(field.value).replace('.', ',') : ''
   return {
     text,
     status: field.status,
@@ -151,7 +150,7 @@ export function rehydrateDraftFromAdvisorMessages(
 export interface StagedDraftEvaluation {
   readonly values: Readonly<Record<FieldId, number | null>>
   readonly allAmountsPresent: boolean
-  /** Gross wage is in whole euros. Wage tax and optional insurance contributions include cents (ADR-0083). */
+  /** All certificate amounts include cents (ADR-0083). */
   readonly readyToApply: boolean
   /** The social insurance could not be read and is left empty: it stays open, or the recorded sum stands. */
   readonly socialInsuranceOpen: boolean
@@ -165,7 +164,7 @@ export interface StagedDraftEvaluation {
 /** Live plausibility and yellow-field state of a draft; „Werte übernehmen“ stays blocked until both are clean (AC 6). */
 export function evaluateStagedDraft(draft: StagedLstbScanDraft | null): StagedDraftEvaluation {
   const values = {
-    bruttoarbeitslohn: draft ? wholeEurosFrom(draft.fields.bruttoarbeitslohn.text) : null,
+    bruttoarbeitslohn: draft ? euroCentsFrom(draft.fields.bruttoarbeitslohn.text) : null,
     lohnsteuer: draft ? euroCentsFrom(draft.fields.lohnsteuer.text) : null,
     sozialversicherung: draft ? euroCentsFrom(draft.fields.sozialversicherung.text) : null,
   }

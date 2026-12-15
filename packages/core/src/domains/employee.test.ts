@@ -115,9 +115,16 @@ describe('angestelltenStand — the deterministic fold', () => {
     expect(r.kind === 'bestimmt' ? r.netIncome : null).toBe(0)
   })
 
-  it('rejects negative or non-integer inputs', () => {
+  it('keeps scan cents when the cockpit checks wages after reload', () => {
+    const status = calculateEmployeeStatus({ ...INPUTS, income: 52000.50, incomeRelatedExpenses: 1200.01 })
+    expect(status).toMatchObject({ kind: 'bestimmt', einnahmen: 52000.50, netIncome: 50800.49 })
+  })
+
+  it('rejects negative amounts, fractions of a cent and fractional counts', () => {
+    expect(() => calculateEmployeeStatus({ ...INPUTS, openItems: 0.5 })).toThrow(RangeError)
+    expect(() => calculateEmployeeStatus({ ...INPUTS, conflicts: 0.5 })).toThrow(RangeError)
     expect(() => calculateEmployeeStatus({ ...INPUTS, income: -1 })).toThrow(RangeError)
-    expect(() => calculateEmployeeStatus({ ...INPUTS, specialExpenses: 1.5 })).toThrow(RangeError)
+    expect(() => calculateEmployeeStatus({ ...INPUTS, specialExpenses: 1.501 })).toThrow(RangeError)
   })
 })
 

@@ -1,3 +1,4 @@
+import type { MoneyUnit } from '../common/cents'
 // The field catalogue (ADR-0066): one description per field of the return — which screen it
 // belongs to, what a value has to look like, whether it hangs on a row (a child, a rental
 // property), and whether the owl may propose it. Everything that needs to know a field reads this
@@ -185,15 +186,8 @@ const DECLARED: Readonly<Record<Screen, { readonly routes?: readonly string[]; r
     routes: ['lstb', 'lstb-zeilen', 'lstb-kirchensteuer', 'lstb-zuschuesse'],
     perInstance: false,
     fields: {
-      ...fromList(WAGE_TAX_CERTIFICATE_FIELDS, amount),
-      /** Zeilen 6 und 7 (ADR-0063) and Zeile 24 (ADR-0090): optional lines next to the three required ones. */
-      ...fromList(LSTB_OPTIONAL_LINES, certificateAmount),
-      /** Zeilen 22–27 line by line and Zeile 24c; the app adds them, the owl never does (ADR-0093). */
-      ...fromList(LSTB_SOCIAL_LINES, certificateAmount),
-      /** Zeile 5: withheld Solidaritätszuschlag, euros with cents. */
-      lohnsteuer: certificateAmount,
-      sozialversicherung: certificateAmount,
-      [LSTB_SOLI_LINE]: certificateAmount,
+      // Keep every certificate line at its original precision, including gross wages.
+      ...fromList([...WAGE_TAX_CERTIFICATE_FIELDS, ...LSTB_OPTIONAL_LINES, ...LSTB_SOCIAL_LINES, LSTB_SOLI_LINE], certificateAmount),
     },
   },
   commute: {
@@ -486,6 +480,20 @@ export function fieldSpec(screen: string, field: string): FieldSpec | undefined 
   return BY_KEY.get(`${screen}.${field}`)
 }
 
+/** One unit for each monetary field across storage, HTTP and MCP. A currency suffix alone proves nothing. */
+export function fieldUnit(screen: string, field: string): MoneyUnit | undefined {
+  const spec = fieldSpec(screen, field)
+  if (!spec) return undefined
+  const kind = spec.value
+  if (kind.kind === 'interview') {
+    const form = QUESTIONS[spec.field as EntryStepId].form
+    return form.kind === 'integer' && form.money ? 'cent' : undefined
+  }
+  if (kind.kind === 'integer' && (screen === 'assessment' || field === 'depreciationStatement')) return 'cent'
+  if (kind.kind === 'amount' || (kind.kind === 'decimal' && kind.money)) return screen === 'chLohnausweis' ? 'rappen' : 'cent'
+  return undefined
+}
+
 /** The fields of a screen, in catalogue order. */
 export function fieldsOfScreen(screen: Screen): readonly FieldSpec[] {
   return FIELD_CATALOG.filter((spec) => spec.screen === screen)
@@ -602,6 +610,10 @@ export function validateFieldValue(screen: string, field: string, raw: string): 
   if (spec === undefined) return invalid(`Das Feld „${screen}.${field}“ gibt es nicht.`)
   const trimmed = raw.trim()
   if (trimmed.length === 0) return invalid('Der Wert ist leer.')
+  const unit = fieldUnit(screen, field)
+  if (unit && (unit === 'cent' ? /(?:chf|fr\.?)$/i : /(?:€|euro?)$/i).test(trimmed)) {
+    return invalid(unit === 'cent' ? 'Bitte in Euro eingeben.' : 'Bitte in Franken eingeben.')
+  }
   return checkKind(spec.value, field, trimmed)
 }
 
@@ -619,6 +631,7 @@ function describeShape(spec: FieldSpec): string {
     case 'integer':
       return `${spec.field} (ganze Zahl ${value.min}–${value.max})`
     case 'decimal':
+      if (spec.screen === 'lstb') return `${spec.field} (Euro mit Cent)`
       return `${spec.field} (Zahl ${value.min}–${value.max})`
     case 'enum':
       return `${spec.field} (${value.values.map((v) => `„${v}“`).join(' | ')})`

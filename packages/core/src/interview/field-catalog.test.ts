@@ -50,16 +50,24 @@ describe('validateFieldValue', () => {
   })
 
   it('takes amounts the way people and models write them, and stores plain digits', () => {
-    for (const written of ['5000', '5.000', '5 000', '5.000 €', '5000 EUR', '5000,00', "5'000 CHF", ' 5000 ']) {
+    for (const written of ['5000', '5.000', '5 000', '5.000 €', '5000 EUR', "5'000 EUR", ' 5000 ']) {
       expect(validateFieldValue('lstb', 'bruttoarbeitslohn', written), written).toEqual(ok('5000'))
     }
+    expect(validateFieldValue('lstb', 'bruttoarbeitslohn', '5000,00')).toEqual(ok('5000.00'))
     expect(validateFieldValue('lstb', 'bruttoarbeitslohn', '1.234.567')).toEqual(ok('1234567'))
   })
 
-  it('rounds cents and rappen to the whole amount the forms take, half up', () => {
-    const cases: [string, string][] = [['5000,50', '5001'], ['948,60', '949'], ["3'592.80 CHF", '3593'], ['7.021,48 €', '7021'], ['2938.17', '2938'], ['0,49', '0']]
+  it('preserves gross wage cents even when the form later takes whole euros', () => {
+    const cases: [string, string][] = [['5000,50', '5000.50'], ['948,60', '948.60'], ["3'592.80 EUR", '3592.80'], ['7.021,48 €', '7021.48'], ['2938.17', '2938.17'], ['0,49', '0.49']]
     for (const [written, stored] of cases) expect(validateFieldValue('lstb', 'bruttoarbeitslohn', written), written).toEqual(ok(stored))
     expect(validateFieldValue('chLohnausweis', 'andere-leistungen', '-118,40')).toEqual(ok('-118'))
+  })
+
+  it('refuses an explicit currency that does not match the target field', () => {
+    for (const raw of ["5'000 CHF", '5000 Fr.', '19,90 chf']) {
+      expect(validateFieldValue('lstb', 'bruttoarbeitslohn', raw).ok).toBe(false)
+    }
+    expect(validateFieldValue('chLohnausweis', 'krankenkasseChf', '12,30 €').ok).toBe(false)
   })
 
   it('refuses what is not an amount instead of guessing', () => {
@@ -129,7 +137,7 @@ describe('validateFieldValue', () => {
 
 describe('describeFieldForPrompt', () => {
   it('tells the model what a value looks like', () => {
-    expect(describeFieldForPrompt(fieldSpec('lstb', 'bruttoarbeitslohn')!)).toBe('bruttoarbeitslohn (Betrag, ganze Zahl)')
+    expect(describeFieldForPrompt(fieldSpec('lstb', 'bruttoarbeitslohn')!)).toBe('bruttoarbeitslohn (Euro mit Cent)')
     expect(describeFieldForPrompt(fieldSpec('commute', 'transport')!)).toBe('transport („pkw“ | „oepnv“ | „andere“)')
     expect(describeFieldForPrompt(fieldSpec('kind', 'registeredWithMeAllYear')!)).toBe('registeredWithMeAllYear („true“ | „false“)')
     expect(describeFieldForPrompt(fieldSpec('interview', 'weg')!)).toBe('weg (ganze Zahl 0–999)')

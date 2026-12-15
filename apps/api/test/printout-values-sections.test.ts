@@ -88,6 +88,18 @@ describe('commute and work expenses', () => {
 })
 
 describe('employmentSection (Anlage N)', () => {
+  it('truncates gross wages only at the whole-euro boxes, including separate tax classes', () => {
+    const annual = { ...SINGLE, bruttoarbeitslohn: '52000.5', lohnsteuer: '8350.37' }
+    expect(employmentSection(annual).values).toMatchObject({ 'anlN.kz110': '52000', 'anlN.kz140': '8350,37' })
+    const split = {
+      regular: { grossCents: 5000075, wageTaxCents: 800037, soliCents: 0 },
+      additional: { grossCents: 199975, wageTaxCents: 35000, soliCents: 0 },
+    }
+    const facts = { ...annual, wageColumns: JSON.stringify(split) }
+    expect(employmentSection(facts).values).toMatchObject({ 'anlN.kz110': '50000', 'anlN.kz111Brutto': '1999' })
+    expect(employmentSection({ ...facts, bruttoarbeitslohn: '52000.51' }).values?.['anlN.kz111Brutto']).toBeUndefined()
+  })
+
   it('keeps the second wage separate from distance Kz 111 and blocks a stale allocation after editing the annual total', () => {
     const wageColumns = JSON.stringify({
       regularClass: 4, regular: { grossCents: 4800062, wageTaxCents: 615001, soliCents: 3259, churchCents: 0 },

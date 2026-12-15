@@ -30,7 +30,7 @@ function matchesOptional(total: number | null, left?: number, right?: number) {
 }
 
 /** A certificate may contain cents. The paper form truncates each gross box
- * independently. The annual mask also accepts the rounded combined amount. */
+ * independently. Legacy annual entries may be whole euros. An exact fractional entry must match to the cent. */
 export function wageColumnIssue(columns: WageColumns, annual: Certificate): number | 'class' | 'columns' | null {
   const { regular: a, additional: b, regularClass } = columns
   if (!validColumn(a) || !validColumn(b) || b.grossCents === 0) return 'columns'
@@ -38,7 +38,7 @@ export function wageColumnIssue(columns: WageColumns, annual: Certificate): numb
   const gross = cents(annual.bruttoarbeitslohn)
   const total = a.grossCents + b.grossCents
   const printed = Math.floor(a.grossCents / 100) + Math.floor(b.grossCents / 100)
-  if (gross === null || ![printed, Math.floor(total / 100), Math.floor((total + 50) / 100)].includes(gross / 100)) return 3
+  if (gross !== total && (gross === null || ![printed, Math.floor(total / 100), Math.floor((total + 50) / 100)].includes(gross / 100))) return 3
   if (cents(annual.lohnsteuer) !== a.wageTaxCents + b.wageTaxCents) return 4
   const soli = annual.solidaritaetszuschlag == null ? 0 : cents(annual.solidaritaetszuschlag)
   if (soli !== a.soliCents + b.soliCents) return 5

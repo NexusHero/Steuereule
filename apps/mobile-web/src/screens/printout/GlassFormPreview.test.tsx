@@ -284,9 +284,9 @@ describe('GlassFormPreview („Glas-Erklärung“)', () => {
       const puts = serveLstbPut(forms)
       open('anlage-n', N_FIELDS)
 
-      await editKz110('68,5')
+      await editKz110('68,501')
 
-      expect(await screen.findByText(/Bitte einen ganzen Betrag eingeben/)).toBeTruthy()
+      expect(await screen.findByText(/Das ist kein Betrag/)).toBeTruthy()
       expect(puts).toEqual([])
     })
 

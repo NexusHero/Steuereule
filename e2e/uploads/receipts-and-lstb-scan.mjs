@@ -142,7 +142,7 @@ async function main() {
     const scan = async (file) => page.locator('[data-testid="lstb-scan-file-input"]').setInputFiles(await file)
 
     await openLstb()
-    await scan(pdf('lstb-2025.pdf', syntheticLstbLines({ year: YEAR })))
+    await scan(pdf('lstb-2025.pdf', syntheticLstbLines({ year: YEAR, gross: 52_000.50 })))
     await page.locator('[data-testid="lstb-scan-draft-banner"]').waitFor({ state: 'visible', timeout: 60_000 }).catch(async (e) => { console.log('CARD', await page.locator('[data-testid="lstb-scan-card"]').innerText()); throw e })
     if ((await lstb()).bruttoarbeitslohn?.value) fail('Zero-Write: nothing may be stored before "Werte übernehmen"')
     console.log(`[${TAG}] ✅ scan — the draft is staged, nothing is stored yet (Zero-Write)`)
@@ -150,11 +150,12 @@ async function main() {
     // Confirm every field that still asks for a check, then take the values over.
     await confirmAllFields()
     await page.locator('[data-testid="lstb-scan-apply"]').click()
-    await until(async () => (await lstb()).bruttoarbeitslohn?.value, 54_320, 'the applied scan must store the gross wage', 20_000)
-    console.log(`[${TAG}] ✅ apply — the confirmed values are stored (gross 54.320 €)`)
+    await until(async () => (await lstb()).bruttoarbeitslohn?.value, 52_000.50, 'the applied scan must store the gross wage', 20_000)
+    console.log(`[${TAG}] ✅ apply — the confirmed values are stored (gross 52.000,50 €)`)
 
     // Overwrite dialog: a second scan with other amounts meets stored values.
     await openLstb()
+    await until(async () => /^52\.?000,50?$/.test(await page.getByTestId('lstb-bruttoarbeitslohn').inputValue()), true, 'the gross wage must retain its cents after reopening', 10_000)
     await scan(pdf('lstb-2025-neu.pdf', syntheticLstbLines({ year: YEAR, gross: 60_000, wageTax: 11_000 })))
     await page.locator('[data-testid="lstb-scan-draft-banner"]').waitFor({ state: 'visible', timeout: 60_000 })
     await confirmAllFields()
@@ -162,8 +163,8 @@ async function main() {
     await page.locator('[data-testid="lstb-overwrite-conflict-modal"]').waitFor({ state: 'visible', timeout: 15_000 })
     await page.locator('[data-testid="lstb-overwrite-cancel"]').click()
     await page.locator('[data-testid="lstb-overwrite-conflict-modal"]').waitFor({ state: 'detached', timeout: 10_000 })
-    if ((await lstb()).bruttoarbeitslohn?.value !== 54_320) fail('cancelling the overwrite dialog must keep the stored values')
-    console.log(`[${TAG}] ✅ lstb-overwrite-conflict-modal — cancel keeps 54.320 €`)
+    if ((await lstb()).bruttoarbeitslohn?.value !== 52_000.50) fail('cancelling the overwrite dialog must keep the stored values')
+    console.log(`[${TAG}] ✅ lstb-overwrite-conflict-modal — cancel keeps 52.000,50 €`)
     await page.locator('[data-testid="lstb-scan-apply"]').click()
     await page.locator('[data-testid="lstb-overwrite-conflict-modal"]').waitFor({ state: 'visible', timeout: 15_000 })
     await page.locator('[data-testid="lstb-overwrite-confirm"]').click()

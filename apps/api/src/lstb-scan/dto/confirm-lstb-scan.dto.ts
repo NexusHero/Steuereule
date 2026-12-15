@@ -1,7 +1,7 @@
 import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsNumber, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator'
+import { ArrayMaxSize, IsArray, IsBoolean, IsNumber, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator'
 
 const line = (example: number, description: string) => ({ ...moneyUnit('cent'), type: Number, example, description: `${description} Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist.` })
 
@@ -70,8 +70,8 @@ export class ConfirmLstbScanLinesDto {
 
 /** Atomic batch confirmation DTO for pre-filled LStB scan values with explicit receipt provenance (#444). */
 export class ConfirmLstbScanDto {
-  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 54320, description: 'Bruttoarbeitslohn (Zeile 3) in whole EUR.' })
-  @IsInt()
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 54320, description: 'Bruttoarbeitslohn (Zeile 3) in EUR with cents.' })
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   bruttoarbeitslohn!: number
 

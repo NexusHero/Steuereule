@@ -11,7 +11,7 @@ export class LstbFieldDto {
   @ApiPropertyOptional({ ...moneyUnit('cent'),
     type: Number,
     example: 50000,
-    description: 'The amount (gross wage in whole euros, withheld wage tax and insurance contributions in euros with cents) — present only when kind === "erfasst" (validated in the service via @steuereule/core).',
+    description: 'The amount (euros with cents for every line, including gross wage) — present only when kind === "erfasst" (validated in the service via @steuereule/core).',
   })
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })

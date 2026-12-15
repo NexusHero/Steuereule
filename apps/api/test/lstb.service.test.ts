@@ -265,12 +265,12 @@ describe('LstbService', () => {
       await expect(service.setField(USER_ID, TAX_YEAR, 'lohnsteuer', { kind: 'erfasst', value: 1.333 })).rejects.toThrow()
     })
 
-    it('rejects an erfasst field without a valid whole-euro amount (400)', async () => {
+    it('rejects an erfasst field without a valid amount (400)', async () => {
       await expect(service.setField(USER_ID, TAX_YEAR, 'bruttoarbeitslohn', { kind: 'erfasst' })).rejects.toThrow(
-        /requires a non-negative whole-euro/,
+        /requires a non-negative amount/,
       )
       await expect(service.setField(USER_ID, TAX_YEAR, 'bruttoarbeitslohn', { kind: 'erfasst', value: -5 })).rejects.toThrow(
-        /requires a non-negative whole-euro/,
+        /requires a non-negative amount/,
       )
     })
   })

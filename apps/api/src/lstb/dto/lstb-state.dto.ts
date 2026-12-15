@@ -16,7 +16,7 @@ export class LstbStatusDto {
   @ApiPropertyOptional({ type: [LstbConflictDto], description: 'The named contradictions (only when kind is widerspruch).' })
   conflicts?: LstbConflictDto[]
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Bruttoarbeitslohn, whole euros (only when kind is vollstaendig).' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Bruttoarbeitslohn, euros with cents (only when kind is vollstaendig).' })
   bruttoarbeitslohn?: number
 
   @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Einbehaltene Lohnsteuer, euros with cents (only when kind is vollstaendig).' })

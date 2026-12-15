@@ -213,7 +213,7 @@ export function AcroFormLiveViewer(props: AcroFormViewerProps & { readonly loade
                     ? tr('ausdruck.direkteingabe.platzhalter', { unit: focusedSpec.unit === 'CHF' ? tr('ausdruck.acroViewer.franken') : tr('ausdruck.acroViewer.euro') })
                     : tr('ausdruck.direkteingabe.platzhalterText')
                 }
-                inputMode={focusedSpec.kind === 'direct' || focusedSpec.rule !== 'text' ? 'numeric' : 'text'}
+                inputMode={focusedSpec.kind === 'direct' ? 'decimal' : focusedSpec.rule === 'text' ? 'text' : 'numeric'}
                 editable={savingField !== focusedField}
                 onChangeText={(next) => setDraftValues((prev) => ({ ...prev, [focusedField]: next }))}
                 onSubmitEditing={() => void commit(focusedField)}
@@ -638,6 +638,7 @@ function useAcroViewer({
       case 'cleared':
         return tr('ausdruck.direkteingabe.geleert')
       case 'invalid':
+        if (outcome.reason === 'decimal') return tr('betrag.unlesbar')
         return tr(`ausdruck.direkteingabe.ungueltig.${outcome.reason}`)
       case 'failed':
         // C-33: a 429 names its wait, a lost session says so; the previous value stays.
@@ -744,7 +745,7 @@ function AcroFields({ viewer, actions }: { viewer: ReturnType<typeof useAcroView
             <TextInput
               accessibilityLabel={tr('ausdruck.direkteingabe.inlineLabel', { field: annot.fieldName })}
               value={String(displayVal)}
-              inputMode={acroEditSpec(annot.fieldName, copyContext)?.kind === 'direct' ? 'numeric' : 'text'}
+              inputMode={acroEditSpec(annot.fieldName, copyContext)?.kind === 'direct' ? 'decimal' : 'text'}
               editable={savingField !== annot.fieldName}
               onChangeText={(next) => setDraftValues((prev) => ({ ...prev, [annot.fieldName]: next }))}
               onSubmitEditing={() => void commit(annot.fieldName)}

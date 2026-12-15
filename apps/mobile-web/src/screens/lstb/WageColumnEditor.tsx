@@ -80,7 +80,7 @@ export function WageColumnEditor({ stored, params, track, taxYear, close }: Soci
       return <View key={side} style={{ gap: theme.space.s2 }}>
         <Text style={text} accessibilityRole="header">{title}</Text>
         {(Object.keys(labels) as (keyof Fields)[]).map(field => <Feld key={field} label={labels[field]}>
-          <Input type="numeric" mono accessibilityLabel={title + ' · ' + labels[field]} value={values[side][field] ?? ''}
+          <Input type="decimal" mono accessibilityLabel={title + ' · ' + labels[field]} value={values[side][field] ?? ''}
             onChange={value => setValues(prev => ({ ...prev, [side]: { ...prev[side], [field]: value } }))} />
         </Feld>)}
       </View>

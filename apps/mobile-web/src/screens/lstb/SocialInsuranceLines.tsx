@@ -129,7 +129,7 @@ function EuroCentsInput({ label, stored, onCommit, testID }: { label: string; st
   return (
     <Feld label={label} {...(unreadable ? { error: tr('betrag.unlesbar') } : {})}>
       <Input
-        type="numeric"
+        type="decimal"
         mono
         value={text}
         onChange={(next) => {

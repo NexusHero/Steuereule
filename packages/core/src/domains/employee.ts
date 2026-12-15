@@ -1,6 +1,7 @@
+import { sumEuroAmounts } from '../common/cents'
 import { amountFromAnswer, type Answers } from './answers'
 import { gatedIncomeTypes, type IncomeType } from './income-types'
-import { wageTaxCertificateStatus, type WageTaxCertificateData } from './lstb'
+import { validCertificateAmount, wageTaxCertificateStatus, type WageTaxCertificateData } from './lstb'
 import { deductibleBasicProvision, healthInsuranceFromAnswers } from './health-insurance'
 
 /** The interview-catalogue-derived figures for the Angestellte case, already categorised into where they belong in the fold. */
@@ -56,20 +57,17 @@ export type EmployeeStatus =
     }
 
 function validate(inputs: EmployeeInputs): void {
-  for (const [name, n] of [
-    ['einnahmen', inputs.income],
-    ['werbungskosten', inputs.incomeRelatedExpenses],
-    ['sonderausgaben', inputs.specialExpenses],
-    ['offenePosten', inputs.openItems],
-    ['konflikte', inputs.conflicts],
-  ] as const) {
-    if (!Number.isInteger(n) || n < 0) throw new RangeError(`${name} must be a non-negative integer`)
+  if (![inputs.income, inputs.incomeRelatedExpenses, inputs.specialExpenses].every(validCertificateAmount)) {
+    throw new RangeError('Expected non-negative amounts in euros and cents')
+  }
+  if (![inputs.openItems, inputs.conflicts].every(n => Number.isSafeInteger(n) && n >= 0)) {
+    throw new RangeError('Expected non-negative counts')
   }
 }
 
 export function calculateEmployeeStatus(inputs: EmployeeInputs): EmployeeStatus {
   validate(inputs)
-  const netIncome = Math.max(0, inputs.income - inputs.incomeRelatedExpenses)
+  const netIncome = Math.max(0, sumEuroAmounts(inputs.income, -inputs.incomeRelatedExpenses))
   const open = inputs.openItems > 0 || inputs.conflicts > 0 || inputs.gated.length > 0
   if (!open) {
     return {
@@ -108,8 +106,8 @@ export function employeeFromData(data: WageTaxCertificateData, answers: Answers)
   const state = wageTaxCertificateStatus(data)
   const employed = answers.job === 'Angestellt' || answers.job === 'Beides'
 
-  const einnahmen =
-    (employed && data.bruttoarbeitslohn.kind === 'erfasst' ? data.bruttoarbeitslohn.value : 0) + numbers.sideJobGross
+  const gross = employed && data.bruttoarbeitslohn.kind === 'erfasst' ? data.bruttoarbeitslohn.value : 0
+  const einnahmen = sumEuroAmounts(gross, numbers.sideJobGross)
 
   const openLstb =
     employed && state.kind === 'unvollstaendig' ? state.open.length + state.unclear.length : 0

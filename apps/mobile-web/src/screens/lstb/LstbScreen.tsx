@@ -24,7 +24,7 @@ import { usePendingMutations } from '../shared/usePendingMutations'
 import { SaveFailedNotice } from '../shared/SaveFailedNotice'
 import { watchSaveResult } from '../shared/saveFeedback'
 import { useTrackField } from '../shared/useTrackField'
-import { wholeEurosOrUnreadable } from '../shared/amountField'
+import { eurosWithCentsOrUnreadable } from '../shared/amountField'
 import { OfficialFormLink } from '../printout/OfficialFormLink'
 import { FIELDS, type FieldId, type StagedFieldDraft } from './scan/lstbScanDraft'
 import { LstbScanPanel } from './scan/LstbScanPanel'
@@ -196,7 +196,7 @@ function LstbFieldEditor({
   function commit() {
     // Zero-Write guarantee: never auto-PUT while a scanned LStB draft is staged
     if (stagedDraft !== null) return
-    const value = fieldId !== 'bruttoarbeitslohn' && text.trim() ? euroCentsFrom(text) ?? 'unreadable' : wholeEurosOrUnreadable(text)
+    const value = eurosWithCentsOrUnreadable(text)
     // WEB-12: an amount the app cannot read is named at the field, not silently dropped.
     setUnreadable(value === 'unreadable')
     if (value === null || value === 'unreadable') return
@@ -239,7 +239,7 @@ function LstbFieldEditor({
       )}
       <View style={s.feldRow}>
         <Input
-          type="numeric"
+          type="decimal"
           mono
           value={displayedValue}
           onChange={(next) => {
@@ -253,7 +253,7 @@ function LstbFieldEditor({
           }}
           onSubmit={commit}
           onBlur={commit}
-          accessibilityLabel={`${label} (${tr(fieldId !== 'bruttoarbeitslohn' ? 'lstb.feld.mitCent' : 'lstb.feld.einheit')})`}
+          accessibilityLabel={`${label} (${tr('lstb.feld.mitCent')})`}
           {...(testID ? { testID } : {})}
         />
         {stagedDraft === null && (
@@ -293,7 +293,7 @@ function liveState(response: LstbResponseDto, typed: TypedFields) {
   function field(id: FieldId): WageTaxCertificateFieldState {
     const input = typed[id]
     if (input !== undefined) {
-      const value = id !== 'bruttoarbeitslohn' ? euroCentsFrom(input) : wholeEurosOrUnreadable(input)
+      const value = euroCentsFrom(input)
       return typeof value === 'number' ? { kind: 'erfasst', value } : { kind: 'offen' }
     }
     const saved = response[id]

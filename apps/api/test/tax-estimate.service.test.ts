@@ -57,6 +57,14 @@ describe('estimate coverage from the UX review (K3)', () => {
     expect(await service.getState('u', 2025)).toEqual({ kind: 'offen', missing: ['rente'] })
   })
 
+  it('keeps the exact gross wage in the calculation behind the estimate', async () => {
+    const { lstb, interview, service } = setup()
+    lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '52000.50', lohnsteuer: '8350.37', sozialversicherung: '9850' })
+    interview.seed('u', 2025, EMPLOYED)
+    const estimate = range(await service.getState('u', 2025))
+    expect(estimate).toMatchObject({ breakdown: { persons: [{ grossWageEur: 52000.50, wageTaxEur: 8350.37 }] } })
+  })
+
   it('keeps the range with wage replacement benefits and prices them under § 32b', async () => {
     const { lstb, interview, service } = setup()
     lstb.seed({ userId: 'u', taxYear: 2025, bruttoarbeitslohn: '48000', lohnsteuer: '7100', sozialversicherung: '9850' })

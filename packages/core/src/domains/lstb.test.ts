@@ -109,7 +109,8 @@ describe('serialisiereLstbFeld / deserialisiereLstbFeld — the one persistence 
 
   it('deserialises back to the same state', () => {
     expect(deserializeWageTaxCertificateField('8350.37', 'lohnsteuer')).toEqual({ kind: 'erfasst', value: 8350.37 })
-    expect(() => deserializeWageTaxCertificateField('8350.37', 'bruttoarbeitslohn')).toThrow()
+    expect(deserializeWageTaxCertificateField('8350.37', 'bruttoarbeitslohn')).toEqual({ kind: 'erfasst', value: 8350.37 })
+    expect(() => deserializeWageTaxCertificateField('8350.371', 'bruttoarbeitslohn')).toThrow()
     expect(deserializeWageTaxCertificateField(null, 'bruttoarbeitslohn')).toEqual({ kind: 'offen' })
     expect(deserializeWageTaxCertificateField(WAGE_TAX_CERTIFICATE_UNCLEAR, 'bruttoarbeitslohn')).toEqual({ kind: 'unklar' })
     expect(deserializeWageTaxCertificateField('50000', 'bruttoarbeitslohn')).toEqual({ kind: 'erfasst', value: 50000 })

@@ -13517,7 +13517,7 @@
             "type": "number",
             "x-money-unit": "cent",
             "example": 50000,
-            "description": "The amount (gross wage in whole euros, withheld wage tax and insurance contributions in euros with cents) — present only when kind === \"erfasst\" (validated in the service via @steuereule/core)."
+            "description": "The amount (euros with cents for every line, including gross wage) — present only when kind === \"erfasst\" (validated in the service via @steuereule/core)."
           }
         },
         "required": [
@@ -13591,7 +13591,7 @@
           "bruttoarbeitslohn": {
             "type": "number",
             "x-money-unit": "cent",
-            "description": "Bruttoarbeitslohn, whole euros (only when kind is vollstaendig)."
+            "description": "Bruttoarbeitslohn, euros with cents (only when kind is vollstaendig)."
           },
           "lohnsteuer": {
             "type": "number",
@@ -26837,7 +26837,7 @@
             "type": "number",
             "x-money-unit": "cent",
             "example": 54320,
-            "description": "Bruttoarbeitslohn (Zeile 3) in whole EUR."
+            "description": "Bruttoarbeitslohn (Zeile 3) in EUR with cents."
           },
           "lohnsteuer": {
             "type": "number",

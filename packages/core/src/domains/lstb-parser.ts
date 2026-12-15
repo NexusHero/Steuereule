@@ -1,8 +1,7 @@
 import { sumEuroAmounts } from '../common/cents'
 import {
   EMPTY_WAGE_TAX_CERTIFICATE,
-  isValidAmount,
-  validWageAmount,
+  validCertificateAmount,
   setWageTaxCertificateField,
   wageTaxCertificateStatus,
   type WageTaxCertificateData,
@@ -214,7 +213,7 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
   const unreadableSet = new Set(input.unreadableFields ?? [])
   const ambiguousSet = new Set(input.hasAmbiguity ?? [])
 
-  const line3 = normalizeNonNegNum(input.line3Brutto)
+  const grossWage = normalizeNonNegNum(input.line3Brutto)
   const line4 = normalizeNonNegNum(input.line4Lohnsteuer)
 
   const sv23a = normalizeNonNegNum(input.svBreakdown.line23a)
@@ -248,26 +247,25 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
 
   // Contributions are added in cents. Rounding each row before addition changes the annual total.
   const socialTotal = svEntries.length > 0 ? sumEuroAmounts(...svEntries.map(entry => entry.amount)) : null
-  const bruttoRounded = line3 !== null ? Math.round(line3) : null
   const wageTax = line4
 
-  const certStatus = certificateStatus(bruttoRounded, wageTax, socialTotal)
+  const certStatus = certificateStatus(grossWage, wageTax, socialTotal)
   const lstExceedsBrutto =
-    bruttoRounded !== null &&
+    grossWage !== null &&
     wageTax !== null &&
-    (wageTax > bruttoRounded ||
+    (wageTax > grossWage ||
       (certStatus.kind === 'widerspruch' &&
         certStatus.conflicts.some((c) => c.kind === 'lohnsteuer-uebersteigt-brutto')))
   const svExceedsBrutto =
-    bruttoRounded !== null &&
+    grossWage !== null &&
     socialTotal !== null &&
-    (socialTotal > bruttoRounded ||
+    (socialTotal > grossWage ||
       (certStatus.kind === 'widerspruch' &&
         certStatus.conflicts.some((c) => c.kind === 'sozialversicherung-uebersteigt-brutto')))
 
   const flags = (id: 'bruttoarbeitslohn' | 'lohnsteuer' | 'sozialversicherung', conflict: boolean): ScanFlags =>
     ({ unreadable: unreadableSet.has(id), ambiguous: ambiguousSet.has(id), conflict })
-  const bruttoField = wageField('3', line3, flags('bruttoarbeitslohn', lstExceedsBrutto || svExceedsBrutto))
+  const bruttoField = wageField('3', grossWage, flags('bruttoarbeitslohn', lstExceedsBrutto || svExceedsBrutto))
   const lohnsteuerField = wageField('4', line4, flags('lohnsteuer', lstExceedsBrutto))
   const svField = socialInsurance(svEntries, socialTotal, flags('sozialversicherung', svExceedsBrutto))
 
@@ -333,7 +331,7 @@ function wageField(line: '3' | '4', amount: number | null, flags: ScanFlags): Ls
   // An uncertain gross amount takes priority over a derived conflict. For tax the conflict comes first.
   const uncertain = flags.unreadable || flags.ambiguous
   const reason = flags.conflict && (line === '4' || !uncertain) ? 'plausibility_conflict' : uncertain ? 'unreadable' : null
-  return { value: line === '4' ? amount : Math.round(amount), status: reason === null ? 'ok' : 'pruefen', sourceLines, calculation: [{ line, amount }], reason }
+  return { value: amount, status: reason === null ? 'ok' : 'pruefen', sourceLines, calculation: [{ line, amount }], reason }
 }
 
 function socialInsurance(entries: readonly Contribution[], value: number | null, flags: ScanFlags): LstbExtractedField {
@@ -867,16 +865,16 @@ function rowByHeading(line: string): MatchedRowKey | null {
   return null
 }
 
-function certificateStatus(bruttoRounded: number | null, wageTax: number | null, socialTotal: number | null) {
+function certificateStatus(grossWage: number | null, wageTax: number | null, socialTotal: number | null) {
   // Plausibility check via shared domain rule wageTaxCertificateStatus
   let certData: WageTaxCertificateData = EMPTY_WAGE_TAX_CERTIFICATE
-  if (bruttoRounded !== null && isValidAmount(bruttoRounded)) {
-    certData = setWageTaxCertificateField(certData, 'bruttoarbeitslohn', { kind: 'erfasst', value: bruttoRounded })
+  if (grossWage !== null && validCertificateAmount(grossWage)) {
+    certData = setWageTaxCertificateField(certData, 'bruttoarbeitslohn', { kind: 'erfasst', value: grossWage })
   }
-  if (wageTax !== null && validWageAmount('lohnsteuer', wageTax)) {
+  if (wageTax !== null && validCertificateAmount(wageTax)) {
     certData = setWageTaxCertificateField(certData, 'lohnsteuer', { kind: 'erfasst', value: wageTax })
   }
-  if (socialTotal !== null && validWageAmount('sozialversicherung', socialTotal)) {
+  if (socialTotal !== null && validCertificateAmount(socialTotal)) {
     certData = setWageTaxCertificateField(certData, 'sozialversicherung', { kind: 'erfasst', value: socialTotal })
   }
   return wageTaxCertificateStatus(certData)

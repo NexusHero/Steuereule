@@ -4,7 +4,7 @@ import { acroEditSpec, parseAcroInput, parseWholeAmount } from './acroFieldEditi
 describe('acroEditSpec', () => {
   const copy = (person: 'A' | 'B' | null, entityId: string | null = null, copies = 1) => ({ person, entityId, copies })
 
-  it('marks only fields printed exactly as entered as directly editable', () => {
+  it('marks fields with a single source as directly editable', () => {
     expect(acroEditSpec('anlN.kz110')).toEqual({ kind: 'direct', endpoint: 'lstb', field: 'bruttoarbeitslohn', person: 'A', unit: 'EUR' })
     expect(acroEditSpec('anlNGre.z6Chf')).toMatchObject({ kind: 'direct', endpoint: 'ch', field: 'grossWageChf', unit: 'CHF' })
     expect(acroEditSpec('anlKap.kz210')).toMatchObject({ kind: 'direct', endpoint: 'kapital', field: 'kapitalertraege' })
@@ -114,7 +114,8 @@ describe('parseAcroInput for text fields', () => {
     const amount = acroEditSpec('anlN.kz110')
     if (amount?.kind !== 'direct') throw new Error('anlN.kz110 must be a direct field')
     expect(parseAcroInput(amount, '68.500')).toEqual({ kind: 'value', value: 68500 })
-    expect(parseAcroInput(amount, '68,5')).toEqual({ kind: 'invalid', reason: 'amount' })
+    expect(parseAcroInput(amount, '52.000,50')).toEqual({ kind: 'value', value: 52000.5 })
+    expect(parseAcroInput(amount, '52.000,501')).toEqual({ kind: 'invalid', reason: 'decimal' })
   })
 })
 
@@ -124,6 +125,6 @@ describe('withholding tax field on both copies of Anlage N', () => {
     if (tax?.kind !== 'direct') throw new Error('Expected editable wage tax')
     expect(parseAcroInput(tax, '4.321,09')).toEqual({ kind: 'value', value: 4321.09 })
     expect(parseAcroInput(tax, '0,00')).toEqual({ kind: 'value', value: 0 })
-    expect(parseAcroInput(tax, '1,234')).toEqual({ kind: 'invalid', reason: 'amount' })
+    expect(parseAcroInput(tax, '1,234')).toEqual({ kind: 'invalid', reason: 'decimal' })
   })
 })

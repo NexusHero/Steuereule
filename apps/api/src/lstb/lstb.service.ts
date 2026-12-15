@@ -5,7 +5,6 @@ import {
   validCertificateAmount,
   wageEuros,
   sumEuroAmounts,
-  validWageAmount,
   wageTaxCertificateStatus,
   serializeWageTaxCertificateField,
   setWageTaxCertificateField,
@@ -53,11 +52,11 @@ export interface ExistingLstbValues {
   readonly existing: Readonly<Record<WageTaxCertificateFieldId, number | null>>
 }
 
-function stateFromDto(dto: LstbFieldDto, field: WageTaxCertificateFieldId): WageTaxCertificateFieldState {
+function stateFromDto(dto: LstbFieldDto): WageTaxCertificateFieldState {
   if (dto.kind === 'offen') return { kind: 'offen' }
   if (dto.kind === 'unklar') return { kind: 'unklar' }
-  if (dto.value === undefined || !validWageAmount(field, dto.value)) {
-    throw new InvalidInputError('FIELD_VALUE_INVALID', field !== 'bruttoarbeitslohn' ? 'Wage tax or insurance contributions require a non-negative amount in euros and cents.' : 'kind "erfasst" requires a non-negative whole-euro amount.')
+  if (dto.value === undefined || !validCertificateAmount(dto.value)) {
+    throw new InvalidInputError('FIELD_VALUE_INVALID', 'A certificate field requires a non-negative amount in euros and cents.')
   }
   return { kind: 'erfasst', value: dto.value }
 }
@@ -122,7 +121,7 @@ export class LstbService {
   async setField(userId: string, taxYear: number, field: WageTaxCertificateFieldId, dto: LstbFieldDto): Promise<LstbResponseDto> {
     const record = await this.repository.findForUserAndYear(userId, taxYear)
     const data = wageTaxCertificateDataFrom(record)
-    const state = stateFromDto(dto, field)
+    const state = stateFromDto(dto)
     const next = setWageTaxCertificateField(data, field, state)
     await this.repository.setField(userId, taxYear, field, serializeWageTaxCertificateField(state))
     return toResponse(next)
@@ -262,8 +261,8 @@ export class LstbService {
     for (const id of LSTB_FIELD_IDS) {
       const value = values[id]
       if (id === 'sozialversicherung' && value === null) continue
-      if (value === null || !validWageAmount(id, value)) {
-        throw new InvalidInputError('FIELD_VALUE_INVALID', id !== 'bruttoarbeitslohn' ? 'Wage tax or insurance contributions require a non-negative amount in euros and cents.' : `Field "${id}" requires a non-negative whole-euro integer.`)
+      if (value === null || !validCertificateAmount(value)) {
+        throw new InvalidInputError('FIELD_VALUE_INVALID', 'A certificate field requires a non-negative amount in euros and cents.')
       }
     }
     const current = await this.existingValues(userId, taxYear)

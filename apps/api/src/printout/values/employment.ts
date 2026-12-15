@@ -1,3 +1,4 @@
+import { exactCentsFromText, floorToUnit, WHOLE_EURO, type Cents } from '@steuereule/core'
 import { wageColumnsMatch, type WageColumn, type WageColumns } from '../../common/wage-columns.js'
 // Anlage N: the German wage, the commute and the further Werbungskosten of each employed person.
 import type { FieldValues } from '../form-renderer.js'
@@ -21,6 +22,13 @@ interface Employee {
   readonly lifeSituations: LifeSituationFacts | null | undefined
 }
 
+// Anlage N, Zeile 5 (Kz 110/111): both gross boxes have a printed „,–“.
+// Round positive wage income down per column in the taxpayer's favour only here.
+// https://www.finanzamt-rente-im-ausland.de/export/sites/fmria/de/.galleries/formulare/Formulare-2025-Einkommensteuer/ESt-1_A_2025-RiA-komplett.pdf#page=7
+function grossWageOnForm(amount: Cents): string {
+  return String(floorToUnit(amount, WHOLE_EURO) / WHOLE_EURO)
+}
+
 function taxCells(person: Employee, values: Fields) {
   if (person.wageColumns != null) {
     const split: WageColumns = JSON.parse(person.wageColumns)
@@ -29,7 +37,7 @@ function taxCells(person: Employee, values: Fields) {
       kirchensteuer: person.kirchensteuer ?? null, kirchensteuerEhegatte: person.kirchensteuerEhegatte ?? null,
     })) return false
     const put = (c: WageColumn, offset: number) => {
-      values[offset ? 'anlN.kz111Brutto' : 'anlN.kz110'] = String(Math.floor(c.grossCents / 100))
+      values[offset ? 'anlN.kz111Brutto' : 'anlN.kz110'] = grossWageOnForm(c.grossCents as Cents)
       for (const [kz, amount] of [[140, c.wageTaxCents], [150, c.soliCents], [142, c.churchCents], [144, c.spouseChurchCents]] as const) {
         if (amount != null) values['anlN.kz' + (kz + offset)] = Math.floor(amount / 100) + ',' + String(amount % 100).padStart(2, '0')
       }
@@ -39,7 +47,7 @@ function taxCells(person: Employee, values: Fields) {
     put(split.additional, 1)
     return true
   }
-  values['anlN.kz110'] = person.gross
+  values['anlN.kz110'] = grossWageOnForm(exactCentsFromText(person.gross))
   // Aggregate values remain available for returns without an allocation.
   const taxes = { kz140: person.withheld, kz150: person.solidaritaetszuschlag, kz142: person.kirchensteuer, kz144: person.kirchensteuerEhegatte }
   for (const [key, amount] of Object.entries(taxes)) {

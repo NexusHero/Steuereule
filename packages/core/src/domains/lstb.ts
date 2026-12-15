@@ -32,17 +32,12 @@ export function validCertificateAmount(value: number): boolean {
   }
 }
 
-/** @pure-helper Check the input precision before storing a certificate field. Gross wage takes whole euros. */
-export function validWageAmount(field: WageTaxCertificateFieldId, value: number): boolean {
-  return field === 'bruttoarbeitslohn' ? isValidAmount(value) : validCertificateAmount(value)
-}
-
 export function setWageTaxCertificateField(
   data: WageTaxCertificateData,
   field: WageTaxCertificateFieldId,
   state: WageTaxCertificateFieldState,
 ): WageTaxCertificateData {
-  if (state.kind === 'erfasst' && !validWageAmount(field, state.value)) {
+  if (state.kind === 'erfasst' && !validCertificateAmount(state.value)) {
     throw new RangeError(`lstb: "${field}" invalid non-negative amount or precision`)
   }
   return { ...data, [field]: state }
@@ -195,7 +190,7 @@ export function deserializeWageTaxCertificateField(value: string | null, field: 
   if (value === null) return { kind: 'offen' }
   if (value === WAGE_TAX_CERTIFICATE_UNCLEAR) return { kind: 'unklar' }
   const rawValue = Number(value)
-  if (!validWageAmount(field, rawValue)) {
+  if (!validCertificateAmount(rawValue)) {
     throw new Error(`lstb: stored ${field} is neither offen, unklar, nor a valid amount`)
   }
   return { kind: 'erfasst', value: rawValue }

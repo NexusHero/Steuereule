@@ -77,7 +77,7 @@ export function LineInput({ label, stored, onCommit, testID }: { label: string; 
   return (
     <Feld label={label} {...(unreadable ? { error: tr('betrag.unlesbar') } : {})}>
       <Input
-        type="numeric"
+        type="decimal"
         mono
         value={text}
         onChange={(next) => {

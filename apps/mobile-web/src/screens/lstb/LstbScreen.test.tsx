@@ -232,14 +232,14 @@ describe('LstbScreen', () => {
       }),
     )
     renderLstb()
-    const gross = await screen.findByLabelText('Bruttoarbeitslohn (Zeile 3) (Ganzzahlige Euro)')
+    const gross = await screen.findByLabelText('Bruttoarbeitslohn (Zeile 3) (Euro mit Cent)')
 
-    fireEvent.change(gross, { target: { value: '45000' } })
+    fireEvent.change(gross, { target: { value: '52.000,50' } })
     fireEvent.blur(gross)
 
     await waitFor(() => expect(puts).toHaveLength(1))
     expect(puts[0]!.url).toMatch(/\/lstb\/bruttoarbeitslohn$/)
-    expect(puts[0]!.body).toEqual({ kind: 'erfasst', value: 45000 })
+    expect(puts[0]!.body).toEqual({ kind: 'erfasst', value: 52000.5 })
   })
 
   it("records the partner's certificate as person=B and says whose it is (ADR-0054)", async () => {
@@ -256,7 +256,7 @@ describe('LstbScreen', () => {
     )
     renderLstb('Sabine')
     expect(await screen.findByText('Lohnsteuerbescheinigung von Sabine')).toBeTruthy()
-    const gross = screen.getByLabelText('Bruttoarbeitslohn (Zeile 3) (Ganzzahlige Euro)')
+    const gross = screen.getByLabelText('Bruttoarbeitslohn (Zeile 3) (Euro mit Cent)')
     fireEvent.change(gross, { target: { value: '48000' } })
     fireEvent.blur(gross)
 
@@ -441,7 +441,7 @@ describe('LstbScreen', () => {
     const puts: unknown[] = []
     server.use(http.put(`${LSTB_URL}/:feld`, () => { puts.push(1); return HttpResponse.json({}, { status: 200 }) }))
     renderLstb()
-    const gross = await screen.findByLabelText('Bruttoarbeitslohn (Zeile 3) (Ganzzahlige Euro)')
+    const gross = await screen.findByLabelText('Bruttoarbeitslohn (Zeile 3) (Euro mit Cent)')
 
     fireEvent.focus(gross)
     fireEvent.blur(gross)

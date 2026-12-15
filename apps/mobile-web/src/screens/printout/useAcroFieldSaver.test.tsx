@@ -81,7 +81,7 @@ describe('useAcroFieldSaver — amounts', () => {
 
   it('refuses an ambiguous amount without calling the server', async () => {
     const calls = record('put', `*/v1/steuerjahre/${YEAR}/lstb/:feld`)
-    expect(await setup()('anlN.kz110', '68,5', SINGLE_COPY)).toEqual({ kind: 'invalid', reason: 'amount' })
+    expect(await setup()('anlN.kz110', '68,501', SINGLE_COPY)).toEqual({ kind: 'invalid', reason: 'decimal' })
     expect(calls).toEqual([])
   })
 

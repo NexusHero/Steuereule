@@ -20,7 +20,7 @@ export const LstbFieldDtoKind = {
 export interface LstbFieldDto {
   /** The field’s capture state. */
   kind: LstbFieldDtoKind;
-  /** The amount (gross wage in whole euros, withheld wage tax and insurance contributions in euros with cents) — present only when kind === "erfasst" (validated in the service via @steuereule/core). */
+  /** The amount (euros with cents for every line, including gross wage) — present only when kind === "erfasst" (validated in the service via @steuereule/core). */
   value?: number;
 }
 
@@ -59,7 +59,7 @@ export interface LstbStatusDto {
   unclear?: string[];
   /** The named contradictions (only when kind is widerspruch). */
   conflicts?: LstbConflictDto[];
-  /** Bruttoarbeitslohn, whole euros (only when kind is vollstaendig). */
+  /** Bruttoarbeitslohn, euros with cents (only when kind is vollstaendig). */
   bruttoarbeitslohn?: number;
   /** Einbehaltene Lohnsteuer, euros with cents (only when kind is vollstaendig). */
   lohnsteuer?: number;
@@ -98,7 +98,7 @@ export interface ConfirmLstbScanLinesDto {
 }
 
 export interface ConfirmLstbScanDto {
-  /** Bruttoarbeitslohn (Zeile 3) in whole EUR. */
+  /** Bruttoarbeitslohn (Zeile 3) in EUR with cents. */
   bruttoarbeitslohn: number;
   /** Einbehaltene Lohnsteuer (Zeile 4) in EUR including cents. */
   lohnsteuer: number;

@@ -324,7 +324,7 @@ describe('a scanned two-column certificate', () => {
   it('finds the row numbers behind the left column and reads all rows', () => {
     const res = parseLstbTextDeterministically(scan)
     expect(res.taxYear).toBe(2024)
-    expect(res.fields.bruttoarbeitslohn.value).toBe(61235)
+    expect(res.fields.bruttoarbeitslohn.value).toBe(61234.56)
     expect(res.fields.lohnsteuer.value).toBe(12345.67)
     expect(res.svBreakdown).toMatchObject({ line23a: 5678.9, line25: 4321.09, line26: 987.65, line27: 765.43 })
     expect(res.fields.sozialversicherung.value).toBe(11753.07)
@@ -332,7 +332,7 @@ describe('a scanned two-column certificate', () => {
 
   it('reads thousands that OCR wrote with a comma', () => {
     const res = parseLstbTextDeterministically(scan.replace('; 61.234,56', 'i 61,234,56'))
-    expect(res.fields.bruttoarbeitslohn.value).toBe(61235)
+    expect(res.fields.bruttoarbeitslohn.value).toBe(61234.56)
   })
 
   it('does not take a number from the left column as a row', () => {
@@ -606,6 +606,17 @@ describe('conflicting and incomplete wage certificate lines', () => {
 
   const empty = { line23: null, line23a: null, line23b: null, line25: null, line26: null, line27: null }
   const input = { taxYear: 2025, line3Brutto: 100, line4Lohnsteuer: 101, svBreakdown: empty }
+
+  it('preserves line 3 cents and compares tax and contributions against the unrounded amount', () => {
+    const gross = { ...input, line3Brutto: 52000.50, line4Lohnsteuer: 52000.50 }
+    const exact = evaluateLstbExtraction(gross)
+    expect(exact.fields.bruttoarbeitslohn).toMatchObject({ value: 52000.50, status: 'ok' })
+    expect(exact.fields.lohnsteuer.status).toBe('ok')
+    const tax = evaluateLstbExtraction({ ...gross, line4Lohnsteuer: 52000.51 })
+    expect(tax.fields.lohnsteuer.reason).toBe('plausibility_conflict')
+    const sv = evaluateLstbExtraction({ ...gross, svBreakdown: { ...empty, line23a: 52000.51 } })
+    expect(sv.fields.sozialversicherung.reason).toBe('plausibility_conflict')
+  })
 
   it('keeps the ambiguous gross wage distinct from tax that exceeds it', () => {
     const { fields } = evaluateLstbExtraction({ ...input, hasAmbiguity: ['bruttoarbeitslohn', 'lohnsteuer'] })

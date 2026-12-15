@@ -82,6 +82,11 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       lohnsteuer: { value: { cent: 150001 } }, bruttoarbeitslohn: { value: { cent: 5000000 } },
     })
     expect(await (await fetch(root + 'lstb', { headers: { cookie } })).json()).toMatchObject({ lohnsteuer: { value: 1500.01 } })
+    const setGross = (cent: number) => send('lstb/bruttoarbeitslohn', { kind: 'erfasst', value: { cent } })
+    expect((await setGross(5200050)).status).toBe(200)
+    expect(await (await fetch(root + 'lstb', { headers })).json()).toMatchObject({ bruttoarbeitslohn: { value: { cent: 5200050 } } })
+    expect(await (await fetch(root + 'lstb', { headers: { cookie } })).json()).toMatchObject({ bruttoarbeitslohn: { value: 52000.50 } })
+    expect((await setGross(5000000)).status).toBe(200)
     const compare = (params: string) => fetch(root + 'veranlagungsartenvergleich?verheiratet=true&' + params, { headers })
     for (const params of ['zveB=20000', 'zveBCent=2000001', 'zveBCent=5.1', 'zveBCent=1&zveB=1', 'zveBCent=100&zveBCent=100']) {
       const wrong = await compare(params)
