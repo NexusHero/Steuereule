@@ -72,3 +72,15 @@ it('recognises legacy card labels and uses the field of each undo entry', () => 
   expect(taxWire.advisorMeta(wire, false)).toEqual({ ...card, previousValue: '250' })
   expect(() => taxWire.advisorMeta({ ...card, previousValue: '250 CHF' }, true)).toThrow()
 })
+
+it('tags the partner income query in cents without changing rates or other routes', () => {
+  const url = '/v1/steuerjahre/2025/veranlagungsartenvergleich?'
+  expect(taxWire.requestUrl(url + 'verheiratet=true&zveB=20000&kirchensteuerFaktor=0.08'))
+    .toBe(url + 'verheiratet=true&kirchensteuerFaktor=0.08&zveBCent=2000000')
+  expect(taxWire.encode(url, { uncertainty: { kind: 'bestimmt', upperLimit: 10 } }))
+    .toEqual({ uncertainty: { kind: 'bestimmt', upperLimit: { cent: 1000 } } })
+  expect(taxWire.requestUrl(url + 'zveB=0')).toBe(url + 'zveBCent=0')
+  for (const invalid of ['zveB=0.01', 'zveB=-1', 'zveB=2&zveB=2', 'zveB=2&zveBCent=2']) {
+    expect(() => taxWire.requestUrl(url + invalid)).toThrow()
+  }
+})

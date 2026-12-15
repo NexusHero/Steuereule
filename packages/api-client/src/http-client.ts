@@ -3,6 +3,7 @@ export interface ApiClientConfig {
   readonly taxWire?: {
     readonly header: string
     readonly version: string
+    requestUrl?(url: string): string
     applies(url: string): boolean
     encode(url: string, value: unknown): unknown
     decode(url: string, value: unknown): unknown
@@ -168,6 +169,7 @@ const NO_BODY_STATUSES = new Set([204, 205, 304])
 export const httpClient = async <T>(url: string, options: RequestInit = {}): Promise<T> => {
   const wire = config.taxWire?.applies(url) ? config.taxWire : undefined
   if (wire) {
+    url = wire.requestUrl?.(url) ?? url
     const headers = new Headers(options.headers)
     headers.set(wire.header, wire.version)
     options = { ...options, headers }

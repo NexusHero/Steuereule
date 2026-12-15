@@ -17,7 +17,7 @@ const totals = new Set([
   'werbungskosten', 'specialExpenses', 'anrechnung', 'prepayments', 'withheld', 'single', 'joint', 'delta',
   'appealOutcomeAmount', 'einnahmen', 'declared', 'assessed', 'calculated', 'difference', 'refundEffect',
   'singleEffectsSum', 'totalRefundEffect', 'refund', 'backPayment', 'averageBackPayment', 'bookValue', 'bookValueEnd',
-  'allowanceLimit', 'allowanceUsed', 'aboveAllowance', 'zveA', 'zveB',
+  'allowanceLimit', 'allowanceUsed', 'aboveAllowance', 'upperLimit', 'zveA', 'zveB',
 ])
 const historyAmounts = new Set([
   'declaredRefund', 'assessedRefund', 'lastAmount', 'currentAmount', 'singleTax', 'jointTax', 'jointSaving',
@@ -140,6 +140,17 @@ export const taxWire = {
   version: 'minor-v1',
   advisorMeta(data: unknown, encode: boolean) {
     return transform(data, { route: 'advisor', parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, encode)
+  },
+  requestUrl(url: string): string {
+    if (pathOf(url)[0] !== 'veranlagungsartenvergleich') return url
+    const params = new URLSearchParams(url.split('?')[1] ?? '')
+    if (!params.has('zveB')) return url
+    if (params.getAll('zveB').length !== 1 || params.has('zveBCent')) throw new RangeError('Ambiguous income')
+    const cent = minorAmount(params.get('zveB')!)
+    if (cent < 0 || cent % 100 !== 0) throw new RangeError('Expected whole euros')
+    params.delete('zveB')
+    params.set('zveBCent', String(cent))
+    return url.split('?')[0] + '?' + params.toString()
   },
   applies(url: string): boolean {
     const route = pathOf(url)[0] ?? ''

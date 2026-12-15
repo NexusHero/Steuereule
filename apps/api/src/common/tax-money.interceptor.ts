@@ -4,6 +4,19 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import { map } from 'rxjs'
 import { InvalidInputError } from './domain-error.js'
 
+function decodePartnerIncome(request: FastifyRequest, version: unknown) {
+  if (!request.url.split('?')[0]?.endsWith('/veranlagungsartenvergleich')) return
+  const query = request.query as Record<string, unknown>
+  const amount = query.zveBCent
+  if (amount === undefined && (version === undefined || query.zveB === undefined)) return
+  if (version !== taxWire.version || query.zveB !== undefined || typeof amount !== 'string' ||
+      !/^\d{1,16}$/.test(amount) || !Number.isSafeInteger(Number(amount)) || Number(amount) % 100 !== 0) {
+    throw new InvalidInputError('MONEY_UNIT_INVALID', 'Das Einkommen als ganze Euro in Cent angeben.')
+  }
+  query.zveB = String(Number(amount) / 100)
+  delete query.zveBCent
+}
+
 /** Negotiate before validation. Only legacy callers omit the header. Never reinterpret a bare integer. */
 @Injectable()
 export class TaxMoneyInterceptor implements NestInterceptor {
@@ -12,6 +25,7 @@ export class TaxMoneyInterceptor implements NestInterceptor {
     const http = context.switchToHttp()
     const request = http.getRequest<FastifyRequest>()
     const version = request.headers[taxWire.header]
+    decodePartnerIncome(request, version)
     if (version === undefined) return next.handle()
     const url = request.url
     if (version !== taxWire.version || !taxWire.applies(url)) {

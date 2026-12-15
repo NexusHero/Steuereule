@@ -71,6 +71,14 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       lohnsteuer: { value: { cent: 150001 } }, bruttoarbeitslohn: { value: { cent: 5000000 } },
     })
     expect(await (await fetch(root + 'lstb', { headers: { cookie } })).json()).toMatchObject({ lohnsteuer: { value: 1500.01 } })
+    const compare = (params: string) => fetch(root + 'veranlagungsartenvergleich?verheiratet=true&' + params, { headers })
+    for (const params of ['zveB=20000', 'zveBCent=2000001', 'zveBCent=5.1', 'zveBCent=1&zveB=1', 'zveBCent=100&zveBCent=100']) {
+      const wrong = await compare(params)
+      expect(wrong.status).toBe(400)
+      expect(await wrong.json()).toMatchObject({ code: 'MONEY_UNIT_INVALID' })
+    }
+    const result = await compare('zveBCent=2000000')
+    expect(result.status).toBe(200)
     const tools = await send('arbeitsweg', {
       workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0,
       oneWayKm: null, transport: null, workplace: null, workEquipmentEur: { cent: 123456 },

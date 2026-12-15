@@ -59,7 +59,7 @@ export async function runScenario14(browser, webOrigin) {
   // income of B, and what the page then states about it.
   const [compared] = await Promise.all([
     page.waitForResponse(
-      (res) => res.request().method() === 'GET' && new URL(res.url()).pathname.endsWith('/veranlagungsartenvergleich') && new URL(res.url()).searchParams.get('zveB') === '20000',
+      (res) => res.request().method() === 'GET' && new URL(res.url()).pathname.endsWith('/veranlagungsartenvergleich') && new URL(res.url()).searchParams.get('zveBCent') === '2000000',
       { timeout: 15_000 },
     ),
     (async () => {
@@ -69,7 +69,9 @@ export async function runScenario14(browser, webOrigin) {
   ])
   if (!compared.ok()) fail(`Scenario 14: the comparison answered HTTP ${compared.status()}`)
   const comparison = await compared.json()
-  if (comparison.kind === 'nicht-anwendbar' || typeof comparison.single !== 'number' || typeof comparison.joint !== 'number') {
+  if (comparison.kind === 'nicht-anwendbar' || compared.headers()['x-tax-money'] !== 'minor-v1' ||
+      !Number.isSafeInteger(comparison.single?.cent) || !Number.isSafeInteger(comparison.joint?.cent) ||
+      comparison.provenance?.zveB?.cent !== 2_000_000) {
     fail(`Scenario 14: expected a computed comparison for a married couple, got ${JSON.stringify(comparison).slice(0, 300)}`)
   }
   const statement = (await page.locator('[data-testid="aussage"]').textContent({ timeout: 10_000 }))?.trim()
@@ -80,7 +82,7 @@ export async function runScenario14(browser, webOrigin) {
   if (await printBtn.isDisabled()) fail('Expected abgabe-zum-ausdruck enabled with the optional FilingTypeComparison in Scenario 14')
   await page.locator('[data-testid="abgabe-zurueck"]').click()
   await page.locator('[data-testid="cockpit-kacheln"]').waitFor({ state: 'visible', timeout: 10_000 })
-  console.log(`[Scenario 14] PASS: comparison computed for B = 20.000 € (single ${comparison.single} €, joint ${comparison.joint} €), statement shown.`)
+  console.log(`[Scenario 14] PASS: comparison computed for B = 20.000 € (single ${comparison.single.cent} ct, joint ${comparison.joint.cent} ct), statement shown.`)
 
   await ctx.close()
 }

@@ -67,9 +67,9 @@ const draft = (actionId, label, extra) => ({
   label,
   previousValue: null,
   newValue: '100',
-  beforeRefundEur: 0,
-  afterRefundEur: 0,
-  deltaEur: 0,
+  beforeRefundEur: { cent: 0 },
+  afterRefundEur: { cent: 0 },
+  deltaEur: { cent: 0 },
   reason: 'vom Nutzer genannt',
   sourceId: 'estg-10b',
   ...extra,
@@ -102,8 +102,8 @@ function storedAnswer(now) {
           { kind: 'tool', tool: 'stage_field_draft', label: 'Bereite sicheren Entwurf vor …', result: 'fertig · −120 € Erstattung', ok: true },
         ],
         actions: [
-          draft('d1', 'Homeoffice-Tage', { effect: 'computed', beforeRefundEur: 2000, afterRefundEur: 1880, deltaEur: -120 }),
-          draft('d2', 'Fortbildung', { effect: 'computed', beforeRefundEur: 2000, afterRefundEur: 2000, deltaEur: 0 }),
+          draft('d1', 'Homeoffice-Tage', { effect: 'computed', beforeRefundEur: { cent: 200000 }, afterRefundEur: { cent: 188000 }, deltaEur: { cent: -12000 } }),
+          draft('d2', 'Fortbildung', { effect: 'computed', beforeRefundEur: { cent: 200000 }, afterRefundEur: { cent: 200000 }, deltaEur: { cent: 0 } }),
           draft('d3', 'Spenden', { effect: 'not-computable', effectHint: 'Wirkung erst berechenbar, wenn die Lohnsteuerbescheinigung vollständig ist.' }),
         ],
         notStaged: [{ label: 'Mieteinnahmen', reason: 'Es ist noch kein Vermietungsobjekt angelegt.', screen: 'vermietung' }],
@@ -568,7 +568,7 @@ async function main() {
       const res = await route.fetch().catch(() => null)
       if (res === null) return
       const json = await res.json()
-      const applied = { actionId: 'turbo-1', status: 'applied', screen: 'interview', field: 'spenden-betrag', instance: null, label: 'Spenden', previousValue: '100', newValue: '300', beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, reason: 'Stub', sourceId: 'estg-10b', appliedAt: now }
+      const applied = { actionId: 'turbo-1', status: 'applied', screen: 'interview', field: 'spenden-betrag', instance: null, label: 'Spenden', previousValue: { cent: 10000 }, newValue: { cent: 30000 }, beforeRefundEur: { cent: 0 }, afterRefundEur: { cent: 0 }, deltaEur: { cent: 0 }, reason: 'Stub', sourceId: 'estg-10b', appliedAt: now }
       json.messages = [
         { id: 'turbo-u1', role: 'user', content: 'Bitte 300 € Spenden eintragen', meta: null, createdAt: now, status: 'complete', feedback: null },
         { id: 'turbo-a1', role: 'assistant', content: 'Erledigt.', meta: { action: applied, turbo: true }, createdAt: now, status: 'complete', feedback: null },

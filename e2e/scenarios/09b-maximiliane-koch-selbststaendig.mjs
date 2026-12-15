@@ -715,7 +715,7 @@ export async function runScenario09b(browser, webOrigin, sql) {
   const draft = (actionId, status) => ({
     actionId, status, screen: 'buchung', field: 'draft', instance: null, label: 'Buchung: Druckerpapier', previousValue: null, expectedPreviousValue: null,
     newValue: JSON.stringify({ date: `${YEAR}-03-01`, documentNumber: 'RE-17', text: 'Druckerpapier', lines: [{ account: '4930', side: 'debit', amount: 11900, taxKey: 'vst19' }, { account: '1200', side: 'credit', amount: 11900 }] }),
-    beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, reason: 'Aus der Rechnung gelesen.', sourceId: 'estg-4-3', paragraph: '§ 4 Abs. 3 EStG',
+    beforeRefundEur: { cent: 0 }, afterRefundEur: { cent: 0 }, deltaEur: { cent: 0 }, reason: 'Aus der Rechnung gelesen.', sourceId: 'estg-4-3', paragraph: '§ 4 Abs. 3 EStG',
   })
   // The session is read with `?conversationId=…`: the pattern must take the query too (as chat-first-layout does).
   await page.route('**/advisor/session*', async (route) => {

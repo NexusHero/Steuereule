@@ -377,14 +377,16 @@ async function runYear(browser, webOrigin, c) {
   // The Strom's summary: its estimate, read from the response the page itself loads.
   const estimateRes = page.waitForResponse((r) => r.url().includes(`/steuerjahre/${y}/steuerschaetzung`) && r.request().method() === 'GET', { timeout: 30_000 })
   await page.goto(`${webOrigin}/app/steuerjahr/${y}/strom/fertig`, { waitUntil: 'networkidle' })
-  const estimate = await (await estimateRes).json()
+  const response = await estimateRes
+  if (response.headers()['x-tax-money'] !== 'minor-v1') fail('The estimate must identify the monetary units')
+  const estimate = await response.json()
   console.log(`[${TAG}] ${y} estimate: ${JSON.stringify({ kind: estimate.kind, taxableIncome: estimate.taxableIncome, result: estimate.result, anrechnung: estimate.anrechnung })}`)
   const zvE = c.target.taxableIncome + c.appDeviations.reduce((sum, d) => sum + d.taxableIncomeEur, 0)
   const expected = Math.round((c.target.resultAfterPrepayments + c.appDeviations.reduce((sum, d) => sum + d.resultEur, 0)) * 100) / 100
   if (estimate.kind !== 'spanne') fail(`[${TAG}] ${y}: expected a computed estimate, got ${estimate.kind}`)
-  if (estimate.taxableIncome?.from !== zvE || estimate.taxableIncome?.to !== zvE) fail(`[${TAG}] ${y}: zvE should be ${zvE}, got ${JSON.stringify(estimate.taxableIncome)}`)
-  const result = Math.round(estimate.result.from * 100) / 100
-  if (result !== expected || estimate.result.to !== estimate.result.from) fail(`[${TAG}] ${y}: the result should be ${expected} €, got ${JSON.stringify(estimate.result)}`)
+  if (estimate.taxableIncome?.from?.cent !== zvE * 100 || estimate.taxableIncome?.to?.cent !== zvE * 100) fail(`[${TAG}] ${y}: zvE should be ${zvE}, got ${JSON.stringify(estimate.taxableIncome)}`)
+  const result = estimate.result.from?.cent
+  if (result !== Math.round(expected * 100) || estimate.result.to?.cent !== result) fail(`[${TAG}] ${y}: the result should be ${expected} €, got ${JSON.stringify(estimate.result)}`)
   // And the summary says it to the cent, in the right direction.
   await visible(page, 'strom-fertig-erstattung')
   const shown = await page.locator(tid('strom-fertig-erstattung')).innerText()
