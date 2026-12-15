@@ -84,7 +84,7 @@ export async function ensureSources(cacheDir = defaultCacheDir()) {
         throw new Error(`${form} ${year}: SHA-256 ${hash} differs from the pinned ${source.sha256}; review the new PDF before re-pinning`)
       }
       // Only pinned bytes are cached.
-      if (servedBy !== 'cache') writePinnedPdf(file, buf, source.sha256)
+      if (servedBy !== 'cache') await writePinnedPdf(file, buf, source.sha256)
       out.push({ form, year: Number(year), file, source, servedBy })
     }
   }

@@ -102,7 +102,7 @@ test('an existing symbolic link is replaced without changing its target', () => 
   }
 })
 
-test('writeFileAtomic replaces the file in one step and leaves no temp file behind', () => {
+test('writeFileAtomic replaces the file in one step and leaves no temp file behind', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'atomic-'))
   try {
     const file = join(dir, 'out.json')
@@ -113,12 +113,18 @@ test('writeFileAtomic replaces the file in one step and leaves no temp file behi
     const nested = join(dir, 'nested', 'deeper', 'x.pdf')
     const bytes = Buffer.from('%PDF-1.6\n1 0 obj\nendobj\n%%EOF\n')
     const hash = createHash('sha256').update(bytes).digest('hex')
-    writePinnedPdf(nested, bytes, hash)
+    const combined = Buffer.concat([Buffer.from('prefix'), bytes, Buffer.from('suffix')])
+    const view = combined.subarray(6, -6)
+    const published = writePinnedPdf(nested, view, hash)
+    view.fill(0)
+    await published
     assert.deepEqual(readFileSync(nested), bytes)
     assert.equal(statSync(nested).mode & 0o777, 0o644 & ~process.umask())
-    assert.throws(() => writePinnedPdf(nested, bytes, '0'.repeat(64)), /SHA-256/)
-    assert.throws(() => writePinnedPdf(nested, bytes.subarray(0, 10), hash), /Invalid PDF/)
-    assert.throws(() => writePinnedPdf(nested, Buffer.from('not a PDF'), hash), /Invalid PDF/)
+    await assert.rejects(writePinnedPdf(nested, bytes, '0'.repeat(64)), /SHA-256/)
+    await assert.rejects(writePinnedPdf(nested, bytes.subarray(0, 10), hash), /Invalid PDF/)
+    await assert.rejects(writePinnedPdf(nested, Buffer.from('not a PDF'), hash), /Invalid PDF/)
+    const extra = Buffer.concat([bytes, Buffer.from('<script>')])
+    await assert.rejects(writePinnedPdf(nested, extra, createHash('sha256').update(extra).digest('hex')), /Invalid PDF/)
     assert.deepEqual(readFileSync(nested), bytes)
     for (const invalid of [bytes, 'bad\0text', '\ud800']) assert.throws(() => writeFileAtomic(file, invalid), /well-formed/)
     assert.equal(readFileSync(file, 'utf8'), 'new')

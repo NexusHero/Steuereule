@@ -17,16 +17,18 @@ export function writeFileAtomic(file, text) {
   publish(file, bytes)
 }
 
-/** The only binary exports are reviewed forms. Verify the exact private copy we will publish. */
-export function writePinnedPdf(file, source, expectedSha256) {
+/** Snapshot the caller’s view immediately, including its offset and length. Only the immutable PDF can be published. */
+export async function writePinnedPdf(file, source, expectedSha256) {
   if (!(source instanceof Uint8Array) || source.byteLength > MAX_BYTES) throw new TypeError('Expected bounded PDF bytes')
-  const bytes = new Uint8Array(source.byteLength)
-  bytes.set(source)
-  if (Buffer.from(bytes.buffer, 0, Math.min(5, bytes.length)).toString('latin1') !== '%PDF-' ||
-      !Buffer.from(bytes.subarray(-1024)).includes('%%EOF')) throw new Error('Invalid PDF document')
-  const hash = createHash('sha256').update(bytes).digest('hex')
+  const form = new Blob([source], { type: 'application/pdf' })
+  const head = await form.slice(0, 8).text()
+  const tail = await form.slice(-1024).text()
+  if (!/^%PDF-[12]\.\d$/.test(head) || !tail.trimEnd().endsWith('%%EOF')) throw new Error('Invalid PDF document')
+  const digest = createHash('sha256')
+  for await (const chunk of form.stream()) digest.update(chunk)
+  const hash = digest.digest('hex')
   if (hash !== expectedSha256) throw new Error('PDF does not match the pinned SHA-256')
-  publish(file, bytes)
+  publish(file, new Uint8Array(await form.arrayBuffer()))
 }
 
 function publish(file, bytes) {
