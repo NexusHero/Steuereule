@@ -104,7 +104,7 @@ describe('the Swiss salary certificate from an upload', () => {
     const withAllowances = certificate('Muster Jürgen').replace('15. Bemerkungen', "15. Bemerkungen   Kinderzulagen CHF 2'580, im Lohn enthalten")
     await parse(strategy, withAllowances)
     const drafts = (await kit.advisorRepo.listForUserAndYear(USER, YEAR)).flatMap((m) => m.meta?.actions ?? [])
-    expect(drafts.find((d) => d.field === 'familienzulagenChf')).toMatchObject({ newValue: '2580', person: 'B' })
+    expect(drafts.find((d) => d.field === 'familienzulagenChf')).toMatchObject({ newValue: 258000, person: 'B' })
     await kit.service.applyBatch(USER, YEAR, { drafts: drafts.map((d) => ({ actionId: d.actionId })) })
     const spouse = await kit.linkService.dataUser(USER, YEAR, 'B')
     expect((await kit.chRepo.findForUserAndYear(spouse, YEAR))?.nGre.familienzulagenChf).toBe(258000)
