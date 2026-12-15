@@ -31,7 +31,8 @@ const swissRecord = async (api, query, { gross, ahv, bvg, qst, allowancesChf }) 
   await call(api, 'PUT', `/v1/steuerjahre/${Y}/ch-lohnausweis/wechselkurs${query}`, { month: '2025', rate: 1.065, mode: 'jahresdurchschnitt' })
   await call(api, 'PUT', `/v1/steuerjahre/${Y}/ch-lohnausweis/n-gre${query}`, {
     arbeitgeberName: 'Beispiel AG', arbeitgeberStrasse: 'Rheinweg 2', arbeitgeberPlzOrt: '4058 Basel', familienzulagenChf: allowancesChf,
-    krankentaggeldChf: 0, pkArbeitnehmerChf: bvg, pkArbeitgeberChf: bvg, krankentaggeldArbeitgeberProzent: 100, nbuvArbeitgeberProzent: 100, specialCases: false,
+    krankentaggeldChf: 0, pkArbeitnehmerChf: bvg, pkArbeitgeberChf: bvg, krankentaggeldArbeitgeberProzent: 100, krankentaggeldArbeitgeberChf: 420,
+    nbuvArbeitgeberProzent: 100, nbuvArbeitgeberChf: 650, specialCases: false,
   })
 }
 
@@ -66,6 +67,9 @@ export async function runScenario26(browser, webOrigin, sql) {
   if ((await page.locator(tid('partner-schweiz')).count()) > 0) fail('Row A: a retired Person B should get no Swiss certificate tile')
   await page.locator(tid('partner-rente')).click()
   await visible(page, 'rente-partner-hinweis', 'Row A')
+  await visible(page, 'rente-jahresbetrag-hilfe', 'Row A')
+  const help = await page.locator(tid('rente-jahresbetrag-hilfe')).innerText()
+  if (!help.includes('Rentenbezugsmitteilung') || !help.includes('Jahresbetrag')) fail('Row A: the pension source and annual amount must be explained')
   if (!(await page.locator(tid('rente-partner-hinweis')).innerText()).includes('Ute')) fail('Row A: the pension mask should say it is Ute’s')
   await call(api, 'PUT', `/v1/steuerjahre/${Y}/rente/art?person=B`, { kind: 'GesetzlicheRente' })
   await call(api, 'PUT', `/v1/steuerjahre/${Y}/rente/jahresbetrag?person=B`, { kind: 'erfasst', value: 18_000 })
