@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator'
-import { RECEIPT_READ_REASONS, SCREENS, type LstbFieldReason, type ReceiptReadReason, type Screen } from '@steuereule/core'
+import { RECEIPT_READ_REASONS, SCREENS, type WireMoney, type LstbFieldReason, type ReceiptReadReason, type Screen } from '@steuereule/core'
 import { AdvisorActionProposalDto, AdvisorChatMessageDto, CalculationTermDto } from '../../common/dto/advisor-chat-message.dto.js'
 import { ReceiptDuplicateDto, ReceiptProcessingDto } from './receipt-response.dto.js'
 
@@ -231,6 +231,17 @@ export class ParsedReceiptDataDto {
 
   @ApiProperty({ type: Number, nullable: true, example: 480 })
   amountEur!: number | null
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    description: 'Unrounded amount on the source invoice. Exactly one integer, never converted between currencies.',
+    oneOf: ['cent', 'rappen'].map(unit => ({
+      type: 'object' as const, additionalProperties: false, required: [unit],
+      properties: { [unit]: { type: 'integer' as const, minimum: 0, maximum: Number.MAX_SAFE_INTEGER } },
+    })),
+  })
+  originalAmount?: WireMoney
 
   @ApiProperty({ type: String, nullable: true, enum: SCREENS, example: 'interview' })
   suggestedScreen!: Screen | null

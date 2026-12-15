@@ -26,6 +26,7 @@ import { SINGLE_SHOT_MODEL_FACTORY, type SingleShotModelFactory } from '../../ll
 import { checkPiiFree } from '../../ki/ki.adapter.js'
 import type { ParseReceiptDto, ParseReceiptResponseDto, ParsedReceiptDataDto } from '../dto/parse-receipt.dto.js'
 import {
+  checkedInvoice,
   COSMETIC_TREATMENT_SUMMARY,
   STAGE1_EXTRACTION_SCHEMA,
   STAGE1_ISOLATED_SYSTEM_PROMPT,
@@ -86,6 +87,11 @@ export class AutoReceiptParseStrategy implements DocumentParseStrategy {
     reading = this.applyCraftsmanRule(dto, reading)
     reading = await this.applyDonationRule(userId, dto, reading)
     reading = await this.applyMedicalRule(userId, dto, reading)
+    if (!reading.securityBlocked) {
+      const checked = checkedInvoice(reading.parsed, dto.rawText ?? '', !!reading.invoice || !!reading.countedItems || !!reading.noValuesReason)
+      reading = { ...reading, parsed: checked.parsed }
+      if (checked.review) return this.stageProposal(userId, dto, { ...reading, noValuesReason: 'betrag_pruefen' })
+    }
     const childcare = await this.readChildcareNotice(userId, dto, reading)
     if (childcare.draft) return this.stageChildcare(userId, dto, childcare.reading, childcare.draft)
     await this.passFirewall(userId, childcare.reading.parsed)

@@ -49,8 +49,8 @@ describe('beleg_auslesen', () => {
   it('uses the invoice labour and travel lines even when the bill names computer hardware', () => {
     const rows = 'Hardware für Wallbox\nArbeitslohn inkl. MwSt. 300,00 EUR\nAnfahrt inkl. MwSt. 50,00 EUR\nEndsumme in EUR 940,00 EUR'
     const result = reader.readDocument('Rechnung vom 12.06.2025\n' + rows, 2025)
-    expect(result).toMatchObject({ kategorie: 'handwerker', betragEur: 940, felder: [{ feld: 'haushalt-handwerker-betrag', wert: { cent: 35000 } }] })
-    expect(reader.readDocument('Auftragsbestätigung\n' + rows, 2025)).toMatchObject({ felder: [], arbeitskostenEur: null })
+    expect(result).toMatchObject({ kategorie: 'handwerker', originalAmount: { cent: 94000 }, felder: [{ feld: 'haushalt-handwerker-betrag', wert: { cent: 35000 } }] })
+    expect(reader.readDocument('Auftragsbestätigung\n' + rows, 2025)).toMatchObject({ felder: [], arbeitskosten: null })
   })
 
   it('keeps Swiss premiums separate until the household is matched', () => {

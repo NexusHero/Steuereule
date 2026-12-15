@@ -3306,6 +3306,7 @@
     },
     "grund": {
       "nichts_erkannt": "nichts erkannt",
+      "betrag_pruefen": "Betrag und Währung prüfen",
       "keine_rechnung": "keine Rechnung",
       "nicht_absetzbar": "nicht absetzbar",
       "schon_gezaehlt": "schon gezählt",
@@ -3321,6 +3322,7 @@
     },
     "grundSatz": {
       "nichts_erkannt": "Wir konnten keine Angaben sicher auslesen. Prüfe den Beleg und ergänze fehlende Werte selbst.",
+      "betrag_pruefen": "Prüfe Summe und Währung am Original. Wir haben keinen Betrag übernommen. Ordne den Beleg einem Feld mit der passenden Währung zu.",
       "keine_rechnung": "Das ist eine Auftragsbestätigung oder ein Angebot. Es zählt erst die Rechnung.",
       "nicht_absetzbar": "Das Gelesene lässt sich nicht von der Steuer absetzen.",
       "schon_gezaehlt": "Was darauf steht, zählt schon über einen anderen Beleg.",

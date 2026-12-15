@@ -24561,6 +24561,7 @@
             "type": "string",
             "enum": [
               "nichts_erkannt",
+              "betrag_pruefen",
               "keine_rechnung",
               "nicht_absetzbar",
               "schon_gezaehlt",
@@ -25229,6 +25230,40 @@
             "type": "number",
             "nullable": true,
             "example": 480
+          },
+          "originalAmount": {
+            "additionalProperties": true,
+            "description": "Unrounded amount on the source invoice. Exactly one integer, never converted between currencies.",
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "cent"
+                ],
+                "properties": {
+                  "cent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "rappen"
+                ],
+                "properties": {
+                  "rappen": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            ]
           },
           "suggestedScreen": {
             "type": "string",
@@ -26246,6 +26281,7 @@
             "type": "string",
             "enum": [
               "nichts_erkannt",
+              "betrag_pruefen",
               "keine_rechnung",
               "nicht_absetzbar",
               "schon_gezaehlt",
@@ -26407,6 +26443,7 @@
             "type": "string",
             "enum": [
               "nichts_erkannt",
+              "betrag_pruefen",
               "keine_rechnung",
               "nicht_absetzbar",
               "schon_gezaehlt",

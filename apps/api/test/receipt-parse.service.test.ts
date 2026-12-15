@@ -244,7 +244,27 @@ describe('ReceiptParseService — Two-Stage Receipt Isolation (#446 Slice 3)', (
   it('rounds a model’s decimal amount to whole euros, so the draft can be applied', async () => {
     const h = buildTestHarness([JSON.stringify({ vendorCategory: 'sonstiges', amountEur: 650.4, suggestedScreen: 'interview', suggestedField: 'umzug-kosten', suggestedValue: '650.40', summary: 'Umzug', taxYear: 2025 })])
     const res = await h.parseService.parseReceipt('user-r7', { taxYear: 2025, fileName: 'umzug.pdf', rawText: 'Spedition Umzug 650,40 EUR' })
+    expect(res.parsed.originalAmount).toEqual({ cent: 65040 })
     expect(res.stagedAction?.newValue).toBe('650')
+  })
+
+  it.each([
+    ["Monitor CHF 1'234.56", { rappen: 123456 }],
+    ['Monitor 480 CHF, 470 EUR', undefined],
+    ['Monitor Rechnung 100,20', undefined],
+    ['Monitor 123.999 CHF', undefined],
+  ])('does not let a model turn %s into euro', async (rawText, amount) => {
+    const h = buildTestHarness([JSON.stringify({ vendorCategory: 'arbeitsmittel', amountEur: 123456, suggestedScreen: 'commute', suggestedField: 'workEquipmentEur', suggestedValue: '123456' })])
+    const response = await h.parseService.parseReceipt('user-money', { taxYear: 2025, fileName: 'monitor.pdf', rawText })
+    expect(response.parsed.originalAmount).toEqual(amount)
+    expect(response).toMatchObject({ noValuesReason: 'betrag_pruefen', stagedAction: null, parsed: { amountEur: null, suggestedValue: null } })
+  })
+
+  it('takes source cents over an incorrect model scale', async () => {
+    const h = buildTestHarness([JSON.stringify({ vendorCategory: 'arbeitsmittel', amountEur: 123456, suggestedScreen: 'commute', suggestedField: 'workEquipmentEur', suggestedValue: '123456' })])
+    const response = await h.parseService.parseReceipt('user-money', { taxYear: 2025, fileName: 'monitor.pdf', rawText: 'Monitor 1.234,56 EUR' })
+    expect(response.parsed.originalAmount).toEqual({ cent: 123456 })
+    expect(response.stagedAction?.newValue).toBe('1235')
   })
 
   it('supports deterministic offline parsing when vision_ocr kill-switch is active and blocks workplace tampering', async () => {

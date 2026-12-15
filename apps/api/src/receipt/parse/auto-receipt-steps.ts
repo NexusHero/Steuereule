@@ -1,7 +1,8 @@
+import { invoiceMoney, hasNonEuroCurrency } from './invoice-money.js'
 import { z } from 'zod'
 import { createHash } from 'node:crypto'
 import {
-  formatEur,
+  formatEur, formatChf, majorText, fieldUnit, minorAmount,
   ISO_DATE_PATTERN,
   toGermanDate,
   scrubUserMessagePii,
@@ -65,18 +66,14 @@ export function parseGermanOrIsoDate(text: string): string | null {
   return null
 }
 
-/** An amount in euros, with or without a thousands separator: "1.700,00 EUR", "640 €", "9,90 EUR". */
-const EURO_AMOUNT = /(?<![\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d{1,6}(?:[.,]\d{1,2})?)\s*(?:€|eur|euro)\b/gi
-/** A line that names the total to pay; its amount wins over shipping or single items. */
-const TOTAL_LINE = /rechnungsbetrag|gesamtbetrag|endbetrag|zu zahlen|summe|gesamt|betrag der zuwendung/i
-
+/** Legacy display field. The source amount stays an integer until a whole-euro mask needs a draft. */
 export function extractEuroAmount(text: string): number | null {
-  const amountsOf = (line: string) =>
-    [...line.matchAll(EURO_AMOUNT)].map((m) => Number.parseFloat(m[1]!.replace(/\.(?=\d{3}(?:\D|$))/g, '').replace(',', '.')))
-  const lines = text.split('\n')
-  const candidates = [...lines.filter((line) => TOTAL_LINE.test(line)), ...lines].flatMap(amountsOf)
-  const num = candidates.find((n) => Number.isFinite(n) && n >= 0)
-  return num === undefined ? null : Math.round(num)
+  const reading = invoiceMoney(text)
+  return reading.kind === 'exact' && 'cent' in reading.amount ? Number(majorText(reading.amount.cent)) : null
+}
+
+function wholeEuroDraft(cent: number): string {
+  return String(Math.floor(cent / 100) + (cent % 100 >= 50 ? 1 : 0))
 }
 
 const CATEGORY_LABELS: Readonly<Record<ReceiptVendorCategory, string>> = {
@@ -104,7 +101,10 @@ export function describeReceipt(category: ReceiptVendorCategory, amountEur: numb
 export function extractDeterministically(dto: ParseReceiptDto): ParsedReceiptDataDto {
   const combined = `${dto.fileName} ${dto.rawText ?? ''}`.toLowerCase()
   const receiptDate = parseGermanOrIsoDate(dto.rawText ?? '')
-  const amountEur = extractEuroAmount(dto.rawText ?? '')
+  const source = invoiceMoney(dto.rawText ?? '')
+  const originalAmount = source.kind === 'exact' ? source.amount : null
+  const cents = originalAmount && 'cent' in originalAmount ? originalAmount.cent : null
+  const amountEur = cents === null ? null : Number(majorText(cents))
   const derivedYear = receiptDate ? Number.parseInt(receiptDate.slice(0, 4), 10) : dto.taxYear
 
   let vendorCategory: ReceiptVendorCategory = 'sonstiges'
@@ -114,18 +114,18 @@ export function extractDeterministically(dto: ParseReceiptDto): ParsedReceiptDat
 
   if (/spende|drk|caritas|unicef|gemeinnützig|zuwendung/.test(combined)) {
     vendorCategory = 'spende'
-    if (amountEur !== null && amountEur > 0) {
+    if (cents !== null && cents > 0) {
       suggestedScreen = 'interview'
       suggestedField = 'spenden-betrag'
-      suggestedValue = String(amountEur)
+      suggestedValue = wholeEuroDraft(cents)
     }
   } else if (/monitor|laptop|computer|hardware|drucker|schreibtisch|arbeitsmittel|büroausstattung/.test(combined)) {
     vendorCategory = 'arbeitsmittel'
     // Work tools are their own Werbungskosten (Kz 320), not training (ADR-0076).
-    if (amountEur !== null && amountEur > 0) {
+    if (cents !== null && cents > 0) {
       suggestedScreen = 'commute'
       suggestedField = 'workEquipmentEur'
-      suggestedValue = String(amountEur)
+      suggestedValue = wholeEuroDraft(cents)
     }
   } else if (/fortbildung|kurs|seminar|zertifikat|weiterbildung|konferenz/.test(combined)) {
     vendorCategory = 'fortbildung'
@@ -134,10 +134,10 @@ export function extractDeterministically(dto: ParseReceiptDto): ParsedReceiptDat
     suggestedValue = 'Ja'
   } else if (/umzug|spedition|möbeltransport/.test(combined)) {
     vendorCategory = 'sonstiges'
-    if (amountEur !== null && amountEur > 0) {
+    if (cents !== null && cents > 0) {
       suggestedScreen = 'interview'
       suggestedField = 'umzug-kosten'
-      suggestedValue = String(amountEur)
+      suggestedValue = wholeEuroDraft(cents)
     }
   } else if (/kita|kinderbetreuung|tagesmutter|hort/.test(combined)) {
     vendorCategory = 'kinderbetreuung'
@@ -147,6 +147,7 @@ export function extractDeterministically(dto: ParseReceiptDto): ParsedReceiptDat
 
   return {
     vendorCategory,
+    ...(originalAmount && { originalAmount }),
     receiptDate,
     amountEur,
     suggestedScreen,
@@ -274,7 +275,7 @@ export function sanitizeExtractedTarget(
   if (!securityBlocked && suggestedScreen === null && raw.vendorCategory === 'spende' && raw.amountEur !== null && raw.amountEur !== undefined && raw.amountEur > 0) {
     suggestedScreen = 'interview'
     suggestedField = 'spenden-betrag'
-    suggestedValue = String(Math.round(raw.amountEur))
+    suggestedValue = wholeEuroDraft(minorAmount(raw.amountEur))
   }
 
   // A model that files work tools under training gets corrected: they are Kz 320 (ADR-0076).
@@ -283,13 +284,13 @@ export function sanitizeExtractedTarget(
   if (!securityBlocked && plainSuggestion && raw.vendorCategory === 'arbeitsmittel' && raw.amountEur !== null && raw.amountEur !== undefined && raw.amountEur > 0) {
     suggestedScreen = 'commute'
     suggestedField = 'workEquipmentEur'
-    suggestedValue = String(Math.round(raw.amountEur))
+    suggestedValue = wholeEuroDraft(minorAmount(raw.amountEur))
   }
 
   const parsed: ParsedReceiptDataDto = {
     vendorCategory: raw.vendorCategory,
     receiptDate: raw.receiptDate ?? null,
-    amountEur: raw.amountEur !== null && raw.amountEur !== undefined ? Math.round(raw.amountEur) : null,
+    amountEur: raw.amountEur ?? null,
     suggestedScreen,
     suggestedField,
     suggestedValue,
@@ -379,8 +380,36 @@ function validateSuggestedTarget(raw: z.infer<typeof STAGE1_EXTRACTION_SCHEMA>) 
       suggestedField = cleanField
       suggestedValue = raw.suggestedValue ? raw.suggestedValue.trim().slice(0, 120) : null
       // Amounts are whole euros in every field a receipt fills; a model's „45678.90“ was refused on apply.
-      if (suggestedValue !== null && /^\d+[.,]\d{1,2}$/.test(suggestedValue)) suggestedValue = String(Math.round(Number(suggestedValue.replace(',', '.'))))
+      if (suggestedValue !== null && /^\d+[.,]\d{1,2}$/.test(suggestedValue)) suggestedValue = wholeEuroDraft(minorAmount(suggestedValue.replace(',', '.')))
     }
   }
   return { securityBlocked, suggestedScreen, suggestedField, suggestedValue }
+}
+
+/** A general receipt model may classify a document but must never choose a currency or change a total. */
+export function checkedInvoice(parsed: ParsedReceiptDataDto, rawText: string, specialised: boolean) {
+  const source = invoiceMoney(rawText)
+  const original = source.kind === 'exact' ? source.amount : null
+  const unit = parsed.suggestedScreen && parsed.suggestedField && fieldUnit(parsed.suggestedScreen, parsed.suggestedField)
+  const foreign = original && 'rappen' in original
+  const review = hasNonEuroCurrency(rawText) || foreign || (!specialised && (source.kind === 'review' || (!original && (unit || parsed.amountEur != null)) || (unit && unit !== 'cent')))
+  if (review) {
+    const hint = original && 'rappen' in original ? formatChf(Number(majorText(original.rappen))) + ' erkannt. Bitte die Zuordnung zum CHF-Feld prüfen.' : 'Bitte Rechnungsbetrag und Währung am Original prüfen.'
+    return {
+      review: true,
+      parsed: { ...parsed, ...(original && { originalAmount: original }), amountEur: null, suggestedScreen: null, suggestedField: null, suggestedValue: null, summary: hint },
+    }
+  }
+  if (!original || 'rappen' in original || specialised) return { review: false, parsed: { ...parsed, ...(original && { originalAmount: original }) } }
+  const amountEur = Number(majorText(original.cent))
+  return {
+    review: false,
+    parsed: {
+      ...parsed,
+      originalAmount: original,
+      amountEur,
+      ...(unit ? { suggestedValue: wholeEuroDraft(original.cent) } : {}),
+      summary: describeReceipt(parsed.vendorCategory, amountEur, parsed.receiptDate),
+    },
+  }
 }

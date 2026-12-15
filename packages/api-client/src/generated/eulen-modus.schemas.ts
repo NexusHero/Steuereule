@@ -1378,6 +1378,7 @@ export type ParseReceiptResponseDtoNoValuesReason = typeof ParseReceiptResponseD
 
 export const ParseReceiptResponseDtoNoValuesReason = {
   nichts_erkannt: 'nichts_erkannt',
+  betrag_pruefen: 'betrag_pruefen',
   keine_rechnung: 'keine_rechnung',
   nicht_absetzbar: 'nicht_absetzbar',
   schon_gezaehlt: 'schon_gezaehlt',
@@ -1429,12 +1430,31 @@ export const ParsedReceiptDataDtoSuggestedScreen = {
   vorauszahlung: 'vorauszahlung',
 } as const;
 
+/**
+ * Unrounded amount on the source invoice. Exactly one integer, never converted between currencies.
+ */
+export type ParsedReceiptDataDtoOriginalAmount = {
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  cent: number;
+} | {
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  rappen: number;
+};
+
 export interface ParsedReceiptDataDto {
   vendorCategory: ParsedReceiptDataDtoVendorCategory;
   /** @nullable */
   receiptDate: string | null;
   /** @nullable */
   amountEur: number | null;
+  /** Unrounded amount on the source invoice. Exactly one integer, never converted between currencies. */
+  originalAmount?: ParsedReceiptDataDtoOriginalAmount;
   /** @nullable */
   suggestedScreen: ParsedReceiptDataDtoSuggestedScreen;
   /** @nullable */
@@ -1952,6 +1972,7 @@ export type ParsedReceiptProcessingDtoReason = typeof ParsedReceiptProcessingDto
 
 export const ParsedReceiptProcessingDtoReason = {
   nichts_erkannt: 'nichts_erkannt',
+  betrag_pruefen: 'betrag_pruefen',
   keine_rechnung: 'keine_rechnung',
   nicht_absetzbar: 'nicht_absetzbar',
   schon_gezaehlt: 'schon_gezaehlt',

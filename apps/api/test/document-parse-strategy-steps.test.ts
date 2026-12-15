@@ -57,7 +57,7 @@ describe('auto receipt: sanitising the model reading', () => {
   it('drops an unknown field but keeps a donation in its place', () => {
     const { parsed, securityBlocked } = sanitizeExtractedTarget(raw({ vendorCategory: 'spende', amountEur: 80.4, suggestedScreen: 'interview', suggestedField: 'spende-x' }), [])
     expect(securityBlocked).toBe(false)
-    expect(parsed).toMatchObject({ suggestedScreen: 'interview', suggestedField: 'spenden-betrag', suggestedValue: '80', amountEur: 80 })
+    expect(parsed).toMatchObject({ suggestedScreen: 'interview', suggestedField: 'spenden-betrag', suggestedValue: '80', amountEur: 80.4 })
   })
 
   it('rounds a decimal value to whole euros and scrubs names from the summary', () => {

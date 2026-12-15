@@ -1,10 +1,10 @@
 import { outputValue } from '../money.js'
 import {
-  looksLikeCraftsmanInvoice, parseCraftsmanInvoice, classifyDocumentKind, parseAssessmentNotice, parseCapitalCertificate, parseChHealthStatement, parseChPensionStatement,
+  minorAmount, looksLikeCraftsmanInvoice, parseCraftsmanInvoice, classifyDocumentKind, parseAssessmentNotice, parseCapitalCertificate, parseChHealthStatement, parseChPensionStatement,
   parseChPremiumLetter, parseChSalaryCertificateText, readLstbBundle,
   parsePensionNotice, parsePrepaymentNotice, type Screen,
 } from '@steuereule/core'
-import { applyCraftsmanInvoice, extractDeterministically } from '../../receipt/parse/auto-receipt-steps.js'
+import { checkedInvoice, applyCraftsmanInvoice, extractDeterministically } from '../../receipt/parse/auto-receipt-steps.js'
 
 type Values = Record<string, string | number | undefined | null>
 
@@ -92,14 +92,16 @@ export function readDocument(rawText: string, taxYear: number) {
     case 'auto': {
       const initial = extractDeterministically({ rawText, taxYear, fileName: '' })
       const invoice = looksLikeCraftsmanInvoice(rawText) ? parseCraftsmanInvoice(rawText) : null
-      const read = invoice ? applyCraftsmanInvoice(initial, invoice) : initial
+      const checked = checkedInvoice(invoice ? applyCraftsmanInvoice(initial, invoice) : initial, rawText, !!invoice)
+      const read = checked.parsed
+      if (checked.review) return { ...result(null, read.taxYear, {}), originalAmount: read.originalAmount, hinweis: read.summary }
       return {
         ...result(read.suggestedScreen, read.receiptDate ? read.taxYear : null, read.suggestedField ? { [read.suggestedField]: read.suggestedValue } : {}),
         ...(invoice ? {
-          arbeitskostenEur: invoice.notAnInvoice ? null : invoice.labourEur,
+          arbeitskosten: invoice.notAnInvoice || invoice.labourEur == null ? null : { cent: minorAmount(invoice.labourEur) },
           klaeren: invoice.notAnInvoice ? ['Rechnung und Überweisungsbeleg'] : ['Eigener Haushalt', 'Zahlung und Zahlungsjahr', 'Förderung', 'Abschläge'],
         } : {}),
-        kategorie: read.vendorCategory, betragEur: read.amountEur, belegdatum: read.receiptDate,
+        kategorie: read.vendorCategory, originalAmount: read.originalAmount, belegdatum: read.receiptDate,
       }
     }
   }

@@ -21,6 +21,8 @@ export function isReceiptReadOutcome(value: unknown): value is ReceiptReadOutcom
 export const RECEIPT_READ_REASONS = [
   /** Read, but nothing for the tax return recognised. */
   'nichts_erkannt',
+  /** The source currency, total or destination unit needs a human decision. */
+  'betrag_pruefen',
   /** An order confirmation or a quote: only the invoice counts. */
   'keine_rechnung',
   /** Recognised, but not deductible (e.g. a cosmetic operation). */
