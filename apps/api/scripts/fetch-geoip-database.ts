@@ -49,7 +49,22 @@ function validatedCsv(bytes: Buffer): string {
   return rows.join('\n') + '\n'
 }
 
-export async function fetchGeoIpDatabase(options: FetchGeoIpDatabaseOptions): Promise<void> {
+function validatedStreetExtract(bytes: Buffer): string {
+  const csv = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  const newline = csv.indexOf('\n')
+  const header = csv.slice(0, newline).trim().split(',').map(col => col.replaceAll('"', ''))
+  if (newline < 0 || !['Name', 'PostalCode', 'Locality', 'RegionalKey'].every(col => header.includes(col)) ||
+      csv.includes('\0') || !/,["]?\d{5}["]?,/.test(csv)) {
+    throw new Error('Invalid OpenPLZ street CSV')
+  }
+  return csv
+}
+
+export function fetchGeoIpDatabase(options: FetchGeoIpDatabaseOptions): Promise<void> {
+  return fetchPinnedCsv(options, 'geoip')
+}
+
+export async function fetchPinnedCsv(options: FetchGeoIpDatabaseOptions, format: 'geoip' | 'openplz'): Promise<void> {
   const { sourceUrl, expectedSha256, licence, outputCsvPath, now = () => new Date() } = options
   // The operator names the source; it is asked only over https, so the pinned checksum is checked
   // against what that host sent (CodeQL #137).
@@ -68,7 +83,8 @@ export async function fetchGeoIpDatabase(options: FetchGeoIpDatabaseOptions): Pr
   }
 
   const isGzip = downloaded.length > 2 && downloaded[0] === 0x1f && downloaded[1] === 0x8b
-  const csv = validatedCsv(isGzip ? gunzipSync(downloaded, { maxOutputLength: 128 * 1024 * 1024 }) : downloaded)
+  const bytes = isGzip ? gunzipSync(downloaded, { maxOutputLength: 128 * 1024 * 1024 }) : downloaded
+  const csv = format === 'openplz' ? validatedStreetExtract(bytes) : validatedCsv(bytes)
 
   // Only verified bytes are written, each file in one step.
   writeFileAtomic(outputCsvPath, csv)

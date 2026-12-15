@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { closeSync, mkdirSync, openSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { closeSync, fchmodSync, fsyncSync, mkdirSync, openSync, renameSync, rmSync, writeSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 
 /**
@@ -10,10 +10,19 @@ import { basename, dirname, join } from 'node:path'
 export function writeFileAtomic(file: string, data: string | Uint8Array): void {
   mkdirSync(dirname(file), { recursive: true })
   const temp = join(dirname(file), `.${basename(file)}.${randomUUID()}.tmp`)
-  const fd = openSync(temp, 'wx', 0o644)
+  const bytes = typeof data === 'string' ? Buffer.from(data, 'utf8') : data
+  const fd = openSync(temp, 'wx', 0o600)
   try {
     try {
-      writeFileSync(fd, data)
+      // Keep the staging file private until all validated bytes reach the descriptor.
+      let offset = 0
+      while (offset < bytes.byteLength) {
+        const written = writeSync(fd, bytes, offset, bytes.byteLength - offset)
+        if (!written) throw new Error('Incomplete file write')
+        offset += written
+      }
+      fchmodSync(fd, 0o644)
+      fsyncSync(fd)
     } finally {
       closeSync(fd)
     }

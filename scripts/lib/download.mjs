@@ -5,7 +5,7 @@
 //   leaves half a file, and never follow a name someone else placed there;
 // - a cache lives in a directory of the user, never under a fixed name in the shared temp directory.
 import { randomUUID } from 'node:crypto'
-import { closeSync, mkdirSync, openSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { closeSync, fchmodSync, fsyncSync, mkdirSync, openSync, renameSync, rmSync, writeSync } from 'node:fs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 
@@ -47,10 +47,19 @@ export function writeFileAtomic(file, data) {
   mkdirSync(path.dirname(file), { recursive: true })
   const temp = path.join(path.dirname(file), `.${path.basename(file)}.${randomUUID()}.tmp`)
   // Do not clean up a name we failed to create. Write only to our open file.
-  const fd = openSync(temp, 'wx', 0o644)
+  const bytes = typeof data === 'string' ? Buffer.from(data, 'utf8') : data
+  const fd = openSync(temp, 'wx', 0o600)
   try {
     try {
-      writeFileSync(fd, data)
+      // Keep the staging file private until all validated bytes reach the descriptor.
+      let offset = 0
+      while (offset < bytes.byteLength) {
+        const written = writeSync(fd, bytes, offset, bytes.byteLength - offset)
+        if (!written) throw new Error('Incomplete file write')
+        offset += written
+      }
+      fchmodSync(fd, 0o644)
+      fsyncSync(fd)
     } finally {
       closeSync(fd)
     }

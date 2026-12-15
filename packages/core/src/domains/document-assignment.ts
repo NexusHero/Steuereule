@@ -307,6 +307,21 @@ export interface PrintedPersonDetails {
 
 const DATE = /(\d{2})\.(\d{2})\.(\d{4})/
 
+// Read only the child's line and an immediately following labelled line. A
+// recipient may have an independent date of birth printed above the child.
+function childBirthDate(text: string, holder: string | null | undefined): string | null {
+  if (!holder) return null
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+  const index = lines.findIndex(line => line.includes(holder))
+  if (index < 0) return null
+  const line = lines[index]!
+  const here = line.slice(line.indexOf(holder) + holder.length)
+  const next = lines[index + 1] ?? ''
+  const afterName = /(?:geburtsdatum|geboren|geb\.?)(?:\s{1,12}am)?[\s:]{0,16}(\d{2}\.\d{2}\.\d{4})/i
+  const date = afterName.exec(here)?.[1] ?? (/^geb/i.test(next) ? afterName.exec(next)?.[1] : undefined)
+  return date ? toIsoDate(date) : null
+}
+
 /**
  * What a document says about the person it names, for „als Person B anlegen?“ / „als Kind anlegen?“: the
  * user sees and can correct it before anything is saved. A Swiss certificate prints the last name first.
@@ -322,16 +337,7 @@ export function printedPersonDetails(kind: DetectedDocumentKind, rawText: string
   const lastName = words.length < 2 ? null : lastFirst ? words[0]! : words[words.length - 1]!
   const text = rawText ?? ''
   const nameLine = holder ? text.split(/\r?\n/).find((l) => l.includes(holder)) : undefined
-  // A recipient can have their own date of birth printed above the child. Do not mix the two.
-  if (childcare) {
-    const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
-    const index = holder ? lines.findIndex(line => line.includes(holder)) : -1
-    const here = index < 0 ? '' : lines[index]!.slice(lines[index]!.indexOf(holder!) + holder!.length)
-    const next = index < 0 ? '' : lines[index + 1] ?? ''
-    const afterName = /(?:geburtsdatum|geb\.?|geboren)(?:\s+am)?\s*:?\s*(\d{2}\.\d{2}\.\d{4})/i
-    const childDate = afterName.exec(here)?.[1] ?? (/^geb/i.test(next) ? afterName.exec(next)?.[1] : undefined)
-    return { firstName, lastName, birthDate: childDate ? toIsoDate(childDate) : null, taxId: null }
-  }
+  if (childcare) return { firstName, lastName, birthDate: childBirthDate(text, holder), taxId: null }
   const born = /geburtsdatum[^\n\d]{0,60}(\d{2}\.\d{2}\.\d{4})/i.exec(text)?.[1] ?? (nameLine ? DATE.exec(nameLine)?.[0] : undefined) ?? null
   const iso = born ? born.replace(DATE, '$3-$2-$1') : null
   const taxId = /identifikationsnummer\D{0,40}(\d{2}\s?\d{3}\s?\d{3}\s?\d{3})/i.exec(text)?.[1]?.replace(/\s/g, '') ?? null

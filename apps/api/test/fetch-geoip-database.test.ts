@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchGeoIpDatabase } from '../scripts/fetch-geoip-database.js'
+import { fetchGeoIpDatabase, fetchPinnedCsv } from '../scripts/fetch-geoip-database.js'
 import type { GeoIpManifest } from '../src/device/region/geoip-database.js'
 
 const CSV = '203.0.113.0,203.0.113.255,DE\n'
@@ -139,6 +139,18 @@ describe('fetchGeoIpDatabase', () => {
     expect(fetchMock).toHaveBeenCalledWith('https://example.invalid/db.csv', { redirect: 'error' })
     expect(readFileSync(outputCsvPath, 'utf8')).toBe('old')
     expect(readdirSync(dir)).toEqual(['geoip-country-lite.csv'])
+  })
+
+  it('checks the pinned street extract as OpenPLZ data and keeps the two formats separate', async () => {
+    const streets = 'Name,PostalCode,Locality,RegionalKey,Borough,Suburb\nHauptstr.,50667,Köln,05315000,,\n'
+    const options = { sourceUrl: 'https://example.invalid/streets.csv', expectedSha256: sha256(Buffer.from(streets)), licence: 'ODbL', outputCsvPath }
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(() => new Response(streets)))
+    await expect(fetchGeoIpDatabase(options)).rejects.toThrow(/GeoIP/)
+    await fetchPinnedCsv(options, 'openplz')
+    expect(readFileSync(outputCsvPath, 'utf8')).toBe(streets)
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(() => new Response(CSV)))
+    await expect(fetchPinnedCsv({ ...options, expectedSha256: sha256(Buffer.from(CSV)) }, 'openplz')).rejects.toThrow(/OpenPLZ/)
+    expect(readFileSync(outputCsvPath, 'utf8')).toBe(streets)
   })
 
   it('replaces an existing database in one step and leaves no temp file behind', async () => {

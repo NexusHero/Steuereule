@@ -204,6 +204,12 @@ describe('creating the holder from a document (decision 3)', () => {
     expect(printedPersonDetails('chLohnausweis', 'H', 'Sommer')).toEqual({ firstName: null, lastName: null, birthDate: null, taxId: null })
   })
 
+  it('keeps a distant date outside the child label and accepts a short labelled date', () => {
+    const receipt = 'Kinderbetreuung\nKind: Mia Muster\nGeboren'
+    expect(printedPersonDetails('auto', receipt + ' '.repeat(4000) + '01.01.2000', 'Mia Muster').birthDate).toBeNull()
+    expect(printedPersonDetails('auto', receipt + ' am: 01.01.2020', 'Mia Muster').birthDate).toBe('2020-01-01')
+  })
+
   it.each(['Muster','Weber'])('does not use a parent’s birth date for a child named Mia %s', (surname) => {
     const head = 'Jahresbescheinigung Kinderbetreuung\nFrau Lena Muster\nGeburtsdatum 14.11.1986\n'
     const one = head + 'Betreutes Kind: Mia ' + surname
