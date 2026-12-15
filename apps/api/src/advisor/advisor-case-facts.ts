@@ -15,6 +15,7 @@ import {
   voluntaryFilingDeadlineFor,
   type CaseFurtherFacts,
   effectivePublicHolidays,
+  commuteCalendarByWay,
   type PersonBFigures,
   YES_NO_GATE_IDS,
 } from '@steuereule/core'
@@ -282,16 +283,9 @@ export function furtherFactsOf(
 
 /** Working days of the year as the Arbeitstage mask counts them, the same figure the estimate uses; null without the mask. */
 function workdaysFromMask(taxYear: number, commute: Awaited<ReturnType<CommuteRepository['findForUserAndYear']>>): number | null {
-  if (!commute || commute.workdays.length === 0) return null
+  if (!commute || commute.workdays.length === 0 || !commuteCalendarByWay(taxYear, commute)) return null
   try {
-    const days = calculateWorkdays({
-      year: taxYear,
-      workdays: commute.workdays,
-      vacationDays: commute.vacationDays,
-      sickDays: commute.sickDays,
-      homeOfficeDays: commute.homeOfficeDays,
-      publicHolidays: effectivePublicHolidays(taxYear, commute),
-    })
+    const days = calculateWorkdays({ ...commute, year: taxYear, publicHolidays: effectivePublicHolidays(taxYear, commute) })
     return days.kind === 'bestimmt' && typeof days.workdays === 'number' ? days.workdays : null
   } catch {
     return null

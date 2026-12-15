@@ -109,6 +109,16 @@ function WorkdaysForm({
       </>
     )
   }
+  function periodEstimate() {
+    const { calendar } = form.derived
+    if (!calendar || open || travelInvalid || allowance === null || (!changed && firstTravel !== null)) return null
+    return calendar.map(({ commuteDays, holidays, daysOff }, i) => (
+      <Text key={i} style={styles.regionHint} testID={`arbeitsweg-zeitraum-${i}`}>
+        {tr('arbeitstage.weg.fahrtage.schaetzung', { nr: i + 1, tage: commuteDays, feiertage: holidays, frei: daysOff })}
+      </Text>
+    ))
+  }
+
   function renderAttendance() {
     return (
       <>
@@ -192,12 +202,14 @@ function WorkdaysForm({
         </View>
         <View style={bp === 's' ? undefined : { flexGrow: 1, flexBasis: 140 }}>
           <Feld label={tr('arbeitstage.krank')} {...unreadableError(unreadable.sick, tr('arbeitstage.zahlUnlesbar'))}>
-            <Input type="numeric" mono value={sick} onChange={setSick} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.krank')} testID="arbeitstage-krank" onBlur={saveOnLeave} />      </Feld>
+            <Input type="numeric" mono value={sick} onChange={setSick} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.krank')} testID="arbeitstage-krank" onBlur={saveOnLeave} />
+          </Feld>
         </View>
         <View style={bp === 's' ? undefined : { flexGrow: 1, flexBasis: 140 }}>
           <Feld label={tr('arbeitstage.homeoffice')} {...unreadableError(unreadable.homeOffice, tr('arbeitstage.zahlUnlesbar'))}>
             <Input type="numeric" mono value={homeOffice} onChange={setHomeOffice} placeholder={tr('arbeitstage.daysPlaceholder')} accessibilityLabel={tr('arbeitstage.homeoffice')} testID="arbeitstage-homeoffice" onBlur={saveOnLeave} />
-            <MaskLessonHint taxYear={taxYear} screen="commute" field="homeOfficeDays" person={lessonPerson} />      </Feld>
+            <MaskLessonHint taxYear={taxYear} screen="commute" field="homeOfficeDays" person={lessonPerson} />
+          </Feld>
         </View>
       </View>
 
@@ -245,7 +257,12 @@ function WorkdaysForm({
           <Feld label={tr('arbeitstage.weg.wechsel.ab')}>
             <Input type="text" mono value={secondFrom} onChange={setSecondFrom} placeholder={tr('arbeitstage.weg.wechsel.datumPlaceholder')} accessibilityLabel={tr('arbeitstage.weg.wechsel.ab')} testID="arbeitsweg-zweiter-ab" onBlur={saveOnLeave} />
           </Feld>
-          {!datesValid ? <Text style={styles.widerspruchBody}>{tr('arbeitstage.weg.wechsel.datumFehler')}</Text> : null}
+          {!datesValid ? (
+            <View>
+              <Text style={styles.widerspruchBody}>{tr('arbeitstage.weg.wechsel.datumFehler')}</Text>
+              <Text style={styles.widerspruchBody}>{tr('arbeitstage.weg.wechsel.reihenfolge')}</Text>
+            </View>
+          ) : null}
           <Feld label={tr('arbeitstage.weg.km')} {...unreadableError(unreadable.secondKm, tr('arbeitstage.zahlUnlesbar'))}>
             <Input type="numeric" mono value={secondKm} onChange={setSecondKm} placeholder="0" accessibilityLabel={`${tr('arbeitstage.weg.wechsel.titel')}: ${tr('arbeitstage.weg.km')}`} testID="arbeitsweg-zweiter-km" onBlur={saveOnLeave} />
           </Feld>
@@ -274,6 +291,7 @@ function WorkdaysForm({
       ) : null}
       {firstTravel !== null && !travelInvalid ? <Row label={tr('arbeitstage.weg.fahrtage.pendlertage')} value={String(firstTravel)} /> : null}
       {secondTravel !== null && !travelInvalid ? <Row label={tr('arbeitstage.weg.fahrtage.pendlertageZweiter')} value={String(secondTravel)} /> : null}
+      {periodEstimate()}
       {allowance !== null ? <Row label={tr('arbeitstage.weg.pauschale')} value={formatEuro(allowance)} /> : null}
 
       {more || [bodies, bodiesNote, tools, toolsNote, accountFees, other, otherNote].some((value) => value !== '') ? (

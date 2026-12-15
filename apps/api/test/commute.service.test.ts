@@ -126,3 +126,23 @@ describe('calendar facts and the requested allowance', () => {
     await expect(new CommuteService(fakeRepository()).save('a', 2025, { ...attendance, ...extra })).rejects.toMatchObject({ code: 'FAHRTAGE_WIDERSPRUCH' })
   })
 })
+
+it.each([
+  [null, null], [null, '01.07.2025'], ['30.06.2025', null], ['01.07.2025', '01.07.2025'],
+] as const)('rejects overlapping open routes %s and %s without losing historical data', async (periodTo, secondFrom) => {
+  const repo = fakeRepository()
+  const data = { ...INPUTS, periodTo, secondFrom, secondOneWayKm: 30, secondTransport: 'pkw' as const }
+  const service = new CommuteService(repo)
+  await expect(service.save('a', 2025, data)).rejects.toMatchObject({ code: 'FAHRTAGE_WIDERSPRUCH' })
+  expect(repo.saved.size).toBe(0)
+  await repo.save('a', 2025, data)
+  expect(await service.getState('a', 2025)).toEqual({ inputs: data, workdays: null, commuterAllowance: null })
+  expect(workExpensesAllowance(2025, data)).toBeNull()
+})
+
+it('allows stated travel alongside home work with no other workplace from 2023', async () => {
+  const input = { ...INPUTS, vacationDays: 60, sickDays: 0, publicHolidays: 10, homeOfficeDays: 100, travelDays: 180 }
+  const service = new CommuteService(fakeRepository())
+  await expect(service.save('a', 2025, { ...input, otherWorkplaceAvailable: true })).rejects.toMatchObject({ code: 'FAHRTAGE_WIDERSPRUCH' })
+  expect(await service.save('a', 2025, { ...input, otherWorkplaceAvailable: false })).toMatchObject({ workdays: { commuteDays: 180 } })
+})

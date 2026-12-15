@@ -122,6 +122,6 @@ export function effectivePublicHolidays(
     }
   }
   count(inputs.publicHolidayRegion, inputs.periodFrom, inputs.periodTo)
-  if (inputs.secondFrom) count(inputs.secondPublicHolidayRegion ?? inputs.publicHolidayRegion, inputs.secondFrom, inputs.secondTo)
+  if (inputs.secondFrom || inputs.secondTo || inputs.secondPublicHolidayRegion) count(inputs.secondPublicHolidayRegion ?? inputs.publicHolidayRegion, inputs.secondFrom, inputs.secondTo)
   return dates.size
 }

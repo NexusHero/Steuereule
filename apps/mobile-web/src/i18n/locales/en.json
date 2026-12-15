@@ -2661,6 +2661,7 @@
         "titel": "New way to work",
         "ab": "New way from",
         "datumPlaceholder": "DD.MM.YYYY",
+        "reihenfolge": "Enter both dates. The previous commute must end before the new one starts.",
         "datumFehler": "Please enter as DD.MM.YYYY."
       },
       "kuerzeste": "Shortest road route, even for detours (§ 9(1) no. 4 EStG).",
@@ -2670,6 +2671,7 @@
         "placeholder": "empty = derived from working days",
         "pendlertage": "Commute days (as stated)",
         "pendlertageZweiter": "Commute days, second way (as stated)",
+        "schaetzung": "Route {{nr}} · {{tage}} commute days, {{feiertage}} holidays, {{frei}} other days without travel. The split is estimated. Enter actual commute days if they differ.",
         "widerspruch": "Too many commute days for this period. Only workdays count (max. 366)."
       }
     },

@@ -2661,6 +2661,7 @@
         "titel": "Neuer Weg zur Arbeit",
         "ab": "Neuer Weg ab",
         "datumPlaceholder": "TT.MM.JJJJ",
+        "reihenfolge": "Gib beide Daten an. Der bisherige Weg muss vor dem neuen enden.",
         "datumFehler": "Bitte als TT.MM.JJJJ eingeben."
       },
       "kuerzeste": "Kürzeste Straßenverbindung, auch bei Umwegen (§ 9 Abs. 1 Nr. 4 EStG).",
@@ -2670,6 +2671,7 @@
         "placeholder": "leer = aus Arbeitstagen berechnet",
         "pendlertage": "Pendlertage (so angegeben)",
         "pendlertageZweiter": "Pendlertage zweiter Weg (so angegeben)",
+        "schaetzung": "Weg {{nr}} · {{tage}} Fahrtage, {{feiertage}} Feiertage, {{frei}} weitere Tage ohne Fahrt. Die Aufteilung ist geschätzt. Gib die tatsächlichen Fahrtage an, wenn sie abweichen.",
         "widerspruch": "Zu viele Fahrtage für diesen Zeitraum. Höchstens die Arbeitstage zählen (max. 366)."
       }
     },

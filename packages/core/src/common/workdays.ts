@@ -1,10 +1,11 @@
+import { effectivePublicHolidays } from './public-holidays'
 export type IsoWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7
 export const ISO_WEEKDAYS: readonly IsoWeekday[] = [1, 2, 3, 4, 5, 6, 7]
 
 import { isSupportedIncomeTaxYear } from '../math/tarif'
 import { getTaxYearParameters } from '../math/tax-parameters'
 
-export interface WorkdaysInput {
+export interface WorkdaysInput extends CommutePeriods {
   readonly year: number
   readonly workdays: readonly IsoWeekday[]
   readonly vacationDays: number
@@ -79,10 +80,10 @@ export function calculateWorkdays(input: WorkdaysInput): WorkdaysResult & {
   readonly commuteDays?: number
 } {
   validateWorkdaysInput(input)
-  const { year, workdays: workdaysArr, vacationDays: vacation, sickDays: sick, homeOfficeDays: homeOffice } = input
+  const { year, vacationDays: vacation, sickDays: sick, homeOfficeDays: homeOffice } = input
   const holidays = input.publicHolidays ?? 0
 
-  const weekdays = weekdaysInYear(year, workdaysArr)
+  const weekdays = weekdaysByWay(year, input).reduce((sum, count) => sum + count, 0)
   const workdays = weekdays - holidays - vacation - sick
   if (workdays < 0) {
     return {
@@ -95,7 +96,7 @@ export function calculateWorkdays(input: WorkdaysInput): WorkdaysResult & {
       },
     }
   }
-  const commuteDays = workdays - homeOffice
+  const commuteDays = workdays - daysAtHomeOnly(year, input)
   if (commuteDays < 0) {
     return {
       kind: 'widerspruch',
@@ -237,12 +238,101 @@ export function commuterAllowanceByWay(year: number, workdays: readonly IsoWeekd
 export function validCommutePeriod(year: number, from?: string | null, to?: string | null): boolean {
   const valid = (date: string | null | undefined) => {
     if (!date) return true
+    if (!/^\d{2}\.\d{2}\.\d{4}$/.test(date)) return false
     const [day, month, y] = date.split('.').map(Number)
     if (year !== y || !day || !month) return false
     const d = new Date(Date.UTC(year, month - 1, day))
     return d.getUTCDate() === day && d.getUTCMonth() === month - 1
   }
   return valid(from) && valid(to) && dayIndex(year, from ?? null, 0) <= dayIndex(year, to ?? null, calendarDaysInYear(year) - 1)
+}
+
+/** § 4 Abs. 5 Satz 1 Nr. 6c Satz 2 EStG: home work can coincide with a journey if no other workplace is permanently available. */
+function daysAtHomeOnly(year: number, input: CommutePeriods & { readonly homeOfficeDays: number }): number {
+  return year >= 2023 && input.otherWorkplaceAvailable === false ? 0 : input.homeOfficeDays
+}
+
+interface CommutePeriods {
+  readonly otherWorkplaceAvailable?: boolean | null | undefined
+  readonly periodFrom?: string | null | undefined
+  readonly periodTo?: string | null | undefined
+  readonly secondFrom?: string | null | undefined
+  readonly secondTo?: string | null | undefined
+  readonly secondTravelDays?: number | null | undefined
+  readonly secondOneWayKm?: number | null | undefined
+  readonly secondTransport?: string | null | undefined
+  readonly secondWorkplace?: string | null | undefined
+  readonly secondPublicHolidayRegion?: string | null | undefined
+}
+
+function hasSecondWay(input: CommutePeriods): boolean {
+  return input.secondOneWayKm != null || input.secondTransport != null || input.secondTravelDays != null ||
+    !!(input.secondWorkplace || input.secondFrom || input.secondTo || input.secondPublicHolidayRegion)
+}
+
+/** A missing end covers the rest of the year. A missing start covers it from January. */
+export function validCommutePeriods(year: number, input: CommutePeriods): boolean {
+  if (!validCommutePeriod(year, input.periodFrom, input.periodTo)) return false
+  if (!hasSecondWay(input)) return true
+  return validCommutePeriod(year, input.secondFrom, input.secondTo) &&
+    dayIndex(year, input.periodTo ?? null, calendarDaysInYear(year) - 1) < dayIndex(year, input.secondFrom ?? null, 0)
+}
+
+interface CommuteCalendarInput extends CommutePeriods {
+  readonly workdays: readonly IsoWeekday[]
+  readonly publicHolidays?: number | null | undefined
+  readonly publicHolidayRegion?: string | null | undefined
+  readonly travelDays?: number | null | undefined
+  readonly vacationDays: number
+  readonly sickDays: number
+  readonly homeOfficeDays: number
+}
+
+function weekdaysByWay(year: number, input: CommutePeriods & { readonly workdays: readonly IsoWeekday[] }) {
+  const first = weekdaysInPeriod(year, input.workdays, input.periodFrom ?? null, input.periodTo ?? null)
+  return hasSecondWay(input) ? [first, weekdaysInPeriod(year, input.workdays, input.secondFrom ?? null, input.secondTo ?? null)] : [first]
+}
+
+// Round once. Where the user has counted journeys already, only the remaining
+// weekdays are available to absorb a share of the annual absence total.
+function distribute(total: number, weights: number[], capacity: number[]): number[] | null {
+  const sum = weights.reduce((n, w) => n + w, 0)
+  if (total < 0 || capacity.some(n => n < 0) || total > capacity.reduce((n, w) => n + w, 0)) return null
+  if (weights.length === 1) return [total]
+  const share = sum ? Math.round(total * weights[0]! / sum) : 0
+  const first = Math.max(total - capacity[1]!, Math.min(capacity[0]!, share))
+  return [first, total - first]
+}
+
+export interface CommutePeriodDays {
+  readonly weekdays: number
+  readonly holidays: number
+  readonly daysOff: number
+  readonly commuteDays: number
+}
+
+/** One calendar for the preview, assessment estimate and official forms. A gap is never a working period. */
+export function commuteCalendarByWay(year: number, input: CommuteCalendarInput): CommutePeriodDays[] | null {
+  if (!validCommutePeriods(year, input)) return null
+  const weekdays = weekdaysByWay(year, input)
+  const stated = [input.travelDays, input.secondTravelDays]
+  const free = weekdays.map((n, i) => n - (stated[i] ?? 0))
+  const region = input.publicHolidayRegion
+  const count = (publicHolidayRegion?: string | null, periodFrom?: string | null, periodTo?: string | null) =>
+    effectivePublicHolidays(year, { workdays: input.workdays, publicHolidayRegion, periodFrom, periodTo })
+  const automatic = [count(region, input.periodFrom, input.periodTo)]
+  if (weekdays.length === 2) automatic.push(count(input.secondPublicHolidayRegion ?? region, input.secondFrom, input.secondTo))
+  // The form also persists an unchanged suggestion. Keep the actual holiday dates
+  // unless the user supplied a different annual total.
+  const holidays = input.publicHolidays == null || input.publicHolidays === automatic.reduce((sum, h) => sum + h, 0)
+    ? automatic : distribute(input.publicHolidays, weekdays, free)
+  if (!holidays) return null
+  const daysOff = distribute(input.vacationDays + input.sickDays + daysAtHomeOnly(year, input), weekdays, free.map((n, i) => n - holidays[i]!))
+  if (!daysOff) return null
+  return weekdays.map((n, i) => ({
+    weekdays: n, holidays: holidays[i]!, daysOff: daysOff[i]!,
+    commuteDays: stated[i] ?? n - holidays[i]! - daysOff[i]!,
+  }))
 }
 
 interface Attendance {
@@ -265,8 +355,7 @@ interface Attendance {
 export function commuteIncomplete(a: Attendance): boolean {
   const unknown = a.vacationDaysKnown === false || a.sickDaysKnown === false || a.homeOfficeDaysKnown === false
   const first = a.oneWayKm != null || a.transport != null || a.travelDays != null
-  const second = a.secondOneWayKm != null || a.secondTransport != null || a.secondTravelDays != null ||
-    !!(a.secondWorkplace || a.secondFrom || a.secondTo || a.secondPublicHolidayRegion)
+  const second = hasSecondWay(a)
   return (first && (a.oneWayKm == null || a.transport == null || (unknown && a.travelDays == null))) ||
     (second && (a.secondOneWayKm == null || a.secondTransport == null || (unknown && a.secondTravelDays == null)))
 }

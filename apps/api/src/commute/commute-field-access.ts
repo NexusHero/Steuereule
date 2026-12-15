@@ -97,14 +97,7 @@ async function withHolidayRegion(inputs: CommuteInputs, writtenField: string, us
 }
 
 function assertDaysOffFit(taxYear: number, inputs: CommuteInputs): void {
-  const workdays = calculateWorkdays({
-    year: taxYear,
-    workdays: inputs.workdays,
-    vacationDays: inputs.vacationDays,
-    sickDays: inputs.sickDays,
-    homeOfficeDays: inputs.homeOfficeDays,
-    publicHolidays: effectivePublicHolidays(taxYear, inputs),
-  })
+  const workdays = calculateWorkdays({ ...inputs, year: taxYear, publicHolidays: effectivePublicHolidays(taxYear, inputs) })
   if (workdays.kind === 'widerspruch') {
     throw new InvalidInputError('ARBEITSTAGE_WIDERSPRUCH', `The days off exceed the working days (${workdays.conflict.kind}).`)
   }

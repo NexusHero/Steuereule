@@ -51,16 +51,9 @@ export function commuterAllowanceFrom(year: number, path: CommuteInputs | null):
   if (path === null) return 0
   if (commuteIncomplete(path)) return null
   try {
-    const days = calculateWorkdays({
-      year,
-      workdays: path.workdays,
-      vacationDays: path.vacationDays,
-      sickDays: path.sickDays,
-      homeOfficeDays: path.homeOfficeDays,
-      publicHolidays: effectivePublicHolidays(year, path),
-    })
+    const days = calculateWorkdays({ ...path, year: year, publicHolidays: effectivePublicHolidays(year, path) })
     if (days.kind !== 'bestimmt') return null
-    return allowanceOverWays(year, path, days.commuteDays) ?? 0
+    return allowanceOverWays(year, path)
   } catch (error) {
     if (error instanceof RangeError) return null
     throw error

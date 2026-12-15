@@ -4,20 +4,16 @@ import { NotFoundError, PaymentRequiredError, UnprocessableError } from '../comm
 import {
   YEAR_INDEPENDENT,
   amountFromAnswer,
-  calculateWorkdays,
   missingConfirmations,
   commuteIncomplete,
   countsInterviewHealthInsurance,
   healthInsuranceFromAnswers,
   classifyCapitalDepot,
   type HealthInsurance,
-  effectivePublicHolidays,
-  commuteDaysByWay,
-  weekdaysInPeriod,
+  commuteCalendarByWay,
   deserializeRentalRepairs,
   immediatelyDeductibleRepairsEur,
 } from '@steuereule/core'
-import { waysToWork } from '../commute/ways-to-work.js'
 import type { CommuteInputs } from '../commute/commute.repository.js'
 import { AuditService } from '../audit/audit.service.js'
 import { appendReadAudit, jointPartnerOf } from '../common/read-audit.js'
@@ -333,7 +329,7 @@ export class PrintoutService {
       const spouseAnswers: Record<string, string> = {}
       for (const row of spouseInterview) spouseAnswers[row.questionId] = row.value
       openWorkplaceB = missingWorkplace(year, spouseCommute)
-      openCommuteB = !!spouseCommute && commuteIncomplete(spouseCommute)
+      openCommuteB = !!spouseCommute && (commuteIncomplete(spouseCommute) || !commuteCalendarByWay(year, spouseCommute))
       personBFacts = {
         firstName: spouseProf?.firstName ?? null,
         lastName: spouseProf?.lastName ?? null,
@@ -510,7 +506,7 @@ export class PrintoutService {
     const fullName = (person: { firstName: string | null; lastName: string | null } | null | undefined) => [person?.firstName, person?.lastName].filter(Boolean).join(' ')
     const persons = [fullName(profile), ...(personBFacts ? [fullName(personBFacts)] : [])].filter((name) => name !== '')
     const missing = [...printed.missing]
-    if (commute && commuteIncomplete(commute)) missing.push('arbeitswegUnvollstaendig')
+    if (commute && (commuteIncomplete(commute) || !commuteCalendarByWay(year, commute))) missing.push('arbeitswegUnvollstaendig')
     if (openCommuteB) missing.push('arbeitswegUnvollstaendigB')
     if (missingWorkplace(year, commute)) missing.push('homeofficeArbeitsplatz')
     if (openWorkplaceB) missing.push('homeofficeArbeitsplatzB')
@@ -561,40 +557,23 @@ function commuteFacts(year: number, inputs: CommuteInputs | null): CommuteFacts 
     otherWorkExpensesEur: inputs.otherWorkExpensesEur ?? null,
     otherWorkExpensesNote: inputs.otherWorkExpensesNote ?? null,
   }
-  const result = calculateWorkdays({
-    year,
-    workdays: inputs.workdays,
-    vacationDays: inputs.vacationDays,
-    sickDays: inputs.sickDays,
-    homeOfficeDays: inputs.homeOfficeDays,
-    publicHolidays: effectivePublicHolidays(year, inputs),
-  })
-  if (result.kind !== 'bestimmt' || commuteIncomplete(inputs)) return null
-  // Two ways after a change of job share the year's commute days by the time each lasted (ADR-0079).
-  const ways = waysToWork(inputs)
-  const days = commuteDaysByWay(year, inputs.workdays, result.commuteDays, ways)
-  const hasFirst = inputs.oneWayKm !== null && inputs.transport !== null
-  const secondWay = hasFirst ? ways[1] : ways[0]
-  const secondDays = hasFirst ? days[1] : days[0]
-  // Annual absences, like derived commute days, are shared by time at each
-  // workplace. Explicit journeys are never a weight. Round only once.
-  const daysOff = inputs.vacationDays + inputs.sickDays + inputs.homeOfficeDays
-  const [firstPeriod = 0, secondPeriod = 0] = ways.map(way => weekdaysInPeriod(year, inputs.workdays, way.from, way.to))
-  const firstDaysOff = secondPeriod > 0 ? Math.round(daysOff * firstPeriod / (firstPeriod + secondPeriod)) : daysOff
+  const periods = commuteCalendarByWay(year, inputs)
+  if (!periods || commuteIncomplete(inputs)) return null
+  const [first, second] = periods
   return {
     workdaysPerWeek: inputs.workdays.length,
     homeOfficeDays: inputs.claimHomeOffice === false || missingWorkplace(year, inputs) ? 0 : inputs.homeOfficeDays,
     otherWorkplaceAvailable: year === 2022 ? true : inputs.otherWorkplaceAvailable ?? null,
-    daysOff: firstDaysOff,
-    commuteDays: hasFirst ? (days[0] ?? result.commuteDays) : result.commuteDays,
+    daysOff: first!.daysOff,
+    commuteDays: first!.commuteDays,
     oneWayKm: inputs.oneWayKm,
     withCar: inputs.transport === 'pkw',
     workplace: inputs.workplace,
     from: inputs.periodFrom ?? null,
     to: inputs.periodTo ?? null,
     second:
-      secondWay && secondDays !== undefined
-        ? { daysOff: hasFirst ? daysOff - firstDaysOff : daysOff, commuteDays: secondDays, oneWayKm: secondWay.oneWayKm, withCar: secondWay.withCar, workplace: inputs.secondWorkplace ?? null, from: secondWay.from, to: secondWay.to }
+      second && inputs.secondOneWayKm != null && inputs.secondTransport
+        ? { daysOff: second.daysOff, commuteDays: second.commuteDays, oneWayKm: inputs.secondOneWayKm, withCar: inputs.secondTransport === 'pkw', workplace: inputs.secondWorkplace ?? null, from: inputs.secondFrom ?? null, to: inputs.secondTo ?? null }
         : null,
     workExpenses,
   }
