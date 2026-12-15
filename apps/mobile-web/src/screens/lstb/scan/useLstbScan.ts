@@ -217,7 +217,7 @@ export function useLstbScan({ taxYear, person }: { readonly taxYear: number; rea
         fields: {
           bruttoarbeitslohn: buildFieldDraft(lstbScan.fields.bruttoarbeitslohn),
           lohnsteuer: buildFieldDraft(lstbScan.fields.lohnsteuer, true),
-          sozialversicherung: buildFieldDraft(lstbScan.fields.sozialversicherung),
+          sozialversicherung: buildFieldDraft(lstbScan.fields.sozialversicherung, true),
         },
         lines: buildLineDrafts(lstbScan.lines),
         employer: buildEmployerDraft(lstbScan.employer),
@@ -238,7 +238,7 @@ export function useLstbScan({ taxYear, person }: { readonly taxYear: number; rea
             ...prev,
             fields: {
               ...prev.fields,
-              [fieldId]: { ...prev.fields[fieldId], text: nextText, confirmed: (fieldId === 'lohnsteuer' ? euroCentsFrom(nextText) : wholeEurosFrom(nextText)) !== null },
+              [fieldId]: { ...prev.fields[fieldId], text: nextText, confirmed: (fieldId !== 'bruttoarbeitslohn' ? euroCentsFrom(nextText) : wholeEurosFrom(nextText)) !== null },
             },
           },
     )

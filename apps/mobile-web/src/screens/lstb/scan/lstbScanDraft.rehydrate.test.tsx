@@ -83,6 +83,6 @@ describe('rehydrateDraftFromAdvisorMessages (Zero-Write: a reload restores the p
 
 describe('evaluateStagedDraft without a draft', () => {
   it('is not ready and has nothing to confirm', () => {
-    expect(evaluateStagedDraft(null)).toMatchObject({ readyToApply: false, allIntegers: false, socialInsuranceOpen: false, liveStatus: null, hasWiderspruch: false, hasUnconfirmedYellow: false })
+    expect(evaluateStagedDraft(null)).toMatchObject({ readyToApply: false, allAmountsPresent: false, socialInsuranceOpen: false, liveStatus: null, hasWiderspruch: false, hasUnconfirmedYellow: false })
   })
 })

@@ -3,7 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { ArrayMaxSize, IsArray, IsBoolean, IsInt, IsNumber, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator'
 
-const line = (example: number, description: string) => ({ ...moneyUnit('cent'), type: Number, example, description: `${description} Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist.` })
+const line = (example: number, description: string) => ({ ...moneyUnit('cent'), type: Number, example, description: `${description} Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist.` })
 
 /** The further lines of a scanned LStB the user confirmed (ADR-0093): one per field of the mask. */
 export class ConfirmLstbScanLinesDto {
@@ -15,55 +15,55 @@ export class ConfirmLstbScanLinesDto {
 
   @ApiPropertyOptional(line(576, 'Zeile 6: Kirchensteuer.'))
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   kirchensteuer?: number
 
   @ApiPropertyOptional(line(121, 'Zeile 7: Kirchensteuer des Ehegatten/Lebenspartners.'))
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   kirchensteuerEhegatte?: number
 
   @ApiPropertyOptional(line(4474, 'Zeile 22 a/b: Arbeitgeberanteil zur Rentenversicherung.'))
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   rvArbeitgeber?: number
 
   @ApiPropertyOptional(line(4464, 'Zeile 23 a/b: Arbeitnehmeranteil zur Rentenversicherung.'))
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   rvArbeitnehmer?: number
 
   @ApiPropertyOptional(line(2251, 'Zeile 24 a–c: steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung.'))
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   zuschuesseKvPv?: number
 
   @ApiPropertyOptional(line(451, 'Zeile 24c: Pflegeversicherungs-Teil des Zuschusses.'))
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   zuschussPv?: number
 
   @ApiPropertyOptional(line(3651, 'Zeile 25: Krankenversicherung.'))
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   kvArbeitnehmer?: number
 
   @ApiPropertyOptional(line(816, 'Zeile 26: Pflegeversicherung.'))
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   pvArbeitnehmer?: number
 
   @ApiPropertyOptional(line(624, 'Zeile 27: Arbeitslosenversicherung.'))
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   avArbeitnehmer?: number
 }
@@ -85,10 +85,10 @@ export class ConfirmLstbScanDto {
     nullable: true,
     example: 10912,
     description:
-      'SV-Arbeitnehmeranteil (Summe Zeilen 23/23a/23b, 25, 26 und 27) in whole EUR. Absent or null when unreadable: the field stays open, or on a further certificate the recorded sum stands (ADR-0083).',
+      'SV-Arbeitnehmeranteil (Summe Zeilen 23/23a/23b, 25, 26 und 27) in EUR including cents. Absent or null when unreadable: the field stays open, or on a further certificate the recorded sum stands (ADR-0083).',
   })
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   sozialversicherung?: number | null
 

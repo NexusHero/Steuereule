@@ -19,9 +19,9 @@ export class LstbStatusDto {
   @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Bruttoarbeitslohn, whole euros (only when kind is vollstaendig).' })
   bruttoarbeitslohn?: number
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Einbehaltene Lohnsteuer, whole euros (only when kind is vollstaendig).' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Einbehaltene Lohnsteuer, euros with cents (only when kind is vollstaendig).' })
   lohnsteuer?: number
 
-  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'SV-Arbeitnehmeranteil, whole euros (only when kind is vollstaendig).' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'SV-Arbeitnehmeranteil, euros with cents (only when kind is vollstaendig).' })
   sozialversicherung?: number
 }

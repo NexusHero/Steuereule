@@ -1,6 +1,6 @@
 import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsInt, IsOptional, Min } from 'class-validator'
+import { IsNumber, IsOptional, Min } from 'class-validator'
 
 /** LStB Zeile 24 a–c (ADR-0090): optional, null = not entered. */
 export class LstbSubsidiesDto {
@@ -8,10 +8,10 @@ export class LstbSubsidiesDto {
     type: Number,
     nullable: true,
     example: 5072,
-    description: 'Zeile 24 a–c: steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung, zusammen, ganze Euro.',
+    description: 'Zeile 24 a–c: steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung, zusammen, Euro mit Cent.',
   })
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   zuschuesseKvPv!: number | null
 }
@@ -22,10 +22,10 @@ export class SetLstbSubsidiesDto {
     type: Number,
     nullable: true,
     example: 5072,
-    description: 'Zeile 24 a–c zusammen, ganze Euro; null = nicht eingetragen.',
+    description: 'Zeile 24 a–c zusammen, Euro mit Cent; null = nicht eingetragen.',
   })
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   zuschuesseKvPv?: number | null
 
@@ -33,10 +33,10 @@ export class SetLstbSubsidiesDto {
     type: Number,
     nullable: true,
     example: 4762,
-    description: 'Zeile 24a oder 24b: der Zuschuss zur Krankenversicherung, ganze Euro; die App rechnet Zeile 24c dazu. null = nicht eingetragen.',
+    description: 'Zeile 24a oder 24b: der Zuschuss zur Krankenversicherung, Euro mit Cent; die App rechnet Zeile 24c dazu. null = nicht eingetragen.',
   })
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   zuschussKv?: number | null
 }

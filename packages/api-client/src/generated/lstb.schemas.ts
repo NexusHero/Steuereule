@@ -20,7 +20,7 @@ export const LstbFieldDtoKind = {
 export interface LstbFieldDto {
   /** The field’s capture state. */
   kind: LstbFieldDtoKind;
-  /** The amount (withheld wage tax allows cents, otherwise whole euros) — present only when kind === "erfasst" (validated in the service via @steuereule/core). */
+  /** The amount (gross wage in whole euros, withheld wage tax and insurance contributions in euros with cents) — present only when kind === "erfasst" (validated in the service via @steuereule/core). */
   value?: number;
 }
 
@@ -61,9 +61,9 @@ export interface LstbStatusDto {
   conflicts?: LstbConflictDto[];
   /** Bruttoarbeitslohn, whole euros (only when kind is vollstaendig). */
   bruttoarbeitslohn?: number;
-  /** Einbehaltene Lohnsteuer, whole euros (only when kind is vollstaendig). */
+  /** Einbehaltene Lohnsteuer, euros with cents (only when kind is vollstaendig). */
   lohnsteuer?: number;
-  /** SV-Arbeitnehmeranteil, whole euros (only when kind is vollstaendig). */
+  /** SV-Arbeitnehmeranteil, euros with cents (only when kind is vollstaendig). */
   sozialversicherung?: number;
 }
 
@@ -77,23 +77,23 @@ export interface LstbResponseDto {
 export interface ConfirmLstbScanLinesDto {
   /** Zeile 5: Solidaritätszuschlag, Euro mit Cent. */
   solidaritaetszuschlag?: number;
-  /** Zeile 6: Kirchensteuer. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist. */
+  /** Zeile 6: Kirchensteuer. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist. */
   kirchensteuer?: number;
-  /** Zeile 7: Kirchensteuer des Ehegatten/Lebenspartners. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist. */
+  /** Zeile 7: Kirchensteuer des Ehegatten/Lebenspartners. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist. */
   kirchensteuerEhegatte?: number;
-  /** Zeile 22 a/b: Arbeitgeberanteil zur Rentenversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist. */
+  /** Zeile 22 a/b: Arbeitgeberanteil zur Rentenversicherung. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist. */
   rvArbeitgeber?: number;
-  /** Zeile 23 a/b: Arbeitnehmeranteil zur Rentenversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist. */
+  /** Zeile 23 a/b: Arbeitnehmeranteil zur Rentenversicherung. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist. */
   rvArbeitnehmer?: number;
-  /** Zeile 24 a–c: steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist. */
+  /** Zeile 24 a–c: steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist. */
   zuschuesseKvPv?: number;
-  /** Zeile 24c: Pflegeversicherungs-Teil des Zuschusses. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist. */
+  /** Zeile 24c: Pflegeversicherungs-Teil des Zuschusses. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist. */
   zuschussPv?: number;
-  /** Zeile 25: Krankenversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist. */
+  /** Zeile 25: Krankenversicherung. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist. */
   kvArbeitnehmer?: number;
-  /** Zeile 26: Pflegeversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist. */
+  /** Zeile 26: Pflegeversicherung. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist. */
   pvArbeitnehmer?: number;
-  /** Zeile 27: Arbeitslosenversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist. */
+  /** Zeile 27: Arbeitslosenversicherung. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist. */
   avArbeitnehmer?: number;
 }
 
@@ -103,7 +103,7 @@ export interface ConfirmLstbScanDto {
   /** Einbehaltene Lohnsteuer (Zeile 4) in EUR including cents. */
   lohnsteuer: number;
   /**
-     * SV-Arbeitnehmeranteil (Summe Zeilen 23/23a/23b, 25, 26 und 27) in whole EUR. Absent or null when unreadable: the field stays open, or on a further certificate the recorded sum stands (ADR-0083).
+     * SV-Arbeitnehmeranteil (Summe Zeilen 23/23a/23b, 25, 26 und 27) in EUR including cents. Absent or null when unreadable: the field stays open, or on a further certificate the recorded sum stands (ADR-0083).
      * @nullable
      */
   sozialversicherung?: number | null;
@@ -123,12 +123,12 @@ export interface ConfirmLstbScanDto {
 
 export interface LstbChurchTaxDto {
   /**
-     * Zeile 6: einbehaltene Kirchensteuer des Arbeitnehmers, ganze Euro.
+     * Zeile 6: einbehaltene Kirchensteuer des Arbeitnehmers, Euro mit Cent.
      * @nullable
      */
   kirchensteuer: number | null;
   /**
-     * Zeile 7: Kirchensteuer des Ehegatten (nur konfessionsverschiedene Ehe), ganze Euro.
+     * Zeile 7: Kirchensteuer des Ehegatten (nur konfessionsverschiedene Ehe), Euro mit Cent.
      * @nullable
      */
   kirchensteuerEhegatte: number | null;
@@ -197,32 +197,32 @@ export interface LstbLinesDto {
   /** @nullable */
   wageColumns?: WageColumnsDto | null;
   /**
-     * Zeile 23 a/b: Arbeitnehmeranteil zur Rentenversicherung. Ganze Euro; weggelassen = unverändert, null = leeren.
+     * Zeile 23 a/b: Arbeitnehmeranteil zur Rentenversicherung. Euro mit Cent; weggelassen = unverändert, null = leeren.
      * @nullable
      */
   rvArbeitnehmer?: number | null;
   /**
-     * Zeile 22 a/b: Arbeitgeberanteil zur Rentenversicherung. Ganze Euro; weggelassen = unverändert, null = leeren.
+     * Zeile 22 a/b: Arbeitgeberanteil zur Rentenversicherung. Euro mit Cent; weggelassen = unverändert, null = leeren.
      * @nullable
      */
   rvArbeitgeber?: number | null;
   /**
-     * Zeile 25: Arbeitnehmerbeitrag zur gesetzlichen Krankenversicherung. Ganze Euro; weggelassen = unverändert, null = leeren.
+     * Zeile 25: Arbeitnehmerbeitrag zur gesetzlichen Krankenversicherung. Euro mit Cent; weggelassen = unverändert, null = leeren.
      * @nullable
      */
   kvArbeitnehmer?: number | null;
   /**
-     * Zeile 26: Arbeitnehmerbeitrag zur sozialen Pflegeversicherung. Ganze Euro; weggelassen = unverändert, null = leeren.
+     * Zeile 26: Arbeitnehmerbeitrag zur sozialen Pflegeversicherung. Euro mit Cent; weggelassen = unverändert, null = leeren.
      * @nullable
      */
   pvArbeitnehmer?: number | null;
   /**
-     * Zeile 27: Arbeitnehmerbeitrag zur Arbeitslosenversicherung. Ganze Euro; weggelassen = unverändert, null = leeren.
+     * Zeile 27: Arbeitnehmerbeitrag zur Arbeitslosenversicherung. Euro mit Cent; weggelassen = unverändert, null = leeren.
      * @nullable
      */
   avArbeitnehmer?: number | null;
   /**
-     * Zeile 24c: Pflegeversicherungs-Teil des steuerfreien Arbeitgeberzuschusses. Ganze Euro; weggelassen = unverändert, null = leeren.
+     * Zeile 24c: Pflegeversicherungs-Teil des steuerfreien Arbeitgeberzuschusses. Euro mit Cent; weggelassen = unverändert, null = leeren.
      * @nullable
      */
   zuschussPv?: number | null;
@@ -243,7 +243,7 @@ export interface LstbEmployerDto {
 
 export interface LstbSubsidiesDto {
   /**
-     * Zeile 24 a–c: steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung, zusammen, ganze Euro.
+     * Zeile 24 a–c: steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung, zusammen, Euro mit Cent.
      * @nullable
      */
   zuschuesseKvPv: number | null;
@@ -251,12 +251,12 @@ export interface LstbSubsidiesDto {
 
 export interface SetLstbSubsidiesDto {
   /**
-     * Zeile 24 a–c zusammen, ganze Euro; null = nicht eingetragen.
+     * Zeile 24 a–c zusammen, Euro mit Cent; null = nicht eingetragen.
      * @nullable
      */
   zuschuesseKvPv?: number | null;
   /**
-     * Zeile 24a oder 24b: der Zuschuss zur Krankenversicherung, ganze Euro; die App rechnet Zeile 24c dazu. null = nicht eingetragen.
+     * Zeile 24a oder 24b: der Zuschuss zur Krankenversicherung, Euro mit Cent; die App rechnet Zeile 24c dazu. null = nicht eingetragen.
      * @nullable
      */
   zuschussKv?: number | null;

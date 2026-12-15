@@ -13517,7 +13517,7 @@
             "type": "number",
             "x-money-unit": "cent",
             "example": 50000,
-            "description": "The amount (withheld wage tax allows cents, otherwise whole euros) — present only when kind === \"erfasst\" (validated in the service via @steuereule/core)."
+            "description": "The amount (gross wage in whole euros, withheld wage tax and insurance contributions in euros with cents) — present only when kind === \"erfasst\" (validated in the service via @steuereule/core)."
           }
         },
         "required": [
@@ -13596,12 +13596,12 @@
           "lohnsteuer": {
             "type": "number",
             "x-money-unit": "cent",
-            "description": "Einbehaltene Lohnsteuer, whole euros (only when kind is vollstaendig)."
+            "description": "Einbehaltene Lohnsteuer, euros with cents (only when kind is vollstaendig)."
           },
           "sozialversicherung": {
             "type": "number",
             "x-money-unit": "cent",
-            "description": "SV-Arbeitnehmeranteil, whole euros (only when kind is vollstaendig)."
+            "description": "SV-Arbeitnehmeranteil, euros with cents (only when kind is vollstaendig)."
           }
         },
         "required": [
@@ -13639,14 +13639,14 @@
             "x-money-unit": "cent",
             "nullable": true,
             "example": 540,
-            "description": "Zeile 6: einbehaltene Kirchensteuer des Arbeitnehmers, ganze Euro."
+            "description": "Zeile 6: einbehaltene Kirchensteuer des Arbeitnehmers, Euro mit Cent."
           },
           "kirchensteuerEhegatte": {
             "type": "number",
             "x-money-unit": "cent",
             "nullable": true,
             "example": null,
-            "description": "Zeile 7: Kirchensteuer des Ehegatten (nur konfessionsverschiedene Ehe), ganze Euro."
+            "description": "Zeile 7: Kirchensteuer des Ehegatten (nur konfessionsverschiedene Ehe), Euro mit Cent."
           }
         },
         "required": [
@@ -13805,42 +13805,42 @@
             "x-money-unit": "cent",
             "nullable": true,
             "example": 6150,
-            "description": "Zeile 23 a/b: Arbeitnehmeranteil zur Rentenversicherung. Ganze Euro; weggelassen = unverändert, null = leeren."
+            "description": "Zeile 23 a/b: Arbeitnehmeranteil zur Rentenversicherung. Euro mit Cent; weggelassen = unverändert, null = leeren."
           },
           "rvArbeitgeber": {
             "type": "number",
             "x-money-unit": "cent",
             "nullable": true,
             "example": 6150,
-            "description": "Zeile 22 a/b: Arbeitgeberanteil zur Rentenversicherung. Ganze Euro; weggelassen = unverändert, null = leeren."
+            "description": "Zeile 22 a/b: Arbeitgeberanteil zur Rentenversicherung. Euro mit Cent; weggelassen = unverändert, null = leeren."
           },
           "kvArbeitnehmer": {
             "type": "number",
             "x-money-unit": "cent",
             "nullable": true,
             "example": 3100,
-            "description": "Zeile 25: Arbeitnehmerbeitrag zur gesetzlichen Krankenversicherung. Ganze Euro; weggelassen = unverändert, null = leeren."
+            "description": "Zeile 25: Arbeitnehmerbeitrag zur gesetzlichen Krankenversicherung. Euro mit Cent; weggelassen = unverändert, null = leeren."
           },
           "pvArbeitnehmer": {
             "type": "number",
             "x-money-unit": "cent",
             "nullable": true,
             "example": 640,
-            "description": "Zeile 26: Arbeitnehmerbeitrag zur sozialen Pflegeversicherung. Ganze Euro; weggelassen = unverändert, null = leeren."
+            "description": "Zeile 26: Arbeitnehmerbeitrag zur sozialen Pflegeversicherung. Euro mit Cent; weggelassen = unverändert, null = leeren."
           },
           "avArbeitnehmer": {
             "type": "number",
             "x-money-unit": "cent",
             "nullable": true,
             "example": 520,
-            "description": "Zeile 27: Arbeitnehmerbeitrag zur Arbeitslosenversicherung. Ganze Euro; weggelassen = unverändert, null = leeren."
+            "description": "Zeile 27: Arbeitnehmerbeitrag zur Arbeitslosenversicherung. Euro mit Cent; weggelassen = unverändert, null = leeren."
           },
           "zuschussPv": {
             "type": "number",
             "x-money-unit": "cent",
             "nullable": true,
             "example": 300,
-            "description": "Zeile 24c: Pflegeversicherungs-Teil des steuerfreien Arbeitgeberzuschusses. Ganze Euro; weggelassen = unverändert, null = leeren."
+            "description": "Zeile 24c: Pflegeversicherungs-Teil des steuerfreien Arbeitgeberzuschusses. Euro mit Cent; weggelassen = unverändert, null = leeren."
           },
           "solidaritaetszuschlag": {
             "type": "number",
@@ -13873,7 +13873,7 @@
             "x-money-unit": "cent",
             "nullable": true,
             "example": 5072,
-            "description": "Zeile 24 a–c: steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung, zusammen, ganze Euro."
+            "description": "Zeile 24 a–c: steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung, zusammen, Euro mit Cent."
           }
         },
         "required": [
@@ -13888,14 +13888,14 @@
             "x-money-unit": "cent",
             "nullable": true,
             "example": 5072,
-            "description": "Zeile 24 a–c zusammen, ganze Euro; null = nicht eingetragen."
+            "description": "Zeile 24 a–c zusammen, Euro mit Cent; null = nicht eingetragen."
           },
           "zuschussKv": {
             "type": "number",
             "x-money-unit": "cent",
             "nullable": true,
             "example": 4762,
-            "description": "Zeile 24a oder 24b: der Zuschuss zur Krankenversicherung, ganze Euro; die App rechnet Zeile 24c dazu. null = nicht eingetragen."
+            "description": "Zeile 24a oder 24b: der Zuschuss zur Krankenversicherung, Euro mit Cent; die App rechnet Zeile 24c dazu. null = nicht eingetragen."
           }
         }
       },
@@ -26761,55 +26761,55 @@
             "type": "number",
             "x-money-unit": "cent",
             "example": 576,
-            "description": "Zeile 6: Kirchensteuer. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
+            "description": "Zeile 6: Kirchensteuer. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist."
           },
           "kirchensteuerEhegatte": {
             "type": "number",
             "x-money-unit": "cent",
             "example": 121,
-            "description": "Zeile 7: Kirchensteuer des Ehegatten/Lebenspartners. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
+            "description": "Zeile 7: Kirchensteuer des Ehegatten/Lebenspartners. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist."
           },
           "rvArbeitgeber": {
             "type": "number",
             "x-money-unit": "cent",
             "example": 4474,
-            "description": "Zeile 22 a/b: Arbeitgeberanteil zur Rentenversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
+            "description": "Zeile 22 a/b: Arbeitgeberanteil zur Rentenversicherung. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist."
           },
           "rvArbeitnehmer": {
             "type": "number",
             "x-money-unit": "cent",
             "example": 4464,
-            "description": "Zeile 23 a/b: Arbeitnehmeranteil zur Rentenversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
+            "description": "Zeile 23 a/b: Arbeitnehmeranteil zur Rentenversicherung. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist."
           },
           "zuschuesseKvPv": {
             "type": "number",
             "x-money-unit": "cent",
             "example": 2251,
-            "description": "Zeile 24 a–c: steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
+            "description": "Zeile 24 a–c: steuerfreie Arbeitgeberzuschüsse zur Kranken- und Pflegeversicherung. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist."
           },
           "zuschussPv": {
             "type": "number",
             "x-money-unit": "cent",
             "example": 451,
-            "description": "Zeile 24c: Pflegeversicherungs-Teil des Zuschusses. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
+            "description": "Zeile 24c: Pflegeversicherungs-Teil des Zuschusses. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist."
           },
           "kvArbeitnehmer": {
             "type": "number",
             "x-money-unit": "cent",
             "example": 3651,
-            "description": "Zeile 25: Krankenversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
+            "description": "Zeile 25: Krankenversicherung. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist."
           },
           "pvArbeitnehmer": {
             "type": "number",
             "x-money-unit": "cent",
             "example": 816,
-            "description": "Zeile 26: Pflegeversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
+            "description": "Zeile 26: Pflegeversicherung. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist."
           },
           "avArbeitnehmer": {
             "type": "number",
             "x-money-unit": "cent",
             "example": 624,
-            "description": "Zeile 27: Arbeitslosenversicherung. Ganze Euro; weggelassen = nicht gelesen, bleibt wie es ist."
+            "description": "Zeile 27: Arbeitslosenversicherung. Euro mit Cent; weggelassen = nicht gelesen, bleibt wie es ist."
           }
         }
       },
@@ -26833,7 +26833,7 @@
             "x-money-unit": "cent",
             "nullable": true,
             "example": 10912,
-            "description": "SV-Arbeitnehmeranteil (Summe Zeilen 23/23a/23b, 25, 26 und 27) in whole EUR. Absent or null when unreadable: the field stays open, or on a further certificate the recorded sum stands (ADR-0083)."
+            "description": "SV-Arbeitnehmeranteil (Summe Zeilen 23/23a/23b, 25, 26 und 27) in EUR including cents. Absent or null when unreadable: the field stays open, or on a further certificate the recorded sum stands (ADR-0083)."
           },
           "receiptId": {
             "type": "string",

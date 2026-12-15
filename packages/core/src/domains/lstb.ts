@@ -1,4 +1,4 @@
-import { roundToCents } from '../common/cents'
+import { sumEuroAmounts, minorAmount } from '../common/cents'
 export type WageTaxCertificateFieldId = 'bruttoarbeitslohn' | 'lohnsteuer' | 'sozialversicherung'
 export type WageTaxCertificateFieldState =
   | { readonly kind: 'erfasst'; readonly value: number }
@@ -21,9 +21,20 @@ export function isValidAmount(value: number): boolean {
   return Number.isFinite(value) && Number.isInteger(value) && value >= 0
 }
 
-/** BMF Anlage N, Kz 140 accepts euros and cents. Other mandatory rows use whole euros. */
+/** @pure-helper Reject sub-cent values and unsafe integers before arithmetic or encryption. */
+export function validCertificateAmount(value: number): boolean {
+  if (!Number.isFinite(value) || value < 0) return false
+  try {
+    minorAmount(value)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** @pure-helper Check the input precision before storing a certificate field. Gross wage takes whole euros. */
 export function validWageAmount(field: WageTaxCertificateFieldId, value: number): boolean {
-  return field === 'lohnsteuer' ? Number.isFinite(value) && value >= 0 && roundToCents(value) === value : isValidAmount(value)
+  return field === 'bruttoarbeitslohn' ? isValidAmount(value) : validCertificateAmount(value)
 }
 
 export function setWageTaxCertificateField(
@@ -55,7 +66,7 @@ export type WageTaxCertificateStatus =
     }
 /**
  * Optional LStB lines next to the three required fields: church tax (Zeilen 6 und 7, ADR-0063) and the
- * tax-free employer subsidies to health and care insurance (Zeile 24 a–c, ADR-0090). Whole euros.
+ * tax-free employer subsidies to health and care insurance (Zeile 24 a–c, ADR-0090). Euros with cents.
  */
 export const LSTB_OPTIONAL_LINES = ['kirchensteuer', 'kirchensteuerEhegatte', 'zuschuesseKvPv'] as const
 export type LstbOptionalLine = (typeof LSTB_OPTIONAL_LINES)[number]
@@ -63,7 +74,7 @@ export type LstbOptionalLine = (typeof LSTB_OPTIONAL_LINES)[number]
 /**
  * The insurance block of the LStB, line by line (ADR-0093): the employer's and the employee's pension
  * contribution (Zeilen 22, 23), the employee's health, care and unemployment insurance (Zeilen 25–27)
- * and the care part of the tax-free employer subsidy (Zeile 24c). Whole euros; the app adds, nobody else.
+ * and the care part of the tax-free employer subsidy (Zeile 24c). Euros with cents; the app adds, nobody else.
  */
 export const LSTB_SOCIAL_LINES = ['rvArbeitnehmer', 'rvArbeitgeber', 'kvArbeitnehmer', 'pvArbeitnehmer', 'avArbeitnehmer', 'zuschussPv'] as const
 export type LstbSocialLine = (typeof LSTB_SOCIAL_LINES)[number]
@@ -78,13 +89,13 @@ export type LstbLineValues = Readonly<Partial<Record<LstbSocialLine | 'zuschuess
 
 /** The employee's social security as the sum of Zeilen 23, 25, 26 and 27; null until all four are recorded. */
 export function lstbSocialSecurityFromLines(lines: LstbLineValues): number | null {
-  let sum = 0
+  const values: number[] = []
   for (const line of LSTB_EMPLOYEE_SOCIAL_LINES) {
     const value = lines[line]
     if (value === null || value === undefined) return null
-    sum += value
+    values.push(value)
   }
-  return sum
+  return sumEuroAmounts(...values)
 }
 
 /**
@@ -105,7 +116,7 @@ export function lstbSubsidyQuestionOpen(lines: LstbLineValues): boolean {
 export function lstbSubsidyHealthPart(lines: LstbLineValues): number | null {
   const total = lines.zuschuesseKvPv
   if (total === null || total === undefined) return null
-  return Math.max(0, total - (lines.zuschussPv ?? 0))
+  return Math.max(0, sumEuroAmounts(total, -(lines.zuschussPv ?? 0)))
 }
 
 /**
@@ -113,7 +124,7 @@ export function lstbSubsidyHealthPart(lines: LstbLineValues): number | null {
  * null while the health part is open.
  */
 export function lstbSubsidyTotal(healthPart: number | null, carePart: number | null | undefined): number | null {
-  return healthPart === null ? null : healthPart + (carePart ?? 0)
+  return healthPart === null ? null : sumEuroAmounts(healthPart, carePart ?? 0)
 }
 
 /** The code the estimate and the checklist name the open Zeile 24 by. */
@@ -192,14 +203,18 @@ export function deserializeWageTaxCertificateField(value: string | null, field: 
 
 type StoredSocialLines = Partial<Record<keyof LstbLineValues, string | null | undefined>>
 
-/** @pure-helper Parse an optional whole-euro certificate cell, including church tax. */
-export const wholeWageEuros = (value: string | null | undefined): number | null => (value !== null && value !== undefined && /^\d+$/.test(value) ? Number(value) : null)
+/** @pure-helper Parse optional certificate cells without losing cents from the original statement. */
+export function wageEuros(value: string | null | undefined): number | null {
+  if (value == null || value.length > 32 || !/^\d+(?:\.\d{1,2})?$/.test(value)) return null
+  const amount = Number(value)
+  return validCertificateAmount(amount) ? amount : null
+}
 
 /** @pure-helper Decode stored Zeilen 22–27, 24c and 24 as numbers; anything unreadable counts as not entered. */
 export function lstbLineValuesFrom(record: StoredSocialLines | null): LstbLineValues {
   return {
-    ...Object.fromEntries(LSTB_SOCIAL_LINES.map((line) => [line, wholeWageEuros(record?.[line])])),
-    zuschuesseKvPv: wholeWageEuros(record?.zuschuesseKvPv),
+    ...Object.fromEntries(LSTB_SOCIAL_LINES.map((line) => [line, wageEuros(record?.[line])])),
+    zuschuesseKvPv: wageEuros(record?.zuschuesseKvPv),
   }
 }
 

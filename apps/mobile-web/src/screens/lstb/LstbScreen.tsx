@@ -196,7 +196,7 @@ function LstbFieldEditor({
   function commit() {
     // Zero-Write guarantee: never auto-PUT while a scanned LStB draft is staged
     if (stagedDraft !== null) return
-    const value = fieldId === 'lohnsteuer' && text.trim() ? euroCentsFrom(text) ?? 'unreadable' : wholeEurosOrUnreadable(text)
+    const value = fieldId !== 'bruttoarbeitslohn' && text.trim() ? euroCentsFrom(text) ?? 'unreadable' : wholeEurosOrUnreadable(text)
     // WEB-12: an amount the app cannot read is named at the field, not silently dropped.
     setUnreadable(value === 'unreadable')
     if (value === null || value === 'unreadable') return
@@ -253,7 +253,7 @@ function LstbFieldEditor({
           }}
           onSubmit={commit}
           onBlur={commit}
-          accessibilityLabel={`${label} (${tr(fieldId === 'lohnsteuer' ? 'lstb.feld.mitCent' : 'lstb.feld.einheit')})`}
+          accessibilityLabel={`${label} (${tr(fieldId !== 'bruttoarbeitslohn' ? 'lstb.feld.mitCent' : 'lstb.feld.einheit')})`}
           {...(testID ? { testID } : {})}
         />
         {stagedDraft === null && (
@@ -285,7 +285,7 @@ type TypedFields = Partial<Record<FieldId, string>>
 function hasSocialTotal(response: LstbResponseDto, typed: TypedFields) {
   return typed.sozialversicherung === undefined
     ? response.sozialversicherung.kind === 'erfasst'
-    : typeof wholeEurosOrUnreadable(typed.sozialversicherung) === 'number'
+    : euroCentsFrom(typed.sozialversicherung) !== null
 }
 
 function liveState(response: LstbResponseDto, typed: TypedFields) {
@@ -293,7 +293,7 @@ function liveState(response: LstbResponseDto, typed: TypedFields) {
   function field(id: FieldId): WageTaxCertificateFieldState {
     const input = typed[id]
     if (input !== undefined) {
-      const value = id === 'lohnsteuer' ? euroCentsFrom(input) : wholeEurosOrUnreadable(input)
+      const value = id !== 'bruttoarbeitslohn' ? euroCentsFrom(input) : wholeEurosOrUnreadable(input)
       return typeof value === 'number' ? { kind: 'erfasst', value } : { kind: 'offen' }
     }
     const saved = response[id]

@@ -1,3 +1,4 @@
+import { sumEuroAmounts } from '../common/cents'
 import {
   EMPTY_WAGE_TAX_CERTIFICATE,
   isValidAmount,
@@ -50,7 +51,7 @@ export interface LstbSvBreakdown {
 /**
  * The further lines of the certificate the LStB mask has a field for (catalogue screen `lstb`): Soli (Zeile 5,
  * euros with cents), church tax (6, 7), the pension shares (22 a/b, 23 a/b), the tax-free subsidies (24 a–c and
- * 24c alone) and the employee's insurance contributions (25–27). Whole euros, rounded as the mask rounds.
+ * 24c alone) and the employee's insurance contributions (25–27). Keep the cents printed on the certificate.
  */
 export const LSTB_SCAN_LINES = [
   'solidaritaetszuschlag',
@@ -245,19 +246,12 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
   if (sv26 !== null) svEntries.push({ line: '26', amount: sv26, category: 'pv' })
   if (sv27 !== null) svEntries.push({ line: '27', amount: sv27, category: 'alv' })
 
-  // The app's sum (ADR-0093): each line in whole euros as the mask holds it, then added. The lines are
-  // drafted beside the sum, and taking them over stores exactly this sum.
-  const svRounded =
-    svEntries.length > 0
-      ? (['rv', 'kv', 'pv', 'alv'] as const).reduce((acc, category) => {
-          const amounts = svEntries.filter((e) => e.category === category).map((e) => e.amount)
-          return acc + (amounts.length > 0 ? wholeEurosOf(amounts) : 0)
-        }, 0)
-      : null
+  // Contributions are added in cents. Rounding each row before addition changes the annual total.
+  const socialTotal = svEntries.length > 0 ? sumEuroAmounts(...svEntries.map(entry => entry.amount)) : null
   const bruttoRounded = line3 !== null ? Math.round(line3) : null
   const wageTax = line4
 
-  const certStatus = certificateStatus(bruttoRounded, wageTax, svRounded)
+  const certStatus = certificateStatus(bruttoRounded, wageTax, socialTotal)
   const lstExceedsBrutto =
     bruttoRounded !== null &&
     wageTax !== null &&
@@ -266,8 +260,8 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
         certStatus.conflicts.some((c) => c.kind === 'lohnsteuer-uebersteigt-brutto')))
   const svExceedsBrutto =
     bruttoRounded !== null &&
-    svRounded !== null &&
-    (svRounded > bruttoRounded ||
+    socialTotal !== null &&
+    (socialTotal > bruttoRounded ||
       (certStatus.kind === 'widerspruch' &&
         certStatus.conflicts.some((c) => c.kind === 'sozialversicherung-uebersteigt-brutto')))
 
@@ -275,7 +269,7 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
     ({ unreadable: unreadableSet.has(id), ambiguous: ambiguousSet.has(id), conflict })
   const bruttoField = wageField('3', line3, flags('bruttoarbeitslohn', lstExceedsBrutto || svExceedsBrutto))
   const lohnsteuerField = wageField('4', line4, flags('lohnsteuer', lstExceedsBrutto))
-  const svField = socialInsurance(svEntries, svRounded, flags('sozialversicherung', svExceedsBrutto))
+  const svField = socialInsurance(svEntries, socialTotal, flags('sozialversicherung', svExceedsBrutto))
 
   const unresolvedFields = (
     [
@@ -292,7 +286,7 @@ export function evaluateLstbExtraction(input: LstbExtractionInput): LstbExtracti
   const rvEmployee = svEntries.filter((e) => e.category === 'rv').map((e) => [e.line, e.amount] as const)
   const ambiguousLines = new Set(input.ambiguousLines ?? [])
   const lineOf = (line: LstbScanLine, printed: readonly (readonly [string, number])[]): LstbExtractedField =>
-    lineField(printed, line === 'solidaritaetszuschlag', ambiguousLines.has(line))
+    lineField(printed, ambiguousLines.has(line))
   const lines: Record<LstbScanLine, LstbExtractedField> = {
     solidaritaetszuschlag: lineOf('solidaritaetszuschlag', rows(['5', extra('5')])),
     kirchensteuer: lineOf('kirchensteuer', rows(['6', extra('6')])),
@@ -359,12 +353,6 @@ function socialInsurance(entries: readonly Contribution[], value: number | null,
   return { ...field, status: 'ok', reason: null }
 }
 
-/** Whole euros of printed amounts added in cents, half up — the rounding of the mask (`wholeEurosFrom`). */
-function wholeEurosOf(amounts: readonly number[]): number {
-  const cents = amounts.reduce((acc, amount) => acc + Math.round(amount * 100), 0)
-  return Math.floor((cents + 50) / 100)
-}
-
 /**
  * Zeile 24 has to be answered once 25 or 26 holds a contribution, „0, wenn die Zeile leer ist“ (ADR-0093):
  * a certificate that prints them without a row 24 proposes that 0, to be checked (OCR may have lost the row).
@@ -374,12 +362,12 @@ function subsidiesField(read: LstbExtractedField, healthOrCareRead: boolean): Ls
   return { value: 0, status: 'pruefen', sourceLines: ['24'], calculation: [], reason: 'empty_line' }
 }
 
-/** One further line of the mask from its printed rows: whole euros (Soli: euros with cents). */
-function lineField(printed: readonly (readonly [string, number])[], withCents: boolean, ambiguous: boolean): LstbExtractedField {
+/** One further line of the mask from its printed rows: euros with cents. */
+function lineField(printed: readonly (readonly [string, number])[], ambiguous: boolean): LstbExtractedField {
   const sourceLines = printed.map(([line]) => line)
   if (printed.length === 0) return { value: null, status: 'pruefen', sourceLines, calculation: [], reason: 'missing' }
   const amounts = printed.map(([, amount]) => amount)
-  const value = withCents ? amounts.reduce((acc, amount) => acc + Math.round(amount * 100), 0) / 100 : wholeEurosOf(amounts)
+  const value = sumEuroAmounts(...amounts)
   return {
     value,
     status: ambiguous ? 'pruefen' : 'ok',
@@ -576,12 +564,11 @@ export function parseLstbTextDeterministically(rawText: string): LstbExtractionR
 
   const printed = new Map<TargetRowKey, number>()
   const conflicting = new Set<TargetRowKey>()
-  // A row printed twice with different amounts keeps the first and is marked; Soli is compared in cents.
+  // A row printed twice with different amounts keeps the first and is marked, even for a one-cent difference.
   const assignLine = (key: TargetRowKey, value: number) => {
     const before = printed.get(key)
-    const same = (a: number, b: number) => (key === '5' || key === '4' ? Math.round(a * 100) === Math.round(b * 100) : Math.round(a) === Math.round(b))
     if (before === undefined) printed.set(key, value)
-    else if (!same(before, value)) conflicting.add(key)
+    else if (before !== value) conflicting.add(key)
   }
 
   const subRows = classifySubRows(lines)
@@ -880,7 +867,7 @@ function rowByHeading(line: string): MatchedRowKey | null {
   return null
 }
 
-function certificateStatus(bruttoRounded: number | null, wageTax: number | null, svRounded: number | null) {
+function certificateStatus(bruttoRounded: number | null, wageTax: number | null, socialTotal: number | null) {
   // Plausibility check via shared domain rule wageTaxCertificateStatus
   let certData: WageTaxCertificateData = EMPTY_WAGE_TAX_CERTIFICATE
   if (bruttoRounded !== null && isValidAmount(bruttoRounded)) {
@@ -889,8 +876,8 @@ function certificateStatus(bruttoRounded: number | null, wageTax: number | null,
   if (wageTax !== null && validWageAmount('lohnsteuer', wageTax)) {
     certData = setWageTaxCertificateField(certData, 'lohnsteuer', { kind: 'erfasst', value: wageTax })
   }
-  if (svRounded !== null && isValidAmount(svRounded)) {
-    certData = setWageTaxCertificateField(certData, 'sozialversicherung', { kind: 'erfasst', value: svRounded })
+  if (socialTotal !== null && validWageAmount('sozialversicherung', socialTotal)) {
+    certData = setWageTaxCertificateField(certData, 'sozialversicherung', { kind: 'erfasst', value: socialTotal })
   }
   return wageTaxCertificateStatus(certData)
 }

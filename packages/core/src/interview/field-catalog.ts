@@ -126,6 +126,7 @@ export function isAiWritableField(screen: string, field: string, personalDataCon
 }
 
 const amount: FieldValueKind = { kind: 'amount', max: MAX_AMOUNT }
+const certificateAmount: FieldValueKind = { kind: 'decimal', money: true, min: 0, max: MAX_AMOUNT }
 const signedAmount: FieldValueKind = { kind: 'amount', max: MAX_AMOUNT, signed: true }
 const text = (maxLength: number): FieldValueKind => ({ kind: 'text', maxLength })
 /** A day the masks keep as TT.MM.JJJJ (commute periods, childcare): checked here too, not only when the mask saves it. */
@@ -184,12 +185,13 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
     fields: {
       ...fromList(WAGE_TAX_CERTIFICATE_FIELDS, amount),
       /** Zeilen 6 und 7 (ADR-0063) and Zeile 24 (ADR-0090): optional lines next to the three required ones. */
-      ...fromList(LSTB_OPTIONAL_LINES, amount),
+      ...fromList(LSTB_OPTIONAL_LINES, certificateAmount),
       /** Zeilen 22–27 line by line and Zeile 24c; the app adds them, the owl never does (ADR-0093). */
-      ...fromList(LSTB_SOCIAL_LINES, amount),
+      ...fromList(LSTB_SOCIAL_LINES, certificateAmount),
       /** Zeile 5: withheld Solidaritätszuschlag, euros with cents. */
-      lohnsteuer: { kind: 'decimal', money: true, min: 0, max: MAX_AMOUNT },
-      [LSTB_SOLI_LINE]: { kind: 'decimal', money: true, min: 0, max: MAX_AMOUNT },
+      lohnsteuer: certificateAmount,
+      sozialversicherung: certificateAmount,
+      [LSTB_SOLI_LINE]: certificateAmount,
     },
   },
   commute: {

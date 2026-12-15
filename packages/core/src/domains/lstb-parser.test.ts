@@ -66,8 +66,7 @@ describe('parseLstbTextDeterministically', () => {
       { line: '26', amount: 977.76 },
       { line: '27', amount: 706.16 },
     ])
-    // The app's sum of the whole-euro lines (ADR-0093): 5.052 + 4.183 + 978 + 706.
-    expect(res.fields.sozialversicherung.value).toBe(10919)
+    expect(res.fields.sozialversicherung.value).toBe(10918.32)
   })
 
   it('extracts a clean official German LStB deterministically without needing LLM fallback', () => {
@@ -102,10 +101,9 @@ describe('parseLstbTextDeterministically', () => {
       calculation: [{ line: '4', amount: 9810 }],
       reason: null,
     })
-    // Sum of the lines in whole euros, as the mask stores it (ADR-0093): 5.052 + 4.183 + 978 + 706 = 10.919 €
-    // (the raw 10.918,32 would round to 10.918, a euro off what taking the lines over stores).
+    // Add the printed employee cents before any form-specific rounding.
     // Does NOT add line 22a (employer share)!
-    expect(res.fields.sozialversicherung.value).toBe(10919)
+    expect(res.fields.sozialversicherung.value).toBe(10918.32)
     expect(res.fields.sozialversicherung.status).toBe('ok')
     expect(res.fields.sozialversicherung.sourceLines).toEqual(['23a', '25', '26', '27'])
     expect(res.fields.sozialversicherung.reason).toBeNull()
@@ -329,7 +327,7 @@ describe('a scanned two-column certificate', () => {
     expect(res.fields.bruttoarbeitslohn.value).toBe(61235)
     expect(res.fields.lohnsteuer.value).toBe(12345.67)
     expect(res.svBreakdown).toMatchObject({ line23a: 5678.9, line25: 4321.09, line26: 987.65, line27: 765.43 })
-    expect(res.fields.sozialversicherung.value).toBe(Math.round(5678.9 + 4321.09 + 987.65 + 765.43))
+    expect(res.fields.sozialversicherung.value).toBe(11753.07)
   })
 
   it('reads thousands that OCR wrote with a comma', () => {
@@ -387,7 +385,7 @@ describe('parseLstbTextDeterministically – lines 22 to 27 of a form read by po
   it('takes the second pension row as line 23a and leaves 22 and 24 out of the sum', () => {
     const res = parseLstbTextDeterministically(rows('5.700,00', '5.678,90'))
     expect(res.svBreakdown).toMatchObject({ line23a: 5678.9, line23b: null, line25: 4321.09, line26: 987.65, line27: 765.43 })
-    expect(res.fields.sozialversicherung.value).toBe(Math.round(5678.9 + 4321.09 + 987.65 + 765.43))
+    expect(res.fields.sozialversicherung.value).toBe(11753.07)
     expect(res.fields.sozialversicherung.status).toBe('ok')
   })
 
@@ -424,7 +422,7 @@ describe('parseLstbTextDeterministically – lines 22 to 27 of a form read by po
 
 // Real-data run 4: a certificate read from a PDF or a photo gave the mask only lines 3, 4 and the sum;
 // the user typed Soli, church tax, the insurance lines, the subsidies and the employer. Every line the
-// mask has a field for is read now, rounded to whole euros as the mask rounds (Soli keeps its cents).
+// mask has a field for is read now, with the printed cents.
 // Invented figures and names, numbered as on the printed form.
 describe('parseLstbTextDeterministically – every line of the mask', () => {
   const official = [
@@ -486,14 +484,14 @@ describe('parseLstbTextDeterministically – every line of the mask', () => {
 
   const expected = {
     solidaritaetszuschlag: 12.34,
-    kirchensteuer: 576,
-    kirchensteuerEhegatte: 121,
-    rvArbeitgeber: 4474,
-    rvArbeitnehmer: 4464,
-    zuschuesseKvPv: 2251,
-    zuschussPv: 451,
-    kvArbeitnehmer: 3651,
-    pvArbeitnehmer: 816,
+    kirchensteuer: 576.4,
+    kirchensteuerEhegatte: 120.5,
+    rvArbeitgeber: 4474.4,
+    rvArbeitnehmer: 4464.49,
+    zuschuesseKvPv: 2250.9,
+    zuschussPv: 450.6,
+    kvArbeitnehmer: 3650.5,
+    pvArbeitnehmer: 816.2,
     avArbeitnehmer: 624,
   }
 
@@ -511,10 +509,9 @@ describe('parseLstbTextDeterministically – every line of the mask', () => {
         { line: '22b', amount: 10.4 },
       ])
       expect(res.lines.zuschussPv.sourceLines).toEqual(['24c'])
-      // The three fields of today stay as they were; the sum is the app's sum of the whole-euro lines.
       expect(res.fields.bruttoarbeitslohn.value).toBe(48000)
       expect(res.fields.lohnsteuer.value).toBe(7200)
-      expect(res.fields.sozialversicherung).toMatchObject({ value: 4464 + 3651 + 816 + 624, status: 'ok' })
+      expect(res.fields.sozialversicherung).toMatchObject({ value: 9555.19, status: 'ok' })
     })
 
     it(`reads the employer’s name from ${layout}`, () => {
@@ -564,9 +561,9 @@ describe('parseLstbTextDeterministically – every line of the mask', () => {
     ].join('\n')
     const res = parseLstbTextDeterministically(text)
     expect(res.lines.rvArbeitgeber.value).toBe(5700)
-    expect(res.lines.rvArbeitnehmer.value).toBe(5679)
-    expect(res.lines.zuschuesseKvPv.value).toBe(2654)
-    expect(res.lines.zuschussPv.value).toBe(494)
+    expect(res.lines.rvArbeitnehmer.value).toBe(5678.9)
+    expect(res.lines.zuschuesseKvPv.value).toBe(2654.3)
+    expect(res.lines.zuschussPv.value).toBe(493.8)
   })
 
   it('still hands the text fallback only rows 3, 4 and 23–27', () => {
@@ -591,13 +588,22 @@ describe('parseLstbTextDeterministically – rows written „22. a)“', () => {
         '24. c) Steuerfreie Arbeitgeberzuschüsse zur gesetzlichen Pflegeversicherung 300,00',
       ].join('\n'),
     )
-    expect(res.lines.rvArbeitgeber.value).toBe(5052)
-    expect(res.lines.rvArbeitnehmer.value).toBe(5052)
+    expect(res.lines.rvArbeitgeber.value).toBe(5051.76)
+    expect(res.lines.rvArbeitnehmer.value).toBe(5051.76)
     expect(res.lines.zuschussPv.value).toBe(300)
   })
 })
 
 describe('conflicting and incomplete wage certificate lines', () => {
+  it('flags a duplicate insurance row even if it differs by only one cent', () => {
+    const result = parseLstbTextDeterministically([
+      '25. Arbeitnehmerbeiträge zur gesetzlichen Krankenversicherung 1.300,21',
+      '25. Arbeitnehmerbeiträge zur gesetzlichen Krankenversicherung 1.300,22',
+    ].join('\n'))
+    expect(result.lines.kvArbeitnehmer).toMatchObject({ value: 1300.21, status: 'pruefen' })
+    expect(result.fields.sozialversicherung.status).toBe('pruefen')
+  })
+
   const empty = { line23: null, line23a: null, line23b: null, line25: null, line26: null, line27: null }
   const input = { taxYear: 2025, line3Brutto: 100, line4Lohnsteuer: 101, svBreakdown: empty }
 

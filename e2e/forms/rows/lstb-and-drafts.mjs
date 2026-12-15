@@ -105,8 +105,8 @@ export async function run({ page, api, webOrigin, YEAR, tid, visible, fail, call
   const rvInput = page.locator(tid('lstb-scan-line-rvArbeitnehmer'))
   await rvInput.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => fail(`${ROW}: Zeile 23a should be staged`))
   const rvText = await rvInput.inputValue()
-  if (rvText !== '5052') fail(`${ROW}: Zeile 23a should be staged as 5052 (whole euros), shows "${rvText}"`)
-  console.log(`[${TAG}] ✅ Row L — the scan stages the further lines, Zeile 23a as 5052`)
+  if (rvText !== '5051,76') fail(`${ROW}: Zeile 23a should be staged as 5051,76, shows "${rvText}"`)
+  console.log(`[${TAG}] ✅ Row L — the scan stages the further lines, Zeile 23a as 5051,76`)
 
   // The yellow line has its own confirm button; pressing it confirms that line and only that line.
   const rvConfirm = page.locator(tid('lstb-confirm-line-rvArbeitnehmer'))
@@ -135,9 +135,9 @@ export async function run({ page, api, webOrigin, YEAR, tid, visible, fail, call
   await page.locator(tid('lstb-scan-apply')).click()
   await until(
     async () => (await call(api, 'GET', `/v1/steuerjahre/${YEAR}/lstb-zeilen`)).rvArbeitnehmer ?? null,
-    5_052,
+    5_051.76,
     `${ROW}: the confirmed Zeile 23a should be stored with „Werte übernehmen“`,
     20_000,
   )
-  console.log(`[${TAG}] ✅ Row L — „Werte übernehmen“ stores the confirmed Zeile 23a (5.052 €)`)
+  console.log(`[${TAG}] ✅ Row L — „Werte übernehmen“ stores the confirmed Zeile 23a (5.051,76 €)`)
 }

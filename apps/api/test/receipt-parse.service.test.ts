@@ -521,8 +521,8 @@ describe('ReceiptParseService — Two-Stage LStB Cascade (#444)', () => {
     expect(res.lstb?.yearConflict).toBeNull()
     expect(res.lstb?.fields.bruttoarbeitslohn).toMatchObject({ value: 54320, status: 'ok', sourceLines: ['3'] })
     expect(res.lstb?.fields.lohnsteuer).toMatchObject({ value: 9840, status: 'ok', sourceLines: ['4'] })
-    // 5051.76 + 4100 + 1050 + 710 = 10911.76 -> 10912 (never adding employer line 22a!)
-    expect(res.lstb?.fields.sozialversicherung.value).toBe(10912)
+    // 5051.76 + 4100 + 1050 + 710 = 10911.76 (never adding employer line 22a!)
+    expect(res.lstb?.fields.sozialversicherung.value).toBe(10911.76)
     expect(res.lstb?.fields.sozialversicherung.status).toBe('ok')
     expect(res.lstb?.stagedActionIds).toHaveLength(3 + 6) // and the lines 22a, 23a, 25, 26, 27 and 24 (empty: 0)
 
@@ -949,23 +949,23 @@ describe('ReceiptParseService — every line of the LStB mask', () => {
     const res = await h.parseService.parseReceipt('user-lines', { taxYear: 2025, kind: 'lstb', fileName: 'lstb.pdf', rawText: FULL_LSTB, textSource: 'pdf_text' })
 
     expect(res.lstb?.lines.solidaritaetszuschlag).toMatchObject({ value: 12.34, status: 'ok', sourceLines: ['5'] })
-    expect(res.lstb?.lines.kirchensteuer).toMatchObject({ value: 576, status: 'ok' })
+    expect(res.lstb?.lines.kirchensteuer).toMatchObject({ value: 576.4, status: 'ok' })
     expect(res.lstb?.lines.kirchensteuerEhegatte).toMatchObject({ value: null, reason: 'missing' })
     expect(res.lstb?.lines.rvArbeitgeber.value).toBe(4464)
-    expect(res.lstb?.lines.kvArbeitnehmer.value).toBe(3651)
+    expect(res.lstb?.lines.kvArbeitnehmer.value).toBe(3650.5)
     expect(res.lstb?.employer).toEqual({ value: 'Beispielwerke GmbH', status: 'ok', reason: null })
 
     const staged = (res.assistantMessage?.meta?.actions ?? []).filter((a) => a.screen === 'lstb')
     expect(Object.fromEntries(staged.map((a) => [a.field, a.newValue]))).toEqual({
       bruttoarbeitslohn: '48000',
       lohnsteuer: '7200',
-      sozialversicherung: String(4464 + 3651 + 816 + 624),
+      sozialversicherung: '9554.7',
       solidaritaetszuschlag: '12.34',
-      kirchensteuer: '576',
+      kirchensteuer: '576.4',
       rvArbeitgeber: '4464',
       rvArbeitnehmer: '4464',
-      kvArbeitnehmer: '3651',
-      pvArbeitnehmer: '816',
+      kvArbeitnehmer: '3650.5',
+      pvArbeitnehmer: '816.2',
       avArbeitnehmer: '624',
       // Line 24 is not printed beside 25 and 26: 0, to be confirmed (ADR-0093).
       zuschuesseKvPv: '0',
@@ -1002,7 +1002,7 @@ describe('ReceiptParseService — every line of the LStB mask', () => {
   it('marks every line of a photo „bitte prüfen“ and the employer too', async () => {
     const h = buildTestHarness([], false)
     const res = await h.parseService.parseReceipt('user-lines-ocr', { taxYear: 2025, kind: 'lstb', fileName: 'foto.jpg', rawText: FULL_LSTB, textSource: 'ocr' })
-    expect(res.lstb?.lines.kirchensteuer).toMatchObject({ value: 576, status: 'pruefen', reason: 'ocr_source' })
+    expect(res.lstb?.lines.kirchensteuer).toMatchObject({ value: 576.4, status: 'pruefen', reason: 'ocr_source' })
     expect(res.lstb?.employer).toMatchObject({ value: 'Beispielwerke GmbH', status: 'pruefen', reason: 'ocr_source' })
   })
 })

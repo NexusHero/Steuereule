@@ -13,11 +13,16 @@ test('amounts typed the German way', () => {
 })
 
 test('a wrong value without the check mark is a miss, with it it is "falsch, aber sicher"', () => {
-  const unsure = score(lstb, draft({ bruttoarbeitslohn: { value: 100, sure: true }, lohnsteuer: { value: 11, sure: false }, sozialversicherung: { value: 20, sure: true } }))
+  const unsure = score(lstb, draft({ bruttoarbeitslohn: { value: 100, sure: true }, lohnsteuer: { value: 11, sure: false }, sozialversicherung: { value: 20.4, sure: true } }))
   assert.equal(unsure.correct, 2)
   assert.equal(unsure.wrongButSure, 0)
-  const sure = score(lstb, draft({ bruttoarbeitslohn: { value: 100, sure: true }, lohnsteuer: { value: 11, sure: true }, sozialversicherung: { value: 20, sure: true } }))
+  const sure = score(lstb, draft({ bruttoarbeitslohn: { value: 100, sure: true }, lohnsteuer: { value: 11, sure: true }, sozialversicherung: { value: 20.4, sure: true } }))
   assert.equal(sure.wrongButSure, 1)
+})
+
+test('a single missing cent is a wrong result even at the same whole euro', () => {
+  const miss = score(lstb, draft({ sozialversicherung: { value: 20.39, sure: true } }))
+  assert.equal(miss.wrongButSure, 1)
 })
 
 test('a field cut off the document must not come back green', () => {

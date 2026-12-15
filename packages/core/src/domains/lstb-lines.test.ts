@@ -6,6 +6,10 @@ describe('LStB Zeilen 22–27 as a block', () => {
     expect(lstbSocialSecurityFromLines({ rvArbeitnehmer: 6000, kvArbeitnehmer: 3000, pvArbeitnehmer: 600, avArbeitnehmer: 700 })).toBe(10300)
   })
 
+  it('sums the recorded cents exactly, even across a floating-point boundary', () => {
+    expect(lstbSocialSecurityFromLines({ rvArbeitnehmer: 0.1, kvArbeitnehmer: 0.2, pvArbeitnehmer: 0, avArbeitnehmer: 0 })).toBe(0.3)
+  })
+
   it('gives no sum while a line is missing, and counts an explicit 0', () => {
     expect(lstbSocialSecurityFromLines({ rvArbeitnehmer: 6000, kvArbeitnehmer: 3000, pvArbeitnehmer: 600 })).toBeNull()
     expect(lstbSocialSecurityFromLines({ rvArbeitnehmer: 6000, kvArbeitnehmer: 0, pvArbeitnehmer: 0, avArbeitnehmer: 700 })).toBe(6700)

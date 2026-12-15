@@ -65,9 +65,9 @@ export interface StagedLstbScanDraft {
   readonly employer: StagedEmployerDraft | null
 }
 
-/** Soli is shown with its cents as people write them („12,34“); the other lines in whole euros. */
+/** Preserve the printed cents when staging each certificate line. */
 function lineText(line: LineId, value: number): string {
-  return line === 'solidaritaetszuschlag' ? value.toFixed(2).replace('.', ',') : String(Math.round(value))
+  return line === 'solidaritaetszuschlag' ? value.toFixed(2).replace('.', ',') : String(value).replace('.', ',')
 }
 
 /** The lines a scan read (`value` set), as drafts. */
@@ -148,15 +148,10 @@ export function rehydrateDraftFromAdvisorMessages(
   return null
 }
 
-/** The value a line's text stands for: whole euros, the Soli with cents; empty is „not taken over“. */
-function lineValueFrom(line: LineId, text: string): number | null {
-  return line === 'solidaritaetszuschlag' ? euroCentsFrom(text) : wholeEurosFrom(text)
-}
-
 export interface StagedDraftEvaluation {
   readonly values: Readonly<Record<FieldId, number | null>>
-  readonly allIntegers: boolean
-  /** Gross wage and wage tax are whole numbers and the social insurance is one too or left empty (ADR-0083). */
+  readonly allAmountsPresent: boolean
+  /** Gross wage is in whole euros. Wage tax and optional insurance contributions include cents (ADR-0083). */
   readonly readyToApply: boolean
   /** The social insurance could not be read and is left empty: it stays open, or the recorded sum stands. */
   readonly socialInsuranceOpen: boolean
@@ -172,16 +167,16 @@ export function evaluateStagedDraft(draft: StagedLstbScanDraft | null): StagedDr
   const values = {
     bruttoarbeitslohn: draft ? wholeEurosFrom(draft.fields.bruttoarbeitslohn.text) : null,
     lohnsteuer: draft ? euroCentsFrom(draft.fields.lohnsteuer.text) : null,
-    sozialversicherung: draft ? wholeEurosFrom(draft.fields.sozialversicherung.text) : null,
+    sozialversicherung: draft ? euroCentsFrom(draft.fields.sozialversicherung.text) : null,
   }
   const { bruttoarbeitslohn, lohnsteuer, sozialversicherung } = values
-  const allIntegers = bruttoarbeitslohn !== null && lohnsteuer !== null && sozialversicherung !== null
+  const allAmountsPresent = bruttoarbeitslohn !== null && lohnsteuer !== null && sozialversicherung !== null
   const socialInsuranceOpen = draft !== null && draft.fields.sozialversicherung.text.trim() === ''
   const lineValues: Partial<Record<LineId, number>> = {}
   let linesValid = true
   for (const [line, lineDraft] of Object.entries(draft?.lines ?? {}) as [LineId, StagedFieldDraft][]) {
     if (lineDraft.text.trim() === '') continue
-    const value = lineValueFrom(line, lineDraft.text)
+    const value = euroCentsFrom(lineDraft.text)
     if (value === null) linesValid = false
     else lineValues[line] = value
   }
@@ -195,7 +190,7 @@ export function evaluateStagedDraft(draft: StagedLstbScanDraft | null): StagedDr
     : null
   return {
     values,
-    allIntegers,
+    allAmountsPresent,
     readyToApply,
     socialInsuranceOpen,
     liveStatus,

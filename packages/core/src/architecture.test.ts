@@ -250,7 +250,7 @@ const AMOUNT_LITERAL_BASELINE: Readonly<Record<string, number>> = {
   'domains/ledger/gobd.ts': 4,
   'domains/ledger/journal.ts': 2,
   'domains/ledger/xml.ts': 2,
-  'domains/lstb-parser.ts': 13,
+  'domains/lstb-parser.ts': 7,
   'domains/medical-invoice.ts': 1,
   'domains/most-favourable-check.ts': 4,
   'domains/n-gre.ts': 1,

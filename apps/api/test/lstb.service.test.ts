@@ -75,9 +75,11 @@ describe('LstbService', () => {
       expect((await service.getState(USER_ID, 2025)).lohnsteuer).toEqual({ kind: 'erfasst', value: 6100 })
     })
 
-    it('rejects negative or fractional amounts', async () => {
-      await expect(service.setChurchTax(USER_ID, 2025, { kirchensteuer: -1, kirchensteuerEhegatte: null })).rejects.toThrow(/whole-euro/)
-      await expect(service.setChurchTax(USER_ID, 2025, { kirchensteuer: 10.5, kirchensteuerEhegatte: null })).rejects.toThrow(/whole-euro/)
+    it('rejects negatives and fractions of a cent', async () => {
+      await service.setChurchTax(USER_ID, 2025, { kirchensteuer: 10.5, kirchensteuerEhegatte: 0.01 })
+      expect(await service.getChurchTax(USER_ID, 2025)).toEqual({ kirchensteuer: 10.5, kirchensteuerEhegatte: 0.01 })
+      await expect(service.setChurchTax(USER_ID, 2025, { kirchensteuer: -1, kirchensteuerEhegatte: null })).rejects.toThrow(/euros and cents/)
+      await expect(service.setChurchTax(USER_ID, 2025, { kirchensteuer: 10.501, kirchensteuerEhegatte: null })).rejects.toThrow(/euros and cents/)
     })
   })
 
@@ -98,6 +100,21 @@ describe('LstbService', () => {
   })
 
   describe('tax-free employer subsidies (Zeile 24, ADR-0090)', () => {
+    it('retains the printed cents on every insurance line, including an independently updated 24c', async () => {
+      await service.setSubsidies(USER_ID, 2025, { zuschussKv: 255.13 })
+      await service.setLines(USER_ID, 2025, {
+        rvArbeitnehmer: 1625.15, kvArbeitnehmer: 1300.21, pvArbeitnehmer: 400.31, avArbeitnehmer: 200.78,
+        rvArbeitgeber: 1650.05, zuschussPv: 30.27,
+      })
+      expect(await service.getLines(USER_ID, 2025)).toMatchObject({
+        rvArbeitgeber: 1650.05, sozialversicherung: 3526.45, zuschussKv: 255.13, zuschuesseKvPv: 285.4,
+      })
+      await service.setLines(USER_ID, 2025, { zuschussPv: 20.23 })
+      expect(await service.getSubsidies(USER_ID, 2025)).toEqual({ zuschuesseKvPv: 275.36 })
+      expect((await service.existingValues(USER_ID, 2025)).existing.sozialversicherung).toBe(3526.45)
+      await expect(service.setLines(USER_ID, 2025, { kvArbeitnehmer: 0.001 })).rejects.toThrow()
+    })
+
     it('are not entered until the user enters them, and store whole euros without touching the rest', async () => {
       expect(await service.getSubsidies(USER_ID, 2024)).toEqual({ zuschuesseKvPv: null })
       await service.setField(USER_ID, 2024, 'sozialversicherung', { kind: 'erfasst', value: 18146 })
@@ -154,12 +171,12 @@ describe('LstbService', () => {
 
     it('a health part of 0 answers Zeile 24 without a care part', async () => {
       expect(await service.setSubsidies(USER_ID, 2024, { zuschussKv: 0 })).toEqual({ zuschuesseKvPv: 0 })
-      expect(await service.setSubsidies(USER_ID, 2024, { zuschussKv: -1 }).catch((e: Error) => e.message)).toMatch(/whole-euro/)
+      expect(await service.setSubsidies(USER_ID, 2024, { zuschussKv: -1 }).catch((e: Error) => e.message)).toMatch(/euros and cents/)
     })
 
-    it('rejects negative or fractional amounts', async () => {
-      await expect(service.setSubsidies(USER_ID, 2024, { zuschuesseKvPv: -1 })).rejects.toThrow(/whole-euro/)
-      await expect(service.setSubsidies(USER_ID, 2024, { zuschuesseKvPv: 1.5 })).rejects.toThrow(/whole-euro/)
+    it('rejects negatives and fractions of a cent', async () => {
+      await expect(service.setSubsidies(USER_ID, 2024, { zuschuesseKvPv: -1 })).rejects.toThrow(/euros and cents/)
+      await expect(service.setSubsidies(USER_ID, 2024, { zuschuesseKvPv: 1.501 })).rejects.toThrow(/euros and cents/)
     })
   })
 
