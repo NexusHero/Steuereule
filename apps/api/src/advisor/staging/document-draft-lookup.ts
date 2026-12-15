@@ -1,3 +1,4 @@
+import { displayDraft } from '../../common/draft-money.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { provenanceKey, type AdvisorActionProposal, type AdvisorCountedItem } from '@steuereule/core'
 import { ConfirmationService } from '../../confirmation/confirmation.service.js'
@@ -62,7 +63,7 @@ export class DocumentDraftLookup {
           a.field === target.field &&
           (a.person ?? 'A') === (target.person ?? 'A') &&
           (a.instance ?? null) === (target.instance ?? null),
-      )
+      ).map(displayDraft)
   }
 
   private async pendingDraftFor(userId: string, taxYear: number, target: CountTarget): Promise<AdvisorActionProposal | undefined> {

@@ -1,3 +1,4 @@
+import { readMeta } from '../src/common/draft-money.js'
 import { asCents } from '@steuereule/core'
 import type { AdvisorEnginePort } from '@steuereule/core'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -64,7 +65,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       taxYear: YEAR,
       role: 'assistant',
       content: 'Entwurf.',
-      meta: {
+      meta: readMeta({
         action: {
           actionId: 'act-commute-new', status: 'pending', screen: 'commute', field: 'oneWayKm', instance: null,
           companionFields: { transport: 'pkw', workdays: '1,2,3,4,5' },
@@ -72,7 +73,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
           label: 'Arbeitsweg', previousValue: null, expectedPreviousValue: null, newValue: '38',
           beforeRefundEur: 0, afterRefundEur: 600, deltaEur: 600, reason: 'r', sourceId: 'estg-9-1',
         },
-      },
+      }),
     })
 
     const applied = await advisorService.applyAction(USER, YEAR, 'act-commute-new')
@@ -92,13 +93,13 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       taxYear: YEAR,
       role: 'assistant',
       content: 'Entwurf.',
-      meta: {
+      meta: readMeta({
         action: {
           actionId: 'act-commute-stale', status: 'pending', screen: 'commute', field: 'oneWayKm', instance: null,
           label: 'Arbeitsweg', previousValue: '12', expectedPreviousValue: '12', newValue: '38',
           beforeRefundEur: 0, afterRefundEur: 600, deltaEur: 600, reason: 'r', sourceId: 'estg-9-1',
         },
-      },
+      }),
     })
     await expect(advisorService.applyAction(USER, YEAR, 'act-commute-stale')).rejects.toMatchObject({ code: 'ADVISOR_ACTION_STALE_CONFLICT' })
     expect((await commuteRepo.findForUserAndYear(USER, YEAR))?.oneWayKm).toBe(20)
@@ -111,13 +112,13 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
         taxYear: YEAR,
         role: 'assistant',
         content: 'Entwurf.',
-        meta: {
+        meta: readMeta({
           action: {
             actionId, status: 'pending', screen: 'lstb', field, instance: null, label: 'Lohn',
             previousValue: '65000', expectedPreviousValue: '65000', newValue,
             beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, reason: 'r', sourceId: 'estg-9-1',
           },
-        },
+        }),
       })
 
     it('stores the tidied value of a draft that was made in a looser form', async () => {
@@ -128,7 +129,8 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     })
 
     it('refuses a stored draft whose value the field cannot hold, and writes nothing', async () => {
-      await storedDraft('act-nonsense', 'bruttoarbeitslohn', 'xyz-unsinn')
+      expect(() => storedDraft('act-invalid-text', 'bruttoarbeitslohn', 'xyz-unsinn')).toThrow('Invalid monetary value')
+      await storedDraft('act-nonsense', 'bruttoarbeitslohn', '-1')
       await expect(advisorService.applyAction(USER, YEAR, 'act-nonsense')).rejects.toMatchObject({ code: 'FIELD_VALUE_INVALID' })
       expect((await lstbRepo.findForUserAndYear(USER, YEAR))?.bruttoarbeitslohn).toBe(6500000)
     })
@@ -293,14 +295,14 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
         taxYear: YEAR,
         role: 'assistant',
         content: 'Zwei Wege',
-        meta: {
+        meta: readMeta({
           twoPaths: {
             title: 'Zwei Wege',
             sourceId: 'estg-4-5-6c',
             safePath: path('two-safe', 'spenden-betrag', '100', group),
             maxPath: { ...path('two-max', 'riester-betrag', '200', group), evidenceHint: 'Nachweis' },
           },
-        },
+        }),
       })
 
     it('refuses to apply two paths of one comparison together', async () => {
@@ -359,7 +361,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     const actions = order === 'cost-main' ? [{ ...cost, companionFields: { depreciationStatement: '3000' }, companionExpectedValues: { depreciationStatement: '2800' } }]
       : order === 'statement-main' ? [{ ...amount, companionFields: { anschaffungskosten: '150000' }, companionExpectedValues: { anschaffungskosten: '140000' } }]
         : order === 'cost-first' ? [cost, amount] : order === 'statement-first' ? [amount, cost] : [cost]
-    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'AfA', meta: { actions } })
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'AfA', meta: readMeta({ actions }) })
     const applied = await advisorService.applyBatch(USER, YEAR, { drafts: actions.map(({ actionId }) => ({ actionId })) })
     expect(applied.actions.map(a => a.actionId)).toEqual(actions.map(a => a.actionId))
     expect(await read('anschaffungskosten')).toBe('150000')
@@ -386,7 +388,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       { ...base, field: 'anschaffungskosten', actionId: 'cost', expectedPreviousValue: '140000', previousValue: '140000', newValue: '150000' },
       { ...base, field: 'baujahr', actionId: 'year', expectedPreviousValue: '1995', previousValue: '1995', newValue: '1996' },
     ]
-    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'AfA', meta: { actions } })
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'AfA', meta: readMeta({ actions }) })
     await advisorService.applyBatch(USER, YEAR, { drafts: actions.map(({ actionId }) => ({ actionId })) })
     await expect(advisorService.undoAction(USER, YEAR, 'cost')).rejects.toMatchObject({ code: 'ADVISOR_ACTION_STALE_CONFLICT' })
     expect(await read('anschaffungskosten')).toBe('150000')
@@ -412,7 +414,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       expectedPreviousValue: null, beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, reason: 'r', sourceId: 'estg-4-3',
       actionId: 'paper', newValue: JSON.stringify(original),
     } as const
-    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Entwurf', meta: { action } })
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Entwurf', meta: readMeta({ action }) })
     const post = (date: string) => advisorService.applyBatch(USER, YEAR, {
       drafts: [{ actionId: 'paper', reviewedBooking: JSON.stringify({ ...original, date, text: 'Andere', documentNumber: 'RP2' }) }],
     })
@@ -422,12 +424,12 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     const expected = { ...original, date: '2025-02-03', documentNumber: 'RP2' }
     expect(JSON.parse(result.actions[0]!.newValue)).toEqual(expected)
     const saved = (await advisorRepo.listForUserAndYear(USER, YEAR)).at(-1)?.meta?.action
-    expect(JSON.parse(saved!.newValue)).toEqual(expected)
-    expect(JSON.parse(saved!.undoSnapshot![0]!.appliedValue!)).toEqual(expected)
+    expect(JSON.parse(String(saved!.newValue))).toEqual(expected)
+    expect(JSON.parse(String(saved!.undoSnapshot![0]!.appliedValue))).toEqual(expected)
 
     const recurring = { ...original, date: '2025-01-03', regularPayment: { dueDate: '2024-12-28', periodYear: 2024 } }
     const next = { ...action, instance: 'beleg-2', actionId: 'recurring', newValue: JSON.stringify(recurring) }
-    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Weitere Buchung', meta: { action: next } })
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Weitere Buchung', meta: readMeta({ action: next }) })
     const correct = (date: string) => advisorService.applyBatch(USER, YEAR, {
       drafts: [{ actionId: next.actionId, reviewedBooking: JSON.stringify({ ...original, date, documentNumber: 'RP3' }) }],
     })
@@ -443,7 +445,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     } as const
     const amount = { ...base, field: 'spenden-betrag', newValue: '250', actionId: 'amount', companionFields: { spenden: 'Ja' } }
     const correction = { ...base, field: 'spenden', newValue: 'Nein', actionId: 'correction' }
-    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Entwürfe', meta: { actions: [amount, correction] } })
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Entwürfe', meta: readMeta({ actions: [amount, correction] }) })
     await expect(advisorService.applyBatch(USER, YEAR, { drafts: [{ actionId: 'amount', reviewedBooking: '{}' }] }))
       .rejects.toMatchObject({ code: 'BOOKING_DRAFT_INVALID' })
     await expect(advisorService.applyBatch(USER, YEAR, { drafts: [{ actionId: 'amount' }, { actionId: 'correction' }] }))
@@ -533,7 +535,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       taxYear: YEAR,
       role: 'assistant',
       content: 'Urlaub korrigieren',
-      meta: {
+      meta: readMeta({
         action: {
           actionId: 'act-bad-commute',
           status: 'pending',
@@ -550,7 +552,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
           reason: 'Test rollback',
           sourceId: 'estg-9-1',
         },
-      },
+      }),
     })
 
     const runs: Array<{ outcome: 'committed' | 'rolled-back'; error?: unknown }> = []
@@ -673,7 +675,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
       taxYear: YEAR,
       role: 'assistant',
       content: 'Manipulierter Entwurf',
-      meta: {
+      meta: readMeta({
         action: {
           actionId: 'act-companion-pii',
           status: 'pending',
@@ -691,7 +693,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
           reason: 'Test',
           sourceId: 'estg-10b',
         },
-      },
+      }),
     })
     await expect(advisorService.applyAction(USER, YEAR, 'act-companion-pii')).rejects.toMatchObject({
       code: 'AI_WRITE_FORBIDDEN',
@@ -712,7 +714,7 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
 
     const stored = await advisorRepo.findMessageByActionId(USER, YEAR, draft.actionId)
     expect(stored?.meta?.engine).toEqual({ mode: 'deterministic_fallback', provider: 'deterministic' })
-    expect(stored?.meta?.action).toMatchObject({ field: 'spenden-betrag', newValue: '300', appliedAt: applied.action.appliedAt })
+    expect(stored?.meta?.action).toMatchObject({ field: 'spenden-betrag', newValue: 30000, appliedAt: applied.action.appliedAt })
 
     const undone = await advisorService.undoAction(USER, YEAR, draft.actionId)
     expect(undone.action.undoneAt).toBeDefined()

@@ -1,3 +1,4 @@
+import { readMeta } from '../../src/common/draft-money.js'
 import { asCents } from '@steuereule/core'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
@@ -104,7 +105,7 @@ describe('REQ-033 — MCP-Server mit fachlichen Werkzeugen (ADR-0052 §3 / §5 /
                 label: field, instance: null, status: 'pending' as const, newValue: String(value), previousValue: null, expectedPreviousValue: null,
                 reason: 'Vergleich', sourceId: 'estg-9-1' as const, deltaEur: 0, beforeRefundEur: 0, afterRefundEur: 0,
               }))
-              await repository.createMessage({ userId, taxYear: year, role: 'assistant', content: 'Vergleich', meta: { actions } })
+              await repository.createMessage({ userId, taxYear: year, role: 'assistant', content: 'Vergleich', meta: readMeta({ actions }) })
               expect(await read()).toEqual(before)
               await app.get(AdvisorDrafts).applyBatch(userId, year, { drafts: actions.map(({ actionId }) => ({ actionId })) })
             })

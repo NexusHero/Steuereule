@@ -4,7 +4,7 @@ import { asCents } from '@steuereule/core'
 // its values, a family statement is taken over per person, and a recorded amount is never added to or
 // overwritten silently (finding N2). One rule for the masks, the Belege tab and the chat.
 import { describe, expect, it } from 'vitest'
-import type { AdvisorActionProposal } from '@steuereule/core'
+import type { StoredDraft } from '../src/common/draft-money.js'
 import { AuditService } from '../src/audit/audit.service.js'
 import { ChCertificateScanParseStrategy } from '../src/ch-certificate-scan/ch-certificate-scan.parse-strategy.js'
 import { ChHealthStatementParseStrategy } from '../src/ch-certificate-scan/ch-health-statement.parse-strategy.js'
@@ -108,10 +108,10 @@ async function setUp(options: Options = {}) {
     const res = await parser.parseReceipt(USER, { taxYear: YEAR, fileName: 'beleg.pdf', rawText, textSource: 'pdf_text', receiptId: receipt.id, ...extra })
     return { res, receiptId: receipt.id }
   }
-  const drafts = async (): Promise<AdvisorActionProposal[]> =>
+  const drafts = async (): Promise<StoredDraft[]> =>
     (await kit.advisorRepo.listForUserAndYear(USER, YEAR)).flatMap((m) => [...(m.meta?.action ? [m.meta.action] : []), ...(m.meta?.actions ?? [])])
   const pending = async () => (await drafts()).filter((d) => d.status === 'pending')
-  const applyAll = async (list: readonly AdvisorActionProposal[]) => {
+  const applyAll = async (list: readonly StoredDraft[]) => {
     for (const { actionId } of list) await kit.service.applyBatch(USER, YEAR, { drafts: [{ actionId }] })
   }
   return { kit, parser, receipts, reassign, upload, drafts, pending, applyAll, children }
@@ -144,14 +144,14 @@ describe('the place of the upload decides (decision 1)', () => {
     const t = await setUp({ b: { firstName: 'Nora', lastName: 'Sommer' } })
     const { res } = await t.upload(lstbOf('Nora Sommer', '21.000,00'), { holder: 'B' })
     expect(res.assignment?.holder?.holder).toBe('B')
-    expect((await t.pending()).find((d) => d.field === 'bruttoarbeitslohn')).toMatchObject({ person: 'B', newValue: '21000' })
+    expect((await t.pending()).find((d) => d.field === 'bruttoarbeitslohn')).toMatchObject({ person: 'B', newValue: 2100000 })
   })
 
   it('a single person’s document is theirs without a question', async () => {
     const t = await setUp()
     const { res } = await t.upload(lstbOf('Elias Sommer', '36.000,00'))
     expect(res.assignment).toMatchObject({ holder: { holder: 'A' }, question: null })
-    expect((await t.pending()).find((d) => d.field === 'bruttoarbeitslohn')?.newValue).toBe('36000')
+    expect((await t.pending()).find((d) => d.field === 'bruttoarbeitslohn')?.newValue).toBe(3600000)
   })
 
   it('a receipt of the joint return is never asked about', async () => {
@@ -266,11 +266,11 @@ describe('a document for several people (decision 5)', () => {
     const t = await setUp({ b: { firstName: 'Nora', lastName: 'Sommer' }, children: ['Lio'] })
     const statement = family([['Elias Sommer', "2'100.00"], ['Nora Sommer', "1'950.00"], ['Lio Sommer', '480.00']])
     const { res, receiptId } = await t.upload(statement, { holder: 'A' })
-    expect((await t.pending()).map((d) => [d.person ?? 'A', d.field, d.newValue])).toEqual([['A', 'krankenkasseChf', '2100']])
+    expect((await t.pending()).map((d) => [d.person ?? 'A', d.field, d.newValue])).toEqual([['A', 'krankenkasseChf', 210000]])
     expect(res.assignment?.alsoFor.map((p) => p.holder)).toEqual(['B', `kind:${t.children.Lio}`])
 
     const forB = await t.parser.parseReceipt(USER, { taxYear: YEAR, fileName: 'kk.pdf', rawText: statement, textSource: 'pdf_text', receiptId, holder: 'B', alsoFor: true })
-    expect((await t.pending()).filter((d) => d.person === 'B').map((d) => [d.field, d.newValue])).toEqual([['krankenkasseChf', '1950']])
+    expect((await t.pending()).filter((d) => d.person === 'B').map((d) => [d.field, d.newValue])).toEqual([['krankenkasseChf', 195000]])
     expect(forB.assignment?.alsoFor.map((p) => p.holder)).toEqual([`kind:${t.children.Lio}`])
     expect((await t.receipts.findByIdForUser(USER, receiptId))?.holders).toEqual(['A', 'B'])
   })
@@ -284,7 +284,7 @@ describe('a document for several people (decision 5)', () => {
     expect(ida.map((d) => [d.field, d.newValue])).toEqual([
       ['childcareFrom', '01.03.2025'],
       ['childcareTo', '31.12.2025'],
-      ['childcareEur', '3000'],
+      ['childcareEur', 300000],
     ])
     expect(res.assignment?.alsoFor.map((p) => p.holder)).toEqual([`kind:${t.children.Lio}`])
   })
@@ -300,7 +300,7 @@ describe('an amount already there (decision 6, N2)', () => {
     })
     await t.applyAll(await t.pending())
     await t.upload(family([['Elias Sommer', "2'100.00"]]))
-    expect((await t.pending()).map((d) => [d.field, d.newValue, d.combination])).toEqual([['krankenkasseChf', '2100', undefined]])
+    expect((await t.pending()).map((d) => [d.field, d.newValue, d.combination])).toEqual([['krankenkasseChf', 210000, undefined]])
   })
 
   it('asks „zusätzlich oder ersetzen?“ for a different amount from another source, and applies the choice', async () => {
@@ -310,8 +310,8 @@ describe('an amount already there (decision 6, N2)', () => {
     await t.upload(lstbOf('Elias Sommer', '21.000,00'))
     const gross = (await t.pending()).filter((d) => d.field === 'bruttoarbeitslohn')
     expect(gross.map((d) => [d.combination, d.newValue])).toEqual([
-      ['add', '57000'],
-      ['replace', '21000'],
+      ['add', 5700000],
+      ['replace', 2100000],
     ])
     expect(gross[0]!.alternativeGroup).toBe(gross[1]!.alternativeGroup)
     expect(gross[0]!.reason).toContain('aus einem anderen Beleg')

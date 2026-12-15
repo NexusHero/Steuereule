@@ -1,5 +1,6 @@
+import { displayDraft, type StoredDraft, type StoredMeta } from '../../common/draft-money.js'
 import { Inject, Injectable } from '@nestjs/common'
-import { provenanceKey, type AdvisorActionProposal, type AdvisorMessageMeta } from '@steuereule/core'
+import { provenanceKey } from '@steuereule/core'
 import { AuditService } from '../../audit/audit.service.js'
 import { TRANSACTION_RUNNER, type TransactionRunner } from '../../common/transaction-runner.js'
 import { ConfirmationService } from '../../confirmation/confirmation.service.js'
@@ -36,7 +37,7 @@ export class DocumentDraftDecisions {
         const meta = message.meta
         if (!meta) continue
         let changed = false
-        const takeBack = async (action: AdvisorActionProposal): Promise<AdvisorActionProposal> => {
+        const takeBack = async (action: StoredDraft): Promise<StoredDraft> => {
           if (action.receiptId !== receiptId) return action
           if (action.status === 'pending') {
             changed = true
@@ -45,7 +46,8 @@ export class DocumentDraftDecisions {
           if (action.status !== 'applied') return action
           const dataUserId = await this.drafts.dataUserFor(userId, taxYear, action)
           const key = provenanceKey(action.screen, action.field, action.instance ?? undefined)
-          const snapshot = action.undoSnapshot ?? [{ key, previousValue: null, appliedValue: action.newValue, previousMarking: null }]
+          const form = displayDraft(action)
+          const snapshot = form.undoSnapshot ?? [{ key, previousValue: null, appliedValue: form.newValue, previousMarking: null }]
           // Main field first, companions after — the reverse of the apply order.
           for (let i = snapshot.length - 1; i >= 0; i -= 1) {
             const entry = snapshot[i]!
@@ -58,9 +60,9 @@ export class DocumentDraftDecisions {
           const { undoSnapshot: _consumed, ...rest } = action
           return { ...rest, status: 'undone', undoneAt }
         }
-        const actions: AdvisorActionProposal[] = []
+        const actions: StoredDraft[] = []
         for (const action of meta.actions ?? []) actions.push(await takeBack(action))
-        const next: AdvisorMessageMeta = {
+        const next: StoredMeta = {
           ...meta,
           ...(meta.action ? { action: await takeBack(meta.action) } : {}),
           ...(meta.actions ? { actions } : {}),

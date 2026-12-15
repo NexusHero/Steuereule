@@ -1,3 +1,4 @@
+import type { StoredMeta } from '../common/draft-money.js'
 import {
   planPrintoutGaps,
   printoutGapFollowUp,
@@ -81,7 +82,7 @@ export function stagedGapKeys(meta: AdvisorMessageMeta, records: AdvisorRecordHa
 }
 
 /** Whether the drafts of an earlier answer were taken over and none is still open. */
-export function draftsTakenOver(meta: AdvisorMessageMeta | null | undefined): boolean {
+export function draftsTakenOver(meta: AdvisorMessageMeta | StoredMeta | null | undefined): boolean {
   const drafts = [...(meta?.action ? [meta.action] : []), ...(meta?.actions ?? [])]
   return drafts.some((draft) => draft.status === 'applied') && !drafts.some((draft) => draft.status === 'pending')
 }

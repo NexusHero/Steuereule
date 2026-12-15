@@ -1,5 +1,7 @@
+import { majorText } from '@steuereule/core'
+import type { StoredDraft, StoredMeta } from '../common/draft-money.js'
 import { randomUUID } from 'node:crypto'
-import type { AdvisorActionProposal, AdvisorDepth, AdvisorMessageFeedback, AdvisorMessageMeta, AdvisorMessageStatus, AdvisorTurnTimings, AdvisorTurnUsage, InterviewProgress } from '@steuereule/core'
+import type { AdvisorDepth, AdvisorMessageFeedback, AdvisorMessageStatus, AdvisorTurnTimings, AdvisorTurnUsage, InterviewProgress } from '@steuereule/core'
 import type { ReceiptDraftRecord } from '../receipt/document-staging.port.js'
 
 export const ADVISOR_REPOSITORY = Symbol('ADVISOR_REPOSITORY')
@@ -73,7 +75,7 @@ export interface AdvisorChatMessageRecord {
   readonly conversationId: string
   readonly role: 'user' | 'assistant'
   readonly content: string
-  readonly meta: AdvisorMessageMeta | null
+  readonly meta: StoredMeta | null
   readonly createdAt: Date
   readonly status: AdvisorMessageStatus
   readonly reasoning: string | null
@@ -87,7 +89,7 @@ export interface CreateAdvisorMessageInput {
   readonly taxYear: number
   readonly role: 'user' | 'assistant'
   readonly content: string
-  readonly meta: AdvisorMessageMeta | null
+  readonly meta: StoredMeta | null
   /** Defaults to `complete`. */
   readonly status?: AdvisorMessageStatus | undefined
   readonly runId?: string | undefined
@@ -98,7 +100,7 @@ export interface CreateAdvisorMessageInput {
 /** The final state of an answer that was created as `streaming`. */
 export interface FinishAdvisorMessageInput {
   readonly content: string
-  readonly meta: AdvisorMessageMeta | null
+  readonly meta: StoredMeta | null
   readonly status: Exclude<AdvisorMessageStatus, 'streaming'>
   readonly reasoning: string | null
   readonly usage: AdvisorMessageUsage | null
@@ -110,8 +112,8 @@ export interface AdvisorSituationRecord {
 }
 
 /** The drafts of one message that carry a Beleg id. */
-export function receiptDraftsOf(taxYear: number, meta: AdvisorMessageMeta | null, messageId: string): ReceiptDraftRecord[] {
-  const actions: AdvisorActionProposal[] = [...(meta?.action ? [meta.action] : []), ...(meta?.actions ?? [])]
+export function receiptDraftsOf(taxYear: number, meta: StoredMeta | null, messageId: string): ReceiptDraftRecord[] {
+  const actions: StoredDraft[] = [...(meta?.action ? [meta.action] : []), ...(meta?.actions ?? [])]
   return actions.flatMap((action) =>
     action.receiptId
       ? [
@@ -126,7 +128,7 @@ export function receiptDraftsOf(taxYear: number, meta: AdvisorMessageMeta | null
             instance: action.instance ?? null,
             person: action.person ?? 'A',
             label: action.label,
-            newValue: action.newValue,
+            newValue: typeof action.newValue === 'number' ? majorText(action.newValue) : action.newValue,
           },
         ]
       : [],
@@ -181,7 +183,7 @@ export interface AdvisorRepository {
   recentUsage(limit: number): Promise<AdvisorMessageUsage[]>
   createMessage(input: CreateAdvisorMessageInput): Promise<AdvisorChatMessageRecord>
   findMessageByActionId(userId: string, taxYear: number, actionId: string): Promise<AdvisorChatMessageRecord | null>
-  updateMessageMeta(id: string, userId: string, meta: AdvisorMessageMeta): Promise<AdvisorChatMessageRecord>
+  updateMessageMeta(id: string, userId: string, meta: StoredMeta): Promise<AdvisorChatMessageRecord>
   /** Null when the message does not exist or belongs to someone else. */
   findMessage(id: string, userId: string): Promise<AdvisorChatMessageRecord | null>
   finishMessage(id: string, userId: string, input: FinishAdvisorMessageInput): Promise<AdvisorChatMessageRecord>
@@ -191,7 +193,7 @@ export interface AdvisorRepository {
   deleteForUserAndYear(userId: string, taxYear: number): Promise<number>
 }
 
-export function matchesActionId(meta: AdvisorMessageMeta | null, actionId: string): boolean {
+export function matchesActionId(meta: StoredMeta | null, actionId: string): boolean {
   if (!meta) return false
   if (meta.action?.actionId === actionId) return true
   if (meta.actions?.some((a) => a.actionId === actionId)) return true
@@ -403,7 +405,7 @@ export class InMemoryAdvisorRepository implements AdvisorRepository {
   async updateMessageMeta(
     id: string,
     userId: string,
-    meta: AdvisorMessageMeta,
+    meta: StoredMeta,
   ): Promise<AdvisorChatMessageRecord> {
     const updated = this.patch(id, userId, { meta })
     if (!updated) throw new Error(`AdvisorChatMessage ${id} not found`)

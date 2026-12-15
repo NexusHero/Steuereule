@@ -1,3 +1,5 @@
+import { displayDraft, storedUndo, type StoredDraft, type StoredMeta } from '../common/draft-money.js'
+import { markedText, markedValue } from '../marking/marking-value.js'
 import { orderAdvisorWrites } from './advisor-write-order.js'
 import { euerYearOf, parseBookingDraft, serializeBookingDraft, ADVISOR_LEGAL_SOURCES, alternativeKeyOf, draftPersonKey, isNewRecordId, withTwoPathsGroup, provenanceKey, type AdvisorActionProposal, type AdvisorMessageMeta, type AdvisorUndoEntry, type Screen } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
@@ -167,7 +169,7 @@ export class AdvisorDrafts {
       let changed = false
       let updatedMeta = msg.meta
 
-      const maybeSupersede = (proposal: AdvisorActionProposal): AdvisorActionProposal => {
+      const maybeSupersede = (proposal: StoredDraft): StoredDraft => {
         if (
           proposal.status === 'pending' &&
           !excludeActionIds.has(proposal.actionId) &&
@@ -175,7 +177,7 @@ export class AdvisorDrafts {
             alternativeKeys.has(alternativeKeyOf(proposal)) ||
             Object.entries(proposal.companionFields ?? {}).some(([field, value]) => {
               const choices = targetKeys.get(this.targetKeyOf({ ...proposal, field }))
-              return choices !== undefined && !choices.has(value)
+              return choices !== undefined && !choices.has(markedText(value)!)
             }))
         ) {
           changed = true
@@ -215,9 +217,9 @@ export class AdvisorDrafts {
   }
 
   findActionInMeta(
-    meta: AdvisorMessageMeta | null,
+    meta: StoredMeta | null,
     actionId: string,
-  ): AdvisorActionProposal | null {
+  ): StoredDraft | null {
     if (!meta) return null
     if (meta.action?.actionId === actionId) return meta.action
     const inActions = meta.actions?.find((a) => a.actionId === actionId)
@@ -228,9 +230,9 @@ export class AdvisorDrafts {
   }
 
   replaceActionInMeta(
-    meta: AdvisorMessageMeta,
-    updatedAction: AdvisorActionProposal,
-  ): AdvisorMessageMeta {
+    meta: StoredMeta,
+    updatedAction: StoredDraft,
+  ): StoredMeta {
     if (meta.action?.actionId === updatedAction.actionId) {
       return { ...meta, action: updatedAction }
     }
@@ -266,7 +268,7 @@ export class AdvisorDrafts {
     return meta
   }
 
-  assertActionApplicable(action: AdvisorActionProposal, personalDataConsent = false): void {
+  assertActionApplicable(action: StoredDraft, personalDataConsent = false): void {
     if (action.status === 'applied') {
       throw new ConflictError('ADVISOR_ACTION_ALREADY_APPLIED', 'Dieser Vorschlag wurde bereits übernommen.')
     }
@@ -304,7 +306,8 @@ export class AdvisorDrafts {
     draft: ResolvedDraft,
     acknowledged: Readonly<Record<string, string | null>> | undefined,
   ): Array<{ key: string; newValue: string; expected: string | null }> {
-    const { action, key } = draft
+    const key = draft.key
+    const action = displayDraft(draft.action)
     const baseline = (writeKey: string, own: string | null): string | null =>
       acknowledged !== undefined && Object.hasOwn(acknowledged, writeKey) ? (acknowledged[writeKey] ?? null) : own
     const companions = Object.entries(action.companionFields ?? {}).map(([field, newValue]) => {
@@ -346,7 +349,7 @@ export class AdvisorDrafts {
    * they are, pending, for the user to decide. Two-path proposals always wait for a choice.
    */
   async applyPendingOf(userId: string, taxYear: number, message: AdvisorChatMessageRecord): Promise<AdvisorChatMessageRecord | null> {
-    const pending = [message.meta?.action, ...(message.meta?.actions ?? [])].filter((a): a is AdvisorActionProposal => a?.status === 'pending')
+    const pending = [message.meta?.action, ...(message.meta?.actions ?? [])].filter((a): a is StoredDraft => a?.status === 'pending')
     if (pending.length === 0 || pending.some((action) => action.confidenceStatus === 'pruefen')) return null
     try {
       await this.applyBatch(userId, taxYear, { drafts: pending.map((a) => ({ actionId: a.actionId })) })
@@ -369,8 +372,8 @@ export class AdvisorDrafts {
    * every stale field reported at once so the client can show the whole conflict.
    */
   /** Detect conflicting writes even when one target is an implicit companion field. */
-  private checkWrites(actions: readonly AdvisorActionProposal[]) {
-    const seen = new Map<string, string>()
+  private checkWrites(actions: readonly StoredDraft[]) {
+    const seen = new Map<string, StoredDraft['newValue']>()
     for (const action of actions) {
       if (actions.length > 1 && action.confidenceStatus === 'pruefen') {
         throw new ConflictError('ADVISOR_REVIEW_REQUIRED', 'Prüfe unsichere Belegwerte einzeln vor der Übernahme.')
@@ -391,7 +394,7 @@ export class AdvisorDrafts {
     if (count !== 1 || action.screen !== 'buchung' || action.field !== 'entry' || action.status !== 'pending') {
       throw new InvalidInputError('BOOKING_DRAFT_INVALID', 'Bitte prüfe eine offene Buchung einzeln.')
     }
-    const original = parseBookingDraft(action.newValue)
+    const original = parseBookingDraft(typeof action.newValue === 'string' ? action.newValue : '')
     const review = parseBookingDraft(entry)
     if (!original.ok || !review.ok || !review.draft.date.startsWith(`${year}-`)) {
       throw new InvalidInputError('BOOKING_DRAFT_INVALID', 'Prüfe das Zahlungsdatum, die Konten und die Beträge.')
@@ -431,7 +434,7 @@ export class AdvisorDrafts {
       actionId: draft.action.actionId, dataUserId: draft.dataUserId, writes: this.writePlan(draft, undefined),
     })))
     if (conflicts.length) throw new ConflictError('ADVISOR_ACTION_STALE_CONFLICT', 'Zwischenzeitlich geänderte Felder zuerst prüfen.', { conflicts })
-    return this.previewer.previewTogether(userId, taxYear, actions.map((action) => ({
+    return this.previewer.previewTogether(userId, taxYear, actions.map(displayDraft).map((action) => ({
       screen: action.screen, instance: action.instance, ...(action.person ? { person: action.person } : {}),
       values: [...Object.entries(action.companionFields ?? {}), [action.field, action.newValue]] as [string, string][],
     })))
@@ -456,7 +459,7 @@ export class AdvisorDrafts {
         if (targetKeys.has(targetKey)) {
           throw new ConflictError('ADVISOR_BATCH_TARGET_CONFLICT', `Mehrere Entwürfe im Batch zielen auf dasselbe Feld "${draft.key}".`)
         }
-        targetKeys.set(targetKey, new Set([draft.action.newValue]))
+        targetKeys.set(targetKey, new Set([markedText(draft.action.newValue)!]))
         if (draft.action.alternativeGroup !== undefined) {
           const alternativeKey = alternativeKeyOf(draft.action)
           if (alternativeKeys.has(alternativeKey)) {
@@ -495,7 +498,7 @@ export class AdvisorDrafts {
       // the audit row this answers "which AI suggestion changed which field when" (StBerG), while
       // the audit table keeps carrying no value-bearing column (REQ-004.5).
       const appliedAt = new Date().toISOString()
-      const appliedActions: AdvisorActionProposal[] = []
+      const appliedActions: StoredDraft[] = []
       // The first write to a record that does not exist yet creates it with its defaults (a commute
       // record starts with Mon–Fri), so a sibling field of the same draft no longer holds the value
       // it had when the draft was made. All baselines were checked above, inside this transaction;
@@ -528,7 +531,7 @@ export class AdvisorDrafts {
           status: 'applied',
           appliedAt,
           previousValue: undoSnapshot.find(entry => entry.key === draft.key)!.previousValue,
-          undoSnapshot,
+          undoSnapshot: storedUndo(undoSnapshot),
         })
       }
 
@@ -551,7 +554,7 @@ export class AdvisorDrafts {
       await this.effects?.record(effects)
 
       return {
-        actions: appliedActions.map(toPublicAction),
+        actions: appliedActions.map(displayDraft).map(toPublicAction),
         messages: [...updatedMessages.values()].map(toMessageDto),
       }
     })
@@ -566,7 +569,7 @@ export class AdvisorDrafts {
     if (this.effects === undefined || this.transactions.isActive()) return []
     try {
       const found = await Promise.all(actionIds.map((id) => this.findDraft(userId, taxYear, id)))
-      return await this.effects.preview(userId, taxYear, found.map((draft) => draft.action).filter((action) => action.status === 'pending' || action.status === 'undone'))
+      return await this.effects.preview(userId, taxYear, found.map((draft) => displayDraft(draft.action)).filter((action) => action.status === 'pending' || action.status === 'undone'))
     } catch (error) {
       if (error instanceof ConflictError || error instanceof InvalidInputError || error instanceof NotFoundError) return []
       throw error
@@ -586,7 +589,10 @@ export class AdvisorDrafts {
   private async createNewRecords(taxYear: number, drafts: readonly ResolvedDraft[]): Promise<Map<string, { id: string; creator: string }>> {
     const created = new Map<string, { id: string; creator: string }>()
     const fresh = drafts.filter((draft) => isNewRecordId(draft.action.instance))
-    const valuesOf = (draft: ResolvedDraft): Record<string, string> => ({ ...draft.action.companionFields, [draft.action.field]: draft.action.newValue })
+    const valuesOf = (draft: ResolvedDraft): Record<string, string> => {
+      const action = displayDraft(draft.action)
+      return { ...action.companionFields, [action.field]: action.newValue }
+    }
     const canCreate = (draft: ResolvedDraft): boolean => draft.action.screen !== 'kind' || (valuesOf(draft).firstName !== undefined && valuesOf(draft).geburtsdatum !== undefined)
     for (const draft of [...fresh.filter(canCreate), ...fresh.filter((d) => !canCreate(d))]) {
       const key = this.placeholderKey(draft)
@@ -627,7 +633,7 @@ export class AdvisorDrafts {
     const messages = new Map(batch.map((draft) => [draft.messageRecord.id, draft.messageRecord]))
     for (const message of messages.values()) {
       const pending = [message.meta?.action, ...(message.meta?.actions ?? [])].filter(
-        (a): a is AdvisorActionProposal => a !== undefined && a.status === 'pending' && !inBatch.has(a.actionId),
+        (a): a is StoredDraft => a !== undefined && a.status === 'pending' && !inBatch.has(a.actionId),
       )
       for (const action of pending) {
         let dataUserId: string
@@ -669,10 +675,10 @@ export class AdvisorDrafts {
         if (now === previous) continue
         const plan = this.writePlan(draft, undefined).find((write) => write.key === key)
         if (plan === undefined || plan.expected !== previous) continue
-        if (key === draft.key) action = { ...action, expectedPreviousValue: now }
+        if (key === draft.key) action = { ...action, expectedPreviousValue: markedValue(key, now) }
         else {
           const field = key.slice(key.lastIndexOf('.') + 1)
-          action = { ...action, companionExpectedValues: { ...action.companionExpectedValues, [field]: now } }
+          action = { ...action, companionExpectedValues: { ...action.companionExpectedValues, [field]: markedValue(key, now) } }
         }
       }
       if (action === draft.action) continue
@@ -690,8 +696,9 @@ export class AdvisorDrafts {
         throw new ConflictError('ADVISOR_ACTION_NOT_APPLIED', 'Nur bereits übernommene Vorschläge können rückgängig gemacht werden.')
       }
       // Drafts applied before snapshots existed only remember the main field's previous value.
-      const snapshot: readonly AdvisorUndoEntry[] = draft.action.undoSnapshot ?? [
-        { key: draft.key, previousValue: draft.action.previousValue, appliedValue: draft.action.newValue, previousMarking: null },
+      const form = displayDraft(draft.action)
+      const snapshot: readonly AdvisorUndoEntry[] = form.undoSnapshot ?? [
+        { key: draft.key, previousValue: draft.action.previousValue, appliedValue: form.newValue, previousMarking: null },
       ]
       // A row the draft created goes with it (ADR-0091); a rental object stays, emptied, as the mask keeps it.
       const removable = draft.action.createdRecord === true && draft.action.screen === 'kind' && draft.action.instance !== null
@@ -705,7 +712,7 @@ export class AdvisorDrafts {
       }
 
       const { undoSnapshot: _consumed, ...rest } = draft.action
-      const undone: AdvisorActionProposal = { ...rest, status: 'undone', undoneAt: new Date().toISOString() }
+      const undone: StoredDraft = { ...rest, status: 'undone', undoneAt: new Date().toISOString() }
       const updatedMessage = await this.advisorRepo.updateMessageMeta(
         draft.messageRecord.id,
         userId,
@@ -719,7 +726,7 @@ export class AdvisorDrafts {
       })
       // The effect belongs to the confirmation: undone with it, recorded again by a re-apply.
       await this.effects?.forget(userId, actionId)
-      return { message: toMessageDto(updatedMessage), action: undone }
+      return { message: toMessageDto(updatedMessage), action: displayDraft(undone) }
     })
   }
 
@@ -742,7 +749,7 @@ export class AdvisorDrafts {
       const dismissedAction = this.findActionInMeta(updatedMessage.meta, actionId) ?? { ...draft.action, status: 'dismissed' as const }
       return {
         message: toMessageDto(updatedMessage),
-        action: toPublicAction(dismissedAction),
+        action: toPublicAction(displayDraft(dismissedAction)),
       }
     })
   }

@@ -1,3 +1,5 @@
+import { asCents } from '@steuereule/core'
+import { readMeta } from '../src/common/draft-money.js'
 // Real-Postgres proof (ADR-0004) for the Eulen-Modus unit of work: an apply-batch that fails
 // midway leaves no field written, and a concurrent edit between stale check and write is
 // rejected instead of silently overwritten. Unit tests use in-memory fakes, which cannot show
@@ -83,7 +85,7 @@ describe('Eulen-Modus unit of work — real Postgres', () => {
         taxYear: YEAR,
         role: 'assistant',
         content: 'Zwei Entwürfe',
-        meta: {
+        meta: readMeta({
           action: {
             actionId: 'act-ok',
             status: 'pending',
@@ -102,14 +104,14 @@ describe('Eulen-Modus unit of work — real Postgres', () => {
             reason: 'Test',
             sourceId: 'estg-10b',
           },
-        },
+        }),
       })
       await advisorRepo.createMessage({
         userId,
         taxYear: YEAR,
         role: 'assistant',
         content: 'Kaputter Entwurf',
-        meta: {
+        meta: readMeta({
           action: {
             actionId: 'act-broken',
             status: 'pending',
@@ -127,7 +129,7 @@ describe('Eulen-Modus unit of work — real Postgres', () => {
             reason: 'Test',
             sourceId: 'estg-9-1',
           },
-        },
+        }),
       })
 
       await expect(
@@ -149,7 +151,7 @@ describe('Eulen-Modus unit of work — real Postgres', () => {
         taxYear: YEAR,
         role: 'assistant',
         content: 'Spenden',
-        meta: {
+        meta: readMeta({
           action: {
             actionId: 'act-commit',
             status: 'pending',
@@ -168,13 +170,13 @@ describe('Eulen-Modus unit of work — real Postgres', () => {
             reason: 'Test',
             sourceId: 'estg-10b',
           },
-        },
+        }),
       })
 
       const result = await advisor.applyBatch(userId, YEAR, { drafts: [{ actionId: 'act-commit' }] })
       expect(result.actions[0]?.status).toBe('applied')
       const answers = await interviewRepo.findAllForUserAndYear(userId, YEAR)
-      expect(answers.find((a) => a.questionId === 'spenden-betrag')?.value).toBe('300')
+      expect(answers.find((a) => a.questionId === 'spenden-betrag')?.value).toBe(30000)
       expect(answers.find((a) => a.questionId === 'spenden')?.value).toBe('Ja')
     })
   })
@@ -182,7 +184,7 @@ describe('Eulen-Modus unit of work — real Postgres', () => {
   it('turns a concurrent edit between read and write into a conflict instead of a lost update', async () => {
     const userId = newUser()
     await runAsDatabaseUser(userId, async () => {
-      await interviewRepo.write({ userId, taxYear: YEAR, questionId: 'spenden-betrag', value: '100', openItems: 0 })
+      await interviewRepo.write({ userId, taxYear: YEAR, questionId: 'spenden-betrag', value: asCents(10000), openItems: 0 })
 
       const attempt = runner.run(async () => {
         const seen = await encrypted.interviewAnswer.findFirst({ where: { userId, taxYear: YEAR, questionId: 'spenden-betrag' } })

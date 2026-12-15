@@ -1,5 +1,6 @@
+import { DEPRECIATION_BASIS_FIELDS } from '../domains/rental'
 import { payrollCountLines } from '../domains/business/payroll'
-import { TAX_MASK_ROUTES, fieldSpec } from './field-catalog'
+import { TAX_MASK_ROUTES, fieldSpec, validateFieldValue } from './field-catalog'
 import { taxUnits } from './tax-units.generated'
 import { decomposeProvenanceKey } from './marking'
 import { fieldUnit } from './money'
@@ -117,7 +118,7 @@ const handlers = new Map<string, MarkerHandler>([
   // Card labels are prose. Older tagged snapshots remain readable.
   ['display', (value, mode, target) => {
     const unit = fieldUnit(target.screen, target.field)
-    return mode === 'unwrap' && unit && typeof value === 'object' ? convert(value, unit, true, 'unwrap') : value
+    return (mode === 'unwrap' || mode === 'fromTagged') && unit && typeof value === 'object' ? convert(value, unit, true, 'unwrap') : value
   }],
 ])
 
@@ -138,6 +139,39 @@ function atField<T>(key: string, mode: Conversion, read: () => T): T {
   }
 }
 
+// Old chat drafts may contain form input (for example "70.000 €"). Only the field
+// catalogue can normalize that input. Never apply locale guesses to tagged integers.
+function legacyDraftValue(target: Target, value: unknown): unknown {
+  if (typeof value !== 'string' || /^-?\d+(?:\.\d{1,2})?$/.test(value)) return value
+  const checked = validateFieldValue(target.screen, target.field, value)
+  return checked.ok ? checked.value : value
+}
+
+/** This nested snapshot belongs to the cleared depreciation, not the field that
+ * triggered the reset (which might be the year). Older ad1 rows kept text here. */
+function clearedStatement(value: unknown, mode: Conversion): unknown {
+  if (!value || typeof value !== 'object') return value
+  const statement = value as Dict
+  function amount(raw: unknown) {
+    if (typeof raw === 'string' && (mode === 'unwrap' || mode === 'fromTagged')) {
+      return mode === 'unwrap' ? raw : convert(raw, 'cent', true, 'fromLegacy')
+    }
+    return convert(raw, 'cent', true, mode)
+  }
+  const basis = statement.basis
+  const previous = statement.previousMarking as Dict | null
+  const proposal = previous?.proposal as Dict | null
+  return {
+    ...statement,
+    previousValue: amount(statement.previousValue),
+    ...(Array.isArray(basis) ? { basis: basis.map((item, index) => {
+      const field = DEPRECIATION_BASIS_FIELDS[index]
+      return field && fieldUnit('vermietung', field) === 'cent' ? amount(item) : item
+    }) } : {}),
+    ...(proposal ? { previousMarking: { ...previous, proposal: { ...proposal, value: amount(proposal.value) } } } : {}),
+  }
+}
+
 function transform(data: unknown, ctx: Context, mode: Conversion): unknown {
   if (ctx.depth > 32) throw new RangeError('Invalid tax document nesting')
   if (Array.isArray(data)) return data.map((item, index) => atField(String(index), mode, () => transform(item, { ...ctx, depth: ctx.depth + 1 }, mode)))
@@ -147,6 +181,7 @@ function transform(data: unknown, ctx: Context, mode: Conversion): unknown {
   const { route, parent } = ctx
   const definitions = declarations.get(route)
   return Object.fromEntries(Object.entries(obj).map(([key, value]) => atField(key, mode, () => {
+    if (parent === 'undoSnapshot' && key === 'clearedStatement') return [key, clearedStatement(value, mode)]
     const marker = definitions?.get(parent ? parent + '.' + key : key) ?? (target.text ? definitions?.get(key) : undefined)
     const handle = marker && !(marker === 'display' && parent === 'undoSnapshot') && handlers.get(marker)
     if (handle) return [key, handle(value, mode, target)]
@@ -157,7 +192,8 @@ function transform(data: unknown, ctx: Context, mode: Conversion): unknown {
     const nested = nestedMask(value, target.screen)
     if (unit && !nested) {
       const text = parent === 'answers' || ctx.dictionary || stringAmount || (target.text && (marker === 'catalog' || key === 'value' || parent === 'undoSnapshot'))
-      return [key, convert(value, unit, text, mode)]
+      const raw = mode === 'fromLegacy' && route === 'advisor' && key === 'newValue' ? legacyDraftValue(target, value) : value
+      return [key, convert(raw, unit, text, mode)]
     }
     const screen = target.screen
     // PUT /{feld} returns the whole mask. Its non-monetary siblings must not inherit the input field.
@@ -179,6 +215,12 @@ export const taxWire = {
   version: 'minor-v1',
   report(route: 'verlauf' | 'vorschau', data: unknown) {
     return transform(data, { route, parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, 'wrap')
+  },
+  readAdvisorMeta(data: unknown, tagged: boolean) {
+    return transform(data, { route: 'advisor', parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, tagged ? 'fromTagged' : 'fromLegacy')
+  },
+  writeAdvisorMeta(data: unknown, tagged: boolean) {
+    return transform(data, { route: 'advisor', parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, tagged ? 'toTagged' : 'toLegacy')
   },
   advisorMeta(data: unknown, encode: boolean) {
     return transform(data, { route: 'advisor', parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, encode ? 'wrap' : 'unwrap')

@@ -1,6 +1,6 @@
 import { decodeFilingPositions, encodeFilingPositions } from '../src/assessment/filing-version.repository.prisma.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { moneyInterceptor } from '../src/prisma/tax-money-storage.js'
+import { readMeta, writeMeta } from '../src/common/draft-money.js'
 import { loadCents, storeCents, encodeStored, decodeStored, storageUnit } from '../src/prisma/tax-money.js'
 
 afterEach(() => { vi.unstubAllEnvs() })
@@ -78,17 +78,31 @@ describe('encrypted tax money', () => {
   })
 })
 
-it('does not decode the repository’s tagged answers into untyped decimal strings', async () => {
-  vi.stubEnv('TAX_MONEY_STORAGE', 'minor-v1')
-  const change = { value: { set: 'ct1:2300' } }
-  const args = { where: { userId_taxYear_questionId: { questionId: 'spenden-betrag' } }, update: change, create: { questionId: 'spenden-betrag', value: 'spaeter' } }
-  const intercept = moneyInterceptor()
-  const output = await intercept({ args, model: 'InterviewAnswer', operation: 'upsert', query: async data => {
-    expect(data.update).toEqual({ value: { set: 'ct1:2300' } })
-    expect(data.create).toEqual(args.create)
-    expect(data.where).toEqual(args.where)
-    return [{ questionId: 'spenden-betrag', value: 'ct1:2300' }, { questionId: 'tage', value: '23' }]
-  } })
-  expect(change.value.set).toBe('ct1:2300')
-  expect(output).toEqual([{ questionId: 'spenden-betrag', value: 'ct1:2300' }, { questionId: 'tage', value: '23' }])
+it('rejects mismatched tags in chat drafts including companion values and undo', () => {
+  const action = { screen: 'lstb', field: 'lohnsteuer', newValue: { cent: 2301 } }
+  const meta = readMeta({ action }, true)
+  expect(meta.action?.newValue).toBe(2301)
+  expect(writeMeta(meta, true)).toEqual({ action })
+  expect(writeMeta(meta, false)).toEqual({ action: { ...action, newValue: '23.01' } })
+  expect(() => readMeta({ action: { ...action, newValue: { rappen: 2301 } } }, true)).toThrow()
+  expect(() => readMeta({ action: { ...action, companionFields: { bruttoarbeitslohn: { rappen: 90000 } } } }, true)).toThrow()
+  expect(() => readMeta({ action: { ...action, undoSnapshot: [{ key: 'lstb.lohnsteuer', appliedValue: { rappen: 1 } }] } }, true)).toThrow()
+})
+
+it('retains the mixed depreciation basis on undo even for older tagged chat records', () => {
+  const prior = { basis: ['140000', '1995', '2024-03-01', 'false'], previousValue: '2800', previousMarking: null }
+  const action = { screen: 'vermietung', field: 'baujahr', newValue: '2000', undoSnapshot: [
+    { key: 'vermietung:x.baujahr', previousValue: '1995', appliedValue: '2000', clearedStatement: prior },
+  ] }
+  // Old ad1 records predate tagging these two nested fields.
+  for (const tagged of [true, false]) {
+    const meta = readMeta({ action }, tagged)
+    expect(meta.action?.undoSnapshot?.[0]?.clearedStatement).toEqual({ ...prior, previousValue: 280000, basis: [14000000, '1995', '2024-03-01', 'false'] })
+    const saved = writeMeta(meta, true)
+    expect(saved).toMatchObject({ action: { undoSnapshot: [{ clearedStatement: {
+      previousValue: { cent: 280000 }, basis: [{ cent: 14000000 }, '1995', '2024-03-01', 'false'],
+    } }] } })
+    expect(readMeta(saved, true)).toEqual(meta)
+    expect(writeMeta(meta, false)).toEqual({ action })
+  }
 })

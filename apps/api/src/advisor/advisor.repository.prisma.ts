@@ -1,3 +1,5 @@
+import { readMeta, writeMeta, type StoredMeta } from '../common/draft-money.js'
+import { minorStorageEnabled } from '../prisma/tax-money.js'
 import { Inject, Injectable } from '@nestjs/common'
 import {
   ADVISOR_FEEDBACK_RATINGS,
@@ -8,7 +10,6 @@ import {
   type AdvisorFeedbackRating,
   type AdvisorFeedbackReason,
   type AdvisorMessageFeedback,
-  type AdvisorMessageMeta,
   type AdvisorMessageStatus,
 } from '@steuereule/core'
 import { withSystemDatabaseAccess } from '../common/database-identity.js'
@@ -36,6 +37,19 @@ function parseJson<T>(json: string | null): T | null {
   } catch {
     return null
   }
+}
+
+function loadMeta(json: string | null): StoredMeta | null {
+  if (!json) return null
+  const tagged = json.startsWith('ad1:')
+  const meta = parseJson<unknown>(tagged ? json.slice(4) : json)
+  return meta === null ? null : readMeta(meta, tagged)
+}
+
+function storeMeta(meta: StoredMeta): string {
+  const tagged = minorStorageEnabled()
+  const encoded = JSON.stringify(writeMeta(meta, tagged))
+  return tagged && encoded !== JSON.stringify(meta) ? 'ad1:' + encoded : encoded
 }
 
 function toStatus(raw: string): AdvisorMessageStatus {
@@ -75,7 +89,7 @@ function toRecord(row: {
     conversationId: row.conversationId ?? '',
     role: row.role === 'user' ? 'user' : 'assistant',
     content: row.content,
-    meta: parseJson<AdvisorMessageMeta>(row.metaJson),
+    meta: loadMeta(row.metaJson),
     createdAt: row.createdAt,
     status: toStatus(row.status),
     reasoning: row.reasoning,
@@ -119,7 +133,7 @@ export class PrismaAdvisorRepository implements AdvisorRepository {
       orderBy: { createdAt: 'asc' },
       select: { id: true, taxYear: true, metaJson: true },
     })
-    return rows.flatMap((row) => receiptDraftsOf(row.taxYear, parseJson<AdvisorMessageMeta>(row.metaJson), row.id))
+    return rows.flatMap((row) => receiptDraftsOf(row.taxYear, loadMeta(row.metaJson), row.id))
   }
 
   async recentUsage(limit: number): Promise<AdvisorMessageUsage[]> {
@@ -290,7 +304,7 @@ export class PrismaAdvisorRepository implements AdvisorRepository {
           taxYear: input.taxYear,
           role: input.role,
           content: input.content,
-          metaJson: input.meta ? JSON.stringify(input.meta) : null,
+          metaJson: input.meta ? storeMeta(input.meta) : null,
           status: input.status ?? 'complete',
           runId: input.runId ?? null,
         },
@@ -314,13 +328,13 @@ export class PrismaAdvisorRepository implements AdvisorRepository {
   async updateMessageMeta(
     id: string,
     userId: string,
-    meta: AdvisorMessageMeta,
+    meta: StoredMeta,
   ): Promise<AdvisorChatMessageRecord> {
     // Scoped by owner in the WHERE clause (ADR-0104 L1), so a foreign id changes nothing instead of being
     // written and only rejected afterwards — matching the sibling finishMessage/setFeedback below.
     const { count } = await this.prisma.advisorChatMessage.updateMany({
       where: { id, userId },
-      data: { metaJson: JSON.stringify(meta) },
+      data: { metaJson: storeMeta(meta) },
     })
     const row = count === 1 ? await this.prisma.advisorChatMessage.findFirst({ where: { id, userId } }) : null
     if (!row) throw new Error('Unauthorized message update')
@@ -338,7 +352,7 @@ export class PrismaAdvisorRepository implements AdvisorRepository {
       where: { id, userId },
       data: {
         content: input.content,
-        metaJson: input.meta ? JSON.stringify(input.meta) : null,
+        metaJson: input.meta ? storeMeta(input.meta) : null,
         status: input.status,
         reasoning: input.reasoning,
         runId: null,

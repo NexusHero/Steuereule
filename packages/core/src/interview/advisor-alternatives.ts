@@ -2,18 +2,19 @@
 // Two drafts are alternatives when they share an explicit `alternativeGroup` (the two paths of a
 // comparison) or when they write the same field of the same person and record. Applying them
 // together would let the second silently overwrite the first, or count one fact twice.
-import type { AdvisorActionProposal, AdvisorTwoPathsProposal } from './advisor-types'
+import type { AdvisorActionProposal } from './advisor-types'
 
 type DraftTarget = Pick<AdvisorActionProposal, 'screen' | 'field' | 'instance' | 'person' | 'alternativeGroup'> & Partial<Pick<AdvisorActionProposal, 'companionFields' | 'newValue'>>
 
 /** The key under which drafts exclude each other: the explicit group, or else the field they write. */
-export function alternativeKeyOf(draft: DraftTarget): string {
+export function alternativeKeyOf(draft: Omit<DraftTarget, 'companionFields' | 'newValue'>): string {
   if (draft.alternativeGroup !== undefined && draft.alternativeGroup !== '') return `group:${draft.alternativeGroup}`
   return `field:${draft.person ?? 'A'}|${draft.screen}|${draft.field}|${draft.instance ?? ''}`
 }
 
 /** Both paths of a comparison carry one group, also when the stored proposal predates the field. */
-export function withTwoPathsGroup(twoPaths: AdvisorTwoPathsProposal): AdvisorTwoPathsProposal {
+type GroupMember = Pick<AdvisorActionProposal, 'alternativeGroup' | 'actionId'>
+export function withTwoPathsGroup<T extends { safePath: GroupMember; maxPath: GroupMember }>(twoPaths: T): T {
   const group = twoPaths.safePath.alternativeGroup ?? twoPaths.maxPath.alternativeGroup ?? twoPaths.safePath.actionId
   return {
     ...twoPaths,

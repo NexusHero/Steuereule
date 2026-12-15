@@ -15,7 +15,7 @@ export function moneyTextCount(unit: MoneyUnit) {
   return { ...moneyCount(unit), 'x-money-legacy-text': true }
 }
 
-// Temporary during migration. A route and its storage adapter move together.
+// Route groups already validated and returned in minor units.
 const integerModels: Readonly<Record<string, readonly string[]>> = {
   Lstb: ['lstb', 'lstb-zeilen', 'lstb-kirchensteuer', 'lstb-zuschuesse'],
   ChSalaryCertificate: ['ch-lohnausweis'],
@@ -32,4 +32,3 @@ const integerModels: Readonly<Record<string, readonly string[]>> = {
 }
 const integerRoutes = new Set(Object.values(integerModels).flat())
 export const usesIntegerMoney = (path: readonly string[]) => integerRoutes.has(path[0] ?? '') || integerRoutes.has(path.join('/'))
-export const usesIntegerStorage = (model: string) => Object.hasOwn(integerModels, model)

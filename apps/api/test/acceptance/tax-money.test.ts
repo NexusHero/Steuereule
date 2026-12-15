@@ -1,3 +1,4 @@
+import { PrismaAdvisorRepository } from '../../src/advisor/advisor.repository.prisma.js'
 import { PrismaMarkingRepository } from '../../src/marking/marking.repository.prisma.js'
 import { PrismaInterviewAnswerRepository } from '../../src/interview/interview-answer.repository.prisma.js'
 import { PrismaAssessmentRepository } from '../../src/assessment/assessment.repository.prisma.js'
@@ -28,6 +29,8 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       BETTER_AUTH_URL: 'http://127.0.0.1:39992',
     },
     cleanup: async () => {
+      await prisma.advisorChatMessage.deleteMany()
+      await prisma.advisorConversation.deleteMany()
       await prisma.marking.deleteMany()
       await prisma.assessment.deleteMany()
       await prisma.rentalProperty.deleteMany()
@@ -70,6 +73,52 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       expect(await backfillTaxMoney(store, keys, { ...scope, apply: true })).toMatchObject({ changed: 0, unreadable: 0 })
     } finally {
       await owner.$disconnect()
+    }
+  })
+
+  it('keeps chat drafts, companions and undo values in their own minor units', async () => {
+    const { userId, cookie } = await signUp('minor-chat@example.com')
+    const repo = new PrismaAdvisorRepository(prisma)
+    const conversation = await repo.defaultConversation(userId, 2025)
+    const draft = {
+      label: 'Test', instance: null, status: 'pending', previousValue: '0 €', reason: 'Vergleich',
+      sourceId: 'estg-9-1', beforeRefundEur: 1.01, afterRefundEur: 1, deltaEur: -0.01,
+    }
+    const meta = { actions: [
+      { ...draft, actionId: 'de', screen: 'lstb', field: 'lohnsteuer', newValue: '1234.01', expectedPreviousValue: '0',
+        companionFields: { bruttoarbeitslohn: '50000.99' }, companionExpectedValues: { bruttoarbeitslohn: null },
+        undoSnapshot: [{ key: 'lstb.lohnsteuer', previousValue: '1.23', appliedValue: '1234.01', previousMarking: null }] },
+      { ...draft, actionId: 'ch', screen: 'chLohnausweis', field: 'krankenkasseChf', newValue: '1234.01' },
+      { ...draft, actionId: 'days', screen: 'interview', field: 'ch-nichtrueckkehrtage', newValue: '12' },
+    ] }
+    const { id } = await prisma.advisorChatMessage.create({ data: {
+      userId, conversationId: conversation.id, taxYear: 2025, role: 'assistant', content: '1234.01 CHF', metaJson: JSON.stringify(meta),
+    } })
+    const record = await repo.findMessage(id, userId)
+    expect(record?.meta?.actions).toMatchObject([
+      { newValue: 123401, beforeRefundEur: 101, afterRefundEur: 100, deltaEur: -1, expectedPreviousValue: 0,
+        companionFields: { bruttoarbeitslohn: 5000099 }, companionExpectedValues: { bruttoarbeitslohn: null },
+        undoSnapshot: [{ previousValue: 123, appliedValue: 123401 }] },
+      { newValue: 123401 }, { newValue: '12' },
+    ])
+    await repo.updateMessageMeta(id, userId, record!.meta!)
+    const saved = await prisma.advisorChatMessage.findUniqueOrThrow({ where: { id } })
+    expect(saved.metaJson).toMatch(/^ad1:/)
+    expect(JSON.parse(saved.metaJson!.slice(4)).actions).toMatchObject([
+      { newValue: { cent: 123401 }, undoSnapshot: [{ previousValue: { cent: 123 }, appliedValue: { cent: 123401 } }] },
+      { newValue: { rappen: 123401 } }, { newValue: '12' },
+    ])
+    expect((await repo.findMessage(id, userId))?.meta).toEqual(record!.meta)
+    const root = baseUrl + '/v1/steuerjahre/2025/advisor/session'
+    for (const tagged of [false, true]) {
+      const result = await fetch(root, { headers: tagged ? { cookie, 'x-tax-money': 'minor-v1' } : { cookie } })
+      expect(result.status).toBe(200)
+      const session = await result.json() as { messages: unknown[] }
+      expect(session.messages).toMatchObject([{ content: '1234.01 CHF', meta: { actions: [
+        { newValue: tagged ? { cent: 123401 } : '1234.01', previousValue: '0 €', deltaEur: tagged ? { cent: -1 } : -0.01 },
+        { newValue: tagged ? { rappen: 123401 } : '1234.01' }, { newValue: '12' },
+      ] } }])
+      expect(JSON.stringify(session)).not.toContain('undoSnapshot')
     }
   })
 

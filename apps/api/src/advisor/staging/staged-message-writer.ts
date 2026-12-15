@@ -1,3 +1,4 @@
+import { readMeta } from '../../common/draft-money.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { withPreviewedEffects, type AdvisorEngineInfo, type AdvisorMessageMeta } from '@steuereule/core'
 import type { AdvisorChatMessageDto } from '../../common/dto/advisor-chat-message.dto.js'
@@ -45,7 +46,7 @@ export class StagedMessageWriter {
     const enriched = options.estimateEffects ? await withPreviewedEffects(raw, this.caseDigest.previewEffectFor(userId, taxYear)) : raw
     if (options.checkPii) checkPiiFree(enriched)
     await this.drafts.supersedePendingDraftsForSameTargets(userId, taxYear, this.drafts.collectPendingTargetKeys(enriched))
-    const message = await this.advisorRepo.createMessage({ userId, taxYear, role: 'assistant', content: options.content, meta: { ...enriched, engine: options.engine } })
+    const message = await this.advisorRepo.createMessage({ userId, taxYear, role: 'assistant', content: options.content, meta: readMeta({ ...enriched, engine: options.engine }) })
     return { meta: enriched, message: toMessageDto(message) }
   }
 }

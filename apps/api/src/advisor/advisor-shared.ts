@@ -1,3 +1,4 @@
+import { displayMeta, type StoredDraft } from '../common/draft-money.js'
 // Pure helpers and types the parts of the owl service share: mapping records to what the API
 // returns, and the small rules about titles, search and context. No state, no dependencies on the
 // service itself.
@@ -25,7 +26,7 @@ import type { SendAdvisorMessageDto } from './dto/advisor-message.dto.js'
 
 export interface ResolvedDraft {
   readonly messageRecord: AdvisorChatMessageRecord
-  readonly action: AdvisorActionProposal
+  readonly action: StoredDraft
   /** The field key the draft writes (screen, instance, field), the same for A and B. */
   readonly key: string
   /** Whose data the draft writes: the user, or Person B's record that A keeps (ADR-0073). */
@@ -68,7 +69,7 @@ export function toMessageDto(record: AdvisorChatMessageRecord): AdvisorChatMessa
     id: record.id,
     role: record.role,
     content: record.content,
-    meta: record.meta ? toPublicMeta(record.meta) : null,
+    meta: record.meta ? toPublicMeta(displayMeta(record.meta)) : null,
     createdAt: record.createdAt.toISOString(),
     status: record.status,
     ...(record.reasoning !== null ? { reasoning: record.reasoning } : {}),
@@ -159,7 +160,7 @@ export function historySources(
   return records.map((msg) => ({
     role: msg.role,
     content: personalDataConsent ? msg.content : masked(msg.content),
-    meta: personalDataConsent ? msg.meta : maskedDrafts(msg.meta, masked),
+    meta: msg.meta === null ? null : personalDataConsent ? displayMeta(msg.meta) : maskedDrafts(displayMeta(msg.meta), masked),
     status: msg.status,
   }))
 }

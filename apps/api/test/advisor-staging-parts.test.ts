@@ -1,3 +1,4 @@
+import { readMeta } from '../src/common/draft-money.js'
 import { describe, expect, it } from 'vitest'
 import type { AdvisorActionProposal, AdvisorMessageMeta } from '@steuereule/core'
 import { InMemoryAdvisorRepository } from '../src/advisor/advisor.repository.js'
@@ -90,7 +91,7 @@ describe('DocumentDraftLookup', () => {
 
   async function withDrafts(actions: AdvisorActionProposal[], stored: { value: string | null; receiptId: string | null } = { value: null, receiptId: null }) {
     const repo = new InMemoryAdvisorRepository()
-    await repo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'x', meta: { sources: ['estg-10b'], actions } })
+    await repo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'x', meta: readMeta({ sources: ['estg-10b'], actions }) })
     const confirmation = { valueWithSource: async () => stored } as unknown as ConfirmationService
     return new DocumentDraftLookup(repo, confirmation)
   }
