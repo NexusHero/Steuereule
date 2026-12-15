@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Feld, Input } from '@steuereule/ui'
 import { APP_NS } from '../../i18n/resources'
 import { useCertificateEdit } from '../shared/certificateEdits'
+import { parseGermanAmount } from '../shared/germanNumber'
 import { wholeEurosFrom } from '../shared/wholeEuros'
 
 /** One field of the Anlage N-Gre facts: saved on Enter or blur; an amount is rounded to whole units as stored. */
@@ -13,6 +14,7 @@ export function NGreInput({
   onControlledChange,
   numeric = false,
   percentage = false,
+  rappen = false,
   testID,
   onCommit,
 }: {
@@ -22,6 +24,7 @@ export function NGreInput({
   readonly onControlledChange?: (text: string) => void
   readonly numeric?: boolean
   readonly percentage?: boolean
+  readonly rappen?: boolean
   readonly testID: string
   readonly onCommit: (text: string) => void
 }) {
@@ -40,12 +43,14 @@ export function NGreInput({
       onCommit(trimmed)
       return true
     }
-    // An amount typed as printed („948,60“) is rounded to the whole amount the form takes, and shown as stored.
-    const amount = percentage && !/^(?:0|[1-9]\d?|100)$/.test(trimmed) ? null : wholeEurosFrom(trimmed)
+    // Insurance premiums keep rappen through conversion. N-Gre itself takes whole units.
+    const parsed = rappen ? parseGermanAmount(trimmed) : wholeEurosFrom(trimmed)
+    const amount = percentage && !/^(?:0|[1-9]\d?|100)$/.test(trimmed) ? null : parsed
     setUnreadable(amount === null)
     if (amount === null) return false
     const stored = String(amount)
-    if (stored !== trimmed) setText(stored)
+    const shown = rappen ? stored.replace('.', ',') : stored
+    if (shown !== text) setText(shown)
     onCommit(stored)
     return true
   })

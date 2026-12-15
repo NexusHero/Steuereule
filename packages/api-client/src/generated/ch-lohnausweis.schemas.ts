@@ -272,7 +272,7 @@ export interface PutProvisionDto {
      */
   saeule3aChf?: number | null;
   /**
-     * Krankenkasse whole-CHF amount, or null to clear.
+     * Krankenkasse in CHF including rappen, or null to clear.
      * @nullable
      */
   krankenkasseChf?: number | null;

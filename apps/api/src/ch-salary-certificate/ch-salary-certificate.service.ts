@@ -10,6 +10,8 @@ import {
   crossBorderChItems,
   crossBorderFold,
   isValidSalaryCertificateAmount,
+  rappenFromChf,
+  chfFromRappen,
   isDailyBenefitSource,
   type SalaryCertificateAmountFieldId,
   serializeSalaryCertificateField,
@@ -222,7 +224,7 @@ export class ChSalaryCertificateService {
   async setProvision(userId: string, taxYear: number, dto: PutProvisionDto): Promise<ChSalaryCertificateResponseDto> {
     const record = await this.repository.setProvision(userId, taxYear, {
       ...(dto.saeule3aChf === undefined ? {} : { saeule3aChf: this.serializeOptional(dto.saeule3aChf) }),
-      ...(dto.krankenkasseChf === undefined ? {} : { krankenkasseChf: this.serializeOptional(dto.krankenkasseChf) }),
+      ...(dto.krankenkasseChf === undefined ? {} : { krankenkasseChf: this.serializePremium(dto.krankenkasseChf) }),
     })
     return this.toResponse(userId, taxYear, record)
   }
@@ -277,6 +279,14 @@ export class ChSalaryCertificateService {
       ...(rate.receiptId !== undefined ? { receiptId: rate.receiptId } : {}),
     })
     return this.toResponse(userId, taxYear, record)
+  }
+
+  private serializePremium(value: number | null): string | null {
+    if (value === null) return null
+    if (!Number.isFinite(value) || value < 0 || value > 999_999_999 || chfFromRappen(rappenFromChf(value)) !== value) {
+      throw new InvalidInputError('FIELD_VALUE_INVALID', 'A health premium must be non-negative with at most two decimals.')
+    }
+    return String(value)
   }
 
   private serializeOptional(value: number | null | undefined): string | null {

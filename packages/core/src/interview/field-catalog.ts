@@ -238,7 +238,7 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
       [SALARY_CERTIFICATE_SIGNED_FIELD]: signedAmount,
       bemerkungen: text(500),
       saeule3aChf: amount,
-      krankenkasseChf: amount,
+      krankenkasseChf: { kind: 'decimal', min: 0, max: MAX_AMOUNT },
       /** Supplementary insurance (VVG): other provision, never basic health insurance (ADR-0093). */
       krankenkasseZusatzChf: amount,
       /** Anlage Vorsorgeaufwand Zeile 49: entitled to tax-free subsidies or employer contributions to health insurance. */

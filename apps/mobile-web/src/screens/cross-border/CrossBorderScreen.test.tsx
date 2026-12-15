@@ -655,7 +655,7 @@ describe('GrenzgaengerScreen — Vorsorge außerhalb des Lohns', () => {
 })
 
 describe('GrenzgaengerScreen: amounts typed as they are printed', () => {
-  it('rounds a rappen amount to whole francs instead of dropping it, and shows what it stored', async () => {
+  it('keeps the rappen on a health premium for conversion at the annual rate', async () => {
     const bodies: unknown[] = []
     server.use(http.get(INTERVIEW_URL, () => HttpResponse.json(DONE_CH_INTERVIEW, { status: 200 })))
     server.use(
@@ -668,8 +668,8 @@ describe('GrenzgaengerScreen: amounts typed as they are printed', () => {
     const healthInsurer = (await screen.findByTestId('ch-vorsorge-krankenkasseChf')) as HTMLInputElement
     fireEvent.change(healthInsurer, { target: { value: '948,60' } })
     fireEvent.blur(healthInsurer)
-    await waitFor(() => expect(bodies).toEqual([{ krankenkasseChf: 949 }]))
-    expect(healthInsurer.value).toBe('949')
+    await waitFor(() => expect(bodies).toEqual([{ krankenkasseChf: 948.6 }]))
+    expect(healthInsurer.value).toBe('948,6')
   })
 
   it('says so when an amount cannot be read, instead of keeping silent', async () => {

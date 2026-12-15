@@ -1,3 +1,4 @@
+import { sumEuroAmounts } from '../common/cents'
 /**
  * Whose a document is (ADR-0092): Person A, Person B or a child of the year. The place of the upload
  * decides (a mask of B or of a child); in the chat or the Belege tab the app asks „Für wen?“ — but only
@@ -363,7 +364,7 @@ export function amountCombination(existing: string | null, incoming: string, sou
 
 /** The two amounts added, in the field's own whole-number form where both are whole. */
 export function addAmounts(existing: string, incoming: string): string {
-  const sum = Number(existing) + Number(incoming)
+  const sum = sumEuroAmounts(Number(existing), Number(incoming))
   return Number.isInteger(sum) ? String(sum) : sum.toFixed(2)
 }
 

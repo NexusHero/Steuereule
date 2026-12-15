@@ -237,7 +237,7 @@ const AMOUNT_LITERAL_BASELINE: Readonly<Record<string, number>> = {
   'domains/deadlines.ts': 10,
   'domains/document-kind.ts': 1,
   'domains/donation-receipt.ts': 1,
-  'domains/exchange-rate.ts': 11,
+  'domains/exchange-rate.ts': 9,
   'domains/extraordinary-burdens.ts': 6,
   'domains/filing-type-comparison.ts': 2,
   'domains/gift-tax.ts': 21,

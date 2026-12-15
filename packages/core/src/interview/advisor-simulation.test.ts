@@ -1,3 +1,4 @@
+import { applyCandidateToDigest } from './advisor-simulation'
 import { describe, expect, it } from 'vitest'
 import {
   commuterAllowanceFrom,
@@ -477,4 +478,10 @@ describe('the home-office fallback turn', () => {
     const turn = evaluateAdvisorTurn({ message: 'Ich war an 80 Tagen im Homeoffice', digest: grenz })
     expect(turn.replyText).not.toContain('Arbeitnehmer-Pauschbetrag')
   })
+})
+
+it('previews decimal money at the recorded scale and leaves an unreadable draft alone', () => {
+  expect(applyCandidateToDigest(base, 'lstb', 'lohnsteuer', '8134.09').lstbPersonA.wageTaxEur).toBe(8134.09)
+  expect(applyCandidateToDigest(base, 'chLohnausweis', 'krankenkasseChf', '1480,20').crossBorder.healthInsuranceChf).toBe(1480.2)
+  expect(applyCandidateToDigest(base, 'lstb', 'lohnsteuer', 'unlesbar')).toBe(base)
 })

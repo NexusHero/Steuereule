@@ -1,3 +1,4 @@
+import { convertRappen, euroFromCents, rappenFromChf, WHOLE_EURO } from '../common/cents'
 import type { Source } from './calculation'
 
 /** `amtlich`: BMF monthly rate; `jahresdurchschnitt`: the annual average printed on Anlage N-Gre; `tatsaechlich`: with a Beleg. */
@@ -68,12 +69,12 @@ export function allowedModes(hasReceipt: boolean): readonly ExchangeRateMode[] {
   return hasReceipt ? (['amtlich', 'tatsaechlich'] as const) : (['amtlich'] as const)
 }
 
-export function chfToEur(amountChf: number, rate: number): number {
+export function chfToEur(amountChf: number, rate: number, precision: 'cents' | 'whole' = 'cents'): number {
   if (!Number.isFinite(amountChf) || amountChf < 0) {
     throw new RangeError('betragChf must be a non-negative finite number')
   }
   if (!Number.isFinite(rate) || rate <= 0) throw new RangeError('kurs must be a positive finite number')
-  return Math.round(amountChf * rate * 100) / 100
+  return euroFromCents(convertRappen(rappenFromChf(amountChf), rate, precision === 'whole' ? WHOLE_EURO : 1))
 }
 
 export function exchangeRateSource(rate: ExchangeRate): Source {

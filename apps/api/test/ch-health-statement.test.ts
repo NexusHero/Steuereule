@@ -71,6 +71,18 @@ describe('the health insurer’s statement', () => {
     expect(res.assistantMessage?.content).toContain('Grundversicherung')
   })
 
+  it('retains the rappen when applying premiums from two documents', async () => {
+    const { kit, strategy } = await setUp()
+    await parse(strategy, perPerson('Kemal Muster', "2'000.10"))
+    const pending = async () => (await kit.advisorRepo.listForUserAndYear(USER, YEAR)).flatMap(m => m.meta?.actions ?? [])
+      .filter(d => d.status === 'pending' && d.field === 'krankenkasseChf' && !d.person)
+    const first = await pending()
+    expect(Number(first[0]?.newValue)).toBe(2000.1)
+    await kit.service.applyBatch(USER, YEAR, { drafts: first.map(({ actionId }) => ({ actionId })) })
+    await parse(strategy, family.replaceAll("1'400.00", "1'400.20"))
+    expect(Number((await pending())[0]?.newValue)).toBe(3400.3)
+  })
+
   it('adds a second insurer in the year to the first, and counts the same statement only once', async () => {
     const { kit, strategy } = await setUp()
     await parse(strategy, perPerson('Kemal Muster', "2'000.00"))

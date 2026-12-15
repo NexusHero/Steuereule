@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator'
+import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator'
 import { DAILY_BENEFIT_SOURCES, type DailyBenefitSource } from '@steuereule/core'
 import { ExchangeRateDto } from './exchange-rate.dto.js'
 
@@ -35,9 +35,10 @@ export class PutProvisionDto {
   @Min(0)
   saeule3aChf?: number | null
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Krankenkasse whole-CHF amount, or null to clear.' })
+  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Krankenkasse in CHF including rappen, or null to clear.' })
   @IsOptional()
-  @IsInt()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Max(999999999)
   @Min(0)
   krankenkasseChf?: number | null
 }

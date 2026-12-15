@@ -287,7 +287,7 @@ export class TaxEstimateService {
             withholdingTaxEur: rows.z25,
             retirementProvisionEur: rows.z85,
             otherProvisionEur: rows.z82,
-            healthInsuranceEur: Math.round(chfToEur(krankenkasseChf, exchangeRate.rate)) + (countsInterviewHealthInsurance(answers, krankenkasseChf > 0) ? numbers.healthCareContributions : 0),
+            healthInsuranceEur: chfToEur(krankenkasseChf, exchangeRate.rate, 'whole') + (countsInterviewHealthInsurance(answers, krankenkasseChf > 0) ? numbers.healthCareContributions : 0),
             // Training, relocation and half the NBUV (ADR-0090) are Werbungskosten for a cross-border commuter.
             commuterAllowance: allowance + numbers.relocationCosts + numbers.trainingCosts + nGreAmounts.nbuvWorkExpenses.eur,
             donations: numbers.donations, childcareDeductionEur: childcare,
@@ -546,8 +546,8 @@ export class TaxEstimateService {
           return { kind: 'offen', missing: state.kind === 'unvollstaendig' ? [...state.open, ...state.unclear] : state.kind === 'widerspruch' ? state.conflicts.map((w) => w.kind) : [] }
         }
         const germanWage = completeGermanWage(lstbRecord)
-        const swissHealthEur = Math.round(chfToEur(krankenkasseChf, exchangeRate.rate)) + (countsInterviewHealthInsurance(answers, krankenkasseChf > 0) ? numbers.healthCareContributions : 0)
-        const supplementaryEur = Math.round(chfToEur(nGre.krankenkasseZusatzChf ? Number(nGre.krankenkasseZusatzChf) : 0, exchangeRate.rate))
+        const swissHealthEur = chfToEur(krankenkasseChf, exchangeRate.rate, 'whole') + (countsInterviewHealthInsurance(answers, krankenkasseChf > 0) ? numbers.healthCareContributions : 0)
+        const supplementaryEur = chfToEur(nGre.krankenkasseZusatzChf ? Number(nGre.krankenkasseZusatzChf) : 0, exchangeRate.rate, 'whole')
         const swissProvision = swissProvisionLines(nGreAmounts, swissHealthEur, supplementaryEur, nGre.kvZuschussAnspruch === true)
         const germanProvision = germanWage ? germanProvisionLines(lstbRecord) : null
         const crossBorder = {
@@ -557,7 +557,7 @@ export class TaxEstimateService {
           pensionContributionsEur: rows.z85,
           otherProvisionEur: rows.z82,
           commuteAllowance: allowance + numbers.relocationCosts + numbers.trainingCosts + nGreAmounts.nbuvWorkExpenses.eur,
-          selfPaidHealthCare: Math.round(chfToEur(krankenkasseChf, exchangeRate.rate)) + (countsInterviewHealthInsurance(answers, krankenkasseChf > 0) ? numbers.healthCareContributions : 0),
+          selfPaidHealthCare: chfToEur(krankenkasseChf, exchangeRate.rate, 'whole') + (countsInterviewHealthInsurance(answers, krankenkasseChf > 0) ? numbers.healthCareContributions : 0),
         }
         if (germanWage) {
           // A change of job during the year: both employers' wages and both credits (ADR-0079).

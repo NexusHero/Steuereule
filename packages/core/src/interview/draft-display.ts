@@ -31,7 +31,7 @@ function currencyOf(screen: string, field: string): Currency | null {
   if (screen === 'interview') return INTERVIEW_AMOUNT.test(field) ? 'EUR' : null
   const value = fieldSpec(screen, field)?.value
   if (value === undefined) return null
-  const isAmount = value.kind === 'amount' || (value.kind === 'decimal' && screen === 'lstb')
+  const isAmount = value.kind === 'amount' || (value.kind === 'decimal' && (screen === 'lstb' || field.endsWith('Chf')))
   if (!isAmount) return null
   // The Swiss salary statement is in francs; a field named in euros there is the exception.
   return screen === 'chLohnausweis' && !field.endsWith('Eur') ? 'CHF' : 'EUR'

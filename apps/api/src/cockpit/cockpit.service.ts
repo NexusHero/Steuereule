@@ -60,7 +60,7 @@ function crossBorderFacts(record: CrossBorderSalaryStatementRecord | null, answe
   const gross = values['bruttolohn-total']
   const openFields = status === null ? 1 : openSalaryCertificateFields(values, status).length
   return {
-    einnahmen: gross !== undefined && exchangeRate !== null ? Math.round(chfToEur(gross, exchangeRate.rate)) : 0,
+    einnahmen: gross !== undefined && exchangeRate !== null ? chfToEur(gross, exchangeRate.rate, 'whole') : 0,
     openItems: openFields + (exchangeRate === null ? 1 : 0),
     conflicts: 0,
     gated: gatedIncomeTypes(answers, interviewOptions()),

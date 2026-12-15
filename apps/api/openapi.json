@@ -14659,7 +14659,7 @@
           "krankenkasseChf": {
             "type": "number",
             "nullable": true,
-            "description": "Krankenkasse whole-CHF amount, or null to clear."
+            "description": "Krankenkasse in CHF including rappen, or null to clear."
           }
         }
       },

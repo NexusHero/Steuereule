@@ -2,6 +2,7 @@ import { emptyMasterData, maritalStatusFor } from '../master-data/household.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { NotFoundError, PaymentRequiredError, UnprocessableError } from '../common/domain-error.js'
 import {
+  chfToEur,
   YEAR_INDEPENDENT,
   amountFromAnswer,
   missingConfirmations,
@@ -599,7 +600,7 @@ function healthInsurances(
   // The Swiss insurer of the mask and a foreign one named in the interview are the same policy (ADR-0090).
   if (fromInterview && countsInterviewHealthInsurance(answers, chf > 0)) list.push(fromInterview)
   if (chf > 0 && ch?.exchangeRateValue) {
-    list.push({ kind: 'ausland', basicHealthAmount: Math.round(chf * ch.exchangeRateValue), withSickPay: false, careInsuranceAmount: 0, optionalExtrasAmount: 0 })
+    list.push({ kind: 'ausland', basicHealthAmount: chfToEur(chf, ch.exchangeRateValue, 'whole'), withSickPay: false, careInsuranceAmount: 0, optionalExtrasAmount: 0 })
   }
   return list
 }

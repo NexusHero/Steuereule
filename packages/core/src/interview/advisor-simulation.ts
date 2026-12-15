@@ -207,7 +207,11 @@ export function readCurrentValueFromDigest(digest: CaseDigest, screen: Screen, f
 
 /** The digest with one field set to a draft's value; a field the digest does not carry leaves it unchanged. */
 export function applyCandidateToDigest(digest: CaseDigest, screen: Screen, field: string, newValue: string): CaseDigest {
-  const num = Number.parseInt(newValue.replace(/[^\d-]/g, ''), 10)
+  const decimalMoney = (screen === 'lstb' && field === 'lohnsteuer') || (screen === 'chLohnausweis' && field === 'krankenkasseChf')
+  const num = decimalMoney
+    ? Number(newValue.replace(',', '.'))
+    : Number.parseInt(newValue.replace(/[^\d-]/g, ''), 10)
+  if (decimalMoney && (!Number.isFinite(num) || !newValue.trim())) return digest
   const parsedNum = Number.isFinite(num) ? num : 0
 
   if (screen === 'lstb') {
