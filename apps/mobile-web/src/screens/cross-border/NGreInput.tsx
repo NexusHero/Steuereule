@@ -28,7 +28,7 @@ export function NGreInput({
   readonly testID: string
   readonly onCommit: (text: string) => void
 }) {
-  const [internalText, setInternalText] = useState(initial)
+  const [internalText, setInternalText] = useState(() => rappen && initial.includes(',') ? initial.padEnd(initial.indexOf(',') + 3, '0') : initial)
   const text = controlledValue !== undefined ? controlledValue : internalText
   function setText(next: string) {
     if (onControlledChange) onControlledChange(next)
@@ -49,7 +49,7 @@ export function NGreInput({
     setUnreadable(amount === null)
     if (amount === null) return false
     const stored = String(amount)
-    const shown = rappen ? stored.replace('.', ',') : stored
+    const shown = rappen && !Number.isInteger(amount) ? amount.toFixed(2).replace('.', ',') : stored
     if (shown !== text) setText(shown)
     onCommit(stored)
     return true

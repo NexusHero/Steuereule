@@ -1,3 +1,4 @@
+import { validateFieldValue } from './field-catalog'
 // The owl's allowance math and the deterministic before/after refund simulator: what a draft would
 // change in the refund, computed from what the case states and nothing assumed.
 import { isSupportedIncomeTaxYear } from '../math/tarif'
@@ -208,8 +209,9 @@ export function readCurrentValueFromDigest(digest: CaseDigest, screen: Screen, f
 function candidateNumber(screen: Screen, field: string, value: string): number | null {
   const decimalMoney = (screen === 'lstb' && field === 'lohnsteuer') || (screen === 'chLohnausweis' && field === 'krankenkasseChf')
   if (decimalMoney) {
-    const amount = value.trim().replace(',', '.')
-    return /^-?\d{1,9}(?:\.\d{1,2})?$/.test(amount) ? Number(amount) : null
+    const candidate = validateFieldValue(screen, field, value.replace(/^-/, ''))
+    if (!candidate.ok) return null
+    return value.startsWith('-') ? 0 : Number(candidate.value)
   }
   const whole = Number.parseInt(value.replace(/[^\d-]/g, ''), 10)
   return Number.isFinite(whole) ? whole : 0

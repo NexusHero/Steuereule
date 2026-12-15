@@ -2002,6 +2002,9 @@
       "regular": "Tax class I–V",
       "additional": "Tax class VI or holiday fund",
       "error": "Split not saved. Check lines 3 to 5 in each column, the tax class and the annual totals.",
+      "classError": "Select tax class 1 to 5 only if the first column has gross pay. Otherwise leave the class blank.",
+      "lineError": "Line {{line}} differs from the annual total. Compare both columns with the certificates.",
+      "rounding": "The printed form omits cents in each gross pay column. Their sum can differ from the rounded annual total.",
       "save": "Save split",
       "remove": "Remove split and keep annual totals",
       "cancel": "Discard edits"

@@ -320,3 +320,15 @@ describe('the child benefit an assistant enters (ADR-0052 amendment 2)', () => {
     expect(describeFieldForPrompt(spec)).toContain('im Jahr')
   })
 })
+
+it.each([['chLohnausweis', 'krankenkasseChf'], ['lstb', 'lohnsteuer'], ['lstb', 'solidaritaetszuschlag']])(
+  'keeps grouping and hundredths distinct for %s.%s',
+  (screen, field) => {
+    for (const [raw, value] of [['3.593', '3593'], ['1.480,20', '1480.20'], ["1'480.20", '1480.20'], ['1480.2', '1480.2']] as const) {
+      expect(validateFieldValue(screen, field, raw)).toEqual({ ok: true, value })
+    }
+    for (const raw of ['12,345', '5.5.100', '1,22,33', '1480.201', '1e3', '-500']) {
+      expect(validateFieldValue(screen, field, raw).ok).toBe(false)
+    }
+  },
+)

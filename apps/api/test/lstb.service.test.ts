@@ -32,6 +32,25 @@ describe('LstbService', () => {
       expect(await service.getChurchTax(USER_ID, 2025)).toEqual({ kirchensteuer: null, kirchensteuerEhegatte: null })
     })
 
+    it('allows zero deductions with a blank annual Soli and names the conflicting line on a mismatch', async () => {
+      const wageColumns = {
+        regular: { grossCents: 2000030, wageTaxCents: 300000, soliCents: 0 },
+        additional: { grossCents: 1000030, wageTaxCents: 50000, soliCents: 0 },
+      }
+      const record = { userId: USER_ID, taxYear: TAX_YEAR, bruttoarbeitslohn: '30000', lohnsteuer: '3500', solidaritaetszuschlag: null, sozialversicherung: null }
+      repository.seed(record)
+      const save = () => service.setLines(USER_ID, TAX_YEAR, { wageColumns })
+      await expect(save()).resolves.toMatchObject({ wageColumns })
+      repository.seed({ ...record, bruttoarbeitslohn: '30001' })
+      await expect(save()).resolves.toMatchObject({ wageColumns })
+      for (const [wageLine, change] of [[3, { bruttoarbeitslohn: '30002' }], [4, { lohnsteuer: '3500.01' }],
+        [5, { solidaritaetszuschlag: '0.01' }], [5, { solidaritaetszuschlag: 'unklar' }],
+        [6, { kirchensteuer: '20' }], [7, { kirchensteuerEhegatte: '20' }]] as const) {
+        repository.seed({ ...record, ...change })
+        await expect(save()).rejects.toMatchObject({ details: { wageLine } })
+      }
+    })
+
     it('validates a per-column split against the year and user and preserves it when other lines change', async () => {
       const wageColumns = {
         regularClass: 4, regular: { grossCents: 4800062, wageTaxCents: 615001, soliCents: 3259 },

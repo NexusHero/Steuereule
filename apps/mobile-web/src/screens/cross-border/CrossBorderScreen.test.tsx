@@ -669,7 +669,7 @@ describe('GrenzgaengerScreen: amounts typed as they are printed', () => {
     fireEvent.change(healthInsurer, { target: { value: '948,60' } })
     fireEvent.blur(healthInsurer)
     await waitFor(() => expect(bodies).toEqual([{ krankenkasseChf: 948.6 }]))
-    expect(healthInsurer.value).toBe('948,6')
+    expect(healthInsurer.value).toBe('948,60')
   })
 
   it('says so when an amount cannot be read, instead of keeping silent', async () => {

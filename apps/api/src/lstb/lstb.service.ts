@@ -1,4 +1,4 @@
-import { wageColumnsMatch } from '../common/wage-columns.js'
+import { wageColumnIssue } from '../common/wage-columns.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { ConflictError, InvalidInputError } from '../common/domain-error.js'
 import {
@@ -206,8 +206,9 @@ export class LstbService {
     if (dto.wageColumns !== undefined) {
       if (dto.wageColumns !== null) {
         const annual = await this.repository.findForUserAndYear(userId, taxYear)
-        if (!annual || !wageColumnsMatch(dto.wageColumns, { ...annual, ...patch })) {
-          throw new InvalidInputError('FIELD_VALUE_INVALID', 'The two wage columns must agree with the recorded totals.')
+        const wageLine = wageColumnIssue(dto.wageColumns, { ...annual, ...patch })
+        if (wageLine !== null) {
+          throw new InvalidInputError('FIELD_VALUE_INVALID', 'The two wage columns must agree with the recorded totals.', { wageLine })
         }
       }
       patch.wageColumns = dto.wageColumns == null ? null : JSON.stringify(dto.wageColumns)

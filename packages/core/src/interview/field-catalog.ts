@@ -25,7 +25,7 @@ export type FieldValueKind =
   | { readonly kind: 'amount'; readonly max: number; readonly signed?: boolean }
   | { readonly kind: 'integer'; readonly min: number; readonly max: number }
   /** `places`: decimal places allowed, two when not given. */
-  | { readonly kind: 'decimal'; readonly min: number; readonly max: number; readonly places?: number }
+  | { readonly kind: 'decimal'; readonly money?: boolean; readonly min: number; readonly max: number; readonly places?: number }
   /** Digits only, between `min` and `max` of them; spaces, dots and slashes in the input are left out (Steuer-ID, Steuernummer). */
   | { readonly kind: 'digits'; readonly min: number; readonly max: number; readonly shape: string; readonly steuerIdCheck?: boolean }
   /** An IBAN: two letters, two check digits, up to 30 letters or digits; spaces are left out. */
@@ -188,8 +188,8 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
       /** Zeilen 22–27 line by line and Zeile 24c; the app adds them, the owl never does (ADR-0093). */
       ...fromList(LSTB_SOCIAL_LINES, amount),
       /** Zeile 5: withheld Solidaritätszuschlag, euros with cents. */
-      lohnsteuer: { kind: 'decimal', min: 0, max: MAX_AMOUNT },
-      [LSTB_SOLI_LINE]: { kind: 'decimal', min: 0, max: MAX_AMOUNT },
+      lohnsteuer: { kind: 'decimal', money: true, min: 0, max: MAX_AMOUNT },
+      [LSTB_SOLI_LINE]: { kind: 'decimal', money: true, min: 0, max: MAX_AMOUNT },
     },
   },
   commute: {
@@ -238,7 +238,7 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
       [SALARY_CERTIFICATE_SIGNED_FIELD]: signedAmount,
       bemerkungen: text(500),
       saeule3aChf: amount,
-      krankenkasseChf: { kind: 'decimal', min: 0, max: MAX_AMOUNT },
+      krankenkasseChf: { kind: 'decimal', money: true, min: 0, max: MAX_AMOUNT },
       /** Supplementary insurance (VVG): other provision, never basic health insurance (ADR-0093). */
       krankenkasseZusatzChf: amount,
       /** Anlage Vorsorgeaufwand Zeile 49: entitled to tax-free subsidies or employer contributions to health insurance. */
@@ -626,6 +626,17 @@ function describeShape(spec: FieldSpec): string {
   }
 }
 
+// A single dot followed by three digits groups thousands. A final comma or
+// point followed by one or two digits holds the cents or rappen.
+function decimalMoney(raw: string): string {
+  const bare = withoutTrailingUnit(raw).trim()
+  const [, whole = bare, fraction] = /^(.*\d)[.,](\d{1,2})$/.exec(bare) ?? []
+  if (/^\d+$/.test(whole)) return fraction === undefined ? whole : whole + '.' + fraction
+  if (!/^\d{1,3}(?:[.\s'’]\d{3})+$/.test(whole)) return ''
+  const digits = whole.replace(/[.\s'’]/g, '')
+  return fraction === undefined ? digits : digits + '.' + fraction
+}
+
 function checkNumericField(kind: Extract<FieldValueKind, { kind: 'amount' | 'integer' | 'decimal' }>, raw: string): FieldValueCheck {
   switch (kind.kind) {
     case 'amount': {
@@ -639,7 +650,7 @@ function checkNumericField(kind: Extract<FieldValueKind, { kind: 'amount' | 'int
       return n >= kind.min && n <= kind.max ? valid(String(n)) : invalid(`Erlaubt ist eine ganze Zahl von ${kind.min} bis ${kind.max}.`)
     }
     case 'decimal': {
-      const dotted = raw.replace(',', '.')
+      const dotted = kind.money ? decimalMoney(raw) : raw.replace(',', '.')
       const places = kind.places ?? 2
       if (!new RegExp(`^\\d+(\\.\\d{1,${places}})?$`).test(dotted)) return invalid(`„${raw}“ ist keine Zahl mit höchstens ${places} Nachkommastellen.`)
       const n = Number(dotted)

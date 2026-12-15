@@ -29,16 +29,24 @@ function matchesOptional(total: number | null, left?: number, right?: number) {
   return total !== null && (left ?? 0) + (right ?? 0) === total
 }
 
-/** Annual gross is captured once, rounded to the nearest euro. The printed gross has one whole-euro box per column. */
-export function wageColumnsMatch(columns: WageColumns, annual: Certificate) {
+/** A certificate may contain cents. The paper form truncates each gross box
+ * independently. The annual mask also accepts the rounded combined amount. */
+export function wageColumnIssue(columns: WageColumns, annual: Certificate): number | 'class' | 'columns' | null {
   const { regular: a, additional: b, regularClass } = columns
-  if (!validColumn(a) || !validColumn(b) || b.grossCents === 0) return false
-  if (regularClass != null && (!Number.isInteger(regularClass) || regularClass < 1 || regularClass > 5 || !a.grossCents)) return false
+  if (!validColumn(a) || !validColumn(b) || b.grossCents === 0) return 'columns'
+  if (regularClass != null && (!Number.isInteger(regularClass) || regularClass < 1 || regularClass > 5 || !a.grossCents)) return 'class'
   const gross = cents(annual.bruttoarbeitslohn)
-  const soli = cents(annual.solidaritaetszuschlag)
-  return gross === 100 * Math.floor((a.grossCents + b.grossCents + 50) / 100) &&
-    cents(annual.lohnsteuer) === a.wageTaxCents + b.wageTaxCents &&
-    soli === a.soliCents + b.soliCents &&
-    matchesOptional(cents(annual.kirchensteuer), a.churchCents, b.churchCents) &&
-    matchesOptional(cents(annual.kirchensteuerEhegatte), a.spouseChurchCents, b.spouseChurchCents)
+  const total = a.grossCents + b.grossCents
+  const printed = Math.floor(a.grossCents / 100) + Math.floor(b.grossCents / 100)
+  if (gross === null || ![printed, Math.floor(total / 100), Math.floor((total + 50) / 100)].includes(gross / 100)) return 3
+  if (cents(annual.lohnsteuer) !== a.wageTaxCents + b.wageTaxCents) return 4
+  const soli = annual.solidaritaetszuschlag == null ? 0 : cents(annual.solidaritaetszuschlag)
+  if (soli !== a.soliCents + b.soliCents) return 5
+  if (!matchesOptional(cents(annual.kirchensteuer), a.churchCents, b.churchCents)) return 6
+  if (!matchesOptional(cents(annual.kirchensteuerEhegatte), a.spouseChurchCents, b.spouseChurchCents)) return 7
+  return null
+}
+
+export function wageColumnsMatch(columns: WageColumns, annual: Certificate) {
+  return wageColumnIssue(columns, annual) === null
 }

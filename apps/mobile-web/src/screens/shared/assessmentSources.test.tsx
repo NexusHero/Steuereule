@@ -33,7 +33,8 @@ describe('reviewing the position behind a deviation in the assessment', () => {
     ['anlN.kz150', 2025, 'solidaritaetszuschlag', 7],
     ['anlN.kz142', 2025, 'kirchensteuer', 8],
     ['anlN.kz144', 2024, 'kirchensteuerEhegatte', 9],
-    ['anlN.kz145', 2022, 'kirchensteuerEhegatte', 10],
+    ['anlN.kz143', 2025, 'wageColumns', 8],
+    ['anlN.kz145', 2022, 'wageColumns', 10],
   ] as const)('maps %s in %i back to the right mask and line', (id, year, field, line) => {
     const target = maskTargetForAcroField(id, year)
     expect(target.field).toBe(field)

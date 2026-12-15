@@ -309,8 +309,8 @@ type WageTitle = keyof typeof appResources.de[typeof APP_NS]['wageForm']
 const WAGE_TARGETS: Record<string, readonly [string, number, `wageForm.${WageTitle}`]> = {
   kz168: ['wageColumns', 4, 'wageForm.class'], kz110: ['bruttoarbeitslohn', 5, 'wageForm.gross'], kz111Brutto: ['wageColumns', 5, 'wageForm.gross'],
   kz140: ['lohnsteuer', 6, 'wageForm.tax'], kz141: ['wageColumns', 6, 'wageForm.tax'], kz150: ['solidaritaetszuschlag', 7, 'wageForm.soli'],
-  kz151: ['wageColumns', 7, 'wageForm.soli'], kz142: ['kirchensteuer', 8, 'wageForm.church'], kz143: ['kirchensteuer', 8, 'wageForm.church'],
-  kz144: ['kirchensteuerEhegatte', 9, 'wageForm.spouse'], kz145: ['kirchensteuerEhegatte', 9, 'wageForm.spouse'],
+  kz151: ['wageColumns', 7, 'wageForm.soli'], kz142: ['kirchensteuer', 8, 'wageForm.church'], kz143: ['wageColumns', 8, 'wageForm.church'],
+  kz144: ['kirchensteuerEhegatte', 9, 'wageForm.spouse'], kz145: ['wageColumns', 9, 'wageForm.spouse'],
 }
 
 function employmentTarget(key: string, year: number | undefined, language: string): AcroFieldJumpTarget {

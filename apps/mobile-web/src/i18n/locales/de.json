@@ -2002,6 +2002,9 @@
       "regular": "Steuerklasse I–V",
       "additional": "Steuerklasse VI oder Urlaubskasse",
       "error": "Aufteilung nicht gespeichert. Prüfe je Spalte die Zeilen 3 bis 5, die Steuerklasse und den Abgleich mit den Jahressummen.",
+      "classError": "Wähle eine Steuerklasse von 1 bis 5 nur bei einem Bruttolohn in der ersten Spalte. Sonst lass die Steuerklasse leer.",
+      "lineError": "Zeile {{line}} stimmt nicht mit dem Jahreswert überein. Vergleiche beide Spalten mit den Bescheinigungen.",
+      "rounding": "Im Ausdruck steht je Spalte der Bruttolohn ohne Cent. Die Summe kann deshalb vom gerundeten Jahreswert abweichen.",
       "save": "Aufteilung speichern",
       "remove": "Aufteilung entfernen und Jahressummen behalten",
       "cancel": "Änderungen verwerfen"

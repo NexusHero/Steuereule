@@ -58,6 +58,7 @@ it('rejects invalid numbers, missing lines, incompatible tax classes and implaus
   input(/Urlaubskasse · 3/, '104')
   input(/Steuerklasse 1–5/, '6')
   save()
+  expect(screen.getByRole('alert').textContent).toContain('Steuerklasse')
   input(/I–V · 4/, '')
   save()
   click('Änderungen verwerfen')
@@ -71,12 +72,12 @@ it('preserves the entries on rejection and permits retry without guessing a clas
   const body: unknown[] = []
   server.use(http.put(url, async ({ request }) => {
     body.push(await request.json())
-    return body.length === 1 ? HttpResponse.json({}, { status: 400 }) : HttpResponse.json({})
+    return body.length === 1 ? HttpResponse.json({ details: { wageLine: 5 } }, { status: 400 }) : HttpResponse.json({})
   }))
   renderWithQuery(<WageColumnEditor close={close} taxYear={2025} params={undefined} track={track} stored={stored} />)
   input(/Steuerklasse 1–5/, '')
   save()
-  await screen.findByRole('alert')
+  expect((await screen.findByRole('alert')).textContent).toContain('Zeile 5')
   expect(close).not.toHaveBeenCalled()
   input(/I–V · 7/, '11,01')
   save()
