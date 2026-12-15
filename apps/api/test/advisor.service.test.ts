@@ -1,5 +1,5 @@
 import type { AdvisorEnginePort } from '@steuereule/core'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildAdvisorTestKit, type AdvisorTestFacade, type AdvisorTestKit } from './fakes/advisor-test-kit.js'
 import { DEFAULT_AI_TURN_LIMITS } from '../src/llm/ai-runtime-config.service.js'
 import type { TransactionRunner } from '../src/common/transaction-runner.js'
@@ -339,6 +339,29 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     })
   })
 
+  it('limits journal edits to a single booking of the right year, preserving the original reference', async ({ onTestFinished }) => {
+    vi.stubEnv('SELBSTSTAENDIGE_ENABLED', 'true')
+    onTestFinished(() => { vi.unstubAllEnvs() })
+    interviewRepo.seed(USER, YEAR, { job: 'Selbstständig' })
+    const original = {
+      date: '2025-02-01', text: 'Papier', documentNumber: 'RP1',
+      lines: [{ account: '4930', amount: 990, side: 'debit' }, { account: '1200', amount: 990, side: 'credit' }],
+    }
+    const action = {
+      status: 'pending', screen: 'buchung', field: 'entry', instance: 'beleg-1', label: 'Papier', previousValue: null,
+      expectedPreviousValue: null, beforeRefundEur: 0, afterRefundEur: 0, deltaEur: 0, reason: 'r', sourceId: 'estg-4-3',
+      actionId: 'paper', newValue: JSON.stringify(original),
+    } as const
+    await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Entwurf', meta: { action } })
+    const post = (date: string) => advisorService.applyBatch(USER, YEAR, {
+      drafts: [{ actionId: 'paper', reviewedBooking: JSON.stringify({ ...original, date, text: 'Andere', documentNumber: 'RP2' }) }],
+    })
+    await expect(post('2024-02-03')).rejects.toMatchObject({ code: 'BOOKING_DRAFT_INVALID' })
+    const result = await post('2025-02-03')
+    expect(result.actions[0]).toMatchObject({ actionId: 'paper', status: 'applied', instance: 'beleg-1' })
+    expect(JSON.parse(result.actions[0]!.newValue)).toEqual({ ...original, date: '2025-02-03', documentNumber: 'RP2' })
+  })
+
   it('rejects contradictory companions and retires dependent drafts after a correction', async () => {
     const base = {
       status: 'pending', screen: 'interview', instance: null, label: 'Spende', previousValue: null,
@@ -347,6 +370,8 @@ describe('AdvisorService (In-App Steuerberater Agent "Deine Eule")', () => {
     const amount = { ...base, field: 'spenden-betrag', newValue: '250', actionId: 'amount', companionFields: { spenden: 'Ja' } }
     const correction = { ...base, field: 'spenden', newValue: 'Nein', actionId: 'correction' }
     await advisorRepo.createMessage({ userId: USER, taxYear: YEAR, role: 'assistant', content: 'Entwürfe', meta: { actions: [amount, correction] } })
+    await expect(advisorService.applyBatch(USER, YEAR, { drafts: [{ actionId: 'amount', reviewedBooking: '{}' }] }))
+      .rejects.toMatchObject({ code: 'BOOKING_DRAFT_INVALID' })
     await expect(advisorService.applyBatch(USER, YEAR, { drafts: [{ actionId: 'amount' }, { actionId: 'correction' }] }))
       .rejects.toMatchObject({ code: 'ADVISOR_BATCH_TARGET_CONFLICT' })
     await advisorService.applyAction(USER, YEAR, 'correction')

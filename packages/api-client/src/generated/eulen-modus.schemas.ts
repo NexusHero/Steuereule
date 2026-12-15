@@ -1140,6 +1140,8 @@ export type ApplyBatchActionItemDtoAcknowledgedCurrentValues = {[key: string]: s
 
 export interface ApplyBatchActionItemDto {
   actionId: string;
+  /** Reviewed journal entry for a single pending booking only. The original book and source remain fixed. */
+  reviewedBooking?: string;
   /** Re-baselines fields after a stale conflict: provenance key → the value the field holds now (from the 409 details). The write remains a compare-and-set. */
   acknowledgedCurrentValues?: ApplyBatchActionItemDtoAcknowledgedCurrentValues;
 }

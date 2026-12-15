@@ -28,6 +28,7 @@ import { PersonalDataConsentService } from '../../src/owl-mode/personal-data-con
 import { TaxEstimateService } from '../../src/tax-estimate/tax-estimate.service.js'
 import { ChildrenService } from '../../src/children/children.service.js'
 import { AssessmentService } from '../../src/assessment/assessment.service.js'
+import { bookingFieldAccess } from '../../src/business/booking-field-access.js'
 import { composeBusinessService } from '../../src/business/business.composition.js'
 import { HebesatzDirectory } from '../../src/business/hebesatz.js'
 import { passThroughTransactionRunner, type TransactionRunner } from '../../src/common/transaction-runner.js'
@@ -238,7 +239,9 @@ export function buildAdvisorTestKit(engine?: AdvisorEnginePort, modelConnection?
   const masterDataRepo = new FakeMasterDataRepository()
   const pensionRepo = new FakePensionRepository()
   const linkService = new LinkService(linkRepo, profileRepo, masterDataRepo, auditService)
+  const business = composeBusinessService(new FakeBusinessRepository(), interviewRepo, auditService, new HebesatzDirectory())
   const access = fieldAccessFrom({
+    booking: bookingFieldAccess(business),
     lstb: lstbRepo,
     pension: pensionRepo,
     capital: capitalRepo,
@@ -270,7 +273,6 @@ export function buildAdvisorTestKit(engine?: AdvisorEnginePort, modelConnection?
   const taxEstimate = new TaxEstimateService(taxCaseReaderOver({ wageTaxCertificate: lstbRepo, interview: interviewRepo, salaryStatement: chRepo, masterData: masterDataRepo, commute: commuteRepo, coupling: linkRepo, children: childRepo, rental: rentalRepo, pension: pensionRepo }))
   const children = new ChildrenService(childRepo, auditService, chRepo, linkRepo)
   const assessmentService = new AssessmentService(assessmentRepo, taxCaseReaderOver({ wageTaxCertificate: lstbRepo, interview: interviewRepo, salaryStatement: chRepo }), auditService)
-  const business = composeBusinessService(new FakeBusinessRepository(), interviewRepo, auditService, new HebesatzDirectory())
   const defaultRuntimeConfig = new EnvAiRuntimeConfigService({})
 
   const wire = (wiring: AdvisorTestKitOptions): AdvisorWiring => {

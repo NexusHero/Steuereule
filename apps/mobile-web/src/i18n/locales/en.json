@@ -5497,6 +5497,15 @@
       "nichtEingerichtet": "This tier is not set up yet. Please try again later."
     },
     "entwurf": {
+      "zahlung": "Payment date",
+      "pruefen": "Check when the payment took place and whether input VAT can be deducted. Select a tax key for each line.",
+      "ungueltig": "Check date, reference and accounts. Debits and credits must balance.",
+      "vorschau": "Preview edited draft",
+      "abbrechen": "Cancel",
+      "bearbeiten": "Review and edit entry",
+      "buch": "Open journal for {{year}}",
+      "betrieb": "Open business for {{year}}",
+      "betriebHinweis": "For {{year}}, first check whether you are a freelance professional or a trader and how you calculate profit. Have individual receipts for payments received and your largest expenses ready. A draft has not yet been posted. The ELSTER guide may require activation.",
       "soll": "Debit",
       "haben": "Credit",
       "buchen": "Book",

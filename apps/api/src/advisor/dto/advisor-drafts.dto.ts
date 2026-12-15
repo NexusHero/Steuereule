@@ -42,6 +42,12 @@ export class ApplyBatchActionItemDto {
   @MaxLength(100)
   actionId!: string
 
+  @ApiPropertyOptional({ type: String, description: 'Reviewed journal entry for a single pending booking only. The original book and source remain fixed.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(8000)
+  reviewedBooking?: string | undefined
+
   @ApiPropertyOptional({
     description:
       'Re-baselines fields after a stale conflict: provenance key → the value the field holds now (from the 409 details). The write remains a compare-and-set.',

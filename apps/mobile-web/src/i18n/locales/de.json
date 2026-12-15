@@ -5497,6 +5497,15 @@
       "nichtEingerichtet": "Diese Stufe ist noch nicht eingerichtet. Bitte versuch es später."
     },
     "entwurf": {
+      "zahlung": "Zahlungsdatum",
+      "pruefen": "Prüfe, wann das Geld geflossen ist und ob du Vorsteuer abziehen darfst. Wähle den Steuerschlüssel für jede Zeile.",
+      "ungueltig": "Prüfe das Datum, die Belegnummer und die Konten. Soll und Haben müssen gleich hoch sein.",
+      "vorschau": "Geänderten Entwurf ansehen",
+      "abbrechen": "Abbrechen",
+      "bearbeiten": "Buchung prüfen und ändern",
+      "buch": "Zum Buch {{year}}",
+      "betrieb": "Betrieb für {{year}} öffnen",
+      "betriebHinweis": "Prüfe für {{year}} zuerst, ob du freiberuflich oder gewerblich tätig bist und wie du den Gewinn ermittelst. Halte die tatsächlichen Zahlungseingänge und die größten Ausgaben mit Einzelbelegen bereit. Ein Entwurf ist noch keine Buchung. Die ELSTER-Ausfüllhilfe kann eine Freischaltung erfordern.",
       "soll": "Soll",
       "haben": "Haben",
       "buchen": "Buchen",

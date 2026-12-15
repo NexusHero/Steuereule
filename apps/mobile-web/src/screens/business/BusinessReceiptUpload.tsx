@@ -82,7 +82,9 @@ export function BusinessReceiptUpload({ taxYear, business = 1, onlyForSelfEmploy
       ) : null}
       {draft !== null ? (
         <BookingDraftCard
+          key={draft.actionId}
           action={draft}
+          onReviewed={(applied) => { setDraft(applied); refresh() }}
           styles={styles}
           onApply={(id) => run(advisorControllerApplyAction, 'applied', id)}
           onUndo={(id) => run(advisorControllerUndoAction, 'pending', id)}

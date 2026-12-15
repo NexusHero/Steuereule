@@ -1,4 +1,4 @@
-import { ADVISOR_LEGAL_SOURCES, alternativeKeyOf, draftPersonKey, isNewRecordId, withTwoPathsGroup, provenanceKey, type AdvisorActionProposal, type AdvisorMessageMeta, type AdvisorUndoEntry, type Screen } from '@steuereule/core'
+import { parseBookingDraft, serializeBookingDraft, ADVISOR_LEGAL_SOURCES, alternativeKeyOf, draftPersonKey, isNewRecordId, withTwoPathsGroup, provenanceKey, type AdvisorActionProposal, type AdvisorMessageMeta, type AdvisorUndoEntry, type Screen } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { AuditService } from '../audit/audit.service.js'
 import { LinkService } from '../link/link.service.js'
@@ -384,9 +384,30 @@ export class AdvisorDrafts {
     }
   }
 
+  private reviewedDraft(draft: ResolvedDraft, entry: string | undefined, year: number, count: number): ResolvedDraft {
+    if (entry === undefined) return draft
+    const { action } = draft
+    if (count !== 1 || action.screen !== 'buchung' || action.field !== 'entry' || action.status !== 'pending') {
+      throw new InvalidInputError('BOOKING_DRAFT_INVALID', 'Bitte prüfe eine offene Buchung einzeln.')
+    }
+    const original = parseBookingDraft(action.newValue)
+    const review = parseBookingDraft(entry)
+    if (!original.ok || !review.ok || !review.draft.date.startsWith(`${year}-`)) {
+      throw new InvalidInputError('BOOKING_DRAFT_INVALID', 'Prüfe das Zahlungsdatum, die Konten und die Beträge.')
+    }
+    // Preserve the draft reference, asset, recurring payment, text and all other information not shown in the editor.
+    const { date, documentNumber, lines } = review.draft
+    if (lines.length !== original.draft.lines.length || lines.some((line, i) => line.side !== original.draft.lines[i]?.side || line.amountIs !== original.draft.lines[i]?.amountIs)) {
+      throw new InvalidInputError('BOOKING_DRAFT_INVALID', 'Die Buchungszeilen müssen zum Entwurf passen.')
+    }
+    const newValue = serializeBookingDraft({ ...original.draft, date, documentNumber, lines })
+    return { ...draft, action: { ...action, newValue } }
+  }
+
   async previewBatch(userId: string, taxYear: number, dto: ApplyBatchActionsDto) {
     const consent = await this.personalDataConsent.hasConsent(userId)
-    const drafts = await Promise.all(dto.drafts.map(({ actionId }) => this.resolveDraft(userId, taxYear, actionId)))
+    const drafts = await Promise.all(dto.drafts.map(async ({ actionId, reviewedBooking }) =>
+      this.reviewedDraft(await this.resolveDraft(userId, taxYear, actionId), reviewedBooking, taxYear, dto.drafts.length)))
     const actions = drafts.map((draft) => draft.action)
     const keys = new Set<string>()
     const alternatives = new Set<string>()
@@ -418,13 +439,13 @@ export class AdvisorDrafts {
     }
 
     const consent = await this.personalDataConsent.hasConsent(userId)
-    const effects = await this.previewConfirmedEffects(userId, taxYear, actionIds)
+    const effects = dto.drafts.some((item) => item.reviewedBooking !== undefined) ? [] : await this.previewConfirmedEffects(userId, taxYear, actionIds)
     return this.transactions.run(async () => {
       const drafts: ResolvedDraft[] = []
       const targetKeys = new Map<string, Set<string>>()
       const alternativeKeys = new Set<string>()
       for (const item of dto.drafts) {
-        const draft = await this.resolveDraft(userId, taxYear, item.actionId)
+        const draft = this.reviewedDraft(await this.resolveDraft(userId, taxYear, item.actionId), item.reviewedBooking, taxYear, dto.drafts.length)
         this.assertActionApplicable(draft.action, consent)
         const targetKey = this.targetKeyOf(draft.action)
         if (targetKeys.has(targetKey)) {

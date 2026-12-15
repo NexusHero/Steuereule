@@ -1,3 +1,4 @@
+import { BusinessLink } from './BusinessLink'
 import { useState } from 'react'
 import { Pressable, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -138,7 +139,10 @@ export function OwlModeChat({
       messages={displayedMessages}
       householdSetup={<>
         {bridge && lastSaid && !effectiveSending ? (
-          <ChatHouseholdSetup key={bridge.taxYear} taxYear={bridge.taxYear} message={lastSaid.content} />
+          <>
+            <ChatHouseholdSetup key={bridge.taxYear} taxYear={bridge.taxYear} message={lastSaid.content} />
+            <BusinessLink year={bridge.taxYear} message={lastSaid.content} />
+          </>
         ) : null}
         {owl.requiresReview.length > 0 && !effectiveSending ? (
           <Pressable testID="chat-review-count" accessibilityRole="button" onPress={() => owl.setPanelChoice('open')}>

@@ -1,3 +1,4 @@
+import { OpenBusiness } from '../screens/advisor/BusinessLink'
 import { guardedRoute } from './guardedRoute'
 import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -219,6 +220,9 @@ function OwlRoute({ navigation }: BottomTabScreenProps<AppTabParamList, 'Owl'>) 
     )
   }
   return (
+    <OpenBusiness.Provider value={(year, target) => navigation.navigate('Cockpit', {
+      screen: 'Business', params: { year, ...(target ? { page: 'buch', person: target.person, betrieb: String(target.business) } : {}) },
+    })}>
     <OwlModeScreen
       taxYear={taxYear}
       isGuest={sessionState.status !== 'signed-in'}
@@ -226,6 +230,7 @@ function OwlRoute({ navigation }: BottomTabScreenProps<AppTabParamList, 'Owl'>) 
       onLogin={onLogin}
       onDone={() => navigation.navigate('Cockpit')}
     />
+    </OpenBusiness.Provider>
   )
 }
 

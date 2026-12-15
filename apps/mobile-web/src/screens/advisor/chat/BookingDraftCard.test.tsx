@@ -60,6 +60,35 @@ describe('the booking draft card', () => {
     expect(screen.getByTestId('buchung-entwurf-zeile-1').textContent).toMatch(/^Haben · 1200 .+ · 119,00 €$/)
   })
 
+  it('reviews the payment and tax key, posting only the confirmed values under the same draft ID', async () => {
+    const original = action({ field: 'entry' })
+    let posted: typeof DRAFT | undefined
+    server.use(http.post('*/v1/steuerjahre/2025/advisor/actions/apply-batch', async ({ request }) => {
+      const body = await request.json() as { drafts: { actionId: string; reviewedBooking: string }[] }
+      const item = body.drafts[0]!
+      expect(item.actionId).toBe(original.actionId)
+      posted = JSON.parse(item.reviewedBooking)
+      return HttpResponse.json({ actions: [{ ...original, status: 'applied', newValue: item.reviewedBooking }] })
+    }))
+    const apply = vi.fn()
+    renderWithQuery(<Card action={original} onApply={apply} />)
+    fireEvent.click(screen.getByTestId('review-edit'))
+    fireEvent.change(screen.getByTestId('review-date'), { target: { value: '07.03.2025' } })
+    fireEvent.change(screen.getByTestId('review-document'), { target: { value: 'RE-18' } })
+    fireEvent.click(screen.getByTestId('review-key-0-none'))
+    fireEvent.change(screen.getByTestId('review-amount-0'), { target: { value: '50,42' } })
+    fireEvent.click(screen.getByTestId('review-preview'))
+    expect(screen.getByRole('alert')).toBeTruthy()
+    fireEvent.change(screen.getByTestId('review-amount-1'), { target: { value: '50,42' } })
+    fireEvent.click(screen.getByTestId('review-preview'))
+    expect(posted).toBeUndefined()
+    expect(screen.getByTestId('buchung-entwurf-kopf').textContent).toContain('07.03.2025')
+    fireEvent.click(screen.getByTestId('buchung-entwurf-uebernehmen'))
+    expect(await screen.findByTestId('buchung-entwurf-gebucht')).toBeTruthy()
+    expect(apply).not.toHaveBeenCalled()
+    expect(posted).toMatchObject({ date: '2025-03-07', documentNumber: 'RE-18', lines: [{ amount: 5042, taxKey: 'none' }, { amount: 5042 }] })
+  })
+
   it('takes the draft over and can undo it', () => {
     const onApply = vi.fn()
     const onUndo = vi.fn()

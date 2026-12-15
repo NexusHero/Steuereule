@@ -23938,6 +23938,10 @@
             "type": "string",
             "example": "act-1730970000"
           },
+          "reviewedBooking": {
+            "type": "string",
+            "description": "Reviewed journal entry for a single pending booking only. The original book and source remain fixed."
+          },
           "acknowledgedCurrentValues": {
             "type": "object",
             "description": "Re-baselines fields after a stale conflict: provenance key → the value the field holds now (from the 409 details). The write remains a compare-and-set.",
