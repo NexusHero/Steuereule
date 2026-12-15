@@ -375,6 +375,10 @@ describe('ausdruckWerte', () => {
     }
     const ngre = (ch: Partial<ChSalaryCertificateFacts>) => printoutValues({ ...FACTS, chSalaryCertificate: { ...CH, ...ch } })
 
+    it('prints Kz 135 with both cents even when the tax estimate rounds to a full euro', () => {
+      expect(ngre({ withholdingTaxChf: '3501' }).values['anlNGre.z25Eur']).toBe('3728,57')
+    })
+
     it('puts a cross-border commuter’s training into the Anlage N-Gre (ADR-0090)', () => {
       const life = { trainingEur: 800, relocationEur: null, wageReplacementEur: null, severance: false, secondHousehold: false }
       const { values } = printoutValues({ ...FACTS, bruttoarbeitslohn: null, chSalaryCertificate: CH, lifeSituations: life })
@@ -396,6 +400,7 @@ describe('ausdruckWerte', () => {
         'anlNGre.z23Chf': '97600',
         'anlNGre.z23Eur': String(106500 - 2556),
         'anlNGre.z25Chf': '4500',
+        'anlNGre.z25Eur': '4792,50',
         'anlNGre.arbeitgeberName': 'Muster AG',
         'anlNGre.arbeitgeberPlzOrt': '4051 Basel',
       })

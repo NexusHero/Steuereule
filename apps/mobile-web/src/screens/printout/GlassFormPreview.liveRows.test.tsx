@@ -39,6 +39,7 @@ const N_GRE_A: Values = {
   ...pair('z15', 57600, 60480),
   ...pair('z23', 57600, 60480),
   ...pair('z25', 2700, 2835),
+  'anlNGre.z25Eur': '2835,07',
   ...pair('z78', 144, 151),
   ...pair('z79', 634, 666),
   ...pair('z80', 300, 315),
@@ -183,6 +184,7 @@ describe('Glas-Erklärung — the Anlage N-Gre as the printout fills it', () => 
     expect((await row('ngre-z8-a')).textContent).toContain('2.400 CHF')
     expect((await row('ngre-z23-a')).textContent).toContain('Zeile 22')
     expect((await row('ngre-z25-a')).textContent).toContain('2.700 CHF')
+    expect((await row('ngre-z25-a')).textContent).toContain('2.835,07')
     const grossB = await row('ngre-z6-b')
     expect(grossB.textContent).toContain('50.000 CHF')
     expect(grossB.textContent).toContain('Mara')

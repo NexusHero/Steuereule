@@ -78,7 +78,7 @@ function nGreAmountRows(copy: LiveFormInstanceDto, ctx: LiveRowContext, rows: re
     const chf = amount(copy, chfId)
     const eur = amount(copy, `anlNGre.${name}Eur`)
     if (chf === null || chf === 0) return []
-    const value = ctx.tr(`${KEY}.chfUndEur`, { chf: formatNumberIn(GERMAN, chf), eur: formatEuro(eur ?? 0) })
+    const value = ctx.tr(`${KEY}.chfUndEur`, { chf: formatNumberIn(GERMAN, chf), eur: name === 'z25' ? formatEuroCents(eur ?? 0) : formatEuro(eur ?? 0) })
     return [row(ctx, `ngre-${name}-${suffix(ctx.person)}`, maskOf(chfId), linePill(copy, [chfId], N_GRE_FORM, ctx.tr), ctx.tr(`${KEY}.nGre.${name}`), value)]
   })
 }
