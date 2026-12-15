@@ -5,6 +5,8 @@
 // An assistant connection also ends 30 days after the sign-in that granted it, however often it is refreshed:
 // that sign-in carried the second factor (ADR-0117), the refresh does not (ADR-0052 amendment 13).
 // Real Postgres, real HTTP against `buildApp()`.
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { createHash, randomBytes } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
@@ -66,15 +68,48 @@ describe('assistant connections and step-up (ADR-0106 D2/D5)', () => {
     return { response, verifier }
   }
 
-  async function connect(cookie: string): Promise<{ clientId: string; refreshToken: string }> {
+  async function connect(cookie: string): Promise<{ clientId: string; refreshToken: string; accessToken: string }> {
     const clientId = await registerClient()
     const { response, verifier } = await consent(cookie, clientId)
     expect(response.status).toBe(200)
     const code = new URL(((await response.json()) as { url: string }).url).searchParams.get('code')!
     const token = await fetch(`${baseUrl}/api/auth/oauth2/token`, form({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT, client_id: clientId, code_verifier: verifier, resource: resource() }))
     expect(token.status).toBe(200)
-    return { clientId, refreshToken: ((await token.json()) as { refresh_token: string }).refresh_token }
+    const tokens = (await token.json()) as { refresh_token: string; access_token: string }
+    return { clientId, refreshToken: tokens.refresh_token, accessToken: tokens.access_token }
   }
+
+  it('enforces read-only OAuth access over MCP HTTP and rejects both tokens after disconnect', async () => {
+    const { cookie } = await signUp('oauth-mcp-reader@example.com')
+    const { clientId, accessToken, refreshToken } = await connect(cookie)
+    const endpoint = new URL(baseUrl + '/mcp')
+    const client = new Client({ name: 'local-read-only', version: '1' })
+    const headers = { authorization: 'Bearer ' + accessToken }
+    await client.connect(new StreamableHTTPClientTransport(endpoint, { requestInit: { headers } }))
+    try {
+      const read = () => client.callTool({ name: 'maske_lesen', arguments: { taxYear: 2025, screen: 'lstb', nurGefuellte: true } })
+      const before = await read()
+      expect(before.isError).not.toBe(true)
+      const denied = await client.callTool({ name: 'maske_eintragen', arguments: { taxYear: 2025, screen: 'lstb', field: 'lohnsteuer', value: '730' } })
+      expect(denied.isError).toBe(true)
+      expect(JSON.stringify(denied.content)).toContain('MISSING_SCOPE')
+      expect((await read()).content).toEqual(before.content)
+
+      const disconnect = await fetch(baseUrl + '/v1/assistenten/' + encodeURIComponent(clientId), {
+        method: 'DELETE', headers: { cookie, origin: ORIGIN },
+      })
+      expect(disconnect.status).toBe(200)
+      const closed = await fetch(endpoint, { method: 'POST', headers: { ...headers, accept: 'application/json, text/event-stream', 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 8, method: 'tools/list', params: {} }) })
+      expect(closed.status).toBe(401)
+      const refresh = await fetch(baseUrl + '/api/auth/oauth2/token', form({
+        grant_type: 'refresh_token', refresh_token: refreshToken, client_id: clientId, resource: resource(),
+      }))
+      expect(refresh.status).toBe(400)
+    } finally {
+      await client.close()
+    }
+  })
 
   it('refuses consent from a session older than the step-up window (D2)', async () => {
     const { cookie, userId } = await signUp('oauth-stepup-old@example.com')
