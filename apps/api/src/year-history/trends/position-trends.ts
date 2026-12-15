@@ -17,7 +17,7 @@ import {
   type Range,
   type YearHistoryEntry,
 } from '@steuereule/core'
-import { lstbLineValuesFrom } from '../../lstb/lstb-data.js'
+import { lstbLineValuesFrom } from '@steuereule/core'
 import type { GatheredYear } from '../year-history.service.js'
 
 export interface RefundWaitTrend {

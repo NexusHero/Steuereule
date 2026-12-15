@@ -15,7 +15,7 @@ import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader
 import { TAX_YEAR_REPOSITORY, type TaxYearRepository } from '../tax-year/tax-year.repository.js'
 import type { CockpitStatusDto, CockpitSummaryDto } from './dto/cockpit-summary.dto.js'
 import { answersFrom } from '../interview/answers.js'
-import { wageTaxCertificateDataFrom } from '../lstb/lstb-data.js'
+import { wageTaxCertificateDataFrom } from '@steuereule/core'
 import type { CrossBorderSalaryStatementRecord } from '../ch-salary-certificate/ch-salary-certificate.repository.js'
 import { crossBorderStatusFromAnswers, salaryCertificateValuesFromRecord, exchangeRateFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { LinkService } from '../link/link.service.js'

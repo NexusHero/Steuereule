@@ -180,12 +180,35 @@ export function serializeWageTaxCertificateField(state: WageTaxCertificateFieldS
   }
 }
 
-export function deserializeWageTaxCertificateField(value: string | null, field: WageTaxCertificateFieldId | 'kirchensteuer'): WageTaxCertificateFieldState {
+export function deserializeWageTaxCertificateField(value: string | null, field: WageTaxCertificateFieldId): WageTaxCertificateFieldState {
   if (value === null) return { kind: 'offen' }
   if (value === WAGE_TAX_CERTIFICATE_UNCLEAR) return { kind: 'unklar' }
   const rawValue = Number(value)
-  if (!(field === 'kirchensteuer' ? isValidAmount(rawValue) : validWageAmount(field, rawValue))) {
+  if (!validWageAmount(field, rawValue)) {
     throw new Error(`lstb: stored ${field} is neither offen, unklar, nor a valid amount`)
   }
   return { kind: 'erfasst', value: rawValue }
+}
+
+type StoredSocialLines = Partial<Record<keyof LstbLineValues, string | null | undefined>>
+
+export const wholeWageEuros = (value: string | null | undefined): number | null => (value !== null && value !== undefined && /^\d+$/.test(value) ? Number(value) : null)
+
+/** Zeilen 22–27, 24c and 24 as numbers; anything unreadable counts as not entered. */
+export function lstbLineValuesFrom(record: StoredSocialLines | null): LstbLineValues {
+  return {
+    ...Object.fromEntries(LSTB_SOCIAL_LINES.map((line) => [line, wholeWageEuros(record?.[line])])),
+    zuschuesseKvPv: wholeWageEuros(record?.zuschuesseKvPv),
+  }
+}
+
+export function wageTaxCertificateDataFrom(record: StoredSocialLines & Record<WageTaxCertificateFieldId, string | null> | null): WageTaxCertificateData {
+  if (record === null) return EMPTY_WAGE_TAX_CERTIFICATE
+  return {
+    bruttoarbeitslohn: deserializeWageTaxCertificateField(record.bruttoarbeitslohn, 'bruttoarbeitslohn'),
+    lohnsteuer: deserializeWageTaxCertificateField(record.lohnsteuer, 'lohnsteuer'),
+    // Zeile 25 or 26 filled without an answer to Zeile 24: the social security is not complete yet,
+    // whatever sum is stored (ADR-0093). The mask, the estimate and the owl's checklist all read this.
+    sozialversicherung: lstbSubsidyQuestionOpen(lstbLineValuesFrom(record)) ? { kind: 'offen' } : deserializeWageTaxCertificateField(record.sozialversicherung, 'sozialversicherung'),
+  }
 }

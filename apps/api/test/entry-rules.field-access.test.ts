@@ -7,7 +7,7 @@ import { ChSalaryCertificateService } from '../src/ch-salary-certificate/ch-sala
 import { CommuteService } from '../src/commute/commute.service.js'
 import { ConfirmationService } from '../src/confirmation/confirmation.service.js'
 import { fieldAccessFrom } from '../src/confirmation/field-access.js'
-import { wageTaxCertificateDataFrom } from '../src/lstb/lstb-data.js'
+import { wageTaxCertificateDataFrom } from '@steuereule/core'
 import { LstbService } from '../src/lstb/lstb.service.js'
 import { FakeAuditRepository } from './fakes/fake-audit.repository.js'
 import { FakeCapitalRepository } from './fakes/fake-capital.repository.js'
@@ -96,7 +96,7 @@ describe('days travelled and the shortest route', () => {
   it('refuses more travel days than the period has working days', async () => {
     const { commute, write } = setup()
     await new CommuteService(commute).save('u', YEAR, { ...BASE, periodFrom: '01.12.2024' })
-    await expect(write('commute.travelDays', '40')).rejects.toThrow(/FAHRTAGE_WIDERSPRUCH|exceeds/)
+    await expect(write('commute.travelDays', '40')).rejects.toMatchObject({ code: 'FAHRTAGE_WIDERSPRUCH' })
   })
 
   it('stores the confirmation of the shortest route', async () => {

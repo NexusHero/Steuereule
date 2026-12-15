@@ -73,6 +73,28 @@ const EXPLANATIONS_HEAD = /^\s*erl(?:ä|ae)uterungen\b/i
 const TAX_YEAR = /(?:bescheid\s+f(?:ü|ue|u)r\s+(?:das\s+jahr\s+)?|einkommensteuer(?:bescheid)?\s+)(20\d\d)/i
 const DATE = /(\d{2})\.(\d{2})\.(20\d\d)/
 
+// An OCR row labelled only "Vorauszahlungen" is part of the current balance.
+// A schedule for subsequent years has its own heading and often a due date.
+const INSTALMENT_HEADING = /^(?:festsetzung\s+(?:der|von)\s+(?:einkommensteuer[- ]?)?vorauszahlung(?:en)?\b|(?:einkommensteuer[- ]?)?vorauszahlung(?:en)?\s+(?:ab\b|f(?:ü|ue|u)r\s+(?:das\s+jahr\s+)?20\d\d\b))/i
+const SETTLEMENT_SECTION = /^(?:abrechnung|(?:berechnung der )?besteuerungsgrundlagen|ermittlung des einkommens|rechtsbehelfsbelehrung|erstattung|guthaben|nachzahlung|abschlusszahlung|verbleibend\w*|festgesetzte?\s+steuer|festgesetzt werden)\b/i
+
+function* settlementRows(lines: string[]) {
+  let instalments = false
+  for (let i = 0; i < lines.length; i++) {
+    const row = lines[i]!.trim()
+    if (INSTALMENT_HEADING.test(row)) instalments = true
+    if (SETTLEMENT_SECTION.test(row)) instalments = false
+    if (instalments || /vorauszahlung(?:en)?|zahlungsfrist|einspruchsfrist|fällig am|faellig am/i.test(row)) continue
+    const next = lines[i + 1]?.trim()
+    // Only attach a standalone numeric row to an unambiguous label.
+    if (next && /^(?:erstattung|guthaben|nachzahlung|abschlusszahlung|festgesetzt werden|festgesetzte steuer)\s*:?$/i.test(row) &&
+        /^[-+\d.,\s€]+$/.test(next) && !DATE.test(next)) {
+      yield row + ' ' + next
+      i++
+    } else yield row
+  }
+}
+
 export function parseAssessmentNotice(text: string): AssessmentNoticeRead {
   const lines = (text ?? '').normalize('NFC').split(/\r?\n/)
   const head = lines.findIndex((l) => EXPLANATIONS_HEAD.test(l))
@@ -82,13 +104,7 @@ export function parseAssessmentNotice(text: string): AssessmentNoticeRead {
     if (value !== undefined && positions[id] === undefined) positions[id] = value
   }
 
-  // A combined notice can include a second table for future instalments. Neither the
-  // amount requested there nor its due date is this year's settlement or notice date.
-  let instalments = false
-  for (const line of body) {
-    if (/^\s*(?:festsetzung\s+(?:der|von)\s+)?(?:einkommensteuer[- ]?)?vorauszahlungen?\b/i.test(line)) instalments = true
-    if (/^\s*(?:abrechnung|(?:berechnung der )?besteuerungsgrundlagen|ermittlung des einkommens|rechtsbehelfsbelehrung)\b/i.test(line)) instalments = false
-    if (instalments || /vorauszahlungen?|zahlungsfrist|einspruchsfrist|fällig am|faellig am/i.test(line)) continue
+  for (const line of settlementRows(body)) {
     const amounts = amountsOf(line)
     if (amounts.length === 0) continue
     if (ASSESSED_LINE.test(line)) {

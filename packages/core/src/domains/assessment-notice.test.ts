@@ -105,3 +105,17 @@ describe('assessmentExplanations', () => {
     expect(assessmentExplanations(null)).toEqual([])
   })
 })
+
+it.each([
+  ['Vorauszahlungen 1.200,00', 'Erstattung 200,00', 200],
+  ['Vorauszahlungen\n1.200,00', 'Erstattung\n200,00', 200],
+  ['abzüglich Vorauszahlungen 800,00', 'Nachzahlung\n200,00', -200],
+  ['Festsetzung der Vorauszahlungen\nBitte zahlen Sie 700,00', 'Erstattung 200,00', 200],
+])('distinguishes settlement rows from instalment schedules for %s', (advance, result, expected) => {
+  const read = parseAssessmentNotice(['Abrechnung', 'Festgesetzt werden 6.000,00', 'abzüglich Steuerabzug vom Lohn 5.000,00', advance, result].join('\n'))
+  expect(read.positions).toMatchObject({ festgesetzteSteuer: 6000, erstattung: expected })
+})
+
+it.each(['Vorauszahlungen ab 2026', 'Vorauszahlungen für 2026 und folgende Jahre', 'Festsetzung der Vorauszahlungen'])('ignores future demands under %s', header => {
+  expect(parseAssessmentNotice(header + '\nBitte zahlen Sie 700,00').positions.erstattung).toBeUndefined()
+})

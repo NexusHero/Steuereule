@@ -10,7 +10,7 @@ import {
 import { AuditService } from '../audit/audit.service.js'
 import { appendReadAudit, jointPartnerOf } from '../common/read-audit.js'
 import { answersFrom } from '../interview/answers.js'
-import { wageTaxCertificateDataFrom } from '../lstb/lstb-data.js'
+import { wageTaxCertificateDataFrom } from '@steuereule/core'
 import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader.js'
 
 /** What the caller typed into the calculator; every field optional. */

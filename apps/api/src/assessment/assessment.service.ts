@@ -1,4 +1,4 @@
-import { wageTaxCertificateDataFrom } from '../lstb/lstb-data.js'
+import { wageTaxCertificateDataFrom } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { ConflictError, InvalidInputError } from '../common/domain-error.js'
 import {

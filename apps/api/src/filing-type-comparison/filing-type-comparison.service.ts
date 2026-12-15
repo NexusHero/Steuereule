@@ -12,7 +12,7 @@ import { TAX_YEAR_REPOSITORY, type TaxYearRepository } from '../tax-year/tax-yea
 import type { UncertaintyDto } from '../common/dto/uncertainty.dto.js'
 import type { FilingTypeComparisonDto, ComparisonSourceDto } from './dto/filing-type-comparison-response.dto.js'
 import { answersFrom } from '../interview/answers.js'
-import { wageTaxCertificateDataFrom } from '../lstb/lstb-data.js'
+import { wageTaxCertificateDataFrom } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { appendReadAudit } from '../common/read-audit.js'
 

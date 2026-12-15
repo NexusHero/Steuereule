@@ -29,7 +29,7 @@ import {
   type YearHistoryEntry,
 } from '@steuereule/core'
 import { exchangeRateFromRecord, nGreInputFromRecord } from '../../ch-salary-certificate/salary-certificate-data.js'
-import { lstbLineValuesFrom } from '../../lstb/lstb-data.js'
+import { lstbLineValuesFrom } from '@steuereule/core'
 import { churchTaxFactorOf } from '../church-tax.js'
 import type { GatheredFiling, GatheredPerson, GatheredYear } from '../year-history.service.js'
 

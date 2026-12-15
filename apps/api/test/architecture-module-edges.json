@@ -126,7 +126,6 @@
   "cockpit -> config",
   "cockpit -> interview",
   "cockpit -> link",
-  "cockpit -> lstb",
   "cockpit -> marking",
   "cockpit -> prisma",
   "cockpit -> submission",
@@ -169,7 +168,6 @@
   "filing-type-comparison -> auth",
   "filing-type-comparison -> common",
   "filing-type-comparison -> interview",
-  "filing-type-comparison -> lstb",
   "filing-type-comparison -> prisma",
   "filing-type-comparison -> tax-case",
   "filing-type-comparison -> tax-year",
@@ -391,7 +389,6 @@
   "tax-class-comparison -> auth",
   "tax-class-comparison -> common",
   "tax-class-comparison -> interview",
-  "tax-class-comparison -> lstb",
   "tax-class-comparison -> tax-case",
   "tax-document-scan -> audit",
   "tax-document-scan -> ch-certificate-scan",
@@ -454,7 +451,6 @@
   "year-preview -> business",
   "year-preview -> common",
   "year-preview -> interview",
-  "year-preview -> lstb",
   "year-preview -> tax-case",
   "year-preview -> tax-estimate"
 ]

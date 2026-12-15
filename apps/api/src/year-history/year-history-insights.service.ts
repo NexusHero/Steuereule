@@ -44,7 +44,7 @@ import { CAPITAL_REPOSITORY, type CapitalRepository } from '../capital/capital.r
 import { exchangeRateFromRecord, nGreInputFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
 import { CHILD_REPOSITORY, type ChildRepository } from '../children/child.repository.js'
 import { COMMUTE_REPOSITORY, type CommuteRepository } from '../commute/commute.repository.js'
-import { wageTaxCertificateDataFrom } from '../lstb/lstb-data.js'
+import { wageTaxCertificateDataFrom } from '@steuereule/core'
 import { PENSION_REPOSITORY, type PensionRepository } from '../pension/pension.repository.js'
 import { RECEIPT_REPOSITORY, type ReceiptRepository } from '../receipt/receipt.repository.js'
 import { RENTAL_REPOSITORY, type RentalObjectRecord, type RentalRepository } from '../rental/rental.repository.js'
