@@ -122,7 +122,7 @@ export function TabBar({ tabs, active, onChange, bottomInset = 0, style, testID 
             >
               {an ? <View aria-hidden pointerEvents="none" style={styles.indicator} testID="tab-indicator" /> : null}
               {tab.icon}
-              <Text style={[styles.label, an ? styles.labelActive : null]}>{tab.label}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.label, an ? styles.labelActive : null]}>{tab.label}</Text>
               {tab.badge === undefined ? null : <TabBadge />}
             </Pressable>
           )
@@ -188,6 +188,8 @@ function makeStyles(t: ReturnType<typeof useTheme>) {
     borderRadius: t.radius.pille, backgroundColor: t.color.ok,
   }
   const label: TextStyle = {
+    maxWidth: '100%',
+    textAlign: 'center',
     fontFamily: t.font.text,
     fontSize: 11,
     fontWeight: t.weight.fett,

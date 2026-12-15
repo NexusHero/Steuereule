@@ -116,7 +116,7 @@ export function ReceiptsScreen({ filterRequest }: { readonly filterRequest?: { u
     <>
       <Appbar open={open} />
       {counts.unassigned > 0 || unassigned ? (
-        <Button variant="ghost" testID="belege-ohne-jahr" onPress={() => {
+        <Button variant="ghost" testID="belege-ohne-jahr" style={{ marginBottom: t.space.s3 }} onPress={() => {
           setActiveFolder('alle')
           setUnassigned(!unassigned)
         }}>

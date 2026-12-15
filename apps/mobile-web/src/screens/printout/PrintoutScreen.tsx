@@ -325,19 +325,23 @@ export function PrintoutScreen({ year, payment, onBack, onOpenMask, onConfirm, o
       {renderOpenDetails()}
 
       {unlock === 'freigeschaltet' ? (
-        <>
+        <View style={{ gap: theme.space.s3 }}>
           <Button onPress={() => void download()} disabled={loading || locked} testID="ausdruck-herunterladen">
             {t('ausdruck.herunterladen')}
           </Button>
-          <Button variant="ghost" onPress={() => void download('bearbeitbar')} disabled={loading || locked} testID="ausdruck-herunterladen-bearbeitbar">
-            {t('ausdruck.herunterladenBearbeitbar')}
-          </Button>
-          <Text style={styles.hint}>{t('ausdruck.bearbeitbarHinweis')}</Text>
-          <Button variant="ghost" onPress={() => void download('zusammenfassung')} disabled={loading || locked} testID="ausdruck-herunterladen-zusammenfassung">
-            {t('ausdruck.herunterladenZusammenfassung')}
-          </Button>
-          <Text style={styles.hint}>{t('ausdruck.zusammenfassungHinweis')}</Text>
-        </>
+          <View>
+            <Button variant="ghost" onPress={() => void download('bearbeitbar')} disabled={loading || locked} testID="ausdruck-herunterladen-bearbeitbar">
+              {t('ausdruck.herunterladenBearbeitbar')}
+            </Button>
+            <Text style={styles.hint}>{t('ausdruck.bearbeitbarHinweis')}</Text>
+          </View>
+          <View>
+            <Button variant="ghost" onPress={() => void download('zusammenfassung')} disabled={loading || locked} testID="ausdruck-herunterladen-zusammenfassung">
+              {t('ausdruck.herunterladenZusammenfassung')}
+            </Button>
+            <Text style={styles.hint}>{t('ausdruck.zusammenfassungHinweis')}</Text>
+          </View>
+        </View>
       ) : null}
 
       {stepUpFor ? <StepUpInline testID="ausdruck-stepup" onConfirmed={retryDownload} onCancel={() => setStepUpFor(null)} /> : null}
