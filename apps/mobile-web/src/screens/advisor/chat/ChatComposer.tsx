@@ -30,6 +30,7 @@ export interface ChatComposerProps {
   /** Present while an answer can be stopped: the send button turns into ■ Stop, Escape stops. */
   readonly onStop?: (() => void) | undefined
   readonly sending: boolean
+  readonly sendBlocked?: boolean
   readonly placeholder: string
   readonly inputTestID: string
   readonly sendTestID: string
@@ -52,6 +53,7 @@ export function ChatComposer({
   onSend,
   onStop,
   sending,
+  sendBlocked = false,
   placeholder,
   inputTestID,
   sendTestID,
@@ -104,7 +106,7 @@ export function ChatComposer({
 
   function submit() {
     const text = value.trim()
-    if (!text || sending || tooLong) return
+    if (!text || sending || sendBlocked || tooLong) return
     onSend(text)
     setHeight(LINE_HEIGHT)
   }
@@ -165,7 +167,7 @@ export function ChatComposer({
             <Text style={styles.dockSendText}>{tr('advisor.chat.stopButton')}</Text>
           </Pressable>
         ) : (
-          <Pressable accessibilityRole="button" disabled={sending || tooLong || value.trim().length === 0} onPress={submit} style={styles.dockSend} testID={sendTestID}>
+          <Pressable accessibilityRole="button" disabled={sending || sendBlocked || tooLong || value.trim().length === 0} onPress={submit} style={styles.dockSend} testID={sendTestID}>
             <Text style={styles.dockSendText}>{tr('advisor.chat.sendButton')}</Text>
           </Pressable>
         )}
@@ -176,7 +178,7 @@ export function ChatComposer({
 
   // One box, one line: attachment, text, microphone and send sit together and the box grows with
   // the text (#476). Send and Stop are the same round button.
-  const cannotSend = sending || tooLong || value.trim().length === 0
+  const cannotSend = sending || sendBlocked || tooLong || value.trim().length === 0
   return (
     <>
       {lengthNote}

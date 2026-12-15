@@ -19,11 +19,12 @@ export interface WorkdaysScreenProps {
   readonly onDone?: () => void
   readonly onBack?: () => void
   readonly taxYear?: number
+  readonly focusTravelDays?: 'first' | 'second'
   /** Set when Person A records the partner's commute (ADR-0054, partner without an own account). */
   readonly partnerName?: string
 }
 
-export function WorkdaysScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear(), partnerName }: WorkdaysScreenProps) {
+export function WorkdaysScreen({ onDone = () => {}, onBack, taxYear = runningTaxYear(), partnerName, focusTravelDays }: WorkdaysScreenProps) {
   const bp = useBreakpoint()
   const { t: tr } = useTranslation(APP_NS)
   const query = useCommuteControllerGet(taxYear, partnerName === undefined ? undefined : { person: 'B' })
@@ -43,6 +44,7 @@ export function WorkdaysScreen({ onDone = () => {}, onBack, taxYear = runningTax
   return (
     <WorkdaysForm
       saved={saved}
+      focusTravelDays={focusTravelDays}
       prior={saved === null ? prior : null}
       addressState={partnerName === undefined ? addressState : null}
       taxYear={taxYear}
@@ -55,6 +57,7 @@ export function WorkdaysScreen({ onDone = () => {}, onBack, taxYear = runningTax
 
 function WorkdaysForm({
   saved,
+  focusTravelDays,
   prior,
   addressState,
   taxYear,
@@ -63,6 +66,7 @@ function WorkdaysForm({
   onBack,
 }: {
   readonly saved: CommuteInputsDto | null
+  readonly focusTravelDays: WorkdaysScreenProps['focusTravelDays']
   /** Last year's commute, offered via „Wie {Vorjahr} übernehmen“ while this year has none. */
   readonly prior: CommuteInputsDto | null
   /** Bundesland from the master-data address, used only while no region is saved. */
@@ -222,7 +226,7 @@ function WorkdaysForm({
       </Feld>
       <ShortestRoute active={shortest} onToggle={() => setShortest(!shortest)} testID="arbeitstage-kuerzeste" />
       <Feld label={tr('arbeitstage.weg.fahrtage.label')}>
-        <Input type="numeric" mono value={travelDays} onChange={setTravelDays} placeholder={tr('arbeitstage.weg.fahrtage.placeholder')} accessibilityLabel={tr('arbeitstage.weg.fahrtage.label')} testID="arbeitstage-fahrtage" onBlur={saveOnLeave} />
+        <Input type="numeric" mono autoFocus={focusTravelDays === 'first'} value={travelDays} onChange={setTravelDays} placeholder={tr('arbeitstage.weg.fahrtage.placeholder')} accessibilityLabel={tr('arbeitstage.weg.fahrtage.label')} testID="arbeitstage-fahrtage" onBlur={saveOnLeave} />
       </Feld>
       <Feld label={tr('arbeitstage.weg.verkehrsmittel')}>
         <View style={styles.weekdayRow}>
@@ -268,7 +272,7 @@ function WorkdaysForm({
           </Feld>
           <ShortestRoute active={secondShortest} onToggle={() => setSecondShortest(!secondShortest)} testID="arbeitsweg-zweiter-kuerzeste" />
           <Feld label={tr('arbeitstage.weg.fahrtage.labelZweiter')}>
-            <Input type="numeric" mono value={secondTravelDays} onChange={setSecondTravelDays} placeholder={tr('arbeitstage.weg.fahrtage.placeholder')} accessibilityLabel={tr('arbeitstage.weg.fahrtage.labelZweiter')} testID="arbeitsweg-zweiter-fahrtage" onBlur={saveOnLeave} />
+            <Input type="numeric" mono autoFocus={focusTravelDays === 'second'} value={secondTravelDays} onChange={setSecondTravelDays} placeholder={tr('arbeitstage.weg.fahrtage.placeholder')} accessibilityLabel={tr('arbeitstage.weg.fahrtage.labelZweiter')} testID="arbeitsweg-zweiter-fahrtage" onBlur={saveOnLeave} />
           </Feld>
           <Feld label={tr('arbeitstage.weg.verkehrsmittel')}>
             <View style={styles.weekdayRow}>

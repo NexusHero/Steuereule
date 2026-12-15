@@ -276,3 +276,41 @@ describe('StromScreen summary', () => {
     expect(onGo).toHaveBeenCalledWith({ kind: 'maske', id: 'rente' })
   })
 })
+
+describe('corrections from the summary', () => {
+  it.each(['A', 'B', 'second'])('focuses and saves the missing travel days for %s only', async mode => {
+    const partner = mode !== 'A'
+    const second = mode === 'second'
+    const who = partner ? 'B' : 'A'
+    const saved: { person: string; input: unknown }[] = []
+    const url = '*/v1/steuerjahre/2025/arbeitsweg'
+    const person = (request: Request) => new URL(request.url).searchParams.get('person') ?? 'A'
+    serve({ job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Verheiratet', 'partner-job': 'Angestellt', 'partner-ausland': 'Nein' })
+    server.use(
+      http.get('*/v1/steuerjahre/2025/kopplung', () => HttpResponse.json({ filingType: 'zusammen', personBHasOwnAccount: false, personB: { firstName: 'Alex' } })),
+      http.get('*/v1/steuerjahre/2025/ausdruck/pruefung', () => HttpResponse.json({
+        missing: saved.length ? [] : [partner ? 'arbeitswegUnvollstaendigB' : 'arbeitswegUnvollstaendig'],
+      })),
+      http.get(url, ({ request }) => HttpResponse.json({ inputs: {
+        workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0,
+        sickDaysKnown: false, oneWayKm: 15, transport: 'pkw', workplace: 'Ulm', publicHolidayRegion: 'BW',
+        travelDays: second || person(request) !== who ? 100 : null,
+        ...(second ? { periodTo: '31.08.2025', secondFrom: '01.09.2025', secondOneWayKm: 18, secondTransport: 'pkw', secondWorkplace: 'Neu-Ulm', secondPublicHolidayRegion: 'BY' } : {}),
+      } })),
+      http.put(url, async ({ request }) => {
+        const input = await request.json()
+        saved.push({ person: person(request), input })
+        return HttpResponse.json({ inputs: input })
+      }),
+    )
+    renderStrom('fertig')
+    fireEvent.click(await screen.findByTestId('strom-fahrten-' + who))
+    const field = await screen.findByTestId(second ? 'arbeitsweg-zweiter-fahrtage' : 'arbeitstage-fahrtage')
+    await waitFor(() => expect(document.activeElement === field).toBe(true))
+    fireEvent.change(field, { target: { value: '40' } })
+    fireEvent.click(screen.getByText('Weiter'))
+    await waitFor(() => expect(saved.at(-1)).toMatchObject({ person: who, input: second ? { secondTravelDays: 40, travelDays: 100 } : { travelDays: 40 } }))
+    expect(await screen.findByTestId('strom-fertig-erstattung')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByTestId('strom-fahrten-' + who)).toBeNull())
+  })
+})

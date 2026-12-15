@@ -13,6 +13,7 @@ export interface InputProps {
   readonly placeholder?: string
   readonly onSubmit?: () => void
   readonly testID?: string
+  readonly autoFocus?: boolean
   readonly accessibilityLabel?: string
   readonly mono?: boolean
   readonly onFocus?: () => void
@@ -41,6 +42,7 @@ export function Input({
   placeholder,
   onSubmit,
   testID,
+  autoFocus,
   accessibilityLabel,
   mono = false,
   onFocus,
@@ -74,6 +76,7 @@ export function Input({
   return (
     <TextInput
       testID={testID}
+      autoFocus={autoFocus}
       {...autofill}
       accessibilityLabel={accessibilityLabel}
       value={value}

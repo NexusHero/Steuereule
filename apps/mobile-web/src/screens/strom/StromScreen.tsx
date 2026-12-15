@@ -117,6 +117,7 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
   const step = requested ?? continueAt
   // After a save the next step is worked out from the fresh answers: the selection changes the plan.
   const [advanceFrom, setAdvanceFrom] = useState<StromStep | null>(null)
+  const [correction, setCorrection] = useState<CommuteCorrection | null>(null)
 
   useEffect(() => {
     if (requested === null && continueAt !== null) onGo(continueAt)
@@ -151,6 +152,9 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
     return <LoadFailedState bp={bp} error={masterDataQuery.error} onRetry={() => void masterDataQuery.refetch()} />
   }
   if (step.kind !== 'basis' && isSignedIn && facts === null) return <LoadingState bp={bp} label={tr('strom.laden')} />
+
+  const editing = correctionScreen(step, correction, facts, taxYear, tr, () => setCorrection(null))
+  if (editing) return editing
 
   const goNext = () => setAdvanceFrom(step)
   const previous = stepBefore(step, answers, facts, options)
@@ -209,7 +213,7 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
             onSaved={() => goNext()}
           />
         ) : (
-          <Summary taxYear={taxYear} answers={answers} facts={facts} onGo={onGo} onOpenSubmission={onOpenSubmission} onExit={onExit} onAnswerTaxClasses={onAnswerTaxClasses} />
+          <Summary onCorrectCommute={setCorrection} taxYear={taxYear} answers={answers} facts={facts} onGo={onGo} onOpenSubmission={onOpenSubmission} onExit={onExit} onAnswerTaxClasses={onAnswerTaxClasses} />
         )}
       </View>
     </ScrollView>
@@ -319,7 +323,38 @@ function refundLine(estimate: TaxEstimateDto | null, tr: TFunction<typeof APP_NS
   return { label: tr(SUMMARY_LABEL[side]), value }
 }
 
+type CommuteCorrection = { person: 'A' | 'B'; focus: 'first' | 'second' | null }
+
+function correctionScreen(step: StromStep, correction: CommuteCorrection | null, facts: TileFacts | null, taxYear: number, tr: TFunction<typeof APP_NS>, back: () => void) {
+  // A correction goes back to the same summary without walking through later steps again.
+  if (step.kind === 'fertig' && correction && (correction.person === 'A' || facts?.partner?.joint)) {
+    return <WorkdaysScreen taxYear={taxYear} onBack={back} onDone={back}
+      {...(correction.focus ? { focusTravelDays: correction.focus } : {})}
+      {...(correction.person === 'B' ? { partnerName: partnerNameOf(facts, tr) } : {})} />
+  }
+  return null
+}
+
+function commuteCorrections(facts: TileFacts | null, print: readonly string[], estimate: readonly string[]): CommuteCorrection[] {
+  const issues: CommuteCorrection[] = []
+  for (const person of ['A', 'B'] as const) {
+    const partner = person === 'B'
+    if (partner && (!facts?.partner?.joint || facts.partner.pending || facts.partner.failed)) continue
+    const blocked = print.includes(partner ? 'arbeitswegUnvollstaendigB' : 'arbeitswegUnvollstaendig')
+      || estimate.includes(partner ? 'personB.entfernungspauschale' : 'entfernungspauschale')
+    if (!blocked) continue
+    const input = (partner ? facts?.partner : facts)?.commute?.inputs
+    const unknown = input && [input.sickDaysKnown, input.vacationDaysKnown, input.homeOfficeDaysKnown].includes(false)
+    let focus: CommuteCorrection['focus'] = null
+    if (unknown && input.oneWayKm != null && input.transport && input.travelDays == null) focus = 'first'
+    else if (unknown && input.secondOneWayKm != null && input.secondTransport && input.secondTravelDays == null) focus = 'second'
+    issues.push({ person, focus })
+  }
+  return issues
+}
+
 function Summary({
+  onCorrectCommute,
   taxYear,
   answers,
   facts,
@@ -331,6 +366,7 @@ function Summary({
   readonly taxYear: number
   readonly answers: Answers
   readonly facts: TileFacts | null
+  readonly onCorrectCommute: (target: CommuteCorrection) => void
   readonly onGo: (step: StromStep) => void
   readonly onOpenSubmission: () => void
   readonly onExit: () => void
@@ -344,11 +380,14 @@ function Summary({
   const options = useStromOptions()
   const printout = usePrintoutControllerCheck(taxYear, { query: { retry: false } })
   const missing = printout.isFetching || printout.isError ? null : printout.data?.data.missing
+  const corrections = commuteCorrections(facts, missing ?? [], estimateQuery.isFetching || estimateQuery.isError ? [] : estimate?.missing ?? [])
   const steps = facts === null ? [] : stromSteps(answers, facts, options).filter((s) => s.kind !== 'basis' && s.kind !== 'partner' && s.kind !== 'auswahl' && s.kind !== 'fertig')
-  const open = facts === null ? [] : steps.filter((s) => isStepOpen(s, answers, facts, options))
+  const correctionFor = (step: StromStep) => step.kind === 'maske' && step.id === 'arbeitsweg'
+    && corrections.some(c => c.person === (step.person ?? 'A'))
+  const open = facts === null ? [] : steps.filter(s => !correctionFor(s) && isStepOpen(s, answers, facts, options))
   const awaitingIncome = open.some(step => step.kind === 'maske' && ['kapital', 'vermietung', 'rente', 'lstb', 'ch'].includes(step.id))
   const refund = awaitingIncome || estimateQuery.isError || estimateQuery.isFetching ? null : refundLine(estimate, tr)
-  const taken = steps.filter((s) => !open.includes(s))
+  const taken = steps.filter((s) => !open.includes(s) && !correctionFor(s))
   const titleOf = (s: StromStep) => stromStepTitle(s, tr, partnerNameOf(facts, tr))
   // #651: with both spouses earning wages the classes decide the filing duty (§ 46 Abs. 2 Nr. 3a EStG).
   const asksTaxClasses = onAnswerTaxClasses !== undefined && asksForGermanTaxClasses(answers) && answers.steuerklassen === undefined
@@ -365,6 +404,17 @@ function Summary({
           )}
           {refund !== null ? <Text style={styles.heroValue}>{refund.value}</Text> : null}
         </View>
+        {corrections.length > 0 ? (
+          <View style={styles.list}>
+            {corrections.some(c => c.focus) ? <Text style={styles.rowText}>{tr('strom.fertig.warumFahrten')}</Text> : null}
+            {corrections.map(c => (
+              <Button key={c.person} variant="ghost" style={styles.openButton}
+                onPress={() => onCorrectCommute(c)} testID={`strom-fahrten-${c.person}`}>
+                {tr(c.focus ? 'strom.fertig.fahrtenFehlen' : 'strom.fertig.wegFehlt', { person: c.person })}
+              </Button>
+            ))}
+          </View>
+        ) : null}
         {refund && !estimateQuery.isError ? <PaymentBalance estimate={estimate} /> : null}
         {refund && facts?.capital?.kapitalertraege?.kind === 'erfasst' ? <CapitalEstimateForYear year={taxYear} style={styles.rowText} /> : null}
         {printout.isError ? (
@@ -417,7 +467,7 @@ function Summary({
         </View>
       ) : null}
       <Button onPress={onOpenSubmission} testID="strom-abgabe">
-        {tr(!missing || missing.length || open.length ? 'strom.fertig.druckpruefung' : 'strom.fertig.abgabe')}
+        {tr(!missing || missing.length || open.length || corrections.length ? 'strom.fertig.druckpruefung' : 'strom.fertig.abgabe')}
       </Button>
       <Button variant="leise" onPress={onExit} style={styles.openButton} testID="strom-cockpit">
         {tr('strom.fertig.cockpit')}

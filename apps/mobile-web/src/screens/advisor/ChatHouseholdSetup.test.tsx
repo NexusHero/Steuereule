@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../test/test-msw-server'
 import { renderWithQuery } from '../../../test/test-render'
+import { AdvisorChatPanel } from './AdvisorChatPanel'
 import { ChatHouseholdSetup } from './ChatHouseholdSetup'
 
 const url = '*/v1/steuerjahre/2025/kopplung'
@@ -33,5 +34,44 @@ describe('local household choice inside the conversation', () => {
     fireEvent.click(await screen.findByTestId('chat-haushalt-spaeter'))
     expect(screen.queryByTestId('chat-haushalt-oeffnen')).toBeNull()
     expect(write).not.toHaveBeenCalled()
+  })
+})
+
+describe('household before the first typed draft', () => {
+  const text = 'Meine Frau und ich haben 51000 Euro Brutto. Bitte übernimm das.'
+  it.each(['open', 'skip', 'offline'])('keeps the original in the composer, including on Enter, until an explicit resend (%s)', async mode => {
+    const send = vi.fn()
+    const save = vi.fn()
+    server.use(
+      http.get(url, () => mode === 'offline' ? HttpResponse.error() : HttpResponse.json({ filingType: 'keine' })),
+      http.put(url, () => { save(); return HttpResponse.error() }),
+    )
+    renderWithQuery(<AdvisorChatPanel variant="page" messages={[]} householdContext={{ year: 2025, conversation: null }} onSendMessage={send} />)
+    const input = screen.getByTestId('advisor-chat-input') as HTMLTextAreaElement
+    fireEvent.change(input, { target: { value: text } })
+    const skip = await screen.findByTestId('chat-haushalt-spaeter')
+    fireEvent.keyDown(input, { key: 'Enter' })
+    fireEvent.click(screen.getByTestId('advisor-chat-send'))
+    expect(send).not.toHaveBeenCalled()
+    if (mode === 'open') {
+      fireEvent.click(screen.getByTestId('chat-haushalt-oeffnen'))
+      fireEvent.click(await screen.findByTestId('chat-haushalt-zurueck'))
+    } else fireEvent.click(skip)
+    expect(await screen.findByTestId('chat-haushalt-bereit')).toBeTruthy()
+    expect(input.value).toBe(text)
+    expect(save).not.toHaveBeenCalled()
+    expect(send).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('advisor-chat-send'))
+    expect(send.mock.calls.map(args => args[0])).toEqual([text])
+  })
+
+  it('does not interrupt a household with an existing decision', async () => {
+    const send = vi.fn()
+    server.use(http.get(url, () => HttpResponse.json({ filingType: 'zusammen', personB: { firstName: 'Alex' } })))
+    renderWithQuery(<AdvisorChatPanel variant="page" messages={[]} householdContext={{ year: 2025, conversation: null }} onSendMessage={send} />)
+    fireEvent.change(screen.getByTestId('advisor-chat-input'), { target: { value: text } })
+    await waitFor(() => expect(screen.getByTestId('advisor-chat-send').getAttribute('aria-disabled')).not.toBe('true'))
+    fireEvent.click(screen.getByTestId('advisor-chat-send'))
+    expect(send).toHaveBeenCalledOnce()
   })
 })

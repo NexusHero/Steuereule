@@ -128,6 +128,12 @@ export function OwlModeChat({
           plan: bridge?.plan,
     }
   }
+  function householdProps() {
+    return {
+      householdContext: bridge?.isAuthenticated ? { year: bridge.taxYear, conversation: bridge.conversationId } : undefined,
+      householdOffer: bridge && lastSaid && !effectiveSending && guidance.household ? <ChatHouseholdSetup key={bridge.taxYear} taxYear={bridge.taxYear} /> : null,
+    }
+  }
   function renderChatGuidance() {
     return (
       <>
@@ -139,7 +145,6 @@ export function OwlModeChat({
         ) : null}
         {bridge && lastSaid && !effectiveSending ? (
           <>
-            {guidance.household ? <ChatHouseholdSetup key={bridge.taxYear} taxYear={bridge.taxYear} /> : null}
             {guidance.business ? <BusinessLink year={bridge.taxYear} /> : null}
             {guidance.documents
               ? <DocumentReview key={bridge.taxYear} year={bridge.taxYear} /> : null}
@@ -169,6 +174,7 @@ export function OwlModeChat({
       }
       model={{ models, chatModel, onPickModel: onPickModel ? (picked) => void onPickModel(picked) : undefined }}
       messages={displayedMessages}
+      {...householdProps()}
       householdSetup={renderChatGuidance()}
       opening={opening}
       situationChip={hasSituationDialog ? <SituationChip text={situation ?? ''} onPress={() => setSituationOpen(true)} /> : undefined}

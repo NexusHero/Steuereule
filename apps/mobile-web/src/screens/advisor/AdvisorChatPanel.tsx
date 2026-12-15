@@ -1,3 +1,5 @@
+import { ChatHouseholdSetup } from './ChatHouseholdSetup'
+import { hasHouseholdFacts } from './chatGuidance'
 import { useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -29,6 +31,26 @@ export type {
 } from './AdvisorChat.types'
 export { CHAT_COLUMN_MAX_WIDTH, sendOptionsToDto } from './AdvisorChatHelpers'
 
+function useHouseholdPrompt(householdContext: AdvisorChatPanelProps['householdContext'], text: string, styles: ReturnType<typeof makeStyles>, emptyPage: boolean, offer: AdvisorChatPanelProps['householdOffer']) {
+  const { t: tr } = useTranslation(APP_NS)
+  const [checked, setChecked] = useState<{ key: string; remind: boolean } | null>(null)
+  const scope = householdContext && JSON.stringify([householdContext.year, householdContext.conversation])
+  const joint = householdContext && hasHouseholdFacts(text)
+  const ask = !!joint && checked?.key !== scope
+  const household = ask && scope ? (
+    <ChatHouseholdSetup key={scope} taxYear={householdContext.year} onReturn={remind => setChecked({ key: scope, remind })} />
+  ) : joint && checked?.remind ? (
+    <Text style={styles.streamStepText} accessibilityLiveRegion="polite" testID="chat-haushalt-bereit">{tr('advisor.chat.householdReady')}</Text>
+  ) : null
+
+  return {
+    ask,
+    above: emptyPage ? household : null,
+    below: emptyPage ? null : household,
+    offer: scope && (ask || checked?.key === scope) ? null : offer,
+  }
+}
+
 export function AdvisorChatPanel({
   model = {},
   stream: streamProp,
@@ -36,6 +58,8 @@ export function AdvisorChatPanel({
   receipts = {},
   greeting,
   householdSetup,
+  householdContext,
+  householdOffer,
   messages: allMessages,
   quickChips = [],
   situationChip,
@@ -66,6 +90,8 @@ export function AdvisorChatPanel({
     onSendMessage,
   })
   const { messages, isEmpty, receiptOpen, selectedSource, setSelectedSource } = chat
+
+  const preflight = useHouseholdPrompt(householdContext, chat.inputText, styles, isEmpty && variant === 'page', householdOffer)
 
   const header = (
     <>
@@ -118,6 +144,8 @@ export function AdvisorChatPanel({
         <AdvisorChatLiveTurn chat={chat} stream={stream} styles={styles} />
       </View>
 
+      {preflight.below}
+      {preflight.offer}
       {householdSetup}
       {basisMode && !isSending ? (
         <Text style={styles.streamStepText} testID="advisor-basis-mode">
@@ -143,6 +171,7 @@ export function AdvisorChatPanel({
 
   const composer = (
     <AdvisorChatComposer
+      sendBlocked={preflight.ask}
       simpleStart={variant === 'page' && isEmpty && opening?.stage === 'empty' && quickChips.length > 0 && !chat.chipsExpanded}
       chat={chat}
       model={model}
@@ -167,6 +196,7 @@ export function AdvisorChatPanel({
             // An empty chat is one centred column: the question, the input, the quick starts (like Claude).
             <View style={[styles.pageColumn, styles.emptyColumn]}>
               {pageIntro}
+              {preflight.above}
               <View style={styles.emptyComposer} testID="advisor-chat-composer-dock">
                 {composer}
               </View>

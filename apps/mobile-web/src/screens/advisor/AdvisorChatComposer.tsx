@@ -21,6 +21,7 @@ type AdvisorChatComposerProps = Pick<AdvisorChatPanelProps, 'situationChip' | 'c
   readonly model: AdvisorChatModel
   readonly stream: Pick<AdvisorChatLiveStream, 'isSending' | 'onStop'>
   readonly receipts: Pick<AdvisorChatReceipts, 'onAttachReceipt' | 'onAttachReceiptFile'>
+  readonly sendBlocked: boolean
   readonly simpleStart: boolean
   readonly compact: boolean
   readonly dictationEngine: NonNullable<AdvisorChatPanelProps['dictationEngine']>
@@ -38,6 +39,7 @@ export function AdvisorChatComposer({
   onSummarize,
   onOpenConversation,
   simpleStart,
+  sendBlocked,
   compact,
   dictationEngine,
   styles,
@@ -104,6 +106,7 @@ export function AdvisorChatComposer({
         onSend={sendFromComposer}
         onStop={onStop}
         sending={isSending}
+        sendBlocked={sendBlocked}
         placeholder={
           compact || composerNarrow
             ? tr('advisor.chat.inputPlaceholderShort')
