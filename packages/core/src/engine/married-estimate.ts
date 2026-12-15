@@ -184,7 +184,7 @@ function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
     return {
       werbungskosten,
       income: s.grossWage - werbungskosten,
-      provision: { from: social.from + s.selfPaidHealthCare, to: social.to + s.selfPaidHealthCare },
+      provision: { from: sumEuroAmounts(social.from, s.selfPaidHealthCare), to: sumEuroAmounts(social.to, s.selfPaidHealthCare) },
       credit: sumEuroAmounts(s.wageTax, soliWithheld.eur),
       wage: { grossEur: s.grossWage, wageTaxEur: s.wageTax },
       detail: s.provision,
@@ -198,10 +198,10 @@ function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
     const social = socialSecurityProvision(s.socialSecurity, year)
     return {
       werbungskosten,
-      income: s.grossWage + s.wageEur - werbungskosten,
-      provision: { from: social.from + s.pensionContributionsEur + s.selfPaidHealthCare, to: social.to + s.pensionContributionsEur + other },
+      income: sumEuroAmounts(s.grossWage, s.wageEur, -werbungskosten),
+      provision: { from: sumEuroAmounts(social.from, s.pensionContributionsEur, s.selfPaidHealthCare), to: sumEuroAmounts(social.to, s.pensionContributionsEur, other) },
       credit: sumEuroAmounts(s.wageTax, soliWithheld.eur, s.swissWithholdingEur),
-      wage: { grossEur: s.grossWage + s.wageEur, wageTaxEur: sumEuroAmounts(s.wageTax, s.swissWithholdingEur) },
+      wage: { grossEur: sumEuroAmounts(s.grossWage, s.wageEur), wageTaxEur: sumEuroAmounts(s.wageTax, s.swissWithholdingEur) },
       detail: s.provision,
       soliWithheld,
     }
@@ -209,7 +209,7 @@ function spouseFigures(s: SpouseIncome, year: IncomeTaxYear): SpouseFigures {
   return {
     werbungskosten,
     income: s.wageEur - werbungskosten,
-    provision: { from: s.pensionContributionsEur + s.selfPaidHealthCare, to: s.pensionContributionsEur + other },
+    provision: { from: sumEuroAmounts(s.pensionContributionsEur, s.selfPaidHealthCare), to: sumEuroAmounts(s.pensionContributionsEur, other) },
     credit: s.swissWithholdingEur,
     wage: { grossEur: s.wageEur, wageTaxEur: s.swissWithholdingEur },
     detail: s.provision,
@@ -225,8 +225,8 @@ function jointProvision(input: MarriedEstimateInput, spouses: readonly SpouseFig
     exact !== null
       ? { from: exact, to: exact }
       : {
-          from: spouses.reduce((sum, s) => sum + s.provision.from, 0),
-          to: spouses.reduce((sum, s) => sum + s.provision.to, 0),
+          from: sumEuroAmounts(...spouses.map(s => s.provision.from)),
+          to: sumEuroAmounts(...spouses.map(s => s.provision.to)),
         }
   return { provision, provisionLines }
 }
@@ -254,7 +254,7 @@ function jointIncome(input: MarriedEstimateInput, year: IncomeTaxYear, spouses: 
     losses: input.losses,
     healthExpensesEur: input.healthExpensesEur,
     childrenBracket: bracket,
-    specialExpensesEur: (input.childcareDeductionEur ?? 0) + (withheld ?? 0),
+    specialExpensesEur: sumEuroAmounts(input.childcareDeductionEur ?? 0, withheld ?? 0),
     specialExpensesLumpSum: params.lumpSums.specialExpensesJoint,
     donationsEur: input.donations,
     turnoverAndPayrollEur: input.turnoverAndPayrollEur,
@@ -286,7 +286,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   const businessA = a.business
   const businessB = b.business
   // Each spouse's own Summe der Einkünfte: wage or pension plus the business; the rental surplus counts as A's, as for § 35.
-  const ownIncomes = [a.incomeEur + businessTotal(businessA) + input.rentalSurplus, b.incomeEur + businessTotal(businessB)]
+  const ownIncomes = [sumEuroAmounts(a.incomeEur, businessTotal(businessA), input.rentalSurplus), sumEuroAmounts(b.incomeEur, businessTotal(businessB))]
   const prepaidSoli = input.prepayments?.soliEur ?? 0
   const credit = sumEuroAmounts(...spouses.map(s => s.credit), input.capitalTaxWithheldEur ?? 0, input.prepayments?.incomeTaxEur ?? 0)
   const { assessment: assessed, capital, settlement } = estimateCase({
@@ -314,7 +314,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
   return {
     kind: 'spanne',
     // What was deducted for both spouses together; it was a fixed 0 before (real-case test).
-    werbungskosten: spouses.reduce((sum, s) => sum + s.werbungskosten, 0),
+    werbungskosten: sumEuroAmounts(...spouses.map(s => s.werbungskosten)),
     provision,
     specialExpenses: assessed.specialExpenses,
     taxableIncome: assessed.taxableIncome,
@@ -333,7 +333,7 @@ export function estimateMarriedCouple(input: MarriedEstimateInput): MarriedEstim
       // What was deducted and added back; without a deduction the claims as a whole.
       childAllowance: childAllowanceUsed
         ? { allowanceEur: usedAllowance, childBenefitEur: usedBenefit, used: true }
-        : { allowanceEur: allowance, childBenefitEur: claims ? claims.reduce((sum, c) => sum + c.childBenefitEur, 0) : input.childBenefit, used: false },
+        : { allowanceEur: allowance, childBenefitEur: claims ? sumEuroAmounts(...claims.map(c => c.childBenefitEur)) : input.childBenefit, used: false },
       tariffTax: assessed.tariffTax,
       householdReductionEur: assessed.credited.to.taxEur - assessed.reducedTax.to,
       ...(capital.incomeTax.to > 0 ? { capitalFlatTaxEur: capital.incomeTax.to } : {}),
@@ -364,7 +364,7 @@ function capitalFlatTaxOfCouple(input: MarriedEstimateInput, year: IncomeTaxYear
   const ofB = Math.min(total, Math.max(0, input.capitalIncomeOfBEur ?? 0))
   const church = input.churchTax
   const settled = church !== undefined && church.a.membership.kind !== 'unknown' && church.b.membership.kind !== 'unknown'
-  return flatTaxOnCapital(year, [{ amountEur: total - ofB, membership: church?.a.membership }, { amountEur: ofB, membership: church?.b.membership }], church, settled)
+  return flatTaxOnCapital(year, [{ amountEur: sumEuroAmounts(total, -ofB), membership: church?.a.membership }, { amountEur: ofB, membership: church?.b.membership }], church, settled)
 }
 
 /** Church tax withheld from both spouses' wages (LStB Zeilen 6 + 7); null when a member employee has not entered it. */

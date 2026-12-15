@@ -213,11 +213,32 @@ export class YearHistoryService {
 
   /** Read just the requested year, without building trends or cross-year comparisons. */
   async filingState(userId: string, year: number) {
-    const [record, assessment] = await Promise.all([
+    const [record, assessment, { coupling }] = await Promise.all([
       this.years.filingRecord(userId, year),
       this.assessments.findForUserAndYear(userId, year),
+      this.cases.read(userId, year, ['coupling']),
     ])
-    return returnFilingState({ ...record, kind: hasAssessedValues(assessment) ? 'bescheid' : record.submitted ? 'eingereicht' : 'offen' })
+    const spouse = coupling?.filingType === 'zusammen' ? null : recordedSpouseUserId(coupling, userId)
+    const partner = spouse ? await this.separateFiling(spouse, year) : null
+    const assessedA = hasAssessedValues(assessment)
+    const assessedAll = assessedA && (!partner || partner.assessed)
+    const submitted = record.submitted || partner?.submitted || (record.status !== null && SUBMITTED.has(record.status))
+    const kind = assessedAll ? 'bescheid' : submitted ? 'eingereicht' : 'offen'
+    if (record.status === 'extern-erledigt') {
+      return returnFilingState({ ...record, kind: 'eckjahr', withoutAssessment: !assessedA && !partner?.assessed })
+    }
+    return returnFilingState({ ...record, kind })
+  }
+
+  /** Match gather's inclusion rule for a separate return kept in this account. */
+  private async separateFiling(userId: string, year: number) {
+    const [assessment, record, { lstb, ch }] = await Promise.all([
+      this.assessments.findForUserAndYear(userId, year),
+      this.years.filingRecord(userId, year),
+      this.personRecords(userId, year),
+    ])
+    if (assessment === null && !record.submitted && wageFacts(lstb, ch) === null) return null
+    return { assessed: hasAssessedValues(assessment), submitted: !!record.submitted }
   }
 
   async get(userId: string, today: string = todayIso()): Promise<YearHistory> {

@@ -1,4 +1,4 @@
-import { roundToCents } from '../common/cents'
+import { sumEuroAmounts } from '../common/cents'
 import { appliesFrom } from '../math/tax-parameters'
 import { TRADE_TAX_CREDIT_FACTOR, tradeTaxReturn } from './business/trade-tax'
 /**
@@ -124,6 +124,6 @@ export function estimateTradeTax(input: TradeTaxInput): TradeTaxResult {
     baseAmountEur: full.baseAmountEur,
     tradeTaxEur: full.tradeTaxEur,
     incomeTaxCreditEur,
-    netBurdenEur: incomeTaxCreditEur === null ? null : roundToCents(full.tradeTaxEur - incomeTaxCreditEur),
+    netBurdenEur: incomeTaxCreditEur === null ? null : sumEuroAmounts(full.tradeTaxEur, -incomeTaxCreditEur),
   }
 }

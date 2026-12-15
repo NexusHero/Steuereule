@@ -266,8 +266,8 @@ export function taxEstimateEmployee(e: EmployeeEstimateInput): TaxEstimate {
   if (!isSupportedIncomeTaxYear(e.year)) return { kind: 'nicht-moeglich', reason: 'jahr-ohne-tarif' }
   const params = getTaxYearParameters(e.year)
   const social = socialSecurityProvision(e.sozialversicherung, params.year)
-  const provision = { from: social.from + e.selfPaidKvPv, to: social.to + e.selfPaidKvPv }
-  const werbungskosten = Math.max(params.lumpSums.employee, e.commuterAllowance + e.otherIncomeRelatedExpenses)
+  const provision = { from: sumEuroAmounts(social.from, e.selfPaidKvPv), to: sumEuroAmounts(social.to, e.selfPaidKvPv) }
+  const werbungskosten = Math.max(params.lumpSums.employee, sumEuroAmounts(e.commuterAllowance, e.otherIncomeRelatedExpenses))
   const soliWithheld = soliWithheldCredit(e.soliWithheldEur ?? 'derive-from-wage-tax', e.lohnsteuer, params.year)
   return estimate({
     year: e.year,
@@ -305,8 +305,8 @@ export function taxEstimateCrossBorder(e: CrossBorderEstimateInput): TaxEstimate
   const german = e.germanWage
   const social = socialSecurityProvision(german?.socialSecurity ?? 0, params.year)
   const provision = {
-    from: e.retirementProvisionEur + e.healthInsuranceEur + social.from,
-    to: e.retirementProvisionEur + otherDeductible + social.to,
+    from: sumEuroAmounts(e.retirementProvisionEur, e.healthInsuranceEur, social.from),
+    to: sumEuroAmounts(e.retirementProvisionEur, otherDeductible, social.to),
   }
   const credited = sumEuroAmounts(e.withholdingTaxEur, german?.wageTax ?? 0)
   const soliWithheld = german ? soliWithheldCredit(german.soliWithheldEur, german.wageTax, params.year) : undefined
@@ -349,8 +349,8 @@ export function taxEstimatePensioner(e: PensionerEstimateInput): TaxEstimate {
   const basic = e.privatelyInsured
     ? { from: e.selfPaidKvPv, to: e.selfPaidKvPv }
     : {
-        from: Math.round(e.grossPensionEur * healthShare.from) + e.selfPaidKvPv,
-        to: Math.round(e.grossPensionEur * healthShare.to) + e.selfPaidKvPv,
+        from: sumEuroAmounts(Math.round(e.grossPensionEur * healthShare.from), e.selfPaidKvPv),
+        to: sumEuroAmounts(Math.round(e.grossPensionEur * healthShare.to), e.selfPaidKvPv),
       }
   const provision = e.ownProvision ? { from: withOwnProvision(e.year, basic.from, e.ownProvision), to: withOwnProvision(e.year, basic.to, e.ownProvision) } : basic
   return estimate({
@@ -430,7 +430,7 @@ export function taxEstimateSelfEmployed(e: SelfEmployedEstimateInput): TaxEstima
   const own = deductibleProvision(e.year, [e.provision]).totalEur
   const wage = e.wage
   const social = socialSecurityProvision(wage?.socialSecurity ?? 0, params.year)
-  const provision = { from: own + social.from, to: own + social.to }
+  const provision = { from: sumEuroAmounts(own, social.from), to: sumEuroAmounts(own, social.to) }
   // § 9a Satz 2 EStG: the lump sum comes off only up to the wage, so it never makes a loss.
   const werbungskosten = wage ? (wage.workExpensesEur > params.lumpSums.employee ? wage.workExpensesEur : Math.min(params.lumpSums.employee, wage.gross)) : 0
   const soliWithheld = wage ? soliWithheldCredit(wage.soliWithheldEur, wage.wageTax, params.year) : undefined
@@ -514,7 +514,7 @@ function singleIncome(input: SingleEstimateInput) {
     losses: input.losses,
     healthExpensesEur: input.healthExpensesEur,
     childrenBracket: input.childrenBracket ?? '0',
-    specialExpensesEur: (input.childcareDeductionEur ?? 0) + churchTaxPaid,
+    specialExpensesEur: sumEuroAmounts(input.childcareDeductionEur ?? 0, churchTaxPaid),
     specialExpensesLumpSum: input.specialExpensesLumpSum,
     donationsEur: input.donations,
     turnoverAndPayrollEur: input.turnoverAndPayrollEur,

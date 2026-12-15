@@ -1,4 +1,4 @@
-import { roundToCents } from '../common/cents'
+import { sumEuroAmounts } from '../common/cents'
 import {
   incomeTax,
   isSupportedIncomeTaxYear,
@@ -109,12 +109,12 @@ export function filingTypeComparison(input: FilingTypeComparisonInput): FilingTy
   const soliSeparate = (solidaritaetszuschlagInCents(incomeTaxA, exemptionLimits.single) + solidaritaetszuschlagInCents(incomeTaxB, exemptionLimits.single)) / 100
   const soliJoint = solidaritaetszuschlagInCents(incomeTaxJoint, exemptionLimits.joint) / 100
 
-  const churchTaxSeparate = kirchensteuer(incomeTaxA, factor) + kirchensteuer(incomeTaxB, factor)
+  const churchTaxSeparate = sumEuroAmounts(kirchensteuer(incomeTaxA, factor), kirchensteuer(incomeTaxB, factor))
   const churchTaxJoint = kirchensteuer(incomeTaxJoint, factor)
 
-  const single = roundToCents(incomeTaxSeparate + soliSeparate + churchTaxSeparate)
-  const joint = roundToCents(incomeTaxJoint + soliJoint + churchTaxJoint)
-  const delta = roundToCents(joint - single)
+  const single = sumEuroAmounts(incomeTaxSeparate, soliSeparate, churchTaxSeparate)
+  const joint = sumEuroAmounts(incomeTaxJoint, soliJoint, churchTaxJoint)
+  const delta = sumEuroAmounts(joint, -single)
 
   const components: TariffComponent[] = factor === 0 ? ['einkommensteuer', 'solidaritaetszuschlag'] : ['einkommensteuer', 'solidaritaetszuschlag', 'kirchensteuer']
   const provenance: ComparisonSource = { zveA: Math.floor(zveA), zveB: Math.floor(zveB), components }

@@ -50,6 +50,20 @@ function minorUnits(value: number): number {
 export const rappenFromChf = (chf: number): Rappen => minorUnits(chf) as Rappen
 export const chfFromRappen = (rappen: Rappen): number => rappen / 100
 
+/** Add CHF amounts from legacy statement fields in whole rappen. */
+export function sumChfAmounts(...amounts: number[]): number {
+  const rappen = amounts.reduce((sum, amount) => safeInteger(sum + rappenFromChf(amount)), 0)
+  return chfFromRappen(rappen as Rappen)
+}
+
+/** Multiply a signed amount by an exact positive ratio, including factors above one. */
+export function scaleCents(amount: Cents, numerator: number, denominator: number): Cents {
+  if (!Number.isSafeInteger(numerator) || numerator < 0 || !Number.isSafeInteger(denominator)) {
+    throw new RangeError('Expected a ratio of whole numbers')
+  }
+  return divideHalfUp(BigInt(amount) * BigInt(numerator), BigInt(denominator)) as Cents
+}
+
 /** Apply the exact decimal quote once, before rounding to cents or whole EUR. */
 export function convertRappen(rappen: Rappen, eurPerChf: number, unitCents = 1): Cents {
   checkUnit(unitCents)

@@ -55,7 +55,7 @@ export function returnFilingState(item?: {
   readonly withoutAssessment?: boolean | null
   readonly filedElsewhere?: { readonly answer: string | null } | null
 }) {
-  const assessed = !item?.withoutAssessment && (item?.kind === 'bescheid' || item?.status === 'bescheid' || item?.kind === 'eckjahr')
+  const assessed = !item?.withoutAssessment && (item?.kind === 'bescheid' || (item?.kind == null && item?.status === 'bescheid') || item?.kind === 'eckjahr')
   const filed = assessed || item?.kind === 'eingereicht' || item?.withoutAssessment === true ||
     item?.filedElsewhere?.answer === 'ja' || ['eingereicht', 'rueckfrage', 'bescheid', 'abgeschlossen', 'extern-erledigt'].includes(item?.status ?? '')
   return { assessed, filed }

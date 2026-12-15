@@ -141,6 +141,15 @@ function setup() {
 }
 
 describe('YearHistoryService reads', () => {
+  it('waits for both assessments of separate returns with wages, as in the year list', async () => {
+    const { service, link, assessments } = setup()
+    await link.upsert(USER, 2024, { personBUserId: spouse(2024), filingType: 'einzel' })
+    expect(await service.filingState(USER, 2024)).toEqual({ filed: true, assessed: false })
+    expect((await service.get(USER, '2026-12-01')).list.find(item => item.year === 2024)?.kind).toBe('eingereicht')
+    assessments.seed(assessment(2024, { festgesetzteSteuer: 3000 }, { userId: spouse(2024) }))
+    expect(await service.filingState(USER, 2024)).toEqual({ filed: true, assessed: true })
+  })
+
   it('reads Kapital and Rente of all years with data in one query each, not one per year', async () => {
     const { service, capital, pension } = setup()
     const perYearCapital = vi.spyOn(capital, 'findForUserAndYear')

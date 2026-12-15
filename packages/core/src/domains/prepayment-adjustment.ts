@@ -1,4 +1,4 @@
-import { centsFromEuro, euroFromCents, floorShare, floorToUnit, roundToCents, WHOLE_EURO } from '../common/cents'
+import { centsFromEuro, euroFromCents, floorShare, floorToUnit, scaleCents, WHOLE_EURO } from '../common/cents'
 import type { Range } from '../common/range'
 import { PREPAYMENT_MINIMUM_STEPS, valueForYear } from '../math/tax-parameters'
 
@@ -53,7 +53,7 @@ export function completedMonthsOf(year: number, today: string): number {
  */
 export function projectToYearEnd(eur: number, completedMonths: number): number {
   if (!Number.isInteger(completedMonths) || completedMonths < 1 || completedMonths > 12) throw new RangeError(`projectToYearEnd: 1 to 12 completed months, got ${completedMonths}.`)
-  return roundToCents((eur * 12) / completedMonths)
+  return euroFromCents(scaleCents(centsFromEuro(eur), 12, completedMonths))
 }
 
 /** The notice on prepayments (Vorauszahlungsbescheid) of one year, as the user entered it. */

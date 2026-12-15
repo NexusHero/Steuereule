@@ -143,6 +143,7 @@ it.each([
   [{ filedElsewhere: { answer: 'ja' } }, true, false],
   [{ status: 'rueckfrage' }, true, false],
   [{ kind: 'bescheid' }, true, true],
+  [{ kind: 'eingereicht', status: 'bescheid' }, true, false],
   [{ status: 'bescheid' }, true, true],
 ] as const)('uses the filing state of %o on all entry paths', (year, filed, assessed) => {
   expect(returnFilingState(year)).toEqual({ filed, assessed })

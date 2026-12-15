@@ -178,6 +178,23 @@ amount and says which fits better, or &quot;unclear&quot; within a tolerance or 
 also prints line 10 (SUVA money); the question no longer mentions SUVA payments.</p>
 </li>
 </ol>
+<h3 id="monetary-units">Monetary units at the boundaries (2026-12-15)</h3>
+<p>Existing encrypted salary fields store decimal strings in the unit on the certificate.
+For example, <code>lohnsteuer</code> uses EUR and <code>quellensteuer</code> uses CHF.
+The current input APIs, advisor drafts, undo records and MCP field values use those same units.
+The ledger already carries integer minor units. Never multiply a ledger amount by 100.</p>
+<p>The calculation converts each money input to integer <code>Cents</code> or <code>Rappen</code>
+in <code>common/cents.ts</code> before adding, subtracting or applying the Swiss exchange rate.
+The decimal rate is a ratio, not a money amount. Convert the sum only at the precision of the
+target field. The default rounds ties away from zero. Explicit whole-euro and rounding-down
+rules remain separate. The legacy estimate and form interfaces expose the resulting values
+as EUR or CHF, including <code>assessed.*Eur</code> and <code>chf</code>. Only display code
+uses locale-specific decimal and grouping separators.</p>
+<p>Storage and these legacy interfaces still need versioned conversion to integer minor units.
+A number such as <code>500</code> cannot identify its unit. A migration must tag units explicitly,
+cover encrypted rows and saved drafts, and verify old and new readers against the same declarations
+before switching writers. Inferring the unit from the presence of a decimal point would corrupt
+whole amounts and undo operations.</p>
 <h2 id="consequences"><a class="anchor" href="#consequences" aria-hidden="true" tabindex="-1">#</a>Consequences</h2>
 <ul>
 <li>New encrypted columns <code>pkArbeitgeberGesamtChf</code> and <code>steuerfreiesKrankentaggeldChf</code>

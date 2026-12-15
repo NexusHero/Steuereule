@@ -113,6 +113,8 @@ describe('the profit booked so far, projected to the year end (ADR-0119)', () =>
   })
 
   it('scales the amount to twelve months, in cents', () => {
+    expect(projectToYearEnd(0.29, 8)).toBe(0.44)
+    expect(projectToYearEnd(-0.29, 8)).toBe(-0.44)
     expect(projectToYearEnd(9000, 3)).toBe(36000)
     expect(projectToYearEnd(1000, 11)).toBe(1090.91)
     expect(projectToYearEnd(1000, 12)).toBe(1000)

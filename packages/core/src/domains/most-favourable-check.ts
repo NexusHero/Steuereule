@@ -1,4 +1,4 @@
-import { roundToCents } from '../common/cents'
+import { sumEuroAmounts } from '../common/cents'
 import { flatRateTaxWithChurchTax } from './church-tax'
 import {
   capitalFlatTax,
@@ -104,7 +104,7 @@ function personalTax(input: MostFavourableCheckInput, assessmentBase: number, ye
   const soliDifference = (solidaritaetszuschlagInCents(incomeTaxWith, exemptionLimit) - solidaritaetszuschlagInCents(incomeTaxWithout, exemptionLimit)) / 100
   const kist = kirchensteuer(incomeTaxDifference, factor)
 
-  return roundToCents(incomeTaxDifference + soliDifference + kist)
+  return sumEuroAmounts(incomeTaxDifference, soliDifference, kist)
 }
 
 export function mostFavourableCheck(input: MostFavourableCheckInput): MostFavourableCheck {
@@ -126,11 +126,11 @@ export function mostFavourableCheck(input: MostFavourableCheckInput): MostFavour
 
   // § 3 Abs. 3 Satz 2 SolZG: the tax under § 32d Abs. 1 is left out of the exemption limit, so its Soli is
   // 5,5 % from the first euro (as the estimate charges it); the limit applies on the tariff side only.
-  const flatRateTax = roundToCents(flatRateTaxAmount + flatRate.churchTax + soliOnFlatTax(flatRateTaxAmount) / 100)
+  const flatRateTax = sumEuroAmounts(flatRateTaxAmount, flatRate.churchTax, soliOnFlatTax(flatRateTaxAmount) / 100)
 
   const personal = personalTax(input, assessmentBase, year, factor)
 
-  const delta = personal - flatRateTax
+  const delta = sumEuroAmounts(personal, -flatRateTax)
 
   const components: TariffComponent[] =
     factor === 0 ? ['einkommensteuer', 'solidaritaetszuschlag'] : ['einkommensteuer', 'solidaritaetszuschlag', 'kirchensteuer']
@@ -196,7 +196,7 @@ export function mostFavourableCheckOnEstimate(input: EstimateCapitalCheckInput):
   const base = Math.max(0, kapitalertraege - saversAllowance)
 
   const flat = factor === 0 ? { incomeTax: capitalFlatTax(base, year), churchTax: 0 } : flatRateTaxWithChurchTax(base, factor)
-  const flatRateTax = roundToCents(flat.incomeTax + flat.churchTax + soliOnFlatTax(flat.incomeTax) / 100)
+  const flatRateTax = sumEuroAmounts(flat.incomeTax, flat.churchTax, soliOnFlatTax(flat.incomeTax) / 100)
 
   const progression = input.progressionIncomeEur
   const tariff = (z: number) =>
@@ -212,11 +212,11 @@ export function mostFavourableCheckOnEstimate(input: EstimateCapitalCheckInput):
     const credit = input.tradeTaxCredit
     const withCapital = credit ? taxAfterTradeTaxCredit(credit, tariffWithCapital, base) : tariffWithCapital
     const without = credit ? taxAfterTradeTaxCredit(credit, tariffWithout) : tariffWithout
-    return roundToCents(withCapital - without + (soliInCents(withCapital) - soliInCents(without)) / 100 + kirchensteuer(tariffWithCapital - tariffWithout, factor))
+    return sumEuroAmounts(withCapital, -without, (soliInCents(withCapital) - soliInCents(without)) / 100, kirchensteuer(tariffWithCapital - tariffWithout, factor))
   }
   const personal = personalAt(taxableIncome.to)
-  const delta = roundToCents(personal - flatRateTax)
-  const uncertainty: Uncertainty = { kind: 'bestimmt', upperLimit: Math.ceil(Math.abs(personal - personalAt(taxableIncome.from))) }
+  const delta = sumEuroAmounts(personal, -flatRateTax)
+  const uncertainty: Uncertainty = { kind: 'bestimmt', upperLimit: Math.ceil(Math.abs(sumEuroAmounts(personal, -personalAt(taxableIncome.from)))) }
   const provenance: MostFavourableCheckSource = {
     kapitalertraege,
     remainingZvE: taxableIncome.to,

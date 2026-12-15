@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
-import { convertRappen, rappenFromChf, sumEuroAmounts, centsFromEuro, euroFromCents, floorShare, floorToUnit, roundHalfUp, roundToCents, shareHalfUp, type Cents } from './cents'
+import { sumChfAmounts, scaleCents, convertRappen, rappenFromChf, sumEuroAmounts, centsFromEuro, euroFromCents, floorShare, floorToUnit, roundHalfUp, roundToCents, shareHalfUp, type Cents } from './cents'
 
 describe('roundToCents', () => {
   it('drops the float noise of a sum', () => {
@@ -146,4 +146,12 @@ it('keeps German and Swiss minor units exact including half cents and non-termin
   expect(sumEuroAmounts(223.01, -123.01)).toBe(100)
   expect(() => centsFromEuro(Number.MAX_SAFE_INTEGER)).toThrow(RangeError)
   expect(() => rappenFromChf(Infinity)).toThrow(RangeError)
+})
+
+it('adds rounded line items in rappen and scales cents with a single rounding', () => {
+  expect(sumChfAmounts(1.005, -0.004, 0.1, 0.2)).toBe(1.31)
+  expect(sumChfAmounts(10.03, -9.98)).toBe(0.05)
+  expect(scaleCents(centsFromEuro(-0.01), 12, 8)).toBe(-2)
+  expect(() => scaleCents(centsFromEuro(1), 12, 0)).toThrow()
+  expect(() => scaleCents(centsFromEuro(1), 1.1, 12)).toThrow()
 })
