@@ -24,7 +24,7 @@ import { isAssistantSignIn } from '../auth/assistant-sign-in'
 
 export interface LoginScreenProps {
   readonly onDone: () => void
-  readonly onGuest?: () => void
+  readonly onGuest?: () => void | Promise<void>
   readonly onRegister?: () => void
   readonly showDeviceQr?: boolean
   readonly onLegal?: (page: LegalPage) => void
@@ -63,6 +63,17 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
   const [pass, setPass] = useState('')
   const [emailError, setEmailError] = useState('')
   const [errorMessage, setError] = useState('')
+  const [guestState, setGuestState] = useState<'idle' | 'pending' | 'active' | 'error'>('idle')
+  async function openGuest() {
+    if (guestState === 'pending') return
+    setGuestState('pending')
+    try {
+      await onGuest?.()
+      setGuestState('idle')
+    } catch (error) {
+      setGuestState(error && typeof error === 'object' && 'status' in error && error.status === 409 ? 'active' : 'error')
+    }
+  }
   const [stage, setStage] = useState<Stage>(startWithForgot ? { kind: 'forgot' } : { kind: 'form' })
 
   const {
@@ -210,9 +221,12 @@ export function LoginScreen({ onDone, onGuest, onRegister, showDeviceQr = true, 
         {onGuest ? (
           <View style={{ alignItems: 'center', marginTop: t.space.s5 }}>
             <View style={{ alignSelf: 'center' }}>
-              <Chip onPress={onGuest} testID="login-guest-link">{tr('login.guest')}</Chip>
+              <Chip onPress={() => void openGuest()} testID="login-guest-link">{tr('login.guest')}</Chip>
             </View>
             <Text style={styles.guestNote}>{tr('login.guestNote')}</Text>
+            {guestState === 'active' || guestState === 'error' ? (
+              <Text style={styles.outageBody} accessibilityRole="alert">{tr(guestState === 'active' ? 'login.guestSession' : 'login.guestRetry')}</Text>
+            ) : null}
           </View>
         ) : null}
       </>

@@ -216,6 +216,13 @@ describe('LoginScreen', () => {
     expect(screen.getByText('Das Passwort ist zu kurz. Neue Passwörter brauchen mindestens 12 Zeichen.')).toBeTruthy()
   })
 
+  it('keeps the active account separate from guest entry', async () => {
+    const onGuest = vi.fn().mockRejectedValue({ status: 409 })
+    renderLogin({ onGuest })
+    fireEvent.click(screen.getByText('Als Gast ansehen'))
+    expect(await screen.findByText(/Melde dich zuerst ab/)).toBeTruthy()
+  })
+
   it('calls onGuest from the guest chip', () => {
     const onGuest = vi.fn()
     renderLogin({ onGuest })

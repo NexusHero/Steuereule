@@ -133,6 +133,16 @@ describe('StromScreen pages', () => {
     expect(onGo).not.toHaveBeenCalled()
   })
 
+  it('keeps the pension path and selected additional income without posting protected amounts', async () => {
+    serve(PENSIONER)
+    const onGuestBasisDone = vi.fn()
+    renderStrom('basis', { isSignedIn: false, onGuestBasisDone })
+    fireEvent.click(await screen.findByTestId('gast-kapital'))
+    fireEvent.click(screen.getByTestId('gast-vermietung'))
+    fireEvent.click(screen.getByTestId('strom-weiter'))
+    await waitFor(() => expect(onGuestBasisDone).toHaveBeenCalledWith('rente', ['kapital', 'vermietung']))
+  })
+
   it('sends a guest who opens a later address on to the beginning', async () => {
     serve(PENSIONER)
     const onGo = vi.fn()

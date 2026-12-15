@@ -82,6 +82,8 @@
     "register": "New here? Create account",
     "guest": "Look around as a guest",
     "guestNote": "Guest data is stored encrypted.",
+    "guestSession": "Sign out before entering as a guest.",
+    "guestRetry": "Guest access is unavailable. Please try again.",
     "twoFactor": {
       "heading": "Second factor",
       "body": "Your account ({{email}}) is protected by a second factor. Enter the code from your authenticator app.",
@@ -292,12 +294,17 @@
         "ch": "Swiss cross-border"
       },
       "nextLabel": "Up next",
+      "gastThemen": "Which other topics do you need? (optional)",
+      "gastGrenze": "Guests get a plan and a local preview for simple German wage cases. Other amounts and printing require an account.",
       "schritte": {
         "betrieb": "Review your activity, payments received and business expenses",
         "lstb": "Type in or scan your Lohnsteuerbescheinigung",
         "lebenslagen": "Moved, side job, severance? Tick it off",
         "sonderausgaben": "Donations, insurance, Riester",
         "rentenbescheid": "Take over your pension statement",
+        "kapital": "Bank tax certificates and exemption orders",
+        "vermietung": "Property, rental income and expenses including depreciation",
+        "beideWege": "Both commutes with dates and holiday regions",
         "kvpv": "Check health and care insurance",
         "lohnausweis": "Take over your Swiss Lohnausweis",
         "nichtrueckkehrtage": "Count your non-return days"

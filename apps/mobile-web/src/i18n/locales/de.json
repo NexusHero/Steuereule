@@ -82,6 +82,8 @@
     "register": "Neu hier? Konto anlegen",
     "guest": "Als Gast ansehen",
     "guestNote": "Gastdaten werden verschlüsselt gespeichert.",
+    "guestSession": "Melde dich zuerst ab, um den Gastzugang zu nutzen.",
+    "guestRetry": "Gastzugang derzeit nicht verfügbar. Bitte versuche es erneut.",
     "twoFactor": {
       "heading": "Zweiter Faktor",
       "body": "Dein Konto ({{email}}) ist mit einem zweiten Faktor geschützt. Gib den Code aus deiner Authenticator-App ein.",
@@ -292,12 +294,17 @@
         "ch": "Grenzgänger CH"
       },
       "nextLabel": "Als Nächstes",
+      "gastThemen": "Welche weiteren Themen brauchst du? (optional)",
+      "gastGrenze": "Als Gast erhältst du deinen Plan. Für einfache deutsche Löhne ist eine lokale Vorschau möglich. Für weitere Beträge und den Ausdruck brauchst du ein Konto.",
       "schritte": {
         "betrieb": "Tätigkeit, Zahlungseingänge und Betriebsausgaben klären",
         "lstb": "Lohnsteuerbescheinigung abtippen oder scannen",
         "lebenslagen": "Umzug, Nebenjob, Abfindung? Kurz abhaken",
         "sonderausgaben": "Spenden, Versicherungen, Riester",
         "rentenbescheid": "Rentenbezugsmitteilung übernehmen",
+        "kapital": "Steuerbescheinigungen der Banken und Freistellungsaufträge",
+        "vermietung": "Mietobjekt, Einnahmen und Kosten samt Abschreibung",
+        "beideWege": "Beide Arbeitswege mit Zeiträumen und Feiertagsregionen",
         "kvpv": "Kranken- und Pflegeversicherung prüfen",
         "lohnausweis": "Schweizer Lohnausweis übernehmen",
         "nichtrueckkehrtage": "Nichtrückkehrtage zählen"

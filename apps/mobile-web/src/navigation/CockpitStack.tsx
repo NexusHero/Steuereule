@@ -8,6 +8,7 @@ import { InterviewScreen } from '../screens/interview/InterviewScreen'
 import { StromScreen } from '../screens/strom/StromScreen'
 import { slugOf } from '../screens/strom/stromPlan'
 import { AccountWallScreen, pathFromAnswers } from '../screens/funnel/KontoWandScreen'
+import { rememberReturnTo } from '../screens/funnel/sessionMemory'
 import { readPendingVerification } from '../auth/pendingVerification'
 import { useShellState } from './ShellState'
 import { RequiresAccount } from './RequiresAccount'
@@ -124,7 +125,7 @@ function InterviewRoute({ navigation, route }: Props<'Interview'>) {
 
 function StromRoute({ navigation, route }: Props<'Strom'>) {
   const year = useYearGuard(route.params?.year, navigation)
-  const { setFunnelPath, setPendingPath } = useShellState()
+  const { setFunnelPath, setPendingPath, setGuestTopics } = useShellState()
   const { state: sessionState } = useAccountSession()
   if (year === null || sessionState.status === 'loading') return null
   const screen = (
@@ -137,7 +138,8 @@ function StromRoute({ navigation, route }: Props<'Strom'>) {
       onExit={() => navigation.navigate('CockpitHome', undefined, { pop: true })}
       onOpenSubmission={() => navigation.navigate('Submission', { year })}
       onAnswerTaxClasses={() => navigation.navigate('Catalog', { year, entry: 'steuerklassen' })}
-      onGuestBasisDone={(path) => {
+      onGuestBasisDone={(path, topics) => {
+        setGuestTopics(topics ?? [])
         // As after the interview: a guest goes on to the account wall (the masks need an account).
         navigation.navigate('CockpitHome', undefined, { pop: true })
         setFunnelPath(path)
@@ -151,14 +153,20 @@ function StromRoute({ navigation, route }: Props<'Strom'>) {
 }
 
 function AccountWallRoute({ navigation }: Props<'AccountWall'>) {
-  const { funnelPath, taxYear, onRegister, onLogin } = useShellState()
+  const { funnelPath, taxYear, onRegister, onLogin, guestTopics } = useShellState()
+  function proceed(go: () => void) {
+    if (guestTopics?.length) rememberReturnTo(`/app/steuerjahr/${taxYear}/katalog/einkuenfte`)
+    go()
+  }
   const answers = useInterviewControllerGetInterview(taxYear).data?.data.answers as Record<string, string> | undefined
   return (
     <AccountWallScreen
       path={funnelPath}
       job={answers?.job}
-      onRegister={onRegister}
-      onLogin={onLogin}
+      germanJob={answers?.['de-job']}
+      topics={guestTopics}
+      onRegister={() => proceed(onRegister)}
+      onLogin={() => proceed(onLogin)}
       onLater={() => navigation.navigate('CockpitHome', undefined, { pop: true })}
       pendingVerificationEmail={readPendingVerification()}
     />

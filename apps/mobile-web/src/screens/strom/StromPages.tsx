@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { View, Text, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -103,7 +103,7 @@ function withoutEmpty(draft: Answers): Answers {
 // ---------------------------------------------------------------------------------------------
 // Basis: only what branches — work, Switzerland, children, marital status (and the partner's work).
 
-export function BasisPage({ taxYear, stored, onSaved }: { readonly taxYear: number; readonly stored: Answers; readonly onSaved: (answers: Answers) => void }) {
+export function BasisPage({ taxYear, stored, onSaved, beforeNext }: { readonly beforeNext?: ReactNode; readonly taxYear: number; readonly stored: Answers; readonly onSaved: (answers: Answers) => void }) {
   const { t: tr } = useTranslation(APP_NS)
   const [draft, setDraft] = useState<Answers>(stored)
   const [missing, setMissing] = useState<ReadonlySet<EntryStepId>>(new Set())
@@ -134,6 +134,7 @@ export function BasisPage({ taxYear, stored, onSaved }: { readonly taxYear: numb
       </Text>
       <SaveNotice result={result} />
       <StromFields steps={steps} draft={draft} onChange={(id, value) => setDraft((d) => ({ ...d, [id]: value }))} copy={copy} idPrefix="interview" missing={missing} />
+      {beforeNext}
       <Button onPress={() => void next()} disabled={saving} testID="strom-weiter">
         {tr('strom.weiter')}
       </Button>

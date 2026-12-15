@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, View, Text, type TextStyle, type ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { Button, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
+import { Button, Chip, useBreakpoint, useTheme, type UiTheme } from '@steuereule/ui'
 import { bothSpousesEarnWages, formatEuro, type Answers } from '@steuereule/core'
 import {
   useInterviewControllerGetInterview,
@@ -18,7 +18,7 @@ import { BackButton, BackButtonSpacer } from '../shared/BackButton'
 import { useCockpitTileFacts } from '../cockpit/CockpitTiles'
 import type { TileFacts } from '../cockpit/tiles'
 import { resultFigure, type ResultSide } from '../shared/resultFigure'
-import { pathFromAnswers, type FunnelPath } from '../funnel/KontoWandScreen'
+import { pathFromAnswers, type GuestTopic, type FunnelPath } from '../funnel/KontoWandScreen'
 import { LstbScreen } from '../lstb/LstbScreen'
 import { WorkdaysScreen } from '../workdays/WorkdaysScreen'
 import { ChildrenScreen } from '../children/ChildrenScreen'
@@ -55,7 +55,7 @@ export interface StromScreenProps {
   readonly onExit: () => void
   readonly onOpenSubmission: () => void
   /** A guest has answered the basis: the account wall comes next (the masks need an account). */
-  readonly onGuestBasisDone: (path: FunnelPath) => void
+  readonly onGuestBasisDone: (path: FunnelPath, topics?: readonly GuestTopic[]) => void
   /** Opens the tax class question (#651); without it the summary does not ask for the classes. */
   readonly onAnswerTaxClasses?: () => void
 }
@@ -76,6 +76,7 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
   const styles = makeStyles(t)
   const { t: tr } = useTranslation(APP_NS)
   const { interviewQuery, capability, options, interview, answers, prior, masterDataQuery, facts } = useStromFacts(taxYear, isSignedIn)
+  const [topics, setTopics] = useState<readonly GuestTopic[]>([])
   const requested = stepFromSlug(slug)
   const settled = interview !== null && !interviewQuery.isFetching
   // An unknown address (e.g. „weiter“ from the cockpit) leads to the step the user continues with,
@@ -156,8 +157,21 @@ function StromScreenBody({ taxYear, slug, isSignedIn, onGo, onExit, onOpenSubmis
             key={`basis-${taxYear}`}
             taxYear={taxYear}
             stored={answers}
+            beforeNext={isSignedIn ? null : (
+              <View style={{ gap: t.space.s2, marginVertical: t.space.s3 }}>
+                <Text style={styles.listTitle}>{tr('funnel.kontoWand.gastThemen')}</Text>
+                {(['kapital', 'vermietung'] as const).map(topic => (
+                  <Chip key={topic} testID={`gast-${topic}`} active={topics.includes(topic)}
+                    onPress={() => setTopics(selected => selected.includes(topic) ? selected.filter(id => id !== topic) : [...selected, topic])}>
+                    {tr(`cockpit.kachel.${topic}.titel`)}
+                  </Chip>
+                ))}
+                <Text style={styles.rowText}>{tr('funnel.kontoWand.gastGrenze')}</Text>
+              </View>
+            )}
             onSaved={(latest) => {
               if (isSignedIn) goNext()
+              else if (topics.length) onGuestBasisDone(pathFromAnswers(latest), topics)
               else if (canPreview(taxYear, latest)) onExit()
               else onGuestBasisDone(pathFromAnswers(latest))
             }}

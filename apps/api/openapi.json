@@ -1,6 +1,20 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/v1/auth/guest-entry": {
+      "post": {
+        "operationId": "AuthCapabilitiesController_prepareGuest",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "A guest may now open the basis interview."
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/v1/auth/capabilities": {
       "get": {
         "operationId": "AuthCapabilitiesController_getCapabilities",

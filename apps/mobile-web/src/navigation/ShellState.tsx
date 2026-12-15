@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { NavigationHelpers } from '@react-navigation/native'
 import type { Notice } from '@steuereule/core'
 import { defaultTaxYear, selectableTaxYears, useTaxYearClock } from '../config/taxYear'
-import type { FunnelPath } from '../screens/funnel/KontoWandScreen'
+import type { FunnelPath, GuestTopic } from '../screens/funnel/KontoWandScreen'
 import { rememberTaxYear, rememberedTaxYear } from '../screens/funnel/sessionMemory'
 import {
   hasConfirmedAllNotices,
@@ -21,6 +21,8 @@ export interface PartnerTarget {
 export interface ShellStateValue {
   readonly taxYear: number
   readonly setTaxYear: (year: number) => void
+  readonly guestTopics: readonly GuestTopic[]
+  readonly setGuestTopics: (topics: readonly GuestTopic[]) => void
   readonly funnelPath: FunnelPath
   readonly setFunnelPath: (path: FunnelPath) => void
   readonly pendingPath: FunnelPath | null
@@ -76,6 +78,7 @@ export function ShellStateProvider({
   useEffect(() => {
     if (!pickedRef.current) setTaxYearState(rememberedTaxYear(defaultTaxYear(), selectableTaxYears()))
   }, [runningYear])
+  const [guestTopics, setGuestTopics] = useState<readonly GuestTopic[]>([])
   const [funnelPath, setFunnelPath] = useState<FunnelPath>('angestellte')
   const [pendingPath, setPendingPath] = useState<FunnelPath | null>(null)
   // ADR-0054: Person A records a partner's figures (no own account) without putting the name in the URL.
@@ -140,8 +143,10 @@ export function ShellStateProvider({
     () => ({
       taxYear,
       setTaxYear,
+      guestTopics,
       funnelPath,
       setFunnelPath,
+      setGuestTopics,
       pendingPath,
       setPendingPath,
       partner,
@@ -163,6 +168,7 @@ export function ShellStateProvider({
     [
       taxYear,
       setTaxYear,
+      guestTopics,
       funnelPath,
       pendingPath,
       partner,

@@ -1,5 +1,8 @@
 // The root routes around the app itself: the way in (splash, sign-in, registration, onboarding, password reset),
 // the legal pages, and the pages another device or client opens (device approval, OAuth consent).
+import { authCapabilitiesControllerPrepareGuest } from '@steuereule/api-client'
+import { useQueryClient } from '@tanstack/react-query'
+import { rememberPendingPath, rememberReturnTo } from '../../screens/funnel/sessionMemory'
 import { useEffect, useState } from 'react'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { SplashScreen } from '../../screens/SplashScreen'
@@ -30,6 +33,16 @@ export function SplashRoute({ navigation }: NativeStackScreenProps<RootStackPara
 }
 
 export function LoginRoute({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'Login'>) {
+  const cache = useQueryClient()
+  async function enterGuest() {
+    await authCapabilitiesControllerPrepareGuest()
+    await cache.cancelQueries()
+    cache.clear()
+    rememberReturnTo(null)
+    rememberPendingPath(null)
+    resetSessionExpiry()
+    navigation.replace('App', { start: 'interview' })
+  }
   return (
     <LoginScreen
       startWithForgot={Boolean(route.params?.forgot)}
@@ -44,7 +57,7 @@ export function LoginRoute({ navigation, route }: NativeStackScreenProps<RootSta
         resetSessionExpiry()
         navigation.replace('App')
       }}
-      onGuest={() => navigation.replace('App', { start: 'interview' })}
+      onGuest={enterGuest}
       onRegister={() => carryAssistantSignIn('/registrierung') || navigation.replace('Registration')}
       onLegal={(page) => navigation.navigate('Legal', { page })}
     />
