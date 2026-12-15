@@ -99,7 +99,7 @@ export class AdvisorActionProposalDto implements AdvisorActionProposal {
   })
   person?: 'A' | 'B' | undefined
 
-  @ApiPropertyOptional({ type: Object, additionalProperties: { type: 'string' } })
+  @ApiPropertyOptional({ ...moneyUnit('companions'), type: Object, additionalProperties: { type: 'string' } })
   companionFields?: Readonly<Record<string, string>> | undefined
 
   @ApiPropertyOptional({
@@ -117,7 +117,7 @@ export class AdvisorActionProposalDto implements AdvisorActionProposal {
   })
   combination?: 'add' | 'replace' | undefined
 
-  @ApiPropertyOptional({
+  @ApiPropertyOptional({ ...moneyUnit('companions'),
     type: Object,
     additionalProperties: { type: 'string', nullable: true },
     description: 'Raw values of the companion fields when the draft was created (stale-check baseline).',
@@ -133,13 +133,13 @@ export class AdvisorActionProposalDto implements AdvisorActionProposal {
   @ApiProperty({ type: String, example: 'Spenden & Zuwendungen (Sonderausgaben)' })
   label!: string
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: '0 €' })
+  @ApiPropertyOptional({ ...moneyUnit('display'), type: String, nullable: true, example: '0 €' })
   previousValue!: string | null
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: '0' })
+  @ApiPropertyOptional({ ...moneyUnit('catalog'), type: String, nullable: true, example: '0' })
   expectedPreviousValue?: string | null | undefined
 
-  @ApiProperty({ type: String, example: '250' })
+  @ApiProperty({ ...moneyUnit('catalog'), type: String, example: '250' })
   newValue!: string
 
   @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 840 })

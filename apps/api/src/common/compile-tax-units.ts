@@ -20,7 +20,7 @@ function register(fields: Fields, key: string, schema: Schema) {
   const marker = schema['x-money-unit']
   if (!marker) return
   let unit = marker === 'context' ? 'cent' : marker
-  if (schema.type === 'string') {
+  if (schema.type === 'string' && !['byKey', 'catalog', 'display'].includes(marker)) {
     if (unit !== 'cent' && unit !== 'rappen') throw new Error('Missing monetary unit for text ' + key)
     unit = 'text_' + unit
   }
@@ -43,16 +43,18 @@ function visit(schema: Schema | undefined, definitions: Record<string, Schema>, 
   for (const variant of [...schema.allOf ?? [], ...schema.anyOf ?? [], ...schema.oneOf ?? []]) visit(variant, definitions, fields, seen, parent)
   visit(schema.items, definitions, fields, seen, parent)
   for (const [key, property] of Object.entries(schema.properties ?? {})) {
-    register(fields, parent ? parent + '.' + key : key, property)
+    // Polymorphic cards can appear at the root, in chat messages or inside stored action arrays.
+    const action = ['catalog', 'companions', 'display'].includes(property['x-money-unit'] ?? '')
+    register(fields, parent && !action ? parent + '.' + key : key, property)
     // A percentage sub-tree can share RangeDto with money. Do not register its children as currency.
-    if (property['x-money-unit'] !== 'percent') visit(property, definitions, fields, seen, key)
+    if (!['percent', 'minor'].includes(property['x-money-unit'] ?? '')) visit(property, definitions, fields, seen, key)
   }
 }
 
 function collect(paths: Record<string, Record<string, Operation>>, definitions: Record<string, Schema>) {
   const routes = new Map<string, Fields>()
   for (const [template, methods] of Object.entries(paths)) {
-    const route = taxWire.route(template.replace('{jahr}', '2025'))
+    const route = taxWire.path(template.replace('{jahr}', '2025'))[0]
     if (!route) continue
     const fields = routes.get(route) ?? new Map<string, string>()
     routes.set(route, fields)

@@ -65,7 +65,7 @@ const line = (example: number, description: string) => ({ ...moneyUnit('cent'), 
 
 /** LStB Zeilen 22–27, 24c und 5 (ADR-0093): one field per printed line, the app adds them. */
 export class LstbLinesDto {
-  @ApiPropertyOptional({ type: WageColumnsDto, nullable: true })
+  @ApiPropertyOptional({ ...moneyUnit('minor'), type: WageColumnsDto, nullable: true })
   @IsOptional()
   @IsObject()
   @Type(() => WageColumnsDto)
@@ -124,7 +124,7 @@ export class LstbLinesDto {
 
 /** The stored lines, the sum the app keeps, and whether Zeile 24 still has to be answered. */
 export class LstbLinesResponseDto {
-  @ApiPropertyOptional({ type: WageColumnsDto, nullable: true })
+  @ApiPropertyOptional({ ...moneyUnit('minor'), type: WageColumnsDto, nullable: true })
   wageColumns?: WageColumnsDto | null
   @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true }) rvArbeitnehmer!: number | null
   @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true }) rvArbeitgeber!: number | null

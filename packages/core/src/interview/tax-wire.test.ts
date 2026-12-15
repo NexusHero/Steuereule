@@ -62,17 +62,18 @@ it('distinguishes figures from history sections and preserves percentage ranges 
   expect(taxWire.decode('/v1/verlauf', wire)).toEqual(values)
 })
 
-it('recognises legacy card labels and uses the field of each undo entry', () => {
-  const card = { screen: 'interview', field: 'spenden-betrag', previousValue: '250 €', newValue: '100',
+it('ignores the display text of cards and tags each raw baseline and undo entry', () => {
+  const card = { screen: 'interview', field: 'spenden-betrag', previousValue: 'ancien montant CHF 250', expectedPreviousValue: '250.01', newValue: '100',
     undoSnapshot: [
       { key: 'interview.spenden', previousValue: 'Nein', appliedValue: 'Ja' },
       { key: 'chLohnausweis.krankenkasseChf', previousValue: '1.23', appliedValue: '2' },
     ] }
-  const wire = taxWire.advisorMeta(card, true)
-  expect(wire).toMatchObject({ previousValue: { cent: 25000 }, newValue: { cent: 10000 },
+  const wire = taxWire.advisorMeta(card, true) as Record<string, unknown>
+  expect(wire).toMatchObject({ previousValue: card.previousValue, expectedPreviousValue: { cent: 25001 }, newValue: { cent: 10000 },
     undoSnapshot: [card.undoSnapshot[0], { previousValue: { rappen: 123 }, appliedValue: { rappen: 200 } }] })
-  expect(taxWire.advisorMeta(wire, false)).toEqual({ ...card, previousValue: '250' })
-  expect(() => taxWire.advisorMeta({ ...card, previousValue: '250 CHF' }, true)).toThrow()
+  expect(taxWire.advisorMeta(wire, false)).toEqual(card)
+  expect(taxWire.advisorMeta({ ...wire, previousValue: { cent: 25000 } }, false)).toEqual({ ...card, previousValue: '250' })
+  expect(() => taxWire.advisorMeta({ ...card, expectedPreviousValue: '250 CHF' }, true)).toThrow()
 })
 
 it('tags the partner income query in cents without changing rates or other routes', () => {
@@ -96,4 +97,14 @@ it('keeps wage provenance as text even beside gross wages and sends both query a
   expect(taxWire.decode(url, wire)).toEqual(input)
   expect(taxWire.requestUrl(url + '?bruttoA=60000.01&bruttoB=25000&kirchensteuerA=0.08'))
     .toBe(url + '?kirchensteuerA=0.08&bruttoACent=6000001&bruttoBCent=2500000')
+})
+
+it('takes the unit of reported and confirmed prefill values from the same provenance key', () => {
+  const url = '/v1/steuerjahre/2025/belegabruf'
+  const plain = { meldungen: [{ felder: [{ key: 'lstb.lohnsteuer', wert: '81.27' }] }],
+    abweichungen: [{ key: 'chLohnausweis.krankenkasseChf', gemeldet: '503.11', eingetragen: '502.99' }] }
+  const wire = { meldungen: [{ felder: [{ key: 'lstb.lohnsteuer', wert: { cent: 8127 } }] }],
+    abweichungen: [{ key: 'chLohnausweis.krankenkasseChf', gemeldet: { rappen: 50311 }, eingetragen: { rappen: 50299 } }] }
+  expect(taxWire.encode(url, plain)).toEqual(wire)
+  expect(taxWire.decode(url, wire)).toEqual(plain)
 })

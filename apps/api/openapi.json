@@ -13708,6 +13708,7 @@
         "type": "object",
         "properties": {
           "wageColumns": {
+            "x-money-unit": "minor",
             "nullable": true,
             "type": "object",
             "allOf": [
@@ -13792,6 +13793,7 @@
         "type": "object",
         "properties": {
           "wageColumns": {
+            "x-money-unit": "minor",
             "nullable": true,
             "type": "object",
             "allOf": [
@@ -14997,6 +14999,7 @@
           },
           "value": {
             "type": "string",
+            "x-money-unit": "catalog",
             "example": "Angestellt",
             "description": "The answer value — validated server-side against this step's own allowed set."
           }
@@ -22993,6 +22996,7 @@
           },
           "companionFields": {
             "type": "object",
+            "x-money-unit": "companions",
             "additionalProperties": {
               "type": "string"
             }
@@ -23013,6 +23017,7 @@
           },
           "companionExpectedValues": {
             "type": "object",
+            "x-money-unit": "companions",
             "additionalProperties": {
               "type": "string",
               "nullable": true
@@ -23035,16 +23040,19 @@
           },
           "previousValue": {
             "type": "string",
+            "x-money-unit": "display",
             "nullable": true,
             "example": "0 €"
           },
           "expectedPreviousValue": {
             "type": "string",
+            "x-money-unit": "catalog",
             "nullable": true,
             "example": "0"
           },
           "newValue": {
             "type": "string",
+            "x-money-unit": "catalog",
             "example": "250"
           },
           "beforeRefundEur": {
@@ -23266,6 +23274,7 @@
           },
           "companionFields": {
             "type": "object",
+            "x-money-unit": "companions",
             "additionalProperties": {
               "type": "string"
             }
@@ -23286,6 +23295,7 @@
           },
           "companionExpectedValues": {
             "type": "object",
+            "x-money-unit": "companions",
             "additionalProperties": {
               "type": "string",
               "nullable": true
@@ -23308,16 +23318,19 @@
           },
           "previousValue": {
             "type": "string",
+            "x-money-unit": "display",
             "nullable": true,
             "example": "0 €"
           },
           "expectedPreviousValue": {
             "type": "string",
+            "x-money-unit": "catalog",
             "nullable": true,
             "example": "0"
           },
           "newValue": {
             "type": "string",
+            "x-money-unit": "catalog",
             "example": "250"
           },
           "beforeRefundEur": {
@@ -24406,6 +24419,7 @@
         "properties": {
           "value": {
             "type": "string",
+            "x-money-unit": "catalog",
             "nullable": true,
             "example": "4800",
             "description": "Der vorgeschlagene Feld-Wert (null = leeren)."
@@ -24467,6 +24481,7 @@
           },
           "value": {
             "type": "string",
+            "x-money-unit": "catalog",
             "nullable": true,
             "example": "4750",
             "description": "Der aktuell gespeicherte Feld-Wert (null = offen, \"unklar\")."
@@ -25408,6 +25423,7 @@
             "example": 480
           },
           "originalAmount": {
+            "x-money-unit": "minor",
             "additionalProperties": true,
             "description": "Unrounded amount on the source invoice. Exactly one integer, never converted between currencies.",
             "oneOf": [
@@ -25469,6 +25485,7 @@
           },
           "suggestedValue": {
             "type": "string",
+            "x-money-unit": "catalog",
             "nullable": true,
             "example": "Ja"
           },
@@ -32812,6 +32829,7 @@
           },
           "wert": {
             "type": "string",
+            "x-money-unit": "byKey",
             "example": "48000"
           }
         },
@@ -32881,10 +32899,12 @@
           },
           "gemeldet": {
             "type": "string",
+            "x-money-unit": "byKey",
             "description": "What the tax office was told."
           },
           "eingetragen": {
             "type": "string",
+            "x-money-unit": "byKey",
             "description": "What the user confirmed."
           },
           "meldungId": {

@@ -188,9 +188,10 @@ it('covers every numeric and text DTO leaf on negotiated routes in both directio
           if (text) {
             texts++
             try {
-              const plain = sample(marker ? '12' : 'source')
+              const concrete = marker === 'cent' || marker === 'rappen'
+              const plain = sample(concrete ? '12' : 'source')
               const encoded = taxWire.encode(url, plain)
-              const wanted = marker ? sample({ [marker]: 1200 }) : plain
+              const wanted = concrete ? sample({ [marker]: 1200 }) : plain
               if (JSON.stringify(encoded) !== JSON.stringify(wanted)) failures.add('text ' + label)
               if (JSON.stringify(taxWire.decode(url, encoded)) !== JSON.stringify(plain)) failures.add('decode ' + label)
             } catch {

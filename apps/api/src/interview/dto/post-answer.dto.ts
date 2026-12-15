@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty } from '@nestjs/swagger'
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator'
 
@@ -13,7 +14,7 @@ export class PostAnswerDto {
   @MaxLength(100)
   questionId!: string
 
-  @ApiProperty({
+  @ApiProperty({ ...moneyUnit('catalog'),
     type: String,
     example: 'Angestellt',
     description: "The answer value — validated server-side against this step's own allowed set.",

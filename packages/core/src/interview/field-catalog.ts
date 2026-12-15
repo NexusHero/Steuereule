@@ -146,7 +146,7 @@ type Declared = Readonly<Record<string, FieldValueKind>>
 const fromList = (fields: readonly string[], value: FieldValueKind): Declared => Object.fromEntries(fields.map((field) => [field, value]))
 
 /** Every screen with its fields. The order within a screen is the order the prompt lists them in. */
-const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonly fields: Declared }>> = {
+const DECLARED: Readonly<Record<Screen, { readonly routes?: readonly string[]; readonly perInstance: boolean; readonly fields: Declared }>> = {
   profil: {
     perInstance: false,
     fields: { firstName: text(100), lastName: text(100), steuerId: profileTaxId, steuernummer: taxNumber },
@@ -177,10 +177,12 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
     fields: { filingType: oneOf(['einzel', 'zusammen']), invitationCode: text(64) },
   },
   interview: {
+    routes: ['interview'],
     perInstance: false,
     fields: fromList(Object.keys(QUESTIONS), { kind: 'interview' }),
   },
   lstb: {
+    routes: ['lstb', 'lstb-zeilen', 'lstb-kirchensteuer', 'lstb-zuschuesse'],
     perInstance: false,
     fields: {
       ...fromList(WAGE_TAX_CERTIFICATE_FIELDS, amount),
@@ -195,6 +197,7 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
     },
   },
   commute: {
+    routes: ['arbeitsweg'],
     perInstance: false,
     fields: {
       workdays: { kind: 'weekdays' },
@@ -233,6 +236,7 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
     },
   },
   chLohnausweis: {
+    routes: ['ch-lohnausweis'],
     perInstance: false,
     fields: {
       ...fromList(SALARY_CERTIFICATE_AMOUNT_FIELDS, amount),
@@ -271,6 +275,7 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
     },
   },
   rente: {
+    routes: ['rente'],
     perInstance: false,
     fields: {
       rentenart: oneOf(PENSION_TYPES),
@@ -281,10 +286,12 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
     },
   },
   kapital: {
+    routes: ['kapital'],
     perInstance: false,
     fields: { ...fromList(CAPITAL_FIELDS, amount), inhaber: oneOf(['A', 'B', 'gemeinsam']) },
   },
   vermietung: {
+    routes: ['vermietung'],
     perInstance: true,
     fields: {
       mieteinnahmen: amount,
@@ -306,6 +313,7 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
     },
   },
   kind: {
+    routes: ['kinder'],
     perInstance: true,
     fields: {
       firstName: text(100),
@@ -337,6 +345,7 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
     },
   },
   assessment: {
+    routes: ['bescheid'],
     perInstance: false,
     fields: {
       ...Object.fromEntries(ASSESSMENT_FIELDS.map((f) => [f.id, f.signed ? integer(-MAX_AMOUNT, MAX_AMOUNT) : amount])),
@@ -349,7 +358,11 @@ const DECLARED: Readonly<Record<Screen, { readonly perInstance: boolean; readonl
   /** One booking per draft; the instance is the draft's own reference, the book posts it on accept (ADR-0101 §18). */
   buchung: { perInstance: true, fields: { entry: { kind: 'bookingDraft' } } },
   /** The Vorauszahlungsbescheid of the year (§ 37 Abs. 3 EStG, ADR-0119): its date and the four income tax amounts. */
-  vorauszahlung: { perInstance: false, fields: { noticeDate: date, ...fromList(PREPAYMENT_NOTICE_FIELDS.filter((f) => f !== 'noticeDate'), amount) } },
+  vorauszahlung: {
+    routes: ['vorauszahlungen'],
+    perInstance: false,
+    fields: { noticeDate: date, ...fromList(PREPAYMENT_NOTICE_FIELDS.filter((f) => f !== 'noticeDate'), amount) },
+  },
 }
 
 /**
@@ -460,6 +473,11 @@ export const FIELD_CATALOG: readonly FieldSpec[] = SCREENS.flatMap((screen) =>
       ...(hint !== undefined ? { hint } : {}),
     }
   }),
+)
+
+/** A route inherits the field definitions of its own mask, including its non-monetary fields. */
+export const TAX_MASK_ROUTES: ReadonlyMap<string, Screen> = new Map(
+  SCREENS.flatMap(screen => (DECLARED[screen].routes ?? []).map(route => [route, screen] as const)),
 )
 
 const BY_KEY: ReadonlyMap<string, FieldSpec> = new Map(FIELD_CATALOG.map((spec) => [`${spec.screen}.${spec.field}`, spec]))

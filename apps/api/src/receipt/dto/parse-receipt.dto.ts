@@ -233,7 +233,7 @@ export class ParsedReceiptDataDto {
   @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, example: 480 })
   amountEur!: number | null
 
-  @ApiPropertyOptional({
+  @ApiPropertyOptional({ ...moneyUnit('minor'),
     type: 'object',
     additionalProperties: true,
     description: 'Unrounded amount on the source invoice. Exactly one integer, never converted between currencies.',
@@ -250,7 +250,7 @@ export class ParsedReceiptDataDto {
   @ApiProperty({ type: String, nullable: true, example: 'fortbildung' })
   suggestedField!: string | null
 
-  @ApiProperty({ type: String, nullable: true, example: 'Ja' })
+  @ApiProperty({ ...moneyUnit('catalog'), type: String, nullable: true, example: 'Ja' })
   suggestedValue!: string | null
 
   @ApiProperty({ type: String, example: 'Arbeitsmittel-Rechnung über 480 € erkannt.' })

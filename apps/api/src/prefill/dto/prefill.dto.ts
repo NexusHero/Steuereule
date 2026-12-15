@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { TAX_OFFICE_REPORT_KINDS, type TaxOfficeReportKind } from '@steuereule/core'
 import { IsString, Matches, MaxLength } from 'class-validator'
@@ -55,7 +56,7 @@ export class PrefillReportFieldDto {
   @ApiProperty({ type: String, example: 'lstb.bruttoarbeitslohn' })
   key!: string
 
-  @ApiProperty({ type: String, example: '48000' })
+  @ApiProperty({ ...moneyUnit('byKey'), type: String, example: '48000' })
   wert!: string
 }
 
@@ -86,10 +87,10 @@ export class PrefillDeviationDto {
   @ApiProperty({ type: String, example: 'lstb.bruttoarbeitslohn' })
   key!: string
 
-  @ApiProperty({ type: String, description: 'What the tax office was told.' })
+  @ApiProperty({ ...moneyUnit('byKey'), type: String, description: 'What the tax office was told.' })
   gemeldet!: string
 
-  @ApiProperty({ type: String, description: 'What the user confirmed.' })
+  @ApiProperty({ ...moneyUnit('byKey'), type: String, description: 'What the user confirmed.' })
   eingetragen!: string
 
   @ApiProperty({ type: String })

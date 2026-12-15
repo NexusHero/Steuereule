@@ -1,13 +1,22 @@
 // Generated from DTO x-money-unit metadata by pnpm --filter @steuereule/api openapi:spec.
 export const taxUnits = {
   'advisor': {
+    catalog: 'expectedPreviousValue newValue',
     cent: 'action.afterRefundEur action.beforeRefundEur action.deltaEur actions.afterRefundEur actions.beforeRefundEur actions.deltaEur calculation.amount from maxPath.afterRefundEur maxPath.beforeRefundEur maxPath.deltaEur notices.amounts openCards.amountEur paths.amountEur safePath.afterRefundEur safePath.beforeRefundEur safePath.deltaEur to',
+    companions: 'companionExpectedValues companionFields',
+    display: 'previousValue',
   },
   'arbeitsweg': {
     cent: 'accountFeesEur commuterAllowance inputs.accountFeesEur inputs.otherWorkExpensesEur inputs.professionalBodiesEur inputs.workEquipmentEur otherWorkExpensesEur professionalBodiesEur workEquipmentEur',
   },
+  'belegabruf': {
+    byKey: 'abweichungen.eingetragen abweichungen.gemeldet felder.wert',
+  },
   'bescheid': {
     cent: 'amount appealOutcomeAmount deviations.assessment deviations.calculated deviations.difference diff.singleEffectsSum diff.totalRefundEffect fields.value followOnChain.difference ownDeviations.assessed ownDeviations.declared ownDeviations.difference ownDeviations.refundEffect positions.value rows.assessed rows.declared rows.difference value',
+  },
+  'bestaetigung': {
+    catalog: 'value',
   },
   'ch-lohnausweis': {
     cent: 'foldStatus.anrechnung foldStatus.einnahmen foldStatus.vorsorgeaufwand items.amountEur',
@@ -18,6 +27,9 @@ export const taxUnits = {
   },
   'eulen-karten': {
     cent: 'cards.amountEur paths.amountEur',
+  },
+  'interview': {
+    catalog: 'value',
   },
   'kapital': {
     cent: 'delta flatRateTax items.amount kapitalertraege.value kapitalertragsteuer.value kirchensteuer.value personal provenance.kapitalertraege provenance.remainingZvE provenance.remainingZvEFrom provenance.saversAllowance solidaritaetszuschlag.value sparerPauschbetrag.value status.anrechnung status.einnahmen status.vorsorgeaufwand uncertainty.upperLimit value',
@@ -37,12 +49,17 @@ export const taxUnits = {
   },
   'lstb-zeilen': {
     cent: 'avArbeitnehmer kvArbeitnehmer pvArbeitnehmer rvArbeitgeber rvArbeitnehmer solidaritaetszuschlag sozialversicherung zuschuesseKvPv zuschussKv zuschussPv',
+    minor: 'wageColumns',
   },
   'lstb-zuschuesse': {
     cent: 'zuschuesseKvPv zuschussKv',
   },
   'parse': {
+    catalog: 'expectedPreviousValue newValue suggestedValue',
     cent: 'action.afterRefundEur action.beforeRefundEur action.deltaEur actions.afterRefundEur actions.beforeRefundEur actions.deltaEur avArbeitnehmer.value bruttoarbeitslohn.value calculation.amount existing.bruttoarbeitslohn existing.lohnsteuer existing.sozialversicherung kirchensteuer.value kirchensteuerEhegatte.value kvArbeitnehmer.value lohnsteuer.value maxPath.afterRefundEur maxPath.beforeRefundEur maxPath.deltaEur notices.amounts parsed.amountEur pvArbeitnehmer.value rvArbeitgeber.value rvArbeitnehmer.value safePath.afterRefundEur safePath.beforeRefundEur safePath.deltaEur solidaritaetszuschlag.value sozialversicherung.value stagedAction.afterRefundEur stagedAction.beforeRefundEur stagedAction.deltaEur zuschuesseKvPv.value zuschussPv.value',
+    companions: 'companionExpectedValues companionFields',
+    display: 'previousValue',
+    minor: 'parsed.originalAmount',
     rappen: 'dailyBenefit.amountChf fields.value',
   },
   'rente': {
