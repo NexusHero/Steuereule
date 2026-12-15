@@ -55,15 +55,15 @@ function collect(paths: Record<string, Record<string, Operation>>, definitions: 
   const routes = new Map<string, Fields>()
   for (const [template, methods] of Object.entries(paths)) {
     const route = taxWire.path(template.replace('{jahr}', '2025'))[0]
-    if (!route) continue
-    const fields = routes.get(route) ?? new Map<string, string>()
-    routes.set(route, fields)
+    const fields = (route && routes.get(route)) || new Map<string, string>()
     const seen = new Set<string>()
     for (const op of Object.values(methods)) {
       for (const body of [op.requestBody, ...Object.values(op.responses ?? {})]) {
         visit(body?.content?.['application/json']?.schema, definitions, fields, seen)
       }
     }
+    if (fields.size && !route) throw new Error('Unroutable monetary schema: ' + template)
+    if (fields.size && route) routes.set(route, fields)
   }
   return routes
 }

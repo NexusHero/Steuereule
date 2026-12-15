@@ -17924,6 +17924,7 @@
           },
           "specialPrepaymentEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The Sondervorauszahlung as paid; absent = 1/11 of last year (§ 47 UStDV).",
             "nullable": true
           },
@@ -17955,14 +17956,17 @@
           },
           "priceEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Price, or for an Aufgabe the value of the assets taken over and the proceeds of their sale."
           },
           "costsEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "capitalAccountEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Wert des Betriebsvermögens (capital account) at the date."
           },
           "allowance": {
@@ -17993,14 +17997,17 @@
         "properties": {
           "requestedEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The amount applied for under § 34a."
           },
           "carriedForwardEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Nachversteuerungspflichtiger Betrag of the last Feststellung."
           },
           "withdrawalsForRetainedTaxEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "From 2024: withdrawals this year to pay the § 34a tax of earlier years (Abs. 2 Satz 2); this year's tax the app deems paid from the withdrawals itself (Satz 3)."
           }
         },
@@ -18013,30 +18020,37 @@
         "properties": {
           "debtChargesEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "§ 8 Nr. 1 a GewStG: Entgelte für Schulden, euros."
           },
           "annuitiesEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "§ 8 Nr. 1 b: Renten und dauernde Lasten, euros."
           },
           "silentPartnerSharesEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "§ 8 Nr. 1 c: Gewinnanteile stiller Gesellschafter, euros."
           },
           "rentMovableEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "§ 8 Nr. 1 d: Miete/Leasing beweglicher Wirtschaftsgüter, euros."
           },
           "rentMovableLowEmissionEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "§ 8 Nr. 1 d: dieselbe für E-Fahrzeuge und Fahrräder, euros."
           },
           "rentImmovableEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "§ 8 Nr. 1 e: Miete/Pacht unbeweglicher Wirtschaftsgüter, euros."
           },
           "licencesEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "§ 8 Nr. 1 f: Lizenzen und Konzessionen, euros."
           }
         }
@@ -18055,21 +18069,25 @@
           },
           "otherAdditionsEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Further additions (§ 8 Nr. 4–12 GewStG), euros.",
             "nullable": true
           },
           "einheitswertEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Einheitswert of the business land for § 9 Nr. 1 GewStG, euros.",
             "nullable": true
           },
           "otherDeductionsEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Further deductions (§ 9 Nr. 2–10), euros.",
             "nullable": true
           },
           "lossCarriedForwardEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Gewerbeverlust carried forward (§ 10a GewStG), euros.",
             "nullable": true
           }
@@ -18080,6 +18098,7 @@
         "properties": {
           "carriedForwardEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Verbleibender Verlustvortrag of the last Feststellungsbescheid, euros.",
             "nullable": true
           },
@@ -18089,6 +18108,7 @@
             "description": "§ 10d Abs. 1 Satz 5: waive the Rücktrag (as a whole)."
           },
           "roomEur": {
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "What the GdE of the year before and the second year before still offers, euros: [y−1, y−2].",
             "type": "array",
@@ -18098,6 +18118,7 @@
           },
           "carriedBackEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "A later year’s loss carried back into this year, euros.",
             "nullable": true
           }
@@ -18118,14 +18139,17 @@
           },
           "profitEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Share of the profit per Feststellungsbescheid, euros (negative for a loss)."
           },
           "baseAmountEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Share of the Gewerbesteuer-Messbetrag (§ 35), euros."
           },
           "tradeTaxEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Share of the Gewerbesteuer actually due (§ 35), euros."
           }
         },
@@ -18217,6 +18241,7 @@
           },
           "vatPrepaymentsCents": {
             "type": "number",
+            "x-money-unit": "minor",
             "nullable": true
           },
           "vatPeriodFacts": {
@@ -18481,6 +18506,7 @@
           },
           "vatPrepaymentsCents": {
             "type": "number",
+            "x-money-unit": "minor",
             "nullable": true,
             "description": "Umsatzsteuer prepayments of the year in cents; absent or null = the Voranmeldungen’s total."
           },
@@ -18578,6 +18604,7 @@
           },
           "amount": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Cents."
           },
           "taxKey": {
@@ -18724,6 +18751,7 @@
           },
           "amount": {
             "type": "number",
+            "x-money-unit": "minor",
             "example": 11900,
             "description": "Integer cents, always positive."
           },
@@ -18861,6 +18889,7 @@
           },
           "amountCents": {
             "type": "number",
+            "x-money-unit": "minor",
             "example": 48000,
             "description": "Integer cents."
           },
@@ -19085,6 +19114,7 @@
           },
           "amount": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Signed integer cents: positive is money in, negative money out."
           },
           "currency": {
@@ -19212,26 +19242,32 @@
         "properties": {
           "acquisitionCost": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "openingBookValue": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "additions": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "depreciation": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "disposals": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Book value that left with a disposal in the year, integer cents."
           },
           "closingBookValue": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "id": {
@@ -19267,26 +19303,32 @@
         "properties": {
           "acquisitionCost": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "openingBookValue": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "additions": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "depreciation": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "disposals": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Book value that left with a disposal in the year, integer cents."
           },
           "closingBookValue": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           }
         },
@@ -19346,6 +19388,7 @@
           },
           "acquisitionCost": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Net acquisition cost, integer cents."
           },
           "method": {
@@ -19434,6 +19477,7 @@
           },
           "acquisitionInputVatCents": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "In the register list: the input VAT of the purchase as its booking holds it; null without exactly one fitting entry.",
             "nullable": true
           }
@@ -19469,6 +19513,7 @@
           },
           "priorYearProfitEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The profit of the year before from its book (§ 7g Abs. 6 Nr. 1 EStG); null without that book.",
             "nullable": true
           }
@@ -19521,6 +19566,7 @@
         "properties": {
           "byYear": {
             "type": "object",
+            "x-money-unit": "minor",
             "additionalProperties": {
               "type": "integer"
             },
@@ -19528,10 +19574,12 @@
           },
           "costReduction": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Cut of the cost by the IAB added back, cents (§ 7g Abs. 2)."
           },
           "priorYearProfitEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Profit of the business year before the acquisition, euros (§ 7g Abs. 6 Nr. 1: at most 200.000 €)."
           }
         },
@@ -19555,6 +19603,7 @@
           },
           "acquisitionCostCents": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Net cost in cents."
           },
           "method": {
@@ -19641,6 +19690,7 @@
         "properties": {
           "inputVatCents": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Input VAT on the acquisition cost, cents."
           },
           "originalShare": {
@@ -19696,6 +19746,7 @@
           },
           "proceedsCents": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Net proceeds in cents."
           }
         },
@@ -19711,6 +19762,7 @@
           },
           "byKey": {
             "type": "object",
+            "x-money-unit": "minor",
             "additionalProperties": {
               "type": "number"
             },
@@ -19718,6 +19770,7 @@
           },
           "nonDeductible": {
             "type": "object",
+            "x-money-unit": "minor",
             "additionalProperties": {
               "type": "number"
             },
@@ -19725,14 +19778,17 @@
           },
           "einnahmen": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "ausgaben": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "ueberschuss": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           }
         },
@@ -19754,14 +19810,17 @@
           },
           "amountEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "countedEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "What the profit counts of it, euros."
           },
           "effectEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Signed effect on the profit, euros."
           }
         },
@@ -19777,22 +19836,27 @@
         "properties": {
           "incomeEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "expensesEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "nonDeductibleEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "profitBeforeIabEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "profitEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Gewinn, euros (negative = Verlust)."
           },
           "lines": {
@@ -19842,6 +19906,7 @@
           },
           "positions": {
             "type": "object",
+            "x-money-unit": "minor",
             "additionalProperties": {
               "type": "number"
             },
@@ -19849,6 +19914,7 @@
           },
           "profit": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Jahresüberschuss (+) or Jahresfehlbetrag (−), integer cents."
           }
         },
@@ -19863,22 +19929,27 @@
         "properties": {
           "opening": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "deposits": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "withdrawals": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "profit": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "closing": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           }
         },
@@ -19898,6 +19969,7 @@
           },
           "aktiva": {
             "type": "object",
+            "x-money-unit": "minor",
             "additionalProperties": {
               "type": "number"
             },
@@ -19905,6 +19977,7 @@
           },
           "passiva": {
             "type": "object",
+            "x-money-unit": "minor",
             "additionalProperties": {
               "type": "number"
             },
@@ -19912,10 +19985,12 @@
           },
           "totalAktiva": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "totalPassiva": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "equity": {
@@ -19923,6 +19998,7 @@
           },
           "profit": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           }
         },
@@ -19951,6 +20027,7 @@
           },
           "amount": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           }
         },
@@ -19975,6 +20052,7 @@
           },
           "amount": {
             "type": "number",
+            "x-money-unit": "minor",
             "description": "Integer cents."
           },
           "taxKey": {
@@ -20098,21 +20176,25 @@
           },
           "totalCostsEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The car’s own costs with its AfA (R 8.1 Abs. 9 Nr. 2 LStR).",
             "nullable": true
           },
           "depreciationEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The AfA of the one Personenwagen; null without one (a leased car).",
             "nullable": true
           },
           "leasingEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros.",
             "nullable": true
           },
           "costsWithInputVatEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The costs with input VAT (§ 3 Abs. 9a Nr. 1 UStG).",
             "nullable": true
           },
@@ -20166,6 +20248,7 @@
           },
           "listPriceGrossEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Bruttolistenpreis with the extras, euros."
           },
           "co2GPerKm": {
@@ -20195,14 +20278,17 @@
           },
           "totalCostsEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Total costs of the car in the year with the AfA, euros."
           },
           "depreciationEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The AfA inside the total costs, euros; an electric or hybrid car counts it at its fraction."
           },
           "leasingEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Logbook: leasing rates inside the total costs, euros; an electric or hybrid car counts them at its fraction."
           },
           "privateShare": {
@@ -20215,6 +20301,7 @@
           },
           "costsWithInputVatEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Logbook: costs that carried input VAT, euros."
           },
           "commute": {
@@ -20235,14 +20322,17 @@
         "properties": {
           "valueEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "allowanceEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "nonDeductibleEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           }
         },
@@ -20257,14 +20347,17 @@
         "properties": {
           "baseEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Net base of the Wertabgabe at 19 %."
           },
           "vatEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "freeOfVatEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The part without VAT (20 % of the 1 % value)."
           }
         },
@@ -20298,10 +20391,12 @@
           },
           "assessedListPriceEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "privateUseEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The Entnahme of the year."
           },
           "commute": {
@@ -20363,18 +20458,22 @@
           },
           "grossEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "netEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "wageTaxEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "employerChargesEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "entryNumber": {
@@ -20405,6 +20504,7 @@
           },
           "kennzahlen": {
             "type": "object",
+            "x-money-unit": "payrollMap",
             "additionalProperties": {
               "type": "number"
             },
@@ -20425,6 +20525,7 @@
           },
           "totalEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Employer charges and the Minijobber’s RV share, to the Minijob-Zentrale."
           }
         },
@@ -20500,18 +20601,22 @@
           },
           "grossEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "wageTaxEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "soliEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "churchTaxEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "church": {
@@ -20538,26 +20643,32 @@
           },
           "flatWageTaxEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Pauschale Lohnsteuer the employer takes over (§§ 40, 40a Abs. 1, 3, 40b EStG), Kz 41."
           },
           "flat37bTaxEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Pauschale Lohnsteuer under § 37b EStG, Kz 44."
           },
           "flatChurchTaxEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Pauschale Kirchensteuer in the simplified procedure, Kz 47."
           },
           "bavSupportEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "BAV-Förderbetrag taken off the wage tax (§ 100 EStG), Kz 45; at most 288 € a year per employee."
           },
           "employeeSocialEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The employee’s share of social security."
           },
           "employerSocialEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The employer’s share and the levies."
           },
           "statutoryHealthInsured": {
@@ -20585,14 +20696,17 @@
         "properties": {
           "gainEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "allowanceEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "taxableGainEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "method": {
@@ -20616,10 +20730,12 @@
         "properties": {
           "nonWithdrawnEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "favouredEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "rate": {
@@ -20627,18 +20743,22 @@
           },
           "taxEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "recaptureBaseEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "recaptureEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "nextCarriedForwardEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Nachversteuerungspflichtiger Betrag to be declared at year end."
           }
         },
@@ -20704,6 +20824,7 @@
           },
           "kennzahlen": {
             "type": "object",
+            "x-money-unit": "centMap",
             "additionalProperties": {
               "type": "number"
             },
@@ -20711,6 +20832,7 @@
           },
           "vatDueEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Kz 83: to pay (+) or refund (−)."
           }
         },
@@ -20733,10 +20855,12 @@
           },
           "goodsEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "servicesEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           }
         },
@@ -20815,6 +20939,7 @@
           },
           "specialPrepaymentEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "nullable": true,
             "description": "Sondervorauszahlung, euros; monthly filers with extension only."
           },
@@ -20826,6 +20951,7 @@
           },
           "totalEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "All prepayments with the Sondervorauszahlung: the annual return’s Vorauszahlungssoll."
           },
           "ecSalesList": {
@@ -20847,14 +20973,17 @@
         "properties": {
           "standard": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "19 %, euros."
           },
           "reduced": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "7 %, euros."
           },
           "zero": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "0 %, euros."
           }
         }
@@ -20880,18 +21009,22 @@
           },
           "taxFreeWithDeductionEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "taxFreeWithoutDeductionEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "smallBusinessTurnoverEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Turnover as Kleinunternehmer, euros."
           },
           "inputVatEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           }
         },
@@ -20909,14 +21042,17 @@
         "properties": {
           "standard": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "reduced": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "zero": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           }
         },
@@ -20939,26 +21075,32 @@
           },
           "reverseChargeVatEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "inputVatDeductibleEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "inputVatCorrectionEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The Vorsteuerberichtigung of the year inside the VAT (§ 15a UStG): positive more input tax, negative to pay back."
           },
           "vatOfYearEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Umsatzsteuer of the year before the prepayments, euros."
           },
           "prepaymentsEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "balanceEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Positive = Abschlusszahlung, negative = Erstattung, euros."
           }
         },
@@ -20981,10 +21123,12 @@
           },
           "priorYearLimitEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Limit for the year before (in the founding year: for the running year), euros."
           },
           "currentYearLimitEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Limit for the running year, euros."
           },
           "crossed": {
@@ -21006,6 +21150,7 @@
           },
           "turnoverEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "matchesProfile": {
@@ -21041,6 +21186,7 @@
           },
           "correctionEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "inPrepayment": {
@@ -21092,34 +21238,42 @@
         "properties": {
           "additionsEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "deductionsEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "tradeIncomeBeforeLossEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "lossUsedEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "§ 10a GewStG: Gewerbeverlust (Fehlbetrag) of earlier years used this year, euros — why the Gewerbeertrag is below Gewinn + Hinzurechnungen − Kürzungen."
           },
           "lossRemainingEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Gewerbeverlust left to carry forward (§ 10a Satz 6), euros."
           },
           "roundedTradeIncomeEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "allowanceEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "baseAmountEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Steuermessbetrag, whole euros."
           },
           "multiplierPercent": {
@@ -21128,6 +21282,7 @@
           },
           "tradeTaxEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           }
         },
@@ -21181,14 +21336,17 @@
         "properties": {
           "debtChargesEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Interest booked as expense (§ 8 Nr. 1 Buchst. a GewStG)."
           },
           "rentMovableEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Rent and leasing of movable assets, the car leasing included (Buchst. d)."
           },
           "rentImmovableEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Rent of the premises, garage and parking space (Buchst. e)."
           }
         },
@@ -21211,6 +21369,7 @@
           },
           "profitEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "status berechnet: the Gewinn aus Gewerbebetrieb the return starts from, euros."
           },
           "result": {
@@ -21265,6 +21424,7 @@
           },
           "priorYearLossRemainingEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The Gewerbeverlust the year before left (§ 10a Satz 6 GewStG) as the app computed it; null without a book that year. A suggestion: the Bescheid decides.",
             "nullable": true
           }
@@ -21338,6 +21498,7 @@
         "properties": {
           "carryBackCapEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "carryBackYears": {
@@ -21345,6 +21506,7 @@
           },
           "forwardBaseEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "forwardRate": {
@@ -21364,22 +21526,27 @@
         "properties": {
           "carryBackDeductedEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "carryForwardDeductedEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "gdeAfterLossesEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "newLossEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "This year’s loss as a positive amount; 0 in a profit year."
           },
           "remainingCarryForwardEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           }
         },
@@ -21396,14 +21563,17 @@
         "properties": {
           "intoYearBeforeEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "intoSecondYearBeforeEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "Euros."
           },
           "remainingEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "What goes forward into the Feststellung."
           }
         },
@@ -21424,6 +21594,7 @@
           },
           "businessProfitEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The business profit of the year from the book, euros."
           },
           "year": {
@@ -21441,6 +21612,7 @@
           },
           "priorYearCarriedForwardEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "description": "The Verlustvortrag the year before ended with as the app computed it; null without a book that year. A suggestion: the Feststellungsbescheid decides.",
             "nullable": true
           }
@@ -21583,6 +21755,7 @@
             "description": "Column heading where one Zeile holds several boxes (vom / bis, CHF / EUR); null otherwise."
           },
           "value": {
+            "x-money-unit": "euroOrText",
             "oneOf": [
               {
                 "type": "number"
@@ -21799,6 +21972,7 @@
         "properties": {
           "amountCents": {
             "type": "number",
+            "x-money-unit": "minor",
             "example": 3499,
             "description": "Gross amount in cents, VAT included."
           },
@@ -31841,6 +32015,7 @@
         "properties": {
           "minimumRateEur": {
             "type": "number",
+            "x-money-unit": "cent",
             "example": 25,
             "description": "§ 152 Abs. 2 Satz 2 AO — der Mindestzuschlag je angefangenem Monat, in Euro."
           },

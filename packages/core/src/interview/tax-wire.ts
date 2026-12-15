@@ -21,6 +21,7 @@ type Context = { dictionary?: boolean; route: string; parent: string; target: Ta
 
 function pathOf(url: string) {
   const clean = url.split('?')[0]!
+  if (/^\/v1\/belege\/[^/]+\/inhaber$/.test(clean)) return ['inhaber']
   if (clean === '/v1/belege/parse') return ['parse']
   if (clean === '/v1/verlauf') return ['verlauf']
   const match = /^\/v1\/steuerjahre\/\d{4}\/(.+)$/.exec(clean)
@@ -81,6 +82,13 @@ function nestedMask(value: unknown, screen: string) {
   return !screen || 'kind' in value || 'status' in value
 }
 
+// UStVA stores only amounts. In Lohnsteuer-Anmeldung, 86 and 90 count employees.
+function returnAmounts(value: unknown, payroll: boolean, encode: boolean) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new RangeError('Expected tax return entries')
+  return Object.fromEntries(Object.entries(value).map(([k, v]) =>
+    [k, payroll && (k === '86' || k === '90') ? v : convert(v, 'cent', false, encode)]))
+}
+
 function transform(data: unknown, ctx: Context, encode: boolean): unknown {
   if (ctx.depth > 32) throw new RangeError('Invalid tax document nesting')
   if (Array.isArray(data)) return data.map(item => transform(item, { ...ctx, depth: ctx.depth + 1 }, encode))
@@ -91,6 +99,8 @@ function transform(data: unknown, ctx: Context, encode: boolean): unknown {
   const definitions = declarations.get(route)
   return Object.fromEntries(Object.entries(obj).map(([key, value]) => {
     const marker = definitions?.get(parent ? parent + '.' + key : key) ?? (target.text ? definitions?.get(key) : undefined)
+    if (marker === 'centMap' || marker === 'payrollMap') return [key, returnAmounts(value, marker === 'payrollMap', encode)]
+    if (marker === 'euroOrText') return [key, typeof value === 'string' ? value : convert(value, 'cent', false, encode)]
     if (marker === 'minor' || marker === 'percent') return [key, value]
     // A card label is prose. Its typed baseline travels separately. Older tagged snapshots remain readable.
     if (marker === 'display' && parent !== 'undoSnapshot') {

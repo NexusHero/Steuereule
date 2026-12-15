@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 // Typed wire shapes of the derived results (ADR-0101): closing, VAT, trade tax, losses, assets, catalogues,
 // and the profile/mapping inputs the app edits. Units are stated on every amount: `Cents` (integer cents)
 // or `Eur` (euros as numbers, two decimals at most).
@@ -8,9 +9,9 @@ import { BANK_CSV_PRESETS, CATALOG_PROFESSIONS, CHURCH_CODES, FREE_ACTIVITIES, U
 import type { InputVatCorrectionLine, PayrollOverview, VatPrepaymentOverview } from '../views.js'
 
 export const ASSET_CATEGORIES = Object.keys(USEFUL_LIVES) as (keyof typeof USEFUL_LIVES)[]
-const EUR = { type: Number, description: 'Euros.' } as const
-const CENTS = { type: Number, description: 'Integer cents.' } as const
-const BY_KEY = { type: 'object', additionalProperties: { type: 'number' } } as const
+const EUR = { ...moneyUnit('cent'), type: Number, description: 'Euros.' } as const
+const CENTS = { ...moneyUnit('minor'), type: Number, description: 'Integer cents.' } as const
+const BY_KEY = { ...moneyUnit('minor'), type: 'object', additionalProperties: { type: 'number' } } as const
 
 // ---------------------------------------------------------------------------------------------------
 // Errors and integrity
@@ -81,7 +82,7 @@ export class TradeTaxInputsDto {
 export class LossFactsDto {
   @ApiPropertyOptional({ ...EUR, nullable: true, description: 'Verbleibender Verlustvortrag of the last Feststellungsbescheid, euros.' }) @IsOptional() @IsNumber() @Min(0) carriedForwardEur?: number | null | undefined
   @ApiPropertyOptional({ type: Boolean, nullable: true, description: '§ 10d Abs. 1 Satz 5: waive the Rücktrag (as a whole).' }) @IsOptional() @IsBoolean() waiveCarryBack?: boolean | null | undefined
-  @ApiPropertyOptional({ type: [Number], nullable: true, description: 'What the GdE of the year before and the second year before still offers, euros: [y−1, y−2].' })
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: [Number], nullable: true, description: 'What the GdE of the year before and the second year before still offers, euros: [y−1, y−2].' })
   @IsOptional() @IsArray() @ArrayMaxSize(2) @IsNumber({}, { each: true }) roomEur?: readonly [number, number] | null | undefined
   @ApiPropertyOptional({ ...EUR, nullable: true, description: 'A later year’s loss carried back into this year, euros.' }) @IsOptional() @IsNumber() @Min(0) carriedBackEur?: number | null | undefined
 }
@@ -270,8 +271,8 @@ export class VatResultDto {
 
 export class SmallBusinessCheckDto {
   @ApiProperty({ type: Boolean, description: 'The § 19 UStG limits are kept by the book’s turnover.' }) eligible!: boolean
-  @ApiProperty({ type: Number, description: 'Limit for the year before (in the founding year: for the running year), euros.' }) priorYearLimitEur!: number
-  @ApiProperty({ type: Number, description: 'Limit for the running year, euros.' }) currentYearLimitEur!: number
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Limit for the year before (in the founding year: for the running year), euros.' }) priorYearLimitEur!: number
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Limit for the running year, euros.' }) currentYearLimitEur!: number
   @ApiProperty({ enum: ['prior_year', 'current_year'], nullable: true, description: 'Which limit is crossed.' }) crossed!: 'prior_year' | 'current_year' | null
   @ApiProperty({ type: Boolean, description: 'The business started this year (§ 19 Abs. 2 UStG nF, Abschn. 19.1 Abs. 4 UStAE).' }) foundingYear!: boolean
   @ApiProperty({ type: Boolean, description: 'The turnover of the year before is known from its book.' }) priorYearKnown!: boolean
@@ -474,7 +475,7 @@ export class VatPeriodDto {
   @ApiProperty({ type: String }) from!: string
   @ApiProperty({ type: String }) to!: string
   @ApiProperty({ type: String, description: 'Due date before any § 108 AO shift.' }) due!: string
-  @ApiProperty({ type: 'object', additionalProperties: { type: 'number' }, description: 'Kennzahl → euros (USt 1 A).' }) kennzahlen!: Record<string, number>
+  @ApiProperty({ ...moneyUnit('centMap'), type: 'object', additionalProperties: { type: 'number' }, description: 'Kennzahl → euros (USt 1 A).' }) kennzahlen!: Record<string, number>
   @ApiProperty({ ...EUR, description: 'Kz 83: to pay (+) or refund (−).' }) vatDueEur!: number
 }
 
@@ -499,7 +500,7 @@ export class VatPrepaymentsDto implements VatPrepaymentOverview {
   @ApiProperty({ enum: ['monat', 'quartal', 'befreit'] }) period!: 'monat' | 'quartal' | 'befreit'
   @ApiProperty({ enum: ['angabe', 'vorjahressteuer', 'gruendung_schaetzung', 'wahl_ueberschuss'] }) periodSource!: 'angabe' | 'vorjahressteuer' | 'gruendung_schaetzung' | 'wahl_ueberschuss'
   @ApiProperty({ type: Boolean }) extension!: boolean
-  @ApiProperty({ type: Number, nullable: true, description: 'Sondervorauszahlung, euros; monthly filers with extension only.' }) specialPrepaymentEur!: number | null
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, nullable: true, description: 'Sondervorauszahlung, euros; monthly filers with extension only.' }) specialPrepaymentEur!: number | null
   @ApiProperty({ type: [VatPeriodDto] }) periods!: readonly VatPeriodDto[]
   @ApiProperty({ ...EUR, description: 'All prepayments with the Sondervorauszahlung: the annual return’s Vorauszahlungssoll.' }) totalEur!: number
   @ApiProperty({ type: EcSalesListDto }) ecSalesList!: EcSalesListDto
@@ -588,7 +589,7 @@ export class PayrollRunDto {
 export class WageTaxReturnDto {
   @ApiProperty({ type: String }) label!: string
   @ApiProperty({ type: String }) due!: string
-  @ApiProperty({ type: 'object', additionalProperties: { type: 'number' }, description: 'Kennzahl → value (Lohnsteuer-Anmeldung).' }) kennzahlen!: Record<string, number>
+  @ApiProperty({ ...moneyUnit('payrollMap'), type: 'object', additionalProperties: { type: 'number' }, description: 'Kennzahl → value (Lohnsteuer-Anmeldung).' }) kennzahlen!: Record<string, number>
 }
 
 export class MinijobMonthDto {

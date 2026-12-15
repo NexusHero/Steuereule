@@ -43,7 +43,7 @@ describe('tax HTTP format', () => {
       expect(() => taxWire.decode('/v1/steuerjahre/2024/lstb/lohnsteuer', { kind: 'erfasst', value })).toThrow()
     }
     expect(taxWire.applies('/v1/steuerjahre/2025/ausdruck/werte')).toBe(false)
-    expect(taxWire.applies('/v1/steuerjahre/2025/selbststaendig/bank')).toBe(false)
+    expect(taxWire.applies('/v1/steuerjahre/2025/selbststaendig/bank')).toBe(true)
   })
 })
 
@@ -107,4 +107,20 @@ it('takes the unit of reported and confirmed prefill values from the same proven
     abweichungen: [{ key: 'chLohnausweis.krankenkasseChf', gemeldet: { rappen: 50311 }, eingetragen: { rappen: 50299 } }] }
   expect(taxWire.encode(url, plain)).toEqual(wire)
   expect(taxWire.decode(url, wire)).toEqual(plain)
+})
+
+it('negotiates reassigned receipts, late fees and payroll without scaling native cents or employee counts', () => {
+  const business = '/v1/steuerjahre/2025/selbststaendig/'
+  expect(taxWire.encode('/v1/belege/abc/inhaber', { parse: { parsed: { amountEur: 1234.01 } } }))
+    .toEqual({ parse: { parsed: { amountEur: { cent: 123401 } } } })
+  expect(taxWire.encode('/v1/steuerjahre/2025/fristen', { lateFilingSurcharge: { minimumRateEur: 25, percentPerMonth: 0.25 } }))
+    .toEqual({ lateFilingSurcharge: { minimumRateEur: { cent: 2500 }, percentPerMonth: 0.25 } })
+  const payroll = { grossEur: 1234.01, month: 8, wageTaxReturns: [{ kennzahlen: { 86: 4, 90: 2, 42: 55.01 } }] }
+  const wire = taxWire.encode(business + 'lohn', payroll)
+  expect(wire).toEqual({ grossEur: { cent: 123401 }, month: 8, wageTaxReturns: [{ kennzahlen: { 86: 4, 90: 2, 42: { cent: 5501 } } }] })
+  expect(taxWire.decode(business + 'lohn', wire)).toEqual(payroll)
+  expect(taxWire.encode(business + 'umsatzsteuer', { periods: [{ kennzahlen: { 86: 4 } }] }))
+    .toEqual({ periods: [{ kennzahlen: { 86: { cent: 400 } } }] })
+  expect(taxWire.encode(business + 'anlagen', { acquisitionCostCents: 123401 })).toEqual({ acquisitionCostCents: 123401 })
+  expect(() => taxWire.decode(business + 'lohn', { grossEur: 123401 })).toThrow()
 })

@@ -1,3 +1,4 @@
+import { nonMonetaryText } from './support/non-monetary-text.js'
 import type { OpenAPIObject } from '@nestjs/swagger'
 import { renderTaxUnits } from '../src/common/compile-tax-units.js'
 import { readFileSync } from 'node:fs'
@@ -113,6 +114,66 @@ const unchanged: Record<string, string> = {
   YearHistoryEntryDto: 'year',
   YearListItemDto: 'deviations year',
   YearPreviewDto: 'basedOnYear taxYear',
+  ActiveTimeYearDto: 'minutes year',
+  AddActiveTimeDto: 'minutes',
+  AppCapabilitiesDto: 'runningTaxYear',
+  AssetCategoryDto: 'years',
+  AssignmentDto: 'proposalYear taxYear',
+  BalanceSheetDto: 'year',
+  BankImportResultDto: 'added duplicates outsideYear',
+  BankTransactionDto: 'entryNumber',
+  BookIntegrityDto: 'firstBadSeq',
+  BookingAssetDto: 'usefulLifeYears',
+  BusinessErrorDto: 'statusCode',
+  BusinessListItemDto: 'business',
+  BusinessProfileDto: 'business multiplierOverride',
+  BusinessProfileInputDto: 'multiplierOverride',
+  CarCommuteDto: 'days distanceKm',
+  CompanyCarInputDto: 'batteryKwh co2GPerKm electricRangeKm monthsInBusiness privateShare totalKm',
+  CompanyCarResultDto: 'factor',
+  CsvColumnDto: 'index nth',
+  DeadlinesResponseDto: 'remainingDays',
+  DeleteAccountResponseDto: 'retainedAnonymisedAuditRows retainedUnderLegalHold',
+  DeleteReceiptResponseDto: 'takenBack withdrawn',
+  DeviceCodeResponseDto: 'expiresIn interval',
+  ElsterFormListDto: 'year',
+  ElsterHelpDto: 'year',
+  ElsterInstanceDto: 'number',
+  EuerTotalsDto: 'year',
+  ExportReceiptFileDto: 'byteLength',
+  ExportTaxDataEntryDto: 'taxYear',
+  FiledElsewhereResponseDto: 'year',
+  FixedAssetDto: 'taxYear usefulLifeYears',
+  FixedAssetInputDto: 'usefulLifeYears',
+  HebesatzLookupDto: 'tableYear',
+  HouseholdPersonDto: 'fromYear leftFromYear',
+  IncomeStatementDto: 'year',
+  JournalEntryDto: 'number reversalOf reversedBy',
+  LateFilingFeeDto: 'percentPerMonth',
+  LossRulesDto: 'carryBackYears forwardRate',
+  MasterDataResponseDto: 'requiredCount',
+  MinijobMonthDto: 'month',
+  MunicipalityDto: 'multiplierPercent',
+  PartnerLinkDto: 'endedFromYear validFromYear',
+  PayrollRunDto: 'entryNumber month',
+  PayrollRunInputDto: 'month',
+  ReassignReceiptDto: 'taxYear',
+  ReassignReceiptResponseDto: 'applied takenBack waiting',
+  ReceiptCountsDto: 'open total unassigned',
+  ReceiptFilledFieldDto: 'taxYear',
+  ReceiptFolderCountsDto: 'bescheide einkuenfte vorsorge weitere',
+  ReceiptProcessingDto: 'applied dismissed draftsTaxYear pending',
+  ReceiptProposalDto: 'taxYear',
+  ReceiptResponseDto: 'byteLength holderTaxYear',
+  RegularPaymentDto: 'periodYear',
+  RetainedHoldDto: 'count',
+  RetainedResultDto: 'rate',
+  RetrievalSummaryDto: 'geaenderteMeldungen gefuellt vorgeschlagen',
+  SetAssignmentDto: 'taxYear',
+  TradeTaxMultiplierDto: 'percent tableYear',
+  TradeTaxResultDto: 'multiplierPercent',
+  ValidationErrorDto: 'statusCode',
+  VatCorrectionDto: 'disposalShare originalShare shareByYear',
 }
 const examples: Record<string, string> = {
   lstb: 'lohnsteuer', rente: 'jahresbetrag', kapital: 'kapitalertraege', 'ch-lohnausweis': 'bruttolohn-total',
@@ -123,8 +184,10 @@ type Schema = {
   'x-money-unit'?: string
   $ref?: string
   type?: string
+  enum?: readonly string[]
   properties?: Record<string, Schema>
   items?: Schema
+  additionalProperties?: Schema | boolean
   allOf?: Schema[]
   anyOf?: Schema[]
   oneOf?: Schema[]
@@ -143,7 +206,11 @@ function probe(schema: Schema, check: (dto: string, field: string, path: string[
     return
   }
   for (const variant of [...schema.allOf ?? [], ...schema.anyOf ?? [], ...schema.oneOf ?? []]) probe(variant, check, path, dto, fields, stack, wrap)
+  if (typeof schema.additionalProperties === 'object' && ['integer', 'number'].includes(schema.additionalProperties.type ?? '')) {
+    check(dto, fields.join('.'), path, v => wrap({ 42: v }), false)
+  }
   if (schema.items) probe(schema.items, check, path, dto, fields, stack, v => wrap([v]))
+  if (schema.type === 'string' && schema.enum) return
   if (schema.type === 'number' || schema.type === 'integer' || schema.type === 'string') check(dto, fields.join('.'), path, wrap, schema.type === 'string')
   for (const [key, property] of Object.entries(schema.properties ?? {})) {
     const tags: Record<string, string> = {}
@@ -163,20 +230,19 @@ it('keeps the web and API manifest in sync with DTO metadata', () => {
 })
 
 function expected(dto: string, field: string, path: string[]) {
-  if (unchanged[dto]?.split(' ').includes(field)) return 12
+  if (unchanged[dto]?.split(' ').includes(field) || doc.components.schemas[dto]?.properties?.[field]?.['x-money-unit'] === 'minor') return 12
   if (path.some(key => ['percentRange', 'nettoQuote', 'marginal', 'effective', 'baujahr', 'alterBeiRentenbeginn', 'rentenbeginnJahr'].includes(key))) return 12
   if (field.endsWith('Chf') || ['ChCertificateFieldDto', 'ChLetterFieldDto', 'SalaryCertificateFieldDto', 'PutSalaryCertificateFieldDto'].includes(dto)) return { rappen: 1200 }
   return { cent: 1200 }
 }
 
-it('covers every numeric and text DTO leaf on negotiated routes in both directions', () => {
+it('covers every numeric and free-text DTO leaf across all JSON paths in both directions', () => {
   const failures = new Set<string>()
   let count = 0
   let texts = 0
   for (const [template, methods] of Object.entries(doc.paths)) {
     const route = template.split('/')[4] ?? ''
     const url = template.replace('{jahr}', '2025').replace('{feld}', examples[route] ?? 'field')
-    if (!taxWire.applies(url)) continue
     for (const op of Object.values(methods)) {
       for (const body of [op.requestBody, ...Object.values(op.responses ?? {})]) {
         const schema = body?.content?.['application/json']?.schema
@@ -185,7 +251,9 @@ it('covers every numeric and text DTO leaf on negotiated routes in both directio
           const label = template + ' ' + path.join('.') + ' (' + dto + '.' + field + ')'
           const property = doc.components.schemas[dto]?.properties?.[field]
           const marker = property?.['x-money-unit']
+          if (marker && !taxWire.applies(url)) failures.add('unroutable ' + label)
           if (text) {
+            if (!marker && !nonMonetaryText[dto]?.split(' ').includes(field)) failures.add('unclassified text ' + label)
             texts++
             try {
               const concrete = marker === 'cent' || marker === 'rappen'
@@ -228,4 +296,12 @@ it('preserves both currencies in generated metadata for string-valued fields', (
   const generated = renderTaxUnits(spec as unknown as OpenAPIObject)
   expect(generated).toContain("text_rappen: 'fee'")
   expect(generated).toContain("text_cent: 'paid'")
+})
+
+it('refuses to publish a monetary field on a route with no transport mapping', () => {
+  const schema = { properties: { fee: { type: 'number', 'x-money-unit': 'cent' } } }
+  const spec = { components: { schemas: {} }, paths: {
+    '/v1/new-area': { post: { requestBody: { content: { 'application/json': { schema } } } } },
+  } }
+  expect(() => renderTaxUnits(spec as unknown as OpenAPIObject)).toThrow('Unroutable monetary schema: /v1/new-area')
 })

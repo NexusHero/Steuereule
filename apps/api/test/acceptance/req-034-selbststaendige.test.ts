@@ -46,6 +46,7 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
       await prisma.$transaction(async (tx) => {
         // The only way past the book's append-only triggers: the database's own erasure grant for these owners.
         await tx.$executeRaw`SELECT app_rls.allow_erasure(${ids}::text[])`
+        await tx.payrollRun.deleteMany({ where: { userId: { in: ids } } })
         await tx.journalLine.deleteMany({ where: { userId: { in: ids } } })
         await tx.journalEntry.deleteMany({ where: { userId: { in: ids } } })
         await tx.ledgerLogRecord.deleteMany({ where: { userId: { in: ids } } })
@@ -83,6 +84,28 @@ describe('REQ-034 — Selbstständige (ADR-0101) against the real server and dat
       headers: { cookie, origin: ALLOWED_ORIGIN, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
+
+  it('preserves one cent across payroll, the ledger and the installed client', async () => {
+    const { cookie } = await selfEmployed('req034-cents@example.com')
+    const url = `${baseUrl}/v1/steuerjahre/${YEAR}/selbststaendig/lohn`
+    const headers = { cookie, origin: ALLOWED_ORIGIN, 'x-tax-money': 'minor-v1' }
+    const add = (grossEur: unknown) => fetch(url, {
+      method: 'POST', headers: { ...headers, 'content-type': 'application/json' },
+      body: JSON.stringify({ month: 2, kind: 'regulaer', employee: 'A', grossEur, wageTaxEur: { cent: 19001 } }),
+    })
+    for (const bad of [1234.01, 123401, { rappen: 123401 }, { cent: 123401.1 }]) expect((await add(bad)).status).toBe(400)
+    const result = await add({ cent: 123401 })
+    expect(result.ok).toBe(true)
+    expect(await result.json()).toMatchObject({ lines: expect.arrayContaining([expect.objectContaining({ amount: 123401 })]) })
+    const current = await fetch(url, { headers })
+    expect(current.headers.get('x-tax-money')).toBe('minor-v1')
+    expect(await current.json()).toMatchObject({
+      runs: [{ grossEur: { cent: 123401 }, wageTaxEur: { cent: 19001 }, month: 2 }],
+      wageTaxReturns: expect.arrayContaining([expect.objectContaining({ kennzahlen: expect.objectContaining({ 86: 1, 42: { cent: 19001 } }) })]),
+    })
+    const legacy = await call(cookie, 'GET', '/lohn')
+    expect(await legacy.json()).toMatchObject({ runs: [{ grossEur: 1234.01, wageTaxEur: 190.01, month: 2 }] })
+  })
 
   it('posts an entry with its VAT line, stores amounts and texts as ciphertext, and keeps the chain intact', async () => {
     const { cookie, userId } = await selfEmployed('req029-book@example.com')

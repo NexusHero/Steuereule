@@ -15,6 +15,8 @@ Read the currency adjacent to the number. Equal, explicitly labelled totals on a
 ## Interfaces
 
 - The browser negotiates `x-tax-money: minor-v1` on the routes registered by `taxWire.applies`. For example, PUT a wage-tax field with `{"kind":"erfasst","value":{"cent":123456}}`. Additional keys, wrong units and unsafe or fractional integers fail validation.
+- Employee payroll, VAT, business results, late fees and reassigned receipt parses participate in the same negotiation. Amounts already defined as integer minor units (including journal lines) keep that representation. For payroll returns, keys 86 and 90 count employees. The same key 86 in a VAT return is an amount. Free text on an ELSTER line remains text.
+- The generator rejects a monetary schema on an unmapped path. Contract tests traverse every JSON operation, including routes with no monetary metadata. Review new numbers, free text and maps before classifying them.
 - Use `bruttoACent` and `bruttoBCent` for the two annual wages in the tax-class comparison. Use `zveBCent` for the partner's taxable income in the filing comparison. That value must be divisible by 100. Rates stay rates. Queries without the header retain the legacy names.
 - MCP v2 declares `einheit` and `schrittweite` for editable monetary fields. Step 1 permits individual cents or rappen. Step 100 requires whole euros or francs. Reports use integer keys ending in `Cent` or `Rappen`.
 - After changing the DTO metadata run `pnpm --filter @steuereule/api openapi:spec`. Review the generated contract and run `pnpm --filter @steuereule/api test tax-wire-openapi`. Run `pnpm --filter @steuereule/api prisma:generate` after changing a Prisma field annotation.

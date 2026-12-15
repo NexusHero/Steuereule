@@ -1,8 +1,9 @@
+import { moneyUnit } from '../../common/money-unit.js'
 import { ApiProperty } from '@nestjs/swagger'
 
 /** Die § 152 Abs. 2 AO-Fakten, die das Banner nüchtern nennt. */
 export class LateFilingFeeDto {
-  @ApiProperty({ type: Number, example: 25, description: '§ 152 Abs. 2 Satz 2 AO — der Mindestzuschlag je angefangenem Monat, in Euro.' })
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, example: 25, description: '§ 152 Abs. 2 Satz 2 AO — der Mindestzuschlag je angefangenem Monat, in Euro.' })
   minimumRateEur!: number
 
   @ApiProperty({ type: Number, example: 0.25, description: '§ 152 Abs. 2 Satz 1 AO — 0,25 % der festgesetzten Steuer je angefangenem Monat.' })

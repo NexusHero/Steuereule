@@ -28,6 +28,20 @@ export const taxUnits = {
   'eulen-karten': {
     cent: 'cards.amountEur paths.amountEur',
   },
+  'freischaltung': {
+    minor: 'price.amountCents',
+  },
+  'fristen': {
+    cent: 'lateFilingSurcharge.minimumRateEur',
+  },
+  'inhaber': {
+    catalog: 'expectedPreviousValue newValue suggestedValue',
+    cent: 'action.afterRefundEur action.beforeRefundEur action.deltaEur actions.afterRefundEur actions.beforeRefundEur actions.deltaEur avArbeitnehmer.value bruttoarbeitslohn.value calculation.amount existing.bruttoarbeitslohn existing.lohnsteuer existing.sozialversicherung kirchensteuer.value kirchensteuerEhegatte.value kvArbeitnehmer.value lohnsteuer.value maxPath.afterRefundEur maxPath.beforeRefundEur maxPath.deltaEur notices.amounts parsed.amountEur pvArbeitnehmer.value rvArbeitgeber.value rvArbeitnehmer.value safePath.afterRefundEur safePath.beforeRefundEur safePath.deltaEur solidaritaetszuschlag.value sozialversicherung.value stagedAction.afterRefundEur stagedAction.beforeRefundEur stagedAction.deltaEur zuschuesseKvPv.value zuschussPv.value',
+    companions: 'companionExpectedValues companionFields',
+    display: 'previousValue',
+    minor: 'parsed.originalAmount',
+    rappen: 'dailyBenefit.amountChf fields.value',
+  },
   'interview': {
     catalog: 'value',
   },
@@ -65,6 +79,13 @@ export const taxUnits = {
   'rente': {
     cent: 'items.amount status.anrechnung status.einnahmen status.vorsorgeaufwand',
     field: 'alterBeiRentenbeginn.value jahresbetrag.value rentenbeginnJahr.value rentenfreibetrag.value value',
+  },
+  'selbststaendig': {
+    cent: 'assessedListPriceEur bavSupportEur bookFinancing.debtChargesEur bookFinancing.rentImmovableEur bookFinancing.rentMovableEur businessProfitEur carryBack.intoSecondYearBeforeEur carryBack.intoYearBeforeEur carryBack.remainingEur churchTaxEur commute.allowanceEur commute.nonDeductibleEur commute.valueEur costsWithInputVatEur depreciationEur disposal.allowanceEur disposal.gainEur disposal.taxableGainEur disposalFacts.capitalAccountEur disposalFacts.costsEur disposalFacts.priceEur employeeSocialEur employerSocialEur facts.carriedBackEur facts.carriedForwardEur facts.roomEur figures.inputVatEur figures.smallBusinessTurnoverEur figures.taxFreeWithDeductionEur figures.taxFreeWithoutDeductionEur financing.annuitiesEur financing.debtChargesEur financing.licencesEur financing.rentImmovableEur financing.rentMovableEur financing.rentMovableLowEmissionEur financing.silentPartnerSharesEur flat37bTaxEur flatChurchTaxEur flatWageTaxEur grossEur inputVatCorrections.correctionEur leasingEur lines.amountEur lines.countedEur lines.effectEur listPriceGrossEur lossFacts.carriedBackEur lossFacts.carriedForwardEur lossFacts.roomEur minijobCharges.totalEur outputVat.reduced outputVat.standard outputVat.zero partnershipShares.baseAmountEur partnershipShares.profitEur partnershipShares.tradeTaxEur periods.vatDueEur priorYearCarriedForwardEur priorYearLossRemainingEur priorYearProfitEur privateUseEur profit.expensesEur profit.incomeEur profit.nonDeductibleEur profit.profitBeforeIabEur profit.profitEur profitEur result.additionsEur result.allowanceEur result.balanceEur result.baseAmountEur result.deductionsEur result.inputVatCorrectionEur result.inputVatDeductibleEur result.lossRemainingEur result.lossUsedEur result.prepaymentsEur result.reverseChargeVatEur result.roundedTradeIncomeEur result.tradeIncomeBeforeLossEur result.tradeTaxEur result.vatOfYearEur retained.favouredEur retained.nextCarriedForwardEur retained.nonWithdrawnEur retained.recaptureBaseEur retained.recaptureEur retained.taxEur retainedFacts.carriedForwardEur retainedFacts.requestedEur retainedFacts.withdrawalsForRetainedTaxEur reverseChargeNetEur.reduced reverseChargeNetEur.standard reverseChargeNetEur.zero rows.goodsEur rows.servicesEur rules.carryBackCapEur rules.forwardBaseEur runs.employerChargesEur runs.grossEur runs.netEur runs.wageTaxEur smallBusiness.currentYearLimitEur smallBusiness.priorYearLimitEur smallBusiness.turnoverEur soliEur specialDepreciation.priorYearProfitEur specialPrepaymentEur taxableNetEur.reduced taxableNetEur.standard taxableNetEur.zero totalCostsEur totalEur tradeTaxInputs.einheitswertEur tradeTaxInputs.lossCarriedForwardEur tradeTaxInputs.otherAdditionsEur tradeTaxInputs.otherDeductionsEur vat.baseEur vat.freeOfVatEur vat.vatEur vatPeriodFacts.specialPrepaymentEur wageTaxEur year.carryBackDeductedEur year.carryForwardDeductedEur year.gdeAfterLossesEur year.newLossEur year.remainingCarryForwardEur',
+    centMap: 'periods.kennzahlen',
+    euroOrText: 'lines.value',
+    minor: 'acquisitionCost acquisitionCostCents acquisitionInputVatCents balanceSheet.aktiva balanceSheet.passiva balanceSheet.profit balanceSheet.totalAktiva balanceSheet.totalPassiva closingBalances.amount equity.closing equity.deposits equity.opening equity.profit equity.withdrawals incomeStatement.positions incomeStatement.profit lines.amount proceedsCents records.acquisitionCost records.acquisitionInputVatCents rows.acquisitionCost rows.additions rows.closingBookValue rows.depreciation rows.disposals rows.openingBookValue specialDepreciation.byYear specialDepreciation.costReduction totals.acquisitionCost totals.additions totals.amountCents totals.ausgaben totals.byKey totals.closingBookValue totals.depreciation totals.disposals totals.einnahmen totals.nonDeductible totals.openingBookValue totals.ueberschuss transaction.amount vatCorrection.inputVatCents vatPrepaymentsCents',
+    payrollMap: 'wageTaxReturns.kennzahlen',
   },
   'steuerklassenvergleich': {
     cent: 'annualTax.churchTax annualTax.incomeTax annualTax.solidaritySurcharge annualTax.total partnerA.churchTax partnerA.gross partnerA.net partnerA.socialContributions partnerA.solidaritySurcharge partnerA.wageTax partnerB.churchTax partnerB.gross partnerB.net partnerB.socialContributions partnerB.solidaritySurcharge partnerB.wageTax prefill.grossA prefill.grossB variants.settlement variants.withheldPerYear',

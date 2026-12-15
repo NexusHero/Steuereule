@@ -1,3 +1,4 @@
+import { moneyUnit } from '../../common/money-unit.js'
 // Wire shapes of the self-employment path (ADR-0101). Nested facts travel as plain objects: the core
 // checks their content (parseBookingDraft, suggestProfessionKind, the tax rules), not class-validator.
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
@@ -18,7 +19,7 @@ export class BookingLineDto {
   @ApiProperty({ enum: ['debit', 'credit'] })
   side!: 'debit' | 'credit'
 
-  @ApiProperty({ type: Number, example: 11900, description: 'Integer cents, always positive.' })
+  @ApiProperty({ ...moneyUnit('minor'), type: Number, example: 11900, description: 'Integer cents, always positive.' })
   amount!: number
 
   @ApiPropertyOptional({ type: String, example: 'vst19', description: 'Tax key (core BookingTaxKey); omitted = none.' })
@@ -115,7 +116,7 @@ export class QuickTotalDto {
   @MaxLength(64)
   key!: string
 
-  @ApiProperty({ type: Number, example: 48000, description: 'Integer cents.' })
+  @ApiProperty({ ...moneyUnit('minor'), type: Number, example: 48000, description: 'Integer cents.' })
   @IsInt()
   @Min(1)
   amountCents!: number
@@ -144,19 +145,19 @@ export class CarCommuteDto {
 export class CompanyCarInputDto {
   @ApiProperty({ enum: ['verbrenner', 'elektro', 'hybrid'] }) @IsIn(['verbrenner', 'elektro', 'hybrid']) drive!: 'verbrenner' | 'elektro' | 'hybrid'
   @ApiProperty({ type: String, example: '2024-03-01', description: 'Acquisition date.' }) @Matches(ISO_DATE) acquired!: string
-  @ApiProperty({ type: Number, description: 'Bruttolistenpreis with the extras, euros.' }) @IsInt() @Min(1) @Max(10_000_000) listPriceGrossEur!: number
+  @ApiProperty({ ...moneyUnit('cent'), type: Number, description: 'Bruttolistenpreis with the extras, euros.' }) @IsInt() @Min(1) @Max(10_000_000) listPriceGrossEur!: number
   @ApiPropertyOptional({ type: Number }) @IsOptional() @IsInt() @Min(0) @Max(1000) co2GPerKm?: number | undefined
   @ApiPropertyOptional({ type: Number }) @IsOptional() @IsInt() @Min(0) @Max(2000) electricRangeKm?: number | undefined
   @ApiPropertyOptional({ type: Number, description: 'Battery capacity in kWh: the battery deduction of a car bought before 2023 without a fraction (§ 6 Abs. 1 Nr. 4 Satz 2 Nr. 1 EStG).' }) @IsOptional() @Min(0) @Max(500) batteryKwh?: number | undefined
   @ApiProperty({ type: Boolean, description: 'More than half of the use is business.' }) @IsBoolean() businessShareOver50!: boolean
   @ApiProperty({ type: Number, description: 'Months in the business assets this year.' }) @IsInt() @Min(1) @Max(12) monthsInBusiness!: number
   @ApiProperty({ enum: ['pauschal', 'fahrtenbuch'] }) @IsIn(['pauschal', 'fahrtenbuch']) method!: 'pauschal' | 'fahrtenbuch'
-  @ApiPropertyOptional({ type: Number, description: 'Total costs of the car in the year with the AfA, euros.' }) @IsOptional() @IsInt() @Min(0) totalCostsEur?: number | undefined
-  @ApiPropertyOptional({ type: Number, description: 'The AfA inside the total costs, euros; an electric or hybrid car counts it at its fraction.' }) @IsOptional() @IsInt() @Min(0) depreciationEur?: number | undefined
-  @ApiPropertyOptional({ type: Number, description: 'Logbook: leasing rates inside the total costs, euros; an electric or hybrid car counts them at its fraction.' }) @IsOptional() @IsInt() @Min(0) leasingEur?: number | undefined
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Total costs of the car in the year with the AfA, euros.' }) @IsOptional() @IsInt() @Min(0) totalCostsEur?: number | undefined
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'The AfA inside the total costs, euros; an electric or hybrid car counts it at its fraction.' }) @IsOptional() @IsInt() @Min(0) depreciationEur?: number | undefined
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Logbook: leasing rates inside the total costs, euros; an electric or hybrid car counts them at its fraction.' }) @IsOptional() @IsInt() @Min(0) leasingEur?: number | undefined
   @ApiPropertyOptional({ type: Number, description: 'Logbook: private share of the km, 0–1.' }) @IsOptional() @Min(0) @Max(1) privateShare?: number | undefined
   @ApiPropertyOptional({ type: Number, description: 'Logbook: km of the year.' }) @IsOptional() @IsInt() @Min(0) totalKm?: number | undefined
-  @ApiPropertyOptional({ type: Number, description: 'Logbook: costs that carried input VAT, euros.' }) @IsOptional() @IsInt() @Min(0) costsWithInputVatEur?: number | undefined
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Logbook: costs that carried input VAT, euros.' }) @IsOptional() @IsInt() @Min(0) costsWithInputVatEur?: number | undefined
   @ApiPropertyOptional({ type: CarCommuteDto }) @IsOptional() @ValidateNested() @Type(() => CarCommuteDto) commute?: CarCommuteDto | undefined
 }
 
@@ -226,7 +227,7 @@ export class BusinessProfileInputDto {
   @Matches(ISO_DATE)
   startDate?: string | null | undefined
 
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Umsatzsteuer prepayments of the year in cents; absent or null = the Voranmeldungen’s total.' })
+  @ApiPropertyOptional({ ...moneyUnit('minor'), type: Number, nullable: true, description: 'Umsatzsteuer prepayments of the year in cents; absent or null = the Voranmeldungen’s total.' })
   @IsOptional()
   @IsInt()
   vatPrepaymentsCents?: number | null | undefined
@@ -335,7 +336,7 @@ export class BusinessProfileDto {
   @ApiProperty({ type: String, nullable: true })
   startDate!: string | null
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ ...moneyUnit('minor'), type: Number, nullable: true })
   vatPrepaymentsCents!: number | null
 
   @ApiProperty({ type: VatPeriodFactsDto })
@@ -363,7 +364,7 @@ export class BusinessProfileDto {
 export class JournalLineDto {
   @ApiProperty({ type: String }) account!: string
   @ApiProperty({ enum: ['debit', 'credit'] }) side!: 'debit' | 'credit'
-  @ApiProperty({ type: Number, description: 'Cents.' }) amount!: number
+  @ApiProperty({ ...moneyUnit('minor'), type: Number, description: 'Cents.' }) amount!: number
   @ApiProperty({ type: String }) taxKey!: string
   @ApiProperty({ enum: ['base', 'tax'], nullable: true }) taxPart!: 'base' | 'tax' | null
 }
@@ -427,7 +428,7 @@ export class BankTransactionDataDto {
   @ApiProperty({ type: String, nullable: true }) accountIban!: string | null
   @ApiProperty({ type: String }) bookingDate!: string
   @ApiProperty({ type: String, nullable: true }) valueDate!: string | null
-  @ApiProperty({ type: Number, description: 'Signed integer cents: positive is money in, negative money out.' }) amount!: number
+  @ApiProperty({ ...moneyUnit('minor'), type: Number, description: 'Signed integer cents: positive is money in, negative money out.' }) amount!: number
   @ApiProperty({ type: String }) currency!: string
   @ApiProperty({ type: String, nullable: true }) counterpartyName!: string | null
   @ApiProperty({ type: String, nullable: true }) counterpartyIban!: string | null
@@ -487,14 +488,14 @@ export class BuildingFactsDto {
 
 /** The § 7g EStG Sonder-AfA (Abs. 5) and cut of the cost (Abs. 2). */
 export class SpecialDepreciationDto {
-  @ApiProperty({ type: 'object', additionalProperties: { type: 'integer' }, description: 'Year → Sonder-AfA in cents, the acquisition year and the four after it.' }) @IsObject() @BoundedRecord({ maxKeys: 10, maxKeyLength: 4, maxValueLength: 0 }) byYear!: Record<string, number>
-  @ApiPropertyOptional({ type: Number, description: 'Cut of the cost by the IAB added back, cents (§ 7g Abs. 2).' }) @IsOptional() @IsInt() @Min(0) costReduction?: number | undefined
-  @ApiPropertyOptional({ type: Number, description: 'Profit of the business year before the acquisition, euros (§ 7g Abs. 6 Nr. 1: at most 200.000 €).' }) @IsOptional() @Min(-100_000_000) @Max(100_000_000) priorYearProfitEur?: number | undefined
+  @ApiProperty({ ...moneyUnit('minor'), type: 'object', additionalProperties: { type: 'integer' }, description: 'Year → Sonder-AfA in cents, the acquisition year and the four after it.' }) @IsObject() @BoundedRecord({ maxKeys: 10, maxKeyLength: 4, maxValueLength: 0 }) byYear!: Record<string, number>
+  @ApiPropertyOptional({ ...moneyUnit('minor'), type: Number, description: 'Cut of the cost by the IAB added back, cents (§ 7g Abs. 2).' }) @IsOptional() @IsInt() @Min(0) costReduction?: number | undefined
+  @ApiPropertyOptional({ ...moneyUnit('cent'), type: Number, description: 'Profit of the business year before the acquisition, euros (§ 7g Abs. 6 Nr. 1: at most 200.000 €).' }) @IsOptional() @Min(-100_000_000) @Max(100_000_000) priorYearProfitEur?: number | undefined
 }
 
 /** The Vorsteuerberichtigung of an asset (§ 15a UStG). */
 export class VatCorrectionDto {
-  @ApiProperty({ type: Number, description: 'Input VAT on the acquisition cost, cents.' }) @IsInt() @Min(0) inputVatCents!: number
+  @ApiProperty({ ...moneyUnit('minor'), type: Number, description: 'Input VAT on the acquisition cost, cents.' }) @IsInt() @Min(0) inputVatCents!: number
   @ApiProperty({ type: Number, description: 'Share originally deducted, 0–1.' }) @Min(0) @Max(1) originalShare!: number
   @ApiProperty({ type: 'object', additionalProperties: { type: 'number' }, description: 'Year → deductible share as it turned out, 0–1.' }) @IsObject() @BoundedRecord({ maxKeys: 10, maxKeyLength: 4, maxValueLength: 0 }) shareByYear!: Record<string, number>
   @ApiPropertyOptional({ type: Number, description: 'The share the sale or Entnahme allows (1 taxable, 0 tax-free); dated by the disposal.' }) @IsOptional() @Min(0) @Max(1) disposalShare?: number | undefined
@@ -509,7 +510,7 @@ export class FixedAssetInputDto {
   @ApiProperty({ type: String }) @IsString() @MaxLength(200) label!: string
   @ApiProperty({ type: String, example: '0420' }) @Matches(/^\d{4,8}$/) account!: string
   @ApiProperty({ type: String, example: '2025-03-14' }) @Matches(ISO_DATE) acquisitionDate!: string
-  @ApiProperty({ type: Number, description: 'Net cost in cents.' }) @IsInt() @Min(1) acquisitionCostCents!: number
+  @ApiProperty({ ...moneyUnit('minor'), type: Number, description: 'Net cost in cents.' }) @IsInt() @Min(1) acquisitionCostCents!: number
   @ApiProperty({
     enum: ['linear', 'degressive', 'elektrofahrzeug', 'gwg', 'sofort', 'building', 'building_degressive'],
     description: "'elektrofahrzeug': § 7 Abs. 2a EStG, 75/10/5/5/3/2 % for an electric vehicle bought 1.7.2025–31.12.2027; 'building' and 'building_degressive' need `building`.",
@@ -527,7 +528,7 @@ export class FixedAssetInputDto {
 
 export class AssetDisposalDto {
   @ApiProperty({ type: String }) @Matches(ISO_DATE) date!: string
-  @ApiPropertyOptional({ type: Number, description: 'Net proceeds in cents.' }) @IsOptional() @IsInt() @Min(0) proceedsCents?: number | undefined
+  @ApiPropertyOptional({ ...moneyUnit('minor'), type: Number, description: 'Net proceeds in cents.' }) @IsOptional() @IsInt() @Min(0) proceedsCents?: number | undefined
 }
 
 
@@ -552,7 +553,7 @@ export class ElsterLineDto {
   @ApiProperty({ type: String }) label!: string
   @ApiProperty({ type: String, nullable: true, description: 'Column heading where one Zeile holds several boxes (vom / bis, CHF / EUR); null otherwise.' }) column!: string | null
   // A raw schema: the union of number and word has no class for Nest's reflection to follow.
-  @ApiProperty({ type: 'object', oneOf: [{ type: 'number' }, { type: 'string' }], nullable: true, description: 'Euros as a number (two decimals at most); a word („Ja“) where the field takes one; null = nothing to enter.' } as never) value!: number | string | null
+  @ApiProperty({ ...moneyUnit('euroOrText'), type: 'object', oneOf: [{ type: 'number' }, { type: 'string' }], nullable: true, description: 'Euros as a number (two decimals at most); a word („Ja“) where the field takes one; null = nothing to enter.' } as never) value!: number | string | null
 }
 
 export class ElsterInstanceDto {
