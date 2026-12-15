@@ -271,6 +271,9 @@ confirmed by neither</strong> against DB-IP&#39;s current terms. It stands as th
 has fetched the source page by hand and read the licence there.</strong> <code>GEOIP_SOURCE_URL</code> and
 <code>GEOIP_SOURCE_SHA256</code> therefore have <strong>no defaults</strong> and the script refuses to run without them —
 there is no pinned checksum to fall back to, because none was ever fetched to pin.</li>
+<li>Supply a direct HTTPS download URL without credentials. The GeoIP and street importers reject every
+redirect before following it. Release pages that forward to a different file host are unsuitable.
+Review the final source and its licence and pin the SHA-256 of the download before running the import.</li>
 <li>The licence string is <strong>passed into</strong> <code>fetchGeoIpDatabase</code>, not hard-coded, so correcting it never
 means editing logic to fix a string.</li>
 </ol>

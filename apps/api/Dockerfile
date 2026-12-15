@@ -25,6 +25,7 @@ WORKDIR /repo
 FROM base AS build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json turbo.json ./
 COPY apps ./apps
+COPY scripts/lib/read-bounded.mjs scripts/lib/read-bounded.d.mts scripts/lib/write-file-atomic.mjs scripts/lib/write-file-atomic.d.mts ./scripts/lib/
 COPY packages ./packages
 # `e2e` is a workspace member; the frozen lockfile needs its manifest.
 COPY e2e ./e2e

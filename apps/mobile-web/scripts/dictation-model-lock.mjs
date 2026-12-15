@@ -11,7 +11,7 @@
 // What the Hub answers ends up in a TypeScript source, so each value is checked to be plain data first
 // (a whole-number size, a 64-digit hex SHA-256), and the file is replaced in one step (CodeQL #139).
 import { createHash } from 'node:crypto'
-import { fetchAllowed, writeFileAtomic } from '../../../scripts/lib/download.mjs'
+import { fetchAllowed, readBounded, writeFileAtomic } from '../../../scripts/lib/download.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -57,7 +57,10 @@ export const DICTATION_MODEL = {
 
 async function tree(path) {
   const res = await fetchAllowed(`https://huggingface.co/api/models/${REPO}/tree/${REVISION}/${path}`, { hosts })
-  return res.json()
+  const source = await readBounded(res, 8 * 1024 ** 2)
+  const entries = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(source))
+  if (!Array.isArray(entries)) throw new Error('Expected model file listing')
+  return entries
 }
 
 async function main() {
@@ -69,7 +72,7 @@ async function main() {
     let sha256 = meta.lfs?.oid
     if (!sha256 && path.endsWith('.json')) {
       const res = await fetchAllowed(`https://huggingface.co/${REPO}/resolve/${REVISION}/${path}`, { hosts })
-      const bytes = Buffer.from(await res.arrayBuffer())
+      const bytes = await readBounded(res, 8 * 1024 ** 2)
       if (bytes.length !== meta.size) throw new Error(`${path}: size does not match listing`)
       const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
       if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${path}: expected JSON object`)

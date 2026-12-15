@@ -1,16 +1,35 @@
 // node --test scripts/lib/download.test.mjs
+import { createHash } from 'node:crypto'
+import { writePinnedPdf } from './write-file-atomic.mjs'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { fetchAllowed, userCacheDir, writeFileAtomic } from './download.mjs'
+import { fetchAllowed, readBounded, userCacheDir, writeFileAtomic } from './download.mjs'
 
 const response = (url, body = 'ok', status = 200) => {
   const res = new Response(body, { status })
   Object.defineProperty(res, 'url', { value: url })
   return res
 }
+
+test('limits both announced and streamed bytes, cancels and refuses empty content', async () => {
+  const announced = new Response('hello', { headers: { 'content-length': '300' } })
+  await assert.rejects(readBounded(announced, 10), /too large/)
+  assert.equal(announced.bodyUsed, true)
+  let cancelled = false
+  const streamed = new Response(new ReadableStream({
+    pull(controller) { controller.enqueue(new Uint8Array(4)) },
+    cancel() { cancelled = true },
+  }))
+  await assert.rejects(readBounded(streamed, 5), /too large/)
+  assert.equal(cancelled, true)
+  await assert.rejects(readBounded(new Response(null)), /Empty download/)
+  await assert.rejects(readBounded(new Response('')), /Empty download/)
+  await assert.rejects(readBounded(new Response('abc'), Infinity), /Bad download limit/)
+  assert.equal((await readBounded(new Response('ä'), 2)).toString(), 'ä')
+})
 
 test('fetchAllowed asks only an allow-listed host over https', async () => {
   const asked = []
@@ -42,6 +61,18 @@ test('fetchAllowed checks every hop before following it and never forwards cooki
   }
   await assert.rejects(fetchAllowed('https://www.bzst.de/a', { hosts, init: { headers: { cookie: 'demo' } }, fetchImpl }), /not an allowed source/)
   assert.deepEqual(asked, [['https://www.bzst.de/a', 'demo'], ['https://www.bzst.de/b', 'demo'], ['https://bzst.de/c', null]])
+})
+
+test('cross-origin redirects keep the public client identity, never credentials or custom keys', async () => {
+  const hosts = ['www.bzst.de', 'bzst.de']
+  const headers = { 'user-agent': 'TaxClient', accept: 'application/pdf', authorization: 'demo', cookie: 'demo',
+    'proxy-authorization': 'demo', 'x-api-key': 'demo' }
+  const seen = []
+  await fetchAllowed('https://www.bzst.de/a', { hosts, init: { headers }, fetchImpl: async (url, init) => {
+    seen.push(Object.fromEntries(init.headers))
+    return seen.length === 1 ? Response.redirect('https://bzst.de/b') : response(url)
+  } })
+  assert.deepEqual(seen, [headers, { 'user-agent': 'TaxClient', accept: 'application/pdf' }])
 })
 
 test('redirects have a limit and cannot replay a POST', async () => {
@@ -79,8 +110,20 @@ test('writeFileAtomic replaces the file in one step and leaves no temp file behi
     writeFileAtomic(file, 'new')
     assert.equal(readFileSync(file, 'utf8'), 'new')
     assert.deepEqual(readdirSync(dir), ['out.json'])
-    writeFileAtomic(join(dir, 'nested', 'deeper', 'x.bin'), Buffer.from([1, 2, 3]))
-    assert.deepEqual([...readFileSync(join(dir, 'nested', 'deeper', 'x.bin'))], [1, 2, 3])
+    const nested = join(dir, 'nested', 'deeper', 'x.pdf')
+    const bytes = Buffer.from('%PDF-1.6\n1 0 obj\nendobj\n%%EOF\n')
+    const hash = createHash('sha256').update(bytes).digest('hex')
+    writePinnedPdf(nested, bytes, hash)
+    assert.deepEqual(readFileSync(nested), bytes)
+    assert.equal(statSync(nested).mode & 0o777, 0o644 & ~process.umask())
+    assert.throws(() => writePinnedPdf(nested, bytes, '0'.repeat(64)), /SHA-256/)
+    assert.throws(() => writePinnedPdf(nested, bytes.subarray(0, 10), hash), /Invalid PDF/)
+    assert.throws(() => writePinnedPdf(nested, Buffer.from('not a PDF'), hash), /Invalid PDF/)
+    assert.deepEqual(readFileSync(nested), bytes)
+    for (const invalid of [bytes, 'bad\0text', '\ud800']) assert.throws(() => writeFileAtomic(file, invalid), /well-formed/)
+    assert.equal(readFileSync(file, 'utf8'), 'new')
+    writeFileAtomic(file, 'Gebühren für Zürich · €')
+    assert.equal(readFileSync(file, 'utf8'), 'Gebühren für Zürich · €')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

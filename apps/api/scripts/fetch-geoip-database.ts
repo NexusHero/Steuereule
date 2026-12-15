@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { isIP } from 'node:net'
 import { gunzipSync } from 'node:zlib'
+import { readBounded } from '../../../scripts/lib/read-bounded.mjs'
 import { writeFileAtomic } from './lib/write-file-atomic.js'
 
 export interface FetchGeoIpDatabaseOptions {
@@ -16,7 +17,7 @@ async function download(sourceUrl: string): Promise<Buffer> {
   if (!response.ok) {
     throw new Error(`fetch-geoip-database: ${sourceUrl} responded ${response.status} ${response.statusText}`)
   }
-  return Buffer.from(await response.arrayBuffer())
+  return readBounded(response)
 }
 
 // A truncated response from the data host can interrupt an otherwise reproducible build.

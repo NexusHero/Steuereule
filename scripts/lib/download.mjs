@@ -4,8 +4,9 @@
 // - they write atomically (a temp file in the target directory, then a rename), so a failed run never
 //   leaves half a file, and never follow a name someone else placed there;
 // - a cache lives in a directory of the user, never under a fixed name in the shared temp directory.
-import { randomUUID } from 'node:crypto'
-import { closeSync, fchmodSync, fsyncSync, mkdirSync, openSync, renameSync, rmSync, writeSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
+export { readBounded } from './read-bounded.mjs'
+export { writeFileAtomic } from './write-file-atomic.mjs'
 import { homedir } from 'node:os'
 import path from 'node:path'
 
@@ -36,38 +37,18 @@ export async function fetchAllowed(url, { hosts, init = {}, fetchImpl = fetch })
     }
     const next = new URL(location, current)
     if (!allowed(next)) throw new Error(`${url} redirected to ${next}, which is not an allowed source`)
-    if (next.origin !== current.origin) headers = new Headers()
+    if (next.origin !== current.origin) {
+      // Only public request metadata may cross origins. Custom API keys must stay on the original host.
+      const clean = new Headers()
+      for (const name of ['user-agent', 'accept', 'accept-language']) {
+        const value = headers.get(name)
+        if (value !== null) clean.set(name, value)
+      }
+      headers = clean
+    }
     current = next
   }
   throw new Error(`${url}: too many redirects`)
-}
-
-/** Writes `data` to `file` through a temp file in the same directory and a rename. */
-export function writeFileAtomic(file, data) {
-  mkdirSync(path.dirname(file), { recursive: true })
-  const temp = path.join(path.dirname(file), `.${path.basename(file)}.${randomUUID()}.tmp`)
-  // Do not clean up a name we failed to create. Write only to our open file.
-  const bytes = typeof data === 'string' ? Buffer.from(data, 'utf8') : data
-  const fd = openSync(temp, 'wx', 0o600)
-  try {
-    try {
-      // Keep the staging file private until all validated bytes reach the descriptor.
-      let offset = 0
-      while (offset < bytes.byteLength) {
-        const written = writeSync(fd, bytes, offset, bytes.byteLength - offset)
-        if (!written) throw new Error('Incomplete file write')
-        offset += written
-      }
-      fchmodSync(fd, 0o644)
-      fsyncSync(fd)
-    } finally {
-      closeSync(fd)
-    }
-    renameSync(temp, file)
-  } catch (error) {
-    rmSync(temp, { force: true })
-    throw error
-  }
 }
 
 /** `$XDG_CACHE_HOME/steuereule/<name>` (default `~/.cache/…`), created for this user only. */
