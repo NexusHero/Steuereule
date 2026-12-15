@@ -56,7 +56,7 @@ export function safeModelFailure(reason: unknown): Error {
     : reason instanceof SyntaxError ? 'SyntaxError'
     : reason instanceof Error && ['GoogleGenerativeAIError', 'AbortError', 'TimeoutError', 'APIError'].includes(reason.name)
       ? reason.name : reason instanceof Error ? 'Error' : 'NonErrorRejection'
-  const safe = new Error('ADVISOR_TURN_FAILED')
+  const safe = new Error('MESSAGE_WITHHELD')
   safe.name = name
   const frames = reason instanceof Error ? reason.stack?.split('\n').slice(reason.message.split('\n').length) ?? [] : []
   const locations = frames.flatMap(frame => {

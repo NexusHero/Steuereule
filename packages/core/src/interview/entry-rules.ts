@@ -13,6 +13,7 @@ import {
   ahvContributionFitHint,
   dailyBenefitAmountField,
   sicknessClaimOpen,
+  needsClaimClarification,
   isDailyBenefitSource,
   recommendedDailyBenefitSource,
   type AhvContributionFit,
@@ -226,6 +227,9 @@ export function checkDraftRules(input: DraftRuleInput): DraftRuleCheck {
       return { ok: false, code: 'DOUBLE_ENTRY', reason: ALLOWANCE_TWICE }
     }
     const source = draftedSource(input)
+    if (positive(values.steuerfreiesKrankentaggeldChf) && needsClaimClarification(source)) {
+      return { ok: false, code: 'CONFIRMATION_REQUIRED', reason: SICK_PAY_QUESTION }
+    }
     const mismatch = source === null ? null : sourceMismatch(source, values)
     if (mismatch !== null) return { ok: false, code: 'SOURCE_MISMATCH', reason: mismatch }
     if (input.tool === 'stage' && positive(values.steuerfreiesKrankentaggeldChf)) {

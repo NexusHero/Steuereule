@@ -75,6 +75,20 @@ function namesPersonB(text: string, personB: NonNullable<AdvisorHousehold['perso
     .some((name) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(name)}(?![\\p{L}\\p{N}])`, 'iu').test(text))
 }
 
+// Exclude only the companion or deceased from an ownership check. An
+// explicit Person A/B label always counts, including in these contexts.
+function holderLabel(label: string, screen: Screen, household?: AdvisorHousehold) {
+  if (screen !== 'commute' && screen !== 'rente') return label
+  const aliases = [...(household?.personB?.aliases ?? [])].map(name => name.trim()).filter(name => name.length >= 2)
+  const names = aliases.sort((a, b) => b.length - a.length).map(escapeRegExp).join('|')
+  const spouse = '(?:ehefrau|ehemann|partner(?:in)?)'
+  const person = names ? '(?:' + spouse + '(?:\\s+(?:' + names + '))?|' + names + ')' : spouse
+  const who = '(?:(?:meine[mr]?|de[mr]|verstorbene[nmr]?)\\s+){0,3}' + person + '(?![\\p{L}\\p{N}])'
+  const role = screen === 'commute' ? '\\bmit\\s+' + who + '|' + who + '\\s+fährt\\s+mit\\b'
+    : '\\b(?:nach|von\\s+meinem\\s+verstorbenen)\\s+' + who + '|' + who + '\\s+verstorben\\b'
+  return label.replace(new RegExp('(?<![\\p{L}\\p{N}])(?:' + role + ')', 'giu'), '')
+}
+
 /**
  * Whether a draft may be made for this person on this mask; the reason is said to the user as it stands.
  * In a joint return A records B's figures for, a mask of one spouse needs the person said explicitly, and a
@@ -90,12 +104,12 @@ export function checkDraftPerson(
   // A partner named on an individual card must never fall back to A, even without a link.
   if (label && isPersonTarget(screen, field)) {
     // A reference to a travel companion or the deceased does not identify the holder.
-    const holder = label.replace(/\b(?:mit|nach|von\s+meinem\s+verstorbenen)\s+(?:(?:meine[mr]?|de[mr]|verstorbene[nmr]?)\s+){0,3}(?:ehefrau|ehemann|partner(?:in)?)\b/gi, '')
+    const holder = holderLabel(label, screen, household)
     const forPartner = /\bperson\s+b\b/i.test(label)
       || (!!(household?.personB || household?.married) && /\b(?:ehefrau|ehemann|meine? partner(?:in)?)\b/i.test(holder))
       || (household?.personB != null && namesPersonB(holder, household.personB))
     if ((person !== 'B' && forPartner) || (person === 'B' && /\bperson\s+a\b/i.test(label))) {
-      return { ok: false, code: 'PERSON_MISMATCH', reason: 'Titel und Zielperson widersprechen sich. Bitte zuerst die Zuordnung für dieses Steuerjahr klären.' }
+      return { ok: false, code: 'PERSON_MISMATCH', reason: 'Titel und Zielperson widersprechen sich. Nennt der Titel den Partner nur als Mitfahrer oder Verstorbenen, formuliere ihn ohne diesen Zusatz und lege den Entwurf erneut an. Andernfalls zuerst die Zuordnung klären.' }
     }
   }
   const recordableB = household?.personB?.recordable === true ? household.personB : null
@@ -151,4 +165,20 @@ export function describeHouseholdForPrompt(household: AdvisorHousehold | undefin
     `In diesen Masken gibt es jede Angabe zweimal: Gib dort bei jedem Entwurf \`person\` an, \`person: "A"\` für den Nutzer und \`person: "B"\` für ${personB.handle}. Ohne Angabe lehnt die App den Entwurf ab.`,
     `Schon erfasst für ${personB.handle}: ${known.length > 0 ? known.join(', ') : 'noch nichts'}.`,
   ].join('\n')
+}
+
+/** Interview Familienstand → master data value; „Geschieden oder getrennt“ is two values there, so it is left to the user. */
+const MARITAL_STATUS_FROM_INTERVIEW: Readonly<Record<string, 'ledig' | 'verheiratet' | 'verwitwet'>> = {
+  Ledig: 'ledig',
+  Verheiratet: 'verheiratet',
+  Verwitwet: 'verwitwet',
+}
+
+export function interviewMaritalStatus(answer: string | undefined) {
+  return answer && Object.hasOwn(MARITAL_STATUS_FROM_INTERVIEW, answer) ? MARITAL_STATUS_FROM_INTERVIEW[answer] : undefined
+}
+
+/** A raw interview answer may still be a pending assistant entry. Only the user's confirmation promotes it. */
+export function maritalStatusFor<T extends string>(master: T | null | undefined, answer: string | null | undefined, confirmed: boolean) {
+  return master ?? (confirmed ? interviewMaritalStatus(answer ?? undefined) : undefined)
 }

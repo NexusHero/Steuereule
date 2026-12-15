@@ -1,3 +1,4 @@
+import { maritalStatusFor } from '@steuereule/core'
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import { OWN_FIRST_BUSINESS } from '../business/business.repository.js'
 import {
@@ -150,7 +151,9 @@ export class AdvisorCaseDigest {
     const spouse = await this.link.spouseForAdvisor(userId, taxYear)
     if (!spouse) {
       const status = await this.confirmationService.readRawValues(userId, taxYear, ['stammdaten.familienstand', 'interview.familienstand'])
-      const married = (status['stammdaten.familienstand'] ?? status['interview.familienstand'])?.toLowerCase() === 'verheiratet'
+      const confirmed = !!status['interview.familienstand'] && !status['stammdaten.familienstand'] &&
+        (await this.confirmationService.list(userId, taxYear)).some(mark => mark.key === 'interview.familienstand' && mark.confirmed)
+      const married = maritalStatusFor(status['stammdaten.familienstand'], status['interview.familienstand'], confirmed) === 'verheiratet'
       return married ? { personB: null, married } : { personB: null }
     }
     return {

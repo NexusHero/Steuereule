@@ -1,4 +1,4 @@
-import { emptyMasterData, interviewMaritalStatus } from '../master-data/household.js'
+import { emptyMasterData, maritalStatusFor } from '../master-data/household.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { NotFoundError, PaymentRequiredError, UnprocessableError } from '../common/domain-error.js'
 import {
@@ -371,8 +371,9 @@ export class PrintoutService {
     // A confirmed interview answer is equally usable after an MCP or chat entry. Derive it only for
     // this return, without a write on read, so undo, other years and an explicit filing choice remain intact.
     let masterData = storedMasterData
-    const status = interviewMaritalStatus(answers.familienstand)
-    if (!masterData?.familienstand && status && (await this.markings.find(userId, year, 'interview.familienstand'))?.confirmed) {
+    const confirmed = !masterData?.familienstand && !!answers.familienstand && (await this.markings.find(userId, year, 'interview.familienstand'))?.confirmed === true
+    const status = maritalStatusFor(masterData?.familienstand, answers.familienstand, confirmed)
+    if (!masterData?.familienstand && status) {
       masterData = { ...(masterData ?? emptyMasterData()), familienstand: status }
     }
 

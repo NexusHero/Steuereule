@@ -48,6 +48,7 @@ describe('an unhandled rejection ends the instance, but lets requests in flight 
     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('GoogleGenerativeAIError'))
     const log = JSON.stringify([logger.warn.mock.calls, logger.error.mock.calls])
     expect(log).toContain('TypeError')
+    expect(log).toContain('MESSAGE_WITHHELD')
     expect(log).toContain('provider-rejections.test.ts:')
     expect(log).not.toContain('secret-prompt')
   })

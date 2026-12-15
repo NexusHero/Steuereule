@@ -214,6 +214,7 @@ describe('the source of a daily benefit decides its field (ADR-0072, Punkt 5)', 
     expect(sourced('unfallversicherung', { steuerfreiesUnfalltaggeldChf: '2250' }).ok).toBe(true)
     expect(sourced('krankentaggeldversicherung', { steuerfreiesUnfalltaggeldChf: '2250' })).toMatchObject({ ok: false, code: 'SOURCE_MISMATCH' })
     expect(sourced('krankentaggeldversicherung', { steuerfreiesKrankentaggeldChf: '4200' })).toMatchObject({ ok: false, code: 'CONFIRMATION_REQUIRED' })
+    expect(sourced('ungeklaert', { steuerfreiesKrankentaggeldChf: '2900' })).toMatchObject({ ok: false, code: 'CONFIRMATION_REQUIRED' })
     expect(sourced('eigenerAnspruch', { steuerfreiesKrankentaggeldChf: '4200' }).ok).toBe(true)
   })
 
@@ -223,7 +224,8 @@ describe('the source of a daily benefit decides its field (ADR-0072, Punkt 5)', 
   })
 
   it('still takes a positive amount only as two paths', () => {
-    expect(sourced('krankentaggeldversicherung', { steuerfreiesKrankentaggeldChf: '4200' }, 'stage')).toMatchObject({ ok: false, code: 'TWO_PATHS_REQUIRED' })
+    expect(sourced('krankentaggeldversicherung', { steuerfreiesKrankentaggeldChf: '4200' }, 'stage')).toMatchObject({ ok: false, code: 'CONFIRMATION_REQUIRED' })
+    expect(sourced('eigenerAnspruch', { steuerfreiesKrankentaggeldChf: '4200' }, 'stage')).toMatchObject({ ok: false, code: 'TWO_PATHS_REQUIRED' })
   })
 
   it('asks for the amount that fits the answer, for „beides“ the insurer’s part only', () => {

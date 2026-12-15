@@ -131,3 +131,16 @@ it('distinguishes the holder from a deceased spouse or fellow passenger', () => 
   }
   expect(checkDraftPerson({ personB: null, married: true }, 'A', 'lstb', undefined, 'Lohnsteuerbescheinigung Ehefrau')).toMatchObject({ code: 'PERSON_MISMATCH' })
 })
+
+it('allows named passengers and the deceased while retaining explicit owners', () => {
+  const household = { personB: { handle: PERSON_B_HANDLE, recordable: true, figures: null, aliases: ['Maria', 'Maria Müller'] } }
+  for (const label of ['Fahrgemeinschaft mit Maria', 'Fahrgemeinschaft mit Ehefrau Maria Müller', 'Fahrgemeinschaft: Ehefrau fährt mit']) {
+    expect(checkDraftPerson(household, 'A', 'commute', undefined, label), label).toEqual({ ok: true })
+  }
+  for (const label of ['Hinterbliebenenrente nach Maria', 'Rente (Ehemann verstorben)', 'Witwenrente nach meinem verstorbenen Ehemann']) {
+    expect(checkDraftPerson(household, 'A', 'rente', undefined, label), label).toEqual({ ok: true })
+  }
+  for (const label of ['Person B mit Maria', 'Arbeitsweg Maria', 'Ehefrau mit Maria']) {
+    expect(checkDraftPerson(household, 'A', 'commute', undefined, label)).toMatchObject({ code: 'PERSON_MISMATCH' })
+  }
+})

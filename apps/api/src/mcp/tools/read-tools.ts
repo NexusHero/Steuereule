@@ -1,4 +1,4 @@
-import { interviewMaritalStatus } from '../../master-data/household.js'
+import { maritalStatusFor } from '../../master-data/household.js'
 import { z } from 'zod'
 import { decomposeProvenanceKey, fieldsOfScreen, PERSON_B_INTERVIEW_FIELDS, PERSON_B_SCREENS, provenanceKey, type FieldSpec, type Provenance, type Screen } from '@steuereule/core'
 import { OWN_TOOL_SCREENS } from '../../ki/advisor-safety.js'
@@ -102,7 +102,7 @@ export function registerReadTools(session: McpSession, deps: McpDeps): void {
       ])
       const data = await person(userId, 'A')
       const confirmed = marks.some(mark => mark.key === 'interview.familienstand' && mark.confirmed)
-      const own = { ...data, familienstand: data.familienstand ?? (confirmed ? interviewMaritalStatus(filing['interview.familienstand'] ?? undefined) : null) ?? null }
+      const own = { ...data, familienstand: maritalStatusFor(data.familienstand, filing['interview.familienstand'], confirmed) ?? null }
       const undecided = own.familienstand === 'verheiratet' && filing['kopplung.filingType'] == null && !spouse
       return json({
         taxYear,

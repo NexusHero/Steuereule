@@ -5,13 +5,4 @@ export function emptyMasterData(): MasterDataRecord {
   return { ...values, religionEinwilligungAm: null }
 }
 
-/** Interview Familienstand → master data value; „Geschieden oder getrennt“ is two values there, so it is left to the user. */
-const MARITAL_STATUS_FROM_INTERVIEW: Readonly<Record<string, 'ledig' | 'verheiratet' | 'verwitwet'>> = {
-  Ledig: 'ledig',
-  Verheiratet: 'verheiratet',
-  Verwitwet: 'verwitwet',
-}
-
-export function interviewMaritalStatus(answer: string | undefined) {
-  return answer && Object.hasOwn(MARITAL_STATUS_FROM_INTERVIEW, answer) ? MARITAL_STATUS_FROM_INTERVIEW[answer] : undefined
-}
+export { interviewMaritalStatus, maritalStatusFor } from '@steuereule/core'

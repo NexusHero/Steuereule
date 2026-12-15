@@ -5,7 +5,7 @@
 //   https://www.elster.de/eportal/helpGlobal?themaGlobal=help_est_ufa_10_2025 (Anlage N-Gre, line 9)
 // - the employer's own continued pay without an insurance (Lohnfortzahlung, Art. 324a OR): wage, nothing
 //   to deduct;
-// - both: only the insurer's part is deducted, the employer's top-up stays wage;
+// - the legacy "beides" leaves the claim open. Only a documented personal share is deductible.
 // - the accident insurance (UVG/SUVA): tax-free with the progression clause, its own field;
 // - maternity (EO) and IV benefits: their own N-Gre line is not printed yet, so they stay in the sickness
 //   field for now;
