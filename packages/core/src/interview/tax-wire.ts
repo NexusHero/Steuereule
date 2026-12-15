@@ -1,3 +1,4 @@
+import { payrollCountLines } from '../domains/business/payroll'
 import { TAX_MASK_ROUTES, fieldSpec } from './field-catalog'
 import { taxUnits } from './tax-units.generated'
 import { decomposeProvenanceKey } from './marking'
@@ -82,12 +83,27 @@ function nestedMask(value: unknown, screen: string) {
   return !screen || 'kind' in value || 'status' in value
 }
 
-// UStVA stores only amounts. In Lohnsteuer-Anmeldung, 86 and 90 count employees.
+// A VAT return can use the same line numbers for amounts.
+const counts = new Set<string>(Object.values(payrollCountLines))
 function returnAmounts(value: unknown, payroll: boolean, encode: boolean) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new RangeError('Expected tax return entries')
   return Object.fromEntries(Object.entries(value).map(([k, v]) =>
-    [k, payroll && (k === '86' || k === '90') ? v : convert(v, 'cent', false, encode)]))
+    [k, payroll && counts.has(k) ? v : convert(v, 'cent', false, encode)]))
 }
+
+type MarkerHandler = (value: unknown, encode: boolean, target: Target) => unknown
+const handlers = new Map<string, MarkerHandler>([
+  ['centMap', (value, encode) => returnAmounts(value, false, encode)],
+  ['payrollMap', (value, encode) => returnAmounts(value, true, encode)],
+  ['euroOrText', (value, encode) => typeof value === 'string' ? value : convert(value, 'cent', false, encode)],
+  ['minor', value => value],
+  ['percent', value => value],
+  // Card labels are prose. Older tagged snapshots remain readable.
+  ['display', (value, encode, target) => {
+    const unit = fieldUnit(target.screen, target.field)
+    return !encode && unit && typeof value === 'object' ? convert(value, unit, true, false) : value
+  }],
+])
 
 function transform(data: unknown, ctx: Context, encode: boolean): unknown {
   if (ctx.depth > 32) throw new RangeError('Invalid tax document nesting')
@@ -99,14 +115,8 @@ function transform(data: unknown, ctx: Context, encode: boolean): unknown {
   const definitions = declarations.get(route)
   return Object.fromEntries(Object.entries(obj).map(([key, value]) => {
     const marker = definitions?.get(parent ? parent + '.' + key : key) ?? (target.text ? definitions?.get(key) : undefined)
-    if (marker === 'centMap' || marker === 'payrollMap') return [key, returnAmounts(value, marker === 'payrollMap', encode)]
-    if (marker === 'euroOrText') return [key, typeof value === 'string' ? value : convert(value, 'cent', false, encode)]
-    if (marker === 'minor' || marker === 'percent') return [key, value]
-    // A card label is prose. Its typed baseline travels separately. Older tagged snapshots remain readable.
-    if (marker === 'display' && parent !== 'undoSnapshot') {
-      const unit = fieldUnit(target.screen, target.field)
-      return [key, !encode && unit && typeof value === 'object' ? convert(value, unit, true, false) : value]
-    }
+    const handle = marker && !(marker === 'display' && parent === 'undoSnapshot') && handlers.get(marker)
+    if (handle) return [key, handle(value, encode, target)]
     const unit = unitFor(key, { ...ctx, target }, marker)
     const stringAmount = marker === 'byKey' || marker?.startsWith('text_') === true
     if (unit && marker && Array.isArray(value)) return [key, value.map(item => convert(item, unit, stringAmount, encode))]

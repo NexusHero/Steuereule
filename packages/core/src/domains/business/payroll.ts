@@ -149,6 +149,8 @@ export interface WageTaxRunFacts {
 /** § 100 Abs. 2 Satz 1 EStG: 30 % of the additional employer contribution, at most 288 € a year per employee. */
 export const BAV_SUPPORT_MAX_EUR = 288
 
+export const payrollCountLines = { employees: '86', supportedEmployees: '90' } as const
+
 /**
  * The Kennzahlen of one Lohnsteuer-Anmeldung (Vordruck 2026): 86 employees (Minijobber included), 90 of them with
  * a BAV-Förderbetrag, 42 Lohnsteuer, 41 and 44 pauschale Lohnsteuer, 45 the Förderbetrag (§ 100 EStG), 48
@@ -164,8 +166,8 @@ export function wageTaxReturn(runs: readonly WageTaxRunFacts[], state: FederalSt
     if (v !== 0) k[kz] = roundToCents((k[kz] ?? 0) + v)
   }
   // Kz 86 counts every employee, Aushilfen and Minijobber included (Vordruck 2026, Hinweis Nr. 11).
-  put('86', new Set(runs.map((r) => r.employee)).size)
-  put('90', new Set(regular.filter((r) => (r.bavSupportEur ?? 0) > 0).map((r) => r.employee)).size)
+  put(payrollCountLines.employees, new Set(runs.map((r) => r.employee)).size)
+  put(payrollCountLines.supportedEmployees, new Set(regular.filter((r) => (r.bavSupportEur ?? 0) > 0).map((r) => r.employee)).size)
   const wageTax = sum((r) => r.wageTaxEur)
   const flat = sum((r) => r.flatWageTaxEur ?? 0)
   const flat37b = sum((r) => r.flat37bTaxEur ?? 0)
