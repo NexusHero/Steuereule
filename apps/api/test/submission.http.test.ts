@@ -44,7 +44,7 @@ describe('/v1/steuerjahre/:jahr/abgabe', () => {
 
     expect(response.statusCode).toBe(200)
     expect(response.json()).toEqual({ status: 'eingereicht', submittedOn: '2026-03-14', replacedPrevious: false })
-    expect((await built.filingVersionRepository.findLatest(USER, YEAR))?.positions.bruttoarbeitslohnA).toBe(48_200)
+    expect((await built.filingVersionRepository.findLatest(USER, YEAR))?.positions.bruttoarbeitslohnA).toBe(4_820_000)
     expect((await cockpit()).submission).toEqual({ status: 'eingereicht', submittedOn: '2026-03-14', withdrawable: true })
     expect(built.auditRepository.all()).toContainEqual(expect.objectContaining({ userId: USER, action: 'WRITE', resource: 'abgabe' }))
   })

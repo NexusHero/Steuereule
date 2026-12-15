@@ -1,3 +1,4 @@
+import { centsFromEuro, filingInCents, type AssessmentPositionValues, type Range } from '@steuereule/core'
 // In-memory fake of the frozen filing versions (ADR-0098 §8): latest version per (userId, year).
 import type { FilingVersionRecord, FilingVersionRepository } from '../../src/assessment/filing-version.repository.js'
 
@@ -6,6 +7,15 @@ export class FakeFilingVersionRepository implements FilingVersionRepository {
 
   seed(record: FilingVersionRecord): void {
     this.rows.push(record)
+  }
+
+  seedEuros(record: Omit<FilingVersionRecord, 'positions' | 'estimateAtSubmission'> & { positions: AssessmentPositionValues; estimateAtSubmission: Range | null }): void {
+    const { taxYear, filingType, positions, estimateAtSubmission: range } = record
+    this.seed({
+      ...record,
+      positions: filingInCents({ year: taxYear, filingType, positions }).positions,
+      estimateAtSubmission: range && { from: centsFromEuro(range.from), to: centsFromEuro(range.to) },
+    })
   }
 
   removeYear(userId: string, taxYear: number): void {

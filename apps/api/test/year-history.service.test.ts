@@ -110,7 +110,7 @@ function setup() {
   for (const year of [2024, 2025, 2026]) void link.upsert(USER, year, { personBUserId: spouse(year), filingType: 'zusammen' })
   lstb.seed({ userId: USER, taxYear: 2024, bruttoarbeitslohn: '54900', lohnsteuer: '8489', sozialversicherung: '11420' })
   lstb.seed({ userId: spouse(2024), taxYear: 2024, bruttoarbeitslohn: '39000', lohnsteuer: '4490', sozialversicherung: '8110' })
-  versions.seed({ userId: USER, taxYear: 2024, number: 1, filingType: 'zusammen', submittedOn: '2026-09-21', positions: filed2024, estimateAtSubmission: { from: 700, to: 1_050 } })
+  versions.seedEuros({ userId: USER, taxYear: 2024, number: 1, filingType: 'zusammen', submittedOn: '2026-09-21', positions: filed2024, estimateAtSubmission: { from: 700, to: 1_050 } })
   assessments.seed(
     assessment(
       2024,
@@ -121,7 +121,7 @@ function setup() {
   lstb.seed({ userId: USER, taxYear: 2025, bruttoarbeitslohn: '58300', lohnsteuer: '9205', sozialversicherung: '12300' })
   lstb.seed({ userId: spouse(2025), taxYear: 2025, bruttoarbeitslohn: '41200', lohnsteuer: '4861', sozialversicherung: '8690' })
   interview.seed(USER, 2025, { job: 'Angestellt', familienstand: 'Verheiratet', ausland: 'Nein', kinder: 'Nein' })
-  versions.seed({
+  versions.seedEuros({
     userId: USER,
     taxYear: 2025,
     number: 1,
@@ -370,7 +370,7 @@ describe('YearHistoryService · ADR-0099', () => {
       const { service, assessments, versions, link, yearRepo } = setup()
       yearRepo.add(record(2023, 'bescheid'))
       void link.upsert(USER, 2023, { personBUserId: spouse(2023), filingType: 'zusammen' })
-      versions.seed({ userId: USER, taxYear: 2023, number: 1, filingType: 'zusammen', submittedOn: '2024-03-18', positions: filed2024, estimateAtSubmission: null })
+      versions.seedEuros({ userId: USER, taxYear: 2023, number: 1, filingType: 'zusammen', submittedOn: '2024-03-18', positions: filed2024, estimateAtSubmission: null })
       assessments.seed(assessment(2023, { ...filed2024, homeofficeA: 1_080, werbungskostenA: 2_780, zuVersteuerndesEinkommen: 71_151, festgesetzteSteuer: 12_133, erstattung: 846 }, { assessmentDate: '2024-05-22' }))
       const { repeatedCuts, recurring } = await service.get(USER, TODAY)
       expect(repeatedCuts.map((c) => [c.position, c.years.map((y) => y.year)])).toEqual([['homeofficeA', [2023, 2024]]])

@@ -5,9 +5,9 @@ import {
   filedPositions,
   submissionDateProblem,
   todayIso,
-  type AssessmentPositionValues,
+  submissionEstimateInCents,
+  type Cents,
   type PersonYearFacts,
-  type Range,
   type SubmissionEstimate,
   type TaxYearStatus,
 } from '@steuereule/core'
@@ -18,8 +18,8 @@ import { ConflictError, InvalidInputError, NotFoundError } from '../common/domai
 import { recordedSpouseUserId } from '../link/link.service.js'
 import { TAX_CASE_READER, type TaxCaseReader } from '../tax-case/tax-case.reader.js'
 import { TaxEstimateService } from '../tax-estimate/tax-estimate.service.js'
-import { todaysWorkExpenses, wageFacts } from '../year-history/person-facts.js'
-import { SUBMISSION_REPOSITORY, type SubmissionRepository } from './submission.repository.js'
+import { todaysWorkExpensesCents, wageFactsCents } from '../year-history/person-facts.js'
+import { SUBMISSION_REPOSITORY, type NewFilingVersion, type SubmissionRepository } from './submission.repository.js'
 
 export interface SubmissionResult {
   readonly status: 'eingereicht'
@@ -100,7 +100,7 @@ export class SubmissionService {
    * each person and the Cockpit's estimate for zvE, tax and refund. Person B joins a joint return only
    * where this account keeps B's figures (ADR-0054).
    */
-  private async frozenReturn(userId: string, taxYear: number): Promise<{ filingType: 'einzel' | 'zusammen'; positions: AssessmentPositionValues; estimateAtSubmission: Range | null }> {
+  private async frozenReturn(userId: string, taxYear: number): Promise<Omit<NewFilingVersion, 'userId' | 'taxYear' | 'submittedOn'>> {
     const { coupling: link } = await this.cases.read(userId, taxYear, ['coupling'])
     const filingType: 'einzel' | 'zusammen' = link?.filingType === 'zusammen' ? 'zusammen' : 'einzel'
     const spouseUserId = filingType === 'zusammen' ? recordedSpouseUserId(link, userId) : null
@@ -112,21 +112,21 @@ export class SubmissionService {
     return { filingType, positions: filedPositions({ filingType, people: { A: a, B: b }, estimate }), estimateAtSubmission: estimate?.result ?? null }
   }
 
-  private async personFacts(dataUserId: string, taxYear: number): Promise<PersonYearFacts> {
+  private async personFacts(dataUserId: string, taxYear: number): Promise<PersonYearFacts<Cents>> {
     const {
       wageTaxCertificate: lstbRecord,
       salaryStatement: chRecord,
       commute: path,
       interviewRows: rows,
     } = await this.cases.read(dataUserId, taxYear, ['wageTaxCertificate', 'salaryStatement', 'commute', 'interviewRows'])
-    return { wage: wageFacts(lstbRecord, chRecord), declaredWorkExpenses: todaysWorkExpenses(taxYear, path, rows) }
+    return { wage: wageFactsCents(lstbRecord, chRecord), declaredWorkExpenses: todaysWorkExpensesCents(taxYear, path, rows) }
   }
 
   /** The Cockpit's estimate (ADR-0094); without one only the facts are frozen, no tax figure is made up. */
-  private async estimate(userId: string, taxYear: number): Promise<SubmissionEstimate | null> {
+  private async estimate(userId: string, taxYear: number): Promise<SubmissionEstimate<Cents> | null> {
     try {
       const state = await this.estimates.getState(userId, taxYear)
-      return state.kind === 'spanne' ? state : null
+      return state.kind === 'spanne' ? submissionEstimateInCents(state) : null
     } catch {
       return null
     }

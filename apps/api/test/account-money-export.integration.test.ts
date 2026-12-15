@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ExportDocument } from '../src/account/export/export-document.js'
 import { buildExportReportHtml } from '../src/account/export/export-report-template.js'
 import { PlaywrightPdfRenderer } from '../src/account/export/pdf-renderer.playwright.js'
@@ -61,6 +61,10 @@ function registryDocument(): ExportDocument {
 describe('account export with minor-v1 storage', () => {
   useAcceptanceServer({
     cleanup: async () => {
+      await prisma.legalHold.deleteMany()
+      await prisma.filingVersion.deleteMany()
+      await prisma.assessment.deleteMany()
+      await prisma.interviewAnswer.deleteMany()
       await prisma.lstb.deleteMany()
       await prisma.chSalaryCertificate.deleteMany()
       await prisma.taxYear.deleteMany()
@@ -74,6 +78,42 @@ describe('account export with minor-v1 storage', () => {
       BETTER_AUTH_SECRET: 'money-export-test-secret-0123456789abcdefgh',
       BETTER_AUTH_URL: 'http://127.0.0.1:39992', CORS_ALLOWED_ORIGINS: 'https://allowed.example.com',
     },
+  })
+
+  it.each([undefined, 'minor-v1'])('keeps filing cents on the assessment and exports identical euro values (storage %s)', async (mode) => {
+    const { cookie } = await signUp('minor-filing-' + (mode ?? 'legacy') + '@example.com')
+    const year = baseUrl + '/v1/steuerjahre/2025/'
+    const legacy = { cookie, 'content-type': 'application/json' }
+    const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
+    const write = async (path: string, method: 'PUT' | 'POST', body: unknown) => {
+      const response = await fetch(year + path, { method, headers: tagged, body: JSON.stringify(body) })
+      expect(response.status, path).toBe(200)
+    }
+    try {
+      vi.stubEnv('TAX_MONEY_STORAGE', mode)
+      await write('interview/antworten', 'POST', { questionId: 'job', value: 'Angestellt' })
+      for (const [field, cent] of [['bruttoarbeitslohn', 5200001], ['lohnsteuer', 981050], ['sozialversicherung', 988000]]) {
+        await write('lstb/' + field, 'PUT', { kind: 'erfasst', value: { cent } })
+      }
+      await write('abgabe', 'POST', { submittedOn: '2026-03-14' })
+      await write('bescheid/feld/bruttoarbeitslohnA', 'PUT', { kind: 'erfasst', value: { cent: 5200000 } })
+      for (const [headers, expected] of [[legacy, 52000.01], [tagged, { cent: 5200001 }]] as const) {
+        const response = await fetch(year + 'bescheid', { headers })
+        expect(response.status).toBe(200)
+        expect(await response.json()).toMatchObject({
+          diff: { ownDeviations: expect.arrayContaining([expect.objectContaining({ position: 'bruttoarbeitslohnA', status: 'deviation', declared: expected })]) },
+        })
+      }
+      const response = await fetch(baseUrl + '/v1/account/export?format=json', { headers: { cookie } })
+      expect(response.status).toBe(200)
+      const document = await response.json() as ExportDocument
+      const snapshot = document.taxData.find((row) => row.area === 'Eingereichte Fassung')!.fields.positionen
+      const exported = JSON.parse(String(snapshot))
+      expect(exported).toMatchObject({ positions: { bruttoarbeitslohnA: 52000.01, anrechnung: 9810.5 } })
+      expect(exported).not.toHaveProperty('unit')
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('exports every annotated column with readable amounts in JSON and rendered PDF', async () => {

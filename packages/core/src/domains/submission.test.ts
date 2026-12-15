@@ -1,5 +1,6 @@
+import { asCents, centsFromEuro, euroFromCents, type Cents } from '../common/cents'
 import { describe, expect, it } from 'vitest'
-import { canRecordSubmission, canWithdrawSubmission, declaredPersonPositions, filedPositions, submissionDateProblem, type SubmissionEstimate } from './submission'
+import { canRecordSubmission, canWithdrawSubmission, declaredPersonPositions, filedPositions as freeze, submissionEstimateInCents, type FiledPositionsInput, submissionDateProblem, type SubmissionEstimate } from './submission'
 import type { PersonYearFacts, WageFacts } from './year-history'
 
 // ADR-0098 §8: the return the user filed himself (paper or ELSTER), frozen when he says so in the cockpit.
@@ -24,6 +25,43 @@ const ESTIMATE: SubmissionEstimate = {
   anrechnung: 12_979,
   result: { from: 829, to: 979 },
 }
+
+// The examples below quote euros as on the paper notices. Exercise the cent-only snapshot API.
+function filedPositions(input: FiledPositionsInput) {
+  function facts({ wage: w, declaredWorkExpenses: expenses }: PersonYearFacts): PersonYearFacts<Cents> {
+    return {
+      wage: w && {
+        ...w, gross: centsFromEuro(w.gross), wageTax: centsFromEuro(w.wageTax), churchTax: centsFromEuro(w.churchTax),
+        solidaritaetszuschlag: centsFromEuro(w.solidaritaetszuschlag), socialSecurity: centsFromEuro(w.socialSecurity),
+      },
+      declaredWorkExpenses: expenses && {
+        fahrtweg: centsFromEuro(expenses.fahrtweg), homeoffice: centsFromEuro(expenses.homeoffice),
+        arbeitsmittel: centsFromEuro(expenses.arbeitsmittel), sonstiges: centsFromEuro(expenses.sonstiges),
+      },
+    }
+  }
+  const positions = freeze({
+    filingType: input.filingType,
+    people: { A: facts(input.people.A), B: input.people.B && facts(input.people.B) },
+    estimate: input.estimate && submissionEstimateInCents(input.estimate),
+  })
+  return Object.fromEntries(Object.entries(positions).map(([field, amount]) => [field, euroFromCents(amount)]))
+}
+
+it('retains individual cents from both columns and rounds signed midpoints only once', () => {
+  const person = { wage: null, declaredWorkExpenses: null }
+  const estimate = submissionEstimateInCents(ESTIMATE)
+  const persons = [
+    { grossWageEur: asCents(4820001), workExpensesEur: asCents(123000), wageTaxEur: asCents(745701) },
+    { grossWageEur: asCents(3900099), workExpensesEur: asCents(140001), wageTaxEur: asCents(449099) },
+  ]
+  const frozen = (to: number) => freeze({
+    filingType: 'zusammen', people: { A: person, B: person },
+    estimate: { ...estimate, result: { from: asCents(-40100), to: asCents(to) }, breakdown: { persons } },
+  })
+  expect(frozen(-40000)).toMatchObject({ bruttoarbeitslohnA: 4820001, bruttoarbeitslohnB: 3900099, anrechnung: 1194800, werbungskostenB: 140001, erstattung: -40000 })
+  expect(frozen(-40001).erstattung).toBe(-40100)
+})
 
 describe('submissionDateProblem', () => {
   it('accepts a real date after the tax year ended and not after today', () => {

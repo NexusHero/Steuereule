@@ -1,8 +1,7 @@
-import { euroFromCents, type Cents } from '@steuereule/core'
+import { asCents, euroFromCents, type Cents } from '@steuereule/core'
 import {
   annexNGreMinor,
-  wageAmountsForEstimate,
-  sumEuroAmounts,
+  certificateInCents,
   wageTaxCertificateStatus,
   type WageFacts,
   type WorkExpenseParts,
@@ -13,7 +12,7 @@ import type { CommuteInputs } from '../commute/commute.repository.js'
 import { answersFrom } from '../interview/answers.js'
 import type { InterviewAnswerRepository } from '../interview/interview-answer.repository.js'
 import type { WageTaxCertificateRepository } from '../lstb/lstb.repository.js'
-import { workExpenseParts } from '../tax-estimate/tax-estimate.service.js'
+import { workExpensePartsCents } from '../tax-estimate/tax-estimate.service.js'
 
 // The facts of one person and year as the Verlauf and the Abgabe both read them (ADR-0098): one
 // reading, so the version frozen at submission and the Verlauf's „heute erklärt“ cannot drift apart.
@@ -24,48 +23,57 @@ type InterviewRows = Awaited<ReturnType<InterviewAnswerRepository['findAllForUse
 
 /** Both certificates can apply to the same person in a year with a job change. */
 export function wageFacts(lstbRecord: LstbRecord, chRecord: ChRecord): WageFacts | null {
+  const wage = wageFactsCents(lstbRecord, chRecord)
+  return wage && {
+    ...wage, gross: euroFromCents(wage.gross), wageTax: euroFromCents(wage.wageTax),
+    solidaritaetszuschlag: euroFromCents(wage.solidaritaetszuschlag), churchTax: euroFromCents(wage.churchTax),
+    socialSecurity: euroFromCents(wage.socialSecurity),
+  }
+}
+
+export function wageFactsCents(lstbRecord: LstbRecord, chRecord: ChRecord): WageFacts<Cents> | null {
   const german = germanWage(lstbRecord)
   const swiss = swissWage(chRecord)
   if (!german) return swiss
   if (!swiss) return german
   return {
     ...german,
-    gross: sumEuroAmounts(german.gross, swiss.gross),
-    wageTax: sumEuroAmounts(german.wageTax, swiss.wageTax),
-    socialSecurity: sumEuroAmounts(german.socialSecurity, swiss.socialSecurity),
+    gross: asCents(german.gross + swiss.gross),
+    wageTax: asCents(german.wageTax + swiss.wageTax),
+    socialSecurity: asCents(german.socialSecurity + swiss.socialSecurity),
     source: 'lohn_de_ch',
     exchangeRate: swiss.exchangeRate,
   }
 }
 
-function germanWage(record: LstbRecord): WageFacts | null {
+function germanWage(record: LstbRecord): WageFacts<Cents> | null {
   if (!record) return null
-  const state = wageTaxCertificateStatus(wageAmountsForEstimate(record))
+  const state = wageTaxCertificateStatus(certificateInCents(record))
   if (state.kind !== 'vollstaendig') return null
-  const amount = (v: Cents | null | undefined) => v == null ? 0 : euroFromCents(v)
+  const amount = (v: Cents | null | undefined) => v ?? asCents(0)
   return {
     gross: state.bruttoarbeitslohn,
     wageTax: state.lohnsteuer,
     solidaritaetszuschlag: amount(record.solidaritaetszuschlag),
-    churchTax: sumEuroAmounts(amount(record.kirchensteuer), amount(record.kirchensteuerEhegatte)),
+    churchTax: asCents(amount(record.kirchensteuer) + amount(record.kirchensteuerEhegatte)),
     socialSecurity: state.sozialversicherung,
     source: 'lohnsteuerbescheinigung',
     exchangeRate: null,
   }
 }
 
-function swissWage(chRecord: ChRecord): WageFacts | null {
+function swissWage(chRecord: ChRecord): WageFacts<Cents> | null {
   const rate = exchangeRateFromRecord(chRecord)
   if (chRecord === null || rate === null) return null
   const input = nGreRappenFromRecord(chRecord, rate)
   if (input.grossWageChf === 0 && chRecord.fields['bruttolohn-total'] !== 0) return null
   const rows = annexNGreMinor(input).eur
   return {
-    gross: euroFromCents(rows.z23),
-    wageTax: euroFromCents(rows.z25),
-    solidaritaetszuschlag: 0,
-    churchTax: 0,
-    socialSecurity: sumEuroAmounts(euroFromCents(rows.z82), euroFromCents(rows.z85)),
+    gross: rows.z23,
+    wageTax: rows.z25,
+    solidaritaetszuschlag: asCents(0),
+    churchTax: asCents(0),
+    socialSecurity: asCents(rows.z82 + rows.z85),
     source: 'lohnausweis',
     exchangeRate: { rate: rate.rate, period: rate.month },
   }
@@ -73,9 +81,17 @@ function swissWage(chRecord: ChRecord): WageFacts | null {
 
 /** The Werbungskosten parts today's answers claim; null when nothing is entered or the core cannot read it. */
 export function todaysWorkExpenses(year: number, path: CommuteInputs | null, rows: InterviewRows): WorkExpenseParts | null {
+  const w = todaysWorkExpensesCents(year, path, rows)
+  return w && {
+    fahrtweg: euroFromCents(w.fahrtweg), homeoffice: euroFromCents(w.homeoffice),
+    arbeitsmittel: euroFromCents(w.arbeitsmittel), sonstiges: euroFromCents(w.sonstiges),
+  }
+}
+
+export function todaysWorkExpensesCents(year: number, path: CommuteInputs | null, rows: InterviewRows): WorkExpenseParts<Cents> | null {
   if (path === null && rows.length === 0) return null
   try {
-    return workExpenseParts(year, path, answersFrom(rows))
+    return workExpensePartsCents(year, path, answersFrom(rows))
   } catch {
     return null
   }

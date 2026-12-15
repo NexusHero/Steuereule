@@ -152,15 +152,15 @@ describe('YearHistoryService · two single returns of a couple', () => {
     const ctx = setup([record(2024, 'bescheid'), record(2025, 'eingereicht')])
     void ctx.link.upsert(USER, 2024, { personBUserId: spouse(2024), filingType: 'einzel' })
     void ctx.link.upsert(USER, 2025, { personBUserId: spouse(2025), filingType: 'zusammen' })
-    ctx.versions.seed({ userId: USER, taxYear: 2024, number: 1, filingType: 'einzel', submittedOn: '2025-04-01', positions: singleA, estimateAtSubmission: null })
+    ctx.versions.seedEuros({ userId: USER, taxYear: 2024, number: 1, filingType: 'einzel', submittedOn: '2025-04-01', positions: singleA, estimateAtSubmission: null })
     ctx.assessments.seed(assessment(USER, 2024, singleA as Record<string, number>, { assessmentDate: '2025-06-02' }))
-    ctx.versions.seed({ userId: spouse(2024), taxYear: 2024, number: 1, filingType: 'einzel', submittedOn: '2025-04-01', positions: singleB, estimateAtSubmission: null })
+    ctx.versions.seedEuros({ userId: spouse(2024), taxYear: 2024, number: 1, filingType: 'einzel', submittedOn: '2025-04-01', positions: singleB, estimateAtSubmission: null })
     // The Finanzamt recognised 150 Homeoffice days instead of 200 for B: 900 € instead of 1.200 €.
     ctx.assessments.seed(
       assessment(spouse(2024), 2024, { ...(singleB as Record<string, number>), homeofficeA: 900, werbungskostenA: 2_100, zuVersteuerndesEinkommen: 39_164 }, { assessmentDate: '2025-06-09' }),
     )
     // 2025 jointly: B's Homeoffice is in the B column now, declared at 1.200 € again.
-    ctx.versions.seed({
+    ctx.versions.seedEuros({
       userId: USER,
       taxYear: 2025,
       number: 1,
@@ -208,7 +208,7 @@ describe('YearHistoryService · two single returns of a couple', () => {
     const ctx = setup([record(2024, 'eingereicht')])
     void ctx.link.upsert(USER, 2024, { personBUserId: spouse(2024), filingType: 'einzel' })
     ctx.assessments.seed(assessment(USER, 2024, singleA as Record<string, number>))
-    ctx.versions.seed({ userId: spouse(2024), taxYear: 2024, number: 1, filingType: 'einzel', submittedOn: '2025-04-01', positions: singleB, estimateAtSubmission: null })
+    ctx.versions.seedEuros({ userId: spouse(2024), taxYear: 2024, number: 1, filingType: 'einzel', submittedOn: '2025-04-01', positions: singleB, estimateAtSubmission: null })
     const { couples, list } = await ctx.service.get(USER, TODAY)
     expect(couples).toEqual([])
     expect(list.find((l) => l.year === 2024)!.kind).toBe('eingereicht')

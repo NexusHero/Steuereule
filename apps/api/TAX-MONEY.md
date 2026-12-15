@@ -24,7 +24,9 @@ Read the currency adjacent to the number. Equal, explicitly labelled totals on a
 - Anlage N-Gre keeps each currency in its own minor unit. The exchange rate is applied explicitly. Field 135 prints both fractional digits in each currency. Account JSON and PDF exports decode tagged storage at the output boundary.
 - The repositories for the 95 encrypted fields marked `@money` now own their readers and writers. The former blanket Prisma money interceptor is gone. Interview answers, confirmation proposals and structured chat values derive the unit from the question or target field, including companion values and undo snapshots. The effect of accepting a draft is a signed interval in cents. Display labels and free text remain text.
 - The pension, capital and prepayment readers preserve the printed EUR amount in cents. Only their suggestions use the destination field's step. For example, 18.234,56 EUR gives 1823456 cents in the pension reader and 1823500 cents for a whole-euro annual pension field. A withheld capital tax of 308,64 EUR gives 30864 cents at both steps.
-- Remaining major-unit projections include the text field access interface, public chat messages, some estimate inputs, historical snapshots and shared reports. The storage switch does not remove these compatibility adapters.
+- Filing versions freeze wages, withheld tax, work expenses and the estimate range in cents. Only the single comparison point of a range is rounded to a whole euro. Both storage formats decode to the same snapshot. The account export projects both forms to the same euro amounts.
+- A complete prepayment notice writes the summed cents to the interview. A manually entered total is preserved when it differs from the prior notice.
+- Remaining major-unit projections include the text field access interface, public chat messages, some estimate inputs and shared reports. The storage switch does not remove these compatibility adapters.
 
 ## Existing encrypted data
 

@@ -1,5 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
+  euroFromCents,
   appealDeadline,
   returnFilingState,
   assessmentLessons,
@@ -27,7 +28,7 @@ import {
   type YearDeadline,
   type YearHistoryInput,
 } from '@steuereule/core'
-import { assessedValuesOf, filedReturnOf, hasAssessedValues, assessedReturnForHistory } from '../assessment/assessment-positions.js'
+import { assessedValuesOf, filingForHistory, hasAssessedValues, assessedReturnForHistory } from '../assessment/assessment-positions.js'
 import { ASSESSMENT_REPOSITORY, type AssessmentRecord, type AssessmentRepository } from '../assessment/assessment.repository.js'
 import { FILING_VERSION_REPOSITORY, type FilingVersionRecord, type FilingVersionRepository } from '../assessment/filing-version.repository.js'
 import { AuditService } from '../audit/audit.service.js'
@@ -306,7 +307,7 @@ export class YearHistoryService {
   private diffsOf(g: GatheredYear, next: GatheredYear | null, today: string): YearDiff[] {
     return g.filings.flatMap((f) => {
       if (f.version === null || !hasAssessedValues(f.assessment)) return []
-      const diff = diffAssessment(filedReturnOf(f.version), assessedReturnForHistory(f.assessment))
+      const diff = diffAssessment(filingForHistory(f.version), assessedReturnForHistory(f.assessment))
       // In a single return of B the Bescheid's one column is B's; the next year is read the same way.
       const nextDeclaration = next === null ? null : { ...next.declaration, positions: f.person === 'B' ? asPersonA(next.declaration.positions, 'B') : next.declaration.positions }
       const date = f.assessment?.assessmentDate ?? null
@@ -366,8 +367,8 @@ export class YearHistoryService {
           person,
           estimate: estimate !== null && 'result' in estimate ? estimate : null,
           assessment: assessed ? assessedValuesOf(assessment) : null,
-          declaredRefund: version?.positions.erstattung ?? null,
-          estimateAtSubmission: version?.estimateAtSubmission ?? null,
+          declaredRefund: version?.positions.erstattung === undefined ? null : euroFromCents(version.positions.erstattung),
+          estimateAtSubmission: version?.estimateAtSubmission ? { from: euroFromCents(version.estimateAtSubmission.from), to: euroFromCents(version.estimateAtSubmission.to) } : null,
         },
       })
     }
@@ -434,7 +435,7 @@ export class YearHistoryService {
 
   /** A person's wage facts and what the declaration claims as Werbungskosten. */
   private async personFacts(records: GatheredPerson, year: number, version: FilingVersionRecord | null, column: 'A' | 'B', hasRecords = true): Promise<PersonYearFacts> {
-    const frozen = version === null ? null : partsFromPositions(version.positions, column)
+    const frozen = version === null ? null : partsFromPositions(filingForHistory(version).positions, column)
     const declaredWorkExpenses = frozen ?? (version === null ? (hasRecords ? await this.todaysWorkExpenses(records.dataUserId, year) : todaysWorkExpenses(year, null, [])) : null)
     return { wage: wageFacts(records.lstb, records.ch), declaredWorkExpenses }
   }
@@ -447,7 +448,7 @@ export class YearHistoryService {
 
 /** What a year declares for the lessons of the year before: its frozen version, else today's figures. */
 function declarationOf(year: number, version: FilingVersionRecord | null, a: PersonYearFacts, b: PersonYearFacts | null): NextYearDeclaration {
-  if (version !== null) return { year, source: 'filed', positions: version.positions }
+  if (version !== null) return { year, source: 'filed', positions: filingForHistory(version).positions }
   // The same shaping the Abgabe freezes, so a lesson reads today's answers as they would be filed.
   return { year, source: 'answers', positions: { ...declaredPersonPositions('A', a), ...(b ? declaredPersonPositions('B', b) : {}) } }
 }

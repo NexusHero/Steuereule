@@ -1,3 +1,4 @@
+import { filingInEuros } from '../common/filing-snapshot.js'
 import {
   ASSESSMENT_POSITION_IDS,
   WHOLE_EURO, euroFromCents, type Cents,
@@ -48,8 +49,13 @@ export function assessedReturnForHistory(record: AssessmentRecord | null): Asses
 }
 
 /** The left side: the version frozen at submission. */
-export function filedReturnOf(version: FilingVersionRecord): FiledReturn {
+export function filedReturnOf(version: FilingVersionRecord): FiledReturn<Cents> {
   return { year: version.taxYear, filingType: version.filingType, positions: version.positions }
+}
+
+/** Compatibility projection for the report modules that still consume euro-valued year facts. */
+export function filingForHistory(version: FilingVersionRecord): FiledReturn {
+  return { ...filedReturnOf(version), positions: filingInEuros(version).positions }
 }
 
 /** Whether a Bescheid row holds anything read at all — an empty row is no Bescheid. */

@@ -1,4 +1,4 @@
-import { asCents, type Cents, WHOLE_EURO, certificateInCents, filingInCents } from '@steuereule/core'
+import { asCents, type Cents, WHOLE_EURO, certificateInCents } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { ConflictError, InvalidInputError } from '../common/domain-error.js'
 import {
@@ -119,7 +119,7 @@ export class AssessmentService {
     const deadline = assessmentDate === null ? null : appealDeadline(assessmentDate, todayIso())
     const version = this.filingVersions ? await this.filingVersions.findLatest(userId, taxYear) : null
     // The cockpit's Bescheidprüfung shows the very diff the Verlauf shows (ADR-0098 §8).
-    const diff = version !== null && hasAssessedValues(record) ? diffAssessmentCents(filingInCents(filedReturnOf(version)), assessedReturnOf(record)) : null
+    const diff = version !== null && hasAssessedValues(record) ? diffAssessmentCents(filedReturnOf(version), assessedReturnOf(record)) : null
 
     return {
       status,

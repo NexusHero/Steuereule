@@ -169,7 +169,7 @@ describe('BescheidService', () => {
 
     it('shows the same diff as the Verlauf once the frozen version and the Bescheid are there', async () => {
       const versions = new FakeFilingVersionRepository()
-      versions.seed({
+      versions.seedEuros({
         userId: USER_ID,
         taxYear: 2024,
         number: 1,

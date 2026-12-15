@@ -1,4 +1,6 @@
-import { decodeFilingPositions, encodeFilingPositions } from '../src/assessment/filing-version.repository.prisma.js'
+import { asCents } from '@steuereule/core'
+import { decodeFilingPositions } from '../src/common/filing-snapshot.js'
+import { encodeFilingPositions } from '../src/assessment/filing-version.repository.prisma.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readMeta, writeMeta } from '../src/common/draft-money.js'
 import { loadCents, storeCents, encodeStored, decodeStored, storageUnit } from '../src/prisma/tax-money.js'
@@ -11,15 +13,30 @@ it('keeps rollback readers compatible during the first release, even for immutab
   const count = loadCents('ct1:150001')
   expect(count).toBe(150001)
   expect(storeCents(count)).toBe(args.data.lohnsteuer)
-  const estimate = { from: -50, to: 25 }
+  const estimate = { from: asCents(-5000), to: asCents(2500) }
   const legacy = encodeFilingPositions({}, estimate)
-  expect(JSON.parse(legacy)).toEqual({ positions: {}, estimateAtSubmission: estimate })
+  expect(JSON.parse(legacy)).toEqual({ positions: {}, estimateAtSubmission: { from: -50, to: 25 } })
   vi.stubEnv('TAX_MONEY_STORAGE', 'minor-v1')
   expect(storeCents(count)).toBe('ct1:150001')
   const tagged = encodeFilingPositions({}, estimate)
   expect(JSON.parse(tagged)).toMatchObject({ unit: 'cent', estimateAtSubmission: { from: -5000, to: 2500 } })
   vi.stubEnv('TAX_MONEY_STORAGE', undefined)
   expect(decodeFilingPositions(tagged)).toEqual(decodeFilingPositions(legacy))
+})
+
+it('retains individual cents from historical and tagged filing snapshots in the assessment comparison', () => {
+  const historical = JSON.stringify({ positions: { bruttoarbeitslohnA: 48200.01, anrechnung: 9123.99, erstattung: -50.01 }, estimateAtSubmission: { from: -50.01, to: 25.99 } })
+  const canonical = { positions: { bruttoarbeitslohnA: 4820001, anrechnung: 912399, erstattung: -5001 }, estimateAtSubmission: { from: -5001, to: 2599 } }
+  expect(decodeFilingPositions(historical)).toEqual(canonical)
+  expect(decodeFilingPositions(JSON.stringify({ unit: 'cent', ...canonical }))).toEqual(canonical)
+  expect(() => decodeFilingPositions(JSON.stringify({ unit: 'rappen', ...canonical }))).toThrow()
+})
+
+it('drops corrupt positions separately and never salvages half of an invalid range', () => {
+  for (const [unit, invalid] of [['cent', 1.1], [undefined, 1.001]]) {
+    const raw = { unit, positions: { fahrtwegA: -1, homeofficeA: invalid, erstattung: -1 }, estimateAtSubmission: { from: -1, to: invalid } }
+    expect(decodeFilingPositions(JSON.stringify(raw))).toEqual({ positions: { erstattung: unit ? -1 : -100 }, estimateAtSubmission: null })
+  }
 })
 
 describe('encrypted tax money', () => {

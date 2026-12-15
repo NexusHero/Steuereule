@@ -37,7 +37,7 @@ import {
 } from '@steuereule/core'
 import { churchTaxFactorOf } from './church-tax.js'
 import { ADVISOR_REPOSITORY, type AdvisorRepository } from '../advisor/advisor.repository.js'
-import { assessedValuesOf, hasAssessedValues } from '../assessment/assessment-positions.js'
+import { filingForHistory, assessedValuesOf, hasAssessedValues } from '../assessment/assessment-positions.js'
 import type { AssessmentRecord } from '../assessment/assessment.repository.js'
 import { CAPITAL_REPOSITORY, type CapitalRepository } from '../capital/capital.repository.js'
 import { exchangeRateFromRecord, nGreInputFromRecord } from '../ch-salary-certificate/salary-certificate-data.js'
@@ -262,7 +262,7 @@ export class YearHistoryInsightsService {
           filedAs: 'zusammen',
           zvE: assessed.zuVersteuerndesEinkommen,
           // The split per person comes from the version filed in the app, else from the Bescheid's own columns.
-          split: filing.version?.positions ?? (assessed.bruttoarbeitslohnA !== undefined ? assessed : null),
+          split: filing.version ? filingForHistory(filing.version).positions : (assessed.bruttoarbeitslohnA !== undefined ? assessed : null),
           progressionClause,
           churchTaxFactor: churchTaxFactorOf(assessed),
         }),

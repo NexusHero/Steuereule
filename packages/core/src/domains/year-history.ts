@@ -29,27 +29,27 @@ export type HistoryDelta =
 export type HistoryFigure = HistoryValue & { readonly delta: HistoryDelta }
 
 /** Wage facts of one person in EUR; a Swiss wage converted at the year's rate (ADR-0042). */
-export interface WageFacts {
-  readonly gross: number
-  readonly wageTax: number
-  readonly solidaritaetszuschlag: number
-  readonly churchTax: number
-  readonly socialSecurity: number
+export interface WageFacts<Amount extends number = number> {
+  readonly gross: Amount
+  readonly wageTax: Amount
+  readonly solidaritaetszuschlag: Amount
+  readonly churchTax: Amount
+  readonly socialSecurity: Amount
   readonly source: 'lohnsteuerbescheinigung' | 'lohnausweis' | 'lohn_de_ch'
   readonly exchangeRate: { readonly rate: number; readonly period: string } | null
 }
 
-export interface WorkExpenseParts {
-  readonly fahrtweg: number
-  readonly homeoffice: number
-  readonly arbeitsmittel: number
-  readonly sonstiges: number
+export interface WorkExpenseParts<Amount extends number = number> {
+  readonly fahrtweg: Amount
+  readonly homeoffice: Amount
+  readonly arbeitsmittel: Amount
+  readonly sonstiges: Amount
 }
 
-export interface PersonYearFacts {
-  readonly wage: WageFacts | null
+export interface PersonYearFacts<Amount extends number = number> {
+  readonly wage: WageFacts<Amount> | null
   /** What the declaration (today's answers or, once filed, the frozen version) claims. */
-  readonly declaredWorkExpenses: WorkExpenseParts | null
+  readonly declaredWorkExpenses: WorkExpenseParts<Amount> | null
 }
 
 /** The core's estimate of one filing, as the Cockpit computes it (ADR-0094); null when it cannot. */

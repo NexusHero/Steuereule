@@ -184,7 +184,7 @@ export function flatRateTaxWithChurchTax(
 }
 
 /** Kirchensteuer in the estimate (#450 Teil 6F, ADR-0063). */
-export type EstimateChurchTax =
+export type EstimateChurchTax<Amount extends number = number> =
   | { readonly kind: 'none' }
   | {
       readonly kind: 'offen'
@@ -192,8 +192,8 @@ export type EstimateChurchTax =
     }
   | {
       readonly kind: 'spanne'
-      readonly due: Range
+      readonly due: Range<Amount>
       /** Church tax already withheld (LStB Zeilen 6 und 7) — credited like the wage tax. */
-      readonly withheld: number
+      readonly withheld: Amount
       readonly capOnApplication: boolean
     }

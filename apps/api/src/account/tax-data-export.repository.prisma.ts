@@ -1,3 +1,4 @@
+import { decodeFilingPositions, filingInEuros } from '../common/filing-snapshot.js'
 import { storageUnit, storedText } from '../prisma/tax-money.js'
 import { SCHEMA_MODEL } from '../prisma/schema-model.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
@@ -63,7 +64,9 @@ export function toExportEntry(area: string, model: Prisma.ModelName, row: Row): 
   for (const [key, value] of Object.entries(row)) {
     if (OMITTED_FIELDS.has(key) || value instanceof Uint8Array) continue
     // Generic registry reads bypass typed repositories. Decode before applying Prisma's column aliases.
-    const plain = typeof value === 'string' ? storedText(storageUnit(model, key, row), value) : value
+    const plain = typeof value !== 'string' ? value
+      : model === 'FilingVersion' && key === 'positions' ? JSON.stringify(filingInEuros(decodeFilingPositions(value)))
+      : storedText(storageUnit(model, key, row), value)
     fields[columns?.get(key) ?? key] = plain instanceof Date ? plain.toISOString() : (plain as ExportTaxDataValue)
   }
   return { area, taxYear: row.taxYear ?? null, fields }

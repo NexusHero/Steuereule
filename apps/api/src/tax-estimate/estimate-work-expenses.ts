@@ -1,4 +1,4 @@
-import { type Answers, euroFromCents, workExpenseCents, commuteIncomplete, calculateWorkdays, effectivePublicHolidays, employeeFromAnswers, furtherWorkExpenseCents, homeOfficeAllowance } from '@steuereule/core'
+import { asCents, centsFromEuro, type Cents, type WorkExpenseParts, type Answers, euroFromCents, workExpenseCents, commuteIncomplete, calculateWorkdays, effectivePublicHolidays, employeeFromAnswers, furtherWorkExpenseCents, homeOfficeAllowance } from '@steuereule/core'
 import type { CommuteInputs } from '../commute/commute.repository.js'
 import { allowanceOverWays } from '../commute/ways-to-work.js'
 
@@ -7,20 +7,20 @@ import { allowanceOverWays } from '../commute/ways-to-work.js'
  * Homeoffice-Pauschale, the Arbeitsmittel, and the rest (professional bodies, account fees, other
  * costs, a move and training). Their sum is what `taxEstimateEmployee` gets as Werbungskosten.
  */
-export function workExpenseParts(
+export function workExpensePartsCents(
   year: number,
   path: CommuteInputs | null,
   answers: Answers,
-): { fahrtweg: number; homeoffice: number; arbeitsmittel: number; sonstiges: number } | null {
+): WorkExpenseParts<Cents> | null {
   const numbers = employeeFromAnswers(answers)
-  const arbeitsmittel = euroFromCents(workExpenseCents(path?.workEquipmentEur))
+  const arbeitsmittel = workExpenseCents(path?.workEquipmentEur)
   const fahrtweg = commuterAllowanceFrom(year, path)
   if (fahrtweg === null) return null
   return {
-    fahrtweg,
-    homeoffice: homeOfficeAllowanceFrom(year, path),
+    fahrtweg: centsFromEuro(fahrtweg),
+    homeoffice: centsFromEuro(homeOfficeAllowanceFrom(year, path)),
     arbeitsmittel,
-    sonstiges: euroFromCents(furtherWorkExpenseCents(path)) - arbeitsmittel + numbers.relocationCosts + numbers.trainingCosts,
+    sonstiges: asCents(furtherWorkExpenseCents(path) - arbeitsmittel + centsFromEuro(numbers.relocationCosts) + centsFromEuro(numbers.trainingCosts)),
   }
 }
 

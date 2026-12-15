@@ -76,7 +76,7 @@ import type { WageTaxCertificateRecord } from '../lstb/lstb.repository.js'
 import { declaresSelfEmployment, interviewOptions, selfEmploymentEnabled } from '../config/self-employment.js'
 import { BusinessService } from '../business/business.service.js'
 import { workExpensesAllowance } from './estimate-work-expenses.js'
-export { commuterAllowanceFrom, enteredEmployeeWorkExpenses, workExpenseParts } from './estimate-work-expenses.js'
+export { commuterAllowanceFrom, enteredEmployeeWorkExpenses, workExpensePartsCents } from './estimate-work-expenses.js'
 import { storedWholeEuros } from './stored-amounts.js'
 
 export type TaxEstimateStatus =

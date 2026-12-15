@@ -1,3 +1,4 @@
+import { centsFromEuro } from '@steuereule/core'
 // Real-Postgres proof (ADR-0004) for P7: what account deletion, the legal holds and the guest takeover do with the
 // rows the personal-data registry names. Runs in CI's integration tier against migrated tax-data and keystore
 // databases. Only this file's own ids are touched.
@@ -211,7 +212,7 @@ describe('account lifecycle — real Postgres (P7)', () => {
     await webhook().markPaid(`cs_${a}`, 2_900, new Date('2026-03-01T10:00:00Z'))
     await checkoutOf(a).createOpenOnes(a, YEAR, `cs_open_${a}`)
     await prisma.taxYear.create({ data: { userId: a, taxYear: YEAR, baseEstimate: 0, openItems: 0 } })
-    await asDatabaseUser(a, submissions).record({ userId: a, taxYear: YEAR, filingType: 'einzel', submittedOn: '2026-03-14', positions: { bruttoarbeitslohnA: 40_000 }, estimateAtSubmission: null })
+    await asDatabaseUser(a, submissions).record({ userId: a, taxYear: YEAR, filingType: 'einzel', submittedOn: '2026-03-14', positions: { bruttoarbeitslohnA: centsFromEuro(40_000) }, estimateAtSubmission: null })
 
     const result = await deletion.deleteAccount(a)
 
