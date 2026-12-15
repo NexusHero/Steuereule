@@ -5,7 +5,7 @@ import { parseBookingDraft } from './booking-draft'
 import { toGermanDate } from '../common/dates'
 import { formatEuroCents, formatChf, formatEur } from '../common/format'
 import type { AdvisorActionProposal } from './advisor-types'
-import { fieldSpec } from './field-catalog'
+import { fieldUnit } from './money'
 
 /**
  * Masks whose drafts are Werbungskosten (§ 9 EStG) or the Homeoffice-Pauschale, the only expenses the
@@ -21,20 +21,13 @@ export function isWithinEmployeeAllowance(draft: Pick<AdvisorActionProposal, 'de
   return draft.sourceId.startsWith('estg-9') || draft.sourceId === 'estg-4-5-6c'
 }
 
-/** Interview answers are whole numbers; only those that ask for money name it in their id. */
-const INTERVIEW_AMOUNT = /-(kosten|betrag|miete)$/
 const NUMBER_WITH_UNIT = /^(-?\d+(?:\.\d+)?)(?:\s*(€|EUR|CHF))?$/
 
 type Currency = 'EUR' | 'CHF'
 
 function currencyOf(screen: string, field: string): Currency | null {
-  if (screen === 'interview') return INTERVIEW_AMOUNT.test(field) ? 'EUR' : null
-  const value = fieldSpec(screen, field)?.value
-  if (value === undefined) return null
-  const isAmount = value.kind === 'amount' || (value.kind === 'decimal' && (screen === 'lstb' || field.endsWith('Chf')))
-  if (!isAmount) return null
-  // The Swiss salary statement is in francs; a field named in euros there is the exception.
-  return screen === 'chLohnausweis' && !field.endsWith('Eur') ? 'CHF' : 'EUR'
+  const unit = fieldUnit(screen, field)
+  return unit === 'rappen' ? 'CHF' : unit === 'cent' ? 'EUR' : null
 }
 
 /** A draft's stored value as the card shows it: amounts with thousands separators and currency, everything else unchanged. */

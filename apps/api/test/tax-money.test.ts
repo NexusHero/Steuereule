@@ -29,6 +29,23 @@ describe('encrypted tax money', () => {
     expect(() => decodeStored('rappen', 'rp1:9007199254740992')).toThrow()
   })
 
+  it('changes only the structured money in encrypted advisor proposals', () => {
+    const unit = storageUnit('AdvisorChatMessage', 'metaJson', {})
+    const meta = { actions: [
+      { screen: 'lstb', field: 'lohnsteuer', newValue: '52.01', previousValue: null },
+      { screen: 'chLohnausweis', field: 'krankenkasseChf', newValue: '2' },
+      { screen: 'interview', field: 'tage', newValue: '132' },
+    ] }
+    const original = JSON.stringify(meta)
+    const stored = encodeStored(unit, original)
+    expect(stored).toMatch(/^ad1:/)
+    expect(JSON.parse(stored.slice(4)).actions.map((action: { newValue: unknown }) => action.newValue))
+      .toEqual([{ cent: 5201 }, { rappen: 200 }, '132'])
+    expect(decodeStored(unit, stored)).toBe(original)
+    expect(decodeStored(unit, original)).toBe(original)
+    expect(encodeStored(unit, '{"text":"500 CHF"}')).toBe('{"text":"500 CHF"}')
+  })
+
   it('preserves the date of each encrypted repair', () => {
     const input = '[{"betrag":10,"datum":"2024-01-02"}]'
     const encoded = encodeStored('repairs', input)

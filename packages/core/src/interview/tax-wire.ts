@@ -1,3 +1,4 @@
+import { decomposeProvenanceKey } from './marking'
 import { fieldUnit, minorAmount, readWireAmount, toWireAmount, type MoneyUnit } from './money'
 
 // The v1 paths and generated view models stay stable for installed applications. New
@@ -26,7 +27,7 @@ const historyAmounts = new Set([
 const nonMoneyFigures = new Set(['effective', 'marginal', 'nettoQuote', 'percentRange'])
 const textAmounts = new Set(['depreciationStatement', 'umlagen', 'schuldzinsen'])
 const ranges = new Set(['incomeTax', 'result', 'taxableIncome', 'provision', 'due', 'saving', 'expectedTax', 'uncertainty', 'range', 'effect', 'absoluteRange', 'jointSavingRange', 'estimateBeforeAssessment'])
-const draftFields = new Set(['value', 'newValue', 'previousValue', 'expectedPreviousValue', 'suggestedValue'])
+const draftFields = new Set(['value', 'newValue', 'previousValue', 'expectedPreviousValue', 'suggestedValue', 'appliedValue'])
 const companion = new Set(['companionFields', 'companionExpectedValues'])
 type Dict = Record<string, unknown>
 type Target = { screen: string; field: string; text: boolean }
@@ -41,6 +42,10 @@ function pathOf(url: string) {
 }
 
 function targetOf(obj: Dict, { target, route, parent }: Context): Target {
+  if (parent === 'undoSnapshot' && typeof obj.key === 'string') {
+    const { screen, field } = decomposeProvenanceKey(obj.key)
+    return { screen, field, text: true }
+  }
   if (typeof obj.screen === 'string' && typeof obj.field === 'string') return { screen: obj.screen, field: obj.field, text: true }
   if (typeof obj.suggestedScreen === 'string' && typeof obj.suggestedField === 'string') return { screen: obj.suggestedScreen, field: obj.suggestedField, text: true }
   if (route === 'interview' && typeof obj.questionId === 'string') return { screen: 'interview', field: obj.questionId, text: true }
@@ -84,6 +89,18 @@ function convert(value: unknown, unit: MoneyUnit, text: boolean, encode: boolean
   return numeric
 }
 
+function previousDisplay(value: unknown, unit: MoneyUnit, encode: boolean) {
+  // Previous values on older cards may be display labels. Their write baseline is a separate raw field.
+  if (typeof value === 'string') {
+    if (['Ja', 'Nein', 'Nicht erfasst'].includes(value)) return value
+    if (encode) {
+      const suffix = unit === 'cent' ? ' €' : ' CHF'
+      if (value.endsWith(suffix)) return convert(value.slice(0, -suffix.length), unit, true, true)
+    }
+  }
+  return convert(value, unit, true, encode)
+}
+
 function transform(data: unknown, ctx: Context, encode: boolean): unknown {
   if (ctx.depth > 32) throw new RangeError('Invalid tax document nesting')
   if (Array.isArray(data)) return data.map(item => transform(item, { ...ctx, depth: ctx.depth + 1 }, encode))
@@ -101,6 +118,7 @@ function transform(data: unknown, ctx: Context, encode: boolean): unknown {
       (route === 'verlauf' || 'kind' in value || 'status' in value)
     if (unit && !nested) {
       const text = parent === 'answers' || companion.has(parent) || (route === 'kinder' && key.endsWith('Eur')) || textAmounts.has(key) || (target.text && draftFields.has(key))
+      if (text && key === 'previousValue') return [key, previousDisplay(value, unit, encode)]
       return [key, convert(value, unit, text, encode)]
     }
     const screen = key === 'chLohnausweis' || key === 'chLetter' ? 'chLohnausweis' : key === 'lstb' ? 'lstb' : target.screen
@@ -120,6 +138,9 @@ function payload(url: string, data: unknown, encode: boolean) {
 export const taxWire = {
   header: 'x-tax-money',
   version: 'minor-v1',
+  advisorMeta(data: unknown, encode: boolean) {
+    return transform(data, { route: 'advisor', parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, encode)
+  },
   applies(url: string): boolean {
     const route = pathOf(url)[0] ?? ''
     return masks.has(route) || reports.has(route) || route === 'parse' || route === 'verlauf'

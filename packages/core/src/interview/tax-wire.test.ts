@@ -59,3 +59,16 @@ it('distinguishes figures from history sections and preserves percentage ranges 
   })
   expect(taxWire.decode('/v1/verlauf', wire)).toEqual(values)
 })
+
+it('recognises legacy card labels and uses the field of each undo entry', () => {
+  const card = { screen: 'interview', field: 'spenden-betrag', previousValue: '250 €', newValue: '100',
+    undoSnapshot: [
+      { key: 'interview.spenden', previousValue: 'Nein', appliedValue: 'Ja' },
+      { key: 'chLohnausweis.krankenkasseChf', previousValue: '1.23', appliedValue: '2' },
+    ] }
+  const wire = taxWire.advisorMeta(card, true)
+  expect(wire).toMatchObject({ previousValue: { cent: 25000 }, newValue: { cent: 10000 },
+    undoSnapshot: [card.undoSnapshot[0], { previousValue: { rappen: 123 }, appliedValue: { rappen: 200 } }] })
+  expect(taxWire.advisorMeta(wire, false)).toEqual({ ...card, previousValue: '250' })
+  expect(() => taxWire.advisorMeta({ ...card, previousValue: '250 CHF' }, true)).toThrow()
+})

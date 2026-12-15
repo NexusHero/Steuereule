@@ -1,3 +1,9 @@
+import { decryptStringSync, encryptStringSync } from '@47ng/cloak'
+import { PrismaClient } from '@prisma/client'
+import { createDatabaseAdapter } from '../../src/common/database-adapter.js'
+import { resolveFieldEncryptionKey } from '../../src/prisma/field-encryption-key.js'
+import { prismaRotationStore, rotationKeys } from '../../src/prisma/field-key-rotation.js'
+import { backfillTaxMoney } from '../../src/prisma/tax-money-backfill.js'
 import { describe, expect, it } from 'vitest'
 import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
 
@@ -19,6 +25,31 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       await prisma.account.deleteMany()
       await prisma.user.deleteMany()
     },
+  })
+
+  it('migrates only the synthetic account and reads the same amount before and after a retry', async () => {
+    const { userId } = await signUp('minor-backfill@example.com')
+    const keys = rotationKeys(resolveFieldEncryptionKey(process.env))
+    const owner = new PrismaClient({ adapter: createDatabaseAdapter() })
+    try {
+      const row = await owner.lstb.create({ data: {
+        userId, taxYear: 2025, lohnsteuer: encryptStringSync('100.01', keys.encryptionKey),
+      } })
+      const where = { id: row.id }
+      const store = prismaRotationStore(owner)
+      const scope = { ownerIds: [userId] }
+      expect((await prisma.lstb.findUniqueOrThrow({ where })).lohnsteuer).toBe('100.01')
+      expect(await backfillTaxMoney(store, keys, scope)).toMatchObject({ pending: 1, changed: 0 })
+      expect((await owner.lstb.findUniqueOrThrow({ where })).lohnsteuer).toBe(row.lohnsteuer)
+      expect(await backfillTaxMoney(store, keys, { ...scope, apply: true })).toMatchObject({ changed: 1, unreadable: 0 })
+      const migrated = await owner.lstb.findUniqueOrThrow({ where })
+      expect(decryptStringSync(migrated.lohnsteuer!, keys.encryptionKey)).toBe('ct1:10001')
+      expect(migrated.updatedAt).toEqual(row.updatedAt)
+      expect((await prisma.lstb.findUniqueOrThrow({ where })).lohnsteuer).toBe('100.01')
+      expect(await backfillTaxMoney(store, keys, { ...scope, apply: true })).toMatchObject({ changed: 0, unreadable: 0 })
+    } finally {
+      await owner.$disconnect()
+    }
   })
 
   it('reads legacy amounts, refuses currency errors and preserves a cent or a rappen across requests', async () => {

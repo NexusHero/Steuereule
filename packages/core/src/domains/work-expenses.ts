@@ -1,4 +1,4 @@
-import { centsFromEuro, roundHalfUp } from '../common/cents'
+import { centsFromEuro, euroFromCents, roundHalfUp } from '../common/cents'
 
 /**
  * Werbungskosten beyond the commute and the home office (ADR-0076), per person: professional bodies
@@ -16,9 +16,9 @@ export interface WorkExpenseAmounts {
 /** The tax offices accept 16 € account fees a year without proof. */
 export const ACCOUNT_FEES_FLAT_RATE_EUR = 16
 
-/** Apply the existing whole-euro rounding only at the return and estimate boundary. */
+/** @pure-helper Converts a completed expense line to whole euros for the return and estimate. */
 export function workExpenseLine(value: number | null | undefined): number {
-  return roundHalfUp(centsFromEuro(value ?? 0), 100) / 100
+  return euroFromCents(roundHalfUp(centsFromEuro(value ?? 0), centsFromEuro(1)))
 }
 
 /** Kz 380: account fees and other further Werbungskosten together. */

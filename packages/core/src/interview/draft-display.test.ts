@@ -32,6 +32,7 @@ describe('formatDraftValue', () => {
 
   it('shows other amounts in euros', () => {
     expect(formatDraftValue('lstb', 'bruttoarbeitslohn', '45000')).toBe(`45.000${NBSP}€`)
+    expect(formatDraftValue('commute', 'workEquipmentEur', '1234.56')).toBe(`1.234,56${NBSP}€`)
     expect(formatDraftValue('commute', 'workEquipmentEur', '480')).toBe(`480${NBSP}€`)
     expect(formatDraftValue('lstb', 'solidaritaetszuschlag', '12.5')).toBe(`12,50${NBSP}€`)
     expect(formatDraftValue('interview', 'fortbildung-kosten', '1500')).toBe(`1.500${NBSP}€`)
