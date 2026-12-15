@@ -42,7 +42,7 @@ describe('Steuerbescheinigung der Bank (§ 45a Abs. 2 EStG)', () => {
     expect(looksLikeCapitalCertificate(CAPITAL)).toBe(true)
     expect(parseCapitalCertificate(CAPITAL)).toEqual({
       taxYear: 2025,
-      fields: { kapitalertraege: 341_300, sparerPauschbetrag: 100_000, kapitalertragsteuer: 60_314, solidaritaetszuschlag: 3_317, kirchensteuer: 4_825 },
+      fields: { kapitalertraege: 341_257, sparerPauschbetrag: 100_000, kapitalertragsteuer: 60_314, solidaritaetszuschlag: 3_317, kirchensteuer: 4_825 },
     })
   })
 
@@ -55,7 +55,7 @@ describe('Steuerbescheinigung der Bank (§ 45a Abs. 2 EStG)', () => {
 describe('Rentenbezugsmitteilung (§ 22a EStG)', () => {
   it('reads the yearly amount and the start, not the adjustment amount or the contributions', () => {
     expect(looksLikePensionNotice(PENSION)).toBe(true)
-    expect(parsePensionNotice(PENSION)).toEqual({ taxYear: 2025, kind: 'GesetzlicheRente', fields: { jahresbetrag: 18_235, rentenbeginnJahr: 2015 } })
+    expect(parsePensionNotice(PENSION)).toEqual({ taxYear: 2025, kind: 'GesetzlicheRente', fields: { jahresbetrag: 1_823_456, rentenbeginnJahr: 2015 } })
   })
 
   it('tells a company pension from the statutory one', () => {
@@ -66,11 +66,16 @@ describe('Rentenbezugsmitteilung (§ 22a EStG)', () => {
 describe('Vorauszahlungsbescheid (§ 37 EStG)', () => {
   it('reads the income tax of the four due dates and the notice date', () => {
     expect(looksLikePrepaymentNotice(PREPAYMENT)).toBe(true)
-    expect(parsePrepaymentNotice(PREPAYMENT)).toEqual({ taxYear: 2025, noticeDate: '2025-02-14', amountsEur: [1_250, 1_250, 1_300, 1_300] })
+    expect(parsePrepaymentNotice(PREPAYMENT)).toEqual({ taxYear: 2025, noticeDate: '2025-02-14', amountsCent: [125_000, 125_000, 130_000, 130_000] })
+  })
+
+  it('reads source cents exactly before the whole-euro mask is applied', () => {
+    expect(parsePrepaymentNotice(PREPAYMENT.replace('1.250,00', '1.234,01')).amountsCent[0]).toBe(123401)
+    expect(parsePensionNotice(PENSION.replace('18.234,56', '1.234,01')).fields).toEqual({ jahresbetrag: 123401, rentenbeginnJahr: 2015 })
   })
 
   it('leaves a date it does not find open', () => {
-    expect(parsePrepaymentNotice('Bescheid über Vorauszahlungen für 2026\n10.03.2026 900,00 €').amountsEur).toEqual([900, null, null, null])
+    expect(parsePrepaymentNotice('Bescheid über Vorauszahlungen für 2026\n10.03.2026 900,00 €').amountsCent).toEqual([90000, null, null, null])
   })
 })
 

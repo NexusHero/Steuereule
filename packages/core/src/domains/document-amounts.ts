@@ -1,4 +1,4 @@
-import { WHOLE_EURO, centsFromEuro, euroFromCents, roundHalfUp, type Cents } from '../common/cents'
+import { exactCentsFromText, type Cents } from '../common/cents'
 
 // The small reading steps the deterministic readers of German tax documents share: a printed euro
 // amount, a printed date, the year a document is for. Each reader keeps its own rules on top.
@@ -12,7 +12,7 @@ const PLAIN_AMOUNT = /^-?\d{1,9}(?:,\d{1,2})?$/
  * @pure-helper — the euro amounts printed on a line, in cents, in order. Dates, years after „für“ or
  * „Jahr“ and § numbers are skipped; a token that is neither a grouped nor a plain amount is no amount.
  */
-export function printedAmountsCents(line: string): number[] {
+export function printedAmountsCents(line: string): Cents[] {
   const withoutRefs = line
     .replace(/§\s*\d+[a-z]?(?:\s+abs\.?\s*\d+)?(?:\s+(?:satz|nr\.?)\s*\d+)*/gi, '')
     .replace(/\d{1,2}\.\d{1,2}\.\d{2,4}/g, '')
@@ -21,7 +21,7 @@ export function printedAmountsCents(line: string): number[] {
   return [...withoutRefs.matchAll(NUMBER_TOKEN)]
     .map((m) => m[0].replace(/[.,]$/, ''))
     .filter((token) => GROUPED_AMOUNT.test(token) || PLAIN_AMOUNT.test(token))
-    .map((token) => centsFromEuro(Number(token.replace(/\./g, '').replace(',', '.'))))
+    .map((token) => exactCentsFromText(token.replace(/\./g, '').replace(',', '.')))
 }
 
 /** @pure-helper — the dates printed on a line (dd.mm.yyyy), as ISO yyyy-mm-dd, in order. */
@@ -40,9 +40,4 @@ export function documentYear(text: string): number | null {
 /** @pure-helper — the document's lines, trimmed, without empty ones. */
 export function documentLines(text: string): string[] {
   return text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== '')
-}
-
-/** @pure-helper — whole euros from cents, rounded half up, as the masks keep them. */
-export function wholeEurosOfCents(cents: number): number {
-  return euroFromCents(roundHalfUp(cents as Cents, WHOLE_EURO))
 }

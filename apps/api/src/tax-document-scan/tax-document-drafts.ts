@@ -1,4 +1,5 @@
-import { fieldLabel, receiptFilingYear, type OwlSourceId, type Screen } from '@steuereule/core'
+import { taxDocumentValue } from '../common/tax-document-value.js'
+import { fieldLabel, majorText, receiptFilingYear, type OwlSourceId, type Screen } from '@steuereule/core'
 import type { DocumentDraftField, DocumentStaging } from '../receipt/document-staging.port.js'
 import type { ParseReceiptDto, ParseReceiptResponseDto, ParsedTaxDocumentResponseDto } from '../receipt/dto/parse-receipt.dto.js'
 import { DETERMINISTIC_ENGINE, NOTHING_STAGED, SCAN_CHECK_NOTE, isFromOcr, noTaxYearReason, stagedDraftsOf, yearConflictOf } from '../receipt/parse/document-parse-steps.js'
@@ -30,7 +31,10 @@ export async function stageTaxDocument(staging: DocumentStaging, userId: string,
   const fromScan = isFromOcr(dto)
   const status = fromScan ? ('pruefen' as const) : ('ok' as const)
   const found = read.fields.filter((f): f is { field: string; value: number | string } => f.value !== undefined)
-  const fields: DocumentDraftField[] = found.map((f) => ({ field: f.field, label: fieldLabel(target.screen, f.field) ?? f.field, value: f.value, status, reason: null }))
+  const fields: DocumentDraftField[] = found.map((f) => {
+    const value = taxDocumentValue(target.screen, f.field, f.value)
+    return { field: f.field, label: fieldLabel(target.screen, f.field) ?? f.field, value: typeof value === 'string' ? value : majorText(value.cent), status, reason: null }
+  })
   const year = filingYear ?? dto.taxYear
   const staged =
     (dto.stageDraft ?? true) && filingYear !== null && target.person !== null && target.dataUser !== null && fields.length > 0
@@ -47,7 +51,7 @@ export async function stageTaxDocument(staging: DocumentStaging, userId: string,
           }),
         )
       : NOTHING_STAGED
-  const first = found[0]
+  const first = fields[0]
   return {
     mode: 'deterministic_fallback',
     securityBlocked: false,

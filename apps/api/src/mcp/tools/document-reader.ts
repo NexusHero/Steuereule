@@ -1,3 +1,4 @@
+import { taxDocumentValue } from '../../common/tax-document-value.js'
 import { outputValue } from '../money.js'
 import {
   minorAmount, looksLikeCraftsmanInvoice, parseCraftsmanInvoice, classifyDocumentKind, parseAssessmentNotice, parseCapitalCertificate, parseChHealthStatement, parseChPensionStatement,
@@ -7,13 +8,18 @@ import {
 import { checkedInvoice, applyCraftsmanInvoice, extractDeterministically } from '../../receipt/parse/auto-receipt-steps.js'
 
 type Values = Record<string, string | number | undefined | null>
+type DocumentScreen = 'kapital' | 'rente' | 'vorauszahlung'
+
+function documentFields(screen: DocumentScreen, fields: Values) {
+  return Object.fromEntries(Object.entries(fields).map(([field, value]) => [field, value == null ? null : taxDocumentValue(screen, field, value)]))
+}
 
 /** As in the app, PDF extraction or OCR runs on the client. Only the supplied text is read.
  * No document retrieval, model call, household inference or implicit write. */
 export function readDocument(rawText: string, taxYear: number) {
   const art = classifyDocumentKind(rawText)
-  function result(screen: Screen | null, year: number | null, values: Values, unit?: 'cent') {
-    const felder = Object.entries(values).flatMap(([feld, value]) => value == null ? [] : [{ feld, wert: unit === 'cent' && typeof value === 'number' ? { cent: value } : outputValue(screen, feld, value) }])
+  function result(screen: Screen | null, year: number | null, values: ReturnType<typeof documentFields> | Values) {
+    const felder = Object.entries(values).flatMap(([feld, value]) => value == null ? [] : [{ feld, wert: typeof value === 'object' ? value : outputValue(screen, feld, value) }])
     const jahreskonflikt = year !== null && year !== taxYear
     const message = jahreskonflikt
       ? 'Das Belegjahr weicht ab. Kläre vor dem Eintragen das Steuerjahr.'
@@ -34,18 +40,18 @@ export function readDocument(rawText: string, taxYear: number) {
     }
     case 'kapitalbescheinigung': {
       const read = parseCapitalCertificate(rawText)
-      return result('kapital', read.taxYear, read.fields, 'cent')
+      return result('kapital', read.taxYear, documentFields('kapital', read.fields))
     }
     case 'rentenbezug': {
       const read = parsePensionNotice(rawText)
-      return result('rente', read.taxYear, { ...read.fields, rentenart: read.kind })
+      return result('rente', read.taxYear, documentFields('rente', { ...read.fields, rentenart: read.kind }))
     }
     case 'vorauszahlungsbescheid': {
       const read = parsePrepaymentNotice(rawText)
-      return result('vorauszahlung', read.taxYear, {
+      return result('vorauszahlung', read.taxYear, documentFields('vorauszahlung', {
         noticeDate: read.noticeDate,
-        ...Object.fromEntries(read.amountsEur.map((value, i) => [`amount${i + 1}`, value])),
-      })
+        ...Object.fromEntries(read.amountsCent.map((value, i) => [`amount${i + 1}`, value])),
+      }))
     }
     case 'steuerbescheid': {
       const read = parseAssessmentNotice(rawText)

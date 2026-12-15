@@ -1,5 +1,5 @@
-import { asCents, roundHalfUp, WHOLE_EURO, type Cents } from '../common/cents'
-import { isWithheldCapitalTax, type CapitalFieldId } from './capital'
+import type { Cents } from '../common/cents'
+import type { CapitalFieldId } from './capital'
 import { documentLines, documentYear, printedAmountsCents } from './document-amounts'
 
 /**
@@ -18,7 +18,7 @@ export function looksLikeCapitalCertificate(text: string): boolean {
 
 export interface CapitalCertificateRead {
   readonly taxYear: number | null
-  /** Cents, retaining both fractional digits for taxes withheld; absent = not read. */
+  /** Original cents, including income. Rounding belongs to the target field. */
   readonly fields: Partial<Record<CapitalFieldId, Cents>>
 }
 
@@ -47,8 +47,7 @@ export function parseCapitalCertificate(text: string): CapitalCertificateRead {
     const amounts = printedAmountsCents(line).filter((a) => a >= 0)
     const last = amounts.at(-1)
     if (last === undefined) continue
-    const amount = asCents(last)
-    fields[rule.field] = isWithheldCapitalTax(rule.field) ? amount : roundHalfUp(amount, WHOLE_EURO)
+    fields[rule.field] = last
   }
   return { taxYear: documentYear(text), fields }
 }

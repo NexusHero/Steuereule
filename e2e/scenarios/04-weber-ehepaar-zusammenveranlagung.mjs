@@ -52,7 +52,10 @@ export async function runScenario04(browser, webOrigin, sql) {
   await page.locator('[data-testid="kapital-sparerPauschbetrag"]').fill(String(s.capital.sparerPauschbetrag))
   await page.locator('[data-testid="kapital-kapitalertragsteuer"]').fill(String(s.capital.kapitalertragsteuer))
   await page.locator('[data-testid="kapital-solidaritaetszuschlag"]').fill(String(s.capital.solidaritaetszuschlag))
-  await page.locator('[data-testid="kapital-kirchensteuer"]').fill(String(s.capital.kirchensteuer))
+  const churchTax = page.locator('[data-testid="kapital-kirchensteuer"]')
+  await churchTax.fill(String(s.capital.kirchensteuer))
+  await churchTax.blur()
+  await page.waitForFunction(() => document.querySelector('[data-testid="kapital-kirchensteuer"]')?.value === '0,00')
   await page.locator('[data-testid="kapital-weiter"]').click()
 
   await waitForStromStep(page, 'vermietung')
