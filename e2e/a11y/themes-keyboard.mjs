@@ -62,6 +62,30 @@ async function axe(page, label) {
     .map((v) => `${label}: [${v.impact}] ${v.id} — ${v.help} ${v.nodes.slice(0, 2).map((n) => JSON.stringify(n.target)).join(' ')}`)
 }
 
+// T-45: run on the same account and page. Record element identifiers only, never input values.
+async function checkWidths(page, label, problems) {
+  for (const width of [320, 375, 390, 430, 768, 1280]) {
+    await page.setViewportSize({ width, height: width < 400 ? 700 : 900 })
+    await page.waitForTimeout(100)
+    const clipped = await page.evaluate(() => {
+      const result = []
+      const viewport = document.documentElement.clientWidth
+      if (document.documentElement.scrollWidth > viewport + 1) result.push('document')
+      for (const control of document.querySelectorAll('button, input, [role="button"], [role="checkbox"]')) {
+        const rect = control.getBoundingClientRect()
+        if (!rect.width || !rect.height || rect.bottom < 0 || rect.top >= innerHeight || control.closest('[aria-hidden="true"], [inert]')) continue
+        if (rect.left >= -1 && rect.right <= viewport + 1) continue
+        // Intentionally scrollable tab strips are reachable without page overflow.
+        let parent = control.parentElement
+        while (parent && !(['auto', 'scroll'].includes(getComputedStyle(parent).overflowX) && parent.scrollWidth > parent.clientWidth)) parent = parent.parentElement
+        if (!parent) result.push(control.dataset.testid ?? control.getAttribute('role') ?? control.tagName)
+      }
+      return result
+    })
+    if (clipped.length) problems.push(`${label} @ ${width}px: ${clipped.join(', ')}`)
+  }
+}
+
 async function main() {
   const { apiOrigin, webOrigin, sql, stop } = await startStack()
   const browser = await launchBrowser()
@@ -78,6 +102,7 @@ async function main() {
         const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
         if (background !== BODY_BACKGROUND[scheme]) problems.push(`${screen.name} (${scheme}): body background ${background}, expected the ${scheme} theme`)
         problems.push(...(await axe(page, `${screen.name} (${scheme})`)))
+        await checkWidths(page, `${screen.name} (${scheme})`, problems)
       }
       await ctx.close()
       console.log(`[${TAG}] ${scheme}: ${SCREENS.length} screens audited`)

@@ -1,3 +1,4 @@
+import { emptyMasterData, interviewMaritalStatus } from '../master-data/household.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { NotFoundError, PaymentRequiredError, UnprocessableError } from '../common/domain-error.js'
 import {
@@ -314,7 +315,7 @@ export class PrintoutService {
   private async collectValues(userId: string, year: number) {
     const {
       profile,
-      masterData,
+      masterData: storedMasterData,
       wageTaxCertificate: lstb,
       pension,
       capital,
@@ -328,6 +329,14 @@ export class PrintoutService {
 
     const answers: Record<string, string> = {}
     for (const row of interviewRows) answers[row.questionId] = row.value
+
+    // A confirmed interview answer is equally usable after an MCP or chat entry. Derive it only for
+    // this return, without a write on read, so undo, other years and an explicit filing choice remain intact.
+    let masterData = storedMasterData
+    const status = interviewMaritalStatus(answers.familienstand)
+    if (!masterData?.familienstand && status && (await this.markings.find(userId, year, 'interview.familienstand'))?.confirmed) {
+      masterData = { ...(masterData ?? emptyMasterData()), familienstand: status }
+    }
 
     let openCommuteB = false
     let openWorkplaceB = false

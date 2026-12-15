@@ -1,8 +1,8 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
+import { app, baseUrl, prisma, signUp, useAcceptanceServer } from '../support/acceptance-server.js'
 import { confirmAnnexOverHttp } from '../support/confirm-annex-over-http.js'
 
 const ALLOWED_ORIGIN = 'https://allowed.example.com'
@@ -39,6 +39,86 @@ describe('REQ-033 — MCP-Server mit fachlichen Werkzeugen (ADR-0052 §3 / §5 /
       await prisma.user.deleteMany().catch(() => {})
     },
   })
+
+  // Contract comparison only. The live chat wording and provider latency are measured separately in the browser.
+  it('T-46 compares the same confirmed facts from interview, MCP, chat drafts and mixed entry in two years', async () => {
+    const { runAsDatabaseUser } = await import('../../src/common/database-identity.js')
+    const { InterviewService } = await import('../../src/interview/interview.service.js')
+    const { LstbService } = await import('../../src/lstb/lstb.service.js')
+    const { TaxEstimateService } = await import('../../src/tax-estimate/tax-estimate.service.js')
+    const { PrintoutService } = await import('../../src/printout/printout.service.js')
+    const { AdvisorDrafts } = await import('../../src/advisor/advisor-drafts.js')
+    const { ADVISOR_REPOSITORY } = await import('../../src/advisor/advisor.repository.js')
+    const repository = app.get<import('../../src/advisor/advisor.repository.js').AdvisorRepository>(ADVISOR_REPOSITORY)
+    const paths = ['interview', 'mcp', 'chat', 'mixed'] as const
+    // Only the MCP client confirms through an account session. The three service fixtures need isolated IDs.
+    const account = await signUp('compare-mcp@example.com')
+    const accounts = paths.map((path) => path === 'mcp' ? account : { userId: randomUUID(), cookie: '' })
+    const { rawToken } = await createAssistantToken(account.userId)
+    const client = new Client({ name: 'channel-comparison', version: '1' })
+    await client.connect(new StreamableHTTPClientTransport(new URL(baseUrl + '/mcp'), {
+      requestInit: { headers: { Authorization: 'Bearer ' + rawToken } },
+    }))
+    try {
+      for (const year of [2024, 2025]) {
+        const personal = { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig', beruf: 'IT & Software' }
+        const wage = { bruttoarbeitslohn: 62000, lohnsteuer: year === 2024 ? 11800.37 : 11800.62, sozialversicherung: 11400 }
+        const results = []
+        for (const [i, path] of paths.entries()) {
+          const { userId, cookie } = accounts[i]!
+          const read = () => runAsDatabaseUser(userId, async () => {
+            const estimate = await app.get(TaxEstimateService).getState(userId, year)
+            const printout = await app.get(PrintoutService).check(userId, year)
+            return { result: estimate.kind === 'spanne' ? estimate.result : null, missing: [...printout.missing].sort() }
+          })
+          if (path === 'interview' || path === 'mixed') {
+            await runAsDatabaseUser(userId, async () => {
+              for (const [questionId, value] of Object.entries(personal)) await app.get(InterviewService).postAnswer(userId, year, { questionId, value })
+              if (path === 'interview') {
+                for (const field of Object.keys(wage) as (keyof typeof wage)[]) await app.get(LstbService).setField(userId, year, field, { kind: 'erfasst', value: wage[field] })
+              }
+            })
+          }
+          if (path === 'mcp') {
+            for (const [screen, values] of [['interview', personal], ['lstb', wage]] as const) {
+              const felder = Object.fromEntries(Object.entries(values).map(([field, value]) => [field, String(value)]))
+              const res = await client.callTool({ name: 'maske_eintragen_stapel', arguments: { taxYear: year, screen, felder } })
+              expect(res.isError).not.toBe(true)
+              expect(JSON.parse((res.content as { text: string }[])[0]!.text)).toMatchObject({ abgelehnt: 0 })
+            }
+            if (year === 2024) expect((await read()).missing).toContain('familienstand')
+            const overview = await fetch(`${baseUrl}/v1/steuerjahre/${year}/bestaetigung`, { headers: { cookie } })
+            const { annexes } = await overview.json() as { annexes: { annex: string; unconfirmed: number }[] }
+            expect(annexes.some((annex) => annex.unconfirmed > 0)).toBe(true)
+            for (const annex of annexes) expect((await confirmAnnexOverHttp(baseUrl, cookie, year, annex.annex)).status).toBe(200)
+          }
+          if (path === 'chat' || path === 'mixed') {
+            const before = await read()
+            await runAsDatabaseUser(userId, async () => {
+              const actions = Object.entries({ ...(path === 'chat' ? personal : {}), ...wage }).map(([field, value]) => ({
+                actionId: `${year}-${path}-${field}`, field, screen: field in wage ? 'lstb' as const : 'interview' as const,
+                label: field, instance: null, status: 'pending' as const, newValue: String(value), previousValue: null, expectedPreviousValue: null,
+                reason: 'Vergleich', sourceId: 'estg-9-1' as const, deltaEur: 0, beforeRefundEur: 0, afterRefundEur: 0,
+              }))
+              await repository.createMessage({ userId, taxYear: year, role: 'assistant', content: 'Vergleich', meta: { actions } })
+              expect(await read()).toEqual(before)
+              await app.get(AdvisorDrafts).applyBatch(userId, year, { drafts: actions.map(({ actionId }) => ({ actionId })) })
+            })
+          }
+          const after = await read()
+          expect(after.result, path).not.toBeNull()
+          if (i > 0) expect(after, path).toEqual(results[0])
+          results.push(after)
+        }
+      }
+    } finally {
+      await client.close()
+      const where = { userId: { in: accounts.map((entry) => entry.userId) } }
+      await prisma.advisorChatMessage.deleteMany({ where })
+      await prisma.interviewAnswer.deleteMany({ where })
+      await prisma.taxYear.deleteMany({ where })
+    }
+  }, 90_000)
 
   async function createAssistantToken(
     userId: string,
