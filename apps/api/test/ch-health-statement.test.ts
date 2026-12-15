@@ -125,6 +125,17 @@ describe('the health insurer’s statement', () => {
       expect(pending[0]!.reason).toContain('anderen Zeitraum')
     })
 
+    it('sums equal premiums for separate half years and retains each coverage period exactly once', async () => {
+      const { kit, strategy } = await firstApplied()
+      await parse(strategy, secondHalf("2'000.00"))
+      const pending = await pendingPremiums(kit)
+      expect(pending.map(d => d.newValue)).toEqual(['4000'])
+      expect(pending[0]!.label).toContain('01.07.2025')
+      expect(pending[0]!.countedItems).toHaveLength(2)
+      await parse(strategy, secondHalf("2'000.00"))
+      expect((await pendingPremiums(kit)).map(d => d.newValue)).toEqual(['4000'])
+    })
+
     it('still offers both ways when the periods overlap', async () => {
       const { kit, strategy } = await firstApplied()
       await parse(strategy, secondHalf("1'800.00", '01.03.2025', '31.12.2025'))

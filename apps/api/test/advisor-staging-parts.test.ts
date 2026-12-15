@@ -131,6 +131,9 @@ describe('document amounts', () => {
     const first = [{ period: '01.01.2025 - 30.06.2025' }] as never
     expect(periodsApart(first, [{ period: '01.07.2025 - 31.12.2025' }] as never)).toBe(true)
     expect(periodsApart(first, [{ period: '01.06.2025 - 31.12.2025' }] as never)).toBe(false)
+    for (const period of ['01.07.2024 - 31.12.2024', '31.12.2025 - 01.07.2025', '01.07.2025 - 31.11.2025', '01.07.2025 - 31.01.2026']) {
+      expect(periodsApart(first, [{ period }] as never, 2025)).toBe(false)
+    }
     expect(periodsApart(first, [{}] as never)).toBe(false)
     expect(periodsApart([], [{ period: '01.07.2025 - 31.12.2025' }] as never)).toBe(false)
   })

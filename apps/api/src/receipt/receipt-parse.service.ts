@@ -29,7 +29,7 @@ import {
 } from './dto/parse-receipt.dto.js'
 import { AutoReceiptParseStrategy } from './parse/auto-receipt-parse.strategy.js'
 import { DocumentParseRegistry } from './parse/document-parse.registry.js'
-import { draftsByReceipt, duplicateDto, originalsByContent, processingOf } from './receipt-state.js'
+import { draftsByReceipt, duplicateDto, processingOf } from './receipt-state.js'
 import { RECEIPT_REPOSITORY, type ReceiptRecord, type ReceiptRepository, type RecordReadData } from './receipt.repository.js'
 import { STORAGE_PORT, type StoragePort } from '../storage/storage.port.js'
 
@@ -84,8 +84,7 @@ export class ReceiptParseService implements OnModuleInit {
     // The same file again (ADR-0097 §7): read, so it is filed, but its drafts stay with the first upload.
     // Only an upload that was read to a result holds drafts to stay with: a first upload whose „Für wen?“
     // never got an answer left nothing, and its copy was refused as a duplicate for good (real-data run).
-    const earlier = owned !== null && dto.allowDuplicate !== true ? await this.originalOf(userId, owned.id) : null
-    const original = earlier !== null && earlier.readOutcome != null ? earlier : null
+    const original = owned !== null && dto.allowDuplicate !== true ? await this.originalOf(userId, owned.id) : null
     const readDto = original !== null ? { ...dto, stageDraft: false } : dto
     let response: ParseReceiptResponseDto
     try {
@@ -135,8 +134,16 @@ export class ReceiptParseService implements OnModuleInit {
   private async originalOf(userId: string, receiptId: string): Promise<ReceiptRecord | null> {
     if (this.storage === undefined) return null
     const keys = await this.storage.listContentKeys(userId)
-    if (!keys.some((k) => k.receiptId === receiptId)) return null
-    return originalsByContent(await this.receiptRepository.findAllForUser(userId), keys).get(receiptId) ?? null
+    const key = keys.find(k => k.receiptId === receiptId)?.contentMac
+    if (!key) return null
+    const matches = new Set(keys.filter(k => k.contentMac === key).map(k => k.receiptId))
+    if (matches.size < 2) return null
+    // The first upload may never have been read. The first successful account-local read
+    // owns the drafts even if two more copies were uploaded after the interrupted one.
+    const original = (await this.receiptRepository.findAllForUser(userId))
+      .filter(record => matches.has(record.id) && record.readOutcome === 'werte')
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())[0]
+    return original && original.id !== receiptId ? original : null
   }
 
   private async processingNow(userId: string, record: ReceiptRecord) {

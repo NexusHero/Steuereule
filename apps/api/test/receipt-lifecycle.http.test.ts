@@ -125,6 +125,10 @@ describe('Beleg lifecycle contract (ADR-0097)', () => {
     const read = await parse({ receiptId: second.id, rawText: DONATION_2025 })
     expect(read.stagedAction).not.toBeNull()
     expect(read.processing).toMatchObject({ state: 'vorschlaege', pending: 1, open: true })
+    const third = await upload('spende-kopie.pdf', pdf('unanswered'))
+    const duplicate = await parse({ receiptId: third.id, rawText: DONATION_2025 })
+    expect(duplicate.duplicateOf?.id).toBe(second.id)
+    expect(duplicate.processing).toMatchObject({ state: 'nichts_verwertbar', reason: 'dublette' })
   })
 
   it('deletes a Beleg with its values when asked, and leaves them without the option', async () => {

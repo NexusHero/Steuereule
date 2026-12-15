@@ -172,7 +172,9 @@ export class ReceiptDraftStaging {
           ? 'write'
           : ACCUMULATING_KEYS.has(`${screen}.${item.field}`)
             ? sumFieldCombination(existing.value, incoming, existing.source, false)
-            : amountCombination(existing.value, incoming, existing.source)
+            : item.accumulate && existing.source === 'other' && Number(existing.value) > 0 && Number(incoming) === Number(existing.value)
+              ? 'ask'
+              : amountCombination(existing.value, incoming, existing.source)
       if (how === 'write') {
         rawActions.push(draft(incoming))
         continue
@@ -180,7 +182,7 @@ export class ReceiptDraftStaging {
       // A second insurer's statement for another part of the year adds up; „ersetzen“ would delete the first
       // insurer's premium (real-data run). Both ways stay where the periods overlap, a period is unknown (a
       // correction of the same statement, N2) or the value was typed.
-      if (how === 'ask' && item.accumulate === true && existing!.fromDocument && periodsApart(existing!.counted, item.countedItems)) {
+      if (how === 'ask' && item.accumulate === true && existing!.fromDocument && periodsApart(existing!.counted, item.countedItems, taxYear)) {
         const sum = addAmounts(existing!.value!, incoming)
         rawActions.push(
           draft(sum, {

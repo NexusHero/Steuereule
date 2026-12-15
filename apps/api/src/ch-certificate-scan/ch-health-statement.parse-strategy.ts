@@ -99,6 +99,7 @@ export class ChHealthStatementParseStrategy implements DocumentParseStrategy, On
     // Read for one person of the household (ADR-0092 §5): only their lines; the others are offered apart.
     const only = dto.holder
     const spouse = spouseByElimination(read, household)
+    const seen = new Set<string>()
     if (spouse) drafts.notes.push('Eine versicherte Person habe ich Person B zugeordnet, weil für Person B noch kein Name eingetragen ist. Bitte prüfe das.')
     let unmatched = 0
     for (const person of read.insured) {
@@ -112,6 +113,9 @@ export class ChHealthStatementParseStrategy implements DocumentParseStrategy, On
         continue
       }
       if (only !== undefined && key !== only) continue
+      const ref = countedItemsOf(read.insurer, year, person)[0]!.ref
+      if (seen.has(key + ref)) continue
+      seen.add(key + ref)
       if (!(await this.draftPremium(ctx, person, key))) continue
       if (person.selfBorneCents > 0) {
         const item = selfBorneItemOf(read.insurer, year, person)
@@ -266,7 +270,9 @@ function statementSummary(read: HealthStatement, filingYear: number | null, year
 
 function premiumField(field: string, value: number, dto: ParseReceiptDto, items: AdvisorCountedItem[]): Field {
   const fromOcr = dto.textSource !== 'pdf_text'
-  return { field, label: field === 'healthBasicEur' ? 'Kind: Basis-Krankenversicherung (Anlage Kind Kz 89)' : 'Krankenkasse Grundversicherung (CHF)', value, status: fromOcr ? 'pruefen' : 'ok', reason: fromOcr ? 'ocr_source' : null, accumulate: true, countedItems: items }
+  const title = field === 'healthBasicEur' ? 'Kind: Basis-Krankenversicherung (Anlage Kind Kz 89)' : 'Krankenkasse Grundversicherung (CHF)'
+  const label = items[0]?.period ? `${title} · ${items[0].period}` : title
+  return { field, label, value, status: fromOcr ? 'pruefen' : 'ok', reason: fromOcr ? 'ocr_source' : null, accumulate: true, countedItems: items }
 }
 
 /** The self-borne costs of one person on one statement: counted into the Krankheitskosten once. */
