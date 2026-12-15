@@ -1,4 +1,4 @@
-import { asCents, euroFromCents } from '@steuereule/core'
+import { asCents, euroFromCents, type Cents } from '@steuereule/core'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import {
   assessmentWait,
@@ -7,7 +7,6 @@ import {
   crossBorderGroup,
   deserializePensionField,
   deserializeRentalField,
-  deserializeRentalRepairs,
   isAppealReason,
   isPensionType,
   lifeEvents,
@@ -211,8 +210,8 @@ export class YearHistoryInsightsService {
     const facts = new Map<number, RecurringYearFacts>()
     for (const g of context.years.filter((y) => y.hasData && y.year >= open.year - 2 && y.year <= open.year)) {
       const way = await this.commute.findForUserAndYear(userId, g.year)
-      const rents = sources.rentals.filter((r) => r.taxYear === g.year).map((r) => deserializeRentalField(r.mieteinnahmen))
-      const rentSum = rents.reduce((sum, f) => sum + (f.kind === 'erfasst' ? f.value : 0), 0)
+      const rents = sources.rentals.filter((r) => r.taxYear === g.year).map((r) => r.mieteinnahmen)
+      const rentSum = euroFromCents(asCents(rents.reduce((sum, f) => sum + (typeof f === 'number' ? f : 0), 0)))
       const capitalIncome = sources.capitals.get(g.year)?.kapitalertraege
       const pensionAmount = sources.pensions.get(g.year)?.jahresbetrag
       const lstb = g.persons.A.lstb
@@ -366,22 +365,20 @@ export class YearHistoryInsightsService {
 
 /** A rental row as the core's group reads it; the address names the object. */
 function rentalFacts(r: RentalObjectRecord): RentalPropertyYearFacts {
-  const erfasst = (value: string | null) => {
-    const f = deserializeRentalField(value)
-    return f.kind === 'erfasst' ? f.value : null
-  }
+  const euros = (value: Cents | 'unklar' | null | undefined) => typeof value === 'number' ? euroFromCents(value) : null
+  const year = deserializeRentalField(r.baujahr)
   const label = [r.strasse, r.hausnummer].filter((p) => p !== null && p !== undefined && p.trim() !== '').join(' ').trim() || (r.city ?? null)
   return {
     propertyKey: r.propertyKey ?? r.id,
     year: r.taxYear,
     label: label === '' ? null : label,
-    income: erfasst(r.mieteinnahmen),
-    umlagen: amountOf(r.umlagen),
-    werbungskosten: erfasst(r.werbungskosten),
-    schuldzinsen: amountOf(r.schuldzinsen),
-    buildingCost: erfasst(r.anschaffungskosten),
-    baujahr: erfasst(r.baujahr),
+    income: euros(r.mieteinnahmen),
+    umlagen: euros(r.umlagen),
+    werbungskosten: euros(r.werbungskosten),
+    schuldzinsen: euros(r.schuldzinsen),
+    buildingCost: euros(r.anschaffungskosten),
+    baujahr: year.kind === 'erfasst' ? year.value : null,
     acquiredOn: r.anschaffungsdatum ?? null,
-    repairs: deserializeRentalRepairs(r.erhaltungsaufwand).map((repair) => ({ amount: repair.betrag, date: repair.datum })),
+    repairs: (r.erhaltungsaufwand ?? []).map((repair) => ({ amount: euroFromCents(repair.betrag), date: repair.datum })),
   }
 }

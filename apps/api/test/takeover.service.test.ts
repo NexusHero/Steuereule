@@ -68,8 +68,8 @@ describe('UebernahmeService', () => {
     lstb.seed({ userId: USER_ID, taxYear: 2025, bruttoarbeitslohn: '50000', lohnsteuer: '8000', sozialversicherung: '9000' })
     pension.seed({ userId: USER_ID, taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(12000), rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
     capital.seed({ userId: USER_ID, taxYear: 2025, kapitalertraege: centsFromEuro(3000) })
-    rental.seed({ id: 'alt-1', userId: USER_ID, taxYear: 2025, mieteinnahmen: '9600', anschaffungskosten: '100000', baujahr: '1995', werbungskosten: '1200' })
-    rental.seed({ id: 'alt-2', userId: USER_ID, taxYear: 2025, mieteinnahmen: '7200', anschaffungskosten: '80000', baujahr: '2001', werbungskosten: null })
+    rental.seed({ id: 'alt-1', userId: USER_ID, taxYear: 2025, mieteinnahmen: asCents(960000), anschaffungskosten: asCents(10000000), baujahr: '1995', werbungskosten: asCents(120000) })
+    rental.seed({ id: 'alt-2', userId: USER_ID, taxYear: 2025, mieteinnahmen: asCents(720000), anschaffungskosten: asCents(8000000), baujahr: '2001', werbungskosten: null })
 
     const response = await service.takeOver(USER_ID, TARGET_YEAR, 2025)
 
@@ -88,11 +88,11 @@ describe('UebernahmeService', () => {
     expect(capitalCopy).toMatchObject({ kapitalertraege: centsFromEuro(3000) })
     const propertyCopies = await rental.listForUserAndYear(USER_ID, TARGET_YEAR)
     expect(propertyCopies).toHaveLength(2)
-    expect(propertyCopies.map((o) => o.werbungskosten).sort()).toEqual(['1200', null])
+    expect(propertyCopies.map((o) => o.werbungskosten).sort()).toEqual([120000, null])
   })
 
   it('ADR-0099 §8: carries each object’s key and purchase date, so the Verlauf follows it across the years', async () => {
-    rental.seed({ id: 'alt-1', propertyKey: 'whg-lindenweg', userId: USER_ID, taxYear: 2025, mieteinnahmen: '9600', anschaffungskosten: '100000', baujahr: '1995', werbungskosten: '1200', anschaffungsdatum: '2023-04-01', erhaltungsaufwand: '[{"betrag":4300,"datum":null}]' })
+    rental.seed({ id: 'alt-1', propertyKey: 'whg-lindenweg', userId: USER_ID, taxYear: 2025, mieteinnahmen: asCents(960000), anschaffungskosten: asCents(10000000), baujahr: '1995', werbungskosten: asCents(120000), anschaffungsdatum: '2023-04-01', erhaltungsaufwand: [{ betrag: asCents(430000), datum: null }] })
 
     await service.takeOver(USER_ID, TARGET_YEAR, 2025)
 
@@ -190,7 +190,7 @@ describe('UebernahmeService', () => {
     function seedEveryFact(): void {
       lstb.seed({ userId: USER_ID, taxYear: 2025, bruttoarbeitslohn: '50000', lohnsteuer: '8000', sozialversicherung: '9000' })
       pension.seed({ userId: USER_ID, taxYear: 2025, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(12000), rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
-      rental.seed({ id: 'alt-1', userId: USER_ID, taxYear: 2025, mieteinnahmen: '9600', anschaffungskosten: '100000', baujahr: '1995', werbungskosten: '1200' })
+      rental.seed({ id: 'alt-1', userId: USER_ID, taxYear: 2025, mieteinnahmen: asCents(960000), anschaffungskosten: asCents(10000000), baujahr: '1995', werbungskosten: asCents(120000) })
     }
 
     it('a failure halfway leaves nothing written, and the retry takes the year over', async () => {

@@ -1,6 +1,6 @@
 import type { CapitalCell, CapitalRecord } from '../capital/capital.repository.js'
 import { wholeEurosFromStatement } from '../ch-salary-certificate/salary-certificate-data.js'
-import { asCents, euroFromCents } from '@steuereule/core'
+import { asCents, euroFromCents, type Cents, WHOLE_EURO } from '@steuereule/core'
 import { isShadowId } from '../common/person-ids.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { withSpan } from '../telemetry/tracer.js'
@@ -32,7 +32,7 @@ import {
   type BusinessIncome,
   selfPaidProvisionFromAnswers,
   type LossCarry,
-  rentalSurplusEur,
+  rentalSurplusCents,
   provisionFromWageTaxCertificate,
   sumProvision,
   deductibleSocialSecurityEur,
@@ -61,8 +61,7 @@ import {
   childTaxAllowance,
   getTaxYearParameters,
   isSupportedIncomeTaxYear,
-  deserializeRentalRepairs,
-  immediatelyDeductibleRepairsEur,
+  immediatelyDeductibleRepairsCents,
 } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import { PERSON_B_CONSENT_MISSING } from '../common/partner-consent-missing.js'
@@ -354,7 +353,7 @@ export class TaxEstimateService {
     return {
       kind: 'ok',
       income: {
-        rentalSurplusEur: surpluses.reduce((sum, s) => s.kind === 'known' ? sumEuroAmounts(sum, s.surplusEur) : sum, 0),
+        rentalSurplusEur: euroFromCents(asCents(surpluses.reduce((sum, s) => s.kind === 'known' ? sum + s.surplusEur : sum, 0))),
         ...(capital === null ? {} : { capital: singleCapital(capital, year) }),
       },
     }
@@ -471,7 +470,7 @@ export class TaxEstimateService {
         b: b?.kind === 'ok' ? b.spouse : null,
         children: kinder.length,
         childBenefit: rankedChildren.reduce((sum, k, index) => sum + childBenefitForComparison(k.geburtsdatum, year, index + 1), 0),
-        rentalSurplus: surpluses.reduce((sum, s) => s.kind === 'known' ? sumEuroAmounts(sum, s.surplusEur) : sum, 0),
+        rentalSurplus: euroFromCents(asCents(surpluses.reduce((sum, s) => s.kind === 'known' ? sum + s.surplusEur : sum, 0))),
         // Childcare is the household's, recorded with the children of the user (A).
         donations: sumEuroAmounts(a.donations, b?.kind === 'ok' ? b.donations : 0),
         childcareDeductionEur: childcareDeduction(kinder, year),
@@ -766,31 +765,27 @@ function jointHouseholdReduction(a: Answers, b: Answers, year: IncomeTaxYear): n
 }
 
 /** The Anlage V mask of one object as the core's rental surplus takes it (§ 21 EStG with § 7 Abs. 4 EStG). */
-function rentalSurplus(o: {
-  mieteinnahmen: string | null
-  werbungskosten: string | null
-  anschaffungskosten: string | null
-  baujahr: string | null
-  umlagen?: string | null
-  schuldzinsen?: string | null
-  anschaffungsdatum?: string | null
-  erhaltungsaufwand?: string | null
-}, taxYear: number): RentalSurplus {
-  const euros = (field: 'mieteinnahmen' | 'werbungskosten' | 'anschaffungskosten' | 'umlagen' | 'schuldzinsen') => storedWholeEuros(o[field], `vermietung.${field}`)
+function rentalSurplus(o: TaxCaseRecords['rentals'][number], taxYear: number): RentalSurplus<Cents> {
+  const cents = (field: 'mieteinnahmen' | 'werbungskosten' | 'anschaffungskosten' | 'umlagen' | 'schuldzinsen') => {
+    const value = o[field]
+    if (value == null || value === 'unklar') return asCents(0)
+    if (!Number.isSafeInteger(value) || value < 0 || value % WHOLE_EURO !== 0) throw new Error(`The stored value of "vermietung.${field}" is not a whole-euro amount.`)
+    return value
+  }
   // The repair invoices of the year are deducted beside the ongoing costs, unless they go into the AfA (§ 6 Abs. 1 Nr. 1a EStG).
-  const repairs = immediatelyDeductibleRepairsEur({
-    repairs: deserializeRentalRepairs(o.erhaltungsaufwand),
+  const repairs = immediatelyDeductibleRepairsCents({
+    repairs: o.erhaltungsaufwand ?? [],
     acquiredOn: o.anschaffungsdatum ?? null,
-    buildingCostEur: euros('anschaffungskosten'),
+    buildingCostEur: cents('anschaffungskosten'),
     taxYear,
   })
-  return rentalSurplusEur({
+  return rentalSurplusCents({
     taxYear,
-    rentEur: euros('mieteinnahmen'),
-    apportionedCostsEur: euros('umlagen'),
-    workExpensesEur: euros('werbungskosten') + repairs,
-    debtInterestEur: euros('schuldzinsen'),
-    buildingCostEur: euros('anschaffungskosten'),
+    rentEur: cents('mieteinnahmen'),
+    apportionedCostsEur: cents('umlagen'),
+    workExpensesEur: asCents(cents('werbungskosten') + repairs),
+    debtInterestEur: cents('schuldzinsen'),
+    buildingCostEur: cents('anschaffungskosten'),
     completionYear: o.baujahr && /^\d+$/.test(o.baujahr) ? Number(o.baujahr) : null,
     acquisitionDate: o.anschaffungsdatum ?? null,
   })

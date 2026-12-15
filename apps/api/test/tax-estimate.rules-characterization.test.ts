@@ -1,3 +1,5 @@
+import type { RentalObjectRecord } from '../src/rental/rental.repository.js'
+import { asCents } from '@steuereule/core'
 // What the estimate service does with the tax rules it hands to the core: the rental surplus with the
 // building AfA, the deductible social security, the provision lines of the LStB, the joint § 35a reduction
 // and the cases it does not price. Pinned through the service with fakes, so the move of these rules
@@ -57,47 +59,47 @@ async function couple(env: ReturnType<typeof setup>) {
 }
 
 describe('rental surplus of the couple estimate (§ 21 EStG, AfA § 7 Abs. 4 Satz 1 EStG)', () => {
-  async function surplusOf(rental: Record<string, string | null>) {
+  async function surplusOf(rental: Omit<RentalObjectRecord, 'id' | 'userId' | 'taxYear'>) {
     const env = setup()
     await couple(env)
     env.lstb.seed({ userId: 'a', taxYear: 2025, bruttoarbeitslohn: '82000', lohnsteuer: '9890', sozialversicherung: '15473' })
     env.lstb.seed({ userId: B, taxYear: 2025, bruttoarbeitslohn: '48000', lohnsteuer: '10420', sozialversicherung: '10008' })
-    env.rental.seed({ id: 'o1', userId: 'a', taxYear: 2025, ...rental } as never)
+    env.rental.seed({ id: 'o1', userId: 'a', taxYear: 2025, ...rental })
     return env.service.getState('a', 2025)
   }
 
   it('rent and Umlagen less costs, interest and 2 % AfA for a building completed 1925–2022', async () => {
     // 14.400 + 600 − 3.200 − 1.000 − 2 % of 280.000 (5.600) = 5.200
-    const status = range(await surplusOf({ mieteinnahmen: '14400', umlagen: '600', werbungskosten: '3200', schuldzinsen: '1000', anschaffungskosten: '280000', baujahr: '1995' }))
+    const status = range(await surplusOf({ mieteinnahmen: asCents(1440000), umlagen: asCents(60000), werbungskosten: asCents(320000), schuldzinsen: asCents(100000), anschaffungskosten: asCents(28000000), baujahr: '1995' }))
     expect(status.breakdown?.rentalSurplusEur).toBe(5200)
   })
 
   it('2,5 % for a building completed before 1925 and 3 % from 2023', async () => {
     // 14.400 − 3.200 − 2,5 % of 280.000 (7.000) = 4.200
-    expect(range(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: '1924' })).breakdown?.rentalSurplusEur).toBe(4200)
+    expect(range(await surplusOf({ mieteinnahmen: asCents(1440000), werbungskosten: asCents(320000), anschaffungskosten: asCents(28000000), baujahr: '1924' })).breakdown?.rentalSurplusEur).toBe(4200)
     // 14.400 − 3.200 − 3 % of 280.000 (8.400) = 2.800
-    expect(range(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: '2023' })).breakdown?.rentalSurplusEur).toBe(2800)
+    expect(range(await surplusOf({ mieteinnahmen: asCents(1440000), werbungskosten: asCents(320000), anschaffungskosten: asCents(28000000), baujahr: '2023' })).breakdown?.rentalSurplusEur).toBe(2800)
   })
 
   it('building costs without the year of completion: no figure, the AfA rate is open (was an AfA of 0 € before the move)', async () => {
-    expect(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: null })).toEqual({ kind: 'offen', missing: ['baujahr'] })
+    expect(await surplusOf({ mieteinnahmen: asCents(1440000), werbungskosten: asCents(320000), anschaffungskosten: asCents(28000000), baujahr: null })).toEqual({ kind: 'offen', missing: ['baujahr'] })
   })
 
   it('in the year of acquisition the AfA counts the months from the month of acquisition (§ 7 Abs. 1 Satz 4 EStG)', async () => {
     // bought 15.3.2025: January and February before March, 10/12 of 2 % of 280.000 (5.600) = 4.667 (4.666,67)
     // 14.400 − 3.200 − 4.667 = 6.533
-    expect(range(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: '1995', anschaffungsdatum: '2025-03-15' })).breakdown?.rentalSurplusEur).toBe(6533)
+    expect(range(await surplusOf({ mieteinnahmen: asCents(1440000), werbungskosten: asCents(320000), anschaffungskosten: asCents(28000000), baujahr: '1995', anschaffungsdatum: '2025-03-15' })).breakdown?.rentalSurplusEur).toBe(6533)
     // bought in 2024: the whole 5.600, 14.400 − 3.200 − 5.600 = 5.600
-    expect(range(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: '1995', anschaffungsdatum: '2024-03-15' })).breakdown?.rentalSurplusEur).toBe(5600)
+    expect(range(await surplusOf({ mieteinnahmen: asCents(1440000), werbungskosten: asCents(320000), anschaffungskosten: asCents(28000000), baujahr: '1995', anschaffungsdatum: '2024-03-15' })).breakdown?.rentalSurplusEur).toBe(5600)
   })
 
   it('a building completed in the tax year without a date of acquisition: the AfA is open', async () => {
-    expect(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: '280000', baujahr: '2025', anschaffungsdatum: null })).toEqual({ kind: 'offen', missing: ['anschaffungsdatum'] })
+    expect(await surplusOf({ mieteinnahmen: asCents(1440000), werbungskosten: asCents(320000), anschaffungskosten: asCents(28000000), baujahr: '2025', anschaffungsdatum: null })).toEqual({ kind: 'offen', missing: ['anschaffungsdatum'] })
   })
 
   it('no AfA without acquisition costs', async () => {
     // 14.400 − 3.200 = 11.200
-    expect(range(await surplusOf({ mieteinnahmen: '14400', werbungskosten: '3200', anschaffungskosten: null, baujahr: null })).breakdown?.rentalSurplusEur).toBe(11200)
+    expect(range(await surplusOf({ mieteinnahmen: asCents(1440000), werbungskosten: asCents(320000), anschaffungskosten: null, baujahr: null })).breakdown?.rentalSurplusEur).toBe(11200)
   })
 })
 

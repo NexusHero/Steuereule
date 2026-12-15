@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 import { centsFromEuro } from '@steuereule/core'
 // Fast, no-DB tier (ADR-0004): the parts of the Verlauf that year-history.service.test.ts leaves out, against
 // fakes. Two single returns of a couple (one Abgleich per person, B's one-column Bescheid read against the next
@@ -234,8 +235,8 @@ describe('YearHistoryService · „Kommt jedes Jahr wieder“ from every source'
     void ctx.children.create(USER, 2025, { firstName: 'Kim', lastName: 'Beispiel', geburtsdatum: '2019-02-01', childcareEur: centsFromEuro(2400), healthBasicEur: centsFromEuro(180) })
     ctx.capital.seed({ userId: USER, taxYear: 2025, kapitalertraege: centsFromEuro(1500) })
     ctx.pension.seed({ userId: USER, taxYear: 2025, rentenart: 'Betriebsrente', jahresbetrag: centsFromEuro(3600), rentenbeginnJahr: '2022', alterBeiRentenbeginn: null })
-    ctx.rental.seed({ id: 'r1', propertyKey: 'whg', userId: USER, taxYear: 2025, mieteinnahmen: '6000', anschaffungskosten: null, baujahr: null, werbungskosten: null })
-    ctx.rental.seed({ id: 'r2', propertyKey: 'garage', userId: USER, taxYear: 2025, mieteinnahmen: '600', anschaffungskosten: null, baujahr: null, werbungskosten: null })
+    ctx.rental.seed({ id: 'r1', propertyKey: 'whg', userId: USER, taxYear: 2025, mieteinnahmen: asCents(600000), anschaffungskosten: null, baujahr: null, werbungskosten: null })
+    ctx.rental.seed({ id: 'r2', propertyKey: 'garage', userId: USER, taxYear: 2025, mieteinnahmen: asCents(60000), anschaffungskosten: null, baujahr: null, werbungskosten: null })
     return ctx
   }
 

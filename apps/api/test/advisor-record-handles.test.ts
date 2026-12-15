@@ -37,7 +37,7 @@ describe('the owl fills a rental object it was only told the name of', () => {
 
     await kit.service.applyAction(USER, YEAR, action.actionId)
     const stored = await kit.rentalRepo.listForUserAndYear(USER, YEAR)
-    expect(stored.find((o) => o.id === second.id)?.mieteinnahmen).toBe('9600')
+    expect(stored.find((o) => o.id === second.id)?.mieteinnahmen).toBe(960000)
     expect(stored.find((o) => o.id === first.id)?.mieteinnahmen ?? null).toBeNull()
   })
 

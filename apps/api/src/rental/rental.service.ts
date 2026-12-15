@@ -3,27 +3,25 @@ import { Inject, Injectable } from '@nestjs/common'
 import { InvalidInputError, NotFoundError } from '../common/domain-error.js'
 import {
   deserializeRentalField,
-  deserializeRentalRepairs,
+  asCents, WHOLE_EURO, type Cents,
   isIsoDate,
-  serializeRentalRepairs,
   gatedIncomeTypes,
   isValidRentalAmount,
   classifyRental,
   serializeRentalField,
-  setRentalField,
-  rentalPropertyFacts,
-  rentalStatus,
+  rentalPropertyFactsCents,
+  rentalStatusCents,
   type Answers,
   type RentalFieldId,
   type RentalFieldState,
-  immediatelyDeductibleRepairsEur,
+  immediatelyDeductibleRepairsCents,
 } from '@steuereule/core'
 import { AuditService } from '../audit/audit.service.js'
 import {
   INTERVIEW_ANSWER_REPOSITORY,
   type InterviewAnswerRepository,
 } from '../interview/interview-answer.repository.js'
-import { RENTAL_REPOSITORY, type RentalAttributes, type RentalObjectRecord, type RentalRepository } from './rental.repository.js'
+import { RENTAL_REPOSITORY, type RentalCell, type RentalAttributes, type RentalObjectRecord, type RentalRepository } from './rental.repository.js'
 import type { PutRentalFieldDto, RentalFieldDto } from './dto/rental-field.dto.js'
 import type { PutRentalAddressDto } from './dto/rental-address.dto.js'
 import type {
@@ -36,29 +34,37 @@ import type {
 import { answersFrom } from '../interview/answers.js'
 import { interviewOptions } from '../config/self-employment.js'
 
+function amountState(value: RentalCell): RentalFieldState<Cents> {
+  if (value === null) return { kind: 'offen' }
+  return value === 'unklar' ? { kind: 'unklar' } : { kind: 'erfasst', value }
+}
+
 function dataFromRecord(record: RentalObjectRecord) {
   return {
     id: record.id,
     taxYear: record.taxYear,
     acquisitionDate: record.anschaffungsdatum ?? null,
-    mieteinnahmen: deserializeRentalField(record.mieteinnahmen),
-    anschaffungskosten: deserializeRentalField(record.anschaffungskosten),
+    mieteinnahmen: amountState(record.mieteinnahmen),
+    anschaffungskosten: amountState(record.anschaffungskosten),
     baujahr: deserializeRentalField(record.baujahr),
-    werbungskosten: deserializeRentalField(record.werbungskosten),
-    deductibleRepairsEur: immediatelyDeductibleRepairsEur({
-      repairs: deserializeRentalRepairs(record.erhaltungsaufwand),
+    werbungskosten: amountState(record.werbungskosten),
+    deductibleRepairsEur: immediatelyDeductibleRepairsCents({
+      repairs: record.erhaltungsaufwand ?? [],
       acquiredOn: record.anschaffungsdatum ?? null,
-      buildingCostEur: /^\d+$/.test(record.anschaffungskosten ?? '') ? Number(record.anschaffungskosten) : 0,
+      buildingCostEur: typeof record.anschaffungskosten === 'number' ? record.anschaffungskosten : asCents(0),
       taxYear: record.taxYear,
     }),
   }
 }
 
-function stateFromDto(dto: PutRentalFieldDto): RentalFieldState {
+function stateFromDto(field: RentalFieldId, dto: PutRentalFieldDto): RentalFieldState {
   if (dto.kind === 'offen') return { kind: 'offen' }
   if (dto.kind === 'unklar') return { kind: 'unklar' }
   if (dto.value === undefined || !isValidRentalAmount(dto.value)) {
     throw new InvalidInputError('FIELD_VALUE_INVALID', 'kind "erfasst" requires a non-negative integer `wert`.')
+  }
+  if (field !== 'baujahr' && dto.value % WHOLE_EURO !== 0) {
+    throw new InvalidInputError('FIELD_VALUE_INVALID', 'Rental amounts must be whole euros (multiples of 100 cents).')
   }
   return { kind: 'erfasst', value: dto.value }
 }
@@ -76,7 +82,7 @@ function toFieldDto(state: RentalFieldState): RentalFieldDto {
 
 function propertyToDto(record: RentalObjectRecord): RentalPropertyDto {
   const data = dataFromRecord(record)
-  const facts = rentalPropertyFacts(data)
+  const facts = rentalPropertyFactsCents(data)
   const factsDto: RentalPropertyFactsDto = {
     einnahmen: facts.einnahmen,
     werbungskosten: facts.werbungskosten,
@@ -102,7 +108,7 @@ function propertyToDto(record: RentalObjectRecord): RentalPropertyDto {
     anteilA: record.anteilA ?? null,
     propertyKey: record.propertyKey ?? record.id,
     anschaffungsdatum: record.anschaffungsdatum ?? null,
-    erhaltungsaufwand: deserializeRentalRepairs(record.erhaltungsaufwand),
+    erhaltungsaufwand: record.erhaltungsaufwand ?? [],
     facts: factsDto,
   }
 }
@@ -120,14 +126,14 @@ function attributesFrom(dto: PutRentalAddressDto, taxYear: number): RentalAttrib
   }
   if (erhaltungsaufwand !== undefined) {
     const repairs = erhaltungsaufwand.map((r) => {
-      if (!Number.isInteger(r.betrag) || r.betrag < 0) throw new InvalidInputError('FIELD_VALUE_INVALID', 'erhaltungsaufwand.betrag must be whole euros, 0 or more.')
+      if (!Number.isSafeInteger(r.betrag) || r.betrag < 0 || r.betrag % WHOLE_EURO !== 0) throw new InvalidInputError('FIELD_VALUE_INVALID', 'erhaltungsaufwand.betrag must be whole euros, 0 or more.')
       const datum = r.datum ?? null
       if (datum !== null && (!isIsoDate(datum) || Number(datum.slice(0, 4)) !== taxYear)) {
         throw new InvalidInputError('FIELD_VALUE_INVALID', 'erhaltungsaufwand.datum must be an ISO date within the tax year.')
       }
       return { betrag: r.betrag, datum }
     })
-    attributes.erhaltungsaufwand = serializeRentalRepairs(repairs)
+    attributes.erhaltungsaufwand = repairs
   }
   return attributes
 }
@@ -152,7 +158,7 @@ export class RentalService {
     const classification: RentalClassificationDto = classifyRental(answers['vermietung-art'])
 
     const properties = records.map((record) => dataFromRecord(record))
-    const status = rentalStatus(properties, gated)
+    const status = rentalStatusCents(properties, gated)
 
     const statusDto: RentalStatusDto =
       status.kind === 'bestimmt'
@@ -200,13 +206,13 @@ export class RentalService {
   }
 
   async setField(userId: string, taxYear: number, propertyId: string, field: RentalFieldId, dto: PutRentalFieldDto): Promise<RentalResponseDto> {
-    const state = stateFromDto(dto)
-    const record = await this.repository.setField(userId, taxYear, propertyId, field, serializeRentalField(state))
+    const state = stateFromDto(field, dto)
+    const record = field === 'baujahr'
+      ? await this.repository.setField(userId, taxYear, propertyId, field, serializeRentalField(state))
+      : await this.repository.setField(userId, taxYear, propertyId, field, state.kind === 'erfasst' ? asCents(state.value) : state.kind === 'unklar' ? 'unklar' : null)
     if (record === null) {
       throw new NotFoundError('VERMIETUNGSOBJEKT_NOT_FOUND', 'No such Vermietungsobjekt for this account and tax year.')
     }
-    const data = dataFromRecord(record)
-    setRentalField(data, field, state)
     const records = await this.repository.listForUserAndYear(userId, taxYear)
     return this.toResponse(userId, taxYear, records)
   }

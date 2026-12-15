@@ -1,3 +1,4 @@
+import { asCents, centsFromEuro, euroFromCents, percentOfCents, WHOLE_EURO, type Cents } from '../common/cents'
 import { calculate, type Item } from './calculation'
 import type { IncomeType } from './income-types'
 import { RESIDENTIAL_DEPRECIATION_STEPS, valueForYear } from '../math/tax-parameters'
@@ -46,25 +47,29 @@ export function buildingDepreciationEur(buildingCostEur: number, completionYear:
 }
 
 function depreciationForMonths(buildingCostEur: number, percent: number, months: number): number {
-  return Math.round((buildingCostEur * percent * months) / MONTHS_PER_YEAR / 100)
+  return euroFromCents(depreciationCents(centsFromEuro(buildingCostEur), percent, months))
+}
+
+function depreciationCents(cost: Cents, percent: number, months: number): Cents {
+  return percentOfCents(cost, percent, WHOLE_EURO, months, MONTHS_PER_YEAR)
 }
 
 const MONTHS_PER_YEAR = 12
 
 /** One rented object as the estimate takes it from the Anlage V mask, in whole euros. */
-export interface RentalSurplusInput {
+export interface RentalSurplusInput<Amount extends number = number> {
   /** The tax year the surplus is for. */
   readonly taxYear: number
   /** Anlage V Zeile 9: rent received. */
-  readonly rentEur: number
+  readonly rentEur: Amount
   /** Anlage V Zeile 13: Umlagen received. */
-  readonly apportionedCostsEur: number
+  readonly apportionedCostsEur: Amount
   /** Ongoing Werbungskosten other than interest and AfA. */
-  readonly workExpensesEur: number
+  readonly workExpensesEur: Amount
   /** Anlage V Zeile 37: interest on the loan for the object. */
-  readonly debtInterestEur: number
+  readonly debtInterestEur: Amount
   /** Anschaffungs- or Herstellungskosten of the building (without the land); 0 = none recorded. */
-  readonly buildingCostEur: number
+  readonly buildingCostEur: Amount
   /** The year the building was completed; null = not recorded. */
   readonly completionYear: number | null
   /**
@@ -74,8 +79,8 @@ export interface RentalSurplusInput {
   readonly acquisitionDate: string | null
 }
 
-export type RentalSurplus =
-  | { readonly kind: 'known'; readonly surplusEur: number; readonly depreciationEur: number }
+export type RentalSurplus<Amount extends number = number> =
+  | { readonly kind: 'known'; readonly surplusEur: Amount; readonly depreciationEur: Amount }
   /**
    * Building costs without a year of completion (the AfA rate is not known), or without the month of
    * acquisition where the year of acquisition is the tax year (its share is not known).
@@ -105,34 +110,44 @@ export function depreciationMonths(taxYear: number, completionYear: number, acqu
  * would misstate the income. The year of a sale is not modelled (the record has no date of sale).
  */
 export function rentalSurplusEur(input: RentalSurplusInput): RentalSurplus {
-  const income = input.rentEur + input.apportionedCostsEur - input.workExpensesEur - input.debtInterestEur
-  if (input.buildingCostEur <= 0) return { kind: 'known', surplusEur: income, depreciationEur: 0 }
+  const result = rentalSurplusCents({
+    ...input, rentEur: centsFromEuro(input.rentEur), apportionedCostsEur: centsFromEuro(input.apportionedCostsEur),
+    workExpensesEur: centsFromEuro(input.workExpensesEur), debtInterestEur: centsFromEuro(input.debtInterestEur),
+    buildingCostEur: centsFromEuro(input.buildingCostEur),
+  })
+  return result.kind === 'known' ? { ...result, surplusEur: euroFromCents(result.surplusEur), depreciationEur: euroFromCents(result.depreciationEur) } : result
+}
+
+/** § 21 EStG and § 7 Abs. 4 EStG. Deduct the annual or prorated AfA after rounding it once. */
+export function rentalSurplusCents(input: RentalSurplusInput<Cents>): RentalSurplus<Cents> {
+  const income = asCents(input.rentEur + input.apportionedCostsEur - input.workExpensesEur - input.debtInterestEur)
+  if (input.buildingCostEur <= 0) return { kind: 'known', surplusEur: income, depreciationEur: asCents(0) }
   const percent = input.completionYear === null ? null : depreciationRatePercent(input.completionYear)
   if (input.completionYear === null || percent === null) return { kind: 'unknown', missing: 'baujahr' }
   const months = depreciationMonths(input.taxYear, input.completionYear, input.acquisitionDate)
   if (months === null) return { kind: 'unknown', missing: 'anschaffungsdatum' }
-  const depreciationEur = depreciationForMonths(input.buildingCostEur, percent, months)
-  return { kind: 'known', surplusEur: income - depreciationEur, depreciationEur }
+  const depreciationEur = depreciationCents(input.buildingCostEur, percent, months)
+  return { kind: 'known', surplusEur: asCents(income - depreciationEur), depreciationEur }
 }
 
 export type RentalFieldId = 'mieteinnahmen' | 'anschaffungskosten' | 'baujahr' | 'werbungskosten'
 export const RENTAL_FIELDS: readonly RentalFieldId[] = ['mieteinnahmen', 'anschaffungskosten', 'baujahr', 'werbungskosten']
-export type RentalFieldState =
+export type RentalFieldState<Amount extends number = number> =
   | { readonly kind: 'offen' }
   | { readonly kind: 'unklar' }
-  | { readonly kind: 'erfasst'; readonly value: number }
+  | { readonly kind: 'erfasst'; readonly value: Amount }
 
 /** One object's guided-mask data. */
-export interface RentalObjectData {
+export interface RentalObjectData<Amount extends number = number> {
   readonly taxYear?: number
   readonly acquisitionDate?: string | null
   readonly id: string
-  readonly mieteinnahmen: RentalFieldState
-  readonly anschaffungskosten: RentalFieldState
+  readonly mieteinnahmen: RentalFieldState<Amount>
+  readonly anschaffungskosten: RentalFieldState<Amount>
   readonly baujahr: RentalFieldState
-  readonly werbungskosten: RentalFieldState
+  readonly werbungskosten: RentalFieldState<Amount>
   /** The repair invoices of the year deducted at once (`immediatelyDeductibleRepairsEur`); absent = none. */
-  readonly deductibleRepairsEur?: number
+  readonly deductibleRepairsEur?: Amount
 }
 
 /** @pure-helper — a new rental object with every field open. */
@@ -198,6 +213,15 @@ export interface RentalObjectFacts {
 }
 
 export function rentalPropertyFacts(property: RentalObjectData): RentalObjectFacts {
+  return propertyFacts(property, depreciationForMonths)
+}
+
+/** § 7 Abs. 4 EStG. The facts retain the line's whole-euro AfA as cents. */
+export function rentalPropertyFactsCents(property: RentalObjectData<Cents>): RentalObjectFacts {
+  return propertyFacts(property, depreciationCents)
+}
+
+function propertyFacts<T extends number>(property: RentalObjectData<T>, depreciate: (cost: T, percent: number, months: number) => T): RentalObjectFacts {
   let openItems = 0
 
   const einnahmen = property.mieteinnahmen.kind === 'erfasst' ? property.mieteinnahmen.value : null
@@ -211,7 +235,7 @@ export function rentalPropertyFacts(property: RentalObjectData): RentalObjectFac
   if (property.anschaffungskosten.kind === 'erfasst' && property.baujahr.kind === 'erfasst') {
     const percent = depreciationRatePercent(property.baujahr.value)
     const months = property.taxYear === undefined ? MONTHS_PER_YEAR : depreciationMonths(property.taxYear, property.baujahr.value, property.acquisitionDate ?? null)
-    const amount = months === null ? null : buildingDepreciationEur(property.anschaffungskosten.value, property.baujahr.value, months)
+    const amount = months === null || percent === null ? null : depreciate(property.anschaffungskosten.value, percent, months)
     if (percent !== null && amount !== null) depreciation = { amount, provenance: depreciationSource(property.baujahr.value, percent) }
   }
   if (depreciation === null) openItems += 1
@@ -243,6 +267,15 @@ export interface RentalStatus {
 }
 
 export function rentalStatus(properties: readonly RentalObjectData[], gated: readonly IncomeType[]): RentalStatus {
+  return statusFor(properties, gated, rentalPropertyFacts)
+}
+
+/** @pure-helper Fold confirmed property amounts in the same unit, leaving open fields open. */
+export function rentalStatusCents(properties: readonly RentalObjectData<Cents>[], gated: readonly IncomeType[]): RentalStatus {
+  return statusFor(properties, gated, rentalPropertyFactsCents)
+}
+
+function statusFor<T extends number>(properties: readonly RentalObjectData<T>[], gated: readonly IncomeType[], readFacts: (property: RentalObjectData<T>) => RentalObjectFacts): RentalStatus {
   const items: Item[] = []
   let openItems = 0
   let werbungskosten = 0
@@ -250,7 +283,7 @@ export function rentalStatus(properties: readonly RentalObjectData[], gated: rea
   for (const property of properties) {
     const coreItems = rentalPropertyAsIncomeItem(property)
     if (coreItems !== null) items.push(coreItems)
-    const facts = rentalPropertyFacts(property)
+    const facts = readFacts(property)
     openItems += facts.openItems
     if (facts.werbungskosten !== null) werbungskosten += facts.werbungskosten
     if (facts.depreciation !== null) depreciation += facts.depreciation.amount
@@ -285,11 +318,11 @@ export function rentalStatus(properties: readonly RentalObjectData[], gated: rea
 }
 
 type DepreciationBasis = {
-  readonly anschaffungskosten?: string | null
+  readonly anschaffungskosten?: string | Cents | null
   readonly baujahr?: string | null
   readonly anschaffungsdatum?: string | null
   readonly depreciationAsLastYear?: boolean | null
-  readonly depreciationStatement?: string | null
+  readonly depreciationStatement?: string | Cents | null
 }
 
 export const DEPRECIATION_BASIS_FIELDS = ['anschaffungskosten', 'baujahr', 'anschaffungsdatum', 'depreciationAsLastYear'] as const

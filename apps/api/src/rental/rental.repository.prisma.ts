@@ -1,8 +1,8 @@
 import { depreciationReset } from '@steuereule/core'
 import { Inject, Injectable } from '@nestjs/common'
-import type { RentalFieldId } from '@steuereule/core'
+import { loadOptionalCents, loadCents, loadRepairs, storeRepairs, storeCents } from '../prisma/tax-money.js'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
-import type { RentalAttributes, RentalCarryOver, RentalObjectRecord, RentalRepository } from './rental.repository.js'
+import type { RentalEntry, RentalAttributes, RentalCarryOver, RentalObjectRecord, RentalRepository } from './rental.repository.js'
 
 function toRecord(row: {
   id: string
@@ -31,24 +31,24 @@ function toRecord(row: {
     id: row.id,
     userId: row.userId,
     taxYear: row.taxYear,
-    mieteinnahmen: row.mieteinnahmen,
-    anschaffungskosten: row.anschaffungskosten,
+    mieteinnahmen: loadOptionalCents(row.mieteinnahmen),
+    anschaffungskosten: loadOptionalCents(row.anschaffungskosten),
     baujahr: row.baujahr,
-    werbungskosten: row.werbungskosten,
+    werbungskosten: loadOptionalCents(row.werbungskosten),
     strasse: row.strasse ?? null,
     hausnummer: row.hausnummer ?? null,
     plz: row.plz ?? null,
     city: row.city ?? null,
     livingArea: row.livingArea ?? null,
-    depreciationStatement: row.depreciationStatement ?? null,
+    depreciationStatement: loadCents(row.depreciationStatement),
     depreciationAsLastYear: row.depreciationAsLastYear ?? null,
-    umlagen: row.umlagen ?? null,
-    schuldzinsen: row.schuldzinsen ?? null,
+    umlagen: loadCents(row.umlagen),
+    schuldzinsen: loadCents(row.schuldzinsen),
     einheiten: row.einheiten ?? null,
     anteilA: row.anteilA ?? null,
     propertyKey: row.propertyKey,
     anschaffungsdatum: row.anschaffungsdatum ?? null,
-    erhaltungsaufwand: row.erhaltungsaufwand ?? null,
+    erhaltungsaufwand: loadRepairs(row.erhaltungsaufwand),
   }
 }
 
@@ -68,20 +68,14 @@ const ATTRIBUTE_KEYS = [
   'erhaltungsaufwand',
 ] as const satisfies readonly (keyof RentalAttributes)[]
 
-function fieldData(
-  field: RentalFieldId,
-  value: string | null,
-): { mieteinnahmen?: string | null; anschaffungskosten?: string | null; baujahr?: string | null; werbungskosten?: string | null } {
-  switch (field) {
-    case 'mieteinnahmen':
-      return { mieteinnahmen: value }
-    case 'anschaffungskosten':
-      return { anschaffungskosten: value }
-    case 'baujahr':
-      return { baujahr: value }
-    case 'werbungskosten':
-      return { werbungskosten: value }
+function attributeData(attributes: RentalAttributes) {
+  const update: Record<string, string | boolean | null> = {}
+  for (const key of ATTRIBUTE_KEYS) {
+    const value = attributes[key]
+    if (value === undefined) continue
+    update[key] = Array.isArray(value) ? storeRepairs(value) : typeof value === 'number' ? storeCents(value) : value
   }
+  return update
 }
 
 @Injectable()
@@ -118,16 +112,15 @@ export class PrismaRentalRepository implements RentalRepository {
     userId: string,
     taxYear: number,
     propertyId: string,
-    field: RentalFieldId,
-    value: string | null,
+    ...[field, value]: RentalEntry
   ): Promise<RentalObjectRecord | null> {
     const existing = await this.prisma.rentalProperty.findFirst({ where: { id: propertyId, userId, taxYear } })
     if (existing === null) return null
 
     const [row] = await this.prisma.$transaction([
       this.prisma.rentalProperty.update({ where: { id: propertyId }, data: {
-        ...fieldData(field, value),
-        ...depreciationReset(existing, fieldData(field, value)),
+        [field]: field === 'baujahr' ? value : storeCents(value),
+        ...depreciationReset(toRecord(existing), { [field]: value }),
       } }),
       this.prisma.taxDataAccessLog.create({
         data: { userId, action: 'WRITE', resource: 'vermietung' },
@@ -153,10 +146,7 @@ export class PrismaRentalRepository implements RentalRepository {
     if (existing === null) return null
 
     // Only the keys the request carries are written; an absent key keeps what is stored.
-    const updateData: RentalAttributes = depreciationReset(existing, attributes)
-    for (const key of ATTRIBUTE_KEYS) {
-      if (attributes[key] !== undefined) Object.assign(updateData, { [key]: attributes[key] })
-    }
+    const updateData = { ...depreciationReset(toRecord(existing), attributes), ...attributeData(attributes) }
 
     const [row] = await this.prisma.$transaction([
       this.prisma.rentalProperty.update({ where: { id: propertyId }, data: updateData }),

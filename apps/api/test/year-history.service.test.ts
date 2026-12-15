@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 // Fast, no-DB tier (ADR-0004): the Verlauf service against fakes. The household is the mock's
 // (docs/mocks/steuer-verlauf.html, ADR-0098): an Eckjahr 2021, the joint 2024 with Person A's
 // Werbungskosten cut, 2025 submitted without a Bescheid, 2026 still open.
@@ -393,8 +394,8 @@ describe('YearHistoryService · ADR-0099', () => {
 
     it('follows a rental object across the years by its key', async () => {
       const { service, rental } = setup()
-      rental.seed({ id: 'r24', propertyKey: 'whg', userId: USER, taxYear: 2024, mieteinnahmen: '9600', anschaffungskosten: '210000', baujahr: '1995', werbungskosten: '2400', anschaffungsdatum: '2023-04-01' })
-      rental.seed({ id: 'r25', propertyKey: 'whg', userId: USER, taxYear: 2025, mieteinnahmen: '9600', anschaffungskosten: '210000', baujahr: '1995', werbungskosten: '2400', anschaffungsdatum: '2023-04-01', erhaltungsaufwand: '[{"betrag":4300,"datum":"2025-05-02"}]' })
+      rental.seed({ id: 'r24', propertyKey: 'whg', userId: USER, taxYear: 2024, mieteinnahmen: asCents(960000), anschaffungskosten: asCents(21000000), baujahr: '1995', werbungskosten: asCents(240000), anschaffungsdatum: '2023-04-01' })
+      rental.seed({ id: 'r25', propertyKey: 'whg', userId: USER, taxYear: 2025, mieteinnahmen: asCents(960000), anschaffungskosten: asCents(21000000), baujahr: '1995', werbungskosten: asCents(240000), anschaffungsdatum: '2023-04-01', erhaltungsaufwand: [{ betrag: asCents(430000), datum: '2025-05-02' }] })
       const { groups, events } = await service.get(USER, TODAY)
       expect(groups.rental!.properties).toHaveLength(1)
       expect(groups.rental!.properties[0]!.years.map((y) => [y.year, y.depreciation])).toEqual([

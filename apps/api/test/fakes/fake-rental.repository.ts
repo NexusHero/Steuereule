@@ -4,8 +4,7 @@ import { depreciationReset } from '@steuereule/core'
 // mirror the real repository's return shape and semantics (setFeld returns null for a foreign or
 // unknown objectId — never a cross-user update); the derived facts are left to VermietungService
 // (as in production, the repository stores facts, never the derived state — ADR-014/048).
-import type { RentalFieldId } from '@steuereule/core'
-import type { RentalAttributes, RentalCarryOver, RentalObjectRecord, RentalRepository } from '../../src/rental/rental.repository.js'
+import type { RentalEntry, RentalAttributes, RentalCarryOver, RentalObjectRecord, RentalRepository } from '../../src/rental/rental.repository.js'
 
 function key(userId: string, taxYear: number): string {
   return `${userId}::${taxYear}`
@@ -43,7 +42,7 @@ export class FakeRentalRepository implements RentalRepository {
     return Promise.resolve(record)
   }
 
-  setField(userId: string, taxYear: number, propertyId: string, field: RentalFieldId, value: string | null): Promise<RentalObjectRecord | null> {
+  setField(userId: string, taxYear: number, propertyId: string, ...[field, value]: RentalEntry): Promise<RentalObjectRecord | null> {
     const k = `${key(userId, taxYear)}::${propertyId}`
     const existing = this.store.get(k)
     if (existing === undefined) return Promise.resolve(null)

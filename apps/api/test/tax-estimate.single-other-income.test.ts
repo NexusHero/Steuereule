@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 import { centsFromEuro } from '@steuereule/core'
 // A single person's estimate counts the rental surplus (§ 21 EStG) and the capital record (§ 32d Abs. 1 EStG).
 // Until 2026-12-02 only the couple's estimate read either, so a single person's refund came out too high.
@@ -47,7 +48,7 @@ function setup() {
 
 const EMPLOYED = { job: 'Angestellt', ausland: 'Nein', kinder: 'Nein', familienstand: 'Ledig' }
 const WAGE = { userId: 'u', taxYear: 2025, bruttoarbeitslohn: '60000', lohnsteuer: '11000', solidaritaetszuschlag: '0', sozialversicherung: '12000' }
-const FLAT = { id: 'o1', userId: 'u', taxYear: 2025, mieteinnahmen: '14400', anschaffungskosten: '280000', baujahr: '1995', werbungskosten: '3200' }
+const FLAT = { id: 'o1', userId: 'u', taxYear: 2025, mieteinnahmen: asCents(1440000), anschaffungskosten: asCents(28000000), baujahr: '1995', werbungskosten: asCents(320000) }
 
 async function employee(seed: (s: ReturnType<typeof setup>) => void | Promise<void> = () => {}) {
   const s = setup()
@@ -61,7 +62,7 @@ async function employee(seed: (s: ReturnType<typeof setup>) => void | Promise<vo
 describe('single estimate: rental surplus', () => {
   it('taxes the surplus of the recorded objects at the tariff', async () => {
     const plain = range(await employee())
-    const withRent = range(await employee((s) => s.rental.seed(FLAT as never)))
+    const withRent = range(await employee((s) => s.rental.seed(FLAT)))
 
     // 14.400 rent − 3.200 costs − 2 % AfA of 280.000 (5.600) = 5.600 € more income.
     expect(withRent.taxableIncome.to).toBe(plain.taxableIncome.to + 5_600)
@@ -72,21 +73,21 @@ describe('single estimate: rental surplus', () => {
   })
 
   it('deducts the repair invoices of the year beside the ongoing costs, so nobody adds them in by hand', async () => {
-    const repaired = range(await employee((s) => s.rental.seed({ ...FLAT, erhaltungsaufwand: '[{"betrag":1800,"datum":"2025-05-02"}]' } as never)))
+    const repaired = range(await employee((s) => s.rental.seed({ ...FLAT, erhaltungsaufwand: [{ betrag: asCents(180000), datum: '2025-05-02' }] })))
 
     expect(repaired.breakdown?.rentalSurplusEur).toBe(5_600 - 1_800)
   })
 
   it('leaves the repairs to the AfA once they cross 15 % of the building within three years of the purchase', async () => {
-    const recent = { ...FLAT, anschaffungsdatum: '2024-03-01', anschaffungskosten: '100000' }
-    const plain = range(await employee((s) => s.rental.seed(recent as never)))
-    const repaired = range(await employee((s) => s.rental.seed({ ...recent, erhaltungsaufwand: '[{"betrag":16000,"datum":"2025-05-02"}]' } as never)))
+    const recent = { ...FLAT, anschaffungsdatum: '2024-03-01', anschaffungskosten: asCents(10000000) }
+    const plain = range(await employee((s) => s.rental.seed(recent)))
+    const repaired = range(await employee((s) => s.rental.seed({ ...recent, erhaltungsaufwand: [{ betrag: asCents(1600000), datum: '2025-05-02' }] })))
 
     expect(repaired.breakdown?.rentalSurplusEur).toBe(plain.breakdown?.rentalSurplusEur)
   })
 
   it('stays open while the AfA of an object cannot be computed', async () => {
-    const status = await employee((s) => s.rental.seed({ ...FLAT, baujahr: null } as never))
+    const status = await employee((s) => s.rental.seed({ ...FLAT, baujahr: null }))
 
     expect(status).toEqual({ kind: 'offen', missing: ['baujahr'] })
   })
@@ -97,7 +98,7 @@ describe('single estimate: rental surplus', () => {
       s.interview.seed('u', 2025, { job: 'Rente', kinder: 'Nein', familienstand: 'Ledig' })
       await s.masterData.save('u', { familienstand: 'ledig', religion: 'VD' } as MasterDataRecord)
       s.pension.seed({ userId: 'u', taxYear: 2025, rentenart: 'GesetzlicheRente', rentenfreibetrag: centsFromEuro(7200), jahresbetrag: centsFromEuro(24000), rentenbeginnJahr: '2015', alterBeiRentenbeginn: null })
-      if (withRent) s.rental.seed(FLAT as never)
+      if (withRent) s.rental.seed(FLAT)
       return range(await s.service.getState('u', 2025))
     }
 

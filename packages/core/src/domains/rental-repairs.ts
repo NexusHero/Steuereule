@@ -1,4 +1,4 @@
-import { centsFromEuro, euroFromCents, floorShare, type Cents } from '../common/cents'
+import { asCents, FULL_PERCENT, centsFromEuro, euroFromCents, floorShare, type Cents } from '../common/cents'
 import { isIsoDate, parseDate } from '../common/dates'
 
 /**
@@ -8,21 +8,22 @@ import { isIsoDate, parseDate } from '../common/dates'
  * Yearly routine upkeep does not count towards the limit; the owl asks about that.
  */
 
-export const ACQUISITION_RELATED_SHARE = 0.15
+const ACQUISITION_RELATED_PERCENT = 15
+export const ACQUISITION_RELATED_SHARE = ACQUISITION_RELATED_PERCENT / FULL_PERCENT
 export const ACQUISITION_RELATED_YEARS = 3
 
-export interface RentalRepair {
+export interface RentalRepair<Amount extends number = number> {
   /** When the work was done (ISO), not when it was paid. */
   readonly doneOn: string
   /** Without VAT. */
-  readonly netEur: number
+  readonly netEur: Amount
 }
 
-export interface RentalRepairsInput {
+export interface RentalRepairsInput<Amount extends number = number> {
   readonly acquiredOn: string
   /** Acquisition cost of the building alone, without the land. */
-  readonly buildingCostEur: number
-  readonly repairs: readonly RentalRepair[]
+  readonly buildingCostEur: Amount
+  readonly repairs: readonly RentalRepair<Amount>[]
 }
 
 export interface RentalRepairsResult {
@@ -36,22 +37,32 @@ export interface RentalRepairsResult {
 }
 
 export function checkRentalRepairs(input: RentalRepairsInput): RentalRepairsResult {
+  const check = checkRentalRepairsCents({
+    acquiredOn: input.acquiredOn,
+    buildingCostEur: centsFromEuro(input.buildingCostEur),
+    repairs: input.repairs.map(r => ({ doneOn: r.doneOn, netEur: centsFromEuro(r.netEur) })),
+  })
+  return { ...check, limitEur: euroFromCents(check.limitEur), withinWindowEur: euroFromCents(check.withinWindowEur), roomLeftEur: euroFromCents(check.roomLeftEur) }
+}
+
+/** § 6 Abs. 1 Nr. 1a EStG. Compare the three-year repair sum with the exact threshold in cents. */
+export function checkRentalRepairsCents(input: RentalRepairsInput<Cents>) {
   if (!isIsoDate(input.acquiredOn) || input.repairs.some((repair) => !isIsoDate(repair.doneOn))) throw new RangeError('dates must be ISO yyyy-mm-dd')
   if (!(input.buildingCostEur > 0) || input.repairs.some((repair) => !(repair.netEur >= 0))) throw new RangeError('amounts must be positive')
   const { year: y, month: m, day: d } = parseDate(input.acquiredOn)!
   const lastDay = new Date(Date.UTC(y + ACQUISITION_RELATED_YEARS, m, 0)).getUTCDate()
   const end = new Date(Date.UTC(y + ACQUISITION_RELATED_YEARS, m - 1, Math.min(d, lastDay)))
   const windowEnd = end.toISOString().slice(0, 10)
-  const limitEur = euroFromCents(floorShare(centsFromEuro(input.buildingCostEur), Math.round(ACQUISITION_RELATED_SHARE * 100), 100, 1))
-  const withinWindowEur = euroFromCents(input.repairs.filter((repair) => repair.doneOn >= input.acquiredOn && repair.doneOn <= windowEnd).reduce((sum, repair) => sum + centsFromEuro(repair.netEur), 0) as Cents)
+  const limitEur = floorShare(input.buildingCostEur, ACQUISITION_RELATED_PERCENT, FULL_PERCENT, 1)
+  const withinWindowEur = asCents(input.repairs.filter((repair) => repair.doneOn >= input.acquiredOn && repair.doneOn <= windowEnd).reduce((sum, repair) => sum + repair.netEur, 0))
   const exceeds = withinWindowEur > limitEur
-  return { windowEnd, limitEur, withinWindowEur, exceeds, roomLeftEur: exceeds ? 0 : euroFromCents(centsFromEuro(limitEur - withinWindowEur)) }
+  return { windowEnd, limitEur, withinWindowEur, exceeds, roomLeftEur: asCents(exceeds ? 0 : limitEur - withinWindowEur) }
 }
 
 /** One stored repair of a rental object's year (ADR-0099 §8), as the mask and the column keep it. */
-export interface StoredRentalRepair {
+export interface StoredRentalRepair<Amount extends number = number> {
   /** Whole euros, net of VAT. */
-  readonly betrag: number
+  readonly betrag: Amount
   /** When the work was done (ISO); null when not recorded. */
   readonly datum: string | null
 }
@@ -91,11 +102,24 @@ export function immediatelyDeductibleRepairsEur(input: {
   /** The invoices' year: an undated one lies in it, outside a window that ended before. */
   readonly taxYear: number
 }): number {
-  const total = input.repairs.reduce((sum, repair) => sum + repair.betrag, 0)
+  return euroFromCents(immediatelyDeductibleRepairsCents({
+    ...input, buildingCostEur: centsFromEuro(input.buildingCostEur),
+    repairs: input.repairs.map(r => ({ ...r, betrag: centsFromEuro(r.betrag) })),
+  }))
+}
+
+/** § 6 Abs. 1 Nr. 1a EStG. Exclude repairs within the window if they cross the threshold. */
+export function immediatelyDeductibleRepairsCents(input: {
+  readonly repairs: readonly StoredRentalRepair<Cents>[]
+  readonly acquiredOn: string | null
+  readonly buildingCostEur: Cents
+  readonly taxYear: number
+}): Cents {
+  const total = asCents(input.repairs.reduce((sum, repair) => sum + repair.betrag, 0))
   if (input.acquiredOn === null || !isIsoDate(input.acquiredOn) || !(input.buildingCostEur > 0)) return total
-  const dated = input.repairs.filter((repair): repair is StoredRentalRepair & { readonly datum: string } => repair.datum !== null)
-  const check = checkRentalRepairs({ acquiredOn: input.acquiredOn, buildingCostEur: input.buildingCostEur, repairs: dated.map((repair) => ({ doneOn: repair.datum, netEur: repair.betrag })) })
+  const dated = input.repairs.filter((repair): repair is StoredRentalRepair<Cents> & { readonly datum: string } => repair.datum !== null)
+  const check = checkRentalRepairsCents({ acquiredOn: input.acquiredOn, buildingCostEur: input.buildingCostEur, repairs: dated.map((repair) => ({ doneOn: repair.datum, netEur: repair.betrag })) })
   const undated = check.windowEnd < `${input.taxYear}-01-01` ? 0 : total - dated.reduce((sum, repair) => sum + repair.betrag, 0)
   if (check.withinWindowEur + undated <= check.limitEur) return total
-  return dated.filter((repair) => repair.datum > check.windowEnd).reduce((sum, repair) => sum + repair.betrag, 0)
+  return asCents(dated.filter((repair) => repair.datum > check.windowEnd).reduce((sum, repair) => sum + repair.betrag, 0))
 }

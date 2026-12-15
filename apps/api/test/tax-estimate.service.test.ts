@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 import { centsFromEuro } from '@steuereule/core'
 import { exactRappenFromText } from '@steuereule/core'
 import { describe, expect, it, vi } from 'vitest'
@@ -231,8 +232,8 @@ describe('SteuerschaetzungService', () => {
     lstb.seed({ userId: 'a', taxYear: 2025, bruttoarbeitslohn: '82000', lohnsteuer: '9890', sozialversicherung: '15473' })
     lstb.seed({ userId: 'spouse_a_2025', taxYear: 2025, bruttoarbeitslohn: '48000', lohnsteuer: '10420', sozialversicherung: '10008' })
     rental.seed({
-      id: 'o1', userId: 'a', taxYear: 2025, mieteinnahmen: '14400', anschaffungskosten: '280000', baujahr: '1995', werbungskosten: '3200',
-    } as never)
+      id: 'o1', userId: 'a', taxYear: 2025, mieteinnahmen: asCents(1440000), anschaffungskosten: asCents(28000000), baujahr: '1995', werbungskosten: asCents(320000),
+    })
 
     const certificates = vi.spyOn(lstb, 'findForUserAndYear')
     const interviews = vi.spyOn(interview, 'findAllForUserAndYear')

@@ -172,7 +172,7 @@ describe('personal data with the owl (ADR-0091)', () => {
     await kit.service.applyAction(USER, YEAR, 'v-1')
     const objects = await kit.rentalRepo.listForUserAndYear(USER, YEAR)
     expect(objects).toHaveLength(1)
-    expect(objects[0]).toMatchObject({ mieteinnahmen: '9600', livingArea: '85', einheiten: '1' })
+    expect(objects[0]).toMatchObject({ mieteinnahmen: 960000, livingArea: '85', einheiten: '1' })
   })
 
   it('sets up Person B through the joint return, so B\'s drafts have a place', async () => {

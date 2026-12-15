@@ -109,7 +109,7 @@ describe('fields the owl fills since ADR-0091', () => {
     await confirmation.writeConfirmedByAdvisor('u', YEAR, `vermietung:${object.id}.strasse`, 'Lindenweg', undefined, undefined, consent)
     await confirmation.writeConfirmedByAdvisor('u', YEAR, `vermietung:${object.id}.city`, 'Freiburg', undefined, undefined, consent)
     const [stored] = await rental.listForUserAndYear('u', YEAR)
-    expect(stored).toMatchObject({ livingArea: '85', einheiten: '3', depreciationAsLastYear: true, umlagen: '1200', strasse: 'Lindenweg', city: 'Freiburg' })
+    expect(stored).toMatchObject({ livingArea: '85', einheiten: '3', depreciationAsLastYear: true, umlagen: 120000, strasse: 'Lindenweg', city: 'Freiburg' })
     expect(await confirmation.readRawValue('u', YEAR, `vermietung:${object.id}.depreciationAsLastYear`)).toBe('true')
   })
 

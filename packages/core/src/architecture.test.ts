@@ -256,8 +256,6 @@ const AMOUNT_LITERAL_BASELINE: Readonly<Record<string, number>> = {
   'domains/n-gre.ts': 1,
   'domains/provision.ts': 4,
   'domains/receipt-processing.ts': 2,
-  'domains/rental-repairs.ts': 2,
-  'domains/rental.ts': 1,
   'domains/year-history.ts': 3,
   'engine/business-income.ts': 2,
 }

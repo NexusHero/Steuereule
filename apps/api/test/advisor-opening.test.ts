@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 import { centsFromEuro } from '@steuereule/core'
 import { describe, expect, it } from 'vitest'
 import type { AdvisorEnginePort, AdvisorOpeningBrief, AdvisorStreamEvent, AdvisorTurnRequest, AdvisorTurnResult, CaseDigest } from '@steuereule/core'
@@ -151,11 +152,11 @@ describe('furtherFactsOf', () => {
     const facts = furtherFactsOf(2026, {}, null, [], null, { filed: true, assessed })
     expect(facts).toMatchObject({ filingDeadline: null, voluntaryFilingDeadline: null, returnStatus: assessed ? 'assessed' : 'filed' })
   })
-  const rental = (rent: string | null, costs: string | null, interest: string | null): RentalObjectRecord =>
-    ({ id: 'r', userId: 'u', taxYear: 2026, mieteinnahmen: rent, anschaffungskosten: null, baujahr: null, werbungskosten: costs, schuldzinsen: interest }) as RentalObjectRecord
+  const rental = (rent: RentalObjectRecord['mieteinnahmen'], costs: RentalObjectRecord['werbungskosten'], interest: RentalObjectRecord['schuldzinsen']): RentalObjectRecord =>
+    ({ id: 'r', userId: 'u', taxYear: 2026, mieteinnahmen: rent, anschaffungskosten: null, baujahr: null, werbungskosten: costs, schuldzinsen: interest ?? null })
 
   it('sums the rental figures that are entered and leaves the rest open', () => {
-    const facts = furtherFactsOf(2026, {}, null, [rental('9600', '1200', null), rental('6000', 'unklar', '800')], null)
+    const facts = furtherFactsOf(2026, {}, null, [rental(asCents(960000), asCents(120000), null), rental(asCents(600000), 'unklar', asCents(80000))], null)
     expect(facts.rentals).toEqual({ rentEur: 15_600, expensesEur: 1_200, loanInterestEur: 800 })
   })
 

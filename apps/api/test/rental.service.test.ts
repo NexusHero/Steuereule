@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 // Fast, no-DB unit tier (ADR-0004): VermietungService against FakeVermietungRepository +
 // FakeInterviewAnswerRepository + FakeAuditRepository. Mirrors rente.service.test.ts. The full
 // real-Postgres proof (ciphertext at rest, audit atomicity, cross-user isolation, the real fold
@@ -69,24 +70,24 @@ describe('VermietungService', () => {
     it('a complete object folds through the core: Mieteinnahmen, Werbungskosten and the § 7 Abs. 4 AfA', async () => {
       const created = await service.createProperty(USER_ID, TAX_YEAR)
       const propertyId = created.properties[0]!.id
-      await service.setField(USER_ID, TAX_YEAR, propertyId, 'mieteinnahmen', { kind: 'erfasst', value: 12000 })
-      await service.setField(USER_ID, TAX_YEAR, propertyId, 'anschaffungskosten', { kind: 'erfasst', value: 200000 })
+      await service.setField(USER_ID, TAX_YEAR, propertyId, 'mieteinnahmen', { kind: 'erfasst', value: 1200000 })
+      await service.setField(USER_ID, TAX_YEAR, propertyId, 'anschaffungskosten', { kind: 'erfasst', value: 20000000 })
       await service.setField(USER_ID, TAX_YEAR, propertyId, 'baujahr', { kind: 'erfasst', value: 1990 })
-      const state = await service.setField(USER_ID, TAX_YEAR, propertyId, 'werbungskosten', { kind: 'erfasst', value: 1500 })
+      const state = await service.setField(USER_ID, TAX_YEAR, propertyId, 'werbungskosten', { kind: 'erfasst', value: 150000 })
 
       expect(state.properties[0]?.facts).toEqual({
-        einnahmen: 12000,
-        werbungskosten: 1500,
-        depreciation: { amount: 4000, provenance: '§ 7 Abs. 4 Satz 1 EStG — lineare AfA 2 % bei Baujahr 1990' },
+        einnahmen: 1200000,
+        werbungskosten: 150000,
+        depreciation: { amount: 400000, provenance: '§ 7 Abs. 4 Satz 1 EStG — lineare AfA 2 % bei Baujahr 1990' },
         openItems: 0,
       })
       expect(state.status).toEqual({
         kind: 'bestimmt',
-        einnahmen: 12000,
+        einnahmen: 1200000,
         vorsorgeaufwand: 0,
         anrechnung: 0,
-        werbungskosten: 1500,
-        depreciation: 4000,
+        werbungskosten: 150000,
+        depreciation: 400000,
         openItems: 0,
         conflicts: 0,
       })
@@ -97,21 +98,21 @@ describe('VermietungService', () => {
       const a = created.properties[0]!.id
       const created2 = await service.createProperty(USER_ID, TAX_YEAR)
       const b = created2.properties[1]!.id
-      for (const [id, rent] of [[a, 12000], [b, 6000]] as const) {
+      for (const [id, rent] of [[a, 1200000], [b, 600000]] as const) {
         await service.setField(USER_ID, TAX_YEAR, id, 'mieteinnahmen', { kind: 'erfasst', value: rent })
-        await service.setField(USER_ID, TAX_YEAR, id, 'anschaffungskosten', { kind: 'erfasst', value: 200000 })
+        await service.setField(USER_ID, TAX_YEAR, id, 'anschaffungskosten', { kind: 'erfasst', value: 20000000 })
         await service.setField(USER_ID, TAX_YEAR, id, 'baujahr', { kind: 'erfasst', value: 1990 })
         await service.setField(USER_ID, TAX_YEAR, id, 'werbungskosten', { kind: 'erfasst', value: 0 })
       }
 
       const state = await service.getState(USER_ID, TAX_YEAR)
-      expect(state.status).toMatchObject({ kind: 'bestimmt', einnahmen: 18000, depreciation: 8000, openItems: 0 })
+      expect(state.status).toMatchObject({ kind: 'bestimmt', einnahmen: 1800000, depreciation: 800000, openItems: 0 })
     })
 
     it('an incomplete object keeps the fold offen — never a guessed zero', async () => {
       const created = await service.createProperty(USER_ID, TAX_YEAR)
       const propertyId = created.properties[0]!.id
-      await service.setField(USER_ID, TAX_YEAR, propertyId, 'mieteinnahmen', { kind: 'erfasst', value: 12000 })
+      await service.setField(USER_ID, TAX_YEAR, propertyId, 'mieteinnahmen', { kind: 'erfasst', value: 1200000 })
 
       const state = await service.getState(USER_ID, TAX_YEAR)
       expect(state.status.kind).toBe('offen')
@@ -153,13 +154,13 @@ describe('VermietungService', () => {
       const { properties } = await service.createProperty(USER_ID, TAX_YEAR)
       const state = await service.setAddress(USER_ID, TAX_YEAR, properties[0]!.id, {
         anschaffungsdatum: '2024-04-01',
-        erhaltungsaufwand: [{ betrag: 4300, datum: '2026-05-02' }, { betrag: 800 }],
+        erhaltungsaufwand: [{ betrag: asCents(430000), datum: '2026-05-02' }, { betrag: asCents(80000) }],
       })
       expect(state.properties[0]).toMatchObject({
         anschaffungsdatum: '2024-04-01',
         erhaltungsaufwand: [
-          { betrag: 4300, datum: '2026-05-02' },
-          { betrag: 800, datum: null },
+          { betrag: asCents(430000), datum: '2026-05-02' },
+          { betrag: asCents(80000), datum: null },
         ],
       })
     })
@@ -169,8 +170,8 @@ describe('VermietungService', () => {
       const id = properties[0]!.id
       await expect(service.setAddress(USER_ID, TAX_YEAR, id, { anschaffungsdatum: '2027-01-01' })).rejects.toThrow(/spätestens im Steuerjahr/)
       await expect(service.setAddress(USER_ID, TAX_YEAR, id, { anschaffungsdatum: '2024-02-30' })).rejects.toThrow(/ISO/)
-      await expect(service.setAddress(USER_ID, TAX_YEAR, id, { erhaltungsaufwand: [{ betrag: 100, datum: '2025-12-31' }] })).rejects.toThrow(/within the tax year/)
-      await expect(service.setAddress(USER_ID, TAX_YEAR, id, { erhaltungsaufwand: [{ betrag: -1 }] })).rejects.toThrow(/whole euros/)
+      await expect(service.setAddress(USER_ID, TAX_YEAR, id, { erhaltungsaufwand: [{ betrag: asCents(10000), datum: '2025-12-31' }] })).rejects.toThrow(/within the tax year/)
+      await expect(service.setAddress(USER_ID, TAX_YEAR, id, { erhaltungsaufwand: [{ betrag: asCents(-100) }] })).rejects.toThrow(/whole euros/)
     })
 
     it('clears the purchase date with null', async () => {

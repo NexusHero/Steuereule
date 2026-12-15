@@ -95,7 +95,12 @@ export class TakeoverService {
       for (const property of rentalSources) {
         // The same object as last year's (ADR-0099 §8): its key and purchase date go along, the repairs stay in their year.
         const copied = await this.rentalRepository.create(userId, taxYear, { propertyKey: property.propertyKey ?? property.id, anschaffungsdatum: property.anschaffungsdatum ?? null })
-        await copy('vermietung', RENTAL_FIELDS, property, copied.id)
+        await copy('vermietung', RENTAL_FIELDS, {
+          mieteinnahmen: wageText(property.mieteinnahmen),
+          anschaffungskosten: wageText(property.anschaffungskosten),
+          werbungskosten: wageText(property.werbungskosten),
+          baujahr: property.baujahr,
+        }, copied.id)
       }
 
       return this.markings(userId, taxYear)

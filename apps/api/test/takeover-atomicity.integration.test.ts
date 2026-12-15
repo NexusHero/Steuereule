@@ -59,7 +59,7 @@ describe('the Jahresübernahme commits as a whole — real Postgres', () => {
       await lstb.setField(userId, LAST_YEAR, 'bruttoarbeitslohn', asCents(5000000))
       await lstb.setField(userId, LAST_YEAR, 'lohnsteuer', asCents(800000))
       const property = await rental.create(userId, LAST_YEAR)
-      await rental.setField(userId, LAST_YEAR, property.id, 'mieteinnahmen', '9600')
+      await rental.setField(userId, LAST_YEAR, property.id, 'mieteinnahmen', asCents(960000))
     })
     return userId
   }

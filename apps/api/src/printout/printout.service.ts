@@ -1,5 +1,5 @@
 import { statementText, wholeEurosFromStatement } from '../ch-salary-certificate/salary-certificate-data.js'
-import { wageText } from '@steuereule/core'
+import { asCents, euroFromCents, wageText } from '@steuereule/core'
 import { emptyMasterData, maritalStatusFor } from '../master-data/household.js'
 import { Inject, Injectable, Optional } from '@nestjs/common'
 import { NotFoundError, PaymentRequiredError, UnprocessableError } from '../common/domain-error.js'
@@ -16,8 +16,7 @@ import {
   type HealthInsurance,
   commuteCalendarByWay,
   missingHomeOfficeWorkplace,
-  deserializeRentalRepairs,
-  immediatelyDeductibleRepairsEur,
+  immediatelyDeductibleRepairsCents,
 } from '@steuereule/core'
 import type { CommuteInputs } from '../commute/commute.repository.js'
 import { AuditService } from '../audit/audit.service.js'
@@ -393,23 +392,23 @@ export class PrintoutService {
       plz: obj.plz ?? null,
       city: obj.city ?? null,
       livingArea: obj.livingArea ?? null,
-      mieteinnahmen: obj.mieteinnahmen,
-      anschaffungskosten: obj.anschaffungskosten,
+      mieteinnahmen: wageText(obj.mieteinnahmen),
+      anschaffungskosten: wageText(obj.anschaffungskosten),
       baujahr: obj.baujahr,
-      werbungskosten: obj.werbungskosten,
+      werbungskosten: wageText(obj.werbungskosten),
       acquisitionDate: obj.anschaffungsdatum ?? null,
-      depreciationStatement: obj.depreciationStatement ?? null,
+      depreciationStatement: wageText(obj.depreciationStatement),
       depreciationAsLastYear: obj.depreciationAsLastYear ?? null,
-      umlagen: obj.umlagen ?? null,
-      schuldzinsen: obj.schuldzinsen ?? null,
+      umlagen: wageText(obj.umlagen),
+      schuldzinsen: wageText(obj.schuldzinsen),
       einheiten: obj.einheiten ?? null,
       anteilA: obj.anteilA ?? null,
-      erhaltungsaufwand: immediatelyDeductibleRepairsEur({
-        repairs: deserializeRentalRepairs(obj.erhaltungsaufwand),
+      erhaltungsaufwand: euroFromCents(immediatelyDeductibleRepairsCents({
+        repairs: obj.erhaltungsaufwand ?? [],
         acquiredOn: obj.anschaffungsdatum ?? null,
-        buildingCostEur: Number(/^\d+$/.test(obj.anschaffungskosten ?? '') ? obj.anschaffungskosten : 0),
+        buildingCostEur: typeof obj.anschaffungskosten === 'number' ? obj.anschaffungskosten : asCents(0),
         taxYear: year,
-      }),
+      })),
     }))
 
     // The Swiss Kinderzulage per child: its own amount or its share of the paying parent's (ADR-0088).

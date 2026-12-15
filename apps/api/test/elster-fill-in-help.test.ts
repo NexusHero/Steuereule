@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 import { centsFromEuro } from '@steuereule/core'
 // ADR-0101 §16 — the ELSTER fill-in help over the whole return. Golden: for one household (employee and
 // self-employed, a child, a property) the help names exactly the values the paper printout fills
@@ -64,8 +65,8 @@ async function household(years: readonly number[], { unlocked = true } = {}) {
       healthBasicEur: centsFromEuro(420), careEur: centsFromEuro(90), childcareEur: centsFromEuro(1800), childcareProvider: 'Kita Sonnenschein, Dresden', childcareFrom: '01.01.', childcareTo: '31.12.',
     })
     rental.seed({
-      id: `obj-${year}`, userId: USER, taxYear: year, mieteinnahmen: '9600', anschaffungskosten: '250000', baujahr: '1995', werbungskosten: '2100',
-      strasse: 'Kastanienallee', hausnummer: '9', plz: '01069', city: 'Dresden', livingArea: '68', depreciationAsLastYear: true, umlagen: '1800', schuldzinsen: '3100',
+      id: `obj-${year}`, userId: USER, taxYear: year, mieteinnahmen: asCents(960000), anschaffungskosten: asCents(25000000), baujahr: '1995', werbungskosten: asCents(210000),
+      strasse: 'Kastanienallee', hausnummer: '9', plz: '01069', city: 'Dresden', livingArea: '68', depreciationAsLastYear: true, umlagen: asCents(180000), schuldzinsen: asCents(310000),
     })
   }
   const commute: CommuteRepository = { findForUserAndYear: async () => null, save: async (_u, _y, e) => e }

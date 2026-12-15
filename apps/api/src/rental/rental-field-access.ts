@@ -1,6 +1,6 @@
 import { assertAcquisitionDate } from './acquisition-date.js'
 import { InvalidInputError } from '../common/domain-error.js'
-import { RENTAL_FIELDS, type RentalFieldId } from '@steuereule/core'
+import { exactCentsFromText, wageText, RENTAL_FIELDS, type RentalFieldId } from '@steuereule/core'
 import type { ScreenAccess } from '../common/screen-access.js'
 import type { RentalRepository } from './rental.repository.js'
 
@@ -20,10 +20,10 @@ export function rentalFieldAccess(rental: RentalRepository): ScreenAccess {
       const details = Object.fromEntries(
         RENTAL_DETAIL_FIELDS.map((f) => {
           const v = property[f]
-          return [f, v === null || v === undefined ? null : String(v)]
+          return [f, typeof v === 'number' ? wageText(v) : v == null ? null : String(v)]
         }),
       )
-      return { ...Object.fromEntries(RENTAL_FIELDS.map((f) => [f, property[f]])), ...details }
+      return { ...Object.fromEntries(RENTAL_FIELDS.map((f) => [f, f === 'baujahr' ? property.baujahr : wageText(property[f])])), ...details }
     },
     async write(userId, taxYear, instance, field, value) {
       if (instance === null) return false
@@ -33,10 +33,15 @@ export function rentalFieldAccess(rental: RentalRepository): ScreenAccess {
       }
       if ((RENTAL_DETAIL_FIELDS as readonly string[]).includes(field)) {
         const detail = field as RentalDetailField
-        const stored = detail === 'depreciationAsLastYear' ? (value === null ? null : value === 'true') : value
+        const stored = value === null ? null
+          : detail === 'depreciationAsLastYear' ? value === 'true'
+            : detail === 'depreciationStatement' || detail === 'umlagen' || detail === 'schuldzinsen' ? exactCentsFromText(value) : value
         return (await rental.setAddress(userId, taxYear, instance, { [detail]: stored })) !== null
       }
-      return (await rental.setField(userId, taxYear, instance, field as RentalFieldId, value)) !== null
+      const key = field as RentalFieldId
+      if (key === 'baujahr') return (await rental.setField(userId, taxYear, instance, key, value)) !== null
+      const cents = value === null || value === 'unklar' ? value : exactCentsFromText(value)
+      return (await rental.setField(userId, taxYear, instance, key, cents)) !== null
     },
   }
 }

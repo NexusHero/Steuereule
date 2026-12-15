@@ -1,24 +1,28 @@
-import type { RentalFieldId } from '@steuereule/core'
+import type { Cents, RentalFieldId, StoredRentalRepair } from '@steuereule/core'
+
+export type RentalCell = Cents | 'unklar' | null
+export type RentalEntry = [field: Exclude<RentalFieldId, 'baujahr'>, value: RentalCell] |
+  [field: 'baujahr', value: string | null]
 
 export interface RentalObjectRecord {
   id: string
   userId: string
   taxYear: number
-  mieteinnahmen: string | null
-  anschaffungskosten: string | null
+  mieteinnahmen: RentalCell
+  anschaffungskosten: RentalCell
   baujahr: string | null
-  werbungskosten: string | null
+  werbungskosten: RentalCell
   strasse?: string | null
   hausnummer?: string | null
   plz?: string | null
   city?: string | null
   livingArea?: string | null
   depreciationAsLastYear?: boolean | null
-  depreciationStatement?: string | null
-  /** Anlage V Z. 20: laufende Umlagen / Nebenkosten received (whole euros). */
-  umlagen?: string | null
-  /** Anlage V Z. 46/48: Schuldzinsen (whole euros). */
-  schuldzinsen?: string | null
+  depreciationStatement?: Cents | null
+  /** Anlage V Z. 20: laufende Umlagen / Nebenkosten received (whole euros in cents). */
+  umlagen?: Cents | null
+  /** Anlage V Z. 46/48: Schuldzinsen (whole euros in cents). */
+  schuldzinsen?: Cents | null
   /** Number of flats let in this building (Anlage V Z. 13). */
   einheiten?: string | null
   /** Person A's share in percent; the rest is Person B's (Anlage V Z. 86, ADR-0054). */
@@ -27,8 +31,8 @@ export interface RentalObjectRecord {
   propertyKey?: string
   /** Date of purchase, ISO. */
   anschaffungsdatum?: string | null
-  /** The year's Erhaltungsaufwand as stored JSON (core `serializeRentalRepairs`). */
-  erhaltungsaufwand?: string | null
+  /** The year's Erhaltungsaufwand with net amounts in cents. */
+  erhaltungsaufwand?: StoredRentalRepair<Cents>[] | null
 }
 
 /** What a new row takes over from the object of an earlier year (the Jahresübernahme, ADR-0049). */
@@ -45,13 +49,13 @@ export interface RentalAttributes {
   city?: string | null
   livingArea?: string | null
   depreciationAsLastYear?: boolean | null
-  depreciationStatement?: string | null
-  umlagen?: string | null
-  schuldzinsen?: string | null
+  depreciationStatement?: Cents | null
+  umlagen?: Cents | null
+  schuldzinsen?: Cents | null
   einheiten?: string | null
   anteilA?: string | null
   anschaffungsdatum?: string | null
-  erhaltungsaufwand?: string | null
+  erhaltungsaufwand?: StoredRentalRepair<Cents>[] | null
 }
 
 export const RENTAL_REPOSITORY = Symbol('RENTAL_REPOSITORY')
@@ -63,7 +67,7 @@ export interface RentalRepository {
   create(userId: string, taxYear: number, carry?: RentalCarryOver): Promise<RentalObjectRecord>
   /** Every object of the account in every year, for the Verlauf (ADR-0099 §7); userId-scoped. */
   listForUser(userId: string): Promise<RentalObjectRecord[]>
-  setField(userId: string, taxYear: number, propertyId: string, field: RentalFieldId, value: string | null): Promise<RentalObjectRecord | null>
+  setField(userId: string, taxYear: number, propertyId: string, ...entry: RentalEntry): Promise<RentalObjectRecord | null>
   setAddress(userId: string, taxYear: number, propertyId: string, attributes: RentalAttributes): Promise<RentalObjectRecord | null>
   /** Removes the object of that year; false when the account has none with this id. */
   delete(userId: string, taxYear: number, propertyId: string): Promise<boolean>

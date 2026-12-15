@@ -24,6 +24,7 @@ const integerModels: Readonly<Record<string, readonly string[]>> = {
   Child: ['kinder'],
   Pension: ['rente'],
   Capital: ['kapital'],
+  RentalProperty: ['vermietung'],
 }
 const integerRoutes = new Set(Object.values(integerModels).flat())
 export const usesIntegerMoney = (route: string | undefined) => integerRoutes.has(route ?? '')

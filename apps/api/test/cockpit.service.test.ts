@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 import { centsFromEuro } from '@steuereule/core'
 import { exactRappenFromText } from '@steuereule/core'
 // REQ-001 + ticket 15 (Cockpit-Echtdaten) — pure service logic: userId+steuerjahr scoping and
@@ -123,7 +124,7 @@ describe('CockpitService', () => {
     void takeover.save('user-a', 2026, { key: 'vermietung:obj-1.mieteinnahmen', provenance: { kind: 'uebernahme', lastYear: 2025 }, confirmed: false, proposal: null })
     pension.seed({ userId: 'user-a', taxYear: 2026, rentenart: 'GesetzlicheRente', jahresbetrag: centsFromEuro(12000), rentenbeginnJahr: '2020', alterBeiRentenbeginn: null })
     capital.seed({ userId: 'user-a', taxYear: 2026, kapitalertraege: centsFromEuro(3000) })
-    rental.seed({ id: 'obj-1', userId: 'user-a', taxYear: 2026, mieteinnahmen: '9600', anschaffungskosten: '100000', baujahr: '1995', werbungskosten: '1200' })
+    rental.seed({ id: 'obj-1', userId: 'user-a', taxYear: 2026, mieteinnahmen: asCents(960000), anschaffungskosten: asCents(10000000), baujahr: '1995', werbungskosten: asCents(120000) })
 
     const summary = await service.getSummary('user-a', 2026)
 

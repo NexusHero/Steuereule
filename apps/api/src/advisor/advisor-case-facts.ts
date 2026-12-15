@@ -1,4 +1,4 @@
-import { asCents, euroFromCents } from '@steuereule/core'
+import { asCents, euroFromCents, type Cents } from '@steuereule/core'
 import { statementFrancs } from '../ch-salary-certificate/salary-certificate-data.js'
 import { wageText } from '@steuereule/core'
 import {
@@ -248,6 +248,11 @@ type Rental = Awaited<ReturnType<RentalRepository['listForUserAndYear']>>[number
 type CapitalRecord = Awaited<ReturnType<CapitalRepository['findForUserAndYear']>>
 
 /** Sum of the entered figures; null while none of them is entered. */
+function rentTotal(values: readonly (Cents | 'unklar' | null | undefined)[]): number | null {
+  const amounts = values.filter((x): x is Cents => typeof x === 'number')
+  return amounts.length ? euroFromCents(asCents(amounts.reduce((sum, value) => sum + value, 0))) : null
+}
+
 function sumEntered(values: readonly (number | null)[]): number | null {
   const entered = values.filter((value): value is number => value !== null)
   return entered.length === 0 ? null : entered.reduce((sum, value) => sum + value, 0)
@@ -273,9 +278,9 @@ export function furtherFactsOf(
     singleParent: answers['alleinerziehend'] === 'Ja',
     pension: pension && (pension.rentenart !== null || pension.jahresbetrag !== null) ? { kind: pension.rentenart, annualEur: typeof pension?.jahresbetrag === 'number' ? euroFromCents(pension.jahresbetrag) : null } : null,
     rentals: {
-      rentEur: sumEntered(rentals.map((rental) => parseNum(rental.mieteinnahmen))),
-      expensesEur: sumEntered(rentals.map((rental) => parseNum(rental.werbungskosten))),
-      loanInterestEur: sumEntered(rentals.map((rental) => parseNum(rental.schuldzinsen))),
+      rentEur: rentTotal(rentals.map((rental) => rental.mieteinnahmen)),
+      expensesEur: rentTotal(rentals.map((rental) => rental.werbungskosten)),
+      loanInterestEur: rentTotal(rentals.map((rental) => rental.schuldzinsen)),
     },
     capital: {
       withheldTaxEur: typeof capital?.kapitalertragsteuer === 'number' ? euroFromCents(capital.kapitalertragsteuer) : null,

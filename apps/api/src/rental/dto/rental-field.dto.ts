@@ -8,7 +8,7 @@ export class RentalFieldDto {
   kind!: 'erfasst' | 'offen' | 'unklar'
 
   @ApiPropertyOptional({ ...moneyUnit('field'),
-    type: Number,
+    type: 'integer',
     example: 12000,
     description: 'The value — present only when kind === "erfasst" (validated via @steuereule/core).',
   })
@@ -22,7 +22,7 @@ export class PutRentalFieldDto {
   kind!: 'erfasst' | 'offen' | 'unklar'
 
   @ApiPropertyOptional({ ...moneyUnit('field'),
-    type: Number,
+    type: 'integer',
     example: 12000,
     description: 'The value — present only when kind === "erfasst" (validated via @steuereule/core).',
   })

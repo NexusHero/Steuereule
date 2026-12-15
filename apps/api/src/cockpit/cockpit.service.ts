@@ -26,12 +26,6 @@ import { BusinessService } from '../business/business.service.js'
 import { AuditService } from '../audit/audit.service.js'
 import { appendReadAudit } from '../common/read-audit.js'
 
-function recordedValue(raw: string | null): number | null {
-  if (raw === null || raw === 'unklar') return null
-  if (!/^\d+$/.test(raw)) return null
-  return Number(raw)
-}
-
 function toStatusDto(status: CockpitRange): CockpitStatusDto {
   switch (status.kind) {
     case 'bestimmt':
@@ -188,7 +182,7 @@ export class CockpitService {
       } else if (fact.startsWith('vermietung:')) {
         const propertyId = fact.slice('vermietung:'.length)
         const property = rentalRecords.find((o) => o.id === propertyId)
-        value = recordedValue(property?.mieteinnahmen ?? null)
+        value = typeof property?.mieteinnahmen === 'number' ? euroFromCents(property.mieteinnahmen) : null
       }
       if (value !== null) {
         unconfirmedItems += 1

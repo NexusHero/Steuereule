@@ -1,3 +1,4 @@
+import { PrismaRentalRepository } from '../../src/rental/rental.repository.prisma.js'
 import { PrismaCapitalRepository } from '../../src/capital/capital.repository.prisma.js'
 import { PrismaPensionRepository } from '../../src/pension/pension.repository.prisma.js'
 import { PrismaChildRepository } from '../../src/children/child.repository.prisma.js'
@@ -24,6 +25,7 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
       BETTER_AUTH_URL: 'http://127.0.0.1:39992',
     },
     cleanup: async () => {
+      await prisma.rentalProperty.deleteMany()
       await prisma.prepaymentNotice.deleteMany()
       await prisma.capital.deleteMany()
       await prisma.pension.deleteMany()
@@ -64,6 +66,50 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     } finally {
       await owner.$disconnect()
     }
+  })
+
+  it('distinguishes rent and repairs from years and shares, including untagged address text', async () => {
+    const { userId, cookie } = await signUp('minor-rental@example.com')
+    const root = baseUrl + '/v1/steuerjahre/2025/vermietung'
+    const legacy = { cookie, 'content-type': 'application/json' }
+    const tagged = { ...legacy, 'x-tax-money': 'minor-v1' }
+    const rental = new PrismaRentalRepository(prisma)
+    const created = await fetch(root + '/objekte', { method: 'POST', headers: tagged, body: '{}' })
+    expect(created.status).toBe(201)
+    const id = (await created.json() as { properties: { id: string }[] }).properties[0]!.id
+    const put = (field: string, value: unknown, headers: typeof legacy = tagged) => fetch(root + '/objekte/' + id + '/' + field, {
+      method: 'PUT', headers, body: JSON.stringify(field === 'adresse' ? value : { kind: 'erfasst', value }),
+    })
+    expect((await put('mieteinnahmen', 12001, legacy)).status).toBe(200)
+    expect(await rental.listForUserAndYear(userId, 2025)).toMatchObject([{ mieteinnahmen: 1200100 }])
+    expect((await put('anschaffungskosten', { cent: 20000000 })).status).toBe(200)
+    expect((await put('baujahr', 1999)).status).toBe(200)
+    expect((await put('werbungskosten', { cent: 150000 })).status).toBe(200)
+    expect((await put('adresse', { umlagen: '99', anteilA: '50' }, legacy)).status).toBe(200)
+    expect((await put('adresse', { schuldzinsen: { cent: 10000 }, erhaltungsaufwand: [{ betrag: { cent: 4900 } }] })).status).toBe(200)
+    const owner = new PrismaClient({ adapter: createDatabaseAdapter() })
+    try {
+      const row = await owner.rentalProperty.findFirstOrThrow({ where: { userId, taxYear: 2025 } })
+      const keys = rotationKeys(resolveFieldEncryptionKey(process.env))
+      expect(decryptStringSync(row.mieteinnahmen!, keys.encryptionKey)).toBe('ct1:1200100')
+      expect(decryptStringSync(row.erhaltungsaufwand!, keys.encryptionKey)).toBe('[{"betragCent":4900,"datum":null}]')
+    } finally {
+      await owner.$disconnect()
+    }
+    expect((await put('mieteinnahmen', { cent: 1 })).status).toBe(400)
+    expect((await put('adresse', { umlagen: { rappen: 1600 } })).status).toBe(400)
+    expect(await rental.listForUserAndYear(userId, 2025)).toMatchObject([{
+      umlagen: 9900, schuldzinsen: 10000, anteilA: '50', erhaltungsaufwand: [{ betrag: 4900, datum: null }],
+    }])
+    const read = async (headers: typeof legacy) => (await fetch(root, { headers })).json()
+    expect(await read(tagged)).toMatchObject({
+      properties: [{ baujahr: { value: 1999 }, erhaltungsaufwand: [{ betrag: { cent: 4900 } }], umlagen: { cent: 9900 } }],
+      status: { einnahmen: { cent: 1200100 }, depreciation: { cent: 400000 }, werbungskosten: { cent: 154900 } },
+    })
+    expect(await read(legacy)).toMatchObject({
+      properties: [{ mieteinnahmen: { value: 12001 }, erhaltungsaufwand: [{ betrag: 49 }], umlagen: '99', schuldzinsen: '100' }],
+      status: { depreciation: 4000, werbungskosten: 1549 },
+    })
   })
 
   it('distinguishes capital amounts from the owner, preserving every cent of the comparison', async () => {

@@ -1,3 +1,4 @@
+import { asCents } from '@steuereule/core'
 import { centsFromEuro } from '@steuereule/core'
 import { exactRappenFromText } from '@steuereule/core'
 // Completeness of the estimate at the service boundary: income a person has recorded is never left out without a word.
@@ -120,7 +121,7 @@ const PROFILES: Readonly<Record<string, { readonly joint: boolean; readonly seed
 }
 
 // 14.400 rent − 3.200 costs − 2 % AfA of 280.000 (5.600, § 7 Abs. 4 Satz 1 Nr. 2 Buchst. a EStG) = 5.600 € surplus.
-const FLAT = { id: 'o1', userId: 'u', taxYear: YEAR, mieteinnahmen: '14400', anschaffungskosten: '280000', baujahr: '1995', werbungskosten: '3200' }
+const FLAT = { id: 'o1', userId: 'u', taxYear: YEAR, mieteinnahmen: asCents(1440000), anschaffungskosten: asCents(28000000), baujahr: '1995', werbungskosten: asCents(320000) }
 const FLAT_SURPLUS_EUR = 5_600
 // 5.000 € from a depot no bank taxed, less the Sparer-Pauschbetrag (1.000 €, jointly 2.000 €; § 20 Abs. 9 EStG), at 25 %.
 const UNTAXED_CAPITAL_CENTS = centsFromEuro(5000)
@@ -155,7 +156,7 @@ describe('the estimate leaves no recorded income out', () => {
 
     it('a recorded rental object raises the taxable income by its surplus (§ 21 EStG)', async () => {
       const plain = range(await estimate(profile))
-      const withRent = range(await estimate(profile, (env) => env.rental.seed(FLAT as never)))
+      const withRent = range(await estimate(profile, (env) => env.rental.seed(FLAT)))
 
       expect(withRent.taxableIncome).toEqual({ from: plain.taxableIncome.from + FLAT_SURPLUS_EUR, to: plain.taxableIncome.to + FLAT_SURPLUS_EUR })
       expect(withRent.breakdown?.rentalSurplusEur).toBe(FLAT_SURPLUS_EUR)
@@ -163,7 +164,7 @@ describe('the estimate leaves no recorded income out', () => {
     })
 
     it('a rental object whose AfA cannot be computed leaves the estimate open, it is not skipped', async () => {
-      expect(await estimate(profile, (env) => env.rental.seed({ ...FLAT, baujahr: null } as never))).toEqual({ kind: 'offen', missing: ['baujahr'] })
+      expect(await estimate(profile, (env) => env.rental.seed({ ...FLAT, baujahr: null }))).toEqual({ kind: 'offen', missing: ['baujahr'] })
     })
 
     it('recorded capital income no bank taxed bears the flat tax (§ 32d Abs. 1 EStG)', async () => {

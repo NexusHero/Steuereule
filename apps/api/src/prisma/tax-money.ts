@@ -1,4 +1,4 @@
-import { asCents, asRappen, type Cents, type Rappen, decomposeProvenanceKey, fieldUnit, taxWire, majorText, minorAmount, type MoneyUnit } from '@steuereule/core'
+import { type StoredRentalRepair, WHOLE_EURO, isIsoDate, asCents, asRappen, type Cents, type Rappen, decomposeProvenanceKey, fieldUnit, taxWire, majorText, minorAmount, type MoneyUnit } from '@steuereule/core'
 
 import { SCHEMA_MODEL } from './schema-model.js'
 
@@ -113,18 +113,33 @@ export function decodeStored(unit: StoredUnit, value: string): string | Cents | 
   return unit === 'cent' ? asCents(Number(digits)) : asRappen(Number(digits))
 }
 
-function convertRepairs(text: string, write: boolean): string {
+/** A tagged and an untagged value in one item are ambiguous. Never infer units from magnitude. */
+export function loadRepairs(text: string | undefined | null): StoredRentalRepair<Cents>[] {
+  if (text == null || text === '') return []
   const entries: unknown = JSON.parse(text)
   if (!Array.isArray(entries)) throw new RangeError('Expected rental repairs')
-  return JSON.stringify(entries.map((entry: unknown) => {
+  return entries.map((entry: unknown) => {
     if (!entry || typeof entry !== 'object') throw new RangeError('Invalid rental repair')
     const { betrag, betragCent, datum } = entry as Record<string, unknown>
-    if (typeof betrag === 'number' && betragCent === undefined && Number.isSafeInteger(betrag)) {
-      return write ? { betragCent: minorAmount(betrag), datum } : entry
-    }
-    if (!write && betrag === undefined && typeof betragCent === 'number' && betragCent % 100 === 0) {
-      return { betrag: Number(majorText(betragCent)), datum }
-    }
-    throw new RangeError('Invalid rental amount')
+    const amount = typeof betrag === 'number' && betragCent === undefined && Number.isSafeInteger(betrag)
+      ? asCents(minorAmount(betrag))
+      : betrag === undefined && typeof betragCent === 'number' && betragCent % WHOLE_EURO === 0 ? asCents(betragCent) : null
+    if (amount === null || amount < 0) throw new RangeError('Invalid rental amount')
+    return { betrag: amount, datum: typeof datum === 'string' && isIsoDate(datum) ? datum : null }
+  })
+}
+
+function repairJson(repairs: readonly StoredRentalRepair<Cents>[], minor: boolean) {
+  return JSON.stringify(repairs.map(({ betrag, datum }) => {
+    if (asCents(betrag) < 0 || betrag % WHOLE_EURO !== 0) throw new RangeError('Invalid rental amount')
+    return minor ? { betragCent: betrag, datum } : { betrag: betrag / WHOLE_EURO, datum }
   }))
+}
+
+export function storeRepairs(repairs: readonly StoredRentalRepair<Cents>[] | null) {
+  return repairs?.length ? repairJson(repairs, minorStorageEnabled()) : null
+}
+
+function convertRepairs(text: string, write: boolean): string {
+  return repairJson(loadRepairs(text), write)
 }
