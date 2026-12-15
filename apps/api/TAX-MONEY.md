@@ -4,9 +4,10 @@
 
 Die Felddefinition in `packages/core/src/interview/money.ts` bestimmt die Einheit.
 Parser, Chataktionen, MCP und die Geldfelder der Steuermasken nutzen dieselbe Zuordnung.
+Bei ganzzahligen Interviewfragen ist `money` eine Pflichtangabe. Für die Berichte nutzen HTTP und MCP dieselben Einheiten in `tax-wire.ts`. Die Vertragsprüfung `test/tax-wire-openapi.test.ts` durchläuft die numerischen Felder aller ausgehandelten JSON-Routen in beiden Richtungen. Ausnahmen wie Prozentwerte, Zeiträume und bereits skalierte Beträge sind ausdrücklich gekennzeichnet.
 Die Höhe des Betrags und der Sitz des Ausstellers sind keine Währungshinweise.
 
-| Original | Strukturierter Betrag | Verschlüsselter Inhalt vor der Feldverschlüsselung |
+| Original | Strukturierter Betrag | Inhalt vor der Feldverschlüsselung im zweiten Release |
 | --- | --- | --- |
 | 1.234,56 EUR | `{"cent":123456}` | `ct1:123456` |
 | 1’234.56 CHF | `{"rappen":123456}` | `rp1:123456` |
@@ -25,9 +26,9 @@ Der allgemeine Rechnungsleser sucht einen Betrag unmittelbar neben einer Währun
 
 ## Bestehende verschlüsselte Daten
 
-1. Vor dem Wechsel eine wiederherstellbare Sicherung prüfen. Sämtliche lesenden und schreibenden Prozesse gemeinsam auf die neue Version bringen. Ein alter Server kann die neuen Markierungen nicht lesen. Für einen Rücksprung ist ein kompatibler Leser oder die Sicherung erforderlich.
+1. Vor dem Wechsel eine wiederherstellbare Sicherung prüfen. Nach ADR-0055 zunächst das Leserelease ohne `TAX_MONEY_STORAGE` vollständig ausrollen. Es liest beide Formate und schreibt weiter das bisherige Format, auch für Abgabestände. Der schreibende Backfill ist gesperrt. Erst wenn auch Jobs, auslaufende Instanzen und alle Rücksprungversionen beide Formate lesen, im zweiten Release `TAX_MONEY_STORAGE=minor-v1` für alle Schreiber setzen. Danach nur auf Versionen mit beiden Lesern zurückgehen. Das Abschalten des Schalters macht bestehende Markierungen nicht rückgängig.
 2. In der Umgebung des Migrationsjobs mit den bestehenden Feldschlüsseln und gegebenenfalls dem Keystore zuerst `pnpm --filter @steuereule/api backfill:tax-money` ausführen. Ohne Argumente liest das Werkzeug nur. Bei fehlenden Schlüsseln oder unlesbaren Werten endet es mit Fehlerstatus. Die Zusammenfassung enthält nur Anzahlen und betroffene Modelle.
-3. Fehler vor dem produktiven Lauf klären. Der ausdrückliche Aufruf `pnpm --filter @steuereule/api backfill:tax-money --apply` schreibt veränderbare Beträge hinter der bestehenden Feldverschlüsselung. Der Job verwendet vorhandene Schlüssel. Die ursprünglichen verschlüsselten Werte sind Teil der Aktualisierungsbedingung. Bei einem Konflikt bleibt der neuere Wert bestehen. Die Zeit der fachlichen Änderung bleibt erhalten.
+3. Fehler vor dem produktiven Lauf klären. Nach dem vollständigen zweiten Rollout auch für den Job `TAX_MONEY_STORAGE=minor-v1` setzen. Der ausdrückliche Aufruf `pnpm --filter @steuereule/api backfill:tax-money --apply` schreibt veränderbare Beträge hinter der bestehenden Feldverschlüsselung. Der Job verwendet vorhandene Schlüssel. Die ursprünglichen verschlüsselten Werte sind Teil der Aktualisierungsbedingung. Bei einem Konflikt bleibt der neuere Wert bestehen. Die Zeit der fachlichen Änderung bleibt erhalten.
 4. Den Leselauf wiederholen. Zielwerte für `pending`, `conflicts` und `unreadable` sind jeweils null. Beträge mit Versionsmarkierung werden beim erneuten Lauf nicht nochmals skaliert.
 
 Unmarkierte Geldbeträge werden als alte Hauptwährung gelesen, auch wenn sie ganzzahlig sind. Die gespeicherten strukturierten Chatvorschläge nutzen das Präfix `ad1:`, Reparaturpositionen das Feld `betragCent`. Historisch abgegebene Erklärungen bleiben im ursprünglichen Zustand lesbar. Neue Abgabestände kennzeichnen die Einheit ihrer Positionen. Der Job ändert weder archivierte Abgabestände noch Originaldateien oder Gesprächsprosa.

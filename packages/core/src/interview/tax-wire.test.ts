@@ -16,6 +16,8 @@ describe('tax HTTP format', () => {
     ['arbeitsweg', { oneWayKm: 20, workEquipmentEur: 100 }, { oneWayKm: 20, workEquipmentEur: { cent: 10000 } }],
     ['kinder/id', { healthBasicEur: '300' }, { healthBasicEur: { cent: 30000 } }],
     ['kinder', { childBenefitSum: 250, kinder: [{ childcareEur: '400' }] }, { childBenefitSum: { cent: 25000 }, kinder: [{ childcareEur: { cent: 40000 } }] }],
+    ['rente/jahresbetrag', { rentenbeginnJahr: { kind: 'erfasst', value: 2020 } }, { rentenbeginnJahr: { kind: 'erfasst', value: 2020 } }],
+    ['vermietung/objekte/id/mieteinnahmen', { properties: [{ baujahr: { kind: 'erfasst', value: 2001 } }] }, { properties: [{ baujahr: { kind: 'erfasst', value: 2001 } }] }],
     ['rente/rentenbeginnJahr', { value: 2020 }, { value: 2020 }],
     ['rente/jahresbetrag', { value: 24000 }, { value: { cent: 2400000 } }],
     ['kapital/kapitalertraege', { value: 51 }, { value: { cent: 5100 } }],

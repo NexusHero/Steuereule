@@ -11,7 +11,7 @@ export function fieldUnit(screen: string, field: string): MoneyUnit | undefined 
   const kind = spec.value
   if (kind.kind === 'interview') {
     const form = QUESTIONS[spec.field as EntryStepId].form
-    return form.kind === 'integer' && !['weg', 'tage', 'ch-nichtrueckkehrtage'].includes(spec.field) ? 'cent' : undefined
+    return form.kind === 'integer' && form.money ? 'cent' : undefined
   }
   if (kind.kind === 'integer' && (screen === 'assessment' || field === 'depreciationStatement')) return 'cent'
   if (kind.kind === 'amount' || (kind.kind === 'decimal' && kind.money)) return screen === 'chLohnausweis' ? 'rappen' : 'cent'

@@ -10,15 +10,18 @@ import { baseUrl, prisma, signUp, useAcceptanceServer } from '../support/accepta
 describe('minor-v1, real HTTP and encrypted Postgres', () => {
   useAcceptanceServer({
     env: {
+      TAX_MONEY_STORAGE: 'minor-v1',
       CORS_ALLOWED_ORIGINS: 'https://allowed.example.com',
       GUEST_SESSION_SECRET: 'money-test-secret',
       BETTER_AUTH_SECRET: 'money-test-secret-0123456789-abcdefgh',
       BETTER_AUTH_URL: 'http://127.0.0.1:39992',
     },
     cleanup: async () => {
+      await prisma.prepaymentNotice.deleteMany()
       await prisma.commute.deleteMany()
       await prisma.lstb.deleteMany()
       await prisma.chSalaryCertificate.deleteMany()
+      await prisma.interviewAnswer.deleteMany()
       await prisma.taxYear.deleteMany()
       await prisma.taxDataAccessLog.deleteMany()
       await prisma.session.deleteMany()
@@ -79,6 +82,20 @@ describe('minor-v1, real HTTP and encrypted Postgres', () => {
     }
     const result = await compare('zveBCent=2000000')
     expect(result.status).toBe(200)
+    for (const [questionId, value] of [['job', 'Angestellt'], ['ausland', 'Nein'], ['kinder', '1 Kind'], ['familienstand', 'Ledig']]) {
+      const answer = await fetch(root + 'interview/antworten', { method: 'POST', headers, body: JSON.stringify({ questionId, value }) })
+      expect(answer.status).toBe(200)
+    }
+    const cockpit = await fetch(root + 'cockpit', { headers })
+    expect(cockpit.status).toBe(200)
+    expect(await cockpit.json()).toMatchObject({ status: { unconfirmedSum: { cent: expect.any(Number) } } })
+    const quarters = [{ cent: 250100 }, null, { cent: 0 }, { cent: 249900 }]
+    const pay = (amountsEur: unknown) => send('vorauszahlungen', { amountsEur, noticeDate: null })
+    expect((await pay(quarters)).status).toBe(200)
+    expect(await (await fetch(root + 'vorauszahlungen', { headers })).json()).toMatchObject({ notice: { amountsEur: quarters } })
+    for (const bad of [null, [], [null, null], ...[-100, 1, 10000000100].map(cent => [null, null, null, { cent }])]) {
+      expect((await pay(bad)).status).toBe(400)
+    }
     const tools = await send('arbeitsweg', {
       workdays: [1, 2, 3, 4, 5], vacationDays: 0, sickDays: 0, homeOfficeDays: 0,
       oneWayKm: null, transport: null, workplace: null, workEquipmentEur: { cent: 123456 },

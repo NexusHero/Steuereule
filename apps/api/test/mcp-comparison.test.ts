@@ -1,3 +1,4 @@
+import { reportAmounts } from '../src/mcp/money.js'
 // #548: joint against separate assessment from the recorded figures of both persons, and this year beside
 // the year before, in the app's own figures (McpReportService), never a typed partner income.
 import { describe, expect, it, vi } from 'vitest'
@@ -117,6 +118,27 @@ describe('the comparison tools over MCP', () => {
 
 describe('verlauf_auswerten over MCP (ADR-0126 §8)', () => {
   const text = (res: unknown) => (res as { content: { text: string }[] }).content[0]!.text
+
+  it('uses the same money fields as HTTP without treating percentage intervals as euros', () => {
+    const percentRange = { from: -3.125, to: 4.5 }
+    const reading = {
+      list: [{ assessedRefund: 0.01, declaredRefund: -10 }],
+      years: [{ netto: { A: { netto: { delta: { percentRange, absoluteRange: { from: -12, to: 2 } } } } } }],
+      couples: [{ jointTax: 1, singleTax: 2, jointSaving: 1 }],
+      trends: { balance: { estimate: { sum: 3 } } },
+      diffs: [{ declared: 1, assessed: 2, difference: 1 }],
+      recurring: { items: [{ lastAmount: 12.34, currentAmount: 0 }] },
+    }
+    expect(reportAmounts(reading, 'verlauf')).toEqual({
+      list: [{ assessedRefundCent: 1, declaredRefundCent: -1000 }],
+      years: [{ netto: { A: { netto: { delta: { percentRange, absoluteRange: { fromCent: -1200, toCent: 200 } } } } } }],
+      couples: [{ jointTaxCent: 100, singleTaxCent: 200, jointSavingCent: 100 }],
+      trends: { balance: { estimate: { sumCent: 300 } } },
+      diffs: [{ declaredCent: 100, assessedCent: 200, differenceCent: 100 }],
+      recurring: { items: [{ lastAmountCent: 1234, currentAmountCent: 0 }] },
+    })
+    expect(reportAmounts({ period: { from: 2024, to: 2025 } })).toEqual({ period: { from: 2024, to: 2025 } })
+  })
 
   it('returns the Verlauf’s analyses with the read scope, and audits the call', async () => {
     const audited: string[] = []

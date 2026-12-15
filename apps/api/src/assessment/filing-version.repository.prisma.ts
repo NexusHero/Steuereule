@@ -1,3 +1,4 @@
+import { minorStorageEnabled } from '../prisma/tax-money.js'
 import { Inject, Injectable } from '@nestjs/common'
 import { majorText, minorAmount, isAssessmentPositionId, isValidAssessmentPositionAmount, type AssessmentPositionValues, type Range } from '@steuereule/core'
 import { ENCRYPTED_PRISMA, type EncryptedPrismaClient } from '../prisma/encrypted-prisma.provider.js'
@@ -26,6 +27,7 @@ export function decodeFilingPositions(json: string): { positions: AssessmentPosi
 }
 
 export function encodeFilingPositions(positions: AssessmentPositionValues, estimateAtSubmission: Range | null): string {
+  if (!minorStorageEnabled()) return JSON.stringify({ positions, estimateAtSubmission })
   return JSON.stringify({
     unit: 'cent',
     positions: Object.fromEntries(Object.entries(positions).map(([field, amount]) => [field, minorAmount(amount)])),

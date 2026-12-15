@@ -22,6 +22,7 @@ describe('tax money', () => {
     expect(fieldUnit('chLohnausweis', 'wechselkurs')).toBeUndefined()
     expect(fieldUnit('chLohnausweis', 'nbuvArbeitgeberProzent')).toBeUndefined()
     expect(fieldUnit('interview', 'spenden-betrag')).toBe('cent')
+    expect(fieldUnit('interview', 'weg')).toBeUndefined()
     expect(fieldUnit('interview', 'tage')).toBeUndefined()
     expect(fieldUnit('interview', 'ch-nichtrueckkehrtage')).toBeUndefined()
     expect(fieldUnit('vermietung', 'baujahr')).toBeUndefined()

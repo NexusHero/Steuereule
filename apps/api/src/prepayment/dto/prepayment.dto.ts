@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger'
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsInt, IsOptional, Matches, Max, Min, ValidateIf } from 'class-validator'
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsOptional, Matches, ValidateBy } from 'class-validator'
 import { RangeDto } from '../../tax-estimate/dto/tax-estimate.dto.js'
 
 const AMOUNTS = 'Whole euros per due date (10.3., 10.6., 10.9., 10.12.): income tax with Soli and church tax; null = not entered.'
@@ -15,10 +15,13 @@ export class PutPrepaymentNoticeDto {
   @IsArray()
   @ArrayMinSize(4)
   @ArrayMaxSize(4)
-  @ValidateIf((_, value) => value !== null)
-  @IsInt({ each: true })
-  @Min(0, { each: true })
-  @Max(100_000_000, { each: true })
+  @ValidateBy({
+    name: 'quarterlyPayment',
+    validator: {
+      validate: (value: unknown) => value === null || (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100_000_000),
+      defaultMessage: () => 'Each quarter must be null or a whole amount between 0 and 100000000.',
+    },
+  }, { each: true })
   amountsEur!: (number | null)[]
 }
 

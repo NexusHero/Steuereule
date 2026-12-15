@@ -3,7 +3,7 @@ import { ownerOf } from '../common/person-ids.js'
 import { parsePerUserCiphertext, type PerUserFieldKeyRing } from '../keystore/per-user-field-encryption.js'
 import { rotationTargets, type RotationStore, type RotationTarget, type rotationKeys } from './field-key-rotation.js'
 import { SCHEMA_MODEL } from './schema-model.js'
-import { decodeStored, encodeStored, storageUnit } from './tax-money.js'
+import { decodeStored, encodeStored, storageUnit, minorStorageEnabled } from './tax-money.js'
 
 type Keys = ReturnType<typeof rotationKeys>
 type Row = Record<string, string | null>
@@ -63,6 +63,7 @@ async function convertRow(plan: Plan, row: Row, keys: Keys, options: Options) {
 
 /** No tax values, identifiers or underlying exceptions are included in the report. */
 export async function backfillTaxMoney(store: RotationStore, keys: Keys, options: Options = {}) {
+  if (options.apply && !minorStorageEnabled()) throw new Error('Backfill requires TAX_MONEY_STORAGE=minor-v1 after the reader rollout')
   if (options.ownerIds?.length === 0) throw new Error('Empty owner filter')
   const failures: Record<string, number> = {}
   const counts = { failures, scanned: 0, pending: 0, changed: 0, conflicts: 0, unreadable: 0 }

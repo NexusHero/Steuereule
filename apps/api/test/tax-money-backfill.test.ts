@@ -1,5 +1,5 @@
 import { decryptStringSync, encryptStringSync, generateKey } from '@47ng/cloak'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { parsePerUserCiphertext, PerUserFieldKeyRing } from '../src/keystore/per-user-field-encryption.js'
 import { rotationKeys, type RotationStore } from '../src/prisma/field-key-rotation.js'
 import { backfillTaxMoney } from '../src/prisma/tax-money-backfill.js'
@@ -29,6 +29,17 @@ function fixture(model: string, values: RecordRow[], conflict = false) {
 }
 
 describe('encrypted tax money backfill', () => {
+  beforeEach(() => { vi.stubEnv('TAX_MONEY_STORAGE', 'minor-v1') })
+  afterEach(() => { vi.unstubAllEnvs() })
+
+  it('refuses --apply in the mixed-reader release but permits a read-only inventory', async () => {
+    vi.stubEnv('TAX_MONEY_STORAGE', undefined)
+    const row = { lohnsteuer: seal('123.45') }
+    const store = fixture('Lstb', [row])
+    await expect(backfillTaxMoney(store, keys, { apply: true })).rejects.toThrow('TAX_MONEY_STORAGE')
+    expect(await backfillTaxMoney(store, keys)).toMatchObject({ pending: 1, changed: 0 })
+    expect(read(row.lohnsteuer)).toBe('123.45')
+  })
   it('previews without writes, migrates exact amounts and never rescales them', async () => {
     const row = { lohnsteuer: seal('100'), bruttoarbeitslohn: seal('900.01'), sozialversicherung: seal('unklar') }
     const before = { ...row }

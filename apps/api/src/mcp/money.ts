@@ -1,4 +1,4 @@
-import { minorAmount, fieldSpec, fieldUnit, readWireAmount, toWireAmount, type WireMoney } from '@steuereule/core'
+import { taxWire, minorAmount, fieldSpec, fieldUnit, readWireAmount, toWireAmount, type WireMoney } from '@steuereule/core'
 
 export type EntryValue = string | WireMoney
 
@@ -29,16 +29,25 @@ export function inputValue(screen: string, field: string, value: EntryValue): { 
   }
 }
 
-/** Report DTOs use currency-suffixed scalars and ranges. Rate tools and printed strings bypass this adapter. */
-export function reportAmounts(data: unknown): unknown {
-  if (Array.isArray(data)) return data.map(reportAmounts)
+type ReportKind = 'verlauf' | 'vorschau' | 'report'
+
+/** History and preview share HTTP's field units. Only MCP's presentation differs. */
+export function reportAmounts(data: unknown, kind: ReportKind = 'report'): unknown {
+  if (kind === 'report') return present(data, true)
+  return present(taxWire.report(kind, data), false)
+}
+
+function present(data: unknown, report: boolean): unknown {
+  if (Array.isArray(data)) return data.map(item => present(item, report))
   if (data === null || typeof data !== 'object') return data
-  const record = data as Record<string, unknown>
-  const range = typeof record.from === 'number' && typeof record.to === 'number'
-  return Object.fromEntries(Object.entries(data).map(([name, value]) => {
-    const key = range && (name === 'from' || name === 'to') ? name + 'Cent' : name.replace(/Eur$/, 'Cent').replace(/Chf$/, 'Rappen')
+  return Object.fromEntries(Object.entries(data).map(([name, value]: [string, unknown]) => {
     if (name === 'lesehilfe' && typeof value === 'string') return [name, value.replaceAll(/Eur\b/g, 'Cent').replaceAll(/Chf\b/g, 'Rappen')]
-    if (key !== name && typeof value === 'number') return [key, minorAmount(value)]
-    return [key, reportAmounts(value)]
+    if (value && typeof value === 'object' && Object.keys(value).length === 1) {
+      if ('cent' in value && typeof value.cent === 'number') return [name.replace(/Eur$/, '') + 'Cent', value.cent]
+      if ('rappen' in value && typeof value.rappen === 'number') return [name.replace(/Chf$/, '') + 'Rappen', value.rappen]
+    }
+    const key = name.replace(/Eur$/, 'Cent').replace(/Chf$/, 'Rappen')
+    if (report && key !== name && typeof value === 'number') return [key, minorAmount(value)]
+    return [key, present(value, report)]
   }))
 }

@@ -3,7 +3,7 @@ import { analyseDMMF } from 'prisma-field-encryption/dist/dmmf.js'
 import { visitInputTargetFields, visitOutputTargetFields } from 'prisma-field-encryption/dist/visitor.js'
 import { cloneArgs, getAtPath, setAtPath, type QueryContext } from './field-encryption.js'
 import { SCHEMA_MODEL } from './schema-model.js'
-import { encodeStored, decodeStored, storageUnit } from './tax-money.js'
+import { encodeStored, decodeStored, storageUnit, minorStorageEnabled } from './tax-money.js'
 
 function rowOf(root: unknown, path: string, model: string): Record<string, unknown> {
   const parent = path.split('.').slice(0, path.endsWith('.set') ? -2 : -1)
@@ -16,11 +16,12 @@ function rowOf(root: unknown, path: string, model: string): Record<string, unkno
 
 /** Outside both encryption schemes so no unit information is ever written in the clear. */
 export function moneyInterceptor() {
+  const writeMinor = minorStorageEnabled()
   const models = analyseDMMF(SCHEMA_MODEL as never)
   return async function intercept({ model, operation, args, query }: QueryContext): Promise<unknown> {
     if (!model) return query(args)
     const params = { args, model, action: operation, dataPath: [] as string[], runInTransaction: false }
-    if (args.data || args.create || args.update) {
+    if (writeMinor && (args.data || args.create || args.update)) {
       params.args = cloneArgs(args)
       visitInputTargetFields(params, models, ({ fieldConfig, value, path, model: target, field }) => {
         if (!fieldConfig.encrypt || path.split('.').some(key => ['where', 'orderBy', 'connect', 'cursor'].includes(key))) return

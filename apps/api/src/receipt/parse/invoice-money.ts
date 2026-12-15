@@ -3,12 +3,12 @@ import { toWireAmount, type MoneyUnit, type WireMoney } from '@steuereule/core'
 type InvoiceMoney = { kind: 'none' | 'review' } | { kind: 'exact'; amount: WireMoney }
 
 const TOTAL = /\b(?:rechnungsbetrag|gesamtbetrag|endbetrag|zu zahlen|gesamtsumme|summe|endsumme|gesamt|total|betrag der zuwendung)\b/i
-const CURRENCY = /€|\b(?:eur(?:o)?|chf|sfr\.?|franken)\b/gi
+const CURRENCY = /€|(?<![\p{L}_])(?:eur(?:o)?|chf|sfr\.?|franken)(?![\p{L}_])/giu
 export function hasNonEuroCurrency(text: string): boolean {
-  return OTHER_CURRENCY.test(text) || /\b(?:chf|sfr\.?|franken)\b/i.test(text)
+  return OTHER_CURRENCY.test(text) || /(?<![\p{L}_])(?:chf|sfr\.?|franken)(?![\p{L}_])/iu.test(text)
 }
 
-const OTHER_CURRENCY = /[$£¥]|\b(?:usd|gbp|cad|aud|pln|czk|sek|nok|dkk|jpy)\b/i
+const OTHER_CURRENCY = /[$£¥]|(?<![\p{L}_])(?:usd|gbp|cad|aud|pln|czk|sek|nok|dkk|jpy)(?![\p{L}_])/iu
 const REVIEW = { kind: 'review' } as const
 
 /** Parse the amount directly adjacent to a currency. No Number, parseFloat, guess by country or FX. */
@@ -41,7 +41,7 @@ export function invoiceMoney(text: string): InvoiceMoney {
   const lines = text.replace(/\bin EUR[ \t]{1,5}(\d[\d.,]{0,20})[ \t]{1,5}EUR\b/gi, '$1 EUR').replace(/(?<=\d)[\u00a0\u202f](?=\d)/g, '').split(/\r?\n/)
   const totals = lines.filter(line => TOTAL.test(line) && /\d/.test(line))
   const currencies = new Set<MoneyUnit>()
-  const candidates: WireMoney[] = []
+  let candidate: WireMoney | undefined
   for (const line of lines) {
     for (const mark of line.matchAll(CURRENCY)) {
       const unit = /^(?:€|eur)/i.test(mark[0]) ? 'cent' : 'rappen'
@@ -56,11 +56,13 @@ export function invoiceMoney(text: string): InvoiceMoney {
       if (!raw) continue
       const value = amountOf(raw, unit)
       if (!value) return REVIEW
-      candidates.push(value)
+      // Only collapse repeated totals, never two unlabelled items at the same price.
+      if (candidate && (!totals.length || JSON.stringify(candidate) !== JSON.stringify(value))) return REVIEW
+      candidate = value
     }
   }
-  if (currencies.size > 1 || candidates.length > 1) return REVIEW
-  if (candidates[0]) return { kind: 'exact', amount: candidates[0] }
+  if (currencies.size > 1) return REVIEW
+  if (candidate) return { kind: 'exact', amount: candidate }
   if (currencies.size || totals.length || (/\b(?:rechnung|invoice)\b/i.test(text) && /\d/.test(text))) return REVIEW
   return { kind: 'none' }
 }

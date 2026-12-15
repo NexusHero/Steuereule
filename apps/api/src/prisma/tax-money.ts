@@ -1,5 +1,10 @@
 import { decomposeProvenanceKey, fieldUnit, taxWire, majorText, minorAmount, type MoneyUnit, type Screen } from '@steuereule/core'
 
+/** ADR-0055: keep writes rollback-compatible until every reader understands tagged amounts. */
+export function minorStorageEnabled(): boolean {
+  return process.env.TAX_MONEY_STORAGE === 'minor-v1'
+}
+
 const masks = new Map<string, Screen>([
   ['Lstb', 'lstb'], ['Capital', 'kapital'], ['Pension', 'rente'], ['Commute', 'commute'],
   ['Child', 'kind'], ['RentalProperty', 'vermietung'], ['Assessment', 'assessment'],

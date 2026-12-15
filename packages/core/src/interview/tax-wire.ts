@@ -17,12 +17,17 @@ const totals = new Set([
   'werbungskosten', 'specialExpenses', 'anrechnung', 'prepayments', 'withheld', 'single', 'joint', 'delta',
   'appealOutcomeAmount', 'einnahmen', 'declared', 'assessed', 'calculated', 'difference', 'refundEffect',
   'singleEffectsSum', 'totalRefundEffect', 'refund', 'backPayment', 'averageBackPayment', 'bookValue', 'bookValueEnd',
-  'allowanceLimit', 'allowanceUsed', 'aboveAllowance', 'upperLimit', 'zveA', 'zveB',
+  'allowanceLimit', 'allowanceUsed', 'aboveAllowance', 'upperLimit', 'zveA', 'zveB', 'vorsorgeaufwand',
 ])
 const historyAmounts = new Set([
   'declaredRefund', 'assessedRefund', 'lastAmount', 'currentAmount', 'singleTax', 'jointTax', 'jointSaving',
   'pauschbetrag', 'fahrtweg', 'homeoffice', 'arbeitsmittel', 'sonstiges', 'annual', 'depreciation', 'taxablePart',
+  'refundDifference', 'taxAtNewTariff', 'taxRaised', 'allowance', 'cap', 'entered', 'room',
   'grossWage', 'workExpenses', 'average', 'income', 'median', 'excess', 'taxSaved', 'absolute', 'sum',
+])
+const wageTaxFigures = new Set([
+  'grossA', 'grossB', 'gross', 'net', 'socialContributions', 'wageTax', 'churchTax', 'incomeTax',
+  'solidaritySurcharge', 'total', 'settlement', 'withheldPerYear',
 ])
 const nonMoneyFigures = new Set(['effective', 'marginal', 'nettoQuote', 'percentRange'])
 const textAmounts = new Set(['depreciationStatement', 'umlagen', 'schuldzinsen'])
@@ -56,12 +61,28 @@ function targetOf(obj: Dict, { target, route, parent }: Context): Target {
   return target
 }
 
-function unitFor(key: string, context: Context): MoneyUnit | undefined {
-  const { parent, target, route } = context
+function reportUnit(key: string, context: Context): MoneyUnit | undefined {
+  const { parent, route } = context
   if (route === 'verlauf') {
-    if (context.percent) return undefined
     if (historyAmounts.has(key) || key === 'value' || key === 'result') return 'cent'
   }
+  if (route === 'steuerklassenvergleich' && wageTaxFigures.has(key)) return 'cent'
+  if (route === 'cockpit' && parent === 'byPerson' && (key === 'a' || key === 'b')) return 'cent'
+  if (route === 'cockpit' && parent === 'status' && ['from', 'to', 'value', 'sum', 'unconfirmedSum'].includes(key)) return 'cent'
+  if (route === 'vermietung' && key === 'depreciation' && parent === 'status') return 'cent'
+  if (parent === 'calculation' && key === 'amount') return 'cent'
+  if (key === 'from' || key === 'to') {
+    if (route === 'advisor' && parent === '') return 'cent'
+    if (route === 'lohnsteuer-freibetrag' && (parent === 'annual' || parent === 'monthly')) return 'cent'
+  }
+  return undefined
+}
+
+function unitFor(key: string, context: Context): MoneyUnit | undefined {
+  const { parent, target, route } = context
+  if (route === 'verlauf' && context.percent) return undefined
+  const report = reportUnit(key, context)
+  if (report) return report
   if (draftFields.has(key)) return fieldUnit(target.screen, target.field)
   if (parent === 'answers') return fieldUnit('interview', key)
   if (companion.has(parent)) return fieldUnit(target.screen, key)
@@ -101,6 +122,11 @@ function previousDisplay(value: unknown, unit: MoneyUnit, encode: boolean) {
   return convert(value, unit, true, encode)
 }
 
+function nestedMask(value: unknown, route: string) {
+  if (!value || typeof value !== 'object' || 'cent' in value || 'rappen' in value) return false
+  return route === 'verlauf' || 'kind' in value || 'status' in value
+}
+
 function transform(data: unknown, ctx: Context, encode: boolean): unknown {
   if (ctx.depth > 32) throw new RangeError('Invalid tax document nesting')
   if (Array.isArray(data)) return data.map(item => transform(item, { ...ctx, depth: ctx.depth + 1 }, encode))
@@ -112,17 +138,17 @@ function transform(data: unknown, ctx: Context, encode: boolean): unknown {
     // Already integer units. Never scale a second time.
     if (key === 'wageColumns' || key === 'originalAmount') return [key, value]
     const unit = unitFor(key, { ...ctx, target })
-    if (key === 'amountsEur' && Array.isArray(value)) return [key, value.map(item => convert(item, 'cent', false, encode))]
+    if ((key === 'amountsEur' || (parent === 'notices' && key === 'amounts')) && Array.isArray(value)) return [key, value.map(item => convert(item, 'cent', false, encode))]
     // History groups named prepayments, werbungskosten or delta contain figures of their own.
-    const nested = value && typeof value === 'object' && !('cent' in value || 'rappen' in value) &&
-      (route === 'verlauf' || 'kind' in value || 'status' in value)
+    const nested = nestedMask(value, route)
     if (unit && !nested) {
       const text = parent === 'answers' || companion.has(parent) || (route === 'kinder' && key.endsWith('Eur')) || textAmounts.has(key) || (target.text && draftFields.has(key))
       if (text && key === 'previousValue') return [key, previousDisplay(value, unit, encode)]
       return [key, convert(value, unit, text, encode)]
     }
     const screen = key === 'chLohnausweis' || key === 'chLetter' ? 'chLohnausweis' : key === 'lstb' ? 'lstb' : target.screen
-    const next = nested && unit ? { screen, field: key, text: false } : { ...target, screen }
+    // PUT /{feld} returns the whole mask. Its non-monetary siblings must not inherit the input field.
+    const next = nested && (unit || route === 'rente' || route === 'vermietung') ? { screen, field: key, text: false } : { ...target, screen }
     const percent = ctx.percent === true || nonMoneyFigures.has(key) || (parent === 'split' && key === 'parts')
     return [key, transform(value, { parent: key, route, target: next, depth: ctx.depth + 1, percent }, encode)]
   }))
@@ -138,6 +164,9 @@ function payload(url: string, data: unknown, encode: boolean) {
 export const taxWire = {
   header: 'x-tax-money',
   version: 'minor-v1',
+  report(route: 'verlauf' | 'vorschau', data: unknown) {
+    return transform(data, { route, parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, true)
+  },
   advisorMeta(data: unknown, encode: boolean) {
     return transform(data, { route: 'advisor', parent: '', target: { screen: '', field: '', text: false }, depth: 0 }, encode)
   },
